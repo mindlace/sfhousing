@@ -5,6 +5,7 @@ import { fetchPublished, groupListUrl } from '../../groups/published';
 import { saveGroup, type GroupList } from '../../groups/saved';
 import { addressFiles, namesUnder } from '../../lib/content-address';
 import {
+  MADE_WITH,
   newCache,
   publishedFrom,
   runSimulation,
@@ -36,7 +37,7 @@ beforeAll(async () => {
       'record-targets.json'
     ]),
     part,
-    packages: {}
+    packages: MADE_WITH
   };
   await saveGroup(list, from);
   served = publishedFrom(cache);

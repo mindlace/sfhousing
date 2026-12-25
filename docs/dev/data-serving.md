@@ -20,7 +20,21 @@ Which dataset uses which form:
 - A live build names its files by content. A file that is the same in two datasets has one address and is stored once.
 - A fixture build (`fixture-<n>`) names them by readable paths, and so do the older published versions. Those stay as they are.
 
-The manifest, `report.json` and the record check's two files under `checks/` are always under `data/<datasetVersion>/`; the app never asks for the last three.
+The manifest and `report.json` are always under `data/<datasetVersion>/`; the app never asks for the report.
+
+### The groups' lists
+
+A live dataset is made of two groups of files, the simulation's and the map's, each with a key over everything it is made from ([pipeline.md](pipeline.md), "Finished groups"). Its manifest names both keys, `"groups": { "simulation": "<16 hex>", "map": "<16 hex>" }`, and each group's list is at `/data/groups/<group>/<key>.json`, once for every version that has the key. A list is never replaced, so its form is settled (`GroupList`, `pipeline/groups/saved.ts`):
+
+| Field                    | What it holds                                                                                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`, `group`, `key` | `1`, and what the address says                                                                                                                              |
+| `files`                  | each published file: `name` (readable), `url`, `sha256`, `bytes`                                                                                            |
+| `checkFiles`             | the same for the record check's `project-histories.json` and `record-targets.json`, which are by content too and which no manifest names; none in the map's |
+| `part`                   | the group's part of the build report: counts, warnings, timings, checks, and what the manifest takes from it                                                |
+| `packages`               | what made it that the key does not cover: `node`, `platform`, each npm package's version, and the map's `tippecanoe`                                        |
+
+A list goes up after its files, so one that is served says that all its files are there. The two lists together name every file of the manifest, every font and the fonts' licence. The app does not read them; `upload`, `verify`, `build` and `record-check.ts --version` do. Fixtures and versions published before the groups name none, and those have the record check's files, when they have them, at `data/<datasetVersion>/checks/`. `npm run data:local` copies no list and no check file.
 
 The app, the scripts and `verify` read both forms, because saved plans open old datasets. The browser tests open a dataset of each form ([testing.md](testing.md), "Fixture dataset"). Never cut a URL up to find a file: `manifestFiles` (`src/lib/data/manifest.ts`) gives each file's URL and its readable name, the same whichever form the URL has, and a dataset's folder on disk always uses the readable names. Scripts read a folder or a published version with `dirSource` and `versionSource` (`scripts/lib/dataset-files.ts`).
 
@@ -46,7 +60,7 @@ Done before any R2 call (`src/lib/server/data/key.ts`): the segment after `/data
 
 - A dataset version, matching the pattern above: any path that passes the rules below.
 - `files`: only the by-content paths above (`CONTENT_PATH_RE`, `src/lib/data/address.ts`).
-- `groups`: only `simulation/<16 hex>.json` or `map/<16 hex>.json`. Nothing writes these yet, so they answer 404.
+- `groups`: only `simulation/<16 hex>.json` or `map/<16 hex>.json`, a group's list.
 - Anything else is refused.
 
 In every case the path is 1 to 256 characters and every `/`-separated segment must match `^[A-Za-z0-9._-]+$` and not be `.` or `..`. Failure gives 404 `Not found` with `Cache-Control: no-store`.

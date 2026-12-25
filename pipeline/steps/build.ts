@@ -488,7 +488,7 @@ export async function build(
     } catch (e) {
       rmSync(folders[group].own, { recursive: true, force: true });
       if (!(e instanceof DamagedGroupError)) throw e;
-      sayOnce(`${e.message}. It is not used`);
+      sayOnce(`${e.message}. ${e.moved ? 'Looking again' : 'It is not used'}`);
       return null;
     }
   };
@@ -705,6 +705,10 @@ export async function build(
         const file = list?.files.find((f) => address(f.name) !== f.url);
         if (file) throw new BuildError(`${file.name} changed while the groups were put together`);
       }
+      // A fixture's files are its version's own, in no group that is kept.
+      const groups = fixtureMode
+        ? undefined
+        : { simulation: keys.simulation.key, map: keys.map.key };
       const manifest = buildManifest({
         datasetVersion,
         address,
@@ -714,6 +718,7 @@ export async function build(
         overtureContrib: map.overtureContrib,
         ...simulation.wrote,
         ...map.wrote,
+        groups,
         warn: (w) => report.warnings.push(w)
       });
       counts['manifest.bytes'] = writeManifest(outDir, manifest, { scratch: opts.scratch });
@@ -743,6 +748,7 @@ export async function build(
       };
       // Fixture reports stay byte-stable: no wall-clock timings. A fixture always runs both groups.
       if (!fixtureMode) {
+        body.groups = groups;
         body.timings = report.timings;
         body.groupsFrom = {
           simulation: taken.simulation?.from ?? 'ran',

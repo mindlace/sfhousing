@@ -359,8 +359,8 @@ export async function writeCalibration(o: {
   writeFileSync(jsonPath, a.json);
   mkdirSync(o.derivedDir, { recursive: true });
   writeFileSync(join(o.derivedDir, CALIBRATION_REPORT_MD), a.reportMd);
-  // The record check's targets (building-choice spec, Acceptance): `upload` publishes them under
-  // `checks/`, beside the dataset's own files.
+  // The record check's targets (building-choice spec, Acceptance): `upload` publishes them by
+  // their content, named by the simulation's list.
   writeFileSync(join(o.derivedDir, RECORD_TARGETS_JSON), JSON.stringify(a.targets, null, 2) + '\n');
 
   const v28: InvariantResult = o.cal.backcastGate

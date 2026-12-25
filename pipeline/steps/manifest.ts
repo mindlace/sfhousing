@@ -61,6 +61,8 @@ export function buildManifest(a: {
   options?: boolean;
   /** The build wrote `scenarios/fzp/cars.bin` and `car-zones.json`; only emitted with `scenarios`. */
   cars?: boolean;
+  /** The groups' keys, of a live build. */
+  groups?: Manifest['groups'];
   warn?: (msg: string) => void;
 }): Manifest {
   const { address } = a;
@@ -112,7 +114,8 @@ export function buildManifest(a: {
             }
           }
         }
-      : {})
+      : {}),
+    ...(a.groups ? { groups: a.groups } : {})
   });
 }
 

@@ -142,6 +142,9 @@ export function publishedFrom(cache: string): Record<string, string | Uint8Array
   return files;
 }
 
+/** What every list says at least of the machine that made it. */
+export const MADE_WITH = { node: '24.0.0', platform: 'darwin-arm64' };
+
 export const tmp = (name: string): string => mkdtempSync(join(tmpdir(), `sfh-${name}-`));
 
 /** Points the shared cache at a new folder. */

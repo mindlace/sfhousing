@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -281,6 +283,32 @@ describe('a build with groups saved', () => {
     expect(fake.ran).toEqual([]);
   });
 
+  it('says that another build replaced the copy it was reading, and takes that one', async () => {
+    await first();
+    const dir = kept('simulation');
+    const older = tmp('older');
+    copying.before = () => {
+      renameSync(dir, join(older, 'copy'));
+      cpSync(join(older, 'copy'), dir, { recursive: true });
+      // Read by the first record's hashes, the new copy is another.
+      writeFileSync(join(dir, 'files/transit.json'), '{"t":2}');
+      const t = createHash('sha256').update('{"t":2}').digest('hex');
+      resaved(dir, ({ files }) => {
+        const file = files.find((f) => f.name === 'transit.json')!;
+        Object.assign(file, { sha256: t, url: `/data/files/${t}.json` });
+      });
+    };
+    const opts = liveBuild();
+    const { outDir } = await build(opts);
+    expect(opts.lines[0]).toBe(
+      `the saved copy ${dir} was replaced or removed while it was read. Looking again`
+    );
+    expect(opts.lines.join('\n')).not.toContain('damaged');
+    expect(opts.lines).toContain(`simulation ${keptKey(cache, 'simulation')}: saved`);
+    expect(readFileSync(join(outDir, 'transit.json'), 'utf8')).toBe('{"t":2}');
+    expect(fake.ran).toEqual([]);
+  });
+
   it('runs the group when a working file is not copied whole', async () => {
     const outDir = await first();
     copying.after = (to) => {
@@ -398,6 +426,24 @@ describe('the groups put together', () => {
       writeFileSync(join(outDir!, 'transit.json'), 'x');
     };
     await expect(build(liveBuild())).rejects.toThrow('both groups wrote transit.json');
+  });
+});
+
+describe('the manifest', () => {
+  const read = (dir: string, name: string) =>
+    JSON.parse(readFileSync(join(dir, name), 'utf8')) as { groups?: object };
+
+  it("names both groups' keys, as the report does", async () => {
+    const { outDir } = await build(liveBuild());
+    const groups = { simulation: keptKey(cache, 'simulation'), map: keptKey(cache, 'map') };
+    expect(read(outDir, 'manifest.json').groups).toEqual(groups);
+    expect(read(outDir, 'report.json').groups).toEqual(groups);
+  });
+
+  it('names none for a fixture', async () => {
+    const { outDir } = await build(liveBuild({ datasetVersion: 'fixture-0' }));
+    expect(read(outDir, 'manifest.json')).not.toHaveProperty('groups');
+    expect(read(outDir, 'report.json')).not.toHaveProperty('groups');
   });
 });
 

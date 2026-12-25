@@ -26,6 +26,7 @@ import { writePmtiles } from '../lib/pmtiles-write';
 import { QUALITY_RULES } from '../lib/quality';
 import { openDuck } from '../lib/duck';
 import { MINI_PARCELS, miniProjectInput } from './fixtures/mini/projects-raw';
+import { MADE_WITH } from './helpers/fake-groups';
 import { MINI, SUPERSEDED_SCENARIO_COUNTS } from './helpers';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -249,7 +250,7 @@ describe('pipeline fixture', () => {
         files: await addressFiles(from.outDir, files(from.outDir)),
         checkFiles: await addressFiles(from.workingDir, [...CHECK_FILES_OF[group]]),
         part,
-        packages: {}
+        packages: MADE_WITH
       };
       expect(JSON.stringify((await saveGroup(list, from)).list), group).toBe(JSON.stringify(list));
     }

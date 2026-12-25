@@ -1,19 +1,48 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GroupName } from '../groups/declare';
+import { groupListUrl } from '../groups/published';
+import { saveGroup, savedGroup, type GroupList } from '../groups/saved';
+import { addressFiles, namesUnder } from '../lib/content-address';
+import { copyFiles } from '../lib/copy-file';
 import { lockSha256, type Lock } from '../lib/lock';
 import type { R2Target } from '../lib/r2';
 import { contentAddress } from '../steps/manifest';
 import { datasetProblems, upload } from '../steps/upload';
+import { MADE_WITH, newCache, resaved } from './helpers/fake-groups';
 import { tempRepo } from './helpers/temp-repo';
+
+/** The map's list a read of the kept group gives in place of its own. */
+const edits = vi.hoisted(() => ({ list: null as GroupList | null }));
+vi.mock('../groups/saved', async (original) => {
+  const real = await original<typeof import('../groups/saved')>();
+  return {
+    ...real,
+    savedGroup: async (group: GroupName, key: string) => {
+      const kept = await real.savedGroup(group, key);
+      return kept && group === 'map' && edits.list ? { ...kept, list: edits.list } : kept;
+    }
+  };
+});
+
+const ownCache = process.env.SFH_CACHE_DIR;
+beforeEach(() => {
+  newCache();
+});
+afterEach(() => {
+  process.env.SFH_CACHE_DIR = ownCache;
+  edits.list = null;
+});
 
 function fakeTarget(existing: string[] = [], failKeys: Record<string, number> = {}) {
   const calls: string[] = [];
   const store = new Set(existing);
   /** What staging serves of what was put, by URL. */
   const sizes = new Map<string, number>();
+  const bodies = new Map<string, Buffer | string>();
   const t: R2Target = {
     exists: async (k) => {
       calls.push(`exists ${k}`);
@@ -27,11 +56,18 @@ function fakeTarget(existing: string[] = [], failKeys: Record<string, number> = 
       calls.push(`put ${k}`);
       store.add(k);
       sizes.set(`/${k}`, statSync(file).size);
+      bodies.set(`/${k}`, readFileSync(file));
     },
     get: async () => false
   };
   const sizeOf = async (url: string) => sizes.get(url) ?? null;
-  return { t, calls, store, sizes, sizeOf };
+  const fetchImpl: typeof fetch = async (input) => {
+    const body = bodies.get(new URL(String(input)).pathname);
+    return body === undefined
+      ? new Response('', { status: 404 })
+      : new Response(typeof body === 'string' ? body : new Uint8Array(body));
+  };
+  return { t, calls, store, sizes, sizeOf, bodies, fetchImpl };
 }
 const STACKS = ['NotoSans-Regular', 'NotoSans-Medium', 'NotoSans-Italic'];
 const ok = (id: string) => ({ id, ok: true, detail: '' });
@@ -94,17 +130,57 @@ function outDir(
   return d;
 }
 const lock: Lock = { sources: [] };
-/** A build's derived folder with the record check's two files, less `without`. */
-function derivedDir(without: string[] = []) {
-  const d = mkdtempSync(join(tmpdir(), 'sfh-derived-'));
-  for (const f of ['record-targets.json', 'project-histories.json', 'quality-report.md'])
-    if (!without.includes(f)) writeFileSync(join(d, f), '{}');
-  return d;
-}
 const LIVE = '2026-10-10-abcdef12';
-/** A publishable live dataset, as a live build writes it: its manifest names files by content. */
+const KEYS = { simulation: '0123456789abcdef', map: 'fedcba9876543210' };
+const LIST_URLS = {
+  simulation: groupListUrl('simulation', KEYS.simulation),
+  map: groupListUrl('map', KEYS.map)
+};
+const IN_SIMULATION = /^(parcels|scenarios)\/|^(neighborhoods|transit)\./;
+const CHECK_TEXTS = { 'project-histories.json': '{"h":1}', 'record-targets.json': '{"r":1}' };
+
+/** Keeps the files of `dir` as the finished groups of its version, and gives both lists. */
+async function keepGroups(dir: string): Promise<Record<GroupName, GroupList>> {
+  const names = namesUnder(dir).filter((n) => n !== 'manifest.json' && n !== 'report.json');
+  const kept = async (group: GroupName): Promise<GroupList> => {
+    const made = mkdtempSync(join(tmpdir(), 'sfh-made-'));
+    const from = { outDir: join(made, 'files'), workingDir: join(made, 'working') };
+    mkdirSync(from.workingDir);
+    writeFileSync(join(from.workingDir, 'large.parquet'), 'never published');
+    const own = names.filter((n) => IN_SIMULATION.test(n) === (group === 'simulation'));
+    copyFiles(dir, from.outDir, own);
+    const checks = group === 'simulation' ? Object.entries(CHECK_TEXTS) : [];
+    for (const [name, text] of checks) writeFileSync(join(from.workingDir, name), text);
+    const base = { counts: {}, warnings: [], sharedWarnings: 0, timings: {} };
+    const list: GroupList = {
+      schema: 1,
+      group,
+      key: KEYS[group],
+      files: await addressFiles(from.outDir, own),
+      checkFiles: await addressFiles(
+        from.workingDir,
+        checks.map(([name]) => name)
+      ),
+      part:
+        group === 'map'
+          ? { ...base, overtureContrib: [], wrote: { meshTiles: false, ground: false } }
+          : {
+              ...base,
+              chunks: [],
+              reencodeIdentical: true,
+              checks: [],
+              wrote: { transit: true, scenarios: true, policy: true, options: false, cars: false }
+            },
+      packages: MADE_WITH
+    };
+    return (await saveGroup(list, from)).list;
+  };
+  return { simulation: await kept('simulation'), map: await kept('map') };
+}
+
+/** A publishable live dataset, as a live build writes it, its two groups kept in the cache. */
 async function liveDir(report: Record<string, unknown> = {}) {
-  const d = outDir(LIVE, report);
+  const d = outDir(LIVE, report, { groups: KEYS });
   writeFileSync(join(d, 'fonts', 'OFL.txt'), 'licence');
   const address = await contentAddress(d, LIVE);
   const file = join(d, 'manifest.json');
@@ -114,6 +190,7 @@ async function liveDir(report: Record<string, unknown> = {}) {
     file,
     text.replace(named, (_, name: string) => `"${address(name)}"`)
   );
+  await keepGroups(d);
   return d;
 }
 const opts = (target: R2Target, extra = {}) => ({
@@ -123,6 +200,7 @@ const opts = (target: R2Target, extra = {}) => ({
   rawDir: '/nonexistent',
   target,
   sizeOf: async () => null,
+  fetchImpl: async () => new Response('', { status: 404 }),
   sleep: async () => {},
   log: () => {},
   ...extra
@@ -328,8 +406,7 @@ describe('upload', () => {
     const { t, calls } = fakeTarget();
     const o = opts(t, {
       outDir: await liveDir(),
-      datasetVersion: LIVE,
-      derivedDir: derivedDir()
+      datasetVersion: LIVE
     });
     expect(await upload(o)).toBe(0);
     expect(calls[calls.length - 1]).toBe(`put data/${LIVE}/manifest.json`);
@@ -350,7 +427,6 @@ describe('upload', () => {
       opts(target, {
         outDir: await liveDir(),
         datasetVersion: LIVE,
-        derivedDir: derivedDir(),
         ...extra
       });
     const putKeys = (calls: string[]) =>
@@ -358,7 +434,7 @@ describe('upload', () => {
     const keyFor = async (dir: string, name: string) =>
       (await contentAddress(dir, LIVE))(name).slice(1);
 
-    it('puts the files, the checks, the report, and the manifest last', async () => {
+    it('puts each group, the report, and the manifest last', async () => {
       const rawDir = mkdtempSync(join(tmpdir(), 'sfh-raw-'));
       writeFileSync(join(rawDir, 'aaa'), 'x');
       const archived: Lock = {
@@ -380,11 +456,15 @@ describe('upload', () => {
       expect(await upload(o)).toBe(0);
       const keys = putKeys(calls);
       const kind = (k: string) =>
-        k.startsWith('data/files/') ? 'file' : k.replace(/checks\/.*/, 'checks');
+        k.startsWith('data/files/')
+          ? 'file'
+          : k.replace(/\/\w+\.json$/, (at) => (k.startsWith('data/groups/') ? '' : at));
       expect(keys.map(kind).filter((k, i, all) => k !== all[i - 1])).toEqual([
         'sources/aaa',
         'file',
-        `data/${LIVE}/checks`,
+        'data/groups/simulation',
+        'file',
+        'data/groups/map',
         `data/${LIVE}/report.json`,
         `data/${LIVE}/manifest.json`
       ]);
@@ -405,7 +485,7 @@ describe('upload', () => {
       // Every size is right but the basemap's.
       const { sizes, sizeOf, t: full } = fakeTarget();
       expect(await upload({ ...o, target: full, log: () => {} })).toBe(0);
-      const held = sizes.size - 4; // the checks, the report and the manifest are not by content
+      const held = sizes.size - 4; // the lists, the report and the manifest are not by content
       sizes.set(`/${basemap}`, 0);
       expect(await upload({ ...o, sizeOf })).toBe(0);
       expect(putKeys(calls).filter((k) => k.startsWith('data/files/'))).toEqual([basemap]);
@@ -552,58 +632,248 @@ describe('upload', () => {
       expect(logs).toEqual([expect.stringContaining('--skip-tiles')]);
     });
   });
-  describe("the record check's files", () => {
-    const v = LIVE;
-    it('go up beside a live version, public and immutable, before the manifest', async () => {
-      const { t, calls } = fakeTarget();
-      const sent: unknown[][] = [];
-      const put = t.put;
-      t.put = async (...args) => {
-        sent.push(args);
-        await put(...args);
-      };
-      const from = derivedDir();
-      const o = opts(t, { outDir: await liveDir(), datasetVersion: v, derivedDir: from });
-      expect(await upload(o)).toBe(0);
-      expect(sent.filter(([k]) => String(k).includes('/checks/')).sort()).toEqual(
-        ['project-histories.json', 'record-targets.json'].map((f) => [
-          `data/${v}/checks/${f}`,
-          join(from, f),
-          'application/json',
-          'public, max-age=31536000, immutable'
-        ])
-      );
-      expect(calls.at(-1)).toBe(`put data/${v}/manifest.json`);
-      expect(calls.filter((c) => c.includes('quality-report'))).toEqual([]);
-    });
-    it('are taken from the repository the upload runs in', async () => {
-      const { dir } = tempRepo();
-      const { t, store } = fakeTarget();
-      const from = join(dir, 'pipeline/.cache/derived', v);
-      mkdirSync(from, { recursive: true });
-      for (const f of ['record-targets.json', 'project-histories.json'])
-        writeFileSync(join(from, f), '{}');
-      const o = opts(t, { outDir: await liveDir(), datasetVersion: v, repoRoot: dir });
-      expect(await upload(o)).toBe(0);
-      expect(store.has(`data/${v}/checks/record-targets.json`)).toBe(true);
-    });
-    it('refuse a live version, nothing sent, when one is missing', async () => {
-      const { t, calls } = fakeTarget();
+  describe('the groups', () => {
+    const run = async (over: object = {}) => {
       const logs: string[] = [];
-      const o = opts(t, {
+      const r2 = fakeTarget();
+      const o = opts(r2.t, {
         outDir: await liveDir(),
-        datasetVersion: v,
-        derivedDir: derivedDir(['project-histories.json']),
-        log: (s: string) => logs.push(s)
+        datasetVersion: LIVE,
+        sizeOf: r2.sizeOf,
+        fetchImpl: r2.fetchImpl,
+        log: (s: string) => logs.push(s),
+        ...over
+      });
+      return { ...r2, o, logs };
+    };
+    const puts = (calls: string[]) =>
+      calls.filter((c) => c.startsWith('put')).map((c) => c.slice('put '.length));
+    const listKey = (group: GroupName) => LIST_URLS[group].slice(1);
+    /** The list of `group` as it is kept. */
+    const kept = async (group: GroupName) => (await savedGroup(group, KEYS[group]))!;
+    /** Changes the kept list of `group`, as another machine's build of the key could be. */
+    const publishedAs = async (group: GroupName, edit: (list: GroupList) => void) => {
+      const list = structuredClone((await kept(group)).list);
+      edit(list);
+      return JSON.stringify(list);
+    };
+
+    it('an unchanged group sends nothing and asks for no sizes', async () => {
+      const { bodies, logs, o, fetchImpl } = await run();
+      expect(await upload(o)).toBe(0);
+      logs.length = 0;
+      const files = [...bodies.keys()].filter((url) => url.startsWith('/data/files/')).length;
+      const { t, calls } = fakeTarget();
+      const asked: string[] = [];
+      const recording: typeof fetch = async (input, init) => {
+        asked.push(String(input));
+        return fetchImpl(input, init);
+      };
+      const sizeOf = async () => {
+        throw new Error('asked');
+      };
+      expect(await upload({ ...o, target: t, sizeOf, fetchImpl: recording })).toBe(0);
+      expect(puts(calls)).toEqual([`data/${LIVE}/report.json`, `data/${LIVE}/manifest.json`]);
+      expect(asked).toHaveLength(2);
+      for (const url of asked) expect(url).toMatch(/\/data\/groups\/\w+\/\w+\.json\?check=\d+$/);
+      expect(logs.join('\n')).toContain(`map ${KEYS.map}: already published`);
+      expect(logs.at(-1)).toBe(`0 file(s) sent (0.0 MB), ${files} already there`);
+    });
+
+    it('sends only the group that is not published', async () => {
+      const { calls, o, bodies } = await run();
+      bodies.set(LIST_URLS.simulation, await publishedAs('simulation', () => {}));
+      expect(await upload(o)).toBe(0);
+      const { list } = await kept('simulation');
+      const keys = puts(calls);
+      expect(keys).not.toContain(listKey('simulation'));
+      expect(keys).toContain(listKey('map'));
+      const own = new Set((await kept('map')).list.files.map((f) => f.url));
+      for (const f of [...list.files, ...list.checkFiles])
+        if (!own.has(f.url)) expect(keys).not.toContain(f.url.slice(1));
+    });
+
+    it('a group list goes up after its files and before the manifest', async () => {
+      const { calls, o, bodies, t } = await run();
+      const types: unknown[][] = [];
+      const put = t.put;
+      t.put = async (key, file, ...rest) => {
+        if (key.startsWith('data/groups/')) types.push(rest);
+        await put(key, file, ...rest);
+      };
+      expect(await upload(o)).toBe(0);
+      const keys = puts(calls);
+      const manifest = keys.indexOf(`data/${LIVE}/manifest.json`);
+      for (const group of ['simulation', 'map'] as const) {
+        const { list } = await kept(group);
+        const at = keys.indexOf(listKey(group));
+        for (const f of [...list.files, ...list.checkFiles]) {
+          expect(keys.indexOf(f.url.slice(1)), f.name).toBeGreaterThanOrEqual(0);
+          expect(keys.indexOf(f.url.slice(1)), f.name).toBeLessThan(at);
+        }
+        expect(at).toBeLessThan(manifest);
+        expect(JSON.parse(bodies.get(LIST_URLS[group])!.toString())).toEqual(list);
+      }
+      expect(types).toEqual(
+        Array(2).fill(['application/json', 'public, max-age=31536000, immutable'])
+      );
+      // What a build keeps beside them stays here.
+      expect([...bodies.values()].map(String)).not.toContain('never published');
+      expect(keys.filter((k) => k.includes('/checks/'))).toEqual([]);
+    });
+
+    it('a list is never put when one of its files keeps failing', async () => {
+      const failing: Record<string, number> = {};
+      const r2 = fakeTarget([], failing);
+      const { o, logs } = await run({ target: r2.t });
+      const [check] = (await kept('simulation')).list.checkFiles;
+      failing[check.url.slice(1)] = 99;
+      expect(await upload(o)).toBe(1);
+      const keys = puts(r2.calls);
+      expect(keys).not.toContain(listKey('simulation'));
+      expect(keys).not.toContain(`data/${LIVE}/manifest.json`);
+      // The other group is whole.
+      expect(keys).toContain(listKey('map'));
+      expect(logs.join('\n')).toContain(`failed: ${check.name}: flaky`);
+    });
+
+    it('a published list is never put again', async () => {
+      const { calls, o, bodies, t } = await run();
+      const published = await publishedAs('map', (list) => void (list.part.timings.tiles = 5));
+      // Another machine publishes the key while this one sends its files.
+      const put = t.put;
+      t.put = async (...a) => {
+        bodies.set(LIST_URLS.map, published);
+        await put(...a);
+      };
+      expect(await upload(o)).toBe(0);
+      expect(puts(calls)).not.toContain(listKey('map'));
+      expect(bodies.get(LIST_URLS.map)).toBe(published);
+    });
+
+    it('stops when another list was published under the key meanwhile', async () => {
+      const { calls, o, bodies, t, logs } = await run();
+      const other = await publishedAs(
+        'map',
+        ({ files }) => void (files[0].sha256 = 'a'.repeat(64))
+      );
+      const put = t.put;
+      t.put = async (...a) => {
+        bodies.set(LIST_URLS.map, other);
+        await put(...a);
+      };
+      expect(await upload(o)).toBe(1);
+      expect(puts(calls)).not.toContain(listKey('map'));
+      expect(puts(calls)).not.toContain(`data/${LIVE}/manifest.json`);
+      expect(logs.join('\n')).toMatch(/basemap\.pmtiles.*\n?.*MAP_REVISION/);
+    });
+
+    it.each([
+      ['simulation', 'SIMULATION_REVISION', 'checkFiles', 'project-histories.json'],
+      ['map', 'MAP_REVISION', 'files', 'basemap.pmtiles']
+    ] as const)(
+      'refuses a %s whose published list has other files, before any put',
+      async (group, revision, field, name) => {
+        const { calls, o, bodies, logs } = await run({ rawDir: '/nonexistent' });
+        const other = await publishedAs(
+          group,
+          (list) => void (list[field][0].sha256 = 'a'.repeat(64))
+        );
+        bodies.set(LIST_URLS[group], other);
+        expect(await upload(o)).toBe(1);
+        expect(puts(calls)).toEqual([]);
+        const said = logs.join('\n');
+        expect(said).toContain(`refusing to upload: ${group} ${KEYS[group]} is published`);
+        expect(said).toContain(name);
+        expect(said).toContain(revision);
+        // A plain build would take the kept copy again.
+        expect(said).toContain((await kept(group)).dir);
+        expect(said).toMatch(/without --force or --fresh/);
+      }
+    );
+
+    it.each([
+      ['an error', () => new Response('no', { status: 503 }), 'answered 503'],
+      ['a page', () => new Response('<html>'), 'JSON'],
+      ["another group's list", () => new Response('{"schema":1,"group":"simulation"}'), 'map']
+    ])('stops, naming the list, when the site answers %s', async (_, answer, why) => {
+      const { calls, o, logs } = await run({
+        fetchImpl: async (input: RequestInfo | URL) =>
+          String(input).includes('/groups/map/') ? answer() : new Response('', { status: 404 })
       });
       expect(await upload(o)).toBe(1);
-      expect(calls).toEqual([]);
-      expect(logs).toEqual([expect.stringContaining('project-histories.json')]);
+      expect(puts(calls)).toEqual([]);
+      expect(logs.at(-1)).toContain(LIST_URLS.map);
+      expect(logs.at(-1)).toContain(why);
+    });
+
+    it('--local asks for no list and puts both', async () => {
+      const fetchImpl = async () => {
+        throw new Error('asked');
+      };
+      const { calls, o } = await run({ local: true, fetchImpl });
+      expect(await upload(o)).toBe(0);
+      expect(puts(calls)).toEqual(expect.arrayContaining([listKey('simulation'), listKey('map')]));
+    });
+
+    /** Uploads, expecting a refusal before the target is asked anything. */
+    const refused = async (r: Awaited<ReturnType<typeof run>>): Promise<string> => {
+      expect(await upload(r.o)).toBe(1);
+      expect(r.calls).toEqual([]);
+      return r.logs.join('\n');
+    };
+    it('refuses, sending nothing, when a group is not saved', async () => {
+      const r = await run();
+      rmSync((await kept('map')).dir, { recursive: true });
+      expect(await refused(r)).toContain(`refusing to upload: map ${KEYS.map} is not saved`);
+    });
+    it('refuses, sending nothing, when a saved group is damaged', async () => {
+      const r = await run();
+      writeFileSync(join((await kept('simulation')).dir, 'working/record-targets.json'), 'x');
+      expect(await refused(r)).toMatch(/simulation.* is damaged: record-targets\.json/);
+    });
+    it('refuses a live manifest that names no groups', async () => {
+      const r = await run();
+      const file = join(r.o.outDir, 'manifest.json');
+      const { groups: _, ...older } = JSON.parse(readFileSync(file, 'utf8'));
+      writeFileSync(file, JSON.stringify(older));
+      expect(await refused(r)).toMatch(/names no groups.*rebuild/);
+    });
+    it.each([
+      ['misses a file the manifest names', (l: GroupList) => void l.files.splice(0, 1)],
+      [
+        'has a file the manifest does not name',
+        (l: GroupList) => void l.files.push({ ...l.files[0], name: 'more.pmtiles' })
+      ],
+      [
+        'has another address',
+        (l: GroupList) =>
+          void Object.assign(l.files[0], { url: `/data/files/${'a'.repeat(64)}.pmtiles` })
+      ]
+    ])('refuses a manifest beside a list that %s', async (_, edit) => {
+      const r = await run();
+      const { list } = await kept('map');
+      if (list.files[0].name !== 'basemap.pmtiles') throw new Error('another first file');
+      const edited = structuredClone(list);
+      edit(edited);
+      edits.list = edited;
+      expect(await refused(r)).toMatch(/refusing to upload: (basemap|more)\.pmtiles/);
+    });
+    it('refuses a file of the built folder that is in neither group', async () => {
+      const r = await run();
+      writeFileSync(join(r.o.outDir, 'extra.json'), '{}');
+      expect(await refused(r)).toContain('extra.json is in neither group');
+    });
+    it("refuses a list with a path of this machine's", async () => {
+      const r = await run();
+      const { dir } = await kept('map');
+      resaved(dir, ({ part }) => part.warnings.push(`cannot read ${homedir()}/raw/a.zip`));
+      expect(await refused(r)).toMatch(/map .*holds .*path of this machine/);
     });
     it('are not asked of a fixture version', async () => {
       const { t, calls } = fakeTarget();
-      expect(await upload(opts(t, { derivedDir: '/nonexistent' }))).toBe(0);
-      expect(calls.filter((c) => c.includes('/checks/'))).toEqual([]);
+      expect(await upload(opts(t))).toBe(0);
+      expect(calls.filter((c) => c.includes('/groups/'))).toEqual([]);
     });
   });
   it('skips the lock check for fixture versions', async () => {

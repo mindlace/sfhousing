@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { copyFiles } from '../lib/copy-file';
 import { namesUnder } from '../lib/content-address';
@@ -28,6 +28,19 @@ describe('copyFiles', () => {
       expect(readFileSync(join(to, name), 'utf8')).toBe(`the bytes of ${name}`);
     writeFileSync(join(to, 'a.bin'), 'changed');
     expect(readFileSync(join(from, 'a.bin'), 'utf8')).toBe('the bytes of a.bin');
+  });
+
+  it('writes over what a clone left when it stopped part of the way', () => {
+    const [from, to] = [join(dir, 'from'), join(dir, 'to')];
+    const stopped = (files: readonly string[], folder: string): boolean => {
+      copyFileSync(files[0], join(folder, basename(files[0])));
+      if (files[1]) writeFileSync(join(folder, basename(files[1])), 'the by');
+      return false;
+    };
+    copyFiles(from, to, NAMES, stopped);
+    expect(namesUnder(to)).toEqual(NAMES);
+    for (const name of NAMES)
+      expect(readFileSync(join(to, name), 'utf8')).toBe(`the bytes of ${name}`);
   });
 
   it('throws for a file that is not there', () => {

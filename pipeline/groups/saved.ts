@@ -1,7 +1,15 @@
 // The finished groups this machine keeps, each under its key in the shared cache, for every
 // worktree: `<cache root>/products/<group>/<key>/` with `group.json`, `files/` and `working/`.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { tempSibling } from '../lib/atomic';
@@ -18,7 +26,10 @@ import { copyFiles } from '../lib/copy-file';
 import type { GroupName } from './declare';
 import type { MapPart, SimulationPart } from './part';
 
-/** A group's own list of what it made: what is published of it beside its files. */
+/**
+ * A group's own list of what it made: what is published of it beside its files. It is never
+ * replaced once it is published, so it holds nothing of the machine but what `packages` says.
+ */
 export interface GroupList {
   schema: 1;
   group: GroupName;
@@ -92,7 +103,7 @@ export function parseGroupList(json: unknown, group: GroupName, key: string): Gr
     files: z.array(addressedSchema).min(1),
     checkFiles: z.array(addressedSchema),
     part: PART_SCHEMAS[group],
-    packages: z.record(z.string(), z.string())
+    packages: z.object({ node: z.string(), platform: z.string() }).catchall(z.string())
   });
   const parsed = schema.safeParse(json);
   if (!parsed.success) {
@@ -126,7 +137,14 @@ export function changedFile(
 }
 
 /** A saved copy that is not what was saved: it is never used, and the next save replaces it. */
-export class DamagedGroupError extends BuildError {}
+export class DamagedGroupError extends BuildError {
+  /** The copy was replaced or removed while it was read, and nothing is known to be wrong. */
+  readonly moved: boolean;
+  constructor(message: string, opts: ErrorOptions & { moved?: boolean } = {}) {
+    super(message, opts);
+    this.moved = opts.moved ?? false;
+  }
+}
 
 export const productsDir = (): string => join(cacheRoot(), 'products');
 const groupDir = (group: GroupName, key: string): string => join(productsDir(), group, key);
@@ -191,7 +209,10 @@ async function keptCopy(
   check: (record: SavedRecord, own: GroupFolders) => Promise<void>
 ): Promise<SavedGroup | null> {
   const dir = groupDir(group, key);
-  if (!existsSync(dir)) return null;
+  // Every save makes a folder of its own, so another number means another copy.
+  const folder = () => statSync(dir, { throwIfNoEntry: false })?.ino;
+  const read = folder();
+  if (read === undefined) return null;
   try {
     const record = readRecord(dir, group, key);
     await check(record, foldersIn(dir));
@@ -200,6 +221,14 @@ async function keptCopy(
   } catch (e) {
     // A full disk says nothing about the copy.
     if ((e as NodeJS.ErrnoException).code === 'ENOSPC') throw e;
+    if (folder() !== read)
+      throw new DamagedGroupError(
+        `the saved copy ${dir} was replaced or removed while it was read`,
+        {
+          cause: e,
+          moved: true
+        }
+      );
     const why = e instanceof Error ? e.message : String(e);
     throw new DamagedGroupError(`the saved copy ${dir} is damaged: ${why}`, { cause: e });
   }
@@ -208,7 +237,7 @@ async function keptCopy(
 /**
  * The copy of `group` kept under `key`, every file of it checked against its hash; null when none
  * is kept. Throws a `DamagedGroupError`, which names the copy and what is wrong, when it is not
- * whole.
+ * whole, and one that is `moved` when another build replaced the copy meanwhile.
  */
 export function savedGroup(group: GroupName, key: string): Promise<SavedGroup | null> {
   return keptCopy(group, key, holdTo);

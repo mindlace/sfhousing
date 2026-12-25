@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
+import { manifestFiles, type Manifest } from '../../src/lib/data/manifest';
+import { FONT_STACKS } from '../config/map';
 import { addressFiles, hashFile, type AddressedFile } from '../lib/content-address';
 import { pastCaches, transferAll } from '../lib/content-upload';
 import type { GroupName } from './declare';
@@ -63,8 +65,46 @@ export async function publishedList(
   key: string,
   site: Site
 ): Promise<GroupList | null> {
-  const json = await publishedJson(groupListUrl(group, key), site);
-  return json === null ? null : parseGroupList(json, group, key);
+  const url = groupListUrl(group, key);
+  const json = await publishedJson(url, site);
+  if (json === null) return null;
+  try {
+    return parseGroupList(json, group, key);
+  } catch (e) {
+    throw new Error(`${site.origin.replace(/\/+$/, '')}${url}: ${message(e)}`, { cause: e });
+  }
+}
+
+/**
+ * Where the manifest and the lists of its groups do not name the same files by the same addresses,
+ * a line a file. A manifest names the fonts by one pattern: every file under `fonts/`, the licence
+ * too, has to lie in that folder. The record check's files are in the list alone.
+ */
+export function listProblems(m: Manifest, lists: Record<GroupName, GroupList>): string[] {
+  const listed = [...lists.simulation.files, ...lists.map.files];
+  const urls = new Map(listed.map((f) => [f.name, f.url]));
+  const stacks = Object.values(FONT_STACKS);
+  const named = new Map(
+    manifestFiles(m, { stacks, ranges: ['0-255'] }).map((f) => [f.name, f.url])
+  );
+  const glyphs = m.glyphs.replace('{fontstack}/{range}.pbf', '');
+  const twice = listed.filter((f, i) => listed.findIndex((g) => g.name === f.name) !== i);
+  return [
+    ...twice.map((f) => `${f.name}: both groups' lists have it`),
+    ...[...named].flatMap(([name, url]) => {
+      const own = urls.get(name);
+      if (own === url) return [];
+      const other = own === undefined ? "it is in neither group's list" : `its group's list ${own}`;
+      return [`${name}: the manifest names ${url}, ${other}`];
+    }),
+    ...listed.flatMap(({ name, url }) => {
+      if (named.has(name)) return [];
+      const font = name.startsWith('fonts/') ? glyphs + name.slice('fonts/'.length) : null;
+      if (font === url) return [];
+      const other = font ? `the manifest's glyphs give ${font}` : 'the manifest does not name it';
+      return [`${name}: its group's list names ${url}, ${other}`];
+    })
+  ].sort();
 }
 
 async function download(file: AddressedFile, to: string, site: Site): Promise<void> {

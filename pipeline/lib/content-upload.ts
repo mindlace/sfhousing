@@ -119,15 +119,15 @@ export async function transferAll<T extends { name: string }>(
  * stop the others, so that a second run has only the failed ones left; then this throws a
  * TransferError.
  */
-export async function sendMissing(
-  files: readonly AddressedFile[],
-  a: { sizeOf: SizeOf; put(file: AddressedFile): Promise<void> }
+export async function sendMissing<T extends AddressedFile>(
+  files: readonly T[],
+  a: { sizeOf: SizeOf; put(file: T): Promise<void> }
 ): Promise<{ sent: number; present: number; bytes: number }> {
-  const byUrl = new Map<string, AddressedFile>();
+  const byUrl = new Map<string, T>();
   for (const f of files) if (!byUrl.has(f.url)) byUrl.set(f.url, f);
   const distinct = [...byUrl.values()];
 
-  const present = new Set<AddressedFile>();
+  const present = new Set<T>();
   await transferAll(distinct, REQUESTS_AT_ONCE, async (f) => {
     if ((await a.sizeOf(f.url)) === f.bytes) present.add(f);
   });

@@ -10,7 +10,7 @@ import {
   type GroupList
 } from '../../groups/saved';
 import { addressFiles, namesUnder } from '../../lib/content-address';
-import { newCache, resaved, tmp } from '../helpers/fake-groups';
+import { MADE_WITH, newCache, resaved, tmp } from '../helpers/fake-groups';
 
 const KEY = '0123456789abcdef';
 const part: MapPart = {
@@ -46,7 +46,7 @@ async function finished(tiles: string) {
     files,
     checkFiles: [],
     part,
-    packages: {}
+    packages: MADE_WITH
   };
   return { list, from: { outDir, workingDir } };
 }
@@ -116,6 +116,13 @@ describe('saveGroup and savedGroup', () => {
     expect(text).toMatch(was);
     writeFileSync(file, text.replace(was, now));
     await expect(savedGroup('map', KEY)).rejects.toThrow(/damaged: .*group\.json.*hash/);
+  });
+
+  it.each(['node', 'platform'])('refuse a list that does not say its %s', async (name) => {
+    const { list } = await finished('tiles');
+    const packages = { ...MADE_WITH, [name]: undefined };
+    const json: unknown = JSON.parse(JSON.stringify({ ...list, packages }));
+    expect(() => parseGroupList(json, 'map', KEY)).toThrow(`packages.${name}`);
   });
 
   it('refuse a list whose check files are not those of its group', async () => {

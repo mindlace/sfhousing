@@ -18,6 +18,7 @@ const RootRelativeUrl = z
   );
 
 export const CELL_ID_RE = /^-?\d+_-?\d+$/;
+const GroupKey = z.string().regex(/^[0-9a-f]{16}$/);
 const IsoDate = z.iso.datetime({ offset: true });
 
 export const ManifestSourceSchema = z.object({
@@ -81,6 +82,12 @@ const ManifestBaseSchema = z.object({
       })
     })
     .optional(),
+  /**
+   * The keys of the two groups of files the dataset is made of, each group's list at
+   * `/data/groups/<group>/<key>.json`; the app reads neither. Optional: fixtures and older
+   * datasets have none.
+   */
+  groups: z.object({ simulation: GroupKey, map: GroupKey }).optional(),
   /**
    * Derived at parse, never read from the file: true exactly when the raw manifest has a
    * `scenarios.lesscars` object, so its basemap holds a `roads_lc` source layer.
