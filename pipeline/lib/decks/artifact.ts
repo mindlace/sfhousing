@@ -1,7 +1,8 @@
 // The locked `bridge-decks` artifact: decks.json (a DeckLine a deck, its ends not yet landed),
 // measured.json (MeasuredTops, for V46), unseen.json (UnseenSlab, for the build report; neither is
-// served) and inputs.json, written by `npm run pipeline -- decks` and read by `build`. The lock entry's upstreamVersion carries 12-hex
-// prefixes of every recorded input, so the stale checks need only the locks.
+// served) and inputs.json, written by `npm run pipeline -- decks` and read by `build`. The lock
+// entry's upstreamVersion carries 12-hex prefixes of every recorded input, so the stale checks need
+// only the locks.
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import {
@@ -49,7 +50,8 @@ export interface DeckLine extends Pick<Deck, 'id' | 'structure' | 'paint' | 'sla
   ];
   /** The ends that meet another deck or the edge of the map: never carried on. */
   square: [boolean, boolean];
-  /** The edge of the map cuts the road past an end: that end is square where the road does not land. */
+  /** The edge of the map cuts the road past an end: that end is square where the road does not
+   *  land. */
   approachAtEdge: [boolean, boolean];
 }
 
@@ -83,9 +85,9 @@ export interface MeasuredTops {
 }
 
 /**
- * One run of unseen.json: its stations, about 2 m apart, where the slab is over 2 m above the ground
- * and the cloud has nothing within 1 m of its top. The ground is class 2 at the line, else the
- * nearest to it, or the USGS elevation where the cloud has 'no point' at all.
+ * One run of unseen.json: its stations, about 2 m apart, where the slab is over 2 m above the
+ * ground and the cloud has nothing within 1 m of its top. The ground is class 2 at the line, else
+ * the nearest to it, or the USGS elevation where the cloud has 'no point' at all.
  */
 export interface UnseenSlab {
   id: string;
@@ -99,7 +101,7 @@ export interface UnseenSlab {
   ][];
 }
 
-const SCHEMA = 'decks/1';
+const SCHEMA = 'decks/2';
 const HINT = 'run npm run pipeline -- decks';
 
 /** Full sha256 hex of every recorded input; 'none' = the source is absent from its lock. */
@@ -128,7 +130,7 @@ export function decksInputsOf(lock: Lock, lidarLock: Lock | null, code: string):
 
 const prefix = (h: string): string => h.slice(0, 12);
 
-/** 'decks/1 code=<12> config=<12> overture-roads=<12> …' in DECKS_RECORDED order. */
+/** 'decks/2 code=<12> config=<12> overture-roads=<12> …' in DECKS_RECORDED order. */
 export function decksUpstreamVersion(i: DecksInputs): string {
   const parts = [`code=${prefix(i.code)}`, `config=${prefix(i.config)}`];
   for (const id of DECKS_RECORDED) parts.push(`${id}=${prefix(i.sources[id])}`);

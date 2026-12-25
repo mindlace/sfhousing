@@ -133,7 +133,7 @@ describe('what the decks were derived from', () => {
       }
     });
     expect(decksUpstreamVersion(inputs)).toMatch(
-      /^decks\/1 code=c{12} config=\w{12} overture-roads=\w{12} protomaps-basemap=none usgs-3dep-13=none usgs-lidar-sf=none$/
+      /^decks\/2 code=c{12} config=\w{12} overture-roads=\w{12} protomaps-basemap=none usgs-3dep-13=none usgs-lidar-sf=none$/
     );
   });
 
@@ -180,8 +180,15 @@ describe('what the decks were derived from', () => {
 
   it('stops on an entry in another format', () => {
     const odd = { sources: [...main().sources, source(DECKS_ID, '')] };
-    expect(decksLockProblem(odd)).toMatch(/not decks\/1: v: run npm run pipeline -- decks$/);
+    expect(decksLockProblem(odd)).toMatch(/not decks\/2: v: run npm run pipeline -- decks$/);
     expect(decksStaleWarnings(odd, lidar(), CODE)).toEqual([]);
+
+    // decks.json had no approachAtEdge then
+    const [now] = withDecks({ sources: [] }).sources;
+    const before = { ...now, upstreamVersion: now.upstreamVersion.replace(/^decks\/2/, 'decks/1') };
+    expect(decksLockProblem({ sources: [...main().sources, before] })).toMatch(
+      /not decks\/2: decks\/1 code=.*: run npm run pipeline -- decks$/
+    );
   });
 
   it('never reads ground-surface', () => {

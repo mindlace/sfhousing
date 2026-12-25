@@ -24,10 +24,10 @@
           "url": "derived:bridge-decks/unseen.json"
         },
         {
-          "archiveKey": "sources/6aeaf54ea71dac532479849d1d82a25570ecd71163c30aeb39363b3abbc61106.json",
+          "archiveKey": "sources/c99e0a0237db28a961e9f75fa3a98682a3ef2d9f956599d09312456958895f4a.json",
           "bytes": 380,
           "name": "bridge-decks/inputs.json",
-          "sha256": "6aeaf54ea71dac532479849d1d82a25570ecd71163c30aeb39363b3abbc61106",
+          "sha256": "c99e0a0237db28a961e9f75fa3a98682a3ef2d9f956599d09312456958895f4a",
           "url": "derived:bridge-decks/inputs.json"
         }
       ],
@@ -37,7 +37,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 1,
-      "upstreamVersion": "decks/1 code=fd29ef019b11 config=ca680b8e28a7 overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "decks/2 code=f16f8db3fc11 config=ca680b8e28a7 overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [

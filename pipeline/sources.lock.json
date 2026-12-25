@@ -24,10 +24,10 @@
           "url": "derived:bridge-decks/unseen.json"
         },
         {
-          "archiveKey": "sources/e9ed5533a5d3b0f56581d9edffb561fcf92b1d5e38e0d2910b17121970bfce95.json",
+          "archiveKey": "sources/a18134ccbd01e6facfad54a59b9887e722a4f8121d9185445c622d3e29bb5994.json",
           "bytes": 500,
           "name": "bridge-decks/inputs.json",
-          "sha256": "e9ed5533a5d3b0f56581d9edffb561fcf92b1d5e38e0d2910b17121970bfce95",
+          "sha256": "a18134ccbd01e6facfad54a59b9887e722a4f8121d9185445c622d3e29bb5994",
           "url": "derived:bridge-decks/inputs.json"
         }
       ],
@@ -35,9 +35,9 @@
       "id": "bridge-decks",
       "label": "Bridge decks (USGS 3DEP LiDAR 2023 and OpenStreetMap)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-25T10:23:24.751Z",
+      "retrievedAt": "2026-12-25T10:50:46.408Z",
       "rowCount": 651,
-      "upstreamVersion": "decks/1 code=fd29ef019b11 config=ca680b8e28a7 overture-roads=d38b501cd925 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
+      "upstreamVersion": "decks/2 code=f16f8db3fc11 config=ca680b8e28a7 overture-roads=d38b501cd925 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
     },
     {
       "files": [
