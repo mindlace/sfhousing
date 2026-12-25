@@ -19,6 +19,7 @@ import {
   type NoHouseFront
 } from './house.js';
 import { addedTriangles, FRONT_FALLBACKS, pieceKey, type FrontBuilder } from './join.js';
+import { recordAtStair } from './measured-stair.js';
 import type { RoofSurvey } from './roof-survey.js';
 
 export const FRONT_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER',
@@ -116,6 +117,8 @@ export function emptyFrontCounts(): Record<string, number> {
       '.body.today_given_up',
       '.body.false_front',
       '.stair_cleared',
+      '.stair_moved_door',
+      '.stair_given',
       '.untidied',
       '.added_triangles',
       '.added_mean_x10',
@@ -134,6 +137,12 @@ const byBid = (pieces: readonly ArtifactPiece[]): Map<string, ArtifactPiece[]> =
   return out;
 };
 
+/** The ground of a stair before the front line, and the house's record with its door there. */
+interface MeasuredStair {
+  ground: Ring[];
+  record: FrontRecord;
+}
+
 /** A house's fronts, or why there are none, on the body that it stands on. */
 interface OnBody {
   got: ReturnType<typeof builtFront>;
@@ -144,17 +153,24 @@ interface OnBody {
   hasFalseFront?: boolean;
 }
 
-/** With its low ground given up where a front can be built so, else on the whole of its body. */
+/**
+ * With its low ground given up and its door at the stair there where a front can be built so; else
+ * with its door as recorded; else on the whole of its body.
+ */
 function builtFront(
   build: FrontBuilder,
-  h: House
-): (HouseFront & { isCleared: boolean }) | NoHouseFront {
-  if (h.low?.length) {
-    const got = houseFront(build, h);
-    if (!('fallback' in got)) return { ...got, isCleared: true };
+  h: House,
+  stair?: MeasuredStair
+): (HouseFront & { on: MeasuredStair | null }) | NoHouseFront {
+  if (stair) {
+    const { ground, record } = stair;
+    for (const own of record === h.record ? [record] : [record, h.record]) {
+      const got = houseFront(build, { ...h, low: ground, record: own });
+      if (!('fallback' in got)) return { ...got, on: { ground, record: own } };
+    }
   }
-  const got = houseFront(build, { ...h, low: [] });
-  return 'fallback' in got ? got : { ...got, isCleared: false };
+  const got = houseFront(build, h);
+  return 'fallback' in got ? got : { ...got, on: null };
 }
 
 /** What a house with its fronts gives to its rows, by piece. */
@@ -197,7 +213,8 @@ function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
  * today's shape without a contest, `today` the same after one, in as many parts as there are
  * reasons (`KEPT_REASONS`, and `given_up` where no front can be built on the clean body, which the
  * row's `why` then tells). `false_front` are those of `clean` with today's street wall.
- * `stair_cleared` are the houses whose body gave up a low part before the front line.
+ * `stair_cleared` are the houses whose body gave up a low part before the front line; of the
+ * guessed ones among them, `stair_moved_door` had their door elsewhere and `stair_given` no stair.
  */
 export function frontRows(
   city: CityFronts,
@@ -217,7 +234,8 @@ export function frontRows(
   const onClean = (
     h: House,
     side: StreetSide,
-    roof: HouseRoof
+    roof: HouseRoof,
+    stair?: MeasuredStair
   ): Pick<OnBody, 'kept' | 'why' | 'hasFalseFront'> & {
     got: Exclude<OnBody['got'], NoHouseFront> | null;
   } => {
@@ -226,7 +244,7 @@ export function frontRows(
       const { pieces, kept, withoutFalseFront } = contestOf({ ...h, roof, side });
       if (!pieces) return { got: null, kept: kept! };
       const on = (own: ArtifactPiece[]) =>
-        builtFront(city.build, { ...h, pieces: own, today: h.pieces });
+        builtFront(city.build, { ...h, pieces: own, today: h.pieces }, stair);
       const first = on(pieces);
       // a shorter front does not take off the whole street wall: what it leaves would stand alone
       const isLeftOver =
@@ -244,10 +262,16 @@ export function frontRows(
     const roof = city.roofs?.of(bid);
     const side = h.sides.find((s) => s.role === 'main');
     if (!roof || !side) return { got: builtFront(city.build, h), body: 'no_lidar' };
-    const onLow = { ...h, low: roof.low };
-    const { got, ...rest } = onClean(onLow, side, roof);
+    const { low } = roof;
+    const stair = low
+      ? {
+          ground: low.ground,
+          record: recordAtStair(h.record, { lengthM: side.lengthM, middleU: low.middleU })
+        }
+      : undefined;
+    const { got, ...rest } = onClean(h, side, roof, stair);
     if (got) return { got, body: 'clean', ...rest };
-    return { got: builtFront(city.build, onLow), body: 'today', ...rest };
+    return { got: builtFront(city.build, h, stair), body: 'today', ...rest };
   };
   const outcomeOf = (bid: string, own: ArtifactPiece[], record: FrontRecord) => {
     try {
@@ -297,7 +321,12 @@ export function frontRows(
     counts[`solids.fronts.body.${got.body}`]++;
     if (got.kept) counts[`solids.fronts.body.today_${got.kept}`]++;
     if (got.hasFalseFront) counts['solids.fronts.body.false_front']++;
-    if (got.isCleared) counts['solids.fronts.stair_cleared']++;
+    if (got.on) {
+      const { doorSide, stair } = got.on.record;
+      counts['solids.fronts.stair_cleared']++;
+      if (doorSide !== record.doorSide) counts['solids.fronts.stair_moved_door']++;
+      if (stair !== record.stair) counts['solids.fronts.stair_given']++;
+    }
     for (const retry of got.retries) counts[`solids.fronts.retry.${retry}`]++;
     counts['solids.fronts.untidied'] += got.untidied;
     counts['solids.fronts.added_triangles'] += sum;

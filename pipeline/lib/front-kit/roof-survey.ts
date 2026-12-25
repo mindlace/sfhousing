@@ -62,7 +62,7 @@ export async function readRoofSurvey(
         const cells = measuredCells(polygons, shift, mosaic);
         if (!cells?.k.length) return [];
         const side = mainSideOf(bid);
-        const low = side ? lowBefore(polygons, side, shift, mosaic) : [];
+        const low = side ? lowBefore(polygons, side, shift, mosaic) : null;
         return [[bid, { footprint: polygons.flat(), cells, low }]];
       })
     );

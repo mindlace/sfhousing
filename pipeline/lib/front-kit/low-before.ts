@@ -16,7 +16,16 @@ import { isVegCell } from '../lidar/derive.js';
 import type { LidarMosaic } from '../lidar/mosaic.js';
 import { cellMask } from '../lidar/raster.js';
 import { boundsOf } from '../near-index.js';
+import { clamp } from './levels.js';
 import { overlap, sideFrame } from './pavement.js';
+
+/** The low parts before a building's front line. */
+export interface LowPart {
+  /** The ground that the body gives up, EPSG:7131: that of the low parts, from the line on. */
+  ground: Ring[];
+  /** The middle of the largest one along the front, from its left end as seen from the street. */
+  middleU: number;
+}
 
 /** Further than any part of a building before its line. */
 const FAR_M = 1000;
@@ -43,7 +52,7 @@ const at = (sorted: readonly number[], share: number): number =>
   sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))];
 
 /**
- * The ground that the body gives up, EPSG:7131: that of the low parts, from the front line on.
+ * What the outline has before the front line that the LiDAR has low; null for nothing.
  *
  * @param footprint the building's polygons, EPSG:7131, each its outer ring and its holes
  * @param shift the raster stands at footprint + shift
@@ -53,7 +62,7 @@ export function lowBefore(
   side: StreetSide,
   shift: { dx: number; dy: number },
   mosaic: LidarMosaic
-): Ring[] {
+): LowPart | null {
   const sizes = FRONT_KIT.before;
   const { fromCity, toCity, lengthM } = sideFrame(side);
   const plan = region(footprint.flat().map((ring) => ring.map(fromCity)));
@@ -83,12 +92,12 @@ export function lowBefore(
     );
   };
   const before = parts.filter(isBefore);
-  if (!before.length) return [];
+  if (!before.length) return null;
   const [near, deep] = sizes.houseM;
   const behind = polygons(between(0, lengthM, -deep, -near)).flatMap(
     (polygon) => heightsOver(inCity(polygon), shift, mosaic).heights
   );
-  if (!behind.length) return [];
+  if (!behind.length) return null;
   const houseM = at(
     behind.sort((a, b) => a - b),
     0.5
@@ -99,7 +108,7 @@ export function lowBefore(
     return at(heights, sizes.share) < Math.min(sizes.lowM, sizes.houseShare * houseM);
   };
   const low = before.filter(isLow);
-  if (!low.length) return [];
+  if (!low.length) return null;
   const rest = parts.filter((part) => !low.includes(part));
   const around = overlap(inflate(union(...low), sizes.besideM), [
     [
@@ -109,5 +118,10 @@ export function lowBefore(
       [-FAR_M, FAR_M]
     ]
   ]);
-  return inCity(rest.length ? difference(around, union(...rest)) : around);
+  const [largest] = [...low].sort((a, b) => area(b) - area(a));
+  const us = largest[0].map(([u]) => clamp(u, 0, lengthM));
+  return {
+    ground: inCity(rest.length ? difference(around, union(...rest)) : around),
+    middleU: (Math.min(...us) + Math.max(...us)) / 2
+  };
 }

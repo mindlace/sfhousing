@@ -2,6 +2,7 @@
 // it about as near. Both are measured without their fronts, over the same cells of the raster.
 import { area, region, type Ring } from '../../../src/lib/solids/rings.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
+import type { LowPart } from './low-before.js';
 import type { FrontRecord } from '../fronts/record.js';
 import type { StreetSide } from '../fronts/sides.js';
 import { roofErrorOver, type RoofCells, type RoofErrorResult } from '../roofs/roof-error.js';
@@ -23,8 +24,8 @@ export function bodyOf(i: { todayMeanM: number; cleanMeanM: number }): 'today' |
 export interface HouseRoof {
   footprint: Ring[];
   cells: RoofCells;
-  /** The ground before the front line that it has low (`lowBefore`), EPSG:7131. */
-  low: Ring[];
+  /** What stands low before the front line (`lowBefore`). */
+  low: LowPart | null;
 }
 
 /** The measured height at a place of EPSG:7131, over the base; null on a cell not measured. */

@@ -13,6 +13,7 @@ import {
 } from '../lib/front-kit/contest';
 import { houseFront, type House } from '../lib/front-kit/house';
 import { lowBefore } from '../lib/front-kit/low-before';
+import { recordAtStair } from '../lib/front-kit/measured-stair';
 import { readRoofSurvey } from '../lib/front-kit/roof-survey';
 import { openDuck } from '../lib/duck';
 import { createFrontBuilder, wholeOf, type FrontBuilder } from '../lib/front-kit/join';
@@ -169,6 +170,26 @@ function roofOver(at: StreetSide, plan: Pt[], roofM: Heights): HouseRoof {
   };
 }
 
+describe('recordAtStair', () => {
+  const guessed = record({ source: 'guessed', type: 'GB', doorSide: 'right' });
+
+  it.each([
+    [0.4, 'left'],
+    [2.3, 'left'],
+    [2.5, 'centre'],
+    [5.1, 'centre'],
+    [5.3, 'right'],
+    [7.2, 'right']
+  ] as const)('puts the door nearest to a stair at %d m', (middleU, doorSide) => {
+    expect(recordAtStair(guessed, { lengthM: WIDE_M, middleU })).toEqual({
+      ...guessed,
+      doorSide,
+      doorLevel: 'upper',
+      stair: 'straight'
+    });
+  });
+});
+
 describe('lowBefore', () => {
   /** The house with a part 2 m wide before its front line, from `u0`, so far out and so high. */
   const withPart = (o: { u0?: number; outM?: number; wideM?: number; roofM: Heights }): Ring[] => {
@@ -184,7 +205,9 @@ describe('lowBefore', () => {
       [0, 0]
     ];
     const { fromCity } = sideFrame(side);
-    return region(roofOver(side, plan, roofM).low.map((ring) => ring.map(fromCity)));
+    return region(
+      (roofOver(side, plan, roofM).low?.ground ?? []).map((ring) => ring.map(fromCity))
+    );
   };
   const over =
     (partM: Heights): Heights =>
@@ -571,10 +594,10 @@ describe('frontRows with the LiDAR', () => {
       [1, 0],
       [0, 0]
     ];
-    const stairs = (partM: Heights) => {
+    const upper = { doorLevel: 'upper', stair: 'straight' } as const;
+    const stairs = (partM: Heights, over: Partial<FrontRecord> = upper) => {
       const h = boxes('GB', [plan, 9]);
-      const upper = { doorLevel: 'upper', stair: 'straight' } as const;
-      h.record = record({ type: 'GB', ...upper });
+      h.record = record({ type: 'GB', ...over });
       const roofM: Heights = (u, v) => (v > 0 ? partM(u, v) : 9);
       return { h, roof: roofOver(h.sides[0], plan, roofM) };
     };
@@ -588,7 +611,8 @@ describe('frontRows with the LiDAR', () => {
 
     it("gives its place to the kit's stair, on either body", () => {
       const { h, roof } = stairs((_, v) => 2.6 - v);
-      expect(Math.max(...roof.low.flat(2))).toBeGreaterThan(0);
+      expect(roof.low!.middleU).toBeCloseTo(2, 1);
+      expect(Math.max(...roof.low!.ground.flat(2))).toBeGreaterThan(0);
       const few = { ...roof, cells: { ...roof.cells, k: roof.cells.k.slice(0, 9) } };
       for (const [on, body] of [
         [roof, 'clean'],
@@ -602,6 +626,51 @@ describe('frontRows with the LiDAR', () => {
         expect(made.front.faces.some((f) => f.kind === FRONT_KIND.steps)).toBe(true);
         expect(solidEdgeUse(wholeOf(made)).open).toBe(0);
       }
+    });
+
+    /** The middle of the drawn stair along the front; null with none. */
+    const stairAt = (h: House, row: Record<string, unknown>): number | null => {
+      const { front } = drawn(row);
+      const { fromGrid } = sideFrame(h.sides[0]);
+      const us = [...front.faceOf].flatMap((f, i) =>
+        front.faces[f].kind === FRONT_KIND.steps ? [fromGrid(front.x[i], front.y[i])[0]] : []
+      );
+      return us.length ? (Math.min(...us) + Math.max(...us)) / 2 : null;
+    };
+    const noStair = { doorLevel: 'ground', stair: 'none' } as const;
+
+    it.each<[string, Partial<FrontRecord>, number | null, number, number]>([
+      ['with the stair on the other side', { ...upper, doorSide: 'right' }, 1, 1, 0],
+      ['with no stair', { ...noStair, doorSide: 'left' }, 1, 0, 1],
+      [
+        'with a tunnel at the other side',
+        { ...noStair, doorSide: 'right', entry: 'tunnel' },
+        1,
+        1,
+        1
+      ],
+      ['that has it there', { ...upper, doorSide: 'left' }, 1, 0, 0],
+      ['of a type with no stair', { ...noStair, type: 'AP', doorSide: 'right' }, null, 1, 0]
+    ])('sets a guessed record %s', (_, over, atU, moved, given) => {
+      const { h, roof } = stairs((_u, v) => 2.6 - v, { source: 'guessed', ...over });
+      const { rows, counts } = run(h, cityOf(h, roof));
+      expect(rows[0]).toMatchObject({ type: h.record.type, fallback: null });
+      if (atU === null) expect(stairAt(h, rows[0])).toBeNull();
+      else expect(stairAt(h, rows[0])).toBeCloseTo(atU, 0);
+      expect(counts['solids.fronts.stair_moved_door']).toBe(moved);
+      expect(counts['solids.fronts.stair_given']).toBe(given);
+    });
+
+    it('leaves a read record as it was read', () => {
+      const right = stairs((_, v) => 2.6 - v, { ...upper, doorSide: 'right' });
+      const rows = run(right.h, cityOf(right.h, right.roof)).rows;
+      expect(stairAt(right.h, rows[0])).toBeCloseTo(WIDE_M - 1, 0);
+      const none = stairs((_, v) => 2.6 - v, noStair);
+      const { rows: bare, counts } = run(none.h, cityOf(none.h, none.roof));
+      expect(stairAt(none.h, bare[0])).toBeNull();
+      expect(counts['solids.fronts.stair_cleared']).toBe(1);
+      expect(counts['solids.fronts.stair_moved_door']).toBe(0);
+      expect(counts['solids.fronts.stair_given']).toBe(0);
     });
 
     it('stays where it is as tall as the house', () => {

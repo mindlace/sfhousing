@@ -545,6 +545,18 @@ const porchLayout: LayoutOf = (r, s, limits) => ({
   hasVerandah: true
 });
 
+/** The types whose door may stand up a stair before the wall. */
+export const RAISED_DOOR_TYPES: ReadonlySet<FrontType> = new Set<FrontType>([
+  'GB',
+  'CT',
+  'FC',
+  'FCB',
+  'DH',
+  'MR',
+  'SS',
+  'CR'
+]);
+
 export const LAYOUTS: Record<FrontType, LayoutOf> = {
   GB: bayedLayout(houses('GB')),
   CT: bayedLayout(houses('CT')),

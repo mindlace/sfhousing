@@ -8,6 +8,7 @@ import {
 } from '../../src/lib/data/front-faces';
 import { FRONT_KIT } from '../front-kit-config';
 import type { FrontSite, TodaysRoof } from '../lib/front-kit/frame';
+import { RAISED_DOOR_TYPES } from '../lib/front-kit/layouts';
 import { levelsOf } from '../lib/front-kit/levels';
 import type { Front, KitSolid } from '../lib/front-kit/parts';
 import { frontOf } from '../lib/front-kit/types';
@@ -1050,6 +1051,16 @@ describe('a corner side', () => {
 
 describe('the types', () => {
   const { bay, garage, gable, shop, steps, awning, roof, modern, trim } = FRONT_KIND;
+
+  it('puts a door up a stair for the types that say so, and for no other', () => {
+    const upper = { doorLevel: 'upper', stair: 'straight', entry: 'recessed' } as const;
+    const raised = ALL.filter(
+      (type) =>
+        ofKind(frontOf(record(type, { ...USUAL[type], ...upper }), site({ toLotLineM: 6 })), steps)
+          .length
+    );
+    expect(raised).toEqual(ALL.filter((type) => RAISED_DOOR_TYPES.has(type)));
+  });
 
   it('gives each type what its row of the table names', () => {
     const missing: string[] = [];
