@@ -362,6 +362,11 @@ const OWN_BAYS: Partial<Record<FrontRecord['type'], number>> = {
 };
 
 const givenUpBy = (type: FrontRecord['type']): readonly Part[] => {
+  // the dormer is in what makes a CR, and the windows beside its garage are not
+  if (type === 'CR')
+    return GIVEN_UP.filter((p) => p !== 'ground windows').flatMap((p): Part[] =>
+      p === 'ornament' ? ['ground windows', p] : [p]
+    );
   const own = OWN_LAST[type];
   return own ? [...GIVEN_UP.filter((p) => p !== own && p !== 'bays'), own, 'bays'] : GIVEN_UP;
 };

@@ -11,6 +11,7 @@ import {
   addedTriangles,
   createFrontBuilder,
   laidOut,
+  sectionOf,
   wholeOf,
   type BuiltFront,
   type FrontBuilder,
@@ -25,6 +26,7 @@ import { FRONT_TYPES } from '../fronts-config';
 import type { FrontRecord } from '../lib/fronts/record';
 import type { StreetSide } from '../lib/fronts/sides';
 import type { ArtifactPiece } from '../lib/solids/assemble';
+import { loadLibrary } from '../lib/towers/join';
 
 const GROUND_M = 20;
 const record = (over: Partial<FrontRecord> = {}): FrontRecord => ({
@@ -183,6 +185,20 @@ describe('laidOut', () => {
     const holed = [rect(0, 0, 4, 4), [...rect(1, 1, 2, 2)].reverse()];
     for (const mirror of [1, -1])
       expect(area(laidOut(holed, ([u, v]) => [mirror * u, v]))).toBeCloseTo(15);
+  });
+});
+
+describe('sectionOf', () => {
+  it('gives a section, and throws rather than give an empty one', async () => {
+    const wasm = await loadLibrary();
+    const ring = rect(0, 0, 4, 3);
+    const section = sectionOf(wasm, [ring]);
+    expect(section.area()).toBeCloseTo(12);
+    section.delete();
+    // the library reads an outline that is inside out, or has no width, as nothing, and an empty
+    // block in a union can abort it
+    for (const empty of [[], [[...ring].reverse()], [rect(0, 0, 4, 0)]])
+      expect(() => sectionOf(wasm, empty)).toThrow(/a block with no ground/);
   });
 });
 
@@ -1397,7 +1413,7 @@ describe('frontRows', () => {
     expect(counts).toMatchObject({ 'solids.fronts': 1, 'solids.fronts.fallback.failed': 2 });
   });
 
-  it('stops on a library in doubt', () => {
+  it('stops on a library in doubt, naming the building', () => {
     const h = house();
     const overflow = (() => {
       const down = (): number => 1 + down();
@@ -1411,14 +1427,19 @@ describe('frontRows', () => {
       const stop: FrontBuilder = () => {
         throw trap;
       };
-      expect(() =>
+      const run = () =>
         frontRows(
           { ...cityOf(h, [h.record]), build: stop },
           h.pieces,
           lotsOf(h),
           emptyFrontCounts()
-        )
-      ).toThrow(trap as Error);
+        );
+      expect(run).toThrow(
+        expect.objectContaining({
+          message: `building b: ${(trap as Error).message}`,
+          cause: trap
+        })
+      );
       expect(isTrap(trap)).toBe(true);
     }
     expect(isTrap(new RangeError('front kit: a width of -1 m'))).toBe(false);

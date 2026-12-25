@@ -504,6 +504,17 @@ export function laidOut(rings: readonly Ring[], at: (p: Pt) => Pt): Ring[] {
   return area(moved) < 0 ? moved.map((ring) => ring.reverse()) : moved;
 }
 
+/**
+ * The section of upright blocks on the ground. Throws where the library finds no ground in it: an
+ * empty block can abort a later union, which would stop the run where a thrown error costs a house.
+ */
+export function sectionOf(wasm: Library, rings: Ring[]): InstanceType<Library['CrossSection']> {
+  const section = new wasm.CrossSection(rings);
+  if (!section.isEmpty()) return section;
+  section.delete();
+  throw new Error(`a block with no ground: ${JSON.stringify(rings)}`);
+}
+
 /** Triangles the fronts add to the pieces, by piece. */
 export function addedTriangles(
   built: Pick<BuiltFront, 'pieces'>,
@@ -642,7 +653,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       const [allOff, allAdd] = [off, add].map((of) => keep(wasm.Manifold.union(of)));
       /** Upright blocks of ground given in local metres. */
       const block = (rings: Ring[], low: number, high: number): Manifold => {
-        const section = keep(new wasm.CrossSection(rings));
+        const section = keep(sectionOf(wasm, rings));
         return keep(keep(wasm.Manifold.extrude(section, high - low)).translate([0, 0, low]));
       };
       // what stands between a front and a wall further back is made part of the body first, so that

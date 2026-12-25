@@ -8,6 +8,7 @@ import {
 } from '../../src/lib/data/front-faces';
 import { FRONT_KIT } from '../front-kit-config';
 import type { FrontSite, TodaysRoof } from '../lib/front-kit/frame';
+import { levelsOf } from '../lib/front-kit/levels';
 import type { Front, KitSolid } from '../lib/front-kit/parts';
 import { frontOf } from '../lib/front-kit/types';
 import type { FrontRecord, FrontType } from '../lib/fronts/record';
@@ -70,7 +71,8 @@ const ALL = Object.keys(USUAL) as FrontType[];
 const usual = (
   type: FrontType,
   over: Partial<FrontRecord> = {},
-  at: Partial<FrontSite> = {}
+  at: Partial<FrontSite> = {},
+  without: Parameters<typeof frontOf>[2] = {}
 ): Front => {
   const r = record(type, { ...USUAL[type], ...over });
   const isOnPlinth = r.floors === 1 || (r.garage === 'none' && !r.shop);
@@ -80,7 +82,8 @@ const usual = (
       roofM: isOnPlinth ? 3.3 * r.floors + 0.9 : 3 * r.floors,
       toLotLineM: 3,
       ...at
-    })
+    }),
+    without
   );
 };
 
@@ -899,6 +902,22 @@ describe('the lowest floor', () => {
   });
 });
 
+describe('levelsOf', () => {
+  it('leaves the rooms over a basement 2.4 m up to the roof edge, under eaves too', () => {
+    const r = record('CT', { floors: 2, bay: 'none', bays: 0, ...UPPER });
+    for (const edgeM of [4, 4.2, 4.4, 4.7])
+      for (const eavesM of [0, 0.1, 0.3]) {
+        const at = { roofM: edgeM - eavesM, edgeM, pavementM: 0, plinthMaxM: 1.2 };
+        const { firstM, floors } = levelsOf(r, { ...at, isRaised: true });
+        const what = `${edgeM}, eaves ${eavesM} under it`;
+        if (firstM >= 2.4) continue;
+        expect(floors, what).toBe(1);
+        expect(firstM, what).toBeGreaterThanOrEqual(1.6 - 1e-6);
+        expect(edgeM - firstM, what).toBeGreaterThanOrEqual(2.4 - 1e-6);
+      }
+  });
+});
+
 describe('a front with too many triangles', () => {
   const flights = (f: Front): number => solidsWith(f, FRONT_KIND.steps).length;
 
@@ -944,6 +963,27 @@ describe('a front with too many triangles', () => {
             );
             if (!flights(f) || !isPorch) lost.push(`${widthM} ${floors} ${garage} ${toLotLineM}`);
           }
+    expect(lost).toEqual([]);
+  });
+});
+
+describe('the dormer of a CR', () => {
+  it('goes after the windows beside a garage', () => {
+    const lost: string[] = [];
+    let given = 0;
+    const isDormer = (f: Front): boolean => solidsWith(f, FRONT_KIND.gable).length > 0;
+    for (const widthM of [7.6, 9, 9.5, 10, 10.5, 11, 13])
+      for (const floors of [2, 3])
+        for (const toLotLineM of [1, 2, 4])
+          for (const [climb, pavementM] of PAVEMENTS) {
+            const over = { floors, garage: 'single', doorSide: 'centre' } as const;
+            const at = { widthM, toLotLineM, roofM: 3 * floors, pavementM };
+            if (!isDormer(usual('CR', over, at, { hasGroundWindows: false }))) continue;
+            given++;
+            if (!isDormer(usual('CR', over, at)))
+              lost.push(`${widthM} m, ${floors} floors, ${toLotLineM}, ${climb}`);
+          }
+    expect(given).toBeGreaterThan(20);
     expect(lost).toEqual([]);
   });
 });

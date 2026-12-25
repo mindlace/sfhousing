@@ -95,7 +95,8 @@ export function levelsOf(
   let lowM = isRooms
     ? clamp(heightM - floors * roomsOnPlinthM, isRaised ? stairPlinthM : plinthM[0], o.plinthMaxM)
     : hasBasement
-      ? basementM[1]
+      ? // under eaves too the rooms have a floor's height up to the roof edge
+        Math.min(basementM[1], toEdgeM - FRONT_KIT.floorM[0])
       : clamp(heightM - floors * roomsM, leastLowM, mostLowM);
   // the lowest level takes what would make a floor too high and gives what makes one too low;
   // alone, it is the whole height
