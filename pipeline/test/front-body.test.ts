@@ -222,34 +222,64 @@ describe('contestOf', () => {
     expect(streetAt(6.9).cleanMeanM).toBeLessThan(streetAt(6.9).todayMeanM);
   });
 
-  it.each([0, 1.5])(
-    "keeps today's body where no cell was measured just behind a street wall %d m back",
-    (backM) => {
+  describe('where little was measured just behind the street wall', () => {
+    /**
+     * The contest of a house 9 m high today that the LiDAR has `lowerM` lower, its wall `backM`
+     * behind the line, with `seen` of the 90 samples in the first 0.8 m behind the wall measured.
+     */
+    const seenIn = (seen: number, lowerM: number, backM = 0) => {
       const plan = rect(0, -DEEP_M, WIDE_M, -backM);
       const h = house();
-      h.pieces[0] = pieceOn(h.sides[0], 'A', plan, 9);
-      const roof = roofOver(h.sides[0], plan, () => 9);
-      const { fromCity } = sideFrame(h.sides[0]);
+      const [at] = h.sides;
+      h.pieces[0] = pieceOn(at, 'A', plan, 9);
+      const roof = roofOver(at, plan, () => 9 - lowerM);
       const { w, shift, k, heightM } = roof.cells;
-      const vOf = (cell: number) => {
-        const [i, j] = [cell % w.nx, Math.floor(cell / w.nx)];
-        const x = w.x0 + (i + 0.5) * w.res - shift.dx;
-        return fromCity([x, w.y0 + (j + 0.5) * w.res - shift.dy])[1];
+      const { fromCity, toCity } = sideFrame(at);
+      const cellAt = (u: number, v: number): number => {
+        const [x, y] = toCity(u, v);
+        const j = Math.floor((y + shift.dy - w.y0) / w.res);
+        return j * w.nx + Math.floor((x + shift.dx - w.x0) / w.res);
       };
-      const near = [...k.keys()].filter((n) => vOf(k[n]) > -backM - 1.2);
-      /** The contest on the cells behind the first 1.2 m, and on `more` of those in it. */
-      const seenBut = (more: number[]) => {
-        const isKept = (_: number, n: number) => !near.includes(n) || more.includes(n);
-        const cells = { ...roof.cells, k: k.filter(isKept), heightM: heightM.filter(isKept) };
-        return contestOf({ ...h, side: h.sides[0], roof: { ...roof, cells } });
+      const vOf = (cell: number): number => {
+        const x = w.x0 + ((cell % w.nx) + 0.5) * w.res - shift.dx;
+        return fromCity([x, w.y0 + (Math.floor(cell / w.nx) + 0.5) * w.res - shift.dy])[1];
       };
-      const unseen = seenBut([]);
-      expect(unseen).toMatchObject({ kept: 'unseen_front', pieces: null });
-      expect(bodyOf(unseen)).toBe('clean');
-      const inBand = near.find((n) => vOf(k[n]) < -backM - 0.3 && vOf(k[n]) > -backM - 0.5)!;
-      expect(seenBut([inBand])).toMatchObject({ kept: null, pieces: [{}] });
-    }
-  );
+      const samples = Array.from({ length: 90 }, (_, n) =>
+        cellAt(((n % 30) + 0.5) * (WIDE_M / 30), -backM - (Math.floor(n / 30) + 0.5) * 0.25)
+      );
+      const shown = new Set<number>();
+      const count = () => samples.filter((cell) => shown.has(cell)).length;
+      // two samples may fall in one cell
+      const inCell = (cell: number) => samples.filter((s) => s === cell).length;
+      for (const cell of k) if (count() + inCell(cell) <= seen) shown.add(cell);
+      expect(count()).toBe(seen);
+      const isKept = (_: number, n: number) => vOf(k[n]) < -backM - 1.2 || shown.has(k[n]);
+      const cells = { ...roof.cells, k: k.filter(isKept), heightM: heightM.filter(isKept) };
+      return contestOf({ ...h, side: at, roof: { ...roof, cells } });
+    };
+
+    it.each([0, 1.5])(
+      "keeps today's body under a fifth of the samples, wall %d m back",
+      (backM) => {
+        for (const seen of [0, 17]) {
+          const unseen = seenIn(seen, 1, backM);
+          expect(unseen).toMatchObject({ kept: 'unseen_front', pieces: null });
+          expect(bodyOf(unseen)).toBe('clean');
+        }
+        expect(seenIn(18, 1, backM)).toMatchObject({ kept: null, pieces: [{}] });
+      }
+    );
+
+    it('takes the clean body where its street edge is no more than 0.5 m lower', () => {
+      expect(seenIn(0, 0.6)).toMatchObject({ kept: 'unseen_front', pieces: null });
+      for (const lowerM of [0.5, 0, -1])
+        expect(seenIn(0, lowerM)).toMatchObject({ kept: null, pieces: [{}] });
+    });
+
+    it('is a low street edge first', () => {
+      expect(seenIn(0, 2.1).kept).toBe('low_front');
+    });
+  });
 
   it("keeps today's body where the LiDAR has little of the house", () => {
     const seen = (h: House, plan: Pt[], cells: number) => {
@@ -497,7 +527,7 @@ describe('frontRows with the LiDAR', () => {
     const lost = house([7.6, 7.6]);
     const h = house();
     // the eaves are measured from 1.5 m behind the street wall on
-    const unseen = roofOver(h.sides[0], rect(0, -DEEP_M, WIDE_M, -1.5), () => 9);
+    const unseen = roofOver(h.sides[0], rect(0, -DEEP_M, WIDE_M, -1.5), () => 8);
     unseen.footprint = [inCity(h.sides[0], box)];
     const cases: [House, HouseRoof, Record<string, number>][] = [
       [lost, roofOver(lost.sides[0], box, () => 9), { off_lots: 1 }],

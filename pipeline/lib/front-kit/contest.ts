@@ -11,7 +11,7 @@ import {
   cleanBody,
   cleanPieces,
   cleanRuns,
-  isFrontSeen,
+  frontSeenShare,
   ROUNDING_M,
   withFalseFront
 } from './clean-body.js';
@@ -75,8 +75,9 @@ function errorOfPieces(
 
 /**
  * Why today's body stands: the LiDAR has too little of the house, there is no clean body, its roof
- * is too far off, it cannot be put on the house's lots, its street edge is too low, or the LiDAR
- * has nothing just behind its street wall. In the order they are looked for: a house has the first.
+ * is too far off, it cannot be put on the house's lots, its street edge is too low, or that edge is
+ * lower and the LiDAR has little of the roof behind it. In the order they are looked for: a house
+ * has the first.
  */
 export const KEPT_REASONS = [
   'few_cells',
@@ -153,12 +154,12 @@ export function contestOf(i: {
     return bodyAt(frame, meshes).roofM;
   };
   const [todayM, cleanM] = [edgeOf(pieces), edgeOf(clean)];
-  const isLow =
-    todayM !== null &&
-    cleanM !== null &&
-    todayM - cleanM > FRONT_KIT.cleanBody.lowFrontM + ROUNDING_M;
-  if (isLow) return keep('low_front', cleanMeanM);
-  if (!isFrontSeen(runs, input)) return keep('unseen_front', cleanMeanM);
+  const { lowFrontM, unseenLowerM, leastFrontSeenShare } = FRONT_KIT.cleanBody;
+  const isLowerBy = (m: number): boolean =>
+    todayM !== null && cleanM !== null && todayM - cleanM > m + ROUNDING_M;
+  if (isLowerBy(lowFrontM)) return keep('low_front', cleanMeanM);
+  if (isLowerBy(unseenLowerM) && frontSeenShare(runs, input) < leastFrontSeenShare)
+    return keep('unseen_front', cleanMeanM);
   const cutM = cutDepth(wallSetback(record, false));
   const walled = withFalseFront(runs, { ...input, todayM, cleanM, cutM });
   const withWall = walled.length > runs.length ? cleanPieces(walled, input, pieces, lots) : null;

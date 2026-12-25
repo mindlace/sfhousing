@@ -283,8 +283,8 @@ const wallOf = (ground: readonly Ring[]): number =>
 
 type MeasuredFront = Pick<CleanBodyInput, 'side' | 'roofM'>;
 
-/** The heights measured in the first `lookM` behind the wall at `wallV`, lowest first. */
-function heightsBehind({ side, roofM }: MeasuredFront, wallV: number): number[] {
+/** The roof at places in the first `lookM` behind the wall at `wallV`, null where not measured. */
+function samplesBehind({ side, roofM }: MeasuredFront, wallV: number): (number | null)[] {
   const across = Math.max(1, Math.round(side.lengthM / SIZES.rowM));
   const deep = Math.floor(SIZES.falseFront.lookM / SIZES.rowM);
   return Array.from({ length: across * deep }, (_, k) =>
@@ -292,24 +292,26 @@ function heightsBehind({ side, roofM }: MeasuredFront, wallV: number): number[] 
       ((k % across) + 0.5) * (side.lengthM / across),
       wallV - (Math.floor(k / across) + 0.5) * SIZES.rowM
     )
-  )
-    .filter((z) => z !== null)
-    .sort((p, q) => p - q);
+  );
 }
 
-/** Whether the LiDAR has anything of a clean body just behind its wall along the main front. */
-export function isFrontSeen(runs: readonly CleanRun[], i: MeasuredFront): boolean {
-  if (i.side.lengthM <= 2 * FRONT_KIT.join.gridStepM) return false;
+/** How much of a clean body the LiDAR has just behind its wall along the main front, 0 to 1. */
+export function frontSeenShare(runs: readonly CleanRun[], i: MeasuredFront): number {
+  if (i.side.lengthM <= 2 * FRONT_KIT.join.gridStepM) return 0;
   const ground = union(...runs.map(({ rings }) => rings));
   const vs = ground.flat().map(([, v]) => v);
   const own = overlap(ground, [alongFront(i.side, Math.min(...vs) - 1, Math.max(...vs) + 1)]);
-  return own.length > 0 && heightsBehind(i, wallOf(own)).length > 0;
+  if (!own.length) return 0;
+  const samples = samplesBehind(i, wallOf(own));
+  return samples.filter((z) => z !== null).length / samples.length;
 }
 
 /** Whether the LiDAR has the roof about `edgeM` high just behind the wall at `wallV`. */
 function hasWall(wall: StreetWall, wallV: number, edgeM: number): boolean {
   const { nearM, highShare } = SIZES.falseFront;
-  const heights = heightsBehind(wall, wallV);
+  const heights = samplesBehind(wall, wallV)
+    .filter((z) => z !== null)
+    .sort((p, q) => p - q);
   if (!heights.length) return false;
   const high = heights[Math.ceil(highShare * heights.length) - 1];
   return edgeM >= medianOf(heights) - nearM - ROUNDING_M && edgeM <= high + nearM + ROUNDING_M;
