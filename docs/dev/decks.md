@@ -2,7 +2,7 @@
 
 Every bridge of the map area is drawn as a slab at its own height, with its road, path or rails painted on it, over the ground of [ground.md](ground.md). `npm run pipeline -- decks` finds the bridges and reads their heights and widths from the LiDAR, and locks them as the `bridge-decks` artifact. `build` lands their ends on the ground and writes `decks.bin`. The map takes the bridges off the ground and draws the decks (`src/lib/map/decks/`).
 
-One rule makes them all; no bridge is made by hand. A model may later stand in for one ([Made models](#made-models)). The counts here are of the live build `2026-12-25-6cf33856`.
+One rule makes them all; no bridge is made by hand. A model may later stand in for one ([Made models](#made-models)). The counts here are of the live build `2026-12-25-c3e69fd0`.
 
 ## Which bridges
 
@@ -81,10 +81,10 @@ The lock entry `bridge-decks`, licensed ODbL as its roads are:
 
 `pipeline/steps/deck-files.ts`, with `landDecks` (`pipeline/lib/decks/land.ts`). It needs the ground surface too; the locked lines do not move when the ground does, only their landings.
 
-1. **Straight sides** (`straightSides`, `sides.ts`). The measured widths jump where the cloud's points run on past the deck: at a crossing, a sign, a neighbour. Each side takes the median over 80 m, loses a flare or a notch shorter than 40 m, and moves by at most 1 m in 5. Decks that touched still touch, and a side stops before it hides a road just under it. Footbridges and lines with no slab stay as measured. The numbers are `SIDES`, beside the code and not in `DECKS`: a change there needs a build, never a `decks` run. Of 503 jumps of 2 m or more within 6 m, 9 are left, none on an edge that shows.
+1. **Straight sides** (`straightSides`, `sides.ts`). The measured widths jump where the cloud's points run on past the deck: at a crossing, a sign, a neighbour. Each side takes the median over 80 m, loses a flare or a notch shorter than 40 m, and moves by at most 1 m in 5. The taper comes out of the wide part, so a widening of 60 m keeps about half of its width. Decks that touched still touch, unless one would hide a road just under the other: a side stops before that, over the whole stretch between two stations. Footbridges and lines with no slab stay as measured. The numbers are `SIDES`, beside the code and not in `DECKS`: a change there needs a build, never a `decks` run. Of 503 jumps of 2 m or more within 6 m, 5 are left, none on an edge that shows.
 2. **Ends.** An end over the ground follows its approach to the first station within `landedM` of it (`landed`). With the approach used up it ends in a solid face (`solid`), or `square` where the map's edge cuts the road. An end that meets a deck, and a footbridge's that does not land (it leads into a building), is `square`. Of the ends 740 are landed, 553 square and 9 solid.
 
-`decks.bin` (49,891 B; `src/lib/data/decks-codec.ts`: `SFHD`, a version, a JSON table, then the stations in columns, raw-deflated) is named in the manifest as `decks: { file, bounds }`. The bounds are the ground grid's.
+`decks.bin` (49,931 B; `src/lib/data/decks-codec.ts`: `SFHD`, a version, a JSON table, then the stations in columns, raw-deflated) is named in the manifest as `decks: { file, bounds }`. The bounds are the ground grid's.
 
 ## On the map
 
@@ -145,8 +145,8 @@ The report lists what no check can judge (`report.json`, `decks`), to look at by
 
 **Edges**
 
-- Five gaps of 0.5 to 1.4 m between slabs that touched, 39 m in all: two by (-122.4030, 37.7280) on 101, two by (-122.3624, 37.8124) on the Bay Bridge, one at (-122.3999, 37.7790) on 80.
-- A deck still hides a road just under it in places, 10 of them and 52 m read every metre (158 m with the measured widths), 4 m of John Daly Boulevard (-122.47094, 37.70509) among them. The straightening uncovered most, and covered 8 places (48 m) that were clear: its guard fails where two stations lie far apart.
+- Gaps of 0.5 to 2.6 m between slabs that touched, about 150 m of seam in all. Most lie where a ramp leaves a road that is a little lower and has no station for 20 to 80 m: a side can only be narrowed at a station, so it is narrow all the way. The widest are beside the ramp on Yerba Buena (-122.36172, 37.81364), over 7th Street on 80 (-122.40616, 37.77538) and by the Presidio (-122.46930, 37.80126). A station where the limit lies would close them.
+- A deck still hides a road just under it at 4 places, 17 m read every metre (158 m with the measured widths), and no rail: 10 m of a ramp at (-122.40527, 37.74936) and 7 m of the cross street at John Daly Boulevard (-122.47098, 37.70507). They lie on approaches, which are added after the sides are straightened. None was clear with the measured widths.
 - The decks stop at the edge of the ground grid, a step in the Bay Bridge at zoom 14 to 17; the basemap's road goes on at the level of the water.
 
 **Looks**
