@@ -79,6 +79,9 @@ export interface Drawn {
   why: string;
 }
 
+/** An error as `score` and tower-report print it, metres. */
+export const describeError = (metres: number | null): string => metres?.toFixed(3) ?? 'none';
+
 /** What is drawn, as `score` and tower-report say it. */
 export const describeDrawn = (drawn: Drawn['drawn']): string =>
   drawn === 'model' ? 'the model' : "today's shape";
@@ -86,14 +89,15 @@ export const describeDrawn = (drawn: Drawn['drawn']): string =>
 /**
  * Which of the two the scores have drawn. The file's shape has to be closer to the LiDAR than
  * today's on the walls and on the roofs, and a tie is not closer; an accepted landmark does not
- * compete. Whether the scores are in date is `staleScores`' question.
+ * compete. With no wall error, on a building too low for one, the roofs alone decide. Whether the scores are in date is `staleScores`' question.
  */
 export function drawnVersions(file: ShapeFile): Drawn {
   if (file.accepted !== undefined)
     return { drawn: 'model', why: `a landmark accepted by ${file.accepted}` };
   if (!file.scores) throw new Error(`${shapeFileName(file)}: not scored`);
   const { today, model } = file.scores;
-  const lost = [model.wallM < today.wallM ? '' : 'wall', model.roofM < today.roofM ? '' : 'roof']
+  const wallWins = model.wallM === null || today.wallM === null || model.wallM < today.wallM;
+  const lost = [wallWins ? '' : 'wall', model.roofM < today.roofM ? '' : 'roof']
     .filter(Boolean)
     .join(' and ');
   return lost
