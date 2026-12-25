@@ -361,14 +361,14 @@ export function bay(b: BaySpec): KitSolid {
     if (k === line.length - 1) return { at };
     const lengthM = Math.hypot(line[k + 1][0] - at[0], line[k + 1][1] - at[1]);
     let row: WindowRow = { columns: 0, windowM: 0 };
-    if (k === middle && b.form !== 'round')
+    if (k === middle)
       row =
-        !b.isSingle && lengthM >= FRONT_KIT.bay.twoWindowsM
+        !b.isSingle && b.form !== 'round' && lengthM >= FRONT_KIT.bay.twoWindowsM
           ? windowRow(lengthM, b.windowM, { leastColumns: 2 })
           : windowRow(lengthM, b.windowM, { onBay: true });
-    // the slanted sides of an angled bay, and the three broad ones of a round bay, have a narrow
-    // one each; a side square to the wall, or a stub, has none
-    else if (b.form === 'angled' || (b.form === 'round' && Math.abs(k - middle) <= 1))
+    // the slanted sides of an angled bay have a narrow one each; a round bay's, which are short,
+    // and a side square to the wall have none
+    else if (b.form === 'angled')
       row = windowRow(lengthM, FRONT_KIT.windows.leastM, { onBay: true });
     return { at, look: wallLook(FRONT_KIND.bay, b.floors, b.tone, { row, flags: b.flags }) };
   });

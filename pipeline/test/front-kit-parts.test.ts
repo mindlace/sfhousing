@@ -232,11 +232,11 @@ describe('the parts of a front', () => {
     expect(stair.faces.filter((f) => f.kind === FRONT_KIND.steps)).toHaveLength(1);
   });
 
-  it('puts a window in each side of an angled bay and none in the sides of a square one', () => {
+  it('puts a window in each side of an angled bay and none in the sides of another', () => {
     const columns = (s: KitSolid): number[] =>
       s.faces.filter((f) => f.kind === FRONT_KIND.bay).map((f) => f.columns);
     expect(columns(bayOf('angled'))).toEqual([1, 1, 1]);
-    expect(columns(bayOf('round'))).toEqual([0, 1, 1, 1, 0]);
+    expect(columns(bayOf('round'))).toEqual([0, 0, 1, 0, 0]);
     expect(columns(bayOf('square'))).toEqual([0, 2, 0]);
   });
 

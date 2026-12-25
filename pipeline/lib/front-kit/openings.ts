@@ -32,9 +32,18 @@ export const wantsRaisedDoor = (r: FrontRecord): boolean =>
     r.entry !== 'tunnel' &&
     r.stair !== 'inside');
 
+/** The front a door takes up, up a stair or not. */
+export const stretchOf = (isRaised: boolean): number =>
+  isRaised ? FRONT_KIT.entry.raisedStretchM : FRONT_KIT.entry.stretchM;
+
 /** Where a door stands that no bay moves: clear of the neighbours, where there is room for it. */
-export function doorPlace(r: FrontRecord, s: FrontSite): { u: number; hasRoom: boolean } {
-  const { stretchM, fromEndM } = FRONT_KIT.entry;
+export function doorPlace(
+  r: FrontRecord,
+  s: FrontSite,
+  isRaised: boolean
+): { u: number; hasRoom: boolean } {
+  const { fromEndM } = FRONT_KIT.entry;
+  const stretchM = stretchOf(isRaised);
   const usable = usableOf(s);
   const half = stretchM / 2;
   const hasRoom = lengthOf(usable) >= stretchM;

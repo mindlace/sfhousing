@@ -1,7 +1,7 @@
 // What the mesh layer's shader draws on the faces of a carved house front (the FRONT define,
 // docs/dev/mesh-lots.md "House fronts"): windows, doors, rails, cornice lines and treads, all from
 // the 16 bytes a vertex carries (src/lib/data/front-faces.ts).
-import { FRONT_FLAG, FRONT_KIND } from '$lib/data/front-faces';
+import { FRONT_DRAWN, FRONT_FLAG, FRONT_KIND } from '$lib/data/front-faces';
 import type { Theme } from '../types';
 import type { Vec3 } from './look';
 
@@ -76,6 +76,9 @@ uniform vec3 u_frontColors[${COLOR_NAMES.length}];
 ${constants('COLOR', Object.fromEntries(COLOR_NAMES.map((name, i) => [name, i])))}
 ${constants('KIND', FRONT_KIND)}
 ${constants('FLAG', FRONT_FLAG)}
+const float RAIL_PAST = ${FRONT_DRAWN.railPastM.toFixed(2)};
+const float CORNICE = ${FRONT_DRAWN.corniceM.toFixed(2)};
+const float CORNICE_END = ${(FRONT_DRAWN.corniceM + FRONT_DRAWN.corniceShadeM).toFixed(2)};
 
 bool hasFlag(int flag) {
   return (int(v_wallHas.w + 0.5) & flag) != 0;
@@ -155,7 +158,7 @@ vec3 windowsOn(vec3 c, vec3 trim, vec3 shade, vec3 glass, int kind, vec2 at, vec
   bool isWide = hasFlag(FLAG_WIDE) || kind == KIND_MODERN;
   c = windowOn(c, trim, glass, q - vec2(0.0, sill), vec2(width, tall), isWide, w);
   if (hasRail) {
-    float side = 0.5 * width + 0.25;
+    float side = 0.5 * width + RAIL_PAST;
     c = mix(c, shade, 0.8 * rect(q, vec2(-side, 0.15), vec2(side, 0.95), w));
   }
   return c;
@@ -190,8 +193,8 @@ vec3 frontColor(vec3 wallColor, float along, float height, float metresPerPixel)
     if (hasFlag(FLAG_CORNICE) || kind == KIND_GABLE) {
       float under = topAt(along) - height;
       float wide = w.y + rakeSlope() * w.x;
-      c = mix(c, trim, band(under, 0.0, 0.14, wide));
-      c = mix(c, shade, 0.7 * band(under, 0.14, 0.26, wide));
+      c = mix(c, trim, band(under, 0.0, CORNICE, wide));
+      c = mix(c, shade, 0.7 * band(under, CORNICE, CORNICE_END, wide));
     }
   } else if (kind == KIND_GARAGE) {
     vec3 panel = wall * u_frontColors[COLOR_GARAGE];

@@ -32,6 +32,13 @@ export const FRONT_KIND = {
 export const FRONT_FLAG = { cornice: 1, rail: 2, arch: 4, wide: 8 } as const;
 
 /**
+ * Sizes, metres, that the shader draws and a solid part must share: how far a rail passes its window
+ * at each side, as the balcony under it does, and how far a cornice comes down from the roof edge,
+ * with the shadow under it, whether it is drawn or stands out.
+ */
+export const FRONT_DRAWN = { railPastM: 0.15, corniceM: 0.17, corniceShadeM: 0.12 } as const;
+
+/**
  * The z of a front part's vertex that stands at the foot, in place of a height: the page's worker
  * writes the depth to stand it at. A z of 0 is an ordinary height in a front part.
  */

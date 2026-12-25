@@ -52,8 +52,10 @@ export function levelsOf(
   let lowM = isRooms
     ? clamp(heightM - floors * roomsOnPlinthM, plinthM[0], plinthMaxM)
     : clamp(heightM - floors * roomsM, baseM[0], baseM[1]);
-  // the lowest level takes what would make a floor too high; alone, it is the whole height
+  // the lowest level takes what would make a floor too high, and a plinth gives what makes one too
+  // low; alone, it is the whole height
   lowM = floors === 0 ? heightM : Math.max(lowM, heightM - floors * mostFloorM);
+  if (isRooms) lowM = Math.max(0, Math.min(lowM, heightM - floors * leastFloorM));
   return {
     pavementM,
     isRooms,

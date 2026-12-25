@@ -148,16 +148,21 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
       });
       return { highM, look };
     };
-    const { overFloorM, thickM, clearM } = FRONT_KIT.balcony;
+    const { overFloorM, thickM, clearM, pastM } = FRONT_KIT.balcony;
+    const cellM = lengthOf(span) / row.columns;
     const leastM = pavementAlong(span)[1] + clearM + thickM - overFloorM;
     const floor = Math.max(lowest, Math.ceil((leastM - firstM) / floorM - EPS));
     const isRailed =
-      o.hasBalconies && floor < floors && slabs.length + row.columns <= limits.balconies;
+      o.hasBalconies &&
+      floor < floors &&
+      // clear of the next one, and of what stands forward beside the wall
+      cellM - row.windowM >= 2 * (pastM + FRONT_KIT.leastM) - EPS &&
+      slabs.length + row.columns <= limits.balconies;
     if (!isRailed) return [band(lowest, floors)];
-    const cellM = lengthOf(span) / row.columns;
     for (let k = 0; k < row.columns; k++) {
       const middleU = span[0] + (k + 0.5) * cellM;
-      const place = at([middleU - row.windowM / 2, middleU + row.windowM / 2]);
+      const reachM = row.windowM / 2 + pastM;
+      const place = at([middleU - reachM, middleU + reachM]);
       slabs.push(
         balcony({ ...place, wallV: v, floorM: firstM + floor * floorM + overFloorM, tone })
       );
@@ -189,13 +194,24 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     }
     return seams.map((from, k) => [from, seams[k + 1] ?? span[1]]);
   };
+  /** The windows of a wall: with balconies no wider than leaves these room beside them. */
+  const rowOf = (span: Span, w: { windowM: number; hasBalconies?: boolean }): WindowRow => {
+    const lengthM = lengthOf(span);
+    const railedM = lengthM - 2 * (FRONT_KIT.balcony.pastM + FRONT_KIT.leastM);
+    return windowRow(
+      lengthM,
+      w.hasBalconies && railedM >= FRONT_KIT.windows.leastM
+        ? Math.min(w.windowM, railedM)
+        : w.windowM
+    );
+  };
   /** The panels of a stretch from `lowM` to the roof, its windows from `leastFloor` up. */
   const panelsOf = (stretch: Stretch, lowM: number, leastFloor = 0): Panel[] => {
     const { span, windowM, hasBalconies } = stretch;
     if (windowM === 0) return [blank(span, lowM, roofM)];
     return piecesOf(span).flatMap((piece): Panel[] => {
       const lowest = Math.max(leastFloor, openFloor(piece));
-      const row = windowRow(lengthOf(piece), windowM);
+      const row = rowOf(piece, stretch);
       const isShort = stretch.isEven && row.windowM < windowM - EPS;
       if (lowest >= floors || row.columns === 0 || isShort) return [blank(piece, lowM, roofM)];
       const kind = s.corner ? FRONT_KIND.side : FRONT_KIND.wall;
@@ -206,6 +222,33 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
         ...band
       }));
     });
+  };
+  /** The lowest wall, with windows where neither a door nor a garage breaks a long stretch of it. */
+  const groundPanels = (): Panel[] => {
+    const { bareM, bareWindowM } = FRONT_KIT.garage;
+    const { endM } = FRONT_KIT.bay;
+    const taken = [...(entry ? [entry.opening] : []), ...garages].sort((a, b) => a.from - b.from);
+    const out: Panel[] = [];
+    let at0 = 0;
+    const add = (span: Span, look?: Panel['look']): void => {
+      if (lengthOf(span) > EPS)
+        out.push(look ? { ...at(span), lowM: FOOT, highM: seamM, look } : blank(span, FOOT, seamM));
+    };
+    const edges = [0, ...taken.flatMap((o) => [o.from, o.to]), widthM];
+    for (let k = 0; k < edges.length; k += 2) {
+      const bare: Span = [edges[k] + endM, edges[k + 1] - endM];
+      const zeroM = pavementAlong(bare)[1];
+      const row = windowRow(lengthOf(bare), bareWindowM);
+      const hasRoom = firstM - zeroM >= FRONT_KIT.levels.baseM[0] - 0.1;
+      if (!entry || lengthOf(bare) < bareM || !hasRoom || row.columns === 0) continue;
+      add([at0, bare[0]]);
+      const heightM = Math.min(firstM - zeroM, FRONT_KIT.floorM[1]);
+      const floors = { zeroM, floorM: heightM, topM: zeroM + heightM };
+      add(bare, wallLook(FRONT_KIND.wall, floors, tone, { row }));
+      at0 = bare[1];
+    }
+    add([at0, widthM]);
+    return out;
   };
   // a bay's underside meets the seam between two panels, and so cuts neither
   const seamM = firstM - FRONT_KIT.bay.underM;
@@ -222,7 +265,7 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
       ...panelsOf(stretch, isRaised ? seamM : FOOT, 1)
     ];
   });
-  if (!isRooms) panels.unshift(blank([0, widthM], FOOT, seamM));
+  if (!isRooms) panels.unshift(...groundPanels());
   // nothing stands forward where the pavement hides all of its floors
   const forward = layout.forward.filter((f) => openFloor(f.span) < floors);
   // the cornice goes round what reaches the roof edge
@@ -241,7 +284,7 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     const lowest = openFloor(f.span);
     if (f.part === 'projection') {
       const { span, outM, hasBalconies } = f;
-      const row = windowRow(lengthOf(span), f.windowM);
+      const row = rowOf(span, f);
       const v = wallV + outM;
       const bands = bandsOf(span, { v, lowest, row, kind: FRONT_KIND.wall, hasBalconies });
       add.push(projection({ ...at(span), wallV, outM, lowM, tone, bands }));

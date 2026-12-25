@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FRONT_FLAG, FRONT_KIND, writeWall, type FrontFace } from '../../src/lib/data/front-faces';
+import {
+  FRONT_DRAWN,
+  FRONT_FLAG,
+  FRONT_KIND,
+  writeWall,
+  type FrontFace
+} from '../../src/lib/data/front-faces';
 import { FRONT_KIT } from '../front-kit-config';
 import type { FrontSite } from '../lib/front-kit/frame';
 import type { Front, KitSolid } from '../lib/front-kit/parts';
@@ -285,7 +291,7 @@ describe('frontOf', () => {
     expect(narrowed[0]).toBeGreaterThanOrEqual(2.5);
     expect(narrowed[1] - narrowed[0]).toBeLessThan(right - left);
     expect(bayEnds({ roomRightM: -1 }, 'left')[1]).toBeLessThanOrEqual(6.6);
-    expect(bayEnds({ widthM: 4.2, roomRightM: 0 }, 'left')[1]).toBeLessThanOrEqual(4.2);
+    expect(bayEnds({ widthM: 4.6, roomRightM: 0 }, 'left')[1]).toBeLessThanOrEqual(4.6);
   });
 
   it('keeps windows 0.7 to 2.4 m wide on a 3.2 m and a 60 m front', () => {
@@ -346,7 +352,7 @@ describe('frontOf', () => {
     }
   });
 
-  it('draws a rail only where a balcony stands, no wider than its window', () => {
+  it('draws a rail only where a balcony stands, as wide as the rail', () => {
     for (const bay of ['angled', 'square', 'none'] as const)
       for (const widthM of [5, 7.6, 12, 40])
         for (const over of [{}, { doorLevel: 'upper', stair: 'straight' }] as const) {
@@ -366,7 +372,7 @@ describe('frontOf', () => {
             expect(own).toHaveLength(look.columns);
             for (const slab of own) {
               const [left, right] = extent(slab, 0);
-              expect(right - left).toBeLessThanOrEqual(look.windowCm / 100 + 0.011);
+              expect(right - left).toBeCloseTo(look.windowCm / 100 + 0.3, 1);
               expect(extent(slab, 2)[1]).toBeCloseTo(look.zeroCm / 100 + 0.08, 1);
             }
           }
@@ -537,5 +543,149 @@ describe('frontOf', () => {
       for (const { normal, face } of trianglesOf(s))
         if (normal[2] > 0.99) expect(s.faces[face].tone).toBe(0);
     expect(f.setbackM).toBeGreaterThan(FRONT_KIT.setbackM.FCB);
+  });
+});
+
+describe('what looked wrong in the first three types', () => {
+  const upper = { doorLevel: 'upper', stair: 'straight' } as const;
+  const WIDTHS = [4.4, 5, 5.8, 6.4, 7, 7.6, 9, 12];
+
+  it('leaves no slit beside a stair', () => {
+    let stairs = 0;
+    const slits: string[] = [];
+    for (const type of TYPES)
+      for (const widthM of WIDTHS)
+        for (const over of RECORDS)
+          for (const place of PLACES) {
+            const s = site({ widthM, ...place });
+            const f = frontOf(record(type, { ...over, ...upper }), s);
+            const [stair] = solidsWith(f, FRONT_KIND.steps);
+            if (!stair) continue;
+            stairs++;
+            const [from, to] = extent(stair, 0);
+            const beside = f.add.filter(
+              (o) => o !== stair && extent(o, 1)[1] > extent(f.add[0], 1)[1] + 0.3
+            );
+            const others = [
+              // less what of a slanted side runs on into the wall
+              ...beside.map((o) => [extent(o, 0)[0] + 0.06, extent(o, 0)[1] - 0.06]),
+              [-1, Math.max(0, -s.roomLeftM)],
+              [widthM + Math.min(0, s.roomRightM), widthM + 1]
+            ];
+            for (const [left, right] of others) {
+              const gap = Math.max(left - to, from - right);
+              if (gap > 1e-9 && gap < 0.25 - 1e-9)
+                slits.push(`${type} ${widthM} ${JSON.stringify([over, place])}: ${gap}`);
+            }
+          }
+    expect(stairs).toBeGreaterThan(50);
+    expect(slits).toEqual([]);
+  });
+
+  it('makes a balcony as wide as the rail drawn over it', () => {
+    let slabs = 0;
+    for (const bay of ['angled', 'square', 'none'] as const)
+      for (const widthM of WIDTHS) {
+        const f = frontOf(record('MR', { bay, roof: 'plain' }), site({ widthM }));
+        const railed = windowed(f).filter(({ look }) => look.flags & FRONT_FLAG.rail);
+        for (const slab of solidsWith(f, FRONT_KIND.trim)) {
+          const [left, right] = extent(slab, 0);
+          const own = railed.find(({ solid, face }) => {
+            const [from, to] = extent(solid, 0, face);
+            return left >= from && right <= to;
+          })!;
+          slabs++;
+          expect(right - left).toBeCloseTo(own.look.windowCm / 100 + 2 * FRONT_DRAWN.railPastM, 1);
+        }
+      }
+    expect(slabs).toBeGreaterThan(10);
+  });
+
+  it('gives no floor less than its least height', () => {
+    for (const type of TYPES)
+      for (const garage of ['none', 'single'] as const)
+        for (let floors = 1; floors <= 5; floors++)
+          for (let roofM = 2.4; roofM < 16; roofM += 0.1) {
+            const f = frontOf(
+              record(type, { floors, garage, bay: 'none', bays: 0 }),
+              site({ roofM })
+            );
+            for (const { look } of windowed(f)) expect(look.floorCm).toBeGreaterThanOrEqual(238);
+            // the door's own floor is as high
+            for (const { look } of ofKind(f, FRONT_KIND.wall))
+              if (look.floorCm) expect(look.floorCm).toBeLessThanOrEqual(450);
+          }
+  });
+
+  it('pushes the whole upper front out for a full bay', () => {
+    for (const type of TYPES)
+      for (const widthM of [5, 7.6, 12]) {
+        const f = frontOf(record(type, { bay: 'full' }), site({ widthM }));
+        const [wall, ...rest] = f.add;
+        const out = rest.filter(
+          (o) =>
+            extent(o, 1)[1] > extent(wall, 1)[1] + 0.3 &&
+            !o.faces.some((l) => l.kind === FRONT_KIND.trim)
+        );
+        const [from, to] = extent(out[0], 0);
+        expect([from, to]).toEqual([0, widthM]);
+        expect(extent(out[0], 2)[0]).toBeGreaterThan(2);
+      }
+  });
+
+  it('leaves no wide stretch of the ground floor bare on an apartment house', () => {
+    for (const garage of ['single', 'double', 'more'] as const)
+      for (const doorSide of ['left', 'centre'] as const)
+        for (const widthM of [12, 16, 24]) {
+          const r = record('AP', { floors: 4, bays: 3, garage, doorSide });
+          const f = frontOf(r, site({ widthM, roofM: 12.5 }));
+          const wall = f.add[0];
+          const taken = wall.faces.flatMap((look, face) => {
+            const isGround = extent(wall, 2, face)[0] < 1;
+            const isUsed = look.kind === FRONT_KIND.garage || look.columns > 0;
+            return isGround && isUsed ? [extent(wall, 0, face)] : [];
+          });
+          const spans = [...taken, [f.doorU! - 0.95, f.doorU! + 0.95]].sort((a, b) => a[0] - b[0]);
+          let at = 0;
+          for (const [from, to] of [...spans, [widthM, widthM]]) {
+            expect(from - at).toBeLessThan(3);
+            at = Math.max(at, to);
+          }
+        }
+  });
+
+  it('stands no door half under a bay', () => {
+    for (const [type, widths] of [
+      ['FCB', [6.4, 7, 7.6, 9, 12]],
+      ['AP', [7.6, 9.4, 12, 18]]
+    ] as const)
+      for (const widthM of widths)
+        for (const doorSide of ['left', 'right', 'centre'] as const) {
+          const f = frontOf(record(type, { bays: 2, doorSide }), site({ widthM }));
+          for (const b of solidsWith(f, FRONT_KIND.bay)) {
+            const [from, to] = extent(b, 0);
+            const isClear = f.doorU! + 0.65 <= from + 1e-6 || f.doorU! - 0.65 >= to - 1e-6;
+            const isUnder = Math.abs(f.doorU! - (from + to) / 2) < 0.01;
+            expect(isClear || isUnder, `${type} ${widthM} ${doorSide}`).toBe(true);
+          }
+        }
+    // at the width of most lots it stands between them
+    const f = frontOf(record('FCB', { bays: 2 }), site());
+    const [a, b] = solidsWith(f, FRONT_KIND.bay).map((o) => extent(o, 0));
+    expect(f.doorU! - 0.65).toBeGreaterThan(a[1]);
+    expect(f.doorU! + 0.65).toBeLessThan(b[0]);
+  });
+
+  it('gives a round bay one window a floor', () => {
+    for (const widthM of [5, 7.6, 12]) {
+      const f = frontOf(record('FCB', { bay: 'round' }), site({ widthM }));
+      const glazed = ofKind(f, FRONT_KIND.bay).filter(({ look }) => look.columns > 0);
+      expect(glazed.map(({ look }) => look.columns)).toEqual([1]);
+      expect(glazed[0].look.windowCm).toBeGreaterThanOrEqual(90);
+    }
+  });
+
+  it('draws a cornice as deep as the one that stands out', () => {
+    expect(FRONT_KIT.cornice.belowM).toBe(FRONT_DRAWN.corniceM);
   });
 });

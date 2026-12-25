@@ -4,7 +4,7 @@ import { FRONT_KIT } from '../../front-kit-config.js';
 import type { FrontRecord } from '../fronts/record.js';
 import type { FrontSite } from './frame.js';
 import { clamp, EPS, hasRoomsBelow, lengthOf, middleOf, usableOf, type Span } from './levels.js';
-import { doorPlace, wantsRaisedDoor, type Limits } from './openings.js';
+import { doorPlace, stretchOf, wantsRaisedDoor, type Limits } from './openings.js';
 import type { BayForm } from './parts.js';
 
 export type KitType = keyof typeof FRONT_KIT.setbackM;
@@ -18,7 +18,14 @@ interface BayRow {
 
 function bayRow(
   [lo, hi]: Span,
-  o: { count: number; leastM: number; mostM: number; doorGap: 'first' | 'middle' | null }
+  o: {
+    count: number;
+    leastM: number;
+    mostM: number;
+    doorGap: 'first' | 'middle' | null;
+    /** The door's own stretch of the front. */
+    doorM: number;
+  }
 ): BayRow | null {
   const { endM, betweenM } = FRONT_KIT.bay;
   for (let count = o.count; count > 0; count--) {
@@ -26,7 +33,7 @@ function bayRow(
     const door =
       o.doorGap === null ? -1 : o.doorGap === 'middle' ? Math.ceil(count / 2) % count : 0;
     const gaps = Array.from({ length: count + 1 }, (_, k) =>
-      k === door ? FRONT_KIT.entry.stretchM : k === 0 || k === count ? endM : betweenM
+      k === door ? o.doorM : k === 0 || k === count ? endM : betweenM
     );
     const free = hi - lo - gaps.reduce((sum, g) => sum + g, 0);
     const widthM = Math.min(o.mostM, free / count);
@@ -79,6 +86,24 @@ export interface Layout {
   plinthMaxM: number;
   stretches: Stretch[];
   forward: Forward[];
+}
+
+/** The span a part forward across the whole front takes: with room for its cornice by a neighbour. */
+const wholeSpan = (s: FrontSite): Span => {
+  const [left, right] = usableOf(s);
+  const { outM } = FRONT_KIT.cornice;
+  return [left > 0 ? left + outM : 0, right < s.widthM ? right - outM : s.widthM];
+};
+
+/** A door over which there are bays, in the middle under one or between two, if a garage still fits. */
+function underBays(doorU: number, bays: readonly Span[], [left, right]: Span): number {
+  const half = FRONT_KIT.entry.widthM / 2;
+  const over = bays.find(([from, to]) => doorU + half > from + EPS && doorU - half < to - EPS);
+  if (!over) return doorU;
+  const middle = middleOf(over);
+  const { endM } = FRONT_KIT.bay;
+  const beside = Math.max(middle - left, right - middle) - half - 2 * endM;
+  return beside >= FRONT_KIT.garage.leastM ? middle : doorU;
 }
 
 const bayFormOf = (r: FrontRecord): BayForm => (r.bay === 'none' ? 'angled' : r.bay);
@@ -156,15 +181,16 @@ const bayedLayout =
     const isCentre = r.doorSide === 'centre';
     const wantsUp = style.mayRaise && wantsRaisedDoor(r);
     const count = r.bay === 'none' ? 0 : Math.min(r.bays, limits.bays);
-    const size = { leastM: style.bay.leastM, mostM: style.bay.mostM(widthM, r.bays) };
-    const place = doorPlace(r, s);
+    const doorM = stretchOf(wantsUp);
+    const size = { leastM: style.bay.leastM, mostM: style.bay.mostM(widthM, r.bays), doorM };
+    const place = doorPlace(r, s, wantsUp);
     // over the pavement a door needs a gap between the bays only where they come down to the ground
     const needsGap = wantsUp || hasRoomsBelow(r);
     /** Bays with a gap for the door, and the door in it. */
     const withGap = (): { bays: Span[]; doorU: number } | null => {
       if (isCentre && count === 1) {
         // the bay to the right of it; without room there, the door goes to the side
-        const beside = place.u + FRONT_KIT.entry.stretchM / 2;
+        const beside = place.u + doorM / 2;
         const row = bayRow([beside, usable[1]], { ...size, count, doorGap: null });
         if (row) return { bays: row.bays, doorU: place.u };
       }
@@ -176,16 +202,34 @@ const bayedLayout =
       return {
         bays: row.bays,
         doorU: isFirst
-          ? Math.min(middleOf(gap), usable[0] + FRONT_KIT.entry.fromEndM)
+          ? Math.min(middleOf(gap), usable[0] + Math.max(FRONT_KIT.entry.fromEndM, doorM / 2))
           : middleOf(gap)
       };
     };
-    const beside = needsGap || (style.isBesideDoor && count === 1 && !isCentre) ? withGap() : null;
+    const isWhole = r.bay === 'full' && !needsGap && lengthOf(wholeSpan(s)) >= style.bay.leastM;
     // bays low enough to stand in the door's way are left out when they do not fit beside it
-    const bays =
-      beside?.bays ??
-      (hasRoomsBelow(r) ? [] : (bayRow(usable, { ...size, count, doorGap: null })?.bays ?? []));
-    const doorU = beside?.doorU ?? place.u;
+    const side = hasRoomsBelow(r) ? null : bayRow(usable, { ...size, count, doorGap: null });
+    const gapped = needsGap || (style.isBesideDoor && count > 0) ? withGap() : null;
+    // over a door at the pavement, a gap is not worth a bay
+    const isWorth = needsGap || gapped?.bays.length === side?.bays.length;
+    const beside = isWhole || !isWorth ? null : gapped;
+    const bays = isWhole ? [] : (beside?.bays ?? side?.bays ?? []);
+    const doorU = beside?.doorU ?? (needsGap ? place.u : underBays(place.u, bays, usable));
+    if (isWhole)
+      return {
+        doorU,
+        isRaised: false,
+        plinthMaxM: style.plinthMaxM,
+        stretches: [{ span: [0, widthM], windowM: 0 }],
+        forward: [
+          {
+            part: 'projection',
+            span: wholeSpan(s),
+            outM: style.setbackM,
+            windowM: style.windowM
+          }
+        ]
+      };
 
     const stretches: Stretch[] = [];
     const open = (span: Span): void => {
@@ -220,9 +264,9 @@ const bayedLayout =
 const marinaLayout: LayoutOf = (r, s) => {
   const { widthM } = s;
   const { doorHalf, doorWindowM, railWindowM, bayOutM } = FRONT_KIT.MR;
-  const { stretchM } = FRONT_KIT.entry;
   const usable = usableOf(s);
-  const place = doorPlace(r, s);
+  const stretchM = stretchOf(wantsRaisedDoor(r));
+  const place = doorPlace(r, s, wantsRaisedDoor(r));
   const isRaised = wantsRaisedDoor(r) && place.hasRoom && widthM >= 2 * stretchM;
   const inWall = isRaised || hasRoomsBelow(r);
   // what is forward stands clear of a neighbour, and of a door that stands in the upper wall
@@ -233,7 +277,7 @@ const marinaLayout: LayoutOf = (r, s) => {
   );
   // its cornice goes round it: at the end of the front there is no side for one
   const right = usable[1] < widthM ? usable[1] - FRONT_KIT.cornice.outM : widthM;
-  const forwardSpan: Span = [half, right];
+  const forwardSpan: Span = r.bay === 'full' && !inWall ? wholeSpan(s) : [half, right];
   const isBay = (r.bay === 'angled' || r.bay === 'round') && r.bays > 0;
   const baySpan: Span = [half + FRONT_KIT.leastM, usable[1] - FRONT_KIT.bay.endM];
   const base = { doorU: place.u, isRaised, plinthMaxM: FRONT_KIT.levels.plinthM[1] };

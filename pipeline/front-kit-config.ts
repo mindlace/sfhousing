@@ -2,6 +2,8 @@
 // (docs/superpowers/specs/2026-12-24-house-fronts-design.html). Metres unless the name says
 // otherwise.
 
+import { FRONT_DRAWN } from '../src/lib/data/front-faces.js';
+
 export const FRONT_KIT = {
   /** How far below the building's base everything runs that meets the ground. */
   footM: 40,
@@ -33,8 +35,11 @@ export const FRONT_KIT = {
     /** The height of a floor of rooms, by which the lowest level gets what is left over. */
     roomsM: 3.05,
     /** The lowest level with a garage, an entry or a shop in it. */
-    baseM: [2.3, 3.1],
-    /** With rooms on the lowest floor: the plinth under them, and an apartment house's. */
+    baseM: [2.4, 3.1],
+    /**
+     * With rooms on the lowest floor: the plinth under them, and an apartment house's. Under the
+     * least where the floors would be too low otherwise.
+     */
     roomsOnPlinthM: 3.3,
     plinthM: [0.3, 1.7],
     apartmentPlinthMaxM: 0.9,
@@ -59,10 +64,10 @@ export const FRONT_KIT = {
     /** An angled bay's slanted sides, along the wall: the lesser of these two. */
     sideM: 0.85,
     sideShare: 0.23,
-    /** A round bay's corners, each a share of the width and of the depth. */
+    /** A round bay's corners, each a share of the width and of the depth: one broad front. */
     round: [
-      [0.02, 0.4],
-      [0.325, 1]
+      [0.04, 0.55],
+      [0.2, 1]
     ],
     /** Narrower than this the front of an angled one has no room for a window. */
     leastM: 1.9,
@@ -77,7 +82,7 @@ export const FRONT_KIT = {
     twoWindowsM: 2.9
   },
   /** It stands out, from under the roof edge to over it: leastM in all. */
-  cornice: { outM: 0.22, belowM: 0.17, aboveM: 0.08, sunkM: 0.3 },
+  cornice: { outM: 0.22, belowM: FRONT_DRAWN.corniceM, aboveM: 0.08, sunkM: 0.3 },
   stair: {
     /** Down for 1 out. */
     slope: 0.8,
@@ -94,6 +99,8 @@ export const FRONT_KIT = {
     tallM: 2.4,
     /** The front an entry takes up where nothing may stand before it. */
     stretchM: 1.9,
+    /** With a stair before it, which is broader: `leastM` is clear of the stair on both sides. */
+    raisedStretchM: 2.2,
     /** The middle of an entry at one side, from that end. */
     fromEndM: 1,
     depthM: { recessed: 0.35, porch: 0.35, flush: 0.3, tunnel: 1.5 }
@@ -105,13 +112,18 @@ export const FRONT_KIT = {
     leastDoubleM: 3.6,
     tallM: 2.2,
     leastTallM: 1.7,
-    depthM: 0.3
+    depthM: 0.3,
+    /** A stretch of the lowest wall this long with no garage or door in it has windows. */
+    bareM: 2.8,
+    bareWindowM: 1.2
   },
   /** The most the space of an entry may take of the body, short of its back. */
   bodyLeftM: 1,
   balcony: {
     outM: 0.45,
     thickM: 0.25,
+    /** Past its window at each side, as the rail drawn over it. */
+    pastM: FRONT_DRAWN.railPastM,
     overFloorM: 0.08,
     /** Its underside is at least this far over the pavement. */
     clearM: 1.7,
