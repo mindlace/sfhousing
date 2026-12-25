@@ -138,7 +138,7 @@ describe('/s/[id] read-only view', () => {
   it('the open game: no Remix button, and Your game shows', async () => {
     await renderShared();
     await expect.element(banner()).toBeVisible();
-    await expect.element(banner()).toHaveTextContent(/SD permits · Shared policy · published/);
+    await expect.element(banner()).toMatchTextContent(/SD permits · Shared policy · published/);
     await expect.element(yourGame()).toBeVisible();
     expect(remixBtn().elements()).toHaveLength(0);
     expect(banner().getByRole('link', { name: 'Start your own' }).elements()).toHaveLength(0);

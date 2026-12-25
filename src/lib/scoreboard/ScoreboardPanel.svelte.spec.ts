@@ -42,7 +42,7 @@ const COPY_LEADS = ['Theoretical max buildout.', 'Net, not gross.', 'Targets.'];
 describe('ScoreboardPanel states (§4.4)', () => {
   it('empty: net 0, 0% on both targets, hint, no neighborhood disclosure', async () => {
     show(score([], M1_TARGETS));
-    await expect.element(page.getByTestId('score-net')).toHaveTextContent('0');
+    await expect.element(page.getByTestId('score-net')).toMatchTextContent('0');
     await expect.element(page.getByText('Paint a height on the map to add homes.')).toBeVisible();
     const meters = page.getByRole('meter');
     expect(meters.elements()).toHaveLength(2);
@@ -73,7 +73,7 @@ describe('ScoreboardPanel states (§4.4)', () => {
     show(scoreOf({ Mission: 5 }), status({ complete: false }));
     await expect.element(page.getByText('Updating…')).toBeVisible();
     await expect.element(page.getByTestId('updating-spinner')).toBeInTheDocument();
-    await expect.element(page.getByTestId('score-net')).toHaveTextContent('5');
+    await expect.element(page.getByTestId('score-net')).toMatchTextContent('5');
   });
 
   it('failed and settled: no Updating… even though the worker reports incomplete', async () => {
@@ -122,7 +122,7 @@ describe('ScoreboardPanel states (§4.4)', () => {
   it('headline is net; gross only in the secondary line', async () => {
     const p = parcel('8100000', 3, 'Mission');
     show(score([[p, building(p, 12, true)]], M1_TARGETS));
-    await expect.element(page.getByTestId('score-net')).toHaveTextContent('9');
+    await expect.element(page.getByTestId('score-net')).toMatchTextContent('9');
     await expect.element(page.getByText('12 built · 3 replaced · 1 parcel changed')).toBeVisible();
   });
 

@@ -121,7 +121,7 @@ describe('TimelineMode and the world setting', () => {
     await expect.poll(() => workers.length).toBe(1);
     await expect.poll(() => worker().lastOf('openTimeline')).toBeTruthy();
     expect(worker().lastOf('openTimeline')!.world).toEqual(w1);
-    await expect.element(outlookBar()).toHaveTextContent('Tariffs end');
+    await expect.element(outlookBar()).toMatchTextContent('Tariffs end');
   });
 
   it('opens with no world key when the document has none', async () => {
@@ -149,7 +149,7 @@ describe('TimelineMode and the world setting', () => {
     expect(sent.world).toEqual(w2);
     expect(sent.policy).toEqual(open.policy);
     expect(debug().playing).toBe(false);
-    await expect.element(outlookBar()).toHaveTextContent('Controller, high growth');
+    await expect.element(outlookBar()).toMatchTextContent('Controller, high growth');
     worker().emit(errorMsg(sent.rev, 'bad-request'));
     await expect.poll(() => onundoto.mock.calls.length).toBe(1);
     expect(onundoto).toHaveBeenCalledWith(open.policy, w1, undefined);

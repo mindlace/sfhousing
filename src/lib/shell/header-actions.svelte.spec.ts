@@ -97,16 +97,16 @@ describe('header status slot', () => {
 describe('header held round', () => {
   it('shows the held round while its page is mounted and clears it on unmount', async () => {
     const { rerender } = await render(HeldRoundHost);
-    await expect.element(page.getByTestId('round')).toHaveTextContent('Round A');
+    await expect.element(page.getByTestId('round')).toMatchTextContent('Round A');
     await rerender({ showA: false });
-    await expect.element(page.getByTestId('round')).toHaveTextContent('none');
+    await expect.element(page.getByTestId('round')).toMatchTextContent('none');
   });
 
   it("an older instance's destroy keeps a newer instance's held round", async () => {
     const { rerender } = await render(HeldRoundHost);
     await rerender({ showA: true, showB: true });
-    await expect.element(page.getByTestId('round')).toHaveTextContent('Round B');
+    await expect.element(page.getByTestId('round')).toMatchTextContent('Round B');
     await rerender({ showA: false, showB: true });
-    await expect.element(page.getByTestId('round')).toHaveTextContent('Round B');
+    await expect.element(page.getByTestId('round')).toMatchTextContent('Round B');
   });
 });

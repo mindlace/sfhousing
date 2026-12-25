@@ -106,10 +106,10 @@ describe('card content', () => {
 
   it('badges a real and a simulated project', async () => {
     const real = await setup(project(REAL_ACTUAL));
-    await expect.element(page.getByTestId('card-badge')).toHaveTextContent('Real project');
+    await expect.element(page.getByTestId('card-badge')).toMatchTextContent('Real project');
     await real.view.unmount();
     await setup(project(SIMULATED), { day: stageDay(SIMULATED, 'filed') + 10 });
-    await expect.element(page.getByTestId('card-badge')).toHaveTextContent('Simulated project');
+    await expect.element(page.getByTestId('card-badge')).toMatchTextContent('Simulated project');
   });
 
   it('shows the in-stage status with months so far', async () => {
@@ -437,7 +437,7 @@ describe('allowed by', () => {
     await setup(project(REAL_ACTUAL), { allowedBy: 'Near Muni Metro' });
     await expect
       .element(page.getByTestId('card-allowed-by'))
-      .toHaveTextContent('Allowed by: Near Muni Metro');
+      .toMatchTextContent('Allowed by: Near Muni Metro');
   });
 
   it.each([[undefined], [null]])('shows no line when it is %s', async (allowedBy) => {
@@ -586,7 +586,7 @@ describe("the card's funding line", () => {
     });
     await expect
       .element(line())
-      .toHaveTextContent('City-backed · state, Bonds with 4% federal tax credits · Awarded');
+      .toMatchTextContent('City-backed · state, Bonds with 4% federal tax credits · Awarded');
     // After the "Allowed by" line.
     const allowed = page.getByTestId('card-allowed-by').element();
     expect(allowed.compareDocumentPosition(line().element())).toBe(
@@ -598,7 +598,7 @@ describe("the card's funding line", () => {
     await page.viewport(1280, 800);
     const f = policyWith({ programmes: [grant('u-prog-1', 'city-gf')] }).funding;
     await setup(project(FUNDED_PARTLY), { ...during, fundedBy: fundedBy(FUNDED_PARTLY, f) });
-    await expect.element(line()).toHaveTextContent(/^Sponsor's own · Awarded$/);
+    await expect.element(line()).toMatchTextContent(/^Sponsor's own · Awarded$/);
   });
 
   it("names are all shown, distinct, in the card's order", async () => {
@@ -621,7 +621,7 @@ describe("the card's funding line", () => {
     await setup(project(card), { ...during, fundedBy: fundedBy(card, f) });
     await expect
       .element(line())
-      .toHaveTextContent('City-backed · Bond A, Bond B, Bond C, state · Awarded');
+      .toMatchTextContent('City-backed · Bond A, Bond B, Bond C, state · Awarded');
   });
 
   it('the line ends at the standing', async () => {
@@ -631,13 +631,13 @@ describe("the card's funding line", () => {
       funding: { ...FUNDED_AFFORDABLE.funding!, programmes: ['state-grant'], standing: 'ready' }
     };
     const first = await setup(project(partly), { ...during, fundedBy: fundedBy(partly) });
-    await expect.element(line()).toHaveTextContent(/^City-backed · state · Ready to apply$/);
+    await expect.element(line()).toMatchTextContent(/^City-backed · state · Ready to apply$/);
     first.view.unmount();
     await setup(project(FUNDED_AFFORDABLE), {
       ...during,
       fundedBy: fundedBy(FUNDED_AFFORDABLE)
     });
-    await expect.element(line()).toHaveTextContent(/ · Awarded$/);
+    await expect.element(line()).toMatchTextContent(/ · Awarded$/);
   });
 
   it('a recorded affordable card shows the funding line', async () => {
@@ -645,7 +645,9 @@ describe("the card's funding line", () => {
     await setup(project(recorded), { fundedBy: fundedBy(recorded) });
     await expect
       .element(line())
-      .toHaveTextContent('City-backed · state, Bonds with 4% federal tax credits · Funded earlier');
+      .toMatchTextContent(
+        'City-backed · state, Bonds with 4% federal tax credits · Funded earlier'
+      );
   });
 
   it('the line has no old wording or money jargon and passes axe', async () => {

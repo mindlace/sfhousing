@@ -39,7 +39,7 @@ test('renders an action error against the new-password field', async () => {
   );
   await expect
     .element(screen.getByTestId('new-password-error'))
-    .toHaveTextContent(AUTH_COPY.resetMismatch);
+    .toMatchTextContent(AUTH_COPY.resetMismatch);
 });
 
 test('password inputs carry new-password autocomplete tokens (SC 3.3.8)', async () => {

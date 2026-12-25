@@ -35,7 +35,7 @@ describe('HeaderScore', () => {
   it('shows the count as "{n} homes added", the word kept in the name at 768 px', async () => {
     await page.viewport(768, 768);
     await render(HeaderScore, { props: props() });
-    await expect.element(bar()).toHaveTextContent('12,345 homes added');
+    await expect.element(bar()).toMatchTextContent('12,345 homes added');
     await expect
       .element(page.getByRole('button', { name: /12,345 homes added/ }))
       .toBeInTheDocument();
@@ -46,9 +46,9 @@ describe('HeaderScore', () => {
   it('shows the pending text before the first score, and a custom one', async () => {
     await page.viewport(1024, 768);
     const s = await render(HeaderScore, { props: props({ total: null }) });
-    await expect.element(bar()).toHaveTextContent('Simulating…');
+    await expect.element(bar()).toMatchTextContent('Simulating…');
     await s.rerender(props({ total: null, pending: 'Waiting' }));
-    await expect.element(bar()).toHaveTextContent('Waiting');
+    await expect.element(bar()).toMatchTextContent('Waiting');
   });
 
   it('the bar is a meter whose text is the share of RHNA', async () => {
@@ -77,9 +77,9 @@ describe('HeaderScore', () => {
   it('shows the delta as "vs FZP", and hides it when absent or null', async () => {
     await page.viewport(1024, 768);
     const s = await render(HeaderScore, { props: props({ delta: 1234 }) });
-    await expect.element(page.getByTestId('score-delta')).toHaveTextContent(vsFzpText(1234));
+    await expect.element(page.getByTestId('score-delta')).toMatchTextContent(vsFzpText(1234));
     await s.rerender(props({ delta: -56 }));
-    await expect.element(page.getByTestId('score-delta')).toHaveTextContent('vs FZP −56');
+    await expect.element(page.getByTestId('score-delta')).toMatchTextContent('vs FZP −56');
     await s.rerender(props({ delta: null }));
     expect(page.getByTestId('score-delta').elements()).toEqual([]);
     await s.rerender(props());

@@ -299,7 +299,7 @@ describe('SimPage editing', () => {
     const add = page.getByRole('button', { name: PLUS_NAME.Zoning });
     await add.click();
     await page.getByRole('button', { name: 'Protect historic buildings' }).click();
-    await expect.element(inspectorTitle()).toHaveTextContent('Protect historic buildings');
+    await expect.element(inspectorTitle()).toMatchTextContent('Protect historic buildings');
     await expect.element(undoButton()).toHaveAccessibleName(/Added: Protect historic buildings/);
 
     const on = inspector().getByRole('switch', { name: 'On' });
@@ -309,7 +309,7 @@ describe('SimPage editing', () => {
 
     await add.click();
     await page.getByRole('button', { name: 'Protect rent-controlled buildings' }).click();
-    await expect.element(inspectorTitle()).toHaveTextContent('Protect rent-controlled buildings');
+    await expect.element(inspectorTitle()).toMatchTextContent('Protect rent-controlled buildings');
     const [first, second] = zoningIds();
     await inspector().getByRole('button', { name: 'Move up' }).click();
     await expect.poll(zoningIds).toEqual([second, first]);
@@ -340,7 +340,7 @@ describe('SimPage editing', () => {
     const bars = page.getByTestId('tl-bar');
     await expect.element(bars.nth(1)).toBeVisible();
     await bars.nth(1).click();
-    await expect.element(inspectorTitle()).toHaveTextContent('Mission paint');
+    await expect.element(inspectorTitle()).toMatchTextContent('Mission paint');
     await inspector().getByRole('radio', { name: 'Paint' }).click();
     await expect.poll(() => stub.calls.some((c) => c.method === 'setPanEnabled')).toBe(true);
 
@@ -383,7 +383,7 @@ describe('SimPage editing', () => {
     expect(added.spans).toHaveLength(1);
     expect(added.spans[0].from).toBe(M(viewMonthOf(asOf, debug().day)));
     expect(brushes(added, 0)).toBe(1);
-    await expect.element(inspectorTitle()).toHaveTextContent(added.label);
+    await expect.element(inspectorTitle()).toMatchTextContent(added.label);
     // One change: one undo takes the policy and its stroke away.
     await undoButton().click();
     await expect.poll(() => debug().policy.kinds.zoning.length).toBe(1);
@@ -406,7 +406,7 @@ describe('SimPage editing', () => {
         owner: { kind: 'paint', policy: 'mission' } as unknown as LimitOwner
       }
     });
-    await expect.element(inspectorTitle()).toHaveTextContent('Mission paint');
+    await expect.element(inspectorTitle()).toMatchTextContent('Mission paint');
     // Its kind opened, the span at the playhead (the first: month 1 is before it) pressed.
     const pressed = page.getByTestId('tl-bar').and(page.getByRole('button', { pressed: true }));
     await expect.element(pressed).toBeVisible();
@@ -448,7 +448,7 @@ describe('SimPage editing', () => {
     await page.getByRole('button', { name: 'Protect historic buildings' }).click();
     await expect.poll(() => w().lastOf('setPolicy')?.rev).toBe(2);
     emit(errorMsg(2, 'bad-request'));
-    await expect.element(page.getByTestId('tl-alerts')).toHaveTextContent(CHANGE_NOT_APPLIED);
+    await expect.element(page.getByTestId('tl-alerts')).toMatchTextContent(CHANGE_NOT_APPLIED);
     await expect.poll(() => debug().policy.kinds.zoning).toEqual([]);
     // Undone in the store's history: nothing left to undo, the edit to redo.
     await expect.element(undoButton()).toBeDisabled();
@@ -551,7 +551,7 @@ describe('SimPage editing', () => {
       .getByRole('button', { name: /^Public money/ })
       .click();
     await page.getByRole('button', { name: /, Market terms, / }).click();
-    await expect.element(inspectorTitle()).toHaveTextContent('Market terms');
+    await expect.element(inspectorTitle()).toMatchTextContent('Market terms');
     await inspector().getByRole('button', { name: 'Remove policy' }).click();
 
     await expect
@@ -622,7 +622,7 @@ describe('SimPage publish and view', () => {
       .getByRole('button', { name: /^Zoning/ })
       .click();
     await page.getByTestId('tl-bar').first().click();
-    await expect.element(inspectorTitle()).toHaveTextContent('Protect historic buildings');
+    await expect.element(inspectorTitle()).toMatchTextContent('Protect historic buildings');
     expect(inspector().getByRole('button', { name: 'Remove policy' }).elements()).toHaveLength(0);
     expect(inspector().getByRole('switch').elements()).toHaveLength(0);
     expect(inspector().getByRole('spinbutton').elements()).toHaveLength(0);
@@ -1289,10 +1289,10 @@ describe('SimPage tools', () => {
     // The editor's own tools are on show: no second control.
     expect(stop().elements()).toHaveLength(0);
     await inspector().getByRole('button', { name: 'Close editor' }).click();
-    await expect.element(stop()).toHaveTextContent('Stop painting');
+    await expect.element(stop()).toMatchTextContent('Stop painting');
     expect(stub.props.tapCards).toBe(false);
     await toolKey('e');
-    await expect.element(stop()).toHaveTextContent('Stop erasing');
+    await expect.element(stop()).toMatchTextContent('Stop erasing');
     await stop().click();
     await expect.element(stop()).not.toBeInTheDocument();
     await expect.poll(() => stub.props.tapCards).toBe(true);
@@ -1319,7 +1319,7 @@ describe('SimPage tools', () => {
     // A pool draft hides them too.
     await page.getByRole('button', { name: PLUS_NAME['Public money'] }).click();
     await page.getByRole('button', { name: 'Your own source' }).click();
-    await expect.element(inspectorTitle()).toHaveTextContent('Your own source');
+    await expect.element(inspectorTitle()).toMatchTextContent('Your own source');
     await expect.element(stop()).toBeVisible();
     await stop().click();
     await expect.poll(() => stub.props.tapCards).toBe(true);
@@ -1342,7 +1342,7 @@ describe('SimPage tools', () => {
     const add = page.getByRole('button', { name: PLUS_NAME['Public money'] });
     await add.click();
     await page.getByRole('button', { name: 'Your own source' }).click();
-    await expect.element(inspectorTitle()).toHaveTextContent('Your own source');
+    await expect.element(inspectorTitle()).toMatchTextContent('Your own source');
     await inspector().getByRole('button', { name: 'Close editor' }).click();
     await expect.element(inspector()).not.toBeInTheDocument();
     await expect.poll(() => document.activeElement).toBe(add.element());
@@ -1675,25 +1675,25 @@ describe('SimPage map selection guards', () => {
     tapLot();
     expect(w().all('lotAt')).toHaveLength(2);
     answer('sunset', 2);
-    await expect.element(inspectorTitle()).toHaveTextContent('Sunset paint');
+    await expect.element(inspectorTitle()).toMatchTextContent('Sunset paint');
     answer('mission', 1);
     await frames();
-    await expect.element(inspectorTitle()).toHaveTextContent('Sunset paint');
+    await expect.element(inspectorTitle()).toMatchTextContent('Sunset paint');
     // An older answer arriving before the latest one is dropped too.
     tapLot();
     tapLot();
     answer('mission', 3);
     await frames();
-    await expect.element(inspectorTitle()).toHaveTextContent('Sunset paint');
+    await expect.element(inspectorTitle()).toMatchTextContent('Sunset paint');
     answer('mission', 4);
-    await expect.element(inspectorTitle()).toHaveTextContent('Mission paint');
+    await expect.element(inspectorTitle()).toMatchTextContent('Mission paint');
   });
 
   it('a no-session answer changes nothing', async () => {
     await ready();
     tapLot();
     answer('mission');
-    await expect.element(inspectorTitle()).toHaveTextContent('Mission paint');
+    await expect.element(inspectorTitle()).toMatchTextContent('Mission paint');
     tapLot();
     emit({
       type: 'lotAt',
@@ -1701,14 +1701,14 @@ describe('SimPage map selection guards', () => {
       result: { ok: false, reason: 'no-session', message: 'x' }
     });
     await frames();
-    await expect.element(inspectorTitle()).toHaveTextContent('Mission paint');
+    await expect.element(inspectorTitle()).toMatchTextContent('Mission paint');
   });
 
   it('the plan selects its fixed row; no lot clears the selection', async () => {
     await ready();
     tapLot();
     answer(null);
-    await expect.element(inspectorTitle()).toHaveTextContent('Current law');
+    await expect.element(inspectorTitle()).toMatchTextContent('Current law');
     tapLot();
     emit({
       type: 'lotAt',
@@ -1792,13 +1792,13 @@ describe('SimPage autosave and publish', () => {
       .element(header().getByTestId('save-state'))
       .toHaveAttribute('data-save-status', 'off');
     // The fake worker never refills, so "Updating" shows: beside the chip, not over it.
-    await expect.element(header().getByTestId('tl-status-shown')).toHaveTextContent('Updating');
+    await expect.element(header().getByTestId('tl-status-shown')).toMatchTextContent('Updating');
     await expect
       .element(header().getByRole('button', { name: 'Autosave off', exact: true }))
       .toBeVisible();
     // The save state announces the change, from a region screen readers reach.
     const live = header().getByTestId('save-live');
-    await expect.element(live).toHaveTextContent('Autosave off');
+    await expect.element(live).toMatchTextContent('Autosave off');
     expect(live.element().closest('[aria-hidden="true"], [inert]')).toBeNull();
     expect(getComputedStyle(live.element()).visibility).toBe('visible');
     mem.failWrites = false;
@@ -1856,13 +1856,13 @@ describe('SimPage autosave and publish', () => {
       .element(dialog.getByLabelText('Link'))
       .toHaveValue(`${location.origin}/s/AbCdEfGh`);
     await dialog.getByRole('button', { name: 'Done' }).click();
-    await expect.element(publish()).toHaveTextContent('Share link');
+    await expect.element(publish()).toMatchTextContent('Share link');
     const rec = JSON.parse(mem.getItem(SIM_KEY4)!);
     expect(rec.lastPublished.id).toBe('AbCdEfGh');
     expect(JSON.parse(rec.plan).title).toBe('Historic');
     await page.getByRole('button', { name: PLUS_NAME.Zoning }).click();
     await page.getByRole('button', { name: 'Protect rent-controlled buildings' }).click();
-    await expect.element(publish()).toHaveTextContent('Publish');
+    await expect.element(publish()).toMatchTextContent('Publish');
   });
 
   describe('the header score', () => {
@@ -1902,7 +1902,7 @@ describe('SimPage autosave and publish', () => {
       await opened();
       await page.getByRole('button', { name: PLUS_NAME['Public money'] }).click();
       await page.getByRole('button', { name: 'Your own source' }).click();
-      await expect.element(inspectorTitle()).toHaveTextContent('Your own source');
+      await expect.element(inspectorTitle()).toMatchTextContent('Your own source');
       await scoreBar().click();
       await expect.poll(() => inspector().elements().length).toBe(0);
       await expect.element(page.getByText(DRAFT_DISCARDED)).toBeInTheDocument();
@@ -1952,7 +1952,7 @@ describe('SimPage autosave and publish', () => {
       const starter = activity().getByRole('button', { name: 'Taller near transit' });
       await expect.element(starter).toBeVisible();
       await starter.click();
-      await expect.element(inspectorTitle()).toHaveTextContent('Transit rule');
+      await expect.element(inspectorTitle()).toMatchTextContent('Transit rule');
       const added = debug().policy.kinds.zoning;
       expect(added).toHaveLength(1);
       expect(added[0].where.tag).toBe('transit');
@@ -1998,7 +1998,7 @@ describe('SimPage autosave and publish', () => {
       await expect.element(starter).toBeVisible();
       const before = debug().policy;
       await starter.click();
-      await expect.element(refusal()).toHaveTextContent(limitAlert('pools'));
+      await expect.element(refusal()).toMatchTextContent(limitAlert('pools'));
       expect(activity().element().contains(refusal().element())).toBe(true);
       // Announced once: by the card's polite region alone, never by the page's status too.
       const live = [
@@ -2012,7 +2012,7 @@ describe('SimPage autosave and publish', () => {
       const x = refusal().getByRole('button', { name: 'Dismiss' });
       (x.element() as HTMLElement).focus();
       await x.click();
-      await expect.element(refusal()).toHaveTextContent('');
+      await expect.element(refusal()).toMatchTextContent('');
       // Focus goes back to the starter that was pressed, never to the page.
       await expect.poll(() => document.activeElement).toBe(starter.element());
     });
@@ -2020,35 +2020,35 @@ describe('SimPage autosave and publish', () => {
     it('the next starter press clears the refusal', async () => {
       await openedAtPoolLimit();
       await activity().getByRole('button', { name: 'A housing bond' }).click();
-      await expect.element(refusal()).toHaveTextContent(limitAlert('pools'));
+      await expect.element(refusal()).toMatchTextContent(limitAlert('pools'));
       await activity().getByRole('button', { name: 'Taller near transit' }).click();
-      await expect.element(inspectorTitle()).toHaveTextContent('Transit rule');
+      await expect.element(inspectorTitle()).toMatchTextContent('Transit rule');
       expect(page.getByText(limitAlert('pools')).elements()).toHaveLength(0);
     });
 
     it('a change to the policy clears the refusal', async () => {
       await openedAtPoolLimit();
       await activity().getByRole('button', { name: 'A housing bond' }).click();
-      await expect.element(refusal()).toHaveTextContent(limitAlert('pools'));
+      await expect.element(refusal()).toMatchTextContent(limitAlert('pools'));
       // A change that is not a starter press: a zoning policy from the kind's "+".
       await page.getByRole('button', { name: PLUS_NAME.Zoning }).click();
       await page.getByRole('button', { name: 'Protect historic buildings' }).click();
-      await expect.element(inspectorTitle()).toHaveTextContent('Protect historic buildings');
+      await expect.element(inspectorTitle()).toMatchTextContent('Protect historic buildings');
       await inspector().getByRole('button', { name: 'Close editor' }).click();
       await expect.element(activity()).toBeVisible();
-      await expect.element(refusal()).toHaveTextContent('');
+      await expect.element(refusal()).toMatchTextContent('');
     });
 
     it('leaving today and coming back clears the refusal', async () => {
       await openedAtPoolLimit();
       await activity().getByRole('button', { name: 'A housing bond' }).click();
-      await expect.element(refusal()).toHaveTextContent(limitAlert('pools'));
+      await expect.element(refusal()).toMatchTextContent(limitAlert('pools'));
       (page.getByRole('slider').first().element() as HTMLElement).focus();
       await userEvent.keyboard('{End}');
       await expect.element(refusal()).not.toBeInTheDocument();
       await userEvent.keyboard('{Home}');
       await expect.element(refusal()).toBeInTheDocument();
-      await expect.element(refusal()).toHaveTextContent('');
+      await expect.element(refusal()).toMatchTextContent('');
     });
 
     it("Activity's Details opens Details and focuses it", async () => {

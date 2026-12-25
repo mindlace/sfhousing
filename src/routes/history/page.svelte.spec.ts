@@ -155,9 +155,9 @@ describe('/history', () => {
     await expect.element(slider()).toHaveAttribute('aria-valuemin', String(START_DAY));
     await expect.element(slider()).toHaveAttribute('aria-valuemax', String(RECORD_DAY));
     // At the ruler's end, paused: Play replays from 2005.
-    await expect.element(page.getByTestId('tl-play-label')).toHaveTextContent('Replay');
+    await expect.element(page.getByTestId('tl-play-label')).toMatchTextContent('Replay');
     expect(callsOf('setTime')).toEqual([[RECORD_DAY]]);
-    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
+    await expect.element(page.getByTestId('tl-flag')).toMatchTextContent('Today');
     // The map's input, once: bars off, the update, the looks, the slots, the day, the hide lots.
     expect(callsOf('setBarMode')).toEqual([['off']]);
     expect(callsOf('setLotLooks')).toHaveLength(1);
@@ -192,7 +192,7 @@ describe('/history', () => {
     stub.props.timelinePick!({ projectId: '', parcelId: '3512019', x: 1, y: 1, kind: 'tap' });
     expect(document.querySelector('[data-testid="history-panel"]')).toBeNull();
     press('alteration-beside-building');
-    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    await expect.element(panelName()).toMatchTextContent('14 Beside St');
     await expect.element(page.getByRole('heading', { name: PANEL.planning })).toBeVisible();
     await expect.element(page.getByRole('heading', { name: PANEL.permits })).toBeVisible();
     await expect.element(page.getByText('Planning case 2012-000201PRJ')).toBeVisible();
@@ -221,10 +221,10 @@ describe('/history', () => {
     await open();
     press('approved-never-begun');
     const note = page.getByTestId('history-panel-note');
-    await expect.element(note).toHaveTextContent(NOTES.quiet('May 2016'));
+    await expect.element(note).toMatchTextContent(NOTES.quiet('May 2016'));
     // "Approved, never begun" is the permit's, on its heading.
-    await expect.element(page.getByTestId('history-row-note')).toHaveTextContent(NOTES.neverBegun);
-    await expect.element(note).not.toHaveTextContent(NOTES.neverBegun);
+    await expect.element(page.getByTestId('history-row-note')).toMatchTextContent(NOTES.neverBegun);
+    await expect.element(note).not.toMatchTextContent(NOTES.neverBegun);
   });
 
   it('Find an address opens the same panel by keyboard', async () => {
@@ -234,11 +234,11 @@ describe('/history', () => {
     await field.click();
     await userEvent.keyboard('14 beside street');
     await expect.element(page.getByRole('option', { name: '14 Beside St, 2012' })).toBeVisible();
-    await expect.element(page.getByTestId('find-address-status')).toHaveTextContent('1 match');
+    await expect.element(page.getByTestId('find-address-status')).toMatchTextContent('1 match');
     await userEvent.keyboard('{ArrowDown}');
     await expect.element(field).toHaveAttribute('aria-activedescendant');
     await userEvent.keyboard('{Enter}');
-    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    await expect.element(panelName()).toMatchTextContent('14 Beside St');
     await expect.poll(() => document.activeElement?.tagName).toBe('H2');
     const lot = file.record.projects.find((p) => p.id === 'alteration-beside-building')!.things[0]
       .lots[0];
@@ -269,7 +269,7 @@ describe('/history', () => {
         signInAvailable: false
       }
     });
-    await expect.element(page.getByRole('alert')).toHaveTextContent(LOAD.failed);
+    await expect.element(page.getByRole('alert')).toMatchTextContent(LOAD.failed);
     expect(callsOf('applyTimeline')).toHaveLength(0);
     inProcess.fetch = async () => json(hand);
     await page.getByRole('button', { name: LOAD.retry }).click();
@@ -290,7 +290,7 @@ describe('/history', () => {
         signInAvailable: false
       }
     });
-    await expect.element(page.getByRole('alert')).toHaveTextContent(LOAD.failed);
+    await expect.element(page.getByRole('alert')).toMatchTextContent(LOAD.failed);
     inProcess.crash = false;
     await page.getByRole('button', { name: LOAD.retry }).click();
     await expect.poll(() => callsOf('applyTimeline').length).toBe(1);
@@ -301,7 +301,7 @@ describe('/history', () => {
     panelAnswer = () => json({}, 503);
     press('alteration-beside-building');
     await expect.element(page.getByText(PANEL.failed)).toBeVisible();
-    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    await expect.element(panelName()).toMatchTextContent('14 Beside St');
     // The map goes on: no load line, nothing sent to it again.
     expect(document.querySelector('[data-testid="history-status"]')).toBeNull();
     expect(callsOf('applyTimeline')).toHaveLength(1);
@@ -316,15 +316,15 @@ describe('/history', () => {
     (slider().element() as HTMLElement).focus();
     await userEvent.keyboard('{Home}');
     press('alteration-beside-building');
-    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    await expect.element(panelName()).toMatchTextContent('14 Beside St');
     await expect
       .element(page.getByTestId('history-panel-after').first())
-      .toHaveTextContent('After Jan 2005');
+      .toMatchTextContent('After Jan 2005');
     // Nothing was so in January 2005: no homes line.
     await expect.element(page.getByTestId('history-panel-homes')).not.toBeInTheDocument();
     await expect
       .element(page.getByTestId('history-panel-later').first())
-      .toHaveTextContent('Application filed');
+      .toMatchTextContent('Application filed');
   });
 
   it('the open panel follows the playhead only while paused', async () => {
@@ -343,7 +343,7 @@ describe('/history', () => {
       .toBeGreaterThan(START_DAY + 31);
     expect(panelDays()).toEqual([RECORD_DAY, START_DAY]);
     await page.getByTestId('tl-play').click();
-    await expect.element(page.getByTestId('tl-play-label')).toHaveTextContent('Play');
+    await expect.element(page.getByTestId('tl-play-label')).toMatchTextContent('Play');
     const rested = Number(slider().element().getAttribute('aria-valuenow'));
     await expect.poll(panelDays).toEqual([RECORD_DAY, START_DAY, rested]);
   });
@@ -394,16 +394,16 @@ describe('/history', () => {
     expect(panelDays()).toEqual([RECORD_DAY, first]);
     // The day passed on the way is shown while the latest is asked.
     await answer();
-    await expect.element(divider()).toHaveTextContent(PANEL.after(formatShortMonthYear(first)));
+    await expect.element(divider()).toMatchTextContent(PANEL.after(formatShortMonthYear(first)));
     await expect.poll(panelDays).toEqual([RECORD_DAY, first, passed]);
     drag('pointermove', 0.3);
     drag('pointerup', 0.3);
     const last = dayNow();
     await answer();
-    await expect.element(divider()).toHaveTextContent(PANEL.after(formatShortMonthYear(passed)));
+    await expect.element(divider()).toMatchTextContent(PANEL.after(formatShortMonthYear(passed)));
     await expect.poll(panelDays).toEqual([RECORD_DAY, first, passed, last]);
     await answer();
-    await expect.element(divider()).toHaveTextContent(PANEL.after(formatShortMonthYear(last)));
+    await expect.element(divider()).toMatchTextContent(PANEL.after(formatShortMonthYear(last)));
     expect(panelDays().at(-1)).toBe(last);
     expect(worker.held).toHaveLength(0);
   });
@@ -417,12 +417,12 @@ describe('/history', () => {
       return json(handPanel);
     };
     press('approved-never-begun');
-    await expect.element(panelName()).toHaveTextContent('2 Approved Ave');
+    await expect.element(panelName()).toMatchTextContent('2 Approved Ave');
     press('alteration-beside-building');
-    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    await expect.element(panelName()).toMatchTextContent('14 Beside St');
     release();
     await expect.element(page.getByText('New building 201503020016')).toBeVisible();
-    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    await expect.element(panelName()).toMatchTextContent('14 Beside St');
     await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('14 Beside St');
   });
 
@@ -437,7 +437,7 @@ describe('/history', () => {
         signInAvailable: false
       }
     });
-    await expect.element(page.getByTestId('history-status')).toHaveTextContent(LOAD.loading);
+    await expect.element(page.getByTestId('history-status')).toMatchTextContent(LOAD.loading);
     await expect.poll(() => typeof stub.props.onfailed).toBe('function');
     stub.props.onfailed!();
     await expect.element(page.getByTestId('history-status')).not.toBeInTheDocument();
@@ -454,7 +454,7 @@ describe('/history', () => {
         signInAvailable: false
       }
     });
-    await expect.element(page.getByRole('alert')).toHaveTextContent(LOAD.failed);
+    await expect.element(page.getByRole('alert')).toMatchTextContent(LOAD.failed);
     expect(callsOf('applyTimeline')).toHaveLength(0);
     manifestAnswer = () => json(manifestJson);
     await page.getByRole('button', { name: LOAD.retry }).click();
@@ -478,7 +478,7 @@ describe('/history', () => {
   it('a headline that fails gives the retry line, and Retry brings it', async () => {
     inProcess.headlineFails = true;
     await open();
-    await expect.element(page.getByRole('alert')).toHaveTextContent(LOAD.failed);
+    await expect.element(page.getByRole('alert')).toMatchTextContent(LOAD.failed);
     inProcess.headlineFails = false;
     await page.getByRole('button', { name: LOAD.retry }).click();
     await expect.poll(headlineText).toBe(expectedAt(RECORD_DAY));
@@ -497,7 +497,7 @@ describe('/history', () => {
     press('alteration-beside-building');
     await expect
       .element(page.getByTestId('history-panel').getByRole('status'))
-      .toHaveTextContent(PANEL.loading);
+      .toMatchTextContent(PANEL.loading);
     inProcess.workers[0].crashNow();
     release();
     await expect.element(page.getByText(PANEL.failed)).toBeVisible();
@@ -569,7 +569,7 @@ describe('/history', () => {
     it('crash, open, close, feed, open', async () => {
       const { release } = await crashAndHold();
       press('alteration-beside-building');
-      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      await expect.element(status()).toMatchTextContent(PANEL.loading);
       const posts = postsOf(inProcess.workers[1]);
       closeByMap();
       await expect.element(page.getByTestId('history-panel')).not.toBeInTheDocument();
@@ -599,8 +599,8 @@ describe('/history', () => {
       const { release } = await crashAndHold();
       press('alteration-beside-building');
       press('stalled-floors');
-      await expect.element(panelName()).toHaveTextContent('6 Floors St');
-      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      await expect.element(panelName()).toMatchTextContent('6 Floors St');
+      await expect.element(status()).toMatchTextContent(PANEL.loading);
       release();
       await expect.element(page.getByText('Stalled: 24 homes, since Jan 2017')).toBeVisible();
       expect(inProcess.workers[1].sent.filter((m) => m.type === 'panel')).toEqual([
@@ -642,7 +642,7 @@ describe('/history', () => {
     it('feed in, headline fails, open: the same worker answers the panel', async () => {
       inProcess.headlineFails = true;
       await open();
-      await expect.element(page.getByRole('alert')).toHaveTextContent(LOAD.failed);
+      await expect.element(page.getByRole('alert')).toMatchTextContent(LOAD.failed);
       press('alteration-beside-building');
       await expect.element(page.getByText('Application filed')).toBeVisible();
       expect(inProcess.workers).toHaveLength(1);
@@ -664,10 +664,10 @@ describe('/history', () => {
         return json(handPanel);
       };
       press('alteration-beside-building');
-      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      await expect.element(status()).toMatchTextContent(PANEL.loading);
       closeByMap();
       press('alteration-beside-building');
-      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      await expect.element(status()).toMatchTextContent(PANEL.loading);
       release();
       await expect.element(page.getByText('Application filed')).toBeVisible();
       expect(document.body.textContent).not.toContain(PANEL.failed);
@@ -676,7 +676,7 @@ describe('/history', () => {
     it('the playhead moved while the worker restarts: the panel is of the new day', async () => {
       const { release } = await crashAndHold();
       press('alteration-beside-building');
-      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      await expect.element(status()).toMatchTextContent(PANEL.loading);
       await expect.poll(() => inProcess.workers.length).toBe(2);
       (slider().element() as HTMLElement).focus();
       await userEvent.keyboard('{Home}');
@@ -703,15 +703,15 @@ describe('/history', () => {
     watch.observe(document.body, { childList: true, subtree: true, characterData: true });
     try {
       press('alteration-beside-building');
-      await expect.element(panelName()).toHaveTextContent('14 Beside St');
+      await expect.element(panelName()).toMatchTextContent('14 Beside St');
       press('stalled-floors');
-      await expect.element(panelName()).toHaveTextContent('6 Floors St');
+      await expect.element(panelName()).toMatchTextContent('6 Floors St');
       // The second press found the bucket and asked the worker, or waits on the feed: either way
       // the bucket is read before the feed comes.
       await expect.poll(() => inProcess.workers.length).toBe(2);
       await expect
         .element(page.getByTestId('history-panel').getByRole('status'))
-        .toHaveTextContent(PANEL.loading);
+        .toMatchTextContent(PANEL.loading);
       release();
       await expect.element(page.getByText('Stalled: 24 homes, since Jan 2017')).toBeVisible();
       expect(failureShown).toBe(false);
@@ -728,7 +728,7 @@ describe('/history', () => {
     const moves = recordCamera();
     await page.getByRole('combobox', { name: 'Find an address' }).click();
     await userEvent.keyboard('14 beside{Enter}');
-    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    await expect.element(panelName()).toMatchTextContent('14 Beside St');
     expect(moves.map((m) => m.how)).toEqual(['jump']);
   });
 
@@ -872,7 +872,7 @@ describe('/history', () => {
     };
     press('alteration-beside-building');
     const status = page.getByTestId('history-panel').getByRole('status');
-    await expect.element(status).toHaveTextContent(PANEL.loading);
+    await expect.element(status).toMatchTextContent(PANEL.loading);
     release();
     await expect.element(page.getByText('Application filed')).toBeVisible();
     // Still there, empty, for the next load.

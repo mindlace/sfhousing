@@ -278,7 +278,7 @@ describe('layout', () => {
     await page.viewport(1024, 768);
     await renderAtRest(props());
     const text = builtTowardGoalText(TIMELINE_SCORE.baseline);
-    await expect.element(page.getByTestId('fzp-built')).toHaveTextContent(text);
+    await expect.element(page.getByTestId('fzp-built')).toMatchTextContent(text);
     expect(document.querySelectorAll('[data-testid="fzp-built"]')).toHaveLength(1);
     expect(document.body.textContent!.split(text)).toHaveLength(2);
     const built = page.getByTestId('fzp-built').element();
@@ -474,7 +474,7 @@ describe('protections cost (/sim)', () => {
     const line = page.getByText(PROT);
     await expect
       .element(line)
-      .toHaveTextContent('12 lots protected: 100 fewer homes of zoned capacity');
+      .toMatchTextContent('12 lots protected: 100 fewer homes of zoned capacity');
     // Not live-announced: no live region on or around the line.
     expect(line.element().closest('[aria-live], [role="status"], [role="alert"]')).toBeNull();
   });
@@ -488,7 +488,7 @@ describe('protections cost (/sim)', () => {
     );
     await expect
       .element(page.getByText(PROT))
-      .toHaveTextContent('1,200 lots protected: 12,345 fewer homes of zoned capacity');
+      .toMatchTextContent('1,200 lots protected: 12,345 fewer homes of zoned capacity');
   });
 
   it('reads in the singular for one lot and one home', async () => {
@@ -500,7 +500,7 @@ describe('protections cost (/sim)', () => {
     );
     await expect
       .element(page.getByText(/lot protected:/))
-      .toHaveTextContent('1 lot protected: 1 fewer home of zoned capacity');
+      .toMatchTextContent('1 lot protected: 1 fewer home of zoned capacity');
   });
 
   it('shows no line with no protected lots or no capacity', async () => {
@@ -1179,11 +1179,11 @@ describe('the Chart switch and the year table', () => {
     expect(radios()).toEqual([LENS_NAME.homes, LENS_NAME.source]);
     expect(checked()).toBe('homes');
     await page.getByRole('radio', { name: 'By source' }).click();
-    await expect.element(hostLens()).toHaveTextContent('source');
+    await expect.element(hostLens()).toMatchTextContent('source');
     await screen.rerender({ inForce: true });
     expect(radios()).toEqual([LENS_NAME.homes, LENS_NAME.source, LENS_NAME.effect]);
     await page.getByRole('radio', { name: 'From your policy' }).click();
-    await expect.element(hostLens()).toHaveTextContent('effect');
+    await expect.element(hostLens()).toMatchTextContent('effect');
     expect(checked()).toBe('effect');
   });
 
@@ -1193,12 +1193,12 @@ describe('the Chart switch and the year table', () => {
     expect(checked()).toBe('effect');
     // The policy goes (or the held document has none): the radio goes and Homes is checked.
     await screen.rerender({ inForce: false });
-    await expect.element(hostLens()).toHaveTextContent('homes');
+    await expect.element(hostLens()).toMatchTextContent('homes');
     expect(checked()).toBe('homes');
     expect(radios()).not.toContain(LENS_NAME.effect);
     await screen.rerender({ inForce: true });
     expect(radios()).toContain(LENS_NAME.effect);
-    await expect.element(hostLens()).toHaveTextContent('homes');
+    await expect.element(hostLens()).toMatchTextContent('homes');
     expect(checked()).toBe('homes');
   });
 
@@ -1208,7 +1208,7 @@ describe('the Chart switch and the year table', () => {
     expect(checked()).toBe('source');
     await screen.rerender({ shown: false });
     expect(page.getByRole('group', { name: 'Chart' }).elements()).toHaveLength(0);
-    await expect.element(hostLens()).toHaveTextContent('homes');
+    await expect.element(hostLens()).toMatchTextContent('homes');
   });
 
   it("the table stops at the playhead's month", async () => {

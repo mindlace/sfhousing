@@ -175,7 +175,7 @@ describe('TransitTab', () => {
     expect(store.policy.rules[0]).toEqual(metro);
     expect(store.canUndo).toBe(false);
     await expect.element(selectOf('r1')).toHaveAttribute('aria-pressed', 'true');
-    await expect.element(band(1)).toHaveTextContent(/6\s*stories/);
+    await expect.element(band(1)).toMatchTextContent(/6\s*stories/);
     expect(selection()).toEqual({ kind: 'rule', id: 'r1' });
     // After an undo, a new run is a new step.
     await more(1).click();
