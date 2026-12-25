@@ -1053,7 +1053,13 @@ describe('the types', () => {
   const { bay, garage, gable, shop, steps, awning, roof, modern, trim } = FRONT_KIND;
 
   it('puts a door up a stair for the types that say so, and for no other', () => {
-    const upper = { doorLevel: 'upper', stair: 'straight', entry: 'recessed' } as const;
+    // an MR on a narrow front gives up its stair before a garage and its balconies
+    const upper = {
+      doorLevel: 'upper',
+      stair: 'straight',
+      entry: 'recessed',
+      garage: 'none'
+    } as const;
     const raised = ALL.filter(
       (type) =>
         ofKind(frontOf(record(type, { ...USUAL[type], ...upper }), site({ toLotLineM: 6 })), steps)
