@@ -34,6 +34,8 @@ interface Row {
   to: [number, number];
   dataset?: string;
   license?: string;
+  /** The whole `sources` column, in SQL, in place of one row. */
+  sources?: string;
 }
 
 /** A DuckDB that reads `rows`, as a release's segments, where the query names `RELEASE`'s glob. */
@@ -41,7 +43,7 @@ async function duckWith(rows: Row[]): Promise<Duck> {
   const db = await openDuck();
   const file = join(temp(), 'segment.parquet');
   const flags = `[{values: ['is_bridge'], between: [0.25::DOUBLE, 0.75::DOUBLE]}]`;
-  const selects = rows.map(({ id, from: [x0, y0], to: [x1, y1], dataset, license }) => {
+  const selects = rows.map(({ id, from: [x0, y0], to: [x1, y1], dataset, license, sources }) => {
     const source =
       `{property: '', dataset: '${dataset ?? 'OpenStreetMap'}', ` +
       `license: '${license ?? 'ODbL-1.0'}', record_id: 'w1@2', ` +
@@ -51,7 +53,8 @@ async function duckWith(rows: Row[]): Promise<Duck> {
       {"primary": 'Road ${id}'} AS names, ${flags} AS road_flags,
       NULL::STRUCT("values" VARCHAR[], "between" DOUBLE[])[] AS rail_flags,
       [{value: 1, between: [0.25::DOUBLE, 0.75::DOUBLE]}] AS level_rules,
-      [{connector_id: 'c-${id}', "at": 0::DOUBLE}] AS connectors, [${source}] AS sources,
+      [{connector_id: 'c-${id}', "at": 0::DOUBLE}] AS connectors,
+      ${sources ?? `[${source}]`} AS sources,
       ST_GeomFromText('LINESTRING(${x0} ${y0}, ${x1} ${y1})') AS geometry,
       {xmin: ${Math.min(x0, x1)}::DOUBLE, xmax: ${Math.max(x0, x1)}::DOUBLE,
        ymin: ${Math.min(y0, y1)}::DOUBLE, ymax: ${Math.max(y0, y1)}::DOUBLE} AS bbox`;
@@ -151,6 +154,11 @@ describe('fetchOvertureRoads', () => {
     } finally {
       db.close();
     }
+  });
+
+  it.each(['NULL', '[]'])('refuses a segment whose sources are %s', async (sources) => {
+    const run = fetchedRows([INSIDE, { ...INSIDE, id: 'c', sources }]);
+    await expect(run).rejects.toThrow('overture-roads: 1 segment names no source, so no licence');
   });
 });
 

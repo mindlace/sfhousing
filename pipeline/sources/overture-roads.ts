@@ -40,6 +40,13 @@ export async function fetchOvertureRoads(
       ORDER BY id
     ) TO '${out}' (FORMAT parquet, COMPRESSION zstd)`);
     const [r] = await db.all<{ n: number }>(`SELECT count(*) AS n FROM read_parquet('${out}')`);
+    const [{ n: bare }] = await db.all<{ n: number }>(
+      `SELECT count(*) AS n FROM read_parquet('${out}') WHERE coalesce(len(sources), 0) = 0`
+    );
+    if (bare > 0)
+      throw new Error(
+        `${ROADS_ID}: ${bare} segment${bare === 1 ? ' names' : 's name'} no source, so no licence`
+      );
     // The label credits who the segments come from, and the entry states one licence for them all.
     const contributors = await db.all<{ dataset: string; license: string | null }>(
       `SELECT DISTINCT s.dataset AS dataset, s.license AS license

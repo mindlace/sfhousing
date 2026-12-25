@@ -352,7 +352,7 @@ const steps: Record<string, { help: string; run: Step }> = {
       })
   },
   fetch: {
-    help: 'fetch live sources into the shared raw cache and write the lock [--only <id,...>] [--release <rel>] [--basemap-date YYYYMMDD] | --restore [--lidar] [--local]; --only usgs-lidar-sf [--tiles a_b,...] [--jobs n] [--dry-run] (needs uv; locks pipeline/lidar.lock.json); --only sf-irg-2023 [--tiles a_b,...] [--jobs n] (the City infrared photos, resumes: rerun until it prints complete)',
+    help: 'fetch live sources into the shared raw cache and write the lock [--only <id,...>] [--release <rel>] [--basemap-date YYYYMMDD] | --only overture-roads --release <rel> | --restore [--lidar] [--local]; --only usgs-lidar-sf [--tiles a_b,...] [--jobs n] [--dry-run] (needs uv; locks pipeline/lidar.lock.json); --only sf-irg-2023 [--tiles a_b,...] [--jobs n] (the City infrared photos, resumes: rerun until it prints complete)',
     run: async (args) => {
       const tiles = str(args.flags.tiles);
       const jobs = str(args.flags.jobs);
