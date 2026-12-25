@@ -128,7 +128,8 @@ The report lists what no check can judge (`report.json`, `decks`), to look at by
 | Changed                                                    | Run                                                                                                                                    |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | The roads (`fetch --only overture-roads --release <ov>`)   | `decks`, `ground`, `fronts`, `solids`, commit the lock, `build`                                                                        |
-| The basemap, the USGS elevation or the LiDAR lock          | the same                                                                                                                               |
+| The basemap or the USGS elevation                          | the same                                                                                                                               |
+| The LiDAR lock                                             | `boxes`, `roofs`, `towers score --stale`, then the same                                                                                |
 | `DECKS`, `GROUND.grid`, or code in `DECKS_CODE_PATHS`      | the same, and for the fixture `decks --fixture`, `ground --fixture`, `fronts --fixture`, `solids --fixture`, `fixture --update-golden` |
 | `sides.ts`, `land.ts`, `deck-files.ts` or `deck-checks.ts` | `build`, and `fixture --update-golden`                                                                                                 |
 | `src/lib/map/decks/`                                       | nothing in the pipeline: `decks-check.bench` ([map-perf.md](map-perf.md), "Bridge checks") for pictures                                |

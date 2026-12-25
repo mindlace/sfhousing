@@ -1238,7 +1238,8 @@ const dropped = fs.existsSync(lockFile)
 if (dropped.length > 0) {
   console.log(
     `dropped ${dropped.map((e) => e.id).join(', ')}: run npm run pipeline -- boxes --fixture, ` +
-      'roofs --fixture, decks --fixture, ground --fixture, fronts --fixture, solids --fixture, ' +
+      'roofs --fixture, npx tsx pipeline/test/fixtures/mini/make-towers.ts, ' +
+      'decks --fixture, ground --fixture, fronts --fixture, solids --fixture, ' +
       'then fixture --update-golden'
   );
 }

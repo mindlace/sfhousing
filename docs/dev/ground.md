@@ -127,7 +127,7 @@ About 20 houseboats on Mission Creek stand at 1.0, the water's level, where abou
 
 ## After a change
 
-- A LiDAR, basemap or USGS change: run `decks`, `ground`, `fronts`, then `solids`, commit the lock, then `build`. New bridge decks, or a change to `GROUND` or `GROUND_CODE_PATHS`: the same from `ground`. The house fronts read their pavements from the ground, so `build` stops until `fronts` and `solids` have followed a new one ([house-fronts.md](house-fronts.md)). For code or `GROUND`, also `ground --fixture`, `fronts --fixture`, `solids --fixture` and `fixture --update-golden` ([pipeline.md](pipeline.md), Fixture).
+- A LiDAR, basemap or USGS change: run `decks`, `ground`, `fronts`, then `solids`, commit the lock, then `build`; for a new LiDAR lock `boxes`, `roofs` and `towers score --stale` come first ([pipeline.md](pipeline.md), "Finishing a branch that changes the dataset"). New bridge decks, or a change to `GROUND` or `GROUND_CODE_PATHS`: the same from `ground`. The house fronts read their pavements from the ground, so `build` stops until `fronts` and `solids` have followed a new one ([house-fronts.md](house-fronts.md)). For code or `GROUND`, also `ground --fixture`, `fronts --fixture`, `solids --fixture` and `fixture --update-golden` ([pipeline.md](pipeline.md), Fixture).
 - Compare the new grid with the old one. List each connected place that changed, and look at the large ones on an aerial photo: the basemap and the LiDAR tiles are both wrong in places along the shore.
 - `npx tsx scripts/scenario-diff.ts <datasetDir> --against <version>` shows that the simulation's files did not move.
 - `npx tsx scripts/low-zoom-gate.ts --before <pmtiles> --after <pmtiles>` shows that zooms 12 and 13 lost no buildings.
