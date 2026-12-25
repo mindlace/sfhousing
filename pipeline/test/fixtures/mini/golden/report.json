@@ -223,6 +223,7 @@
     "mesh_tiles.far.no_lot_kept": 0,
     "mesh_tiles.far.tiles": 2,
     "mesh_tiles.far.unnamed": 0,
+    "mesh_tiles.fronts.bare": 0,
     "mesh_tiles.fronts.bodies_emptied": 0,
     "mesh_tiles.fronts.body_degenerate": 19,
     "mesh_tiles.fronts.houses": 7,
@@ -744,6 +745,7 @@
     "solids.buildings.prisms": 6,
     "solids.buildings.replaced": 0,
     "solids.fronts": 7,
+    "solids.fronts.fallback.bare": 0,
     "solids.fronts.fallback.bent": 0,
     "solids.fronts.fallback.cut": 0,
     "solids.fronts.fallback.failed": 0,
@@ -1026,7 +1028,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "f7072dd5ea5da8757c3575075311b4ac3df9bb54edd089c09bd9de0b43602967",
+  "lockSha256": "0fbda95d7784ee8d75a32a4f5d223a3865b630b9f67063115c05b12fa36eb37a",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",
