@@ -36,8 +36,11 @@ function makeManifest(cellIds: string[], bboxes?: number[][]): Manifest {
 }
 
 const REC = GRID_CHUNKS[0].records.slice(0, 3);
-const body = (cellId: string, version = VERSION, recs: ParcelRecord[] = REC): unknown =>
-  JSON.parse(encodeParcelChunk(version, cellId, recs));
+const body = (
+  cellId: string,
+  version: string | null = VERSION,
+  recs: ParcelRecord[] = REC
+): unknown => JSON.parse(encodeParcelChunk(version, cellId, recs));
 const okResp = (raw: unknown): Resp => ({ ok: true, status: 200, json: async () => raw });
 const notFound: Resp = { ok: false, status: 404, json: async () => ({}) };
 
@@ -207,6 +210,28 @@ describe('createChunkLoader', () => {
       expect(warn).toHaveBeenCalledWith('[sim] chunk a attempt 1 failed', expect.anything());
     });
   }
+
+  const served = async (raw: unknown) => {
+    const h = harness({ retryDelaysMs: [] });
+    h.routes.set(urlOf('a'), async () => okResp(raw));
+    const loader = createChunkLoader(makeManifest(['a']), h.deps);
+    loader.want(['a']);
+    await settle();
+    return loader.isReady('a');
+  };
+
+  it('refuses a parcel file of another cell', async () => {
+    expect(await served(body('b'))).toBe(false);
+    expect(await served(body('b', null))).toBe(false);
+  });
+
+  it('accepts one with no version name', async () => {
+    expect(await served(body('a', null))).toBe(true);
+  });
+
+  it('refuses one naming another version', async () => {
+    expect(await served(body('a', 'fixture-9'))).toBe(false);
+  });
 
   it('passes decoded records to onLoaded with isReady already true', async () => {
     let readyInside: boolean | undefined;

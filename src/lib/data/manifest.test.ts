@@ -255,8 +255,18 @@ describe('scenarios.fzp.cars and carZones', () => {
     });
     expect(m.scenarios?.fzp.cars).toBe(u('scenarios/fzp/cars.bin'));
     expect(manifestFiles(m).filter((f) => f.key.startsWith('scenarios.fzp.car'))).toEqual([
-      { key: 'scenarios.fzp.cars', url: u('scenarios/fzp/cars.bin'), optional: false },
-      { key: 'scenarios.fzp.carZones', url: u('scenarios/fzp/car-zones.json'), optional: false }
+      {
+        key: 'scenarios.fzp.cars',
+        url: u('scenarios/fzp/cars.bin'),
+        name: 'scenarios/fzp/cars.bin',
+        optional: false
+      },
+      {
+        key: 'scenarios.fzp.carZones',
+        url: u('scenarios/fzp/car-zones.json'),
+        name: 'scenarios/fzp/car-zones.json',
+        optional: false
+      }
     ]);
     const r = issuePaths({
       ...g(),
@@ -275,8 +285,18 @@ describe('meshTiles', () => {
     expect(m.meshTiles).toBe(u('mesh-tiles.pmtiles'));
     const files = manifestFiles(m);
     expect(files.slice(0, 2)).toEqual([
-      { key: 'buildingsTiles', url: u('buildings.pmtiles'), optional: false },
-      { key: 'meshTiles', url: u('mesh-tiles.pmtiles'), optional: false }
+      {
+        key: 'buildingsTiles',
+        url: u('buildings.pmtiles'),
+        name: 'buildings.pmtiles',
+        optional: false
+      },
+      {
+        key: 'meshTiles',
+        url: u('mesh-tiles.pmtiles'),
+        name: 'mesh-tiles.pmtiles',
+        optional: false
+      }
     ]);
   });
 
@@ -301,8 +321,8 @@ describe('ground files', () => {
     const m = parseManifest({ ...g(), terrain: u('terrain.pmtiles'), ground: u('ground.bin') });
     expect(manifestFiles(m)).toEqual(
       expect.arrayContaining([
-        { key: 'terrain', url: u('terrain.pmtiles'), optional: false },
-        { key: 'ground', url: u('ground.bin'), optional: false }
+        { key: 'terrain', url: u('terrain.pmtiles'), name: 'terrain.pmtiles', optional: false },
+        { key: 'ground', url: u('ground.bin'), name: 'ground.bin', optional: false }
       ])
     );
   });

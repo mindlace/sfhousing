@@ -38,6 +38,7 @@ import {
   type Selector,
   type SimPolicy4
 } from '$lib/timeline/policy4';
+import { dirSource, fileInDir } from '../../../../../scripts/lib/dataset-files';
 import type { Day } from '$lib/timelapse/time';
 import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
 import { parseCalibration } from '$lib/timelapse/model';
@@ -266,25 +267,11 @@ describe('compile slice on the live city', () => {
       const manifest = parseManifest(
         JSON.parse(readFileSync(join(LIVE_DIR, 'manifest.json'), 'utf8'))
       );
-      const prefix = `/data/${manifest.datasetVersion}/`;
-      const pathOf = (url: string) => join(LIVE_DIR, url.slice(prefix.length));
       const urls = simInputUrls(manifest);
       if (!urls?.policy) throw new Error('manifest has no policy.bin');
       const loaded = await loadSimInput(
         {
-          fetch: async (url) => ({
-            ok: true,
-            status: 200,
-            json: async () => JSON.parse(readFileSync(pathOf(url), 'utf8'))
-          }),
-          fetchBytes: async (url) => ({
-            ok: true,
-            status: 200,
-            arrayBuffer: async () => {
-              const b = readFileSync(pathOf(url));
-              return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-            }
-          }),
+          ...dirSource(LIVE_DIR, manifest),
           setTimeout: (fn, t) => setTimeout(fn, t),
           retryDelaysMs: [],
           warn: () => {}
@@ -298,9 +285,11 @@ describe('compile slice on the live city', () => {
       const data: BrushData = {
         parcels: input.parcels,
         policy: loaded.policy,
-        transit: decodeTransit(JSON.parse(readFileSync(pathOf(manifest.transit!), 'utf8'))),
+        transit: decodeTransit(
+          JSON.parse(readFileSync(fileInDir(LIVE_DIR, manifest, manifest.transit!), 'utf8'))
+        ),
         neighborhoods: parseNeighborhoods(
-          JSON.parse(readFileSync(pathOf(manifest.neighborhoods), 'utf8'))
+          JSON.parse(readFileSync(fileInDir(LIVE_DIR, manifest, manifest.neighborhoods), 'utf8'))
         )
       };
       const doc0 = docOf([

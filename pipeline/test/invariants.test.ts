@@ -928,7 +928,7 @@ describe('V31 policy file', () => {
     writeFileSync(file, deflateRawSync(bytes(decodePolicyPayload(payload, parcels), payload)));
   };
   /** Edit parcels.bin and policy.bin together, so policy.bin still decodes against it. */
-  const editBoth = (dir: string, f: (p: { datasetVersion: string }) => void) => {
+  const editBoth = (dir: string, f: (p: { datasetVersion: string | null }) => void) => {
     const before = readScenario(dir);
     editScenario(dir, f);
     rewritePolicy(

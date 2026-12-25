@@ -74,7 +74,7 @@ const same = (a: Option[], b: Option[]) =>
 
 /**
  * V36: the manifest names options.bin whenever it has `scenarios.fzp`; the file inflates and
- * decodes; its datasetVersion is the manifest's and it has one row per parcels.bin `p` row
+ * decodes; any datasetVersion it names is the manifest's and it has one row per parcels.bin `p` row
  * (optionTableProblem); re-encoding is byte-identical; every row rises strictly in (stories, type,
  * form), holds at most OPTIONS_MAX_PER_LOT options and no two of the same type, form and cost
  * series where one has homes ≥ and stories ≤ the other's (pruneOptions keeps the whole row); and
@@ -133,7 +133,7 @@ export function checkOptions(
     v36.push(`${OPTIONS_BIN} does not decode: ${(e as Error).message}`);
     return unchecked(`${OPTIONS_BIN} does not decode`);
   }
-  if (m && t.datasetVersion !== m.datasetVersion)
+  if (m && t.datasetVersion !== null && t.datasetVersion !== m.datasetVersion)
     v36.push(`datasetVersion ${t.datasetVersion} ≠ ${m.datasetVersion}`);
   const belongs = optionTableProblem(t, p);
   if (belongs) {

@@ -13,6 +13,7 @@ import { sharedCache } from '../pipeline/lib/cache-root';
 import { openDuck } from '../pipeline/lib/duck';
 import { readLock } from '../pipeline/lib/lock';
 import { roofFitsFileOf } from '../pipeline/lib/roofs/artifact';
+import { manifestUrl, parseManifest } from '../src/lib/data/manifest';
 import type { SfhMapDebug } from '../src/lib/map/debug';
 import type { Theme } from '../src/lib/map/types';
 import { worstFitted, type WorstFit } from './roof-fit-report';
@@ -440,11 +441,12 @@ export async function captureVersion(
       await show(page, f.v);
       writeFileSync(join(out, f.file), await stillPicture(page));
     }
-    const head = await fetch(`${BASE}/data/${version}/buildings.pmtiles`, { method: 'HEAD' });
+    const manifest = parseManifest(await (await fetch(`${BASE}${manifestUrl(version)}`)).json());
+    const tiles = `${BASE}${manifest.buildingsTiles}`;
+    const head = await fetch(tiles, { method: 'HEAD' });
     const len = Number(head.headers.get('content-length'));
     if (Number.isFinite(len) && len > 0) return len;
-    return (await (await fetch(`${BASE}/data/${version}/buildings.pmtiles`)).arrayBuffer())
-      .byteLength;
+    return (await (await fetch(tiles)).arrayBuffer()).byteLength;
   } finally {
     await browser.close();
     server.stop();

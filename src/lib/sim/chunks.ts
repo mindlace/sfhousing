@@ -1,5 +1,6 @@
-// Worker host data layer: fetches parcel chunks with bounded concurrency, backoff and a
-// dataset-version check (spec §4.9). Worker-bundle module: zod-free, DOM-free.
+// Worker host data layer: fetches parcel chunks with bounded concurrency, backoff and checks of the
+// cell and of any dataset version the file names (spec §4.9). Worker-bundle module: zod-free,
+// DOM-free.
 import type { Manifest } from '$lib/data/manifest';
 import type { ParcelRecord } from '$lib/data/parcel';
 import { decodeParcelChunk } from '$lib/data/parcel-chunk';
@@ -106,7 +107,8 @@ export function createChunkLoader(manifest: Manifest, deps: ChunkLoaderDeps): Ch
     const raw = await res.json();
     if (typeof raw !== 'object' || raw === null) throw new Error(`chunk ${cellId}: not an object`);
     const o = raw as { datasetVersion?: unknown; cellId?: unknown };
-    if (o.datasetVersion !== manifest.datasetVersion) {
+    // A file that names no dataset version is taken by its cell alone.
+    if (o.datasetVersion !== undefined && o.datasetVersion !== manifest.datasetVersion) {
       throw new Error(`chunk ${cellId}: datasetVersion ${String(o.datasetVersion)}`);
     }
     if (o.cellId !== cellId) throw new Error(`chunk ${cellId}: cellId ${String(o.cellId)}`);

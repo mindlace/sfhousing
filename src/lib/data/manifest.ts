@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isDatasetUrl } from './address';
 import { DATASET_VERSION_RE } from './dataset-version';
 
 export { DATASET_VERSION_RE } from './dataset-version';
@@ -106,15 +107,14 @@ function markSplitRoads(raw: unknown): unknown {
 export const ManifestSchema = z.preprocess(
   markSplitRoads,
   ManifestBaseSchema.superRefine((m, ctx) => {
-    const prefix = `/data/${m.datasetVersion}/`;
     const reported = new Set<string>();
     for (const f of manifestFiles(m)) {
-      if (!f.url.startsWith(prefix) && !reported.has(f.key)) {
+      if (!isDatasetUrl(f.url, m.datasetVersion) && !reported.has(f.key)) {
         reported.add(f.key);
         ctx.addIssue({
           code: 'custom',
           path: f.key.split('.'),
-          message: `url must start with ${prefix}`
+          message: `url must start with /data/${m.datasetVersion}/ or /data/files/`
         });
       }
     }
@@ -145,6 +145,8 @@ export type ManifestSources = z.infer<typeof ManifestSourcesSchema>;
 export interface ManifestFile {
   key: string;
   url: string;
+  /** The readable path, the same whichever form `url` has. */
+  name: string;
   optional: boolean;
 }
 export interface GlyphSet {
@@ -162,40 +164,53 @@ export const SPRITE_SUFFIXES = ['.json', '.png', '@2x.json', '@2x.png'] as const
 /** Every file `m` names, in schema order. Without `glyphs` the glyph entry is the template. */
 export function manifestFiles(m: Manifest, glyphs?: GlyphSet): ManifestFile[] {
   const out: ManifestFile[] = [];
-  const add = (key: string, url: string | undefined, optional = false): void => {
-    if (url !== undefined) out.push({ key, url, optional });
+  const own = `/data/${m.datasetVersion}/`;
+  // A URL under the version spells its name; a file stored by content takes `byField`.
+  const add = (key: string, byField: string, url: string | undefined, optional = false): void => {
+    if (url === undefined) return;
+    const name = url.startsWith(own) ? url.slice(own.length) : byField;
+    out.push({ key, url, name, optional });
   };
-  add('buildingsTiles', m.buildingsTiles);
-  add('meshTiles', m.meshTiles);
-  add('terrain', m.terrain);
-  add('ground', m.ground);
-  add('basemapTiles', m.basemapTiles);
+  add('buildingsTiles', 'buildings.pmtiles', m.buildingsTiles);
+  add('meshTiles', 'mesh-tiles.pmtiles', m.meshTiles);
+  add('terrain', 'terrain.pmtiles', m.terrain);
+  add('ground', 'ground.bin', m.ground);
+  add('basemapTiles', 'basemap.pmtiles', m.basemapTiles);
+  const font = (stack: string, range: string): void => {
+    const fill = (t: string) => t.replace('{fontstack}', stack).replace('{range}', range);
+    add('glyphs', fill('fonts/{fontstack}/{range}.pbf'), fill(m.glyphs));
+  };
   if (glyphs) {
     for (const stack of glyphs.stacks) {
-      for (const range of glyphs.ranges) {
-        add('glyphs', m.glyphs.replace('{fontstack}', stack).replace('{range}', range));
-      }
+      for (const range of glyphs.ranges) font(stack, range);
     }
   } else {
-    add('glyphs', m.glyphs);
+    font('{fontstack}', '{range}');
   }
   if (m.sprite !== undefined) {
-    for (const suffix of SPRITE_SUFFIXES) add('sprite', m.sprite + suffix, true);
+    for (const suffix of SPRITE_SUFFIXES) add('sprite', `sprite${suffix}`, m.sprite + suffix, true);
   }
-  add('neighborhoods', m.neighborhoods);
-  add('transit', m.transit);
+  add('neighborhoods', 'neighborhoods.geojson', m.neighborhoods);
+  add('transit', 'transit.json', m.transit);
   const fzp = m.scenarios?.fzp;
-  add('scenarios.fzp.parcels', fzp?.parcels);
-  add('scenarios.fzp.projects', fzp?.projects);
-  add('scenarios.fzp.calibration', fzp?.calibration);
-  add('scenarios.fzp.policy', fzp?.policy);
-  add('scenarios.fzp.gross', fzp?.gross);
-  add('scenarios.fzp.options', fzp?.options);
-  add('scenarios.fzp.cars', fzp?.cars);
-  add('scenarios.fzp.carZones', fzp?.carZones);
-  add('scenarios.fzp.frontage', fzp?.frontage);
-  m.chunks.forEach((c, i) => add(`chunks.${i}.url`, c.url));
+  const scenario = (field: keyof NonNullable<typeof fzp>, file: string): void =>
+    add(`scenarios.fzp.${field}`, `scenarios/fzp/${file}`, fzp?.[field]);
+  scenario('parcels', 'parcels.bin');
+  scenario('projects', 'projects.json');
+  scenario('calibration', 'calibration.json');
+  scenario('policy', 'policy.bin');
+  scenario('gross', 'gross.bin');
+  scenario('options', 'options.bin');
+  scenario('cars', 'cars.bin');
+  scenario('carZones', 'car-zones.json');
+  scenario('frontage', 'frontage.bin');
+  m.chunks.forEach((c, i) => add(`chunks.${i}.url`, `parcels/${c.cellId}.json`, c.url));
   return out;
+}
+
+/** The readable path of every file `m` names, by URL, in schema order. */
+export function fileNames(m: Manifest, glyphs?: GlyphSet): Map<string, string> {
+  return new Map(manifestFiles(m, glyphs).map((f) => [f.url, f.name]));
 }
 
 export class ManifestError extends Error {

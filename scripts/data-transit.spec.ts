@@ -44,6 +44,16 @@ describe('data:transit helpers', () => {
     expect(parseManifest(written).splitRoads).toBe(true);
   });
 
+  it('adds its own path under the version to a manifest whose files are stored by content', () => {
+    const v = golden.datasetVersion;
+    const neighborhoods = `/data/files/${'ab'.repeat(32)}.geojson`;
+    const written = parseManifest(
+      manifestWithTransit({ ...structuredClone(golden), neighborhoods })
+    );
+    expect(written.neighborhoods).toBe(neighborhoods);
+    expect(written.transit).toBe(`/data/${v}/transit.json`);
+  });
+
   it('reports gtfs entries whose bytes differ from the committed lock', () => {
     const entry = (id: string, sha256: string) => ({
       id,

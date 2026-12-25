@@ -33,6 +33,7 @@ import { parseCalibration } from '../src/lib/timelapse/model';
 import { parseProjectsFile } from '../src/lib/timelapse/projects';
 import { monthFirstDay } from '../src/lib/sim/world/months';
 import { compileTimeline, type CompileCtx } from '../src/lib/sim/world/policy/compile';
+import { dirSource, fileInDir } from './lib/dataset-files';
 
 const WINDOW = 480;
 const RUNS = 5;
@@ -63,25 +64,12 @@ interface World {
 
 async function live(dir: string): Promise<World> {
   const manifest = parseManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
-  const prefix = `/data/${manifest.datasetVersion}/`;
-  const pathOf = (url: string) => join(dir, url.slice(prefix.length));
+  const pathOf = (url: string) => fileInDir(dir, manifest, url);
   const urls = simInputUrls(manifest);
   if (!urls?.policy) throw new Error('manifest has no policy.bin');
   const loaded = await loadSimInput(
     {
-      fetch: async (url) => ({
-        ok: true,
-        status: 200,
-        json: async () => JSON.parse(readFileSync(pathOf(url), 'utf8'))
-      }),
-      fetchBytes: async (url) => ({
-        ok: true,
-        status: 200,
-        arrayBuffer: async () => {
-          const b = readFileSync(pathOf(url));
-          return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-        }
-      }),
+      ...dirSource(dir, manifest),
       setTimeout: (fn, t) => setTimeout(fn, t),
       retryDelaysMs: [],
       warn: () => {}

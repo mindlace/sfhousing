@@ -25,11 +25,11 @@ describe('loadLocal', () => {
       touch(join(src, f));
     touch(join(src, 'fonts/Noto Sans/0-255.pbf'));
     const puts: string[] = [];
-    const n = loadLocal(src, 'fixture-0', tmp(), (v, rel) => puts.push(`${v}:${rel}`));
+    const n = loadLocal(src, 'fixture-0', tmp(), (key) => puts.push(key));
     expect(puts).toEqual([
-      'fixture-0:fonts/Noto Sans/0-255.pbf',
-      'fixture-0:manifest.json',
-      'fixture-0:parcels/0_0.json'
+      'data/fixture-0/fonts/Noto Sans/0-255.pbf',
+      'data/fixture-0/manifest.json',
+      'data/fixture-0/parcels/0_0.json'
     ]);
     expect(n).toBe(3);
   });

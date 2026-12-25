@@ -72,6 +72,20 @@ describe('simInputUrls', () => {
     expect(u.carZones).toBe(`/data/${m.datasetVersion}/scenarios/fzp/car-zones.json`);
   });
 
+  it('loads a manifest whose files are stored by content', () => {
+    const at = (digit: string, ext: string) => `/data/files/${digit.repeat(64)}.${ext}`;
+    const fzp = {
+      parcels: at('1', 'bin'),
+      projects: at('2', 'json'),
+      calibration: at('3', 'json'),
+      policy: at('4', 'bin'),
+      options: at('5', 'bin'),
+      cars: at('6', 'bin'),
+      carZones: at('7', 'json')
+    };
+    expect(simInputUrls({ ...manifest(), scenarios: { fzp } })).toEqual(fzp);
+  });
+
   it('gives null for both without them, or outside /data/<v>/', () => {
     const m = manifest();
     const u = simInputUrls(withoutCars(m))!;
