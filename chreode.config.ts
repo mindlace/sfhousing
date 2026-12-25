@@ -71,6 +71,7 @@ export default defineConfig({
     {
       match: [
         'pipeline/lib/content-upload.ts',
+        'pipeline/lib/copy-file.ts',
         'pipeline/lib/r2.ts',
         'pipeline/steps/upload.ts',
         'pipeline/steps/verify.ts'

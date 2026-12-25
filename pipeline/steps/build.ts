@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { FIXTURE_PROFILE, LIVE_PROFILE, TOOL_VERSIONS } from '../config/publish';
 import { FREEWAY_LAND_JSON } from '../config/shared';
 import { GROUPS, HANDED_TABLES, SHARED, type GroupName } from '../groups/declare';
@@ -11,6 +11,8 @@ import { checkFunding, runSimulation } from '../groups/simulation';
 import { BuildError } from '../lib/build-error';
 import { run, which } from '../lib/exec';
 import { buildMode, type BuildMode } from '../lib/build-mode';
+import { namesUnder } from '../lib/content-address';
+import { copyFile } from '../lib/copy-file';
 import { declaredLock } from '../lib/declared-lock';
 import { recordReads, undeclaredReads } from '../lib/file-reads';
 import { readFreewayLandSet } from '../lib/freeway-land';
@@ -156,46 +158,114 @@ const DERIVED_LICENSE = {
 /** What DuckDB and the guards on queries and sources say, to which `runPart` adds the part. */
 const UNDECLARED = /Table with name .* does not exist|^a query or program names /;
 
+type PartName = 'shared' | GroupName;
+const PART_NAMES: readonly PartName[] = ['shared', 'simulation', 'map'];
+
+/** The folders of one part under the build's temp folder `work`, which no other part may read. */
+function partFolders(work: string, name: PartName) {
+  const own = join(work, name);
+  return {
+    own,
+    /** A group's published files. */
+    outDir: join(own, 'files'),
+    /** A group's working files. */
+    workingDir: join(own, 'working'),
+    scratch: join(own, 'scratch')
+  };
+}
+
+/** Why a part that read the files `undeclared` may not go on. */
+function undeclaredProblem(name: PartName, undeclared: readonly string[]): string {
+  // A path of the repository is relative to it; what another part or build wrote is absolute.
+  const written = undeclared.filter((file) => isAbsolute(file));
+  const own = undeclared.filter((file) => !isAbsolute(file));
+  const problems: string[] = [];
+  if (own.length > 0) {
+    problems.push(
+      `${name} read ${own.join(', ')}, which it does not declare: ` +
+        `add what it needs to files in pipeline/groups/declare/${name}.ts`
+    );
+  }
+  if (written.length > 0) {
+    problems.push(
+      `${name} read ${written.join(', ')}, which another part or build wrote: ` +
+        'take it from a shared table or a source it declares'
+    );
+  }
+  return problems.join('; ');
+}
+
 /**
  * Runs one part of the build on what it declares: its sources of the lock, the tables handed to
  * it, and `files`. It stops, naming the part, on any other table or source as it is read, and on
- * other files of the repository once the part has run, with all of them in one message.
+ * other files of the repository, or files another part or an earlier build wrote, once the part
+ * has run or failed, with all of them in one message.
  */
 async function runPart<T>(
   a: {
-    name: 'shared' | GroupName;
+    name: PartName;
     lock: Lock;
     sources: readonly string[];
     files: readonly string[];
     mode: BuildMode;
-    /** Folders whose files are no inputs of the repository: raw files, output and scratch. */
-    ignore: readonly string[];
+    rawDir: string;
+    /** The build's temp folder. */
+    work: string;
+    /** The folders finished builds are put in. */
+    built: readonly string[];
   },
-  run: (lock: Lock) => Promise<T>
+  run: (lock: Lock, folders: ReturnType<typeof partFolders>) => Promise<T>
 ): Promise<T> {
   const { name, mode } = a;
-  const { value, read } = await recordReads({ root: REPO_ROOT, ignore: a.ignore }, () =>
-    run(declaredLock(a.lock, name, a.sources))
-  ).catch((e: unknown) => {
-    if (!(e instanceof Error) || !UNDECLARED.test(e.message)) throw e;
-    throw new BuildError(`${name}: ${e.message}`, { cause: e });
-  });
+  const folders = partFolders(a.work, name);
+  const others = PART_NAMES.filter((n) => n !== name).map((n) => partFolders(a.work, n).own);
+  const { value: ended, read } = await recordReads(
+    { root: REPO_ROOT, ignore: [a.rawDir, folders.own], others: [...others, ...a.built] },
+    async () => {
+      try {
+        return { part: await run(declaredLock(a.lock, name, a.sources), folders) };
+      } catch (error) {
+        return { error };
+      }
+    }
+  );
   const undeclared = undeclaredReads(read, a.files, mode);
   if (undeclared.length > 0) {
-    throw new BuildError(
-      `${name} read ${undeclared.join(', ')}, which it does not declare: ` +
-        `add what it needs to files in pipeline/groups/declare/${name}.ts`
-    );
+    const problem = undeclaredProblem(name, undeclared);
+    if (!('error' in ended)) throw new BuildError(problem);
+    const { error } = ended;
+    const why = error instanceof Error ? error.message : String(error);
+    throw new BuildError(`${problem}; and it failed: ${why}`, { cause: error });
   }
-  return value;
+  if ('error' in ended) {
+    const { error } = ended;
+    if (!(error instanceof Error) || !UNDECLARED.test(error.message)) throw error;
+    throw new BuildError(`${name}: ${error.message}`, { cause: error });
+  }
+  return ended.part;
+}
+
+/**
+ * Puts the files of the groups' folders `from` together in `to`, which is emptied first. A file
+ * two of them hold is a `BuildError`: it could not be told whose it is.
+ */
+function putTogether(from: readonly string[], to: string): void {
+  rmSync(to, { recursive: true, force: true });
+  mkdirSync(to, { recursive: true });
+  for (const dir of from) {
+    for (const name of namesUnder(dir)) {
+      if (existsSync(join(to, name))) throw new BuildError(`both groups wrote ${name}`);
+      copyFile(join(dir, name), join(to, name));
+    }
+  }
 }
 
 /**
  * Spec §4.2 `build`: verify the lock and gate the locked artifacts, then make the shared tables
  * (pipeline/groups/shared.ts) and from them, each in a database of its own, the simulation's files
- * (pipeline/groups/simulation.ts) and the map's (pipeline/groups/map.ts), into
- * `<outRoot>/<datasetVersion>/` and the derived cache; then the manifest, the invariants and
- * report.json. Throws BuildError when a raw file does not match the lock, and when a part reads
+ * (pipeline/groups/simulation.ts) and the map's (pipeline/groups/map.ts), each into folders of its
+ * own; put them together in `<outRoot>/<datasetVersion>/` and the derived cache; then the manifest,
+ * the invariants and report.json. Throws BuildError when a raw file does not match the lock, and when a part reads
  * what it does not declare.
  */
 export async function build(
@@ -244,8 +314,9 @@ export async function build(
   checkFunding(mode);
   const builtAt = opts.builtAt ?? new Date().toISOString();
   const outDir = join(opts.outRoot, datasetVersion);
+  const workingDir = join(opts.derivedRoot ?? DERIVED_ROOT, datasetVersion);
+  // A build that stops leaves no finished one behind that it was to replace.
   rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
   const work = mkdtempSync(join(tmpdir(), 'sfh-build-'));
 
   try {
@@ -257,16 +328,13 @@ export async function build(
       tablesFile: join(work, 'shared.duckdb'),
       skipTiles: opts.skipTiles ?? false
     };
-    const outputs = {
-      outDir,
-      workingDir: join(opts.derivedRoot ?? DERIVED_ROOT, datasetVersion)
-    };
     const read = treeReader(REPO_ROOT);
     const files = {
       simulation: groupFiles(REPO_ROOT, 'simulation', read),
       map: groupFiles(REPO_ROOT, 'map', read)
     };
-    const guard = { lock, mode, ignore: [opts.rawDir, work, outDir, outputs.workingDir] };
+    const built = [opts.outRoot, opts.derivedRoot ?? DERIVED_ROOT];
+    const guard = { lock, mode, rawDir: opts.rawDir, work, built };
     const shared = await runPart(
       {
         ...guard,
@@ -275,13 +343,8 @@ export async function build(
         // What it reads goes into both groups' files, so it may read only what is in both keys.
         files: files.simulation.filter((f) => files.map.includes(f))
       },
-      (declared) =>
-        runShared({
-          ...input,
-          lock: declared,
-          scratch: join(work, 'shared'),
-          tables: HANDED_TABLES
-        })
+      (declared, { scratch }) =>
+        runShared({ ...input, lock: declared, scratch, tables: HANDED_TABLES })
     );
     const simulation = await runPart(
       {
@@ -290,16 +353,20 @@ export async function build(
         sources: GROUPS.simulation.sources,
         files: files.simulation
       },
-      (declared) =>
-        runSimulation(
-          { ...input, ...outputs, lock: declared, scratch: join(work, 'simulation') },
-          shared
-        )
+      (declared, folders) => runSimulation({ ...input, ...folders, lock: declared }, shared)
     );
     const map = await runPart(
       { ...guard, name: 'map', sources: GROUPS.map.sources, files: files.map },
-      (declared) =>
-        runMap({ ...input, ...outputs, lock: declared, scratch: join(work, 'map') }, shared)
+      (declared, folders) => runMap({ ...input, ...folders, lock: declared }, shared)
+    );
+    const groups = [partFolders(work, 'simulation'), partFolders(work, 'map')];
+    putTogether(
+      groups.map((g) => g.outDir),
+      outDir
+    );
+    putTogether(
+      groups.map((g) => g.workingDir),
+      workingDir
     );
     const merged = mergeParts(simulation, map);
     const { counts } = merged;

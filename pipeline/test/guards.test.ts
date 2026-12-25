@@ -26,9 +26,11 @@ const MARKET = 'pipeline/enrichment/market.json';
 /** What a test has a part of the build do on top of its own work. */
 const planted = vi.hoisted(() => ({
   shared: null as (() => void) | null,
-  simulation: null as ((lock: Lock) => void) | null,
+  simulation: null as ((lock: Lock) => unknown) | null,
   chunks: null as ((db: Duck) => Promise<unknown>) | null,
-  map: null as (() => unknown) | null
+  map: null as ((i: GroupInput) => unknown) | null,
+  /** The folder the simulation wrote its files to. */
+  simulationDir: ''
 }));
 vi.mock('../groups/shared', async (original) => {
   const real = await original<typeof import('../groups/shared')>();
@@ -45,7 +47,8 @@ vi.mock('../groups/simulation', async (original) => {
   return {
     ...real,
     runSimulation: async (i: GroupInput, shared: SharedPart) => {
-      planted.simulation?.(i.lock);
+      planted.simulationDir = i.outDir;
+      await planted.simulation?.(i.lock);
       return real.runSimulation(i, shared);
     }
   };
@@ -66,7 +69,7 @@ vi.mock('../groups/map', async (original) => {
     ...real,
     runMap: async (i: GroupInput, shared: SharedPart) => {
       const part = await real.runMap(i, shared);
-      await planted.map?.();
+      await planted.map?.(i);
       return part;
     }
   };
@@ -76,8 +79,9 @@ afterEach(() => {
 });
 
 /** Builds the mini fixture without tiles; the message it stops with, and what it wrote whole. */
-async function stopped(): Promise<{ error: string; saved: string[] }> {
-  const outRoot = mkdtempSync(join(tmpdir(), 'sfh-guards-'));
+async function stopped(
+  outRoot = mkdtempSync(join(tmpdir(), 'sfh-guards-'))
+): Promise<{ error: string; saved: string[] }> {
   let error = '';
   try {
     await build({
@@ -144,6 +148,44 @@ describe('a build', () => {
     expect(error).toMatch(/^simulation: .*pipeline\/enrichment\/funding\.json/);
     expect(saved).toEqual([]);
   });
+
+  it('stops on a file the other group wrote, read or named in a query', async () => {
+    planted.map = () => void existsSync(join(planted.simulationDir, 'transit.json'));
+    const { error, saved } = await stopped();
+    expect(error).toMatch(/^map read \S*simulation\/files\/transit\.json, which another part/);
+    expect(saved).toEqual([]);
+
+    planted.map = async () => {
+      const db = await openDuck();
+      try {
+        await db.all(`SELECT size FROM read_text('${planted.simulationDir}/transit.json')`);
+      } finally {
+        db.close();
+      }
+    };
+    expect((await stopped()).error).toMatch(/^map: .*transit\.json, which another part/);
+  });
+
+  it('stops on a file of a build put together before', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'sfh-guards-'));
+    planted.map = () => void existsSync(join(outRoot, 'fixture-1/transit.json'));
+    expect((await stopped(outRoot)).error).toMatch(/^map read \S*fixture-1\/transit\.json/);
+  });
+
+  it('lets a group read what it wrote itself', async () => {
+    planted.map = (i) => void readFileSync(join(i.outDir, 'basemap.pmtiles'));
+    expect((await stopped()).error).toBe('');
+  });
+
+  it('names what a part read that failed, with why it failed', async () => {
+    planted.simulation = () => {
+      existsSync(MARKET.replace('market', 'not-there'));
+      throw new Error('no such rule');
+    };
+    const { error } = await stopped();
+    expect(error).toMatch(/^simulation read pipeline\/enrichment\/not-there\.json/);
+    expect(error).toContain('no such rule');
+  });
 });
 
 describe('declaredLock', () => {
@@ -173,6 +215,21 @@ describe('declaredLock', () => {
     expect(() => ({ ...b })).toThrow(refusal);
     expect(() => 'files' in b).toThrow(refusal);
     expect(() => JSON.stringify(lock)).toThrow(refusal);
+    expect(() => Object.entries(b)).toThrow(refusal);
+    expect(() => {
+      for (const key in b) void key;
+    }).toThrow(refusal);
+  });
+
+  it('names the part and the source when an undeclared one is cloned or posted', () => {
+    expect(() => structuredClone(lock)).toThrow(refusal);
+    const { port1, port2 } = new MessageChannel();
+    try {
+      expect(() => port1.postMessage({ lock })).toThrow(refusal);
+    } finally {
+      port1.close();
+      port2.close();
+    }
   });
 });
 
@@ -279,6 +336,29 @@ describe('recordReads', () => {
     );
     expect(read).toEqual([FUNDING]);
   });
+
+  it('a read in an options worker that fails is seen', async () => {
+    const empty = mkdtempSync(join(tmpdir(), 'sfh-no-chunks-'));
+    const { read } = await reading(async () => {
+      const rows = candidateRows(empty, [], 1, { alsoRead: join(REPO_ROOT, FUNDING) });
+      await expect(rows).rejects.toThrow('ENOENT');
+    });
+    expect(read).toEqual([FUNDING]);
+  });
+
+  it('counts what is in the folders of others, by its whole path, in a worker too', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-others-'));
+    const { read } = await recordReads(
+      { root: REPO_ROOT, ignore: [join(dir, 'mine')], others: [join(dir, 'theirs')] },
+      async () => {
+        existsSync(join(dir, 'mine/a'));
+        existsSync(join(dir, 'theirs/a'));
+        const rows = candidateRows(join(dir, 'mine'), [], 1, { alsoRead: join(dir, 'theirs/b') });
+        await expect(rows).rejects.toThrow('ENOENT');
+      }
+    );
+    expect(read).toEqual([join(dir, 'theirs/a'), join(dir, 'theirs/b')]);
+  });
 });
 
 describe('undeclaredReads', () => {
@@ -338,10 +418,27 @@ describe('refuseRepositoryPath', () => {
       'docs',
       '*',
       '[^0-9.]',
-      'a.b'
+      'a.b',
+      '*.5',
+      '2*.5',
+      '[1].5',
+      '[1.5',
+      '{}.json',
+      '{a}/b.c'
     ])
       expect(refuse(`INSERT INTO t VALUES ('${value}', CAST('0.05' AS DOUBLE))`)).not.toThrow();
     expect(refuse(`-- see ${FUNDING}\n/* and 'package.json' */ SELECT 1`)).not.toThrow();
+  });
+
+  it('reads a very long text, and what is named after it', () => {
+    const long = "x''y".repeat(6_000_000);
+    expect(refuse(`INSERT INTO t VALUES ('${long}')`)).not.toThrow();
+    expect(refuse(`INSERT INTO t SELECT '${long}' FROM read_text('${FUNDING}')`)).toThrow(FUNDING);
+  });
+
+  it('reads on after a quote that is not closed', () => {
+    expect(refuse(`SELECT "a FROM read_text('${FUNDING}')`)).toThrow(FUNDING);
+    expect(refuse(`SELECT $1, $a$${FUNDING}$a$`)).toThrow(FUNDING);
   });
 
   it('no SQL file names a repository path', () => {

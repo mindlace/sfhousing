@@ -3,7 +3,7 @@
 -- Note: renderSource 'datasf' would swap in 30_buildings_datasf.sql; not built in M1 (runSql throws).
 
 CREATE OR REPLACE TEMP TABLE b_nb_union AS
-SELECT ST_Union_Agg(geom) AS geom FROM nb7131;
+SELECT ST_Union_Agg(geom ORDER BY nhood) AS geom FROM nb7131;
 
 CREATE OR REPLACE TEMP TABLE b_all AS
 SELECT id AS bid, height, num_floors, min_height, datasets, coalesce(is_underground, FALSE) AS is_underground,

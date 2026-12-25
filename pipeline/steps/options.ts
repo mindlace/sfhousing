@@ -33,7 +33,7 @@ import { capHomes } from '../../src/lib/sim/choice/choose';
 import { BUILDING_FORMS, BUILDING_TYPES, type Option } from '../../src/lib/sim/choice/types';
 import { BuildError } from '../lib/build-error';
 import type { BuildMode } from '../lib/build-mode';
-import { noteReads } from '../lib/file-reads';
+import { noteReads, recordedFolders } from '../lib/file-reads';
 import type { ShippedStep } from '../lib/fzp-cal/shipped-step';
 import { OPTIONS_BIN } from '../lib/scenario-files';
 
@@ -228,9 +228,13 @@ function workerSource(): string {
   );
 }
 
-/** What options-worker.ts posts: a batch of rows, and last the repository's files it read. */
+/**
+ * What options-worker.ts posts: a batch of rows, and last the repository's files it read and the
+ * error it failed on, if it did.
+ */
 type WorkerMessage =
-  { start: number; rows: Uint32Array[]; district: Uint8Array } | { read: string[] };
+  | { start: number; rows: Uint32Array[]; district: Uint8Array }
+  | { read: string[]; error?: unknown };
 
 /** Test hooks of the worker pool. */
 export interface OptionsWorkerOpts {
@@ -282,6 +286,7 @@ export async function candidateRows(
       eval: true,
       workerData: {
         root: REPO_ROOT,
+        folders: recordedFolders(),
         outDir: resolve(outDir),
         jobs,
         cursor,
@@ -298,6 +303,7 @@ export async function candidateRows(
         if ('read' in msg) {
           lists++;
           noteReads(msg.read);
+          if ('error' in msg) rej(msg.error as Error);
           return;
         }
         msg.rows.forEach((r, k) => (rows[msg.start + k] = r));

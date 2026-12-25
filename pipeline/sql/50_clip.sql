@@ -16,7 +16,7 @@ SELECT b.bid,
        ST_CollectionExtract(ST_Difference(b.geom, u.geom), 3) AS geom
 FROM buildings b
 LEFT JOIN (
-  SELECT b2.bid, ST_Union_Agg(p.geom) AS geom
+  SELECT b2.bid, ST_Union_Agg(p.geom ORDER BY p.id) AS geom
   FROM buildings b2 JOIN parcels p ON ST_Intersects(b2.geom, p.geom)
   GROUP BY b2.bid
 ) u USING (bid);

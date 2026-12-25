@@ -14,6 +14,11 @@ const WRITTEN = ['pipeline/out', 'pipeline/.cache'];
 const within = (file: string, folder: string): boolean =>
   file === folder || file.startsWith(folder + path.sep);
 
+/** Whether `file` is one of `folders` or in one. */
+export function inFolders(file: string, folders: readonly string[] = []): boolean {
+  return folders.some((folder) => within(path.resolve(file), path.resolve(folder)));
+}
+
 /**
  * The repo-relative path of `file` (absolute, or relative to the working folder) when it is one of
  * the repository's own; null when it is outside `root`, in a package, in the build's output or
@@ -29,7 +34,7 @@ export function repositoryPath(
   const inside = path.relative(root, full).split(path.sep).join('/');
   if (WRITTEN.some((folder) => inside === folder || inside.startsWith(`${folder}/`))) return null;
   if (/(^|\/)node_modules(\/|$)/.test(inside)) return null;
-  if (allowed.some((folder) => within(full, path.resolve(folder)))) return null;
+  if (inFolders(full, allowed)) return null;
   return inside === '' ? '.' : inside;
 }
 
@@ -38,6 +43,32 @@ const PATH_MAX = 4096;
 const GLOB = /[*?[{]/;
 /** A pattern of file names with an extension, not a regular expression. */
 const GLOB_OF_FILES = /^[\w*?./[\]{},-]*\.\w+$/;
+
+/** A pattern for one name, of the characters GLOB_OF_FILES lets through, as a regular expression. */
+function globSource(pattern: string): string {
+  return pattern.replace(/\*+|\?|\[[^\]]+\]|\{[^{}]*\}|[.[\]{}]/g, (part) => {
+    if (part.startsWith('*')) return '.*';
+    if (part === '?') return '.';
+    // a character by itself, or a bracket that is not closed
+    if (part.length === 1) return `\\${part}`;
+    if (part.startsWith('[')) return part;
+    return `(?:${part.slice(1, -1).split(',').map(globSource).join('|')})`;
+  });
+}
+
+/** Whether a pattern of files finds a name in `folder` to start from. */
+function globStarts(pattern: string, folder: string): boolean {
+  if (!GLOB_OF_FILES.test(pattern)) return false;
+  // `{a/b,c}/d.json`: the first name is not all before the first slash.
+  if (/\{[^}]*\//.test(pattern)) return true;
+  let first: RegExp;
+  try {
+    first = new RegExp(`^${globSource(pattern.split('/')[0])}$`);
+  } catch {
+    return true;
+  }
+  return [...namesIn(folder)].some((name) => first.test(name));
+}
 
 const listed = new Map<string, ReadonlySet<string>>();
 /** The names in a folder, listed once; none when it is not there. */
@@ -66,23 +97,42 @@ function asPath(text: string, cwd: string): string | null {
     const slash = file.indexOf('/');
     const first = slash < 0 ? file : file.slice(0, slash);
     const names = GLOB.test(first)
-      ? GLOB_OF_FILES.test(file)
+      ? globStarts(file, cwd)
       : (slash >= 0 || file.includes('.')) && namesIn(cwd).has(first);
     if (!names) return null;
   }
   return path.resolve(cwd, file);
 }
 
-/** SQL's comments, which are skipped, then its quoted texts in every form DuckDB takes. */
-const QUOTED =
-  /--[^\n]*|\/\*[\s\S]*?\*\/|'((?:[^']|'')*)'|"((?:[^"]|"")*)"|\$(\w*)\$([\s\S]*?)\$\3\$/g;
+/** Where a comment of SQL or a quoted text starts, in every form DuckDB takes. */
+const OPENS = /--|\/\*|['"]|\$\w*\$/g;
 
+/** Where a text in the quote `q` ends that starts at `from`, or -1; two quotes are one inside it. */
+function quoteEnd(text: string, q: string, from: number): number {
+  let end = text.indexOf(q, from);
+  while (end >= 0 && text[end + 1] === q) end = text.indexOf(q, end + 2);
+  return end;
+}
+
+/** `text`, then every text it quotes outside its comments. One may be many megabytes long. */
 function* textsIn(text: string): Generator<string> {
   yield text;
-  for (const [, single, double, , dollar] of text.matchAll(QUOTED)) {
-    if (single !== undefined) yield single.replaceAll("''", "'");
-    else if (double !== undefined) yield double.replaceAll('""', '"');
-    else if (dollar !== undefined) yield dollar;
+  const opens = new RegExp(OPENS);
+  for (let found = opens.exec(text); found; found = opens.exec(text)) {
+    const [open] = found;
+    const from = opens.lastIndex;
+    const quote = open === "'" || open === '"';
+    const close = open === '--' ? '\n' : open === '/*' ? '*/' : open;
+    const end = quote ? quoteEnd(text, open, from) : text.indexOf(close, from);
+    if (end < 0) {
+      // A comment on the last line runs to the end; what is not closed otherwise opens nothing.
+      if (open === '--') return;
+      opens.lastIndex = found.index + 1;
+      continue;
+    }
+    if (quote) yield text.slice(from, end).replaceAll(open + open, open);
+    else if (open.startsWith('$')) yield text.slice(from, end);
+    opens.lastIndex = end + close.length;
   }
 }
 
@@ -90,17 +140,24 @@ function* textsIn(text: string): Generator<string> {
  * Throws a `BuildError` when `text`, a query or an argument of a program, is or quotes a path of
  * the repository's own (`repositoryPath`), relative to `cwd` or absolute: what DuckDB or a program
  * opens does not pass through `fs`, so no recording would show it. It sees no path that the query
- * puts together from parts.
+ * puts together from parts. A file in one of the folders `others`, wherever they are, is refused
+ * too: they hold what another part of the build writes.
  */
 export function refuseRepositoryPath(
   text: string,
   root: string,
-  opts: { allowed?: readonly string[]; cwd?: string } = {}
+  opts: { allowed?: readonly string[]; others?: readonly string[]; cwd?: string } = {}
 ): void {
   const cwd = path.resolve(opts.cwd ?? '.');
   for (const quoted of textsIn(text)) {
     const file = asPath(quoted, cwd);
-    const named = file === null ? null : repositoryPath(file, root, opts.allowed);
+    if (file === null) continue;
+    if (inFolders(file, opts.others)) {
+      throw new BuildError(
+        `a query or program names ${file}, which another part of the build writes`
+      );
+    }
+    const named = repositoryPath(file, root, opts.allowed);
     if (named !== null) {
       throw new BuildError(
         `a query or program names ${named}, which a build cannot see it read: ` +

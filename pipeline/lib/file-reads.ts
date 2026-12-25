@@ -5,15 +5,22 @@ import { syncBuiltinESMExports } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { BuildMode } from './build-mode.js';
-import { refuseRepositoryPath, repositoryPath } from './repository-paths.js';
+import { inFolders, refuseRepositoryPath, repositoryPath } from './repository-paths.js';
 
 /** The mini fixture, whose files only a fixture build reads. */
 const MINI = 'pipeline/test/fixtures/mini';
 
-interface Recording {
-  root: string;
+/** Which files count while a part runs. */
+export interface ReadFolders {
+  /** Folders of the repository whose files do not count: raw files, the part's own output. */
   ignore: readonly string[];
-  /** Repo-relative. */
+  /** Folders whose files count wherever they are: what other parts and earlier builds wrote. */
+  others?: readonly string[];
+}
+
+interface Recording extends ReadFolders {
+  root: string;
+  /** Repo-relative, or absolute for a file of `others`. */
   read: Set<string>;
 }
 let recording: Recording | null = null;
@@ -89,6 +96,10 @@ function standIn(note: (file: string) => void): () => void {
 }
 
 function add(to: Recording, file: string): void {
+  if (inFolders(file, to.others)) {
+    to.read.add(path.resolve(file));
+    return;
+  }
   const inside = repositoryPath(file, to.root, to.ignore);
   if (inside !== null) to.read.add(inside);
 }
@@ -96,11 +107,12 @@ function add(to: Recording, file: string): void {
 /**
  * Runs `run` and lists, sorted and repo-relative, every file and folder of the repository it read,
  * listed or looked for through `fs`, there or not. Packages, `pipeline/out/`, `pipeline/.cache/`
- * and the `ignore` folders are left out. `fs` is as it was once this settles, also when `run`
+ * and the `ignore` folders are left out; a file of the `others` folders is listed by its absolute
+ * path, wherever it is. `fs` is as it was once this settles, also when `run`
  * throws. One recording at a time: a second one throws.
  */
 export async function recordReads<T>(
-  a: { root: string; ignore: readonly string[] },
+  a: { root: string } & ReadFolders,
   run: () => Promise<T>
 ): Promise<{ value: T; read: string[] }> {
   if (recording) throw new Error('file reads are already being recorded');
@@ -114,6 +126,11 @@ export async function recordReads<T>(
     putBack();
     recording = null;
   }
+}
+
+/** The folders of the recording that runs now, for a worker to record its own thread by. */
+export function recordedFolders(): ReadFolders {
+  return { ignore: recording?.ignore ?? [], others: recording?.others ?? [] };
 }
 
 /** Adds what a worker's own recording listed; a thread's `fs` is its own. */
@@ -135,17 +152,19 @@ export function undeclaredReads(
 
 /** While reads are recorded, refuses a query that names a file of the repository. */
 export function refuseUnseenQuery(sql: string): void {
-  if (recording) refuseRepositoryPath(sql, recording.root, { allowed: recording.ignore });
+  if (!recording) return;
+  const { root, ignore: allowed, others } = recording;
+  refuseRepositoryPath(sql, root, { allowed, others });
 }
 
 /** The same for a program, its arguments and the folder it runs in. */
 export function refuseUnseenProgram(cmd: string, args: readonly string[], cwd?: string): void {
   if (!recording) return;
-  const { root, ignore: allowed } = recording;
-  if (cwd !== undefined) refuseRepositoryPath(path.resolve(cwd), root, { allowed });
+  const { root, ignore: allowed, others } = recording;
+  if (cwd !== undefined) refuseRepositoryPath(path.resolve(cwd), root, { allowed, others });
   for (const arg of [cmd, ...args]) {
     // `--name=path`, `-ipath`, `a:b`
     for (const part of [arg, arg.replace(/^-\w/, ''), ...arg.split(/[=:,\s]+/)])
-      refuseRepositoryPath(part, root, { allowed, cwd });
+      refuseRepositoryPath(part, root, { allowed, others, cwd });
   }
 }

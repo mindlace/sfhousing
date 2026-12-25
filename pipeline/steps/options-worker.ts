@@ -1,14 +1,16 @@
 // An options worker (options.ts `candidateRows` with `workers > 0`): decodes the chunk records,
 // then takes `batch` jobs (default OPTIONS_BATCH) at a time from the shared cursor and posts
-// `{ start, rows, district }` until the cursor passes the last job, and last `{ read }`, the
-// repository's files it read: the build sees only the reads of its own thread.
+// `{ start, rows, district }` until the cursor passes the last job. Last it posts `{ read }`, the
+// repository's files it read, with the `error` it failed on, if it did: the build sees only the
+// reads of its own thread, and must see those of a worker that failed too.
 import { existsSync } from 'node:fs';
 import { parentPort, workerData } from 'node:worker_threads';
-import { recordReads } from '../lib/file-reads';
+import { recordReads, type ReadFolders } from '../lib/file-reads';
 import { candidatesForJob, loadChunkRecords, type CandidateJob } from './options';
 
-const { root, outDir, jobs, cursor, batch, index, failWorker, alsoRead } = workerData as {
+const { root, folders, outDir, jobs, cursor, batch, index, failWorker, alsoRead } = workerData as {
   root: string;
+  folders: ReadFolders;
   outDir: string;
   jobs: CandidateJob[];
   cursor: Int32Array;
@@ -24,7 +26,8 @@ if (failWorker !== undefined) {
   // Block (without taking jobs) until the main thread terminates this worker.
   Atomics.wait(cursor, 0, Atomics.load(cursor, 0), 60_000);
 }
-const { read } = await recordReads({ root, ignore: [outDir] }, async () => {
+
+function runJobs(): void {
   if (alsoRead !== undefined) existsSync(alsoRead);
   const records = loadChunkRecords(outDir);
   for (;;) {
@@ -40,5 +43,15 @@ const { read } = await recordReads({ root, ignore: [outDir] }, async () => {
     }
     parentPort!.postMessage({ start, rows, district });
   }
+}
+
+const ignore = [outDir, ...folders.ignore];
+const { value: failure, read } = await recordReads({ root, ...folders, ignore }, async () => {
+  try {
+    runJobs();
+    return null;
+  } catch (error) {
+    return { error };
+  }
 });
-parentPort!.postMessage({ read });
+parentPort!.postMessage({ read, ...failure });
