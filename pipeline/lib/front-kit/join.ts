@@ -719,7 +719,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
           const [x, y] = frame.toGrid(u, v);
           return [x - x0, y - y0];
         });
-      const planInSteps = plans.flatMap((plan, k) => plan.map((ring) => inSteps(ring, frames[k])));
+      const planInSteps = plans.map((plan, k) => plan.map((ring) => inSteps(ring, frames[k])));
       const metres = fronts.map(({ front: { setbackM: depthM } }, k) => {
         const { lengthM } = frames[k];
         const ring: Pt[] = [
@@ -740,7 +740,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
           parcelId!,
           lots.get(parcelId!)!.map((ring) => ring.map(([x, y]): Pt => [x - x0, y - y0]))
         ]);
-        regions = frontRegions(new Map(moved), planInSteps, metres, l.stepM);
+        regions = frontRegions(new Map(moved), planInSteps.flat(), metres, l.stepM);
       }
       /** The part of the fronts, or of what is behind them, that goes to a piece; null for none. */
       const shareOf = (p: ArtifactPiece, all: Manifold | null): Manifold | null => {
@@ -806,12 +806,21 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         const { inNeighbourM2, roundingSteps } = FRONT_KIT.join;
         const outside = difference(drawn, groundUnder(shape, l));
         const inside = inflate(union(...theirs.map((ring) => region([ring]))), -roundingSteps);
-        const areaM2 = area(overlap(outside, inside)) * l.stepM ** 2;
-        if (areaM2 > inNeighbourM2)
-          return fallbackOf(
-            'neighbour',
-            `${areaM2.toFixed(2)} m² of the drawn front lies in a neighbour's building`
+        const held = overlap(outside, inside);
+        const areaM2 = area(held) * l.stepM ** 2;
+        if (areaM2 > inNeighbourM2) {
+          // the side with most of it on its own parts, as far as the grid moves them
+          const shares = planInSteps.map((plan) =>
+            area(overlap(held, inflate(region(plan), roundingSteps)))
           );
+          return {
+            ...fallbackOf(
+              'neighbour',
+              `${areaM2.toFixed(2)} m² of the drawn front lies in a neighbour's building`
+            ),
+            side: fronts[shares.indexOf(Math.max(...shares))].side
+          };
+        }
       }
       return { pieces: built, untidied };
     } finally {

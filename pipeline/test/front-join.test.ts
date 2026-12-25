@@ -744,6 +744,37 @@ describe('createFrontBuilder', () => {
     });
   });
 
+  it('names the side whose drawn front the grid takes into a neighbour', () => {
+    const [main] = house().sides;
+    const atFault: (string | undefined)[] = [];
+    for (let k = 0; k < 60; k++) {
+      const moved = (p: Pt): Pt => [p[0] + 0.03 * k, p[1] + 0.017 * k];
+      const own = { ...main, a: moved(main.a), b: moved(main.b) };
+      // the wall on the second street stands about where the corner front does
+      const body = rect(0, -15, 7.6 - 0.3, 0);
+      const [a, b] = inCity(own, [
+        [7.6, 0],
+        [7.6, -15]
+      ]);
+      const corner = { ...sideOf(15), role: 'corner' as const, ordinal: 1, a, b };
+      const h: House = {
+        ...house(),
+        sides: [own, corner],
+        pieces: [pieceOn(own, 'A', body, 9)],
+        lots: new Map([['A', [onGrid(own, rect(0, -20, 9, 2))]]]),
+        neighbours: [inCity(own, rect(3, -18, 11, -1.5))]
+      };
+      const seen: FrontBuilder = (i) => {
+        const got = build(i);
+        if ('fallback' in got && got.why.includes('drawn front')) atFault.push(got.side?.role);
+        return got;
+      };
+      houseFront(seen, h);
+    }
+    expect(atFault.length).toBeGreaterThan(0);
+    expect(new Set(atFault)).toEqual(new Set(['corner']));
+  });
+
   it('gives a piece on no lot only the walls of the openings in it, and the only piece all', () => {
     const h = house();
     const side = h.sides[0];
@@ -786,7 +817,7 @@ describe('createFrontBuilder', () => {
     );
     expect(side.length).toBeGreaterThan(0);
     for (const [u, v] of side) {
-      expect(u).toBeCloseTo(7.6 - 0.5, 0);
+      expect(u).toBeCloseTo(7.6 - 0.3, 0);
       expect(v).toBeLessThan(-0.7);
     }
   });

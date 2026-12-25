@@ -175,9 +175,9 @@ function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
 /**
  * One row a piece of each building with a record, blobs as base64, and the counts added to; the
  * buildings in the order of their ids. A tower and a building it stands in for have no row,
- * whatever record is left of them. An error thrown
- * anywhere in a house's work gives it `failed`, before anything of it is counted; only one after
- * which the library cannot be trusted (`isTrap`) is thrown on, with the building's id.
+ * whatever record is left of them. An error thrown anywhere in a house's work gives it `failed`,
+ * before anything of it is counted; only one after which the library cannot be trusted (`isTrap`)
+ * is thrown on, with the building's id.
  * `solids.fronts` and its `read`, `guessed` and `type` count the houses that got a front;
  * `fallback` those that keep today's shape; `body` what those with a front stand on: `no_lidar` is
  * today's shape without a contest, `today` the same after one, in as many parts as there are

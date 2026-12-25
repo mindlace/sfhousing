@@ -352,7 +352,8 @@ export const FRONT_KIT = {
     inNeighbourM2: 0.1,
     /**
      * The same is asked again of the front on the grid, this many steps inside the neighbour's
-     * outline: rounding moves a corner by up to half a step, which along a party wall adds up.
+     * outline, by the builder and by V46: rounding moves a corner by up to half a step each way,
+     * which along a party wall is a sliver of tenths of a square metre a finger wide.
      */
     roundingSteps: 1,
     /** The body may pass an end of the front by less than this, from rounding: it is cut too. */

@@ -74,14 +74,6 @@ const PAVEMENT_M = 0.3;
 const APART_M = 1;
 const GRID_SIZE = 2 ** MESH_TILE_MAX_Z * GRID_EXTENT;
 
-/**
- * How far inside a neighbour's outline a front counts as in its building, in grid steps. The
- * builder measures the front before it is put on the grid, which moves a corner by up to half a
- * step each way: along a party wall that alone is a sliver of tenths of a square metre a finger
- * wide.
- */
-const ROUNDING_STEPS = 1;
-
 type House = NonNullable<ArtifactPieceRow['house']>;
 type Front = House['front'];
 type HouseRow = ArtifactPieceRow & { house: House };
@@ -450,7 +442,7 @@ export class FrontChecks {
       about
     );
     const outside = difference(plan, ours);
-    const clear = difference(outside, inflate(union(...theirs), -ROUNDING_STEPS));
+    const clear = difference(outside, inflate(union(...theirs), -FRONT_KIT.join.roundingSteps));
     if ((area(outside) - area(clear)) * stepM ** 2 > join.inNeighbourM2) faults.inNeighbour++;
   }
 }
