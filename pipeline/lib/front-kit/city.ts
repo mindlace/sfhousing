@@ -202,10 +202,17 @@ export function frontRows(
   ): Pick<OnBody, 'kept' | 'why' | 'hasFalseFront'> & { got: HouseFront | null } => {
     const givenUp = (why: string) => ({ got: null, kept: 'given_up' as const, why });
     try {
-      const { pieces, kept, hasFalseFront } = contestOf({ ...h, roof, side });
+      const { pieces, kept, withoutFalseFront } = contestOf({ ...h, roof, side });
       if (!pieces) return { got: null, kept: kept! };
-      const got = houseFront(city.build, { ...h, pieces, today: h.pieces });
-      return 'fallback' in got ? givenUp(got.why) : { got, hasFalseFront };
+      const on = (own: ArtifactPiece[]) =>
+        houseFront(city.build, { ...h, pieces: own, today: h.pieces });
+      const first = on(pieces);
+      // a shorter front does not take off the whole street wall: what it leaves would stand alone
+      const isLeftOver =
+        withoutFalseFront && !('fallback' in first) && first.retries.includes('shortened');
+      const got = isLeftOver ? on(withoutFalseFront) : first;
+      if ('fallback' in got) return givenUp(got.why);
+      return { got, hasFalseFront: withoutFalseFront !== null && !isLeftOver };
     } catch (error) {
       // today's shape may do where the clean one does not
       if (isTrap(error)) throw error;

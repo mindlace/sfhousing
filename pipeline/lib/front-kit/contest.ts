@@ -95,8 +95,8 @@ export interface Contest {
   /** The clean body as pieces for today's, where it is taken; else `kept` says why not. */
   pieces: ArtifactPiece[] | null;
   kept: KeptReason | null;
-  /** Whether the clean body has today's street wall over its roof. */
-  hasFalseFront: boolean;
+  /** The same without today's street wall over its roof, where `pieces` have it; else null. */
+  withoutFalseFront: ArtifactPiece[] | null;
 }
 
 /** Whether the LiDAR has enough of a roof to judge a body by. */
@@ -122,7 +122,7 @@ export function contestOf(i: {
     cleanMeanM,
     pieces: null,
     kept,
-    hasFalseFront: false
+    withoutFalseFront: null
   });
   if (!isSeen(roof)) return keep('few_cells');
   const heightAt = heightsOf(roof.cells);
@@ -167,6 +167,6 @@ export function contestOf(i: {
     cleanMeanM,
     pieces: withWall ?? clean,
     kept: null,
-    hasFalseFront: withWall !== null
+    withoutFalseFront: withWall && clean
   };
 }

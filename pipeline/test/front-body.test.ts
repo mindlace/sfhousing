@@ -566,6 +566,27 @@ describe('frontRows with the LiDAR', () => {
     }
   );
 
+  it('leaves nothing of the false front where the front is shortened at a neighbour', () => {
+    // the right wall runs in under the front at a sharp corner, with the neighbour right behind it
+    const [corner, inner]: Pt[] = [
+      [7.6, 0],
+      [5, -2.9]
+    ];
+    const plan: Pt[] = [[0, -15], [5, -15], inner, corner, [0, 0]];
+    const wall: Pt[] = [[0, -0.5], [7.15, -0.5], corner, [0, 0]];
+    const h = boxes('FCB', [plan, 6], [wall, 7.2]);
+    const roof = roofOver(h.sides[0], plan, (_, v) => (v > -0.5 ? 7.2 : 6));
+    const neighbours = new Outlines();
+    neighbours.add('n', [inCity(h.sides[0], [inner, [5, -12], [14, -12], [14, 0], corner])]);
+    const { rows, counts } = run(h, { ...cityOf(h, roof), neighbours });
+    expect(rows[0]).toMatchObject({ body: 'clean', fallback: null });
+    expect(counts['solids.fronts.retry.shortened']).toBe(1);
+    expect(Math.max(...drawn(rows[0]).body.zDm)).toBe(60);
+    expect(counts['solids.fronts.body.false_front']).toBe(0);
+    // with no neighbour the false front stays
+    expect(run(h, cityOf(h, roof)).counts['solids.fronts.body.false_front']).toBe(1);
+  });
+
   it.each([2.9, 4.5])(
     'fills a notch %d m deep beside a false front no higher than the roof behind it',
     (deepM) => {
