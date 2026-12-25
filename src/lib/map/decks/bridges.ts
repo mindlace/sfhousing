@@ -60,7 +60,29 @@ export function asExpression(f: FilterSpecification): ExpressionSpecification {
   }
 }
 
-/** The layers, each that draws roads without the bridges inside `bounds`. */
+const filterOf = (l: LayerSpecification) => (l as { filter?: FilterSpecification }).filter;
+
+/** Whether every road the filter picks is no bridge, or is a tunnel. In doubt, false. */
+function picksNoBridge(f: ExpressionSpecification): boolean {
+  const [op, ...parts] = f as [string, ...unknown[]];
+  if (op === 'all') return parts.some((part) => picksNoBridge(part as ExpressionSpecification));
+  if (op === '!') return Array.isArray(parts[0]) && isHas(parts[0], 'is_bridge');
+  return isHas(f, 'is_tunnel');
+}
+const isHas = (f: readonly unknown[], key: string) =>
+  f.length === 2 && f[0] === 'has' && f[1] === key;
+
+/** Whether the layer draws roads that can be bridges. */
+function drawsBridges(l: LayerSpecification): boolean {
+  const filter = filterOf(l);
+  return drawsRoads(l) && !(filter && picksNoBridge(asExpression(filter)));
+}
+
+/**
+ * The layers, each that draws roads without the bridges inside `bounds`. A layer that can draw no
+ * bridge is left alone: `within` makes MapLibre decode every road's geometry before it filters.
+ * A merged feature that reaches past the bounds stays on the ground whole.
+ */
 export function withoutBridges(
   layers: readonly LayerSpecification[],
   [west, south, east, north]: MapDecks['bounds']
@@ -80,8 +102,8 @@ export function withoutBridges(
     ['!', ['within', { type: 'Polygon', coordinates: [ring] }]]
   ];
   return layers.map((l) => {
-    if (!drawsRoads(l)) return l;
-    const { filter } = l as { filter?: FilterSpecification };
+    if (!drawsBridges(l)) return l;
+    const filter = filterOf(l);
     return { ...l, filter: filter ? ['all', asExpression(filter), kept] : kept } as typeof l;
   });
 }
@@ -91,6 +113,6 @@ export function bridgesBack(m: Manifest): { id: string; filter: FilterSpecificat
   if (!mapDecks(m)) return [];
   // the filters are the same in every flavor
   return basemapLayers(namedFlavor('white'), m.splitRoads === true)
-    .filter(drawsRoads)
-    .map((l) => ({ id: l.id, filter: (l as { filter?: FilterSpecification }).filter ?? null }));
+    .filter(drawsBridges)
+    .map((l) => ({ id: l.id, filter: filterOf(l) ?? null }));
 }

@@ -681,6 +681,91 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(failed).toBe(1);
   });
 
+  describe('its worker fails', () => {
+    /** A layer over a worker the test speaks for, and what it tells the page. */
+    async function spokenFor() {
+      const m = await mount({ camera: TOP, withMesh: false });
+      const said: string[] = [];
+      const posted: ToWorker[] = [];
+      const worker = {
+        onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+        onerror: null as ((e: Event) => void) | null,
+        postMessage: (msg: ToWorker) => void posted.push(msg),
+        terminate() {}
+      };
+      const ground = createMapGround(GROUND_FILES);
+      vi.spyOn(console, 'warn').mockImplementation((text) => void said.push(String(text)));
+      const layer = new MeshLotsLayer({
+        archiveUrl: FIXTURE_BUILDINGS,
+        runtime: m.runtime,
+        theme: 'light',
+        coarse: false,
+        ahead: false,
+        ground,
+        groundUrl: '/ground.bin',
+        decksUrl: '/decks.bin',
+        onDecksFailed: (message) => said.push(`decks: ${message}`),
+        onArchiveError: (message) => said.push(`archive: ${message}`),
+        createWorker: () => worker as unknown as Worker
+      });
+      m.map.addLayer(layer);
+      const grid = hillGrid(() => 90);
+      return {
+        layer,
+        ground,
+        said,
+        reply: (data: FromWorker) => worker.onmessage!({ data } as MessageEvent<FromWorker>),
+        giveGround: () => ({ type: 'ground', grid, far: farGround(grid) }) as const,
+        decks: { type: 'decks', mesh: buildDeckMesh([], grid) } as const,
+        fail: () => worker.onerror?.(new Event('error')),
+        /** The tiles asked for and not cancelled, once there are some. */
+        asked: async () => {
+          await expect.poll(() => posted.some((p) => p.type === 'tile')).toBe(true);
+          return posted.filter((p) => p.type === 'tile');
+        }
+      };
+    }
+
+    it('before the ground is in: the map is flat, and the buildings are reported once', async () => {
+      const { layer, ground, said, fail } = await spokenFor();
+      fail();
+      expect(ground.state).toBe('flat');
+      expect(said).toEqual([
+        'map ground: the mesh worker failed; the map is flat',
+        'archive: the mesh worker failed'
+      ]);
+      expect(layer.stats().pending).toBe(0);
+    });
+
+    it('with the ground in, held back or not, and no decks: only the decks are out', async () => {
+      for (const held of [false, true]) {
+        const { ground, said, reply, giveGround, asked, fail } = await spokenFor();
+        if (held) ground.hold();
+        reply(giveGround());
+        for (const { z, x, y } of await asked())
+          reply({ type: 'tile', z, x, y, mesh: null, source: 'mvt', decodeMs: 0 } as FromWorker);
+        fail();
+        fail();
+        expect(said).toEqual(['decks: the mesh worker failed']);
+        ground.release();
+        expect(ground.state).toBe('ready');
+        vi.restoreAllMocks();
+      }
+    });
+
+    it('with everything in: nothing is said, and nothing is lost', async () => {
+      const { layer, ground, said, reply, giveGround, decks, asked, fail } = await spokenFor();
+      reply(giveGround());
+      reply(decks);
+      for (const { z, x, y } of await asked())
+        reply({ type: 'tile', z, x, y, mesh: null, source: 'mvt', decodeMs: 0 } as FromWorker);
+      await expect.poll(() => layer.stats().pending).toBe(0);
+      const loaded = layer.stats().tilesLoaded;
+      fail();
+      expect([said, ground.state, layer.stats().tilesLoaded]).toEqual([[], 'ready', loaded]);
+    });
+  });
+
   it('counts mesh tiles and fallbacks in stats', async () => {
     // Centred on the edge between z15 columns 5241 and 5242, so the view wants two z15 tiles.
     const camera: CameraFrame = {

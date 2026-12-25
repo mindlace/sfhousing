@@ -499,6 +499,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #map: MapLibreMap | null = null;
   #gl: WebGL2RenderingContext | null = null;
   #worker: Worker | null = null;
+  /** The worker has answered something. */
+  #workerSpoke = false;
+  /** It failed before it did: nothing is asked of it until `retry` starts another. */
+  #workerDown = false;
+  /** The worker's ground came, though the page may hold it back. */
+  #groundIn = false;
   #programs: Record<
     'tile' | 'tileSmooth' | 'model' | 'tilePick' | 'modelPick' | 'modelGhost' | 'modelGhostPick',
     Program
@@ -626,12 +632,20 @@ export class MeshLotsLayer implements CustomLayerInterface {
     store.onChange = models.onChange = this.#repaint;
     // A layer re-added after a context loss keeps its worker and the tiles it asked for.
     if (this.#worker) return;
+    this.#unsubscribeGround = this.#ground.subscribe(this.#repaint);
+    this.#startWorker();
+  }
+
+  #startWorker(): void {
+    this.#workerSpoke = this.#workerDown = this.#groundIn = false;
     const worker =
       this.#opts.createWorker?.() ??
       new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: MESH_LAYER_ID });
     worker.onmessage = (e: MessageEvent<FromWorker>) => this.#onWorker(e.data);
+    worker.onerror = () => {
+      if (this.#worker === worker) this.#onWorkerError();
+    };
     this.#worker = worker;
-    this.#unsubscribeGround = this.#ground.subscribe(this.#repaint);
     const { archiveUrl, meshArchiveUrl, groundUrl, decksUrl } = this.#opts;
     const resolved = (url: string | null | undefined) =>
       url ? new URL(url, location.href).href : null;
@@ -740,6 +754,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#post({ type: 'cancel', ...t });
     }
     for (const t of plan.request) {
+      if (this.#workerDown) {
+        this.#failed.add(tileKey(t));
+        continue;
+      }
       this.#pending.add(tileKey(t));
       this.#post({ type: 'tile', ...t });
     }
@@ -1155,9 +1173,15 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#map?.triggerRepaint();
   }
 
-  /** The worker reopens the archive; failed tiles are cleared and asked for again. */
+  /**
+   * The worker reopens the archive, or another is started where it never did; failed tiles are
+   * cleared and asked for again.
+   */
   retry(): void {
-    this.#post({ type: 'retry' });
+    if (this.#workerDown) {
+      this.#worker?.terminate();
+      this.#startWorker();
+    } else this.#post({ type: 'retry' });
     this.#failed.clear();
     this.#aheadErrors.clear();
     this.#map?.triggerRepaint();
@@ -1525,7 +1549,35 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#worker?.postMessage(m);
   }
 
+  /**
+   * Its script did not load, or it threw: what it still owed is not coming. What is in stays, and
+   * with nothing owed there is nothing to say.
+   */
+  #onWorkerError(): void {
+    const message = 'the mesh worker failed';
+    if (!this.#groundIn && this.#ground.state === 'loading') this.#ground.fail(message);
+    else if (this.#ground.state !== 'flat' && this.#opts.decksUrl)
+      if (!this.#deckMesh && !this.#decksOut) this.#dropDecks(message);
+    for (const key of [...this.#pending]) this.#onTileError(key, message);
+    if (this.#workerSpoke || this.#workerDown) return;
+    this.#workerDown = true;
+    this.#opts.onArchiveError?.(message);
+  }
+
+  #onTileError(key: string, message: string): void {
+    this.#pending.delete(key);
+    this.#failed.add(key);
+    this.#notePending();
+    if (this.#wanted.has(key)) this.#opts.onArchiveError?.(message);
+    else {
+      this.#aheadErrors.set(key, message);
+      // The slot is free for the rest of the ring, and an idle map draws no frame to give it.
+      this.#map?.triggerRepaint();
+    }
+  }
+
   #onWorker(m: FromWorker): void {
+    this.#workerSpoke = true;
     // Sim cell and looks replies go to SimBuildings; their swaps come back through takeSwaps.
     if (
       m.type === 'simCell' ||
@@ -1537,6 +1589,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       return;
     }
     if (m.type === 'ground') {
+      this.#groundIn = true;
       holdFarGround(m.grid, m.far);
       return this.#ground.arrive(m.grid);
     }
@@ -1549,18 +1602,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (m.type === 'decksFailed') return this.#dropDecks(m.message);
     const key = tileKey(m);
     // A reply for a tile cancelled (or dropped by reload) after it was asked for.
-    if (!this.#pending.delete(key)) return;
-    if (m.type === 'error') {
-      this.#failed.add(key);
-      this.#notePending();
-      if (this.#wanted.has(key)) this.#opts.onArchiveError?.(m.message);
-      else {
-        this.#aheadErrors.set(key, m.message);
-        // The slot is free for the rest of the ring, and an idle map draws no frame to give it.
-        this.#map?.triggerRepaint();
-      }
-      return;
-    }
+    if (!this.#pending.has(key)) return;
+    if (m.type === 'error') return this.#onTileError(key, m.message);
+    this.#pending.delete(key);
     // The worker asks the buildings archive at a mesh zoom only when the mesh tile failed.
     if (m.source === 'mvt' && this.#opts.meshArchiveUrl && m.z >= MESH_TILE_MIN_Z) {
       this.#meshFallbacks++;

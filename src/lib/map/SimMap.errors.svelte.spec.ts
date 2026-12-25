@@ -41,7 +41,9 @@ const flags = vi.hoisted(() => ({
   /** Says to the last mesh layer what its worker would. */
   reply: null as ((m: FromWorker) => void) | null,
   /** The mesh worker is given no decks file: what becomes of it is for `reply` to say. */
-  decksWithheld: false
+  decksWithheld: false,
+  /** The mesh worker's script is not there. */
+  workerMissing: false
 }));
 
 vi.mock('./style', async (importOriginal) => {
@@ -96,6 +98,8 @@ vi.mock('./mesh/layer', async (importOriginal) => {
       super({
         ...o,
         createWorker: () => {
+          if (flags.workerMissing)
+            return new Worker(`${FIXTURE}no-such-worker.js`, { type: 'module' });
           const w = new Worker(new URL('./mesh/worker.ts', import.meta.url), { type: 'module' });
           flags.reply = (data) => w.onmessage?.({ data } as MessageEvent<FromWorker>);
           let good: Extract<ToWorker, { type: 'init' }> | null = null;
@@ -145,6 +149,7 @@ afterEach(() => {
   flags.runtime = null;
   flags.reply = null;
   flags.decksWithheld = false;
+  flags.workerMissing = false;
   vi.restoreAllMocks();
 });
 
@@ -687,6 +692,44 @@ describe('SimMap goes flat when the ground fails', () => {
       expect(filters(map)).toEqual(roads);
       expect(onTheGround(map)).toBeGreaterThan(0);
       expect(decksDrawn(map)).toBe(0);
+    });
+
+    it('the decks fail once drawn: the bridge is on the ground, one warning', async () => {
+      const warn = warnings();
+      const { handle, map } = await decked();
+      flags.reply!(FAILED);
+      await idle(map);
+      expect(filters(map)).toEqual(roads);
+      expect(onTheGround(map)).toBeGreaterThan(0);
+      expect([decksDrawn(map), mapWarnings(warn)]).toEqual([0, [WARNED]]);
+      expect(handle.ground.state).toBe('ready');
+    });
+
+    it('the mesh worker does not start: flat, the bridge on the ground, buildings missed until Retry', async () => {
+      const warn = warnings();
+      flags.workerMissing = true;
+      const { handle, map, root } = await ready(over());
+      await expect.poll(() => handle.ground.state).toBe('flat');
+      await idle(map);
+      expect(filters(map)).toEqual(roads);
+      expect(onTheGround(map)).toBeGreaterThan(0);
+      expect([map.getTerrain(), decksDrawn(map)]).toEqual([null, 0]);
+      const said = warn.mock.calls.map((c) => String(c[0]));
+      expect(said).toEqual([
+        'map ground: the mesh worker failed; the map is flat',
+        '[map] buildings failed: the mesh worker failed'
+      ]);
+      // nothing is waited for
+      const layer = (map.getLayer(MESH_LAYER_ID) as unknown as { implementation: MeshLotsLayer })
+        .implementation;
+      expect(layer.stats().pending).toBe(0);
+      expect(root.querySelector('.sim-map-bar')).toBeNull();
+      const retry = page.getByRole('button', { name: 'Retry existing buildings' });
+      flags.workerMissing = false;
+      await retry.click();
+      await expect.poll(() => layer.stats().tilesDrawn).toBeGreaterThan(0);
+      await expect.element(retry).not.toBeInTheDocument();
+      expect(handle.ground.state).toBe('flat');
     });
 
     it('a map made flat again has its bridge on the ground from the start', async () => {
