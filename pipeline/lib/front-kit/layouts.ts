@@ -111,6 +111,10 @@ export function wallSetback(r: FrontRecord, isCorner: boolean): number {
   return FRONT_KIT.setbackM[r.type];
 }
 
+/** How deep a front with its wall this far back takes the body off behind its line. */
+export const cutDepth = (setbackM: number): number =>
+  setbackM + FRONT_KIT.wall.thickM - FRONT_KIT.wall.inBodyM;
+
 /**
  * The span a part forward across the whole front takes: with room for its cornice by a neighbour.
  */

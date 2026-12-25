@@ -1155,13 +1155,14 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
 }
 
 /**
- * V45 house fronts, from the counts. OK with `mesh tiles skipped` as V43. The houses the solids hold
- * with a record, with a front or as today, must be as many as the locked fronts have records for
- * (`fronts.records`); with none of either it is OK with `no house fronts`. Otherwise it passes iff the
- * zoom 15 tiles' fronts, as `FrontChecks` (front-tile-checks.ts) reads them back, have no fault
- * (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `over_limit`, `mismatched`,
- * `lots_missing`), the houses it saw (`.houses`) are all those with a front, and no house's front
- * failed with an error (`solids.fronts.fallback.failed`). A house that keeps today's shape for any
+ * V45 house fronts, from the counts. OK with `mesh tiles skipped` as V43. The houses the solids
+ * hold with a record, with a front or as today, must be as many as the locked fronts have records
+ * for (`fronts.records`): fewer where `solids` lost rows, or where a tower added since the fronts
+ * were read still has one. With none of either it is OK with `no house fronts`. Otherwise it
+ * passes iff the zoom 15 tiles' fronts, as `FrontChecks` (front-tile-checks.ts) reads them back,
+ * have no fault (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `over_limit`,
+ * `mismatched`, `lots_missing`), the houses it saw (`.houses`) are all those with a front, and no
+ * house's front failed with an error (`solids.fronts.fallback.failed`). A house that keeps today's shape for any
  * other reason is quoted, never a failure. What the tiles drop for having no area is quoted too. A
  * live build must also have guessed at least FRONTS.bars' share of hidden types right
  * (`fronts.held_out_type_pct`) and drawn no type's share further off than its points
@@ -1180,7 +1181,7 @@ export function checkV45(c: Record<string, number>, tilesSkipped: boolean): Inva
   const lost =
     recorded !== undefined && recorded !== drawn + kept
       ? `houses in the solids ${drawn + kept} (${drawn} with a front, ${kept} as today), ` +
-        `not the ${recorded} with a record`
+        `not the ${recorded} with a record: npm run pipeline -- fronts, then solids`
       : null;
   if (c['solids.fronts'] === undefined)
     return { id: 'V45', ok: lost === null, detail: lost ?? 'no house fronts' };

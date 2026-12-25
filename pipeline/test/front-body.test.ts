@@ -1,22 +1,29 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { pieceSolid, solidEdgeUse } from '../../src/lib/solids/piece';
+import { pieceSolid, solidEdgeUse, solidTriangles } from '../../src/lib/solids/piece';
 import { area, difference, inflate, region, type Pt, type Ring } from '../../src/lib/solids/rings';
 import { emptyFrontCounts, frontRows, Outlines, type CityFronts } from '../lib/front-kit/city';
 import { cleanBody, cleanPieces, cleanRuns, withFalseFront } from '../lib/front-kit/clean-body';
-import { bodyOf, CLEAN_BODY_WORSE_M, contestOf, type HouseRoof } from '../lib/front-kit/contest';
-import type { House } from '../lib/front-kit/house';
+import {
+  bodyOf,
+  CLEAN_BODY_WORSE_M,
+  contestOf,
+  KEPT_REASONS,
+  type HouseRoof
+} from '../lib/front-kit/contest';
+import { houseFront, type House } from '../lib/front-kit/house';
 import { readRoofSurvey } from '../lib/front-kit/roof-survey';
 import { openDuck } from '../lib/duck';
 import { createFrontBuilder, wholeOf, type FrontBuilder } from '../lib/front-kit/join';
 import { planOf, sideFrame } from '../lib/front-kit/pavement';
 import { bodyAt } from '../lib/front-kit/body';
 import type { KitSolid } from '../lib/front-kit/solid';
+import type { FrontRecord } from '../lib/fronts/record';
 import type { StreetSide } from '../lib/fronts/sides';
 import { frontFromBlobs } from '../lib/front-kit/blob';
 import { solidFromBlobs } from '../lib/solids/blob';
 import { measuredCells } from '../lib/roofs/roof-error';
 import { mosaic } from './fit-faces';
-import { GROUND_M, house, inCity, pieceOn, rect, sideOf } from './front-house';
+import { GROUND_M, house, inCity, onGrid, pieceOn, record, rect, sideOf } from './front-house';
 import { openEdges, volumeOf } from './front-solids';
 
 const [WIDE_M, DEEP_M] = [7.6, 15];
@@ -206,6 +213,56 @@ describe('contestOf', () => {
       expect(area(own)).toBeGreaterThan(50);
     }
   });
+
+  it("keeps today's body where the clean street edge is over 2 m lower", () => {
+    // a low strip along the street, which today's shape has at 9 m
+    const streetAt = (stripM: number) => heldTo(house(), (_, v) => (v > -3 ? stripM : 9));
+    expect(streetAt(7)).toMatchObject({ kept: null, pieces: [{}] });
+    expect(streetAt(6.9)).toMatchObject({ kept: 'low_front', pieces: null });
+    expect(streetAt(6.9).cleanMeanM).toBeLessThan(streetAt(6.9).todayMeanM);
+  });
+
+  it("keeps today's body where the LiDAR has little of the house", () => {
+    const seen = (h: House, plan: Pt[], cells: number) => {
+      const roof = roofOver(h.sides[0], plan, () => 9);
+      const { k, heightM } = roof.cells;
+      expect(k.length).toBeGreaterThan(cells);
+      const some = { ...roof.cells, k: k.slice(0, cells), heightM: heightM.slice(0, cells) };
+      return contestOf({ ...h, side: h.sides[0], roof: { ...roof, cells: some } }).kept;
+    };
+    // a quarter of its 114 m² is 456 cells
+    expect(seen(house(), box, 450)).toBe('few_cells');
+    expect(seen(house(), box, 460)).toBeNull();
+    // a quarter of 9.6 m² is 38
+    const small = house([3.2]);
+    small.pieces[0] = pieceOn(small.sides[0], 'A', rect(0, -3, 3.2, 0), 9);
+    expect(seen(small, rect(0, -3, 3.2, 0), 39)).toBe('few_cells');
+    expect(seen(small, rect(0, -3, 3.2, 0), 40)).toBeNull();
+  });
+
+  it("says why it keeps today's body", () => {
+    const pitch: Heights = (u) => 9 + 6 * (1 - Math.abs(u - WIDE_M / 2) / (WIDE_M / 2));
+    const low = house([7.6], { heightM: 12 });
+    expect(heldTo(low, pitch)).toMatchObject({ kept: null });
+    const near = house([7.6], { heightM: 9 });
+    const steps = Array.from({ length: 19 }, (_, k) => {
+      const u = 0.4 * k;
+      return {
+        rings: [onGrid(near.sides[0], rect(u, -15, u + 0.4, 0))],
+        heightM: pitch(u + 0.2, 0)
+      };
+    });
+    near.pieces[0].mesh = pieceSolid(
+      steps.map(({ rings, heightM }) => ({
+        rings: rings.map((ring) => ring.map(([x, y]): Pt => [Math.round(x), Math.round(y)])),
+        baseM: 0,
+        heightM
+      }))
+    );
+    expect(heldTo(near, pitch)).toMatchObject({ kept: 'worse', pieces: null });
+    // the second lot holds nothing of the house
+    expect(heldTo(house([7.6, 7.6]), () => 9)).toMatchObject({ kept: 'off_lots', pieces: null });
+  });
 });
 
 describe('cleanPieces', () => {
@@ -287,12 +344,40 @@ describe('readRoofSurvey', () => {
 });
 
 describe('withFalseFront', () => {
-  const runs = cleanRuns({ footprint: [inCity(side, box)], side, roofM: () => 6 })!;
-  it('puts a parapet of 0.3 to 2 m over the first run, and nothing else', () => {
-    for (const edgeM of [null, 5, 6.2, 8.1]) expect(withFalseFront(runs, edgeM)).toEqual(runs);
-    const [, wall] = withFalseFront(runs, 7.2);
+  const input = { footprint: [inCity(side, box)], side, roofM: () => 6 };
+  const runs = cleanRuns(input)!;
+  /** With today's edge at `todayM`, the clean one at 6 m and the LiDAR's at the wall. */
+  const walled = (todayM: number | null, wallM: number | null = todayM, cutM = 1) =>
+    withFalseFront(runs, { side, roofM: () => wallM, todayM, cleanM: 6, cutM });
+
+  it('puts a parapet of 0.3 to 2 m over the clean street edge, and nothing else', () => {
+    for (const edgeM of [null, 5, 6.2, 8.1]) expect(walled(edgeM)).toEqual(runs);
+    const [, wall] = walled(7.2);
     expect(wall.topM).toBe(7.2);
-    expect(area(wall.rings)).toBeCloseTo(0.5 * WIDE_M, 1);
+    // up to a grid step from the ends of the front
+    expect(area(wall.rings)).toBeCloseTo(0.5 * (WIDE_M - 0.24), 1);
+  });
+
+  it('stays within what the front takes off', () => {
+    const [, wall] = walled(7.2, 7.2, 0.55);
+    const { fromCity } = sideFrame(side);
+    expect(fromCity(inCity(side, [[0, 0]])[0])[0]).toBeCloseTo(0, 6);
+    for (const [u, v] of wall.rings.flat()) {
+      expect(v).toBeGreaterThan(-0.55 + 0.1);
+      expect(u).toBeGreaterThan(0.1);
+      expect(u).toBeLessThan(WIDE_M - 0.1);
+    }
+  });
+
+  it('is only where the LiDAR has the wall within half a metre of it', () => {
+    expect(walled(7.2, 6.7)).toHaveLength(2);
+    expect(walled(7.2, 7.7)).toHaveLength(2);
+    for (const wallM of [6.6, 7.8, null]) expect(walled(7.2, wallM)).toEqual(runs);
+    // a narrow parapet with the roof close behind it: the highest tenth has it
+    const narrow = (_: number, v: number) => (v > -0.4 ? 7.2 : 6);
+    expect(
+      withFalseFront(runs, { side, roofM: narrow, todayM: 7.2, cleanM: 6, cutM: 1 })
+    ).toHaveLength(2);
   });
 });
 
@@ -322,7 +407,15 @@ describe('frontRows with the LiDAR', () => {
     };
   };
   const bodies = (counts: Record<string, number>) =>
-    ['clean', 'today', 'no_lidar', 'clean_given_up'].map((k) => counts[`solids.fronts.body.${k}`]);
+    ['clean', 'today', 'no_lidar'].map((k) => counts[`solids.fronts.body.${k}`]);
+  /** The reasons today's body stands, those that count something. */
+  const reasons = (counts: Record<string, number>) =>
+    Object.fromEntries(
+      [...KEPT_REASONS, 'given_up'].flatMap((k) => {
+        const n = counts[`solids.fronts.body.today_${k}`];
+        return n === 0 ? [] : [[k, n]];
+      })
+    );
 
   it('stands the front on the clean body', () => {
     const h = house();
@@ -334,7 +427,7 @@ describe('frontRows with the LiDAR', () => {
         roofOver(h.sides[0], box, (_, v) => (v > -8 ? 9 : 6))
       )
     );
-    expect(bodies(counts)).toEqual([1, 0, 0, 0]);
+    expect(bodies(counts)).toEqual([1, 0, 0]);
     expect(rows[0]).toMatchObject({ body: 'clean', fallback: null });
     const blob = (name: string) => Buffer.from(rows[0][name] as string, 'base64');
     const body = solidFromBlobs(blob('body_vertices'), blob('body_indices'));
@@ -357,57 +450,151 @@ describe('frontRows with the LiDAR', () => {
     const open: FrontBuilder = (i) =>
       i.today ? { fallback: 'open', why: 'as told', side: i.fronts[0].side } : build(i);
     const { rows, counts } = run(h, cityOf(h, roof, open));
-    expect(rows[0]).toMatchObject({ body: 'today', fallback: null });
-    expect(bodies(counts)).toEqual([0, 1, 0, 1]);
+    expect(rows[0]).toMatchObject({ body: 'today', fallback: null, why: 'clean body: as told' });
+    expect(bodies(counts)).toEqual([0, 1, 0]);
+    expect(reasons(counts)).toEqual({ given_up: 1 });
     const throws: FrontBuilder = (i) => {
       if (i.today) throw new Error('as told');
       return build(i);
     };
     expect(run(h, cityOf(h, roof, throws)).rows[0]).toMatchObject({
       body: 'today',
-      fallback: null
+      fallback: null,
+      why: 'clean body: Error: as told'
     });
   });
 
+  it("counts why today's body stands, each house once", () => {
+    const lost = house([7.6, 7.6]);
+    const h = house();
+    const cases: [House, HouseRoof, Record<string, number>][] = [
+      [lost, roofOver(lost.sides[0], box, () => 9), { off_lots: 1 }],
+      [h, roofOver(h.sides[0], box, (_, v) => (v > -3 ? 6 : 9)), { low_front: 1 }]
+    ];
+    for (const [own, roof, why] of cases) {
+      const { rows, counts } = run(own, cityOf(own, roof));
+      expect(rows[0]).toMatchObject({ body: 'today', fallback: null, why: null });
+      expect(bodies(counts)).toEqual([0, 1, 0]);
+      expect(reasons(counts)).toEqual(why);
+    }
+  });
+
+  /** A house of boxes on the plan (u, v), all on lot A, whose front is 7.6 m long. */
+  const boxes = (type: FrontRecord['type'], ...parts: [plan: Pt[], heightM: number][]): House => {
+    const h = house();
+    const steps = (ring: Pt[]) =>
+      onGrid(h.sides[0], ring).map(([x, y]): Pt => [Math.round(x), Math.round(y)]);
+    h.pieces[0].mesh = pieceSolid(
+      parts.map(([plan, heightM]) => ({ rings: [steps(plan)], baseM: 0, heightM }))
+    );
+    return { ...h, record: record({ type }) };
+  };
+
   it('keeps a false front as high as it stands today', () => {
     // a parapet 1.2 m over the roof, half a metre deep, as the boxes draw one
-    const h = house([7.6], { heightM: 6 });
-    const wall = pieceOn(h.sides[0], 'A', rect(0, -0.5, WIDE_M, 0), 7.2);
-    const boxesOf = (p: typeof wall) => bodyAt(sideFrame(h.sides[0]), [p.mesh]).plan();
-    const inSteps = (rings: Ring[]) =>
-      rings.map((ring) =>
-        ring.map(([u, v]) => sideFrame(h.sides[0]).toGrid(u, v).map(Math.round) as Pt)
-      );
-    h.pieces[0].mesh = pieceSolid([
-      { rings: inSteps(boxesOf(h.pieces[0])), baseM: 0, heightM: 6 },
-      { rings: inSteps(boxesOf(wall)), baseM: 0, heightM: 7.2 }
-    ]);
+    const h = boxes('FCB', [box, 6], [rect(0, -0.5, WIDE_M, 0), 7.2]);
     const roof = roofOver(h.sides[0], box, (_, v) => (v > -0.5 ? 7.2 : 6));
     const { rows, counts } = run(h, cityOf(h, roof));
-    expect(bodies(counts)).toEqual([1, 0, 0, 0]);
+    expect(bodies(counts)).toEqual([1, 0, 0]);
+    expect(counts['solids.fronts.body.false_front']).toBe(1);
     const { body, front } = drawn(rows[0]);
     expect(Math.max(...front.zDm)).toBeGreaterThanOrEqual(71);
     // the front stands in the wall's place, and the roof behind is the LiDAR's
     expect(Math.max(...body.zDm)).toBe(60);
+    const plain = run(
+      h,
+      cityOf(
+        h,
+        roofOver(h.sides[0], box, () => 6)
+      )
+    );
+    expect(plain.counts['solids.fronts.body.false_front']).toBe(0);
   });
+
+  it.each([
+    ['FCB', 0],
+    ['CO', 0],
+    ['CO', 0.35],
+    ['CR', 0.6]
+  ] as const)(
+    'leaves nothing of the false front of a %s set back %d m, a wing beside its front',
+    (type, backM) => {
+      // the house goes on 4 m past the end of its front, no higher there
+      const plan = rect(0, -15, 11.6, -backM);
+      const wall = rect(0, -backM - 0.5, WIDE_M, -backM);
+      const h = boxes(type, [plan, 6], [wall, 7.7]);
+      const lots = [onGrid(h.sides[0], rect(0, -20, 11.6, 2))];
+      const wide = { ...h, lots: new Map([['A', lots]]) };
+      const roof = roofOver(h.sides[0], plan, (u, v) => (u < WIDE_M && v > -backM - 0.5 ? 7.7 : 6));
+      const { rows, counts } = run(wide, cityOf(wide, roof));
+      expect(rows[0]).toMatchObject({ body: 'clean', fallback: null });
+      expect(Math.max(...drawn(rows[0]).body.zDm)).toBe(60);
+      if (!backM) expect(counts['solids.fronts.body.false_front']).toBe(1);
+    }
+  );
+
+  it.each([2.9, 4.5])(
+    'fills a notch %d m deep beside a false front no higher than the roof behind it',
+    (deepM) => {
+      const plan: Pt[] = [
+        [0, -15],
+        [WIDE_M, -15],
+        [WIDE_M, -deepM],
+        [6.8, -deepM],
+        [6.8, 0],
+        [0, 0]
+      ];
+      const h = boxes('FCB', [plan, 6], [rect(0, -0.5, 6.8, 0), 7.2]);
+      const roof = roofOver(h.sides[0], plan, (_, v) => (v > -0.5 ? 7.2 : 6));
+      const { rows, counts } = run(h, cityOf(h, roof));
+      expect(rows[0]).toMatchObject({ body: 'clean', fallback: null });
+      expect(counts['solids.fronts.body.false_front']).toBe(1);
+      expect(Math.max(...drawn(rows[0]).body.zDm)).toBe(60);
+    }
+  );
 
   it("keeps today's body where the LiDAR has nothing of the house", () => {
     const h = house();
     const { rows, counts } = run(h, cityOf(h, null));
     expect(rows[0].body).toBe('today');
-    expect(bodies(counts)).toEqual([0, 0, 1, 0]);
+    expect(bodies(counts)).toEqual([0, 0, 1]);
   });
 
-  it("counts the triangles added from today's shape", () => {
-    const h = house();
-    const { rows } = run(
-      h,
-      cityOf(
+  describe("the triangles added to today's shape", () => {
+    /** Two rows of small blocks on the back of the roof: some 500 triangles more. */
+    const ragged = () => {
+      const bits = Array.from({ length: 40 }, (_, k): [Pt[], number] => {
+        const [u, v] = [0.6 + 0.8 * (k % 8), -6 - 1.6 * Math.floor(k / 8)];
+        return [rect(u, v - 0.4, u + 0.4, v), 9.5];
+      });
+      return boxes('FCB', [box, 9], ...bits);
+    };
+
+    it('are counted from it and not from the clean body', () => {
+      const h = ragged();
+      const { rows, counts } = run(
         h,
-        roofOver(h.sides[0], box, () => 9)
-      )
-    );
-    const plain = run(h, { ...cityOf(h, null) });
-    expect(rows[0].added_triangles).toBe(plain.rows[0].added_triangles);
+        cityOf(
+          h,
+          roofOver(h.sides[0], box, () => 9)
+        )
+      );
+      expect(bodies(counts)).toEqual([1, 0, 0]);
+      const drawnTriangles = solidTriangles(wholeOf(drawn(rows[0])));
+      const todays = solidTriangles(h.pieces[0].mesh);
+      expect(todays).toBeGreaterThan(drawnTriangles + 100);
+      expect(rows[0].added_triangles).toBe(drawnTriangles - todays);
+    });
+
+    it('are held to the limit from it too', () => {
+      const [plain, rich] = [house(), ragged()];
+      const more = solidTriangles(rich.pieces[0].mesh) - solidTriangles(plain.pieces[0].mesh);
+      expect(more).toBeGreaterThan(250);
+      const on = { ...rich, record: plain.record };
+      expect(houseFront(build, on)).not.toHaveProperty('fallback');
+      expect(houseFront(build, { ...on, today: plain.pieces })).toMatchObject({
+        fallback: 'triangles'
+      });
+    });
   });
 });

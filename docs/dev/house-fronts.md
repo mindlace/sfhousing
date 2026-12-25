@@ -92,14 +92,15 @@ Buildings that a tower file draws or replaces (`pipeline/towers/`) have no side 
 Today's shape is often a ragged fit of the LiDAR's points. For each house with a front `solids` also makes a clean body, and takes it unless the LiDAR says that it is much further off.
 
 - **The clean body** (`cleanRuns`, `cleanBody`) is the building's outline in one to three flat-topped runs from the main street back. Its heights are the survey raster's (`measuredCells` in `pipeline/lib/roofs/roof-error.ts`), read in rows 0.25 m deep and parted where the cells are least off the runs' medians; a run's top is its median. One more run must bring the mean error down by 0.1 m, be 1.5 m deep and differ by 0.5 m from the next, so a chimney or a parapet is not a run. Jogs of the outline under 0.35 m go, always inwards; a narrow notch, an L and a light well stay. The sizes are `FRONT_KIT.cleanBody`.
-- **The contest** (`contestOf`). Both bodies are measured without their fronts over the same cells, by the mean height error (`meanM`). The clean one is taken while its error is at most `CLEAN_BODY_WORSE_M` (0.3 m) over today's (`bodyOf`). A house with no measured cells keeps today's.
-- **False fronts** (`withFalseFront`). Where today's roof edge at the street is 0.3 to 2 m over the first run, the first half metre of the clean body stands as high: the parapet stays, and the kit's front, which takes the wall's place, is as tall as it.
+- **The contest** (`contestOf`). Both bodies are measured without their fronts over the same cells, by the mean height error (`meanM`). The clean one is taken while its error is at most `CLEAN_BODY_WORSE_M` (0.3 m) over today's (`bodyOf`). Today's also stays under 40 measured cells, or where they cover less than a quarter of the footprint (`leastCells`, `leastSeenShare`).
+- **A low street edge** (`lowFrontM`). Where the clean body's roof edge at the street is more than 2 m lower than today's, before any false front, today's body stays: the first run is then a stoop, a yard or a low garage, and the front would stand on that with the house behind it bare.
+- **False fronts** (`withFalseFront`). Where today's roof edge at the street is 0.3 to 2 m over the clean one, and the LiDAR has the wall too, the first half metre of the clean body stands as high: the kit's front, which takes the wall's place, is as tall as the parapet. The LiDAR has it where today's edge is no more than 0.5 m under the median of the cells in the first 0.8 m behind the wall, nor over their 90th percentile. The strip ends a grid step inside what the main front takes off (`cutDepth`, 0.55 to 1.25 m), so nothing of it is left beside or behind the front.
 - **By lot** (`cleanPieces`). Each piece of the house gets the part of the clean body on its lot. A strip of a lot that the straight walls leave nothing on keeps the outline as it was, since every lot of a house must be drawn.
-- **Tried again.** Where the clean body cannot be put on the lots, or no front can be built on it for any reason, the house goes back to today's shape and starts again (`clean_given_up`).
+- **Tried again.** Where the clean body cannot be put on the lots, or no front can be built on it for any reason, the house goes back to today's shape and starts again: `today_off_lots` and `today_given_up`, the second with what went wrong in the row's `why`.
 - **Triangles** are counted against today's shape whichever body is drawn, so the limit of 250 is over what the map draws without fronts. A clean body has about half of today's triangles: the house may have more on its front, or fewer in all.
 - **The survey** (`roof-survey.ts`) is read from the shared raw cache, 10,000 houses at a time in order of place. With no LiDAR lock, or a tile missing from the cache or not as locked, no contest is held: `solids` says so, every house is counted `no_lidar`, and the artifact records no survey, so `build` warns. `npm run pipeline -- fetch --restore --lidar` gets the tiles ([building-boxes.md](building-boxes.md)).
 
-What it does not do: a roof that rises by a metre or less may become flat, since that is within 0.3 m on average. A house whose first metres are a stoop, a yard or a low garage gets a low first run, and its front is then drawn on that, with the house behind it bare.
+What it does not do: a roof that rises by a metre or less may become flat, since that is within 0.3 m on average.
 
 ### The types and their parts
 
@@ -144,13 +145,13 @@ An error after which the library cannot be trusted (`isTrap`: a trap, or a stack
 
 `building-solids/fronts.parquet` has one row a piece of every building with a record, in the order of `pieces.parquet`. A tower and a building it replaces have none, even when an older record is left:
 
-- `parcel_id`, `bid`, `ordinal`, `type`, `source`, `fallback` and `why` (null for a house with its front);
+- `parcel_id`, `bid`, `ordinal`, `type`, `source`, `fallback` and `why` (null for a house with its front, but for one whose front could not be built on the clean body: `clean body: ` and what went wrong);
 - `added_triangles`, of this piece;
 - `level_m`: what body and front stand on, in absolute metres. It is `ground_m`, or the pavement at the middle of the front where that is null. Null on a fallback;
 - `body`, `clean` or `today` (on a fallback too), and the blobs `body_vertices`, `body_indices` (as `pieces.parquet`), `front_vertices`, `front_indices`, `front_faces` (`front-kit/blob.ts`), all null on a fallback;
 - `door_lng`, `door_lat`, `door_zero_m` and `garage_lng`, `garage_lat`, `garage_zero_m`: the places on the pavement before the main side's door and first garage, and the level of each there in absolute metres. The same on every piece; null without one.
 
-`solids` prints `solids.fronts` (houses with a front) with `.read`, `.guessed` and `.type.<type>`; `.fallback.<reason>` and `.retry.<what>`; `.body.clean`, `.today` and `.no_lidar`, which sum to `solids.fronts`, and `.body.clean_given_up`, a part of `.today`; `.untidied` (pieces); and `.added_triangles`, `.added_mean_x10` and `.max_added` a house.
+`solids` prints `solids.fronts` (houses with a front) with `.read`, `.guessed` and `.type.<type>`; `.fallback.<reason>` and `.retry.<what>`; `.body.clean`, `.today` and `.no_lidar`, which sum to `solids.fronts`; `.body.today_few_cells`, `.today_no_clean`, `.today_worse`, `.today_low_front`, `.today_off_lots` and `.today_given_up`, which sum to `.body.today`; `.body.false_front`, a part of `.clean`; `.untidied` (pieces); and `.added_triangles`, `.added_mean_x10` and `.max_added` a house.
 
 ## The report
 

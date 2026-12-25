@@ -9,7 +9,7 @@ import { boundsOf, NearIndex, polygonsOf } from '../near-index.js';
 import type { ArtifactPiece } from '../solids/assemble.js';
 import { solidToBlobs } from '../solids/blob.js';
 import { frontToBlobs } from './blob.js';
-import { contestOf, type HouseRoof } from './contest.js';
+import { contestOf, KEPT_REASONS, type HouseRoof, type KeptReason } from './contest.js';
 import {
   FRONT_RETRIES,
   houseFront,
@@ -112,7 +112,9 @@ export function emptyFrontCounts(): Record<string, number> {
       '.body.clean',
       '.body.today',
       '.body.no_lidar',
-      '.body.clean_given_up',
+      ...KEPT_REASONS.map((k) => `.body.today_${k}`),
+      '.body.today_given_up',
+      '.body.false_front',
       '.untidied',
       '.added_triangles',
       '.added_mean_x10',
@@ -130,6 +132,16 @@ const byBid = (pieces: readonly ArtifactPiece[]): Map<string, ArtifactPiece[]> =
   }
   return out;
 };
+
+/** A house's fronts, or why there are none, on the body that it stands on. */
+interface OnBody {
+  got: HouseFront | NoHouseFront;
+  body: 'clean' | 'today' | 'no_lidar';
+  /** Why the clean body does not do, and the words of what went wrong on it. */
+  kept?: KeptReason | 'given_up' | null;
+  why?: string;
+  hasFalseFront?: boolean;
+}
 
 /** What a house with its fronts gives to its rows, by piece. */
 function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
@@ -149,7 +161,6 @@ function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
     const [bodyBlobs, frontBlobs] = [solidToBlobs(body), frontToBlobs(front)];
     return {
       fallback: null,
-      why: null,
       added_triangles: added.get(key)!,
       ...places,
       body_vertices: bodyBlobs.vertices.toString('base64'),
@@ -168,8 +179,9 @@ function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
  * which the library cannot be trusted (`isTrap`) is thrown on, with the building's id.
  * `solids.fronts` and its `read`, `guessed` and `type` count the houses that got a front;
  * `fallback` those that keep today's shape; `body` what those with a front stand on: `no_lidar` is
- * today's shape without a contest, `clean_given_up` those of `today` whose front cannot be built on
- * the clean body the LiDAR allows.
+ * today's shape without a contest, `today` the same after one, in as many parts as there are
+ * reasons (`KEPT_REASONS`, and `given_up` where no front can be built on the clean body, which the
+ * row's `why` then tells). `false_front` are those of `clean` with today's street wall.
  */
 export function frontRows(
   city: CityFronts,
@@ -182,34 +194,37 @@ export function frontRows(
     const isHouse = record && !own.some((p) => p.method === 'modelled' || p.replaced);
     return isHouse ? [{ bid, own, record }] : [];
   });
-  /** The house on its clean body; null where the LiDAR does not allow one. */
+  /** The house on its clean body, or why not: what the contest says, or what went wrong. */
   const onClean = (
     h: House,
     side: StreetSide,
     roof: HouseRoof
-  ): HouseFront | NoHouseFront | null => {
+  ): Pick<OnBody, 'kept' | 'why' | 'hasFalseFront'> & { got: HouseFront | null } => {
+    const givenUp = (why: string) => ({ got: null, kept: 'given_up' as const, why });
     try {
-      const { pieces } = contestOf({ ...h, roof, side });
-      return pieces && houseFront(city.build, { ...h, pieces, today: h.pieces });
+      const { pieces, kept, hasFalseFront } = contestOf({ ...h, roof, side });
+      if (!pieces) return { got: null, kept: kept! };
+      const got = houseFront(city.build, { ...h, pieces, today: h.pieces });
+      return 'fallback' in got ? givenUp(got.why) : { got, hasFalseFront };
     } catch (error) {
       // today's shape may do where the clean one does not
       if (isTrap(error)) throw error;
-      return { fallback: 'failed', why: String(error) };
+      return givenUp(String(error));
     }
   };
-  const onBody = (bid: string, h: House) => {
+  const onBody = (bid: string, h: House): OnBody => {
     const roof = city.roofs?.of(bid);
     const side = h.sides.find((s) => s.role === 'main');
-    if (!roof || !side) return { got: houseFront(city.build, h), body: 'no_lidar' as const };
-    const clean = onClean(h, side, roof);
-    if (clean && !('fallback' in clean)) return { got: clean, body: 'clean' as const };
-    return { got: houseFront(city.build, h), body: 'today' as const, isGivenUp: !!clean };
+    if (!roof || !side) return { got: houseFront(city.build, h), body: 'no_lidar' };
+    const { got, ...rest } = onClean(h, side, roof);
+    if (got) return { got, body: 'clean', ...rest };
+    return { got: houseFront(city.build, h), body: 'today', ...rest };
   };
   const outcomeOf = (bid: string, own: ArtifactPiece[], record: FrontRecord) => {
     try {
       const sides = city.sides.get(bid) ?? [];
       const ownLots = own.flatMap(({ parcelId }) => (parcelId === null ? [] : [parcelId]));
-      const { got, body, isGivenUp } = onBody(bid, {
+      const { got, why, ...on } = onBody(bid, {
         record,
         sides,
         pieces: own,
@@ -222,7 +237,9 @@ export function frontRows(
         neighbours: city.neighbours.near([bid], sides).map(([outer]) => outer),
         otherLots: city.lots.near(ownLots, sides)
       });
-      return 'fallback' in got ? got : { ...got, body, isGivenUp, columns: drawnColumns(got, own) };
+      if ('fallback' in got) return got;
+      const columns = drawnColumns(got, own);
+      return { ...got, ...on, why: why ? `clean body: ${why}` : null, columns };
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
       if (isTrap(error)) throw new Error(`building ${bid}: ${why}`, { cause: error });
@@ -249,7 +266,8 @@ export function frontRows(
     counts[`solids.fronts.${record.source}`]++;
     counts[`solids.fronts.type.${record.type}`]++;
     counts[`solids.fronts.body.${got.body}`]++;
-    if (got.isGivenUp) counts['solids.fronts.body.clean_given_up']++;
+    if (got.kept) counts[`solids.fronts.body.today_${got.kept}`]++;
+    if (got.hasFalseFront) counts['solids.fronts.body.false_front']++;
     for (const retry of got.retries) counts[`solids.fronts.retry.${retry}`]++;
     counts['solids.fronts.untidied'] += got.untidied;
     counts['solids.fronts.added_triangles'] += sum;
@@ -257,6 +275,6 @@ export function frontRows(
     counts['solids.fronts.added_mean_x10'] = Math.round(
       (10 * counts['solids.fronts.added_triangles']) / counts['solids.fronts']
     );
-    return own.map((p, k) => ({ ...rowOf(p), ...got.columns[k] }));
+    return own.map((p, k) => ({ ...rowOf(p), ...got.columns[k], why: got.why }));
   });
 }

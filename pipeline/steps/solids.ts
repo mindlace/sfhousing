@@ -450,9 +450,9 @@ async function cityOf(
  *
  * A building with a shape file (`shapesDir`) is drawn from it where `modelBuilding` lets it. Every
  * file is checked first (`towerProblems`), and any problem stops the command with all of them
- * printed; they hold their scores, so the LiDAR is not read for them. It is read for the houses with
- * a front, whose body is today's shape or a clean one (`contestOf`); without its tiles every body is
- * today's, as the step says. Returns the exit code.
+ * printed; they hold their scores, so the LiDAR is not read for them. It is read for the houses
+ * with a front, whose body is today's shape or a clean one (`contestOf`); without its tiles every
+ * body is today's, as the step says. Returns the exit code.
  */
 export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));
@@ -540,7 +540,8 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       return 1;
     }
 
-    // a run that could not read the survey says so: `build` warns, and it is not indexed as one that did
+    // a run that could not read the survey says so: `build` warns, and it is not indexed as one
+    // that did
     const survey = city && !city.roofs ? null : surveyLock(o);
     const inputs = solidsInputsOf(lock, survey, await solidsCodeHash(o.repoRoot));
     const art = join(work, 'artifact');

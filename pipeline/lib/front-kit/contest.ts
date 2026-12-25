@@ -1,17 +1,18 @@
-// Which body a house with a front stands on: today's shape, or the clean one where the LiDAR has it
-// about as near. Both are measured without their fronts, over the same cells of the raster.
-import type { Ring } from '../../../src/lib/solids/rings.js';
+// Which body a house with a front stands on: today's shape, or the clean one where the LiDAR has
+// it about as near. Both are measured without their fronts, over the same cells of the raster.
+import { area, region, type Ring } from '../../../src/lib/solids/rings.js';
+import { FRONT_KIT } from '../../front-kit-config.js';
+import type { FrontRecord } from '../fronts/record.js';
 import type { StreetSide } from '../fronts/sides.js';
 import { roofErrorOver, type RoofCells, type RoofErrorResult } from '../roofs/roof-error.js';
 import type { ArtifactPiece } from '../solids/assemble.js';
 import { bodyAt } from './body.js';
-import { cleanBody, cleanPieces, cleanRuns, withFalseFront } from './clean-body.js';
+import { cleanBody, cleanPieces, cleanRuns, ROUNDING_M, withFalseFront } from './clean-body.js';
+import { cutDepth, wallSetback } from './layouts.js';
 import { sideFrame, type SideFrame } from './pavement.js';
 
-/** The clean body is taken while its roof is at most this much further from the LiDAR on average. */
+/** The clean body is taken while its roof is at most this much further off on average. */
 export const CLEAN_BODY_WORSE_M = 0.3;
-/** Two heights apart by a rounding are one. */
-const ROUNDING_M = 1e-9;
 
 /** NaN, of a body with no measured cells, keeps today's. */
 export function bodyOf(i: { todayMeanM: number; cleanMeanM: number }): 'today' | 'clean' {
@@ -65,25 +66,50 @@ function errorOfPieces(
   });
 }
 
+/**
+ * Why today's body stands: the LiDAR has too little of the house, there is no clean body, its roof
+ * is too far off, its street edge is too low, or it cannot be put on the house's lots.
+ */
+export const KEPT_REASONS = ['few_cells', 'no_clean', 'worse', 'low_front', 'off_lots'] as const;
+export type KeptReason = (typeof KEPT_REASONS)[number];
+
 /** How far each body's roof is from the LiDAR on average; NaN for a clean one that is none. */
 export interface Contest {
   todayMeanM: number;
   cleanMeanM: number;
-  /** The clean body as pieces for today's, where it is taken. */
+  /** The clean body as pieces for today's, where it is taken; else `kept` says why not. */
   pieces: ArtifactPiece[] | null;
+  kept: KeptReason | null;
+  /** Whether the clean body has today's street wall over its roof. */
+  hasFalseFront: boolean;
+}
+
+/** Whether the LiDAR has enough of a roof to judge a body by. */
+function isSeen({ footprint, cells }: HouseRoof): boolean {
+  const { leastCells, leastSeenShare } = FRONT_KIT.cleanBody;
+  const seenM2 = cells.k.length * cells.w.res ** 2;
+  return cells.k.length >= leastCells && seenM2 >= leastSeenShare * area(region(footprint));
 }
 
 /** @param i.lots each lot's rings on the grid, read even-odd */
 export function contestOf(i: {
+  record: FrontRecord;
   roof: HouseRoof;
   side: StreetSide;
   pieces: readonly ArtifactPiece[];
   lots: ReadonlyMap<string, Ring[]>;
 }): Contest {
-  const { roof, side, pieces, lots } = i;
+  const { record, roof, side, pieces, lots } = i;
   const frame = sideFrame(side);
   const todayMeanM = errorOfPieces(pieces, frame, roof.cells).meanM;
-  const none = { todayMeanM, cleanMeanM: NaN, pieces: null };
+  const keep = (kept: KeptReason, cleanMeanM = NaN): Contest => ({
+    todayMeanM,
+    cleanMeanM,
+    pieces: null,
+    kept,
+    hasFalseFront: false
+  });
+  if (!isSeen(roof)) return keep('few_cells');
   const heightAt = heightsOf(roof.cells);
   const input = {
     footprint: roof.footprint,
@@ -92,7 +118,7 @@ export function contestOf(i: {
   };
   const runs = cleanRuns(input);
   const solid = cleanBody(input, runs);
-  if (!runs || !solid) return none;
+  if (!runs || !solid) return keep('no_clean');
   const { positions } = solid;
   const corners = Array.from({ length: positions.length / 3 }, (_, v) => v);
   const cleanMeanM = roofErrorOver(roof.cells, {
@@ -103,12 +129,28 @@ export function contestOf(i: {
     // (u, v) is the city's plane mirrored
     indices: solid.indices.map((_, k, all) => all[k % 3 === 0 ? k : k % 3 === 1 ? k + 1 : k - 1])
   }).meanM;
-  if (bodyOf({ todayMeanM, cleanMeanM }) === 'today')
-    return { todayMeanM, cleanMeanM, pieces: null };
-  const { roofM } = bodyAt(
-    frame,
-    pieces.map((p) => p.mesh)
-  );
-  const withWall = withFalseFront(runs, roofM);
-  return { todayMeanM, cleanMeanM, pieces: cleanPieces(withWall, input, pieces, lots) };
+  if (bodyOf({ todayMeanM, cleanMeanM }) === 'today') return keep('worse', cleanMeanM);
+
+  const clean = cleanPieces(runs, input, pieces, lots);
+  if (!clean) return keep('off_lots', cleanMeanM);
+  const edgeOf = (own: readonly ArtifactPiece[]): number | null => {
+    const meshes = own.map((p) => p.mesh);
+    return bodyAt(frame, meshes).roofM;
+  };
+  const [todayM, cleanM] = [edgeOf(pieces), edgeOf(clean)];
+  const isLow =
+    todayM !== null &&
+    cleanM !== null &&
+    todayM - cleanM > FRONT_KIT.cleanBody.lowFrontM + ROUNDING_M;
+  if (isLow) return keep('low_front', cleanMeanM);
+  const cutM = cutDepth(wallSetback(record, false));
+  const walled = withFalseFront(runs, { ...input, todayM, cleanM, cutM });
+  const withWall = walled.length > runs.length ? cleanPieces(walled, input, pieces, lots) : null;
+  return {
+    todayMeanM,
+    cleanMeanM,
+    pieces: withWall ?? clean,
+    kept: null,
+    hasFalseFront: withWall !== null
+  };
 }

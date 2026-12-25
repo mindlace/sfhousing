@@ -307,16 +307,15 @@ export const FRONT_KIT = {
   },
   /** How far around a front to look for a neighbour's building, and the step of the look. */
   room: { mostM: 10, stepM: 0.25, reachM: 1 },
-  /** Joining a front to today's shape of its house (`join.ts`, `house.ts`). */
   /**
    * The clean body behind a front: flat runs from front to back over the footprint, its outline
-   * without jogs under `jogM`. The LiDAR's heights are read in rows `rowM` deep, `mostRows` of them
-   * at most. A run more must bring the mean height error down by `worthM`, be `leastRunM` deep and
+   * without jogs under `jogM`. The LiDAR's heights are read in rows `rowM` deep, at most `mostRows`
+   * of them. A run more must bring the mean height error down by `worthM`, be `leastRunM` deep and
    * differ from the next by `leastStepM`.
    */
   cleanBody: {
     jogM: 0.35,
-    /** A corner this near the line between its neighbours goes, one that adds ground much nearer. */
+    /** A corner this near the line of its neighbours goes, one that adds ground much nearer. */
     straightM: 0.05,
     straightOutM: 0.01,
     rowM: 0.25,
@@ -327,12 +326,19 @@ export const FRONT_KIT = {
     leastStepM: 0.5,
     /** How far a lower run goes on under a higher one, so that no slit is left between them. */
     underM: 0.5,
+    /** Under so many measured cells, or so much of the footprint in them, today's body stays. */
+    leastCells: 40,
+    leastSeenShare: 0.25,
+    /** And where its roof edge at the street would be more than this under today's. */
+    lowFrontM: 2,
     /**
-     * A street wall that stands so much over the roof behind it stays, as deep as a false front of
-     * the building boxes and within the metre that the front is cut from.
+     * A street wall of today's that stands so much over the clean one stays, where the LiDAR has it
+     * to within `nearM` in the first `lookM` behind the wall. It is as deep as a false front of the
+     * building boxes, and no deeper than what the main front takes off.
      */
-    falseFront: { leastM: 0.3, mostM: 2, deepM: 0.5, withinM: 0.9 }
+    falseFront: { leastM: 0.3, mostM: 2, deepM: 0.5, lookM: 0.8, nearM: 0.5, highShare: 0.9 }
   },
+  /** Joining a front to today's shape of its house (`join.ts`, `house.ts`). */
   join: {
     /** Under or over these a house keeps today's shape: no room for a front, or no straight one. */
     narrowUnderM: 3,

@@ -7,6 +7,7 @@ import {
   region,
   ringArea,
   ringOps,
+  union,
   type Pt,
   type Ring
 } from '../../../src/lib/solids/rings.js';
@@ -18,6 +19,8 @@ import { overlap, sideFrame } from './pavement.js';
 import { lookOf, type KitSolid } from './solid.js';
 
 const SIZES = FRONT_KIT.cleanBody;
+/** Two heights apart by a rounding are one. */
+export const ROUNDING_M = 1e-9;
 
 /** What a clean body is made from. */
 export interface CleanBodyInput {
@@ -251,22 +254,64 @@ export function cleanRuns({ footprint, side, roofM }: CleanBodyInput): CleanRun[
   });
 }
 
+/** What the street wall of a clean body is held to. */
+export interface StreetWall extends Pick<CleanBodyInput, 'side' | 'roofM'> {
+  /** The roof edge at the street of today's shape and of the clean one. */
+  todayM: number | null;
+  cleanM: number | null;
+  /** How deep the main front takes the body off. */
+  cutM: number;
+}
+
+/** Whether the LiDAR has the roof about `edgeM` high just behind the wall at `wallV`. */
+function hasWall({ side, roofM }: StreetWall, wallV: number, edgeM: number): boolean {
+  const { lookM, nearM, highShare } = SIZES.falseFront;
+  const across = Math.max(1, Math.round(side.lengthM / SIZES.rowM));
+  const deep = Math.floor(lookM / SIZES.rowM);
+  const heights = Array.from({ length: across * deep }, (_, k) =>
+    roofM(
+      ((k % across) + 0.5) * (side.lengthM / across),
+      wallV - (Math.floor(k / across) + 0.5) * SIZES.rowM
+    )
+  )
+    .filter((z) => z !== null)
+    .sort((p, q) => p - q);
+  if (!heights.length) return false;
+  const high = heights[Math.ceil(highShare * heights.length) - 1];
+  return edgeM >= medianOf(heights) - nearM - ROUNDING_M && edgeM <= high + nearM + ROUNDING_M;
+}
+
 /**
  * The runs with the street wall as high as it is today, where that is a false front: a parapet over
- * the first run. The kit's front takes its height from it and stands in its place.
- *
- * @param edgeM the roof edge of today's shape at the street
+ * the roof behind it, which the LiDAR has too. The kit's front takes its height from it and stands
+ * in its place, so it goes no further than that front takes the body off.
  */
-export function withFalseFront(runs: readonly CleanRun[], edgeM: number | null): CleanRun[] {
-  const { leastM, mostM, deepM, withinM } = SIZES.falseFront;
-  const [first] = runs;
-  const overM = (edgeM ?? 0) - first.topM;
-  if (edgeM === null || overM < leastM || overM > mostM) return [...runs];
-  const wallM = first.rings.flat().reduce((most, [, v]) => Math.max(most, v), -Infinity);
-  const lowM = Math.max(-withinM, Math.min(0, wallM) - deepM);
-  const band = first.band.map(([u, v]): Pt => [u, v === first.band[0][1] ? lowM : v]);
-  const rings = wallM > lowM ? overlap(first.rings, [band]) : [];
-  return rings.length ? [...runs, { rings, topM: edgeM, band }] : [...runs];
+export function withFalseFront(runs: readonly CleanRun[], wall: StreetWall): CleanRun[] {
+  const { todayM, cleanM, side, cutM } = wall;
+  const { leastM, mostM, deepM } = SIZES.falseFront;
+  const { gridStepM, beforeM } = FRONT_KIT.join;
+  if (todayM === null || cleanM === null) return [...runs];
+  const overM = todayM - cleanM;
+  if (overM < leastM - ROUNDING_M || overM > mostM + ROUNDING_M) return [...runs];
+  const across = (low: number, high: number): Ring => [
+    [gridStepM, low],
+    [side.lengthM - gridStepM, low],
+    [side.lengthM - gridStepM, high],
+    [gridStepM, high]
+  ];
+  // a step short of the cut on every side, as the body is rounded to the grid
+  const [lowM, highM] = [gridStepM - cutM, beforeM - gridStepM];
+  if (side.lengthM <= 2 * gridStepM) return [...runs];
+  const ground = union(...runs.map(({ rings }) => rings));
+  const within = overlap(ground, [across(lowM, highM)]);
+  const wallV = Math.min(
+    0,
+    within.flat().reduce((most, [, v]) => Math.max(most, v), -Infinity)
+  );
+  if (!within.length || !hasWall(wall, wallV, todayM)) return [...runs];
+  const band = across(Math.max(lowM, wallV - deepM), highM);
+  const rings = overlap(within, [band]);
+  return rings.length ? [...runs, { rings, topM: todayM, band }] : [...runs];
 }
 
 /**

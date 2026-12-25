@@ -1737,7 +1737,8 @@ describe('V45 house fronts', () => {
     [
       'fronts.records',
       91201,
-      'houses in the solids 91200 (90000 with a front, 1200 as today), not the 91201 with a record'
+      'houses in the solids 91200 (90000 with a front, 1200 as today), not the 91201 with a record: ' +
+        'npm run pipeline -- fronts, then solids'
     ],
     ['fronts.held_out_type_pct', 54.99, 'types guessed right 54.99%, under 55%'],
     ['fronts.worst_mix_points', 5.01, "a type's share 5.01 points off, over 5"]
@@ -1758,7 +1759,9 @@ describe('V45 house fronts', () => {
     expect(checkV45({ 'fronts.records': 7 }, false)).toEqual({
       id: 'V45',
       ok: false,
-      detail: 'houses in the solids 0 (0 with a front, 0 as today), not the 7 with a record'
+      detail:
+        'houses in the solids 0 (0 with a front, 0 as today), not the 7 with a record: ' +
+        'npm run pipeline -- fronts, then solids'
     });
     expect(checkV45({ 'fronts.records': 0 }, false).ok).toBe(true);
   });

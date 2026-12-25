@@ -6,7 +6,7 @@ import type { FrontRecord } from '../fronts/record.js';
 import { doorRoof, porchAcross, shopAwning } from './entrance.js';
 import type { FrontSite } from './frame.js';
 import { groundFloor } from './ground-floor.js';
-import { LAYOUTS, wallSetback, type Forward, type Layout } from './layouts.js';
+import { cutDepth, LAYOUTS, wallSetback, type Forward, type Layout } from './layouts.js';
 import { EPS, FOOT, lengthOf, levelsOf, middleOf, type Levels } from './levels.js';
 import { entryOf, garagesOf, type Entry, type Limits } from './openings.js';
 import {
@@ -157,8 +157,7 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
   const wallV = -wallSetback(r, s.corner);
   const { wingToM: wingM = 0 } = layout;
   const wingV = wallV - FRONT_KIT.OG.wing.behindM;
-  const { thickM, inBodyM } = FRONT_KIT.wall;
-  const setbackM = wingM ? -wingV + FRONT_KIT.leastM : -wallV + thickM - inBodyM;
+  const setbackM = wingM ? -wingV + FRONT_KIT.leastM : cutDepth(-wallV);
   const roof = roofPlan(r, s, setbackM);
   const roofM = roof.topM;
   const levelsFor = (isRaised: boolean): Levels =>

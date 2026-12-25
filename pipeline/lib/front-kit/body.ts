@@ -142,7 +142,7 @@ function stretchesOf(
   const at = [...corners.sort((p, q) => p - q), right];
   const wallAt = (u: number): number =>
     Math.max(-reachM, Math.min(0, spansAt(near, 0, u).at(-1)?.[1] ?? -reachM));
-  const out: Stretch[] = [];
+  const out: (Omit<Stretch, 'roofM'> & { roofM: number | null })[] = [];
   let u0 = left;
   for (const u1 of at) {
     if (u1 - u0 < 0.002) continue;
@@ -150,13 +150,21 @@ function stretchesOf(
     const [v0, v1] = [wallAt(u0 + inside), wallAt(u1 - inside)];
     const heights = [0, 0.5, 1].flatMap((share) => {
       const u = u0 + inside + share * (u1 - u0 - 2 * inside);
-      const over = near.flatMap((r) => heightAt(r, u, v0 + share * (v1 - v0) - 0.1) ?? []);
-      return over.length ? [Math.max(...over)] : [];
+      // the roof behind a parapet, not its top; and that of a wall just out of reach
+      const over = [0.1, 0.6, 1.1].flatMap((backM) => {
+        const tops = near.flatMap((r) => heightAt(r, u, v0 + share * (v1 - v0) - backM) ?? []);
+        return tops.length ? [Math.max(...tops)] : [];
+      });
+      return over.length ? [Math.min(...over.slice(0, 2))] : [];
     });
-    out.push({ u0, u1, v0, v1, roofM: heights.length ? Math.min(...heights) : otherwiseM });
+    out.push({ u0, u1, v0, v1, roofM: heights.length ? Math.min(...heights) : null });
     u0 = u1;
   }
-  return out;
+  // one with no roof behind it, as past the end of a body rounded inwards, is as low as any: its
+  // neighbour may be the end of a parapet
+  const edges = out.flatMap((s) => s.roofM ?? []);
+  const lowestM = edges.length ? Math.min(...edges) : otherwiseM;
+  return out.map((s) => ({ ...s, roofM: s.roofM ?? lowestM }));
 }
 
 function fillOf(
