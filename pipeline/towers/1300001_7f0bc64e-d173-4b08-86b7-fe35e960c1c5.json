@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7f0bc64e-d173-4b08-86b7-fe35e960c1c5",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show the roof and the walls under it, not the underside of the eave"
+    },
+    {
+      "what": "east porch",
+      "value": "a solid block 3 m tall",
+      "why": "the points show its top and planting beside it, not its sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45331.913,28757.557],"angle":-2.1},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"north wing","box":[-2.3,7.2,0,5.15,31.4,7.3]},
+      {"name":"north wing bay south","box":[5,7.2,0,5.9,11,7.3]},
+      {"name":"north wing bay north","box":[5,27.3,0,5.9,31.4,7.3]},
+      {"name":"north roof","levels":[{"z":7.2,"outline":[[-3.1,6.5],[5.95,6.5],[5.95,32.1],[-3.1,32.1]]},{"z":7.48},{"z":8.17,"outline":[[1.4,10.8],[1.5,10.8],[1.5,27.7],[1.4,27.7]]}]},
+      {"name":"north eave south","box":[5.8,6.5,7.2,6.65,11.5,7.52]},
+      {"name":"north eave north","box":[5.8,27,7.2,6.65,32.1,7.52]},
+      {"name":"middle wing","box":[4.05,-14.4,0,11.4,7.2,6.4]},
+      {"name":"middle roof","levels":[{"z":6.28,"outline":[[3.3,-15.1],[12.25,-15.1],[12.25,7.9],[3.3,7.9]]},{"z":6.56},{"z":7.24,"outline":[[7.7,-10.7],[7.8,-10.7],[7.8,3.5],[7.7,3.5]]}]},
+      {"name":"east porch","box":[11.3,-4.9,0,13.3,-2,3]},
+      {"name":"south wing","box":[-20.3,-19.9,0,4.05,-12.4,7.3]},
+      {"name":"south wing bay west","box":[-20.3,-20.65,0,-16.7,-19.5,7.3]},
+      {"name":"south wing bay east","box":[0.2,-20.65,0,4.05,-19.5,7.3]},
+      {"name":"south roof","levels":[{"z":7.18,"outline":[[-21.1,-20.65],[4.75,-20.65],[4.75,-11.8],[-21.1,-11.8]]},{"z":7.46},{"z":8.16,"outline":[[-16.7,-16.3],[0.4,-16.3],[0.4,-16.2],[-16.7,-16.2]]}]},
+      {"name":"south eave west","box":[-21.1,-21.45,7.18,-16,-20.5,7.46]},
+      {"name":"south eave east","box":[-0.6,-21.45,7.18,4.75,-20.5,7.52]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0e2eeffddec5e16d3654b813871d5a2681b382b67ba2d5dc8d557e9e39a42bd3",
+      "today": "a68048cb8b289658dfd90a6a29a898adcc6aa3598f19b3885e9bda041791bf56",
+      "points": "1ef6a6b2ddbca6519be7d1d88f4ec98da61addd04223e54f7621c5989a890494"
+    },
+    "points": 90547,
+    "today": {
+      "wallM": 0.615,
+      "roofM": 0.091,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.115,
+      "roofM": 0.034,
+      "triangles": 250
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

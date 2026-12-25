@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bf78db3d-a2df-4c4b-8910-19b13305b2e5",
+  "lots": ["6309B006","6309B007","6309B008","6309B009","6309B010","6309B011","6309B016","6309B018"],
+  "name": {"text":"Grocery Outlet","source":"https://www.openstreetmap.org/way/289560462"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "whether the two low roofs on the south side stand on walls",
+      "value": "solid to the ground",
+      "why": "few points stand under them and the aerial shows roofs only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51879.729,19394.275],"angle":-17.7},
+  "pastFootprintM": 7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-16.83,-25.74],[-10.43,-25.92],[-10.4,-24.82],[-3.5,-25.01],[-3.35,-19.51],[7.95,-19.83],[7.9,-21.53],[15.9,-21.75],[17.15,23.13],[9.06,23.36],[9.01,21.76],[-15.48,22.44]]},{"z":4.25}]},
+      {"name":"vault","levels":[{"z":3.5,"outline":[[-10.55,-12.51],[16.14,-13.26],[16.91,14.53],[-9.78,15.28]]},{"z":4.25,"outline":[[-10.55,-12.51],[16.14,-13.26],[16.91,14.53],[-9.78,15.28]]},{"z":5.07,"outline":[[-10.47,-9.61],[16.22,-10.36],[16.83,11.63],[-9.86,12.38]]},{"z":5.7,"outline":[[-10.39,-6.61],[16.3,-7.36],[16.75,8.64],[-9.94,9.38]]},{"z":6.18,"outline":[[-10.29,-3.11],[16.4,-3.86],[16.65,5.14],[-10.04,5.88]]},{"z":6.36,"outline":[[-10.21,-0.12],[16.48,-0.86],[16.57,2.14],[-10.12,2.88]]}]},
+      {"name":"west parapet","levels":[{"z":3.5,"outline":[[-16.78,-24.04],[-16.38,-24.05],[-15.09,22.03],[-2.4,21.68],[-2.38,22.08],[-15.48,22.44]]},{"z":4.88}]},
+      {"name":"loading bay","levels":[{"z":0,"outline":[[-2.33,-26.15],[3.87,-26.32],[4.07,-19.12],[-2.13,-18.95]]},{"z":2.65}]},
+      {"name":"loading bay, high part","levels":[{"z":0,"outline":[[3.87,-26.32],[8.36,-26.44],[8.57,-19.25],[4.07,-19.12]]},{"z":3.35}]},
+      {"name":"south-west lean-to","levels":[{"z":0,"outline":[[-16,-28.26],[-10.9,-28.41],[-10.82,-25.71],[-15.92,-25.57]]},{"z":3.15}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5505fc8e92f7f2ae6314720cb698f4b83df90e6d6a2f2e202819794c7494f391",
+      "today": "3da57791276fc814ee01bc968ee5ff69450c6eaed71df0bc25d09d46e3565ecd",
+      "points": "174cfad56a5f95e97af64476e2d8a5de2f627419201f5dd01406f0f796ad3acd"
+    },
+    "points": 154813,
+    "today": {
+      "wallM": 0.172,
+      "roofM": 0.11,
+      "triangles": 484
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.085,
+      "triangles": 154
+    },
+    "pastFootprintM": 7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

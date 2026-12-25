@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4f7bd1cf-60ca-48cd-84bb-9278bb259cd6",
+  "lots": ["8701004"],
+  "name": {"text":"San Francisco Caltrain station (4th and King)","source":"Wikipedia, San Francisco 4th and King Street station"},
+  "sources": [
+    "LiDAR",
+    "City aerial 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "concourse walls",
+      "value": "solid from the platform doors to the plaza side",
+      "why": "the points show glazing bars and doors, not how much of the plaza side is open"
+    },
+    {
+      "what": "station house walls",
+      "value": "about 0.5 m behind the roof edge",
+      "why": "few points reach the walls under the roof"
+    },
+    {
+      "what": "roof slab thickness",
+      "value": "0.35 to 0.45 m",
+      "why": "the points show the edges only in part"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52858.573,26953.132],"angle":45},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"concourse","box":[-13.9,-44.2,0,-6.4,25.9,6.1]},
+      {"name":"concourse roof","box":[-15,-44.7,6,-6,26.6,6.45]},
+      {"name":"station house","box":[-6.5,-16.1,0,17.2,26.6,4.5]},
+      {"name":"station house roof edge","levels":[{"z":4.4,"rect":[-6.6,-16.7,17.75,27.35],"holes":[[[-6.3,-16],[17,-16],[17,26.6],[-6.3,26.6]]]},{"z":5,"rect":[-6.6,-16.35,17.4,27],"holes":[[[-6.3,-16],[17,-16],[17,26.6],[-6.3,26.6]]]}]},
+      {"name":"skylight 00","box":[0.2,3.4,4.6,2.5,6.9,5.5]},
+      {"name":"skylight 01","box":[0.2,9.3,4.6,2.5,12.8,5.5]},
+      {"name":"skylight 10","box":[4.8,3.4,4.6,9.4,6.9,5.5]},
+      {"name":"skylight 11","box":[4.8,9.3,4.6,9.4,12.8,5.5]},
+      {"name":"station house roof deck","box":[-6.5,-16.1,4.3,17.1,26.7,4.72]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "eb96481e7b3bce19a48666bcd907636d23d3d7f357063469277d1f7d13555306",
+      "today": "80a07d9762b3e4acfe35d00d4b669405efb64081937b52c49e0f1a6819536b43",
+      "points": "0b6be8a1f3b8b0aeff035a5a096dea42c7267ff3b4b252100de490690571f7d9"
+    },
+    "points": 120777,
+    "today": {
+      "wallM": 0.416,
+      "roofM": 0.765,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.407,
+      "roofM": 0.068,
+      "triangles": 162
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.108,
+    "pastSilentShare": 0
+  }
+}

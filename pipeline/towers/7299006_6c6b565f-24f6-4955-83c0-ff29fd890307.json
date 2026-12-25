@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6c6b565f-24f6-4955-83c0-ff29fd890307",
+  "lots": ["7299006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "front wall",
+      "value": "solid, 1.6 m thick, to the ground",
+      "why": "the points give its two faces and its top, not its openings"
+    },
+    {
+      "what": "terrace",
+      "value": "solid to the ground",
+      "why": "only its top is in the points"
+    },
+    {
+      "what": "beam depth",
+      "value": "0.5 m",
+      "why": "the points show the tops and part of the sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45129.258,21097.492],"angle":-15.9},
+  "pastFootprintM": 2.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-14.6,-4.9,0,16.3,8,15.2]},
+      {"name":"parapet south","box":[-14.6,-4.9,15,16.3,-4.4,16.1]},
+      {"name":"parapet north","box":[-14.6,7.5,15,16.3,8,16.1]},
+      {"name":"parapet west","box":[-14.6,-4.9,15,-14.1,8,16.1]},
+      {"name":"west bay","box":[-17.6,-0.8,0,-14.3,6.2,16.1]},
+      {"name":"stair","box":[12.8,-5.1,0,16.3,1.3,18]},
+      {"name":"gabled bay","levels":[{"z":0,"rect":[3,-5.6,8.8,0.9]},{"z":17.7},{"z":21.4,"rect":[5.85,-5.6,5.95,0.9]}]},
+      {"name":"terrace","levels":[{"z":0,"outline":[[-14.5,-5.3],[-1.8,-9.3],[16.3,-9.3],[16.3,-4.7],[-14.5,-4.7]]},{"z":5.45}]},
+      {"name":"terrace high end","levels":[{"z":0,"outline":[[-14.3,-5.36],[-9.8,-6.77],[-9.8,-4.7],[-14.3,-4.7]]},{"z":7.2}]},
+      {"name":"front wall","box":[-1.8,-10.2,0,16.3,-8.6,10]},
+      {"name":"front gable","levels":[{"z":9.5,"rect":[3.1,-10.2,8.7,-8.6]},{"z":10.2},{"z":14.1,"rect":[5.85,-10.2,5.95,-8.6]}]},
+      {"name":"west terrace","levels":[{"z":0,"outline":[[-18.6,-4],[-14.5,-5.3],[-14.5,-0.7],[-18.6,-0.2]]},{"z":3.5}]},
+      {"name":"west terrace step","box":[-16.8,-4.5,0,-14.5,-0.7,4.7]},
+      {"name":"beam 1","box":[-10.1,-6.7,9.4,-9.299999999999999,-4.8,9.9]},
+      {"name":"beam 2","box":[-5.5,-8.1,9.4,-4.699999999999999,-4.8,9.9]},
+      {"name":"beam 3","box":[-1,-8.7,9.4,-0.19999999999999996,-4.8,9.9]},
+      {"name":"beam 4","box":[3.5,-8.7,9.4,4.3,-4.8,9.9]},
+      {"name":"beam 5","box":[8.1,-8.7,9.4,8.9,-4.8,9.9]},
+      {"name":"beam 6","box":[12.7,-8.7,9.4,13.5,-4.8,9.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e8325c12aa8cdbda3793855dcaa75499569e20874fffce75150d915eae7bbd92",
+      "today": "017404ab6bab18c09ada1b81734e6a226d608be9a507f8ac20db4e1b4a797426",
+      "points": "c6f6e69304a588721824fe5a46fd3a9159ced6cc3b13546fe39f6e8c0901b661"
+    },
+    "points": 78899,
+    "today": {
+      "wallM": 0.723,
+      "roofM": 0.43,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.118,
+      "triangles": 326
+    },
+    "pastFootprintM": 2.5,
+    "pastSupportM": 0.151,
+    "pastSilentShare": 0.06
+  }
+}

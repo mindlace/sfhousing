@@ -1,0 +1,80 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "774d7254-03b5-407c-88ae-cf5cc04db5ce",
+  "lots": ["4991277","4991743"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show the tops and outer faces, not a clean inner face."
+    },
+    {
+      "what": "balcony wall thickness",
+      "value": "0.3 m",
+      "why": "The points show the tops and outer faces."
+    },
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.3 m",
+      "why": "The survey sees only its top."
+    },
+    {
+      "what": "terraces",
+      "value": "solid to the ground",
+      "why": "They look like the roof of a garage; the survey does not see inside."
+    },
+    {
+      "what": "lower balconies",
+      "value": "drawn as part of the block",
+      "why": "Their depth below the top floor is hidden from the survey."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53045.938,20393.664],"angle":-35.6},
+  "pastFootprintM": 2.3,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-8.9,-16.3],[0.2,-16.3],[0.2,-15.6],[3.9,-15.6],[3.9,-16.3],[10.9,-16.3],[10.9,6.3],[3.8,6.3],[3.8,5.7],[0.2,5.7],[0.2,6.3],[-8.9,6.3]]},{"z":9.48},{"z":9.48,"outline":[[-8.9,-16.3],[-3.6,-16.3],[-3.6,-14.4],[-0.2,-14.4],[-0.2,-15.6],[3.9,-15.6],[3.9,-16.3],[8.9,-16.3],[8.9,-14.4],[10.9,-14.4],[10.9,4.4],[8.7,4.4],[8.7,6.3],[3.8,6.3],[3.8,5.7],[-0.1,5.7],[-0.1,4.4],[-3.6,4.4],[-3.6,6.3],[-8.9,6.3]]},{"z":12.8}]},
+      {"name":"west parapet","box":[-8.9,-16.3,9,-8.5,6.3,13.6]},
+      {"name":"south return parapet","box":[-8.9,-16.3,9,-3.6,-15.9,13.6]},
+      {"name":"north return parapet","box":[-8.9,5.9,9,-3.6,6.3,13.6]},
+      {"name":"stair tower","box":[-11.6,-1.4,0,-8.4,1,14.73]},
+      {"name":"west bay","box":[-11.6,-5.7,0,-8.6,-1.3,12.8]},
+      {"name":"west bay, outer","box":[-12.9,-10.2,0,-8.6,-5.6,12.8]},
+      {"name":"entrance canopy","box":[-14,-6,3,-11.5,-2,3.28]},
+      {"name":"north terrace","box":[-8.8,5.5,0,10.8,16.4,3.28]},
+      {"name":"south terrace","box":[-8.8,-17.2,0,10.9,-15,3.28]},
+      {"name":"terrace edge wall","box":[-8.8,16,0,10.8,16.4,4.15]},
+      {"name":"terrace middle wall","box":[-8.8,9.1,0,10.8,9.5,4.6]},
+      {"name":"gatehouse","levels":[{"z":0,"outline":[[-11.8,10.5],[-8.3,10.5],[-8.3,16.7],[-11.8,16.7]]},{"z":6.85},{"z":7.43,"outline":[[-10.1,12.2],[-10,12.2],[-10,15],[-10.1,15]]}]},
+      {"name":"west balcony wall, north","box":[-3.6,6,9,0.2,6.3,10.45]},
+      {"name":"west balcony wall, south","box":[-3.6,-16.3,9,0.2,-16,10.45]},
+      {"name":"east balcony wall, north","box":[8.7,6,9,10.9,6.3,10.45]},
+      {"name":"east balcony wall, south","box":[8.7,-16.3,9,10.9,-16,10.45]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b819546d80d938406a99c35f827400f83cfd26f5fa8d61b4bc446e33d53f117b",
+      "today": "f7a8857c4c5cb3421fdeed2c2073642e0ab49a1a9824956a647d6a0646465567",
+      "points": "62e03342a0793f10444e18048f15f82f09c2c220caba85513c8b78fd326fba32"
+    },
+    "points": 101360,
+    "today": {
+      "wallM": 0.385,
+      "roofM": 0.37,
+      "triangles": 1116
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.2,
+      "triangles": 302
+    },
+    "pastFootprintM": 2.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

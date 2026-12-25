@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "52f014cb-054e-4a40-9bb1-f9b3102a2e0a",
+  "lots": ["5262009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "roofs of the east tower and the west pavilion",
+      "value": "20.2 m and 14.8 m",
+      "why": "they were open steel frames in the 2023 points; the 2025 aerial shows them roofed, and the frames' tops give the height"
+    },
+    {
+      "what": "walls below the pavilions",
+      "value": "straight down from the roof edge",
+      "why": "some walls were not yet built when the points were taken"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53174.32,23365.577],"angle":-35.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"outline":[[-10.6,-7.7],[-6,-7.7],[-6,-10.9],[33.8,-10.9],[33.8,0.8],[40.5,0.8],[40.5,15.5],[-10.6,15.5]]},{"z":7.6}]},
+      {"name":"main hall parapet","levels":[{"z":7.3,"outline":[[-10.6,-7.7],[-6,-7.7],[-6,-10.9],[33.8,-10.9],[33.8,0.8],[40.5,0.8],[40.5,15.5],[-10.6,15.5]],"holes":[[[-10.2,15.1],[40.1,15.1],[40.1,1.2],[33.4,1.2],[33.4,-10.5],[-5.6,-10.5],[-5.6,-7.3],[-10.2,-7.3]]]},{"z":8.9}]},
+      {"name":"west hall","levels":[{"z":0,"outline":[[-57.3,-2.2],[-53,-2.2],[-53,-9.8],[-33.5,-9.8],[-33.5,-10.9],[-10.5,-10.9],[-10.5,14.6],[-35.6,14.6],[-35.6,12.1],[-50.3,12.1],[-50.3,6],[-57.3,6]]},{"z":10}]},
+      {"name":"west pavilion","levels":[{"z":0,"rect":[-33.6,-17.4,-17.8,12.1]},{"z":14.8}]},
+      {"name":"west pavilion parapet","levels":[{"z":14.5,"rect":[-33.6,-17.4,-17.8,12.1],"holes":[[[-33.2,-17],[-33.2,11.7],[-18.2,11.7],[-18.2,-17]]]},{"z":15.6}]},
+      {"name":"west pavilion south-east","box":[-18.5,-17.4,0,-13.9,-6,15.6]},
+      {"name":"north-west pavilion","levels":[{"z":0,"rect":[-53.4,-10.3,-38,0]},{"z":13.5}]},
+      {"name":"north-west pavilion parapet","levels":[{"z":13.2,"rect":[-53.4,-10.3,-38,0],"holes":[[[-53,-9.9],[-53,-0.4],[-38.4,-0.4],[-38.4,-9.9]]]},{"z":14.6}]},
+      {"name":"stair head","box":[-38.4,-10.3,0,-33.4,-2,16.8]},
+      {"name":"east tower","levels":[{"z":0,"rect":[31.2,-17.5,56.7,-4.8]},{"z":20.2}]},
+      {"name":"east tower parapet","levels":[{"z":19.9,"rect":[31.2,-17.5,56.7,-4.8],"holes":[[[31.599999999999998,-17.1],[31.599999999999998,-5.2],[56.300000000000004,-5.2],[56.300000000000004,-17.1]]]},{"z":21}]},
+      {"name":"east stair","box":[53,-5,0,56.7,-1,21]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f3fa93a73ca7d5d8ec6f0bc6862eede3ca251346dff2c53e94d8d6b1612c8bd1",
+      "today": "d65a1a485e934e69cc76ad7050fa3ad9e736a86b99a7b157ef4090efba40560c",
+      "points": "c17e373827861b6d43a1767187173460e21d1ba4bd2b7354ee3640e778fa4a00"
+    },
+    "points": 254144,
+    "today": {
+      "wallM": 1.484,
+      "roofM": 1.475,
+      "triangles": 856
+    },
+    "model": {
+      "wallM": 0.818,
+      "roofM": 1.182,
+      "triangles": 260
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

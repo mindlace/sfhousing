@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7d3b0dd4-fd17-4df7-960f-3dfb7e6a044b",
+  "lots": ["3781003","3781011"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show the top edge only."
+    },
+    {
+      "what": "north wall",
+      "value": "plain to the roof",
+      "why": "Few points fall on it."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51797.326,26394.054],"angle":44.2},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-26.3,-14.1],[-4.8,-14.1],[-4.8,-12.7],[21.8,-12.7],[30.9,7.2],[30.9,12.9],[-26.3,12.9]]},{"z":9.7}]},
+      {"name":"parapet west","box":[-26.3,-14.1,9.5,-25.9,12.9,10.9]},
+      {"name":"parapet south","box":[-26.3,-14.1,9.5,-4.8,-13.7,10.9]},
+      {"name":"parapet east","levels":[{"z":9.5,"outline":[[19,-12.7],[21.8,-12.7],[30.9,7.2],[30.9,12.9],[30.5,12.9],[30.5,7.3],[21.55,-12.3],[19,-12.3]]},{"z":10.9}]},
+      {"name":"roof monitor","levels":[{"z":9.5,"rect":[-19,-8.8,-10.9,5.1]},{"z":9.8},{"z":13.9,"rect":[-11,-8.8,-10.9,5.1]}]},
+      {"name":"stair house","levels":[{"z":9.5,"rect":[22.5,7.8,29.7,11.1]},{"z":10.9},{"z":12.3,"rect":[22.5,7.8,27.2,11.1]},{"z":13.6,"rect":[24.85,7.8,24.95,11.1]}]},
+      {"name":"high hall parapet","levels":[{"z":9.5,"rect":[-5.3,-12.7,19.2,7.5],"holes":[[[-4.9,-12.3],[18.8,-12.3],[18.8,7.1],[-4.9,7.1]]]},{"z":13.5}]},
+      {"name":"high hall","levels":[{"z":9.5,"rect":[-5.1,-12.5,19,7.3]},{"z":12.75},{"z":13.2,"rect":[-5.1,7.2,19,7.3]}]},
+      {"name":"plant west","box":[-20,8.3,9.5,-14,11.8,11.4]},
+      {"name":"ducts","box":[-0.6,8.6,9.5,5.7,12.2,10.8]},
+      {"name":"riser","box":[5.6,7.3,9.5,7.6,12.7,11.7]},
+      {"name":"plant middle","box":[9.5,10,9.5,12.8,11.7,11.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c5213db431eb66f3a96bd28b8ea47929cf7bc661a5b7eb5b5d5f4ddedabd425d",
+      "today": "bb3be8ca9389157fd0150f59d9c4152ef60f1e7c05a921f922d61a675db72ad7",
+      "points": "9461edbd7f6833bae344dd3d8dfb5bad7c3c431e87ee73ff9245fc3ab8a0dd55"
+    },
+    "points": 98812,
+    "today": {
+      "wallM": 0.344,
+      "roofM": 0.168,
+      "triangles": 442
+    },
+    "model": {
+      "wallM": 0.246,
+      "roofM": 0.162,
+      "triangles": 196
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

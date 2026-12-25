@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "09d4bdf5-8a81-4aef-ab6e-28e7f40821b4",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.3 m",
+      "why": "the points show the top of the eaves, not the underside"
+    },
+    {
+      "what": "south wall",
+      "value": "0.7 m behind the roof edge",
+      "why": "few points stand on it; set as deep as the eave on the north end"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55555.58,21413.739],"angle":16.4},
+  "pastFootprintM": 2.7,
+  "shape": {
+    "solids": [
+      {"name":"lower walls","levels":[{"z":0,"rect":[-12.15,-29.5,13.2,27]},{"z":3.1}]},
+      {"name":"upper walls","levels":[{"z":0,"rect":[-7.25,-29.5,8.35,27]},{"z":10.2}]},
+      {"name":"west aisle roof","levels":[{"z":2.95,"rect":[-12.95,-30.2,-7.2,27.7]},{"z":3.23},{"z":3.45,"rect":[-7.3,-30.2,-7.2,27.7]}]},
+      {"name":"east aisle roof","levels":[{"z":2.95,"rect":[8.3,-30.2,14,27.7]},{"z":3.18},{"z":3.45,"rect":[8.3,-30.2,8.4,27.7]}]},
+      {"name":"hall roof","levels":[{"z":10.1,"rect":[-8,-30.2,9.2,27.7]},{"z":10.4},{"z":10.8,"rect":[0.35000000000000003,-30.2,0.45,27.7]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d0926d77e03d5ab5c114bb01611e18a1a3ca17b7d43ef20278f28eb7ba9c94c4",
+      "today": "ae2a5b74ae471699396ca901a376f77aba55d4d4d3816fa018d14205fb3e289c",
+      "points": "2fe8eacd36cbec96c21ad35892f5cac9f441d6de449fe20e7dd3d62d646c7b2c"
+    },
+    "points": 116587,
+    "today": {
+      "wallM": 0.769,
+      "roofM": 0.194,
+      "triangles": 334
+    },
+    "model": {
+      "wallM": 0.118,
+      "roofM": 0.068,
+      "triangles": 112
+    },
+    "pastFootprintM": 2.7,
+    "pastSupportM": 0.502,
+    "pastSilentShare": 0.73
+  }
+}

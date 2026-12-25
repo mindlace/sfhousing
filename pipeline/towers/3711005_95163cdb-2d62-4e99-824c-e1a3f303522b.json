@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "95163cdb-2d62-4e99-824c-e1a3f303522b",
+  "lots": ["3711005","3711006","3711013","3711014","3711019"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "at the face of the tower next door, y -7.9 m",
+      "why": "the tower stands against it"
+    },
+    {
+      "what": "north wall below 18 m",
+      "value": "straight down from the roof edge",
+      "why": "another building covers most of it"
+    },
+    {
+      "what": "west wall below 20 m",
+      "value": "straight down at the edge of the high roof, x -12.7 m",
+      "why": "a lower roof next door hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52765.292,28668.239],"angle":44.7},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"east part","box":[-3.3,-7.9,0,11.1,9.3,16.62]},
+      {"name":"west part","box":[-12.7,-7.9,0,-3.1,9.3,21.08]},
+      {"name":"stair, north","box":[-3.3,2.8,0,0,6.3,20.57]},
+      {"name":"stair, south","box":[-3.3,-4.8,0,0,-1.4,20.57]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b04d244683f4768b14e1ff0f1e1c26d4d1920f0b853375f4f9e669210ac2bf2e",
+      "today": "53adae5fe7f921ee3f5e8a5e3e9a0a9006b94e3a9b2212a56cc52b40de6e892e",
+      "points": "c47db8ccfbacba4b0f2dc359511e042312185c3560fbe0ed9c019781386e61e9"
+    },
+    "points": 111849,
+    "today": {
+      "wallM": 3.6,
+      "roofM": 1.04,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 3.48,
+      "roofM": 1.024,
+      "triangles": 52
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.366,
+    "pastSilentShare": 0.79
+  }
+}

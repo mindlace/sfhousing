@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "51f6b825-5b3a-4e3a-a0b7-98d7c3bfe257",
+  "lots": ["8719A003","9900050"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "south lean-to front",
+      "value": "closed wall to the ground",
+      "why": "points show both end walls and part of the front; the rest of the front may be open"
+    },
+    {
+      "what": "gate pier below the shed roof",
+      "value": "solid to the ground",
+      "why": "the points show it only above the roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53638.113,26682.465],"angle":4.2},
+  "pastFootprintM": 7.6,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-97.1,-21.2],[-84.5,-17.6],[99,-17.6],[99,17.5],[-57,17.5],[-68,16.7],[-76,15.3],[-87.5,11.9],[-97.1,8.2]]},{"z":7.5,"outline":[[-97.1,-21.2],[-84.5,-17.6],[99,-17.6],[99,17.5],[-57,17.5],[-68,16.7],[-76,15.3],[-87.5,11.9],[-97.1,8.2]]},{"z":8.5,"outline":[[-91.2,-5.2],[-84.5,-5.2],[99,-5.2],[99,5.4],[-57,5.4],[-68,5.4],[-76,5.4],[-87.5,5.4],[-91.2,5.4]]}]},
+      {"name":"monitor","levels":[{"z":0,"rect":[-91.2,-5.2,99,5.4]},{"z":10.1},{"z":10.65,"rect":[-91.2,0,99,0.1]}]},
+      {"name":"office","levels":[{"z":0,"outline":[[-107.4,-23.9],[-96.5,-21],[-96.5,-3.7],[-107.4,-3.7]]},{"z":4.8}]},
+      {"name":"gate pier","box":[-97.1,-20.9,0,-95,-17,10.4]},
+      {"name":"south lean-to","box":[-11.2,-24,0,19.2,-17,7.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "deb95fba701e060af310d8f5f454c3624c21f281bc7c619a587d37f95f9c3894",
+      "today": "7600afc33ddb627083a200ab7a63a91c930d2a820433676802c275d8def1f87e",
+      "points": "f411cb32cafad4def53ced3163e3d6616938c8eee3ada36c356b1393c4b7a85d"
+    },
+    "points": 562537,
+    "today": {
+      "wallM": 0.518,
+      "roofM": 0.659,
+      "triangles": 3034
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.085,
+      "triangles": 132
+    },
+    "pastFootprintM": 7.6,
+    "pastSupportM": 0.306,
+    "pastSilentShare": 0.55
+  }
+}

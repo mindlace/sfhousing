@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9f16f204-431b-4876-969e-34a5432c72b8",
+  "lots": ["3949005","3950007","3950019","3950039"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls below the roofs",
+      "value": "solid and straight down from the roof edge",
+      "why": "the inner walls and most of the street walls below the eaves have few points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52773.06,25745.222],"angle":4.4},
+  "pastFootprintM": 1.7,
+  "shape": {
+    "solids": [
+      {"name":"west wing, gable","levels":[{"z":0,"rect":[-47.9,-45.9,-24.3,74.9]},{"z":10.04},{"z":10.32,"rect":[-47.9,-45.9,-28.4,74.9]},{"z":10.88,"rect":[-36.85,-45.9,-36.75,74.9]}]},
+      {"name":"west wing, east slope","levels":[{"z":0,"rect":[-24.3,-36.7,-13,74.9]},{"z":10.04},{"z":10.62,"rect":[-13.1,-36.7,-13,74.9]}]},
+      {"name":"west wing, south end","levels":[{"z":0,"rect":[-24.3,-45.9,-12,-36.7]},{"z":10.04},{"z":10.74,"rect":[-12.1,-45.9,-12,-36.7]}]},
+      {"name":"north-east lean-to","levels":[{"z":0,"rect":[-13,9.8,-4.6,74.9]},{"z":8.93},{"z":9.57,"rect":[-13,9.8,-12.9,74.9]}]},
+      {"name":"hall, south bay","levels":[{"z":0,"rect":[-14,-36.7,56,-23.2]},{"z":10.35},{"z":11.1,"rect":[-14,-23.3,56,-23.2]}]},
+      {"name":"hall, middle monitor","levels":[{"z":0,"rect":[-14,-23.2,56,-15.7]},{"z":11.1},{"z":12.97,"rect":[-14,-15.799999999999999,56,-15.7]}]},
+      {"name":"hall, valley south","levels":[{"z":0,"rect":[-14,-15.7,56,-10.8]},{"z":10.4},{"z":10.62,"rect":[-14,-15.7,56,-15.6]}]},
+      {"name":"hall, valley north","levels":[{"z":0,"rect":[-14,-10.8,56,-3]},{"z":10.45},{"z":11,"rect":[-14,-3.1,56,-3]}]},
+      {"name":"hall, north monitor","levels":[{"z":0,"rect":[-14,-3,56,3.9]},{"z":11},{"z":13.65,"rect":[-14,3.8,56,3.9]}]},
+      {"name":"hall, north bay","levels":[{"z":0,"rect":[-14,3.9,56,9.8]},{"z":10.56},{"z":10.93,"rect":[-14,3.9,56,4]}]},
+      {"name":"hall, south monitor west","levels":[{"z":0,"rect":[-14,-36.5,5.5,-29]},{"z":10.25},{"z":13.02,"rect":[-14,-29.1,5.5,-29]}]},
+      {"name":"hall, south monitor middle","levels":[{"z":0,"rect":[13.5,-36.5,33.1,-29]},{"z":10.25},{"z":13.02,"rect":[13.5,-29.1,33.1,-29]}]},
+      {"name":"hall, south monitor east","levels":[{"z":0,"rect":[41.1,-36.5,56,-29]},{"z":10.25},{"z":13.02,"rect":[41.1,-29.1,56,-29]}]},
+      {"name":"west monitor south","levels":[{"z":0,"rect":[-20.2,-36,-14,-17]},{"z":10.7},{"z":12.52,"rect":[-20.2,-36,-20.099999999999998,-17]}]},
+      {"name":"west monitor north","levels":[{"z":0,"rect":[-20.2,-9,-14,10.6]},{"z":10.65},{"z":12.45,"rect":[-20.2,-9,-20.099999999999998,10.6]}]},
+      {"name":"low south bay west","levels":[{"z":0,"rect":[-12,-46.4,2.8,-36.7]},{"z":8.02}]},
+      {"name":"low south bay east","levels":[{"z":0,"rect":[2.8,-46.4,56,-36.7]},{"z":8.17},{"z":8.6,"rect":[2.8,-36.800000000000004,56,-36.7]}]},
+      {"name":"east gable","levels":[{"z":0,"outline":[[56,-46.9],[68.4,-46.9],[68.4,7.4],[61.75,9.6],[56,9.6]]},{"z":8},{"z":8.45,"outline":[[56,-46.9],[67.45,-46.9],[67.45,7.7146],[61.75,9.6],[56,9.6]]},{"z":11.27,"outline":[[61.7,-46.9],[61.8,-46.9],[61.8,9.58],[61.75,9.6],[61.7,9.6]]}]},
+      {"name":"plant","box":[-13.2,4.5,9,-9.1,7.2,12.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b8bfe3aa0b128c071127d392d2c94ede87ee46fa1ad14a71c19a9cc158ff9001",
+      "today": "009fd75f78aac4212228c382ad0489b6a3132df6b6fcb4d0dba479957f6f0772",
+      "points": "23db68a603074bc387943d2264058a169ea8b599d23ca6ef5dcb6ada7f47bee0"
+    },
+    "points": 711531,
+    "today": {
+      "wallM": 0.519,
+      "roofM": 0.659,
+      "triangles": 388
+    },
+    "model": {
+      "wallM": 0.239,
+      "roofM": 0.11,
+      "triangles": 326
+    },
+    "pastFootprintM": 1.7,
+    "pastSupportM": 0.144,
+    "pastSilentShare": 0.15
+  }
+}

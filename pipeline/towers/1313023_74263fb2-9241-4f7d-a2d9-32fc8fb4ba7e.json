@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "74263fb2-9241-4f7d-a2d9-32fc8fb4ba7e",
+  "lots": ["1313023"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall round the plant deck",
+      "value": "solid, 1 m thick",
+      "why": "the points show its top and its outer face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43065.645,27635.154],"angle":-5.7},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"block with a sunk plant deck","levels":[{"z":0,"outline":[[-13.7,-8.5],[14.15,-8.5],[14.15,6],[10.7,6],[10.7,8.65],[-13.7,8.65]],"holes":[[[6.35,-1.15],[13.15,-1.15],[13.15,5],[9.6,5],[9.6,7.6],[6.35,7.6]]]},{"z":13.95}]},
+      {"name":"sunk plant deck","levels":[{"z":0,"outline":[[6.2,-1.3],[13.3,-1.3],[13.3,5.2],[9.8,5.2],[9.8,7.8],[6.2,7.8]]},{"z":9.27}]},
+      {"name":"plant on the deck","levels":[{"z":9,"outline":[[8.6,-0.5],[9.8,-0.5],[9.8,1.6],[11,1.6],[11,4.4],[8.6,4.4]]},{"z":11.6}]},
+      {"name":"fan plenum","box":[-2.6,1.1,13,2.7,2.8,15.6]},
+      {"name":"fan 1","box":[-2.4,1.3,13,-1.2999999999999998,2.5,17.6]},
+      {"name":"fan 2","box":[-0.5,1.3,13,0.6000000000000001,2.5,17.6]},
+      {"name":"fan 3","box":[1.5,1.3,13,2.6,2.5,17.6]},
+      {"name":"roof unit","box":[0.1,-1.6,13,2.7,-0.3,16]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c8be8c2554ae2d2f968547f03d04cd6135fda024adeb2985aff5199211f3aad1",
+      "today": "71cb96051338c84f4be2a07cd1c4ba121be1ab0eebb6a28315a9f83a41deb768",
+      "points": "3dc6600caf8c2dcfbbe35250a1d46d569d8da00f0302d37d3edfbbd9886d9c20"
+    },
+    "points": 44541,
+    "today": {
+      "wallM": 0.144,
+      "roofM": 0.209,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.103,
+      "triangles": 148
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

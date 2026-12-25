@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c76df448-ccba-47d3-a16f-c12004661b4d",
+  "lots": ["4808025","4808026","4808027"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west parapet thickness",
+      "value": "0.3 m",
+      "why": "only its top edge shows in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53619.452,21462.586],"angle":-35.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"low roof","levels":[{"z":0,"outline":[[-15.3,-28],[18.4,-28],[18.4,-21.8],[13.2,-21.8],[13.2,21],[22.7,21],[22.7,27.1],[-15.3,27.1]]},{"z":4.2}]},
+      {"name":"roof west","levels":[{"z":0,"rect":[-15.3,-28,-4,27.1]},{"z":4.4},{"z":4.85,"rect":[-4.1,-28,-4,27.1]}]},
+      {"name":"roof east","levels":[{"z":0,"rect":[-4.1,-28,13.2,27.1]},{"z":4.2},{"z":4.85,"rect":[-4.1,-28,-4,27.1]}]},
+      {"name":"west parapet","box":[-15.3,-28,0,-15,27.1,5.3]},
+      {"name":"north raised roof","box":[-8.7,20.9,0,-1.1,27.1,5.5]},
+      {"name":"south raised roof","box":[-3.8,-28,0,6.2,-21.7,4.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d38b0fec62aaffe277326fbb8fd27794ce7651647db105928facaa357fb9e57e",
+      "today": "b7c355290cdf06103a1a4555f6e595dd9bde39477d04c7c00df89a145532f6a2",
+      "points": "8b8d2ebc46cd85ad08bf8666ded74c46edc060a273ff20856a261750a6d15a0e"
+    },
+    "points": 122773,
+    "today": {
+      "wallM": 0.238,
+      "roofM": 0.238,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.086,
+      "triangles": 82
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

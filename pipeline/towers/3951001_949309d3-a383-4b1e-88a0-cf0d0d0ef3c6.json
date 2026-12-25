@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "949309d3-a383-4b1e-88a0-cf0d0d0ef3c6",
+  "lots": ["3951001","3951004","3951005","3951006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "on the lot lines",
+      "why": "buildings next door hide most of them from the survey"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52650.892,25720.422],"angle":4.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"rect":[-7.5,-31.1,7.7,12.1]},{"z":6.1},{"z":6.38,"rect":[3,-31.1,7.7,12.1]}]},
+      {"name":"south parapet","box":[-7.5,-31.1,6,7.7,-30.7,7]},
+      {"name":"fire wall between the halls","box":[-7.5,11.6,6,7.7,12.1,7]},
+      {"name":"north hall","levels":[{"z":0,"rect":[-7.5,12,7.7,30]},{"z":5},{"z":5.3,"rect":[-7.5,12,-7.4,30]}]},
+      {"name":"north strip","box":[-7.5,29.8,0,7.7,31.2,5.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bc994c9e86c30aeefaade711eb73429f667914ec49205b3d9327201d0e1ccb49",
+      "today": "4d0cbc2f65d53e3f7b5b71e81eefb745e00bbff22c0f54fb78fdefda07d11959",
+      "points": "99f249733d7d39820783a42d85cd2cb9a5bd541b8f77d14585be685dbed06c19"
+    },
+    "points": 88550,
+    "today": {
+      "wallM": 0.653,
+      "roofM": 0.232,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.422,
+      "roofM": 0.216,
+      "triangles": 54
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

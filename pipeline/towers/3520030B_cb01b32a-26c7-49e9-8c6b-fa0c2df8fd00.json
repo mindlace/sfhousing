@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cb01b32a-26c7-49e9-8c6b-fa0c2df8fd00",
+  "lots": ["3520030B","3520030C","3520031","3520052"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the bay on the street front",
+      "value": "6.8 m",
+      "why": "few points reach below it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51225.894,26423.394],"angle":44.9},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"street wing","box":[-5.1,8,0,5.15,31.35,11.45]},
+      {"name":"stair and plant on the street wing","box":[-1.9,8,11,2.1,17.4,13.1]},
+      {"name":"bay over the street door","box":[-1.3,31,6.8,1.3,32.5,8.8]},
+      {"name":"tall middle, south","box":[-5.1,-8.1,0,5.2,4,16.9]},
+      {"name":"tall middle, north","box":[-5.1,3.5,0,5.2,9.05,16.6]},
+      {"name":"rear step","box":[-5.1,-18.1,0,5.25,-7.5,6.4]},
+      {"name":"rear wing","box":[-5.1,-31.65,0,5.3,-17.5,4.75]},
+      {"name":"rear parapet","levels":[{"z":4.5,"outline":[[-5.1,-31.65],[5.3,-31.65],[5.3,-18],[4.9,-18],[4.9,-31.25],[-4.7,-31.25],[-4.7,-18],[-5.1,-18]]},{"z":5.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4fe857ff53235c36562402618de0c7d296d34cfab726c09632fff1c73f5118ae",
+      "today": "ce828a7b28fec291a542d3fc5df7fbcb363603753b062dbebe85407a330362f9",
+      "points": "b0a39c423ccf0e762a66e16da627df22849356a04293da7cb26a75914dc59636"
+    },
+    "points": 73538,
+    "today": {
+      "wallM": 0.219,
+      "roofM": 0.276,
+      "triangles": 320
+    },
+    "model": {
+      "wallM": 0.158,
+      "roofM": 0.233,
+      "triangles": 122
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.285,
+    "pastSilentShare": 0
+  }
+}

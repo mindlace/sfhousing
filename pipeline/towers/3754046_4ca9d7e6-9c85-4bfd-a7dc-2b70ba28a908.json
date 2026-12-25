@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4ca9d7e6-9c85-4bfd-a7dc-2b70ba28a908",
+  "lots": ["3754046"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls beside the neighbours",
+      "value": "straight down from 5.0 m",
+      "why": "the neighbours stand close and the lidar sees only the top of these walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51949.734,27013.299],"angle":44.8},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-17.5,-11.8,18.9,12.5]},{"z":5},{"z":5,"rect":[-17.5,-11.8,18.9,12.2]},{"z":7.22,"rect":[-17.5,-9.9,18.9,9.9]},{"z":7.55,"rect":[-17.5,-0.05,18.9,0.05]}]},
+      {"name":"north raised bay","levels":[{"z":0,"rect":[-11.45,9.15,12.75,12.6]},{"z":9.28},{"z":9.65,"rect":[-11.45,12.5,12.75,12.6]}]},
+      {"name":"west parapet","box":[-17.5,-11.8,0,-16.95,12.5,8.4]},
+      {"name":"east parapet","box":[18.4,-11.8,0,18.9,12.5,7.5]},
+      {"name":"west roof monitor","levels":[{"z":0,"rect":[-3.4,-9.9,-1.05,8.5]},{"z":7.3},{"z":8.16,"rect":[-1.1500000000000001,-9.9,-1.05,8.5]}]},
+      {"name":"east roof monitor","levels":[{"z":0,"rect":[2.4,-9.9,5,8.5]},{"z":7.3},{"z":8.12,"rect":[2.4,-9.9,2.5,8.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2d11ef4457e927bcda0275d20814f6ee504830d07b8cac861442e9c0cf8ffbcd",
+      "today": "23aea4d08899eddb49eb08d742e0931ed221f744a52d58d244a441e5cb0c9bb8",
+      "points": "2f09c7256923a428495e10e00c787fe9f6ce32dc8f45f0318d2a75cfbd662598"
+    },
+    "points": 60504,
+    "today": {
+      "wallM": 0.828,
+      "roofM": 0.21,
+      "triangles": 246
+    },
+    "model": {
+      "wallM": 0.265,
+      "roofM": 0.101,
+      "triangles": 156
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.139,
+    "pastSilentShare": 0.06
+  }
+}

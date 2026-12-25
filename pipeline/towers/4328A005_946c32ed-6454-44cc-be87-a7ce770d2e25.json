@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "946c32ed-6454-44cc-be87-a7ce770d2e25",
+  "lots": ["4328A005","4329016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show the top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52247.514,23984.867],"angle":4.6},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall with a curved, hipped roof","levels":[{"z":0,"outline":[[-30.9,-23.7],[25,-23.7],[25,39.42],[-30.9,17.82]]},{"z":5.9},{"z":5.9,"outline":[[-30.2,-23],[24.6,-23],[24.6,38.57],[-30.2,17.39]]},{"z":8.1,"outline":[[-26.6,-19.2],[21.1,-19.2],[21.1,33.81],[-26.6,15.38]]},{"z":8.75,"outline":[[-25.5,-12.5],[20,-12.5],[20,27.5],[-25.5,12.2]]},{"z":9.12,"outline":[[-25,-7],[19.4,-7],[19.4,21.5],[-25,9]]},{"z":9.36,"outline":[[-24.6,-1],[19,-1],[19,13],[-24.6,5.5]]}]},
+      {"name":"front annex","levels":[{"z":0,"outline":[[-2.9,-37.2],[19,-37.2],[19,-23.7],[-0.7,-23.7],[-0.7,-30.2],[-2.9,-30.2]]},{"z":3.8}]},
+      {"name":"west canopy","box":[-31.9,-6,4.4,-30.9,17.4,4.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b58c3faae09d5e020d28eedf75741b3658e94d32d5e6478a6a59b5100c633278",
+      "today": "ee3f096b35e04d6c0ed0f440669f82d166f7de0dc423ca31f6bb476281359897",
+      "points": "0e70d43a613c493e27ef8044f3167db107916914bd9f7b1ef2c4729e7bb1a2f3"
+    },
+    "points": 211700,
+    "today": {
+      "wallM": 0.44,
+      "roofM": 0.81,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.231,
+      "triangles": 92
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.15,
+    "pastSilentShare": 0
+  }
+}

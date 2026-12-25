@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "49c0b59e-985c-4fa2-9874-b6b625ea866c",
+  "lots": ["5431A051"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "read from the height grid, whose cells are 0.25 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52469.17,21094.426],"angle":-16.7},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-29.1,-12.2,25.7,12.4]},{"z":9.85},{"z":9.85,"outline":[[-29.1,-12.2],[25.7,-12.2],[25.7,12.4],[-29.1,12.4]],"holes":[[[-28.6,-11.7],[25.2,-11.7],[25.2,11.9],[-28.6,11.9]]]},{"z":10.75}]},
+      {"name":"east roof","box":[7.4,-11.9,9.5,25.4,12.1,10.25]},
+      {"name":"parapet between the roofs","box":[7.1,-11.9,9.5,7.6,12.1,10.75]},
+      {"name":"south skylight","levels":[{"z":9.5,"rect":[-23.5,-5.8,1.7,0.7]},{"z":9.85},{"z":13.1,"rect":[-23.5,0.6,1.7,0.7]}]},
+      {"name":"north skylight","levels":[{"z":9.5,"rect":[-23.5,0.8,1.7,6.8]},{"z":10.05},{"z":13.1,"rect":[-23.5,6.7,1.7,6.8]}]},
+      {"name":"roof hatch","box":[-7.4,10.2,9.5,-4.7,12.4,12.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e6b094896e525d3418198199fbac4cf35c50129ecf465524af8d24424db33c44",
+      "today": "8025b57748e6699d8ab0660794a99b7e5d54e8b8e274dc193f2b1cfabe58279a",
+      "points": "1dfe49ea806eb7bba1286eb3e127d3b74e26610444d917494b1d01c0905770a8"
+    },
+    "points": 144112,
+    "today": {
+      "wallM": 0.664,
+      "roofM": 0.379,
+      "triangles": 334
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.135,
+      "triangles": 106
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.111,
+    "pastSilentShare": 0
+  }
+}

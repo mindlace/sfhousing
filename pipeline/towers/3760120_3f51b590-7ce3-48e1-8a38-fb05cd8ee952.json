@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3f51b590-7ce3-48e1-8a38-fb05cd8ee952",
+  "lots": ["3760120","3760128"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "sign posts",
+      "value": "three to a sign, 0.5 m wide",
+      "why": "The signs stand clear of the roof, but the points do not show what holds them"
+    },
+    {
+      "what": "sign walkway thickness",
+      "value": "0.3 m",
+      "why": "Only the top is in the points"
+    },
+    {
+      "what": "sign panels",
+      "value": "solid, 0.6 and 0.9 m thick",
+      "why": "The points show the faces and the top edges, not the frames inside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52137.499,26977.6],"angle":44.8},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-16.9,-9.4],[19.6,-9.3],[19.6,5.4],[-16.9,12.6]]},{"z":6.6},{"z":6.6,"outline":[[-16.9,-9.4],[19.6,-9.3],[19.6,5.4],[-16.9,12.6]],"holes":[[[-16.5,-9],[19.2,-8.9],[19.2,5.1],[-16.5,12.1]]]},{"z":7.3}]},
+      {"name":"street sign","box":[-15.8,-8.6,10.8,-15.2,9.9,19.1]},
+      {"name":"street sign frame","box":[-15.3,-8.6,17.2,-14.1,9.6,17.6]},
+      {"name":"street sign walkway","box":[-16.9,-9.3,9.6,-14.2,11,9.9]},
+      {"name":"freeway sign","levels":[{"z":10.8,"outline":[[-16.5,11.07],[-2.4,-1.83],[-1.8,-1.17],[-15.9,11.73]]},{"z":20.2}]},
+      {"name":"freeway sign walkway","levels":[{"z":9.6,"outline":[[-16.59,10.53],[-2.26,-2.57],[-0.64,-0.8],[-14.97,12.3]]},{"z":9.9}]},
+      {"name":"street sign post 1","box":[-15.7,-7,6,-15.3,-6.5,10.9]},
+      {"name":"street sign post 2","box":[-15.7,0.5,6,-15.3,1,10.9]},
+      {"name":"street sign post 3","box":[-15.7,8,6,-15.3,8.5,10.9]},
+      {"name":"freeway sign post 1","levels":[{"z":6,"outline":[[-14.52,9.53],[-14.16,9.19],[-13.82,9.56],[-14.19,9.9]]},{"z":10.9}]},
+      {"name":"freeway sign post 2","levels":[{"z":6,"outline":[[-9.32,4.77],[-8.95,4.43],[-8.61,4.8],[-8.98,5.13]]},{"z":10.9}]},
+      {"name":"freeway sign post 3","levels":[{"z":6,"outline":[[-3.74,-0.33],[-3.38,-0.67],[-3.04,-0.3],[-3.41,0.03]]},{"z":10.9}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "21435acb45f4093438ee7b4ba57f8327fd10f7df6e73f4bf0f87ae2f1eb978ee",
+      "today": "9f130027b47aee3a41c01e572af3b86bf62e693d7fe7916283a7ae95821ea4c8",
+      "points": "2ba349566ce494755282d7df656c18fce3fa088c91c28b9248e6f0d6483c4cf6"
+    },
+    "points": 73130,
+    "today": {
+      "wallM": 0.478,
+      "roofM": 0.655,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.272,
+      "triangles": 360
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

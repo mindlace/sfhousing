@@ -1,0 +1,79 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1a2078ae-c549-4cc7-ba3a-d302b840a2cf",
+  "lots": ["1300001","1355043"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "front porch and entrance",
+      "value": "solid down to the ground",
+      "why": "the survey sees their roofs, not whether they are open below"
+    },
+    {
+      "what": "air ducts on the flat roofs",
+      "value": "the main runs as plain boxes standing on the roof",
+      "why": "the survey sees their tops, not the gaps under them; smaller branches are left out"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47050.264,28349.672],"angle":3.9},
+  "pastFootprintM": 4,
+  "shape": {
+    "solids": [
+      {"name":"main roof","levels":[{"z":0,"rect":[-17.4,-7.8,4.9,8.2]},{"z":5.6,"rect":[-17.4,-7.8,4.9,8.2]},{"z":7.65,"rect":[-14.5,-4.85,4.9,8.2]},{"z":11.05,"rect":[-9.7,0,0,3.45]}]},
+      {"name":"west gable","levels":[{"z":0,"rect":[-17.7,-7.9,-6.3,9]},{"z":5.65,"rect":[-17.7,-7.9,-6.3,9]},{"z":9.7,"rect":[-12.05,-7.9,-11.95,9]}]},
+      {"name":"steep gable","levels":[{"z":0,"rect":[-8.1,-7,-4.4,-1.2]},{"z":7.4,"rect":[-8.1,-7,-4.4,-1.2]},{"z":10.25,"rect":[-6.25,-7,-6.15,-1.2]}]},
+      {"name":"south gable","levels":[{"z":0,"rect":[-6.7,-8,4.7,-1.5]},{"z":5.6,"rect":[-6.7,-8,4.7,-1.5]},{"z":9.6,"rect":[-1.05,-8,-0.95,-1.5]}]},
+      {"name":"north-east gable","levels":[{"z":0,"rect":[3.95,3.1,11.3,11.7]},{"z":6.25,"rect":[3.95,3.1,11.3,11.7]},{"z":6.85,"rect":[4.75,3.1,11.3,11.7]},{"z":7.7,"rect":[5.95,3.1,10.1,11.7]},{"z":9.15,"rect":[7.95,5.1,8.05,11.7]}]},
+      {"name":"link roof","levels":[{"z":0,"rect":[1,3.1,8,8]},{"z":7.2,"rect":[1,3.1,8,8]},{"z":7.7,"rect":[1,3.1,8,7.3]},{"z":9.1,"rect":[1,5.05,8,5.15]}]},
+      {"name":"east flat roof","box":[9.9,0.9,0,20.1,8,7.6]},
+      {"name":"north-east flat roof","box":[11.1,7.8,0,20.1,10.9,6.85]},
+      {"name":"middle flat roof","levels":[{"z":0,"outline":[[4.8,-1.7],[8.9,-1.7],[8.9,-4.3],[11.4,-4.3],[11.4,3.2],[4.8,3.2]]},{"z":6.8}]},
+      {"name":"inner flat roof","levels":[{"z":0,"outline":[[11.3,-4.3],[12.3,-4.3],[12.3,-2.1],[15.9,-2.1],[15.9,1],[11.3,1]]},{"z":6.4}]},
+      {"name":"south-east flat roof","box":[4.8,-9.5,0,15.95,-4.2,6.3]},
+      {"name":"terrace and light wells","levels":[{"z":0,"outline":[[4.8,-5],[15.9,-5],[15.9,-9.2],[20.1,-1.1],[20.1,1],[4.8,1]]},{"z":3.65}]},
+      {"name":"south room","box":[-6.8,-12.8,0,4.3,-7.7,5.45]},
+      {"name":"west wing","box":[-21.9,-7.1,0,-17.5,6.5,6.1]},
+      {"name":"front porch","box":[-7.5,8,0,3.6,9.6,5.55]},
+      {"name":"front porch parapet","box":[-7.5,9.6,0,3.6,10.1,6.5]},
+      {"name":"entrance","box":[-7,10,0,-4.2,12.1,4.45]},
+      {"name":"west duct, long run","box":[-19.55,-5.25,5.5,-18.35,3.3,7.25]},
+      {"name":"west duct, south arm","box":[-19.55,-5.25,5.5,-17.5,-4.75,7.25]},
+      {"name":"west duct, middle arm","box":[-19.55,2.5,5.5,-17,3.3,7]},
+      {"name":"west duct, north run","box":[-20.1,3.2,5.5,-19.3,4.85,7.25]},
+      {"name":"west duct, north arm","box":[-20.1,4.2,5.5,-17,4.85,7.25]},
+      {"name":"middle duct, long run","box":[6.45,-1.2,6.5,7.2,2.6,7.7]},
+      {"name":"middle duct, north arm","box":[6.45,2,6.5,8.2,2.6,7.7]},
+      {"name":"middle plant, west part","box":[6.45,0,6.5,8.3,1,7.7]},
+      {"name":"middle plant, east part","box":[8.2,0,6.5,10.2,1,8]},
+      {"name":"east duct, west run","box":[14.2,1.5,6.5,14.9,8.75,8.5]},
+      {"name":"east duct, cross run","box":[14.2,5.2,6.5,17.5,5.9,8.5]},
+      {"name":"east duct, east run","box":[16.95,4,6.5,17.5,8.75,8.5]},
+      {"name":"east duct, south run","box":[14.2,2,6.5,16.9,3,8.5]},
+      {"name":"east plant","box":[16.8,2,6.5,19,3.1,8.75]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1b10afab184ab385ae2c2e48292e18152eead2906ee48cdad5f6d78e3110f3c6",
+      "today": "63f38b188bd6fc2b60a6e088e985baf04dcde0172bf4e81387f52d47160bb585",
+      "points": "ce116923d595bc26d6e620f644f8e90b073542f639f833a280d92c73ceab0169"
+    },
+    "points": 96297,
+    "today": {
+      "wallM": 0.464,
+      "roofM": 0.173,
+      "triangles": 832
+    },
+    "model": {
+      "wallM": 0.209,
+      "roofM": 0.129,
+      "triangles": 578
+    },
+    "pastFootprintM": 4,
+    "pastSupportM": 0.326,
+    "pastSilentShare": 0.09
+  }
+}

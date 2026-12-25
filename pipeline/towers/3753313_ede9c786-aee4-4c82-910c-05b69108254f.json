@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ede9c786-aee4-4c82-910c-05b69108254f",
+  "lots": ["3753313"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ledge and canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show only the tops"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52043.6,27266.046],"angle":44.9},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-12.5,-10.8,13.8,11.8]},{"z":10.1}]},
+      {"name":"parapet","levels":[{"z":9.5,"rect":[-12.5,-10.8,13.8,11.8],"holes":[[[-12.1,-10.4],[13.4,-10.4],[13.4,11.4],[-12.1,11.4]]]},{"z":11}]},
+      {"name":"west bay","box":[-13.3,-3.5,2.4,-12,4.4,8.7]},
+      {"name":"corner roof","box":[-12.4,8.3,9.5,-9.4,11.7,10.85]},
+      {"name":"front canopy","box":[-9.4,11.5,9.6,-7,12.5,9.9]},
+      {"name":"back ledge 1","box":[-9.4,-11.6,5.3,-7,-10.5,5.6]},
+      {"name":"back ledge 2","box":[-9.4,-11.6,8.299999999999999,-7,-10.5,8.6]},
+      {"name":"back ledge 3","box":[-4,-11.6,5.3,11.8,-10.5,5.6]},
+      {"name":"back ledge 4","box":[-4,-11.6,8.299999999999999,11.8,-10.5,8.6]},
+      {"name":"plant screen","levels":[{"z":9.5,"rect":[-2.8,-3.4,10.4,4.4],"holes":[[[-2.5,-3.1],[10.1,-3.1],[10.1,4.1],[-2.5,4.1]]]},{"z":12.15}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "debb29df182977c397e3afafaacd80ed07675b2ac5b56c9a9e82f39fb7c0f59b",
+      "today": "c1a2761a0fc53688c3927e67b1775dbea925a3c7f38e7390d8d7b7331e39df23",
+      "points": "9eb8560629c79b04de52baed223b51dbc4175dd7ae8cdb5b5da29991987d7b12"
+    },
+    "points": 68112,
+    "today": {
+      "wallM": 0.361,
+      "roofM": 0.66,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.387,
+      "triangles": 170
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.065,
+    "pastSilentShare": 0
+  }
+}

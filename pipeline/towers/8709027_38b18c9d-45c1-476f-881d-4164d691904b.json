@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "38b18c9d-45c1-476f-881d-4164d691904b",
+  "lots": ["8709027","8711507","8711508"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "yard walls behind the verandah",
+      "value": "under the ridge of the roof",
+      "why": "the verandah roof hides them; the deck is seen as far as there from the open east ends"
+    },
+    {
+      "what": "verandah roof thickness",
+      "value": "0.25 m at the edge, level underside",
+      "why": "no source shows the underside"
+    },
+    {
+      "what": "verandah posts",
+      "value": "left out",
+      "why": "too thin to see from across the street"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52997.164,26110.732],"angle":4.4},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"north wing","levels":[{"z":0,"rect":[-22.9,19,38.8,31.6]},{"z":4.2},{"z":4.55,"rect":[-22.9,19,38.8,19.1]}]},
+      {"name":"south wing","levels":[{"z":0,"rect":[-22.9,-33.5,38.8,-21]},{"z":4.2},{"z":4.55,"rect":[-22.9,-21.1,38.8,-21]}]},
+      {"name":"west wing north","levels":[{"z":0,"rect":[-30.2,-1,-11.6,17.6]},{"z":4.2},{"z":4.55,"rect":[-30.2,-1,-11.6,-0.9]}]},
+      {"name":"west wing south","levels":[{"z":0,"rect":[-26.5,-19.6,-11.6,-1]},{"z":4.2},{"z":4.55,"rect":[-26.5,-1.1,-11.6,-1]}]},
+      {"name":"entrance bay north","levels":[{"z":0,"rect":[-34.9,-1,-30.2,5.4]},{"z":4.43},{"z":4.55,"rect":[-34.9,-1,-30.2,-0.9]}]},
+      {"name":"entrance bay south","levels":[{"z":0,"rect":[-34.9,-7.3,-26.5,-1]},{"z":4.43},{"z":4.55,"rect":[-34.9,-1.1,-26.5,-1]}]},
+      {"name":"link north","box":[-22.9,17.6,0,-11.6,19,4.45]},
+      {"name":"link south","box":[-22.9,-21,0,-11.6,-19.6,4.45]},
+      {"name":"verandah roof","levels":[{"z":2.95,"outline":[[-11.6,-21],[38.8,-21],[38.8,-17.6],[-9.8,-17.6],[-9.8,15.8],[38.8,15.8],[38.8,19],[-11.6,19]]},{"z":3.2,"outline":[[-11.6,-21],[38.8,-21],[38.8,-17.6],[-9.8,-17.6],[-9.8,15.8],[38.8,15.8],[38.8,19],[-11.6,19]]},{"z":4.55,"outline":[[-11.6,-21],[38.8,-21],[38.8,-20.9],[-11.5,-20.9],[-11.5,18.9],[38.8,18.9],[38.8,19],[-11.6,19]]}]},
+      {"name":"verandah deck","levels":[{"z":0,"outline":[[-11.6,-21],[38.8,-21],[38.8,-17.6],[-9.8,-17.6],[-9.8,15.8],[38.8,15.8],[38.8,19],[-11.6,19]]},{"z":0.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ddc7abe64268005a06b1e754055f01744066eacea82cd5cba78989c2d3046d10",
+      "today": "8eb01d9d36176231e8134b6c632c6ae2ee7a9cf33029dbd152b7495a70b35cc7",
+      "points": "3b5de95c3f874133346753f5fef0f506abb664d6ebae8669a03137a335a58faa"
+    },
+    "points": 251176,
+    "today": {
+      "wallM": 0.109,
+      "roofM": 0.147,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.031,
+      "roofM": 0.082,
+      "triangles": 148
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

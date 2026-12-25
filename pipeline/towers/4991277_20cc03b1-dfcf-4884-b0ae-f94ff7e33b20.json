@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "20cc03b1-dfcf-4884-b0ae-f94ff7e33b20",
+  "lots": ["4991277","4991743"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "balconies below the top floor",
+      "value": "drawn closed",
+      "why": "the points show their floors and rails, not their back walls"
+    },
+    {
+      "what": "pergola",
+      "value": "a 0.3 m slab on six posts",
+      "why": "the points show its top; the posts are few and are taken from the aerial"
+    },
+    {
+      "what": "garden vault",
+      "value": "solid",
+      "why": "the points show only its curved top"
+    },
+    {
+      "what": "podium",
+      "value": "solid",
+      "why": "it holds a basement or garage that the points do not show"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53084.613,20369.764],"angle":-35.4},
+  "pastFootprintM": 2.3,
+  "shape": {
+    "solids": [
+      {"name":"podium","levels":[{"z":0,"outline":[[-10.4,-18.6],[1.3,-18.6],[1.3,-17.6],[11.7,-17.6],[11.7,16.1],[-13.5,16.1],[-13.5,0],[-10.4,0]]},{"z":2.15}]},
+      {"name":"podium wall","box":[-13.5,15.7,2,11.7,16.1,3.15]},
+      {"name":"block","levels":[{"z":0,"outline":[[-9.8,-16.5],[-1.1,-16.5],[-1.1,-15.8],[7.5,-15.8],[7.5,-16.5],[11.7,-16.5],[11.7,6.1],[7.5,6.1],[7.5,5.4],[-1.1,5.4],[-1.1,6.1],[-9.8,6.1],[-9.8,-4.5],[-8.9,-4.5],[-8.9,-6],[-9.8,-6]]},{"z":8.4},{"z":8.4,"outline":[[-9.8,-16.5],[-5,-16.5],[-5,-14.6],[-1.1,-14.6],[-1.1,-15.8],[7.5,-15.8],[7.5,-14.6],[11.3,-14.6],[11.3,-16.5],[11.7,-16.5],[11.7,6.1],[11.3,6.1],[11.3,4.1],[7.5,4.1],[7.5,5.4],[-1.1,5.4],[-1.1,4.1],[-5,4.1],[-5,6.1],[-9.8,6.1],[-9.8,-4.5],[-8.9,-4.5],[-8.9,-6],[-9.8,-6]]},{"z":11.75}]},
+      {"name":"stair head","box":[-9.8,-12.1,8,-6.7,-6,15.2]},
+      {"name":"pergola roof","box":[-10,12.2,4.85,1.2,16.5,5.15]},
+      {"name":"pergola post 1","box":[-9.7,12.5,2,-9.399999999999999,12.8,5]},
+      {"name":"pergola post 2","box":[-4.6,12.5,2,-4.3,12.8,5]},
+      {"name":"pergola post 3","box":[0.6,12.5,2,0.8999999999999999,12.8,5]},
+      {"name":"pergola post 4","box":[-9.7,15.8,2,-9.399999999999999,16.1,5]},
+      {"name":"pergola post 5","box":[-4.6,15.8,2,-4.3,16.1,5]},
+      {"name":"pergola post 6","box":[0.6,15.8,2,0.8999999999999999,16.1,5]},
+      {"name":"garden vault","levels":[{"z":2,"outline":[[3.2,5.3],[10.9,5.3],[10.9,9.1],[3.2,9.1]]},{"z":3.4},{"z":4.05,"outline":[[3.2,6.4],[10.9,6.4],[10.9,8.6],[3.2,8.6]]},{"z":4.3,"outline":[[3.2,7.2],[10.9,7.2],[10.9,7.8],[3.2,7.8]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "abb8b712843dbd037401eaa0dd52460f5f33c3431d01f65f08dfc9479c542299",
+      "today": "086cbf2260d3f0063fb416f1603580db639b987db0f3e5ab68dee427a434bf2a",
+      "points": "1932fc1b8b552c00737af5cd0ea1926faa85ce92214185379bd4487b06741fe7"
+    },
+    "points": 86635,
+    "today": {
+      "wallM": 0.461,
+      "roofM": 0.485,
+      "triangles": 680
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.177,
+      "triangles": 336
+    },
+    "pastFootprintM": 2.3,
+    "pastSupportM": 0.135,
+    "pastSilentShare": 0
+  }
+}

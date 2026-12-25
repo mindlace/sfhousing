@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9de0f2b5-1dd1-4f06-878e-99b005532c27",
+  "lots": ["4831008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long side walls",
+      "value": "on the roof edge",
+      "why": "neighbouring sheds of the same height stand against both sides, so no points show them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53425.839,21282.101],"angle":-35.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-7.5,-30.6,7.5,30.5]},{"z":4.29},{"z":4.43,"rect":[-7.08,-30.6,7.5,30.5]},{"z":6.86,"rect":[0.3,-30.6,0.4,30.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3b7790bc09100b6496c0ef509ec427315fe338f7d4b678798ae6a10461e02cdc",
+      "today": "f3c702fb441238865bbd77de75deab689d2bbb0e7eb4157b760b1182aae1b2e0",
+      "points": "18a5eb060a37f3da9f8130b4726285ad36eea618802571b6d984fd7882877d8f"
+    },
+    "points": 78686,
+    "today": {
+      "wallM": 0.107,
+      "roofM": 0.046,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.084,
+      "roofM": 0.042,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

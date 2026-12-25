@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8e9cba70-0829-4dde-bd7f-99eb649c422c",
+  "lots": ["4764030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof plant as one solid box",
+      "value": "8 x 5 m, top 10.8 m",
+      "why": "the points show a group of units and frames, not one closed body"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54204.355,21355.892],"angle":-35.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-83.9,-31,84,30.1]},{"z":8,"rect":[-83.9,-31,84,30.1]},{"z":9.2,"rect":[-83.9,-0.6,84,-0.5]}]},
+      {"name":"north bay","box":[-92,18,0,-83.5,30.1,8.7]},
+      {"name":"south bay","box":[83.6,18,0,91.6,30.1,8.7]},
+      {"name":"roof plant","box":[-70.5,10.5,7.5,-62.5,15.5,10.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7714d58b6ce4b74a78ac8e10b59f7d040ce2e698f0fc054e3ee1be8078f94a89",
+      "today": "79917acb0dd7e6e43593d44754b2be1f7aa05b0feb412752497f75f6205bc227",
+      "points": "3a1c39a4e2ace12cbac8e4e3e3f2e5df492a76827be94232966b64e74f657b77"
+    },
+    "points": 951927,
+    "today": {
+      "wallM": 0.238,
+      "roofM": 0.362,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.178,
+      "roofM": 0.139,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

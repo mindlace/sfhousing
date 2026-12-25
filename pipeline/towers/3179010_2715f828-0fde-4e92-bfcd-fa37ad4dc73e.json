@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2715f828-0fde-4e92-bfcd-fa37ad4dc73e",
+  "lots": ["3179010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "base of the entrance terrace",
+      "value": "solid to the ground",
+      "why": "the points show only its floor"
+    },
+    {
+      "what": "roof slab thickness",
+      "value": "0.5 m",
+      "why": "points under the eave start at about 7.7 m"
+    },
+    {
+      "what": "north and west walls beside the next wings",
+      "value": "straight down from the roof edge",
+      "why": "the neighbours stand against them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47942.919,21086.035],"angle":0.1},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-15.9,-17.25],[-8.6,-17.25],[-8.6,-20.5],[-3.5,-20.5],[-3.5,-23.8],[11.2,-23.8],[11.2,-6.5],[8.6,-6.5],[8.6,27.8],[-8.5,27.8],[-8.5,-6.7],[-15.9,-6.7]]},{"z":8}]},
+      {"name":"roof slab","levels":[{"z":7.7,"outline":[[-16.1,-17.45],[-8.6,-17.45],[-8.6,-20.5],[-3.5,-20.5],[-3.5,-24.1],[11.6,-24.1],[11.6,-6.3],[9.5,-6.3],[9.5,28.05],[-8.5,28.05],[-8.5,-6.7],[-16.1,-6.7]]},{"z":8.2}]},
+      {"name":"entrance terrace","box":[-8.6,-23.9,0,-3,-20,3.97]},
+      {"name":"pier 1","box":[8.2,-1.8,0,9.3,-1.4,8]},
+      {"name":"pier 2","box":[8.2,3,0,9.3,3.4,8]},
+      {"name":"pier 3","box":[8.2,7.9,0,9.3,8.3,8]},
+      {"name":"pier 4","box":[8.2,12.8,0,9.3,13.2,8]},
+      {"name":"pier 5","box":[8.2,17.6,0,9.3,18,8]},
+      {"name":"pier 6","box":[8.2,22.5,0,9.3,22.9,8]},
+      {"name":"pier 7","box":[8.2,27.4,0,9.3,27.8,8]},
+      {"name":"penthouse","box":[-6.8,6.6,7.9,-0.4,14.25,10.5]},
+      {"name":"duct","box":[-7.95,-7.9,7.9,-5.1,4.4,10]},
+      {"name":"return duct","box":[-4.7,-7.2,7.9,-3.4,3.4,9.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1f1e9ea99b27e0b9d9ecc64e82a5289a85401e684d31f682782cbe60b4c6d010",
+      "today": "d932d803126daef928c961c1f716f67eb46e3bb0eacfdfe8151daa34719bde3f",
+      "points": "0077cafc285ce647d33518b53ac7fc4867498b381ddb0ecf7e3663b9a431fa69"
+    },
+    "points": 133534,
+    "today": {
+      "wallM": 2.609,
+      "roofM": 0.821,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 2.478,
+      "roofM": 0.575,
+      "triangles": 250
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

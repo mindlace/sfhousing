@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6df925a2-53fc-47e6-92f0-6a2be6793673",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "gable ends",
+      "value": "solid, 0.6 m in front of the end walls above the eaves",
+      "why": "the roof passes the end walls by 0.6 m; its open underside is not drawn"
+    },
+    {
+      "what": "monitor sides",
+      "value": "closed, at x 3.1 m each side",
+      "why": "the points show the two roofs and few points between them"
+    },
+    {
+      "what": "roof edge thickness",
+      "value": "0.2 to 0.3 m",
+      "why": "the points show only the top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46403.78,29741.152],"angle":29.1},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-10.2,-28.2,10.1,28.2]},{"z":3.2}]},
+      {"name":"lower roof","levels":[{"z":3.1,"rect":[-11.1,-28.8,11.1,28.8]},{"z":3.35},{"z":6.15,"rect":[-3.2,-28.8,3.2,28.8]}]},
+      {"name":"monitor","levels":[{"z":3.3,"rect":[-3.1,-28.2,3.1,28.2]},{"z":7.1},{"z":7.1,"rect":[-3.8,-28.8,3.8,28.8]},{"z":7.28},{"z":8.55,"rect":[-0.05,-28.8,0.05,28.8]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6b3126cf4a52f5df7628c928756ec286881e86b7838b3f8c693fce4acd21d9b4",
+      "today": "3d4986b06f93cd93b1dce48d29b8b9612168bdb34b8edf6102c66643d1e978d3",
+      "points": "5a00553bc075e0d5f080817f1536ec0abe5f0190bb93b52f1bd9a2a9705c3e88"
+    },
+    "points": 134353,
+    "today": {
+      "wallM": 0.269,
+      "roofM": 0.027,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.059,
+      "roofM": 0.021,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "66cdd5d9-b396-4ba2-88d6-951f78a42d3d",
+  "lots": ["7299006"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid outer walls",
+      "value": "filled from the ground to the top deck",
+      "why": "the points show parking decks about 3 m apart with open sides; the bands between them are not drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45276.026,21187.338],"angle":-33.6},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"west ramp","levels":[{"z":0,"rect":[-43.8,-65.8,0.1,66.3]},{"z":10.1},{"z":10.1,"rect":[-43.8,-43,0.1,66.3]},{"z":11.62,"rect":[-43.8,47,0.1,66.3]}]},
+      {"name":"east ramp","levels":[{"z":0,"rect":[0.1,-65.8,43.6,66.3]},{"z":11.62},{"z":11.62,"rect":[0.1,-65.8,43.6,43]},{"z":13.16,"rect":[0.1,-65.8,43.6,-48]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "61029e9bab3558eceef6444940a6031d624a7ba7ccd4271bf0e87c22454ef223",
+      "today": "9d353dbc231417fec6564d6d9ad3b75d05ebc3bdb54049284f1e91cae1442b24",
+      "points": "3a61a1e8d866a768e5aa367f28d37be94b1f2bedde0dbda86d828a370d32b1fa"
+    },
+    "points": 928136,
+    "today": {
+      "wallM": 0.501,
+      "roofM": 0.841,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.264,
+      "roofM": 0.136,
+      "triangles": 32
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

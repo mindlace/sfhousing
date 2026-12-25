@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d258f959-888b-4a79-8c5d-ad4a925cdd54",
+  "lots": ["4147001","4147050"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south and west walls",
+      "value": "on the property lines",
+      "why": "They stand against neighbours and hold no points of their own"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51383.329,24804.928],"angle":4.2},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-7.6,-16.3],[7.7,-16.3],[7.7,16.2],[-7.6,16.2]]},{"z":11.35}]},
+      {"name":"street parapet","levels":[{"z":11.2,"outline":[[7.3,-16.3],[7.7,-16.3],[7.7,16.2],[-7.6,16.2],[-7.6,15.8],[7.3,15.8]]},{"z":12.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a2f3e081e471c433c7e0a6098508d11ae9e1228063599a45416f195887cf459b",
+      "today": "501293f236088943880ca8c6652420395f8f1969f299ad960b2da683ffefd7cd",
+      "points": "5a7b5340b0ec7c4ff2942635056d419df26f2ca10b2b685aaf61c7575611930a"
+    },
+    "points": 33214,
+    "today": {
+      "wallM": 0.249,
+      "roofM": 0.209,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.238,
+      "roofM": 0.155,
+      "triangles": 24
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

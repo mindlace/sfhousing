@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7a894dd0-edc1-4bcb-a46f-a50c953267d3",
+  "lots": ["2842007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "plant screens drawn solid",
+      "value": "flat top at 13.8 m",
+      "why": "an open grid covers the plant between the screen walls"
+    },
+    {
+      "what": "solid base under the south east wing and west canopy",
+      "value": "down to the ground",
+      "why": "the points do not settle what stands below them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47420.819,23839.165],"angle":-4.1},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"main floor","levels":[{"z":0,"outline":[[-20.6,-26.8],[-1.4,-24.9],[-0.9,-30.4],[17.3,-28.8],[15.9,-14.5],[21.9,-13.9],[21.8,-9.2],[19.2,21.6],[26,22.2],[31,24],[29.4,29],[25,27.4],[-9,24.6],[-10.2,30.9],[-25.9,26],[-24.9,20.5],[-24.4,15]]},{"z":8.6}]},
+      {"name":"south east wing","levels":[{"z":0,"outline":[[17.3,-28.8],[17.7,-28.7],[19.1,-42.6],[25,-42],[24.2,-31.5],[27.3,-31.2],[26.4,-13.7],[15.9,-14.5]]},{"z":8.95}]},
+      {"name":"east bay","levels":[{"z":0,"outline":[[15.9,-14.6],[26.4,-13.7],[26.6,-9],[21.8,-9.3],[21.6,-10.5],[17.6,-10.9]]},{"z":9.3}]},
+      {"name":"north link","levels":[{"z":0,"outline":[[-10.2,30.9],[-9,24],[-1.4,24.8],[-3.4,33.4]]},{"z":4.8}]},
+      {"name":"west canopy","levels":[{"z":0,"outline":[[-26.3,14.5],[-25,-2.1],[-22,-2.1],[-23.5,14.7]]},{"z":4.2}]},
+      {"name":"west plant screen","levels":[{"z":8,"outline":[[-18.6,21.1],[-14.8,-19.1],[0.4,-17.8],[-3.2,22.5]]},{"z":13.8}]},
+      {"name":"east plant screen","levels":[{"z":8,"outline":[[4.4,23.3],[8,-17],[16.2,-16.3],[12.6,24]]},{"z":13.8}]},
+      {"name":"west parapet","levels":[{"z":8,"outline":[[-20.6,-26.8],[-20.1,-26.75],[-23.9,15.05],[-24.4,20.57],[-25.41,26.09],[-25.9,26],[-24.9,20.5],[-24.4,15]]},{"z":10.1}]},
+      {"name":"north parapet","levels":[{"z":8,"outline":[[-10.2,30.9],[-10.69,30.81],[-9.41,24.06],[25.11,26.91],[29.57,28.53],[29.4,29],[25,27.4],[-9,24.6]]},{"z":10.1}]},
+      {"name":"east parapet","levels":[{"z":8,"outline":[[31,24],[30.83,24.47],[25.89,22.69],[18.66,22.05],[21.3,-9.24],[21.8,-9.2],[19.2,21.6],[26,22.2]]},{"z":10.1}]},
+      {"name":"south east parapet","levels":[{"z":8,"outline":[[15.9,-14.5],[15.4,-14.55],[16.8,-28.85],[17.3,-28.8]]},{"z":10.1}]},
+      {"name":"bay parapet","levels":[{"z":8,"outline":[[21.8,-9.3],[21.83,-9.8],[26.08,-9.53],[25.92,-13.24],[15.86,-14.1],[15.9,-14.6],[26.4,-13.7],[26.6,-9]]},{"z":10.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "607ce935fba5bbde646ddf7c8e1244b80acb3152b2129541f72a55ea4314f7e3",
+      "today": "2e3a2db7fff58028c707b2cd8a8d0616f4f0abef184d5528decd89ada0513bc8",
+      "points": "c287a5ae757dd598b9de20b565e0d947c37faa90f3611fe0d242b2cb01bed847"
+    },
+    "points": 355881,
+    "today": {
+      "wallM": 1.445,
+      "roofM": 2.249,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.35,
+      "roofM": 0.249,
+      "triangles": 274
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

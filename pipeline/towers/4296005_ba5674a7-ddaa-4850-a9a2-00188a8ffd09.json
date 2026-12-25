@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ba5674a7-ddaa-4850-a9a2-00188a8ffd09",
+  "lots": ["4296005","4296010","4314001A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy underside",
+      "value": "4.0 m, flat",
+      "why": "the points show the roof and its edge; vehicles stand under it, and its underside is not seen"
+    },
+    {
+      "what": "wall behind the canopy",
+      "value": "in line with the hall wall north of it",
+      "why": "hidden from the scanner"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53544.906,24221.909],"angle":4.5},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-7.6,-28.4,0,7.8,39,5.84]},
+      {"name":"south wing","box":[1.5,-52.3,0,7.8,-28,5.84]},
+      {"name":"dock canopy","levels":[{"z":4,"rect":[-10.85,-28.3,-7.4,27.3]},{"z":4.6},{"z":5.65,"rect":[-7.5,-28.3,-7.4,27.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ad0620b28ece1cef41efdf21612784b44179ae40868511dbe5cc4416c525498f",
+      "today": "b42f47a7102d0e72884b88d13dc1c96acc70a95e98d4e823602ecf056f6a937c",
+      "points": "5f3e543d60e9ce46d25099e59d7a8d363db2a2b6684427e57db162f7f7782d9a"
+    },
+    "points": 109101,
+    "today": {
+      "wallM": 0.206,
+      "roofM": 0.133,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.123,
+      "triangles": 36
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.216,
+    "pastSilentShare": 0
+  }
+}

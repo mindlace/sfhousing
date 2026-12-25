@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c210b37f-a444-469a-bc79-f14bc88970bc",
+  "lots": ["4327A007","4327A050","4327A056","4327A064","4328A007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the rear wing's parapet",
+      "value": "about 0.5 m",
+      "why": "the points show its top as a thin line, not both of its faces"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52425.68,24005.94],"angle":4.4},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-29.7,-31.6],[26.6,-31.6],[26.6,47.85],[-29.7,29.44]]},{"z":7},{"z":9.95,"outline":[[-22.9,-22.9],[19.8,-22.9],[19.8,43.42],[-22.9,29.46]]},{"z":10.33,"outline":[[-1.55,-22.2],[-1.45,-22.2],[-1.45,36],[-1.55,36]]}]},
+      {"name":"street end","levels":[{"z":0,"rect":[-29.7,-44.5,26.6,-29]},{"z":7.93}]},
+      {"name":"rear wing","levels":[{"z":0,"outline":[[-13.3,34.8],[26.3,46.6],[31,48.7],[30,52.2],[25.7,53.6],[-15.1,40.25]]},{"z":6}]},
+      {"name":"rear wing parapet","levels":[{"z":0,"outline":[[26.3,46.6],[31,48.7],[30,52.2],[25.7,53.6],[-15.1,40.25],[-13.3,34.8],[-12.7,34.8],[-14.45,39.9],[25.7,53],[29.5,51.8],[30.35,49],[26.3,47.2]]},{"z":8.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "379055b6a6a1a71e208b8c3bfd58474c6b9021e5228b5ce3697716973be13a9e",
+      "today": "b3dac76db19ef97059d8c323ee04e8e83982a9ed7f4a27a4b701504b58fef493",
+      "points": "71769ef1b3a299e9005dc96ac22851e82021ef8f3b838332e48050807a705c8c"
+    },
+    "points": 469051,
+    "today": {
+      "wallM": 0.625,
+      "roofM": 0.806,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.154,
+      "roofM": 0.095,
+      "triangles": 102
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

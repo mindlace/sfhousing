@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "24cdd895-4768-4ba7-95b6-3498ddd67425",
+  "lots": ["7283004"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the roof edges",
+      "value": "4.2 m and 6.1 m",
+      "why": "few points on the undersides; the lowest ones on the edge bands stand there"
+    },
+    {
+      "what": "side canopy thickness",
+      "value": "0.27 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44842.574,20369.409],"angle":-30.3},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"lower walls","box":[-12.08,-14,0,12.28,0,5]},
+      {"name":"upper walls","box":[-12.08,-1.2,0,12.28,14,6.8]},
+      {"name":"lower roof with raised edge","levels":[{"z":4.2,"outline":[[-13.2,-15.15],[13.45,-15.15],[13.45,-1.1],[-13.2,-1.1]]},{"z":5.92},{"z":5.92,"outline":[[-13.2,-15.15],[13.45,-15.15],[13.45,-1.1],[-13.2,-1.1]],"holes":[[[-11.5,-13.5],[11.8,-13.5],[11.8,-1.2],[-11.5,-1.2]]]},{"z":6.5,"outline":[[-13.2,-15.15],[13.45,-15.15],[13.45,-1.1],[-13.2,-1.1]],"holes":[[[-12.9,-14.85],[13.15,-14.85],[13.15,-1.2],[-12.9,-1.2]]]}]},
+      {"name":"upper roof with raised edge","levels":[{"z":6.1,"outline":[[-13.2,-1.25],[13.45,-1.25],[13.45,15.25],[-13.2,15.25]]},{"z":7.62},{"z":7.62,"outline":[[-13.2,-1.25],[13.45,-1.25],[13.45,15.25],[-13.2,15.25]],"holes":[[[-11.7,0.2],[11.9,0.2],[11.9,13.6],[-11.7,13.6]]]},{"z":8.4,"outline":[[-13.2,-1.25],[13.45,-1.25],[13.45,15.25],[-13.2,15.25]],"holes":[[[-12.95,-1],[13.2,-1],[13.2,15],[-12.95,15]]]}]},
+      {"name":"roof monitor 1","box":[-12,0.75,7,-9.05,5.35,8.82]},
+      {"name":"roof monitor 2","box":[-5.15,0.5,7,-1.95,5.75,8.7]},
+      {"name":"roof monitor 3","box":[2.1,0.5,7,5.4,5.75,8.7]},
+      {"name":"roof monitor 4","box":[9.3,0.75,7,12.2,5.35,8.82]},
+      {"name":"side canopy","box":[-13.75,0.3,3.95,-12,4.5,4.22]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fb0eadf49f6802c474195ea62aeca8bfc60a89a2bdc88ef8cefd0943a9e42838",
+      "today": "545742b599aa6be1c196d062c3d849fa11f716e5f2275e0c9952e153c474968b",
+      "points": "518699c65fb1e63c09f9bb833fb192f0e57060b91c49f8a19423555c2caf1e5f"
+    },
+    "points": 121615,
+    "today": {
+      "wallM": 0.708,
+      "roofM": 0.156,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.177,
+      "roofM": 0.125,
+      "triangles": 180
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

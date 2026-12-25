@@ -1,0 +1,39 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a8d0b1f0-fe93-403c-9999-dcdc3cd05a2e",
+  "lots": ["5286A020","5286A021"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52260.167,23331.85],"angle":-35.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-22.43,-40.7],[-6,-40.7],[23.25,-40.7],[23.25,39.7],[-22.43,39.7]]},{"z":7.65},{"z":8.1,"outline":[[-19.8,-36],[-6,-40.7],[23.25,-35.5],[23.25,39.7],[-19.8,39.7]]},{"z":9.45,"outline":[[-6.1,-35.3],[-6.05,-35.35],[-6,-35.3],[-6,39.7],[-6.1,39.7]]}]},
+      {"name":"north-west wing","levels":[{"z":0,"outline":[[-27.03,26.3],[-6,26.3],[-6,39.7],[-27.03,39.7]]},{"z":8.05},{"z":9.45,"outline":[[-6.1,32],[-6,32],[-6,39.7],[-6.1,39.7]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c840584e9da83003a983cdd97b918a91ca5f56c481fdbaf33fb7cae82f819e43",
+      "today": "4f4dc9895cf2aa67a5b945738aa1d058189c476e8ba599836d5ddda2ee95c533",
+      "points": "a804fe1ab8c82bb6f127a3fb42b5e8a5107eb82ede28b5990cc0655ba77df40b"
+    },
+    "points": 244559,
+    "today": {
+      "wallM": 0.08,
+      "roofM": 0.35,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.054,
+      "roofM": 0.113,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

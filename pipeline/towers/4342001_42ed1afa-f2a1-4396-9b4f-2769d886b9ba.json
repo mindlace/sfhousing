@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "42ed1afa-f2a1-4396-9b4f-2769d886b9ba",
+  "lots": ["4342001","4343001F"],
+  "sources": [
+    "LiDAR",
+    "City aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long side walls and the east end below the roof",
+      "value": "solid, at the roof edge",
+      "why": "few points were measured under the roof edge there; the bays may be open or set back"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52379.356,23835.804],"angle":5},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"north half, roof falling to the middle","levels":[{"z":0,"outline":[[-42.9,-0.4],[31,-0.4],[31,8.55],[-42.9,9.4]]},{"z":4.33},{"z":4.67,"outline":[[-42.9,9.3],[31,8.450000000000001],[31,8.55],[-42.9,9.4]]}]},
+      {"name":"south half, roof falling to the middle","levels":[{"z":0,"outline":[[-42.9,-8.95],[31,-9.7],[31,-0.4],[-42.9,-0.4]]},{"z":4.33},{"z":4.67,"outline":[[-42.9,-8.95],[31,-9.7],[31,-9.6],[-42.9,-8.85]]}]},
+      {"name":"east end","levels":[{"z":0,"outline":[[31,-9.7],[42.7,-9.8],[42.7,8.45],[31,8.55]]},{"z":4.73}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6a00c528a42bc24c1b85e026caac6be1c7bdda5af0fb6fd1b4b1abe93967abb9",
+      "today": "a83b620539638457b2eb49f9b2e0a03b2db174c24d18baa6a4ede2c795b47201",
+      "points": "6eaf367380d93881f7f5b9ee224525de13aff3f2048b43d186a14bf5d9363d46"
+    },
+    "points": 155845,
+    "today": {
+      "wallM": 0.075,
+      "roofM": 0.125,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.041,
+      "roofM": 0.068,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

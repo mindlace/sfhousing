@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "627304ce-dcbf-43b2-bdb3-e029e9d16109",
+  "lots": ["4847025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "straight down from the roof edge",
+      "why": "the neighbours stand against both sides, so no points show them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53319.38,21253.073],"angle":-35.6},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-12.6,-30.48,12.5,30.48]},{"z":6.35},{"z":6.97,"rect":[-4.6,-30.48,4.5,30.48]},{"z":7.36,"rect":[-0.05,-30.48,0.05,30.48]}]},
+      {"name":"ridge monitor north","box":[-0.9,-11.1,6.5,1.1,-7.6,8.17]},
+      {"name":"ridge monitor south","box":[-0.9,-23.2,6.5,1.1,-19.9,8.17]},
+      {"name":"front parapet","box":[0,29.7,6,12.5,30.1,7.45]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "facd71eac012f1448ed3fad5d3ef48983f9351fac70a3b8bd062d287dc2a6736",
+      "today": "6308693fe1068f73f7fdce5f14e6ce03dc1c7f962e9a0e2618dbeb4e7e4e6b71",
+      "points": "21f04ace485a3be090601cd492607c512c182317aea1f26cef5575889880598a"
+    },
+    "points": 150177,
+    "today": {
+      "wallM": 0.072,
+      "roofM": 0.263,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.038,
+      "roofM": 0.031,
+      "triangles": 100
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1b069b66-cb33-489e-b92d-6ac763d0becf",
+  "lots": ["7296004","7299006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
+  ],
+  "guesses": [
+    {
+      "what": "front wall",
+      "value": "at the roof edge, closed",
+      "why": "the points show the roof and little of the front under it; doors are not seen from above"
+    },
+    {
+      "what": "roof under the trees at the south-east",
+      "value": "one flat slab a level, 6.8 m wide",
+      "why": "trees cover much of it in the aerial; the points through them show the slab"
+    },
+    {
+      "what": "foot of the back wall",
+      "value": "up to 2.8 m under the lot ground",
+      "why": "the ground falls away behind the garages; the points give the ground there, not how the wall meets it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45406.262,21308.648],"angle":-23.3},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"garages 1","levels":[{"z":-0.7,"outline":[[-184.07,65.02],[-135.17,28.88],[-131.2,34.35],[-180.11,70.49]]},{"z":2.42}]},
+      {"name":"garages 2","levels":[{"z":-0.7,"outline":[[-135.17,28.88],[-29.43,-49.3],[-25.44,-43.79],[-131.2,34.35]]},{"z":3.04}]},
+      {"name":"garages 3","levels":[{"z":-2.8,"outline":[[-29.43,-49.3],[-20.98,-55.54],[-13.3,-55.6],[-12.9,-57.7],[12.75,-52.26],[9.69,-45.96],[-15.12,-51.41],[-25.44,-43.79]]},{"z":2.42}]},
+      {"name":"garages 4","levels":[{"z":-2.8,"outline":[[12.75,-52.26],[32.36,-37.48],[28.2,-32],[9.69,-45.96]]},{"z":2.72}]},
+      {"name":"garages 5","levels":[{"z":-1.5,"outline":[[32.36,-37.48],[63.3,-14.14],[67.79,-12.37],[65.3,-6.02],[59.76,-8.2],[28.2,-32]]},{"z":3.34}]},
+      {"name":"garages 6","levels":[{"z":-1.2,"outline":[[67.79,-12.37],[103.14,1.57],[100.65,7.91],[65.3,-6.02]]},{"z":3.69}]},
+      {"name":"garages 7","levels":[{"z":-1.2,"outline":[[103.14,1.57],[154.3,21.74],[151.82,28.08],[100.65,7.91]]},{"z":4.28}]},
+      {"name":"garages 8","levels":[{"z":-1,"outline":[[154.3,21.74],[174.77,29.81],[172.29,36.15],[151.82,28.08]]},{"z":4.89}]},
+      {"name":"garages 9","levels":[{"z":0,"outline":[[174.77,29.81],[194.49,37.59],[192.01,43.92],[172.29,36.15]]},{"z":5.49}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "287399eb75d2ecc5ffcdcedf69d36124dc6e718a723a67e3eebb413c296b9cc1",
+      "today": "e681354abe7d3ecd1254f5ed0902c3fb326e4b75198153286a3126c6232588a1",
+      "points": "34aec78891b4c599c1ce38e4897a42470a28e889f864225e365ec9e2ad34759d"
+    },
+    "points": 531563,
+    "today": {
+      "wallM": 4.713,
+      "roofM": 4.577,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 4.595,
+      "roofM": 4.552,
+      "triangles": 152
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

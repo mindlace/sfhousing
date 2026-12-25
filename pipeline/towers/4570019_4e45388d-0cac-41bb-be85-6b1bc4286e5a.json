@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4e45388d-0cac-41bb-be85-6b1bc4286e5a",
+  "lots": ["4570019"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show the top only."
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show the top edge only."
+    },
+    {
+      "what": "south canopy depth",
+      "value": "2.3 m",
+      "why": "The points stop near its edge; the edge is read from the aerial."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53917.337,23201.961],"angle":-35.5},
+  "pastFootprintM": 2.1,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-22.8,-17.8,38.5,16.4]},{"z":6.4},{"z":6.85,"rect":[-22.8,-0.8,38.5,-0.7]}]},
+      {"name":"low wing","levels":[{"z":0,"rect":[-38.5,-17.8,-22.6,16.4]},{"z":4.1},{"z":4.1,"rect":[-38.5,-17.8,-22.6,16.4],"holes":[[[-38.1,-17.400000000000002],[-23,-17.400000000000002],[-23,15.999999999999998],[-38.1,15.999999999999998]]]},{"z":4.9}]},
+      {"name":"dock canopy north","box":[-22.2,16.2,3.5,3,18.9,3.8]},
+      {"name":"dock canopy north high","box":[3,16.2,4.5,16.3,18.7,4.8]},
+      {"name":"dock canopy south","box":[-18,-20.1,3.4,6,-17.6,3.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9b4e35c6466b11ff43914b9b91854df06b18e2720eee682391f0a71fbafd1ce9",
+      "today": "19cbceb92020ab8efe8ffc5372e4f7e126dd82ea0ad684a64d9e6d49dbdd0030",
+      "points": "ffa64b8af792af85e94e0fe056a9fa5c9b8026ce5cf48b2dde5ae98d34301ea2"
+    },
+    "points": 288457,
+    "today": {
+      "wallM": 1.061,
+      "roofM": 0.438,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.156,
+      "triangles": 92
+    },
+    "pastFootprintM": 2.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

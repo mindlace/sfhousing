@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8c4b8a8f-5249-4190-a566-a85230d7073c",
+  "lots": ["3939001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "north wall",
+      "value": "y 9.6",
+      "why": "The deep eave hides it; set in by the same metre as the other sides"
+    },
+    {
+      "what": "roof slab underside",
+      "value": "6.9 m",
+      "why": "The points on the fascia end near 7 m"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "Only its top has points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52389.025,25826.623],"angle":4.3},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-18.5,-9.6,18.7,9.6]},{"z":7.2}]},
+      {"name":"roof slab","levels":[{"z":6.9,"rect":[-19.6,-10.6,19.8,10.5]},{"z":7.6}]},
+      {"name":"stair head","box":[15.4,1.4,7.3,18.4,6.6,10]},
+      {"name":"plant","box":[-8.2,-2.1,7.3,-4.2,1,9.4]},
+      {"name":"duct west","box":[-12.5,-1.9,7.3,-8,-0.2,8.8]},
+      {"name":"duct north","box":[-9.5,0.5,7.3,-7.9,9.1,8.7]},
+      {"name":"duct south","box":[-7.6,-6.4,7.3,-5.8,-2,9]},
+      {"name":"unit north","box":[-6.4,0.8,7.3,-4.7,5.4,8.8]},
+      {"name":"unit north east","box":[-3.4,-0.5,7.3,-1.6,5.4,9]},
+      {"name":"entrance canopy","box":[-9,-12.2,3.5,-7.1,-9.4,3.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "03bcfbcee68f54891488919e744fbcdd45e516f18f61b354c1ef32b713bd464c",
+      "today": "7591327ef948d26a103ce0d9b399154bde68e29a34c1213af3857165a64318a7",
+      "points": "f6b90d892ff9728d06bab76a471f1447bae69d6c6e02180b46073fbd9dccb25f"
+    },
+    "points": 78623,
+    "today": {
+      "wallM": 0.833,
+      "roofM": 0.204,
+      "triangles": 232
+    },
+    "model": {
+      "wallM": 0.8,
+      "roofM": 0.189,
+      "triangles": 160
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

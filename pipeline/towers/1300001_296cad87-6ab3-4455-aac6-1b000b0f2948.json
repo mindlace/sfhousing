@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "296cad87-6ab3-4455-aac6-1b000b0f2948",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 (8 cm)"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "solid to the ground at the roof edge",
+      "why": "the next shed stands against it and hides it"
+    },
+    {
+      "what": "roof overhang at the two ends",
+      "value": "left out, about 0.25 m",
+      "why": "the end walls stand that far inside the roof edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47886.056,30039.998],"angle":7.3},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-30.1,-11.65],[30.85,-9.7],[30.2,11.9],[-30.8,10]]},{"z":4.02,"outline":[[-30.1,-11.65],[30.85,-9.7],[30.2,11.9],[-30.8,10]]},{"z":5.1,"outline":[[-30.43,-1.1],[30.54,0.75],[30.54,0.85],[-30.43,-1]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8fd49de687bbcac461ddb66256bc7ec0b0a54f94c3119403f5512193365e33ae",
+      "today": "5239056f2437174e3786c6a4d05f262b92d224ddacf1d6abe9cefdccc1f5b63b",
+      "points": "58b99276c6ba896feab41416e1ba042b83861c43be6465e5825877eba84d0a50"
+    },
+    "points": 132687,
+    "today": {
+      "wallM": 0.294,
+      "roofM": 0.06,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.033,
+      "roofM": 0.048,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

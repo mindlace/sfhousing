@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "687047dd-7cb9-4000-8d20-b3e295e82b12",
+  "lots": ["5281006","5281020"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.25 m",
+      "why": "the points show the top of the roof only"
+    },
+    {
+      "what": "gable ends",
+      "value": "closed to the roof's edge above the eaves",
+      "why": "the underside of the 0.8 m overhang is not in the points"
+    },
+    {
+      "what": "monitor walls",
+      "value": "0.6 to 0.7 m inside the monitor roof's edge",
+      "why": "hidden from the points by the overhang"
+    },
+    {
+      "what": "porch",
+      "value": "solid to 3.3 m under a curved screen 0.4 m thick",
+      "why": "the points show the curved front, its top edge and a lower surface inside; doors and openings are not clear"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52841.002,22889.05],"angle":-35.3},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-15.8,-11.3,0,15.8,11.6,7.2]},
+      {"name":"gable roof","levels":[{"z":7.08,"outline":[[-16.58,-12.36],[16.58,-12.52],[16.58,12.68],[-16.58,12.76]]},{"z":7.34},{"z":12.57,"outline":[[-16.58,0.13],[16.58,0.08],[16.58,0.18],[-16.58,0.23]]}]},
+      {"name":"monitor walls","box":[-9.6,-3.6,9,9.6,3.9,12.4]},
+      {"name":"monitor roof","levels":[{"z":12.3,"rect":[-10.2,-4.25,10.2,4.56]},{"z":12.545},{"z":14.375,"rect":[-10.2,0.11,10.2,0.21]}]},
+      {"name":"porch","curved":true,"levels":[{"z":0,"outline":[[-2.3,-12.2],[-2.12,-13.08],[-1.63,-13.83],[-0.88,-14.32],[0,-14.5],[0.88,-14.32],[1.63,-13.83],[2.12,-13.08],[2.3,-12.2],[2.3,-11],[-2.3,-11]]},{"z":3.3}]},
+      {"name":"porch screen","curved":true,"levels":[{"z":3,"outline":[[-2.3,-12.2],[-2.12,-13.08],[-1.63,-13.83],[-0.88,-14.32],[0,-14.5],[0.88,-14.32],[1.63,-13.83],[2.12,-13.08],[2.3,-12.2],[1.9,-12.2],[1.76,-12.93],[1.34,-13.54],[0.73,-13.96],[0,-14.1],[-0.73,-13.96],[-1.34,-13.54],[-1.76,-12.93],[-1.9,-12.2]]},{"z":5.65}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7430da9449a5c69e3829cc56685512954461de1c8dfb59132db7bd64dc357370",
+      "today": "39b8a7fb834cf806fd9e47cdb4eceaf0ab0e864a5397332a0af0abd3d28150ac",
+      "points": "4a17e8f7f0cb3e55b80dc3e9a5003c73aaa5fb9ac6464b93516ea424c425eb08"
+    },
+    "points": 63574,
+    "today": {
+      "wallM": 0.375,
+      "roofM": 0.027,
+      "triangles": 138
+    },
+    "model": {
+      "wallM": 0.062,
+      "roofM": 0.018,
+      "triangles": 208
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

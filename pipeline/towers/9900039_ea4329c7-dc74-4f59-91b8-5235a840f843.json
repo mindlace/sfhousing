@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ea4329c7-dc74-4f59-91b8-5235a840f843",
+  "lots": ["9900039"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "upper walkway",
+      "value": "slab 0.4 m thick, open below",
+      "why": "only its top is measured"
+    },
+    {
+      "what": "southwest terrace",
+      "value": "solid to the ground",
+      "why": "its top is measured, what stands under it is not"
+    },
+    {
+      "what": "eaves",
+      "value": "walls stand at the roof edge",
+      "why": "the overhang is too shallow to measure under the roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51511.351,30628.643],"angle":23.9},
+  "pastFootprintM": 4.2,
+  "shape": {
+    "solids": [
+      {"name":"main roof south","levels":[{"z":0,"rect":[-4.1,-27.1,6.65,-15.3]},{"z":7.6},{"z":9.245,"rect":[-4.1,-22.961,2.83,-15.3]},{"z":10.7,"rect":[-0.65,-19.3,-0.55,-15.3]}]},
+      {"name":"main roof middle","levels":[{"z":0,"rect":[-8,-15.3,6.65,-9.9]},{"z":7.6},{"z":10.7,"rect":[-0.65,-15.3,-0.55,-9.9]}]},
+      {"name":"main roof east of the well","levels":[{"z":0,"rect":[-1,-9.9,6.65,-1.6]},{"z":7.6},{"z":10.552,"rect":[-1,-9.9,-0.207,-1.6]},{"z":10.7,"rect":[-0.65,-9.9,-0.55,-1.6]}]},
+      {"name":"main roof west of the well","levels":[{"z":0,"rect":[-8,-9.9,-3.2,-1.6]},{"z":7.6},{"z":9.582,"rect":[-3.3,-9.9,-3.2,-1.6]}]},
+      {"name":"roof well","box":[-3.2,-9.9,0,-1,-1.6,8.3]},
+      {"name":"main roof north","levels":[{"z":0,"rect":[-8,-1.6,6.65,12]},{"z":7.6},{"z":10.7,"rect":[-0.65,-1.6,-0.55,4.6]}]},
+      {"name":"west wing","levels":[{"z":0,"rect":[-10,-10.95,-3.2,-0.85]},{"z":7.6},{"z":9.65,"rect":[-10,-5.95,-3.2,-5.85]}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[1.5,-4.9,8.6,6.1]},{"z":7.55},{"z":9.8,"rect":[1.5,0.55,8.6,0.65]}]},
+      {"name":"southwest terrace","box":[-8.4,-27.1,0,-4.1,-15.3,4.7]},
+      {"name":"link","box":[-6.8,11.8,0,6.7,14.5,7.6]},
+      {"name":"link west screen","box":[-6.8,11.8,0,-6.1,14.5,9.5]},
+      {"name":"link east screen","box":[6,12,0,6.7,14.5,8.6]},
+      {"name":"kitchen plant","box":[-3.6,-27.1,0,0.5,-24.9,9.4]},
+      {"name":"roof step north","box":[-4.7,-22.5,0,-3.7,-19.8,8.8]},
+      {"name":"roof step south","box":[-5.2,-25.4,0,-4.1,-23.4,7.65]},
+      {"name":"upper walkway","levels":[{"z":4.3,"outline":[[-9.9,-0.85],[6,-0.85],[6,6.1],[10.7,6.1],[10.7,30.4],[-3.6,30.4],[-9.9,24.1]]},{"z":4.7}]},
+      {"name":"north hall","levels":[{"z":0,"outline":[[-7,14.5],[7.35,14.5],[7.35,29.4],[-1.7,29.4],[-1.7,26.7],[-7,21.4]]},{"z":7.6},{"z":9.342,"outline":[[-4.361,14.5],[4.75,14.5],[4.75,26.8],[-1.7,26.8],[-1.7,26.7],[-4.361,24.039]]},{"z":9.342,"outline":[[-4.361,14.5],[4.75,14.5],[4.75,26.8],[-1.6,26.8],[-4.361,24.039]]},{"z":10.05,"outline":[[-3.288,14.5],[3.693,14.5],[3.693,25.743],[-2.657,25.743],[-3.288,25.112]]},{"z":10.05,"rect":[-3.288,14.5,3.693,25.743]},{"z":12.1,"rect":[-0.05,17.3,0.05,22.6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ceb11635f2ea414cb74a7a5abf688bb2b9bdcc50233baa1abfc6863e48590fa6",
+      "today": "cb4e5b5f2fa1035bdb96a7a31d1872bb6ba015c4e6d69532a54de67bc58e5108",
+      "points": "a3958c0a25632672680e99be62370fbab107b7cfacf54c8a1252524981a5bebc"
+    },
+    "points": 109573,
+    "today": {
+      "wallM": 0.871,
+      "roofM": 0.418,
+      "triangles": 306
+    },
+    "model": {
+      "wallM": 0.301,
+      "roofM": 0.2,
+      "triangles": 374
+    },
+    "pastFootprintM": 4.2,
+    "pastSupportM": 0.313,
+    "pastSilentShare": 0.08
+  }
+}

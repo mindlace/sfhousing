@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6a105ef6-74c8-42e2-93e2-bb6290297b7b",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves of the long sides",
+      "value": "8.3 m from the ridge",
+      "why": "the eaves hide them; set in line with the walls beside"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "stairs on the front",
+      "value": "solid to the ground, sloped to the top of their side walls",
+      "why": "the points show the flights and side walls, not the space under them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45774.593,29578.587],"angle":-43.4},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-14.9,-8.3,15.1,8.3]},{"z":7.13},{"z":7.13,"rect":[-14.9,-9.8,15.1,9.8]},{"z":7.43},{"z":12.52,"rect":[-14.9,-0.05,15.1,0.05]}]},
+      {"name":"hall ends","levels":[{"z":0,"rect":[-19.3,-7,19.7,7]},{"z":8.892},{"z":12.52,"rect":[-19.3,-0.05,19.7,0.05]}]},
+      {"name":"cross wing 1","levels":[{"z":0,"rect":[-23.6,-8.45,-12.4,8.45]},{"z":7.08},{"z":7.08,"rect":[-25.2,-8.45,-12.4,8.45]},{"z":7.38},{"z":11.58,"rect":[-18.85,-8.45,-18.75,8.45]}]},
+      {"name":"cross wing 2","levels":[{"z":0,"rect":[12.7,-8.45,24,8.45]},{"z":7.08},{"z":7.08,"rect":[12.7,-8.45,25.4,8.45]},{"z":7.38},{"z":11.58,"rect":[19,-8.45,19.1,8.45]}]},
+      {"name":"dormer -8.3 a","levels":[{"z":6,"rect":[-10,-7.8,-6.6,-2]},{"z":10.1},{"z":10.9,"rect":[-8.35,-6.1,-8.25,-2]}]},
+      {"name":"dormer -8.3 b","levels":[{"z":6,"rect":[-10,2,-6.6,7.8]},{"z":10.1},{"z":10.9,"rect":[-8.35,2,-8.25,6.1]}]},
+      {"name":"dormer 0.1 a","levels":[{"z":6,"rect":[-1.6,-7.8,1.8,-2]},{"z":10.1},{"z":10.9,"rect":[0.05,-6.1,0.15,-2]}]},
+      {"name":"dormer 0.1 b","levels":[{"z":6,"rect":[-1.6,2,1.8,7.8]},{"z":10.1},{"z":10.9,"rect":[0.05,2,0.15,6.1]}]},
+      {"name":"dormer 8.5 a","levels":[{"z":6,"rect":[6.8,-7.8,10.2,-2]},{"z":10.1},{"z":10.9,"rect":[8.45,-6.1,8.55,-2]}]},
+      {"name":"dormer 8.5 b","levels":[{"z":6,"rect":[6.8,2,10.2,7.8]},{"z":10.1},{"z":10.9,"rect":[8.45,2,8.55,6.1]}]},
+      {"name":"chimney","box":[-23.8,-2.7,5,-22.5,-0.6,13.3]},
+      {"name":"roof box","box":[-5.4,-4.9,8,-1.8,-2,12.95]},
+      {"name":"west door canopy","box":[-25.3,0.8,3.2,-23.5,2.8,3.55]},
+      {"name":"west stair","levels":[{"z":0,"rect":[-14.6,-9.8,-3,-8.2]},{"z":1},{"z":5.4,"rect":[-14.6,-9.8,-11.5,-8.2]}]},
+      {"name":"east stair","levels":[{"z":0,"rect":[3,-9.8,14.6,-8.2]},{"z":1},{"z":5.4,"rect":[11.5,-9.8,14.6,-8.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a9e6ab4d2af88301d5a35293c00e078719f9be71eb1536d4c59a711092ec9c73",
+      "today": "4fae954a2b93e59b29c3c19fd828e0699a9456adae3ae2409f32a99b9286b3a2",
+      "points": "eed4e17f3fcc5df9b3b199ca0db425836b321f355dca9b2de6343143a9fd40ad"
+    },
+    "points": 88473,
+    "today": {
+      "wallM": 0.343,
+      "roofM": 0.087,
+      "triangles": 322
+    },
+    "model": {
+      "wallM": 0.376,
+      "roofM": 0.073,
+      "triangles": 404
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

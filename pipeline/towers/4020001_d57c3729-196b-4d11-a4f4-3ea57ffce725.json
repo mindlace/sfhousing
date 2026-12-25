@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d57c3729-196b-4d11-a4f4-3ea57ffce725",
+  "lots": ["4020001","4020002"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 to 0.4 m",
+      "why": "few points fall on the tops"
+    },
+    {
+      "what": "west wall",
+      "value": "on the line of the lot",
+      "why": "the neighbour hides it from the points"
+    },
+    {
+      "what": "roof room south side",
+      "value": "cut at the lot line",
+      "why": "the room goes on into the next building, which is drawn apart"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51326.869,25241.319],"angle":4.4},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-9.6,-23.5,8.3,2.6]},{"z":11.45},{"z":11.8,"rect":[-9.6,-23.5,7.54,2.6]},{"z":15.85,"rect":[-1.35,-23.5,-1.25,2.6]}]},
+      {"name":"hall south end","levels":[{"z":0,"rect":[1.9,-29.1,8.3,-23]},{"z":11.45},{"z":14.353,"rect":[1.9,-29.1,2,-23]}]},
+      {"name":"cross wall over the roof","levels":[{"z":11,"rect":[1.9,-28,8.3,-27.4]},{"z":12.399999999999999},{"z":15.303,"rect":[1.9,-28,2,-27.4]}]},
+      {"name":"raised roof strip","levels":[{"z":11,"rect":[-9.6,-21.8,-1.25,-19.9]},{"z":12.45},{"z":16.2,"rect":[-1.35,-21.8,-1.25,-19.9]}]},
+      {"name":"roof room, west part","box":[-9.6,-23.5,11,-5.5,-21.7,15.6]},
+      {"name":"roof room parapet","box":[-9.6,-22.2,11,-5.5,-21.7,16.6]},
+      {"name":"roof room","box":[-5.6,-23.5,11,1.2,-21.7,18.27]},
+      {"name":"low hall","levels":[{"z":0,"rect":[-9.6,2.5,8.3,25.8]},{"z":7.85},{"z":8.4,"rect":[-9.6,13.4,8.3,13.5]}]},
+      {"name":"north parapet","box":[-9.6,25.4,7,8.3,25.8,9.8]},
+      {"name":"east parapet","box":[7.950000000000001,2.6,7,8.3,25.8,9]},
+      {"name":"plant","box":[-9.4,14.3,7,-2.2,20.6,9.6]},
+      {"name":"plant upper part","box":[-9.4,16.4,7,-2.2,19.1,11]},
+      {"name":"cooling unit","box":[-5.9,10.2,7,-2.1,14.4,9.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "71877ae0115cffcd8544652d48c8aee1087241df726d759d343e6a1e60433d56",
+      "today": "1081448dfb31db6c81853bec056efdadd4fa26a7d3de6b72795751b61d01716a",
+      "points": "f898fda65907155c62c8b3b7bf5addce4d1e762ff90735e2cbe05cc2267f1963"
+    },
+    "points": 63406,
+    "today": {
+      "wallM": 0.303,
+      "roofM": 0.13,
+      "triangles": 342
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.112,
+      "triangles": 196
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

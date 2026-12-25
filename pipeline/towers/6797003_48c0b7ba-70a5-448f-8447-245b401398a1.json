@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "48c0b7ba-70a5-448f-8447-245b401398a1",
+  "lots": ["6797003","6797046"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "sides of the raised gable",
+      "value": "upright, 0.65 m",
+      "why": "the points show the roof edge above the flat roof, not what closes it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49471.765,21461.447],"angle":-35.1},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-13.8,-16.2],[15.3,-14.5],[13.4,16.5],[-15,14.8]]},{"z":5}]},
+      {"name":"raised gable","levels":[{"z":0,"outline":[[-5.3,-6.6],[5.6,-6],[4.3,16],[-6.8,15.3]]},{"z":5.65,"outline":[[-5.3,-6.6],[5.6,-6],[4.3,16],[-6.8,15.3]]},{"z":7.05,"outline":[[0.05,-6.32],[0.15,-6.31],[-1.15,15.66],[-1.25,15.65]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "48d8bc911347f5fc015840dab750885db13a857efbca550cdd6b5e0a9d9671a8",
+      "today": "9e4e0f5d86b191af42776c690c975eee6611583a9f73aba05f984706ffe166ce",
+      "points": "3a465c68df2ea37865fffabc771dfde3b04257387fcc553e9ea0989641c82f41"
+    },
+    "points": 97945,
+    "today": {
+      "wallM": 0.618,
+      "roofM": 0.108,
+      "triangles": 186
+    },
+    "model": {
+      "wallM": 0.416,
+      "roofM": 0.093,
+      "triangles": 44
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.606,
+    "pastSilentShare": 0.07
+  }
+}

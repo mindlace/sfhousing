@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "022c8219-3e60-449a-926b-df47c4cb2afa",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "monitor sides",
+      "value": "upright and closed",
+      "why": "the points show the two roof levels, and few points on the sides between them"
+    },
+    {
+      "what": "north eave thickness",
+      "value": "0.35 m",
+      "why": "the points show the wall 0.6 m behind the roof's edge, not the eave's underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55079.593,20943.332],"angle":16.4},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-37.3,-27,37.3,26.5]},{"z":4.9},{"z":4.9,"rect":[-37.3,-27,37.3,27.1]},{"z":5.25}]},
+      {"name":"south monitor","box":[-37.3,-21.3,0,37.3,-14.5,6.75]},
+      {"name":"middle monitor","box":[-37.3,-3.5,0,37.3,3.3,6.75]},
+      {"name":"north monitor","box":[-37.3,14.4,0,37.3,21.3,6.75]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1543518c8cc6479527ec35130d90585a41f9eee5ff816545010f43114a699edf",
+      "today": "125d713198e63e516bab180ee7ce02056dfbd012287993173867c5b559b837fe",
+      "points": "10ec632b4d4a48abfcce4f6d22a9a32f5af7eb20a044685c260d1b36ceaf889b"
+    },
+    "points": 292443,
+    "today": {
+      "wallM": 0.143,
+      "roofM": 0.66,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.104,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

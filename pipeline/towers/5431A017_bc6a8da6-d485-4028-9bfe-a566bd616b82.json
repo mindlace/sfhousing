@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bc6a8da6-d485-4028-9bfe-a566bd616b82",
+  "lots": ["5431A017"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "2.4 m in from the roof edge",
+      "why": "the west wall shows this inset at both its ends; parked vehicles stand under the other edges and no wall points show there"
+    },
+    {
+      "what": "north and south end walls",
+      "value": "within 0.5 m of the roof edge",
+      "why": "few points; the west end wall stands so"
+    },
+    {
+      "what": "roof edge and canopy thickness",
+      "value": "0.55 m and 0.3 m",
+      "why": "few points on the edges"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52480.774,21347.303],"angle":-15.9},
+  "pastFootprintM": 1.7,
+  "shape": {
+    "solids": [
+      {"name":"roof","levels":[{"z":4.4,"outline":[[-30.8,-13.6],[-5.3,-13.6],[-5.3,-31],[16.6,-31],[16.6,36.4],[-2.2,36.4],[-2.2,5.4],[-30.8,5.4]]},{"z":4.95}]},
+      {"name":"walls","levels":[{"z":0,"outline":[[-30.4,-11],[-2.9,-11],[-2.9,-30.7],[14.2,-30.7],[14.2,35.9],[0.3,35.9],[0.3,3],[-30.4,3]]},{"z":4.6}]},
+      {"name":"north canopy","box":[0.8,35.6,3.35,13.8,37.9,3.65]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b74928b84759e7709f583e470a82bc04bf77bbe60d3f839a77198fa29118c260",
+      "today": "6d630150dbed33882a472a9bc5b6c3618c3448f6bcfc2fec9b6814bf11f48536",
+      "points": "8832f98f55733b474663358aa7cb89e2bd947e1267704e994b190aafccb4ae39"
+    },
+    "points": 182920,
+    "today": {
+      "wallM": 1.512,
+      "roofM": 0.066,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 1.069,
+      "roofM": 0.048,
+      "triangles": 76
+    },
+    "pastFootprintM": 1.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

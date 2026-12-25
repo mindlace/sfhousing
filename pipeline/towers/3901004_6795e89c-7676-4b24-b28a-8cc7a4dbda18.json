@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6795e89c-7676-4b24-b28a-8cc7a4dbda18",
+  "lots": ["3901004","3903004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall under the roof edge",
+      "value": "straight down from the roof edge",
+      "why": "few points fall on the walls beside the freeway and the trees"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51389.297,26121.37],"angle":4.2},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"west hall","levels":[{"z":0,"outline":[[-33.4,-32.3],[-24.5,-32.4],[-5.5,-22.7],[0,-20],[8.5,-16.8],[12.4,-15.5],[12.4,19.3],[-33.4,26.8]]},{"z":5.8}]},
+      {"name":"east hall","levels":[{"z":0,"outline":[[12.4,-15.5],[21.5,-12.8],[35,-9.2],[48.5,-7],[48.5,13.4],[12.4,19.3]]},{"z":7.4}]},
+      {"name":"stair head","box":[9.1,-13.2,0,13.4,-8.7,8.6]},
+      {"name":"roof house","box":[4.6,8,5,11,10.9,7.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "40600e86579842a7dc4aa798ca12a22104ba2416927d030255d397c09211a40d",
+      "today": "9ed2b344798f3f8ddee61471a60660ebec6a2db01908d8ccb0b2bf30fdaf4d4e",
+      "points": "bfebd9db6a4e7f304207448012b616ad7ab343a3f1bc5b5ef3435cc16ec72d07"
+    },
+    "points": 301519,
+    "today": {
+      "wallM": 0.669,
+      "roofM": 0.668,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.267,
+      "roofM": 0.147,
+      "triangles": 88
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

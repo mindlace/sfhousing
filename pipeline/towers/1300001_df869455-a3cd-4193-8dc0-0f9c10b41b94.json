@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "df869455-a3cd-4193-8dc0-0f9c10b41b94",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.6 m",
+      "why": "The points show the tops only; the back faces are not seen."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48025.012,30042.001],"angle":9},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-30.5,-10.3,30.6,10]},{"z":4.15},{"z":4.2,"rect":[-30.5,-10,30.6,8]},{"z":5.05,"rect":[-30.5,-1.05,30.6,-0.95]}]},
+      {"name":"south parapet","box":[-30.5,-10.6,4,30.3,-10,4.85]},
+      {"name":"east stepped parapet","levels":[{"z":0,"rect":[30.3,-10.6,30.9,10]},{"z":4.85},{"z":4.85,"rect":[30.3,-7.4,30.9,7]},{"z":5.35},{"z":5.35,"rect":[30.3,-4.5,30.9,4.2]},{"z":5.95},{"z":5.95,"rect":[30.3,-1.5,30.9,1.2]},{"z":6.45}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bdb183472981981a9746f33e76c32085274746bc247e9e795eb1d4d8388b8658",
+      "today": "694ec9039a12b6c838236c438c183c76a6473fa4c9cb0bd7d1f970d821588e6c",
+      "points": "e1681c9d16fc0674b6b77d0ae59d7df29d1a50b9ae9a521aef47144df5ad555b"
+    },
+    "points": 141196,
+    "today": {
+      "wallM": 0.163,
+      "roofM": 0.129,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.053,
+      "triangles": 96
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

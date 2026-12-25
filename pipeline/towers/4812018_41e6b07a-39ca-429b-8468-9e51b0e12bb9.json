@@ -1,0 +1,41 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "41e6b07a-39ca-429b-8468-9e51b0e12bb9",
+  "lots": ["4812018","4812037"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[53695.488,21321.39],"angle":-35.6},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"widest bay","levels":[{"z":0,"rect":[-37.2,-18.75,-5,11.92]},{"z":8.118},{"z":8.217,"rect":[-37.2,-18.7478,-5,10.7899]},{"z":9.45,"rect":[-37.2,-3.45,-5,-3.35]}]},
+      {"name":"second bay","levels":[{"z":0,"rect":[-5,-10.98,10.15,11.92]},{"z":8.118},{"z":8.843,"rect":[-5,-10.98,10.15,3.611]},{"z":9.45,"rect":[-5,-3.45,10.15,-3.35]}]},
+      {"name":"third bay","levels":[{"z":0,"rect":[10.15,-3.45,42,11.92]},{"z":8.118},{"z":9.45,"rect":[10.15,-3.45,42,-3.35]}]},
+      {"name":"narrowest bay","levels":[{"z":0,"rect":[42,2.78,57.18,11.92]},{"z":8.118},{"z":8.907,"rect":[42,2.78,57.18,2.88]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "acb2bcd28c3779d8687c7d3718c92c9394345d02d1b2e11264370c9b0f980b19",
+      "today": "ff481a40518aa5ac76b97bc217dd0b1199bbbcc6d07ee121243f688b5f3c44dd",
+      "points": "ff61c890026e2e3a73e618930c2bc86937a96603727b000ab28958973c82b7ad"
+    },
+    "points": 174400,
+    "today": {
+      "wallM": 0.134,
+      "roofM": 0.299,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.058,
+      "roofM": 0.062,
+      "triangles": 56
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2e3f0741-c6c9-452d-8a8c-0441363efa6a",
+  "lots": ["6220002"],
+  "name": {"text":"Coffman Pool","source":"OpenStreetMap, https://www.openstreetmap.org/way/288705759"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "plant screen thickness",
+      "value": "0.5 m",
+      "why": "Read from the aerial; the points show only its top."
+    },
+    {
+      "what": "walls below the roofs",
+      "value": "solid to the ground",
+      "why": "Trees hide parts of the lower walls from the points."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51012.07,19920.242],"angle":-19.6},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"hall, south bay","levels":[{"z":0,"rect":[-11.9,-27.7,9.75,-17.4]},{"z":10.32},{"z":12.95,"rect":[-11.9,-27.7,9.75,-27.6]}]},
+      {"name":"hall, middle bay","levels":[{"z":0,"rect":[-11.9,-18.98,9.75,-2.9]},{"z":9.38},{"z":12.25,"rect":[-11.9,-14.2,9.75,-14.1]}]},
+      {"name":"hall, north bay","levels":[{"z":0,"rect":[-11.9,-4.95,9.75,12.6]},{"z":8.27},{"z":11.28,"rect":[-11.9,0.5,9.75,0.6]}]},
+      {"name":"hall, north-west end","levels":[{"z":0,"rect":[-11.9,12.5,0.4,19.9]},{"z":6.45},{"z":8.27,"rect":[-11.9,12.5,0.4,12.6]}]},
+      {"name":"hall, north-east end","levels":[{"z":0,"rect":[8,12.5,9.75,17.2]},{"z":7.1},{"z":8.27,"rect":[8,12.5,9.75,12.6]}]},
+      {"name":"east wing, north","levels":[{"z":0,"rect":[9.65,1.8,13.1,23.6]},{"z":4.02},{"z":7.6,"rect":[9.65,23.5,13.1,23.6]}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[9.65,1.8,14.9,12.9]},{"z":4.02},{"z":5.84,"rect":[9.65,12.8,14.9,12.9]}]},
+      {"name":"east wing, south end","levels":[{"z":0,"rect":[9.65,-2.7,14.9,1.9]},{"z":4.02},{"z":4.95,"rect":[9.65,-2.7,14.9,-2.6]}]},
+      {"name":"north wing, west of the plant well","levels":[{"z":0,"rect":[-3.9,17,0.4,23.6]},{"z":6.51},{"z":7.6,"rect":[-3.9,23.5,0.4,23.6]}]},
+      {"name":"north wing, east of the plant well","levels":[{"z":0,"rect":[8,17,9.75,23.6]},{"z":6.51},{"z":7.6,"rect":[8,23.5,9.75,23.6]}]},
+      {"name":"north wing, behind the plant well","levels":[{"z":0,"rect":[0.3,21.9,8.1,23.6]},{"z":7.32},{"z":7.6,"rect":[0.3,23.5,8.1,23.6]}]},
+      {"name":"plant well floor","box":[0.3,12.5,0,8.1,22,7.12]},
+      {"name":"plant well screen","levels":[{"z":6,"rect":[0.3,12.6,8.1,22],"holes":[[[0.8,13],[7.6,13],[7.6,21.5],[0.8,21.5]]]},{"z":8.45}]},
+      {"name":"north-west wing","levels":[{"z":0,"rect":[-12,19,-3.9,26.9]},{"z":6.32},{"z":8.32,"rect":[-12,26.8,-3.9,26.9]}]},
+      {"name":"north-west wing, west strip","levels":[{"z":0,"rect":[-12.9,11.8,-11.8,26.9]},{"z":4.5},{"z":8.32,"rect":[-12.9,26.8,-11.8,26.9]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ea77f93e3722a501d6f24a1af78633aca338846594434d91de476c8a78b60b35",
+      "today": "b07320fe49be62a6d8718e1786053e89ceaaf6117a098ac125b8028afa88c19d",
+      "points": "0c3de52d08d09a8a2911941a012967495742b1bb63c50fc2ca9262b31279fe21"
+    },
+    "points": 105170,
+    "today": {
+      "wallM": 0.46,
+      "roofM": 0.109,
+      "triangles": 220
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.1,
+      "triangles": 180
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.199,
+    "pastSilentShare": 0
+  }
+}

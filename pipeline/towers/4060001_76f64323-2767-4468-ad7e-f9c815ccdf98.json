@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "76f64323-2767-4468-ad7e-f9c815ccdf98",
+  "lots": ["4060001","4060004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy slab thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "underside of the east overhang",
+      "value": "3.3 m",
+      "why": "wall points at the recessed face stop near 3.2 m and the face above has few points"
+    },
+    {
+      "what": "solid base under the roof plant",
+      "value": "solid to the roof",
+      "why": "the frames under the plant are hidden from above"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53289.053,25200.267],"angle":4.4},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-28.7,-26.3],[28.4,-26.3],[28.4,26.5],[-28.7,26.5]]},{"z":3.3},{"z":3.3,"outline":[[-28.7,-26.3],[30,-26.3],[30,26.5],[-28.7,26.5]]},{"z":6.4},{"z":6.85,"outline":[[29.9,-26.3],[30,-26.3],[30,26.5],[29.9,26.5]]}]},
+      {"name":"south canopy","box":[15.5,-28,3.5,22.7,-26,3.8]},
+      {"name":"fire wall","box":[-28.7,4.1,6,28.3,4.5,7.3]},
+      {"name":"cooling plant","box":[-11.5,-0.7,6,-2.3,2.9,10]},
+      {"name":"cooling plant top","box":[-10.7,0.2,9.5,-3.2,2.7,11.3]},
+      {"name":"ducts","box":[18.3,2.4,6,26.3,5.6,8.3]},
+      {"name":"air unit","box":[20.4,-1.8,6,23.8,0.6,8.55]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8bd78c567d5acf9932f50b4945004a2c0e35fab14647ba5bc74bdbac22c6e903",
+      "today": "b519646bc43e766e8550524c42d4566babc20cfc59042e688577db891e83d133",
+      "points": "54f4677d8fbeb9f6369fc6f4f1caef6b4d534ff76ef3dbd222a04888328f1287"
+    },
+    "points": 311788,
+    "today": {
+      "wallM": 0.426,
+      "roofM": 0.248,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.251,
+      "roofM": 0.127,
+      "triangles": 134
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

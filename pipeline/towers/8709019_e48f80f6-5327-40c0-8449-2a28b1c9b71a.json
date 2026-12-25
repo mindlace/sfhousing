@@ -1,0 +1,69 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e48f80f6-5327-40c0-8449-2a28b1c9b71a",
+  "lots": ["8709019"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "open garage sides",
+      "value": "solid walls",
+      "why": "the decks' openings are not drawn"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show its line and top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52741.523,26059.429],"angle":44.8},
+  "pastFootprintM": 4.4,
+  "shape": {
+    "solids": [
+      {"name":"garage south","levels":[{"z":0,"outline":[[-22.2,-39.1],[15.6,-39.1],[15.6,-24.9],[-17,-24.9],[-17,-12.8],[-22.2,-12.8]]},{"z":10.35}]},
+      {"name":"garage east","levels":[{"z":0,"outline":[[-3.4,-25],[15.6,-25],[15.6,1],[-3.4,1]]},{"z":10.35}]},
+      {"name":"garage north-east","levels":[{"z":0,"outline":[[-3.4,0.9],[15.6,0.9],[15.6,40.6],[-3.4,40.6]]},{"z":10.35,"outline":[[-3.4,0.9],[15.6,0.9],[15.6,40.6],[-3.4,40.6]]},{"z":10.7,"outline":[[-3.4,12],[15.6,12],[15.6,40.6],[-3.4,40.6]]}]},
+      {"name":"garage north-west","levels":[{"z":0,"outline":[[-17,19.4],[-3,19.4],[-3,40.6],[-15.8,40.6],[-15.8,30.4],[-17,30.4]]},{"z":10.7}]},
+      {"name":"roof ramp","levels":[{"z":0,"outline":[[-17,-25],[-3.3,-25],[-3.3,19.5],[-17,19.5]]},{"z":7.65,"outline":[[-17,-25],[-3.3,-25],[-3.3,19.5],[-17,19.5]]},{"z":10.35,"outline":[[-17,-25],[-3.3,-25],[-3.3,-24.9],[-17,-24.9]]}]},
+      {"name":"ramp parapet","levels":[{"z":0,"outline":[[-17,-12.8],[-16.7,-12.8],[-16.7,19.5],[-17,19.5]]},{"z":8.9,"outline":[[-17,-12.8],[-16.7,-12.8],[-16.7,19.5],[-17,19.5]]},{"z":10.85,"outline":[[-17,-12.8],[-16.7,-12.8],[-16.7,-12.7],[-17,-12.7]]}]},
+      {"name":"south parapet","box":[-22.2,-39.1,7,15.6,-38.8,11.6]},
+      {"name":"south-west parapet","box":[-22.2,-39.1,7,-21.9,-12.8,11.6]},
+      {"name":"south-west return parapet","box":[-22.2,-13.1,7,-16.7,-12.8,11.6]},
+      {"name":"east parapet","box":[15.3,-39.1,7,15.6,40.6,11.95]},
+      {"name":"north parapet","box":[-15.8,40.3,7,15.6,40.6,11.95]},
+      {"name":"north-west parapet","box":[-15.8,30.4,7,-15.5,40.6,11.95]},
+      {"name":"north-west step parapet","box":[-17,30.1,7,-15.5,30.4,11.95]},
+      {"name":"west parapet","box":[-17,19.4,7,-16.7,30.4,11.95]},
+      {"name":"ramp end wall","box":[-17,19.4,7,-3.1,19.7,12.1]},
+      {"name":"middle roof house","box":[-2.6,6.6,10,1.2,25.6,14.5]},
+      {"name":"east roof house","box":[7.2,13.9,10,14.6,32.4,14.7]},
+      {"name":"north stair","box":[9.7,33.3,0,15.6,40.6,14.4]},
+      {"name":"north stair head","box":[12.5,33.3,10,15.6,37,15.8]},
+      {"name":"south stair","box":[9.7,-39.1,0,15.6,-32,14.1]},
+      {"name":"south stair head","box":[12.5,-35.4,10,15.6,-32,15.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "16445f3eedc48b71931dd7bb22fbb92dda64c908617e48f812598a9c1fb31991",
+      "today": "a98940cff433cabaf5ce5ea1a929a51a7510b0010c7c26775e20d86be9ca1cf0",
+      "points": "bb711301b79bfcaec7d7565b9277dd10a3eda0d86cb80b3c8bdc1db9f7c486f9"
+    },
+    "points": 241110,
+    "today": {
+      "wallM": 1.129,
+      "roofM": 0.672,
+      "triangles": 630
+    },
+    "model": {
+      "wallM": 0.224,
+      "roofM": 0.19,
+      "triangles": 210
+    },
+    "pastFootprintM": 4.4,
+    "pastSupportM": 0.172,
+    "pastSilentShare": 0.02
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a52abdda-d310-44b0-8715-bf3592bce221",
+  "lots": ["3760027","3760028"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof fall along the building",
+      "value": "four level lengths, each 0.15 to 0.35 m lower",
+      "why": "the ridges fall about 0.7 m evenly from front to back"
+    },
+    {
+      "what": "plant bases",
+      "value": "solid down to the roof",
+      "why": "the points do not show the legs of the racks"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52173.665,26951.973],"angle":44.6},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"front block","box":[-24.5,-11.4,0,-15,11.2,7.65]},
+      {"name":"south gable 1","levels":[{"z":0,"rect":[-15.5,-11.4,-5,0]},{"z":3.95},{"z":5.1,"rect":[-15.5,-6,-5,-5.9]}]},
+      {"name":"north gable 1","levels":[{"z":0,"rect":[-15.5,0,-5,11.2]},{"z":3.95},{"z":4.9,"rect":[-15.5,5.6,-5,5.7]}]},
+      {"name":"south gable 2","levels":[{"z":0,"rect":[-5,-11.4,5,0]},{"z":3.8},{"z":4.95,"rect":[-5,-6,5,-5.9]}]},
+      {"name":"north gable 2","levels":[{"z":0,"rect":[-5,0,5,11.2]},{"z":3.8},{"z":4.8,"rect":[-5,5.6,5,5.7]}]},
+      {"name":"south gable 3","levels":[{"z":0,"rect":[5,-11.4,15,0]},{"z":3.6},{"z":4.75,"rect":[5,-6,15,-5.9]}]},
+      {"name":"north gable 3","levels":[{"z":0,"rect":[5,0,15,11.2]},{"z":3.6},{"z":4.55,"rect":[5,5.6,15,5.7]}]},
+      {"name":"south gable 4","levels":[{"z":0,"rect":[15,-11.4,24.6,0]},{"z":3.3},{"z":4.4,"rect":[15,-6,24.6,-5.9]}]},
+      {"name":"north gable 4","levels":[{"z":0,"rect":[15,0,24.6,11.2]},{"z":3.3},{"z":4.25,"rect":[15,5.6,24.6,5.7]}]},
+      {"name":"plant deck west","box":[-15.5,2.6,3,-10.8,8,5.8]},
+      {"name":"plant west","box":[-12.9,2.7,3,-11.1,7.6,6.8]},
+      {"name":"plant middle row","box":[-6,2.7,3,5.4,4.6,6.4]},
+      {"name":"plant middle back","box":[-6,4.6,3,-2.4,8,5.7]},
+      {"name":"fan 1","box":[-1.5,4.8,3,-0.2,7.7,6.8]},
+      {"name":"fan 2","box":[5.9,4.8,3,7.4,7.7,6.8]},
+      {"name":"plant south west","box":[-14.8,-6,3,-5.1,-4,6.4]},
+      {"name":"plant south middle","box":[3.9,-6.3,3,5.5,-4,6.7]},
+      {"name":"plant south east","box":[12.4,-6,3,13.6,-3.6,6.3]},
+      {"name":"plant east","box":[13,2.7,3,17,4.2,6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c14f468c61e0a9aef2f55f37e74e04f1c83a5741e4f7571ecee0f3ae95280e92",
+      "today": "c548af5155f72c3ab7bd98f6175052b619ddfe1014cc870da15e2b748d18df20",
+      "points": "23d082d261c7680b4ab52260d88e1cfdec9799c7e008d28d4018cf349f5d3c7a"
+    },
+    "points": 107260,
+    "today": {
+      "wallM": 0.382,
+      "roofM": 0.47,
+      "triangles": 408
+    },
+    "model": {
+      "wallM": 0.268,
+      "roofM": 0.355,
+      "triangles": 336
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

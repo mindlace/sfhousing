@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c9e03987-1eb7-48d5-a59d-c6d4783446e3",
+  "lots": ["5211028"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "the points show its top and outer face, not its inner one exactly"
+    },
+    {
+      "what": "east wall and its parapet",
+      "value": "straight at x 12.0",
+      "why": "the wall stands against the neighbour; only its south end is in the points, the rest is taken from the aerial"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53483.712,23550.677],"angle":-35.5},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-11,-27.2],[12,-27.2],[12,27.7],[-11,27.7]]},{"z":7.25},{"z":7.25,"outline":[[-11,-27.2],[12,-27.2],[12,27.7],[-11,27.7]],"holes":[[[-10.5,-26.7],[11.5,-26.7],[11.5,27.2],[-10.5,27.2]]]},{"z":8.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "522af798f6e26de20af6877b8f64b97758cacc9c04574a6210bd79f6fad75cde",
+      "today": "b2d80c7890afc90eb32e4d601787e7a95f4396f40b4bddcd510bfe8a362700a6",
+      "points": "3087d23a810882d125301cfb6e4b1f9333af26faebe378f2e543f97d15b84e9c"
+    },
+    "points": 126043,
+    "today": {
+      "wallM": 0.292,
+      "roofM": 0.234,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.164,
+      "roofM": 0.141,
+      "triangles": 28
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.521,
+    "pastSilentShare": 0
+  }
+}

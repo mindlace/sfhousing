@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ac4d22fb-a825-41f7-a096-8c269e672f2b",
+  "lots": ["0723043"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid wedges under the solar panels",
+      "value": "filled to the roof",
+      "why": "the panels stand on open racks; the space below is not drawn"
+    },
+    {
+      "what": "east canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49903.933,27694.465],"angle":9.2},
+  "pastFootprintM": 3.1,
+  "shape": {
+    "solids": [
+      {"name":"west part","levels":[{"z":0,"outline":[[-23.9,-7],[-17.5,-7],[-17.5,-8.2],[-14,-8.2],[-14,-7],[-1.6,-7],[-1.6,-8.2],[1.8,-8.2],[1.8,-7],[8.2,-7],[8.2,6.25],[6.8,6.25],[6.8,8.1],[3,8.1],[3,6.25],[-2.8,6.25],[-2.8,8.1],[-6.6,8.1],[-6.6,6.25],[-9.1,6.25],[-9.1,8.1],[-12.9,8.1],[-12.9,6.25],[-18.7,6.25],[-18.7,8.1],[-22.5,8.1],[-22.5,6.25],[-23.9,6.25]]},{"z":8.57}]},
+      {"name":"east part","levels":[{"z":0,"outline":[[7.8,-7],[14.3,-7],[14.3,-8.2],[17.7,-8.2],[17.7,-7],[24,-7],[24,6.25],[22.7,6.25],[22.7,8.1],[18.9,8.1],[18.9,6.25],[13.1,6.25],[13.1,8.1],[9.3,8.1],[9.3,6.25],[7.8,6.25]]},{"z":9.48}]},
+      {"name":"roof stair house","box":[-1.9,-2.3,8,2.1,1,11.07]},
+      {"name":"solar array north west","levels":[{"z":8,"rect":[-19.9,1.6,-6.2,4.1]},{"z":8.65,"rect":[-19.9,1.6,-6.2,4.1]},{"z":10.65,"rect":[-19.9,3.9999999999999996,-6.2,4.1]}]},
+      {"name":"solar array south west","levels":[{"z":8,"rect":[-18.7,-5.1,7,-2.5]},{"z":8.67,"rect":[-18.7,-5.1,7,-2.5]},{"z":10.82,"rect":[-18.7,-2.6,7,-2.5]}]},
+      {"name":"solar array north east","levels":[{"z":9,"rect":[8,0.3,19.4,5.4]},{"z":9.77,"rect":[8,0.3,19.4,5.4]},{"z":10.68,"rect":[8,5.300000000000001,19.4,5.4]}]},
+      {"name":"solar array south east","levels":[{"z":9,"rect":[9.1,-5.5,20.3,-2.1]},{"z":9.77,"rect":[9.1,-5.5,20.3,-2.1]},{"z":10.36,"rect":[9.1,-2.2,20.3,-2.1]}]},
+      {"name":"east canopy","box":[23.9,-6,2.6,27,0,2.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5993089290da21f97facbbbb2a150368b77fe914459dc3dd23acb3465c84b8f7",
+      "today": "7ad090b63a6c91f59dc0ac690b533fbdebf40f831a7850cdade67be59b3f40d8",
+      "points": "91e49a7d7047d7df7dfa55f87a33fe9aa012da397bb4cebdda4586fe157c8b80"
+    },
+    "points": 64371,
+    "today": {
+      "wallM": 0.18,
+      "roofM": 0.136,
+      "triangles": 284
+    },
+    "model": {
+      "wallM": 0.137,
+      "roofM": 0.061,
+      "triangles": 278
+    },
+    "pastFootprintM": 3.1,
+    "pastSupportM": 0.021,
+    "pastSilentShare": 0
+  }
+}

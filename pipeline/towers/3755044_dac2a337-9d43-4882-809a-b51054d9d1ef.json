@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "dac2a337-9d43-4882-809a-b51054d9d1ef",
+  "lots": ["3755044","3755049","3755053","3755256"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.25 to 0.3 m",
+      "why": "the points show the tops of the overhanging penthouse roofs, not their undersides"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the top points only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51634.008,26742.174],"angle":44.9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"rect":[-15.2,-11,14.9,10]},{"z":13.15},{"z":13.15,"rect":[-15.2,-11,14.9,10],"holes":[[[-14.8,-10.6],[14.5,-10.6],[14.5,9.6],[-14.8,9.6]]]},{"z":14}]},
+      {"name":"front penthouse","box":[-15.2,-9.2,13,12.1,-4,15.95]},
+      {"name":"front penthouse roof","box":[-15.2,-10.1,15.65,12.1,-4,15.95]},
+      {"name":"front penthouse, east end","box":[12,-9.2,13,14.9,-4,15.4]},
+      {"name":"front penthouse, east roof","box":[12,-9.6,15.1,14.9,-4,15.4]},
+      {"name":"upper penthouse","box":[-15.2,-4.1,13,3.7,3.1,19.1]},
+      {"name":"upper penthouse roof","box":[-15.2,-4.5,18.85,4.1,3.5,19.1]},
+      {"name":"rear penthouse","levels":[{"z":13,"rect":[-15.2,3,-9.3,10]},{"z":16.5},{"z":16.95,"rect":[-15.2,3,-9.3,4]}]},
+      {"name":"rear plant","box":[-15.2,3.9,16,-10.5,5.1,17.8]},
+      {"name":"stair head, low part","box":[9.1,-4.1,13,11.5,-0.3,16.4]},
+      {"name":"stair head","box":[11.4,-4.1,13,14.5,-0.3,17.4]},
+      {"name":"terrace plant","box":[-2.7,6.8,13,0.6,8.2,15.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8d7936baf25f1552048e93e08de9240ca483b13b8aaf9c6e99c8f89ceecc576c",
+      "today": "ad9f31ac3cdaa4346ec81f12c5711d699b6104c211b21af62d4c4f17f52a6ba3",
+      "points": "129d607f92d32f844702b7a983b3fb29c02b501ff79932ecd589ae09cfb257e4"
+    },
+    "points": 67868,
+    "today": {
+      "wallM": 0.527,
+      "roofM": 1.09,
+      "triangles": 1540
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.28,
+      "triangles": 194
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

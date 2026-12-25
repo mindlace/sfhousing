@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e8e2b606-709e-45c9-8100-32951261355e",
+  "lots": ["7560003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "terrace",
+      "value": "solid to the ground",
+      "why": "the points show its top and edges, not what is under it"
+    },
+    {
+      "what": "north end of the terrace and its two houses",
+      "value": "y 29",
+      "why": "the next building's roof hangs over it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48061.316,23402.59],"angle":18.3},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"gymnasium","levels":[{"z":0,"rect":[-19.8,-10.8,20,19.5]},{"z":13.8},{"z":14.35,"rect":[-4.5,4.3,4.7,4.4]}]},
+      {"name":"cross wing","levels":[{"z":0,"rect":[-22.2,-16.8,22.4,-10.7]},{"z":9.7}]},
+      {"name":"west stair tower","levels":[{"z":0,"rect":[-10.3,-16.8,-4,-10.7]},{"z":14}]},
+      {"name":"east stair tower","levels":[{"z":0,"rect":[4.3,-16.8,10.5,-10.7]},{"z":14}]},
+      {"name":"front hall","levels":[{"z":0,"rect":[-10,-29.7,10.2,-16.7]},{"z":11.2}]},
+      {"name":"west wing","levels":[{"z":0,"rect":[-17.3,-26.6,-11.8,-16.7]},{"z":7.1},{"z":7.1,"rect":[-17.3,-22.8,-11.8,-16.7]},{"z":8.4},{"z":9.3,"rect":[-17.3,-19.5,-11.8,-16.7]}]},
+      {"name":"west wing, inner part","levels":[{"z":0,"rect":[-11.9,-24,-9.9,-16.7]},{"z":8.6}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[12,-26.6,17.6,-16.7]},{"z":7.1},{"z":7.1,"rect":[12,-22.8,17.6,-16.7]},{"z":8.4},{"z":9.3,"rect":[12,-19.5,17.6,-16.7]}]},
+      {"name":"east wing, inner part","levels":[{"z":0,"rect":[10.1,-24,12.1,-16.7]},{"z":8.6}]},
+      {"name":"terrace","levels":[{"z":0,"outline":[[-20,19.4],[20.1,19.4],[20.1,25.3],[10.4,25.3],[10.4,29],[-10.5,29],[-10.5,25.3],[-20,25.3]]},{"z":4.8}]},
+      {"name":"terrace house west","levels":[{"z":4,"rect":[-10.5,23.6,-3.9,29]},{"z":8.7}]},
+      {"name":"terrace house east","levels":[{"z":4,"rect":[4.2,23.6,10.5,29]},{"z":8.7}]},
+      {"name":"bay west","levels":[{"z":4,"rect":[-9.8,19.4,-4.8,21.1]},{"z":8.9}]},
+      {"name":"bay east","levels":[{"z":4,"rect":[4.8,19.4,9.9,21.1]},{"z":8.9}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f1d175c860233e0925c28544a3087e8588d26b8b79a44f62f485ce8fda7f58c2",
+      "today": "1eddfa20577ed5ab69740bbafac8256ce9b1b690426bb13b94fd8de6be79f133",
+      "points": "56e4f9b5ad6bbbea58f0ac878671eccd5cbf69e91e6ea91f7ee695d7e8205ae5"
+    },
+    "points": 231001,
+    "today": {
+      "wallM": 0.654,
+      "roofM": 0.518,
+      "triangles": 526
+    },
+    "model": {
+      "wallM": 0.413,
+      "roofM": 0.318,
+      "triangles": 310
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

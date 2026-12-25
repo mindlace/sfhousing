@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7eb150fd-2603-405e-b11d-d7b8b5f96773",
+  "lots": ["5262009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet top width",
+      "value": "0.3 m",
+      "why": "the points show a sloped inner face but not where its flat top ends"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53134.055,23053.326],"angle":-35.9},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-11.8,-42.6],[12,-42.6],[11.5,42.9],[-12.2,42.9]]},{"z":4}]},
+      {"name":"canted parapet","levels":[{"z":4,"outline":[[-11.8,-42.6],[12,-42.6],[11.5,42.9],[-12.2,42.9]],"holes":[[[-9.9,-42],[10,-42],[9.6,42.3],[-10.3,42.3]]]},{"z":5,"outline":[[-11.8,-42.6],[12,-42.6],[11.5,42.9],[-12.2,42.9]],"holes":[[[-11.5,-42.3],[11.7,-42.3],[11.2,42.6],[-11.9,42.6]]]}]},
+      {"name":"low roof ridge","levels":[{"z":4,"outline":[[-9.9,-42],[10,-42],[9.6,42.3],[-10.3,42.3]]},{"z":4.4,"outline":[[0,-42],[0.1,-42],[-0.2,42.3],[-0.3,42.3]]}]},
+      {"name":"penthouse","levels":[{"z":0,"rect":[-6.3,-4.9,5.9,5.3]},{"z":8.05},{"z":8.05,"rect":[-6.3,-4.9,5.9,5.3],"holes":[[[-5.6,-4.2],[5.2,-4.2],[5.2,4.6],[-5.6,4.6]]]},{"z":8.7,"outline":[[-6.3,-4.9],[5.9,-4.9],[5.9,5.3],[-6.3,5.3]],"holes":[[[-6,-4.6],[5.6,-4.6],[5.6,5],[-6,5]]]}]},
+      {"name":"west duct","levels":[{"z":3.8,"rect":[-10,-2.9,-6,0.7]},{"z":4.2},{"z":5.5,"rect":[-6.4,-2.9,-6,0.7]}]},
+      {"name":"east duct","levels":[{"z":3.8,"rect":[5.6,-2.9,9.7,0.7]},{"z":4.2},{"z":5.5,"rect":[5.6,-2.9,6,0.7]}]},
+      {"name":"side shed","box":[11.4,0.6,0,15,9.3,2.45]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f893f744989ad8be0ec0f94822e266b7574b42514440a8ba4b5326344bc091b3",
+      "today": "84c578a7035d540a95af5f242d71cf4bce6219cea660eb65a23d8de8e34a8bec",
+      "points": "96d5c8f4f2311ffddfffbd8d787803d5169267234ac9485780db109f114fe2cc"
+    },
+    "points": 208020,
+    "today": {
+      "wallM": 0.226,
+      "roofM": 0.264,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.113,
+      "triangles": 132
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

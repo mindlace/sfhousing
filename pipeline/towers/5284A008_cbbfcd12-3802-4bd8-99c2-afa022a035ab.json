@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cbbfcd12-3802-4bd8-99c2-afa022a035ab",
+  "lots": ["5284A008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the eave's underside",
+      "value": "4.4 m, flat",
+      "why": "the points show the roof's top and the walls set back under it, not the underside of the eave"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52525.121,23183.323],"angle":-35.5},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-85.7,-30.7,85.7,30.4]},{"z":4.5}]},
+      {"name":"gable roof","levels":[{"z":4.4,"rect":[-85.9,-31.3,85.9,31.1]},{"z":4.7,"rect":[-85.9,-31.3,85.9,31.1]},{"z":9.8,"rect":[-85.9,-0.05,85.9,0.05]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c0108bb510dbbef34c49527050acf88406e61e12381295ac49474b5c6a1ed5bb",
+      "today": "ff623c7c490458cae2b2975476428d6061e0b8a4167a37acc08e7120289250a5",
+      "points": "976f60610549989aa0c342941b1f10f2f076c5c643c2bba6b359ff554bd012ce"
+    },
+    "points": 1000942,
+    "today": {
+      "wallM": 0.33,
+      "roofM": 0.682,
+      "triangles": 1832
+    },
+    "model": {
+      "wallM": 0.208,
+      "roofM": 0.056,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "af33f596-ab0d-4ee2-ab9d-8ad04ff530e3",
+  "lots": ["9900027"],
+  "name": {"text":"James R. Herman Cruise Terminal","source":"OpenStreetMap way 262476981 (ODbL)"},
+  "sources": [
+    "LiDAR",
+    "City aerial 2023",
+    "City aerial 2025"
+  ],
+  "guesses": [
+    {
+      "what": "glass walls stand under the roof edges",
+      "value": "straight down",
+      "why": "few points return from the glazed west and south fronts"
+    },
+    {
+      "what": "undersides of the canopies, the gallery and the gangway",
+      "value": "0.3 to 0.4 m canopies; gallery from 5.3 m; gangway from 4.4 m",
+      "why": "the points show their tops and only parts of their undersides"
+    },
+    {
+      "what": "solid stairs at the gallery's ends",
+      "value": "filled to the ground",
+      "why": "the points show only the slope"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52309.626,30167.287],"angle":-6.7},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"west hall south","levels":[{"z":0,"rect":[-22.3,-93.9,-6.6,-55]},{"z":10.2,"rect":[-22.3,-93.9,-6.6,-55]},{"z":11.35,"rect":[-22.3,-55.1,-6.6,-55]}]},
+      {"name":"west hall middle","levels":[{"z":0,"rect":[-22.3,-55,-15.6,-17]},{"z":10.26,"rect":[-22.3,-55,-15.6,-17]},{"z":11.35,"rect":[-22.3,-55,-15.6,-54.9]}]},
+      {"name":"west hall middle by core","levels":[{"z":0,"rect":[-15.6,-55,-12.6,-38.3]},{"z":10.87,"rect":[-15.6,-55,-12.6,-38.3]},{"z":11.35,"rect":[-15.6,-55,-12.6,-54.9]}]},
+      {"name":"west hall north","levels":[{"z":0,"rect":[-22.3,-17,-15.6,24.7]},{"z":10.26,"rect":[-22.3,-17,-15.6,24.7]},{"z":11.09,"rect":[-22.3,24.599999999999998,-15.6,24.7]}]},
+      {"name":"west hall north by core","levels":[{"z":0,"rect":[-15.6,-1.8,-12.6,24.7]},{"z":10.6,"rect":[-15.6,-1.8,-12.6,24.7]},{"z":11.09,"rect":[-15.6,24.599999999999998,-12.6,24.7]}]},
+      {"name":"slot floor","box":[-15.6,-38.3,0,-12.6,-1.8,4.5]},
+      {"name":"east hall south","levels":[{"z":0,"rect":[-3.4,-90.5,17.3,-39]},{"z":10.73,"rect":[-3.4,-90.5,17.3,-39]},{"z":12.25,"rect":[-3.4,-90.5,17.3,-90.4]}]},
+      {"name":"east hall middle","levels":[{"z":0,"rect":[-1.8,-39,17.3,-2.5]},{"z":10.73,"rect":[-1.8,-39,17.3,-2.5]},{"z":11.96,"rect":[-1.8,-2.6,17.3,-2.5]}]},
+      {"name":"east hall north","levels":[{"z":0,"rect":[-1.8,-2.5,17.3,39.2]},{"z":10.68,"rect":[-1.8,-2.5,17.3,39.2]},{"z":11.96,"rect":[-1.8,-2.5,17.3,-2.4]}]},
+      {"name":"link","levels":[{"z":0,"rect":[-6.6,-83.4,-3.4,-61.2]},{"z":9.98,"rect":[-6.6,-83.4,-3.4,-61.2]},{"z":10.6,"rect":[-6.6,-61.300000000000004,-3.4,-61.2]}]},
+      {"name":"entrance canopy","box":[-6.6,-92.2,3.8,-3.4,-83.4,4.15]},
+      {"name":"core south","box":[-12.6,-61.2,0,-1.8,-39.2,11.2]},
+      {"name":"core plant south","box":[-12.6,-53,0,-1.8,-46,12.45]},
+      {"name":"core middle","box":[-12.6,-39.2,0,-1.8,-1.5,11.92]},
+      {"name":"core well floor","box":[-12.6,-1.5,0,-1.8,13,10.1]},
+      {"name":"core well screen","levels":[{"z":0,"rect":[-12.6,-1.5,-1.8,13],"holes":[[[-11.8,2.6],[-11.8,8.2],[-2.8,8.2],[-2.8,2.6]]]},{"z":12.3}]},
+      {"name":"core north","levels":[{"z":0,"rect":[-12.6,13,-1.8,35.5]},{"z":10.84,"rect":[-12.6,13,-1.8,35.5]},{"z":11.52,"rect":[-12.6,13,-1.8,13.1]}]},
+      {"name":"core north end","levels":[{"z":0,"rect":[-12.6,35.5,-1.8,65]},{"z":10.84,"rect":[-12.6,35.5,-1.8,65]},{"z":11.5,"rect":[-12.6,64.9,-1.8,65]}]},
+      {"name":"core parapet south","levels":[{"z":0,"outline":[[-12.6,-61.2],[-1.8,-61.2],[-1.8,-52.8],[-12.6,-52.8]],"holes":[[[-12.2,-60.800000000000004],[-12.2,-53.199999999999996],[-2.2,-53.199999999999996],[-2.2,-60.800000000000004]]]},{"z":12.46}]},
+      {"name":"core parapet north","levels":[{"z":0,"outline":[[-12.6,12.6],[-1.8,12.6],[-1.8,65],[-12.6,65]],"holes":[[[-12.2,13],[-12.2,64.6],[-2.2,64.6],[-2.2,13]]]},{"z":12.46}]},
+      {"name":"gallery","box":[17.2,-9.8,5.3,20,86.7,9.2]},
+      {"name":"gallery stair south","levels":[{"z":0,"rect":[17.2,-20.2,20,-9.7]},{"z":0.2,"rect":[17.2,-20.2,20,-9.7]},{"z":6,"rect":[17.2,-9.799999999999999,20,-9.7]}]},
+      {"name":"gallery stair north","levels":[{"z":0,"rect":[17.2,86.6,20,95.5]},{"z":0.2,"rect":[17.2,86.6,20,95.5]},{"z":6,"rect":[17.2,86.6,20,86.69999999999999]}]},
+      {"name":"gallery wall","box":[16.6,39,0,17.4,94,5.4]},
+      {"name":"gangway","box":[13.2,39.1,4.4,16.4,93.8,5.9]},
+      {"name":"yard canopy west","box":[-1.8,56,4.1,0,103.1,4.5]},
+      {"name":"yard canopy north","box":[-0.1,101.9,4.1,15,103.1,4.5]},
+      {"name":"yard canopy under gangway","box":[13.7,93.6,4.1,15,102,4.5]},
+      {"name":"yard canopy east","levels":[{"z":2.7,"outline":[[7.6,78.7],[16.8,78.7],[16.8,97.8],[12.4,97.8],[12.4,103.1],[7.6,103.1]]},{"z":3.05}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "83364f3acee0e447090825ce9e4ef089d3d49a904452b9ca634fa8e14bd48f31",
+      "today": "ccbdc04cb84f91912a4bdb10db23d342e65dc6664042e5ee8a753290f874fb0a",
+      "points": "4430a03ae516ffe8f5a37adb836c1589a6b0ffc92011695b88ab05241375db91"
+    },
+    "points": 535546,
+    "today": {
+      "wallM": 1.636,
+      "roofM": 0.769,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.213,
+      "roofM": 0.128,
+      "triangles": 444
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.234,
+    "pastSilentShare": 0
+  }
+}

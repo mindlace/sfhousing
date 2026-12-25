@@ -1,0 +1,79 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2efd6b88-8cbf-4816-a27a-2d169420355b",
+  "lots": ["0782036"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ground floor under the terraces",
+      "value": "solid",
+      "why": "few points reach under the terrace deck"
+    },
+    {
+      "what": "balcony slab and beam thickness",
+      "value": "0.25 to 0.3 m",
+      "why": "the points show the upper faces only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49927.21,27175.465],"angle":9.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"ground floors","levels":[{"z":0,"outline":[[-9.3,-17.05],[-1.35,-17.05],[-1.35,17.1],[-9.3,17.1]]},{"z":6}]},
+      {"name":"top floor","levels":[{"z":5.9,"outline":[[-9.95,-17.05],[-1.35,-17.05],[-1.35,17.1],[-9.95,17.1],[-9.95,14.4],[-9.3,14.4],[-9.3,10.9],[-9.95,10.9],[-9.95,6.2],[-9.3,6.2],[-9.3,2.4],[-9.95,2.4],[-9.95,-2.4],[-9.3,-2.4],[-9.3,-6.1],[-9.95,-6.1],[-9.95,-10.9],[-9.3,-10.9],[-9.3,-14.4],[-9.95,-14.4]]},{"z":9.1}]},
+      {"name":"lower roof","levels":[{"z":0,"outline":[[-1.5,-17.05],[2.85,-17.05],[2.85,17.1],[-1.5,17.1]]},{"z":7.9}]},
+      {"name":"balcony 1 at 3.6","box":[-10.8,-14.4,3.6,-9.2,-10.9,3.85]},
+      {"name":"balcony front 1 at 3.6","box":[-10.8,-14.4,3.6,-10.5,-10.9,4.8]},
+      {"name":"balcony 1 at 6.2","box":[-10.8,-14.4,6.2,-9.2,-10.9,6.45]},
+      {"name":"balcony front 1 at 6.2","box":[-10.8,-14.4,6.2,-10.5,-10.9,7.4]},
+      {"name":"balcony 2 at 3.6","box":[-10.8,-6.1,3.6,-9.2,-2.4,3.85]},
+      {"name":"balcony front 2 at 3.6","box":[-10.8,-6.1,3.6,-10.5,-2.4,4.8]},
+      {"name":"balcony 2 at 6.2","box":[-10.8,-6.1,6.2,-9.2,-2.4,6.45]},
+      {"name":"balcony front 2 at 6.2","box":[-10.8,-6.1,6.2,-10.5,-2.4,7.4]},
+      {"name":"balcony 3 at 3.6","box":[-10.8,2.4,3.6,-9.2,6.2,3.85]},
+      {"name":"balcony front 3 at 3.6","box":[-10.8,2.4,3.6,-10.5,6.2,4.8]},
+      {"name":"balcony 3 at 6.2","box":[-10.8,2.4,6.2,-9.2,6.2,6.45]},
+      {"name":"balcony front 3 at 6.2","box":[-10.8,2.4,6.2,-10.5,6.2,7.4]},
+      {"name":"balcony 4 at 3.6","box":[-10.8,10.9,3.6,-9.2,14.4,3.85]},
+      {"name":"balcony front 4 at 3.6","box":[-10.8,10.9,3.6,-10.5,14.4,4.8]},
+      {"name":"balcony 4 at 6.2","box":[-10.8,10.9,6.2,-9.2,14.4,6.45]},
+      {"name":"balcony front 4 at 6.2","box":[-10.8,10.9,6.2,-10.5,14.4,7.4]},
+      {"name":"solar panels 1","levels":[{"z":9,"outline":[[-8,-15.8],[-4.8,-15.8],[-4.8,-1.5],[-8,-1.5]]},{"z":9.6},{"z":9.85,"outline":[[-4.9,-15.8],[-4.8,-15.8],[-4.8,-1.5],[-4.9,-1.5]]}]},
+      {"name":"solar panels 2","levels":[{"z":9,"outline":[[-8,-0.5],[-4.8,-0.5],[-4.8,15.8],[-8,15.8]]},{"z":9.6},{"z":9.85,"outline":[[-4.9,-0.5],[-4.8,-0.5],[-4.8,15.8],[-4.9,15.8]]}]},
+      {"name":"terraces","levels":[{"z":0,"outline":[[2.7,-17.05],[7.6,-17.05],[7.6,8.6],[2.7,8.6]]},{"z":2.4}]},
+      {"name":"terrace wall 1","box":[2.7,-17.049999999999997,2.3,7.6,-16.75,4.6]},
+      {"name":"terrace wall 2","box":[2.7,-12.85,2.3,7.6,-12.549999999999999,4.6]},
+      {"name":"terrace wall 3","box":[2.7,-8.55,2.3,7.6,-8.25,4.6]},
+      {"name":"terrace wall 4","box":[2.7,-4.25,2.3,7.6,-3.9499999999999997,4.6]},
+      {"name":"terrace wall 5","box":[2.7,-0.04999999999999999,2.3,7.6,0.25,4.6]},
+      {"name":"terrace wall 6","box":[2.7,4.1499999999999995,2.3,7.6,4.45,4.6]},
+      {"name":"terrace wall 7","box":[2.7,8.299999999999999,2.3,7.6,8.6,4.6]},
+      {"name":"terrace front","box":[7.3,-17.05,2.3,7.6,8.6,3.5]},
+      {"name":"terrace beam","box":[7.3,-17.05,4.3,7.6,8.6,4.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c2c55a4f521d3fa21f44181d82b057737986c0a304597332805f3ae6738c433e",
+      "today": "e8e6054a741e01188fb08921c4cab3f969c8d044787a6c7b36c9e41abb744b91",
+      "points": "daeee8e55f5083daaec500b6e29cf9728b3418a8b40e08dc6f52ebc959fc7c92"
+    },
+    "points": 86316,
+    "today": {
+      "wallM": 0.423,
+      "roofM": 0.282,
+      "triangles": 126
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.095,
+      "triangles": 592
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

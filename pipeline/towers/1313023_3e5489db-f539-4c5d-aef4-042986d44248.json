@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3e5489db-f539-4c5d-aef4-042986d44248",
+  "lots": ["1313023"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north terrace",
+      "value": "solid, ends at y 26.5 m",
+      "why": "the points show its deck; its far edge is taken from the mapped footprint"
+    },
+    {
+      "what": "roof plant enclosure",
+      "value": "solid from the roof up",
+      "why": "only its top is well seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43063.766,27594.85],"angle":-5.8},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"north block","box":[-20.8,10.2,0,14.3,23.4,7.85]},
+      {"name":"stair block","box":[14.2,10.2,0,17.4,16.4,8.6]},
+      {"name":"connector","box":[9.6,8,0,17.1,10.3,7.93]},
+      {"name":"east wing","box":[4.4,-26.3,0,17.3,8.1,7.9]},
+      {"name":"south-east wing","box":[17.2,-26.3,0,23.6,-10.1,7.98]},
+      {"name":"roof plant enclosure","levels":[{"z":5,"outline":[[8.7,-5.6],[9.7,-7.6],[11.8,-8.8],[17.7,-8.8],[17.7,-4.7],[12.9,-4.7],[12.9,4.4],[8.7,4.4]]},{"z":10.27}]},
+      {"name":"low hall","box":[-19.3,-22.8,0,4.5,10.3,4.34]},
+      {"name":"low hall west side","box":[-20.8,4.2,0,-19.2,10.3,4.34]},
+      {"name":"plant west","box":[-17.6,-2.7,4,-14.5,5.5,6.72]},
+      {"name":"plant south-west","box":[-16.9,-12.1,4,-14.2,-9.6,6.97]},
+      {"name":"low hall north-east corner","box":[4.3,8,0,9.8,10.3,4.05]},
+      {"name":"north terrace","box":[-20.8,23.3,0,13.2,26.5,3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8a367ff0c45bd730a4b66a0df6fef460e8f12ab65416c247ce17bbf077d13e80",
+      "today": "587bd4c8011a108786164486aed322f12ef4af7f904c1b55f19e9686553181b8",
+      "points": "9dbb6983779aa3bc279f47f90b66a272cd8b72a31dfca9f97603f36ebf62904f"
+    },
+    "points": 162922,
+    "today": {
+      "wallM": 0.246,
+      "roofM": 0.469,
+      "triangles": 494
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.27,
+      "triangles": 202
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.273,
+    "pastSilentShare": 0
+  }
+}

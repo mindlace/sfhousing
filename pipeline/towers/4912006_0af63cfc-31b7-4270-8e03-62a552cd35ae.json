@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0af63cfc-31b7-4270-8e03-62a552cd35ae",
+  "lots": ["4912006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east and west walls",
+      "value": "on the mapped footprint",
+      "why": "the neighbours stand against them and no points show a wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52939.097,20999.907],"angle":-35.6},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-14.9,-30.1],[14.8,-30.1],[14.8,30.8],[-14.9,30.8]]},{"z":5.62}]},
+      {"name":"east parapet","levels":[{"z":0,"outline":[[14.4,-30.1],[14.8,-30.1],[14.8,30.8],[14.4,30.8]]},{"z":6.25}]},
+      {"name":"roof house","box":[-11.9,17.8,5,-7.7,20.7,6.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bd4875dc3e967fe7b9a9e72b514d2c70037041b20aa6f76a8cea26931370f76e",
+      "today": "2e6c8e932c0fe9af1d89c346f45edd91a8d0c2318bee0eedee9db77317309ca2",
+      "points": "b487ca2f5b09db3bfb52456b2f1a3d328266c37299ad739c30d444b96f4bacdb"
+    },
+    "points": 175876,
+    "today": {
+      "wallM": 0.375,
+      "roofM": 0.069,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.358,
+      "roofM": 0.058,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

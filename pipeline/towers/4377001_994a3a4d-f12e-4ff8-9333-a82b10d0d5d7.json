@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "994a3a4d-f12e-4ff8-9333-a82b10d0d5d7",
+  "lots": ["4377001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "under the eaves, straight down",
+      "why": "The building touches the ones on both sides, so no points show these walls."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53565.62,23834.49],"angle":4.9},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[8.6,-50.9],[9.6,50.9],[-8.6,50.9],[-9.6,-50.9]]},{"z":7.85},{"z":10.1,"outline":[[-0.75,-50.9],[0.2,50.9],[0.1,50.9],[-0.85,-50.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "65a0c5d04914c64264119857cd6b1c8a723db1de44ff0c53122dbfe044106aff",
+      "today": "8425646d78de996256976bd778203b8a7d92e6641de056bf711789ffb1b3f813",
+      "points": "d093a70ffb8f1c7941cf5791a05aa3f80ad9a8c6fc39f2f51e2c414d5f94393a"
+    },
+    "points": 121598,
+    "today": {
+      "wallM": 0.286,
+      "roofM": 0.535,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.246,
+      "roofM": 0.115,
+      "triangles": 20
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

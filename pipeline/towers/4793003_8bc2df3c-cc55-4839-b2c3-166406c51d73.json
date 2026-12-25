@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8bc2df3c-cc55-4839-b2c3-166406c51d73",
+  "lots": ["4793003","4793015","4793017"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east and west walls",
+      "value": "straight down from the roof edge",
+      "why": "the neighbours stand against them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53953.117,21323.239],"angle":-35.1},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"gable hall","levels":[{"z":0,"outline":[[-13.2,-23],[13.5,-23],[13.5,1.2],[-13.2,1.2]]},{"z":6.95},{"z":8.15,"outline":[[0,-23],[0.1,-23],[0.1,1.2],[0,1.2]]}]},
+      {"name":"gable hall south end","levels":[{"z":0,"outline":[[-8.9,-29.3],[13.5,-29.3],[13.5,-23],[-8.9,-23]]},{"z":6.95},{"z":7.35,"outline":[[-8.9,-29.3],[9,-29.3],[9,-23],[-8.9,-23]]},{"z":8.15,"outline":[[0,-29.3],[0.1,-29.3],[0.1,-23],[0,-23]]}]},
+      {"name":"low corner","box":[-13.2,-29.3,0,-8.9,-23,6.1]},
+      {"name":"north wing","levels":[{"z":0,"outline":[[-13.2,1.2],[-1.1,1.2],[-1.1,31.9],[-13.2,31.9]]},{"z":7.4},{"z":7.9,"outline":[[-1.2,1.2],[-1.1,1.2],[-1.1,31.9],[-1.2,31.9]]}]},
+      {"name":"low north-east part","box":[-1.1,1.2,0,13.5,27.1,4.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b4def1eaeb663a2ad5907c83dbacc92ec848addc3a92fe330616bf3775ae85a7",
+      "today": "b770f9d598b76c59f7431cfbb7b85ebace8b79ac9da49ce480ec8be8a5f1ac22",
+      "points": "cce82a920cd0b65c84f6f3174fceb299ae2b489d557b221d9522129ffb1dce86"
+    },
+    "points": 103354,
+    "today": {
+      "wallM": 0.852,
+      "roofM": 0.634,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.156,
+      "roofM": 0.081,
+      "triangles": 70
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

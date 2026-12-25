@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "76545840-e2d8-4763-b214-e5d82448766e",
+  "lots": ["4851022","4851023"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south and east walls",
+      "value": "y -15.0 and x 15.3",
+      "why": "The neighbours stand against them and hide the walls; the roof ends there."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53408.315,21065.981],"angle":-35.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.25,-15],[15.3,-15],[15.3,14.9],[-15.25,14.9]]},{"z":7.65},{"z":8.9,"outline":[[-0.05,-15],[0.05,-15],[0.05,14.9],[-0.05,14.9]]}]},
+      {"name":"skylight","box":[4.4,1.7,7.5,7.85,5.2,9.1]},
+      {"name":"skylight","box":[4.4,-5.4,7.5,7.85,-2.2,9.1]},
+      {"name":"skylight","box":[4.4,-12.7,7.5,7.85,-9.4,9.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9e23163be471985d609926b462c82d7c1cc2e8ebf1f5f18a4634198e6e05cf05",
+      "today": "2cb9ea3001d74f0b706a7341f5b27d418c0fecdbee735d2097ddbd44af601018",
+      "points": "de9afa3cddeb57bdc8a91219f515e9bf64d30450ef984b87936e7fda63df44fd"
+    },
+    "points": 93102,
+    "today": {
+      "wallM": 0.16,
+      "roofM": 0.074,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.07,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

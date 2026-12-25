@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "49e12ce3-2526-4e57-b0a6-a79d56c51d2a",
+  "lots": ["5589A003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long walls",
+      "value": "y -30.8 and 31.0",
+      "why": "the roof edge overhangs the wall by up to about 0.5 m; one plane is drawn between the two"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52426.005,23043.966],"angle":-35.4},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-85.7,-30.8,85.7,31]},{"z":4.95},{"z":9.95,"rect":[-85.7,0.05,85.7,0.15]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f775ad47a629dc900e24bb437edd6703c5aaf891da2723497adc4b88b8a67488",
+      "today": "1428eeaba8833e78efe71224365d40d157aa73e61352cf97684c2d8193b2376a",
+      "points": "c1b43a90008af86ee77508d863624cc531331a2c1894ca82b113159ce680436c"
+    },
+    "points": 773201,
+    "today": {
+      "wallM": 0.357,
+      "roofM": 0.677,
+      "triangles": 1852
+    },
+    "model": {
+      "wallM": 0.076,
+      "roofM": 0.053,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4109665b-60dd-43c9-a260-fb9899b1324e",
+  "lots": ["4294012"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "east lean-to walls",
+      "value": "solid to the ground",
+      "why": "few points stand under its roof edge, so it may be partly open"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53353.078,24247.628],"angle":4.3},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-25.1,-12],[20.8,-12],[20.8,12.6],[-25.1,12.6]]},{"z":6.38},{"z":6.55,"outline":[[-23.8,-9.3],[19.2,-9.3],[19.2,9.8],[-23.8,9.8]]},{"z":6.75,"outline":[[-21.2,-7],[17.4,-7],[17.4,7.6],[-21.2,7.6]]},{"z":6.92,"outline":[[-19.5,-5],[15.9,-5],[15.9,5.4],[-19.5,5.4]]},{"z":7.08,"outline":[[-17.8,-1],[14.2,-1],[14.2,1.2],[-17.8,1.2]]}]},
+      {"name":"east lean-to","box":[20.8,-11.7,0,24.6,12.6,4.97]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d259b2724d5acbde4958002aaf19e114492dbf8ce55d1cfe31d15f491f949f6b",
+      "today": "d4d80c583ce8388ae570f26955e2ff6f8c9f2bbb5089b1bf3fbc3f93a8a1c99c",
+      "points": "e2aef233fa61270e2bab5705f46894e2d74de57666f7910ae1344b742ec9800e"
+    },
+    "points": 124268,
+    "today": {
+      "wallM": 0.472,
+      "roofM": 0.145,
+      "triangles": 206
+    },
+    "model": {
+      "wallM": 0.164,
+      "roofM": 0.069,
+      "triangles": 56
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.317,
+    "pastSilentShare": 0.06
+  }
+}

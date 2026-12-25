@@ -1,0 +1,69 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1377f2cc-060a-4b5c-8f11-f5bffb5fff58",
+  "lots": ["0042022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "side galleries",
+      "value": "solid below 9.7 m",
+      "why": "Balconies stand behind trees; few points reach the recessed wall"
+    },
+    {
+      "what": "north porch",
+      "value": "solid below 7.0 m",
+      "why": "Points show its top and front edge only"
+    },
+    {
+      "what": "foot of the walls",
+      "value": "0 m",
+      "why": "The points stop at the garden deck near 4.5 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51168.377,30116.017],"angle":-5.8},
+  "pastFootprintM": 2.6,
+  "shape": {
+    "solids": [
+      {"name":"main","levels":[{"z":0,"rect":[-6.6,-19.2,6.1,11.1]},{"z":12.65}]},
+      {"name":"side galleries","levels":[{"z":0,"rect":[-8.2,-18.4,7.8,10]},{"z":9.7}]},
+      {"name":"north wing","levels":[{"z":0,"rect":[-8.4,10.6,8,17.2]},{"z":10}]},
+      {"name":"north porch","levels":[{"z":0,"rect":[-8.4,17,8,18.6]},{"z":7}]},
+      {"name":"west stair bay","levels":[{"z":0,"rect":[-7.8,9.1,-6,11.3]},{"z":12.65}]},
+      {"name":"east stair bay","levels":[{"z":0,"rect":[5.6,9.1,7.4,11.3]},{"z":12.65}]},
+      {"name":"west pier","levels":[{"z":12,"outline":[[-8,9.1],[-6,9.1],[-6,9.799999999999999],[-7.2,9.799999999999999],[-7.2,10.600000000000001],[-6,10.600000000000001],[-6,11.3],[-8,11.3]]},{"z":14.2}]},
+      {"name":"east pier","levels":[{"z":12,"outline":[[5.5,9.1],[7.6,9.1],[7.6,11.3],[5.5,11.3],[5.5,10.600000000000001],[6.8,10.600000000000001],[6.8,9.799999999999999],[5.5,9.799999999999999]]},{"z":14.2}]},
+      {"name":"west stair bay","levels":[{"z":0,"rect":[-7.8,-5.8,-6,-2.3]},{"z":12.65}]},
+      {"name":"east stair bay","levels":[{"z":0,"rect":[5.6,-5.8,7.4,-2.3]},{"z":12.65}]},
+      {"name":"west pier","levels":[{"z":12,"outline":[[-8,-5.8],[-6,-5.8],[-6,-5.1],[-7.2,-5.1],[-7.2,-3],[-6,-3],[-6,-2.3],[-8,-2.3]]},{"z":14.2}]},
+      {"name":"east pier","levels":[{"z":12,"outline":[[5.5,-5.8],[7.6,-5.8],[7.6,-2.3],[5.5,-2.3],[5.5,-3],[6.8,-3],[6.8,-5.1],[5.5,-5.1]]},{"z":14.2}]},
+      {"name":"west stair bay","levels":[{"z":0,"rect":[-7.8,-19.4,-6,-17.4]},{"z":12.65}]},
+      {"name":"east stair bay","levels":[{"z":0,"rect":[5.6,-19.4,7.4,-17.4]},{"z":12.65}]},
+      {"name":"west pier","levels":[{"z":12,"outline":[[-8,-19.4],[-6,-19.4],[-6,-18.7],[-7.2,-18.7],[-7.2,-18.099999999999998],[-6,-18.099999999999998],[-6,-17.4],[-8,-17.4]]},{"z":14.2}]},
+      {"name":"east pier","levels":[{"z":12,"outline":[[5.5,-19.4],[7.6,-19.4],[7.6,-17.4],[5.5,-17.4],[5.5,-18.099999999999998],[6.8,-18.099999999999998],[6.8,-18.7],[5.5,-18.7]]},{"z":14.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2d3acc4244914f052a4365775712ad4bf34b5b9108496264deee0068d9a2d372",
+      "today": "884f9421cd0a91698ad9b16d180e6a93241d42bd58a80eabb89a59d4d90b79b1",
+      "points": "0cee7529991514c20d385922b385d182f7ba6a54565d4df512fa91010029855d"
+    },
+    "points": 73456,
+    "today": {
+      "wallM": 1.069,
+      "roofM": 0.511,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.398,
+      "roofM": 0.249,
+      "triangles": 366
+    },
+    "pastFootprintM": 2.6,
+    "pastSupportM": 0.162,
+    "pastSilentShare": 0.02
+  }
+}

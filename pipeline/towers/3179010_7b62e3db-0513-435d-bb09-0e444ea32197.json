@@ -1,0 +1,42 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7b62e3db-0513-435d-bb09-0e444ea32197",
+  "lots": ["3179010","3179014"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[48140.247,21126.413],"angle":1.1},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-24.4,-16.3],[25.15,-16.3],[25.15,5.5],[-24.4,5.5]]},{"z":5.53},{"z":6.4,"outline":[[-24.4,-5.45],[25.15,-5.45],[25.15,-5.35],[-24.4,-5.35]]}]},
+      {"name":"north aisle, west","levels":[{"z":0,"outline":[[-24.4,4],[-17.7,4],[-17.7,17.1],[-24.4,17.1]]},{"z":3.026},{"z":4.107,"outline":[[-24.4,4],[-17.7,4],[-17.7,4.1],[-24.4,4.1]]}]},
+      {"name":"north aisle","levels":[{"z":0,"outline":[[-17.7,4],[13.1,4],[13.1,13.5],[-17.7,13.5]]},{"z":3.323},{"z":4.107,"outline":[[-17.7,4],[13.1,4],[13.1,4.1],[-17.7,4.1]]}]},
+      {"name":"north aisle, east","levels":[{"z":0,"outline":[[13.1,4],[25.15,4],[25.15,14],[13.1,14]]},{"z":3.282},{"z":4.107,"outline":[[13.1,4],[25.15,4],[25.15,4.1],[13.1,4.1]]}]},
+      {"name":"north lean-to","levels":[{"z":0,"outline":[[-17.7,12.9],[13.1,12.9],[13.1,17.1],[-17.7,17.1]]},{"z":2.68},{"z":3.02,"outline":[[-17.7,12.9],[13.1,12.9],[13.1,13],[-17.7,13]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "07e371e602eb495afeff176536b6dc802a6abace4484172f543cbbb459612459",
+      "today": "e7b8ee482d1723ff864f31cc56f937787a4bc2dfa59cceef1dd1d1c034bbbdcd",
+      "points": "5ff07cb9024de81229a6b4410a33ded0b292355384e374ac572de19520708354"
+    },
+    "points": 173306,
+    "today": {
+      "wallM": 0.649,
+      "roofM": 0.254,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.129,
+      "roofM": 0.061,
+      "triangles": 54
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

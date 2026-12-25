@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7fb18232-6ffa-4b15-9a24-9b1b92cdf02f",
+  "lots": ["4591A083"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "walls",
+      "value": "closed on all four sides",
+      "why": "the points on the north wall are sparse"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55377.649,20882.038],"angle":16.5},
+  "pastFootprintM": 1.7,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-18.9,-12.1,19,12.1]},{"z":7.65},{"z":9.15,"rect":[-18.9,-0.05,19,0.05]}]},
+      {"name":"door canopy","box":[3.8,12,2.2,9,13.8,2.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0339e8c5357338a77603fde512fe2118089e74f97e44d2d66892d4238c47ca02",
+      "today": "c2a6590b5e51c4034e35f1654af0e432d2ce7ea4ee3a75c01e05b2bb4439784e",
+      "points": "43ad989ce6d2afd15a1c895ebb556e83cc9a6938c491506c7c7ced03741a3fda"
+    },
+    "points": 72695,
+    "today": {
+      "wallM": 0.367,
+      "roofM": 0.046,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.032,
+      "triangles": 36
+    },
+    "pastFootprintM": 1.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

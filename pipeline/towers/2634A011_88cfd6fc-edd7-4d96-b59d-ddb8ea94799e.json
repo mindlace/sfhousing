@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "88cfd6fc-edd7-4d96-b59d-ddb8ea94799e",
+  "lots": ["2634A011"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wall under the upper floors",
+      "value": "2.5 m behind the upper wall",
+      "why": "the points show ground 2 m in under the overhang but not the wall itself"
+    },
+    {
+      "what": "lower floors under the wing",
+      "value": "stop 5 m short of the wing's end, 2 m in from its south side",
+      "why": "points on the deck show the wing is open beneath; the wall behind is not seen"
+    },
+    {
+      "what": "wall behind the curved terrace",
+      "value": "in line with the upper wall",
+      "why": "the ground under the terrace is open; the wall is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47091.204,25316.559],"angle":-10.9},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"upper floors","levels":[{"z":7.4,"outline":[[-4.03,-45],[11.8,-41.01],[6.29,27.46],[17.06,33.93],[12.06,42.25],[-4.24,32.45],[-5.85,31.27],[-7.21,29.81],[-8.28,28.13],[-9.03,26.28],[-9.42,24.32],[-9.44,22.33]]},{"z":12.4}]},
+      {"name":"lower floors","levels":[{"z":0,"outline":[[-4.03,-45],[9.35,-41.62],[3.71,28.48],[11.56,33.19],[7.69,39.62],[-4.24,32.45],[-5.85,31.27],[-7.21,29.81],[-8.28,28.13],[-9.03,26.28],[-9.42,24.32],[-9.44,22.33]]},{"z":7.4}]},
+      {"name":"west block","levels":[{"z":0,"outline":[[-8.76,-30.91],[-4.54,-30.57],[-8.63,20.3],[-12.86,19.96]]},{"z":8.2}]},
+      {"name":"southwest annex","levels":[{"z":0,"outline":[[-8.24,-37.36],[-4.02,-37.02],[-4.64,-29.37],[-8.86,-29.71]]},{"z":3.9}]},
+      {"name":"curved terrace","levels":[{"z":6.4,"outline":[[-12.85,19.87],[-8.63,20.21],[-9.03,26.28],[-7.21,29.81],[-1.48,33.53],[12.32,41.82],[10.11,45.5],[-6.05,35.8],[-8.21,34.21],[-10.04,32.26],[-11.48,30],[-12.48,27.51],[-13.01,24.89],[-13.04,22.21]],"holes":[[[1.31,36.26],[3.03,37.29],[1.79,39.34],[0.08,38.31]],[[4.06,37.9],[8.17,40.38],[6.94,42.43],[2.82,39.96]],[[9.2,40.99],[10.92,42.02],[9.68,44.08],[7.96,43.05]]]},{"z":8.2}]},
+      {"name":"wing deck","levels":[{"z":0,"outline":[[4.97,26.67],[17.06,33.93],[10.11,45.5],[-1.98,38.24]]},{"z":3.7}]},
+      {"name":"roof screen, outer","levels":[{"z":12.4,"outline":[[-1.09,-44.25],[-0.6,-44.13],[-6,22.89],[-5.98,24.2],[-5.72,25.49],[-5.23,26.71],[-4.53,27.81],[-3.63,28.77],[-2.58,29.55],[13.79,39.38],[13.53,39.8],[-2.83,29.98],[-3.96,29.15],[-4.92,28.12],[-5.68,26.94],[-6.2,25.63],[-6.47,24.26],[-6.49,22.85]]},{"z":14.1}]},
+      {"name":"roof screen, east","levels":[{"z":12.4,"outline":[[8.42,-41.86],[8.91,-41.73],[3.4,26.67],[2.91,26.63]]},{"z":14.1}]},
+      {"name":"roof screen, wing","levels":[{"z":12.4,"outline":[[0.39,27.3],[15.57,36.42],[15.31,36.85],[0.14,27.73]]},{"z":14.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2730d675c79092f74cfb2b6a8fbd71c8d4e62dd1d88530dd67d57afa46057122",
+      "today": "1d734fbe14b378f521a97bd92b3667757dd06c0e49b4694650e879316a815f49",
+      "points": "81ee7d2291f506122bbd754f10da55d07e5e7c25e5da189aa1caa364b8b96e94"
+    },
+    "points": 184163,
+    "today": {
+      "wallM": 0.659,
+      "roofM": 0.594,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.178,
+      "roofM": 0.169,
+      "triangles": 364
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

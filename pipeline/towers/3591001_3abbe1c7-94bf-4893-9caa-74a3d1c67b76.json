@@ -1,0 +1,76 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3abbe1c7-94bf-4893-9caa-74a3d1c67b76",
+  "lots": ["3591001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "the points show the top edge, not both faces"
+    },
+    {
+      "what": "plant and duct housing as solid boxes",
+      "value": "solid down to the roof",
+      "why": "the points show their tops, not what is beneath"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51037.22,25203.831],"angle":4.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-32.1,-31.3],[42.5,-31.3],[42.5,13.8],[-3.7,13.8],[-3.7,2.7],[-32.1,2.7]]},{"z":11.9}]},
+      {"name":"low wing","box":[-32.1,2,0,-1.6,46.5,7.8]},
+      {"name":"stair wing","box":[-7,13,0,-1.6,26.8,11.9]},
+      {"name":"link","box":[-7,8,0,-3,13.4,11.3]},
+      {"name":"link south","box":[-5.7,2.2,0,-3,8.4,11.3]},
+      {"name":"parapet south","box":[-32.1,-31.3,11,42.5,-30.95,12.6]},
+      {"name":"parapet west","box":[-32.1,-31.3,11,-31.75,2.7,12.6]},
+      {"name":"parapet east","box":[42.15,-31.3,11,42.5,13.8,12.6]},
+      {"name":"parapet north","box":[8,13.450000000000001,11,42.5,13.8,12.6]},
+      {"name":"parapet middle","box":[-32.1,2.35,11,-3.7,2.7,12.6]},
+      {"name":"stair parapet west","box":[-7,13.4,11,-6.65,26.8,12.6]},
+      {"name":"stair parapet east","box":[-1.9500000000000002,13.4,11,-1.6,26.8,12.6]},
+      {"name":"stair parapet north","box":[-7,26.45,11,-1.6,26.8,12.6]},
+      {"name":"low parapet west","box":[-32.1,2.4,7,-31.75,46.5,8.7]},
+      {"name":"low parapet north","box":[-32.1,46.15,7,-1.6,46.5,8.7]},
+      {"name":"low parapet east","box":[-1.9500000000000002,26.5,7,-1.6,46.5,8.7]},
+      {"name":"raised parapet south-west","box":[-26.5,-31.3,11,-19.5,-30.95,13.6]},
+      {"name":"raised parapet south-east","box":[29.6,-31.3,11,36.8,-30.95,13.6]},
+      {"name":"raised parapet west","box":[-32.1,-25.7,11,-31.75,-17,13.6]},
+      {"name":"raised parapet east","box":[42.15,-25.7,11,42.5,-17,13.6]},
+      {"name":"penthouse","box":[-4.2,7.7,11,8.2,13.9,15.6]},
+      {"name":"plant deck","box":[14,2.3,11,25.5,8.2,12.9]},
+      {"name":"plant east","box":[22,2.3,11,25.5,6.6,14.5]},
+      {"name":"plant west","box":[14,3.4,11,19.5,4.7,14.5]},
+      {"name":"duct housing","box":[-11.9,24.3,7,-9,36.7,10.6]},
+      {"name":"skylight 1","levels":[{"z":11,"rect":[14,-18.8,19.4,-15.8]},{"z":11.95},{"z":13.2,"rect":[15.3,-17.35,18.1,-17.25]}]},
+      {"name":"skylight 2","levels":[{"z":11,"rect":[25.4,-18.8,30.799999999999997,-15.8]},{"z":11.95},{"z":13.2,"rect":[26.7,-17.35,29.5,-17.25]}]},
+      {"name":"skylight 3","levels":[{"z":11,"rect":[25.4,-6.5,30.799999999999997,-3.5]},{"z":11.95},{"z":13.2,"rect":[26.7,-5.05,29.5,-4.95]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cf2cd9410b232191ca8f611623f87127b60e2732d54f0cdbf155f916c574b289",
+      "today": "51f841d3f7dfcd752b5106fcad0b28f74d6746d4bfeb56a6f4d61971c04fca74",
+      "points": "8a4fa4f02af0363faae53fdad331c382f7c89b96228f60d6c97fac208112e638"
+    },
+    "points": 390676,
+    "today": {
+      "wallM": 0.333,
+      "roofM": 0.249,
+      "triangles": 808
+    },
+    "model": {
+      "wallM": 0.272,
+      "roofM": 0.208,
+      "triangles": 358
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.298,
+    "pastSilentShare": 0.2
+  }
+}

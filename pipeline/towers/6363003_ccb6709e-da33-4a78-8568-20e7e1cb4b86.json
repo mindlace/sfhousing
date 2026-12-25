@@ -1,0 +1,86 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ccb6709e-da33-4a78-8568-20e7e1cb4b86",
+  "lots": ["6363003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "The points show the roof's top only."
+    },
+    {
+      "what": "porches drawn solid",
+      "value": "3.2 to 3.9 m tall",
+      "why": "The points show their roofs and sides, not how open they are."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51307.307,19574.825],"angle":-19.3},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"ground floors","levels":[{"z":0,"outline":[[-6.9,-14],[7.2,-14],[7.2,-2],[5.7,-2],[5.7,2.3],[7.2,2.3],[7.2,14.5],[-6.9,14.5]]},{"z":3.55}]},
+      {"name":"middle house","box":[-5.9,-4.6,0,5.7,4.9,8.6]},
+      {"name":"middle house bay","box":[-6.9,-4.1,0,-5.9,4.3,6.2]},
+      {"name":"middle roof north","levels":[{"z":8.45,"rect":[-6.6,-0.4,6.3,5.3]},{"z":8.65},{"z":10.4,"rect":[-3.8,2.45,6.3,2.55]}]},
+      {"name":"middle roof south","levels":[{"z":8.45,"rect":[-6.6,-4.95,6.3,0.7]},{"z":8.65},{"z":10.4,"rect":[-3.8,-2.2,6.3,-2.1]}]},
+      {"name":"middle roof cross","levels":[{"z":8.45,"rect":[-6.6,-2.1,6.3,2.5]},{"z":8.65},{"z":10.4,"rect":[-0.05,-2.1,0.05,2.5]}]},
+      {"name":"middle west gable north","levels":[{"z":8.45,"rect":[-6.6,-0.2,-3.8,4.2]},{"z":8.65},{"z":10,"rect":[-6.6,1.95,-3.8,2.05]}]},
+      {"name":"middle west gable south","levels":[{"z":8.45,"rect":[-6.6,-3.9,-3.8,0.5]},{"z":8.65},{"z":10,"rect":[-6.6,-1.75,-3.8,-1.65]}]},
+      {"name":"north low house","box":[-5.9,4.7,0,7.2,14,5.95]},
+      {"name":"north low roof","levels":[{"z":5.8,"rect":[-5.9,4.7,7.8,14]},{"z":5.95},{"z":7.7,"rect":[1.05,4.7,1.15,14]}]},
+      {"name":"south low house","box":[-5.9,-13.5,0,7.2,-4.5,5.95]},
+      {"name":"south low roof","levels":[{"z":5.8,"rect":[-5.9,-13.5,7.8,-4.5]},{"z":5.95},{"z":7.7,"rect":[1.05,-13.5,1.15,-4.5]}]},
+      {"name":"north house","box":[-7.1,13.9,0,5.7,18.5,8.6]},
+      {"name":"north house bay","box":[-1.6,18.4,0,1.7,19.3,8.6]},
+      {"name":"north roof","levels":[{"z":8.45,"rect":[-7.4,13.3,6.3,19.1]},{"z":8.65},{"z":10.4,"rect":[-4.6,16.15,6.3,16.25]}]},
+      {"name":"north bay gable","levels":[{"z":8.45,"rect":[-2.2,16.2,2.2,19.6]},{"z":8.65},{"z":10,"rect":[-0.05,16.2,0.05,19.6]}]},
+      {"name":"north corner gable","levels":[{"z":8.45,"rect":[-6.9,16.2,-3.4,19.3]},{"z":8.65},{"z":9.7,"rect":[-5.2,16.2,-5.1,19.3]}]},
+      {"name":"north west gable","levels":[{"z":8.45,"rect":[-7.8,15.1,-4.8,18.6]},{"z":8.65},{"z":9.7,"rect":[-7.8,16.8,-4.8,16.9]}]},
+      {"name":"north inner east bay","box":[5.7,2.3,0,7.2,5,7.2]},
+      {"name":"north inner east shed","levels":[{"z":7.1,"rect":[5.7,2.3,7.8,5]},{"z":7.25},{"z":7.8,"rect":[5.7,2.3,5.8,5]}]},
+      {"name":"north outer east bay","box":[5.7,13.6,0,7.2,16.2,7.2]},
+      {"name":"north outer east shed","levels":[{"z":7.1,"rect":[5.7,13.6,7.8,16.2]},{"z":7.25},{"z":7.8,"rect":[5.7,13.6,5.8,16.2]}]},
+      {"name":"north inner porch","box":[-8,3,0,-6.9,5.8,3.2]},
+      {"name":"north outer porch","box":[-8,13.2,0,-6.9,16.4,3.2]},
+      {"name":"south house","box":[-7.1,-18.1,0,5.7,-13.5,8.6]},
+      {"name":"south house bay","box":[-1.6,-18.9,0,1.7,-18,8.6]},
+      {"name":"south roof","levels":[{"z":8.45,"rect":[-7.4,-18.7,6.3,-12.9]},{"z":8.65},{"z":10.4,"rect":[-4.6,-15.85,6.3,-15.75]}]},
+      {"name":"south bay gable","levels":[{"z":8.45,"rect":[-2.2,-19.2,2.2,-15.8]},{"z":8.65},{"z":10,"rect":[-0.05,-19.2,0.05,-15.8]}]},
+      {"name":"south corner gable","levels":[{"z":8.45,"rect":[-6.9,-18.9,-3.4,-15.8]},{"z":8.65},{"z":9.7,"rect":[-5.2,-18.9,-5.1,-15.8]}]},
+      {"name":"south west gable","levels":[{"z":8.45,"rect":[-7.8,-18.2,-4.8,-14.7]},{"z":8.65},{"z":9.7,"rect":[-7.8,-16.5,-4.8,-16.4]}]},
+      {"name":"south inner east bay","box":[5.7,-4.6,0,7.2,-1.9,7.2]},
+      {"name":"south inner east shed","levels":[{"z":7.1,"rect":[5.7,-4.6,7.8,-1.9]},{"z":7.25},{"z":7.8,"rect":[5.7,-4.6,5.8,-1.9]}]},
+      {"name":"south outer east bay","box":[5.7,-15.8,0,7.2,-13.2,7.2]},
+      {"name":"south outer east shed","levels":[{"z":7.1,"rect":[5.7,-15.8,7.8,-13.2]},{"z":7.25},{"z":7.8,"rect":[5.7,-15.8,5.8,-13.2]}]},
+      {"name":"south inner porch","box":[-8,-5.4,0,-6.9,-2.6,3.2]},
+      {"name":"south outer porch","box":[-8,-16,0,-6.9,-12.8,3.2]},
+      {"name":"east corner porch","box":[5.7,16.2,0,7.7,18.6,3.9]},
+      {"name":"south gate porch","box":[7.2,-16,0,9.8,-14.7,3.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b85a478d5a8a12e5f2629feaee859aa4a716a7d0c3ede9420c7de0fbccadbf34",
+      "today": "71e10d4568155b7a2f22f6a2ac507a2040e187ce117a404ecc86035be01a04da",
+      "points": "29ce2b955417f7ad4b635ddfae4ef82b173cdd4b3ee362c70f6d08cf21e1073d"
+    },
+    "points": 70032,
+    "today": {
+      "wallM": 0.376,
+      "roofM": 0.097,
+      "triangles": 584
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.077,
+      "triangles": 642
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

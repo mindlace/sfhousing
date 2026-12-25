@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5e4f4f54-9d51-4759-9091-1510ebc10864",
+  "lots": ["3722001","3722002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 to 0.6 m",
+      "why": "Read from the width of the high points along the roof's edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52441.274,28166.332],"angle":44.8},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"rect":[-11.4,-9.7,11.6,8.6]},{"z":17.05},{"z":17.7,"rect":[-11.4,8.5,11.6,8.6]}]},
+      {"name":"street parapet","box":[-11.4,-9.7,16,11.6,-9.2,18.36]},
+      {"name":"side street parapet","box":[11,-9.7,16,11.6,8.6,18.36]},
+      {"name":"west penthouse","box":[-11.4,-9.4,16,-7.2,-5.4,19.35]},
+      {"name":"west penthouse skylight","levels":[{"z":19.05,"rect":[-10.75,-9.05,-7.75,-6.25]},{"z":19.35},{"z":20.4,"rect":[-9.3,-7.7,-9.2,-7.6000000000000005]}]},
+      {"name":"north penthouse","box":[4.3,3.9,16,8.5,8.2,19.45]},
+      {"name":"north penthouse skylight","levels":[{"z":19.15,"rect":[4.9,4.699999999999999,7.9,7.5]},{"z":19.45},{"z":20.4,"rect":[6.3500000000000005,6.05,6.45,6.1499999999999995]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0f55dd40d183972ee1501022188a7bcbf75fc15d96f20dbc565d392165005d09",
+      "today": "b8ffd69be3febff099ea3f412eb68b23085ccd525429c3869be36595a1f83e21",
+      "points": "0308be5bc6e659063909ba4fa38de5953fc382912b944454bde4d84bda71bd4f"
+    },
+    "points": 62573,
+    "today": {
+      "wallM": 0.48,
+      "roofM": 0.797,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.48,
+      "triangles": 92
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

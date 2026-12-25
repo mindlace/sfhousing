@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8aaf2511-5a91-4784-b134-9cfe880d3ee6",
+  "lots": ["2756023"],
+  "sources": [
+    "LiDAR",
+    "City aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "terrace at the south end",
+      "value": "left out",
+      "why": "the mapped footprint goes 3 m further there, but the points show only ground and a low wall, no roof"
+    },
+    {
+      "what": "entrance tower below its roof",
+      "value": "solid",
+      "why": "the points show its roof and little of its walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48567.484,24538.462],"angle":9.3},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"classroom wing","levels":[{"z":0,"outline":[[-0.79,-16.55],[11.18,-15.67],[7.38,36.04],[-3.94,35.21],[-2.88,20.75],[-8.01,20.37],[-6.04,-6.46],[-1.56,-6.13]]},{"z":5.87}]},
+      {"name":"south strip","levels":[{"z":0,"outline":[[0,-27.37],[4.09,-27.07],[3.27,-15.8],[-0.82,-16.1]]},{"z":5.67}]},
+      {"name":"hall","levels":[{"z":0,"outline":[[-12.56,-28.3],[1.45,-27.27],[-0.21,-4.63],[-14.22,-5.66]]},{"z":7.36}]},
+      {"name":"entrance tower","levels":[{"z":0,"outline":[[3.19,-22.93],[7.58,-22.61],[7.32,-19.12],[2.93,-19.44]]},{"z":7.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "01b080a2e5ded737136947515df6ea0cce56df57f0df3251db6abbfbb443da2e",
+      "today": "18827ba1ab2eb8d75796d18b5980c0adbdcc736c5086e148c01082c086d0e7ab",
+      "points": "7e80710cba129079b14ebf198151ce2776163ce1c3ddf3e33d5dd3361857f88f"
+    },
+    "points": 164253,
+    "today": {
+      "wallM": 2.764,
+      "roofM": 0.495,
+      "triangles": 128
+    },
+    "model": {
+      "wallM": 2.913,
+      "roofM": 0.483,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

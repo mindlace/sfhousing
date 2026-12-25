@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b3c9fc8b-5b83-43ed-80f9-e416293adc9a",
+  "lots": ["7281006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "the underside of the eaves is not seen"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the aerial"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43505.322,22240.721],"angle":-21.4},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.4,-0.3,15.8,10.9]},{"z":10.95},{"z":10.95,"rect":[-15.9,-0.8,16,11.4]},{"z":11.15},{"z":12.65,"rect":[-15.9,5.25,16,5.35]}]},
+      {"name":"front","box":[-15.3,-10.4,0,15.4,0,6.8]},
+      {"name":"west wing","box":[-18.7,-10.4,0,-15.2,-4.3,4.5]},
+      {"name":"west wing parapet south","box":[-18.7,-10.4,4.4,-15.2,-10,6]},
+      {"name":"west wing parapet north","box":[-18.7,-4.7,4.4,-15.2,-4.3,6]},
+      {"name":"west wing parapet side","box":[-18.7,-10.4,4.4,-18.3,-4.3,6]},
+      {"name":"east wing","box":[15.3,-10.4,0,19,-4.3,4.5]},
+      {"name":"east wing parapet south","box":[15.3,-10.4,4.4,19,-10,6]},
+      {"name":"east wing parapet north","box":[15.3,-4.7,4.4,19,-4.3,6]},
+      {"name":"east wing parapet side","box":[18.6,-10.4,4.4,19,-4.3,6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e36e805c3cc9084926a5e5bfce2931b9dbb23fcf729768e8c06b81c17dd2dfc9",
+      "today": "924c60dfcbce3ccc04598abfc3fdce0dbe0e37a06d973546caf034e7925f788a",
+      "points": "12b8ea393921cc3fe7d01809257420e619a6ac356a856430905fafdccb08fd80"
+    },
+    "points": 85526,
+    "today": {
+      "wallM": 2.352,
+      "roofM": 0.696,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 2.303,
+      "roofM": 0.67,
+      "triangles": 110
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

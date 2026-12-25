@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4fefbcab-4ee7-4ee3-9af6-8b70a35e7fd2",
+  "lots": ["3511001","3511074","3511075"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north wall of the low wing",
+      "value": "under the roof edge",
+      "why": "few points reach it; the roof edge is measured"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the width of the raised strip"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50889.851,26651.439],"angle":45},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"tall wing","levels":[{"z":0,"outline":[[-15.1,-32.3],[-7.7,-32.2],[-7.7,-7.5],[0,-7.3],[0,18.6],[-15.8,17.9]]},{"z":10.2},{"z":10.2,"outline":[[-15.1,-32.3],[-7.7,-32.2],[-7.7,-7.5],[0,-7.3],[0,18.6],[-15.8,17.9]],"holes":[[[-14.7,-31.9],[-8.1,-31.8],[-8.1,-7.1],[-0.4,-6.9],[-0.4,18.2],[-15.4,17.5]]]},{"z":11.3}]},
+      {"name":"middle wing","levels":[{"z":0,"outline":[[-1,-6.6],[27.4,-5.7],[27.4,3],[-1,1.4]]},{"z":8.3},{"z":8.3,"outline":[[-1,-6.6],[27.4,-5.7],[27.4,3],[-1,1.4]],"holes":[[[-0.5,-6.2],[27,-5.3],[27,2.6],[-0.5,1]]]},{"z":9.2}]},
+      {"name":"north low wing","levels":[{"z":0,"outline":[[4,1.5],[27,2.6],[27,9.1],[4,8.2]]},{"z":4.9}]},
+      {"name":"entry strip","levels":[{"z":0,"outline":[[-0.5,1],[4.4,1],[4.4,17.2],[2.9,18.7],[-0.5,18.5]]},{"z":5.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8a4cec7b166baa2ee95d6ca0b358237dac31c730a9b3e8f3acc130145edba896",
+      "today": "9940556636879d6f577dc430271b015a414b129d53a459b266e13b01f52272c1",
+      "points": "ad975b2ab22d9055d45fe91a0435ab94f0095fd7a533d79db6b47cee04a3b5fc"
+    },
+    "points": 87748,
+    "today": {
+      "wallM": 0.517,
+      "roofM": 0.297,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 0.183,
+      "roofM": 0.15,
+      "triangles": 104
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ed009741-9657-4588-8137-df5cd55cf6b8",
+  "lots": ["4293018","4293019"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north and south walls",
+      "value": "straight, at the lot lines",
+      "why": "The buildings next door hide them from the survey"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53273.508,24244.074],"angle":4.4},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-30.4,-11.7],[-15,-11.7],[10,-11.7],[30.6,-11.7],[30.6,0],[30.6,11.2],[10,11.2],[-15,11.2],[-30.4,11.2]]},{"z":5.68},{"z":6,"outline":[[-28.7,-8],[-15,-9.2],[10,-7.7],[26,-5.5],[26.4,0],[26,7],[10,9.3],[-15,10.7],[-29.3,10.7]]},{"z":6.2,"outline":[[-26.3,-6],[-15,-7],[10,-5.5],[24.2,-2],[24.8,0.5],[24.2,3.5],[10,6],[-15,7.5],[-26.3,7]]},{"z":6.4,"outline":[[-23.5,-2.5],[-15,-3.5],[5,-1.5],[9,-0.5],[10,0.5],[9,1.5],[5,2],[-15,3.5],[-23.5,3]]},{"z":6.48,"outline":[[-21,-1],[-15,-1.2],[-8,-0.6],[-7,-0.3],[-6.5,0],[-7,0.3],[-8,0.6],[-15,1.3],[-21,1]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1255e5adb589e0a2b8484406ca47d1038ed58700dc853b4cf1dcadf2c1e4b0ec",
+      "today": "5f8ca8a0c6bd2125f876c094a055f8d03126e6b629d65a17641111cb46127d38",
+      "points": "5e9ec91d58e865653a26e3d849c16e0f4c61e9b263991dad4244d773bcacf1fd"
+    },
+    "points": 123919,
+    "today": {
+      "wallM": 0.215,
+      "roofM": 0.444,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.326,
+      "triangles": 92
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

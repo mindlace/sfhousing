@@ -1,0 +1,81 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "66db9600-301d-441d-9d01-6450d96a22bf",
+  "lots": ["0409002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof and canopy thickness",
+      "value": "0.2 to 0.35 m at the eaves, flat underneath",
+      "why": "The undersides are hidden from the air."
+    },
+    {
+      "what": "end walls",
+      "value": "y = -30.2 and 31",
+      "why": "The eaves hide them; the lines are where the long walls' points stop."
+    },
+    {
+      "what": "monitor walls",
+      "value": "about 0.5 to 0.7 m inside the monitor roof",
+      "why": "Taken from the roof's shadow in the points, which show no wall."
+    },
+    {
+      "what": "end stairs",
+      "value": "slabs about 0.3 to 0.45 m thick, running in to the end walls",
+      "why": "The points show the tops of the flights and landings only; the railings are left out."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49697.002,30312.787],"angle":9.1},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-8.75,-30.2,0,9.5,31,12.7]},
+      {"name":"hip roof","levels":[{"z":12.6,"rect":[-10.25,-31.55,11.05,32.4]},{"z":12.95},{"z":16.5,"rect":[0.35,-21,0.45,21.8]}]},
+      {"name":"monitor","box":[-2.9,0.6,14,3.7,5.1,17.2]},
+      {"name":"monitor roof","levels":[{"z":17.1,"rect":[-3.55,0.2,4.35,5.5]},{"z":17.35},{"z":18.6,"rect":[0.35,0.2,0.45,5.5]}]},
+      {"name":"canopy","levels":[{"z":4,"rect":[-12.1,-25.4,-8.7,26.1]},{"z":4.2},{"z":5.35,"rect":[-8.8,-25.4,-8.7,26.1]}]},
+      {"name":"dock 1","box":[-10.25,-31.3,0,11.05,32.4,0.9]},
+      {"name":"dock 2","box":[-11.9,-25.4,0,12.1,26.6,0.9]},
+      {"name":"south stair flight 1","levels":[{"z":0.6,"rect":[-7.7,-31.4,-7.1,-30.2]},{"z":3.65,"rect":[-3.6,-31.4,-3,-30.2]}]},
+      {"name":"south stair middle landing","box":[-3.6,-31.4,3.35,-2.4,-30.2,3.65]},
+      {"name":"south stair flight 2","levels":[{"z":3.35,"rect":[-2.78,-31.4,-2.18,-30.2]},{"z":5.4,"rect":[-0.2,-31.4,0.4,-30.2]}]},
+      {"name":"south stair lower landing","box":[-0.2,-32.9,5.1,1.2,-30.2,5.4]},
+      {"name":"south stair flight 3","levels":[{"z":5.1,"rect":[-0.45,-32.9,0.15,-31.4]},{"z":7.35,"rect":[-3.1,-32.9,-2.5,-31.4]}]},
+      {"name":"south stair upper landing","box":[-3.9,-32.9,7.05,-2.5,-30.2,7.35]},
+      {"name":"south stair flight 4","levels":[{"z":7.05,"rect":[-2.84,-31.4,-2.24,-30.2]},{"z":9.35,"rect":[-0.2,-31.4,0.4,-30.2]}]},
+      {"name":"south stair top landing","box":[-0.2,-31.4,9.05,1.2,-30.2,9.35]},
+      {"name":"north stair flight 1","levels":[{"z":0.6,"rect":[-7.26,31,-6.66,32.2]},{"z":3.65,"rect":[-3.6,31,-3,32.2]}]},
+      {"name":"north stair middle landing","box":[-3.6,31,3.35,-2.4,32.2,3.65]},
+      {"name":"north stair flight 2","levels":[{"z":3.35,"rect":[-2.78,31,-2.18,32.2]},{"z":5.4,"rect":[-0.2,31,0.4,32.2]}]},
+      {"name":"north stair lower landing","box":[-0.2,31,5.1,1.2,33.4,5.4]},
+      {"name":"north stair flight 3","levels":[{"z":5.1,"rect":[-0.45,32.2,0.15,33.4]},{"z":7.35,"rect":[-3.1,32.2,-2.5,33.4]}]},
+      {"name":"north stair upper landing","box":[-3.6,31,7.05,-2.5,33.4,7.35]},
+      {"name":"north stair flight 4","levels":[{"z":7.05,"rect":[-2.84,31,-2.24,32.2]},{"z":9.35,"rect":[-0.2,31,0.4,32.2]}]},
+      {"name":"north stair top landing","box":[-0.2,31,9.05,1.2,32.2,9.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c7ba27ecbf4fda1ed53a1638a7f6f4a697cdb91e880dc4924fd78c5551414583",
+      "today": "2d2a0f4d5cfaa6ca4ead3d9ea3b50f9fce40d63827275e6e912728954cf1bfc4",
+      "points": "75a710317b761eeafb1dc054f99b5e5fec49ff523be535c45ac8f9c280169480"
+    },
+    "points": 120422,
+    "today": {
+      "wallM": 0.282,
+      "roofM": 0.047,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.033,
+      "triangles": 348
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.107,
+    "pastSilentShare": 0
+  }
+}

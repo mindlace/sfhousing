@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b83abb59-9c20-496c-8b53-448736145ee2",
+  "lots": ["4241004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north side under the lean-to roof",
+      "value": "closed wall 0.3 m behind the eave",
+      "why": "no points show a wall there; the side may be open"
+    },
+    {
+      "what": "roof thickness at the eaves",
+      "value": "0.25 m",
+      "why": "the undersides have few points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53858.606,24410.939],"angle":4.3},
+  "pastFootprintM": 3.9,
+  "shape": {
+    "solids": [
+      {"name":"shed walls","box":[-30.8,-6.1,0,30.65,6,6.9]},
+      {"name":"gable roof","levels":[{"z":6.8,"rect":[-31.4,-6.45,31.4,6.25]},{"z":7.03,"rect":[-31.4,-6.45,31.4,6.25]},{"z":7.79,"rect":[-31.4,-0.25,31.4,-0.15]}]},
+      {"name":"lean-to","levels":[{"z":0,"rect":[-30.8,5.8,30.65,9.9]},{"z":4.6}]},
+      {"name":"lean-to roof","levels":[{"z":4.5,"rect":[-31.1,6,31.4,10.2]},{"z":4.75,"rect":[-31.1,6,31.4,10.2]},{"z":7,"rect":[-31.1,6,31.4,6.25]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "43fc087d6240c973f076b53862a526bae81d496cb57b2f3fbf531508c7bfa49d",
+      "today": "2f8f1cfff74e65bd5ea21f359421e9f893663e14dde8087b23fa84969da20606",
+      "points": "eba7dec8243bb81bae5c52065121e7f76de1d8f5cef75720b4564230f715e2a5"
+    },
+    "points": 97908,
+    "today": {
+      "wallM": 0.815,
+      "roofM": 0.582,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.044,
+      "roofM": 0.055,
+      "triangles": 64
+    },
+    "pastFootprintM": 3.9,
+    "pastSupportM": 0.275,
+    "pastSilentShare": 0.03
+  }
+}

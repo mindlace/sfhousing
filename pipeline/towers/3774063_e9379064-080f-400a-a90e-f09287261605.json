@@ -1,0 +1,138 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e9379064-080f-400a-a90e-f09287261605",
+  "lots": ["3774063","3774073"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "sign panel closed over its whole face",
+      "value": "0.4 m thick",
+      "why": "the points show the face and its frames; the 2023 aerial shows its unbroken shadow"
+    },
+    {
+      "what": "platform posts",
+      "value": "four, 0.4 m square",
+      "why": "the points show a thin raised deck, its supports are hardly seen"
+    },
+    {
+      "what": "sign and mast steelwork",
+      "value": "legs, posts, top struts and one beam only, 0.3 to 0.4 m",
+      "why": "the bracing is too fine to draw"
+    },
+    {
+      "what": "wall on the side of the neighbour",
+      "value": "straight to the ground",
+      "why": "the neighbour hides its lower part"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53129.887,27618.28],"angle":44.9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"rect":[-19.15,-24.7,19,24.1]},{"z":22},{"z":22,"rect":[-19.15,-24.7,19,24.1],"holes":[[[-18.75,-24.3],[18.6,-24.3],[18.6,23.7],[-18.75,23.7]]]},{"z":23.3}]},
+      {"name":"penthouse north","box":[-7.7,14.5,21.8,2.7,22.9,25.3]},
+      {"name":"plant beside the platform","box":[-7.5,6.8,21.8,-4.5,14.6,26.1]},
+      {"name":"platform","box":[-4.2,6.5,28,3.4,14.1,28.4]},
+      {"name":"platform post","box":[-4,6.7,21.8,-3.6,7.1000000000000005,28.2]},
+      {"name":"platform post","box":[-4,13.5,21.8,-3.6,13.9,28.2]},
+      {"name":"platform post","box":[2.8,6.7,21.8,3.1999999999999997,7.1000000000000005,28.2]},
+      {"name":"platform post","box":[2.8,13.5,21.8,3.1999999999999997,13.9,28.2]},
+      {"name":"penthouse south","box":[-3.7,-24.5,21.8,2.7,-13,25.4]},
+      {"name":"plant deck","box":[-13.2,-19.1,21.8,-8.4,3.6,23.1]},
+      {"name":"air handler","box":[-12.4,-19,22.9,-9.5,-13.7,25.7]},
+      {"name":"air handler","box":[-12.4,-11.8,22.9,-9.5,-7.6,25.7]},
+      {"name":"air handler","box":[-12.4,-5.3,22.9,-9.5,-1.1,25.7]},
+      {"name":"plant west","box":[-15.1,16.4,21.8,-13,22.6,25.5]},
+      {"name":"sign panel","box":[12.4,-24.5,26.4,12.8,21.8,39.7]},
+      {"name":"sign walkway","box":[12.6,-24.6,26.3,14.3,22.7,26.6]},
+      {"name":"sign top beam","box":[10.3,-24.3,39.4,10.7,21.6,39.8]},
+      {"name":"sign back beam","box":[8.4,-24.4,34.7,8.8,21.7,35.1]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,21.05,3.5,21.35]},{"z":39.7,"rect":[10.25,21.05,10.65,21.35]}]},
+      {"name":"sign post","box":[12.45,21.05,21.8,12.75,21.35,26.5]},
+      {"name":"sign top strut","box":[10.4,21.05,39.3,12.6,21.35,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,18.39,3.5,18.69]},{"z":39.7,"rect":[10.25,18.39,10.65,18.69]}]},
+      {"name":"sign post","box":[12.45,18.39,21.8,12.75,18.69,26.5]},
+      {"name":"sign top strut","box":[10.4,18.39,39.3,12.6,18.69,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,15.72,3.5,16.02]},{"z":39.7,"rect":[10.25,15.72,10.65,16.02]}]},
+      {"name":"sign post","box":[12.45,15.72,21.8,12.75,16.02,26.5]},
+      {"name":"sign top strut","box":[10.4,15.72,39.3,12.6,16.02,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,13.05,3.5,13.35]},{"z":39.7,"rect":[10.25,13.05,10.65,13.35]}]},
+      {"name":"sign post","box":[12.45,13.05,21.8,12.75,13.35,26.5]},
+      {"name":"sign top strut","box":[10.4,13.05,39.3,12.6,13.35,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,10.39,3.5,10.69]},{"z":39.7,"rect":[10.25,10.39,10.65,10.69]}]},
+      {"name":"sign post","box":[12.45,10.39,21.8,12.75,10.69,26.5]},
+      {"name":"sign top strut","box":[10.4,10.39,39.3,12.6,10.69,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,7.73,3.5,8.03]},{"z":39.7,"rect":[10.25,7.73,10.65,8.03]}]},
+      {"name":"sign post","box":[12.45,7.73,21.8,12.75,8.03,26.5]},
+      {"name":"sign top strut","box":[10.4,7.73,39.3,12.6,8.03,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,5.06,3.5,5.36]},{"z":39.7,"rect":[10.25,5.06,10.65,5.36]}]},
+      {"name":"sign post","box":[12.45,5.06,21.8,12.75,5.36,26.5]},
+      {"name":"sign top strut","box":[10.4,5.06,39.3,12.6,5.36,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,2.39,3.5,2.69]},{"z":39.7,"rect":[10.25,2.39,10.65,2.69]}]},
+      {"name":"sign post","box":[12.45,2.39,21.8,12.75,2.69,26.5]},
+      {"name":"sign top strut","box":[10.4,2.39,39.3,12.6,2.69,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-0.27,3.5,0.03]},{"z":39.7,"rect":[10.25,-0.27,10.65,0.03]}]},
+      {"name":"sign post","box":[12.45,-0.27,21.8,12.75,0.03,26.5]},
+      {"name":"sign top strut","box":[10.4,-0.27,39.3,12.6,0.03,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-2.94,3.5,-2.64]},{"z":39.7,"rect":[10.25,-2.94,10.65,-2.64]}]},
+      {"name":"sign post","box":[12.45,-2.94,21.8,12.75,-2.64,26.5]},
+      {"name":"sign top strut","box":[10.4,-2.94,39.3,12.6,-2.64,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-5.6,3.5,-5.3]},{"z":39.7,"rect":[10.25,-5.6,10.65,-5.3]}]},
+      {"name":"sign post","box":[12.45,-5.6,21.8,12.75,-5.3,26.5]},
+      {"name":"sign top strut","box":[10.4,-5.6,39.3,12.6,-5.3,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-8.27,3.5,-7.97]},{"z":39.7,"rect":[10.25,-8.27,10.65,-7.97]}]},
+      {"name":"sign post","box":[12.45,-8.27,21.8,12.75,-7.97,26.5]},
+      {"name":"sign top strut","box":[10.4,-8.27,39.3,12.6,-7.97,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-10.93,3.5,-10.63]},{"z":39.7,"rect":[10.25,-10.93,10.65,-10.63]}]},
+      {"name":"sign post","box":[12.45,-10.93,21.8,12.75,-10.63,26.5]},
+      {"name":"sign top strut","box":[10.4,-10.93,39.3,12.6,-10.63,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-13.6,3.5,-13.3]},{"z":39.7,"rect":[10.25,-13.6,10.65,-13.3]}]},
+      {"name":"sign post","box":[12.45,-13.6,21.8,12.75,-13.3,26.5]},
+      {"name":"sign top strut","box":[10.4,-13.6,39.3,12.6,-13.3,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-16.26,3.5,-15.96]},{"z":39.7,"rect":[10.25,-16.26,10.65,-15.96]}]},
+      {"name":"sign post","box":[12.45,-16.26,21.8,12.75,-15.96,26.5]},
+      {"name":"sign top strut","box":[10.4,-16.26,39.3,12.6,-15.96,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-18.93,3.5,-18.63]},{"z":39.7,"rect":[10.25,-18.93,10.65,-18.63]}]},
+      {"name":"sign post","box":[12.45,-18.93,21.8,12.75,-18.63,26.5]},
+      {"name":"sign top strut","box":[10.4,-18.93,39.3,12.6,-18.63,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-21.59,3.5,-21.29]},{"z":39.7,"rect":[10.25,-21.59,10.65,-21.29]}]},
+      {"name":"sign post","box":[12.45,-21.59,21.8,12.75,-21.29,26.5]},
+      {"name":"sign top strut","box":[10.4,-21.59,39.3,12.6,-21.29,39.6]},
+      {"name":"sign back leg","levels":[{"z":21.8,"rect":[3.1,-24.26,3.5,-23.96]},{"z":39.7,"rect":[10.25,-24.26,10.65,-23.96]}]},
+      {"name":"sign post","box":[12.45,-24.26,21.8,12.75,-23.96,26.5]},
+      {"name":"sign top strut","box":[10.4,-24.26,39.3,12.6,-23.96,39.6]},
+      {"name":"mast leg","box":[-17.6,-20.6,21.8,-17.2,-20.2,42.4]},
+      {"name":"mast leg","box":[-15.1,-23.2,21.8,-14.7,-22.8,42.4]},
+      {"name":"mast leg","box":[-18.2,-23.8,21.8,-17.8,-23.4,42.4]},
+      {"name":"mast ring","levels":[{"z":27,"outline":[[-17.6,-20.1],[-18.3,-23.9],[-14.5,-23.2]],"holes":[[[-17.3,-21],[-17.9,-23.4],[-15.5,-22.95]]]},{"z":27.3}]},
+      {"name":"mast ring","levels":[{"z":32.1,"outline":[[-17.6,-20.1],[-18.3,-23.9],[-14.5,-23.2]],"holes":[[[-17.3,-21],[-17.9,-23.4],[-15.5,-22.95]]]},{"z":32.4}]},
+      {"name":"mast ring","levels":[{"z":36,"outline":[[-17.6,-20.1],[-18.3,-23.9],[-14.5,-23.2]],"holes":[[[-17.3,-21],[-17.9,-23.4],[-15.5,-22.95]]]},{"z":36.3}]},
+      {"name":"mast ring","levels":[{"z":40.300000000000004,"outline":[[-17.6,-20.1],[-18.3,-23.9],[-14.5,-23.2]],"holes":[[[-17.3,-21],[-17.9,-23.4],[-15.5,-22.95]]]},{"z":40.6}]},
+      {"name":"mast top","levels":[{"z":42.1,"outline":[[-17.6,-20.1],[-18.3,-23.9],[-14.5,-23.2]]},{"z":42.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "19aee5d68a9db1d134adc6f77b66eceb9216a226a285ce120fde0abf09458e4f",
+      "today": "dfbf129c4bcd58a44760b32c91ce321c00d084075bb214eab8e34ede0889a0e6",
+      "points": "9ef9fc636608a001350c5db00553279ef278a7bc4cf9df77c6db752c13b2f704"
+    },
+    "points": 269555,
+    "today": {
+      "wallM": 1.736,
+      "roofM": 1.576,
+      "triangles": 516
+    },
+    "model": {
+      "wallM": 0.304,
+      "roofM": 0.473,
+      "triangles": 2656
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

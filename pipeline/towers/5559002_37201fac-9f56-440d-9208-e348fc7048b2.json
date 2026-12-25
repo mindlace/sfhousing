@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "37201fac-9f56-440d-9208-e348fc7048b2",
+  "lots": ["5559002","5559019"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north wall of the main hall",
+      "value": "at the roof edge, y 16.2 m",
+      "why": "the next building is under 1 m away and hides the wall from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52108.451,23628.727],"angle":-8},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"main gable","levels":[{"z":0,"outline":[[-10.5,-14.7],[20.2,-14.7],[20.2,16.2],[-10.5,16.2]]},{"z":6.35},{"z":7.63,"outline":[[-10.5,0.55],[20.2,0.55],[20.2,0.65],[-10.5,0.65]]}]},
+      {"name":"west shed","levels":[{"z":0,"outline":[[-20.4,-14.7],[-10.3,-14.7],[-10.3,14.5],[-20.4,14.5]]},{"z":6.35},{"z":6.67,"outline":[[-20.4,-14.7],[-20.3,-14.7],[-20.3,14.5],[-20.4,14.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "514aebf1d9cc3dd7c1c592a4b3057a382463999b650fb0a4aa2f92a56dc0c104",
+      "today": "52c510c4672d432989660c396aa0ff2a4322eef45b8ab89a8e30ff3af4e10de5",
+      "points": "47000e44e0d821d503cf6d01efee294e1ab709e369800312eae53d783fd7a5a1"
+    },
+    "points": 116267,
+    "today": {
+      "wallM": 0.358,
+      "roofM": 0.094,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 0.145,
+      "roofM": 0.049,
+      "triangles": 36
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.072,
+    "pastSilentShare": 0.11
+  }
+}

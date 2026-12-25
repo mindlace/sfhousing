@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8f305697-1e6a-4e94-9520-5afc4f1a8897",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.25 m",
+      "why": "The points give the top of the eave, not its underside."
+    },
+    {
+      "what": "south end wall of the long wing",
+      "value": "y -15.0",
+      "why": "A tree hides it; set back from the eave as on the other sides."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45476.929,28647.663],"angle":-5.8},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"long wing","box":[-9.6,-15,0,-1.8,32.3,6.3]},
+      {"name":"long wing north bay","box":[-3,28.4,0,-1.1,32.3,6.3]},
+      {"name":"long wing stair bay","box":[-3,7.2,0,-1.1,11.4,6.3]},
+      {"name":"long wing roof","levels":[{"z":6.2,"outline":[[-10.4,-15.6],[-1,-15.6],[-1,32.9],[-10.4,32.9]]},{"z":6.45,"outline":[[-10.4,-15.6],[-1,-15.6],[-1,32.9],[-10.4,32.9]]},{"z":7.15,"outline":[[-5.75,-11],[-5.65,-11],[-5.65,28.4],[-5.75,28.4]]}]},
+      {"name":"north bay eave","box":[-3,27.8,6.2,-0.2,32.9,6.45]},
+      {"name":"stair bay eave","box":[-3,6.7,6.2,-0.2,11.9,6.45]},
+      {"name":"tall wing","box":[-1.8,-20.7,0,23.1,-12.8,9]},
+      {"name":"tall wing west bay","box":[-1.8,-21.4,0,2.3,-19,9]},
+      {"name":"tall wing east bay","box":[19,-21.4,0,23.1,-19,9]},
+      {"name":"tall wing roof","levels":[{"z":8.9,"outline":[[-2.6,-21.5],[23.9,-21.5],[23.9,-12.1],[-2.6,-12.1]]},{"z":9.15,"outline":[[-2.6,-21.5],[23.9,-21.5],[23.9,-12.1],[-2.6,-12.1]]},{"z":9.85,"outline":[[2.4,-16.85],[19,-16.85],[19,-16.75],[2.4,-16.75]]}]},
+      {"name":"west bay eave","box":[-2.6,-22.1,8.9,3,-20,9.15]},
+      {"name":"east bay eave","box":[18.4,-22.1,8.9,23.9,-20,9.15]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ce4fa2a1ac4fb3edd1751749dc4210e72072a5199c2ba87e0939da97349c3028",
+      "today": "00140e5506e7ac3785217adcb1c26abf7698040e13266258b96e9e72cb80a2e5",
+      "points": "85110ad0a4aa4901e5b89bf6f75cd09e727e00247051f9c9ec54507f31a9d9ab"
+    },
+    "points": 95876,
+    "today": {
+      "wallM": 1.442,
+      "roofM": 0.188,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 1.09,
+      "roofM": 0.165,
+      "triangles": 176
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

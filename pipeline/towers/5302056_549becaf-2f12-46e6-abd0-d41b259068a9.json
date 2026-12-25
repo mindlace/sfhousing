@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "549becaf-2f12-46e6-abd0-d41b259068a9",
+  "lots": ["5302056","5302057"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "annex side walls",
+      "value": "straight down from the roof edge",
+      "why": "Few points reach them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52644.313,22879.067],"angle":-35.5},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"west bay","levels":[{"z":0,"rect":[-12,-23.25,-4.4,17.45]},{"z":8.35},{"z":9.05,"rect":[-12,-23.25,-11.9,17.45]}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[-4.4,-23.25,10.95,17.45]},{"z":8.34},{"z":8.68,"rect":[3.05,-23.25,3.15,17.45]}]},
+      {"name":"rear annex","levels":[{"z":0,"rect":[1.1,17.4,10.95,30.3]},{"z":3.27},{"z":3.66,"rect":[6.2,17.4,6.3,30.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "937e326392deaaadafabe3eac4d89f0c1fea4933d783f9efec0e93408c5c7da0",
+      "today": "cdc918b22d1d78060ebb8d7c66017644c28377ba950306f3a3a135c6340a7aba",
+      "points": "1bdae23653150f1e4b5f3f7465703d8e8ffa5da8165a2c334b42810525ba8709"
+    },
+    "points": 109902,
+    "today": {
+      "wallM": 0.27,
+      "roofM": 0.135,
+      "triangles": 82
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.058,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

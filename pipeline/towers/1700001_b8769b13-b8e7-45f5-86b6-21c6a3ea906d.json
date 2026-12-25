@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b8769b13-b8e7-45f5-86b6-21c6a3ea906d",
+  "lots": ["1700001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "raised hall's walls",
+      "value": "1 m behind the roof's west and east edges, 0.5 m behind the others",
+      "why": "few points under the eaves"
+    },
+    {
+      "what": "raised hall as a solid",
+      "value": "closed walls to the ground",
+      "why": "the points under its roof are sparse"
+    },
+    {
+      "what": "roof slab edge",
+      "value": "0.3 m",
+      "why": "not measured"
+    },
+    {
+      "what": "wall ends past the head house",
+      "value": "the wall between head house and greenhouses runs 2 m past each end, solid to the ground",
+      "why": "seen from above only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46961.761,26094.546],"angle":13.6},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"greenhouse 1","levels":[{"z":0,"rect":[-25.9,-20.6,-15.4,11.5]},{"z":2.3},{"z":4.85,"outline":[[-20.75,-20.6],[-20.65,-20.6],[-20.65,11.5],[-20.75,11.5]]}]},
+      {"name":"greenhouse 2","levels":[{"z":0,"rect":[-12.1,-20.6,-1.6,11.5]},{"z":2.3},{"z":4.85,"outline":[[-6.8999999999999995,-20.6],[-6.8,-20.6],[-6.8,11.5],[-6.8999999999999995,11.5]]}]},
+      {"name":"greenhouse 3","levels":[{"z":0,"rect":[1.7,-20.6,12.2,11.5]},{"z":2.3},{"z":4.85,"outline":[[6.9,-20.6],[7,-20.6],[7,11.5],[6.9,11.5]]}]},
+      {"name":"greenhouse 4","levels":[{"z":0,"rect":[15.5,-20.6,26,11.5]},{"z":2.3},{"z":4.85,"outline":[[20.7,-20.6],[20.8,-20.6],[20.8,11.5],[20.7,11.5]]}]},
+      {"name":"head house","levels":[{"z":0,"rect":[-24.9,11.5,25,17.6]},{"z":2.85},{"z":5.45,"outline":[[-24.9,11.5],[25,11.5],[25,11.6],[-24.9,11.6]]}]},
+      {"name":"head house wall","box":[-26.9,11.2,0,26.7,11.8,5.6]},
+      {"name":"raised hall","box":[-5.8,10.6,0,6.1,22,6.65]},
+      {"name":"raised hall roof","levels":[{"z":6.4,"rect":[-6.9,10.1,7.1,22.5]},{"z":6.7},{"z":8,"outline":[[-6.9,16.25],[7.1,16.25],[7.1,16.35],[-6.9,16.35]]}]},
+      {"name":"west link","box":[-15.5,-4,0,-12,0.4,2.4]},
+      {"name":"east link","box":[12.1,-4,0,15.6,0.4,2.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "96efd6e3e6acf5d6625e4ec4f68a5f7ac7d2b8c9cec9b27ac7ca0e3a849313d2",
+      "today": "a80c1c1903e30325574f54d1b64fd401d6ffacbe71e8f5a4f61a14b0f4a1eefb",
+      "points": "4537018d8adc368a7a3ae58f8dd32bb0d225a6619c34056042178dfa8a0df153"
+    },
+    "points": 286313,
+    "today": {
+      "wallM": 0.761,
+      "roofM": 0.974,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.065,
+      "triangles": 264
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

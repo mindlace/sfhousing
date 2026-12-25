@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cf61e8f5-c6d5-4249-9d81-06aeb6675277",
+  "lots": ["5423A004","5423A021"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall behind the eaves",
+      "value": "under the roof edge",
+      "why": "the east eave stands about 0.3 m past the wall and is not drawn"
+    },
+    {
+      "what": "west wall",
+      "value": "straight down to the ground",
+      "why": "the neighbour hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52426.125,21694.444],"angle":-14},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-11.6,-31.5,11.65,31.4]},{"z":5.35},{"z":5.65,"rect":[-10.7,-31.5,10.9,31.4]}]},
+      {"name":"west gable","levels":[{"z":0,"rect":[-10.7,-31.5,-0.5,31.4]},{"z":5.65},{"z":7.72,"rect":[-5.55,-31.5,-5.45,31.4]}]},
+      {"name":"east gable","levels":[{"z":0,"rect":[0.5,-31.5,10.9,31.4]},{"z":5.65},{"z":7.72,"rect":[5.65,-31.5,5.75,31.4]}]},
+      {"name":"west monitor","levels":[{"z":5,"rect":[-8.75,-26.25,-5.45,26.7]},{"z":7.72},{"z":8.88,"rect":[-8.75,-26.25,-8.55,26.7]}]},
+      {"name":"east monitor","levels":[{"z":5,"rect":[2.65,-26.25,5.75,26.7]},{"z":7.72},{"z":8.88,"rect":[2.65,-26.25,2.85,26.7]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b9aa9232e0116f8182913b9ae6fd9a9aaaa3911a653a6d8db8193ae251d6957d",
+      "today": "409944aaea5ea7f25966da4af11466df3c786b596d59b097b69f90332e699513",
+      "points": "581f138cb02461bb2273f71f80a5e035729f078e0be632d285411ea82b266145"
+    },
+    "points": 137495,
+    "today": {
+      "wallM": 0.359,
+      "roofM": 0.052,
+      "triangles": 390
+    },
+    "model": {
+      "wallM": 0.256,
+      "roofM": 0.045,
+      "triangles": 82
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

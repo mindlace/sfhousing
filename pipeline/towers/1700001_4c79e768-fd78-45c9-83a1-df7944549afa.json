@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4c79e768-fd78-45c9-83a1-df7944549afa",
+  "lots": ["1700001"],
+  "name": {"text":"San Francisco County Fair Building","source":"San Francisco Planning Department, architect biographies, https://sfplanning.s3.amazonaws.com/default/files/Preservation/biographies/Bios_ABC.pdf"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls",
+      "value": "at the roof edge, except set back 1.2 to 1.7 m along the south-east side of the main hall and the two long sides of the north pavilion",
+      "why": "few points stand under the eaves, and plants hide much of the walls"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the survey sees the roof from above only"
+    },
+    {
+      "what": "north-east ends of the main hall and south-east end of the south wing",
+      "value": "at the mapped footprint",
+      "why": "trees cover these roof edges"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46484.746,25839.653],"angle":17.7},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"main hall, raised flat roof","levels":[{"z":0,"outline":[[-9.75,-15.67],[24.37,30.61],[11.33,40.22],[-22.79,-6.06]]},{"z":4.9}]},
+      {"name":"main hall ridge skylight","levels":[{"z":4.5,"outline":[[-12.96,-10.33],[19.44,33.62],[15.82,36.29],[-16.58,-7.66]]},{"z":4.95},{"z":5.5,"outline":[[-14.73,-9.02],[17.67,34.93],[17.59,34.99],[-14.81,-8.96]]}]},
+      {"name":"main hall north-west lean-to","levels":[{"z":0,"outline":[[-20.98,-7.39],[16.35,43.24],[9.91,47.98],[-27.42,-2.64]]},{"z":2.97},{"z":4.24,"outline":[[-20.98,-7.39],[16.35,43.24],[16.27,43.29],[-21.06,-7.33]]}]},
+      {"name":"main hall north-west lean-to, south end","levels":[{"z":0,"outline":[[-24.51,-9.14],[-22.43,-6.32],[-27.42,-2.64],[-29.5,-5.46]]},{"z":2.97},{"z":3.95,"outline":[[-24.51,-9.14],[-22.43,-6.32],[-22.51,-6.26],[-24.59,-9.08]]}]},
+      {"name":"main hall south-east lean-to","levels":[{"z":0,"outline":[[2.95,-5.78],[30.3,31.33],[25.07,35.19],[-2.28,-1.92]]},{"z":2.67},{"z":2.67,"outline":[[3.91,-6.49],[31.86,31.42],[25.67,35.99],[-2.28,-1.92]]},{"z":2.97},{"z":4.24,"outline":[[-2.2,-1.98],[25.75,35.93],[25.67,35.99],[-2.28,-1.92]]}]},
+      {"name":"main hall north-east gable end","levels":[{"z":0,"outline":[[17.24,24.56],[23.59,33.17],[14.09,40.18],[7.74,31.56]]},{"z":4.24},{"z":5.2,"outline":[[12.53,28.03],[18.88,36.65],[18.8,36.71],[12.45,28.09]]}]},
+      {"name":"square hall","levels":[{"z":0,"outline":[[-0.34,-43.6],[18.77,-17.69],[-7.31,1.54],[-26.42,-24.38]]},{"z":3.5},{"z":8.87,"outline":[[18.53,-18.01],[18.77,-17.69],[18.44,-17.45],[18.21,-17.77]]}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[14.69,-59.78],[26.5,-43.76],[9.03,-30.89],[-2.78,-46.9]]},{"z":2.82},{"z":4.42,"outline":[[20.24,-52.26],[20.3,-52.18],[2.83,-39.3],[2.77,-39.38]]}]},
+      {"name":"south wing, north end","levels":[{"z":0,"outline":[[-2.78,-46.9],[-0.34,-43.6],[-11.85,-35.12],[-14.29,-38.42]]},{"z":2.82},{"z":3.5,"outline":[[-0.4,-43.68],[-0.34,-43.6],[-11.85,-35.12],[-11.91,-35.2]]}]},
+      {"name":"north link","levels":[{"z":0,"outline":[[-3.27,25.89],[1.06,31.77],[-11.01,40.67],[-15.35,34.8]]},{"z":2.98},{"z":3.55,"outline":[[-1.2,28.71],[-1.14,28.79],[-13.21,37.69],[-13.27,37.61]]}]},
+      {"name":"north room","levels":[{"z":0,"outline":[[-14.22,32.1],[-7.93,40.64],[-16.55,46.99],[-22.84,38.45]]},{"z":2.92},{"z":3.75,"outline":[[-17.77,34.72],[-11.48,43.25],[-11.56,43.31],[-17.85,34.77]]}]},
+      {"name":"north pavilion","levels":[{"z":0,"outline":[[-7.33,39.94],[2.52,53.3],[-7.22,60.48],[-17.07,47.12]]},{"z":4.65},{"z":4.65,"outline":[[-5.96,38.93],[4.48,53.1],[-7.51,61.94],[-17.95,47.77]]},{"z":4.95},{"z":6.12,"outline":[[-11.63,43.12],[-1.19,57.28],[-1.27,57.34],[-11.71,43.18]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "884f243852ee0f4a1d90c57250efcede319abfaed562c87d375e4da2e088aefc",
+      "today": "f88eed820bf63e4afa26ae51bf496b2bb76be84e649cdcb05c030c90d867da34",
+      "points": "5c60c7672c4b738038a4c9f99c4fd81fe99d20b39696fb53be20a1c68e75ee24"
+    },
+    "points": 421601,
+    "today": {
+      "wallM": 2.5,
+      "roofM": 0.838,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 3.031,
+      "roofM": 0.585,
+      "triangles": 320
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.711,
+    "pastSilentShare": 0.46
+  }
+}

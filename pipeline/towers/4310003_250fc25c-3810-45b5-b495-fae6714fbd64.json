@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "250fc25c-3810-45b5-b495-fae6714fbd64",
+  "lots": ["4310003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53780.679,24091.822],"angle":4.4},
+  "pastFootprintM": 2.2,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"rect":[-61.2,-18.3,61.2,0]},{"z":6.22},{"z":8.87,"rect":[-61.2,-9,61.2,-8.899999999999999]}]},
+      {"name":"north hall","levels":[{"z":0,"rect":[-61.2,0,61.2,18]},{"z":6.22},{"z":8.87,"rect":[-61.2,8.75,61.2,8.850000000000001]}]},
+      {"name":"entrance canopy","box":[-6.5,-20.5,4.65,6.5,-18,4.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "12d5fe0d0633c110a8137d93f40014d9a3b5437bb73486f3d477d94bd8111fd9",
+      "today": "ab17eee1f0f0a09cd80cf5af083f193e9a4acd3273468118d446bf7ba49b9d68",
+      "points": "7037cf366ab5738ebd34312cfb42527f0f228d79a1c3ceb17e18076130c6604a"
+    },
+    "points": 424422,
+    "today": {
+      "wallM": 0.217,
+      "roofM": 0.649,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.11,
+      "roofM": 0.058,
+      "triangles": 48
+    },
+    "pastFootprintM": 2.2,
+    "pastSupportM": 0.113,
+    "pastSilentShare": 0
+  }
+}

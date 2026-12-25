@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "86cca31d-4c4d-4c32-a566-f04e099a9c50",
+  "lots": ["3788024","3788024A"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "fan unit and its two ducts",
+      "value": "solid down to the roof",
+      "why": "the points show the tops only"
+    },
+    {
+      "what": "east wall",
+      "value": "one plane",
+      "why": "the neighbour stands against it, so few points show it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53032.559,27396.409],"angle":44.9},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-11.2,-37.4],[9.8,-31.7],[9.8,38.5],[-7.6,38.5],[-7.6,-3.2],[-11.2,-3.2]]},{"z":9.8}]},
+      {"name":"north parapet","levels":[{"z":9,"outline":[[-7.6,38.1],[9.8,38.1],[9.8,38.5],[-7.6,38.5]]},{"z":11}]},
+      {"name":"west parapet","levels":[{"z":9,"outline":[[-7.6,-3.6],[-7.2,-3.6],[-7.2,38.5],[-7.6,38.5]]},{"z":10.8}]},
+      {"name":"west parapet, step","levels":[{"z":9,"outline":[[-11.2,-3.6],[-7.2,-3.6],[-7.2,-3.2],[-11.2,-3.2]]},{"z":10.8}]},
+      {"name":"east parapet","levels":[{"z":9,"outline":[[9.4,-31.81],[9.8,-31.7],[9.8,38.5],[9.4,38.5]]},{"z":10.6}]},
+      {"name":"stair head","box":[-11.2,-9.8,9,-9.2,-6.7,11.9]},
+      {"name":"fan unit","box":[-7,-25.8,9,0,-23.2,12.4]},
+      {"name":"west duct","levels":[{"z":9,"outline":[[-2.7,-34.9],[-1.1,-34.6],[-3,-28.5],[-3.2,-25.7],[-5,-25.7],[-4.4,-29.5]]},{"z":12.1}]},
+      {"name":"east duct","levels":[{"z":9,"outline":[[3.7,-33.2],[5.1,-32.8],[3.7,-28.1],[-0.6,-25.7],[-2.2,-25.7],[-1.7,-26.6],[2.5,-29.2]]},{"z":12}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "186e164b10731999340adcb9c99a42e51a122266cdde240c1173b2978b208f62",
+      "today": "59bc41b60d1ad610d4a48474c35aa299ee9c350a83bcbb6ca7f5d873d8db2433",
+      "points": "6ef312a8040c408e9be6745caf21fdf3c2ac08db15da4e76232287c287cc2919"
+    },
+    "points": 136932,
+    "today": {
+      "wallM": 0.331,
+      "roofM": 0.215,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.266,
+      "roofM": 0.166,
+      "triangles": 138
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

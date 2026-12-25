@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1a7976e5-66a1-4438-ab82-1acc80b8b2fa",
+  "lots": ["4909029","4909030","4909031","4909032","4909033","4909034"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long low roof structure by the west wall",
+      "value": "solid down to the roof",
+      "why": "the LiDAR sees only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53300.967,20864.978],"angle":-35.5},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-22.6,-15],[22.6,-15],[22.6,15.1],[-22.6,15.1]]},{"z":5.85},{"z":6.5,"outline":[[-22.6,-15],[22.6,-15],[22.6,-14.4],[-22.6,-14.4]]}]},
+      {"name":"west parapet","box":[-22.6,-15,5,-21.9,15.1,7.32]},
+      {"name":"rear parapet","box":[-22.6,-15,5,22.6,-14.5,7.3]},
+      {"name":"street parapet","box":[-22.6,14.7,5,22.6,15.1,7.2]},
+      {"name":"roof duct","box":[-19.2,-14.2,5.5,-18,9.6,7.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3ca0fea42a04678dd633d516edfd489a4c76740cedb364cbfcc39dda5fc1fc91",
+      "today": "c4c7d75410b1a1d97a2aa1036b6522f28f9f218bb2c49911a2d6ad9bc245537f",
+      "points": "8df98f39232e893fe2c3cf2e0f43d835bdbce0fede5db9f4cccc289506f7c4d1"
+    },
+    "points": 145052,
+    "today": {
+      "wallM": 0.158,
+      "roofM": 0.124,
+      "triangles": 350
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.121,
+      "triangles": 56
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

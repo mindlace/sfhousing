@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7b60cac9-5cb3-4cc5-bf4d-4f51eaed65e2",
+  "lots": ["5728001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "The survey sees the roof from above and the walls below, not the underside of the eave."
+    },
+    {
+      "what": "south bay closed to the ground",
+      "value": "solid",
+      "why": "Few points lie under its roof; the City footprint counts it as part of the building."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51286.504,22519.52],"angle":-4.1},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-9.9,-27.9,9.9,29.5]},{"z":11}]},
+      {"name":"hip roof","levels":[{"z":10.7,"rect":[-10.5,-28.3,10.5,29.9]},{"z":11},{"z":14.35,"rect":[-0.05,-17.8,0.05,19.5]}]},
+      {"name":"south bay","levels":[{"z":0,"outline":[[2,-27.8],[2,-29.4],[4.1,-31.7],[7.9,-31.7],[9.9,-29.4],[9.9,-27.8]]},{"z":5.6},{"z":6.95,"outline":[[5.7,-27.8],[5.7,-28],[5.85,-28.2],[6.15,-28.2],[6.3,-28],[6.3,-27.8]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b49ec6f293aa064265c697187c6977ba3b1c95de12b4cc381f53ce9a929cd2bb",
+      "today": "5a31039d1e1d6b99b16cd748eb4ae26c7bfade0b51c68d29b39793f83012b46a",
+      "points": "e477655fc34919cbc60f59da6bc24d92eb8444343a7400ba221890a624bad58e"
+    },
+    "points": 138256,
+    "today": {
+      "wallM": 0.29,
+      "roofM": 0.055,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.044,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

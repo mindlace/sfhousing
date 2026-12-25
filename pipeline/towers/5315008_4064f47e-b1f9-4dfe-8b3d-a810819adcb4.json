@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4064f47e-b1f9-4dfe-8b3d-a810819adcb4",
+  "lots": ["5315008","5315051"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave soffit",
+      "value": "flat at 4.0 m",
+      "why": "the points show the roof and the wall behind the front eave, not the underside"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "only the tops have points"
+    },
+    {
+      "what": "west wall",
+      "value": "on the mapped footprint",
+      "why": "the neighbour stands against it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52595.337,22814.35],"angle":-35.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-22.4,-27.4],[22.55,-27.4],[22.55,27.55],[-22.4,27.55]]},{"z":4.2}]},
+      {"name":"gable roof","levels":[{"z":4,"outline":[[-22.4,-28.25],[22.55,-28.25],[22.55,27.55],[-22.4,27.55]]},{"z":4.33},{"z":5.3,"outline":[[-0.05,-28.25],[0.05,-28.25],[0.05,27.55],[-0.05,27.55]]}]},
+      {"name":"north dock canopy","box":[-15.9,27,3.2,-8.65,29.35,3.5]},
+      {"name":"north-east dock canopy","box":[8,27,3.2,15.4,29.35,3.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "09f667b56d9d333578801a43cf464f7f2c6f366877d8b3bb7d523f0da2d0aa5a",
+      "today": "2caa8a6fb888e885527c98b51698326001c06efc73bcdff41fcf7ac6bba2d897",
+      "points": "685bc8c48df6a7faa0c41cde0f744f46c94631751960ae3bfc7c72bdfb6fcb78"
+    },
+    "points": 245626,
+    "today": {
+      "wallM": 0.305,
+      "roofM": 0.266,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.151,
+      "roofM": 0.06,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

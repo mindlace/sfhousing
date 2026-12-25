@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e74fb1dc-7a41-4540-aed4-94c2646d3e8c",
+  "lots": ["3594011"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall behind the cornice",
+      "value": "0.8 m in from the roof edge at the ends, 0.6 m at the south",
+      "why": "few points on the walls"
+    },
+    {
+      "what": "cornice depth",
+      "value": "0.56 m",
+      "why": "its underside is not in the points"
+    },
+    {
+      "what": "north edge of the roof house",
+      "value": "y 14.4",
+      "why": "a tree covers it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51060.049,25008.202],"angle":4.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-37.3,-14.3,0,37.4,14.3,5.8]},
+      {"name":"cornice","box":[-38.1,-14.9,5.5,38.1,14.3,6.06]},
+      {"name":"south parapet","box":[-37.4,-14.3,5,37.5,-13.8,6.8]},
+      {"name":"west parapet","box":[-37.4,-14.3,5,-36.8,14.3,6.75]},
+      {"name":"east parapet","box":[36.8,-14.3,5,37.5,14.3,6.85]},
+      {"name":"roof","levels":[{"z":5,"outline":[[-36.4,-13.2],[36.4,-13.2],[36.4,14.25],[-36.4,14.25]]},{"z":6.06},{"z":6.83,"outline":[[-33.2,-9.1],[33.2,-9.1],[33.2,12],[-33.2,12]]},{"z":7.65,"outline":[[-29.9,9.4],[29.9,9.4],[29.9,9.5],[-29.9,9.5]]}]},
+      {"name":"west skylight 1","levels":[{"z":6,"outline":[[-30.4,2.5],[-3,2.5],[-3,5.1],[-30.4,5.1]]},{"z":7.4},{"z":8.8,"outline":[[-30.4,3.6],[-3,3.6],[-3,3.6999999999999997],[-30.4,3.6999999999999997]]}]},
+      {"name":"east skylight 1","levels":[{"z":6,"outline":[[0,2.5],[30.4,2.5],[30.4,5.1],[0,5.1]]},{"z":7.4},{"z":8.8,"outline":[[0,3.6],[30.4,3.6],[30.4,3.6999999999999997],[0,3.6999999999999997]]}]},
+      {"name":"west skylight 2","levels":[{"z":6,"outline":[[-30.4,7],[-3,7],[-3,9.7],[-30.4,9.7]]},{"z":7.4},{"z":9,"outline":[[-30.4,8.1],[-3,8.1],[-3,8.200000000000001],[-30.4,8.200000000000001]]}]},
+      {"name":"east skylight 2","levels":[{"z":6,"outline":[[10,7],[30.4,7],[30.4,9.7],[10,9.7]]},{"z":7.4},{"z":9,"outline":[[10,8.1],[30.4,8.1],[30.4,8.200000000000001],[10,8.200000000000001]]}]},
+      {"name":"south skylight 1","levels":[{"z":6,"outline":[[0.2,-8.7],[7.8,-8.7],[7.8,-6.4],[0.2,-6.4]]},{"z":7},{"z":8.45,"outline":[[0.2,-7.45],[7.8,-7.45],[7.8,-7.35],[0.2,-7.35]]}]},
+      {"name":"south skylight 2","levels":[{"z":6,"outline":[[0.2,-4.4],[7.8,-4.4],[7.8,-2.5],[0.2,-2.5]]},{"z":7.1},{"z":9,"outline":[[0.2,-2.6],[7.8,-2.6],[7.8,-2.5],[0.2,-2.5]]}]},
+      {"name":"north roof house","box":[-0.1,9.4,6,10.3,14.4,9.48]},
+      {"name":"west roof house","box":[-32.4,0.5,6,-29.6,2.7,8.8]},
+      {"name":"east roof house","box":[29.6,0.3,6,32.4,2.6,8.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e1fc4c3c0f6845fbcaf5871541d72b730761aa82066d4e3416c5098fcde4e716",
+      "today": "b7723f31a6a919fb1f8da1b71f279c219f9f533b19ab2943e39f72489051f78a",
+      "points": "c0f2ac13a7eef1a46ce1bf4d350b93769881eba9874a62091d10effceea79039"
+    },
+    "points": 186705,
+    "today": {
+      "wallM": 0.735,
+      "roofM": 0.624,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.189,
+      "roofM": 0.104,
+      "triangles": 318
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.272,
+    "pastSilentShare": 0
+  }
+}

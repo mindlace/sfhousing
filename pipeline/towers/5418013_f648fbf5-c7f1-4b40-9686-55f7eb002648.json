@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f648fbf5-c7f1-4b40-9686-55f7eb002648",
+  "lots": ["5418013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet and screen thickness",
+      "value": "0.4 m",
+      "why": "the points show the top edge only roughly"
+    },
+    {
+      "what": "west wall",
+      "value": "plain to the ground",
+      "why": "a lower neighbour and few points hide it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52853.441,21608.518],"angle":-35.7},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-11.5,-12.2],[11.4,-12.2],[11.4,12.3],[-11.5,12.3]]},{"z":16.3},{"z":16.3,"outline":[[-11.5,-12.2],[11.4,-12.2],[11.4,12.3],[-11.5,12.3]],"holes":[[[-11.1,-11.8],[11,-11.8],[11,11.9],[-11.1,11.9]]]},{"z":17.3}]},
+      {"name":"front parapet rise","levels":[{"z":17.3,"rect":[-8,11.9,8,12.3]},{"z":17.8,"rect":[-3.5,11.9,3.5,12.3]}]},
+      {"name":"stair house","box":[-0.4,-12.2,16.2,5.6,-5.5,18.7]},
+      {"name":"plant screen","levels":[{"z":16.2,"outline":[[-3.8,-12.2],[0,-12.2],[0,-5.5],[-3.8,-5.5]],"holes":[[[-3.4,-11.8],[-0.4,-11.8],[-0.4,-5.9],[-3.4,-5.9]]]},{"z":19}]},
+      {"name":"flue","box":[-8.55,8,16.2,-8.05,8.6,20.4]},
+      {"name":"flue","box":[-7.25,8,16.2,-6.75,8.6,20.4]},
+      {"name":"flue","box":[-6.15,8,16.2,-5.65,8.6,20.4]},
+      {"name":"flue","box":[-4.85,8,16.2,-4.35,8.6,20.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f15bc256e35480506f5ee4832becce993cb9438235faeec96993f23920eaa068",
+      "today": "4533aeb55634e63dc183ca35825779aa97be63f1f0b2e693bbd613d4d53480ca",
+      "points": "4e6abb4062e709bc5959995d77b9998996345a918a061ba2a34824b7a63866f5"
+    },
+    "points": 64460,
+    "today": {
+      "wallM": 0.2,
+      "roofM": 0.3,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.151,
+      "roofM": 0.086,
+      "triangles": 156
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bea6d9f1-1bd3-43b0-b275-4bc903f0c0ae",
+  "lots": ["9900039"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lower storey under the upper walkway",
+      "value": "walls straight down to the ground",
+      "why": "the pier has an upper walkway at 4.6 m that hides the storey below"
+    },
+    {
+      "what": "raised roof on the west deck",
+      "value": "solid down to the deck",
+      "why": "only its top at 9.9 m is seen"
+    },
+    {
+      "what": "eave of the west shed",
+      "value": "0.3 m thick",
+      "why": "the points show the roof edge at x -13.0 and the wall at about x -12.8, up to 3 m west of the mapped footprint, but not the underside of the eave"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51456.589,30679.859],"angle":24.2},
+  "pastFootprintM": 3.1,
+  "shape": {
+    "solids": [
+      {"name":"west shed","levels":[{"z":0,"rect":[-12.8,-27.2,-5,-2.4]},{"z":7.15},{"z":7.15,"rect":[-13,-27.4,-5,-2.4]},{"z":7.45},{"z":11.35,"rect":[-5.1,-19.4,-5,-2.4]}]},
+      {"name":"north hall, south part","levels":[{"z":0,"rect":[-8,-2.5,-1.2,19.5]},{"z":7.4},{"z":9.53,"rect":[-1.7,-2.5,-1.2,19.5]}]},
+      {"name":"north hall, north part","levels":[{"z":0,"rect":[-8,19.4,2.2,25.8]},{"z":7.4},{"z":8.25,"rect":[-5.5,19.4,2.2,25.8]},{"z":9.53,"rect":[-1.7,19.4,-1.6,25.8]}]},
+      {"name":"upper shed","levels":[{"z":0,"rect":[-1.9,8.4,4.9,19.5]},{"z":8.13},{"z":10.35,"rect":[-1.9,8.4,-1.8,19.5]}]},
+      {"name":"upper shed, narrow part","levels":[{"z":0,"rect":[0.1,3.6,4.9,8.5]},{"z":8.13},{"z":9.69,"rect":[0.1,3.6,0.2,8.5]}]},
+      {"name":"north deck","box":[-1.3,-2.5,0,4.1,8.5,8.45]},
+      {"name":"west deck","levels":[{"z":0,"outline":[[-5.1,-12.7],[-2.3,-12.7],[1.9,-8.5],[1.9,-2],[-5.1,-2]]},{"z":8.4}]},
+      {"name":"raised roof on the west deck","box":[-5.1,-10.6,8,-3,-4.6,9.9]},
+      {"name":"hall, north arm","levels":[{"z":0,"rect":[3.95,-8.5,10.6,4.3]},{"z":10.65},{"z":12.25,"rect":[7.25,-5.25,7.35,1.05]}]},
+      {"name":"hall, west arm","levels":[{"z":0,"rect":[-2.1,-8.5,10.6,-2]},{"z":10.65},{"z":12.25,"rect":[1.15,-5.3,7.3,-5.2]}]},
+      {"name":"east lean-to","levels":[{"z":0,"rect":[10.5,-8.2,15,4.2]},{"z":7.05},{"z":9.25,"rect":[10.5,-8.2,10.6,4.2]}]},
+      {"name":"corner pavilion","levels":[{"z":0,"rect":[9.9,-12.9,14.9,-7.6]},{"z":9.1},{"z":10.45,"rect":[12.35,-10.3,12.45,-10.2]}]},
+      {"name":"south lean-to","levels":[{"z":0,"outline":[[-5.1,-17.6],[0.6,-17.6],[4.8,-13.3],[10,-13.3],[10,-8.4],[1.9,-8.4],[-2.3,-12.6],[-5.1,-12.6]]},{"z":7.1},{"z":9.5,"outline":[[-5.1,-12.7],[-2.25,-12.7],[1.95,-8.5],[10,-8.5],[10,-8.4],[1.9,-8.4],[-2.3,-12.6],[-5.1,-12.6]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1ae2828cd37d29666b38e9d0b4cd4bde460b5c03429152d82423f1e127e0f4f7",
+      "today": "e8eafd8fa0592db69b824f0d683eb6eb54f0628ed5216545c9e17176ba1923c6",
+      "points": "43dcb492e114c0b470383d8d11ee78397f3206d5c682eaed418d9431ba0337c4"
+    },
+    "points": 87407,
+    "today": {
+      "wallM": 0.585,
+      "roofM": 0.251,
+      "triangles": 494
+    },
+    "model": {
+      "wallM": 0.299,
+      "roofM": 0.099,
+      "triangles": 286
+    },
+    "pastFootprintM": 3.1,
+    "pastSupportM": 0.146,
+    "pastSilentShare": 0
+  }
+}

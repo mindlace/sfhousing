@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8c351819-099a-4ab2-9a88-3a19f2a8d804",
+  "lots": ["3729074","3729086"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof plant",
+      "value": "solid down to the roof",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "balcony slab thickness",
+      "value": "0.3 m",
+      "why": "the points show the tops only; the open rails above are left out"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51321.009,26799.923],"angle":45},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-4.7,-24.5,4.5,24.6]},{"z":12.36},{"z":12.51,"rect":[-4.7,-24.5,-4.6,24.6]}]},
+      {"name":"roof plant","box":[-1.8,-0.8,12,0.9,1,13.8]},
+      {"name":"stair penthouse","box":[-4.7,-24.5,12,-0.7,-20.5,14.75]},
+      {"name":"upper balcony","box":[-0.5,-25.5,7.9,3.9,-24.3,8.2]},
+      {"name":"lower balcony","box":[-0.5,-25.5,3.5,3.9,-24.3,3.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3dafbbcf3ea9dd580a1d3846b5941d9fbd536712afa2150f71a19989a5acc0bf",
+      "today": "037da74930ab3cdfe4ba3d258ea557eac5104cd978a397b1f5aeb69f6eec4009",
+      "points": "cc3e4c65a8533c744f5242c14233a80a93e07f667999a5fb9234df0c846acee6"
+    },
+    "points": 39132,
+    "today": {
+      "wallM": 0.341,
+      "roofM": 0.105,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.098,
+      "roofM": 0.103,
+      "triangles": 78
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

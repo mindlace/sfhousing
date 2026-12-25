@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a4d7fec8-e812-4cb2-811c-9f5b16a28fdd",
+  "lots": ["3778046D","3778046G","3778068"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "straight, on the footprint",
+      "why": "the next building stands against it and hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52278.093,26946.053],"angle":44.8},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"west bay, vault with sloped ends","levels":[{"z":0,"outline":[[-10.9,-18.6],[1.3,-18.6],[1.3,-12],[1.3,5],[1.3,11.8],[-10.9,11.8],[-10.9,5],[-10.9,-12]]},{"z":4.85},{"z":5.45,"outline":[[-10.6,-18.45],[0.9,-18.45],[0.9,-12],[0.2,5],[-2,10.2],[-7.5,10.2],[-9.9,5],[-10.5,-12]]},{"z":5.9,"outline":[[-5.5,-17.7],[-3,-17.7],[-0.2,-12],[-1,5],[-3,8.2],[-6.2,8.2],[-8.6,5],[-9.4,-12]]},{"z":6.4,"outline":[[-5.2,-14.3],[-4,-14.3],[-1.7,-12],[-3.4,4],[-4,6],[-5,6],[-6,4],[-7.5,-12]]},{"z":6.65,"outline":[[-5,-12.5],[-4.2,-12.5],[-3.7,-12],[-4.3,-4.5],[-4.4,-4],[-4.8,-4],[-4.9,-4.5],[-5.5,-12]]}]},
+      {"name":"east bay, falling to the front block","levels":[{"z":0,"rect":[1.2,-18.6,10.5,11.8]},{"z":4.82},{"z":5.34,"rect":[1.2,-18.6,10.5,-18.5]}]},
+      {"name":"street block","levels":[{"z":0,"rect":[-10.9,11.7,10.9,18.6]},{"z":7.29}]},
+      {"name":"wall between the bays","box":[1.2,-18.7,0,1.8,11.8,6.02]},
+      {"name":"east wall","box":[10.4,-18.7,0,10.9,11.8,6.1]},
+      {"name":"rear wall","box":[-10.9,-18.9,0,10.9,-18.5,5.95]},
+      {"name":"street parapet","box":[-10.9,18.2,7,10.9,18.7,8.55]},
+      {"name":"parapet between the bays, street block","box":[1.2,11.7,7,1.8,18.4,7.87]},
+      {"name":"east parapet, street block","box":[10.4,11.7,7,10.9,18.4,7.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "918c51f41b4d27fcdb80b53a8e51e1cda40da9aa25f12bafeef17ff5bc8138c3",
+      "today": "2004df379db059e96a65d91adb53c8baf0d13f6406f8c276e98988146f1b0452",
+      "points": "1abc1b88e7ea0ac5e5ce90e00816ff56f00fe02fed936cdeb57ef977822f73aa"
+    },
+    "points": 54044,
+    "today": {
+      "wallM": 0.143,
+      "roofM": 0.308,
+      "triangles": 386
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.196,
+      "triangles": 192
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5eed7d44-8d7f-49e5-bd6b-a042196d92d7",
+  "lots": ["5992A073"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "front canopy thickness",
+      "value": "0.6 m",
+      "why": "points mark the tops only"
+    },
+    {
+      "what": "rear bays reach the ground",
+      "value": "from 0 m",
+      "why": "wall points stand at the bay line from about 3 m up; below that is hidden by the yard walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50893.758,21285.451],"angle":18.2},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"house 1","levels":[{"z":0,"rect":[-25.6,-7.5,-16.2,7.6]},{"z":11.05}]},
+      {"name":"house 2","levels":[{"z":0,"rect":[-16.2,-7.5,-6.6,7.6]},{"z":10.65}]},
+      {"name":"house 3","levels":[{"z":0,"rect":[-6.6,-7.5,-2.1,7.6]},{"z":10.2}]},
+      {"name":"house 4","levels":[{"z":0,"rect":[-2.1,-7.5,7.3,7.6]},{"z":10}]},
+      {"name":"house 5","levels":[{"z":0,"rect":[7.3,-7.5,16.7,7.6]},{"z":9.6}]},
+      {"name":"house 6","levels":[{"z":0,"rect":[16.7,-7.5,26.1,7.6]},{"z":9.3}]},
+      {"name":"corner room","levels":[{"z":0,"rect":[21.2,2.9,26.2,7.6]},{"z":9.75},{"z":9.75,"rect":[21.2,2.9,26.2,7.6],"holes":[[[21.6,3.3],[25.8,3.3],[25.8,7.2],[21.6,7.2]]]},{"z":10.5}]},
+      {"name":"front canopy","box":[-24.8,7.2,11.3,-21.2,8.1,11.9]},
+      {"name":"front canopy","box":[-20.5,7.2,11.3,-16.9,8.1,11.9]},
+      {"name":"front canopy","box":[-15.4,7.2,9.6,-12,8.1,10.2]},
+      {"name":"front canopy","box":[-11.1,7.2,9.6,-7.7,8.1,10.2]},
+      {"name":"front canopy","box":[-5.8,7.2,10.4,-1.7,8.1,11]},
+      {"name":"front canopy","box":[-1.3,7.2,8.95,2.3,8.1,9.55]},
+      {"name":"front canopy","box":[3.1,7.2,8.95,6.6,8.1,9.55]},
+      {"name":"front canopy","box":[8.1,7.2,9.8,11.7,8.1,10.4]},
+      {"name":"front canopy","box":[12.5,7.2,9.8,16,8.1,10.4]},
+      {"name":"front canopy","box":[17.6,7.2,8.2,21,8.1,8.8]},
+      {"name":"rear bay","box":[-24.8,-8.1,0,-21.2,-7.3,11.05]},
+      {"name":"rear bay","box":[-20.5,-8.1,0,-17.2,-7.3,11.05]},
+      {"name":"rear bay","box":[-15,-8.1,0,-12.1,-7.3,10.65]},
+      {"name":"rear bay","box":[-10.7,-8.1,0,-7.8,-7.3,10.65]},
+      {"name":"rear bay","box":[-5.5,-8.1,0,-2.6,-7.3,10.2]},
+      {"name":"rear bay","box":[-0.9,-8.1,0,2.6,-7.3,10]},
+      {"name":"rear bay","box":[3.5,-8.1,0,6.3,-7.3,10]},
+      {"name":"rear bay","box":[8.2,-8.1,0,11.8,-7.3,9.6]},
+      {"name":"rear bay","box":[13,-8.1,0,15.7,-7.3,9.6]},
+      {"name":"rear bay","box":[17.8,-8.1,0,20.9,-7.3,9.3]},
+      {"name":"rear bay","box":[22.5,-8.1,0,25,-7.3,9.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "30e0a500b1d33f337d8c9cd64bb11301012ab62688ebeafe4f8f3094980d9a68",
+      "today": "bac32a1c35a456bb6c6ac6b2f4a5f255060bb13607632f4b354e04a6900ec0b0",
+      "points": "8f8e81504adddab07631c43ad1f16361e8c2352a865dcb734ad0bb3f7d52809c"
+    },
+    "points": 71183,
+    "today": {
+      "wallM": 0.221,
+      "roofM": 0.172,
+      "triangles": 532
+    },
+    "model": {
+      "wallM": 0.121,
+      "roofM": 0.162,
+      "triangles": 406
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

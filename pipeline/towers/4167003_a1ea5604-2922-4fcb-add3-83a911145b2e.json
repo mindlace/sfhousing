@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a1ea5604-2922-4fcb-add3-83a911145b2e",
+  "lots": ["4167003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the east canopy",
+      "value": "0.2 m",
+      "why": "the LiDAR sees its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52939.508,24618.515],"angle":7.6},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-19.3,-30,17.5,31.3]},{"z":6.1},{"z":6.9,"rect":[-0.95,-30,-0.85,31.3]}]},
+      {"name":"canopy, east","box":[17.4,-30,3,19.8,-21.7,3.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4f8b69bb7f8a743763f96dbc8d90a9ad42b84799182defabd8b6f8088d76dbca",
+      "today": "04043f48158c426da855216282f93ef5c1d711d58ecd82db9c5d0f56235839e6",
+      "points": "5f689416c6b1271229bccc1d39fb570d3b5b07c0d0b58796c6e30599b5a5d802"
+    },
+    "points": 193847,
+    "today": {
+      "wallM": 0.821,
+      "roofM": 0.222,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.163,
+      "roofM": 0.034,
+      "triangles": 36
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

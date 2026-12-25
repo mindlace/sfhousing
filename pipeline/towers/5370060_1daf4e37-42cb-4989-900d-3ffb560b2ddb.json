@@ -1,0 +1,43 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1daf4e37-42cb-4989-900d-3ffb560b2ddb",
+  "lots": ["5370060"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[51919.138,22598.075],"angle":4.4},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"west bay","levels":[{"z":0,"rect":[-15.3,-15.6,0,15.45]},{"z":4.86},{"z":5.12,"outline":[[-14.93,-15.6],[0,-15.6],[-0.73,15.45],[-14.48,15.45]]},{"z":7.32,"outline":[[-8.22,-15.6],[-6.77,-15.6],[-7.45,15.45],[-7.55,15.45]]},{"z":7.54,"outline":[[-7.55,-15.6],[-7.45,-15.6],[-7.45,-15.5],[-7.55,-15.5]]}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[0,-15.6,15,15.45]},{"z":4.88},{"z":5.14,"outline":[[0.06,-15.6],[15,-15.6],[14.26,15.45],[0.79,15.45]]},{"z":7.33,"outline":[[6.69,-15.6],[8.31,-15.6],[7.55,15.45],[7.45,15.45]]},{"z":7.58,"outline":[[7.45,-15.6],[7.55,-15.6],[7.55,-15.5],[7.45,-15.5]]}]},
+      {"name":"west roof monitor south","levels":[{"z":0,"rect":[-9.6,-9.3,-7.45,-2.8]},{"z":7.48},{"z":8.12,"rect":[-9.6,-9.3,-9.5,-2.8]}]},
+      {"name":"west roof monitor north","levels":[{"z":0,"rect":[-9.6,2.9,-7.45,9.5]},{"z":7.4},{"z":8.05,"rect":[-9.6,2.9,-9.5,9.5]}]},
+      {"name":"east roof monitor south","levels":[{"z":0,"rect":[5.4,-9.3,7.55,-2.8]},{"z":7.48},{"z":8.12,"rect":[5.4,-9.3,5.5,-2.8]}]},
+      {"name":"east roof monitor north","levels":[{"z":0,"rect":[5.4,2.9,7.55,9.5]},{"z":7.4},{"z":8.05,"rect":[5.4,2.9,5.5,9.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7100036f88044c757a7fa515a7dd1d7384ef5bb3427846287545346e3464ed09",
+      "today": "b31806a9dc02c392dcacc987da725c8493c32d9793b47e6eb663a8bb1107260b",
+      "points": "859a2f69dcc8746cf9c4476b51a59ab65704c2d5ff877c53ccc76c2cb345d2d0"
+    },
+    "points": 83967,
+    "today": {
+      "wallM": 0.18,
+      "roofM": 0.074,
+      "triangles": 146
+    },
+    "model": {
+      "wallM": 0.095,
+      "roofM": 0.058,
+      "triangles": 164
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

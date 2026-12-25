@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ccad94a8-73f8-4753-8b42-8eaa2f616d1b",
+  "lots": ["4831008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long side walls",
+      "value": "under the roof valleys",
+      "why": "the neighbours stand against both and no points show them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53438.25,21273.343],"angle":-35.1},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-7.75,-30.65],[7.75,-30.65],[8,30.4],[-7.4,30.4]]},{"z":4.42},{"z":4.42,"outline":[[-7.35,-30.65],[7.75,-30.65],[8,30.4],[-7.05,30.4]]},{"z":6.9,"outline":[[0.17,-30.65],[0.27,-30.65],[0.5,30.4],[0.4,30.4]]}]},
+      {"name":"roof unit","box":[-6.9,20.9,4,-5.5,23.1,6.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bf5eae3d50b771a596f1ead3adcc28941f259fbb3b27e3c8dbbc4664d212425d",
+      "today": "8eb5c4cd997db8a03351ff40987365c7086a1f5f08cd37c5f6756dac9de3e35c",
+      "points": "b695993dc67a8d6513e7840f4e5a6a4c9a40d3ac3efdde8b8a79033ba339d68f"
+    },
+    "points": 72065,
+    "today": {
+      "wallM": 0.126,
+      "roofM": 0.05,
+      "triangles": 94
+    },
+    "model": {
+      "wallM": 0.121,
+      "roofM": 0.049,
+      "triangles": 42
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

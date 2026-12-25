@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "980e4f60-c7c8-4f0e-92d7-34dffe9d0a8e",
+  "lots": ["3763101","3763105"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the west wall north of y -17",
+      "value": "on the line of its south end, x -35.7",
+      "why": "the points beside the neighbour are cut off at x -35; the aerial shows one straight wall"
+    },
+    {
+      "what": "the four rows of plant on the roof",
+      "value": "solid from the roof up",
+      "why": "the points show mostly their tops"
+    },
+    {
+      "what": "the parapet's thickness",
+      "value": "0.4 m",
+      "why": "read off the roof points, about one cell wide"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52779.68,27708.808],"angle":44.9},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-35.7,-24.1],[10.2,-24.1],[10.2,-28.6],[32.9,-28.6],[32.9,24.5],[-35.7,24.5]]},{"z":16.8}]},
+      {"name":"parapet","levels":[{"z":16.5,"outline":[[-35.7,-24.1],[10.2,-24.1],[10.2,-28.6],[32.9,-28.6],[32.9,24.5],[-35.7,24.5]],"holes":[[[-35.3,-23.7],[10.6,-23.7],[10.6,-28.2],[32.5,-28.2],[32.5,24.1],[-35.3,24.1]]]},{"z":17.7}]},
+      {"name":"north penthouse","levels":[{"z":16.5,"outline":[[-4.8,12.1],[2.2,12.1],[2.2,18.6],[1.5,18.6],[1.5,24.5],[-4.2,24.5],[-4.2,18.6],[-4.8,18.6]]},{"z":21}]},
+      {"name":"south penthouse","box":[-4.8,-12.3,16.5,2.2,-5.6,21]},
+      {"name":"plant row 1","box":[-1.5,-0.1,16.5,6.9,1.2,19.4]},
+      {"name":"plant row 2","box":[-3.4,1.8,16.5,6.9,3,19.4]},
+      {"name":"plant row 3","box":[-2.7,3.6,16.5,6.9,4.8,19.4]},
+      {"name":"plant row 4","box":[-2.3,5.4,16.5,6.9,6.7,19.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2f6187512334765cf3aedca7b424eed94855ff7131e4ac20fbdc19df054cee65",
+      "today": "af1efeeb765eb1e39c3722f4ba4283bfb397d7cb2c4c1eb9e5b8e6cec2f9e3c6",
+      "points": "1e3a0a5d418f6b116749f2ed894c333291992aef53f6bc195f98abd1f0e01df7"
+    },
+    "points": 381677,
+    "today": {
+      "wallM": 0.479,
+      "roofM": 0.267,
+      "triangles": 340
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.152,
+      "triangles": 164
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.055,
+    "pastSilentShare": 0
+  }
+}

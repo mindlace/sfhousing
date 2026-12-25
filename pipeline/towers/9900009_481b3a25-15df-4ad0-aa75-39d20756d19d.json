@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "481b3a25-15df-4ad0-aa75-39d20756d19d",
+  "lots": ["9900009","9900009H"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof of the angled corner in the south-west",
+      "value": "flat at 6.8 m",
+      "why": "the points fall from 6.95 to 6.7 m across it; drawn level"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52683.378,29622.235],"angle":35.2},
+  "pastFootprintM": 3.7,
+  "shape": {
+    "solids": [
+      {"name":"shed aisles","levels":[{"z":0,"outline":[[-113.7,-18.5],[129.6,-18.5],[129.6,15.9],[-76,15.9],[-88.3,14.3],[-113.7,14.3]]},{"z":6.95,"outline":[[-113.7,-18.5],[129.6,-18.5],[129.6,15.9],[-76,15.9],[-88.3,14.3],[-113.7,14.3]]},{"z":7.55,"outline":[[-113.7,-7],[129.6,-7],[129.6,4.5],[-76,4.5],[-88.3,4.5],[-113.7,4.5]]}]},
+      {"name":"angled corner","levels":[{"z":0,"outline":[[-113.7,-24.3],[-103,-18.5],[-103,-18],[-113.7,-18]]},{"z":6.8}]},
+      {"name":"north-west wing","levels":[{"z":0,"rect":[-113.7,4.2,-88.3,20.7]},{"z":7.95,"rect":[-113.7,4.2,-88.3,20.7]},{"z":8.9,"rect":[-113.7,4.2,-88.3,4.3]}]},
+      {"name":"monitor","levels":[{"z":0,"rect":[-123,-7.1,129.6,4.6]},{"z":9.3,"rect":[-123,-7.1,129.6,4.6]},{"z":9.7,"rect":[-123,-2.3,129.6,-2.2]}]},
+      {"name":"bulkhead","box":[-123.9,-24.9,0,-113.7,24.4,7.6]},
+      {"name":"bulkhead parapet","levels":[{"z":7,"rect":[-123.9,-24.9,-113.2,24.4],"holes":[[[-123.1,-24.1],[-123.1,23.5],[-113.9,23.5],[-113.9,-24.1]]]},{"z":8.4}]},
+      {"name":"entrance block south","box":[-124.5,-11.2,0,-120.9,-6.7,11.3]},
+      {"name":"entrance block north","box":[-124.5,5.5,0,-120.9,10.3,11.3]},
+      {"name":"entrance pediment","levels":[{"z":0,"rect":[-124.5,-6.7,-122.4,5.5]},{"z":11.3,"rect":[-124.5,-6.7,-122.4,5.5]},{"z":13,"rect":[-124.5,-2.3,-122.4,1.1]},{"z":13.75,"rect":[-124.5,-0.9,-122.4,0]}]},
+      {"name":"bay end parapet","levels":[{"z":0,"rect":[129.1,-18.5,129.6,15.9]},{"z":7.9},{"z":7.9,"rect":[129.1,-7.1,129.6,4.6]},{"z":10}]},
+      {"name":"apron outbuilding","box":[121.8,15.5,0,130.6,21.1,4.15]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "294ad0f8f322a636df61b0a21a534032fc13fb84b742e3b86040e9e309a5359b",
+      "today": "d457c2cbaca7cd8d0fc98b04076307d72681ee7fe889409845a45150554d282a",
+      "points": "6b3ea83a0e4c07420c747a64cd4ef04d6b5b70ee1b3668dacf8306f3d6e758dc"
+    },
+    "points": 954413,
+    "today": {
+      "wallM": 0.647,
+      "roofM": 0.885,
+      "triangles": 894
+    },
+    "model": {
+      "wallM": 0.107,
+      "roofM": 0.123,
+      "triangles": 252
+    },
+    "pastFootprintM": 3.7,
+    "pastSupportM": 0.156,
+    "pastSilentShare": 0.06
+  }
+}

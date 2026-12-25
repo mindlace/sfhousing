@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e243a79c-1961-435b-a6b6-cdf95495b482",
+  "lots": ["5286A003","5286A005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "annex walls",
+      "value": "at the roof edge, closed",
+      "why": "the points show the roof well and its walls only in part"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52159.76,23318.964],"angle":-35.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-12.2,-14.4,17.6,12.1]},{"z":5},{"z":5,"outline":[[-12.2,-13.7],[15.3,-13.7],[17.3,-11.3],[17.3,9.1],[15.3,11.5],[-12.2,11.5]]},{"z":5.4,"outline":[[-12.2,-12.9],[13.5,-12.9],[16.5,-9.3],[16.5,7.2],[13.5,10.8],[-12.2,10.8]]},{"z":6.1,"outline":[[-12.2,-11.6],[12.2,-11.6],[15.2,-8],[15.2,5.8],[12.2,9.4],[-12.2,9.4]]},{"z":7,"outline":[[-12.2,-9.1],[12,-9.1],[13.9,-6.82],[13.9,4.52],[12,6.8],[-12.2,6.8]]},{"z":7.6,"outline":[[-12.2,-6.7],[12,-6.7],[13,-5.5],[13,3.6],[12,4.8],[-12.2,4.8]]},{"z":8,"outline":[[-12.2,-4.6],[11.8,-4.6],[12.3,-4],[12.3,1.8],[11.8,2.4],[-12.2,2.4]]},{"z":8.25,"outline":[[-12.2,-2],[11.5,-2],[11.8,-1.64],[11.8,-0.36],[11.5,0],[-12.2,0]]}]},
+      {"name":"front wedge","levels":[{"z":0,"outline":[[-12.9,-14.4],[-12.2,-14.4],[-12.2,12.1],[-26.5,12.1]]},{"z":8.4}]},
+      {"name":"annex","levels":[{"z":0,"rect":[17.6,3.5,24.8,12.7]},{"z":4.4},{"z":5.65,"rect":[17.6,8.1,24.8,8.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ffa5a013e6872cd43e0a712bf98e5a78e39a98fc5427a1c9f0fa0ad688ed6c3e",
+      "today": "e2680104ef74b0ecb2fcd2dbd9bf104856410ac0702729163adfd1135e06ca61",
+      "points": "7c12d61a93adc9a2a5e65da70659154c97dcb1a77e719aa50ae60199d0c8ef91"
+    },
+    "points": 98985,
+    "today": {
+      "wallM": 0.164,
+      "roofM": 0.169,
+      "triangles": 296
+    },
+    "model": {
+      "wallM": 0.122,
+      "roofM": 0.131,
+      "triangles": 134
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

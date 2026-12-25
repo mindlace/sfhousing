@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1152d9f0-976c-4f1c-ad6f-3136987d7516",
+  "lots": ["4291017","4318018"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023",
+    "City aerial 2025"
+  ],
+  "guesses": [
+    {
+      "what": "length of the shed under the freeway decks",
+      "value": "x -22 to 22",
+      "why": "the points see it only between the decks, x -10 to 14; the ends are the mapped footprint"
+    },
+    {
+      "what": "sides",
+      "value": "closed walls",
+      "why": "almost no point falls on them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53150.313,24141.25],"angle":-10.3},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-22.05,-8.39],[22,-7.31],[22,8.39],[-22.05,7.31]]},{"z":2.9},{"z":3.5,"outline":[[-22.05,-0.59],[22,0.49],[22,0.59],[-22.05,-0.49]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "da6ec2596cb66e077cd208f58f5e379976b5712e86f7a7d856e2f232ddd78e2d",
+      "today": "18f6d8d822fabbd6a613afceeca076dda66732428f3e3159f6f7e0c78e73e2c7",
+      "points": "beca6309161a7babced3df2320a865fee151501149a3e9c796a58912cd47d596"
+    },
+    "points": 53307,
+    "today": {
+      "wallM": 0.384,
+      "roofM": 0.343,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 5,
+      "roofM": 4.995,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

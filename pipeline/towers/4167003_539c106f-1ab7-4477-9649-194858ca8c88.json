@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "539c106f-1ab7-4477-9649-194858ca8c88",
+  "lots": ["4167003","4167004","4167010","4167279"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west terrace as a solid",
+      "value": "12 m",
+      "why": "the points show only its top, level with the slope behind; what is under it is not seen"
+    },
+    {
+      "what": "podium as one solid",
+      "value": "4.5 m",
+      "why": "the points show its outer walls and its deck; the inside and the openings are not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52887.839,24758.217],"angle":42.2},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-34.21,-43.81],[-25.29,-44.98],[-25.95,-50.04],[-22.09,-50.55],[-22.48,-53.52],[-15.04,-54.5],[-10.02,-16.33],[-6.65,-16.78],[-0.64,28.83],[-5.2,29.43],[-4.77,32.7],[-0.51,32.14],[5.19,75.47],[2.42,75.83],[2.85,79.1],[5.63,78.74],[7.24,91.03],[4.47,91.4],[4.81,93.98],[3.62,94.13],[5.31,107.02],[-14.02,109.57]]},{"z":21.3}]},
+      {"name":"south-east lower roof","levels":[{"z":0,"outline":[[-15.67,-53.92],[-12,-54.4],[-6.98,-16.23],[-10.65,-15.75]]},{"z":17.8}]},
+      {"name":"north-east lower roof","levels":[{"z":0,"outline":[[2.82,94.24],[7.58,93.61],[9.24,106.2],[4.48,106.83]]},{"z":17.8}]},
+      {"name":"stair south","levels":[{"z":0,"outline":[[-13.74,-44.59],[-8.68,-45.25],[-7.43,-35.74],[-12.48,-35.07]]},{"z":25}]},
+      {"name":"stair middle","levels":[{"z":0,"outline":[[-4.96,21.33],[0.1,20.66],[1.18,28.89],[-3.87,29.56]]},{"z":24}]},
+      {"name":"penthouse 1","levels":[{"z":20,"outline":[[-4.28,70.16],[4.74,68.97],[5.55,75.12],[-3.47,76.31]]},{"z":24.2}]},
+      {"name":"penthouse 2","levels":[{"z":20,"outline":[[-2.97,80.07],[6.15,78.87],[7.71,90.77],[-1.41,91.97]]},{"z":24.2}]},
+      {"name":"penthouse 3","levels":[{"z":20,"outline":[[-3.95,88.77],[2.7,87.9],[3.68,95.34],[-2.97,96.21]]},{"z":23.6}]},
+      {"name":"court building south","levels":[{"z":0,"outline":[[-6.27,-71.39],[4.93,-72.87],[16.21,12.79],[5.01,14.27]]},{"z":9}]},
+      {"name":"court building south, link","levels":[{"z":0,"outline":[[5.79,13.36],[13.53,12.34],[13.97,15.71],[6.24,16.73]]},{"z":5}]},
+      {"name":"court building south, end","levels":[{"z":0,"outline":[[-0.47,-74.07],[7.56,-75.13],[8.08,-71.16],[0.05,-70.11]]},{"z":11.8}]},
+      {"name":"court building south, plant","levels":[{"z":0,"outline":[[3.14,-42.78],[8.4,-43.47],[8.95,-39.3],[3.69,-38.61]]},{"z":11.8}]},
+      {"name":"court building north","levels":[{"z":0,"outline":[[6.81,27.95],[17.41,26.55],[22.62,66.11],[36.8,64.3],[36.7,85.5],[26.8,93.4],[14.1,97.9],[12.6,97.6]]},{"z":9}]},
+      {"name":"court building north, link","levels":[{"z":0,"outline":[[6.74,25.94],[15.37,24.81],[15.75,27.68],[7.12,28.82]]},{"z":5}]},
+      {"name":"court building north, plant","levels":[{"z":0,"outline":[[25.5,68],[29.5,68],[30.3,79],[26.3,79]]},{"z":11.8}]},
+      {"name":"podium","levels":[{"z":0,"outline":[[-12.8,-69],[-15,-97.7],[3.3,-110.9],[37.3,-138],[52.3,-118.6],[39.2,-108.3],[16,-92],[9.3,-85.4],[7.2,-79],[7.8,-70.5]]},{"z":4.5}]},
+      {"name":"west terrace","levels":[{"z":0,"outline":[[-38.41,-45.07],[-25.72,-46.74],[-25.37,-44.07],[-33.7,-42.97],[-13.6,109.71],[-17.96,110.29]]},{"z":12.2}]},
+      {"name":"podium pavilion","levels":[{"z":0,"outline":[[24.9,-128.7],[31.2,-133.6],[33.4,-131],[27.4,-126.2]]},{"z":7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ab7d962d2c90179874a126d6752c182ecd3a9c1177578fc43543e40cf73fa5f9",
+      "today": "c54d49a8f5d01acb50a3f004ddc653b91e890e7391589e9013014912112d57cb",
+      "points": "d1df6eabd1be65e8455aef8b0abce39c3dba68e629de415eec1ff2f0efc4208b"
+    },
+    "points": 973703,
+    "today": {
+      "wallM": 1.041,
+      "roofM": 1.218,
+      "triangles": 3156
+    },
+    "model": {
+      "wallM": 0.371,
+      "roofM": 0.551,
+      "triangles": 470
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.591,
+    "pastSilentShare": 0.79
+  }
+}

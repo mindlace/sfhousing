@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "116c5c5c-cf04-4fa5-98b2-b1809df338ae",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eaves",
+      "value": "drawn flush with the walls",
+      "why": "The roof passes the walls by about 0.4 m, too little to draw; the wall stands between the two lines."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46314.582,30207.925],"angle":13.4},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"hall and monitor","levels":[{"z":0,"rect":[-24.8,-17.3,24.8,17.3]},{"z":6.25},{"z":9.25,"rect":[-24.8,-10,24.8,10]},{"z":10.9,"rect":[-24.8,-3.6,24.8,3.6]},{"z":13},{"z":13.8,"rect":[-24.8,-0.05,24.8,0.05]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a1569606107cce429247c88663ade0a1794082bd00336d2d88132ee15c232a23",
+      "today": "09e49239eb1495f846de555360b8e4788f03bbd010d1e5391a68f2174546a5c1",
+      "points": "834839d7e395417a23f7020a9379826290713b5aaec1b67030db68d9d9dbd796"
+    },
+    "points": 181363,
+    "today": {
+      "wallM": 0.481,
+      "roofM": 1.516,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.148,
+      "roofM": 0.052,
+      "triangles": 44
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

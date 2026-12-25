@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3c13740e-8398-46d6-b763-05a0259c4b3c",
+  "lots": ["4881018","4881024"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "South wall, lower part",
+      "value": "straight down from the parapet",
+      "why": "The neighbours hide it from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52925.566,21132.934],"angle":-35.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-11.45,-15.2,11.45,15.4],"holes":[[[-10.95,-14.85],[10.95,-14.85],[10.95,14.95],[-10.95,14.95]]]},{"z":8.4}]},
+      {"name":"south roof","levels":[{"z":0,"outline":[[-11.1,-15],[11.1,-15],[11.1,5],[-11.1,5]]},{"z":7.35,"outline":[[-11.1,-15],[11.1,-15],[11.1,5],[-11.1,5]]},{"z":7.6,"outline":[[-11.1,-5.05],[11.1,-5.05],[11.1,-4.95],[-11.1,-4.95]]}]},
+      {"name":"north roof","levels":[{"z":0,"outline":[[-11.1,4.9],[11.1,4.9],[11.1,15.1],[-11.1,15.1]]},{"z":7.35,"outline":[[-11.1,4.9],[11.1,4.9],[11.1,15.1],[-11.1,15.1]]},{"z":7.6,"outline":[[-11.1,15],[11.1,15],[11.1,15.1],[-11.1,15.1]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b1cb004b91deeb87d57e23713e4c2c8c0e1ecd1bedc63a328520ee0c092da2b5",
+      "today": "93eac1ce7993de019ca6b1a099df0b6acc21c7747647ef147efd493037a0326e",
+      "points": "da907feb738bf0e05b465ab3655d8f0517bb51ccadb0b84fc346dfd91408e3f7"
+    },
+    "points": 75355,
+    "today": {
+      "wallM": 0.118,
+      "roofM": 0.188,
+      "triangles": 78
+    },
+    "model": {
+      "wallM": 0.079,
+      "roofM": 0.082,
+      "triangles": 40
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

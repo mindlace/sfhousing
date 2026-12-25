@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "18f0c080-b871-4987-b9c1-07b6bd8c8d88",
+  "lots": ["5423A012","5423A013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "y = -18.3 m",
+      "why": "the roof runs on past the mapped lot line to this line, where the next building starts; no wall points show between the two"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points give the height of the raised gable ends, not a clear inner face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52519.212,21687.199],"angle":-14},
+  "pastFootprintM": 3.1,
+  "shape": {
+    "solids": [
+      {"name":"south gable roof","levels":[{"z":0,"outline":[[-31.8,-18.3],[31.41,-18.3],[37.99,-1.3],[-31.8,-1.3]]},{"z":6},{"z":9.35,"outline":[[-31.8,-9.8],[34.7,-9.8],[34.74,-9.7],[-31.8,-9.7]]}]},
+      {"name":"south gable west parapet","levels":[{"z":0,"outline":[[-31.8,-18.3],[-31.4,-18.3],[-31.4,-1.3],[-31.8,-1.3]]},{"z":6.7},{"z":10.049999999999999,"outline":[[-31.8,-9.8],[-31.4,-9.8],[-31.4,-9.7],[-31.8,-9.7]]}]},
+      {"name":"south gable east parapet","levels":[{"z":0,"outline":[[31.01,-18.3],[31.41,-18.3],[37.99,-1.3],[37.59,-1.3]]},{"z":6.7},{"z":10.049999999999999,"outline":[[34.16,-10.15],[34.56,-10.15],[34.87,-9.35],[34.47,-9.35]]}]},
+      {"name":"north gable roof","levels":[{"z":0,"outline":[[-31.8,-1.3],[37.99,-1.3],[44.5,15.5],[-31.8,15.5]]},{"z":6},{"z":9.35,"outline":[[-31.8,7.05],[41.23,7.05],[41.27,7.15],[-31.8,7.15]]}]},
+      {"name":"north gable west parapet","levels":[{"z":0,"outline":[[-31.8,-1.3],[-31.4,-1.3],[-31.4,15.5],[-31.8,15.5]]},{"z":6.7},{"z":10.049999999999999,"outline":[[-31.8,7.05],[-31.4,7.05],[-31.4,7.15],[-31.8,7.15]]}]},
+      {"name":"north gable east parapet","levels":[{"z":0,"outline":[[37.59,-1.3],[37.99,-1.3],[44.5,15.5],[44.1,15.5]]},{"z":6.7},{"z":10.049999999999999,"outline":[[40.69,6.7],[41.09,6.7],[41.4,7.5],[41,7.5]]}]},
+      {"name":"north-west wing","levels":[{"z":0,"outline":[[-39.9,15.5],[-39.9,-7.5],[-31.8,-7.5],[-31.8,15.5]]},{"z":5.27},{"z":5.82,"outline":[[-31.9,15.5],[-31.9,-7.5],[-31.8,-7.5],[-31.8,15.5]]}]},
+      {"name":"south-west wing","levels":[{"z":0,"outline":[[-39.9,-7.5],[-39.9,-18.3],[-31.8,-18.3],[-31.8,-7.5]]},{"z":4},{"z":4.78,"outline":[[-31.9,-7.5],[-31.9,-18.3],[-31.8,-18.3],[-31.8,-7.5]]}]},
+      {"name":"roof room","levels":[{"z":0,"outline":[[-18.2,-1.8],[-10.7,-1.8],[-10.7,7.1],[-18.2,7.1]]},{"z":9.38},{"z":9.85,"outline":[[-18.2,-1.8],[-10.7,-1.8],[-10.7,-1.7],[-18.2,-1.7]]}]},
+      {"name":"west parapet","box":[-39.9,-7.5,0,-39.5,15.5,6.1]},
+      {"name":"south-west parapet","box":[-39.9,-18.3,0,-39.5,-7.5,4.85]},
+      {"name":"north parapet","box":[-39.9,15.1,0,-31.8,15.5,6.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dc8e164f3bfd8ef6cea99af2fe67886803caeb7744ea756e03e9c9503f0ca3a8",
+      "today": "b1de4887e68057dee98246009682f3db8e5f18bde6d7d417fa9ba188c6896f1e",
+      "points": "730ad521eda68ef87211d8f2512799cbc452e6fb7c51bb62f1e71369a86177f8"
+    },
+    "points": 171326,
+    "today": {
+      "wallM": 0.603,
+      "roofM": 0.875,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.107,
+      "roofM": 0.066,
+      "triangles": 192
+    },
+    "pastFootprintM": 3.1,
+    "pastSupportM": 0.266,
+    "pastSilentShare": 0.39
+  }
+}

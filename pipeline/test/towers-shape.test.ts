@@ -255,7 +255,12 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
   ['a guess without a reason', (f) => ({ ...f, guesses: [{ what: 'core' }] }), /guess 1.*why/],
   ...(
     [
-      ['a score that is no number', { model: { wallM: null, roofM: 1, triangles: 2 } }, /model/],
+      ['a score that is no number', { model: { wallM: 1, roofM: null, triangles: 2 } }, /model/],
+      [
+        'a wall error on one side only',
+        { model: { wallM: null, roofM: 1, triangles: 2 } },
+        /today and model/
+      ],
       ['a score of no points', { points: 0 }, /points/],
       ['a hash that is none', { hashes: { ...scores().hashes, today: 'x' } }, /today/],
       ['no score of the shape', { model: undefined }, /model: no score/],

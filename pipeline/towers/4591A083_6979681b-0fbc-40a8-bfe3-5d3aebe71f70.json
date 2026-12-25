@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6979681b-0fbc-40a8-bfe3-5d3aebe71f70",
+  "lots": ["4591A083"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "in line with the roof edge",
+      "why": "few points stand on the wall below the roof's south edge, and rubble hides its foot"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55381.138,21159.285],"angle":16.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-30.2,-16.1,31.4,12.3]},{"z":8.4},{"z":8.71,"rect":[-30.2,-2.05,31.4,-1.95]}]},
+      {"name":"north-east bay","levels":[{"z":0,"rect":[15.9,5,31.4,17.4]},{"z":8.29}]},
+      {"name":"low north range","levels":[{"z":0,"rect":[-30.2,5,15.9,17.4]},{"z":3.58}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "80f5e829bca9d59ea6a20ddfe0717859d10e0fb20c9e8c048b08060eb46b491a",
+      "today": "81a803701ddd8b50381d28eeb83ba64cc892c57effddf1c5cec5bfc58b43813d",
+      "points": "363af945776d5ff31c816291987fc8445047bcbbca20a66e4ad2bd635389a98a"
+    },
+    "points": 157259,
+    "today": {
+      "wallM": 0.435,
+      "roofM": 0.116,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.165,
+      "roofM": 0.056,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

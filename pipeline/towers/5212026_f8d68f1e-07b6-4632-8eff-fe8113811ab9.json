@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f8d68f1e-07b6-4632-8eff-fe8113811ab9",
+  "lots": ["5212026","5212027"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "at the roof's edges",
+      "why": "the neighbours stand against them, so no points show them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53312.263,23566.353],"angle":-35.5},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.1,-31.3,15.45,29.7]},{"z":6.2},{"z":6.43,"rect":[-15.1,-20,15.45,19]},{"z":6.61,"rect":[-15.1,-4,15.45,4]}]},
+      {"name":"east roof edge","levels":[{"z":5.5,"rect":[12.8,-31.3,15.45,29.7]},{"z":6.4},{"z":6.88,"rect":[15.35,-22,15.45,22]}]},
+      {"name":"dock house","box":[-15.2,29.7,0,-7.4,35.3,3.23]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f10b1abc79f0afe8e3a69789c0faf0d02cada3c5ea87b052e62a9cbdca02b8a2",
+      "today": "75c9168bd42eb42ac6cb09b2f59d746505fb2fbe0a9059b787f02a8179685fa1",
+      "points": "720aa9e9f2aacee6b5e9ff1116a2d6cedb43043fde1e9fe33e2466e0b9e150f5"
+    },
+    "points": 127233,
+    "today": {
+      "wallM": 0.448,
+      "roofM": 0.118,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.108,
+      "roofM": 0.072,
+      "triangles": 66
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

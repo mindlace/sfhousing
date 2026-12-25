@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7136c410-3e6e-468c-9b84-2723dc7f0763",
+  "lots": ["5817006","5817013"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "door canopy thickness",
+      "value": "0.3 m",
+      "why": "only its top is seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51337.732,22274.763],"angle":-3.7},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-23.9,-9.2],[-1,-9.2],[4,-9.2],[11.9,-19.7],[27.9,-7.8],[10.85,13.6],[-23.9,13.6]]},{"z":6.18,"outline":[[-23.9,-9.2],[-1,-9.2],[4,-9.2],[11.9,-19.7],[27.9,-7.8],[10.85,13.6],[-23.9,13.6]]},{"z":6.63,"outline":[[-20.3,-6.7],[-1,-6.7],[4,-9.2],[11.9,-19.7],[27.9,-7.8],[13.6,10.5],[-20.3,10.5]]}]},
+      {"name":"street parapet","levels":[{"z":5.5,"outline":[[11.9,-19.7],[27.9,-7.8],[10.85,13.6],[-3.7,13.6],[-3.7,13.15],[10.63,13.15],[27.26,-7.72],[11.99,-19.07]]},{"z":7.15}]},
+      {"name":"skylight","levels":[{"z":6.3,"outline":[[6.6,-2.4],[13,-11.4],[15,-9.8],[8.4,-1.4]]},{"z":7.15}]},
+      {"name":"door canopy","levels":[{"z":2.8,"outline":[[17.6,5],[21.6,0.2],[22.4,1.2],[19,5.7]]},{"z":3.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dfd91d46f16ffa6ecc61b8523a96cc08e668b1b4e8e76daf1c332acf2e5451e0",
+      "today": "2c2e42a995251fa2238b369b6e7c825ec2f8900186bf7d50f866b505ada1a828",
+      "points": "c43cd19d7b5c4d1be615009a7ff16ccefe647442abec45999f3b74cc8cfbbe35"
+    },
+    "points": 110536,
+    "today": {
+      "wallM": 0.215,
+      "roofM": 0.155,
+      "triangles": 114
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.109,
+      "triangles": 98
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "351ad5f2-75d4-4296-9642-dedb271631b0",
+  "lots": ["8709016","8709017"],
+  "sources": [
+    "LiDAR (2023, frame topped out, cladding not yet on)",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "walls closed from slab to slab",
+      "value": "straight between slab edges",
+      "why": "the points show open floors; the 2025 aerial shows the building finished"
+    },
+    {
+      "what": "roof screen",
+      "value": "solid wall 0.4 m thick, 33.8 to 39.8 m",
+      "why": "the points show only its steel frame; the 2025 aerial shows it clad, its thickness is not measured"
+    },
+    {
+      "what": "penthouse walls",
+      "value": "solid under the measured roof frame",
+      "why": "the points show the steel; the 2025 aerial shows closed roofs with solar panels"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52706.552,26135.568],"angle":21.6},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"podium","levels":[{"z":0,"outline":[[-31.2,-25.2],[46.6,-14.3],[37.3,9.4],[-31.2,30.2]]},{"z":14.9},{"z":14.9,"outline":[[-31.2,-24.7],[46.4,-13.8],[37.3,9.4],[-31.2,30.2]]},{"z":19.6}]},
+      {"name":"upper floors","levels":[{"z":19,"outline":[[-29.6,-24.475],[46,-13.856],[38,0],[36.9,9.521],[-30.5,29.987],[-28.1,-11]]},{"z":33.8}]},
+      {"name":"roof screen","levels":[{"z":33,"outline":[[-24.9,-20.3],[39.9,-11.2],[31.6,7.7],[-25.7,25.1]],"holes":[[[-24.5,-19.8],[-25.3,24.5],[31.3,7.4],[39.3,-10.9]]]},{"z":39.8}]},
+      {"name":"penthouse","levels":[{"z":33,"outline":[[-10.9,10.1],[-9,7.5],[-9.2,-1],[-8,-7.9],[0.7,-6.7],[1.2,-1],[5.2,0],[5.7,3.7],[12,2],[15.2,12.4],[-8,19.3]]},{"z":38.3}]},
+      {"name":"penthouse, low part","levels":[{"z":33,"outline":[[0,-6.8],[20,-4.2],[19.8,0.3],[11,3],[0,5]]},{"z":36.8}]},
+      {"name":"lift head","box":[-3,-4.6,37,0.5,-0.2,39.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "76c78ae144dee7620aaaf1dbc6bfa5631e7792da067ee38c24b236e477c47c7e",
+      "today": "52dbe9909ecc3c7c4d4e1f7f644699594147d8cdb066e816e5ea6923c9558304",
+      "points": "2f3c0624b71daf67521951487700982aa5ed1a1348c1c100c27e8d0390b1b518"
+    },
+    "points": 332487,
+    "today": {
+      "wallM": 1.023,
+      "roofM": 0.834,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.9,
+      "roofM": 0.348,
+      "triangles": 158
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.095,
+    "pastSilentShare": 0.63
+  }
+}

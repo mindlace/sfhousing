@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "39f82200-e656-4928-93fa-f2754924dbb5",
+  "lots": ["4228017","4228080"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m, 0.8 m at the street corner",
+      "why": "read from the roof height grid, whose cells are 0.25 m"
+    },
+    {
+      "what": "low yard room in the north-east corner of the annex",
+      "value": "solid to 3.3 m",
+      "why": "the points show its roof and outer walls, not what is below"
+    },
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53257.261,24348.161],"angle":4.3},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-22.1,-38.3],[16.1,-38.3],[16.1,41.7],[-22.1,41.7]]},{"z":7.45,"outline":[[-22.1,-38.3],[16.1,-38.3],[16.1,41.7],[-22.1,41.7]]},{"z":12.35,"outline":[[-3.05,-38.3],[-2.95,-38.3],[-2.95,41.7],[-3.05,41.7]]}]},
+      {"name":"lean-to aisle","levels":[{"z":0,"outline":[[10,-7.7],[20.3,-7.7],[20.3,29.5],[10,29.5]]},{"z":6.4,"outline":[[10,-7.7],[20.3,-7.7],[20.3,29.5],[10,29.5]]},{"z":7.45,"outline":[[10,-7.7],[16.1,-7.7],[16.1,29.5],[10,29.5]]}]},
+      {"name":"corner parapet south","box":[-22.1,-38.3,7,-15,-37.5,9.8]},
+      {"name":"corner parapet west","box":[-22.1,-38.3,7,-21.3,-31.6,9.8]},
+      {"name":"office annex","levels":[{"z":0,"outline":[[12,-37],[26.6,-37],[26.6,-31],[25.5,-31],[25.5,-27.2],[26.6,-27.2],[26.6,-12],[22.3,-12],[22.3,-7.6],[12,-7.6]]},{"z":6.9},{"z":6.9,"outline":[[12,-37],[26.6,-37],[26.6,-31],[25.5,-31],[25.5,-27.2],[26.6,-27.2],[26.6,-12],[22.3,-12],[22.3,-7.6],[12,-7.6]],"holes":[[[12.3,-36.7],[12.3,-7.9],[22,-7.9],[22,-12.3],[26.3,-12.3],[26.3,-26.9],[25.2,-26.9],[25.2,-31.3],[26.3,-31.3],[26.3,-36.7]]]},{"z":7.8}]},
+      {"name":"yard room","box":[22,-12.3,0,26.6,-7.6,3.3]},
+      {"name":"entrance canopy","box":[25,-37,3.2,27.4,-23.6,3.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f792be56fed04f4bcabbd38e154f65a05dfbf095367b3131a495fbd186e140e3",
+      "today": "7bdff8b1ec3b1aed39f67b55ae626760a623e6bd385126b62a9f80355acec289",
+      "points": "7e9d8a012848b0e63634da58f839be91451d47e079473ab9f000977acec6aa1a"
+    },
+    "points": 333462,
+    "today": {
+      "wallM": 0.429,
+      "roofM": 1.434,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.06,
+      "triangles": 174
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "973b2502-2574-41d9-86f5-8fdbe623dcd6",
+  "lots": ["4109001"],
+  "name": {"text":"American Industrial Center","source":"OpenStreetMap, node 2296069181 (addr:housename), ODbL"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north tower low part",
+      "value": "solid from the ground to 16.4 m",
+      "why": "The points show a roof and floor edges at each storey with few wall points between; it may be an open stair or landing."
+    },
+    {
+      "what": "low wing on the yard",
+      "value": "solid from the ground to 7.2 m",
+      "why": "The points show its roof but few points on its west side below it; it may be partly an open loading dock."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53468.276,25119.387],"angle":4.3},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-9.5,-53.9],[24.4,-53.9],[24.4,41.2],[-36.3,41.2],[-36.3,4.8],[-2.2,4.8],[-2.2,-41.3],[-9.5,-41.3]]},{"z":20.8}]},
+      {"name":"main parapet","levels":[{"z":20.5,"outline":[[-9.5,-53.9],[24.4,-53.9],[24.4,41.2],[-36.3,41.2],[-36.3,4.8],[-2.2,4.8],[-2.2,-41.3],[-9.5,-41.3]],"holes":[[[-8.7,-53.1],[23.6,-53.1],[23.6,40.4],[-35.5,40.4],[-35.5,5.6],[-1.4,5.6],[-1.4,-42.1],[-8.7,-42.1]]]},{"z":21.8}]},
+      {"name":"low wing on the yard","box":[-10.5,-41.6,0,-1.9,-3,7.2]},
+      {"name":"link at the south end of the yard","box":[-10.2,-41.6,0,-1.9,-38.3,11.9]},
+      {"name":"north stair tower","levels":[{"z":0,"outline":[[-13.1,-3.3],[-1.2,-3.3],[-1.2,5.3],[-17.5,5.3],[-17.5,-0.4],[-13.1,-0.4]]},{"z":24.8}]},
+      {"name":"north stair tower parapet","levels":[{"z":24.5,"outline":[[-13.1,-3.3],[-1.2,-3.3],[-1.2,5.3],[-17.5,5.3],[-17.5,-0.4],[-13.1,-0.4]],"holes":[[[-12.4,-2.6],[-1.9,-2.6],[-1.9,4.6],[-16.8,4.6],[-16.8,0.3],[-12.4,0.3]]]},{"z":25.6}]},
+      {"name":"north tower low part","levels":[{"z":0,"outline":[[-21.6,-2.8],[-12.8,-2.8],[-12.8,5.1],[-17.6,5.1],[-21.6,0.9]]},{"z":16.4}]},
+      {"name":"south stair tower","levels":[{"z":0,"outline":[[-13.3,-53.9],[-1.2,-53.9],[-1.2,-48.2],[-9.3,-48.2],[-9.3,-46.4],[-13.3,-46.4]]},{"z":24.8}]},
+      {"name":"south stair tower parapet","levels":[{"z":24.5,"outline":[[-13.3,-53.9],[-1.2,-53.9],[-1.2,-48.2],[-9.3,-48.2],[-9.3,-46.4],[-13.3,-46.4]],"holes":[[[-12.6,-53.2],[-1.9,-53.2],[-1.9,-48.9],[-10,-48.9],[-10,-47.1],[-12.6,-47.1]]]},{"z":25.6}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8772ee6dbfc722c4f671cbf052e7080c11e11f2e3ffe565bcd5c1f729d22ac5d",
+      "today": "6bfa524bf54b60f3178928afd7c087b3bfa8da051ced31a169c73f5e38caeaa6",
+      "points": "0eca635e3c9ce8b8b2e68191f12162a8d982c7be291d07c4fec1d533313340b5"
+    },
+    "points": 343289,
+    "today": {
+      "wallM": 1.066,
+      "roofM": 0.342,
+      "triangles": 242
+    },
+    "model": {
+      "wallM": 0.267,
+      "roofM": 0.12,
+      "triangles": 212
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f42aa956-409f-4b9d-907d-63ab36aa0d98",
+  "lots": ["3778001","3778001F"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice underside",
+      "value": "12.5 m",
+      "why": "the wall points under it stop at 12.4 m; its underside is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52376.177,27047.122],"angle":44.9},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-15.9,-15.9,16.1,16.2]},{"z":13},{"z":13.4,"rect":[-2,-15.9,16.1,16.2]}]},
+      {"name":"parapet south","box":[-15.9,-15.9,0,16.1,-15.4,14.1]},
+      {"name":"parapet west","box":[-15.9,-15.9,0,-15.5,16.2,13.8]},
+      {"name":"parapet east","box":[15.5,-15.9,0,16.1,16.2,14.8]},
+      {"name":"parapet north","box":[-15.9,15.6,0,16.1,16.2,14.6]},
+      {"name":"cornice east","box":[16,-15.9,12.5,16.8,16.8,14.1]},
+      {"name":"cornice north","box":[-15.9,16.1,12.5,16.8,16.8,14.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b3b88fa531d363b3b92eb416bd5f006098d4324a280ac61cb5dc2ec0e1ccd37a",
+      "today": "3ff1c9fd653606e74b66b9aee27995ed8d1b1ef256c27f249a3b9d42405c219b",
+      "points": "ae6d791e2a1777f82ca6d932985771412c69a25c38d0101ec4caf30d3fd7174d"
+    },
+    "points": 82941,
+    "today": {
+      "wallM": 0.326,
+      "roofM": 0.252,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.276,
+      "roofM": 0.144,
+      "triangles": 76
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.469,
+    "pastSilentShare": 0.47
+  }
+}

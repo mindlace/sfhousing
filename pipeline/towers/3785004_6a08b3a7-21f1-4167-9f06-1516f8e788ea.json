@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6a08b3a7-21f1-4167-9f06-1516f8e788ea",
+  "lots": ["3785004","3785004B"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wall",
+      "value": "on the line of the neighbour's wall, x 8.6 m",
+      "why": "the two buildings touch there, so no points show it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52558.692,26796.322],"angle":44.8},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-9.4,-38.4,0,8.6,37.7,5.6]},
+      {"name":"roof","levels":[{"z":5,"rect":[-8.8,-37.8,8.2,37.1]},{"z":5.6},{"z":7.35,"rect":[-6.8,-33.8,6,33.1]},{"z":7.6,"rect":[-0.45,-33.8,-0.35,33.1]}]},
+      {"name":"parapet west","box":[-9.4,-38.4,5,-8.9,37.7,6.65]},
+      {"name":"parapet south","box":[-9.4,-38.4,5,8.6,-37.9,6.6]},
+      {"name":"parapet north","box":[-9.4,37.2,5,8.6,37.7,6.65]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d4390cc1a8846a3721b13ae716bf924438a2a85ff212bac86962489193d51e69",
+      "today": "cdb588a1e28f160d5b75beae15c3b3c8568d7b319537c7c92ef86d714590f929",
+      "points": "690f40e9384f5ed6a67f6867fa78009dd82675709b8eaa1a1ce49464c2a84888"
+    },
+    "points": 129021,
+    "today": {
+      "wallM": 0.589,
+      "roofM": 0.597,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.149,
+      "roofM": 0.382,
+      "triangles": 56
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

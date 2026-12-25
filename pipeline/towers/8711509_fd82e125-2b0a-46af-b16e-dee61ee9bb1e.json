@@ -1,0 +1,78 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fd82e125-2b0a-46af-b16e-dee61ee9bb1e",
+  "lots": ["8711509","8717001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "front bays",
+      "value": "closed from 3.2 to 17.8 m",
+      "why": "the scan shows floor edges 0.9 m proud of the wall in four places, not whether they are enclosed"
+    },
+    {
+      "what": "west stair",
+      "value": "solid to 17.6 m",
+      "why": "an outside stair, drawn as one block"
+    },
+    {
+      "what": "south slab roof thickness",
+      "value": "0.3 m",
+      "why": "the scan does not see the underside"
+    },
+    {
+      "what": "front wall between the bays",
+      "value": "y -9.8",
+      "why": "points show it only near the west end; carried along the whole front"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53261.485,26123.913],"angle":4.4},
+  "pastFootprintM": 2.4,
+  "shape": {
+    "solids": [
+      {"name":"south slab","levels":[{"z":0,"rect":[-56.4,-9.8,39.5,-2.9]},{"z":20.8}]},
+      {"name":"ground floor front","levels":[{"z":0,"rect":[-29,-10.7,39.5,-9]},{"z":3.2}]},
+      {"name":"south slab roof","levels":[{"z":20.8,"rect":[-57.4,-11,40.6,-2.1]},{"z":21.1}]},
+      {"name":"roof south pitch","levels":[{"z":21.1,"outline":[[-57.4,-11],[40.6,-11],[40.6,-5.4],[-57.4,-5.4]]},{"z":21.6,"outline":[[-57.4,-11],[40.6,-11],[40.6,-10.9],[-57.4,-10.9]]}]},
+      {"name":"roof north pitch","levels":[{"z":21.1,"outline":[[-57.4,-5.4],[40.6,-5.4],[40.6,-2.1],[-57.4,-2.1]]},{"z":21.5,"outline":[[-57.4,-2.2],[40.6,-2.2],[40.6,-2.1],[-57.4,-2.1]]}]},
+      {"name":"north strip","levels":[{"z":0,"rect":[-47.6,-4,30.6,-0.7]},{"z":20.7}]},
+      {"name":"north block","levels":[{"z":0,"rect":[-29.6,-4,28.9,5.6]},{"z":20.8}]},
+      {"name":"parapet west","levels":[{"z":20,"rect":[-29.6,-0.7,-29.2,5.6]},{"z":21.7}]},
+      {"name":"parapet north","levels":[{"z":20,"rect":[-29.6,5.2,28.9,5.6]},{"z":21.7}]},
+      {"name":"parapet east","levels":[{"z":20,"rect":[28.5,-0.7,28.9,5.6]},{"z":21.7}]},
+      {"name":"penthouse","levels":[{"z":20,"rect":[-13,-1.7,-3.9,5.6]},{"z":24.5}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[22.3,-4,37.4,17.1]},{"z":15}]},
+      {"name":"east wing roof","levels":[{"z":15,"outline":[[28,-2.4],[38.8,-2.4],[38.8,17.9],[21,17.9],[21,6.7],[28,6.7]]},{"z":16}]},
+      {"name":"east wing west pitch","levels":[{"z":16,"outline":[[21,6.7],[28.8,6.7],[28.8,17.9],[21,17.9]]},{"z":16.6,"outline":[[21,6.7],[21.1,6.7],[21.1,17.9],[21,17.9]]}]},
+      {"name":"east wing east pitch","levels":[{"z":16,"outline":[[28.8,-2.4],[38.8,-2.4],[38.8,17.9],[28.8,17.9]]},{"z":16.6,"outline":[[38.7,-2.4],[38.8,-2.4],[38.8,17.9],[38.7,17.9]]}]},
+      {"name":"west stair","levels":[{"z":0,"rect":[-54.8,-3.5,-47,-0.2]},{"z":17.6}]},
+      {"name":"front bay 1","levels":[{"z":3.2,"rect":[-49,-10.7,-41.8,-9]},{"z":17.8}]},
+      {"name":"front bay 2","levels":[{"z":3.2,"rect":[-24.3,-10.7,-17.1,-9]},{"z":17.8}]},
+      {"name":"front bay 3","levels":[{"z":3.2,"rect":[0.3,-10.7,7.5,-9]},{"z":17.8}]},
+      {"name":"front bay 4","levels":[{"z":3.2,"rect":[25,-10.7,32.2,-9]},{"z":17.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "29a39c555f0d469aea84bb85db1fac06b0ba425a5fb1837949400adf98d27159",
+      "today": "d3fe035fe05ba67aaaec6a871f1f337a73df4fe879de3d8c49399807688681bd",
+      "points": "16a5c033fd670fb80c7d119757c3585d066a085187dec051f3dec7c889af70c9"
+    },
+    "points": 162553,
+    "today": {
+      "wallM": 1.157,
+      "roofM": 0.868,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.373,
+      "roofM": 0.157,
+      "triangles": 292
+    },
+    "pastFootprintM": 2.4,
+    "pastSupportM": 0.213,
+    "pastSilentShare": 0.49
+  }
+}

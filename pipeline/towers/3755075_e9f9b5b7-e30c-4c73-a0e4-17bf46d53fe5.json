@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e9f9b5b7-e30c-4c73-a0e4-17bf46d53fe5",
+  "lots": ["3755075"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side wall thickness",
+      "value": "0.6 m",
+      "why": "The points show its outer face and top; its inner face is hidden by the roof edge."
+    },
+    {
+      "what": "north wall",
+      "value": "y 9.4, straight",
+      "why": "The next building stands against it, so only its top is seen."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51618.382,26823.91],"angle":-44.9},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-25.1,-9.7,25.4,9.4]},{"z":5.4},{"z":6.55,"rect":[-3.05,-9.7,-2.95,9.4]}]},
+      {"name":"front parapet","box":[-25.1,-9.7,0,-24.5,9.4,6.85]},
+      {"name":"rear parapet","box":[25,-9.7,0,25.4,9.4,6.35]},
+      {"name":"side wall","levels":[{"z":0,"rect":[-8,-10.3,25.4,-9.7]},{"z":6.4},{"z":7.3,"rect":[-8,-10.3,3,-9.7]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bd8b1b3c386b2a4f2b273fe9b43b50fcfee2de1824325872e39a799944228bd0",
+      "today": "8c33f87b0a85dfa938b5a7b094ed04087b7754e3e59b727fae78ba057d5e0e10",
+      "points": "ff8d3a733509b67c4e0b76d035665f941b020ab3067983dff32bab565b024efb"
+    },
+    "points": 93124,
+    "today": {
+      "wallM": 0.793,
+      "roofM": 0.264,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.307,
+      "roofM": 0.192,
+      "triangles": 54
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.132,
+    "pastSilentShare": 0
+  }
+}

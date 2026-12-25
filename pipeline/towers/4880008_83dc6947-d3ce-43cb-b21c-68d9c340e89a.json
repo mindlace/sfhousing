@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "83dc6947-d3ce-43cb-b21c-68d9c340e89a",
+  "lots": ["4880008"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "street parapet thickness",
+      "value": "0.35 m",
+      "why": "read off the roof heights"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53027.668,21245.931],"angle":-36},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-7.55,-15],[7.53,-15],[7.53,24.3],[-7.75,24.3]]},{"z":5.85},{"z":6.42,"outline":[[7.43,-15],[7.53,-15],[7.53,24.3],[7.43,24.3]]}]},
+      {"name":"street parapet","levels":[{"z":5,"outline":[[-7.55,-15],[-7.2,-15],[-7.4,24.3],[-7.75,24.3]]},{"z":6.5}]},
+      {"name":"front block","levels":[{"z":0,"rect":[-7.5,-24.3,7.5,-14.9]},{"z":7.75}]},
+      {"name":"front block roof fall","levels":[{"z":7.6,"rect":[-7.5,-24.3,7.5,-18]},{"z":7.75},{"z":8.25,"rect":[-7.5,-24.3,7.5,-24.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c53cff872eeece239f2d573fd3b244d029d41c2ccd4cb2416fe3382119332709",
+      "today": "fd7cd9c36bec9812c0662986b72eccea88f3a2b611eb26ee2e038aaefcfa0870",
+      "points": "640de9ee2be835edb913a474b53adcfcaa724577e35d207b3d9d3770d29f65da"
+    },
+    "points": 55811,
+    "today": {
+      "wallM": 0.074,
+      "roofM": 0.101,
+      "triangles": 136
+    },
+    "model": {
+      "wallM": 0.059,
+      "roofM": 0.091,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

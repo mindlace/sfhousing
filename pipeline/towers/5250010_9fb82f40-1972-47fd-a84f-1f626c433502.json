@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9fb82f40-1972-47fd-a84f-1f626c433502",
+  "lots": ["5250010","5250023"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.32 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "west wall of the lean-to",
+      "value": "under the roof edge at x -23.1",
+      "why": "the canopy hides it from the scanner"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52801.842,23297.126],"angle":-35.4},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-14,-28.7,16.8,32.5]},{"z":8.4},{"z":9.6,"rect":[1.35,-28.7,1.45,32.5]}]},
+      {"name":"lean-to","levels":[{"z":0,"rect":[-23.1,-28.7,-14,-19.3]},{"z":4.1},{"z":4.88,"rect":[-14.1,-28.7,-14,-19.3]}]},
+      {"name":"west canopy","box":[-24.4,-30,3.1,-23.1,-19.3,3.42]},
+      {"name":"south canopy","box":[-24.4,-30,3.1,1.7,-28.7,3.42]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4f6bdf933f0532f9daa03fc52a0b5eeb35428270f8f728d12cd9b617474061ed",
+      "today": "000072db908ff50c3081ca45185ea1d9d4b2c4fcf84ca2618454b7a0f2902b7a",
+      "points": "27cfeae1d4f28a67b8ca07edcdb3ced30e2c0ba02259354d29f18f284365d467"
+    },
+    "points": 144503,
+    "today": {
+      "wallM": 0.429,
+      "roofM": 0.383,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.205,
+      "roofM": 0.03,
+      "triangles": 60
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

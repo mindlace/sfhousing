@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e04f25dd-201a-4039-a514-32a044d96275",
+  "lots": ["5302056","5302057"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls below the neighbours' roofs",
+      "value": "straight down from the roof edge",
+      "why": "the adjoining buildings hide them from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52624.994,22898.457],"angle":-35.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.5,-27.9],[14.6,-27.9],[15.2,27.2],[-15.15,27.2]]},{"z":6.65,"outline":[[-15.5,-27.9],[14.6,-27.9],[15.2,27.2],[-15.15,27.2]]},{"z":7.5,"outline":[[-15.45,-21.7],[-15.35,-21.7],[-15.1,21],[-15.2,21]]}]},
+      {"name":"party wall","levels":[{"z":0,"outline":[[-15.5,-27.9],[-15.1,-27.9],[-14.77,23.7],[-15.17,23.7]]},{"z":8.15}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6cfbea64e9f7b30177bc1d92cf11f2f356c8d2984c82f1b24efa876f226136b5",
+      "today": "fee6297750abab5c42af90aa53433c4149f2510fb7017a9b99ff076a3a05828e",
+      "points": "93b3e339875bf214a163d7c6b24b0b695d731002e2421de871d017c7e4a651c1"
+    },
+    "points": 156329,
+    "today": {
+      "wallM": 0.305,
+      "roofM": 0.243,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.118,
+      "roofM": 0.09,
+      "triangles": 40
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

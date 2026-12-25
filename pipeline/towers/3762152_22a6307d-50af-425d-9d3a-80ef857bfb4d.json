@@ -1,0 +1,83 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "22a6307d-50af-425d-9d3a-80ef857bfb4d",
+  "lots": ["3762152"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "billboard posts",
+      "value": "three, 0.6 m wide",
+      "why": "no points under the deck; something must carry it"
+    },
+    {
+      "what": "billboard deck thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "billboard core",
+      "value": "solid between its two faces",
+      "why": "the frame between the faces is open"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52500.836,27431.007],"angle":-44.9},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-24.1,-19.6,24.9,19.7]},{"z":4.5}]},
+      {"name":"roof south","levels":[{"z":4,"rect":[-24.1,-19.6,24.9,0.5]},{"z":5},{"z":7.5,"rect":[-24.1,-9.25,24.9,-9.15]}]},
+      {"name":"roof north","levels":[{"z":4,"rect":[-24.1,0.5,24.9,19.7]},{"z":5},{"z":7.6,"rect":[-24.1,10.55,24.9,10.65]}]},
+      {"name":"west parapet","box":[-24.1,-19.6,4,-23.4,19.7,5.7]},
+      {"name":"west parapet step","box":[-24.1,-10.2,4,-23.4,-8.1,8.3]},
+      {"name":"west parapet step","box":[-24.1,-12,4,-23.4,-6.7,7.7]},
+      {"name":"west parapet step","box":[-24.1,-13.6,4,-23.4,-4.9,7.2]},
+      {"name":"west parapet step","box":[-24.1,-15.4,4,-23.4,-3,6.7]},
+      {"name":"west parapet step","box":[-24.1,-17.3,4,-23.4,-1.1,6.2]},
+      {"name":"west parapet step","box":[-24.1,9.6,4,-23.4,11.7,8.3]},
+      {"name":"west parapet step","box":[-24.1,8.1,4,-23.4,13.4,7.7]},
+      {"name":"west parapet step","box":[-24.1,6.2,4,-23.4,15.2,7.2]},
+      {"name":"west parapet step","box":[-24.1,4.3,4,-23.4,17,6.7]},
+      {"name":"west parapet step","box":[-24.1,2.5,4,-23.4,19,6.2]},
+      {"name":"east parapet","box":[24.3,-19.6,4,24.9,19.7,5.7]},
+      {"name":"east parapet step","box":[24.3,-10.2,4,24.9,-8.1,8.3]},
+      {"name":"east parapet step","box":[24.3,-12,4,24.9,-6.7,7.7]},
+      {"name":"east parapet step","box":[24.3,-13.6,4,24.9,-4.9,7.2]},
+      {"name":"east parapet step","box":[24.3,-15.4,4,24.9,-3,6.7]},
+      {"name":"east parapet step","box":[24.3,-17.3,4,24.9,-1.1,6.2]},
+      {"name":"east parapet step","box":[24.3,9.6,4,24.9,11.7,8.3]},
+      {"name":"east parapet step","box":[24.3,8.1,4,24.9,13.4,7.7]},
+      {"name":"east parapet step","box":[24.3,6.2,4,24.9,15.2,7.2]},
+      {"name":"east parapet step","box":[24.3,4.3,4,24.9,17,6.7]},
+      {"name":"east parapet step","box":[24.3,2.5,4,24.9,19,6.2]},
+      {"name":"billboard deck","box":[5.4,-19.6,8.1,24.9,-16.4,8.4]},
+      {"name":"billboard","box":[5.8,-19.1,8.3,24.2,-17.4,15.5]},
+      {"name":"billboard post","box":[6.7,-18.6,4.5,7.3,-17.9,8.3]},
+      {"name":"billboard post","box":[14.7,-18.6,4.5,15.3,-17.9,8.3]},
+      {"name":"billboard post","box":[22.7,-18.6,4.5,23.3,-17.9,8.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7d5cbe87975820f6e7408db7e3778d6e3ebc7fa2d2d3db8b1a404afebc92d45c",
+      "today": "5faeddf807a602a17812025fe3b5ff236282c83cdb5d381c94cf21c3c0fe9490",
+      "points": "1fc92dd1972cea24bf8f968c606f13a93c808fa6790b2ad543246412436c0122"
+    },
+    "points": 223217,
+    "today": {
+      "wallM": 2.119,
+      "roofM": 0.851,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.167,
+      "triangles": 494
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

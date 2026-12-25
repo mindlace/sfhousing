@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ee5c15ba-d8fb-43cd-a67b-e6e2530e24c6",
+  "lots": ["3762152"],
+  "sources": [
+    "LiDAR",
+    "City aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall to the neighbour",
+      "value": "straight, at the edge of the roof",
+      "why": "it stands against the next building, so no points fall on it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52479.535,27409.868],"angle":44.9},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"south bay","levels":[{"z":0,"outline":[[-10.3,-25.1],[10.3,-25.1],[10.3,-6],[-10.3,-6]]},{"z":4.68}]},
+      {"name":"north bay","levels":[{"z":0,"outline":[[-10.3,5],[10.3,5],[10.3,24.2],[-10.3,24.2]]},{"z":4.83}]},
+      {"name":"middle bay","levels":[{"z":0,"outline":[[-10.3,-6.6],[10.3,-6.6],[10.3,5.7],[-10.3,5.7]]},{"z":5.27},{"z":5.55,"outline":[[-10.3,-5],[10.3,-5],[10.3,3.5],[-10.3,3.5]]},{"z":6.68,"outline":[[-10.3,-0.6],[10.3,-0.6],[10.3,-0.5],[-10.3,-0.5]]}]},
+      {"name":"street parapet","levels":[{"z":0,"outline":[[-10.3,-25.1],[-9.8,-25.1],[-9.8,24.2],[-10.3,24.2]]},{"z":5.52}]},
+      {"name":"street parapet, middle","levels":[{"z":0,"outline":[[-10.3,-6.9],[-9.8,-6.9],[-9.8,6],[-10.3,6]]},{"z":6.95}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fc571654a8d6452b2beb8308bda8734054dbd1fb83c8145829b116cb96402f4b",
+      "today": "d080a9512cec4e72a5b7aefd92d7fefe8e37778c3b539cda00112194433a8b1a",
+      "points": "fe538c759e67d7e3fd4e731c89835fd277e08636b24efc3ff7b68571defa5824"
+    },
+    "points": 111652,
+    "today": {
+      "wallM": 0.284,
+      "roofM": 0.287,
+      "triangles": 264
+    },
+    "model": {
+      "wallM": 0.197,
+      "roofM": 0.286,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

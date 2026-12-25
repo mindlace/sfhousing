@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "80786cf1-e163-4705-96d6-d990287f766a",
+  "lots": ["4287004","4287005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show the top line only"
+    },
+    {
+      "what": "east wall below 5 m",
+      "value": "straight down",
+      "why": "the neighbour hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52758.893,24002.163],"angle":4.2},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.3,-15.3,15.3,15.2]},{"z":6.45},{"z":6.75,"rect":[-8,-15.3,8,15.2]},{"z":6.9,"rect":[-2.5,-15.3,2.5,15.2]}]},
+      {"name":"west parapet","box":[-15.3,-15.3,0,-15,15.2,7.4]},
+      {"name":"south parapet","box":[-15.3,-15.3,0,15.3,-15,7.4]},
+      {"name":"north parapet","box":[-15.3,14.9,0,15.3,15.2,7.4]},
+      {"name":"east parapet","box":[15,-15.3,0,15.3,15.2,7.4]},
+      {"name":"raised front parapet","box":[-3,-15.3,0,3,-15,7.9]},
+      {"name":"door canopy","box":[-2.3,-16.2,2.8,2.4,-15.2,3.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f62bb3090247e9003ab4911454448897eb59c95d83ec2bfa245eb1d11c34d590",
+      "today": "f90007547ab9dd42b4538eb84ff1a03c1252eca3a43f61c80dece820bb7d5aa0",
+      "points": "7a11d3f63739bf9c28869e042af7eae3a60ae019282b9ad9684752bc70c4c25c"
+    },
+    "points": 62499,
+    "today": {
+      "wallM": 0.094,
+      "roofM": 0.227,
+      "triangles": 102
+    },
+    "model": {
+      "wallM": 0.089,
+      "roofM": 0.102,
+      "triangles": 76
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d872a0e3-548c-4f24-9325-6b1cfd1d898a",
+  "lots": ["3763006","3763007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "on the mapped footprint",
+      "why": "the neighbour stands against it and no points show the wall"
+    },
+    {
+      "what": "floor of the light court",
+      "value": "2 m, level",
+      "why": "points at the bottom are few"
+    },
+    {
+      "what": "cooling tower down to the roof",
+      "value": "solid",
+      "why": "its open frame is not drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52925.769,27670.719],"angle":44.9},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"base","levels":[{"z":0,"outline":[[-17.1,-13.3],[17.5,-13.3],[17.5,12.8],[-17.1,12.8]]},{"z":2},{"z":2,"outline":[[-17.1,-13.3],[17.5,-13.3],[17.5,12.8],[-17.1,12.8]],"holes":[[[-13.2,-1.7],[-9,-1.7],[-9,1],[-13.2,1]],[[-8.1,-1.7],[-4.2,-1.7],[-4.2,1],[-8.1,1]]]},{"z":12.6}]},
+      {"name":"roof fall north","levels":[{"z":12.3,"outline":[[-17.1,1.4],[17.5,1.4],[17.5,12.8],[-17.1,12.8]]},{"z":13},{"z":13.35,"outline":[[-17.1,12.7],[17.5,12.7],[17.5,12.8],[-17.1,12.8]]}]},
+      {"name":"roof fall south","levels":[{"z":12.3,"outline":[[-17.1,-13.3],[17.5,-13.3],[17.5,-2.1],[-17.1,-2.1]]},{"z":12.6},{"z":12.9,"outline":[[-17.1,-2.2],[17.5,-2.2],[17.5,-2.1],[-17.1,-2.1]]}]},
+      {"name":"roof east of the court","box":[-3.8,-2.1,12.3,17.5,1.4,12.95]},
+      {"name":"roof west of the court","box":[-17.1,-2.1,12.3,-13.7,1.4,12.95]},
+      {"name":"court curb","levels":[{"z":12.3,"outline":[[-13.7,-2.1],[-3.8,-2.1],[-3.8,1.4],[-13.7,1.4]],"holes":[[[-13.2,-1.7],[-9,-1.7],[-9,1],[-13.2,1]],[[-8.1,-1.7],[-4.2,-1.7],[-4.2,1],[-8.1,1]]]},{"z":13.9}]},
+      {"name":"south parapet","box":[-17.1,-13.3,12.3,17.5,-12.3,13.7]},
+      {"name":"east parapet","box":[16.7,-13.3,12.3,17.5,12.8,13.7]},
+      {"name":"stair house","box":[-18.1,9.4,12.3,-13.3,12.7,16]},
+      {"name":"lift house","box":[2.8,9.4,12.3,6.4,12.8,14.7]},
+      {"name":"cooling tower","box":[4.7,-3,12.3,7,-0.7,15]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8f63228b777c4adae5c7e1d0a6c04037c45cd21c3a1d0d6c3c089b67871c94e6",
+      "today": "c8e1eebd7d769d2f140569fdc253d9c2a2d40c3ae652f0c266353875bea76ed7",
+      "points": "6a87d04db1824d66e6656cd7bba615db24b26346adaf581e608be9c9ee3d3742"
+    },
+    "points": 126152,
+    "today": {
+      "wallM": 0.607,
+      "roofM": 0.247,
+      "triangles": 222
+    },
+    "model": {
+      "wallM": 0.326,
+      "roofM": 0.139,
+      "triangles": 172
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.066,
+    "pastSilentShare": 0.24
+  }
+}

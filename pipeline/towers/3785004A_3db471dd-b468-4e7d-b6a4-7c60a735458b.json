@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3db471dd-b468-4e7d-b6a4-7c60a735458b",
+  "lots": ["3785004A"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the cornice",
+      "value": "9.2 m",
+      "why": "the wall points stand 0.35 to 0.4 m behind the parapet, and none settles where the overhang starts"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52514.77,26780.39],"angle":44.8},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-8.65,-18.3,8.9,17.97]},{"z":9.52},{"z":9.52,"outline":[[8.9,-18.3],[8.9,17.97],[-8.65,17.97],[-8.65,-2.5],[-8.55,-4],[-8.65,-5.5],[-8.65,-18.3]]},{"z":9.93,"outline":[[8.9,-18.3],[8.9,17.97],[-8.65,17.97],[-8.65,12.5],[0,-4],[-6,-18.2],[-5.9,-18.3]]}]},
+      {"name":"roof rise north","levels":[{"z":9.5,"outline":[[8.9,0],[8.9,17.97],[-8.3,17.97],[-8.3,12.5],[0,0]]},{"z":9.97},{"z":10.33,"outline":[[8.9,15],[8.9,17.97],[4,17.97],[4.1,17.4],[5,16.5]]}]},
+      {"name":"roof rise south","levels":[{"z":9.5,"outline":[[8.9,-18.3],[8.9,-7],[0,-9],[-4,-18.3]]},{"z":9.97},{"z":10.27,"outline":[[8.9,-18.3],[8.9,-17],[8.3,-17.3],[7.5,-18.3]]}]},
+      {"name":"west parapet","box":[-9,-18.3,9.2,-8.3,18.4,10.6]},
+      {"name":"north parapet","box":[-9,17.85,9.2,8.9,18.4,10.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3a9db14fc9dcb52b25747d39abea044fc496d515dd3c70c7a07700ad567ede95",
+      "today": "afe49b2501f2ff473066787d2f49c98569299de74f7e1159c0b9bc4768ea1ba8",
+      "points": "86d9b881045cb5e1ee2d08de0d8aa87d03728bc252e5694217c6ff647b33fefb"
+    },
+    "points": 64541,
+    "today": {
+      "wallM": 0.302,
+      "roofM": 0.174,
+      "triangles": 58
+    },
+    "model": {
+      "wallM": 0.174,
+      "roofM": 0.076,
+      "triangles": 98
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

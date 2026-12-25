@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9904e393-5c34-4062-aada-0ed71d17b69f",
+  "lots": ["5303005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "what the low ledges on the south and east walls are",
+      "value": "canopies 0.25 m thick",
+      "why": "the LiDAR shows a level top about 3 m up against the wall and not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52807.63,22818.817],"angle":-35.5},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-29.25,-13.45,29.35,14.1]},{"z":6.13}]},
+      {"name":"skylight 1.1","box":[-19.8,-5.25,6,-17,-2.45,6.5]},
+      {"name":"skylight 1.2","box":[-12.4,-5.25,6,-9.6,-2.45,6.5]},
+      {"name":"skylight 1.3","box":[-5.05,-5.25,6,-2.25,-2.45,6.5]},
+      {"name":"skylight 1.4","box":[2.3,-5.25,6,5.1,-2.45,6.5]},
+      {"name":"skylight 1.5","box":[9.6,-5.25,6,12.4,-2.45,6.5]},
+      {"name":"skylight 1.6","box":[16.9,-5.25,6,19.7,-2.45,6.5]},
+      {"name":"skylight 2.1","box":[-19.8,3,6,-17,5.8,6.5]},
+      {"name":"skylight 2.2","box":[-12.4,3,6,-9.6,5.8,6.5]},
+      {"name":"skylight 2.3","box":[-5.05,3,6,-2.25,5.8,6.5]},
+      {"name":"skylight 2.4","box":[2.3,3,6,5.1,5.8,6.5]},
+      {"name":"skylight 2.5","box":[9.6,3,6,12.4,5.8,6.5]},
+      {"name":"skylight 2.6","box":[16.9,3,6,19.7,5.8,6.5]},
+      {"name":"skylight 3.1","box":[-19.8,8.45,6,-17,11.25,6.5]},
+      {"name":"skylight 3.2","box":[-12.4,8.45,6,-9.6,11.25,6.5]},
+      {"name":"skylight 3.3","box":[-5.05,8.45,6,-2.25,11.25,6.5]},
+      {"name":"skylight 3.4","box":[2.3,8.45,6,5.1,11.25,6.5]},
+      {"name":"skylight 3.5","box":[9.6,8.45,6,12.4,11.25,6.5]},
+      {"name":"skylight 3.6","box":[16.9,8.45,6,19.7,11.25,6.5]},
+      {"name":"south canopy","box":[13.8,-14.6,2.5,29.35,-13.4,2.75]},
+      {"name":"east canopy","box":[29.3,-14.6,2.95,30.1,-5.4,3.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7ce2799f4a0b8259c7237e0ce7555bde59858c43aa45d0fa5199464fefc18703",
+      "today": "f740d012fd53ad66e599561b40cbd3aa8801bd8685beaaf94f0072fcbf99a395",
+      "points": "1cfd628e9c88a129688ea05e4da0b16bcaa86b338d6b5c0c121294b4da992d5a"
+    },
+    "points": 102263,
+    "today": {
+      "wallM": 0.221,
+      "roofM": 0.125,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.103,
+      "roofM": 0.093,
+      "triangles": 344
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

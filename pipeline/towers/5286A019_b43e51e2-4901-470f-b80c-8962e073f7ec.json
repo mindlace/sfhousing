@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b43e51e2-4901-470f-b80c-8962e073f7ec",
+  "lots": ["5286A019","5286A021"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "depth of the covered drive on the east side",
+      "value": "4.5 m",
+      "why": "points show vehicles up to 3.6 m inside the wall line; the wall behind is not seen"
+    },
+    {
+      "what": "underside of the upper floors",
+      "value": "4.6 m",
+      "why": "the soffit is not seen; a ledge stands at this height on the south side"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.2 m",
+      "why": "only the top of the glazed canopy is seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52240.296,23398.921],"angle":-35.4},
+  "pastFootprintM": 5.7,
+  "shape": {
+    "solids": [
+      {"name":"ground floor","levels":[{"z":0,"outline":[[-10.65,-14],[14.501,-14],[-0.999,15.1],[-10.65,15.1]]},{"z":5}]},
+      {"name":"drive end wall south","levels":[{"z":0,"outline":[[0,-14],[19.6,-14],[19.387,-13.6],[0,-13.6]]},{"z":5}]},
+      {"name":"drive end wall north","levels":[{"z":0,"outline":[[-3,14.7],[4.313,14.7],[4.1,15.1],[-3,15.1]]},{"z":5}]},
+      {"name":"storage floors","levels":[{"z":4.6,"outline":[[-10.65,-14],[19.6,-14],[4.1,15.1],[-10.65,15.1]]},{"z":17.63}]},
+      {"name":"west parapet","levels":[{"z":17,"outline":[[-10.65,-14],[-10.1,-14],[-10.1,15.1],[-10.65,15.1]]},{"z":18.78},{"z":20.42,"outline":[[-10.65,15],[-10.1,15],[-10.1,15.1],[-10.65,15.1]]}]},
+      {"name":"east parapet","levels":[{"z":17,"outline":[[19.09,-14],[19.6,-14],[4.1,15.1],[3.59,15.1]]},{"z":18.78},{"z":20.42,"outline":[[3.643,15],[4.153,15],[4.1,15.1],[3.59,15.1]]}]},
+      {"name":"south parapet","levels":[{"z":17,"outline":[[-10.65,-14],[19.6,-14],[19.36,-13.55],[-10.65,-13.55]]},{"z":18.78}]},
+      {"name":"north parapet","levels":[{"z":17,"outline":[[-10.65,14.549999999999999],[4.393,14.549999999999999],[4.1,15.1],[-10.65,15.1]]},{"z":20.42}]},
+      {"name":"roof room","box":[-10.65,10.5,17,-2.1,15.1,20.25]},
+      {"name":"plant west","box":[-6.8,0.4,17,-4.3,7.9,19.62]},
+      {"name":"plant west high","box":[-6.8,6.3,17,-4.3,7.9,20.5]},
+      {"name":"plant east","box":[4.6,-9.1,17,7.1,-1.5,19.62]},
+      {"name":"plant east high","box":[4.6,-9.1,17,7.1,-7.4,20.5]},
+      {"name":"low plant room","box":[3.1,-13.8,17,7.3,-9.7,18.65]},
+      {"name":"canopy","levels":[{"z":5.3,"outline":[[3.976,14.694],[19.335,-14.141],[24.19,-11.555],[8.831,17.28]]},{"z":5.52}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dc1bc58e76e60fc853affb9ca1e726c559cb10e37a04d44437409a15b5415b6a",
+      "today": "a71ded7d078392f9e281c20b8e8d86f5f1ea1e745562f7487fd50587dc090014",
+      "points": "3e8b676b36d62ac42bf11df73a0fd664f27aa66003cb448bea3348df3ab34569"
+    },
+    "points": 70132,
+    "today": {
+      "wallM": 0.591,
+      "roofM": 1.02,
+      "triangles": 246
+    },
+    "model": {
+      "wallM": 0.191,
+      "roofM": 0.117,
+      "triangles": 166
+    },
+    "pastFootprintM": 5.7,
+    "pastSupportM": 0.232,
+    "pastSilentShare": 0.55
+  }
+}

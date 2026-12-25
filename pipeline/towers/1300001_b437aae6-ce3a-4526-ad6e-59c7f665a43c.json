@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b437aae6-ce3a-4526-ad6e-59c7f665a43c",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.35 m",
+      "why": "the points give only the top of the overhanging roofs"
+    },
+    {
+      "what": "wall behind the north eave",
+      "value": "about 1 m in, like the other sides",
+      "why": "plants and the rising ground hide the wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45791.56,28749.979],"angle":5.7},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-12.4,0.2],[-2.3,0.2],[-2.3,-17.1],[8,-17.1],[8,11.9],[-12.4,11.9]]},{"z":6.6}]},
+      {"name":"hall roof","levels":[{"z":6.6,"outline":[[-13.5,-0.8],[-3.5,-0.8],[-3.5,-18.1],[9.1,-18.1],[9.1,12.8],[-13.5,12.8]]},{"z":6.95}]},
+      {"name":"upper floor","box":[-2.4,7.2,0,5.8,13.5,9.5]},
+      {"name":"upper roof","box":[-3.5,6.2,9.5,6.8,14.6,9.85]},
+      {"name":"chimney","box":[-3.3,7.1,6.8,-2.3,8.1,10.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "938f08713100ff461c45039ef18efdda04172237c1b595d031dc5036fd72a6bb",
+      "today": "17eb1aadfb206f0480a0e27f8f28f84c744372ed85078ee4b18d5380a9c1fded",
+      "points": "743bf46848f7cacceabebda22e2132e6367fda13d15503a9610e02d9e1d11513"
+    },
+    "points": 72098,
+    "today": {
+      "wallM": 0.583,
+      "roofM": 0.158,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.418,
+      "roofM": 0.151,
+      "triangles": 124
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

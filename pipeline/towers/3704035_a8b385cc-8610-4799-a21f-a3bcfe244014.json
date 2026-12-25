@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a8b385cc-8610-4799-a21f-a3bcfe244014",
+  "lots": ["3704035","3704038","3704059"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show its top but not its inner face."
+    },
+    {
+      "what": "strip beside the taller neighbour",
+      "value": "solid, 1 m wide",
+      "why": "The neighbour stands 1 m inside this footprint; the strip closes the gap to its drawn wall."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51687.16,27621.586],"angle":-44.9},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-26,-4.4],[-5,-4.4],[-5,-12.1],[21.7,-12.1],[21.7,9.4],[-26,9.4]]},{"z":5.12}]},
+      {"name":"parapet","levels":[{"z":0,"outline":[[-26,-4.4],[-5,-4.4],[-5,-12.1],[21.7,-12.1],[21.7,9.4],[-26,9.4]],"holes":[[[-25.6,9],[21.3,9],[21.3,-11.7],[-2.7,-11.7],[-2.7,-4],[-25.6,-4]]]},{"z":5.9}]},
+      {"name":"neighbour strip","box":[-6,-11.6,0,-5,-4.4,10.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9e01e3ec701c8c32a8b2117a04905baeaedd879e8157f62657c30bbc148d834a",
+      "today": "45cff42f027d94dc91a5d92eba9056d904378de856c2f28d0f1f81e655658020",
+      "points": "2e472914934334a843e26c2297e176d081b4414ef1cbc0e9fd5d41cd5f22d788"
+    },
+    "points": 68406,
+    "today": {
+      "wallM": 0.201,
+      "roofM": 0.54,
+      "triangles": 96
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.47,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

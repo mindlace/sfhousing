@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1355349a-3f18-4c7e-aedf-3488536b86c2",
+  "lots": ["3775073"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the cornice",
+      "value": "0.5 m",
+      "why": "the LiDAR shows its top and the walls behind it, not the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52804.6,27478.203],"angle":44.7},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"rect":[-11.15,-12.5,11.95,11.95]},{"z":13.05},{"z":13.05,"outline":[[-11.15,-12.5],[11.95,-12.5],[11.95,11.95],[-11.15,11.95]],"holes":[[[-10.65,-12.05],[11.55,-12.05],[11.55,11.35],[-10.65,11.35]]]},{"z":13.95}]},
+      {"name":"cornice","levels":[{"z":12.6,"outline":[[-11.75,-12.8],[-9.8,-12.8],[-9.8,-12.2],[-11,-12.2],[-11,11.8],[11.95,11.8],[11.95,12.6],[-11.75,12.6]]},{"z":13.1}]},
+      {"name":"roof deck","levels":[{"z":12.8,"outline":[[-9.75,-10.65],[11.75,-10.65],[11.75,6],[10.75,6],[10.75,10.2],[-9.75,10.2]]},{"z":13.68}]},
+      {"name":"stair house, south","box":[8.75,-12.15,13,11.95,-5.9,16.45]},
+      {"name":"stair house, north","box":[8.75,2.05,13,11.95,5.95,16.48]},
+      {"name":"box over the entrance","box":[-1.85,11.5,5.6,2.7,13.1,9.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b1ddb1ff2979eff75fde0e003f218e8ff40ec0dd23ce538274a2f68cb1bc1e29",
+      "today": "8acb95a5bec9c8a461ba8c6719a40be619f8b45893445ee3cc28111a2f1b6354",
+      "points": "aa8a44924b1995769aa61519a3765b88a4f1eec0dbe95546816907643edfb93e"
+    },
+    "points": 58433,
+    "today": {
+      "wallM": 0.424,
+      "roofM": 0.135,
+      "triangles": 166
+    },
+    "model": {
+      "wallM": 0.137,
+      "roofM": 0.068,
+      "triangles": 144
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

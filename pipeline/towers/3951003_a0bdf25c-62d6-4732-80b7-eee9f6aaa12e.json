@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a0bdf25c-62d6-4732-80b7-eee9f6aaa12e",
+  "lots": ["3951003","3951004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south parapet thickness",
+      "value": "0.5 m",
+      "why": "The points show its top but not its inner face."
+    },
+    {
+      "what": "roof falls",
+      "value": "one even slope from 7.2 m in the east to 6.55 m in the west",
+      "why": "The points show shallow drainage folds of about 0.2 m, left out."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52622.91,25779.419],"angle":4.3},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-15.4,-30.1],[14.7,-30.1],[14.7,27.9],[-15.4,27.9]]},{"z":6.55},{"z":7.2,"outline":[[14.6,-30.1],[14.7,-30.1],[14.7,27.9],[14.6,27.9]]}]},
+      {"name":"east parapet","box":[14.1,-30.1,0,14.7,27.9,8.3]},
+      {"name":"south parapet","box":[-15.4,-30.1,0,14.7,-29.6,8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "30ab7a3d473bd3257592e0443b2765205b228ebf54550c7295537e7cc501151c",
+      "today": "a2120efc166dfdafd5308573e24efcc0e8082e480642f8bb14a00aeca7a8e41c",
+      "points": "075bff8b976c572a32b9a7821b2602b942f9eb160cc084c83c44b4a10540c0df"
+    },
+    "points": 172628,
+    "today": {
+      "wallM": 0.684,
+      "roofM": 0.296,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.233,
+      "roofM": 0.152,
+      "triangles": 28
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.253,
+    "pastSilentShare": 0.03
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0992e498-36d2-4b3f-98d8-5e02297135f1",
+  "lots": ["5285A005"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52334.98,23353.676],"angle":-35.5},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-9.1,-27.4],[9.2,-27.4],[9.2,27.5],[-9.2,27.5],[-9.2,-27.299999999999997]]},{"z":6.54},{"z":6.71,"outline":[[1.5,-27.4],[9.2,-27.4],[9.2,27.5],[-9.2,27.5],[-9.2,9]]},{"z":6.88,"outline":[[9.1,-27.4],[9.2,-27.4],[9.2,27.5],[-9.2,27.5],[-9.2,27.4]]},{"z":7.01,"outline":[[9.1,-9.1],[9.2,-9],[9.2,27.5],[0,27.5],[0.1,27.4]]},{"z":7.13,"outline":[[9.1,27.3],[9.2,27.3],[9.2,27.5],[9,27.5],[9,27.4]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7efce4153d2116d859abeb20563e6acd5afc3addaea94719cfe561732cff69b1",
+      "today": "b1b68f9eb3f5ff062962cb1771b8a585a7c5b1349132f18e7f965b9b1b252f77",
+      "points": "3fb3a1b264d80cfef0e88964b505dce0b5f1c0fa962be892452622d230aba103"
+    },
+    "points": 71402,
+    "today": {
+      "wallM": 0.058,
+      "roofM": 0.066,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.043,
+      "roofM": 0.06,
+      "triangles": 38
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

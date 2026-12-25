@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1a16f07d-bdf0-49e0-8ba7-eb0dce29893f",
+  "lots": ["3552009","3552046"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.7 m",
+      "why": "the points show the two faces about this far apart"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51000.427,25765.043],"angle":3.9},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"north hall","levels":[{"z":0,"rect":[-37.3,-3.3,36.6,19.5]},{"z":5.35},{"z":7.15,"rect":[-31.4,1.85,30.2,14.26]},{"z":9.3,"rect":[-31.4,7.95,30.2,8.05]}]},
+      {"name":"south hall","levels":[{"z":0,"rect":[-37.3,-19.4,36.6,-3.3]},{"z":5.35},{"z":7.15,"rect":[-31.4,-14.03,30.2,-8.47]},{"z":8.1,"rect":[-31.4,-11.25,30.2,-11.149999999999999]}]},
+      {"name":"west front","box":[-37.8,-19.6,0,-37.1,19.5,6.4]},
+      {"name":"east front","box":[36.2,-19.6,0,36.9,19.7,6.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6aa452aaf957bdba709dad1ab0e2eca03253b0a32b8da6b07e3e05f80ab5f951",
+      "today": "9a051f594cec603c5892c068032b1c22fd3560bd03939008f20b9c4d19a16f60",
+      "points": "0d1f9002755c70a1db12a42dba14fca1a03e73b9afe7143812bb7012719fd906"
+    },
+    "points": 208298,
+    "today": {
+      "wallM": 0.667,
+      "roofM": 0.685,
+      "triangles": 284
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.147,
+      "triangles": 92
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

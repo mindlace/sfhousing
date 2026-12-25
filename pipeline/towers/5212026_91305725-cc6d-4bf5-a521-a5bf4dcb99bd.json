@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "91305725-cc6d-4bf5-a521-a5bf4dcb99bd",
+  "lots": ["5212026"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top, at 2.9 m"
+    },
+    {
+      "what": "wall at x 20",
+      "value": "straight, on the lot line",
+      "why": "it is shared with the next building, so no points stand on it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53241.19,23610.587],"angle":-35.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-21.5,-26],[20,-26],[20,34.9],[9.6,34.9],[-21.5,11.2]]},{"z":6.35},{"z":7,"outline":[[-14,-4],[20,-4],[20,16],[5,16],[-14,6]]}]},
+      {"name":"canopy south","box":[-22.1,-26.6,2.6,4.5,-25.9,2.9]},
+      {"name":"canopy west","box":[-22.1,-26.6,2.6,-21.4,-13.3,2.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6718865939b0532f4d06b46a10ef771932bc7ac3ce69466fdee2de6899208f76",
+      "today": "885294a304496f0d74adf669b9145be82f62f2d474e2f7156ff76737c4c7dd1c",
+      "points": "26ab9644d04e6cb9f45128ccdbcca5cd19cbcac202b5b8416619fc31c46b7a3f"
+    },
+    "points": 157287,
+    "today": {
+      "wallM": 0.68,
+      "roofM": 0.168,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.111,
+      "roofM": 0.098,
+      "triangles": 50
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

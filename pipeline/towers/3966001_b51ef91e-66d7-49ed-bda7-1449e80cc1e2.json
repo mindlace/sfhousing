@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b51ef91e-66d7-49ed-bda7-1449e80cc1e2",
+  "lots": ["3966001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "the points give its top and outer face only"
+    },
+    {
+      "what": "solid base of the terrace, the terrace stair and the plant",
+      "value": "solid down to the roof",
+      "why": "the points show their tops, not what is under them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51354.992,25681.861],"angle":4.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-30.4,-30.5,30.5,30.5]},{"z":16.3},{"z":16.3,"outline":[[-30.4,-30.5],[30.5,-30.5],[30.5,30.5],[-30.4,30.5]],"holes":[[[-29.9,-30],[30,-30],[30,30],[-29.9,30]]]},{"z":17.5}]},
+      {"name":"roof terrace","levels":[{"z":16,"outline":[[-25,-13.8],[2.9,-13.8],[2.9,-2],[8.5,-2],[8.5,8.4],[-25,8.4]]},{"z":17.2}]},
+      {"name":"lift penthouse","box":[-3.4,-3.4,16,3.4,3.4,24.4]},
+      {"name":"stair penthouse","levels":[{"z":16,"rect":[3,-3,8.6,3]},{"z":20.8}]},
+      {"name":"north penthouse","levels":[{"z":16,"rect":[-16.5,13.2,-2.3,19.9]},{"z":19.3},{"z":19.7,"rect":[-16.5,19.8,-2.3,19.9]}]},
+      {"name":"terrace stair","levels":[{"z":16,"rect":[-28.4,-8.4,-24,-4.4]},{"z":16.5},{"z":18.7,"rect":[-25.6,-8.4,-24,-4.4]}]},
+      {"name":"plant north","box":[-13,22.6,16,-8.9,28.6,18.7]},
+      {"name":"plant south","box":[-13.2,-25.3,16,-9.1,-19.1,18.7]},
+      {"name":"skylight 1","levels":[{"z":16,"rect":[-23.4,-18.099999999999998,-20.6,-15.299999999999999]},{"z":16.6},{"z":17.8,"rect":[-22.05,-16.75,-21.95,-16.65]}]},
+      {"name":"skylight 2","levels":[{"z":16,"rect":[-6.9,-18.099999999999998,-4.1,-15.299999999999999]},{"z":16.6},{"z":17.8,"rect":[-5.55,-16.75,-5.45,-16.65]}]},
+      {"name":"skylight 3","levels":[{"z":16,"rect":[4.300000000000001,-18.099999999999998,7.1,-15.299999999999999]},{"z":16.6},{"z":17.8,"rect":[5.65,-16.75,5.75,-16.65]}]},
+      {"name":"skylight 4","levels":[{"z":16,"rect":[15.4,-18.099999999999998,18.2,-15.299999999999999]},{"z":16.6},{"z":17.8,"rect":[16.75,-16.75,16.85,-16.65]}]},
+      {"name":"skylight 5","levels":[{"z":16,"rect":[9.9,-23.599999999999998,12.700000000000001,-20.8]},{"z":16.6},{"z":17.8,"rect":[11.25,-22.25,11.350000000000001,-22.15]}]},
+      {"name":"skylight 6","levels":[{"z":16,"rect":[15.4,15.1,18.2,17.9]},{"z":16.6},{"z":17.8,"rect":[16.75,16.45,16.85,16.55]}]},
+      {"name":"skylight 7","levels":[{"z":16,"rect":[4.300000000000001,-6.9,7.1,-4.1]},{"z":16.6},{"z":17.8,"rect":[5.65,-5.55,5.75,-5.45]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "82bc86307538df9ab5cf56b0e1ae5db1681a8766f800ef4d1619d57c77a50170",
+      "today": "c6ff16cb48fdccd62edf37491efb9d43c8748129aa5ea2cc2eea64c968dcc9b9",
+      "points": "5b84e5fe8adb757f7c43cdd51abeb0cdcb09839db1f50deeed338d693b45f3fa"
+    },
+    "points": 361133,
+    "today": {
+      "wallM": 0.302,
+      "roofM": 0.423,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 0.238,
+      "roofM": 0.16,
+      "triangles": 334
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

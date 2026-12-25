@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6bf8d337-1a88-409c-9ff8-90cc7b3476be",
+  "lots": ["5431A001K","5431A001L"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the canopies",
+      "value": "0.35 m",
+      "why": "only their tops are measured; ground points run under them"
+    },
+    {
+      "what": "posts of the canopies",
+      "value": "left out",
+      "why": "no points settle where they stand"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52353.839,21135.554],"angle":18.3},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"market","levels":[{"z":0,"outline":[[-17.35,31.2],[-17.35,-26.8],[-4.2,-36],[19.4,-2],[19.4,14.6],[-12.9,37.4]]},{"z":5.55}]},
+      {"name":"roof fall","levels":[{"z":5.3,"rect":[-17.35,-25.5,3,26.1]},{"z":5.56},{"z":5.86,"rect":[-17.35,-25.5,-17.25,26.1]}]},
+      {"name":"north roof","levels":[{"z":5.3,"outline":[[-17.35,26.1],[3,26.1],[-12.9,37.4],[-17.35,31.2]]},{"z":5.75}]},
+      {"name":"south roof","levels":[{"z":5.3,"outline":[[-17.35,-26.8],[-4.2,-36],[3,-25.63],[3,-25.5],[-17.35,-25.5]]},{"z":5.75}]},
+      {"name":"south-east canopy","levels":[{"z":3.2,"outline":[[8.4,-16.5],[19.9,-24.8],[28.6,-12.6],[23.4,-9.1],[24,-8.1],[17.6,-3.7]]},{"z":3.55}]},
+      {"name":"north-east canopy","levels":[{"z":3.15,"outline":[[7.7,22.3],[12.7,18.8],[15.2,22.2],[10.2,25.8]]},{"z":3.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9565556b1d6e810660369313747380a4ce9f07ffdac33836c42973779156ad99",
+      "today": "63711ebe477821a423e88fc0d1918227d5f43c1874b24011e46c74c89254aa16",
+      "points": "e402ceb98e2f9234ccdf8596718f12c9ae5aec492a1fc846da10cf90b755dbe4"
+    },
+    "points": 205046,
+    "today": {
+      "wallM": 0.302,
+      "roofM": 0.139,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.123,
+      "triangles": 98
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

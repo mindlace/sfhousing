@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "70ee9ff3-f6f2-4f85-8ecc-ce8264ce484f",
+  "lots": ["5559008","5559009","5559021"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north and east ends of the north hall",
+      "value": "the mapped footprint",
+      "why": "its roof runs on without a break over the neighbour, so no wall shows"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52089.083,23498.244],"angle":-7.9},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"rect":[-18.9,-11.4,21.9,7]},{"z":6.8}]},
+      {"name":"west roof slope","levels":[{"z":6.7,"rect":[-18.9,-11.4,-8.5,7]},{"z":6.8},{"z":7.15,"rect":[-18.9,-11.4,-18.8,7]}]},
+      {"name":"middle roof ridge","levels":[{"z":6.7,"rect":[-8.5,-11.4,9.5,7]},{"z":6.8},{"z":7.1,"rect":[-1.1,-11.4,-1,7]}]},
+      {"name":"east roof slope","levels":[{"z":6.6,"rect":[9.5,-11.4,21.9,7]},{"z":6.8},{"z":6.93,"rect":[21.8,-11.4,21.9,7]}]},
+      {"name":"roof fall to the south","levels":[{"z":6.6,"rect":[-18.9,-11.4,21.9,7]},{"z":6.7},{"z":7.06,"rect":[-18.9,6.9,21.9,7]}]},
+      {"name":"street parapet","box":[-18.9,-11.4,0,-18.55,7,7.28]},
+      {"name":"north hall","levels":[{"z":0,"rect":[-18.9,6.8,5.9,13.9]},{"z":6.47},{"z":6.6,"rect":[-18.9,13.8,5.9,13.9]}]},
+      {"name":"party wall parapet","box":[-18.9,6.8,0,21.9,7.1,7.3]},
+      {"name":"east parapet","box":[21.6,-11.4,0,21.9,7,7.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f8d5e43b025a02b5fa3a602499034ebeb0b1e2e823006cec37b04bbb535eacca",
+      "today": "78bd2a0b443b4ffababb20bc34c32316e4cf4bcf4bb8c5e83584f3212e616fdb",
+      "points": "ca408c5ea36d1f7c3d04094f027be76eedf88643aeb42c6b9c9283a7ccba93a6"
+    },
+    "points": 91440,
+    "today": {
+      "wallM": 0.162,
+      "roofM": 0.135,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.128,
+      "triangles": 80
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

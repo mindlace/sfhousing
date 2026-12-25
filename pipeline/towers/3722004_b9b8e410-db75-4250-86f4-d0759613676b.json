@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b9b8e410-db75-4250-86f4-d0759613676b",
+  "lots": ["3722004","3722005","3722006","3722007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.5 m",
+      "why": "the points show the tops and one face"
+    },
+    {
+      "what": "roof slope",
+      "value": "flat at 13.05 m",
+      "why": "the roof falls about 0.5 m from the middle to each street; drawn level"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52453.964,28117.9],"angle":44.7},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"lower floors","levels":[{"z":0,"rect":[-6.5,-23.8,6.6,25.3]},{"z":4.7}]},
+      {"name":"main block","levels":[{"z":0,"outline":[[-6,-23.8],[6.6,-23.8],[6.6,25.3],[-5.4,25.3],[-5.4,1.2],[-6,1.2],[-6,-7.6],[-3.6,-7.6],[-3.6,-12.9],[-6,-12.9]],"holes":[[[3.8,-7.1],[3.8,1.2],[6,1.2],[6,-7.1]]]},{"z":13.05}]},
+      {"name":"east light well floor","box":[3.7,-7.2,0,6.1,1.3,8.6]},
+      {"name":"street parapet","box":[-6,-23.8,12,6.6,-23.3,14.3]},
+      {"name":"rear street parapet","box":[-5.4,24.8,12,6.6,25.3,14.3]},
+      {"name":"east parapet","box":[6.1,-23.8,12,6.6,25.3,14.2]},
+      {"name":"west parapet, north","box":[-5.4,1.2,12,-5,25.3,14]},
+      {"name":"west parapet, south","box":[-6,-7.6,12,-5.6,1.2,14]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "46f9a4d0719007700b4256b71eef8073cdb9f4a161ed3d3c2a251ce8ee05e18c",
+      "today": "6279805c63c5080317a167acc453a411e795f3217180f75135b16443a40c4b06",
+      "points": "b961e5d1b6f32bdff1a65c4c333c7d78648474abadcc2cde21988edf39e5a70f"
+    },
+    "points": 104562,
+    "today": {
+      "wallM": 0.592,
+      "roofM": 0.78,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.275,
+      "roofM": 0.677,
+      "triangles": 106
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

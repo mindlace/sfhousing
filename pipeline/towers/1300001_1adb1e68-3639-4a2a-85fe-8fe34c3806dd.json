@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1adb1e68-3639-4a2a-85fe-8fe34c3806dd",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m, main roof; 0.2 m, penthouse",
+      "why": "the scan does not see the underside"
+    },
+    {
+      "what": "south stair",
+      "value": "solid to 7.8 m",
+      "why": "an open outside stair, drawn as one block"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47487.055,29620.018],"angle":-31.1},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"rect":[-6.7,-60.2,5.9,57.4]},{"z":13.9}]},
+      {"name":"north wing","levels":[{"z":0,"rect":[0,30.7,14.8,37.8]},{"z":13.9}]},
+      {"name":"south wing","levels":[{"z":0,"rect":[0,-14.8,14.8,-7.7]},{"z":13.9}]},
+      {"name":"main roof","levels":[{"z":13.9,"outline":[[-7.5,-60.9],[6.6,-60.9],[6.6,58.1],[-7.5,58.1]]},{"z":14.2},{"z":14.8,"outline":[[-0.5,-54],[-0.4,-54],[-0.4,51],[-0.5,51]]}]},
+      {"name":"north wing roof","levels":[{"z":13.9,"outline":[[-0.4,30],[15.5,30],[15.5,38.5],[-0.4,38.5]]},{"z":14.2},{"z":14.6,"outline":[[-0.3,34.2],[11.3,34.2],[11.3,34.3],[-0.3,34.3]]}]},
+      {"name":"south wing roof","levels":[{"z":13.9,"outline":[[-0.4,-15.4],[15.5,-15.4],[15.5,-7],[-0.4,-7]]},{"z":14.2},{"z":14.6,"outline":[[-0.3,-11.3],[11.3,-11.3],[11.3,-11.2],[-0.3,-11.2]]}]},
+      {"name":"west gallery","levels":[{"z":0,"rect":[-9.4,-37.6,-6,57]},{"z":4.9}]},
+      {"name":"west gallery parapet","levels":[{"z":4,"rect":[-9.4,-37.6,-9,57]},{"z":5.7}]},
+      {"name":"penthouse","levels":[{"z":13,"rect":[-6.7,-34,1.6,-14.4]},{"z":17.9}]},
+      {"name":"penthouse roof","levels":[{"z":17.9,"outline":[[-7.5,-34.7],[2.4,-34.7],[2.4,-13.7],[-7.5,-13.7]]},{"z":18.1},{"z":19.3,"outline":[[-2.6,-29.8],[-2.5,-29.8],[-2.5,-18.6],[-2.6,-18.6]]}]},
+      {"name":"stair head","levels":[{"z":13,"rect":[1,-34.2,6,-30.8]},{"z":19.7}]},
+      {"name":"lift head","levels":[{"z":13,"rect":[1,-17.1,6,-13.9]},{"z":17.6}]},
+      {"name":"east entrance","levels":[{"z":0,"rect":[14,-14.5,18.7,-7.9]},{"z":3.9}]},
+      {"name":"east entrance side","levels":[{"z":0,"rect":[8,-18.9,15.3,-14]},{"z":3.9}]},
+      {"name":"south stair","levels":[{"z":0,"rect":[5.8,-64.3,9,-57.5]},{"z":7.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f80b5924d34d5e0e46bca357be88bdad396700d2e50261e1d794098d4bfd5d45",
+      "today": "d6b1374902527e175dac2fad112db937afc549b3654ffc2ecd335bb325d0a957",
+      "points": "b83a3b84b85746596c6013bf3e274816504d7509515960337b108814ffe9a75d"
+    },
+    "points": 265327,
+    "today": {
+      "wallM": 1.132,
+      "roofM": 0.342,
+      "triangles": 528
+    },
+    "model": {
+      "wallM": 0.468,
+      "roofM": 0.319,
+      "triangles": 326
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

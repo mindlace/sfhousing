@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "282a0a79-046a-4d3c-8c76-5af2564c2852",
+  "lots": ["3179010"],
+  "name": {"text":"Cloud Hall","source":"OpenStreetMap way 159024966"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap contributors (ODbL), for the name"
+  ],
+  "guesses": [
+    {
+      "what": "the west wall below the plaza",
+      "value": "solid to z 0",
+      "why": "the ground on the west stands 2.5 to 6 m above the ground on the east, so no points show the wall below it"
+    },
+    {
+      "what": "the rooftop unit",
+      "value": "solid down to the roof",
+      "why": "the points show its top and part of its sides only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47975.277,21303.526],"angle":0.5},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"main","levels":[{"z":0,"outline":[[2.3,-20],[-13.6,-65],[4.2,-71],[19.9,-25.8],[19.9,25.8],[4.2,71],[-13.6,65],[2.3,20]]},{"z":11.1}]},
+      {"name":"centre","levels":[{"z":0,"outline":[[-19.6,-12.6],[2.3,-20],[2.8,-18.6],[9.1,-18.6],[9.1,18.6],[2.8,18.6],[2.3,20],[-19.6,12.6]]},{"z":14.4}]},
+      {"name":"north end","levels":[{"z":0,"outline":[[-29.8,69.3],[-10.6,69.3],[-10.6,65],[1.4,69],[1.4,70.6],[0,73.5],[0,81.4],[-29.8,81.4]]},{"z":7.2}]},
+      {"name":"south end","levels":[{"z":0,"outline":[[-29.8,-81.4],[0,-81.4],[0,-73.5],[1.4,-70.6],[1.4,-69],[-10.6,-65],[-10.6,-69.3],[-29.8,-69.3]]},{"z":7.2}]},
+      {"name":"plant","box":[5.3,-2.2,14,7.9,3.1,17.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b838099b03b5171f64d015d59aefb16676e11900660d3d573300feb814dc2757",
+      "today": "1d9210b1e0e82577c10a9bb2c4da85de8b35a246a3e2b8be8ae3d6035e67652b",
+      "points": "f4e337fb9cf7d98fb82c25ce846e04889a43e74f189b4febae81ea4653bacfaa"
+    },
+    "points": 494866,
+    "today": {
+      "wallM": 0.746,
+      "roofM": 0.592,
+      "triangles": 294
+    },
+    "model": {
+      "wallM": 0.426,
+      "roofM": 0.241,
+      "triangles": 136
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d27f2776-d328-44b6-b9ab-840d1689d612",
+  "lots": ["5588A001"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "canopy posts",
+      "value": "none drawn",
+      "why": "too thin to settle in the points"
+    },
+    {
+      "what": "link between the halls",
+      "value": "solid to the ground",
+      "why": "no wall points show an opening under its roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52305.809,23138.237],"angle":-36.3},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"west hall, west gable","levels":[{"z":0,"outline":[[-26.7,-38],[-14.3,-38],[-15.1,23.8],[-27.5,23.8]]},{"z":4.7},{"z":6.75,"outline":[[-20.55,-38],[-20.45,-38],[-21.25,23.8],[-21.35,23.8]]}]},
+      {"name":"west hall, east gable","levels":[{"z":0,"outline":[[-14.4,-38],[-2,-38],[-2.8,23.8],[-15.2,23.8]]},{"z":4.7},{"z":6.75,"outline":[[-8.450000000000001,-38],[-8.35,-38],[-9.15,23.8],[-9.25,23.8]]}]},
+      {"name":"east hall","levels":[{"z":0,"rect":[4.5,-1.5,41.7,23.8]},{"z":4.25},{"z":5.45,"rect":[4.5,11.1,41.7,11.2]}]},
+      {"name":"east hall, north-west bay","levels":[{"z":0,"rect":[2.7,15.4,4.6,23.8]},{"z":4.05},{"z":4.7,"rect":[2.7,15.4,4.6,15.5]}]},
+      {"name":"link, north","box":[-5,6,0,4.6,15.6,3.9]},
+      {"name":"link, south","box":[-5,-1.5,0,4.6,6.1,3.45]},
+      {"name":"south canopy","box":[-4,-3.9,2.95,35.8,-1.4,3.25]},
+      {"name":"yard canopy","box":[-4,-14.2,2.95,0.1,-3.8,3.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8c162d7cf1f4a33c93a490f618632bd22d07c48a6f81a1175995892e4a89faed",
+      "today": "318c26a472a31a7eb9141675a346f71c35376724038f53f175dc49dd3db361d9",
+      "points": "279781e471de004c3215ba100fac836eabfba4d23c4077872b55afb1015b5670"
+    },
+    "points": 180135,
+    "today": {
+      "wallM": 0.301,
+      "roofM": 0.554,
+      "triangles": 106
+    },
+    "model": {
+      "wallM": 0.142,
+      "roofM": 0.066,
+      "triangles": 116
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

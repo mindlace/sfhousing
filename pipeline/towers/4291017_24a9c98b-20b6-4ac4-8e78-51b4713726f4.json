@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "24a9c98b-20b6-4ac4-8e78-51b4713726f4",
+  "lots": ["4291017","4318018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof under the two freeway decks",
+      "value": "carried straight on from the parts in the open",
+      "why": "the freeway above hides it from the LiDAR and the aerial"
+    },
+    {
+      "what": "west end wall",
+      "value": "x about -28.6 m",
+      "why": "from the mapped footprint; it stands under the freeway"
+    },
+    {
+      "what": "long walls",
+      "value": "under the roof edge",
+      "why": "no wall points; only the roof edge shows"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53148.551,24109.042],"angle":-9.6},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"shed west","levels":[{"z":0,"outline":[[-27.96,-9.84],[-10.54,-8.68],[-11.58,7.43],[-29.01,6.38]]},{"z":3.48},{"z":3.77,"outline":[[-28.48,-1.78],[-11.06,-0.67],[-11.06,-0.57],[-28.49,-1.68]]}]},
+      {"name":"shed middle","levels":[{"z":0,"outline":[[-10.54,-8.68],[1.11,-7.91],[0.07,8.14],[-11.58,7.43]]},{"z":3.13},{"z":3.44,"outline":[[-11.06,-0.67],[0.6,0.06],[0.59,0.16],[-11.06,-0.57]]}]},
+      {"name":"shed east","levels":[{"z":0,"outline":[[1.11,-7.91],[28.79,-6.08],[27.76,9.8],[0.07,8.14]]},{"z":2.9},{"z":3.22,"outline":[[0.6,0.06],[28.28,1.81],[28.28,1.91],[0.59,0.16]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ea4cd8fcf451e51e2b1dd8fd7ff083ae6050469b4ff28e41a905e04b639cd9d1",
+      "today": "3b8ee352d885cbdad3516bd4b734b323e1877f57309f1882e1d380989527a066",
+      "points": "5cb65668abeef40aa45499c8bdb819c4aa1cfd72c43b119727968785f0d2d4c6"
+    },
+    "points": 69650,
+    "today": {
+      "wallM": 0.448,
+      "roofM": 0.398,
+      "triangles": 238
+    },
+    "model": {
+      "wallM": 5,
+      "roofM": 4.999,
+      "triangles": 58
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

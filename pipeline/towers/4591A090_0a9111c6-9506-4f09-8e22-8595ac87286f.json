@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0a9111c6-9506-4f09-8e22-8595ac87286f",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north eave thickness",
+      "value": "0.3 m",
+      "why": "the wall points stand 0.6 m behind the roof edge; the underside is not seen"
+    },
+    {
+      "what": "thickness of the ledges under the monitors' ends",
+      "value": "0.3 m",
+      "why": "points show their outer edge 0.35 m past the end walls at 4.5 to 4.9 m; the underside is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55019.997,21137.173],"angle":16.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-35.35,-24.2,39.06,28.9]},{"z":4.4},{"z":4.4,"rect":[-35.35,-24.2,39.06,29.5]},{"z":4.7},{"z":4.95,"rect":[-35.35,-18.6,39.06,23.6]}]},
+      {"name":"south monitor","levels":[{"z":4.5,"rect":[-35.35,-18.6,39.06,-12.15]},{"z":6.3}]},
+      {"name":"middle monitor","levels":[{"z":4.5,"rect":[-35.35,-0.75,39.06,5.6]},{"z":6.3}]},
+      {"name":"north monitor","levels":[{"z":4.5,"rect":[-35.35,17.15,39.06,23.5]},{"z":6.3}]},
+      {"name":"annex","levels":[{"z":0,"rect":[-35.35,-35.2,-4.8,-24.1]},{"z":3.8},{"z":4.3,"rect":[-35.35,-24.2,-4.8,-24.1]}]},
+      {"name":"south monitor ledges","box":[-35.7,-20.4,4.5,39.4,-10.3,4.8]},
+      {"name":"middle monitor ledges","box":[-35.7,-2.8,4.5,39.4,7.6,4.8]},
+      {"name":"north monitor ledges","box":[-35.7,15.1,4.5,39.4,25.2,4.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "27ed84d952f6f87cd921f8d7627c63235fc8917951ba000341447a4ab5a3069a",
+      "today": "8ee71fdbf9aa6b0e624c2eb4513acdd51c96c3096b84ed001495108a100ccb4c",
+      "points": "118e961432bd7a4c07dba44387080d5b5d82d5f796f53be57ed415805dd41623"
+    },
+    "points": 307707,
+    "today": {
+      "wallM": 0.113,
+      "roofM": 0.594,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.081,
+      "roofM": 0.077,
+      "triangles": 194
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

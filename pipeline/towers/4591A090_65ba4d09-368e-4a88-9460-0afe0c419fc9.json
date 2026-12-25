@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "65ba4d09-368e-4a88-9460-0afe0c419fc9",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge and canopy thickness",
+      "value": "0.25 to 0.3 m",
+      "why": "The points show their tops, not their undersides."
+    },
+    {
+      "what": "rear wall",
+      "value": "y -5.4",
+      "why": "It is hidden under the eave; set as far from the ridge as the front wall, and the end walls stop there."
+    },
+    {
+      "what": "end stairs",
+      "value": "solid below the steps",
+      "why": "The points show the steps and landings, not what holds them."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55219.567,21812.98],"angle":-35.5},
+  "pastFootprintM": 3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-28.9,-5.4,29.85,6]},{"z":7.1}]},
+      {"name":"roof","levels":[{"z":7.1,"rect":[-29,-6.4,30,7]},{"z":7.4},{"z":7.95,"rect":[-29,0.25,30,0.35]}]},
+      {"name":"entrance canopy","levels":[{"z":3.5,"rect":[-4.5,5.9,5.4,7.9]},{"z":3.75},{"z":4.6,"rect":[0.4,5.9,0.5,7.9]}]},
+      {"name":"rear canopy","box":[-1.6,-8.4,2.25,2.7,-5.3,2.5]},
+      {"name":"south end stair upper flight","levels":[{"z":0,"rect":[29.75,-1.1,31.1,3]},{"z":2.4},{"z":4.1,"rect":[29.75,-1.1,31.1,1]}]},
+      {"name":"south end stair landing","levels":[{"z":0,"rect":[29.75,3,32.3,4.3]},{"z":2.4}]},
+      {"name":"south end stair lower flight","levels":[{"z":0,"rect":[31.1,-0.5,32.3,3]},{"z":0.2},{"z":2.4,"rect":[31.1,2.9,32.3,3]}]},
+      {"name":"south end door canopy","box":[29.75,-0.5,7.1,31.1,1,7.35]},
+      {"name":"north end stair upper flight","levels":[{"z":0,"rect":[-30.15,-1.1,-28.8,3]},{"z":2.4},{"z":4.1,"rect":[-30.15,-1.1,-28.8,1]}]},
+      {"name":"north end stair landing","levels":[{"z":0,"rect":[-31.35,3,-28.8,4.3]},{"z":2.4}]},
+      {"name":"north end stair lower flight","levels":[{"z":0,"rect":[-31.35,-0.5,-30.15,3]},{"z":0.2},{"z":2.4,"rect":[-31.35,2.9,-30.15,3]}]},
+      {"name":"north end door canopy","box":[-30.15,-0.5,7.1,-28.8,1,7.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "46f318ae26a74abe432464f7eeed099b2bc8b00b8bdaea9927cae8b78cfaad66",
+      "today": "884a8f4c6f1b566eb2c31caca320b2c0fe1558389d2c6c2c5c071020c2ebadc8",
+      "points": "e148f18cb1120ec5f5206a474374b7b065724ab3108610f8f3b0fb2504021ef5"
+    },
+    "points": 68573,
+    "today": {
+      "wallM": 0.641,
+      "roofM": 0.184,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.206,
+      "roofM": 0.051,
+      "triangles": 182
+    },
+    "pastFootprintM": 3,
+    "pastSupportM": 0.105,
+    "pastSilentShare": 0
+  }
+}

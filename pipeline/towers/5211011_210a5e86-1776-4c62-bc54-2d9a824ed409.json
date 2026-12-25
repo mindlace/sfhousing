@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "210a5e86-1776-4c62-bc54-2d9a824ed409",
+  "lots": ["5211011","5211027","5211028"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "space under the solar racks",
+      "value": "solid",
+      "why": "the points show only the tilted panels"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53474.933,23493.05],"angle":-35.5},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-31.7,-11.4],[31.9,-11.4],[31.9,11.3],[-31.7,11.3]]},{"z":7.2},{"z":7.2,"outline":[[-31.7,-11.4],[31.9,-11.4],[31.9,11.3],[-31.7,11.3]],"holes":[[[-31.3,-11],[4.5,-11],[4.5,10.9],[-31.3,10.9]],[[4.9,-11],[31.5,-11],[31.5,10.9],[4.9,10.9]]]},{"z":8.1}]},
+      {"name":"solar rack 1","levels":[{"z":7,"outline":[[14.8,-10.5],[23,-10.5],[23,-6.9],[14.8,-6.9]]},{"z":7.8},{"z":8.8,"outline":[[14.8,-7],[23,-7],[23,-6.9],[14.8,-6.9]]}]},
+      {"name":"solar rack 2","levels":[{"z":7,"outline":[[14.8,-6.6],[23,-6.6],[23,-2.7],[14.8,-2.7]]},{"z":8.5},{"z":9.5,"outline":[[14.8,-2.8000000000000003],[23,-2.8000000000000003],[23,-2.7],[14.8,-2.7]]}]},
+      {"name":"solar rack 3","levels":[{"z":7,"outline":[[14.8,1.9],[23,1.9],[23,5.6],[14.8,5.6]]},{"z":7.8},{"z":8.8,"outline":[[14.8,5.5],[23,5.5],[23,5.6],[14.8,5.6]]}]},
+      {"name":"solar rack 4","levels":[{"z":7,"outline":[[14.8,5.9],[23,5.9],[23,9.7],[14.8,9.7]]},{"z":8.5},{"z":9.5,"outline":[[14.8,9.6],[23,9.6],[23,9.7],[14.8,9.7]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bde63a15a7a587520d643f48a4a67b4f595fc08d71210c2e8c1399bac2260245",
+      "today": "319123df0a9d30a1476394eaab2244b2b6f54b6be6e7f20752e60208cf3cd183",
+      "points": "56913d55e90f476d504267b84a241fdc750dd14871fb0939c2067f36f41c59e6"
+    },
+    "points": 152484,
+    "today": {
+      "wallM": 0.19,
+      "roofM": 0.213,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.112,
+      "triangles": 124
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

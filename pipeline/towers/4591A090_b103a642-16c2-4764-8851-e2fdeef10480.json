@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b103a642-16c2-4764-8851-e2fdeef10480",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points give the parapet's height and outer face, not its thickness."
+    },
+    {
+      "what": "end walls under the raised door housings",
+      "value": "solid wall",
+      "why": "Few points fall between the door jambs at the west end; a closed door is drawn flush with the wall."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55794.35,21413.285],"angle":16.4},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-91.7,-11.95,92.4,12.6]},{"z":26.2}]},
+      {"name":"parapet","levels":[{"z":26,"rect":[-91.7,-11.95,92.4,12.6],"holes":[[[-91.3,-11.55],[-91.3,12.2],[92,12.2],[92,-11.55]]]},{"z":27.1}]},
+      {"name":"west door housing","box":[-92.4,-4.8,13.8,-91.5,5.1,20]},
+      {"name":"east door housing","box":[92.2,-4.8,13.8,93.1,5.1,20]},
+      {"name":"lift house","box":[68.8,3.8,26,76.9,6.8,29.3]},
+      {"name":"west stair house","box":[-87.5,4,26,-85.8,9.8,28.7]},
+      {"name":"east stair house","box":[86.6,-9.1,26,88.3,-3.2,28.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b3491b53e353b566350cc92577f941cac783ec48c6299cbfd0db8f47faf3f117",
+      "today": "4110b657cff798aed9304f2cefb67c2120a9068a976d9f0a81ef43b415467e48",
+      "points": "e225030c87d6be40c1ff624ef1000fd69678c82c80f794aa25c2c5f5c37ac262"
+    },
+    "points": 386685,
+    "today": {
+      "wallM": 0.299,
+      "roofM": 0.226,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.135,
+      "triangles": 108
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

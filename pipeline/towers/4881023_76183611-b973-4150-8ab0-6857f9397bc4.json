@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "76183611-b973-4150-8ab0-6857f9397bc4",
+  "lots": ["4881023"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "base of the plant on the south-east annex",
+      "value": "solid from the annex roof to 11.7 m",
+      "why": "the points show an equipment tower with an open steel frame beside it; the frame is left out"
+    },
+    {
+      "what": "wall under the low roof along x 97.6 to 100.4",
+      "value": "solid to the ground",
+      "why": "the points show the roof; whether the strip is open below is not settled"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53039.833,21132.961],"angle":-35.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-98.8,-26.7],[82,-26.7],[82,33.8],[-98.8,33.8]]},{"z":7.8,"outline":[[-98.8,-26.7],[82,-26.7],[82,33.8],[-98.8,33.8]]},{"z":10.3,"outline":[[-93,-21.8],[76.3,-21.8],[76.3,29],[-93,29]]},{"z":10.9,"outline":[[-90,3.55],[73.3,3.55],[73.3,3.65],[-90,3.65]]}]},
+      {"name":"south lean-to","levels":[{"z":0,"rect":[-81.3,-34.2,100.4,-26.6]},{"z":5.1}]},
+      {"name":"annex","levels":[{"z":0,"outline":[[81.9,-26.7],[97.6,-26.7],[97.6,-2.8],[100.4,-2.8],[100.4,15.8],[94.2,21.9],[81.9,21.9]]},{"z":6.2}]},
+      {"name":"annex low strip","levels":[{"z":0,"rect":[97.5,-26.7,100.4,-2.7]},{"z":5.1}]},
+      {"name":"plant","box":[83,11,6.1,87.2,15.5,11.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ac84aec64f9fbff2d86356b83be162229865e7ac4ccc5e9e1dd6a67123b7da9d",
+      "today": "00286bc7aa0589f3aa0145379126152c2abc6bcba50c2ac710bfd2311942c717",
+      "points": "2cea1a9b4ff434f63460aa689a2b7e51831771ab995c58a6591297d312f47a7f"
+    },
+    "points": 1012517,
+    "today": {
+      "wallM": 1.316,
+      "roofM": 0.887,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.181,
+      "roofM": 0.112,
+      "triangles": 80
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

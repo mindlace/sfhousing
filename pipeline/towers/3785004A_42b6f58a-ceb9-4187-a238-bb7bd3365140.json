@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "42b6f58a-ceb9-4187-a238-bb7bd3365140",
+  "lots": ["3785004A","3785022","3785023","3785024"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice thickness",
+      "value": "0.35 to 0.4 m",
+      "why": "the points show the top of the ledge outside the parapet, not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52524.176,26735.206],"angle":44.9},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-10.6,-19.4],[10.55,-19.4],[10.55,19.35],[-10.6,19.35]]},{"z":8.82}]},
+      {"name":"roof rising north","levels":[{"z":8,"outline":[[-10.6,-1],[10.55,-1],[10.55,18.7],[-10.6,18.7]]},{"z":8.82},{"z":9.45,"outline":[[-10.6,18.6],[10.55,18.6],[10.55,18.7],[-10.6,18.7]]}]},
+      {"name":"north parapet","box":[-10.6,18.9,8,10.55,19.35,10.78]},
+      {"name":"north parapet step","box":[-10.6,18.55,8,10.55,19,10.35]},
+      {"name":"east parapet","box":[10.1,-19.4,8,10.55,19,10.05]},
+      {"name":"south parapet","box":[-10.6,-19.4,8,10.55,-19,9.9]},
+      {"name":"south cornice","box":[-10.6,-19.9,8.4,11,-19.3,8.75]},
+      {"name":"east cornice","box":[10.45,-19.9,8.4,11,5,8.8]},
+      {"name":"east cornice, north part","box":[10.45,4.9,8.8,11,19.35,9.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6df57ec06695681145d780ad8c9142e386a2b5557d8a8615cb291d9ef498404b",
+      "today": "c702a9e8880e29b127b060e472bd4ee804fcce9cc8c7a7db6c752bda591c93af",
+      "points": "5ad52006b613cd052335f49a06bf5d23bf46caa0497ec2cb87aa5c8a942240ff"
+    },
+    "points": 82914,
+    "today": {
+      "wallM": 0.215,
+      "roofM": 0.209,
+      "triangles": 162
+    },
+    "model": {
+      "wallM": 0.174,
+      "roofM": 0.114,
+      "triangles": 102
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "de95da81-b30d-40b7-9069-3e40726e5242",
+  "lots": ["3179010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wing's eave",
+      "value": "0.8 m deep, 0.5 m thick on every side",
+      "why": "wall points stand about that far inside the roof edge on the west; trees hide the south"
+    },
+    {
+      "what": "east wing's walls",
+      "value": "drawn at the roof edge",
+      "why": "few points reach them"
+    },
+    {
+      "what": "links beside the court",
+      "value": "solid to the ground",
+      "why": "the points show their roofs; they may be open covered walks"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47981.281,21473.986],"angle":-2.3},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall, roof falling north","levels":[{"z":0,"outline":[[-31.43,8.43],[-7.16,9.57],[-8.2,31.7],[-32.48,30.55]]},{"z":6.7},{"z":7.5,"outline":[[-31.43,8.43],[-7.16,9.57],[-7.16,9.67],[-31.44,8.53]]}]},
+      {"name":"west wing, walls","levels":[{"z":0,"outline":[[-37.01,-23.97],[-3.85,-22.41],[-5.39,10.36],[-8.49,10.21],[-8.56,11.61],[-31.43,10.53],[-31.2,5.74],[-23.81,6.09],[-23.3,-4.7],[-37.89,-5.39]]},{"z":5.2}]},
+      {"name":"west wing, roof slab","levels":[{"z":4.9,"outline":[[-37.87,-24.81],[-3.01,-23.17],[-4.62,10.99],[-8.52,10.81],[-8.56,11.61],[-31.53,10.53],[-31.27,4.93],[-24.57,5.25],[-24.14,-3.94],[-38.82,-4.63]]},{"z":5.4}]},
+      {"name":"west raised roof","levels":[{"z":0,"outline":[[-17.09,-12.32],[-9.95,-11.98],[-10.84,6.9],[-17.98,6.56]]},{"z":7.3}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[6.55,-37.03],[26.73,-36.08],[24.84,3.97],[39.42,4.66],[38.3,28.44],[14.43,27.31],[14.79,19.62],[-8.88,18.5],[-8.46,9.61],[-5.47,9.75],[-5.31,6.56],[4.47,7.02]]},{"z":4}]},
+      {"name":"north raised roof","levels":[{"z":0,"outline":[[-0.6,10.68],[29.26,12.09],[28.9,19.78],[-0.97,18.37]]},{"z":5.8}]},
+      {"name":"east raised roof","levels":[{"z":0,"outline":[[12,-20.96],[21.79,-20.5],[20.58,5.18],[10.79,4.71]]},{"z":5.8}]},
+      {"name":"plant on the north roof, west","levels":[{"z":5,"outline":[[0.84,11.85],[5.64,12.08],[5.54,14.18],[0.74,13.95]]},{"z":7.2}]},
+      {"name":"plant on the north roof, east","levels":[{"z":5,"outline":[[11.04,12.13],[16.04,12.37],[15.91,14.97],[10.92,14.73]]},{"z":7.1}]},
+      {"name":"ducts on the north roof","levels":[{"z":5,"outline":[[-1.49,16.75],[6.4,17.12],[6.34,18.32],[-1.55,17.95]]},{"z":7.2}]},
+      {"name":"plant on the west roof","levels":[{"z":5,"outline":[[-8.82,-10.33],[-6.53,-10.22],[-6.78,-4.92],[-9.07,-5.03]]},{"z":6.9}]},
+      {"name":"north link","levels":[{"z":0,"outline":[[-5.15,3.06],[5.84,3.58],[5.64,7.77],[-5.35,7.26]]},{"z":3}]},
+      {"name":"south link","levels":[{"z":0,"outline":[[-4.24,-16.32],[6.75,-15.8],[6.51,-10.61],[-4.48,-11.12]]},{"z":3}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "73d8d3448edb9bab5f73328577ab7448677c6a971a85377e30626e7470be15c6",
+      "today": "b5a102741cf684184aec3f3721ad0ed32f80690da9131403b01e0a3b8922b182",
+      "points": "f6b22ba3fcebddda01b46c556c8c9566d2f60d8f4e6393b50c03d9ec1658bc5a"
+    },
+    "points": 401418,
+    "today": {
+      "wallM": 1.825,
+      "roofM": 1.035,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 1.94,
+      "roofM": 0.516,
+      "triangles": 286
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}
