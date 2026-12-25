@@ -1,0 +1,77 @@
+// What each part of the build gives back beside its files, all plain JSON, and how the two
+// groups' parts become one report.
+import type { BuildMode } from '../lib/build-mode';
+import { BuildError } from '../lib/build-error';
+import type { InvariantResult } from '../lib/invariant-result';
+import type { Lock } from '../lib/lock';
+import type { ChunkOut } from '../steps/chunks';
+
+export interface GroupInput {
+  lock: Lock;
+  rawDir: string;
+  /** Raw files are `<rawDir>/<lock file name>` (fixture) instead of `<rawDir>/<sha256>`. */
+  byName: boolean;
+  mode: BuildMode;
+  /** The shared tables, a DuckDB file. */
+  tablesFile: string;
+  /** The group's published files, by readable name. */
+  outDir: string;
+  /** What goes to `pipeline/.cache/derived/<v>/`. */
+  workingDir: string;
+  /** A folder of the part's own that the build removes. */
+  scratch: string;
+  skipTiles: boolean;
+}
+
+export interface PartBase {
+  /** A group's start from the shared part's. */
+  counts: Record<string, number>;
+  /** A group's start from the shared part's. */
+  warnings: string[];
+  /** Milliseconds, of the part's own steps. */
+  timings: Record<string, number>;
+}
+
+export type SharedPart = PartBase;
+
+export interface SimulationPart extends PartBase {
+  chunks: ChunkOut[];
+  /** The chunks encoded a second time gave the same bytes. */
+  reencodeIdentical: boolean;
+  /** The projects step's checks, then the calibration's. */
+  checks: InvariantResult[];
+  /** Which files the group wrote, as the manifest names them. */
+  wrote: {
+    transit: boolean;
+    scenarios: boolean;
+    policy: boolean;
+    options: boolean;
+    cars: boolean;
+  };
+}
+
+export interface MapPart extends PartBase {
+  /** Buildings by the Overture dataset they come from. */
+  overtureContrib: { dataset: string; n: number }[];
+  wrote: { meshTiles: boolean; ground: boolean };
+}
+
+/**
+ * The report of both groups: every count, the simulation's warnings and then the map's, the shared
+ * part's once. A count the groups give two values is a `BuildError`: they did not see the same
+ * data.
+ */
+export function mergeParts(simulation: SimulationPart, map: MapPart): PartBase {
+  for (const [name, value] of Object.entries(map.counts)) {
+    const other = simulation.counts[name];
+    if (other !== undefined && other !== value) {
+      throw new BuildError(`count ${name} is ${other} in the simulation and ${value} in the map`);
+    }
+  }
+  const seen = new Set(simulation.warnings);
+  return {
+    counts: { ...simulation.counts, ...map.counts },
+    warnings: [...simulation.warnings, ...map.warnings.filter((w) => !seen.has(w))],
+    timings: { ...simulation.timings, ...map.timings }
+  };
+}

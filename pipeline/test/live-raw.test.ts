@@ -9,7 +9,7 @@ import { storeBytes } from '../lib/raw';
 import { SOURCE_IDS, loadNormalised, normalise, normaliseAll } from '../sources/normalise';
 import { loadSimulationSources, normaliseSimulationSources } from '../sources/normalise-simulation';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
-import { materialiseFonts } from '../steps/build';
+import { materialiseFonts } from '../steps/tiles';
 import { MINI } from './helpers';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'sfh-live-'));

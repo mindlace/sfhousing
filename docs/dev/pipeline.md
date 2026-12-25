@@ -109,6 +109,16 @@ The large downloads live once per machine, in the cache root: `SFH_CACHE_DIR` wh
 - `solids` skips its derivation the same way, through `solids-index/<key>.json` ([lot-solids.md](lot-solids.md) "The gate, the content check and reuse"), and `roofs` through `roofs-index/<key>.json` ([roof-fits.md](roof-fits.md) "The artifact, gate and reuse"). `ground` does too, through `ground-index/<key>.json` ([ground.md](ground.md) "The command").
 - `boxes` skips its derivation through `boxes-index/<key>.json`, where `<key>` is the sha256 of the `inputs.json` the run writes ([building-boxes.md](building-boxes.md) "The artifact and its recorded inputs"). Tests point `SFH_CACHE_DIR` at a temp dir ([testing.md](testing.md)).
 
+## The build's parts
+
+`build` checks the lock and the locked artifacts, then runs three parts one after the other, and last writes the manifest, evaluates the invariants and writes `report.json`:
+
+- **Shared** (`pipeline/groups/shared.ts`) normalises the sources both groups need, runs the SQL files of `pipeline/lib/sql.ts` and writes the tables the groups declare to a DuckDB file in the build's temp folder.
+- **The simulation** (`pipeline/groups/simulation.ts`) makes what the model runs on: the parcel chunks, neighborhoods, everything under `scenarios/fzp/`, `transit.json`, and the working files in `pipeline/.cache/derived/<v>/`. It loads the height, historic-status, SB 79 exemption, Census and DMV sources itself.
+- **The map** (`pipeline/groups/map.ts`) makes what is only drawn: the render boxes, `buildings.pmtiles`, `mesh-tiles.pmtiles`, `ground.bin`, `terrain.pmtiles`, `basemap.pmtiles` and the fonts.
+
+Each part has a database of its own. A group sees the shared tables listed for it in `pipeline/groups/declare.ts` and no other (`handOver` and `takeOver`, `pipeline/groups/tables.ts`), and neither reads a file the other writes. A step that needs another table, source or enrichment file adds it to `declare.ts`; one that reads an undeclared table fails, since the table does not exist there. The groups' reports are merged by `mergeParts` (`pipeline/groups/part.ts`), which stops the build when a count has two values.
+
 ## Where things land
 
 - `<cache root>/raw/<sha256>`, `ept/`, `lidar-work/`, `boxes-index/`, `solids-index/`, `roofs-index/`, `ground-index/`, `roofs-work/` and `tools/`: the downloads, the LiDAR node cache, the rasterizer's work dirs, the boxes, solids, roof-fit and ground indexes, roofs' per-tile work and the pinned tools, shared by every worktree on the machine ([Shared cache](#shared-cache)). Builds keep the normalised inputs in a temp dir (`pipeline/steps/build.ts`), not in a cache.

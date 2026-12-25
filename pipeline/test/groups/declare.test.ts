@@ -1,0 +1,81 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { GROUPS, SHARED, type Declaration } from '../../groups/declare';
+import { SQL_FILES } from '../../lib/sql';
+import { PROJECT_SOURCE_IDS } from '../../project-records/types';
+import { censusTableOf } from '../../census-config';
+import { SOURCE_IDS } from '../../sources/normalise';
+import { SIMULATION_SOURCE_IDS } from '../../sources/normalise-simulation';
+import { GTFS_ARCHIVES, GTFS_IDS } from '../../transit-config';
+import { runtimeModules } from '../helpers/import-walk';
+
+const REPO_ROOT = resolve(import.meta.dirname, '../../..');
+const ALL: [string, Declaration][] = [['shared', SHARED], ...Object.entries(GROUPS)];
+const { simulation, map } = GROUPS;
+const lockIds = (
+  JSON.parse(readFileSync(join(REPO_ROOT, 'pipeline/sources.lock.json'), 'utf8')) as {
+    sources: { id: string }[];
+  }
+).sources.map((s) => s.id);
+
+describe('what each group declares', () => {
+  it.each(ALL)('%s names files that are there, each once', (_, d) => {
+    for (const list of [d.entries, d.sources, d.files, d.tables])
+      expect(list).toEqual([...new Set(list)]);
+    for (const f of [...d.entries, ...d.files])
+      expect(existsSync(join(REPO_ROOT, f)), f).toBe(true);
+  });
+
+  it('every SQL file is declared, and each by one part only', () => {
+    const sqlOf = (d: Declaration) => d.files.filter((f) => f.endsWith('.sql'));
+    expect(sqlOf(SHARED)).toEqual(SQL_FILES.map((f) => `pipeline/sql/${f}`));
+    const all = ALL.flatMap(([, d]) => sqlOf(d));
+    expect(all).toHaveLength(new Set(all).size);
+  });
+
+  it('the sources are the ones the source modules list, census and archives whole', () => {
+    // Only the boxes step reads the building parts.
+    expect([...SHARED.sources].sort()).toEqual(
+      SOURCE_IDS.filter((id) => id !== 'overture-building-parts').sort()
+    );
+    expect(simulation.sources).toEqual(
+      expect.arrayContaining([
+        ...SIMULATION_SOURCE_IDS,
+        ...PROJECT_SOURCE_IDS,
+        ...GTFS_IDS,
+        ...GTFS_ARCHIVES.map((a) => a.lockId),
+        ...lockIds.filter((id) => censusTableOf(id))
+      ])
+    );
+  });
+
+  it('every locked source is declared, but for the ones no step of the build reads', () => {
+    const declared = new Set(ALL.flatMap(([, d]) => d.sources));
+    expect(lockIds.filter((id) => !declared.has(id))).toEqual([
+      'building-roof-fits',
+      'overture-building-parts',
+      'usgs-3dep-13'
+    ]);
+  });
+
+  it('only the map runs tippecanoe', () => {
+    expect([SHARED.tools, simulation.tools, map.tools]).toEqual([[], [], ['tippecanoe']]);
+  });
+});
+
+describe('what the parts import', () => {
+  const reached = (entries: readonly string[]) => [
+    ...runtimeModules(REPO_ROOT, entries, () => true)
+  ];
+
+  it("neither group reaches the other's entry, nor the build", () => {
+    const strangers = (d: Declaration) =>
+      reached(d.entries).filter((m) =>
+        /^pipeline\/(groups\/(shared|simulation|map)|steps\/build|cli)\.ts$/.test(m)
+      );
+    expect(strangers(SHARED)).toEqual(['pipeline/groups/shared.ts']);
+    expect(strangers(simulation)).toEqual(['pipeline/groups/simulation.ts']);
+    expect(strangers(map)).toEqual(['pipeline/groups/map.ts']);
+  });
+});

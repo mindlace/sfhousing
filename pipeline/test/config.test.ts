@@ -5,6 +5,7 @@ import * as map from '../config/map';
 import * as publish from '../config/publish';
 import * as shared from '../config/shared';
 import * as simulation from '../config/simulation';
+import { GROUPS, SHARED } from '../groups/declare';
 import { runtimeModules } from './helpers/import-walk';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -65,20 +66,11 @@ describe('pipeline settings', () => {
 });
 
 describe('what the groups import', () => {
-  /** The steps of each group, as build.ts calls them. */
-  const STEPS = {
-    simulation: ['chunks', 'scenario', 'projects', 'options', 'transit', 'cars', 'calibration'],
-    map: ['render-boxes', 'tiles', 'mesh-tiles', 'ground-files']
-  };
-  const reached = (names: string[]): string[] => [
-    ...runtimeModules(
-      REPO_ROOT,
-      names.map((n) => `pipeline/steps/${n}.ts`),
-      () => true
-    )
+  const reached = (entries: readonly string[]): string[] => [
+    ...runtimeModules(REPO_ROOT, entries, () => true)
   ];
-  const simulationModules = reached([...STEPS.simulation, 'policy']);
-  const mapModules = reached(STEPS.map);
+  const simulationModules = reached(GROUPS.simulation.entries);
+  const mapModules = reached(GROUPS.map.entries);
 
   it("neither group reaches the other's settings, the checks, publishing or config.ts", () => {
     const strangers = (modules: string[], other: string) =>
@@ -94,13 +86,7 @@ describe('what the groups import', () => {
   });
 
   it('loading the shared tables reaches no quality rule and no group settings', () => {
-    const modules = [
-      ...runtimeModules(
-        REPO_ROOT,
-        ['pipeline/lib/sql.ts', 'pipeline/sources/normalise.ts'],
-        () => true
-      )
-    ];
+    const modules = reached(SHARED.entries);
     expect(modules).toContain('pipeline/lib/quality-tables.ts');
     expect(
       modules.filter((m) => /quality\.ts|quality-rules|census|config\/(sim|map|pub)/.test(m))
@@ -108,12 +94,9 @@ describe('what the groups import', () => {
   });
 
   it('loading the shared tables reaches no source only the simulation reads, and no fetch', () => {
-    const shared = [
-      ...runtimeModules(REPO_ROOT, ['pipeline/sources/normalise.ts'], () => true),
-      ...mapModules
-    ];
+    const modules = [...reached(SHARED.entries), ...mapModules];
     expect(
-      shared.filter((m) => /sources\/(sfbos|normalise-simulation|datasf)|sb79/.test(m))
+      modules.filter((m) => /sources\/(sfbos|normalise-simulation|datasf)|sb79/.test(m))
     ).toEqual([]);
   });
 });

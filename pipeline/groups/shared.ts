@@ -1,0 +1,48 @@
+// The part of the build both groups start from: the shared sources normalised, and the SQL that
+// makes parcels, buildings and their attributes. Hands the tables the groups declare to a file.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { FREEWAY_LAND_JSON } from '../config/shared';
+import { BuildError } from '../lib/build-error';
+import { openDuck } from '../lib/duck';
+import { readFreewayLandSet } from '../lib/freeway-land';
+import { Report } from '../lib/report';
+import { loadRoadLotInputs, readRoadLots, ROAD_LOTS_JSON, roadLotProblems } from '../lib/road-lots';
+import { runSql } from '../lib/sql';
+import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise';
+import { GROUPS, SHARED } from './declare';
+import type { GroupInput, SharedPart } from './part';
+import { handOver, sqlCounts } from './tables';
+
+export async function runShared(i: Omit<GroupInput, 'outDir' | 'workingDir'>): Promise<SharedPart> {
+  const report = new Report();
+  mkdirSync(i.scratch, { recursive: true });
+  const db = await openDuck();
+  try {
+    await report.time('normalise', async () => {
+      const norm = join(i.scratch, 'norm');
+      const ids = SOURCE_IDS.filter((id) => SHARED.sources.includes(id));
+      await normaliseAll(db, i.lock, i.rawDir, norm, { byName: i.byName, ids });
+      await loadNormalised(db, norm, ids);
+    });
+    // 55_road_lots.sql reads the freeway land too: catalog land is never road-like.
+    await loadRoadLotInputs(
+      db,
+      readFreewayLandSet(FREEWAY_LAND_JSON[i.mode]),
+      readRoadLots(ROAD_LOTS_JSON[i.mode])
+    );
+    await report.time('sql', () => runSql(db));
+    // The override file is checked against the raw rule's output of this build.
+    const roadProblems = await roadLotProblems(db);
+    if (roadProblems.length > 0) throw new BuildError(`road lots: ${roadProblems.join('; ')}`);
+    const tables = new Set([...GROUPS.simulation.tables, ...GROUPS.map.tables]);
+    await report.time('hand-over', () => handOver(db, i.tablesFile, [...tables]));
+    return {
+      counts: await sqlCounts(db),
+      warnings: report.warnings,
+      timings: report.timings
+    };
+  } finally {
+    db.close();
+  }
+}
