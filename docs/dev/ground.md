@@ -91,7 +91,7 @@ Both are optional manifest entries, `terrain` and `ground`, present when the loc
 
 **The artifact** is the lock entry `ground-surface`: `ground.bin`, `far.bin` (the same codec, in `GROUND.far`'s pixels), `refills.json` and `inputs.json`. Its `upstreamVersion` (`ground/1 code=<12> config=<12> protomaps-basemap=<12> usgs-3dep-13=<12> usgs-lidar-sf=<12>`) has a hash prefix of each input. `code` covers `GROUND_CODE_PATHS` (`pipeline/lib/version.ts`), uncommitted changes included, so commit a change to those files before the run. The terrain tiles and the probes are outside it.
 
-**The gate.** `build` stops when the basemap or the USGS file in the lock is not the one recorded. Another LiDAR lock, code or config only warns, on live builds. Each names `ground`. An artifact without `far.bin` builds, with the edge held; it has another code and config, so `build` warns and `ground` runs again, never reused.
+**The gate.** `build` stops when the basemap or the USGS file in the lock is not the one recorded. Another LiDAR lock, code or config only warns, on live builds. Each names `ground`. A `far.bin` whose bounds are not `GROUND.far`'s stops the build too. An artifact without one builds, with the edge held; it has another code and config, so `build` warns and `ground` runs again, never reused.
 
 **Reuse.** An earlier run with the same code, config and inputs is restored from `ground-index/<key>.json` in the shared cache (`ground: reused <key>`). `--force` runs in full.
 

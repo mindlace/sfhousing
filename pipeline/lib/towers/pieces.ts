@@ -368,8 +368,9 @@ const MOST_OUT_M = 0.05;
 /**
  * Metres under a model's base that the page draws its foot: 10 under the lowest ground
  * (`WALL_FOOT_M`, src/lib/map/ground/stand.ts), which is 5 lower than the base at most lots. On a
- * steep one it is deeper (Sutro Tower's is 39 to 44), and a tall leaning wall there can stand
- * further out than `MOST_OUT_M` before it gets its ring.
+ * hill it is deeper, under the ground as drawn far off (Sutro Tower's is 70 to 76, some on
+ * Nob Hill 45 to 65), and a tall leaning wall there can stand three or four times further out than
+ * `MOST_OUT_M` before it gets its ring.
  */
 const FOOT_DEPTH_M = 15;
 

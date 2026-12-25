@@ -314,6 +314,24 @@ describe('writeGroundFiles', () => {
     expect(readdirSync(outDir).sort()).toEqual(['ground.bin', 'terrain.pmtiles']);
   });
 
+  it.each(['x0', 'y0', 'width', 'height'] as const)(
+    'refuses a far grid with another %s, and writes nothing',
+    async (key) => {
+      const outDir = mkdtempSync(join(dir, 'out-'));
+      const groundFile = locked(gridOf([5241, 12667], [1, 1], () => 10));
+      const { x0, y0, width, height } = GROUND.far;
+      const bounds = { x0, y0, width, height };
+      bounds[key] -= 256;
+      const farFile = join(dir, 'far.bin');
+      const dm = new Int16Array(bounds.width * bounds.height);
+      writeFileSync(farFile, deflateRawSync(encodeGround({ ...bounds, dm })));
+      await expect(
+        writeGroundFiles({ db, groundFile, farFile, outDir, boxes: false, live: false })
+      ).rejects.toThrow(/far\.bin .*run npm run pipeline -- ground$/);
+      expect(readdirSync(outDir)).toEqual([]);
+    }
+  );
+
   it('leaves the live checks and the WebP size out of a fixture build', async () => {
     const outDir = mkdtempSync(join(dir, 'out-'));
     const groundFile = locked(gridOf([5240, 12666], [1, 1], () => 10));

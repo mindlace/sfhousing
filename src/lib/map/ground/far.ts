@@ -2,10 +2,13 @@
 // each pixel is a mean of the grid's, and the mesh over them has its corners where four meet. A
 // cliff becomes a slope, well under the grid at its top.
 //
-// A terrain tile is drawn from the level below its zoom, or while that loads from a coarser one,
-// down to level 8, the source's lowest; one of zoom 8 draws level 8 with two pixels a square. From
-// zoom 12 the city is drawn from level 9 under a view along it from its edge, or a steeply tilted
-// one. What is held here is under all of them. A tile of zoom 7 or less has no heights and is drawn
+// A terrain tile is drawn from the level below its zoom; one of zoom 8 draws level 8, the source's
+// lowest, with two pixels a square. From zoom 12 all three coarse levels are drawn under the city:
+// - Level 9 in a view along the city from its edge, or a steeply tilted one.
+// - Level 8 in a low window at a steep pitch; with two pixels a square under about 400 px high.
+// - Level 8 in any view while its tiles load: MapLibre always loads the source's lowest level, and
+//   draws the finest loaded one over a place that lacks its own.
+// So all three are held here, and none can go. A tile of zoom 7 or less has no heights and is drawn
 // at sea level: a gap there, far off, is accepted. Past the grid's edge the drawn ground is not the
 // edge held here, but no building of the city stands near enough to meet that. The mesh worker
 // makes the far ground and sends it with the grid.

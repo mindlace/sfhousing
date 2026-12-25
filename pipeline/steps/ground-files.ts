@@ -11,6 +11,7 @@ import {
   type GroundGrid
 } from '../../src/lib/data/ground-codec';
 import { BBOX } from '../config';
+import { GROUND } from '../ground-config';
 import { GRADE, GRADE_PROBES, GROUND_PROBES } from '../ground-probes';
 import type { Duck } from '../lib/duck';
 import {
@@ -29,6 +30,19 @@ export const GROUND_DUMP = 'ground.json';
 
 export const readGroundBin = async (file: string): Promise<GroundGrid> =>
   decodeGround(await inflateRawBody(new Uint8Array(readFileSync(file))));
+
+/** The ground past the edge; the file does not say its zoom, so its bounds must be GROUND.far's. */
+async function readFarBin(file: string): Promise<GroundGrid> {
+  const far = await readGroundBin(file);
+  const bounds = (b: Omit<GroundGrid, 'dm'>) => `${b.width} x ${b.height} from ${b.x0}, ${b.y0}`;
+  const [is, want] = [bounds(far), bounds(GROUND.far)];
+  if (is !== want)
+    throw new Error(
+      `the ground-surface artifact's far.bin is ${is}, GROUND.far is ${want}: ` +
+        'run npm run pipeline -- ground'
+    );
+  return far;
+}
 
 function extremes(dm: Int16Array): { minDm: number; maxDm: number } {
   let [minDm, maxDm] = [Infinity, -Infinity];
@@ -131,11 +145,11 @@ function medianOf(sorted: number[]): number {
 
 /**
  * With the artifact's ground.bin: copy it into outDir, draw TERRAIN_PMTILES from the copy and, past
- * its edge, from far.bin (`farFile`; null: the edge is held), which is not served. Read its zoom 15 back and return V44's `ground.*` counts. `boxes`: bx_roofs is loaded, so buildings'
- * stored ground is compared. `live` adds the checks only the whole map area can pass
- * (`ground.uncovered`, `ground.probes_off`) and `ground.terrain_bytes`, which varies by platform
- * and would move the fixture report; its warnings name each probe that misses. Without the artifact
- * nothing is written.
+ * its edge, from far.bin (`farFile`; null: the edge is held), which is not served. Read its zoom 15
+ * back and return V44's `ground.*` counts. `boxes`: bx_roofs is loaded, so buildings' stored ground
+ * is compared. `live` adds the checks only the whole map area can pass (`ground.uncovered`,
+ * `ground.probes_off`) and `ground.terrain_bytes`, which varies by platform and would move the
+ * fixture report; its warnings name each probe that misses. Without the artifact nothing is written.
  */
 export async function writeGroundFiles(a: {
   db: Duck;
@@ -148,9 +162,9 @@ export async function writeGroundFiles(a: {
   if (!a.groundFile) return { written: false, counts: {}, warnings: [] };
   const groundOut = join(a.outDir, GROUND_BIN);
   const terrainOut = join(a.outDir, TERRAIN_PMTILES);
+  const far = a.farFile ? await readFarBin(a.farFile) : null;
   copyFileSync(a.groundFile, groundOut);
   const grid = await readGroundBin(groundOut);
-  const far = a.farFile ? await readGroundBin(a.farFile) : null;
   const terrain = await writeTerrain(grid, far, terrainOut);
   const { minDm, maxDm } = extremes(grid.dm);
   const counts: Record<string, number> = {
