@@ -2,8 +2,8 @@
  * What the DBI and Planning records say about the buildings developers choose (building-choice
  * spec, Acceptance and the parameter table): the targets the record check holds the world engine
  * to, and the permit-valuation ratio that prices Type I above the top anchor. Pure functions over
- * the histories, `permits.parquet` rows and parcels; `record-targets.json` is written to the
- * build's derived cache and never uploaded.
+ * the histories, `permits.parquet` rows and parcels. `record-targets.json` is written to the
+ * build's derived cache, and `upload` publishes it at `data/<v>/checks/`.
  */
 import type { ScenarioParcels } from '../../src/lib/data/scenario-codec';
 import { MONTH_DAYS } from '../../src/lib/timelapse/time';
@@ -26,7 +26,7 @@ import { buildSpells, normalise, qualifies } from './fzp-cal/spells';
 import type { NormHistory, PermitRow } from './fzp-cal/types';
 import { PLANNING_START } from './fzp-cal/window';
 
-/** The derived-cache file the record check reads (never uploaded). */
+/** The file the record check reads, in the derived cache and published under `checks/`. */
 export const RECORD_TARGETS_JSON = 'record-targets.json';
 /** A check bucket needs this many records; below it the target is reported only. */
 export const CHECK_MIN_N = 30;

@@ -15,13 +15,23 @@ export interface AddressedFile {
 }
 
 const FONTS = 'fonts/';
+/** The manifest's glyphs name every font at once, by this path under their folder. */
+const GLYPHS = '{fontstack}/{range}.pbf';
+
+/**
+ * Every file under `folder` of the dataset in `dir`, by its path from `dir`, sorted. Dotfiles are
+ * left out: a desktop drops them in a folder it opens.
+ */
+export function namesUnder(dir: string, folder = ''): string[] {
+  return readdirSync(join(dir, folder), { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && !e.name.startsWith('.'))
+    .map((e) => relative(dir, join(e.parentPath, e.name)).split(sep).join('/'))
+    .sort();
+}
 
 /** Every file of the font folder of the dataset in `dir`, the licence too, sorted. */
 export function fontNames(dir: string): string[] {
-  return readdirSync(join(dir, FONTS), { recursive: true, withFileTypes: true })
-    .filter((e) => e.isFile())
-    .map((e) => relative(dir, join(e.parentPath, e.name)).split(sep).join('/'))
-    .sort();
+  return namesUnder(dir, FONTS);
 }
 
 async function hashFile(path: string): Promise<{ sha256: string; bytes: number }> {
@@ -37,8 +47,8 @@ async function hashFile(path: string): Promise<{ sha256: string; bytes: number }
 /**
  * The address of each of `names`, files under `dir`, sorted by name. Every name under `fonts/`,
  * the fonts' licence included, is served under one folder hash: the sha256 of a line
- * `<sha256>  <path under fonts/>` a file, sorted by path. Throws when
- * `names` holds only part of the font folder, and on a name whose address the data route refuses.
+ * `<sha256>  <path under fonts/>` a file, sorted by path. Throws when `names` holds only part of
+ * the font folder, and on a name whose address the data route refuses.
  */
 export async function addressFiles(dir: string, names: string[]): Promise<AddressedFile[]> {
   if (names.some((name) => name.startsWith(FONTS))) {
@@ -61,8 +71,24 @@ export async function addressFiles(dir: string, names: string[]): Promise<Addres
     const url = name.startsWith(FONTS)
       ? `${fontsUrl}/${name.slice(FONTS.length)}`
       : contentUrl(sha256, extname(name).slice(1));
-    // No version's own paths match: only an address by content passes.
-    if (!isDatasetUrl(url, '')) throw new Error(`${name} cannot be served by content at ${url}`);
+    if (!isContentUrl(url)) throw new Error(`${name} cannot be served by content at ${url}`);
     return { name, url, sha256, bytes };
   });
+}
+
+/** Whether `url` names a file by its content, whatever dataset it is in. */
+export function isContentUrl(url: string): boolean {
+  // No version's own paths match an empty version: only an address by content passes.
+  return isDatasetUrl(url, '');
+}
+
+/** Each file's address by its name, and with the fonts among them the glyphs template's too. */
+export function contentUrls(files: readonly AddressedFile[]): Map<string, string> {
+  const urls = new Map(files.map((f) => [f.name, f.url]));
+  const font = files.find((f) => f.name.startsWith(FONTS));
+  if (font) {
+    const folder = font.url.slice(0, -font.name.slice(FONTS.length).length);
+    urls.set(`${FONTS}${GLYPHS}`, `${folder}${GLYPHS}`);
+  }
+  return urls;
 }

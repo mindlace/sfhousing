@@ -25,6 +25,7 @@ import type { ScenarioParcels } from '../../src/lib/data/scenario-codec';
 import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Provenance } from '../../src/lib/timelapse/types';
+import type { BuildMode } from '../lib/build-mode';
 import { currentLawRow, envelopeRow, s207HeightFt, s207Row } from '../lib/current-law';
 import { fzpYieldCapOf } from '../lib/density-caps';
 import type { Duck } from '../lib/duck';
@@ -53,7 +54,6 @@ export const POLICY_TS_RULES = ['sd.sb79.zone-unlisted', 'sd.sb79.tier2-unmatche
 /** The golden's canonical dump of the decoded policy payload. */
 export const POLICY_DUMP = 'scenarios/fzp/policy.decoded.json';
 
-const FIXTURE_RE = /^fixture-\d+$/;
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const homepage = (id: string) => `https://data.sf.gov/d/${id}`;
 const SRC = {
@@ -235,7 +235,7 @@ interface PolicyRow {
 export async function writePolicy(a: {
   db: Duck;
   outDir: string;
-  datasetVersion: string;
+  mode: BuildMode;
   records: { rec: ParcelRecord; cellId: string }[];
   capDay: Day;
   buildCounts: Record<string, number>;
@@ -291,7 +291,7 @@ export async function writePolicy(a: {
 
   const p: PolicyParcels = {
     format: POLICY_FORMAT,
-    datasetVersion: a.datasetVersion,
+    datasetVersion: null,
     count: n,
     idsHash: idsHash(s.id),
     currentLawRule: CURRENT_LAW_RULE,
@@ -465,7 +465,7 @@ export async function writePolicy(a: {
   writeFileSync(file, body);
   c['policy.bytes.payload'] = payload.length;
   // Deflate bytes may differ across zlib builds, so fixture reports omit them (as parcels.bin's).
-  if (!FIXTURE_RE.test(a.datasetVersion)) c['policy.bytes.file'] = body.length;
+  if (a.mode === 'live') c['policy.bytes.file'] = body.length;
   const decoded = readPolicyBin(file, s);
   let mismatch = 0;
   for (let i = 0; i < n; i++)

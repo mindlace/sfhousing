@@ -18,7 +18,6 @@
 // pass-through wrappers on the modules the runner calls (vi.mock below), which add a clock read
 // pair per call and change no result.
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
@@ -39,6 +38,7 @@ import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
 import { createTimelineHost, type TimelineHost } from './host';
 import { monthFirstDay } from './months';
 import { datasetFetch, mapFetch } from './runner/test/harness';
+import { fileInDir } from '../../../../scripts/lib/dataset-files';
 import { liveDir } from './test/cities.node';
 
 /** S16's heap bound in MB over the loaded dataset: the partner re-sets it (measured 427/546 MB). */
@@ -330,10 +330,7 @@ interface City {
 
 function liveCity(dir: string): City {
   const f = datasetFetch(dir);
-  const read = (url: string) =>
-    JSON.parse(
-      readFileSync(join(dir, url.slice(`/data/${f.manifest.datasetVersion}/`.length)), 'utf8')
-    );
+  const read = (url: string) => JSON.parse(readFileSync(fileInDir(dir, f.manifest, url), 'utf8'));
   const fzp = f.manifest.scenarios!.fzp!;
   const calibration = parseCalibration(read(fzp.calibration));
   const asOf = parseProjectsFile(read(fzp.projects)).asOf;

@@ -45,7 +45,7 @@ export function verdictList(list: readonly Verdict[]): readonly Verdict[] {
   return list;
 }
 
-// Traced on 2026-12-04-fd00b53d; each group names 2026-12-24-b297e7d6, a build whose model did not
+// Traced on 2026-12-04-fd00b53d; each group names 2026-12-24-534b9986, a build whose model did not
 // move (scenario files the same as 2026-12-22-8eef2d67's), where the audit gives the same 658 flags.
 const GROUPS: readonly VerdictGroup[] = [
   // No discretionary review, below current law at 2030-12 by 8 homes: six rows start
@@ -65,7 +65,7 @@ const GROUPS: readonly VerdictGroup[] = [
       '(https://sfplanning.org/sites/default/files/resources/2026-04/2025_Housing_Inventory.pdf).',
     tier: 2,
     ruled: '2026-12-03',
-    dataset: '2026-12-24-b297e7d6',
+    dataset: '2026-12-24-534b9986',
     keys: ['no-discretionary:below-comparison:2030-12']
   },
   // Rulings closing-30 and closing-33, the yearly call: 301 flags on 2026-12-04-fd00b53d (after
@@ -93,7 +93,7 @@ const GROUPS: readonly VerdictGroup[] = [
     tier: 4,
     limit: true,
     ruled: '2026-12-04',
-    dataset: '2026-12-24-b297e7d6',
+    dataset: '2026-12-24-534b9986',
     keys: [
       'federal-support:below-comparison:2066-11',
       'money:>federal-support:money-drop:affordable-2045',
@@ -421,7 +421,7 @@ const GROUPS: readonly VerdictGroup[] = [
     tier: 4,
     limit: true,
     ruled: '2026-12-04',
-    dataset: '2026-12-24-b297e7d6',
+    dataset: '2026-12-24-534b9986',
     keys: [
       'federal-support:below-comparison:2035-12',
       'federal-support:below-comparison:2060-12',
@@ -545,7 +545,7 @@ const GROUPS: readonly VerdictGroup[] = [
     tier: 4,
     limit: true,
     ruled: '2026-12-04',
-    dataset: '2026-12-24-b297e7d6',
+    dataset: '2026-12-24-534b9986',
     keys: [
       'money:>state-bond-next:money-drop:affordable-2045',
       'money:>state-bond-next:money-drop:funded-2045',

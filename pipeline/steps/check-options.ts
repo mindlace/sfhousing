@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import type { Manifest } from '../../src/lib/data/manifest';
+import { fileNames, type Manifest } from '../../src/lib/data/manifest';
 import {
   decodeOptionPayload,
   encodeOptionPayload,
@@ -109,7 +109,7 @@ export function checkOptions(
   const url = fzp?.options;
   if (!m) v36.push('no manifest to compare');
   else if (fzp && url === undefined) v36.push(`${OPTIONS_BIN} is not named in the manifest`);
-  else if (url !== undefined && url !== `/data/${m.datasetVersion}/${OPTIONS_BIN}`)
+  else if (url !== undefined && fileNames(m).get(url) !== OPTIONS_BIN)
     v36.push(`manifest names ${url}, not ${OPTIONS_BIN}`);
   if (!present) {
     if (m && !fzp) {

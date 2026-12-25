@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Option } from '../sim/choice/types';
-import { idsHash } from './column-file';
+import { idsHash, inflateRawBody } from './column-file';
 import {
   decodeOptionPayload,
   encodeOptionPayload,
@@ -11,12 +11,9 @@ import {
 } from './option-table';
 import { readScenarioParcels, type ScenarioParcels } from './scenario-codec';
 
-const fzp = (name: string) =>
-  new Uint8Array(
-    readFileSync(
-      new URL(`../../../e2e/fixtures/data/fixture-0/scenarios/fzp/${name}`, import.meta.url)
-    )
-  );
+/** A file of a dataset built when its files named their version (`fixtures/named/`). */
+const published = (name: string) =>
+  new Uint8Array(readFileSync(new URL(`./fixtures/named/${name}`, import.meta.url)));
 
 const option: Option = { type: 'V', form: 'walkup', stories: 4, homes: 12, plates: 0 };
 const rows = [
@@ -43,10 +40,14 @@ describe('option table and the version name', () => {
   });
 
   it('still reads the form with a name', async () => {
-    const t = await readOptionTable(fzp('options.bin'));
-    const parcels = await readScenarioParcels(fzp('parcels.bin'));
+    const body = published('options.bin');
+    const payload = await inflateRawBody(body);
+    expect(payload[4]).toBe(1);
+    const t = await readOptionTable(body);
+    const parcels = await readScenarioParcels(published('parcels.bin'));
     expect(t.datasetVersion).toBe('fixture-0');
     expect(t.idsHash).toBeNull();
+    expect(encodeOptionPayload(t)).toEqual(payload);
     expect(optionTableProblem(t, parcels)).toBeNull();
     expect(optionTableProblem(t, { ...parcels, datasetVersion: null })).toBeNull();
   });

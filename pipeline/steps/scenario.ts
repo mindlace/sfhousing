@@ -31,6 +31,7 @@ import {
   isSpecNamedNoCap
 } from '../lib/density-caps';
 import { clipYieldLoss, clipYieldRow, type ClipYieldRow } from '../lib/land-report';
+import type { BuildMode } from '../lib/build-mode';
 import { createTableFromRows, type Duck } from '../lib/duck';
 import type { HeightDistrict } from '../lib/heights';
 import { localProgramEnvelope } from '../lib/local-program';
@@ -93,7 +94,6 @@ const MASK_COUNTS: [bit: number, key: string][] = [
   [6, 'floor_area']
 ];
 const OTHER = LAND_USE_CLASSES.indexOf('other');
-const FIXTURE_RE = /^fixture-\d+$/;
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const homepage = (id: string) => `https://data.sf.gov/d/${id}`;
@@ -548,7 +548,7 @@ export async function writeScenario(a: {
   db: Duck;
   outDir: string;
   derivedDir: string;
-  datasetVersion: string;
+  mode: BuildMode;
   records: { rec: ParcelRecord; cellId: string }[];
   capDay: Day;
   report: Report;
@@ -626,7 +626,7 @@ export async function writeScenario(a: {
   const cells: ScenarioParcels['cells'] = [];
   const p: ScenarioParcels = {
     format: SCENARIO_FORMAT,
-    datasetVersion: a.datasetVersion,
+    datasetVersion: null,
     scenario: 'fzp',
     rollYear: t11.rollYear,
     count: n,
@@ -1114,7 +1114,7 @@ export async function writeScenario(a: {
   writeFileSync(file, body);
   c['scenario.bytes.payload'] = payload.length;
   // Deflate bytes may differ across zlib builds (spec §4.8), so fixture reports omit them.
-  if (!FIXTURE_RE.test(a.datasetVersion)) c['scenario.bytes.file'] = body.length;
+  if (a.mode === 'live') c['scenario.bytes.file'] = body.length;
   const decoded = readParcelsBin(file);
   report.timings['scenario.t11'] = Math.round(performance.now() - t0);
 

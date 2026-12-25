@@ -1,31 +1,37 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lockSha256, type Lock } from '../lib/lock';
 import type { R2Target } from '../lib/r2';
+import { contentAddress } from '../steps/manifest';
 import { datasetProblems, upload } from '../steps/upload';
 import { tempRepo } from './helpers/temp-repo';
 
 function fakeTarget(existing: string[] = [], failKeys: Record<string, number> = {}) {
   const calls: string[] = [];
   const store = new Set(existing);
+  /** What staging serves of what was put, by URL. */
+  const sizes = new Map<string, number>();
   const t: R2Target = {
     exists: async (k) => {
       calls.push(`exists ${k}`);
       return store.has(k);
     },
-    put: async (k) => {
+    put: async (k, file) => {
       if ((failKeys[k] ?? 0) > 0) {
         failKeys[k]--;
         throw new Error('flaky');
       }
       calls.push(`put ${k}`);
       store.add(k);
+      sizes.set(`/${k}`, statSync(file).size);
     },
     get: async () => false
   };
-  return { t, calls, store };
+  const sizeOf = async (url: string) => sizes.get(url) ?? null;
+  return { t, calls, store, sizes, sizeOf };
 }
 const STACKS = ['NotoSans-Regular', 'NotoSans-Medium', 'NotoSans-Italic'];
 const ok = (id: string) => ({ id, ok: true, detail: '' });
@@ -95,12 +101,28 @@ function derivedDir(without: string[] = []) {
     if (!without.includes(f)) writeFileSync(join(d, f), '{}');
   return d;
 }
+const LIVE = '2026-10-10-abcdef12';
+/** A publishable live dataset, as a live build writes it: its manifest names files by content. */
+async function liveDir(report: Record<string, unknown> = {}) {
+  const d = outDir(LIVE, report);
+  writeFileSync(join(d, 'fonts', 'OFL.txt'), 'licence');
+  const address = await contentAddress(d, LIVE);
+  const file = join(d, 'manifest.json');
+  const text = readFileSync(file, 'utf8');
+  const named = new RegExp(`"/data/${LIVE}/([^"]+)"`, 'g');
+  writeFileSync(
+    file,
+    text.replace(named, (_, name: string) => `"${address(name)}"`)
+  );
+  return d;
+}
 const opts = (target: R2Target, extra = {}) => ({
   outDir: outDir(),
   datasetVersion: 'fixture-7',
   lock,
   rawDir: '/nonexistent',
   target,
+  sizeOf: async () => null,
   sleep: async () => {},
   log: () => {},
   ...extra
@@ -281,7 +303,6 @@ describe('upload', () => {
       expect(await refuses(o)).toContain(`${rel} is missing`);
     });
     it('a live version whose current lock is not the lock that built it', async () => {
-      const v = '2026-10-10-abcdef12';
       const other: Lock = {
         sources: [
           {
@@ -295,19 +316,244 @@ describe('upload', () => {
           }
         ]
       };
-      const o = opts(fakeTarget().t, { outDir: outDir(v), datasetVersion: v, lock: other });
+      const o = opts(fakeTarget().t, {
+        outDir: await liveDir(),
+        datasetVersion: LIVE,
+        lock: other
+      });
       expect(await refuses(o)).toContain('is not the lock that built');
     });
   });
   it('uploads a live version built from the current lock', async () => {
-    const v = '2026-10-10-abcdef12';
     const { t, calls } = fakeTarget();
-    const o = opts(t, { outDir: outDir(v), datasetVersion: v, derivedDir: derivedDir() });
+    const o = opts(t, {
+      outDir: await liveDir(),
+      datasetVersion: LIVE,
+      derivedDir: derivedDir()
+    });
     expect(await upload(o)).toBe(0);
-    expect(calls[calls.length - 1]).toBe(`put data/${v}/manifest.json`);
+    expect(calls[calls.length - 1]).toBe(`put data/${LIVE}/manifest.json`);
+  });
+  it('a fixture version keeps its readable keys, and asks for no sizes', async () => {
+    const { t, calls } = fakeTarget();
+    const sizeOf = async () => {
+      throw new Error('asked');
+    };
+    expect(await upload(opts(t, { sizeOf }))).toBe(0);
+    const keys = calls.filter((c) => c.startsWith('put')).map((c) => c.slice('put '.length));
+    expect(keys).toContain('data/fixture-7/scenarios/fzp/parcels.bin');
+    expect(keys.filter((k) => !k.startsWith('data/fixture-7/'))).toEqual([]);
+  });
+
+  describe('a live version, its files stored by content', () => {
+    const live = async (target: R2Target, extra = {}) =>
+      opts(target, {
+        outDir: await liveDir(),
+        datasetVersion: LIVE,
+        derivedDir: derivedDir(),
+        ...extra
+      });
+    const putKeys = (calls: string[]) =>
+      calls.filter((c) => c.startsWith('put')).map((c) => c.slice('put '.length));
+    const keyFor = async (dir: string, name: string) =>
+      (await contentAddress(dir, LIVE))(name).slice(1);
+
+    it('puts the files, the checks, the report, and the manifest last', async () => {
+      const rawDir = mkdtempSync(join(tmpdir(), 'sfh-raw-'));
+      writeFileSync(join(rawDir, 'aaa'), 'x');
+      const archived: Lock = {
+        sources: [
+          {
+            id: 's',
+            files: [{ url: 'u', sha256: 'aaa', bytes: 1, archiveKey: 'sources/aaa', name: 'aaa' }],
+            retrievedAt: '',
+            upstreamVersion: '',
+            rowCount: 0,
+            license: '',
+            homepage: ''
+          }
+        ]
+      };
+      const { t, calls, sizeOf } = fakeTarget();
+      const dir = await liveDir({ lockSha256: lockSha256(archived) });
+      const o = await live(t, { outDir: dir, sizeOf, lock: archived, rawDir });
+      expect(await upload(o)).toBe(0);
+      const keys = putKeys(calls);
+      const kind = (k: string) =>
+        k.startsWith('data/files/') ? 'file' : k.replace(/checks\/.*/, 'checks');
+      expect(keys.map(kind).filter((k, i, all) => k !== all[i - 1])).toEqual([
+        'sources/aaa',
+        'file',
+        `data/${LIVE}/checks`,
+        `data/${LIVE}/report.json`,
+        `data/${LIVE}/manifest.json`
+      ]);
+      // Every file the manifest names, and the fonts' licence, which it does not.
+      const m = readFileSync(join(dir, 'manifest.json'), 'utf8');
+      for (const [url] of m.matchAll(/\/data\/files\/[0-9a-f]{64}\.\w+/g))
+        expect(keys).toContain(url.slice(1));
+      expect(keys.filter((k) => /^data\/files\/[0-9a-f]{64}\/OFL\.txt$/.test(k))).toHaveLength(1);
+      expect(keys.filter((k) => k.endsWith('/0-255.pbf'))).toHaveLength(STACKS.length);
+      expect(new Set(keys).size).toBe(keys.length);
+    });
+
+    it('sends only what staging does not hold, and says so last', async () => {
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const o = await live(t, { log: (s: string) => logs.push(s) });
+      const basemap = await keyFor(o.outDir, 'basemap.pmtiles');
+      // Every size is right but the basemap's.
+      const { sizes, sizeOf, t: full } = fakeTarget();
+      expect(await upload({ ...o, target: full, log: () => {} })).toBe(0);
+      const held = sizes.size - 4; // the checks, the report and the manifest are not by content
+      sizes.set(`/${basemap}`, 0);
+      expect(await upload({ ...o, sizeOf })).toBe(0);
+      expect(putKeys(calls).filter((k) => k.startsWith('data/files/'))).toEqual([basemap]);
+      expect(logs.at(-1)).toBe(`1 file(s) sent (0.0 MB), ${held - 1} already there`);
+    });
+
+    it('sends no file that changed after its address was checked, and names it', async () => {
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const o = await live(t, { log: (s: string) => logs.push(s) });
+      const key = await keyFor(o.outDir, 'basemap.pmtiles');
+      // Another byte, the same size: no later upload could tell.
+      const sizeOf = async () => {
+        writeFileSync(join(o.outDir, 'basemap.pmtiles'), 'M');
+        return null;
+      };
+      expect(await upload({ ...o, sizeOf })).toBe(1);
+      expect(putKeys(calls)).not.toContain(key);
+      expect(putKeys(calls)).not.toContain(`data/${LIVE}/manifest.json`);
+      expect(logs.join('\n')).toMatch(/failed: basemap\.pmtiles: changed .*rebuild/);
+    });
+
+    it('sends the checked bytes when a file changes while it is put', async () => {
+      const { t } = fakeTarget();
+      const o = await live(t);
+      const key = await keyFor(o.outDir, 'basemap.pmtiles');
+      const sent = new Map<string, Buffer>();
+      t.put = async (k, file) => {
+        if (k === key) writeFileSync(join(o.outDir, 'basemap.pmtiles'), 'M');
+        sent.set(k, readFileSync(file));
+      };
+      expect(await upload(o)).toBe(0);
+      const hash = createHash('sha256').update(sent.get(key)!).digest('hex');
+      expect(key).toBe(`data/files/${hash}.pmtiles`);
+    });
+
+    it('sends the manifest that was checked, not the one on disk by then', async () => {
+      const { t } = fakeTarget();
+      const o = await live(t);
+      const file = join(o.outDir, 'manifest.json');
+      const checked = readFileSync(file, 'utf8');
+      const sent = new Map<string, string>();
+      t.put = async (k, from) => {
+        writeFileSync(file, '{}');
+        sent.set(k, readFileSync(from, 'utf8'));
+      };
+      expect(await upload(o)).toBe(0);
+      expect(sent.get(`data/${LIVE}/manifest.json`)).toBe(checked);
+    });
+
+    it('puts no manifest when a file keeps failing, and names the file', async () => {
+      const failing: Record<string, number> = {};
+      const { t, store, sizeOf } = fakeTarget([], failing);
+      const logs: string[] = [];
+      const o = await live(t, { sizeOf, log: (s: string) => logs.push(s) });
+      failing[await keyFor(o.outDir, 'neighborhoods.geojson')] = 99;
+      expect(await upload(o)).toBe(1);
+      expect([...store].filter((k) => k.startsWith(`data/${LIVE}/`))).toEqual([]);
+      expect(logs.join('\n')).toContain('neighborhoods.geojson: flaky');
+      expect(logs.join('\n')).toContain('manifest NOT published');
+    });
+
+    it('a second run after a failure sends only the rest', async () => {
+      const failing: Record<string, number> = {};
+      const { t, calls, sizeOf } = fakeTarget([], failing);
+      const o = await live(t, { sizeOf });
+      const key = await keyFor(o.outDir, 'neighborhoods.geojson');
+      failing[key] = 4; // the first run's four tries
+      expect(await upload(o)).toBe(1);
+      calls.length = 0;
+      expect(await upload(o)).toBe(0);
+      expect(putKeys(calls).filter((k) => k.startsWith('data/files/'))).toEqual([key]);
+      expect(calls.at(-1)).toBe(`put data/${LIVE}/manifest.json`);
+    });
+
+    it('sends nothing under data/ when a size cannot be learned', async () => {
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const sizeOf = async () => {
+        throw new Error('503');
+      };
+      const o = await live(t, { sizeOf, log: (s: string) => logs.push(s) });
+      expect(await upload(o)).toBe(1);
+      expect(putKeys(calls)).toEqual([]);
+      expect(logs.join('\n')).toContain('basemap.pmtiles: 503');
+    });
+
+    it('aborts before any put, and before asking for a size, when it is published', async () => {
+      const { t, calls } = fakeTarget([`data/${LIVE}/manifest.json`]);
+      let asked = 0;
+      const sizeOf = async () => {
+        asked++;
+        return null;
+      };
+      expect(await upload(await live(t, { sizeOf }))).toBe(1);
+      expect(calls).toEqual([`exists data/${LIVE}/manifest.json`]);
+      expect(asked).toBe(0);
+    });
+
+    it('--local asks nothing and puts everything', async () => {
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const sizeOf = async () => {
+        throw new Error('asked');
+      };
+      const o = await live(t, { sizeOf, local: true, log: (s: string) => logs.push(s) });
+      expect(await upload(o)).toBe(0);
+      expect(putKeys(calls)).toContain(await keyFor(o.outDir, 'basemap.pmtiles'));
+      expect(logs.at(-1)).toMatch(/^\d+ file\(s\) sent \(0\.0 MB\), 0 already there$/);
+    });
+
+    it('refuses a file changed since the manifest was written, with zero puts', async () => {
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const o = await live(t, { log: (s: string) => logs.push(s) });
+      writeFileSync(join(o.outDir, 'basemap.pmtiles'), 'another');
+      expect(await upload(o)).toBe(1);
+      expect(putKeys(calls)).toEqual([]);
+      expect(logs).toEqual([
+        expect.stringMatching(/^refusing to upload: basemap\.pmtiles .*rebuild/)
+      ]);
+    });
+
+    it('refuses a manifest that names a file by a readable path, untouched target', async () => {
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const o = await live(t, { outDir: outDir(LIVE), log: (s: string) => logs.push(s) });
+      expect(await upload(o)).toBe(1);
+      expect(calls).toEqual([]);
+      expect(logs.join('\n')).toContain(
+        `manifest names basemap.pmtiles by /data/${LIVE}/basemap.pmtiles, not by its content`
+      );
+    });
+
+    it('refuses a --skip-tiles build', async () => {
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const o = await live(t, {
+        outDir: await liveDir({ tilesSkipped: true }),
+        log: (s: string) => logs.push(s)
+      });
+      expect(await upload(o)).toBe(1);
+      expect(calls).toEqual([]);
+      expect(logs).toEqual([expect.stringContaining('--skip-tiles')]);
+    });
   });
   describe("the record check's files", () => {
-    const v = '2026-10-10-abcdef12';
+    const v = LIVE;
     it('go up beside a live version, public and immutable, before the manifest', async () => {
       const { t, calls } = fakeTarget();
       const sent: unknown[][] = [];
@@ -317,7 +563,7 @@ describe('upload', () => {
         await put(...args);
       };
       const from = derivedDir();
-      const o = opts(t, { outDir: outDir(v), datasetVersion: v, derivedDir: from });
+      const o = opts(t, { outDir: await liveDir(), datasetVersion: v, derivedDir: from });
       expect(await upload(o)).toBe(0);
       expect(sent.filter(([k]) => String(k).includes('/checks/')).sort()).toEqual(
         ['project-histories.json', 'record-targets.json'].map((f) => [
@@ -337,7 +583,7 @@ describe('upload', () => {
       mkdirSync(from, { recursive: true });
       for (const f of ['record-targets.json', 'project-histories.json'])
         writeFileSync(join(from, f), '{}');
-      const o = opts(t, { outDir: outDir(v), datasetVersion: v, repoRoot: dir });
+      const o = opts(t, { outDir: await liveDir(), datasetVersion: v, repoRoot: dir });
       expect(await upload(o)).toBe(0);
       expect(store.has(`data/${v}/checks/record-targets.json`)).toBe(true);
     });
@@ -345,7 +591,7 @@ describe('upload', () => {
       const { t, calls } = fakeTarget();
       const logs: string[] = [];
       const o = opts(t, {
-        outDir: outDir(v),
+        outDir: await liveDir(),
         datasetVersion: v,
         derivedDir: derivedDir(['project-histories.json']),
         log: (s: string) => logs.push(s)

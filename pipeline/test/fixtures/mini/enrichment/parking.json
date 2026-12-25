@@ -6,14 +6,14 @@
       "dollarsYear": 2016,
       "tier": 4,
       "invented": true,
-      "method": "Invented test data for the mini fixture (tier 4, no source), so fixture-0 has the parking link on and e2e covers it. Never a San Francisco figure; the live file is pipeline/enrichment/parking.json."
+      "method": "Invented test data for the mini fixture (tier 4, no source), so it has the parking link on and e2e covers it. Never a San Francisco figure; the live file is pipeline/enrichment/parking.json."
     },
     "belowGrade": {
       "value": 70000,
       "dollarsYear": 2016,
       "tier": 4,
       "invented": true,
-      "method": "Invented test data for the mini fixture (tier 4, no source), so fixture-0 has the parking link on and e2e covers it. Never a San Francisco figure; the live file is pipeline/enrichment/parking.json."
+      "method": "Invented test data for the mini fixture (tier 4, no source), so it has the parking link on and e2e covers it. Never a San Francisco figure; the live file is pipeline/enrichment/parking.json."
     }
   },
   "supplyOverUse": {

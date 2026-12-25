@@ -256,7 +256,7 @@ export function awardRowsOf(
 }
 
 export function fundingRecord(input: CalInput): FundingRecord | undefined {
-  if (/^fixture-\d+$/.test(input.datasetVersion)) return fixtureRecord(input.mohcdDay);
+  if (input.mode === 'fixture') return fixtureRecord(input.mohcdDay);
   if (input.ctcacAwards === undefined) return undefined;
   const header = readCtcacHeader(input.ctcacAwards);
   if (header === null) {

@@ -46,7 +46,7 @@ const mohcdRows = (): RawRow[] => {
 const MOHCD_ROWS = mohcdRows();
 
 const liveInput = (o: Partial<CalInput>): CalInput =>
-  ({ datasetVersion: 'v-live', mohcd: [], mohcdDay: '2026-10-10', ...o }) as CalInput;
+  ({ mode: 'live', mohcd: [], mohcdDay: '2026-10-10', ...o }) as CalInput;
 
 const row = (status: string, type: string, units: string): RawRow => ({
   project_status: status,
@@ -108,7 +108,7 @@ describe('the federal record', () => {
     expect(fundingRecord(liveInput({ ctcacAwards: undefined, mohcd: MOHCD_ROWS }))).toBeUndefined();
   });
   it("a fixture build gets the fixture's record, labelled", () => {
-    const r = fundingRecord(liveInput({ datasetVersion: 'fixture-0', ctcacAwards: text }))!;
+    const r = fundingRecord(liveInput({ mode: 'fixture', ctcacAwards: text }))!;
     expect(r).toEqual(fixtureRecord('2026-10-10'));
     for (const p of r.provenance) {
       expect(p.tier).toBe(4);
