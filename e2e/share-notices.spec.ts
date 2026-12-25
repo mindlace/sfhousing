@@ -36,9 +36,7 @@ async function failMapData(page: Page): Promise<void> {
 const chunkChip = (page: Page): Locator =>
   page.getByRole('status').filter({ hasText: "Some parcels didn't load —" });
 const buildingsChip = (page: Page): Locator =>
-  page
-    .getByRole('status')
-    .filter({ hasText: "Existing buildings couldn't load. Generated buildings still work." });
+  page.getByRole('status').filter({ hasText: "Existing buildings couldn't load." });
 const notice = (page: Page): Locator => page.getByTestId('notice');
 const stack = (page: Page): Locator => page.getByTestId('fzp-notices');
 

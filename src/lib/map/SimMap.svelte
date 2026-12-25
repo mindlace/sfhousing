@@ -2063,7 +2063,7 @@
         role="status"
         class="sim-map-panel pointer-events-auto flex w-max max-w-full items-center gap-1 rounded-lg pl-4 text-sm"
       >
-        <span>Existing buildings couldn't load. Generated buildings still work.</span>
+        <span>Existing buildings couldn't load.</span>
         <button
           type="button"
           class="min-h-6 min-w-6 shrink-0 rounded-lg px-3 font-semibold underline"

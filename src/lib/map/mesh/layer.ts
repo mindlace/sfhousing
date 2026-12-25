@@ -698,6 +698,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#unsubscribeGround = null;
     this.#worker?.terminate();
     this.#worker = null;
+    this.#workerDown = false;
     if (gl) this.#releaseGl(gl);
     this.#deckMesh = null;
     this.#forgetTiles();
@@ -1595,6 +1596,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     }
     if (m.type === 'groundFailed') return this.#ground.fail(m.message);
     if (m.type === 'decks') {
+      // given up already: their roads are on the ground
+      if (this.#decksOut) return;
       this.#deckMesh = m.mesh;
       this.#repaint();
       return this.#opts.onDecks?.();

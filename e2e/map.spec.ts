@@ -270,7 +270,7 @@ test.describe('map view', () => {
     await gotoReady(page);
     const banner = page
       .getByRole('status')
-      .filter({ hasText: "Existing buildings couldn't load. Generated buildings still work." });
+      .filter({ hasText: "Existing buildings couldn't load." });
     await expect(banner).toBeVisible({ timeout: 10_000 });
     const retry = banner.getByRole('button', { name: 'Retry existing buildings' });
     await expect(retry).toHaveText('Retry');

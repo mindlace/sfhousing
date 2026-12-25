@@ -14,6 +14,7 @@ import { standOfModel } from '../ground/stand';
 import { packTimedCell } from '../pack-timed';
 import { metersPerPixel } from '../height/labels';
 import { TOKENS } from '../palette';
+import { deckThrough } from '../test/decks';
 import { hillGrid, offset, square } from '../test/hill-grid';
 import { lotLooksOf, squareLot } from '../test/lot-looks';
 import { LOT_LOOK, type CameraFrame, type HideEntry, type Theme } from '../types';
@@ -687,6 +688,7 @@ describe('MeshLotsLayer on the GPU', () => {
       const m = await mount({ camera: TOP, withMesh: false });
       const said: string[] = [];
       const posted: ToWorker[] = [];
+      let made = 0;
       const worker = {
         onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
         onerror: null as ((e: Event) => void) | null,
@@ -706,17 +708,27 @@ describe('MeshLotsLayer on the GPU', () => {
         decksUrl: '/decks.bin',
         onDecksFailed: (message) => said.push(`decks: ${message}`),
         onArchiveError: (message) => said.push(`archive: ${message}`),
-        createWorker: () => worker as unknown as Worker
+        createWorker: () => {
+          made++;
+          return worker as unknown as Worker;
+        }
       });
       m.map.addLayer(layer);
       const grid = hillGrid(() => 90);
+      const across: [number, number][] = [
+        [-60, 0],
+        [60, 0]
+      ];
+      const deck = deckThrough(across, { at: AT, topM: 110 });
       return {
         layer,
+        frame: () => m.frame(),
+        workersMade: () => made,
         ground,
         said,
         reply: (data: FromWorker) => worker.onmessage!({ data } as MessageEvent<FromWorker>),
         giveGround: () => ({ type: 'ground', grid, far: farGround(grid) }) as const,
-        decks: { type: 'decks', mesh: buildDeckMesh([], grid) } as const,
+        decks: { type: 'decks', mesh: buildDeckMesh([deck], grid) } as const,
         fail: () => worker.onerror?.(new Event('error')),
         /** The tiles asked for and not cancelled, once there are some. */
         asked: async () => {
@@ -754,7 +766,8 @@ describe('MeshLotsLayer on the GPU', () => {
     });
 
     it('with everything in: nothing is said, and nothing is lost', async () => {
-      const { layer, ground, said, reply, giveGround, decks, asked, fail } = await spokenFor();
+      const { layer, frame, ground, said, reply, giveGround, decks, asked, fail } =
+        await spokenFor();
       reply(giveGround());
       reply(decks);
       for (const { z, x, y } of await asked())
@@ -763,6 +776,27 @@ describe('MeshLotsLayer on the GPU', () => {
       const loaded = layer.stats().tilesLoaded;
       fail();
       expect([said, ground.state, layer.stats().tilesLoaded]).toEqual([[], 'ready', loaded]);
+      await frame();
+      expect(layer.stats().decks).toBe(1);
+    });
+
+    it('its decks come after they were given up: none is drawn', async () => {
+      const { layer, frame, said, reply, giveGround, decks, fail } = await spokenFor();
+      reply(giveGround());
+      fail();
+      reply(decks);
+      await frame();
+      await frame();
+      expect(layer.stats().decks).toBe(0);
+      expect(said.filter((s) => s.startsWith('decks'))).toEqual(['decks: the mesh worker failed']);
+    });
+
+    it('Retry on a layer taken down for good starts no worker', async () => {
+      const { layer, workersMade, fail } = await spokenFor();
+      fail();
+      layer.dispose();
+      layer.retry();
+      expect(workersMade()).toBe(1);
     });
   });
 

@@ -725,11 +725,18 @@ describe('SimMap goes flat when the ground fails', () => {
       expect(layer.stats().pending).toBe(0);
       expect(root.querySelector('.sim-map-bar')).toBeNull();
       const retry = page.getByRole('button', { name: 'Retry existing buildings' });
+      const notice = page.getByRole('status').filter({ has: retry });
+      await expect.element(notice.getByText(/^Existing/)).toHaveTextContent(/couldn't load\.$/);
       flags.workerMissing = false;
       await retry.click();
       await expect.poll(() => layer.stats().tilesDrawn).toBeGreaterThan(0);
       await expect.element(retry).not.toBeInTheDocument();
+      await idle(map);
       expect(handle.ground.state).toBe('flat');
+      expect(filters(map)).toEqual(roads);
+      expect(onTheGround(map)).toBeGreaterThan(0);
+      expect(decksDrawn(map)).toBe(0);
+      expect(warn.mock.calls.map((c) => String(c[0]))).toEqual(said);
     });
 
     it('a map made flat again has its bridge on the ground from the start', async () => {
