@@ -26,6 +26,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[46484.746,25839.653],"angle":17.7},
   "pastFootprintM": 1.6,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"main hall, raised flat roof","levels":[{"z":0,"outline":[[-9.75,-15.67],[24.37,30.61],[11.33,40.22],[-22.79,-6.06]]},{"z":4.9}]},
@@ -44,7 +45,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "884f243852ee0f4a1d90c57250efcede319abfaed562c87d375e4da2e088aefc",
+      "shape": "b040839501176db59766bca3e70883fa599a6e6676db5ec95c03d742466cbae1",
       "today": "f88eed820bf63e4afa26ae51bf496b2bb76be84e649cdcb05c030c90d867da34",
       "points": "5c60c7672c4b738038a4c9f99c4fd81fe99d20b39696fb53be20a1c68e75ee24"
     },

@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[46172.294,21945.109],"angle":-2.4},
   "pastFootprintM": 2,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-24.1,-10.4],[-10.7,-10.4],[-10.7,32.8],[-24.1,32.8]]},{"z":3.65}]},
@@ -51,7 +52,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "87e47ded4e6bca786c22f57799d51d269d41719dec2ea93ebba3184f374919d4",
+      "shape": "cec73ef2bfdfca100abdb5db597e127ccc424b6c2f25a8554ee5ed750548d5ee",
       "today": "c6d9117d1a5c3f0dc2a080152b6c243a7a16426b9e2ca60bad251a94f83714b1",
       "points": "bacd540d6a19df9130381fd4615968f466b393beeee885525751f6d97fd2f5b6"
     },

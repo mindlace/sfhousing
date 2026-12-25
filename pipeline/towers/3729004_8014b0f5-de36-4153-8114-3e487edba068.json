@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51437.244,26815.289],"angle":-44.9},
   "pastFootprintM": 0.7,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"walls and parapet","levels":[{"z":0,"outline":[[-11,-15.5],[11.85,-15.5],[11.85,15],[-11,15]],"holes":[[[-10.6,-15.1],[11.4,-15.1],[11.4,14.6],[-10.6,14.6]]]},{"z":6.9}]},
@@ -37,7 +38,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "4c1b7d02f3225214281ab16d8f380279d1002156f99e7aa6f5f2afc58deea7e2",
+      "shape": "f3601c46261a8118b906c422895384453cbd3732667417a12fe33565ee8fa49e",
       "today": "9b474af52f24a10210f72feb7483593687d4aa135fe5029feb111dae5c91fcc7",
       "points": "8b61e82571c30aa4a58610ccae44c99a509f94cc8b0e2218b7b30a6faed11278"
     },

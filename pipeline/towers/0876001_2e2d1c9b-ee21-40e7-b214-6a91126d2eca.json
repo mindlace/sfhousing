@@ -25,6 +25,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[49360.078,26173.384],"angle":7.1},
   "pastFootprintM": 1.9,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-16.9,-3.2],[18.8,-1.8],[18.3,11],[0.1,10.4],[0,15.2],[-17.5,14.6]]},{"z":11.18}]},
@@ -39,7 +40,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "dd7f030ad06aba11449016f892c246a354afc1bd921874b125770740f3ee8a71",
+      "shape": "51d5aa50a564e188cf7bfa461f7399914a09d0b08f600acbadb477e67f9bf0bc",
       "today": "627bcc6c62ecb86c6b48b3f3797cd2da44d2bdb6f3d286c6494be45eaecad1c3",
       "points": "a085237d3e8a6ebaf000aba22af1391c60f6698d314b7fab7b97fd649451f3a5"
     },
