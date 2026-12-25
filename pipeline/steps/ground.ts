@@ -1,13 +1,14 @@
 // `npm run pipeline -- ground [--fixture]`: compose the ground surface of the map area from the
-// locked LiDAR tiles, the point cloud they came from, the USGS elevation and the basemap's shores
-// (pipeline/lidar-raster, sfh_ground.compose), and lock it as the `ground-surface` artifact. `build`
-// only reads the artifact.
+// locked LiDAR tiles, the point cloud they came from, the USGS elevation, the basemap's shores and
+// the locked bridge decks (pipeline/lidar-raster, sfh_ground.compose), and lock it as the
+// `ground-surface` artifact. `build` only reads the artifact.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { decodeGround, encodeGround, type GroundGrid } from '../../src/lib/data/ground-codec';
 import { GROUND } from '../ground-config.js';
+import { DECKS_ID, decksFileOf, decksLockProblem, parseDeckLines } from '../lib/decks/artifact.js';
 import {
   GROUND_FILES,
   GROUND_GATED,
@@ -65,31 +66,35 @@ export async function groundInputsNow(
 
 /**
  * Why the command cannot start, with its exit code, or null: no lock (1), a source that is not
- * locked (2), a raw file that is missing or not the locked one (1).
+ * locked (2), decks of another schema, roads or basemap (1), a raw file that is missing or not the
+ * locked one (1).
  */
 export async function groundSourcesProblem(
   o: GroundCommandOpts
 ): Promise<{ code: number; message: string } | null> {
   if (!existsSync(o.lockPath))
     return { code: 1, message: `no ${o.lockPath}: run npm run pipeline -- fetch first` };
-  const gated = readLock(o.lockPath).sources.filter((s) =>
-    (GROUND_GATED as readonly string[]).includes(s.id)
-  );
+  const lock = readLock(o.lockPath);
+  const gated = lock.sources.filter((s) => (GROUND_GATED as readonly string[]).includes(s.id));
   const lidar = readLidarLock(o.lidarLockPath) ?? { sources: [] };
   const missing = [...GROUND_GATED, LIDAR_ID].filter(
     (id) => ![...gated, ...lidar.sources].some((s) => s.id === id)
   );
   if (missing.length > 0) {
-    const lines = missing.map(
-      (id) => `${id} is not locked: run npm run pipeline -- fetch --only ${id}`
-    );
+    const lines = missing.map((id) => {
+      const command = id === DECKS_ID ? 'decks' : `fetch --only ${id}`;
+      return `${id} is not locked: run npm run pipeline -- ${command}`;
+    });
     return { code: 2, message: lines.join('\n') };
   }
-  for (const [lock, restore] of [
-    [{ sources: gated }, 'fetch --restore'],
-    [lidar, 'fetch --restore --lidar']
+  const stale = decksLockProblem(lock);
+  if (stale) return { code: 1, message: stale };
+  for (const [sources, restore] of [
+    [gated.filter((s) => s.id !== DECKS_ID), 'fetch --restore'],
+    [lidar.sources, 'fetch --restore --lidar'],
+    [gated.filter((s) => s.id === DECKS_ID), 'decks']
   ] as const) {
-    const bad = await verifyRaw(lock, o.rawDir, { byName: o.byName });
+    const bad = await verifyRaw({ sources: [...sources] }, o.rawDir, { byName: o.byName });
     if (bad.length > 0)
       return {
         code: 1,
@@ -123,6 +128,11 @@ async function writeRequest(o: GroundCommandOpts, work: string): Promise<string>
   const farMasks = join(work, 'far-masks.json');
   writeFileSync(farMasks, JSON.stringify(await maskTiles(basemap, farTiles, far.maskZoom)));
 
+  const decks = decksFileOf(lock, o.rawDir, o.byName)!;
+  const deckLines = parseDeckLines(JSON.parse(readFileSync(decks, 'utf8')))
+    .filter((line) => line.slab)
+    .map((line) => line.stations);
+
   const tiles = [...lidarTilesOf(readLidarLock(o.lidarLockPath), o.rawDir, o.byName)];
   const request = {
     grid,
@@ -136,6 +146,7 @@ async function writeRequest(o: GroundCommandOpts, work: string): Promise<string>
     ept: { url: EPT_URL, cache: o.eptDir },
     jobs: o.jobs,
     out: join(work, 'out'),
+    deckLines,
     ...numbers
   };
   const path = join(work, 'request.json');
@@ -215,7 +226,7 @@ async function lockGround(
 }
 
 /**
- * Refuse without the three sources locked and in raw (`groundSourcesProblem`); run the composer in
+ * Refuse without the sources locked and in raw (`groundSourcesProblem`); run the composer in
  * a temporary folder and lock what it wrote. A failed run, or a grid of another size, locks
  * nothing. A rerun fetches no point twice: `eptDir` keeps them. Returns the exit code.
  */

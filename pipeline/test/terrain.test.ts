@@ -238,12 +238,12 @@ describe('probesOff', () => {
       { name: 'Mount Davidson', heightM: 1, expectedM: 283, toleranceM: 2 },
       { name: 'Pier 30-32', heightM: 1, expectedM: 3.8, toleranceM: 0.5 }
     ]);
-    // ridges 2 m high, 4 samples wide, break the grade of all three lines
+    // ridges 2 m high, 4 samples wide, break the grade of every line
     const ridged = gridOf(area.tile, area.size, (i) => (i % 8 < 4 ? 10 : 30));
     const grades = probesOff(ridged).filter((p) => p.name.startsWith('grade'));
-    expect(grades.map((p) => p.name)).toEqual(['grade 1', 'grade 2', 'grade 3']);
+    expect(grades.map((p) => p.name)).toEqual(['grade 1', 'grade 2', 'grade 3', 'grade 4']);
     for (const p of grades) expect(Math.abs(p.heightM - p.expectedM)).toBeGreaterThan(0.5);
-    expect([GROUND_PROBES.length, GRADE_PROBES.length]).toEqual([6, 3]);
+    expect([GROUND_PROBES.length, GRADE_PROBES.length]).toEqual([6, 4]);
   });
 });
 

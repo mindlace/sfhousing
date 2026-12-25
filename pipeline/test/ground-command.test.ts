@@ -17,6 +17,13 @@ import { inflateRawBody } from '../../src/lib/data/column-file';
 import { decodeGround, encodeGround } from '../../src/lib/data/ground-codec';
 import { GROUND } from '../ground-config';
 import { writeArtifactIndex } from '../lib/boxes-index';
+import {
+  DECKS_FILES,
+  DECKS_ID,
+  decksInputsOf,
+  decksUpstreamVersion,
+  type DeckLine
+} from '../lib/decks/artifact';
 import type { RunResult } from '../lib/exec';
 import {
   GROUND_FILES,
@@ -50,6 +57,23 @@ const DM = Int16Array.from({ length: SIDE * SIDE }, (_, i) => ((i * 7) % 4100) -
 const FAR_DM = Int16Array.from({ length: SIDE * SIDE }, (_, i) => (i * 11) % 7900);
 const REFILLS = '[\n{"lngLat": [-122.4, 37.7], "changeM": -5.1}\n]\n';
 const NOW = '2026-12-21T00:00:00.000Z';
+
+/** A deck with a slab, and a path with none. */
+const DECK: DeckLine = {
+  id: 'w1',
+  structure: null,
+  paint: 'minor',
+  slab: true,
+  rule: 'recovered',
+  stations: [
+    [-122.42, 37.76, 29.2, 8, 7.5],
+    [-122.419, 37.76, 30, 8, 7.5]
+  ],
+  approaches: [[], []],
+  square: [false, false],
+  approachAtEdge: [false, false]
+};
+const PAINT: DeckLine = { ...DECK, id: 'w2', paint: 'path', slab: false };
 
 const dirs: string[] = [];
 let lines: { out: string[]; err: string[] };
@@ -91,13 +115,14 @@ function setup() {
   const lockPath = join(dir, 'sources.lock.json');
   const lidarLockPath = join(dir, 'lidar.lock.json');
   const basemap = readFileSync(join(MINI, 'raw/protomaps-basemap.pmtiles'));
-  writeLock(lockPath, {
-    sources: [
-      source('datasf-streets', 'streets.geojson', text('streets')),
-      source('protomaps-basemap', 'protomaps-basemap.pmtiles', basemap),
-      source('usgs-3dep-13', 'usgs-3dep-13/n38w123.tif', text('usgs'))
-    ]
-  });
+  const sources = [
+    source('datasf-streets', 'streets.geojson', text('streets')),
+    source('protomaps-basemap', 'protomaps-basemap.pmtiles', basemap),
+    source('usgs-3dep-13', 'usgs-3dep-13/n38w123.tif', text('usgs'))
+  ];
+  const decks = source(DECKS_ID, DECKS_FILES.decks, text(JSON.stringify([DECK, PAINT])));
+  const upstreamVersion = decksUpstreamVersion(decksInputsOf({ sources }, null, 'c'.repeat(64)));
+  writeLock(lockPath, { sources: [...sources, { ...decks, upstreamVersion }] });
   writeLock(lidarLockPath, {
     sources: [source('usgs-lidar-sf', 'usgs-lidar-sf/101_-50.sfhl', text('tile'))]
   });
@@ -155,6 +180,7 @@ describe('ground', () => {
 
     const lock = readLock(s.lockPath);
     expect(lock.sources.map((e) => e.id)).toEqual([
+      DECKS_ID,
       'datasf-streets',
       GROUND_ID,
       'protomaps-basemap',
@@ -210,7 +236,9 @@ describe('ground', () => {
       surveyGapM: 60,
       blendM: 100,
       seaM: 1,
-      lakeRimShare: 0.1
+      lakeRimShare: 0.1,
+      streetsUnder: GROUND.streetsUnder,
+      deckLines: [DECK.stations]
     });
     expect(masks.map(({ x, y }) => [x, y])).toEqual([[5240, 12667]]);
     expect(masks[0].land.length).toBeGreaterThan(0);
@@ -264,6 +292,41 @@ describe('ground', () => {
       expect(groundEntry(s.lockPath)).toBeUndefined();
     }
   );
+
+  it('says to run decks, not fetch, when the decks are not there or not of this lock', async () => {
+    const problem = async (change: (s: Setup, decks: LockEntry) => void) => {
+      const s = setup();
+      const python = composer();
+      change(
+        s,
+        readLock(s.lockPath).sources.find((e) => e.id === DECKS_ID)!
+      );
+      lines.err = [];
+      const code = await groundCommand(optsOf(s, python.run));
+      expect(python.calls).toHaveLength(0);
+      expect(groundEntry(s.lockPath)).toBeUndefined();
+      return { code, message: lines.err.join('\n') };
+    };
+    const relock = (s: Setup, decks: LockEntry) => {
+      drop(s.lockPath, DECKS_ID);
+      writeLock(s.lockPath, { sources: [...readLock(s.lockPath).sources, decks] });
+    };
+    const unlocked = await problem((s) => drop(s.lockPath, DECKS_ID));
+    expect(unlocked).toEqual({
+      code: 2,
+      message: 'bridge-decks is not locked: run npm run pipeline -- decks'
+    });
+    const noFile = await problem((s, decks) => rmSync(rawPath(s.rawDir, decks.files[0])));
+    expect(noFile.code).toBe(1);
+    expect(noFile.message).toMatch(/missing raw file bridge-decks\/decks\.json/);
+    expect(noFile.message).toMatch(/run npm run pipeline -- decks$/);
+    expect(noFile.message).not.toContain('fetch');
+    const older = await problem((s, decks) =>
+      relock(s, { ...decks, upstreamVersion: 'decks/1 x' })
+    );
+    expect(older.code).toBe(1);
+    expect(older.message).toMatch(/not decks\/2.*: run npm run pipeline -- decks$/);
+  });
 
   it('stops on a raw file that is missing', async () => {
     const s = setup();

@@ -27,5 +27,20 @@ export const GROUND = {
   /** The height of the sea and the bay. */
   seaM: 1,
   /** The share of a lake's shore that lies below the height it takes. */
-  lakeRimShare: 0.1
+  lakeRimShare: 0.1,
+  /**
+   * Streets under a deck that the fill cannot find, laid at a straight grade between the measured
+   * ground at both ends. Blanken Avenue goes under 101 through a strip with no ground points, wider
+   * than `shadowM`: the fill saw only the embankment, 10 m above the street.
+   */
+  streetsUnder: [
+    {
+      name: 'Blanken Avenue',
+      line: [
+        [-122.395901, 37.710897],
+        [-122.395088, 37.711006]
+      ],
+      widthM: 12
+    }
+  ]
 } as const;

@@ -1,10 +1,11 @@
-// The locked `ground-surface` artifact: ground.bin (the grid as encodeGround gives it, raw-deflated),
-// far.bin (the coarse ground past it, GROUND.far, the same way; never served), refills.json (a
-// record a deck) and inputs.json, written by `npm run pipeline -- ground` and read by `build`. Like
-// building-boxes, the lock entry's upstreamVersion carries 12-hex prefixes of every recorded input,
-// so the stale checks need only the locks.
+// The locked `ground-surface` artifact: ground.bin (the grid as encodeGround gives it,
+// raw-deflated), far.bin (the coarse ground past it, GROUND.far, the same way; never served),
+// refills.json (a record a deck) and inputs.json, written by `npm run pipeline -- ground` and read
+// by `build`. Like building-boxes, the lock entry's upstreamVersion carries 12-hex prefixes of
+// every recorded input, so the stale checks need only the locks.
 import { createHash } from 'node:crypto';
 import { GROUND } from '../../ground-config.js';
+import { DECKS_FILES, DECKS_ID } from '../decks/artifact.js';
 import { entryHash } from '../lidar/artifact.js';
 import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
 
@@ -15,8 +16,8 @@ export const GROUND_FILES = {
   refills: 'ground-surface/refills.json',
   inputs: 'ground-surface/inputs.json'
 } as const;
-/** Inputs the surface's shores and outskirts sit on: a mismatch stops `build`. */
-export const GROUND_GATED = ['protomaps-basemap', 'usgs-3dep-13'] as const;
+/** What the shores, the outskirts and the streets under decks sit on: a mismatch stops `build`. */
+export const GROUND_GATED = ['protomaps-basemap', 'usgs-3dep-13', DECKS_ID] as const;
 const LIDAR_SOURCE = 'usgs-lidar-sf';
 /** Every recorded source; those not gated only warn. usgs-lidar-sf is read from the LiDAR lock. */
 const GROUND_RECORDED = [...GROUND_GATED, LIDAR_SOURCE] as const;
@@ -39,8 +40,13 @@ export interface GroundInputs {
 const entryOf = (lock: Lock | null, id: string): LockEntry | undefined =>
   lock?.sources.find((s) => s.id === id);
 
-const sourceHash = (lock: Lock | null, id: string): string =>
-  entryHash(entryOf(lock, id)) || 'none';
+/** The decks' is of decks.json alone: their other files are no input here. */
+function sourceHash(lock: Lock | null, id: string): string {
+  const entry = entryOf(lock, id);
+  if (entry && id === DECKS_ID)
+    return entryHash({ ...entry, files: entry.files.filter((f) => f.name === DECKS_FILES.decks) });
+  return entryHash(entry) || 'none';
+}
 
 export function groundInputsOf(lock: Lock, lidarLock: Lock | null, code: string): GroundInputs {
   const sources: Record<string, string> = {};

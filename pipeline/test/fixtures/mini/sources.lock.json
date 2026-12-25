@@ -613,10 +613,10 @@
           "url": "derived:ground-surface/refills.json"
         },
         {
-          "archiveKey": "sources/9139e9dabad31d5efb00c434b5fe69833348ca81448a50be306c91b9b074011c.json",
-          "bytes": 356,
+          "archiveKey": "sources/564721e3fd166bcd8e5b2848109e4932fd39c0537c3cf57711ebc7fceb5d4940.json",
+          "bytes": 438,
           "name": "ground-surface/inputs.json",
-          "sha256": "9139e9dabad31d5efb00c434b5fe69833348ca81448a50be306c91b9b074011c",
+          "sha256": "564721e3fd166bcd8e5b2848109e4932fd39c0537c3cf57711ebc7fceb5d4940",
           "url": "derived:ground-surface/inputs.json"
         }
       ],
@@ -626,7 +626,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 589824,
-      "upstreamVersion": "ground/1 code=9cac107ff54c config=ec5dd1274ec9 protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "ground/1 code=97c7501fb5cd config=8e6b4c2f6929 protomaps-basemap=fb889006fe31 usgs-3dep-13=none bridge-decks=a7221b8c2a3d usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [

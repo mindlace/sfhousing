@@ -295,12 +295,13 @@ export async function build(
   // Solids derived from other footprints, parcels or boxes would draw the wrong buildings.
   const solidsProblem = solidsLockProblem(lock);
   if (solidsProblem) throw new BuildError(solidsProblem);
-  // Ground made for another basemap would have its shores and lakes in the wrong places.
-  const groundProblem = groundLockProblem(lock);
-  if (groundProblem) throw new BuildError(groundProblem);
   // Decks of other roads would leave bridges with none, or stand where the basemap has no bridge.
   const decksProblem = decksLockProblem(lock);
   if (decksProblem) throw new BuildError(decksProblem);
+  // Ground made for another basemap would have its shores and lakes in the wrong places, and for
+  // other decks its streets. After the decks' own check: `ground` needs current ones.
+  const groundProblem = groundLockProblem(lock);
+  if (groundProblem) throw new BuildError(groundProblem);
   const datasetVersion =
     opts.datasetVersion ??
     computeDatasetVersion({

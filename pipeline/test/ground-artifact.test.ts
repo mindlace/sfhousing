@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FIXTURE_PROFILE } from '../config';
 import { GROUND } from '../ground-config';
+import { DECKS_FILES } from '../lib/decks/artifact';
 import {
   GROUND_FILES,
   GROUND_GATED,
@@ -35,10 +36,20 @@ const entry = (id: string, seed: string): LockEntry => ({
   license: 'x',
   homepage: 'h'
 });
-const main = (seeds: { basemap?: string; usgs?: string } = {}): Lock => ({
+/** The decks' entry, its lines and its other files of these seeds. */
+const decksEntry = (lines: string, others = 'a'): LockEntry => {
+  const [file] = entry('', '').files;
+  const files = [
+    { ...file, name: DECKS_FILES.decks, sha256: sha(lines) },
+    { ...file, name: DECKS_FILES.inputs, sha256: sha(others) }
+  ];
+  return { ...entry('bridge-decks', ''), files };
+};
+const main = (seeds: { basemap?: string; usgs?: string; decks?: LockEntry } = {}): Lock => ({
   sources: [
     entry('protomaps-basemap', seeds.basemap ?? 'a'),
-    entry('usgs-3dep-13', seeds.usgs ?? 'a')
+    entry('usgs-3dep-13', seeds.usgs ?? 'a'),
+    seeds.decks ?? decksEntry('a')
   ]
 });
 const lidar = (seed = 'a'): Lock => ({ sources: [entry('usgs-lidar-sf', seed)] });
@@ -69,9 +80,19 @@ describe('ground-surface artifact', () => {
       surveyGapM: 60,
       blendM: 100,
       seaM: 1,
-      lakeRimShare: 0.1
+      lakeRimShare: 0.1,
+      streetsUnder: [
+        {
+          name: 'Blanken Avenue',
+          line: [
+            [-122.395901, 37.710897],
+            [-122.395088, 37.711006]
+          ],
+          widthM: 12
+        }
+      ]
     });
-    expect(GROUND_GATED).toEqual(['protomaps-basemap', 'usgs-3dep-13']);
+    expect(GROUND_GATED).toEqual(['protomaps-basemap', 'usgs-3dep-13', 'bridge-decks']);
   });
 
   it('records the code, the config and each source, none for one not locked', () => {
@@ -82,11 +103,12 @@ describe('ground-surface artifact', () => {
       sources: {
         'protomaps-basemap': sha(sha('protomaps-basemapa')),
         'usgs-3dep-13': 'none',
+        'bridge-decks': 'none',
         'usgs-lidar-sf': 'none'
       }
     });
     expect(groundUpstreamVersion(inputs)).toMatch(
-      /^ground\/1 code=c{12} config=\w{12} protomaps-basemap=\w{12} usgs-3dep-13=none usgs-lidar-sf=none$/
+      /^ground\/1 code=c{12} config=\w{12} protomaps-basemap=\w{12} usgs-3dep-13=none bridge-decks=none usgs-lidar-sf=none$/
     );
   });
 
@@ -118,6 +140,23 @@ describe('ground-surface artifact', () => {
 
     expect(groundLockProblem(main())).toBeNull();
     expect(groundStaleWarnings(main(), lidar('b'), CODE)).toEqual([]);
+  });
+
+  it('a new bridge-decks stops the build until ground is run again', () => {
+    const moved = main({ decks: decksEntry('b') });
+    expect(groundLockProblem(withGround(moved))).toMatch(
+      /^ground-surface was derived from bridge-decks \w{12}, the lock has \w{12}: run npm run pipeline -- ground$/
+    );
+    expect(groundLockProblem(withGround(moved, groundInputsOf(moved, lidar(), CODE)))).toBeNull();
+    // the same lines from another run of decks are the same ground
+    expect(groundLockProblem(withGround(main({ decks: decksEntry('a', 'b') })))).toBeNull();
+    // an artifact from before the ground read the decks
+    const [ground] = withGround({ sources: [] }).sources;
+    const upstreamVersion = ground.upstreamVersion.replace(/ bridge-decks=\w+/, '');
+    const before = { sources: [...main().sources, { ...ground, upstreamVersion }] };
+    expect(groundLockProblem(before)).toMatch(
+      /lacks 'bridge-decks': run npm run pipeline -- ground$/
+    );
   });
 
   it('stops on an entry in another format', () => {
@@ -186,28 +225,33 @@ describe('build and the ground-surface lock entry', () => {
     expect(await warnings(LIDAR_LOCK.live)).toEqual([expect.stringContaining('usgs-lidar-sf')]);
   });
 
-  it('stops before writing anything when the basemap moved', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'sfh-build-ground-'));
-    dirs.push(root);
-    cpSync(MINI, root, { recursive: true });
-    const lockPath = join(root, 'sources.lock.json');
-    // no files: the raw check passes and the gate is what stops the build
-    const [ground] = withGround({ sources: [] }).sources;
-    const kept = mini().sources.filter((s) => s.id !== GROUND_ID);
-    writeLock(lockPath, { sources: [...kept, { ...ground, files: [] }] });
-    const run = build({
-      lockPath,
-      rawDir: join(root, 'raw'),
-      rawByName: true,
-      outRoot: join(root, 'out'),
-      derivedRoot: join(root, 'out/derived'),
-      datasetVersion: 'fixture-0',
-      builtAt: '2026-10-10T00:00:00.000Z',
-      profile: FIXTURE_PROFILE,
-      skipTiles: true
-    });
-    await expect(run).rejects.toBeInstanceOf(BuildError);
-    await expect(run).rejects.toThrow(/ground-surface was derived from protomaps-basemap/);
-    expect(existsSync(join(root, 'out/fixture-0'))).toBe(false);
-  });
+  it.each(['protomaps-basemap', 'bridge-decks'])(
+    'stops before writing anything when %s moved',
+    async (id) => {
+      const root = mkdtempSync(join(tmpdir(), 'sfh-build-ground-'));
+      dirs.push(root);
+      cpSync(MINI, root, { recursive: true });
+      const lockPath = join(root, 'sources.lock.json');
+      // no files: the raw check passes and the gate is what stops the build
+      const now = groundInputsOf(mini(), readLidarLock(LIDAR_LOCK.fixture), CODE);
+      const older = { ...now, sources: { ...now.sources, [id]: sha('older') } };
+      const [ground] = withGround({ sources: [] }, older).sources;
+      const kept = mini().sources.filter((s) => s.id !== GROUND_ID);
+      writeLock(lockPath, { sources: [...kept, { ...ground, files: [] }] });
+      const run = build({
+        lockPath,
+        rawDir: join(root, 'raw'),
+        rawByName: true,
+        outRoot: join(root, 'out'),
+        derivedRoot: join(root, 'out/derived'),
+        datasetVersion: 'fixture-0',
+        builtAt: '2026-10-10T00:00:00.000Z',
+        profile: FIXTURE_PROFILE,
+        skipTiles: true
+      });
+      await expect(run).rejects.toBeInstanceOf(BuildError);
+      await expect(run).rejects.toThrow(`ground-surface was derived from ${id}`);
+      expect(existsSync(join(root, 'out/fixture-0'))).toBe(false);
+    }
+  );
 });

@@ -6,9 +6,9 @@ The grid is the zoom 15 tiles over the pipeline's `BBOX`: 18 by 18 tiles from 52
 
 ## What it is made of, in order
 
-`pipeline/lidar-raster/sfh_ground/compose.py` takes the city's LiDAR tiles (`usgs-lidar-sf`, 1 m ground cells), the point cloud they came from, the USGS 1/3 arc-second elevation (`usgs-3dep-13`) and the land, piers and lakes of the basemap (`pipeline/lib/ground/masks.ts`).
+`pipeline/lidar-raster/sfh_ground/compose.py` takes the city's LiDAR tiles (`usgs-lidar-sf`, 1 m ground cells), the point cloud they came from, the USGS 1/3 arc-second elevation (`usgs-3dep-13`), the land, piers and lakes of the basemap (`pipeline/lib/ground/masks.ts`) and the lines of the bridge decks (`bridge-decks`).
 
-1. **Deck fill.** The ground cells under bridge decks are filled again (below).
+1. **Deck fill.** The ground cells under bridge decks are filled again, and one street is laid by hand (below).
 2. **City samples.** Each sample is the mean of 16 reads of the 1 m cells.
 3. **USGS samples.** One read a sample, for everything the survey does not cover.
 4. **Cover.** The survey covers a sample when a ground point falls in it, or when it lies in a gap up to `surveyGapM` wide or in an enclosed hole. The LiDAR tiles are not enough to tell: they carry their edge values out into the sea and Daly City as false flats.
@@ -46,19 +46,22 @@ Zoom out and a terrain tile reaches past the grid: to Marin, the East Bay and do
 | `seaM`         | 1     | The sea and the bay, flat at about their mean level                                                                                                                             |
 | `lakeRimShare` | 0.1   | Banks rise within one sample, so a median reads high. Gives Lake Merced 5.7 m                                                                                                   |
 
+`streetsUnder` is beside them: the streets laid by hand ([The deck fill](#the-deck-fill)).
+
 ## The deck fill
 
 The LiDAR tiles fill unmeasured ground from every point round it. Under an overpass that takes in the abutments, so the street beneath rises towards the deck. `refill.py` takes a deck to be a group of class 17 cells and the unmeasured cells within `shadowM`, finds the measured cells round it, drops the abutments, and fills between the low ones at a straight grade. Cells past them whose nearest neighbour is abutment keep the old fill. Measured cells never change. A deck across tile edges is filled in one window.
 
-`refills.json` has a record a deck, the largest change first: `lngLat`, `cells`, `changeM`, `rule` (`grade` or `as-measured`), `lowRim` and `rim`. The live run finds 124 decks, grades 110 and refills 824,036 cells.
+**Decks the LiDAR does not mark.** By length, about 18% of street, 32% of foot and cycle and 40% of rail bridges have no class 17 point. For these `add_unseen_decks` (`compose.py`) lays the locked `bridge-decks` lines that have a slab into the deck cells, each cell at its line's height and inside its line's own width. A cell stays as it was where a class 17 cell lies under the same line within 10 m along it, and past the survey. The fill then treats both alike. So `ground` needs `decks` to have run, and `decks` never reads the ground.
+
+**A street laid by hand.** `GROUND.streetsUnder` lists streets to lay (`lay_street`, `refill.py`): a straight grade between the median measured ground within 3 m of each end, over the street's width, after the fill. There is one, Blanken Avenue under 101 at -122.3955, 37.7109. The strip with no points there is wider than `shadowM`, so the fill sees only the embankment, 10 m above the street; `shadowM` 6, 8 and 10 do not mend it, and the deck has its class 17 points, so no line is laid there. It runs from 8.6 to 7.4 m. `refills.json` does not list it; the command prints its two ends.
+
+`refills.json` has a record a deck, the largest change first: `lngLat`, `cells`, `changeM`, `rule` (`grade` or `as-measured`), `lowRim` and `rim`. The live run finds 235 decks, grades 190 and refills 836,746 cells.
 
 What it misses:
 
-- **Bridges with no deck points.** By length, about 18% of street, 32% of foot and cycle and 40% of rail bridges. The ground under them keeps the tiles' fill, which can have bumps.
-- **101 over a street at -122.3955, 37.7109.** The unmeasured strip is wider than `shadowM`, so the fill sees only the embankment: a 3 m notch at 18 m where the street is at 8, and about 58 cells at its ends raised, by 5.7 m at most. `shadowM` 6, 8 and 10 do not mend it.
 - **Two levels.** Where decks cross, only the higher is seen, so an abutment of the lower can pass as low ground.
-
-**Bridge lines (step 3 of the topography work).** `refill` takes the deck cells as an argument. Step 3 can add cells along its bridge lines to those of class 17 in `fill_under_decks`, and run `ground` again. That needs a deck height a cell, since the abutment rule compares with it.
+- **A station's platform.** The LiDAR marks the platform of Daly City's BART station as ground, at 86 m over a street at 80. The lines of its tracks refill the unmeasured strip beside it, which stands 2.3 m lower than the platform for about 25 m (-122.46857, 37.70666).
 
 ## The files
 
@@ -87,15 +90,15 @@ Both are optional manifest entries, `terrain` and `ground`, present when the loc
 
 ## The command
 
-`npm run pipeline -- ground [--force] [--jobs <n>] [--fixture]`. It needs uv, the three sources locked and in the raw cache, and the network for points not yet in `ept/`. `--jobs` is the number of processes, 12 unless given; the bytes do not depend on it. `--fixture` locks the mini fixture's ground from `pipeline/test/fixtures/mini/ground.bin` and runs no Python.
+`npm run pipeline -- ground [--force] [--jobs <n>] [--fixture]`. It needs uv, the three sources and the bridge decks locked and in the raw cache (without the decks, or with decks of another roads file or basemap, it says to run `decks`), and the network for points not yet in `ept/`. `--jobs` is the number of processes, 12 unless given; the bytes do not depend on it. `--fixture` locks the mini fixture's ground from `pipeline/test/fixtures/mini/ground.bin` and runs no Python.
 
-**The artifact** is the lock entry `ground-surface`: `ground.bin`, `far.bin` (the same codec, in `GROUND.far`'s pixels), `refills.json` and `inputs.json`. Its `upstreamVersion` (`ground/1 code=<12> config=<12> protomaps-basemap=<12> usgs-3dep-13=<12> usgs-lidar-sf=<12>`) has a hash prefix of each input. `code` covers `GROUND_CODE_PATHS` (`pipeline/lib/version.ts`), uncommitted changes included, so commit a change to those files before the run. The terrain tiles and the probes are outside it.
+**The artifact** is the lock entry `ground-surface`: `ground.bin`, `far.bin` (the same codec, in `GROUND.far`'s pixels), `refills.json` and `inputs.json`. Its `upstreamVersion` (`ground/1 code=<12> config=<12> protomaps-basemap=<12> usgs-3dep-13=<12> bridge-decks=<12> usgs-lidar-sf=<12>`) has a hash prefix of each input, the decks' of `decks.json` alone. `code` covers `GROUND_CODE_PATHS` (`pipeline/lib/version.ts`), uncommitted changes included, so commit a change to those files before the run. The terrain tiles and the probes are outside it.
 
-**The gate.** `build` stops when the basemap or the USGS file in the lock is not the one recorded. Another LiDAR lock, code or config only warns, on live builds. Each names `ground`. A `far.bin` whose bounds are not `GROUND.far`'s stops the build too. An artifact without one builds, with the edge held; it has another code and config, so `build` warns and `ground` runs again, never reused.
+**The gate.** `build` stops when the basemap, the USGS file or the decks' lines in the lock are not those recorded. After `decks` has moved a line, run `ground`. Another LiDAR lock, code or config only warns, on live builds. Each names `ground`. A `far.bin` whose bounds are not `GROUND.far`'s stops the build too. An artifact without one builds, with the edge held; it has another code and config, so `build` warns and `ground` runs again, never reused.
 
 **Reuse.** An earlier run with the same code, config and inputs is restored from `ground-index/<key>.json` in the shared cache (`ground: reused <key>`). `--force` runs in full.
 
-**Time and size** (M5 Pro, 12 processes, points cached): 157 s, 6.0 GB at the peak over all processes. `ground.bin` is 4,216,102 B and `terrain.pmtiles` 7,821,904 B. 80.4% of the land samples are covered by the survey; heights run from -6.2 to 399.2 m. That run had no far grid; trying one out on it, `far.bin` was 667,395 B, took about 11 s to make on a busy machine, and `terrain.pmtiles` became 8,345,173 B.
+**Time and size** (M5 Pro, 12 processes, points cached): 214 to 262 s, beside other work on the machine; 157 s and 6.0 GB at the peak over all processes on a quiet one, before it read the deck lines and the 46 tiles that only they cross. `ground.bin` is 4,216,150 B, `far.bin` 667,395 B (4 s of the run) and `terrain.pmtiles` 8,345,375 B. 80.4% of the land samples are covered by the survey; heights run from -6.2 to 399.2 m.
 
 ## V44
 
@@ -116,6 +119,7 @@ The probes are in `pipeline/ground-probes.ts`; a warning names each that is off.
 | Mount Davidson                      | 284.09           | 283 ± 2              |
 | Pier 30-32                          | 3.80             | 3.8 ± 0.5            |
 | Geary under Fillmore, off its grade | 0.20, 0.22, 0.21 | 0.5 on each of three |
+| Blanken Avenue under 101, the same  | 0.04             | 0.5                  |
 
 **The building comparison** is each building's stored ground less the grid's median under its footprint: 162,732 buildings, median 0.05 m by size, 90% within 0.26, 99% within 0.79, the largest 3.66. V44 quotes how many are over 1 m, 794, and does not judge it. 783 of them are over 1 m off the LiDAR tiles' own ground too, so the surface's rules did not cause them. The LiDAR shift explains most: they stand on slopes, and their stored ground was read at the footprint moved by that shift (1.4 m, median). Read there, 759 of the first run's 795 agree within 0.25 m. The other 11 are on or beside piers, where the pier's level or the flat sea applies.
 
@@ -123,7 +127,7 @@ About 20 houseboats on Mission Creek stand at 1.0, the water's level, where abou
 
 ## After a change
 
-- A LiDAR, basemap or USGS change, or one to `GROUND` or `GROUND_CODE_PATHS`: run `ground`, commit the lock, then `build`. For code or `GROUND`, also `ground --fixture` and `fixture --update-golden` ([pipeline.md](pipeline.md), Fixture).
+- A LiDAR, basemap or USGS change, new bridge decks, or a change to `GROUND` or `GROUND_CODE_PATHS`: run `ground`, commit the lock, then `build`. For code or `GROUND`, also `ground --fixture` and `fixture --update-golden` ([pipeline.md](pipeline.md), Fixture).
 - Compare the new grid with the old one. List each connected place that changed, and look at the large ones on an aerial photo: the basemap and the LiDAR tiles are both wrong in places along the shore.
 - `npx tsx scripts/scenario-diff.ts <datasetDir> --against <version>` shows that the simulation's files did not move.
 - `npx tsx scripts/low-zoom-gate.ts --before <pmtiles> --after <pmtiles>` shows that zooms 12 and 13 lost no buildings.
