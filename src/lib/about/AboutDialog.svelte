@@ -163,10 +163,12 @@
   }
 
   // Back to the opener while it is rendered; one in the phone's Menu is hidden once the Menu
-  // closed, so the Menu button; the body only when neither exists.
-  function onclose() {
+  // closed, so the Menu button; the body only when neither exists. The event comes after the close:
+  // when the page went with it, the focus is the next page's.
+  function onclose(e: Event) {
     const o = opener;
     opener = null;
+    if (!(e.currentTarget as HTMLElement).isConnected) return;
     if (o?.isConnected && o.getClientRects().length > 0) o.focus();
     else if (!focusHeaderMenu() && document.activeElement instanceof HTMLElement)
       document.activeElement.blur();
