@@ -1037,7 +1037,7 @@ describe('MeshLotsLayer.pick and the bridge decks', () => {
       );
       await simSettled(m);
       await onDay(m, 150);
-      const all = (await presses(m, pixelsBy(8), pixelsBy(8))).filter((p) => !p.edge);
+      const all = (await presses(m, pixelsBy(16), pixelsBy(4))).filter((p) => !p.edge);
       const deck = all.filter((p) => p.drawn);
       expect(deck.length).toBeGreaterThan(50);
       expect(deck.filter((p) => p.found !== 'deck')).toEqual([]);
