@@ -57,7 +57,7 @@ async function scenarioWithCatalog(parcels: string[]) {
     db: mini.db,
     outDir: join(root, 'out'),
     derivedDir: join(root, 'derived'),
-    datasetVersion: 'fixture-0',
+    mode: 'fixture',
     records: mini.records,
     capDay: mini.capDay,
     report: new Report(),
@@ -91,7 +91,7 @@ function fixtureWithChunkEligible(ids: string[], eligible: boolean): string {
     const recs = decodeParcelChunk(readFileSync(file, 'utf8'));
     if (!recs.some((r) => ids.includes(r.id))) continue;
     for (const r of recs) if (ids.includes(r.id)) r.eligible = eligible;
-    writeFileSync(file, encodeParcelChunk('fixture-0', f.replace(/\.json$/, ''), recs));
+    writeFileSync(file, encodeParcelChunk(null, f.replace(/\.json$/, ''), recs));
   }
   return dir;
 }

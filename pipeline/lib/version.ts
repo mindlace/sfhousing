@@ -74,6 +74,7 @@ export const PATHS: readonly string[] = [
  * runs it (version-paths.test.ts), and what `fetch` restores through it is checked by sha256.
  */
 export const TRANSFER_PATHS: readonly string[] = [
+  'pipeline/lib/content-upload.ts',
   'pipeline/lib/r2.ts',
   'pipeline/steps/upload.ts',
   'pipeline/steps/verify.ts'

@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import type { Manifest } from '../../src/lib/data/manifest';
+import { fileNames, type Manifest } from '../../src/lib/data/manifest';
 import {
   HISTORIC_CODES,
   NULL_CAP,
@@ -69,7 +69,7 @@ function checkV31(
   if (!m) problems.push('no manifest to compare');
   else if (present && url === undefined)
     problems.push(`${POLICY_BIN} is not named in the manifest`);
-  else if (url !== undefined && url !== `/data/${m.datasetVersion}/${POLICY_BIN}`)
+  else if (url !== undefined && fileNames(m).get(url) !== POLICY_BIN)
     problems.push(`manifest names ${url}, not ${POLICY_BIN}`);
   if (!present) {
     problems.push(
@@ -256,8 +256,8 @@ function checkV32(
     listDetail = `; Muni tier-2 list ids matched ${listMatched}/${listed} ≥ ${thr(profile.muniTier2MatchMin)}`;
   try {
     if (!m?.transit) throw new Error('manifest has no transit');
-    const rel = m.transit.slice(`/data/${m.datasetVersion}/`.length);
-    const net = decodeTransit(readFileSync(join(outDir, rel), 'utf8'));
+    const file = join(outDir, fileNames(m).get(m.transit)!);
+    const net = decodeTransit(readFileSync(file, 'utf8'));
     const tier1 = [...stopTiers(net)].filter(([, t]) => t === 1).map(([i]) => net.stops[i].name);
     const missing = profile.transitHeavyRailStations.filter(
       (name) => !tier1.some((n) => n.toLowerCase().includes(name.toLowerCase()))

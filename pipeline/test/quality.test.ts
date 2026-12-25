@@ -436,16 +436,16 @@ describe('writeQualityReport', () => {
   };
   it('is byte-identical across two calls', () => {
     const { r, counts } = recorded();
-    r.writeQualityReport(join(dir, 'a', 'quality-report.md'), 'fixture-0', counts);
-    r.writeQualityReport(join(dir, 'b', 'quality-report.md'), 'fixture-0', counts);
+    r.writeQualityReport(join(dir, 'a', 'quality-report.md'), counts);
+    r.writeQualityReport(join(dir, 'b', 'quality-report.md'), counts);
     const a = readFileSync(join(dir, 'a', 'quality-report.md'));
     expect(a.equals(readFileSync(join(dir, 'b', 'quality-report.md')))).toBe(true);
-    expect(a.toString()).toContain('fixture-0');
+    expect(a.toString()).toMatch(/^# Data quality report\n/);
   });
   it('lists the first 25 of a 30-id sample in sorted order', () => {
     const { r, counts, ids } = recorded();
     const file = join(dir, 'c.md');
-    r.writeQualityReport(file, 'v', counts);
+    r.writeQualityReport(file, counts);
     const md = readFileSync(file, 'utf8');
     const sorted = [...ids].sort();
     expect(md).toContain(sorted.slice(0, 25).join(', '));
@@ -455,7 +455,7 @@ describe('writeQualityReport', () => {
   it('has one row per registered rule in id order, and lists an unseen rule as not reported', () => {
     const { r, counts } = recorded();
     const file = join(dir, 'd.md');
-    r.writeQualityReport(file, 'v', counts);
+    r.writeQualityReport(file, counts);
     const rows = readFileSync(file, 'utf8')
       .split('\n')
       .filter((l) => /^\| `/.test(l));
@@ -470,7 +470,7 @@ describe('writeQualityReport', () => {
   });
   it('the public writeQualityReport lists every registered rule, unreported with no counts', () => {
     const file = join(dir, 'e', 'quality-report.md');
-    writeQualityReport(file, 'fixture-0', {});
+    writeQualityReport(file, {});
     const md = readFileSync(file, 'utf8');
     expect(md).not.toMatch(/No rules are registered/);
     for (const r of QUALITY_RULES) {

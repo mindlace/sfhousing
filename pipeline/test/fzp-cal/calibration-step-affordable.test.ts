@@ -112,7 +112,7 @@ describe('writeCalibration with the affordable sources', () => {
         db,
         outDir: tmp,
         derivedDir: tmp,
-        datasetVersion: 'fixture-0',
+        mode: 'fixture',
         asOf: 0,
         cal: FIXTURE_CAL,
         counts: {},

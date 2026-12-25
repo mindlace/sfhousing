@@ -192,7 +192,7 @@ describe('calibrate', () => {
       HOOK_SECTIONS.bonus
     ];
     const lines = a.reportMd.split('\n');
-    expect(lines[0]).toBe('# Calibration report: test-0');
+    expect(lines[0]).toBe('# Calibration report');
     const at = sections.map((h) => lines.findIndex((l) => l === h || l.startsWith(`${h}:`)));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((x, y) => x - y)).toEqual(at);

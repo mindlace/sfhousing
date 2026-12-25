@@ -1,6 +1,6 @@
 {
   "format": "sfh-scenario/2",
-  "datasetVersion": "fixture-0",
+  "datasetVersion": null,
   "scenario": "fzp",
   "rollYear": 2025,
   "count": 25,

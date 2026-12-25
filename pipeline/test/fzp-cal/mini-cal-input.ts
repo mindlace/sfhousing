@@ -167,7 +167,7 @@ export function miniCalInput(parcels: ScenarioParcels = readParcelsBin(FIXTURE_B
     options: readOptionsBin(FIXTURE_OPTIONS),
     panelOptions: optionTableOf('test-0', []),
     locationValue: LOCATION_VALUE,
-    datasetVersion: 'test-0',
+    mode: 'live',
     market: { file: marketFile, path: 'market.json' },
     funding: fundingFile,
     mohcd: MOHCD_RAW,

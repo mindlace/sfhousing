@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isDatasetUrl } from '../src/lib/data/address';
+import { isDatasetUrl, keyOfUrl } from '../src/lib/data/address';
 import {
   DATASET_VERSION_RE,
   GLYPH_RANGES,
@@ -14,7 +14,6 @@ import {
 } from '../src/lib/data/manifest';
 import { FONT_STACKS } from '../pipeline/config';
 import { dataKey } from '../src/lib/server/data/key';
-import { keyOfUrl } from './lib/dataset-files';
 import { putLocal } from './r2-put-local';
 
 const FONT_FILE = '/{fontstack}/{range}.pbf';

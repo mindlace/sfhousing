@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync, inflateRawSync } from 'node:zlib';
+import { PMTiles } from 'pmtiles';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
 import { parseManifest } from '../../src/lib/data/manifest';
@@ -19,6 +21,8 @@ import { GROUND_BIN, GROUND_DUMP, TERRAIN_PMTILES, formatGroundDump } from '../s
 import { CARS_BIN, CAR_ZONES_JSON } from '../lib/scenario-files';
 import { PARCELS_BIN, SCENARIO_DUMP, formatScenarioDump, readParcelsBin } from '../steps/scenario';
 import { which } from '../lib/exec';
+import { NodeFileSource } from '../lib/pmtiles-file';
+import { writePmtiles } from '../lib/pmtiles-write';
 import { QUALITY_RULES } from '../lib/quality';
 import { openDuck } from '../lib/duck';
 import { MINI_PARCELS, miniProjectInput } from './fixtures/mini/projects-raw';
@@ -52,6 +56,27 @@ const policyDumpOf = (dir: string) =>
 const optionsDumpOf = (dir: string) => formatOptionsDump(readOptionsBin(join(dir, OPTIONS_BIN)));
 const carsDumpOf = (dir: string) =>
   formatCarsDump(readCarsBin(join(dir, CARS_BIN), decodeBin(dir).count));
+/** The file's bytes, and after them what they inflate to, if they inflate: some text does too. */
+const readInflated = (file: string): Buffer => {
+  const bytes = readFileSync(file);
+  try {
+    return Buffer.concat([bytes, inflateRawSync(bytes)]);
+  } catch {
+    return bytes;
+  }
+};
+/** The files under `dir` whose bytes, inflated bytes or tile archive metadata hold `text`. */
+const holding = async (dir: string, text: string): Promise<string[]> => {
+  const found: string[] = [];
+  for (const name of files(dir)) {
+    const file = join(dir, name);
+    const metadata = name.endsWith('.pmtiles')
+      ? JSON.stringify(await new PMTiles(new NodeFileSource(file)).getMetadata())
+      : '';
+    if (readInflated(file).includes(text) || metadata.includes(text)) found.push(name);
+  }
+  return found;
+};
 const meshTilesDumpOf = (dir: string) => formatMeshTilesDump(join(dir, MESH_TILES_PMTILES));
 
 describe('pipeline fixture', () => {
@@ -162,6 +187,29 @@ describe('pipeline fixture', () => {
         'overture:Esri Community Maps'
       ])
     );
+  });
+
+  it('the search for a version name reads the metadata of a tile archive', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-fx-named-'));
+    writePmtiles(
+      join(dir, 'named.pmtiles'),
+      [{ z: 14, x: 2620, y: 6331, data: new Uint8Array(gzipSync('tile')) }],
+      {
+        metadata: { generator_options: 'tippecanoe -o out/fixture-0/named.pmtiles' },
+        bounds: [-122.52, 37.7, -122.35, 37.84],
+        center: [-122.44, 37.77, 14]
+      }
+    );
+    expect(await holding(dir, 'fixture-0')).toEqual(['named.pmtiles']);
+  });
+
+  it('no built file holds the version name', async () => {
+    expect(built).toEqual([0, 0]);
+    expect(await holding(a, 'fixture-0')).toEqual(['manifest.json', 'report.json']);
+    // The working files the build keeps for itself.
+    const working = join(da, 'fixture-0');
+    expect(files(working)).toContain(GOLDEN_DERIVED.calibrationReport);
+    expect(await holding(working, 'fixture-0')).toEqual([]);
   });
 
   it('the panel holds roll years 2023–2025 and the RA1 rows of lots 3 and 4 (spec §4.11)', async () => {
@@ -740,7 +788,7 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
       createHash('sha256')
         .update(readFileSync(join(e2e, 'scenarios/fzp/parcels.bin')))
         .digest('hex')
-    ).toBe('6abe3cfb192376debc0af6c325ad509f265ba7596f533bcedde4c8d8bc1f4852');
+    ).toBe('5a493cf3ef5bdcf0a351d0a047555bff1123e036fe776f6b66eb85398bf900c3');
   });
 
   it('fixture-0 has no less-cars output', () => {

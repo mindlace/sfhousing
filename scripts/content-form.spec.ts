@@ -2,12 +2,8 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inflateRawSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { fileNames, manifestFiles, parseManifest } from '../src/lib/data/manifest';
-import { decodeOptionPayload, optionTableProblem } from '../src/lib/data/option-table';
-import { decodePolicyPayload } from '../src/lib/data/policy-codec';
-import { decodeScenarioPayload } from '../src/lib/data/scenario-codec';
 import { dataKey } from '../src/lib/server/data/key';
 import { addressFiles, fontNames } from '../pipeline/lib/content-address';
 import { toContentForm, withContentUrls } from './content-form';
@@ -80,30 +76,8 @@ describe('toContentForm', () => {
     expect(parseManifest(stored)).toEqual(form.manifest);
   });
 
-  it('keeps what the files hold and drops the version they name', () => {
-    const inflated = (name: string) => inflateRawSync(bodyOf(`scenarios/fzp/${name}`));
-    const original = (name: string) =>
-      inflateRawSync(readFileSync(join(FIXTURE, 'scenarios/fzp', name)));
-
-    const parcels = decodeScenarioPayload(inflated('parcels.bin'));
-    const named = decodeScenarioPayload(original('parcels.bin'));
-    expect(parcels).toEqual({ ...named, datasetVersion: null });
-    expect(decodePolicyPayload(inflated('policy.bin'), parcels)).toEqual({
-      ...decodePolicyPayload(original('policy.bin'), named),
-      datasetVersion: null
-    });
-    const options = decodeOptionPayload(inflated('options.bin'));
-    expect(optionTableProblem(options, parcels)).toBeNull();
-    expect({ ...options, idsHash: null }).toEqual({
-      ...decodeOptionPayload(original('options.bin')),
-      datasetVersion: null
-    });
-    for (const { cellId } of readable.chunks) {
-      const { datasetVersion, ...rest } = JSON.parse(
-        readFileSync(join(FIXTURE, `parcels/${cellId}.json`), 'utf8')
-      );
-      expect(datasetVersion).toBe('fixture-0');
-      expect(JSON.parse(bodyOf(`parcels/${cellId}.json`).toString('utf8'))).toEqual(rest);
-    }
+  it("stores the folder's own bytes", () => {
+    for (const { name } of manifestFiles(readable).filter((f) => f.key !== 'glyphs'))
+      expect(bodyOf(name).equals(readFileSync(join(FIXTURE, name))), name).toBe(true);
   });
 });

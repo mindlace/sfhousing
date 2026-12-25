@@ -51,6 +51,7 @@ import {
   type InvariantResult
 } from '../steps/check';
 import { fixture } from '../steps/fixture';
+import { contentAddress } from '../steps/manifest';
 import { countPieceFlaws } from '../steps/mesh-tile-checks';
 import { cube, withoutTriangle } from './solid-meshes';
 import { PROJECTS_JSON } from '../steps/projects';
@@ -124,6 +125,18 @@ const editProjects = (dir: string, f: (p: { projects: Record<string, unknown>[] 
   const j = JSON.parse(readFileSync(p, 'utf8'));
   f(j);
   writeFileSync(p, JSON.stringify(j));
+};
+/** A copy whose manifest names every file by content, as a live build's does. */
+const contentCopy = async (): Promise<string> => {
+  const d = copy();
+  const file = join(d, 'manifest.json');
+  const address = await contentAddress(d, 'fixture-0');
+  const text = readFileSync(file, 'utf8');
+  writeFileSync(
+    file,
+    text.replace(/"\/data\/fixture-0\/([^"]+)"/g, (_, name: string) => `"${address(name)}"`)
+  );
+  return d;
 };
 const editChunk = (dir: string, f: (c: Record<string, unknown>) => void) => {
   const p = join(dir, 'parcels', readdirSync(join(dir, 'parcels'))[0]);
@@ -747,7 +760,7 @@ describe('invariants', () => {
   it('V20 fails on a missing projects.json, an unknown snapshot day or the size budget', async () => {
     const d = copy();
     rmSync(join(d, PROJECTS_JSON));
-    expect(await failed(d)).toEqual(['V20']);
+    expect(await failed(d)).toEqual(['V20', 'V45']);
     expect(await failed(base, counts, { asOf: undefined })).toEqual(['V20']);
     expect(await failed(base, counts, { asOf: measured.asOf! + 1 })).toEqual(['V20']);
     const r = await checkDataset(
@@ -870,7 +883,7 @@ describe('V30 data-quality registry', () => {
   });
   it('the build writes quality-report.md into the derived folder', () => {
     const md = readFileSync(join(derived, 'fixture-0', QUALITY_REPORT_MD), 'utf8');
-    expect(md).toMatch(/^# Data quality report: fixture-0\n/);
+    expect(md).toMatch(/^# Data quality report\n/);
     // One reported row per registered rule, scenario-data's sd.* and project-records' pr.* alike.
     const owners = new Set(QUALITY_RULES.map((r) => r.owner));
     expect(owners.has('scenario-data') && owners.has('project-records')).toBe(true);
@@ -1530,6 +1543,114 @@ describe('V43 solids and mesh tiles', () => {
         TOWERS +
         'vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497'
     });
+  });
+});
+
+describe('V45 the files the manifest names', () => {
+  const v45 = async (dir: string, extra: object = {}) =>
+    (await checkDataset(dir, FIXTURE_PROFILE, { counts, reencodeIdentical: true, ...extra })).find(
+      (r) => r.id === 'V45'
+    )!;
+  const append = (dir: string, name: string) => {
+    writeFileSync(
+      join(dir, name),
+      Buffer.concat([readFileSync(join(dir, name)), Buffer.from(' ')])
+    );
+  };
+
+  /** `dir`, its manifest and that manifest's readable paths renamed to a live version. */
+  const asLive = (dir: string): string => {
+    const file = join(dir, 'manifest.json');
+    writeFileSync(file, readFileSync(file, 'utf8').replaceAll('fixture-0', '2026-10-10-abcdef12'));
+    return dir;
+  };
+
+  it('V45 passes on the readable paths of a fixture, and says it hashed nothing', async () => {
+    const r = await v45(base);
+    expect(r.ok).toBe(true);
+    expect(r.detail).toMatch(/^\d+ files are there, 0 with the bytes their addresses promise$/);
+  });
+
+  it('V45 says how many files it hashed', async () => {
+    const r = await v45(asLive(await contentCopy()));
+    expect(r.ok).toBe(true);
+    const [, there, hashed] = r.detail.match(/^(\d+) files are there, (\d+) with the bytes/)!;
+    expect(Number(there)).toBeGreaterThan(0);
+    expect(hashed).toBe(there);
+  });
+
+  it('V45 fails a live build that names a file it has by a readable path', async () => {
+    const d = asLive(await contentCopy());
+    const file = join(d, 'manifest.json');
+    const m = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>;
+    m.neighborhoods = '/data/2026-10-10-abcdef12/neighborhoods.geojson';
+    writeFileSync(file, JSON.stringify(m));
+    // The tiles were skipped: their archive is not there, so its readable path is no fault.
+    expect(await v45(d)).toMatchObject({
+      ok: false,
+      detail: 'neighborhoods.geojson is not named by its content'
+    });
+  });
+
+  it('every invariant passes on a manifest that names its files by content', async () => {
+    const d = await contentCopy();
+    const urls = readFileSync(join(d, 'manifest.json'), 'utf8').match(/"\/data\/[^"]+"/g)!;
+    // The tiles were skipped, so their archive keeps its version path.
+    expect(urls.filter((u) => !u.startsWith('"/data/files/'))).toEqual([
+      '"/data/fixture-0/buildings.pmtiles"'
+    ]);
+    expect(await failed(d)).toEqual([]);
+  });
+
+  it('V45 fails naming a file whose bytes are not the ones its address promises', async () => {
+    const d = await contentCopy();
+    append(d, 'neighborhoods.geojson');
+    expect(await v45(d)).toMatchObject({
+      ok: false,
+      detail: 'neighborhoods.geojson does not have the bytes its address promises'
+    });
+  });
+
+  it('V45 fails naming the fonts when any file of their folder changed', async () => {
+    const d = await contentCopy();
+    append(d, 'fonts/OFL.txt');
+    expect(await v45(d)).toMatchObject({
+      ok: false,
+      detail: 'fonts/ does not have the bytes its address promises'
+    });
+  });
+
+  it('V45 does not read the bytes behind a readable path', async () => {
+    const d = copy();
+    append(d, 'neighborhoods.geojson');
+    expect(await v45(d)).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ['readable', async () => copy()],
+    ['content', contentCopy]
+  ])('V45 fails naming a file that is not there (%s paths)', async (_, make) => {
+    const d = await make();
+    rmSync(join(d, PARCELS_BIN));
+    rmSync(join(d, 'fonts'), { recursive: true });
+    const r = await v45(d);
+    expect(r.ok).toBe(false);
+    expect(r.detail).toContain(`${PARCELS_BIN} is missing`);
+    expect(r.detail).toMatch(/fonts\/.+\/0-255\.pbf is missing/);
+  });
+
+  it('V45 fails on a missing buildings.pmtiles unless tiles were skipped', async () => {
+    expect(await v45(base, { skipTiles: false })).toMatchObject({
+      ok: false,
+      detail: 'buildings.pmtiles is missing'
+    });
+    expect(await v45(base, { skipTiles: true })).toMatchObject({ ok: true });
+  });
+
+  it('V45 fails without a manifest', async () => {
+    const d = copy();
+    rmSync(join(d, 'manifest.json'));
+    expect(await v45(d)).toMatchObject({ ok: false, detail: 'no manifest to compare' });
   });
 });
 
