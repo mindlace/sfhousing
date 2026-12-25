@@ -9,11 +9,14 @@ import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
 import { Map as MapLibreMap } from 'maplibre-gl';
 import { bridgesBack } from './decks/bridges';
+import type { DeckMesh } from './decks/build';
 import { TOKENS } from './palette';
 import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
 import type { LotRuntime, ModelId } from './mesh/lot-control';
 import { syntheticModel } from './mesh/test/synthetic-model';
+import twoBoxesUrl from './mesh/fixtures/two-boxes.glb?url';
 import type { FromWorker, ToWorker } from './mesh/types';
+import type { StructureModel } from './structures';
 import type { MapGroundOwner } from './ground/map-ground';
 import { hillGrid } from './test/hill-grid';
 import type { SimMapHandle, SimMapProps } from './types';
@@ -43,8 +46,15 @@ const flags = vi.hoisted(() => ({
   /** The mesh worker is given no decks file: what becomes of it is for `reply` to say. */
   decksWithheld: false,
   /** The mesh worker's script is not there. */
-  workerMissing: false
+  workerMissing: false,
+  /** The bridges with a made model: the table itself, filled and emptied in place. */
+  structures: [] as StructureModel[]
 }));
+
+vi.mock('./structures', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./structures')>();
+  return { ...real, STRUCTURE_MODELS: flags.structures };
+});
 
 vi.mock('./style', async (importOriginal) => {
   const real = await importOriginal<typeof import('./style')>();
@@ -150,6 +160,7 @@ afterEach(() => {
   flags.reply = null;
   flags.decksWithheld = false;
   flags.workerMissing = false;
+  flags.structures.length = 0;
   vi.restoreAllMocks();
 });
 
@@ -767,6 +778,94 @@ describe('SimMap goes flat when the ground fails', () => {
         if (loss === 0) await loseAndRestore(map);
       }
       expect(mapWarnings(warn)).toEqual([WARNED]);
+    });
+  });
+
+  describe('the made bridge models', () => {
+    const ON_OVERPASS: [number, number] = [-122.4194995, 37.7611712];
+    const FAILED = { type: 'decksFailed', message: 'decks: HTTP 503' } as const;
+    const held = () => [...flags.runtime!.models.models()].length;
+    /** A map with a made model in its table; `answer` gives its file, and is done once it is read. */
+    async function withModel() {
+      flags.structures.push({
+        structure: 'test-bridge',
+        glb: twoBoxesUrl,
+        generatedDecks: 'keep',
+        at: ON_OVERPASS,
+        baseM: 30,
+        bearingDeg: 0,
+        scale: 10
+      });
+      let send!: () => void;
+      const sent = new Promise<void>((resolve) => (send = resolve));
+      let isRead!: () => void;
+      const read = new Promise<void>((resolve) => (isRead = resolve));
+      const real = window.fetch;
+      const asked = vi.fn();
+      vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (!url.endsWith(twoBoxesUrl)) return real(input, init);
+        asked();
+        return sent.then(async () => {
+          const file = await real(input, init);
+          const bytes = await file.arrayBuffer();
+          file.arrayBuffer = async () => {
+            isRead();
+            return bytes;
+          };
+          return file;
+        });
+      });
+      const answer = () => {
+        send();
+        return read;
+      };
+      const m = await ready({
+        initialFrame: { center: ON_OVERPASS, zoom: 17, pitch: 0, bearing: 0 }
+      });
+      return { ...m, asked, answer };
+    }
+    const giveUp = {
+      'the decks fail': () => flags.reply!(FAILED),
+      'the map goes flat': (handle: SimMapHandle) => (handle.ground as MapGroundOwner).fail('gone')
+    };
+    const ways = Object.keys(giveUp) as (keyof typeof giveUp)[];
+
+    it.each(ways)('one comes with the decks and goes when %s', async (way) => {
+      warnings();
+      const { handle, asked, answer } = await withModel();
+      await expect.poll(() => asked.mock.calls.length).toBe(1);
+      await answer();
+      await expect.poll(held).toBe(1);
+      giveUp[way](handle);
+      expect(held()).toBe(0);
+    });
+
+    it.each(ways)('one still on its way does not come once %s', async (way) => {
+      const warn = warnings();
+      const { handle, map, asked, answer } = await withModel();
+      await expect.poll(() => asked.mock.calls.length).toBe(1);
+      giveUp[way](handle);
+      await answer();
+      await new Promise<void>((r) => {
+        map.once('idle', () => r());
+        map.triggerRepaint();
+      });
+      expect(held()).toBe(0);
+      expect(warn.mock.calls.filter((c) => /structures/.test(String(c[0])))).toEqual([]);
+    });
+
+    it('none is asked for when the decks come to a map that is flat already', async () => {
+      warnings();
+      flags.decksWithheld = true;
+      const { handle, map, asked } = await withModel();
+      (handle.ground as MapGroundOwner).fail('gone');
+      flags.reply!({ type: 'decks', mesh: {} as DeckMesh });
+      await new Promise<void>((r) => {
+        map.once('idle', () => r());
+        map.triggerRepaint();
+      });
+      expect(asked).not.toHaveBeenCalled();
     });
   });
 

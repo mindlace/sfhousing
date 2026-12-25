@@ -7,9 +7,9 @@ import { standOfModel } from '../ground/stand';
 import { hillGrid, offset } from '../test/hill-grid';
 import { LotDays } from './lot-days';
 import { ProjectRowStore, ROW_FLAG } from './project-rows';
-import { SimBuildings } from './sim-buildings';
+import { MODEL_STRUCTURE_BIT, SimBuildings } from './sim-buildings';
 import { createLotRuntime, type LotRuntime, type ModelId } from './lot-control';
-import { INSTANCE_BYTES, MODEL_REF_TILE } from './models';
+import { INSTANCE_BYTES, MODEL_REF_TILE, placeInstance } from './models';
 import { syntheticModel } from './test/synthetic-model';
 
 /** The centre of the ref tile, so placements land at 4096,4096. */
@@ -226,6 +226,24 @@ describe('createLotRuntime', () => {
     expect(rt.models.instances(N).count).toBe(1);
     rt.noteCentre('w', CENTRE);
     expect(rt.models.instances(N).count).toBe(1);
+  });
+
+  it('unregisterModel leaves lots alone when a structure uses the model', () => {
+    rt.control.city.assignModel('b', M, { anchor: CENTRE });
+    rt.control.city.set('a', { view: 'cleared' });
+    const lots = rt.registry.size;
+    const cleared = vi.spyOn(rt.store, 'setCityModel');
+    const stand = { baseM: 60, footM: 60 };
+    rt.models.put(M, 's:test-bridge', placeInstance(CENTRE, {}, MODEL_STRUCTURE_BIT, stand));
+    expect(instanceLots(rt, M)).toEqual([rt.registry.indexOf('b'), MODEL_STRUCTURE_BIT]);
+    rt.control.unregisterModel(M);
+    expect(rt.models.instances(M).count).toBe(0);
+    // the structure is no lot, and has no texel
+    expect(cleared.mock.calls).toEqual([['b', null]]);
+    expect(rt.registry.peek('s:test-bridge')).toBeUndefined();
+    expect(rt.registry.size).toBe(lots);
+    expect(rt.control.composed('a').view).toBe('cleared');
+    expect(rt.control.composed('b')).toMatchObject({ view: 'standing', model: null });
   });
 
   it('setModelHidden and modelOf', () => {

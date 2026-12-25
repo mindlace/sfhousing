@@ -59,6 +59,8 @@ import {
 export const MODEL_ROW_BIT = 0x8000_0000;
 /** ... drawn only while the row constructs (the construction model). */
 export const MODEL_BUILD_BIT = 0x4000_0000;
+/** ... no row but a bridge's made model (map/structures.ts). */
+export const MODEL_STRUCTURE_BIT = 0x2000_0000;
 
 /** The moved lot looks: the worker's mesh and a texture of their records. */
 export interface SimLooks {

@@ -183,7 +183,7 @@ export interface PickedLot {
 
 /**
  * What a pick found: a city lot, a sim part or project model (its row), a moved look, or a bridge
- * deck, which only hides what is under it.
+ * deck or made model, which only hides what is under it.
  */
 export type MeshHit =
   | ({ kind: 'lot' } & PickedLot)
@@ -371,9 +371,6 @@ function z15Tiles(lng: number, lat: number): Pan {
 const TILE_FRONT = 0x0900; // gl.CW
 /** Models are flipped from y north into the tile frame, which mirrors their winding. */
 const MODEL_FRONT = 0x0901; // gl.CCW
-
-/** No structure has a model in place of its decks. */
-const NO_STRUCTURES: ReadonlySet<string> = new Set();
 
 /** Bytes counted for a tile with no buildings, so the cache still ages it out. */
 const EMPTY_TILE_BYTES = 64;
@@ -598,6 +595,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   /** The theme's, while there is a batch. */
   #deckPaint: DeckPaintStyle = [];
   #decksDrawn = 0;
+  /** The structures a made model stands in for: their decks are neither drawn nor picked. */
+  #replaced: ReadonlySet<string> = new Set();
   /** They failed: said once, and never asked for again. */
   #decksOut = false;
 
@@ -1084,7 +1083,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   /**
    * Every model's instances, in colour or (pick) as ids: a city instance its lot, a row instance
-   * its row (with PICK_PROJECT_BIT).
+   * its row (with PICK_PROJECT_BIT), a bridge's made model PICK_DECK_ID.
    */
   #drawModels(gl: WebGL2RenderingContext, input: CustomRenderMethodInput, pick: boolean): void {
     if (![...this.#models.values()].some((m) => m.instanceCount > 0)) return;
@@ -1104,7 +1103,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   /**
    * The models again in the blended pass, for their row instances' ghost fragments (spec
-   * sec-models); city instances draw nothing in it. A pick draws them with depth writes on and no
+   * sec-models); no other instance draws in it. A pick draws them with depth writes on and no
    * blend, so the nearest ghost wins.
    */
   #drawModelGhosts(
@@ -1139,14 +1138,14 @@ export class MeshLotsLayer implements CustomLayerInterface {
   /** The bridge decks, over the ground they were made for; how many. No zoom fade and no fog. */
   #drawDecks(input: CustomRenderMethodInput): number {
     if (!this.#deckBatch || this.#ground.state !== 'ready') return 0;
-    return this.#deckBatch.draw(this.#deckFrame(input), NO_STRUCTURES);
+    return this.#deckBatch.draw(this.#deckFrame(input), this.#replaced);
   }
 
   /** Their slabs in a pick: as much nearer as the picture draws them, or each where it is. */
   #pickDecks(input: CustomRenderMethodInput, nearer: boolean): void {
     if (!this.#deckBatch || this.#ground.state !== 'ready') return;
     const frame = this.#deckFrame(input);
-    this.#deckBatch.pick(nearer ? frame : { ...frame, nudge: 0 }, NO_STRUCTURES);
+    this.#deckBatch.pick(nearer ? frame : { ...frame, nudge: 0 }, this.#replaced);
   }
 
   #deckFrame(input: CustomRenderMethodInput): DeckFrame {
@@ -1164,6 +1163,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
       pixelRatio: map.getPixelRatio(),
       centreW: this.#centreW(input)
     };
+  }
+
+  /** The structures whose decks are not drawn, or picked, from the next frame on. */
+  replaceDecks(structures: ReadonlySet<string>): void {
+    this.#replaced = structures;
+    this.#map?.triggerRepaint();
   }
 
   setTheme(theme: Theme): void {

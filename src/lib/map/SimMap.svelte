@@ -87,6 +87,7 @@
   import { useSystemTheme } from './system-theme.svelte';
   import { cellAt, chunkStatusCollection, resolveExistingHit, tooltipPosition } from './pick';
   import { MESH_LAYER_ID, MeshLotsLayer, type MeshHit } from './mesh/layer';
+  import { loadGlb } from './mesh/glb';
   import { createLotRuntime, type LotRuntime } from './mesh/lot-control';
   import {
     CARS_LAYER,
@@ -105,6 +106,7 @@
     themePaintDiff,
     type PaintSet
   } from './style';
+  import { placeStructures, STRUCTURE_MODELS } from './structures';
   import { tooltipLines, type TooltipHit } from './tooltip';
   import { loadCarZones, zonesCollection } from './cars-layer';
   import type { FeatureCollection } from 'geojson';
@@ -235,6 +237,7 @@
     terrainAsked: number; // how often the terrain was asked for again
     terrainTimer: ReturnType<typeof setTimeout> | null; // until it is asked again
     decksOut: boolean; // the bridge decks failed: their roads are on the ground
+    undoStructures: (() => void) | null; // takes the made bridge models off, once they are asked for
     movedAtM: number; // the centre's height at the last `move`, where deck's viewport stands
     timers: Set<ReturnType<typeof setTimeout>>;
     loadTimer: ReturnType<typeof setTimeout> | null;
@@ -706,6 +709,7 @@
       terrainAsked: 0,
       terrainTimer: null,
       decksOut: false,
+      undoStructures: null,
       movedAtM: 0,
       timers: new Set(),
       loadTimer: null,
@@ -892,8 +896,15 @@
 
   /** Bridge roads back on the ground, the decks being out for good: they failed, or the map is flat. */
   function returnBridges(l: Live): void {
+    dropStructures(l);
     if (l.dead || !l.map || !l.styleReady) return;
     for (const { id, filter } of bridgesBack(manifest)) l.map.setFilter(id, filter);
+  }
+
+  /** The made bridge models go with the decks; one still loading never comes. */
+  function dropStructures(l: Live): void {
+    l.undoStructures?.();
+    l.undoStructures = null;
   }
 
   /**
@@ -943,6 +954,16 @@
         if (l.dead) return;
         if (n > 0) onDataLoading(l);
         else if (l.map && tilesLoaded(l.map)) clearLoading(l);
+      },
+      onDecks: () => {
+        // a layer added again after MapLibre restarts its workers tells it again
+        if (l.dead || l.ground.state === 'flat' || l.undoStructures) return;
+        l.undoStructures = placeStructures({
+          models: STRUCTURE_MODELS,
+          runtime,
+          layer: mesh,
+          load: loadGlb
+        });
       },
       onDecksFailed: (msg) => {
         if (l.dead) return;
@@ -1373,6 +1394,7 @@
     if (l.onRejection) removeEventListener('unhandledrejection', l.onRejection);
     l.onRejection = null;
     l.overlay?.finalize();
+    dropStructures(l);
     // Before the map goes: a layer waiting to add itself back after a context loss never does.
     l.mesh?.dispose();
     l.map?.remove();
@@ -1412,6 +1434,7 @@
     stopTerrainTimer(l);
     if (l.chunkRaf !== null) cancelAnimationFrame(l.chunkRaf);
     l.chunkRaf = null;
+    dropStructures(l);
     l.mesh?.dispose();
     l.mesh = null;
     l.map?.remove();

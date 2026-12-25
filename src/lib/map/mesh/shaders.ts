@@ -3,16 +3,17 @@
 // rather than colours: a lot's index, a row instance's row with PICK_PROJECT_BIT) and GHOST (a
 // model's row instances' blended pass) into seven programs. Every lot reads its texel and its lot
 // days (the hidden-day windows, spec sec-lotdays); a model instance whose lot field carries
-// MODEL_ROW_BIT reads a project row instead and takes its state (spec sec-models).
+// MODEL_ROW_BIT reads a project row instead and takes its state (spec sec-models), and one with
+// MODEL_STRUCTURE_BIT, a bridge's made model, reads neither.
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { GROUND_FTF_M } from '$lib/generator/constants';
 import { WALL_LIGHT } from '$lib/solids/wall-light';
 import { GROUND_BITS_GLSL } from './ground-bits';
 import { MAX_LOT_WINDOWS } from './lot-days';
 import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
-import { MODEL_BUILD_BIT, MODEL_ROW_BIT } from './sim-buildings';
+import { MODEL_BUILD_BIT, MODEL_ROW_BIT, MODEL_STRUCTURE_BIT } from './sim-buildings';
 import { TL_EVAL_GLSL, TL_FRAGMENT_TABLE_GLSL, TL_STATE_GLSL } from './timeline-glsl';
-import { PICK_PROJECT_BIT, STATE_W } from './types';
+import { PICK_DECK_ID, PICK_PROJECT_BIT, STATE_W } from './types';
 
 /** Attribute locations, shared by every program so one VAO layout serves each draw. */
 export const ATTR = {
@@ -33,7 +34,7 @@ export const ATTR = {
   instPlace: 5,
   /** Model instance: xy scale (ref-tile units per metre), z scale. */
   instScale: 6,
-  /** Model instance: uint32 global lot index, or a project row with MODEL_ROW_BIT. */
+  /** Model instance: uint32 global lot index, or MODEL_ROW_BIT and a row, or MODEL_STRUCTURE_BIT. */
   instLot: 7,
   /** Tile: the three bytes of the ground bits (ground-bits.ts), 0 to 255 each. */
   ground: 8,
@@ -179,6 +180,7 @@ flat out float tl_mode;
 flat out float tl_fade;
 out vec4 tl_ghost;
 flat out float v_row;          // 1: a row instance (a sim part: no zoom fade, the fragment table)
+flat out float v_structure;    // 1: a bridge's made model: no zoom fade and no fog, as its decks
 #else
 layout(location = ${ATTR.pos}) in vec2 a_pos;
 layout(location = ${ATTR.z}) in float a_z;
@@ -227,6 +229,7 @@ ${LOT_DAYS_GLSL}
 #ifdef MODEL
 const uint MODEL_ROW_BIT = ${MODEL_ROW_BIT >>> 0}u;
 const uint MODEL_BUILD_BIT = ${MODEL_BUILD_BIT >>> 0}u;
+const uint MODEL_STRUCTURE_BIT = ${MODEL_STRUCTURE_BIT}u;
 const uint PICK_PROJECT_BIT = ${PICK_PROJECT_BIT}u;
 const int ROWS_PER_LINE = ${ROWS_PER_LINE};
 const float TL_GROUND_FTF_M = ${glslFloat(GROUND_FTF_M)};
@@ -298,6 +301,7 @@ void main() {
   float z = a_pos.z * i_scale.y - sinkM;
   vec2 tileXY = i_place.xy + xy * i_scale.x;
   v_row = 0.0;
+  v_structure = 0.0;
   if ((i_lot & MODEL_ROW_BIT) != 0u) {
     int row = int(i_lot & ~(MODEL_ROW_BIT | MODEL_BUILD_BIT));
     // A row instance (the project's model or the construction model) picks as its row.
@@ -309,11 +313,21 @@ void main() {
     return;
   }
 #ifdef GHOST
-  // A city model has no ghosts.
+  // Only a row has ghosts.
   gl_Position = OUTSIDE;
   v_w = 1.0;
   return;
 #endif
+  if ((i_lot & MODEL_STRUCTURE_BIT) != 0u) {
+    // It hides what is under it from a press, and is nothing to press itself.
+    v_lot = ${PICK_DECK_ID}u;
+    v_structure = 1.0;
+    // As the decks, only on the ground it was made for: it goes in the frame the map goes flat.
+    gl_Position = u_lift > 0.0 ? u_matrix * vec4(tileXY, z + lift, 1.0) : OUTSIDE;
+    v_color = fillExtrusionLit(u_existing, n, 1.0);
+    v_w = gl_Position.w;
+    return;
+  }
   uint lot = i_lot;
   float gradient = 1.0;
 #else
@@ -407,6 +421,7 @@ flat in float tl_mode;
 flat in float tl_fade;
 in vec4 tl_ghost;
 flat in float v_row;
+flat in float v_structure;
 ${TIMELAPSE_UNIFORMS_GLSL}
 #else
 #ifdef SMOOTH
@@ -467,12 +482,15 @@ void main() {
 #endif
 #endif
   bool simPart = false;
+  bool structure = false;
 #ifdef MODEL
   simPart = v_row > 0.5;
+  structure = v_structure > 0.5;
 #endif
-  // Sim parts (row models) take no zoom fade; the fog band applies to everything.
-  if (!simPart && bayer4(gl_FragCoord.xy) >= u_fade) discard;
-  if (u_fog.y > 0.0 && ign(gl_FragCoord.xy) >= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w)) discard;
+  // Sim parts (row models) take no zoom fade; the fog band applies to them too. A bridge's made
+  // model takes neither.
+  if (!simPart && !structure && bayer4(gl_FragCoord.xy) >= u_fade) discard;
+  if (!structure && u_fog.y > 0.0 && ign(gl_FragCoord.xy) >= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w)) discard;
 #ifdef MODEL
   vec4 color = vec4(v_color, 1.0);
 #else
