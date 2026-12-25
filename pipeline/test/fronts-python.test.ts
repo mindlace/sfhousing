@@ -1,9 +1,9 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FRONT_TYPES } from '../fronts-config';
-import type { RunResult } from '../lib/exec';
+import { which, type RunResult } from '../lib/exec';
 import type { House } from '../lib/fronts/houses';
 import {
   FRONTS_MODEL_PROJECT,
@@ -221,5 +221,23 @@ describe('frontsRun', () => {
         }
       ]
     ]);
+  });
+});
+
+const hasUv = !!(await which('uv'));
+if (!hasUv) console.log('[tools] uv not found: skipping the guess model tests');
+
+describe.skipIf(!hasUv)('the guess model [tools]', () => {
+  // a fresh checkout builds the environment here, under the hook's timeout
+  beforeAll(async () => {
+    const r = await frontsRun(['python', '-c', 'import fronts_model.model']);
+    expect(r.code, `${r.stdout}\n${r.stderr}`).toBe(0);
+  });
+
+  it('passes its pytest suite', async () => {
+    const tests = join(FRONTS_MODEL_PROJECT, 'tests');
+    const r = await frontsRun(['pytest', '-q', '-p', 'no:cacheprovider', tests]);
+    expect(r.code, `${r.stdout}\n${r.stderr}`).toBe(0);
+    expect(r.stdout).toMatch(/\d+ passed/);
   });
 });
