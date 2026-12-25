@@ -585,6 +585,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   /** The theme's, while there is a batch. */
   #deckPaint: DeckPaintStyle = [];
   #decksDrawn = 0;
+  /** They failed: said once, and never asked for again. */
+  #decksOut = false;
 
   constructor(opts: MeshLotsOptions) {
     this.#opts = opts;
@@ -639,7 +641,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       url: new URL(archiveUrl, location.href).href,
       meshUrl: resolved(meshArchiveUrl),
       groundUrl: flat ? null : resolved(groundUrl),
-      decksUrl: flat ? null : resolved(decksUrl)
+      decksUrl: flat || this.#decksOut ? null : resolved(decksUrl)
     });
     // After init, so the worker opens the archive first; attach posts every unanswered sim op.
     this.#opts.runtime.simBuildings.attach({
@@ -1544,7 +1546,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#repaint();
       return this.#opts.onDecks?.();
     }
-    if (m.type === 'decksFailed') return this.#opts.onDecksFailed?.(m.message);
+    if (m.type === 'decksFailed') return this.#dropDecks(m.message);
     const key = tileKey(m);
     // A reply for a tile cancelled (or dropped by reload) after it was asked for.
     if (!this.#pending.delete(key)) return;
@@ -2239,6 +2241,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#deckBatch?.free();
     this.#deckBatch = null;
     this.#deckMesh = null;
+    this.#decksOut = true;
     this.#opts.onDecksFailed?.(e instanceof Error ? e.message : String(e));
   }
 

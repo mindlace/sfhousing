@@ -62,6 +62,7 @@
   import { CONSTRAINTS, defaultFrame, initialCamera, pixelRatio } from './camera';
   import { loadDeck } from './deck-loader';
   import { loadTimelapse } from './timelapse-loader';
+  import { bridgesBack, mapDecks } from './decks/bridges';
   import { controlsFootprint } from './footprint';
   import { installDebug } from './debug';
   import { debugViewOf } from './timelapse/debug-view';
@@ -233,6 +234,7 @@
     terrainTileLoaded: boolean; // the terrain archive has given heights
     terrainAsked: number; // how often the terrain was asked for again
     terrainTimer: ReturnType<typeof setTimeout> | null; // until it is asked again
+    decksOut: boolean; // the bridge decks failed: their roads are on the ground
     movedAtM: number; // the centre's height at the last `move`, where deck's viewport stands
     timers: Set<ReturnType<typeof setTimeout>>;
     loadTimer: ReturnType<typeof setTimeout> | null;
@@ -703,6 +705,7 @@
       terrainTileLoaded: false,
       terrainAsked: 0,
       terrainTimer: null,
+      decksOut: false,
       movedAtM: 0,
       timers: new Set(),
       loadTimer: null,
@@ -827,6 +830,7 @@
     map.on('style.load', () => {
       l.styleReady = true;
       flatten(l);
+      if (l.decksOut) returnBridges(l);
     });
     // The style's load, not the map's: `load` waits for the basemap's tiles, which would hold back
     // the first buildings request.
@@ -883,6 +887,13 @@
     if (l.dead || !map || !l.styleReady || l.ground.state !== 'flat') return;
     if (map.getTerrain()) map.setTerrain(null);
     if (map.getLayer(HILLSHADE_LAYER)) map.setLayoutProperty(HILLSHADE_LAYER, 'visibility', 'none');
+    returnBridges(l);
+  }
+
+  /** Bridge roads back on the ground, the decks being out for good: they failed, or the map is flat. */
+  function returnBridges(l: Live): void {
+    if (l.dead || !l.map || !l.styleReady) return;
+    for (const { id, filter } of bridgesBack(manifest)) l.map.setFilter(id, filter);
   }
 
   /**
@@ -920,6 +931,7 @@
       meshArchiveUrl: m.meshTiles ?? null,
       ground: l.ground,
       groundUrl: m.ground ?? null,
+      decksUrl: mapDecks(m)?.file ?? null,
       runtime,
       theme: l.appliedTheme,
       coarse,
@@ -931,6 +943,12 @@
         if (l.dead) return;
         if (n > 0) onDataLoading(l);
         else if (l.map && tilesLoaded(l.map)) clearLoading(l);
+      },
+      onDecksFailed: (msg) => {
+        if (l.dead) return;
+        console.warn(`map decks: ${msg}; bridge roads are on the ground`);
+        l.decksOut = true;
+        returnBridges(l);
       },
       // The sim programs draw the timeline's buildings and /p's: their failure is the timelapse's,
       // or /p's once it has buildings to draw. They compile as the layer is added, before the

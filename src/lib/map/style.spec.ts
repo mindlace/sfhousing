@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseManifest, type Manifest } from '$lib/data/manifest';
@@ -108,6 +109,49 @@ describe('buildStyle (U7)', () => {
       });
     }
   }
+});
+
+describe('bridge decks', () => {
+  /** Taken before the style knew of decks. */
+  const BEFORE = {
+    light: '14329ca053fd276daa54f0d92adb435831da0bf013b9668fac5a5223826a21b4',
+    dark: '40436b8cc035c252ee1acd19355b81a23203343d8d1042eea9a4d5907e39bf3d'
+  };
+  const SPLIT_BEFORE = {
+    light: '08409efb22e7081be2d6201935cf6b29dc948906501d633dacef9eb04612ae65',
+    dark: '51aa0178f03a8fcf3cdbe01cd0ca8321036195b903cde6ef41805fc7a6c49c0e'
+  };
+  const hash = (m: Manifest, theme: Theme) =>
+    createHash('sha256')
+      .update(JSON.stringify(buildStyle(m, theme)))
+      .digest('hex');
+  const { decks: _decks, ...plain } = raw;
+
+  it('without decks is the style as it was, to the byte', () => {
+    const m = plain as unknown as Manifest;
+    for (const theme of themes) {
+      expect(hash(m, theme)).toBe(BEFORE[theme]);
+      expect(hash({ ...m, splitRoads: true }, theme)).toBe(SPLIT_BEFORE[theme]);
+    }
+  });
+
+  it('with them only the filters of the road layers change', () => {
+    for (const theme of themes) {
+      const [was, now] = [{ ...base, decks: undefined }, base].map((m) => buildStyle(m, theme));
+      const changed = now.layers.filter(
+        (l, i) => JSON.stringify(l) !== JSON.stringify(was.layers[i])
+      );
+      expect(changed.length).toBeGreaterThan(0);
+      expect(changed.map((l) => (l as { 'source-layer'?: string })['source-layer'])).toEqual(
+        changed.map(() => 'roads')
+      );
+      const filterless = (s: typeof was) => ({
+        ...s,
+        layers: s.layers.map((l) => ({ ...l, filter: null }))
+      });
+      expect(filterless(now)).toEqual(filterless(was));
+    }
+  });
 });
 
 describe('themePaintDiff (U7)', () => {

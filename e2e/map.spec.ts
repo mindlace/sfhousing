@@ -34,6 +34,8 @@ const MESH_TILES = '**/data/fixture-0/mesh-tiles.pmtiles';
 const PARCEL_3512014: [number, number] = [-122.4179679, 37.7601348];
 /** Near the top of the fixture's hill: 82 m, and 23 m without it. */
 const HILL: [number, number] = [-122.4229, 37.7627];
+/** On the fixture's overpass, over level ground (pipeline/test/fixtures/mini/mini-decks.ts). */
+const OVERPASS: [number, number] = [-122.4194995, 37.7611712];
 
 type Win = Window & {
   __sfhMap?: SfhMapDebug;
@@ -316,6 +318,40 @@ test.describe('map view', () => {
     expect(await page.evaluate(() => (window as Win).__sfhMap!.map!.getTerrain())).toBeNull();
     expect((await renderedBoxesOf(page, ['3512014']))['3512014']).toBeDefined();
     expect(warnings).toEqual(['map ground: ground: HTTP 404; the map is flat']);
+  });
+
+  /** Over the overpass, once drawn: the decks drawn, and its road's layers on the ground there. */
+  async function atTheOverpass(page: Page): Promise<{ decks: number; roads: string[] }> {
+    await jumpAndIdle(page, { center: OVERPASS, zoom: 17, pitch: 0, bearing: 0 });
+    await meshSettled(page);
+    await waitIdle(page);
+    return page.evaluate((at) => {
+      const hook = (window as Win).__sfhMap!;
+      const roads = hook
+        .map!.queryRenderedFeatures(hook.map!.project(at))
+        .filter((f) => f.sourceLayer === 'roads' && f.properties.is_bridge)
+        .map((f) => f.layer.id);
+      return { decks: hook.meshStats()!.decks, roads };
+    }, OVERPASS);
+  }
+
+  test('the fixture’s overpass is a deck, and its road is off the ground', async ({ page }) => {
+    await gotoReady(page);
+    await expect.poll(() => atTheOverpass(page)).toEqual({ decks: 1, roads: [] });
+  });
+
+  test('a missing decks.bin leaves the overpass on the ground and warns once', async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'warning' && m.text().startsWith('map ')) warnings.push(m.text());
+    });
+    await page.route('**/decks.bin', (r) => r.fulfill({ status: 404 }));
+    await gotoReady(page);
+    await expect
+      .poll(() => atTheOverpass(page))
+      .toEqual({ decks: 0, roads: expect.arrayContaining(['roads_bridges_major']) });
+    expect(await page.evaluate(() => !!(window as Win).__sfhMap!.map!.getTerrain())).toBe(true);
+    expect(warnings).toEqual(['map decks: decks: HTTP 404; bridge roads are on the ground']);
   });
 
   test('context lost: overlay with Reload; restoring the context returns to ready', async ({

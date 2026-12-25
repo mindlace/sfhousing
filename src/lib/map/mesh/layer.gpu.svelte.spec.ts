@@ -643,6 +643,44 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(said).toEqual(['decks', 'decks: HTTP 503']);
   });
 
+  it('added again after its decks failed, it asks for them no more', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const asked: (string | null)[] = [];
+    let failed = 0;
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage: (msg: ToWorker) => void (msg.type === 'init' && asked.push(msg.decksUrl)),
+      terminate() {}
+    };
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      ground: createMapGround(GROUND_FILES),
+      groundUrl: '/ground.bin',
+      decksUrl: '/decks.bin',
+      onDecksFailed: () => failed++,
+      createWorker: () => worker as unknown as Worker
+    });
+    const url = new URL('/decks.bin', location.href).href;
+    const again = () => {
+      m.map.addLayer(layer);
+      m.map.removeLayer(layer.id);
+    };
+    again();
+    again();
+    expect(asked).toEqual([url, url]);
+    m.map.addLayer(layer);
+    worker.onmessage!({
+      data: { type: 'decksFailed', message: 'decks: HTTP 503' }
+    } as MessageEvent<FromWorker>);
+    m.map.removeLayer(layer.id);
+    again();
+    expect(asked).toEqual([url, url, url, null]);
+    expect(failed).toBe(1);
+  });
+
   it('counts mesh tiles and fallbacks in stats', async () => {
     // Centred on the edge between z15 columns 5241 and 5242, so the view wants two z15 tiles.
     const camera: CameraFrame = {

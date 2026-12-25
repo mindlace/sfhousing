@@ -1,5 +1,6 @@
-// Start-up failures that are not "no WebGL 2", the buildings archive's failure and Retry, and the
-// terrain's or the ground's failure (the flat map). Own file: vi.mock is file-wide.
+// Start-up failures that are not "no WebGL 2", the buildings archive's failure and Retry, the
+// terrain's or the ground's failure (the flat map), and the bridge decks'. Own file: vi.mock is
+// file-wide.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -7,11 +8,12 @@ import type { Manifest } from '$lib/data/manifest';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
 import { Map as MapLibreMap } from 'maplibre-gl';
+import { bridgesBack } from './decks/bridges';
 import { TOKENS } from './palette';
 import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
 import type { LotRuntime, ModelId } from './mesh/lot-control';
 import { syntheticModel } from './mesh/test/synthetic-model';
-import type { ToWorker } from './mesh/types';
+import type { FromWorker, ToWorker } from './mesh/types';
 import type { MapGroundOwner } from './ground/map-ground';
 import { hillGrid } from './test/hill-grid';
 import type { SimMapHandle, SimMapProps } from './types';
@@ -35,7 +37,11 @@ const flags = vi.hoisted(() => ({
   /** Every message the layer posted to its worker. */
   posted: [] as { type: string }[],
   /** The last mesh layer's runtime. */
-  runtime: null as LotRuntime | null
+  runtime: null as LotRuntime | null,
+  /** Says to the last mesh layer what its worker would. */
+  reply: null as ((m: FromWorker) => void) | null,
+  /** The mesh worker is given no decks file: what becomes of it is for `reply` to say. */
+  decksWithheld: false
 }));
 
 vi.mock('./style', async (importOriginal) => {
@@ -91,6 +97,7 @@ vi.mock('./mesh/layer', async (importOriginal) => {
         ...o,
         createWorker: () => {
           const w = new Worker(new URL('./mesh/worker.ts', import.meta.url), { type: 'module' });
+          flags.reply = (data) => w.onmessage?.({ data } as MessageEvent<FromWorker>);
           let good: Extract<ToWorker, { type: 'init' }> | null = null;
           const post = w.postMessage.bind(w) as (m: ToWorker) => void;
           w.postMessage = ((m: ToWorker) => {
@@ -106,6 +113,7 @@ vi.mock('./mesh/layer', async (importOriginal) => {
                 decksUrl: null
               });
             }
+            if (m.type === 'init' && flags.decksWithheld) return post({ ...m, decksUrl: null });
             if (m.type === 'retry' && good) {
               post(good);
               good = null;
@@ -135,6 +143,8 @@ afterEach(() => {
   flags.brokenArchive = null;
   flags.posted = [];
   flags.runtime = null;
+  flags.reply = null;
+  flags.decksWithheld = false;
   vi.restoreAllMocks();
 });
 
@@ -585,12 +595,13 @@ describe('SimMap goes flat when the ground fails', () => {
     expect(groundWarnings(warn)).toHaveLength(1);
   });
 
-  /** Loses the map's context, and settles once the restored style is drawn. */
-  async function loseAndRestore(map: MapLibreMap): Promise<void> {
+  /** Loses the map's context, `whileLost` run then, and settles once the restored style is drawn. */
+  async function loseAndRestore(map: MapLibreMap, whileLost?: () => void): Promise<void> {
     const lose = map.painter.context.gl.getExtension('WEBGL_lose_context')!;
     const lost = new Promise((r) => map.once('webglcontextlost', r));
     lose.loseContext();
     await lost;
+    whileLost?.();
     const styled = new Promise((r) => map.once('style.load', r));
     // Chromium restores a lost context only once the loss has run its course: a frame later.
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -598,6 +609,116 @@ describe('SimMap goes flat when the ground fails', () => {
     await styled;
     await new Promise((r) => map.once('idle', r));
   }
+
+  describe('the bridge decks', () => {
+    /** Over the fixture's overpass (pipeline/test/fixtures/mini/mini-decks.ts). */
+    const over = (): Partial<SimMapProps> => ({
+      initialFrame: { center: [-122.4194995, 37.7611712], zoom: 17, pitch: 0, bearing: 0 }
+    });
+    const roads = bridgesBack(manifest);
+    const filters = (map: MapLibreMap) =>
+      roads.map(({ id }) => ({ id, filter: map.getFilter(id) ?? null }));
+    /** The bridge roads the ground was last drawn with. */
+    const onTheGround = (map: MapLibreMap) =>
+      map
+        .queryRenderedFeatures({ layers: roads.map((l) => l.id) })
+        .filter((f) => f.properties.is_bridge).length;
+    const decksDrawn = (map: MapLibreMap) =>
+      (
+        map.getLayer(MESH_LAYER_ID) as unknown as { implementation: MeshLotsLayer }
+      ).implementation.stats().decks;
+    /** Every tile in and drawn. */
+    const idle = (map: MapLibreMap) =>
+      new Promise<void>((r) => {
+        map.once('idle', () => r());
+        map.triggerRepaint();
+      });
+    const FAILED = { type: 'decksFailed', message: 'decks: HTTP 503' } as const;
+    const WARNED = 'map decks: decks: HTTP 503; bridge roads are on the ground';
+    const mapWarnings = (warn: ReturnType<typeof warnings>) =>
+      warn.mock.calls.map((c) => String(c[0])).filter((m) => /^map |bridge/.test(m));
+
+    /** The map with its overpass a deck, and no bridge on the ground. */
+    async function decked() {
+      const m = await ready(over());
+      await expect.poll(() => decksDrawn(m.map)).toBe(1);
+      await idle(m.map);
+      expect(onTheGround(m.map)).toBe(0);
+      expect(filters(m.map)).not.toEqual(roads);
+      return m;
+    }
+
+    it('decks.bin fails after its retries: the bridge is on the ground, one warning, hills up', async () => {
+      const warn = warnings();
+      flags.decksWithheld = true;
+      const { handle, map } = await ready(over());
+      await expect.poll(() => handle.ground.state).toBe('ready');
+      await idle(map);
+      // while the worker asks again
+      expect([onTheGround(map), decksDrawn(map), mapWarnings(warn)]).toEqual([0, 0, []]);
+      flags.reply!(FAILED);
+      await idle(map);
+      expect(filters(map)).toEqual(roads);
+      expect(onTheGround(map)).toBeGreaterThan(0);
+      expect([decksDrawn(map), mapWarnings(warn)]).toEqual([0, [WARNED]]);
+      expect([handle.ground.state, map.getTerrain() === null, shading(map)]).toEqual([
+        'ready',
+        false,
+        undefined
+      ]);
+    });
+
+    it('the terrain fails: flat, no deck, and the bridge is on the ground', async () => {
+      const warn = warnings();
+      const { props } = failing(404, Infinity);
+      const { handle, map } = await ready({ ...props, ...over() });
+      await idle(map);
+      expect([handle.ground.state, map.getTerrain(), decksDrawn(map)]).toEqual(['flat', null, 0]);
+      expect(filters(map)).toEqual(roads);
+      expect(onTheGround(map)).toBeGreaterThan(0);
+      expect(mapWarnings(warn)).toEqual([expect.stringMatching(/^map ground: .*the map is flat$/)]);
+    });
+
+    it('the ground fails once the deck is drawn: the bridge is on the ground', async () => {
+      warnings();
+      const { handle, map } = await decked();
+      (handle.ground as MapGroundOwner).fail('no grid');
+      await idle(map);
+      expect(filters(map)).toEqual(roads);
+      expect(onTheGround(map)).toBeGreaterThan(0);
+      expect(decksDrawn(map)).toBe(0);
+    });
+
+    it('a map made flat again has its bridge on the ground from the start', async () => {
+      const warn = warnings();
+      const { screen, handle, map } = await ready({ ...over(), manifest: missing });
+      await screen.rerender({ manifest: { ...missing } });
+      const again = await madeAgain(handle, map);
+      expect(filters(again)).toEqual(roads);
+      expect([onTheGround(again) > 0, decksDrawn(again)]).toEqual([true, 0]);
+      expect(mapWarnings(warn)).toHaveLength(1);
+    });
+
+    it('a style restored after a lost context keeps what was decided', async () => {
+      const warn = warnings();
+      const { map } = await decked();
+      const without = filters(map);
+      await loseAndRestore(map);
+      await expect.poll(() => decksDrawn(map)).toBe(1);
+      expect(filters(map)).toEqual(without);
+      expect(onTheGround(map)).toBe(0);
+      // the other way: out of use while the context is lost, and still so after another loss
+      await loseAndRestore(map, () => flags.reply!(FAILED));
+      for (let loss = 0; loss < 2; loss++) {
+        await idle(map);
+        expect(filters(map)).toEqual(roads);
+        expect(onTheGround(map)).toBeGreaterThan(0);
+        expect(decksDrawn(map)).toBe(0);
+        if (loss === 0) await loseAndRestore(map);
+      }
+      expect(mapWarnings(warn)).toEqual([WARNED]);
+    });
+  });
 
   /** The drawing buffer of the next frame. */
   const drawnPixels = (map: MapLibreMap) =>
