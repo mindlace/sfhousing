@@ -121,13 +121,23 @@ describe('bridge decks', () => {
     light: '811604ecf4cbf4c8ad5f4927081084716ec18505e83ff0f0033ce70be222f72a',
     dark: 'c17bbfdcc714a057450e3f22b2b856e7e0fba0427278f7e947ce277c5ab7f32f'
   };
-  const hash = (m: Manifest, theme: Theme) =>
-    createHash('sha256')
-      .update(JSON.stringify(buildStyle(m, theme)))
-      .digest('hex');
+  /** The style's hash with pedestrian areas over the water again, the one change made since. */
+  const hash = (m: Manifest, theme: Theme) => {
+    const style = buildStyle(m, theme);
+    const [moved] = style.layers.splice(
+      style.layers.findIndex((l) => l.id === 'landuse_pedestrian'),
+      1
+    );
+    style.layers.splice(
+      style.layers.findIndex((l) => l.id === 'landuse_pier'),
+      0,
+      moved
+    );
+    return createHash('sha256').update(JSON.stringify(style)).digest('hex');
+  };
   const { decks: _decks, ...plain } = raw;
 
-  it('without decks is the style as it was, to the byte', () => {
+  it('without decks is the style as it was, to the byte, but for where pedestrian areas lie', () => {
     const m = plain as unknown as Manifest;
     for (const theme of themes) {
       expect(hash(m, theme)).toBe(BEFORE[theme]);

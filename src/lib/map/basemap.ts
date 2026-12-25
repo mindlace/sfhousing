@@ -28,7 +28,20 @@ function roadsClone(l: LayerSpecification): LayerSpecification {
   } as LayerSpecification;
 }
 
-/** The basemap's layers but pois, buildings and every icon; the roads' clones with `splitRoads`. */
+/**
+ * The layers with pedestrian areas directly under the water, not over it. They hold the bridges'
+ * outlines, which would lie on the bay as a pale strip; on land they are the land's own colour.
+ */
+function pedestrianUnderWater(all: LayerSpecification[]): LayerSpecification[] {
+  const pedestrian = all.filter((l) => l.id === 'landuse_pedestrian');
+  const others = all.filter((l) => l.id !== 'landuse_pedestrian');
+  return others.flatMap((l) => (l.id === 'water' ? [...pedestrian, l] : [l]));
+}
+
+/**
+ * The basemap's layers but pois, buildings and every icon, with pedestrian areas under the water;
+ * the roads' clones with `splitRoads`.
+ */
 export function basemapLayers(flavor: Flavor, splitRoads: boolean): LayerSpecification[] {
   const all = layers('protomaps', flavor, { lang: 'en' }) as LayerSpecification[];
   const kept = all.filter((l) => {
@@ -36,6 +49,9 @@ export function basemapLayers(flavor: Flavor, splitRoads: boolean): LayerSpecifi
     const layout = (l as { layout?: Record<string, unknown> }).layout;
     return layout?.['icon-image'] === undefined;
   });
-  if (!splitRoads) return kept;
-  return kept.flatMap((l) => (sourceLayerOf(l) === ROADS_SOURCE_LAYER ? [l, roadsClone(l)] : [l]));
+  const ordered = pedestrianUnderWater(kept);
+  if (!splitRoads) return ordered;
+  return ordered.flatMap((l) =>
+    sourceLayerOf(l) === ROADS_SOURCE_LAYER ? [l, roadsClone(l)] : [l]
+  );
 }
