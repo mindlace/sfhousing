@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -149,7 +149,7 @@ describe('copyDataset', () => {
   function serving(bodies: ReadonlyMap<string, Uint8Array>) {
     const asked: string[] = [];
     const fetchImpl = (async (input: string | URL | Request) => {
-      const key = String(input).replace('https://o.test/', '');
+      const key = new URL(String(input)).pathname.slice(1);
       asked.push(key);
       const body = bodies.get(key);
       return body ? new Response(new Uint8Array(body)) : new Response(null, { status: 404 });
@@ -173,6 +173,81 @@ describe('copyDataset', () => {
     for (const f of files) expect(put.get(f.key)!.equals(Buffer.from(f.body)), f.key).toBe(true);
     expect([...put.keys()].at(-1)).toBe('data/fixture-1/manifest.json');
     expect(r).toEqual({ loaded: files.length, skippedGlyphs: 768 - 3 });
+  });
+
+  /** The fixture by content as a version made of two groups, with the objects that are published. */
+  async function withGroups() {
+    const { manifest: m, files } = await toContentForm(FIXTURE, 'fixture-1');
+    const keys = { simulation: '0123456789abcdef', map: 'fedcba9876543210' };
+    const checks = { 'project-histories.json': '{"h":1}', 'record-targets.json': '{"r":1}' };
+    const dir = tempDir();
+    for (const [name, text] of Object.entries(checks)) writeFileSync(join(dir, name), text);
+    const checkFiles = await addressFiles(dir, Object.keys(checks));
+    const named = await addressFiles(FIXTURE, ['neighborhoods.geojson']);
+    const part = { counts: {}, warnings: [], sharedWarnings: 0, timings: {}, wrote: {} };
+    const list = (group: 'simulation' | 'map', own: object, kept: typeof checkFiles) => ({
+      schema: 1,
+      group,
+      key: keys[group],
+      files: named,
+      checkFiles: kept,
+      part: { ...part, ...own },
+      packages: { node: '24.0.0', platform: 'darwin-arm64' }
+    });
+    const lists = {
+      simulation: list(
+        'simulation',
+        { chunks: [], reencodeIdentical: true, checks: [] },
+        checkFiles
+      ),
+      map: list('map', { overtureContrib: [] }, [])
+    };
+    const text = (json: unknown) => new TextEncoder().encode(JSON.stringify(json));
+    const listKeys = [
+      `data/groups/simulation/${keys.simulation}.json`,
+      `data/groups/map/${keys.map}.json`
+    ];
+    const bodies = new Map(files.map((f) => [f.key, f.body]));
+    bodies.set('data/fixture-1/manifest.json', text({ ...m, groups: keys }));
+    bodies.set(listKeys[0], text(lists.simulation));
+    bodies.set(listKeys[1], text(lists.map));
+    for (const f of checkFiles) bodies.set(f.url.slice(1), readFileSync(join(dir, f.name)));
+    return { bodies, listKeys, checkKeys: checkFiles.map((f) => f.url.slice(1)) };
+  }
+
+  it("copies the groups' lists and the record check's files, the manifest still last", async () => {
+    const { bodies, listKeys, checkKeys } = await withGroups();
+    const put = new Map<string, Buffer>();
+    await copyDataset({ ...source, out: null }, serving(bodies).fetchImpl, (key, file) =>
+      put.set(key, readFileSync(file))
+    );
+    for (const key of [...listKeys, ...checkKeys])
+      expect(put.get(key)?.equals(Buffer.from(bodies.get(key)!)), key).toBe(true);
+    const order = [...put.keys()];
+    // A list says that all its files are there.
+    for (const key of checkKeys)
+      expect(order.indexOf(key)).toBeLessThan(order.indexOf(listKeys[0]));
+    expect(order.at(-1)).toBe('data/fixture-1/manifest.json');
+  });
+
+  it('puts no manifest when a list is not there', async () => {
+    const { bodies, listKeys } = await withGroups();
+    bodies.delete(listKeys[1]);
+    const puts: string[] = [];
+    await expect(
+      copyDataset({ ...source, out: null }, serving(bodies).fetchImpl, (key) => puts.push(key))
+    ).rejects.toThrow(`/${listKeys[1]} is not published`);
+    expect(puts).not.toContain('data/fixture-1/manifest.json');
+  });
+
+  it("asks for no list with --out: a folder holds the dataset's own files", async () => {
+    const { bodies, checkKeys } = await withGroups();
+    const { asked, fetchImpl } = serving(bodies);
+    const out = tempDir();
+    await copyDataset({ ...source, out }, fetchImpl);
+    expect(asked.filter((k) => k.includes('/groups/') || checkKeys.includes(k))).toEqual([]);
+    expect(existsSync(join(out, 'manifest.json'))).toBe(true);
+    expect(existsSync(join(out, 'record-targets.json'))).toBe(false);
   });
 
   it('writes readable names with --out, both for two files with the same bytes', async () => {

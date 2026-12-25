@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "55e0e560-e863-4cde-b714-7746b859a118",
+  "lots": ["9900024H","9900026"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west part of the shed's walls and roof under the Bay Bridge",
+      "value": "the section seen east of the bridge, run on to the west wall",
+      "why": "the bridge deck hides most of it from the LiDAR and the aerial"
+    },
+    {
+      "what": "depth of the west front's parapet",
+      "value": "0.5 m",
+      "why": "the points show its top, at 13.9 m, and not its back"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53591.602,28357.372],"angle":17.2},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-115.5,-25.2],[113.4,-25.2],[113.4,24],[-78,24],[-89.1,22.6],[-99,20.2],[-107.2,17.5],[-107.2,24.5],[-111.6,24.5]]},{"z":12.6}]},
+      {"name":"south roof","levels":[{"z":0,"outline":[[-115.5,-25.2],[113.4,-25.2],[113.4,-0.5],[-113.56,-0.5]]},{"z":12.6,"outline":[[-115.5,-25.2],[113.4,-25.2],[113.4,-0.5],[-113.56,-0.5]]},{"z":13.5,"outline":[[-113.57,-0.6],[113.4,-0.6],[113.4,-0.5],[-113.56,-0.5]]}]},
+      {"name":"north roof","levels":[{"z":0,"outline":[[-113.56,-0.5],[113.4,-0.5],[113.4,16.5],[-112.23,16.5]]},{"z":12.9,"outline":[[-113.56,-0.5],[113.4,-0.5],[113.4,16.5],[-112.23,16.5]]},{"z":13.5,"outline":[[-113.56,-0.5],[113.4,-0.5],[113.4,-0.4],[-113.55,-0.4]]}]},
+      {"name":"north eave","levels":[{"z":0,"outline":[[-78,16.5],[113.4,16.5],[113.4,24],[-78,24]]},{"z":12.6,"outline":[[-78,16.5],[113.4,16.5],[113.4,24],[-78,24]]},{"z":12.9,"outline":[[-78,16.5],[113.4,16.5],[113.4,16.6],[-78,16.6]]}]},
+      {"name":"monitor","levels":[{"z":0,"outline":[[-114.06,-6.8],[113.4,-6.8],[113.4,5.9],[-113.06,5.9]]},{"z":15.5,"outline":[[-114.06,-6.8],[113.4,-6.8],[113.4,5.9],[-113.06,5.9]]},{"z":15.8,"outline":[[-113.56,-0.5],[113.4,-0.5],[113.4,-0.4],[-113.55,-0.4]]}]},
+      {"name":"west parapet","levels":[{"z":0,"outline":[[-115.5,-25.2],[-115,-25.2],[-111.1,24.5],[-111.6,24.5]]},{"z":13.9}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "897e9e39f13d6c88fbd48a66b7b8667ecfc09bea72e0d648779427258b6acefe",
+      "today": "1f9f99af2042668513b1137bdda3fdfa27d92cc1114ed9d7f3679863a9273a22",
+      "points": "e2727cb32025013e43762e34f44f87ebe02dbbd7fee41ecd65d5f42cf0ea6c54"
+    },
+    "points": 2430812,
+    "today": {
+      "wallM": 1.475,
+      "roofM": 0.585,
+      "triangles": 1574
+    },
+    "model": {
+      "wallM": 1.179,
+      "roofM": 0.528,
+      "triangles": 90
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "22f78535-d6c4-4452-a80c-ba098d1c0756",
+  "lots": ["4226021","4226025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "strip along the north edge",
+      "value": "solid from the ground to 8.0 m",
+      "why": "the footprint takes in the edge of the next building's roof; drawn so that no gap opens between the two"
+    },
+    {
+      "what": "north and east walls",
+      "value": "straight down from the roof edge",
+      "why": "the neighbours stand against them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53082.103,24308.436],"angle":4.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.12,-11.92,15.5,10.8]},{"z":4.36},{"z":5.55,"rect":[-15.12,-11.92,0,10.8]},{"z":7,"rect":[-15.12,-11.92,-15.02,10.8]}]},
+      {"name":"west parapet","box":[-15.12,-11.92,4,-14.75,10.8,7.4]},
+      {"name":"south parapet west","box":[-15.12,-11.92,4,-5,-11.45,7.42]},
+      {"name":"south parapet middle","box":[-5.1,-11.92,4,5,-11.45,6.46]},
+      {"name":"south parapet east","box":[4.9,-11.92,4,15.5,-11.45,5.45]},
+      {"name":"east parapet","box":[15,-11.92,4,15.5,10.8,5.3]},
+      {"name":"north strip","box":[-15.12,10.6,0,15.5,12.1,8]},
+      {"name":"north parapet","box":[-15.12,10.6,7,15.5,11.1,8.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "230953452c1b601c776421e7263f0228fcedbc4fefe0a1cf13aab91d3d1ea061",
+      "today": "b94f8f0f01c34bafcc5b1b6819ecf2a534859f14ead74f500e5a3805e5c5fca5",
+      "points": "ff0b86debcc9a0c17cb3540da60c065c07eaf5ae81f54c5cb003bc3ca4ae8b8c"
+    },
+    "points": 51521,
+    "today": {
+      "wallM": 0.163,
+      "roofM": 0.117,
+      "triangles": 300
+    },
+    "model": {
+      "wallM": 0.109,
+      "roofM": 0.053,
+      "triangles": 74
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

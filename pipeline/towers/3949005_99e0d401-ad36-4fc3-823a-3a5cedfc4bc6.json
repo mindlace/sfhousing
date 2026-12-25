@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "99e0d401-ad36-4fc3-823a-3a5cedfc4bc6",
+  "lots": ["3949005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "under the deck and ramps",
+      "value": "solid to the ground",
+      "why": "the points show the top and little of the inside"
+    },
+    {
+      "what": "north-west stair house",
+      "value": "2.9 m above the deck",
+      "why": "built after the points; its height is judged from its shadow in the 2025 aerial"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the top edge only roughly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52801.609,25789.769],"angle":4.4},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"deck","levels":[{"z":0,"outline":[[-36.3,-32.4],[36,-32.4],[36,-5],[28.3,-5],[28.3,21],[27.1,24],[24.5,25.2],[-10.2,25.2],[-10.2,33.4],[-36.3,33.4]]},{"z":7.1}]},
+      {"name":"north ramp","levels":[{"z":0,"rect":[-10.2,25,24.1,33.4]},{"z":0.7},{"z":4.1,"rect":[24,25,24.1,33.4]}]},
+      {"name":"ramp corner","levels":[{"z":0,"outline":[[24,23],[27,21.9],[37.1,21.9],[37.1,29],[36,32],[33.5,33.4],[24,33.4]]},{"z":4.1}]},
+      {"name":"east ramp","levels":[{"z":0,"rect":[28,-5,36,22]},{"z":4.1},{"z":7.1,"rect":[28,-5,36,-4.9]}]},
+      {"name":"ledge beside the ramp","levels":[{"z":0,"rect":[35.8,3,37.1,22]},{"z":4.1},{"z":6.2,"rect":[35.8,3,37.1,3.1]}]},
+      {"name":"east ledge","box":[35.8,-12.5,0,37.1,3.1,6.2]},
+      {"name":"south-east ledge","box":[35.8,-32.4,0,37.1,-19,6.2]},
+      {"name":"north ramp parapet","levels":[{"z":0,"rect":[-10.2,33,24.1,33.4]},{"z":1.8},{"z":5.2,"rect":[24,33,24.1,33.4]}]},
+      {"name":"corner parapet","levels":[{"z":3,"outline":[[24,33],[33.4,33],[35,31.9],[35.6,29.8],[35.6,21.9],[36,21.9],[36,32],[33.5,33.4],[24,33.4]]},{"z":5.2}]},
+      {"name":"east ramp parapet","levels":[{"z":3,"rect":[35.6,-5,36,22]},{"z":5.2},{"z":8.3,"rect":[35.6,-5,36,-4.9]}]},
+      {"name":"east parapet","box":[35.6,-32.4,6,36,-4.9,8.3]},
+      {"name":"south parapet","box":[-36.3,-32.4,6,36,-32,8.3]},
+      {"name":"north parapet","box":[-36.3,33,6,-10.2,33.4,8.3]},
+      {"name":"ramp foot parapet","box":[-10.6,24.8,6,-10.2,33.4,8.3]},
+      {"name":"ramp side parapet","levels":[{"z":6,"outline":[[-10.6,24.8],[24.4,24.8],[26.8,23.7],[27.9,20.9],[27.9,-14],[28.3,-14],[28.3,21],[27.1,24],[24.5,25.2],[-10.6,25.2]]},{"z":8.3}]},
+      {"name":"stair curb","levels":[{"z":6,"rect":[29.7,-28.4,34.1,-23.2],"holes":[[[30.2,-27.9],[30.2,-23.7],[33.6,-23.7],[33.6,-27.9]]]},{"z":8.3}]},
+      {"name":"stair house","box":[-36.3,17,6,-32.8,23,10]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f8dcb6c2c4ebbbe2653ca54c1cc69374b0b7d0c036cfa497f62d591f6752a58e",
+      "today": "3a3c941b7b0d06a4a624f1445620ceacae9b6609103f00bbfec4935a77c699e8",
+      "points": "655b7bb01ac4e6be35015dd6cc9d54e06dd9c3a9aa88fe35a7784b66bb2448a4"
+    },
+    "points": 331763,
+    "today": {
+      "wallM": 1.008,
+      "roofM": 0.309,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.478,
+      "roofM": 0.177,
+      "triangles": 218
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

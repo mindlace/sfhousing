@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a4b96e54-1a7d-4a61-bc1e-e08ba052dcfe",
+  "lots": ["4700052"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "covered walk thickness",
+      "value": "0.25 m",
+      "why": "only its top has clear points; its posts are left out"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54560.531,21707.993],"angle":-38.3},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"low building","levels":[{"z":0,"outline":[[-19.85,-13.35],[16.75,-11.65],[15.95,5.3],[15.4,15.55],[6.8,15.55],[6.8,5.2],[-16.6,4.35],[-17.05,-6.1],[-20.1,-6.25]]},{"z":3.68}]},
+      {"name":"vaulted hall","levels":[{"z":3,"outline":[[-6.81,-12.54],[11.49,-11.58],[10.6,5.32],[-7.7,4.36]]},{"z":5.25,"outline":[[-6.81,-12.54],[11.49,-11.58],[10.6,5.32],[-7.7,4.36]]},{"z":5.3,"outline":[[-6.84,-11.94],[11.46,-10.98],[10.65,4.32],[-7.65,3.36]]},{"z":6.45,"outline":[[-6.93,-10.34],[11.37,-9.38],[10.73,2.87],[-7.57,1.91]]},{"z":7.4,"outline":[[-7.02,-8.69],[11.28,-7.73],[10.82,1.12],[-7.48,0.16]]},{"z":8,"outline":[[-7.1,-6.99],[11.2,-6.03],[10.91,-0.48],[-7.39,-1.44]]},{"z":8.33,"outline":[[-7.21,-4.99],[11.09,-4.03],[11.02,-2.73],[-7.28,-3.69]]}]},
+      {"name":"covered walk by the hall","box":[-7.2,4.3,2.25,6.9,5.75,2.5]},
+      {"name":"covered walk by the wing","box":[4.5,4.4,2.25,6.9,16.2,2.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "496d55728fb4799b2e1126e7336e32014bb87734eed04cc325c3a0057b8c85e8",
+      "today": "cb35c7aa44830a0baaca97a1f9123b8333cc616e3c2bc7287cd3c072f7644103",
+      "points": "2c60159f8b17eb16b87d80667cc2443e3c8de424d8927fd852670a931440d74a"
+    },
+    "points": 70273,
+    "today": {
+      "wallM": 2.837,
+      "roofM": 0.346,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 2.857,
+      "roofM": 0.29,
+      "triangles": 124
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

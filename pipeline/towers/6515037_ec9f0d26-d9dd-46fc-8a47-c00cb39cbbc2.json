@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ec9f0d26-d9dd-46fc-8a47-c00cb39cbbc2",
+  "lots": ["6515037"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solar arrays",
+      "value": "solid wedges",
+      "why": "the points show the tilted panels only, not the racks below"
+    },
+    {
+      "what": "cornice soffit height",
+      "value": "8.0 m",
+      "why": "wall points stop there; the underside is not seen"
+    },
+    {
+      "what": "south canopy thickness and outer edge",
+      "value": "0.3 m thick, to y -15.0",
+      "why": "the points show its top only, and trees hide its edge"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from a band of points one or two cells wide"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50624.878,24096.166],"angle":4.2},
+  "pastFootprintM": 3.1,
+  "shape": {
+    "solids": [
+      {"name":"school","levels":[{"z":0,"outline":[[-16.4,-11.5],[-11.1,-11.5],[-11.1,-13.2],[-6,-13.2],[-6,-13.8],[-2.1,-13.8],[-2.1,-12.3],[1.5,-12.3],[1.5,-13.8],[5.2,-13.8],[5.2,-12.3],[8.8,-12.3],[8.8,-13.8],[12.5,-13.8],[12.5,-12.3],[16.4,-12.3],[16.4,8.8],[9.2,8.8],[9.2,1.1],[-2.9,1.1],[-2.9,12.9],[-16.4,12.9]]},{"z":8.4}]},
+      {"name":"cornice","levels":[{"z":8,"outline":[[-17.2,-11.8],[-4.7,-11.8],[-4.7,-10.7],[-15.2,-10.7],[-15.2,10.9],[-2.4,10.9],[-2.4,13.2],[-17.2,13.2]]},{"z":8.4},{"z":10,"outline":[[-17.2,-11.8],[-4.7,-11.8],[-4.7,-10.7],[-16.3,-10.7],[-16.3,12],[-2.4,12],[-2.4,13.2],[-17.2,13.2]]}]},
+      {"name":"north-west roof","levels":[{"z":8.3,"outline":[[-15.6,2.2],[-2.9,2.2],[-2.9,11],[-15.6,11]]},{"z":9.4,"outline":[[-15.6,6.2],[-2.9,6.2],[-2.9,6.3],[-15.6,6.3]]}]},
+      {"name":"bay west","levels":[{"z":8,"outline":[[-6,-13.8],[-2.1,-13.8],[-2.1,-10],[-2.5,-10],[-2.5,-13.4],[-5.6,-13.4],[-5.6,-10],[-6,-10]]},{"z":9.1}]},
+      {"name":"bay middle","levels":[{"z":8,"outline":[[1.5,-13.8],[5.2,-13.8],[5.2,-10],[4.8,-10],[4.8,-13.4],[1.9,-13.4],[1.9,-10],[1.5,-10]]},{"z":9.1}]},
+      {"name":"bay east","levels":[{"z":8,"outline":[[8.8,-13.8],[12.5,-13.8],[12.5,-10],[12.1,-10],[12.1,-13.4],[9.200000000000001,-13.4],[9.200000000000001,-10],[8.8,-10]]},{"z":9.1}]},
+      {"name":"north hall","levels":[{"z":0,"outline":[[-3.1,0.9],[9.4,0.9],[9.4,12.4],[-3.1,12.4]]},{"z":5.2},{"z":6.4,"outline":[[-3.1,6.3],[9.4,6.3],[9.4,6.4],[-3.1,6.4]]}]},
+      {"name":"north-east wing","levels":[{"z":0,"outline":[[9,8.6],[17.9,8.6],[17.9,12.9],[9,12.9]]},{"z":4.7}]},
+      {"name":"north-east wing parapet","levels":[{"z":4,"outline":[[17.5,8.6],[17.9,8.6],[17.9,12.9],[9,12.9],[9,12.5],[17.5,12.5]]},{"z":5.75}]},
+      {"name":"north-east wing head","box":[9,8.6,0,10.4,12.9,6.5]},
+      {"name":"solar array south-west","levels":[{"z":8.2,"outline":[[-12.2,-7.7],[-3.6,-7.7],[-3.6,-2.6],[-12.2,-2.6]]},{"z":8.45},{"z":9.45,"outline":[[-12.2,-2.7],[-3.6,-2.7],[-3.6,-2.6],[-12.2,-2.6]]}]},
+      {"name":"solar array south","levels":[{"z":8.2,"outline":[[-0.6,-8],[3.7,-8],[3.7,-4.9],[-0.6,-4.9]]},{"z":8.45},{"z":9.05,"outline":[[-0.6,-5],[3.7,-5],[3.7,-4.9],[-0.6,-4.9]]}]},
+      {"name":"solar array south-east","levels":[{"z":8.2,"outline":[[6.6,-8.1],[15.2,-8.1],[15.2,-3.1],[6.6,-3.1]]},{"z":8.45},{"z":9.45,"outline":[[6.6,-3.2],[15.2,-3.2],[15.2,-3.1],[6.6,-3.1]]}]},
+      {"name":"solar array middle","levels":[{"z":8.2,"outline":[[-1.6,-2.6],[1.6,-2.6],[1.6,0.6],[-1.6,0.6]]},{"z":8.45},{"z":9.1,"outline":[[-1.6,0.5],[1.6,0.5],[1.6,0.6],[-1.6,0.6]]}]},
+      {"name":"solar array east","levels":[{"z":8.2,"outline":[[10.2,-1.2],[14.5,-1.2],[14.5,2.2],[10.2,2.2]]},{"z":8.45},{"z":9.2,"outline":[[10.2,2.1],[14.5,2.1],[14.5,2.2],[10.2,2.2]]}]},
+      {"name":"solar array north-east","levels":[{"z":8.2,"outline":[[9.6,3.3],[14,3.3],[14,8.2],[9.6,8.2]]},{"z":8.45},{"z":9.6,"outline":[[9.6,8.1],[14,8.1],[14,8.2],[9.6,8.2]]}]},
+      {"name":"south canopy","box":[-12,-15,2.4,17.6,-11.4,2.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3b908766b13e63a5ebd690d63c29711f7fc4c83716462dd9c24ffbb47ed53c2f",
+      "today": "e25cc6ef55e5593bed0e94cff4dc13ed55bad2ca32c106fe6d2e00b95e8433c7",
+      "points": "23d2ba6ad3309f6040be9b5f109fa94289fd73abab7edf58c4988e303767a394"
+    },
+    "points": 108503,
+    "today": {
+      "wallM": 0.643,
+      "roofM": 0.279,
+      "triangles": 664
+    },
+    "model": {
+      "wallM": 0.505,
+      "roofM": 0.255,
+      "triangles": 496
+    },
+    "pastFootprintM": 3.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

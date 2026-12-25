@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4ea7bdbf-12f2-49cb-9af5-5afede679653",
+  "lots": ["5310001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "curved canopy's thickness",
+      "value": "0.4 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "rear entrance",
+      "value": "solid to the ground",
+      "why": "the points show its top and front, not whether it is open"
+    },
+    {
+      "what": "parapet's thickness",
+      "value": "0.5 m",
+      "why": "read from the roof points, which are coarse at the edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53381.763,22270.601],"angle":-35.5},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"main wing","levels":[{"z":0,"rect":[-46.9,-2.8,16.6,17.5]},{"z":9.15},{"z":9.15,"rect":[-46.9,-2.8,16.6,17.5],"holes":[[[-46.4,-2.3],[16.1,-2.3],[16.1,17],[-46.4,17]]]},{"z":9.85}]},
+      {"name":"west end","levels":[{"z":0,"rect":[-50.5,5.4,-46.8,14.9]},{"z":8.3}]},
+      {"name":"link","levels":[{"z":0,"rect":[16.2,-2.8,20.6,6.1]},{"z":10.1}]},
+      {"name":"link, low part","levels":[{"z":0,"rect":[16.5,6,20.6,9.5]},{"z":8.5}]},
+      {"name":"east hall","levels":[{"z":0,"rect":[20.5,-2.8,42.5,15.9]},{"z":10.2}]},
+      {"name":"east strip","levels":[{"z":0,"outline":[[38.2,-6.1],[46,-6.1],[46,19.7],[41.8,19.7],[41.8,-2.7],[38.2,-2.7]]},{"z":6.9}]},
+      {"name":"south hall","levels":[{"z":0,"rect":[16,-26.4,38.3,-2.3]},{"z":11.3}]},
+      {"name":"south end","levels":[{"z":0,"rect":[20,-30.1,32,-26.3]},{"z":10.3}]},
+      {"name":"south stair","levels":[{"z":0,"rect":[28.6,-31.5,31.9,-26.3]},{"z":11.4}]},
+      {"name":"penthouse","box":[-26.1,-1,9,-22,6,10.95]},
+      {"name":"curved canopy","levels":[{"z":4.3,"outline":[[-16.8,17.4],[-3.4,17.4],[-3.4,18.1],[-5.6,18.9],[-10,19.3],[-14.6,18.9],[-16.8,18.1]]},{"z":4.7}]},
+      {"name":"rear entrance","levels":[{"z":0,"rect":[-20.8,-4.2,-15.5,-2.7]},{"z":4.6}]},
+      {"name":"low annex","levels":[{"z":0,"rect":[-48.3,-18.8,-26.6,-8.2]},{"z":0.4},{"z":1.3,"rect":[-48.3,-8.3,-26.6,-8.2]}]},
+      {"name":"annex stair","levels":[{"z":0,"rect":[-26.7,-18.6,-22.8,-15.5]},{"z":2.3}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f33c0eb55dcb8a769e6168614d11b87b492ab21bf0731ee326cd81c6e7c8d008",
+      "today": "462f5cffdc9863986c823ec50e9c9513f572ed2ea2324d079b18ab9aedc5bfad",
+      "points": "77d071502f507a4c73456197126718df91390d39a58e4d09766d81dab1de0593"
+    },
+    "points": 238113,
+    "today": {
+      "wallM": 0.498,
+      "roofM": 0.792,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 0.244,
+      "roofM": 0.166,
+      "triangles": 272
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.431,
+    "pastSilentShare": 0.04
+  }
+}

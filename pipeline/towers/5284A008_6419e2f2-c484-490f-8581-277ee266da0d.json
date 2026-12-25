@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6419e2f2-c484-490f-8581-277ee266da0d",
+  "lots": ["5284A008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long walls drawn at the eaves",
+      "value": "y -30.7 and 31.2",
+      "why": "the points put the walls 0.3 to 0.5 m behind the roof edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52475.403,23113.553],"angle":-35.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-85.8,-30.7,85.9,31.2]},{"z":4.95,"rect":[-85.8,-30.7,85.9,31.2]},{"z":10,"rect":[-85.8,0.35,85.9,0.45]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cbb0d05bcbf536e66401eb24d8b39bd30a12cf90ddca855a4416293698546177",
+      "today": "056a2dd53dada7e2f322a236ec5f775bd01e8e3f609d4a437aad4aa031cb53ec",
+      "points": "c3a2fb167f53d535b23c6f622300f0cacf0363f111d29ce1587062999f6e257a"
+    },
+    "points": 908653,
+    "today": {
+      "wallM": 0.309,
+      "roofM": 0.688,
+      "triangles": 1624
+    },
+    "model": {
+      "wallM": 0.214,
+      "roofM": 0.064,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

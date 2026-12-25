@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "85e840d8-b598-4da3-960e-e95d9471ae71",
+  "lots": ["4017002","4017003"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls against the neighbours",
+      "value": "straight down from the roof edge",
+      "why": "the buildings north, south and west hide the lower walls from the points"
+    },
+    {
+      "what": "roof plant",
+      "value": "one box to 20.6 m",
+      "why": "the points show a cluster of ducts and units, drawn as one"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51481.232,25385.657],"angle":4.1},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"rect":[-15.2,-12.1,15.15,11.8]},{"z":18.2}]},
+      {"name":"west parapet","box":[-15.2,-8,17,-14.9,11.8,19.1]},
+      {"name":"north parapet","box":[-15.2,11.3,17,15.15,11.8,19.1]},
+      {"name":"east parapet","box":[14.75,-12.1,17,15.15,11.8,19.3]},
+      {"name":"south-west stair house","box":[-15.4,-12.1,17,-9.4,-8.9,22.1]},
+      {"name":"north-east stair house","box":[11.5,8.6,17,13.9,11.8,21.2]},
+      {"name":"roof plant","box":[-14.1,-1.9,17,-10.6,5.2,20.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "346ebf3fc6650d42bc2201006802d7b446e1f7f948c610e7e0005fde96eee316",
+      "today": "eb2aa54ff87a225fe89f217d310e6357a6e4d180f68f62aadfb5c8df3dbaeae7",
+      "points": "5795b635e5ea4bd62e7a0a2eb0629642cd1dfb62c4a19111e162c4a6259416f7"
+    },
+    "points": 80472,
+    "today": {
+      "wallM": 0.31,
+      "roofM": 0.348,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.251,
+      "roofM": 0.206,
+      "triangles": 96
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4ca026ef-c6cd-464f-be73-2d34c68b1b10",
+  "lots": ["4231002","4231004","4231005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.2 m at the wall, 0.6 m at the outer edge",
+      "why": "only its upper face has points"
+    },
+    {
+      "what": "canopy support",
+      "value": "hung from the warehouse wall to the east, open below",
+      "why": "no wall points stand under its outer edge; the brackets on top run to that wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53502.887,24518.807],"angle":4.3},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"rect":[-18,-29.9,11.5,-17.4]},{"z":5.8},{"z":6.5,"rect":[-4.35,-29.9,-4.25,-17.4]}]},
+      {"name":"loading canopy","levels":[{"z":4.5,"rect":[10.9,-15,15.6,55]},{"z":4.7},{"z":5.1,"rect":[10.9,-15,11,55]}]},
+      {"name":"canopy bracket 1","levels":[{"z":4.6,"rect":[12.2,-14.4,15.6,-14]},{"z":5},{"z":5.65,"rect":[15.3,-14.4,15.6,-14]}]},
+      {"name":"canopy bracket 2","levels":[{"z":4.6,"rect":[12.2,-6.8,15.6,-6.4]},{"z":5},{"z":5.65,"rect":[15.3,-6.8,15.6,-6.4]}]},
+      {"name":"canopy bracket 3","levels":[{"z":4.6,"rect":[12.2,0.8,15.6,1.2]},{"z":5},{"z":5.65,"rect":[15.3,0.8,15.6,1.2]}]},
+      {"name":"canopy bracket 4","levels":[{"z":4.6,"rect":[12.2,8.4,15.6,8.8]},{"z":5},{"z":5.65,"rect":[15.3,8.4,15.6,8.8]}]},
+      {"name":"canopy bracket 5","levels":[{"z":4.6,"rect":[12.2,16,15.6,16.4]},{"z":5},{"z":5.65,"rect":[15.3,16,15.6,16.4]}]},
+      {"name":"canopy bracket 6","levels":[{"z":4.6,"rect":[12.2,23.6,15.6,24]},{"z":5},{"z":5.65,"rect":[15.3,23.6,15.6,24]}]},
+      {"name":"canopy bracket 7","levels":[{"z":4.6,"rect":[12.2,31.2,15.6,31.6]},{"z":5},{"z":5.65,"rect":[15.3,31.2,15.6,31.6]}]},
+      {"name":"canopy bracket 8","levels":[{"z":4.6,"rect":[12.2,38.8,15.6,39.2]},{"z":5},{"z":5.65,"rect":[15.3,38.8,15.6,39.2]}]},
+      {"name":"canopy bracket 9","levels":[{"z":4.6,"rect":[12.2,46.6,15.6,47]},{"z":5},{"z":5.65,"rect":[15.3,46.6,15.6,47]}]},
+      {"name":"canopy bracket 10","levels":[{"z":4.6,"rect":[12.2,54.1,15.6,54.5]},{"z":5},{"z":5.65,"rect":[15.3,54.1,15.6,54.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7460f15b4a7a340675dd675512873765ff1630639a55d5dc7b0ffd9e77ada41f",
+      "today": "afc16536735d40a4ae4ddb546f9c0c2c95010d8a229e516a40af8141d3e7c00a",
+      "points": "bb86094653e752bf3fe96d577f4c59ee82c5b54d1e87036c1f44f274d29b9b9f"
+    },
+    "points": 141753,
+    "today": {
+      "wallM": 0.534,
+      "roofM": 0.633,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 1.979,
+      "roofM": 0.519,
+      "triangles": 234
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

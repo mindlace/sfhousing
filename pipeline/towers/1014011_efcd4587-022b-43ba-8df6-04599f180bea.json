@@ -1,0 +1,78 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "efcd4587-022b-43ba-8df6-04599f180bea",
+  "lots": ["1014011","1014012","1014037"],
+  "name": {"text":"Claire Lilienthal Madison Campus","source":"OpenStreetMap way 162591419, 3950 Sacramento Street"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023",
+    "OpenStreetMap way 162591419 (name), ODbL"
+  ],
+  "guesses": [
+    {
+      "what": "ground under the east and north covered ways",
+      "value": "solid",
+      "why": "the covered ways are roofs seen from above; how open they are does not show"
+    },
+    {
+      "what": "court stair",
+      "value": "solid to the ground",
+      "why": "only its roof is well seen"
+    },
+    {
+      "what": "roof under the north-east trees",
+      "value": "carried on to the end of the wing",
+      "why": "trees hide the last metres"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47297.482,28116.912],"angle":10.4},
+  "pastFootprintM": 3.2,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"outline":[[-28.4,-14.3],[-14.4,-14.3],[-14.4,14.7],[-28.4,14.7]]},{"z":5.45},{"z":9.05,"outline":[[-21.35,-14.3],[-21.25,-14.3],[-21.25,14.7],[-21.35,14.7]]}]},
+      {"name":"west skylights","box":[-24.2,-2,6,-18.8,3.4,8.72]},
+      {"name":"west corridor","box":[-14.5,-8,0,-11.4,11.3,3.1]},
+      {"name":"north-west link","box":[-14.5,11.2,0,-11.9,16.2,3.8]},
+      {"name":"north wing","levels":[{"z":0,"outline":[[-12,13.2],[12,13.2],[12,25.6],[-12,25.6]]},{"z":6.95},{"z":7.65,"outline":[[-12,13.2],[12,13.2],[12,24.2],[-12,24.2]]},{"z":9.7,"outline":[[-12,19.35],[12,19.35],[12,19.45],[-12,19.45]]}]},
+      {"name":"north wing low front","box":[-12,11.3,0,11.9,13.3,7.2]},
+      {"name":"north corridor","box":[-11.5,10.2,0,11.9,11.4,3.3]},
+      {"name":"court stair","box":[6.7,7.3,0,10.5,10.3,8.95]},
+      {"name":"east colonnade","box":[10,-16.6,0,11.9,11.4,3.35]},
+      {"name":"east wing low side","box":[11.8,-16.6,0,14.8,14.5,7.2]},
+      {"name":"low side south","box":[14.7,-16.6,0,16,-14.7,7.3]},
+      {"name":"low side north","box":[14.7,3.3,0,18,14.5,7.3]},
+      {"name":"east wing south","levels":[{"z":0,"outline":[[15.9,-22.7],[26,-22.7],[26,-14.8],[15.9,-14.8]]},{"z":7.3},{"z":8.28,"outline":[[15.9,-22.7],[24.45,-22.7],[24.45,-14.8],[15.9,-14.8]]},{"z":10.13,"outline":[[21.35,-22.7],[21.45,-22.7],[21.45,-14.8],[21.35,-14.8]]}]},
+      {"name":"east wing middle","levels":[{"z":0,"outline":[[15.9,-11.3],[26,-11.3],[26,3.7],[15.9,3.7]]},{"z":7.3},{"z":8.28,"outline":[[15.9,-11.3],[24.45,-11.3],[24.45,3.7],[15.9,3.7]]},{"z":10.13,"outline":[[21.35,-11.3],[21.45,-11.3],[21.45,3.7],[21.35,3.7]]}]},
+      {"name":"east wing north","levels":[{"z":0,"outline":[[15.9,7.1],[26,7.1],[26,14.5],[15.9,14.5]]},{"z":7.3},{"z":8.28,"outline":[[15.9,7.1],[24.45,7.1],[24.45,14.5],[15.9,14.5]]},{"z":10.13,"outline":[[21.35,7.1],[21.45,7.1],[21.45,14.5],[21.35,14.5]]}]},
+      {"name":"south shed roof","levels":[{"z":0,"outline":[[14.8,-14.8],[26,-14.8],[26,-11.3],[14.8,-11.3]]},{"z":7.3},{"z":10.97,"outline":[[14.8,-14.8],[14.9,-14.8],[14.9,-11.3],[14.8,-11.3]]}]},
+      {"name":"north shed roof","levels":[{"z":0,"outline":[[17.9,3.7],[26,3.7],[26,7.1],[17.9,7.1]]},{"z":7.3},{"z":9.98,"outline":[[17.9,3.7],[18,3.7],[18,7.1],[17.9,7.1]]}]},
+      {"name":"east wall strip","box":[25.9,-22.7,0,26.9,14.5,7.05]},
+      {"name":"east bay south","levels":[{"z":0,"outline":[[25.9,-12.8],[27.95,-12.8],[27.95,-6.9],[25.9,-6.9]]},{"z":6.67},{"z":7.25,"outline":[[25.9,-12.8],[26,-12.8],[26,-6.9],[25.9,-6.9]]}]},
+      {"name":"east bay north","levels":[{"z":0,"outline":[[25.9,-0.6],[27.95,-0.6],[27.95,11.7],[25.9,11.7]]},{"z":6.67},{"z":7.25,"outline":[[25.9,-0.6],[26,-0.6],[26,11.7],[25.9,11.7]]}]},
+      {"name":"south hall","levels":[{"z":0,"outline":[[-15.7,-21.4],[5.4,-21.4],[5.4,-6.2],[-15.7,-6.2]]},{"z":2.55},{"z":3.5,"outline":[[-15.7,-21.4],[5.4,-21.4],[5.4,-8.1],[-15.7,-8.1]]},{"z":6.85,"outline":[[-15.7,-14.85],[5.4,-14.85],[5.4,-14.75],[-15.7,-14.75]]}]},
+      {"name":"south hall east hip","levels":[{"z":0,"outline":[[5.3,-21.4],[7,-21.4],[9.4,-19],[9.4,-6.2],[5.3,-6.2]]},{"z":2.55},{"z":3.45,"outline":[[5.3,-21.4],[7,-21.4],[9.4,-19],[9.4,-8],[5.3,-8]]},{"z":5.4,"outline":[[5.3,-17.6],[5.35,-17.6],[5.5,-17.4],[5.5,-11.8],[5.3,-11.8]]}]},
+      {"name":"south hall west bay","levels":[{"z":0,"outline":[[-19.5,-18.9],[-17.9,-20.9],[-15.6,-20.9],[-15.6,-15],[-17.8,-15],[-19.5,-16.4]]},{"z":3.55},{"z":4.85,"outline":[[-16.7,-17.9],[-16.5,-18.3],[-15.6,-18.3],[-15.6,-17.3],[-16.5,-17.3],[-16.7,-17.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d4c03ff55ea07d9afe0c55a2ba6fe79fb153d0becdb0f723f16850ec79f6f0ab",
+      "today": "49367b62a96a9a4a4e9a9d88d2d9c825f6efa39444c269bc2dee9f5ce54b561d",
+      "points": "f578e2a8d157246eebaf6d9f61cddca75c44b858847eae1b0ee3832cf038cebc"
+    },
+    "points": 212447,
+    "today": {
+      "wallM": 0.611,
+      "roofM": 0.741,
+      "triangles": 938
+    },
+    "model": {
+      "wallM": 0.535,
+      "roofM": 0.15,
+      "triangles": 472
+    },
+    "pastFootprintM": 3.2,
+    "pastSupportM": 0.288,
+    "pastSilentShare": 0.08
+  }
+}

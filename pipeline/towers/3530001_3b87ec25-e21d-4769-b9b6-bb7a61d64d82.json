@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3b87ec25-e21d-4769-b9b6-bb7a61d64d82",
+  "lots": ["3530001","3530039"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 to 0.5 m",
+      "why": "The points show its top as a narrow line."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50920.073,26151.54],"angle":3.6},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-22.05,-10.55],[24.3,-10.55],[24.3,5.74],[-22.05,13.16]]},{"z":5.8},{"z":6.15,"outline":[[-22.05,-0.6],[24.3,-0.6],[24.3,-0.5],[-22.05,-0.5]]}]},
+      {"name":"parapet","levels":[{"z":0,"outline":[[-22.05,-10.55],[23.65,-10.55],[23.65,5.85],[-22.05,13.16]],"holes":[[[-21.7,-10.2],[23.15,-10.2],[23.15,5.48],[-21.7,12.65]]]},{"z":6.6}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7630dff1315b4841e65b328cdb79f2d9225d00159e861bd66628398c2a4390fb",
+      "today": "79015d3f73f2f99649929e2baaa5d4f908ab29720021830b37e0b4301bbd8d29",
+      "points": "b595505741ef9a784826c9baedae402af2ed49b5a45331d7d9387c0538844a54"
+    },
+    "points": 90735,
+    "today": {
+      "wallM": 0.447,
+      "roofM": 0.215,
+      "triangles": 62
+    },
+    "model": {
+      "wallM": 0.082,
+      "roofM": 0.092,
+      "triangles": 62
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.085,
+    "pastSilentShare": 0.31
+  }
+}

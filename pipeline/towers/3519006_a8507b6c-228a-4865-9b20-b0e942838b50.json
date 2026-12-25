@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a8507b6c-228a-4865-9b20-b0e942838b50",
+  "lots": ["3519006","3519009","3519010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "awning underside",
+      "value": "flat, at 3.1 m",
+      "why": "The points show its sloped top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51478.449,26500.909],"angle":44.8},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"low hall","levels":[{"z":0,"rect":[-15.1,-12.5,2.6,12.6]},{"z":6.05}]},
+      {"name":"high hall","levels":[{"z":0,"rect":[2.6,-12.5,15.3,12.6]},{"z":9}]},
+      {"name":"low south parapet","box":[-15.1,-12.5,5.5,2.6,-12.1,6.75]},
+      {"name":"low west parapet","box":[-15.1,-12.5,5.5,-14.8,12.6,6.6]},
+      {"name":"high south parapet","box":[2.6,-12.5,8.5,15.3,-12.1,9.85]},
+      {"name":"high east parapet","box":[14.9,-12.5,8.5,15.3,12.6,9.65]},
+      {"name":"awning","levels":[{"z":3.1,"rect":[15,-12.2,15.9,12.3]},{"z":3.2},{"z":4,"rect":[15,-12.2,15.4,12.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5b73d9d05197853172f0d20053d71e55a09952d87baa33369e4d92fd58f1e1f8",
+      "today": "876785961a63036ad22115849af6ad9dcd780b1c8e0f5c166cf24782c9c1b066",
+      "points": "dc029da8fde8b2dcb86932a6a842398b0ef49fdd16cf2cf97c033e34dd52664b"
+    },
+    "points": 50324,
+    "today": {
+      "wallM": 0.511,
+      "roofM": 0.127,
+      "triangles": 190
+    },
+    "model": {
+      "wallM": 0.441,
+      "roofM": 0.073,
+      "triangles": 74
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

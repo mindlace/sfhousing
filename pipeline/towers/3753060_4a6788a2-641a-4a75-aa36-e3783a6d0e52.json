@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4a6788a2-641a-4a75-aa36-e3783a6d0e52",
+  "lots": ["3753060","3753061","3753097","3753100","3753492","3753701","3753703"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall of the rear wing",
+      "value": "at y -12.9",
+      "why": "trees hide it in the points; it follows the mapped footprint and the part beside it"
+    },
+    {
+      "what": "skylight form",
+      "value": "flat boxes at the median height of their points",
+      "why": "the points and the aerial show eight sloped skylights 0.3 to 0.8 m high; the slope is too small to draw"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52130.779,27233.456],"angle":-44.7},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"outline":[[-12.35,-6.3],[7,-6.3],[7,12.8],[-12.35,12.8]]},{"z":5.4},{"z":6.1,"outline":[[-12.35,-6.3],[7,-6.3],[7,-6.2],[-12.35,-6.2]]}]},
+      {"name":"street front","box":[5.5,-6.3,0,12.6,12.8,7.92]},
+      {"name":"stair","box":[4.5,0,0,6,3.9,7.8]},
+      {"name":"rear wing","levels":[{"z":0,"outline":[[-12.35,-12.9],[7,-12.9],[7,-6],[-12.35,-6]]},{"z":4.4},{"z":4.68,"outline":[[-12.35,-12.9],[-12.25,-12.9],[-12.25,-6],[-12.35,-6]]}]},
+      {"name":"rear front","box":[6.2,-12.9,0,12.2,-6,5.95]},
+      {"name":"skylight nw","box":[-7.3,8.9,5.2,-5,10.4,5.9]},
+      {"name":"skylight ne","box":[1.7,8.9,5.2,4.1,10.4,5.89]},
+      {"name":"skylight mw","box":[-5.9,2.5,5.2,-4.3,4.9,6.07]},
+      {"name":"skylight me","box":[2.6,2.5,5.2,4.2,4.9,6.08]},
+      {"name":"skylight sw","box":[-5.9,-4.2,5.2,-4.3,-1.6,6.25]},
+      {"name":"skylight se","box":[2.6,-4.2,5.2,4.2,-1.6,6.31]},
+      {"name":"skylight rw","box":[-3.7,-10.5,4.2,-1.8,-8.1,4.87]},
+      {"name":"skylight re","box":[2.8,-10.5,4.2,4.7,-8.1,5.22]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "32cf4b5e48975cc68eeff93c09f279f8c6acdfe2d7b75c1557ab28d1ebf84074",
+      "today": "6a60b964e7bf51eebf6b0754d69436cf6958200b1991d2cb9c838591d346f599",
+      "points": "e38b0dcdd6ed8c39d29b2a026c9b6dd28e9af9d9f61aaf1845ff573acc9ddf48"
+    },
+    "points": 65476,
+    "today": {
+      "wallM": 1.646,
+      "roofM": 0.399,
+      "triangles": 416
+    },
+    "model": {
+      "wallM": 1.584,
+      "roofM": 0.386,
+      "triangles": 192
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

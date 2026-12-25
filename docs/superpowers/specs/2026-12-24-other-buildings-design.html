@@ -1,0 +1,70 @@
+<article>
+  <header>
+    <h1>Hand-made shapes for buildings that are not houses</h1>
+    <p>Museums, schools, piers, halls and warehouses get the towers' treatment, at less detail.</p>
+  </header>
+  <section id="sec-intent">
+    <h2>Intent</h2>
+    <p>The house fronts work covers every building with homes and a street side. The towers are
+      done by hand. What neither touches still stands on the map as flat LiDAR slabs, and it holds
+      many of the places people know the city by. The owner asked for these to be modelled with the
+      towers' method, at a little less fidelity, in as much parallel as can be managed.</p>
+  </section>
+  <section id="sec-scope">
+    <h2>Which buildings</h2>
+    <p>12,407 buildings had no front record and no tower file on 2026-12-24. Most are sheds. The
+      cut is by volume, drawn height times footprint, and work goes from the largest down, so that
+      stopping early leaves the best set.</p>
+    <table id="tbl-scope">
+      <caption>Buildings with neither a front nor a tower file</caption>
+      <thead>
+        <tr><th scope="col">Volume</th><th scope="col">Buildings</th><th scope="col">Share of the volume</th><th scope="col">In this work</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>50,000 m³ and over</td><td>199</td><td>47%</td><td>yes</td></tr>
+        <tr><td>20,000 to 50,000 m³</td><td>277</td><td>16%</td><td>yes</td></tr>
+        <tr><td>10,000 to 20,000 m³</td><td>410</td><td>11%</td><td>yes</td></tr>
+        <tr><td>5,000 to 10,000 m³</td><td>745</td><td>10%</td><td>yes</td></tr>
+        <tr><td>under 5,000 m³</td><td>10,776</td><td>17%</td><td>no</td></tr>
+      </tbody>
+    </table>
+    <p>Non-goals: any building with a front record, windows or wall materials, and cranes, ships,
+      bridges and tents.</p>
+  </section>
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <ul>
+      <li><strong>The towers' files at lower detail.</strong> Same format, tools, contest with
+        today's shape, limits and map path. One small rule changed: a building too low for a wall error is judged by its roofs alone. Picked: it is what the owner asked for.</li>
+      <li><strong>Better automatic roofs.</strong> Cheap for the whole tail, but the roof fits
+        already tried these and fell back to slabs on most of them.</li>
+      <li><strong>The tower order as it stands.</strong> About five times the cost a building, for
+        relief nobody sees on a warehouse.</li>
+    </ul>
+  </section>
+  <section id="sec-detail">
+    <h2>What is drawn</h2>
+    <ul>
+      <li>The designed outline, with wings and courts, walls where the points stand.</li>
+      <li>Every roof level and the true roof form: gable, hip, sawtooth, vault, dome, monitor.</li>
+      <li>Relief from about 0.6 m deep, where the towers draw from 0.3 m. No windows or fins.</li>
+      <li>Roof plant over 2 m tall and 3 m wide, as boxes.</li>
+      <li>100 to 800 triangles as a rule, up to about 3,000 for a landmark.</li>
+    </ul>
+    <aside data-kind="note"><strong>The bar is the towers' bar.</strong> A shape is drawn only when
+      it is closer to the LiDAR than today's on both walls and roofs. One that loses changes
+      nothing on the map.</aside>
+  </section>
+  <section id="sec-work">
+    <h2>How it is made</h2>
+    <p>One agent models one large building, or two or three smaller ones side by side. A second
+      agent reviews eight at a time from pictures, and what it returns is fixed. A pilot of 13
+      buildings from 11,000 to 565,000 m³ all beat today's shape and passed review.</p>
+  </section>
+  <section id="sec-land">
+    <h2>Landing it</h2>
+    <p>The files join <code>pipeline/towers/</code>, so the solids, the tiles and the dataset are
+      rebuilt, checked and uploaded as for any tower. House fronts changes the same steps on its
+      own branch, so whichever merges second makes its solids and dataset again.</p>
+  </section>
+</article>

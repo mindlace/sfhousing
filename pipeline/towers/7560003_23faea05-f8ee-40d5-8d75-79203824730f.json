@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "23faea05-f8ee-40d5-8d75-79203824730f",
+  "lots": ["7560003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north porch",
+      "value": "solid to the ground",
+      "why": "points show its roof and two sides, not whether the front is open"
+    },
+    {
+      "what": "west bay",
+      "value": "solid to the ground",
+      "why": "trees hide its front wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47995.848,23438.233],"angle":18.3},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"auditorium","levels":[{"z":0,"outline":[[-28.2,-15.3],[-3.8,-15.3],[-3.8,14.6],[-28.2,14.6],[-28.2,10.3],[-30.2,2.7],[-32.4,2.7],[-32.4,-3.3],[-30.2,-3.3],[-28.2,-10.8]]},{"z":8.2}]},
+      {"name":"stage tower","levels":[{"z":0,"outline":[[-3.8,-15.3],[4.7,-15.3],[4.7,14.6],[-3.8,14.6]]},{"z":16.25}]},
+      {"name":"link","levels":[{"z":0,"outline":[[4.7,-15.3],[10.8,-15.3],[10.8,14.6],[4.7,14.6]]},{"z":5.65}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[10.8,-15.3],[29.9,-15.3],[29.9,14.6],[10.8,14.6]]},{"z":7}]},
+      {"name":"north porch","levels":[{"z":0,"outline":[[-8.9,14.6],[-3.2,14.6],[-3.2,19.7],[-8.9,19.7]]},{"z":3.5}]},
+      {"name":"roof hood north","levels":[{"z":8,"outline":[[-27.6,11],[-23.5,11],[-23.5,14],[-27.6,14]]},{"z":8.2},{"z":10.3,"outline":[[-23.6,11],[-23.5,11],[-23.5,14],[-23.6,14]]}]},
+      {"name":"roof hood south","levels":[{"z":8,"outline":[[-27.6,-14.6],[-23.5,-14.6],[-23.5,-11.6],[-27.6,-11.6]]},{"z":8.2},{"z":10.3,"outline":[[-23.6,-14.6],[-23.5,-14.6],[-23.5,-11.6],[-23.6,-11.6]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1f43dfba17074acbb14440cf6d37e4cee6a8eb88e868a2dffb97c29a783e5a5b",
+      "today": "0242a385fc8dcec8215acdfd5037fa16eedbafcf6bfd38158a29eabc81320587",
+      "points": "ae2fd952195c51b4a8cb1789cdf8c7c5870d19dddc86b4fa04fa3fb26edb53e7"
+    },
+    "points": 218959,
+    "today": {
+      "wallM": 0.734,
+      "roofM": 0.835,
+      "triangles": 248
+    },
+    "model": {
+      "wallM": 0.517,
+      "roofM": 0.299,
+      "triangles": 112
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

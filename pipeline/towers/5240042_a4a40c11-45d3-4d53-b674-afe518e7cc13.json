@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a4a40c11-45d3-4d53-b674-afe518e7cc13",
+  "lots": ["5240042"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "space under the three sloped roofs at the back",
+      "value": "solid to the ground",
+      "why": "trees hide the walls under them; the points show the slopes only"
+    },
+    {
+      "what": "opening in each small sloped roof",
+      "value": "closed",
+      "why": "a gap about 1.2 m wide, too small to draw"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53786.438,22823.846],"angle":-35.8},
+  "pastFootprintM": 1.7,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-17.7,-13.3],[-16.2,-13.3],[-16.2,-11.2],[-12.6,-11.2],[-12.6,-13.3],[-11.2,-13.3],[-11.2,-8.9],[13,-8.9],[13,-13.3],[14.2,-13.3],[14.2,-11.2],[17.8,-11.2],[17.8,-13.3],[19.3,-13.3],[19.3,10.4],[2.6,10.4],[2.6,11.1],[-7.3,11.1],[-7.3,10.4],[-19,10.4],[-19,0.7],[-20.3,0.7],[-20.3,-4.2],[-17.7,-4.2]]},{"z":7.65}]},
+      {"name":"street front, west","levels":[{"z":0,"rect":[-19,10.3,-7.3,12.6]},{"z":7.46}]},
+      {"name":"street front, east","levels":[{"z":0,"outline":[[2.6,10.3],[19.3,10.3],[19.3,11.5],[16.3,11.5],[16.3,12.6],[2.6,12.6]]},{"z":7.46}]},
+      {"name":"sloped roof at the back","levels":[{"z":0,"rect":[-11.3,-13.4,13.1,-8.8]},{"z":3.1},{"z":6.7,"rect":[-11.3,-8.9,13.1,-8.8]}]},
+      {"name":"small sloped roof, west","levels":[{"z":0,"rect":[-16.3,-13.2,-12.5,-11.1]},{"z":4.9},{"z":6.8,"rect":[-16.3,-11.2,-12.5,-11.1]}]},
+      {"name":"small sloped roof, east","levels":[{"z":0,"rect":[14.1,-13.2,17.9,-11.1]},{"z":4.9},{"z":6.8,"rect":[14.1,-11.2,17.9,-11.1]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ce3b0fde410e4759480965ae774c5c16dbbcb986b009a56e8073a8caa9d58494",
+      "today": "224c5ff1f6a1b7832efbf6f60a902e5509613ace20eb9464964fa4309416d7c1",
+      "points": "f545c8fce77ab0111841b37b0da00617cf5d48b09208eb30056c8f02a24042d8"
+    },
+    "points": 83239,
+    "today": {
+      "wallM": 2.062,
+      "roofM": 0.611,
+      "triangles": 180
+    },
+    "model": {
+      "wallM": 2.58,
+      "roofM": 0.651,
+      "triangles": 154
+    },
+    "pastFootprintM": 1.7,
+    "pastSupportM": 0.268,
+    "pastSilentShare": 0
+  }
+}

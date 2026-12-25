@@ -2,7 +2,6 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_PROFILE } from '../config';
 import { readLock, writeLock, type Lock } from '../lib/lock';
 import { overtureReleaseProblem } from '../sources/overture';
 import { BuildError, build } from '../steps/build';
@@ -71,7 +70,6 @@ describe('build', () => {
       outRoot: join(dir, 'out'),
       datasetVersion: 'fixture-0',
       builtAt: '2026-10-10T00:00:00.000Z',
-      profile: FIXTURE_PROFILE,
       skipTiles: true,
       derivedRoot: join(dir, 'derived')
     });

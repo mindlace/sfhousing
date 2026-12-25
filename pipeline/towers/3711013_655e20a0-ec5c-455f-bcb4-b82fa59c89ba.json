@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "655e20a0-ec5c-455f-bcb4-b82fa59c89ba",
+  "lots": ["3711013","3711014","3711019"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the roof edge",
+      "value": "straight down from the edge of the roof",
+      "why": "the points show the roof edge from 9.3 to 10.8 m and few of the walls below it"
+    },
+    {
+      "what": "south end",
+      "value": "runs to the mapped footprint under the tower next door",
+      "why": "the tower hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52742.234,28654.947],"angle":44.9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"low range","levels":[{"z":0,"outline":[[-13.3,-15.4],[14.2,-15.4],[14.2,15.9],[-13.3,15.9]],"holes":[[[-4.4,-5.5],[8.3,-5.5],[8.3,7.6],[-4.4,7.6]]]},{"z":10.8}]},
+      {"name":"court wall","box":[7.6,-5.6,0,8.4,7.7,8.2]},
+      {"name":"high range","box":[8.3,-15.4,0,14.2,15.9,18.2]},
+      {"name":"street parapet, south","box":[12.9,-15.4,18,14.2,2.4,20.2]},
+      {"name":"street parapet, north","box":[13.7,2.3,18,14.3,15.9,19.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2377e35966025274d6e80f66684bf0493e0dd48819aad51411e085050c75fed9",
+      "today": "89e13c3830eb02643e9fb7a2b2ca3e327e6b65463fa70a603ed76a2967265ebb",
+      "points": "ee76cd47f493860cb693cb18dae3da7ec45d901a24e14d5f2a24235d10b1f070"
+    },
+    "points": 162921,
+    "today": {
+      "wallM": 3.61,
+      "roofM": 0.75,
+      "triangles": 238
+    },
+    "model": {
+      "wallM": 3.489,
+      "roofM": 0.663,
+      "triangles": 80
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": 0.155,
+    "pastSilentShare": 0
+  }
+}

@@ -33,7 +33,7 @@ import {
 } from '../../src/lib/data/mesh-tile';
 import { lngLatToGrid, tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { isGroundFloor, type SolidMesh } from '../../src/lib/solids/piece';
-import { BBOX, type InvariantProfile } from '../config';
+import { BBOX, type MapProfile } from '../config/map';
 import { BuildError } from '../lib/build-error';
 import type { Duck } from '../lib/duck';
 import { NodeFileSource, archiveTiles } from '../lib/pmtiles-file';
@@ -735,7 +735,7 @@ export async function writeMeshTiles(a: {
   db: Duck;
   files: { buildings: string; pieces: string } | null;
   outDir: string;
-  profile: InvariantProfile;
+  profile: MapProfile;
   fixture: boolean;
 }): Promise<MeshTilesResult> {
   const { db, files } = a;

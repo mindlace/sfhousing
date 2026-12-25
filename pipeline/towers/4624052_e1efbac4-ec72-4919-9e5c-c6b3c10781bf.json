@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e1efbac4-ec72-4919-9e5c-c6b3c10781bf",
+  "lots": ["4624052"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "foot of the south recess",
+      "value": "solid to 11.9 m",
+      "why": "the points show the bridge roof running into the recess, not what stands under it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54178.349,22342.446],"angle":-0.5},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-10.9,-11],[-2.2,-11],[-2.2,-10.1],[-0.1,-10.1],[-0.1,-11],[0.7,-11],[0.7,-13.1],[8.7,-13.1],[8.7,12.6],[-0.1,12.6],[-0.1,11.5],[-2.1,11.5],[-2.1,12.6],[-10.9,12.6]]},{"z":19.25}]},
+      {"name":"stair behind the bridge","box":[-2.2,-11,0,-0.1,-10,11.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4f0d48e387346ac419550f58ea9a5a53798e6a5ae60c11ca37bb3d71f8cb3103",
+      "today": "a74a3240fd867bf182686e0aa3119ab7ad8f058a776e31365e2761b6ff649843",
+      "points": "685b653b6973b284a325382703130392e468dece5400af51642b1ad807abaf01"
+    },
+    "points": 45445,
+    "today": {
+      "wallM": 0.57,
+      "roofM": 0.302,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.198,
+      "roofM": 0.267,
+      "triangles": 52
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.476,
+    "pastSilentShare": 0.32
+  }
+}

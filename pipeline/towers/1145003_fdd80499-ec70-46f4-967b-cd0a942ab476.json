@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fdd80499-ec70-46f4-967b-cd0a942ab476",
+  "lots": ["1145003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall below the roof edge",
+      "value": "x -16.5 m",
+      "why": "few points reach it behind the raised deck; set back from the roof edge as the east wall is"
+    },
+    {
+      "what": "raised deck and walk thickness",
+      "value": "0.4 and 0.5 m",
+      "why": "only their tops at 10.9 and 12.8 m are measured"
+    },
+    {
+      "what": "stair towers drawn solid",
+      "value": "two boxes",
+      "why": "they are open stairs; the points show their outlines and tops, not their flights"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48087.002,26980.961],"angle":9},
+  "pastFootprintM": 5.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-16.5,-22.6,15.7,21.2]},{"z":13}]},
+      {"name":"roof","levels":[{"z":12.9,"rect":[-17.3,-22.9,16.6,21.6]},{"z":14.3}]},
+      {"name":"west deck","levels":[{"z":10.5,"rect":[-20.5,-23.8,-16.4,16]},{"z":10.9}]},
+      {"name":"south-west stair","levels":[{"z":0,"rect":[-19.2,-26.6,-15,-22.5]},{"z":15.3}]},
+      {"name":"north-west walk","levels":[{"z":12.3,"rect":[-18.4,16.2,-16.4,22.2]},{"z":12.8}]},
+      {"name":"south walk","levels":[{"z":12.3,"rect":[-17,-23.8,-3,-22.5]},{"z":12.8}]},
+      {"name":"north-west stair","levels":[{"z":0,"rect":[-15.6,21.1,-11.6,24.9]},{"z":13.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "092e44178bb10cff0a2eb6c40368a1b82e54c8a41b587b2525cbfb520819665d",
+      "today": "45db46479e81760eeb36382c9d80523fc02b1b3debf0313b5825336fad69c580",
+      "points": "c08b56e132ccb36076bc9604ee445b3fdac9e9ea0a42eda8e9c0e53b3cb8f50d"
+    },
+    "points": 145765,
+    "today": {
+      "wallM": 1.624,
+      "roofM": 0.278,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.343,
+      "roofM": 0.211,
+      "triangles": 140
+    },
+    "pastFootprintM": 5.3,
+    "pastSupportM": 0.237,
+    "pastSilentShare": 0.05
+  }
+}

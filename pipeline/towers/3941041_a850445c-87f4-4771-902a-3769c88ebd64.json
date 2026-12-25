@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a850445c-87f4-4771-902a-3769c88ebd64",
+  "lots": ["3941041","9900068"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.25 to 0.3 m",
+      "why": "the points show only the top of the eaves"
+    },
+    {
+      "what": "monitor side walls",
+      "value": "0.4 to 0.5 m behind their eaves",
+      "why": "few points reach the walls under the eaves"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53714.318,25214.852],"angle":4.3},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"rect":[-33.9,-5.4,34,13.95]},{"z":12.2},{"z":12.2,"rect":[-33.9,-5.9,34,14.3]},{"z":12.5},{"z":16.45,"rect":[-33.9,1.9,34,6.6]}]},
+      {"name":"monitor","levels":[{"z":12,"rect":[-33.9,1.9,34,6.6]},{"z":17.35},{"z":17.35,"rect":[-33.9,1.4,34,7]},{"z":17.6},{"z":19,"rect":[-33.9,4.15,34,4.25]}]},
+      {"name":"side aisle","levels":[{"z":0,"rect":[-33.9,-14.55,34,-5]},{"z":6.85},{"z":6.85,"rect":[-33.9,-14.9,34,-5]},{"z":7.1},{"z":9.75,"rect":[-33.9,-5.1,34,-5]}]},
+      {"name":"aisle monitor","levels":[{"z":6.5,"rect":[-27.7,-10.7,27.8,-8.2]},{"z":9.65},{"z":9.65,"rect":[-27.7,-11.1,27.8,-7.8]},{"z":9.9},{"z":10.7,"rect":[-27.7,-9.5,27.8,-9.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "12975c883485ce8e009a868ed8226de1e5fb9cb68eb9a11eabbd9948fe84565e",
+      "today": "81f5974ddfcf7890ace38cd49e2d82eb71a838ec1671c9ddffcad7dea531de23",
+      "points": "5c03d0f13730a8f7a97866c31525d0c294641f05d7b79b42b21a3e326d616360"
+    },
+    "points": 212553,
+    "today": {
+      "wallM": 1.614,
+      "roofM": 2.363,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.028,
+      "triangles": 124
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

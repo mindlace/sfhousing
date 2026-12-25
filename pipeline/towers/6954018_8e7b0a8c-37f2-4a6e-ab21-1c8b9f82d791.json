@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8e7b0a8c-37f2-4a6e-ab21-1c8b9f82d791",
+  "lots": ["6954018","6954039","6954040"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west end",
+      "value": "cut at x -14.6 m",
+      "why": "the building goes on west as another wing, which the mapped footprint leaves out"
+    },
+    {
+      "what": "under the solar arrays",
+      "value": "solid down to the roof",
+      "why": "the points show only the tilted tops, 0.6 to 1.3 m above the roof; the frames below are open"
+    },
+    {
+      "what": "underside of the street bays",
+      "value": "5.9 m",
+      "why": "the lowest floor line the points show on the bays"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49048.266,21019.72],"angle":-26.3},
+  "pastFootprintM": 5.8,
+  "shape": {
+    "solids": [
+      {"name":"wings","levels":[{"z":0,"outline":[[-4.3,-3.7],[-4.3,0.6],[-2.8,0.6],[-2.8,-15.5],[13.45,-15.5],[13.45,22.4],[-2.8,22.4],[-2.8,13.9],[-14.6,13.9],[-14.6,0.6],[-13,0.6],[-13,-3.7]]},{"z":18.2},{"z":18.2,"outline":[[-4.3,-3.7],[-4.3,0.6],[-2.8,0.6],[-2.8,-15.5],[13.45,-15.5],[13.45,22.4],[-2.8,22.4],[-2.8,13.9],[-14.6,13.9],[-14.6,0.6],[-13,0.6],[-13,-3.7]],"holes":[[[-4.7,-3.3],[-4.7,1],[-2.4,1],[-2.4,-15.1],[13.05,-15.1],[13.05,22],[-2.4,22],[-2.4,13.5],[-14.2,13.5],[-14.2,1],[-12.6,1],[-12.6,-3.3]]]},{"z":18.9}]},
+      {"name":"court links","box":[-14.6,-3.7,0,-2.7,0.7,2.8]},
+      {"name":"solar array north west","levels":[{"z":18,"outline":[[-0.1,12.7],[3.8,12.7],[3.8,18.8],[-0.1,18.8]]},{"z":18.7},{"z":19.4,"outline":[[-0.1,12.7],[0,12.7],[0,18.8],[-0.1,18.8]]}]},
+      {"name":"solar array north east","levels":[{"z":18,"outline":[[5.4,12.3],[9.3,12.3],[9.3,18.4],[5.4,18.4]]},{"z":18.7},{"z":19.4,"outline":[[5.4,12.3],[5.5,12.3],[5.5,18.4],[5.4,18.4]]}]},
+      {"name":"solar array east","levels":[{"z":18,"outline":[[3.5,5.8],[9.6,5.8],[9.6,9.8],[3.5,9.8]]},{"z":18.7},{"z":19.4,"outline":[[3.5,9.7],[9.6,9.7],[9.6,9.8],[3.5,9.8]]}]},
+      {"name":"solar array west","levels":[{"z":18,"outline":[[-10.1,4.2],[-2,4.2],[-2,8.3],[-10.1,8.3]]},{"z":18.7},{"z":19.4,"outline":[[-10.1,8.2],[-2,8.2],[-2,8.3],[-10.1,8.3]]}]},
+      {"name":"solar array south west","levels":[{"z":18,"outline":[[-11.2,-0.3],[-7.1,-0.3],[-7.1,2.9],[-11.2,2.9]]},{"z":18.8},{"z":19.3,"outline":[[-11.2,2.8],[-7.1,2.8],[-7.1,2.9],[-11.2,2.9]]}]},
+      {"name":"solar array middle","levels":[{"z":18,"outline":[[-0.1,-1.6],[9.7,-1.6],[9.7,2.4],[-0.1,2.4]]},{"z":18.7},{"z":19.4,"outline":[[-0.1,2.3],[9.7,2.3],[9.7,2.4],[-0.1,2.4]]}]},
+      {"name":"solar array south","levels":[{"z":18,"outline":[[-0.2,-8.6],[9.8,-8.6],[9.8,-4.6],[-0.2,-4.6]]},{"z":18.7},{"z":19.4,"outline":[[-0.2,-4.7],[9.8,-4.7],[9.8,-4.6],[-0.2,-4.6]]}]},
+      {"name":"roof unit south","box":[0.1,3.9,18,2.8,5.2,20.4]},
+      {"name":"roof unit north","box":[0.2,8.4,18,2.9,9.7,20.7]},
+      {"name":"bay 1","box":[13.3,18.75,5.9,14.3,21.65,17.3]},
+      {"name":"bay 2","box":[13.3,12.05,5.9,14.3,14.95,17.3]},
+      {"name":"bay 3","box":[13.3,5.45,5.9,14.3,8.35,17.3]},
+      {"name":"bay 4","box":[13.3,-1.35,5.9,14.3,1.55,17.3]},
+      {"name":"bay 5","box":[13.3,-7.85,5.9,14.3,-4.95,17.3]},
+      {"name":"bay 6","box":[13.3,-14.65,5.9,14.3,-11.75,17.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e20792e6ce83b6882598b269de7867148421fffca4048e98f0d4f712d46c0b69",
+      "today": "c220fe9aa972e22a0cdcad1ff926d1c71919fdf758e278b4a8aea160babc722d",
+      "points": "c5daaff02009411981cd521103ab52a149d829c3f6f290c7de7be627813db8e6"
+    },
+    "points": 123996,
+    "today": {
+      "wallM": 0.64,
+      "roofM": 0.482,
+      "triangles": 564
+    },
+    "model": {
+      "wallM": 0.5,
+      "roofM": 0.325,
+      "triangles": 368
+    },
+    "pastFootprintM": 5.8,
+    "pastSupportM": 0.795,
+    "pastSilentShare": 0.26
+  }
+}

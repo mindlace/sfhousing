@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "eace5d86-6e54-40e3-99b5-dffbce63e15e",
+  "lots": ["0613021","0613029"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "screen wall of the east yard",
+      "value": "solid from the ground, 0.9 m thick, flat top at 7.9 m",
+      "why": "the points show its coping, 7.6 to 8.2 m, and open ground on both sides, but few points on its faces"
+    },
+    {
+      "what": "wing parapets",
+      "value": "unbroken, 24.6 m",
+      "why": "the points show parts of them lower or open"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49590.107,28581.337],"angle":9.1},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"wings","levels":[{"z":0,"outline":[[-20.4,-15.6],[-8.8,-15.6],[-8.8,5.8],[5.9,5.8],[5.9,-15.6],[17.55,-15.6],[17.55,15.3],[-20.4,15.3]]},{"z":23.5}]},
+      {"name":"cornice","levels":[{"z":23,"outline":[[-21.05,-16.25],[-8.15,-16.25],[-8.15,5.15],[5.25,5.15],[5.25,-16.25],[18.2,-16.25],[18.2,15.95],[-21.05,15.95]]},{"z":23.5}]},
+      {"name":"back block","box":[-20.4,5.8,20,17.55,15.3,27.1]},
+      {"name":"back parapet","levels":[{"z":26,"rect":[-20.4,5.8,17.55,15.3],"holes":[[[-20,6.2],[-20,14.9],[17.150000000000002,14.9],[17.150000000000002,6.2]]]},{"z":28}]},
+      {"name":"wing parapet","box":[-20.4,-15.6,23,-19.9,6,24.6]},
+      {"name":"wing parapet","box":[-9.3,-15.6,23,-8.8,6,24.6]},
+      {"name":"wing parapet","box":[5.9,-15.6,23,6.4,6,24.6]},
+      {"name":"wing parapet","box":[17.05,-15.6,23,17.55,6,24.6]},
+      {"name":"wing parapet","box":[-17,-15.6,23,-12.2,-15.1,24.6]},
+      {"name":"wing parapet","box":[9,-15.6,23,14.2,-15.1,24.6]},
+      {"name":"west parapet, high part","box":[-20.4,-0.5,23,-19.9,6,26.2]},
+      {"name":"lift and stair tower","levels":[{"z":0,"outline":[[-5.3,11.6],[-2.7,11.6],[-2.7,14.9],[-1.2,14.9],[-1.2,18.9],[-5.3,18.9]]},{"z":32.3}]},
+      {"name":"west penthouse","box":[-9.3,11.6,26,-5,15.3,30.9]},
+      {"name":"east penthouse","box":[-3,11.6,26,2.6,15.3,29.55]},
+      {"name":"east penthouse, low part","box":[-1.7,8.8,26,2.6,12,28.2]},
+      {"name":"plant","box":[5.8,8.8,26,10.1,12.3,28.2]},
+      {"name":"court","box":[-9,-9.1,0,6,6,4.6]},
+      {"name":"front of the court","box":[-9,-15.4,0,6,-9.1,7.65]},
+      {"name":"skylight","levels":[{"z":4,"rect":[-4.3,-4.7,1.8,1.4]},{"z":4.7},{"z":6.3,"rect":[-2.9,-1.8,0.4,-1.6]}]},
+      {"name":"court plant","box":[-3,-8.4,4,0.3,-5.8,6.95]},
+      {"name":"north-east wing","box":[17,9.05,0,21.4,15.3,7.7]},
+      {"name":"screen wall of the east yard","box":[17,-16,0,21.7,-15.1,7.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "69724de7de303e0c63529ab8c5b48b30d8696464ea9476394d9b2f542fdce263",
+      "today": "5fd37d21a836cd3ab7190fd6a89c281d6aa3f6439e47f6b24009c221af84991c",
+      "points": "66b36023b5beddf0a9dd0f8350c2b420245b7995c12b0952ca413f5c6e2fd2d0"
+    },
+    "points": 181390,
+    "today": {
+      "wallM": 1.314,
+      "roofM": 1.12,
+      "triangles": 442
+    },
+    "model": {
+      "wallM": 0.476,
+      "roofM": 0.286,
+      "triangles": 378
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

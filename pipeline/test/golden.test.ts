@@ -38,9 +38,18 @@ import { openDuck } from '../lib/duck';
 import { OVERPASS, lngLatAt } from './fixtures/mini/mini-decks';
 import { OX, OY } from './fixtures/mini/mini-ground';
 import { MINI_PARCELS, miniProjectInput } from './fixtures/mini/projects-raw';
+import { MADE_WITH } from './helpers/fake-groups';
 import { MINI, SUPERSEDED_SCENARIO_COUNTS } from './helpers';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { runMap } from '../groups/map';
+import { HANDED_TABLES } from '../groups/declare';
+import { mergeParts } from '../groups/part';
+import { CHECK_FILES_OF, saveGroup, type GroupList } from '../groups/saved';
+import { runShared } from '../groups/shared';
+import { addressFiles } from '../lib/content-address';
+import { runSimulation } from '../groups/simulation';
+import { readLock } from '../lib/lock';
 
 const skipTiles = !(await which('tippecanoe'));
 const files = (d: string) =>
@@ -204,6 +213,84 @@ describe('pipeline fixture', () => {
         'overture:Esri Community Maps'
       ])
     );
+  });
+
+  it('a group sees the same data whatever the other one did', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'sfh-fx-groups-'));
+    const input = {
+      lock: readLock(join(MINI, 'sources.lock.json')),
+      rawDir: join(MINI, 'raw'),
+      byName: true,
+      mode: 'fixture',
+      tablesFile: join(root, 'shared.duckdb'),
+      skipTiles
+    } as const;
+    // Folders of its own for each group, so that one that reads the other's files fails.
+    const of = (group: string) => ({
+      ...input,
+      outDir: join(root, group, 'out'),
+      workingDir: join(root, group, 'working'),
+      scratch: join(root, group, 'scratch')
+    });
+    const shared = await runShared({
+      ...input,
+      scratch: join(root, 'shared'),
+      tables: HANDED_TABLES
+    });
+    const map = await runMap(of('map'), shared);
+    const simulation = await runSimulation(of('simulation'), shared);
+
+    const { outDir, workingDir } = of('simulation');
+    const written = files(outDir).filter(COMPARED);
+    const pinned = files(golden).filter(COMPARED);
+    expect(written).toEqual(pinned.filter((f) => f !== 'manifest.json' && f !== 'report.json'));
+    for (const f of written)
+      expect(readFileSync(join(outDir, f), 'utf8'), f).toBe(readFileSync(join(golden, f), 'utf8'));
+    expect(dumpOf(outDir)).toBe(readFileSync(join(golden, SCENARIO_DUMP), 'utf8'));
+    expect(policyDumpOf(outDir)).toBe(readFileSync(join(golden, POLICY_DUMP), 'utf8'));
+    expect(optionsDumpOf(outDir)).toBe(readFileSync(join(golden, OPTIONS_DUMP), 'utf8'));
+    expect(carsDumpOf(outDir)).toBe(readFileSync(join(golden, CARS_DUMP), 'utf8'));
+    for (const f of [GOLDEN_DERIVED.histories, GOLDEN_DERIVED.calibrationReport])
+      expect(readFileSync(join(workingDir, f), 'utf8'), f).toBe(
+        readFileSync(join(golden, 'derived', f), 'utf8')
+      );
+    // Both come back from the shared cache as they were, the parts of the report included.
+    for (const [group, part] of [
+      ['simulation', simulation],
+      ['map', map]
+    ] as const) {
+      const from = of(group);
+      const list: GroupList = {
+        schema: 1,
+        group,
+        key: '0'.repeat(16),
+        files: await addressFiles(from.outDir, files(from.outDir)),
+        checkFiles: await addressFiles(from.workingDir, [...CHECK_FILES_OF[group]]),
+        part,
+        packages: MADE_WITH
+      };
+      expect(JSON.stringify((await saveGroup(list, from)).list), group).toBe(JSON.stringify(list));
+    }
+
+    const mapDir = of('map').outDir;
+    expect(files(mapDir)).toContain('basemap.pmtiles');
+    if (!skipTiles) {
+      expect(await meshTilesDumpOf(mapDir)).toBe(
+        readFileSync(join(golden, MESH_TILES_DUMP), 'utf8')
+      );
+      expect(await formatGroundDump(mapDir)).toBe(readFileSync(join(golden, GROUND_DUMP), 'utf8'));
+      const report = JSON.parse(readFileSync(join(golden, 'report.json'), 'utf8')) as {
+        counts: Record<string, number>;
+        warnings: string[];
+      };
+      const merged = mergeParts(simulation, map);
+      // The build writes the manifest, and counts it, after the groups.
+      const { 'manifest.bytes': _, ...counts } = report.counts;
+      expect(merged.counts).toEqual(counts);
+      expect(merged.warnings).toEqual(report.warnings);
+    }
+    for (const part of [shared, simulation, map])
+      expect(JSON.parse(JSON.stringify(part))).toEqual(part);
   });
 
   it('the search for a version name reads the metadata of a tile archive', async () => {

@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1d926a48-ab1d-4a8b-9f23-3ba8350a1ab6",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.15 to 0.2 m",
+      "why": "the survey sees the roof's edge from above only"
+    },
+    {
+      "what": "north wall behind the eave",
+      "value": "1.2 m in",
+      "why": "set as far in as the south wall is; trees hide it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45916.219,29704.312],"angle":17.5},
+  "pastFootprintM": 1.5,
+  "shape": {
+    "solids": [
+      {"name":"middle walls","levels":[{"z":0,"rect":[-9.2,-15,6.9,15.4]},{"z":7.3}]},
+      {"name":"south walls","levels":[{"z":0,"rect":[-9.4,-23.5,7.25,-14.6]},{"z":7.3}]},
+      {"name":"north walls","levels":[{"z":0,"rect":[-9.4,15.1,7.25,24.2]},{"z":7.3}]},
+      {"name":"middle roof","levels":[{"z":7.2,"rect":[-10.5,-14.6,8.350000000000001,15.1]},{"z":7.4,"rect":[-10.5,-14.6,8.350000000000001,15.1]},{"z":12.25,"rect":[-1.125,-14.6,-1.025,15.1]}]},
+      {"name":"ridge to the south","levels":[{"z":7.2,"rect":[-8.953999999999999,-18.9,6.803999999999999,-14.6]},{"z":8.2,"rect":[-8.953999999999999,-18.9,6.803999999999999,-14.6]},{"z":12.25,"rect":[-1.125,-18.9,-1.025,-14.6]}]},
+      {"name":"ridge to the north","levels":[{"z":7.2,"rect":[-8.953999999999999,15.1,6.803999999999999,19.3]},{"z":8.2,"rect":[-8.953999999999999,15.1,6.803999999999999,19.3]},{"z":12.25,"rect":[-1.125,15.1,-1.025,19.3]}]},
+      {"name":"south roof","levels":[{"z":7.2,"rect":[-9.4,-24.9,7.25,-14.6]},{"z":7.35,"rect":[-9.4,-24.9,7.25,-14.6]},{"z":8.45,"rect":[-9.4,-23.13,7.25,-14.6]},{"z":8.9,"rect":[-9.4,-22.4,7.25,-15.25]},{"z":11.45,"rect":[-9.4,-19,7.25,-18.9]}]},
+      {"name":"north roof","levels":[{"z":7.15,"rect":[-9.4,15.1,7.25,25.4]},{"z":7.3,"rect":[-9.4,15.1,7.25,25.4]},{"z":8.5,"rect":[-9.4,15.1,7.25,23.48]},{"z":8.95,"rect":[-9.4,15.75,7.25,22.75]},{"z":11.5,"rect":[-9.4,19.25,7.25,19.35]}]},
+      {"name":"south dormers","levels":[{"z":7.2,"rect":[-9,-9.75,6.8,-6.25]},{"z":9.55,"rect":[-9,-9.75,6.8,-6.25]},{"z":10.45,"rect":[-9,-8.05,6.8,-7.95]}]},
+      {"name":"middle dormers","levels":[{"z":7.2,"rect":[-9,-1.5,6.8,2]},{"z":9.55,"rect":[-9,-1.5,6.8,2]},{"z":10.45,"rect":[-9,0.2,6.8,0.3]}]},
+      {"name":"north dormers","levels":[{"z":7.2,"rect":[-9,6.85,6.8,10.35]},{"z":9.55,"rect":[-9,6.85,6.8,10.35]},{"z":10.45,"rect":[-9,8.549999999999999,6.8,8.65]}]},
+      {"name":"chimney","box":[-0.4,-23.6,7.2,1.6,-22.2,12.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d8cdbe17729832a7a2ec268635239fe41f429c1fe3cbb9ea2fbb5761d33c93ea",
+      "today": "7fd551f688379ff32bad1ef5f19ca833ecf23a25f4e0a75da3272ee712967696",
+      "points": "a87e3ff81ae6be84ff50be17cc92c4b9f774fed33c621d757c1f971d77fbfe9e"
+    },
+    "points": 125153,
+    "today": {
+      "wallM": 0.493,
+      "roofM": 0.138,
+      "triangles": 292
+    },
+    "model": {
+      "wallM": 0.487,
+      "roofM": 0.097,
+      "triangles": 316
+    },
+    "pastFootprintM": 1.5,
+    "pastSupportM": 0.076,
+    "pastSilentShare": 0
+  }
+}

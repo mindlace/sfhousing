@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "60787a40-d8ef-40ca-bc7d-222ea2044357",
+  "lots": ["3784085","3784086","3784088"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west side bay",
+      "value": "solid to the ground",
+      "why": "the points show only its roof; it lies against the building next door and may belong to it"
+    },
+    {
+      "what": "east wall",
+      "value": "under the roof's edge",
+      "why": "the building next door hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52266.679,26497.948],"angle":44.9},
+  "pastFootprintM": 2.6,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-7.1,-33.9,8.5,30.15]},{"z":7.76},{"z":10.61,"rect":[1.02,-33.9,1.12,30.15]}]},
+      {"name":"roof monitor","levels":[{"z":9,"rect":[1,-25.1,4.05,20.1]},{"z":10.6},{"z":11.61,"rect":[3.95,-25.1,4.05,20.1]}]},
+      {"name":"street front","box":[-7.1,-33.9,0,8.8,-33.5,10.85]},
+      {"name":"west side bay","box":[-8.3,-31.5,0,-7.1,10.1,9.5]},
+      {"name":"west party parapet","box":[-7.1,-31.5,7,-6.6,10.1,10.15]},
+      {"name":"west side bay, raised end","box":[-8.3,-30.5,0,-6.6,-25.1,11.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cb966d273f7afff65fafbdbe375792113b226a883b1295f789a3738ef3b2d10c",
+      "today": "7ca282f6e28543c3c6effadc33ee232d84a9ce5847c72c44a5f7325d9f2b6e91",
+      "points": "7068557409a41298938498e4cb054529397104d83c56513b0251c56ec3d9d05d"
+    },
+    "points": 98350,
+    "today": {
+      "wallM": 0.814,
+      "roofM": 0.136,
+      "triangles": 240
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.085,
+      "triangles": 110
+    },
+    "pastFootprintM": 2.6,
+    "pastSupportM": 0.125,
+    "pastSilentShare": 0.02
+  }
+}

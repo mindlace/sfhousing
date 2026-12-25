@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "986b8b29-3b36-485b-92bc-f523ffaf084e",
+  "lots": ["4792018"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "street canopy thickness",
+      "value": "0.4 m",
+      "why": "only its top has clear points"
+    },
+    {
+      "what": "roof edge depth",
+      "value": "0.6 m",
+      "why": "its top and its reach past the walls have points, its underside does not"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53726.576,21506.246],"angle":-35.6},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-10.75,-13.7,10.95,11.85]},{"z":8.9}]},
+      {"name":"roof edge","levels":[{"z":8.7,"outline":[[-11.35,-14.25],[11.05,-14.25],[11.05,12.4],[-11.35,12.4]],"holes":[[[-10.35,11.35],[10.55,11.35],[10.55,-13.35],[-10.35,-13.35]]]},{"z":9.32}]},
+      {"name":"roof room","box":[-11.35,2.2,8.5,-4.8,6.2,10.5]},
+      {"name":"street canopy","box":[-9,11.5,4.55,11,14.4,4.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6b934c18275ca1acd91950e2d43174444e9f9d8cc25ac9e7bd5e1a2232736360",
+      "today": "26c8860eb2b0666e9148bb36456f31f8c77abc497c8b8eb42bde3b04a2d56c77",
+      "points": "83a051efc62ba70bc8aca79fbb13f6a65a9e7088cef48103757cade45a66541d"
+    },
+    "points": 71706,
+    "today": {
+      "wallM": 0.308,
+      "roofM": 0.214,
+      "triangles": 114
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.195,
+      "triangles": 108
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

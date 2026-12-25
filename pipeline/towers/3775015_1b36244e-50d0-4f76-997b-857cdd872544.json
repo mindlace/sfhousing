@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1b36244e-50d0-4f76-997b-857cdd872544",
+  "lots": ["3775015","3775040","3775102"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "on the lot line",
+      "why": "neighbours stand against them, so no points show them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52991.392,27506.106],"angle":44.7},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"base","levels":[{"z":0,"outline":[[-3.6,-18.5],[10.1,-18.5],[10.1,17.4],[-11.5,17.4],[-11.5,-15.7],[-3.6,-15.7]]},{"z":8.6}]},
+      {"name":"rear low roof","box":[10.1,-18.5,0,11.3,-16.2,3.5]},
+      {"name":"east strip","box":[10.1,-16.2,0,11.3,17.4,9.95]},
+      {"name":"front planter","box":[-11.5,15.4,0,10.1,17.4,9.2]},
+      {"name":"west planter","box":[-11.5,11.1,0,-10,15.4,9.2]},
+      {"name":"rear parapet","box":[-3.6,-18.5,0,10.1,-17.3,10.8]},
+      {"name":"rear parapet west","box":[-11.5,-15.7,0,-2.9,-15,10.7]},
+      {"name":"east parapet south","box":[9.6,-18.5,0,10.1,-12.9,11.2]},
+      {"name":"east parapet north","box":[9.6,3.5,0,10.1,11.3,11.4]},
+      {"name":"upper floor","levels":[{"z":0,"outline":[[-11.5,-4.4],[5,-4.4],[5,-7],[6.3,-7],[6.3,-12.8],[10.2,-12.8],[10.2,3.5],[8.9,3.5],[8.9,5.2],[4.9,5.2],[4.9,3.5],[-3.7,3.5],[-3.7,11.1],[-11.5,11.1],[-11.5,6.8],[-8.4,6.8],[-8.4,3],[-11.5,3]]},{"z":12.05}]},
+      {"name":"skylit gable","levels":[{"z":0,"outline":[[-6.4,-12.9],[4.3,-12.9],[4.3,-4.3],[-6.4,-4.3]]},{"z":8.7},{"z":11.5,"outline":[[-1.1,-12.9],[-1,-12.9],[-1,-4.3],[-1.1,-4.3]]}]},
+      {"name":"roof hatch","box":[5,-1.3,0,8.7,1.5,12.75]},
+      {"name":"rear plant","box":[-9.7,-13.5,8,-8.1,-5.5,9.9]},
+      {"name":"rear west parapet","box":[-11.5,-15,0,-10.8,-4.4,10]},
+      {"name":"light well wall","box":[-11.5,3,0,-11.1,6.8,12.05]},
+      {"name":"rear screen","box":[1.3,-15.2,8,5.3,-14.1,10.3]},
+      {"name":"upper floor step","box":[6.7,-13.8,0,9.6,-12.8,10.8]},
+      {"name":"terrace stair wall","box":[6.1,5.2,8,6.9,9.7,11.5]},
+      {"name":"terrace stair end","box":[6.9,9.1,8,8.4,9.7,11.5]},
+      {"name":"terrace planter","box":[3,5,8,4.5,12,9.5]},
+      {"name":"east strip front","box":[9.6,11.3,0,11.3,17.4,10.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4dc941a9761929f0f69e88f2530fd17a14acfa81e9c2217eb36b60414d1dd2cf",
+      "today": "f0c92ea4c045b1529325d8b349ee6cca3100aaf343016d41a52672e7fd8e5ab9",
+      "points": "9059696e5ce501275c722af44f6feca2be3193575fb45a7b11b76ba9be212589"
+    },
+    "points": 91090,
+    "today": {
+      "wallM": 0.344,
+      "roofM": 0.256,
+      "triangles": 848
+    },
+    "model": {
+      "wallM": 0.193,
+      "roofM": 0.203,
+      "triangles": 318
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ab53c4da-fbfb-43ca-972b-17aebe1cebb2",
+  "lots": ["4847024","4847028","4847029"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east link",
+      "value": "solid to the ground",
+      "why": "Pipes and ducts of the plant next door hide its walls."
+    },
+    {
+      "what": "side walls",
+      "value": "straight to the ground",
+      "why": "Neighbours stand against three sides, so only the front has wall points."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53418.035,21201.587],"angle":-35.4},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-6.2,-15.2,8.7,15.1]},{"z":5.5},{"z":5.83,"rect":[-3,-10,4.5,8]}]},
+      {"name":"west bay, falling to the gutter","levels":[{"z":0,"rect":[-8.9,-15.2,-6.2,15.1]},{"z":4.65},{"z":5.28,"rect":[-8.9,-15.2,-8.8,15.1]}]},
+      {"name":"raised roof","levels":[{"z":5,"rect":[-6.3,-0.3,6.4,6.2]},{"z":9.4},{"z":9.67,"rect":[-6.3,-0.3,6.4,-0.2]}]},
+      {"name":"east link","box":[8,-0.2,0,10.2,2.5,6.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "edfb71d4cebb17ea87037c04f53f5f5a34bbb9aa438a3b68db163160e4a16ce7",
+      "today": "f3cbb6b2edb7ee9dab1e88016545ce88bc15333c1d275136890b4cb5e333265e",
+      "points": "15d4a6c6105fd97b912b255583298b453be26fe1182b797e8c5837dff033d2ce"
+    },
+    "points": 55294,
+    "today": {
+      "wallM": 0.263,
+      "roofM": 0.379,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.187,
+      "roofM": 0.305,
+      "triangles": 92
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

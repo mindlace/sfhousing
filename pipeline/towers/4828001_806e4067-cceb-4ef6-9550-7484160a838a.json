@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "806e4067-cceb-4ef6-9550-7484160a838a",
+  "lots": ["4828001","4828039","4828040","4828041"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the roof points to about 0.1 m"
+    },
+    {
+      "what": "south entrance",
+      "value": "solid from the ground to 1.95 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "roof ducts",
+      "value": "solid down to the roof",
+      "why": "the points show their tops only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53530.611,21316.816],"angle":-35.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-11.5,-26.95],[11.4,-26.95],[11.4,26.65],[-11.5,26.65]]},{"z":5.52},{"z":6.15,"outline":[[-11.5,-26.95],[-11.4,-26.95],[-11.4,26.65],[-11.5,26.65]]}]},
+      {"name":"parapet","levels":[{"z":0,"outline":[[-11.5,-26.95],[11.4,-26.95],[11.4,26.65],[-11.5,26.65]],"holes":[[[-11.1,26.25],[11,26.25],[11,-26.55],[-11.1,-26.55]]]},{"z":6.85}]},
+      {"name":"south entrance","box":[-1.4,-28.2,0,2,-26.8,1.95]},
+      {"name":"north duct","box":[3.4,3.9,5,4.7,11.1,8.25]},
+      {"name":"south duct","box":[3.4,-7.1,5,4.7,-4,8.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ff8e97145e634c5fc50cefd631b5c137074aa2f87f812e68f1fc9555fd1ad5ff",
+      "today": "7e4acddf150c77b5cedfe294323c08b30212749c35b75da0fb0cd3c8a13a8129",
+      "points": "2ea61ecb5bd1aa3d33bc5127ccfc0f7b1d3dde0f8994673de141db7fa289916b"
+    },
+    "points": 93100,
+    "today": {
+      "wallM": 0.116,
+      "roofM": 0.325,
+      "triangles": 114
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.216,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

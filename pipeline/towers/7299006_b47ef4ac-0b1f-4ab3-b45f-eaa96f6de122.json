@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b47ef4ac-0b1f-4ab3-b45f-eaa96f6de122",
+  "lots": ["7299006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the hall's south-east corner",
+      "value": "carried on square to y -8 m",
+      "why": "the points are cut at the mapped footprint there; the aerial shows the roof go on"
+    },
+    {
+      "what": "parapet thickness of the south wing",
+      "value": "0.3 m",
+      "why": "too thin to measure in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45091.264,21093.252],"angle":-34.3},
+  "pastFootprintM": 3.3,
+  "shape": {
+    "solids": [
+      {"name":"west block","levels":[{"z":0,"outline":[[-31.9,-15.7],[-2.4,-15.7],[-2.4,12.8],[-31.1,12.8],[-31.1,-5.2],[-31.9,-5.2]]},{"z":7.6}]},
+      {"name":"east hall","levels":[{"z":0,"outline":[[-1.1,-8],[31.4,-8],[31.4,15.2],[-1.1,15.2]]},{"z":8.2}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[0.6,-15.9],[27,-15.9],[27,-7.8],[0.6,-7.8]]},{"z":6.9},{"z":6.9,"outline":[[0.6,-15.9],[27,-15.9],[27,-7.8],[0.6,-7.8]],"holes":[[[0.9,-15.6],[26.7,-15.6],[26.7,-8.1],[0.9,-8.1]]]},{"z":7.7}]},
+      {"name":"north link","box":[-2.6,3.3,0,-0.9,12.7,5.5]},
+      {"name":"south link","box":[-2.6,-4.3,0,-0.9,-1.3,5.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b2f98da7727a255e99992265cbac7c0db6b9413ff211b8afff9b237387e93737",
+      "today": "c1a1ab47ac222a01bf2fe6a607aebd007e8a87b926cd62d9100c35d6320ca64c",
+      "points": "1a27ed2729ed340ec48ab6b99f143029accea900ee52231c95aaa9f5f4e53351"
+    },
+    "points": 256163,
+    "today": {
+      "wallM": 1.647,
+      "roofM": 0.675,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 1.243,
+      "roofM": 0.364,
+      "triangles": 104
+    },
+    "pastFootprintM": 3.3,
+    "pastSupportM": 0.263,
+    "pastSilentShare": 0.21
+  }
+}

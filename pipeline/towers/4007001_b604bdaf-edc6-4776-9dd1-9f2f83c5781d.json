@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b604bdaf-edc6-4776-9dd1-9f2f83c5781d",
+  "lots": ["4007001","4007001A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "plant deck drawn solid",
+      "value": "solid from the roof to 12.6 m",
+      "why": "the points show a deck with pipes and plant on it, and little of what is under it"
+    },
+    {
+      "what": "cooling towers drawn solid",
+      "value": "solid from the roof to 14.1 m",
+      "why": "any legs or open space under them are hidden from above"
+    },
+    {
+      "what": "yard canopy underside",
+      "value": "4.0 m",
+      "why": "the points show its sloped top only"
+    },
+    {
+      "what": "roof tank drawn down to the roof",
+      "value": "solid from the roof to 14.9 m",
+      "why": "the points show its top and part of a frame round it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52324.166,25455.207],"angle":4.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"plant hall","levels":[{"z":0,"outline":[[-33.9,-15.1],[23.75,-15.1],[23.75,21.2],[-1.9,21.2],[-1.9,3.6],[-33.9,3.6]]},{"z":9.25}]},
+      {"name":"yard canopy","levels":[{"z":4,"rect":[-3.5,3.6,-1.8,19.3]},{"z":4.2},{"z":5,"rect":[-1.9,3.6,-1.8,19.3]}]},
+      {"name":"south-east penthouse","levels":[{"z":9,"rect":[13.2,-14.4,18,-9.8]},{"z":13.7},{"z":14.2,"rect":[13.2,-14.4,13.3,-9.8]}]},
+      {"name":"roof tank","curved":true,"levels":[{"z":9,"outline":[[23.3,-10.6],[23.01,-9.5],[22.2,-8.69],[21.1,-8.4],[20,-8.69],[19.19,-9.5],[18.9,-10.6],[19.19,-11.7],[20,-12.51],[21.1,-12.8],[22.2,-12.51],[23.01,-11.7]]},{"z":14.9}]},
+      {"name":"east penthouse","box":[17.4,-2.9,9,22.4,9.9,12]},
+      {"name":"north-west plant room","box":[-1.1,11.2,9,2.1,17,11.9]},
+      {"name":"plant deck","box":[0.2,13.4,9,13,20.8,12.6]},
+      {"name":"plant on the deck","box":[12.9,14.2,9,15.6,19,14.6]},
+      {"name":"cooling tower west","box":[7.5,8.6,9,10.2,12.8,14.1]},
+      {"name":"cooling tower east","box":[10.8,8.6,9,13.3,12.8,14.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d13e455ba7eebf42ae899b3a279d2bb565c1911bc2194c0e03490706db8a30be",
+      "today": "2a33758e618eabc61de0c8a81684e482380e8578960e429e56217a189ea68045",
+      "points": "b065f6d6bc257ac23327bef922c2b8883e222611e4cf69d49ac27c6bc38ae7f0"
+    },
+    "points": 160002,
+    "today": {
+      "wallM": 0.537,
+      "roofM": 0.49,
+      "triangles": 448
+    },
+    "model": {
+      "wallM": 0.264,
+      "roofM": 0.319,
+      "triangles": 214
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

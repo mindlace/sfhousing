@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "81536d1e-0c4b-4aa0-b5d3-2cb8851bfc18",
+  "lots": ["5254037"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof ridge",
+      "value": "one low ridge along the middle, 0.45 m above the edges",
+      "why": "the roof falls so gently that the points show no sharp line"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53593.704,22856.783],"angle":-35.4},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-23.7,-11.7],[17.7,-11.7],[17.7,11.1],[-23.7,11.1]]},{"z":6.55},{"z":7,"outline":[[-15,-0.05],[17.7,-0.05],[17.7,0.05],[-15,0.05]]}]},
+      {"name":"east end","levels":[{"z":0,"outline":[[10,-6.3],[25.1,-6.3],[25.1,11.1],[10,11.1]]},{"z":6.55},{"z":6.95,"outline":[[10,-0.05],[16,-0.05],[16,0.05],[10,0.05]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fb328fb7ef74e37968d47cf6db65ffc2094c65238e0ca16248c7670591333a3d",
+      "today": "67b88edd20d6593ba6e387bf8bb5d6f9c0865fb5b5a8ca9977f5b6ed99ef2aae",
+      "points": "990d3f0456db6d799c92d993c5a152eb1a87fa8773446fe432396e8e1b13c1ff"
+    },
+    "points": 116943,
+    "today": {
+      "wallM": 0.105,
+      "roofM": 0.175,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.089,
+      "roofM": 0.168,
+      "triangles": 34
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

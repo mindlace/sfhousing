@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3712370a-7d84-482f-bb92-2f5e2fea0c7c",
+  "lots": ["4793001A","4793003","4793017","4793027"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show its top and outer face only"
+    },
+    {
+      "what": "east wall north of the yard",
+      "value": "straight, on the line of the south part",
+      "why": "a neighbour stands against it and hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53977.26,21306.86],"angle":-35.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall and bowstring roof","levels":[{"z":0,"rect":[-15.4,-30,15.1,31.1]},{"z":7.1},{"z":7.1,"rect":[-14.95,-29.6,14.85,30.7]},{"z":8.3,"rect":[-12.48,-27.9,12.38,28.97]},{"z":9.4,"rect":[-9.68,-26.34,9.58,27.38]},{"z":10.3,"rect":[-6.54,-25.06,6.44,26.08]},{"z":10.8,"rect":[-3.8,-24.35,3.7,25.36]},{"z":11.05,"rect":[-0.1,-24,0,25]}]},
+      {"name":"south parapet","box":[-15.4,-30,7,15.1,-29.7,7.9]},
+      {"name":"north parapet","box":[-15.4,30.8,7,15.1,31.1,7.9]},
+      {"name":"west parapet","box":[-15.4,-30,7,-15.1,31.1,7.9]},
+      {"name":"east parapet","box":[14.8,-30,7,15.1,-17.3,7.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "035e0e456c087e3dc7f3a447c522c139ee09d31b927fe27e21d4295e8bcda8ba",
+      "today": "0c23423aebbc309264457c48ffd693b4df1e4c25abbfc99069ab0fe8106b8b67",
+      "points": "b1960ca3609c27918c4e4221d7cf61efa4c2cbdb98328d50d0fd3156f201b95d"
+    },
+    "points": 125051,
+    "today": {
+      "wallM": 0.353,
+      "roofM": 0.67,
+      "triangles": 680
+    },
+    "model": {
+      "wallM": 0.079,
+      "roofM": 0.118,
+      "triangles": 88
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

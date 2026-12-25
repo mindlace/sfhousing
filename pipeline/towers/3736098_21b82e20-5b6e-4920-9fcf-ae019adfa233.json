@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "21b82e20-5b6e-4920-9fcf-ae019adfa233",
+  "lots": ["3736098"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice thickness",
+      "value": "0.6 m",
+      "why": "The points show its top and its reach over the street, not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52607.351,28098.254],"angle":44.8},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-4.7,-13,4.4,13]},{"z":20.5},{"z":21.35,"rect":[-4.7,12.9,4.4,13]}]},
+      {"name":"west parapet","box":[-4.7,-13,19,-4.1,13,21.6]},
+      {"name":"east parapet","box":[3.9,-13,19,4.4,13,21.6]},
+      {"name":"south parapet","box":[-4.7,-13,19,4.4,-12.5,21.6]},
+      {"name":"street cornice","box":[-5.1,12.5,21,4.4,13.7,21.6]},
+      {"name":"roof stair","levels":[{"z":19,"rect":[-4.4,1.2,-1.7,4.4]},{"z":22.1},{"z":22.9,"rect":[-3.2,1.2,-3.1,4.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3650090d2b549e559fa7577c943cf2e2bfc7d1b4bf560b231e3c8ecb8a3b576e",
+      "today": "0dc025a6ab9ebd80467ce67fbfe34894c0078e71666cd15a7a2c1093bedea5d7",
+      "points": "73c66926393d407f09750cb0f75e75728af8cb5cf2b007171056e53553c1bdcb"
+    },
+    "points": 44587,
+    "today": {
+      "wallM": 0.243,
+      "roofM": 0.359,
+      "triangles": 238
+    },
+    "model": {
+      "wallM": 0.102,
+      "roofM": 0.284,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

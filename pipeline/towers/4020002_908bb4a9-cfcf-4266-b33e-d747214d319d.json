@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "908bb4a9-cfcf-4266-b33e-d747214d319d",
+  "lots": ["4020002"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wall below its parapet",
+      "value": "straight down at x 8.8 m",
+      "why": "it stands against the next building, so no points show it"
+    },
+    {
+      "what": "north end",
+      "value": "closed at 29 m",
+      "why": "the roof runs on past the mapped footprint, which ends there"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51311.977,25185.923],"angle":4.6},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-10.7,-27.4,8.4,29]},{"z":12.25},{"z":16.8,"rect":[-1.2,-27.4,-1.1,29]}]},
+      {"name":"east parapet","box":[8.35,-27.4,0,8.8,29,13.15]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1b727694923474e27150dc0b225ebf67b2f96f81f0f637a23ecc612a29c666b8",
+      "today": "c7f9ab8a39b31bec2a418c0dc14ead594ebde669f5228f325fea765da1d18539",
+      "points": "8eb0d0551258c7b6229cd4a2c50324c60fafab52bf07287c3c4bec8d775b3b4f"
+    },
+    "points": 81961,
+    "today": {
+      "wallM": 1.215,
+      "roofM": 0.214,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.176,
+      "triangles": 28
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.104,
+    "pastSilentShare": 0
+  }
+}

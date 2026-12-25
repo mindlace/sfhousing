@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9eeb96f3-72a7-4253-a620-dde2b2cf1a28",
+  "lots": ["4342001","4343001F"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof plant form",
+      "value": "solid boxes down to the roof",
+      "why": "The points show its top and not whether it stands open below"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52371.334,23864.185],"angle":4.4},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-36.9,-10.6],[36.8,-10.6],[36.8,10.5],[-36.9,10.5]]},{"z":5.44}]},
+      {"name":"roof falling to a central valley","levels":[{"z":5,"outline":[[-36.9,-10.6],[36.8,-10.6],[36.8,10.5],[-36.9,10.5]],"holes":[[[-30,1.2],[30,1.2],[30,-1.2],[-30,-1.2]]]},{"z":5.44},{"z":5.71,"outline":[[-36.9,-10.6],[36.8,-10.6],[36.8,10.5],[-36.9,10.5]],"holes":[[[-36.2,9.8],[36.2,9.8],[36.2,-10],[-36.2,-10]]]}]},
+      {"name":"roof plant","box":[-16.1,-5,5.2,-14.5,-0.9,10.7]},
+      {"name":"roof plant arm","box":[-14.6,-5,5.2,-13.1,-4.1,10.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0b2d25ca26beea81e271dfc014ea4199014db6496c5f77e55f0fa35ee74dae7d",
+      "today": "c8d35b43a8771dc697717afbb4bf616cb33f299ea9ddc3f51b706fb4ad24dd71",
+      "points": "13c519efcc0aa93b11bdace2294b764403a87816608cc7edf91e1ecfa52b8e17"
+    },
+    "points": 148640,
+    "today": {
+      "wallM": 0.628,
+      "roofM": 0.147,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.248,
+      "roofM": 0.064,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

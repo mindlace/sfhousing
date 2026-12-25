@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4856eabd-fee8-40f3-9ff4-d9b001aa4dd7",
+  "lots": ["5286A007C","5286A022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "length of the lower window bays",
+      "value": "one bay each side, 12.4 m and 6.3 m",
+      "why": "the upper bays hide parts of them from above"
+    },
+    {
+      "what": "side passage roof thickness",
+      "value": "0.2 m",
+      "why": "only its top has points"
+    },
+    {
+      "what": "foot of the west pier",
+      "value": "to the ground",
+      "why": "trees hide it below 2 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52296.261,23472.757],"angle":-35.5},
+  "pastFootprintM": 2.4,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-12.1,-11.7],[12.4,-11.7],[12.4,11],[12,12],[11,12.7],[7.7,12.7],[7.7,10.7],[4.6,10.7],[4.6,12.7],[-12.1,12.7]]},{"z":8.75},{"z":8.75,"outline":[[-12.1,-11.7],[12.4,-11.7],[12.4,11],[12,12],[11,12.7],[7.7,12.7],[7.7,10.7],[4.6,10.7],[4.6,12.7],[-12.1,12.7]],"holes":[[[-11.6,-11.2],[11.9,-11.2],[11.9,10.9],[11.6,11.7],[10.9,12.2],[8.2,12.2],[8.2,10.2],[4.1,10.2],[4.1,12.2],[-11.6,12.2]]]},{"z":9.65}]},
+      {"name":"upper bay east 1","levels":[{"z":6.05,"rect":[12.1,1.2,12.5,5]},{"z":8.2,"rect":[12.1,1.2,13.8,5]},{"z":9.2,"rect":[12.1,1.2,12.5,5]}]},
+      {"name":"upper bay east 2","levels":[{"z":6.05,"rect":[12.1,-4.9,12.5,-1.1]},{"z":8.2,"rect":[12.1,-4.9,13.8,-1.1]},{"z":9.2,"rect":[12.1,-4.9,12.5,-1.1]}]},
+      {"name":"upper bay east 3","levels":[{"z":6.05,"rect":[12.1,-11,12.5,-7.2]},{"z":8.2,"rect":[12.1,-11,13.8,-7.2]},{"z":9.2,"rect":[12.1,-11,12.5,-7.2]}]},
+      {"name":"upper bay west 1","levels":[{"z":6.05,"rect":[-12.2,4.9,-11.8,8.6]},{"z":8.2,"rect":[-13.5,4.9,-11.8,8.6]},{"z":9.2,"rect":[-12.2,4.9,-11.8,8.6]}]},
+      {"name":"upper bay west 2","levels":[{"z":6.05,"rect":[-12.2,-5.8,-11.8,-2]},{"z":8.2,"rect":[-13.5,-5.8,-11.8,-2]},{"z":9.2,"rect":[-12.2,-5.8,-11.8,-2]}]},
+      {"name":"upper bay west 3","levels":[{"z":6.05,"rect":[-12.2,-10.8,-11.8,-6.9]},{"z":8.2,"rect":[-13.5,-10.8,-11.8,-6.9]},{"z":9.2,"rect":[-12.2,-10.8,-11.8,-6.9]}]},
+      {"name":"lower bay east","levels":[{"z":1.05,"rect":[12.1,-7.4,12.5,5]},{"z":3.25,"rect":[12.1,-7.4,13.8,5]},{"z":4.25,"rect":[12.1,-7.4,12.5,5]}]},
+      {"name":"lower bay west","levels":[{"z":2,"rect":[-12.2,2.3,-11.8,8.6]},{"z":4.15,"rect":[-13.5,2.3,-11.8,8.6]},{"z":5,"rect":[-12.2,2.3,-11.8,8.6]}]},
+      {"name":"west pier","box":[-13.5,-1,0,-11.8,1.2,9.65]},
+      {"name":"side passage roof","box":[-14.6,-11,2.8,-11.8,10.6,3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c88bf4ebd33e06550400b3b40f22c9de2919de978b947144719d56ec779db2c7",
+      "today": "a337f555f1c919f773f8251bf8f4c4eca9095adb719836def241912924557e22",
+      "points": "35dfbf79626036f7c826c2201e5f86c798d8dfedf62f0c0e5e74eecf724dd42b"
+    },
+    "points": 51403,
+    "today": {
+      "wallM": 0.842,
+      "roofM": 0.352,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 0.675,
+      "roofM": 0.245,
+      "triangles": 300
+    },
+    "pastFootprintM": 2.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

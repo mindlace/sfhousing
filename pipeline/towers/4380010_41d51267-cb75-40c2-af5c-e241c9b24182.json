@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "41d51267-cb75-40c2-af5c-e241c9b24182",
+  "lots": ["4380010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the end walls of the roof monitor",
+      "value": "flush with the hall's end walls",
+      "why": "the points show its roof reaching both ends; no wall points settle the ends"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53297.028,23822.946],"angle":4.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-18.4,-33.6,18.4,33.7]},{"z":7.3},{"z":12.9,"rect":[-1.65,-33.6,1.65,33.7]}]},
+      {"name":"roof monitor","levels":[{"z":7,"rect":[-1.75,-33.6,1.75,33.7]},{"z":15.9},{"z":16.5,"rect":[-0.05,-33.6,0.05,33.7]}]},
+      {"name":"raised monitor","levels":[{"z":7,"rect":[-1.75,-21.7,1.75,-14.7]},{"z":18.9},{"z":19.5,"rect":[-0.05,-21.7,0.05,-14.7]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bf63ccecc3595aac39822bf4916ecaaf4048b9724a8481eaf8758895749ae566",
+      "today": "e505cbd2cbfe4cab9ac09de6664216344da2651d97d5fd404f0b964cd81fda31",
+      "points": "2ffd4ac5698147fa208dcf6918ce6d984870fabf12103c1b898d5180958851f3"
+    },
+    "points": 183293,
+    "today": {
+      "wallM": 0.267,
+      "roofM": 0.94,
+      "triangles": 206
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.071,
+      "triangles": 72
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

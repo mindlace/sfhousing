@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "62595ff3-a29c-4bf3-89e5-18beab012bfc",
+  "lots": ["3941041","9900068"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness of the north hall",
+      "value": "0.35 m",
+      "why": "The points show the top of the eaves, not their underside."
+    },
+    {
+      "what": "strip along the east wall",
+      "value": "solid to the ground",
+      "why": "The roof of the building next door runs over this edge; the wall under it is hidden from above."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53617.562,25315.612],"angle":4.4},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"south shed","levels":[{"z":0,"outline":[[-27.3,-21.1],[28.2,-21.1],[28.2,-5.9],[-27.3,-5.9]]},{"z":5},{"z":6.1,"outline":[[-27.3,-6],[28.2,-6],[28.2,-5.9],[-27.3,-5.9]]}]},
+      {"name":"middle shed","levels":[{"z":0,"outline":[[-27.3,-5.9],[28,-5.9],[28,5.9],[-27.3,5.9]]},{"z":6.2},{"z":8.4,"outline":[[-27.3,-5.9],[28,-5.9],[28,-5.8],[-27.3,-5.8]]}]},
+      {"name":"north-west shed","levels":[{"z":0,"outline":[[-27.3,5.9],[-8.4,5.9],[-8.4,25.3],[-27.3,25.3]]},{"z":4.7},{"z":8.5,"outline":[[-27.3,5.9],[-8.4,5.9],[-8.4,6],[-27.3,6]]}]},
+      {"name":"north hall","levels":[{"z":0,"outline":[[-8.8,5.9],[28,5.9],[28,19.3],[-8.8,19.3]]},{"z":10.95},{"z":11.45,"outline":[[-8.8,12.7],[28,12.7],[28,12.8],[-8.8,12.8]]}]},
+      {"name":"north hall eaves","levels":[{"z":10.6,"rect":[-9.2,5.8,28.5,19.7]},{"z":10.95},{"z":11.45,"outline":[[-9.2,12.7],[28.5,12.7],[28.5,12.8],[-9.2,12.8]]}]},
+      {"name":"east strip","levels":[{"z":0,"outline":[[27.7,-6.1],[29,-6.1],[29,5.9],[27.7,5.9]]},{"z":10.15},{"z":10.85,"outline":[[27.7,5.8],[29,5.8],[29,5.9],[27.7,5.9]]}]},
+      {"name":"east strip north","levels":[{"z":0,"outline":[[27.9,5.8],[29,5.8],[29,19.3],[27.9,19.3]]},{"z":10.2},{"z":10.85,"outline":[[27.9,5.8],[29,5.8],[29,5.9],[27.9,5.9]]}]},
+      {"name":"west monitor","levels":[{"z":6.5,"outline":[[-21.1,-4.6],[-14.6,-4.6],[-14.6,-1.1],[-21.1,-1.1]]},{"z":8.1},{"z":9.4,"outline":[[-21.1,-1.2],[-14.6,-1.2],[-14.6,-1.1],[-21.1,-1.1]]}]},
+      {"name":"long monitor","levels":[{"z":6.5,"outline":[[-9,-4.6],[10.2,-4.6],[10.2,-1.1],[-9,-1.1]]},{"z":8.1},{"z":9.4,"outline":[[-9,-1.2],[10.2,-1.2],[10.2,-1.1],[-9,-1.1]]}]},
+      {"name":"middle vent 1","levels":[{"z":6,"outline":[[12.6,-2],[16,-2],[16,1],[12.6,1]]},{"z":7.3},{"z":8.35,"outline":[[12.6,-0.55],[16,-0.55],[16,-0.45],[12.6,-0.45]]}]},
+      {"name":"middle vent 2","levels":[{"z":6,"outline":[[21.6,-2],[25.2,-2],[25.2,1],[21.6,1]]},{"z":7.3},{"z":8.35,"outline":[[21.6,-0.55],[25.2,-0.55],[25.2,-0.45],[21.6,-0.45]]}]},
+      {"name":"south vent 1","levels":[{"z":5,"outline":[[-20.7,-12.9],[-14.8,-12.9],[-14.8,-10.1],[-20.7,-10.1]]},{"z":5.75},{"z":6.65,"outline":[[-20.7,-11.55],[-14.8,-11.55],[-14.8,-11.45],[-20.7,-11.45]]}]},
+      {"name":"south vent 2","levels":[{"z":5,"outline":[[15.8,-12.9],[21.8,-12.9],[21.8,-10.1],[15.8,-10.1]]},{"z":5.75},{"z":6.65,"outline":[[15.8,-11.55],[21.8,-11.55],[21.8,-11.45],[15.8,-11.45]]}]},
+      {"name":"north vent 1","levels":[{"z":11,"outline":[[-2.2,11.4],[3.5,11.4],[3.5,14.1],[-2.2,14.1]]},{"z":11.6},{"z":12.45,"outline":[[-2.2,12.7],[3.5,12.7],[3.5,12.8],[-2.2,12.8]]}]},
+      {"name":"north vent 2","levels":[{"z":11,"outline":[[16,11.4],[21.7,11.4],[21.7,14.1],[16,14.1]]},{"z":11.6},{"z":12.45,"outline":[[16,12.7],[21.7,12.7],[21.7,12.8],[16,12.8]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "59a3badb87bb802b76ce3e965a6deb887424cb930e45f5519d4392bbc1cabc20",
+      "today": "337832ca9525f97fabe6a00b9a8bddb7a5dc494fdfcd687b6ff40edf2dbd7ff5",
+      "points": "027fcbf7db1feb44701c045acae24741e71eaa6d1d1839e3bdfcf1a012e94bb9"
+    },
+    "points": 271097,
+    "today": {
+      "wallM": 0.73,
+      "roofM": 0.839,
+      "triangles": 1456
+    },
+    "model": {
+      "wallM": 0.276,
+      "roofM": 0.093,
+      "triangles": 288
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

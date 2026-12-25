@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cce03360-7a50-43a3-a57b-0bdcfd5e9055",
+  "lots": ["1411005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "annex below its roof",
+      "value": "solid",
+      "why": "the points show only the top of the low part at the north-east corner"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the top and outer face, not the inner face"
+    },
+    {
+      "what": "yard stairs below the steps",
+      "value": "solid",
+      "why": "the points show only the top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45137.124,27663.382],"angle":2.4},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-10.4,-29.6],[-2,-29.6],[-1.9,-43.5],[11.6,-43.5],[10.9,42.5],[-12.1,42.5],[-11.2,-22],[-10.4,-22]]},{"z":11.5}]},
+      {"name":"hall parapet","levels":[{"z":0,"outline":[[-10.4,-29.6],[-2,-29.6],[-1.9,-43.5],[11.6,-43.5],[10.9,42.5],[-12.1,42.5],[-11.2,-22],[-10.4,-22]],"holes":[[[-10,-29.2],[-10,-21.6],[-10.8,-21.6],[-11.7,42.1],[10.5,42.1],[11.2,-43.1],[-1.5,-43.1],[-1.6,-29.2]]]},{"z":12.5}]},
+      {"name":"terrace west parapet","box":[-15.6,-43.5,0,-15.2,-29,7.9]},
+      {"name":"terrace south parapet","box":[-15.6,-43.5,0,-1,-43.1,7.9]},
+      {"name":"yard stairs","levels":[{"z":0,"rect":[10.5,4.5,13.9,18.5]},{"z":2.4,"rect":[10.5,8.8,13.9,14]}]},
+      {"name":"low wing","box":[-15.6,-43.5,0,-1,-29,6.8]},
+      {"name":"stair tower","box":[-15.6,-29.7,0,-10.2,-20.1,14.8]},
+      {"name":"north-east annex","box":[10.5,32.8,0,18.4,42.4,2.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8e02689450ae672672b938371a1ebc4ca383c53b8aea9b08dadc3c17acbe4806",
+      "today": "4d041eee5a64889494ff62564b746c540da2b15e8579dccfc3987eaac87aec74",
+      "points": "2f43d0c7612587e7a5d97ea19c4ae662f570b7e1a98d406fc32af44348508701"
+    },
+    "points": 244428,
+    "today": {
+      "wallM": 0.709,
+      "roofM": 0.411,
+      "triangles": 178
+    },
+    "model": {
+      "wallM": 0.287,
+      "roofM": 0.179,
+      "triangles": 124
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

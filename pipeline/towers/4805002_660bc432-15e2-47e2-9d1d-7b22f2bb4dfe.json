@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "660bc432-15e2-47e2-9d1d-7b22f2bb4dfe",
+  "lots": ["4805002","4805003","4805004","4805005","4805024","4805025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy slab thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "deck drawn solid to the ground",
+      "value": "0.35 m",
+      "why": "the points show only the top; its railing is left out"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54097.15,21105.122],"angle":-34.6},
+  "pastFootprintM": 2.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-21.7,-15.15],[15.85,-15.65],[16.15,13.7],[-21.3,14.1]]},{"z":3.62},{"z":4.05,"outline":[[-2.85,-15.4],[-2.75,-15.4],[-2.65,13.9],[-2.75,13.9]]}]},
+      {"name":"deck","levels":[{"z":0,"outline":[[-22.8,-17.2],[21.6,-17.2],[21.6,9.8],[15,9.8],[15,-14],[-21,-14],[-21,3.2],[-22.8,3.2]]},{"z":0.35}]},
+      {"name":"canopy west","box":[-12.7,-17.3,3.2,-6.2,-15,3.5]},
+      {"name":"canopy east","box":[0.3,-17.3,3.2,6.8,-15,3.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2485783c10d9799a2448043fbd7f2e33de92897f6f9010678735abcac922c080",
+      "today": "ca35b3e416fe054bf532ec5b4af25db98375a8d333e827f08f9c24f728def859",
+      "points": "bfb61e11a11aaf93a61ae0390900787f6b65029c0036ae366f3e77f30934d108"
+    },
+    "points": 116376,
+    "today": {
+      "wallM": null,
+      "roofM": 0.166,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": null,
+      "roofM": 0.075,
+      "triangles": 76
+    },
+    "pastFootprintM": 2.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4573745f-e539-4561-a3b1-1df8b12d18ff",
+  "lots": ["3731094"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "light well",
+      "value": "roofed at 9.7 m, solid below",
+      "why": "The points show a glazed ridge over the well; the rooms below are not drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51723.959,27191.002],"angle":44.7},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-14.6,-29.1],[15.9,-29.1],[15.9,-23],[10.1,-23],[10.1,1.2],[15.8,1.2],[15.8,31.8],[-14.6,31.8]]},{"z":12.6}]},
+      {"name":"main roof","levels":[{"z":12.4,"rect":[-14.6,-29.1,10.1,31.8]},{"z":12.55},{"z":13,"outline":[[-2.1,-29.1],[-2,-29.1],[-2,31.8],[-2.1,31.8]]}]},
+      {"name":"light well roof","levels":[{"z":0,"rect":[10,-23.1,15.9,1.3]},{"z":9.7},{"z":9.7,"rect":[10.5,-22.6,14.9,0.8]},{"z":11.1,"outline":[[12.6,-20.9],[12.7,-20.9],[12.7,-0.9],[12.6,-0.9]]}]},
+      {"name":"light well east parapet","box":[15.5,-23.1,0,15.9,1.3,11.05]},
+      {"name":"raised corner","levels":[{"z":12,"outline":[[5.7,-29.1],[15.9,-29.1],[15.9,-22.9],[9.6,-22.9],[9.6,-24.2]]},{"z":14.1}]},
+      {"name":"penthouse","box":[-9.6,-2.1,12,-2.3,7.8,15.7]},
+      {"name":"stair head","box":[-14.6,-4.9,12,-9.6,-2,16.7]},
+      {"name":"south annex","box":[-14.6,-37.3,0,-6.5,-29,4.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f23b27cc8b6ff1be2ec9df9e1bad3ad09c7298e9b36ef45eb7d6c9436f3850f1",
+      "today": "e28f33e515e270dc32eedd806a9ed365c11a7cd354015837f64e4a985d4f6e56",
+      "points": "155ac183edc09a7bb6f16e836d26bfd18fb8af51dae9165c8163f2991120c894"
+    },
+    "points": 142408,
+    "today": {
+      "wallM": 0.59,
+      "roofM": 0.4,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.228,
+      "roofM": 0.172,
+      "triangles": 148
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

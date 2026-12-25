@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c5c7e14a-15ac-4a6f-843d-c1c58556641b",
+  "lots": ["3179010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the two ducts on the north wall are solid to the ground",
+      "value": "0 to 16.8 m",
+      "why": "the points show their sides at several heights, not their foot"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48036.067,21099.343],"angle":23.2},
+  "pastFootprintM": 3.8,
+  "shape": {
+    "solids": [
+      {"name":"north bay","levels":[{"z":0,"outline":[[4.19,42.26],[60.23,19.61],[63.4,27.45],[7.35,50.09]]},{"z":15.5}]},
+      {"name":"hall","levels":[{"z":0,"outline":[[-5.46,18.38],[50.59,-4.26],[60.4,20.03],[4.35,42.68]]},{"z":11.65}]},
+      {"name":"south bay","levels":[{"z":0,"outline":[[-11.12,4.38],[44.93,-18.26],[50.81,-3.7],[-5.24,18.94]]},{"z":15.5}]},
+      {"name":"gym","levels":[{"z":0,"outline":[[-75.29,-34.72],[-45.48,-46.77],[-29.11,-6.25],[-58.92,5.79]]},{"z":9.3}]},
+      {"name":"link","levels":[{"z":0,"outline":[[-54.73,3.35],[-15.33,-12.57],[-5.7,11.25],[-45.1,27.18]]},{"z":9.25}]},
+      {"name":"gym annex","levels":[{"z":0,"outline":[[-76.12,-21.02],[-70.27,-23.38],[-62.93,-5.2],[-68.77,-2.84]]},{"z":5.75}]},
+      {"name":"north room","levels":[{"z":0,"outline":[[-39.58,15.56],[-24.9,13.71],[-23.62,23.85],[-38.3,25.7]]},{"z":10.25}]},
+      {"name":"theatre block","levels":[{"z":0,"outline":[[-14.08,-22.41],[9.16,-25.31],[11.59,-5.85],[-11.65,-2.95]]},{"z":12.35}]},
+      {"name":"front wing","levels":[{"z":0,"outline":[[0.64,-19.78],[51.26,-40.23],[57.78,-24.1],[51.57,-21.59],[53.07,-17.88],[-9.84,7.54],[-11.08,4.48],[-13.77,-9.53],[-13.62,-13.69]]},{"z":10.55}]},
+      {"name":"front wing upper room","levels":[{"z":0,"outline":[[18.38,-27.11],[38.69,-35.31],[45.19,-19.23],[24.88,-11.02]]},{"z":11.55}]},
+      {"name":"stair","levels":[{"z":0,"outline":[[45.5,-15.52],[54.4,-19.12],[56.46,-14.02],[47.56,-10.42]]},{"z":14.35}]},
+      {"name":"low annex","levels":[{"z":0,"outline":[[47.35,-10.93],[51.99,-12.81],[62.4,12.97],[57.77,14.84]]},{"z":3.4}]},
+      {"name":"duct west","levels":[{"z":0,"outline":[[43.89,33.61],[47.04,32.33],[49.02,37.25],[45.87,38.52]]},{"z":16.8}]},
+      {"name":"duct east","levels":[{"z":0,"outline":[[50.1,31.1],[53.25,29.82],[55.24,34.74],[52.08,36.01]]},{"z":16.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cc0221a14c496f220f3932a31e19c40df1a4aa1626b53cbcbdac5d54e7af9638",
+      "today": "b763ccd09550ec60a956e4aeb4b137452d278166f3eba6a8479287ca8a7371ba",
+      "points": "d3b64550d0081ef41bb69890df8a19ba09fc81f624d3f1e9b2a4c0684f4201cd"
+    },
+    "points": 742264,
+    "today": {
+      "wallM": 0.543,
+      "roofM": 0.669,
+      "triangles": 1830
+    },
+    "model": {
+      "wallM": 0.265,
+      "roofM": 0.137,
+      "triangles": 286
+    },
+    "pastFootprintM": 3.8,
+    "pastSupportM": 0.242,
+    "pastSilentShare": 0.12
+  }
+}

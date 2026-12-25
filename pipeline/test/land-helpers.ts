@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { openDuck, runSqlFile, type Duck } from '../lib/duck';
-import { createQualityTables } from '../lib/quality';
+import { createQualityTables } from '../lib/quality-tables';
 import type { LandLayer } from '../sources/land';
 
 /** [x0, y0, x1, y1] in local metres from O = (-122.4195, 37.76) in EPSG:7131, as in the mini fixture. */

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a571f65b-50de-4324-994b-1254a9b38f74",
+  "lots": ["3572001","3572002","3572021"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show the top edge, not the inner face"
+    },
+    {
+      "what": "north and south walls",
+      "value": "on the lot lines",
+      "why": "neighbours stand against both"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51205.911,25628.284],"angle":-11.8},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-12.6,-22.4],[11.9,-22.4],[11.9,25.5],[-12.6,18.75]]},{"z":6.9}]},
+      {"name":"vault","levels":[{"z":6,"outline":[[-11.2,-21.9],[10.4,-21.9],[10.4,22],[-11.2,18.7]]},{"z":6.9},{"z":7.7,"outline":[[-9.4,-20.6],[8.7,-20.6],[8.7,20.8],[-9.4,18.8]]},{"z":8.4,"outline":[[-7.3,-19.6],[6.5,-19.6],[6.5,20.1],[-7.3,18.9]]},{"z":9,"outline":[[-5.2,-18.6],[4.1,-18.6],[4.1,19.4],[-5.2,18.9]]},{"z":9.4,"outline":[[-1.9,-17.7],[1.7,-17.7],[1.7,18.8],[-1.9,18.6]]}]},
+      {"name":"parapet west","levels":[{"z":0,"outline":[[-12.6,-22.4],[-12.3,-22.4],[-12.3,18.83265306122449],[-12.6,18.75]]},{"z":7.4}]},
+      {"name":"parapet east","levels":[{"z":0,"outline":[[11.6,-22.4],[11.9,-22.4],[11.9,25.5],[11.6,25.41734693877551]]},{"z":7.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ba46f08a5e9da88cbe40e7c24c9eb9bc0a4a5db1c6c74825f98443d555ec0b42",
+      "today": "29d3b73dac2341cf0cbec3ddd453cf28c6b4fdee4227dd9c318c4a662843a310",
+      "points": "19fdbe33305e8aacb37d9a5280c8e91d099e1de45a8b7bca4a87d586b5990d0e"
+    },
+    "points": 74121,
+    "today": {
+      "wallM": 0.411,
+      "roofM": 0.159,
+      "triangles": 298
+    },
+    "model": {
+      "wallM": 0.198,
+      "roofM": 0.114,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

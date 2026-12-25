@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "df628f24-fd6e-4e93-b2d7-6e10644a1402",
+  "lots": ["4624052","4624056"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "sunshade thickness",
+      "value": "0.2 m",
+      "why": "the points show the tops only"
+    },
+    {
+      "what": "solid under the solar racks",
+      "value": "closed to the roof",
+      "why": "the racks stand on frames; the points show the tilted panels and the roof below"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "read from the points to about 0.1 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54177.79,22309.266],"angle":-0.5},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-10.5,-10.05],[-1.85,-10.05],[-1.85,-9.05],[0.2,-9.05],[0.2,-18.6],[8.9,-18.6],[8.9,13.95],[-10.5,13.95],[-10.5,3.65],[-9.55,3.65],[-9.55,1.1],[-10.5,1.1]]},{"z":12.98},{"z":12.98,"outline":[[-10.5,-10.05],[-1.85,-10.05],[-1.85,-9.05],[0.2,-9.05],[0.2,-18.6],[8.9,-18.6],[8.9,13.95],[-10.5,13.95],[-10.5,3.65],[-9.55,3.65],[-9.55,1.1],[-10.5,1.1]],"holes":[[[-10.15,-9.7],[-2.2,-9.7],[-2.2,-8.7],[0.55,-8.7],[0.55,-18.25],[8.55,-18.25],[8.55,13.6],[-10.15,13.6],[-10.15,4],[-9.2,4],[-9.2,0.75],[-10.15,0.75]]]},{"z":14.1}]},
+      {"name":"west sunshade south 1","box":[-11.5,-2.5,5.47,-10.4,0.9,5.67]},
+      {"name":"west sunshade north 1","box":[-11.5,3.75,5.47,-10.4,6.9,5.67]},
+      {"name":"south sunshade west 1","box":[-8.9,-10.75,5.47,-6.75,-9.95,5.67]},
+      {"name":"south sunshade east 1","box":[-4.7,-10.75,5.47,-2.5,-9.95,5.67]},
+      {"name":"wing sunshade west 1","box":[0.45,-19.4,5.47,2.6,-18.5,5.67]},
+      {"name":"wing sunshade east 1","box":[4.8,-19.4,5.47,8,-18.5,5.67]},
+      {"name":"west sunshade south 2","box":[-11.5,-2.5,8.55,-10.4,0.9,8.75]},
+      {"name":"west sunshade north 2","box":[-11.5,3.75,8.55,-10.4,6.9,8.75]},
+      {"name":"south sunshade west 2","box":[-8.9,-10.75,8.55,-6.75,-9.95,8.75]},
+      {"name":"south sunshade east 2","box":[-4.7,-10.75,8.55,-2.5,-9.95,8.75]},
+      {"name":"wing sunshade west 2","box":[0.45,-19.4,8.55,2.6,-18.5,8.75]},
+      {"name":"wing sunshade east 2","box":[4.8,-19.4,8.55,8,-18.5,8.75]},
+      {"name":"west sunshade south 3","box":[-11.5,-2.5,11.6,-10.4,0.9,11.8]},
+      {"name":"west sunshade north 3","box":[-11.5,3.75,11.6,-10.4,6.9,11.8]},
+      {"name":"south sunshade west 3","box":[-8.9,-10.75,11.6,-6.75,-9.95,11.8]},
+      {"name":"south sunshade east 3","box":[-4.7,-10.75,11.6,-2.5,-9.95,11.8]},
+      {"name":"wing sunshade west 3","box":[0.45,-19.4,11.6,2.6,-18.5,11.8]},
+      {"name":"wing sunshade east 3","box":[4.8,-19.4,11.6,8,-18.5,11.8]},
+      {"name":"solar rack 1","levels":[{"z":12.9,"rect":[-4.3,-5.9,3.5,-3.4]},{"z":13.65},{"z":15.1,"rect":[-4.3,-3.5,3.5,-3.4]}]},
+      {"name":"solar rack 2","levels":[{"z":12.9,"rect":[-4.3,3.9,3.5,6.4]},{"z":13.65},{"z":15.1,"rect":[-4.3,6.3,3.5,6.4]}]},
+      {"name":"solar rack 3","levels":[{"z":12.9,"rect":[-4.3,10.1,3.5,12.6]},{"z":13.65},{"z":15.1,"rect":[-4.3,12.5,3.5,12.6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "80408fc212226d16cdfc40aa179596c22e0f53a0a811bd5fc9ff8dd9dc3b45d1",
+      "today": "22c186d8116f0ab2c69571bc3eb0cda065d05601ead2c4d1478ea822a21140c7",
+      "points": "f7efaadc28626433604086e1e1c37ef79ce702e85be0e6bf1eef61cf07240df0"
+    },
+    "points": 50552,
+    "today": {
+      "wallM": 0.281,
+      "roofM": 0.404,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.161,
+      "roofM": 0.06,
+      "triangles": 440
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.107,
+    "pastSilentShare": 0.01
+  }
+}

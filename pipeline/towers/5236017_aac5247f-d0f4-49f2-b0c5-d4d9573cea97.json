@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "aac5247f-d0f4-49f2-b0c5-d4d9573cea97",
+  "lots": ["5236017"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "canopy depth",
+      "value": "1.7 m",
+      "why": "the points are cut at the edge of the survey; the aerial shows about this much"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53695.098,22974.222],"angle":-35.5},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-19,-23.7,19.4,25.2]},{"z":7.6}]},
+      {"name":"canopy","box":[-15,-25.4,2.6,-0.9,-23.5,2.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4ff2c88cd2af3eaeeeb3431a0cc82dda3acf2d5bd8c5ff08e221fa23271c60b3",
+      "today": "b01e7dcd7316810d592123c458f59524b3f61792a925732fba82ab0f5a1e05e4",
+      "points": "735549fd8a4afb2bfb35dba6898e9bb2e5eb28f6bf33b82d717372114bc49b96"
+    },
+    "points": 140469,
+    "today": {
+      "wallM": 0.578,
+      "roofM": 0.171,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.158,
+      "roofM": 0.155,
+      "triangles": 28
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

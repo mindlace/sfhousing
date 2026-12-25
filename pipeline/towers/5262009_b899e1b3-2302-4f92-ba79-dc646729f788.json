@@ -1,0 +1,101 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b899e1b3-2302-4f92-ba79-dc646729f788",
+  "lots": ["5262009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "gallery roof thickness and its posts",
+      "value": "0.5 m, posts every 12 m",
+      "why": "the points show the top and marks every 12 m along the edges, not the underside"
+    },
+    {
+      "what": "ducts drawn as square boxes on single posts",
+      "value": "0.9 to 1.3 m",
+      "why": "round pipes too small to draw round; supports read as marks every 12 m"
+    },
+    {
+      "what": "south entrance solid to the ground",
+      "value": "4.4 m",
+      "why": "few points below its roof; it may be open"
+    },
+    {
+      "what": "west passage solid to the ground",
+      "value": "4.5 m",
+      "why": "points on both sides, none settle the inside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53130.117,23317.058],"angle":-35.5},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"basins","levels":[{"z":0,"rect":[-42.3,-37.9,42.4,37.1]},{"z":4.8}]},
+      {"name":"north deck","levels":[{"z":0,"rect":[-42.3,23.5,42.4,37.1]},{"z":5.1}]},
+      {"name":"west corner stair","levels":[{"z":0,"outline":[[-39.6,-37.6],[-39.89,-36.5],[-40.7,-35.69],[-41.8,-35.4],[-42.9,-35.69],[-43.71,-36.5],[-44,-37.6],[-43.71,-38.7],[-42.9,-39.51],[-41.8,-39.8],[-40.7,-39.51],[-39.89,-38.7]]},{"z":4.8}],"curved":true},
+      {"name":"east corner stair","levels":[{"z":0,"outline":[[44.3,-37.6],[44.01,-36.5],[43.2,-35.69],[42.1,-35.4],[41,-35.69],[40.19,-36.5],[39.9,-37.6],[40.19,-38.7],[41,-39.51],[42.1,-39.8],[43.2,-39.51],[44.01,-38.7]]},{"z":4.8}],"curved":true},
+      {"name":"south entrance","levels":[{"z":0,"rect":[8.4,-40.8,29.9,-37]},{"z":4.4}]},
+      {"name":"gallery roof","box":[-42.3,-16.9,7.4,44.4,-10.1,7.9]},
+      {"name":"gallery post 1","box":[-36.3,-10.8,4.5,-35.7,-10.2,7.6]},
+      {"name":"gallery post 2","box":[-24.3,-10.8,4.5,-23.7,-10.2,7.6]},
+      {"name":"gallery post 3","box":[-12.3,-10.8,4.5,-11.7,-10.2,7.6]},
+      {"name":"gallery post 4","box":[-0.3,-10.8,4.5,0.3,-10.2,7.6]},
+      {"name":"gallery post 5","box":[11.7,-10.8,4.5,12.3,-10.2,7.6]},
+      {"name":"gallery post 6","box":[23.7,-10.8,4.5,24.3,-10.2,7.6]},
+      {"name":"gallery post 7","box":[35.7,-10.8,4.5,36.3,-10.2,7.6]},
+      {"name":"north duct","box":[-41.4,21.3,7.7,43.6,22.6,9]},
+      {"name":"north duct post 1","box":[-39.3,21.6,4.5,-38.7,22.2,8]},
+      {"name":"north duct post 2","box":[-27.3,21.6,4.5,-26.7,22.2,8]},
+      {"name":"north duct post 3","box":[-15.3,21.6,4.5,-14.7,22.2,8]},
+      {"name":"north duct post 4","box":[-3.3,21.6,4.5,-2.7,22.2,8]},
+      {"name":"north duct post 5","box":[8.7,21.6,4.5,9.3,22.2,8]},
+      {"name":"north duct post 6","box":[20.7,21.6,4.5,21.3,22.2,8]},
+      {"name":"north duct post 7","box":[32.7,21.6,4.5,33.3,22.2,8]},
+      {"name":"middle duct","box":[-42.2,-18.6,7.3,43.4,-17.4,8.5]},
+      {"name":"middle duct post 1","box":[-36.3,-18.3,4.5,-35.7,-17.7,7.6]},
+      {"name":"middle duct post 2","box":[-24.3,-18.3,4.5,-23.7,-17.7,7.6]},
+      {"name":"middle duct post 3","box":[-12.3,-18.3,4.5,-11.7,-17.7,7.6]},
+      {"name":"middle duct post 4","box":[-0.3,-18.3,4.5,0.3,-17.7,7.6]},
+      {"name":"middle duct post 5","box":[11.7,-18.3,4.5,12.3,-17.7,7.6]},
+      {"name":"middle duct post 6","box":[23.7,-18.3,4.5,24.3,-17.7,7.6]},
+      {"name":"middle duct post 7","box":[35.7,-18.3,4.5,36.3,-17.7,7.6]},
+      {"name":"south duct","box":[-42.2,-31.9,7.4,43.4,-31,8.4]},
+      {"name":"south duct post 1","box":[-36.3,-31.75,4.5,-35.7,-31.15,7.7]},
+      {"name":"south duct post 2","box":[-24.3,-31.75,4.5,-23.7,-31.15,7.7]},
+      {"name":"south duct post 3","box":[-12.3,-31.75,4.5,-11.7,-31.15,7.7]},
+      {"name":"south duct post 4","box":[-0.3,-31.75,4.5,0.3,-31.15,7.7]},
+      {"name":"south duct post 5","box":[11.7,-31.75,4.5,12.3,-31.15,7.7]},
+      {"name":"south duct post 6","box":[23.7,-31.75,4.5,24.3,-31.15,7.7]},
+      {"name":"south duct post 7","box":[35.7,-31.75,4.5,36.3,-31.15,7.7]},
+      {"name":"east pipe","box":[42,-27,4.2,43.7,37,5.4]},
+      {"name":"electrical house west","box":[-27.3,33,5,-16.8,37,7.7]},
+      {"name":"electrical house east","box":[16.9,33,5,27.6,37,7.7]},
+      {"name":"plant north-east","box":[34.9,32.8,5,42.1,35,7.1]},
+      {"name":"west passage","levels":[{"z":0,"rect":[-54.6,29.2,-42,32.8]},{"z":4.5}]},
+      {"name":"west passage duct","box":[-54.6,30.7,4,-41.5,32.5,7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "108b4288d3b33b3e1950148e55c8e257e572db40546e4baf82551a7a77efe731",
+      "today": "cb082ac0d53a7c84272a1e80d4fde252cf83b90a251b5515cead84a3feecdfe4",
+      "points": "ae3070a98bd168d7af4074a45a5647ba5a66e82b29075ffe2fdca2b23bfdd1a6"
+    },
+    "points": 570235,
+    "today": {
+      "wallM": 0.457,
+      "roofM": 0.421,
+      "triangles": 2202
+    },
+    "model": {
+      "wallM": 0.309,
+      "roofM": 0.279,
+      "triangles": 838
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.143,
+    "pastSilentShare": 0
+  }
+}

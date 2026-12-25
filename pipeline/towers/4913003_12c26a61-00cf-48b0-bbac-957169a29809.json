@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "12c26a61-00cf-48b0-bbac-957169a29809",
+  "lots": ["4913003","4913004","4913017","4913017A","4913018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "plant platform",
+      "value": "solid down to the roof",
+      "why": "the space under the platform is not in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53168.435,20855.178],"angle":-35.7},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-15.1,-15.35,15.1,15.35]},{"z":5.5},{"z":6.1,"rect":[-0.05,-15.35,0.05,15.35]}]},
+      {"name":"skylight strip 1","levels":[{"z":0,"rect":[-15.1,10.9,15.1,12.1]},{"z":5.75},{"z":6.35,"rect":[-0.05,10.9,0.05,12.1]}]},
+      {"name":"skylight strip 2","levels":[{"z":0,"rect":[-15.1,3.4,15.1,4.6]},{"z":5.75},{"z":6.35,"rect":[-0.05,3.4,0.05,4.6]}]},
+      {"name":"skylight strip 3","levels":[{"z":0,"rect":[-15.1,-4.25,15.1,-3.05]},{"z":5.75},{"z":6.35,"rect":[-0.05,-4.25,0.05,-3.05]}]},
+      {"name":"skylight strip 4","levels":[{"z":0,"rect":[-15.1,-11.9,15.1,-10.7]},{"z":5.75},{"z":6.35,"rect":[-0.05,-11.9,0.05,-10.7]}]},
+      {"name":"south parapet","box":[-15.1,-15.35,0,15.1,-15,6.55]},
+      {"name":"plant platform","box":[-13.9,-14.4,0,-8.1,-5.7,6.65]},
+      {"name":"plant west","box":[-13.2,-12.4,0,-11.7,-6,7.6]},
+      {"name":"plant south","box":[-13.7,-13.9,0,-9.2,-12.4,8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4290d8f8cd4f79d760500ff3f54d7a3048e34e9518d42b9b85906b532ddc4980",
+      "today": "fae87693672ef7cbea0c63765346e2200cdbbd3354b0dc3b11794daee2bbd655",
+      "points": "da747ba93a451764539b8b05db2c851c0bcd02665253f6a122a50a021f9fa51e"
+    },
+    "points": 76600,
+    "today": {
+      "wallM": 0.119,
+      "roofM": 0.167,
+      "triangles": 282
+    },
+    "model": {
+      "wallM": 0.103,
+      "roofM": 0.056,
+      "triangles": 220
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

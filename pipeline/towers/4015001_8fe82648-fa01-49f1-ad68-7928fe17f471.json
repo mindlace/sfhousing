@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8fe82648-fa01-49f1-ad68-7928fe17f471",
+  "lots": ["4015001","4015004","4015007"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the west front and the pediments",
+      "value": "0.4 m",
+      "why": "the points show their tops and outer faces"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51636.154,25382.921],"angle":4.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-30.6,-15.2,17.8,14.75]},{"z":5.35},{"z":9.7,"rect":[-30.6,-0.45,17.8,-0.35]}]},
+      {"name":"east block","levels":[{"z":0,"rect":[17.8,-15.2,30.65,14.75]},{"z":9.9}]},
+      {"name":"stepped west front","levels":[{"z":0,"rect":[-30.6,-15.2,-30.2,14.75]},{"z":6.5},{"z":6.5,"rect":[-30.6,-14.2,-30.2,13.8]},{"z":7.6},{"z":7.6,"rect":[-30.6,-9.4,-30.2,8.7]},{"z":8.75},{"z":8.75,"rect":[-30.6,-5.2,-30.2,4.6]},{"z":10}]},
+      {"name":"south pediment","levels":[{"z":9.5,"rect":[30.25,-12.2,30.65,-6.199999999999999]},{"z":10.1},{"z":11.25,"rect":[30.25,-9.25,30.65,-9.149999999999999]}]},
+      {"name":"north pediment","levels":[{"z":9.5,"rect":[30.25,5.699999999999999,30.65,11.7]},{"z":10.1},{"z":11.25,"rect":[30.25,8.649999999999999,30.65,8.75]}]},
+      {"name":"roof house","box":[14.2,-5.6,7,17.5,0.1,11.3]},
+      {"name":"duct","box":[8,-9,6,17.3,-7,9.4]},
+      {"name":"plant","box":[14.2,-12.6,5,17.2,-10.1,7.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "11a24f8621ce9cecb08558bb4764e11e054fd8066a53c4c85e79471db07a8ebb",
+      "today": "b5ee9e79d79057cdb26c49bd76db005091d064c45df78a876841b16f33edef36",
+      "points": "9dade83f2aa65f086e4c84e0f43eec0b588a7acfcdd2d82ec443a74119c12798"
+    },
+    "points": 153418,
+    "today": {
+      "wallM": 0.653,
+      "roofM": 1.177,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.243,
+      "roofM": 0.374,
+      "triangles": 192
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

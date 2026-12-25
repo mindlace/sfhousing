@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0d4feb56-42d9-498d-ade8-fd797c8ab540",
+  "lots": ["3542025","3542042"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show the top only."
+    },
+    {
+      "what": "walls under the stair house",
+      "value": "solid to the ground",
+      "why": "The points show its outer walls; the inside is not seen."
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The back faces are hardly seen."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49685.96,25896.964],"angle":4.3},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"main walls","levels":[{"z":0,"outline":[[-13,-4.9],[14.8,-4.9],[14.8,-1.6],[12.3,-1.6],[12.3,11.1],[-13,11.1],[-13,9.9],[-12.4,9.9],[-12.4,-3.9],[-13,-3.9]]},{"z":8.6}]},
+      {"name":"main roof","levels":[{"z":8.6,"rect":[-13,-4.9,12.3,11.1]},{"z":9},{"z":9.05,"rect":[-9.3,-4.9,12.3,11.1]},{"z":9.7,"rect":[-6.2,-4.9,12.3,11.1]}]},
+      {"name":"east wing","box":[12,-4.9,8,14.8,-1.6,9.75]},
+      {"name":"south part","levels":[{"z":0,"outline":[[-12.6,-11.9],[-8.7,-11.9],[-8.7,-11],[12.3,-11],[12.3,-4.8],[-12.6,-4.8]]},{"z":8.3}]},
+      {"name":"south parapet","levels":[{"z":7.8,"outline":[[12.3,-11],[12.3,-4.8],[11.9,-4.8],[11.9,-10.6],[-9.1,-10.6],[-9.1,-11.5],[-12.2,-11.5],[-12.2,-10.6],[-12.2,-4.8],[-12.6,-4.8],[-12.6,-11.9],[-8.7,-11.9],[-8.7,-11]]},{"z":9.1}]},
+      {"name":"roof slope","levels":[{"z":8.2,"rect":[-12.3,-9.7,-6.5,-4.8]},{"z":8.3},{"z":9,"rect":[-12.3,-4.9,-9.3,-4.8]}]},
+      {"name":"stair house","box":[9.8,-7.3,0,14.8,-4.4,11.4]},
+      {"name":"north parapet","box":[-13,10.7,8,12.3,11.1,10.6]},
+      {"name":"east parapet","box":[11.9,-1.6,8,12.3,10.9,10.5]},
+      {"name":"wing parapet","box":[14.4,-4.6,8,14.8,-1.6,10.5]},
+      {"name":"roof wall","box":[5.8,0.4,9,6.2,10.8,10.9]},
+      {"name":"roof wall return","box":[6,0.4,9,9.7,0.8,11]},
+      {"name":"front roof curb","box":[-11.1,-4.5,8.5,-10.7,10.8,9.85]},
+      {"name":"south canopy","box":[-8.5,-11.8,2.95,8.9,-10.8,3.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9c27e19d2dd4cd0d002bb5d908acce761d0b085f3800f018f6baa544f9ffec3c",
+      "today": "9b66dfb20c6913f5ebf244a5fe3be95478b9fa64c1724289af0b3e05b26fca74",
+      "points": "ef56ee326bfb55b86d3ffe44b5465e4e6e0ca7438dce4bcdc727ce08bbe93840"
+    },
+    "points": 67367,
+    "today": {
+      "wallM": 0.187,
+      "roofM": 0.29,
+      "triangles": 256
+    },
+    "model": {
+      "wallM": 0.111,
+      "roofM": 0.138,
+      "triangles": 236
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

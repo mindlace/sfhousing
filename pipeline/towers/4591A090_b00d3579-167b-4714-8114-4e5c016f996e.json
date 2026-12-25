@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b00d3579-167b-4714-8114-4e5c016f996e",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "about 0.25 m",
+      "why": "The underside is hidden from the air"
+    },
+    {
+      "what": "west wall",
+      "value": "1.1 m behind the roof edge, as on the other sides",
+      "why": "Bushes hide it from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55154.753,20751.249],"angle":16},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"walls long wing","levels":[{"z":0,"rect":[-47.7,1,32.4,9.9]},{"z":6.75}]},
+      {"name":"walls middle wing","levels":[{"z":0,"rect":[4.2,-25.2,14.2,5]},{"z":6.6}]},
+      {"name":"walls east wing","levels":[{"z":0,"rect":[23.7,-10.1,32.4,5]},{"z":6.75}]},
+      {"name":"roof long wing","levels":[{"z":6.7,"rect":[-48.8,-0.3,33.5,10.9]},{"z":6.97},{"z":7.67,"rect":[-43.6,5.25,27.95,5.35]}]},
+      {"name":"roof east wing","levels":[{"z":6.7,"rect":[22.5,-11.1,33.5,10.9]},{"z":6.97},{"z":7.67,"rect":[27.95,-5.6,28.05,5.35]}]},
+      {"name":"eaves middle wing","levels":[{"z":6.33,"rect":[3.2,-25.5,15.1,5]},{"z":6.57}]},
+      {"name":"roof middle wing west low","levels":[{"z":6.33,"outline":[[3.2,-21.803],[3.514,-25.5],[8.7,-25.5],[8.7,5],[3.2,5]]},{"z":6.61},{"z":6.86,"outline":[[3.2,1.303],[5.479,-25.5],[8.7,-25.5],[8.7,5],[3.2,5]]}]},
+      {"name":"roof middle wing west middle","levels":[{"z":6.33,"outline":[[3.2,5],[5.793,-25.5],[8.7,-25.5],[8.7,5]]},{"z":6.9},{"z":7.23,"outline":[[5.793,5],[8.386,-25.5],[8.7,-25.5],[8.7,5]]}]},
+      {"name":"roof middle wing west high","levels":[{"z":6.33,"outline":[[6.107,5],[8.7,-25.5],[8.7,5]]},{"z":7.27},{"z":7.56,"outline":[[8.386,5],[8.7,1.303],[8.7,5]]}]},
+      {"name":"roof middle wing east low","levels":[{"z":6.33,"outline":[[15.1,5],[8.7,5],[8.7,-25.5],[14.734,-25.5],[15.1,-21.803]]},{"z":6.61},{"z":6.86,"outline":[[15.1,5],[8.7,5],[8.7,-25.5],[12.449,-25.5],[15.1,1.303]]}]},
+      {"name":"roof middle wing east middle","levels":[{"z":6.33,"outline":[[8.7,5],[8.7,-25.5],[12.083,-25.5],[15.1,5]]},{"z":6.9},{"z":7.23,"outline":[[8.7,5],[8.7,-25.5],[9.066,-25.5],[12.083,5]]}]},
+      {"name":"roof middle wing east high","levels":[{"z":6.33,"outline":[[8.7,5],[8.7,-25.5],[11.717,5]]},{"z":7.27},{"z":7.56,"outline":[[8.7,5],[8.7,1.303],[9.066,5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e93fde30367a8b3eb966f782ed35edbbb5da6b827544e410446683ac34d16095",
+      "today": "d83552b9c060270ad6360cdf4737ae1c08819dd1513eb2f20e7f26442d957e9c",
+      "points": "64729e7468bf5d7f2c65479e92721e990cdf534414b965ffa621456d7cd618bc"
+    },
+    "points": 139021,
+    "today": {
+      "wallM": 0.85,
+      "roofM": 0.163,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.079,
+      "triangles": 166
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

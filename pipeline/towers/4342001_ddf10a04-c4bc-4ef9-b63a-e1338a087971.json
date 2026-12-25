@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ddf10a04-c4bc-4ef9-b63a-e1338a087971",
+  "lots": ["4342001","4343001F"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy slab thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "south entrance block",
+      "value": "solid",
+      "why": "the points show only its top and edges"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52366.782,23924.939],"angle":8.4},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-34.1,-5.9],[32.9,-10.6],[33.9,6],[-33.3,10.6]]},{"z":4.53}]},
+      {"name":"roof plant tall","box":[-4.7,-3.6,4,-2.4,-2,6.6]},
+      {"name":"roof plant","box":[3.4,-2.5,4,4.9,-0.7,5.95]},
+      {"name":"entry parapet front","levels":[{"z":0,"outline":[[-3.1,8.23],[4.2,7.73],[4.2,8.18],[-3.1,8.68]]},{"z":6}]},
+      {"name":"entry parapet west","levels":[{"z":4,"outline":[[-3.1,6.13],[-2.7,6.11],[-2.7,8.51],[-3.1,8.53]]},{"z":6}]},
+      {"name":"entry parapet east","levels":[{"z":4,"outline":[[3.8,5.66],[4.2,5.63],[4.2,8.03],[3.8,8.06]]},{"z":6}]},
+      {"name":"dock canopy","levels":[{"z":3.7,"outline":[[11.8,-10.62],[25,-11.55],[25,-9.55],[11.8,-8.62]]},{"z":4}]},
+      {"name":"dock","levels":[{"z":0,"outline":[[11.8,-10.62],[25,-11.55],[25,-9.55],[11.8,-8.62]]},{"z":0.5}]},
+      {"name":"door canopy west","levels":[{"z":3.7,"outline":[[-23.7,-7.83],[-18.7,-8.18],[-18.7,-6.48],[-23.7,-6.13]]},{"z":4}]},
+      {"name":"south entrance block","levels":[{"z":0,"outline":[[-9,-9.46],[-5,-9.74],[-5,-7.44],[-9,-7.16]]},{"z":2.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7f381a661e4c7fdee7c5fc1d42825d88c24b7a7d34d86d6ff41e0ae615e16a70",
+      "today": "2a730297d80484c6caa5fa90dc17a2a2345e2316b32b36949af2bec6c2e71551",
+      "points": "883a6b7a2ca7c55a51379808914bdfa0e90929215f51a8c4e395ccd31f3f81bd"
+    },
+    "points": 118571,
+    "today": {
+      "wallM": 0.221,
+      "roofM": 0.217,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.157,
+      "roofM": 0.207,
+      "triangles": 148
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

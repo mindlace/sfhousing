@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "305a1319-712c-4cb4-9442-4f0fbf5a1960",
+  "lots": ["3905002A","3905012","3906002","3906004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show only its top."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51613.168,26079.702],"angle":4.3},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-29.1,-9.1],[19.4,-9.1],[19.4,5.52],[3.4,10.88],[-29.1,10.86]]},{"z":11.8},{"z":12.02,"outline":[[-20,0.5],[8,0.5],[8,1.2],[2,1.5],[-20,1.5]]}]},
+      {"name":"east end","levels":[{"z":0,"outline":[[19,-9.1],[35.6,-9.1],[35.6,0.1],[19,5.65]]},{"z":11.7}]},
+      {"name":"roof house","box":[-6.7,-0.6,11.5,-1.9,2.2,13.7]},
+      {"name":"canopy","levels":[{"z":4.9,"outline":[[20.2,5],[27.8,2.47],[28.5,4.5],[20.9,7.03]]},{"z":5.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e71944d74f4060e33194f735c7bcb668ff59ec7da33d77d1296509611dbc5f9e",
+      "today": "dbcbd307c0fb730538c71a865b0eb5d5ddc17eba1da3118b25ce41c41c1e643c",
+      "points": "697da8a81a0b1a86d25d2ded092bd44767b12ad703513eef5e76650a51cb3129"
+    },
+    "points": 103749,
+    "today": {
+      "wallM": 0.159,
+      "roofM": 0.113,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.077,
+      "roofM": 0.082,
+      "triangles": 78
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.062,
+    "pastSilentShare": 0
+  }
+}

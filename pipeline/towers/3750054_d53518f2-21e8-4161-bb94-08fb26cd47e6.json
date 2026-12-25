@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d53518f2-21e8-4161-bb94-08fb26cd47e6",
+  "lots": ["3750054","3750078","3750089"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall of the hall and front block",
+      "value": "stops at 5.2 m and about 8 m",
+      "why": "the strip at 10 m along x -15.6 to -15.0 runs the whole length of the neighbour's roof at 9.3 m, and is read as the neighbour's parapet"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points mark the tops, 0.3 to 0.5 m wide"
+    },
+    {
+      "what": "north parapet behind the trees",
+      "value": "6.2 m for the whole length",
+      "why": "trees hide parts of it; the points between them stand at 6.0 to 6.4 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52634.031,27774.744],"angle":-44.8},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.4,-17.55,15.35,7.7]},{"z":5.2}]},
+      {"name":"hall roof","levels":[{"z":0,"outline":[[9,-17.5],[13.1,-14.84],[14.3,-12.2],[14.3,2.2],[13.1,4.83],[9,7.5],[-9,7.5],[-13.1,4.83],[-14.3,2.2],[-14.3,-12.2],[-13.1,-14.84],[-9,-17.5]]},{"z":5.2},{"z":6.2,"outline":[[9,-14.6],[11.4,-13.04],[12.55,-10.51],[12.55,0.91],[11.4,3.44],[9,5],[-9,5],[-11.4,3.44],[-12.55,0.91],[-12.55,-10.51],[-11.4,-13.04],[-9,-14.6]]},{"z":6.9,"outline":[[9,-12.6],[10.4,-11.69],[11.25,-9.82],[11.25,0.22],[10.4,2.09],[9,3],[-9,3],[-10.4,2.09],[-11.25,0.22],[-11.25,-9.82],[-10.4,-11.69],[-9,-12.6]]},{"z":7.5,"outline":[[9,-10.6],[9.6,-10.21],[10.1,-9.11],[10.1,-0.49],[9.6,0.61],[9,1],[-9,1],[-9.6,0.61],[-10.1,-0.49],[-10.1,-9.11],[-9.6,-10.21],[-9,-10.6]]},{"z":8.1,"outline":[[9,-6.5],[9.15,-6.4],[9.25,-6.18],[9.25,-3.82],[9.15,-3.6],[9,-3.5],[-9,-3.5],[-9.15,-3.6],[-9.25,-3.82],[-9.25,-6.18],[-9.15,-6.4],[-9,-6.5]]}]},
+      {"name":"hall parapet","levels":[{"z":0,"outline":[[-15,-17.55],[15.35,-17.55],[15.35,1.2],[14.95,1.2],[14.95,-17.15],[-15,-17.15]]},{"z":6.2}]},
+      {"name":"hall edge, south part","box":[14.95,1.2,0,15.35,7.7,5.8]},
+      {"name":"front block","levels":[{"z":0,"rect":[-15.4,7.5,15.4,16.9]},{"z":7.9},{"z":8.2,"rect":[-15.4,16.5,15.4,16.9]}]},
+      {"name":"front parapet","levels":[{"z":0,"outline":[[15,7.5],[15.4,7.5],[15.4,16.9],[-15.4,16.9],[-15.4,16.5],[15,16.5]]},{"z":8.75}]},
+      {"name":"roof hut","box":[1.9,8.5,7.5,5.9,10.9,9.7]},
+      {"name":"roof plant","box":[2.4,12.2,7.5,4.6,14,9.6]},
+      {"name":"stair head","box":[3.4,6.8,5,5.4,8.6,8.8]},
+      {"name":"stair head, low part","box":[3.4,5.2,5,5.4,6.8,7.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9b05fdb7a682c18c51ae26955f6f25737b2e7914e1ce0c1e4fd358ca2675fa1b",
+      "today": "98b5b22cf175a1d70369a1780894cf6625c50d362d12fea704e2120d65dc1910",
+      "points": "4da380edbacaa6f9cd0cb080a1bb66a4d1fd01f23128071ef920a2637e0e8a3f"
+    },
+    "points": 128968,
+    "today": {
+      "wallM": 3.3,
+      "roofM": 0.647,
+      "triangles": 502
+    },
+    "model": {
+      "wallM": 3.276,
+      "roofM": 0.643,
+      "triangles": 250
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

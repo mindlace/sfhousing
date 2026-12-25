@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "55b218d0-3a23-4fd6-9068-14b4d7dffb3d",
+  "lots": ["4018001","4018005","4018006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "corner parapet thickness",
+      "value": "0.5 m",
+      "why": "the points show its top and height, not its thickness"
+    },
+    {
+      "what": "awning thickness",
+      "value": "0.3 m",
+      "why": "the points show the canopy's top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51392.079,25399.258],"angle":4.3},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall and roof","levels":[{"z":0,"rect":[-15.3,-30.3,15.5,30.5]},{"z":5.9},{"z":6.1,"rect":[-13,-28.8,13,28.8]},{"z":7.5,"rect":[-8,-25.5,8,25.5]},{"z":8.2,"rect":[-3,-21,3,21]},{"z":8.5,"rect":[-0.05,-18,0.05,18]}]},
+      {"name":"corner parapet","levels":[{"z":0,"outline":[[15,21],[15.5,21],[15.5,30.5],[2.4,30.5],[2.4,30],[15,30]]},{"z":7.8}]},
+      {"name":"entrance awning","levels":[{"z":4,"rect":[15.3,-5.8,16.6,5.4]},{"z":4.3},{"z":4.9,"rect":[15.3,-5.8,15.6,5.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9e09eb3ee5c3ef14fab8ae4ed0bc66b9b859334f0d59b77cf09234688dc7be2c",
+      "today": "c0f701af5c6a46e30f611b4970f3bdefb692fd7ba4956f1d3d78aaaa77b429ee",
+      "points": "2d629a3662f4759a3feb56e8420f1573cee10decd07254e931f7c2854dd0c36a"
+    },
+    "points": 185204,
+    "today": {
+      "wallM": 0.468,
+      "roofM": 0.65,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.215,
+      "roofM": 0.229,
+      "triangles": 86
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

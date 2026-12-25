@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a20956a3-e1ba-4c53-ae49-99295c949a0c",
+  "lots": ["3784085","3784086","3784109"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south, west and east walls",
+      "value": "straight down from the roof edge",
+      "why": "they stand against the neighbours or under the eaves and have few points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52262.891,26536.907],"angle":45},
+  "pastFootprintM": 2.6,
+  "shape": {
+    "solids": [
+      {"name":"west roof slope","levels":[{"z":0,"rect":[-15.7,-15.4,-1.9,1.6]},{"z":8.36},{"z":9.42,"rect":[-2,-15.4,-1.9,1.6]}]},
+      {"name":"east roof slope and north wing","levels":[{"z":0,"rect":[-2,-15.4,14.1,19.6]},{"z":8},{"z":9.42,"rect":[-2,-15.4,-1.9,19.6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f5e3a48dc986d7a150e7ca4f1dbf46b046869801eea2ae4e6d654a319b67b2e1",
+      "today": "3ac086a848a64271ff2a62c79c58610d7aaa301c2479ef95233593518c2d62fa",
+      "points": "a31dc4dd66d2eaa92bfd931c46d0ed0866320c9676b4bb1a1662ff41eb341131"
+    },
+    "points": 71270,
+    "today": {
+      "wallM": 1.134,
+      "roofM": 0.211,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.243,
+      "roofM": 0.106,
+      "triangles": 26
+    },
+    "pastFootprintM": 2.6,
+    "pastSupportM": 0.227,
+    "pastSilentShare": 0.12
+  }
+}

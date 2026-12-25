@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "255575a9-7c40-4994-9180-00917f078fda",
+  "lots": ["3780004","3780085"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "rear canopy thickness",
+      "value": "0.25 m",
+      "why": "the points give only its top"
+    },
+    {
+      "what": "party walls",
+      "value": "on the footprint",
+      "why": "the neighbours touch both long sides, so no points stand on them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52046.673,26582.581],"angle":44.9},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-24.4,-6.1],[-14,-6.1],[10,-6.1],[14.5,-6.1],[14.5,6.2],[10,6.2],[-14,6.2],[-24.4,6.2]]},{"z":5.8},{"z":6.4,"outline":[[-24.4,-6.1],[-14,-5.1],[9.5,-4.9],[13,-2.5],[13,2.5],[9.5,4.9],[-14,5.1],[-24.4,6.2]]},{"z":6.8,"outline":[[-24.4,-2],[-18,-4],[9.5,-4],[12,-1.8],[12,1.8],[9.5,4],[-18,4],[-24.4,2]]},{"z":7.1,"outline":[[-22,-0.6],[-18,-3],[9,-3],[11,-1.2],[11,1.2],[9,3],[-18,3],[-22,0.6]]},{"z":7.5,"outline":[[-18.5,-0.6],[-17.5,-1.3],[8.5,-1.3],[9.7,-0.6],[9.7,0.6],[8.5,1.3],[-17.5,1.3],[-18.5,0.6]]}]},
+      {"name":"front block","box":[14.5,-6.1,0,24.4,6.2,8.1]},
+      {"name":"front parapet","box":[23.4,-6.1,0,24.4,6.2,9.2]},
+      {"name":"side parapet","box":[14.5,-6.1,0,23.4,-5.6,8.75]},
+      {"name":"rear canopy","box":[-26.2,-3,3.95,-24.4,3,4.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5dfaa64168c35be4ef1854df1b3b6e6970afdb6274b46a7d088d3d58352a13f8",
+      "today": "0832c66fe4552607e4585e2b8c490d0a35d22b0ae71f7534a1434ede65a6ef11",
+      "points": "425accdfadf750c545bf96e7d6942b18d1be0706956368cdc5f7393389d1e95b"
+    },
+    "points": 51867,
+    "today": {
+      "wallM": 0.327,
+      "roofM": 0.191,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.273,
+      "roofM": 0.138,
+      "triangles": 122
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.078,
+    "pastSilentShare": 0
+  }
+}

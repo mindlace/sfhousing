@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f6d98420-3bcb-48de-b482-d7ea7e946024",
+  "lots": ["4170009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "awning thickness",
+      "value": "0.2 m",
+      "why": "only the upper faces have points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53230.856,24656.582],"angle":4.3},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-21.1,-19.5,21.2,19.7]},{"z":6.75},{"z":7.25,"rect":[-15,-14,15,14]},{"z":7.45,"rect":[-6,-4,10,6]}]},
+      {"name":"roof hatch","box":[5.7,-4.1,7,8.8,-2,8.7]},
+      {"name":"south awning","levels":[{"z":2.75,"rect":[-22.3,-19.9,-21,-13.6]},{"z":2.95},{"z":3.45,"rect":[-21.2,-19.9,-21,-13.6]}]},
+      {"name":"north awning","levels":[{"z":4.05,"rect":[-22.3,-13.2,-21,-7]},{"z":4.25},{"z":4.9,"rect":[-21.2,-13.2,-21,-7]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d10a9c6fafda964bfcbf4c0c7520c064eca3d22f784bd873dee957446f0b39b3",
+      "today": "829c8a48ff7708d9c7644cf971a9e9530e73688efc96d5f516556f23f594e3de",
+      "points": "a82ba62231ae7972a69e4e70ed3cd772047954eee70958980c14c0e26b5e8c6f"
+    },
+    "points": 163475,
+    "today": {
+      "wallM": 0.253,
+      "roofM": 0.205,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.131,
+      "triangles": 96
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.142,
+    "pastSilentShare": 0
+  }
+}

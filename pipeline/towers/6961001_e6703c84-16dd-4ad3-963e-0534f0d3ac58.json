@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e6703c84-16dd-4ad3-963e-0534f0d3ac58",
+  "lots": ["6961001","6961001A","6961002","6961003","6961004","6961005","6961019","6961020","6961021","6961023","6961024","6961025","6961026"],
+  "name": {"text":"James Denman Middle School","source":"OpenStreetMap way 430278134 (ODbL)"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap way 430278134 (ODbL), for the name"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the inner and outer faces only roughly"
+    },
+    {
+      "what": "walkway drawn solid to the ground",
+      "value": "solid to 3.8 m",
+      "why": "the points show its roof; whether its front is open is not settled"
+    },
+    {
+      "what": "party wall on the west below 7 m",
+      "value": "x = -66.5",
+      "why": "hidden by the adjoining building; carried down from the wall above"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48631.829,20837.141],"angle":-26.3},
+  "pastFootprintM": 2.2,
+  "shape": {
+    "solids": [
+      {"name":"classroom block","levels":[{"z":0,"outline":[[-66.5,0.7],[-62.1,0.7],[-62.1,-0.1],[-57.4,-0.1],[-57.4,0.7],[-23.3,0.7],[-23.3,-1.9],[-20.1,-1.9],[-20.1,0.7],[21.7,0.7],[21.7,-0.1],[26.4,-0.1],[26.4,0.7],[30.9,0.7],[30.9,21.4],[-12.8,21.4],[-12.8,22.5],[-24.3,22.5],[-24.3,21.4],[-67.9,21.4],[-67.9,19.1],[-66.5,19.1]]},{"z":17.3},{"z":17.3,"outline":[[-66.5,0.7],[-62.1,0.7],[-62.1,-0.1],[-57.4,-0.1],[-57.4,0.7],[-23.3,0.7],[-23.3,-1.9],[-20.1,-1.9],[-20.1,0.7],[21.7,0.7],[21.7,-0.1],[26.4,-0.1],[26.4,0.7],[30.9,0.7],[30.9,21.4],[-12.8,21.4],[-12.8,22.5],[-24.3,22.5],[-24.3,21.4],[-67.9,21.4],[-67.9,19.1],[-66.5,19.1]],"holes":[[[-66.1,1.1],[30.5,1.1],[30.5,21],[-66.1,21]]]},{"z":18.3}]},
+      {"name":"entrance parapet","levels":[{"z":17,"outline":[[-24.3,12.7],[-22.6,12.7],[-22.6,13.1],[-23.9,13.1],[-23.9,22.1],[-13.2,22.1],[-13.2,13.1],[-14.5,13.1],[-14.5,12.7],[-12.8,12.7],[-12.8,22.5],[-24.3,22.5]]},{"z":20}]},
+      {"name":"hall","levels":[{"z":0,"rect":[30.9,-26.9,53.5,25.6]},{"z":12.3},{"z":12.9,"rect":[42.15,-26.9,42.25,25.6]}]},
+      {"name":"hall parapet","levels":[{"z":12,"rect":[30.9,-26.9,53.5,25.6],"holes":[[[31.3,-26.5],[53.1,-26.5],[53.1,25.2],[31.3,25.2]]]},{"z":13.4}]},
+      {"name":"south wing","levels":[{"z":0,"rect":[-30.1,-41.4,-5.5,-6.6]},{"z":8.1},{"z":8.1,"rect":[-30.1,-41.4,-5.5,-6.6],"holes":[[[-29.7,-41],[-5.9,-41],[-5.9,-7],[-29.7,-7]]]},{"z":8.8}]},
+      {"name":"link","box":[-20.1,-7,0,-15.6,1,7.8]},
+      {"name":"walkway","box":[-16,-2.7,0,31.2,1,3.8]},
+      {"name":"hall shaft","box":[28.4,-18.4,0,31.2,-15.2,10.5]},
+      {"name":"stair head west","box":[-62,2.5,17,-57.4,13.1,20.2]},
+      {"name":"stair head middle","box":[-23.2,6.3,17,-19.8,10.5,20.2]},
+      {"name":"stair head east","box":[21.8,2.5,17,26.2,9.2,20.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ade363ec02c24f75a7de9799eb536067331d89725f5fb1c19c9bbe8b3bf153f1",
+      "today": "438de4d2403f07457c80f74eeeefafbb3bb6f9d16a26690129f2c58c547b0340",
+      "points": "0a3b16bd9d27115834b93287e94de5635d5ddb0d03ace293075ccd5aebfe84f8"
+    },
+    "points": 522326,
+    "today": {
+      "wallM": 0.308,
+      "roofM": 0.83,
+      "triangles": 1306
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.083,
+      "triangles": 320
+    },
+    "pastFootprintM": 2.2,
+    "pastSupportM": 0.082,
+    "pastSilentShare": 0
+  }
+}

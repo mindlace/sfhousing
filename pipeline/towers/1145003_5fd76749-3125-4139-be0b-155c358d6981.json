@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5fd76749-3125-4139-be0b-155c358d6981",
+  "lots": ["1145003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid under the solar racks",
+      "value": "solid wedge from the roof",
+      "why": "the racks are open beneath; the points show only the tilted panels and some of the back"
+    },
+    {
+      "what": "depth of the two full-height slots",
+      "value": "0.9 m",
+      "why": "few points reach the back of the slot"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48095.471,26943.472],"angle":9.2},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"slab","levels":[{"z":0,"outline":[[-30.2,-8.7],[3.6,-8.7],[3.6,-4.1],[24.6,-4.1],[24.6,-3.2],[25.8,-3.2],[25.8,-4.1],[31.1,-4.1],[31.1,7.6],[25.8,7.6],[25.8,6.7],[24.6,6.7],[24.6,7.6],[-2,7.6],[-2,8.1],[-7.6,8.1],[-7.6,3],[-29.8,3],[-29.8,-4],[-30.2,-4]]},{"z":24.7},{"z":24.7,"outline":[[-30.2,-8.7],[3.6,-8.7],[3.6,-4.1],[24.6,-4.1],[24.6,-3.2],[25.8,-3.2],[25.8,-4.1],[31.1,-4.1],[31.1,7.6],[25.8,7.6],[25.8,6.7],[24.6,6.7],[24.6,7.6],[-2,7.6],[-2,8.1],[-7.6,8.1],[-7.6,3],[-29.8,3],[-29.8,-4],[-30.2,-4]],"holes":[[[-29.5,-8],[2.9,-8],[2.9,-3.4],[23.9,-3.4],[23.9,-2.5],[26.5,-2.5],[26.5,-3.4],[30.4,-3.4],[30.4,6.9],[26.5,6.9],[26.5,6],[23.9,6],[23.9,6.9],[-2.7,6.9],[-2.7,7.4],[-6.9,7.4],[-6.9,2.3],[-29.1,2.3],[-29.1,-4.7],[-29.5,-4.7]]]},{"z":25.8}]},
+      {"name":"penthouse","box":[-2.2,-4.1,24,3.6,1.5,29.2]},
+      {"name":"solar west","levels":[{"z":24,"rect":[-28.5,-2,-9.8,2.5]},{"z":24.8},{"z":28.2,"rect":[-28.5,2.4,-9.8,2.5]}]},
+      {"name":"solar east","levels":[{"z":24,"rect":[9,2.7,21.7,6.8]},{"z":24.8},{"z":28.2,"rect":[9,6.7,21.7,6.8]}]},
+      {"name":"solar south","levels":[{"z":24,"rect":[-22,-6.3,3,-4.2]},{"z":24.8},{"z":26.4,"rect":[-22,-4.3,3,-4.2]}]},
+      {"name":"solar middle","levels":[{"z":24,"rect":[9,-1.8,18.5,0.5]},{"z":24.8},{"z":26.4,"rect":[9,0.4,18.5,0.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6cd62accfd8347c0af4060147fc2ce50eb5f2d4a451fa117bb69d7fcc8f31def",
+      "today": "08ceeb30ebaccc41ae7cb3fb9da1304280d99227d8bfae73c619f0ddb0f5699d",
+      "points": "0b8fa15e0871c2e71aa9975ee10e7b5f69cae90d8a5f616ab97276341220538e"
+    },
+    "points": 108845,
+    "today": {
+      "wallM": 0.371,
+      "roofM": 0.231,
+      "triangles": 328
+    },
+    "model": {
+      "wallM": 0.149,
+      "roofM": 0.186,
+      "triangles": 272
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

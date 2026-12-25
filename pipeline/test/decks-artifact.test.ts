@@ -3,7 +3,6 @@ import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FIXTURE_PROFILE } from '../config';
 import { DECKS } from '../decks-config';
 import { GROUND } from '../ground-config';
 import {
@@ -241,7 +240,6 @@ describe('build and the bridge-decks lock entry', () => {
       derivedRoot: join(root, 'out/derived'),
       datasetVersion: 'fixture-0',
       builtAt: '2026-10-10T00:00:00.000Z',
-      profile: FIXTURE_PROFILE,
       skipTiles: true
     });
     await expect(run).rejects.toBeInstanceOf(BuildError);

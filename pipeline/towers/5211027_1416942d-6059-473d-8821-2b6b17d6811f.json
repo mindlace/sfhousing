@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1416942d-6059-473d-8821-2b6b17d6811f",
+  "lots": ["5211027"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall behind the eaves",
+      "value": "in line with the roof edge",
+      "why": "the wall points stand 0.1 to 0.2 m inside the roof edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53455.672,23463.111],"angle":-35.4},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-18.5,-12.45],[18.3,-12.45],[18.3,12.5],[-18.5,12.5]]},{"z":7.35},{"z":8.34,"outline":[[-18.5,-0.05],[18.3,-0.05],[18.3,0.05],[-18.5,0.05]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e4312d1888930d44014b656ea04553e13016659cbdcca732514d37fbb2ec83ad",
+      "today": "310768426a8c0ece8b7c7f7da3ac0f7816264775f340c8d19e9ddae607f79e60",
+      "points": "d55aacc4ec2efa50c0a2ab88b9fe2a0c1bef8156a5409e3cdf9c63b3d91c4081"
+    },
+    "points": 100783,
+    "today": {
+      "wallM": 0.312,
+      "roofM": 0.061,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.202,
+      "roofM": 0.022,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

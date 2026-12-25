@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "feb5bbd1-6b20-4e0e-b7d3-69a4b32caf04",
+  "lots": ["7530013","7530COMB"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north ends of the west wing",
+      "value": "the same as its south end",
+      "why": "a tree hides part of the roof there"
+    },
+    {
+      "what": "base of the north porch and of the south link",
+      "value": "solid to the ground",
+      "why": "the points show their roofs and only parts of the walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49063.379,22959.57],"angle":-4.2},
+  "pastFootprintM": 2.9,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"rect":[-9.35,-15.15,-0.3,15.15]},{"z":9.98,"rect":[-9.35,-15.15,-0.3,15.15]},{"z":12.1,"rect":[-4.1,-15.15,-0.3,15.15]}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[2.95,-15.15,9.55,15.15]},{"z":10,"rect":[2.95,-15.15,9.55,15.15]},{"z":11.48,"rect":[2.95,-15.15,5.6,15.15]}]},
+      {"name":"middle","box":[-0.7,-16.75,0,5.4,16,10.12]},
+      {"name":"north porch","levels":[{"z":0,"rect":[1,15,5.4,17.8]},{"z":8.75,"rect":[1,15,5.4,17.8]},{"z":10.08,"rect":[1,15,2,17.8]}]},
+      {"name":"south link","box":[3.6,-18.8,0,7.4,-15,10.1]},
+      {"name":"south link, upper","box":[5.7,-17.6,0,7.4,-15,11.68]},
+      {"name":"west bay, south","levels":[{"z":0,"rect":[-10.05,-16,-7.7,-12.2]},{"z":9.7,"rect":[-10.05,-16,-7.7,-12.2]},{"z":10.65,"rect":[-7.8,-16,-7.7,-12.2]}]},
+      {"name":"east bay, south","levels":[{"z":0,"rect":[7.9,-16,10.3,-12.2]},{"z":9.72,"rect":[7.9,-16,10.3,-12.2]},{"z":10.62,"rect":[7.9,-16,8,-12.2]}]},
+      {"name":"west bay, south middle","levels":[{"z":0,"rect":[-10.05,-4.3,-9,-1.2]},{"z":9.7,"rect":[-10.05,-4.3,-9,-1.2]},{"z":10.12,"rect":[-9.1,-4.3,-9,-1.2]}]},
+      {"name":"east bay, south middle","levels":[{"z":0,"rect":[9.2,-4.3,10.3,-1.2]},{"z":9.72,"rect":[9.2,-4.3,10.3,-1.2]},{"z":10.13,"rect":[9.2,-4.3,9.299999999999999,-1.2]}]},
+      {"name":"west bay, north middle","levels":[{"z":0,"rect":[-10.05,1.1,-9,4.3]},{"z":9.7,"rect":[-10.05,1.1,-9,4.3]},{"z":10.12,"rect":[-9.1,1.1,-9,4.3]}]},
+      {"name":"east bay, north middle","levels":[{"z":0,"rect":[9.2,1.1,10.3,4.3]},{"z":9.72,"rect":[9.2,1.1,10.3,4.3]},{"z":10.13,"rect":[9.2,1.1,9.299999999999999,4.3]}]},
+      {"name":"west bay, north","levels":[{"z":0,"rect":[-10.05,12.9,-7.7,16]},{"z":9.7,"rect":[-10.05,12.9,-7.7,16]},{"z":10.65,"rect":[-7.8,12.9,-7.7,16]}]},
+      {"name":"east bay, north","levels":[{"z":0,"rect":[7.9,12.9,10.3,16]},{"z":9.72,"rect":[7.9,12.9,10.3,16]},{"z":10.62,"rect":[7.9,12.9,8,16]}]},
+      {"name":"west chimney, south","box":[-7.7,-15.9,0,-5,-14.8,12.7]},
+      {"name":"west chimney, middle","box":[-7.9,-0.7,9,-5.8,0.7,12.8]},
+      {"name":"west chimney, north","box":[-7.7,14.7,0,-5,15.8,12.7]},
+      {"name":"east chimney, south","box":[6.1,-15.3,0,8,-14.4,12.07]},
+      {"name":"east chimney, middle","box":[6.2,-0.7,9,8.1,0.7,12.1]},
+      {"name":"east chimney, north","box":[5.1,14.6,0,7.9,15.7,12.27]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "52cbbb61600833a456a0d7f961248b3400259bd39cee9e370c5b4586327a9c79",
+      "today": "b5e3ff45910278c14b140ddf9afd30f5f1ae1cd5c32afe272011e3606634ff29",
+      "points": "7b624e2362362f0faa908f2aa950dddf7f41ada18928991feff05fc0d9b20d97"
+    },
+    "points": 70543,
+    "today": {
+      "wallM": 1.919,
+      "roofM": 0.607,
+      "triangles": 264
+    },
+    "model": {
+      "wallM": 1.618,
+      "roofM": 0.547,
+      "triangles": 414
+    },
+    "pastFootprintM": 2.9,
+    "pastSupportM": 0.128,
+    "pastSilentShare": 0.11
+  }
+}

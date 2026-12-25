@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7a20d8d5-dc9b-4069-a436-e607cdabb64e",
+  "lots": ["3179010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the main roof's edge",
+      "value": "7.1 m",
+      "why": "the points show the edge face down to about 7.1 m and the walls behind it, not the underside"
+    },
+    {
+      "what": "walls of the east wing",
+      "value": "straight under the roof's edge",
+      "why": "few points show the walls below its roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47864.037,21101.145],"angle":0.4},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"outline":[[-16.5,-32.3],[2.1,-32.3],[2.1,26.6],[-16.5,26.6]]},{"z":7.1},{"z":7.1,"outline":[[-17.6,-33.2],[3.4,-33.2],[3.4,27.7],[-17.6,27.7]]},{"z":8.08}]},
+      {"name":"raised roof","box":[-12.5,-22,7.5,-1.7,-2.5,10.17]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[1.5,-13.8],[27.3,-13.8],[27.3,-5.8],[20,-5.8],[20,15.1],[27.3,15.1],[27.3,22.8],[1.5,22.8]]},{"z":4.1}]},
+      {"name":"monitor south","box":[2,-8,3.5,15.1,-2.7,5.68]},
+      {"name":"monitor middle","box":[2,1.9,3.5,15.1,7.1,5.68]},
+      {"name":"monitor north","box":[2,11.6,3.5,15.1,16.9,5.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "24121050a2dac6f28af03e99ba8f92116c5e95c23b8d21a7ecc562765bb5c229",
+      "today": "d8f0e7ec013022cf0e623f13e13bdd296a5ebeb9cad70fc8e6d9c5587fccaf5f",
+      "points": "05b462d44f3bf3761d40fc4f2e53eb58e68478053e85666c569288fd82523f20"
+    },
+    "points": 240666,
+    "today": {
+      "wallM": 1.117,
+      "roofM": 0.62,
+      "triangles": 300
+    },
+    "model": {
+      "wallM": 1.055,
+      "roofM": 0.22,
+      "triangles": 124
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

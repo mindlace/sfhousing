@@ -26,9 +26,11 @@ import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { DeckPaint } from '../../src/lib/data/decks-codec';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, Pathway, Stage } from '../../src/lib/timelapse/types';
-import { BBOX, FONT_STACKS, type InvariantProfile } from '../config';
+import { BBOX, FONT_STACKS } from '../config/map';
+import type { InvariantProfile } from '../config/publish';
 import { buildMode } from '../lib/build-mode';
 import { addressFiles, fontNames, isContentUrl } from '../lib/content-address';
+import type { InvariantResult } from '../lib/invariant-result';
 import { checkQuality } from '../lib/quality';
 import { pointStrictlyInside } from '../lib/rings';
 import { parseProjectsFile } from '../../src/lib/timelapse/projects';
@@ -52,12 +54,6 @@ import { PROJECTS_JSON } from './projects';
 import { CARS_BIN, CAR_ZONES_JSON, OPTIONS_BIN, PARCELS_BIN } from '../lib/scenario-files';
 import { startTotal, zoneHomes } from '../lib/cars/population';
 import { z12TileBytes } from './tiles';
-
-export interface InvariantResult {
-  id: `V${number}`;
-  ok: boolean;
-  detail: string;
-}
 
 export interface CheckExtras {
   /** report_counts + chunks.* (report.json `counts`). */

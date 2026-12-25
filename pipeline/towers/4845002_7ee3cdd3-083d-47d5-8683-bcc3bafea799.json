@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7ee3cdd3-083d-47d5-8683-bcc3bafea799",
+  "lots": ["4845002","4845003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lean-to north wall",
+      "value": "solid to the ground at y 11.7 m",
+      "why": "the points settle the roof edge; the wall under it is seen in few points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53649.087,20994.231],"angle":-35.7},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-30.6,-11.25,30.5,4.3]},{"z":5.62},{"z":8.2,"rect":[-30.6,-3.57,30.5,-3.47]}]},
+      {"name":"lean-to","levels":[{"z":0,"rect":[-13.4,4,12.3,11.7]},{"z":3.2},{"z":3.68,"rect":[-13.4,4,12.3,4.1]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "67be429027140758578ea899705bae780920d6f41909d0f6167e79589a9c65e1",
+      "today": "538310c1663b9e1755e4873d7c6b06b81adb15656de03c5af6caaf07b9119d7b",
+      "points": "7bc4f894e576c35479f050d99c3f6b77ade963e6078fb5dbb2a356f4bd1178e7"
+    },
+    "points": 109298,
+    "today": {
+      "wallM": 0.257,
+      "roofM": 0.048,
+      "triangles": 278
+    },
+    "model": {
+      "wallM": 0.098,
+      "roofM": 0.046,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

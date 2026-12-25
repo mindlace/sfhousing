@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "02614a67-69e0-4762-a791-30052bdf3718",
+  "lots": ["5104001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walkways and lean-to drawn solid to the ground",
+      "value": "0 m",
+      "why": "the points show their roofs; whether the sides are open is not settled"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52371.948,19441.232],"angle":-19.3},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"north hall, north gable","levels":[{"z":0,"rect":[-43.2,13.7,60.4,34.1]},{"z":7.6},{"z":10.95,"rect":[-43.2,23.85,60.4,23.95]}]},
+      {"name":"north hall, south gable","levels":[{"z":0,"rect":[-43.2,-7.7,60.4,13.7]},{"z":7.6},{"z":11.1,"rect":[-43.2,3.15,60.4,3.25]}]},
+      {"name":"south wing, north gable","levels":[{"z":0,"rect":[-37.2,-31.4,12.2,-7.7]},{"z":7.6},{"z":11.2,"rect":[-37.2,-19.65,12.2,-19.55]}]},
+      {"name":"south wing, south gable","levels":[{"z":0,"rect":[-37.2,-50.4,12.2,-31.4]},{"z":7.6},{"z":10.75,"rect":[-37.2,-40.95,12.2,-40.85]}]},
+      {"name":"west lean-to","levels":[{"z":0,"rect":[-47.4,-7.7,-43.2,34.1]},{"z":3.2}]},
+      {"name":"west walkway","levels":[{"z":0,"rect":[-59.7,31.6,-47.4,34.1]},{"z":2.4}]},
+      {"name":"north-west walkway","levels":[{"z":0,"outline":[[-47.4,34.1],[-45.1,34.1],[-52.2,42.3],[-53.5,41.1]]},{"z":2.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "03f0285c0d76f071292089e817bc0d591bd8128df95f7520fcd7bcdae23b7713",
+      "today": "579e62fcd23188a3aada719b6c854cb3c12705a1c99eadd0ca11a70f3dec0330",
+      "points": "5315d636e12f2c35db2ab331c75f174290129a8109b2486e19100c0939152398"
+    },
+    "points": 743113,
+    "today": {
+      "wallM": 0.617,
+      "roofM": 0.826,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.073,
+      "triangles": 102
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

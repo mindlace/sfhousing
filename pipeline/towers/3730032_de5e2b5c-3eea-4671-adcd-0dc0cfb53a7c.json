@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "de5e2b5c-3eea-4671-adcd-0dc0cfb53a7c",
+  "lots": ["3730032","3730034"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice thickness",
+      "value": "0.43 m",
+      "why": "the points show its top and not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51476.28,26859.906],"angle":44.9},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-18.55,-16.7,18.15,16.2]},{"z":9.63},{"z":10.1,"rect":[-18.55,2.95,18.15,3.05]}]},
+      {"name":"parapet","levels":[{"z":9,"outline":[[18.15,-16.7],[18.15,-16.1],[-17.9,-16.1],[-17.9,15.6],[18.15,15.6],[18.15,16.2],[-18.55,16.2],[-18.55,-16.7]]},{"z":10.5}]},
+      {"name":"east parapet","box":[17.6,-16.7,9,18.15,16.2,11.05]},
+      {"name":"party wall","box":[-18.2,2.7,9,17.8,3.3,10.85]},
+      {"name":"cornice","box":[-19.15,-17,9.4,17.9,16,9.83]},
+      {"name":"penthouse","levels":[{"z":9,"rect":[-12.5,0,-9.1,3.3]},{"z":12.95},{"z":14,"rect":[-10.85,1.6,-10.75,1.7]}]},
+      {"name":"skylight","levels":[{"z":9,"rect":[2.5,6.6,5.3,11.7]},{"z":9.95},{"z":10.95,"rect":[3.85,6.6,3.95,11.7]}]},
+      {"name":"skylight","levels":[{"z":9,"rect":[10.5,7.2,13.1,11]},{"z":10.05},{"z":10.95,"rect":[11.75,7.2,11.85,11]}]},
+      {"name":"skylight","levels":[{"z":9,"rect":[10.5,-8.9,13.1,-3.7]},{"z":9.95},{"z":10.9,"rect":[11.75,-8.9,11.85,-3.7]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "63b599cc2b2f949462a3a7466492a597d8cf14ead4b98246cf29828330acb4ec",
+      "today": "3f53d44998ae8f1e5b18be9e6491d5b11e89e674d275d787f0ad8b5dacabe528",
+      "points": "7f33f51bd258324612c1b0f63da21a2378548a78ae413409b346507068c3290f"
+    },
+    "points": 115242,
+    "today": {
+      "wallM": 0.396,
+      "roofM": 0.314,
+      "triangles": 296
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.209,
+      "triangles": 210
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.168,
+    "pastSilentShare": 0
+  }
+}

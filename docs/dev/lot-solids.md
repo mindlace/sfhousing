@@ -156,7 +156,7 @@ A piece is in the tile its centre is in at every zoom, and `MESH_TILE_OVERHANG` 
 **The limits.** Many towers in one downtown tile meet two:
 
 - **65,536 vertices.** The towers' parts are cut before the lot that would pass it, so each keeps 16-bit indices; a lot alone over it gets a part with 32-bit ones. Nothing is dropped at either. A tile holds at most 255 parts, and the encoder fails the build past that. `mesh-tiles.test.ts` packs a made-up downtown past the limit at every zoom.
-- **12 MiB** (`meshTileMaxBytes`), for a tile's stored bytes at any zoom. A tile over it is counted in `mesh_tiles.over_cap` and V43 fails the build; nothing is cut or left out to fit. The z14 tiles are nearest it: one holds four z15 tiles. With the 280 towers drawn from their files the largest is 10.76 MB, and the largest z15 tile 6.03 MB.
+- **12 MiB** (`meshTileMaxBytes`), for a tile's stored bytes at any zoom. A tile over it is counted in `mesh_tiles.over_cap` and V43 fails the build; nothing is cut or left out to fit. The z14 tiles are nearest it: one holds four z15 tiles. With 1,797 buildings drawn from shape files the largest is 10.81 MB, and the largest z15 tile 6.04 MB.
 
 **Format** (`src/lib/data/mesh-tile.ts`, version 4, little-endian, the codec the pipeline writes and the page's worker reads; design in [the spec addendum](../superpowers/specs/2026-12-19-realistic-lot-meshes-design.html#sec-compact-encoding)):
 
@@ -256,6 +256,15 @@ The live build, 2026-12-21, on one machine (Apple M5 Pro): dataset `2026-12-21-c
 - Rings: 3,080 cleaned, 4,831 repaired, 76 crossed polygons kept, 352 repaired polygons whose repair added hole area, as on `ebbec61e`.
 - Triangles: 25,474,100 (12,319,422) in the pieces against 20,043,760 in their prisms; 21,668,874 of them in fitted pieces, where stage 1 drew 8,398,298 for the same pieces, and 12,203,524 for every piece. The largest piece has 20,848 (50,624).
 
+**With 1,884 shape files**, 2026-12-24 (dataset `2026-12-25-e17ee59d`): the 280 towers and 1,604 buildings that are not houses ([towers.md](towers.md), "Known to be missing"). `solids`: 1,797 buildings modelled, 55 replaced, 87 not drawn on their score; 22,612 buildings of prisms, 92 of parts, 137,814 fitted; the artifact is 501,845,257 B; 1,252.6 s on a busy machine. `build`: every invariant OK, far lots 2,319 in 23 tiles, 24,488,889 triangles. The far zooms grow by about a quarter, since every building on a lot with a shape file is in them; the near ones hardly change.
+
+| zoom | tiles | triangles  | vertices   | stored bytes | largest tile |
+| ---- | ----- | ---------- | ---------- | ------------ | ------------ |
+| z12  | 6     | 3,565,847  | 4,999,004  | 17,815,610   | 9,393,358    |
+| z13  | 17    | 3,912,045  | 5,469,041  | 19,989,917   | 10,454,319   |
+| z14  | 52    | 24,488,889 | 18,631,022 | 101,218,230  | 10,808,818   |
+| z15  | 167   | 24,488,889 | 18,631,022 | 101,344,896  | 6,035,983    |
+
 **With the 280 hand-made towers**, 2026-12-24 (schema `solids/2`, dataset `2026-12-24-c200d8f6`, which also has the boxes without a neighbour's wall in them, [building-boxes.md](building-boxes.md)). `solids`: 280 buildings modelled, none fell back, 52 replaced; 778 modelled pieces, 194 of them on no lot; 23,385 buildings of prisms, 102 of parts, 138,550 fitted. The pieces have 28,026,402 triangles, the largest 24,964; the artifact is 505,571,937 B; 786 s. `build`: every invariant OK, V43's detail `buildings prisms/parts/fitted/modelled 23385/102/138550/280 (fit fell back 363, replaced 52); pieces 371389 (from fits 300261), fallback 24 (open 2, over the cap 0), collapsed 828; towers 280, far lots 511 in 12 tiles; vertices 18241939, 32-bit parts 0, degenerate 535988, normals off 684862; triangles 24520039 of 17854012`. Every file under `scenarios/fzp/` is the published `2026-12-23-b67dcf17`'s.
 
 | zoom | tiles | triangles  | vertices   | stored bytes | largest tile |
@@ -317,7 +326,7 @@ Decode of the codec alone at z15: p50 7.23 ms (3.26), p95 15.83 ms (7.74), longe
 2. Edit `SOLIDS` (`simplifySteps` among them) or the solids code. Commit it: the code hash of an uncommitted tree is not the committed one.
 3. `npm run pipeline -- solids`. The `building-solids` entry in `sources.lock.json` changes; read the fallback shares, `solids.triangles.pieces` against `solids.triangles.prisms`, and `solids.corners.after` against `solids.corners.before` with `solids.rings.simplify_kept`. A larger `simplifySteps` makes coarser walls and fewer triangles, and sends more pieces down the coverage ladder (`solids.pieces.simplify_rung.*`).
 4. Commit the lock.
-5. `npm run pipeline -- build`; every invariant must pass, V43 included. Review the tiles in the page against the before shots (`scripts/building-review.ts`).
-6. `npm run pipeline -- upload <v>`, then `npm run signoff`.
+5. `npm run pipeline -- build`; every invariant must pass, V43 included. The solids are in the map's key alone, so the simulation does not run unless the edit touched a file it reads too ([pipeline.md](pipeline.md), "What a change rebuilds"). Review the tiles in the page against the before shots (`scripts/building-review.ts`).
+6. Finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3).
 
 The mini fixture is regenerated in the order `make-fixture.ts` (only when raw files change), `boxes --fixture`, `roofs --fixture` (from the hand-made fits, [roof-fits.md](roof-fits.md)), `make-towers.ts` (the tower's shape file and its hashes), `solids --fixture`, `decks --fixture`, `ground --fixture`, `fixture --update-golden` ([pipeline.md](pipeline.md) "Fixture"; `pipeline/test/fixtures/mini/README.md`).

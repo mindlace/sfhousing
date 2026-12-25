@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "36174837-143c-4c24-914a-8dc1dc5fc903",
+  "lots": ["5216028"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls",
+      "value": "set at the roof edge",
+      "why": "The points show the roof edges better than the walls below the eaves."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53192.032,23545.661],"angle":-35.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-18.8,-29.75],[19.15,-29.75],[19.15,25.03],[12.87,25.03],[12.87,30.83],[-18.8,30.83]]},{"z":6.68,"outline":[[-18.8,-29.75],[19.15,-29.75],[19.15,25.03],[12.87,25.03],[12.87,30.83],[-18.8,30.83]]},{"z":7.08,"outline":[[-17.2,-26.2],[16,-26.2],[16,9],[6,21.5],[2,26],[-13,24.5]]},{"z":7.38,"outline":[[-3.5,-23.5],[1,-23.5],[1,6],[0.5,8],[0,10],[-3,9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "630e7eece2d641c8131e87091dc6b08f110c5b673db83904ec9ca655796348d9",
+      "today": "e58328043021376b9dbd927f247709bb39eb46bea3d913150dfab2616b2c2815",
+      "points": "ff3e6a581d913b27e09990d3af97b5c08c50d63df5a5370a49be0f7dbad2f5df"
+    },
+    "points": 158633,
+    "today": {
+      "wallM": 0.155,
+      "roofM": 0.17,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.071,
+      "roofM": 0.098,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

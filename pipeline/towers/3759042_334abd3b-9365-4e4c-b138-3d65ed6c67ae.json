@@ -1,0 +1,79 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "334abd3b-9365-4e4c-b138-3d65ed6c67ae",
+  "lots": ["3759042"],
+  "name": {"text":"Hall of Justice","source":"https://en.wikipedia.org/wiki/Hall_of_Justice_(San_Francisco)"},
+  "sources": [
+    "LiDAR",
+    "City aerial photo 2023 (City and County of San Francisco)"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the rear gallery",
+      "value": "4.5 m",
+      "why": "No wall points stand under it at 3 m; the height of its underside is read loosely from the side view"
+    },
+    {
+      "what": "solid outside stair at the west side of the rear block",
+      "value": "10.5 m, solid",
+      "why": "The points show a stair with open sides; its inside is not known"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52034.949,26826.419],"angle":44.9},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-57.5,-35.5],[57.5,-35.5],[57.5,-14.3],[50.3,-14.3],[50.3,17],[7.9,17],[7.9,-3.9],[-57.5,-3.9]]},{"z":32.8}]},
+      {"name":"main block parapet","levels":[{"z":31.799999999999997,"outline":[[-57.5,-35.5],[57.5,-35.5],[57.5,-14.3],[50.3,-14.3],[50.3,17],[7.9,17],[7.9,-3.9],[-57.5,-3.9]],"holes":[[[-57,-35],[57,-35],[57,-14.8],[49.8,-14.8],[49.8,16.5],[8.4,16.5],[8.4,-4.4],[-57,-4.4]]]},{"z":34.2}]},
+      {"name":"west end","levels":[{"z":0,"outline":[[-99.5,-35.5],[-57,-35.5],[-57,-3.9],[-99.5,-3.9]]},{"z":28.6}]},
+      {"name":"west ledge parapet","levels":[{"z":27.6,"outline":[[-99.5,-35.5],[-57,-35.5],[-57,-3.9],[-99.5,-3.9]],"holes":[[[-99.1,-35.1],[-57.4,-35.1],[-57.4,-4.3],[-99.1,-4.3]]]},{"z":29.6}]},
+      {"name":"west top floor","levels":[{"z":0,"outline":[[-98,-34.1],[-57,-34.1],[-57,-5.2],[-98,-5.2]]},{"z":32.8}]},
+      {"name":"west penthouse","levels":[{"z":0,"outline":[[-98,-34.1],[-80.4,-34.1],[-80.4,-5.2],[-98,-5.2]]},{"z":36.4}]},
+      {"name":"west penthouse parapet","levels":[{"z":35.4,"outline":[[-98,-34.1],[-80.4,-34.1],[-80.4,-5.2],[-98,-5.2]],"holes":[[[-97.6,-33.7],[-80.80000000000001,-33.7],[-80.80000000000001,-5.6000000000000005],[-97.6,-5.6000000000000005]]]},{"z":37.5}]},
+      {"name":"middle roof","levels":[{"z":0,"outline":[[-50.4,-29],[-13,-29],[-13,-10.2],[-50.4,-10.2]]},{"z":34.4}]},
+      {"name":"middle roof parapet","levels":[{"z":33.4,"outline":[[-50.4,-29],[-13,-29],[-13,-10.2],[-50.4,-10.2]],"holes":[[[-50,-28.6],[-13.4,-28.6],[-13.4,-10.6],[-50,-10.6]]]},{"z":35.5}]},
+      {"name":"low roof","box":[-79,-29,30,-70,-10,34.5]},
+      {"name":"plant house","box":[3,-25,30,16.2,-8,37.8]},
+      {"name":"plant house corner","box":[0,-25,30,4,-20.6,37.8]},
+      {"name":"plant yard wall","levels":[{"z":32,"outline":[[15.5,-25],[24.1,-25],[24.1,-8],[15.5,-8]],"holes":[[[16.2,-24.5],[23.6,-24.5],[23.6,-8.5],[16.2,-8.5]]]},{"z":37.8}]},
+      {"name":"cooling plant","box":[18.2,-20.5,32,22.8,-9.2,36.7]},
+      {"name":"mast base","box":[5.9,-17.4,37,13.6,-14.1,41.7]},
+      {"name":"stair head","box":[48.7,-22.4,32,52.7,-17.8,37]},
+      {"name":"sixth floor roof","levels":[{"z":0,"outline":[[7.9,-15],[57.5,-15],[57.5,27.3],[7.9,27.3]]},{"z":24.1}]},
+      {"name":"rear screen wall","box":[7.9,25.5,23,50,27.3,27.4]},
+      {"name":"east parapet","box":[57,-14.5,23,57.5,29.5,25.1]},
+      {"name":"cross wall","box":[40,16,23,42.6,26,27.4]},
+      {"name":"west stair tower","box":[4.5,21.4,0,8.7,27.7,29.7]},
+      {"name":"rear penthouse","levels":[{"z":0,"outline":[[46.8,27],[49.4,27],[49.4,29.4],[57.7,29.4],[57.7,32.6],[46.8,32.6]]},{"z":29.7}]},
+      {"name":"roof beside the rear penthouse","box":[49,27,15,57.5,29.6,25.1]},
+      {"name":"rear low block","levels":[{"z":0,"outline":[[0.8,20],[57.5,20],[57.5,57.3],[0.8,57.3]]},{"z":15.2}]},
+      {"name":"rear parapet","levels":[{"z":14.2,"outline":[[0.8,20],[57.5,20],[57.5,57.3],[0.8,57.3]],"holes":[[[1.3,20.5],[57,20.5],[57,56.8],[1.3,56.8]]]},{"z":16}]},
+      {"name":"raised hall","levels":[{"z":0,"outline":[[0.8,27],[21.7,27],[21.7,39.2],[0.8,39.2]]},{"z":19.8}]},
+      {"name":"raised hall parapet","levels":[{"z":18.8,"outline":[[0.8,27],[21.7,27],[21.7,39.2],[0.8,39.2]],"holes":[[[1.2000000000000002,27.4],[21.3,27.4],[21.3,38.800000000000004],[1.2000000000000002,38.800000000000004]]]},{"z":20.8}]},
+      {"name":"rear gallery","box":[0.8,57,4.5,50.3,59.9,10.4]},
+      {"name":"rear gallery parapet","box":[0.8,59.4,9.5,50.3,59.9,11.2]},
+      {"name":"outside stair","box":[0.8,15,0,5.3,20.2,10.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "64deafc9ed755b8be704863acf747b7f41fd981603c8748b09619d94ef2bb343",
+      "today": "abee2bdf0df4d453e6be9e4d61aa392b49b088a4f9f4f882ce1b9a4bf7d9e4a0",
+      "points": "5cd1f199863380a99d1426c79ad1dd1c8fcb53607c9402923e1c3caf23b2da67"
+    },
+    "points": 808037,
+    "today": {
+      "wallM": 0.894,
+      "roofM": 1.681,
+      "triangles": 958
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.168,
+      "triangles": 498
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.417,
+    "pastSilentShare": 0.03
+  }
+}

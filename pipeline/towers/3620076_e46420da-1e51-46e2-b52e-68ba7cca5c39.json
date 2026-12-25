@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e46420da-1e51-46e2-b52e-68ba7cca5c39",
+  "lots": ["3620076"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "about 1 m in on the west and 0.7 m on the east",
+      "why": "The eaves hide the walls; the ground points stop there."
+    },
+    {
+      "what": "depth of the west eave",
+      "value": "0.8 m",
+      "why": "The roof is drawn with a level underside; the points show the top only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49931.782,24584.165],"angle":3.7},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"walls south","box":[-5.3,-23.7,0,5.3,-1.6,3.2]},
+      {"name":"walls middle","box":[-2.3,-1.7,0,5.3,6.9,3.2]},
+      {"name":"walls north","box":[-5.3,5.2,0,5.3,23.5,3.5]},
+      {"name":"south roof","levels":[{"z":3.17,"rect":[-6.3,-24,6,-1.3]},{"z":3.42},{"z":3.95,"rect":[-6.3,-24,-6.2,-1.3]}]},
+      {"name":"middle roof","levels":[{"z":3.17,"rect":[-2.6,-1.4,6,6.8]},{"z":3.42},{"z":3.79,"rect":[-2.6,-1.4,-2.5,6.8]}]},
+      {"name":"north roof","levels":[{"z":3.5,"rect":[-6.3,6.7,6,23.7]},{"z":3.75},{"z":4.25,"rect":[-6.3,6.7,-6.2,23.7]}]},
+      {"name":"north roof, end by the court","levels":[{"z":3.5,"rect":[-6.3,5.2,-2.2,6.7]},{"z":4.08},{"z":4.25,"rect":[-6.3,5.2,-6.2,6.7]}]},
+      {"name":"roof over the court door","levels":[{"z":3.17,"rect":[-3.9,0.6,-2.5,3.4]},{"z":3.79},{"z":3.85,"rect":[-3.9,0.6,-3.8,3.4]}]},
+      {"name":"court canopy","levels":[{"z":2.3,"rect":[-6.3,3.6,-2.3,5.3]},{"z":2.5},{"z":3.2,"rect":[-6.3,5.2,-2.3,5.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a4893cc8147f2652d5feefa0e499283f5ac11b07ebfb32dee0f0fff4422af530",
+      "today": "51054ba85e64c937988c15775232886aa66336ae550c2f86ebc6b13308a21724",
+      "points": "b7732667ad2bd6a9c7a53953fe389fa461f4b0d6ee9f3f883dce0babce5cab5d"
+    },
+    "points": 49847,
+    "today": {
+      "wallM": 1.125,
+      "roofM": 0.813,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 3.316,
+      "roofM": 1.411,
+      "triangles": 160
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

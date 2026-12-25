@@ -13,6 +13,7 @@ import {
   type ManifestFile
 } from '../src/lib/data/manifest';
 import { FONT_STACKS } from '../pipeline/config';
+import { groupListUrl, publishedList } from '../pipeline/groups/published';
 import { dataKey } from '../src/lib/server/data/key';
 import { putLocal } from './r2-put-local';
 
@@ -60,6 +61,9 @@ export function isOptionalPath(manifest: Manifest, version: string, name: string
 /**
  * Copies a published dataset, the manifest last: into the folder `out` under readable names, or,
  * with `out` null, to `put` at the key each URL has. A URL several files share is fetched once.
+ * A site also gets the lists of the version's groups, when it has any, and the record check's
+ * files, for `verify` and `record-check --version`; a folder holds what the manifest names, as the
+ * one a build makes does.
  */
 export async function copyDataset(
   { version, origin, out }: { version: string; origin: string; out: string | null },
@@ -97,6 +101,17 @@ export async function copyDataset(
       }
       if (!res.ok) throw new Error(`fetch ${files[0].name} failed: ${res.status}`);
       store(url, new Set(files.map((f) => f.name)), Buffer.from(await res.arrayBuffer()));
+    }
+    for (const group of out === null && manifest.groups ? (['simulation', 'map'] as const) : []) {
+      const url = groupListUrl(group, manifest.groups![group]);
+      const list = await publishedList(group, manifest.groups![group], { origin, fetchImpl });
+      if (!list) throw new Error(`${base}${url} is not published`);
+      for (const f of list.checkFiles) {
+        const res = await fetchImpl(`${base}${f.url}`);
+        if (!res.ok) throw new Error(`fetch ${f.name} failed: ${res.status}`);
+        store(f.url, [f.name], Buffer.from(await res.arrayBuffer()));
+      }
+      store(url, [], Buffer.from(JSON.stringify(list)));
     }
     store(manifestUrl(version), ['manifest.json'], manifestBytes);
   } finally {

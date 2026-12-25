@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cefcb19d-829d-4953-9c1e-00b3ab20d169",
+  "lots": ["4811004","4811005","4811012","4811013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "rear dock block below z 2.7",
+      "value": "solid",
+      "why": "trucks hide its foot in the points"
+    },
+    {
+      "what": "front entrance block below its roof",
+      "value": "solid",
+      "why": "the points show its roof and part of its front"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53506.628,21450.975],"angle":-32.3},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"outline":[[-15.7,-13.4],[14.7,-14.7],[16.4,12.65],[-14.2,14.22]]},{"z":5},{"z":5,"outline":[[-15.7,-13.4],[14.7,-14.7],[16.4,12.65],[-14.2,14.22]],"holes":[[[-15.2,-13],[14.3,-14.2],[15.9,12.05],[-13.7,13.55]]]},{"z":6.35}]},
+      {"name":"low gable roof","levels":[{"z":4.5,"outline":[[-15.45,-13.2],[14.5,-14.45],[16.15,12.3],[-13.9,13.8]]},{"z":5.72},{"z":6.1,"outline":[[-1,-13.8],[0,-13.84],[1.2,13.03],[0.2,13.08]]}]},
+      {"name":"front entrance block","levels":[{"z":0,"outline":[[-5.6,13],[7.8,12],[8,16.2],[-5.4,16.8]]},{"z":3.45}]},
+      {"name":"rear dock block","levels":[{"z":0,"outline":[[-15.8,-15.8],[-3.4,-16.3],[-3.3,-13.5],[-15.65,-13]]},{"z":4.85}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f34ff766534e329d821f1cba16a82743cf0cd42137a48d9be0c202b70bf9aaa9",
+      "today": "1999266a716c4c278dadf068592be5cd15e2ac5abf3cf49e349bb9d48c9b6725",
+      "points": "e65e3b5c68af6a234e1c0b6ba6b05b934fce83211f4ceef8e980c575be864928"
+    },
+    "points": 66731,
+    "today": {
+      "wallM": 0.106,
+      "roofM": 0.137,
+      "triangles": 206
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.065,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

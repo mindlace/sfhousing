@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4b5dee62-12f6-476d-b31f-3d252418a9d3",
+  "lots": ["3750009","3750089"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "read only roughly from the points on its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52696.001,27722.04],"angle":44.9},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-10.35,-18.1],[10.3,-18.1],[10.3,17.9],[-10.35,17.9]]},{"z":7.6},{"z":7.6,"outline":[[-10.35,-18.1],[10.3,-18.1],[10.3,17.9],[-10.35,17.9]],"holes":[[[-10,-17.75],[9.95,-17.75],[9.95,17.55],[-10,17.55]]]},{"z":8.5}]},
+      {"name":"bowstring roof","levels":[{"z":7,"outline":[[-10,-17.75],[9.95,-17.75],[9.95,17.55],[-10,17.55]]},{"z":7.65},{"z":8.5,"outline":[[-7.6,-15.6],[7.6,-15.6],[7.6,15.5],[-7.6,15.5]]},{"z":9.2,"outline":[[-5.2,-13.7],[5.2,-13.7],[5.2,13.6],[-5.2,13.6]]},{"z":9.65,"outline":[[-3,-12.5],[3,-12.5],[3,12.4],[-3,12.4]]},{"z":9.87,"outline":[[-0.8,-12],[0.8,-12],[0.8,11.9],[-0.8,11.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0e14f833f6a4f650b8a1ce644276c98bfa07896abbd04748f09fbaddd2dee605",
+      "today": "972f1bb8ad01f2f18121aa60bfc049ccf0a4921c54dcbc5b4b76c65429000a65",
+      "points": "690f561ea0b8b657f444c2d5fdd59c53814e305909fac73f699455c6cdda5036"
+    },
+    "points": 86603,
+    "today": {
+      "wallM": 0.996,
+      "roofM": 0.24,
+      "triangles": 256
+    },
+    "model": {
+      "wallM": 0.878,
+      "roofM": 0.191,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

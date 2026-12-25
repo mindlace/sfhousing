@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f68adbce-d31f-4535-b464-0a9d94924b0e",
+  "lots": ["2102006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "terrace and rear court",
+      "value": "solid below their floors",
+      "why": "the points show only their floors, about 2 m above the lowest ground"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "the points show the faces and the top, not the thickness exactly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44427.158,24107.97],"angle":3.4},
+  "pastFootprintM": 1.5,
+  "shape": {
+    "solids": [
+      {"name":"north hall","box":[-2.2,0.8,0,6.9,17.9,6.8]},
+      {"name":"north-west wing","box":[-15,0.8,0,-2.2,10.5,5.3]},
+      {"name":"north-east wing","levels":[{"z":0,"outline":[[6.9,0.8],[13.4,0.8],[13.4,4.7],[11.9,4.7],[11.9,13.3],[13.4,13.3],[13.4,17.9],[6.9,17.9]]},{"z":5.05}]},
+      {"name":"terrace","box":[6.9,0.8,0,14.8,17.9,1.9]},
+      {"name":"terrace front wall","box":[14.4,2,0,14.8,17.9,3.8]},
+      {"name":"hipped hall","levels":[{"z":0,"rect":[-2.3,-16.6,7,0.8]},{"z":10.05},{"z":11.35,"rect":[2.25,-12.1,2.35,-4]}]},
+      {"name":"flat upper floor","box":[-7.4,-16.6,0,-2.3,0.8,9.8]},
+      {"name":"south-east wing","box":[7,-16.6,0,14.8,0.8,6.85]},
+      {"name":"parapet, north","box":[7,0.3,6,14.8,0.8,8.3]},
+      {"name":"parapet, south","box":[7,-16.6,6,14.8,-16.1,8.3]},
+      {"name":"parapet, east","box":[14.3,-16.6,6,14.8,0.8,8.3]},
+      {"name":"rear step","box":[-10.5,-16.6,0,-7.4,0.8,4.95]},
+      {"name":"rear stair","box":[-10.5,-2.7,0,-7.4,0.8,7.35]},
+      {"name":"rear low wing","box":[-13.6,-16.6,0,-10.5,-4.2,4.8]},
+      {"name":"rear court","box":[-13.6,-4.2,0,-10.5,0.8,2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "442525c8b939b13746be7f93009c8ff9570abebe7a91b66ea01eae3834d09398",
+      "today": "52465a22b86e99816e66c437dba0d05bb0a71b84c4b4e6aa25aa3ddc24a369cf",
+      "points": "bd04835765820992c7e91be389c7e84627925cb122bf67e4ce0047e5566849a5"
+    },
+    "points": 116637,
+    "today": {
+      "wallM": 0.472,
+      "roofM": 0.219,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.169,
+      "triangles": 160
+    },
+    "pastFootprintM": 1.5,
+    "pastSupportM": 0.123,
+    "pastSilentShare": 0.11
+  }
+}

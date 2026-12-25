@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b5b15b9b-d601-4162-a996-afccafa911b8",
+  "lots": ["3752001","3752002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north and west walls",
+      "value": "on the parapet line",
+      "why": "taller neighbours stand against them, so no wall points reach them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52312.72,27510.15],"angle":44.9},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-10.9,-15.1,0,11.9,12.8,6.6]},
+      {"name":"north hipped roof","levels":[{"z":6,"rect":[-9.9,0.1,11,11.3]},{"z":6.6},{"z":8.95,"outline":[[-6.9,5.7],[7.8,5.7],[7.8,5.8],[-6.9,5.8]]}]},
+      {"name":"south hipped roof","levels":[{"z":6,"rect":[-9.9,-14,11,-2.7]},{"z":6.6},{"z":8.95,"outline":[[-6.9,-8.200000000000001],[7.8,-8.200000000000001],[7.8,-8.1],[-6.9,-8.1]]}]},
+      {"name":"parapets","levels":[{"z":6.2,"outline":[[-10.9,-15.1],[-10.55,-15.1],[-10.55,12.4],[11.5,12.4],[11.5,-15.1],[11.9,-15.1],[11.9,12.8],[-10.9,12.8]]},{"z":7.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ada1ace00f0eadc44ee7c8b5fb7968b015d7051f6fd6dc564b252bc61664a8c0",
+      "today": "18eef0a26835d960ebc95ea028d19b670453faa91aaf841ae1e56a5edff4fe64",
+      "points": "8b85dd5d4561fec0c2579c9838e90015a1f0e1bb666b3e233711ae00cc430967"
+    },
+    "points": 62253,
+    "today": {
+      "wallM": 1.063,
+      "roofM": 0.885,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.28,
+      "roofM": 0.59,
+      "triangles": 60
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.213,
+    "pastSilentShare": 0.1
+  }
+}

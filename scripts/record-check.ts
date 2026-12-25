@@ -3,7 +3,8 @@
 // empty policy document) in the world engine for its first 120 model months and holds the
 // simulated starts and completions to the record targets the calibration step wrote
 // (`pipeline/.cache/derived/<datasetVersion>/record-targets.json`, Task 5).
-// `--version` reads a published version over HTTP, those targets included (`checks/`).
+// `--version` reads a published version over HTTP, those targets included (its simulation's list
+// names them; an older version has them under `checks/`).
 // One line per check, `pass`, `miss`, `accepted` or `report`, with the n of both sides. A miss the
 // owner accepted (`scripts/record-check-accepted.ts`) prints as `accepted`. Exits 0 with no other
 // miss, 1 with any, 2 when the check could not run (one stderr line, `record-check: {reason}`).
@@ -47,7 +48,7 @@ import {
   type StageBandTarget,
   type Target
 } from '../pipeline/lib/building-records';
-import { CHECK_FILES, checkPath } from '../pipeline/steps/upload';
+import { groupListUrl, publishedList } from '../pipeline/groups/published';
 import { manifestUrl, parseManifest, type Manifest } from '../src/lib/data/manifest';
 import type { ParcelId } from '../src/lib/data/parcel';
 import type { ScenarioParcels } from '../src/lib/data/scenario-codec';
@@ -165,6 +166,8 @@ export interface WorldRun {
 
 export interface Worlds {
   datasetVersion: string;
+  /** The key of the simulation the manifest names; null for a fixture and an older version. */
+  simulation: string | null;
   asOf: Day;
   cal: Calibration;
   ds: Dataset;
@@ -377,6 +380,7 @@ export async function openWorlds(
   const lotsOf = lotResolver(file, manifest, input.parcels, ds.loaded.policy, warn);
   return {
     datasetVersion: manifest.datasetVersion,
+    simulation: manifest.groups?.simulation ?? null,
     asOf,
     cal,
     ds,
@@ -1302,6 +1306,27 @@ const CONSOLE_IO: RecordIo = {
   err: (line) => console.error(line)
 };
 
+/**
+ * Where a published version's copies of the build's files are served, by name: at their addresses
+ * in the list of the simulation the manifest names, or under the version's `checks/` when it names
+ * none.
+ */
+async function publishedCheckFiles(src: {
+  version: string;
+  origin: string;
+}): Promise<(name: string) => string> {
+  const origin = src.origin.replace(/\/+$/, '');
+  const r = await fetch(`${origin}${manifestUrl(src.version)}`);
+  if (!r.ok) throw new Error(`no dataset ${src.version} at ${src.origin}`);
+  const { groups } = parseManifest(await r.json());
+  if (!groups) return (name) => `${origin}/data/${src.version}/checks/${name}`;
+  const key = groups.simulation;
+  const list = await publishedList('simulation', key, { origin, fetchImpl: fetch });
+  if (!list) throw new Error(`${origin}${groupListUrl('simulation', key)} is not published`);
+  // A simulation's list is refused unless it has every check file.
+  return (name) => `${origin}${list.checkFiles.find((f) => f.name === name)!.url}`;
+}
+
 /** The text of a build file at `at`: a path, or the address a published version serves it at. */
 async function buildFileText(at: string): Promise<string> {
   if (!/^https?:/.test(at)) return readFileSync(at, 'utf8');
@@ -1357,12 +1382,13 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
       }
     }
     // The build's files: where it wrote them, or where `upload` published them.
-    const at = (given: string | true | undefined, name: (typeof CHECK_FILES)[number]): string =>
-      typeof given === 'string'
-        ? given
-        : 'version' in src
-          ? `${src.origin.replace(/\/+$/, '')}/data/${version}/${checkPath(name)}`
-          : join(ROOT, 'pipeline/.cache/derived', version, name);
+    const bothGiven = typeof flags.targets === 'string' && typeof flags.histories === 'string';
+    const built =
+      'version' in src && !bothGiven
+        ? await publishedCheckFiles(src)
+        : (name: string) => join(ROOT, 'pipeline/.cache/derived', version, name);
+    const at = (given: string | true | undefined, name: string): string =>
+      typeof given === 'string' ? given : built(name);
     const targetsPath = at(flags.targets, RECORD_TARGETS_JSON);
     const targets = await readTargets(targetsPath);
     const historiesPath = at(flags.histories, 'project-histories.json');

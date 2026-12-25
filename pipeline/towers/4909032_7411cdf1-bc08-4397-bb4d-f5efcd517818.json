@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7411cdf1-bc08-4397-bb4d-f5efcd517818",
+  "lots": ["4909032","4909033"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side and rear walls below the roof",
+      "value": "straight down from the parapets",
+      "why": "the buildings next door stand against them and hide them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53283.309,20840.326],"angle":-35.6},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.4,-15.05],[11,-15.05],[11,-14.53],[15.1,-14.53],[15.1,-15.05],[15.4,-15.05],[15.4,15.1],[-15.4,15.1]]},{"z":4.9},{"z":4.9,"outline":[[-15.4,-15.05],[15.4,-15.05],[15.4,15.1],[-15.4,15.1]]},{"z":6.65},{"z":7.28,"outline":[[-15.4,15],[15.4,15],[15.4,15.1],[-15.4,15.1]]}]},
+      {"name":"west parapet","box":[-15.4,-15.05,6,-14.3,15.1,8.05]},
+      {"name":"east parapet","box":[15.1,-15.05,6,15.4,15.1,8.05]},
+      {"name":"front parapet","box":[-15.4,-15.05,6,15.4,-14.6,8.05]},
+      {"name":"rear parapet","box":[-15.4,14.8,6,15.4,15.1,7.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f1df864d25815752ecc52e7e55a65a587b52f2a669c05b0c208477f2ef1b84f8",
+      "today": "c9862f4868581a89ce99748c14744b4f314ecb176993e8bab47c41c2b2b6db43",
+      "points": "18d92d565d0e080642ee70ad9bc20d62294e7c0140033258792c481d487bf49d"
+    },
+    "points": 98957,
+    "today": {
+      "wallM": 0.087,
+      "roofM": 0.164,
+      "triangles": 142
+    },
+    "model": {
+      "wallM": 0.064,
+      "roofM": 0.126,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

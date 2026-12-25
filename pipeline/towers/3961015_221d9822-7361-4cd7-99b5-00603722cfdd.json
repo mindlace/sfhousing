@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "221d9822-7361-4cd7-99b5-00603722cfdd",
+  "lots": ["3961015","3961022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "entrance canopy",
+      "value": "0.3 m thick",
+      "why": "only its top is in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51777.653,25653.046],"angle":4.2},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"main body","levels":[{"z":0,"outline":[[-15.7,-8.2],[10,-8.2],[10,-2.5],[8.9,-2.5],[8.9,7.5],[-15.7,7.5]]},{"z":9.87}]},
+      {"name":"front terrace north","box":[-15.7,1.6,0,-11.4,7.5,10.4]},
+      {"name":"north roof","levels":[{"z":0,"rect":[-11.4,1.9,8.9,7.2]},{"z":10.45},{"z":11.4,"rect":[-11.4,4.45,8.9,4.55]}]},
+      {"name":"middle roof","levels":[{"z":0,"rect":[-9.9,-2.8,8.9,1.9]},{"z":10.5},{"z":11.3,"rect":[-9.9,-0.5,8.9,-0.4]}]},
+      {"name":"south roof","levels":[{"z":0,"rect":[-9.9,-7.9,10,-2.8]},{"z":10.55},{"z":11.5,"rect":[-9.9,-5.45,10,-5.35]}]},
+      {"name":"west parapet","box":[-15.7,-8.2,0,-15.3,7.5,11.05]},
+      {"name":"north parapet","box":[-15.7,7.2,0,8.9,7.5,11.05]},
+      {"name":"south parapet","box":[-15.7,-8.2,0,10,-7.8,11.1]},
+      {"name":"rear terrace","levels":[{"z":0,"outline":[[8.9,-2.5],[10,-2.5],[10.9,-2.9],[15.1,-2.9],[15.1,2.3],[11.4,2.3],[11.4,7.5],[8.9,7.5]]},{"z":7.6}]},
+      {"name":"rear slot","box":[10,-8.2,0,10.9,-2.5,7.9]},
+      {"name":"terrace wall north","box":[8.9,7.2,0,11.4,7.5,8.65]},
+      {"name":"terrace wall inner","box":[11,1.9,0,11.4,7.5,8.65]},
+      {"name":"terrace wall middle","box":[11,1.9,0,15.1,2.3,8.65]},
+      {"name":"terrace wall east","box":[14.7,-2.9,0,15.1,2.3,8.65]},
+      {"name":"stair block","levels":[{"z":0,"rect":[10.9,-8.2,15.1,-2.9]},{"z":10.7},{"z":10.7,"rect":[10.9,-8.2,15.1,-2.9],"holes":[[[11.3,-7.8],[11.3,-3.3],[14.7,-3.3],[14.7,-7.8]]]},{"z":11.5}]},
+      {"name":"low rear roof","box":[11.4,2.3,0,15.1,7.5,4.05]},
+      {"name":"low rear roof east","box":[13.7,2.3,0,15.1,7.5,4.85]},
+      {"name":"low rear parapet","box":[11.4,7.2,0,15.1,7.5,5]},
+      {"name":"entrance canopy","box":[-17.3,-5,3.3,-15.7,-1,3.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "515a2d9579e96417c69694cc5e3c90417112742acd91a509ad231c0413fb44c2",
+      "today": "fb16749fcd19c365eaf6ab3ecc7634a687b70ab2e8eee32c5ac4215276bb6855",
+      "points": "dfc274f44b8c8b4445f5f54d4e44ad29a0ee415b89541ead5e940bdb16b14321"
+    },
+    "points": 55227,
+    "today": {
+      "wallM": 0.329,
+      "roofM": 0.253,
+      "triangles": 390
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.097,
+      "triangles": 214
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -20,7 +20,7 @@ import { fnv1a32 } from '../../src/lib/generator';
 import { candidatesOf } from '../../src/lib/sim/choice/options';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Provenance } from '../../src/lib/timelapse/types';
-import { SQL_VARS } from '../config';
+import { SHARED_SQL_VARS } from '../config/shared';
 import {
   BULLETIN_11_URL,
   FZP_EFFECTIVE_DAY,
@@ -64,10 +64,10 @@ export const SCENARIO_DUMP = 'scenarios/fzp/parcels.decoded.json';
 /** T11 `baseCap` sentinel for "no cap" (spec §2 internal types). */
 const NULL_CAP = 0xffff;
 /**
- * Storey height of the no-roll stories fallback, round(height / 3.1) (SQL_VARS.floors_m, the
- * codec's FTF_M, tier 3).
+ * Storey height of the no-roll stories fallback, round(height / 3.1) (SHARED_SQL_VARS.floors_m,
+ * the codec's FTF_M, tier 3).
  */
-const FLOORS_M = SQL_VARS.floors_m;
+const FLOORS_M = SHARED_SQL_VARS.floors_m;
 /** u32 column ceiling (codec width, spec §4.8) for the whole-m² floor area. */
 const U32_MAX = 0xffffffff;
 /** Rent Ordinance year: pre-1979 buildings (spec §4.4, tier 2, I). */

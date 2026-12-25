@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "14e12294-203b-46da-af5d-5660b5b0d75d",
+  "lots": ["3960001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "core under each dock canopy",
+      "value": "1.6 m wide, solid",
+      "why": "the points show the canopy's top; its posts and open sides are not settled"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.5 m",
+      "why": "only the top is measured"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "the points settle the height, not the thickness"
+    },
+    {
+      "what": "solid under the ramp",
+      "value": "solid to the ground",
+      "why": "the street wall hides what is under it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51874.311,25690.856],"angle":4.3},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"truck deck","levels":[{"z":0,"rect":[-30.5,-1,30.5,61]},{"z":12.8}]},
+      {"name":"truck deck south","levels":[{"z":0,"rect":[-23,-38.7,30.5,-1]},{"z":12.8}]},
+      {"name":"ramp","levels":[{"z":0,"outline":[[-30.5,-61.1],[-23,-61.1],[-23,-1],[-30.5,-1]]},{"z":5.9},{"z":5.9,"outline":[[-30.5,-55.5],[-23,-55.5],[-23,-1],[-30.5,-1]]},{"z":12.8,"outline":[[-30.5,-1.1],[-23,-1.1],[-23,-1],[-30.5,-1]]}]},
+      {"name":"ramp wall","levels":[{"z":0,"outline":[[-30.5,-61.1],[-30.15,-61.1],[-30.15,-1],[-30.5,-1]]},{"z":6.9},{"z":6.9,"outline":[[-30.5,-55.5],[-30.15,-55.5],[-30.15,-1],[-30.5,-1]]},{"z":13.8,"outline":[[-30.5,-1.1],[-30.15,-1.1],[-30.15,-1],[-30.5,-1]]}]},
+      {"name":"west deck parapet","box":[-30.5,-1.1,12,-30.15,27.4,13.8]},
+      {"name":"east deck parapet","box":[30.15,-38.7,12,30.5,24,13.8]},
+      {"name":"ramp inner parapet","box":[-23,-38.7,12,-22.65,-1,13.8]},
+      {"name":"south block","levels":[{"z":0,"outline":[[-23,-55.1],[-18.4,-55.1],[-18.4,-61.1],[30.5,-61.1],[30.5,-38.7],[-23,-38.7]]},{"z":16.8}]},
+      {"name":"entry court","box":[-23,-61.1,0,-18.4,-55.1,6.6]},
+      {"name":"south parapet","levels":[{"z":16.5,"outline":[[-23,-55.1],[-18.4,-55.1],[-18.4,-61.1],[30.5,-61.1],[30.5,-38.7],[-23,-38.7]],"holes":[[[-22.65,-54.75],[-18.05,-54.75],[-18.05,-60.75],[30.15,-60.75],[30.15,-39.05],[-22.65,-39.05]]]},{"z":17.8}]},
+      {"name":"north block","levels":[{"z":0,"outline":[[-30.5,27.4],[17.9,27.4],[17.9,24],[30.5,24],[30.5,61],[-30.5,61]]},{"z":19.8}]},
+      {"name":"north parapet","levels":[{"z":19.5,"outline":[[-30.5,27.4],[17.9,27.4],[17.9,24],[30.5,24],[30.5,61],[-30.5,61]],"holes":[[[-30.15,27.75],[18.25,27.75],[18.25,24.35],[30.15,24.35],[30.15,60.65],[-30.15,60.65]]]},{"z":20.7}]},
+      {"name":"west dock canopy","box":[-10.7,-22.8,15.6,-6.9,5.4,16.1]},
+      {"name":"east dock canopy","box":[13.6,-25.5,15.6,17.4,2.7,16.1]},
+      {"name":"west dock","box":[-9.6,-22,12.5,-8,4.6,15.7]},
+      {"name":"east dock","box":[14.7,-24.7,12.5,16.3,1.9,15.7]},
+      {"name":"east sign box","box":[30.4,25.5,13.7,31.5,31.5,16.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6682352baa3a0dc55b50d294a07716b1c0280dfab7884acfc01a74134e4d2b02",
+      "today": "074a1e5c006d9214727d4a4025480083cc3549fbc554a3988146f61abd5830cd",
+      "points": "fbe7bff5fc30617e552bf71f83a7ed81a1173d95f3a6019de51cfd64d73f308b"
+    },
+    "points": 495591,
+    "today": {
+      "wallM": 0.277,
+      "roofM": 0.399,
+      "triangles": 1282
+    },
+    "model": {
+      "wallM": 0.218,
+      "roofM": 0.394,
+      "triangles": 230
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

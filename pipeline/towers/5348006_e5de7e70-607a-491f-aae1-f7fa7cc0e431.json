@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e5de7e70-607a-491f-aae1-f7fa7cc0e431",
+  "lots": ["5348006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m at its low side",
+      "why": "The points show its top and the yard below it."
+    },
+    {
+      "what": "canopy posts",
+      "value": "three, 0.4 m square",
+      "why": "The outer edge must be carried; the points do not settle where the posts stand."
+    },
+    {
+      "what": "stair",
+      "value": "solid under its sloping cover",
+      "why": "The points show the cover's slope and the flight under it, not whether its sides are closed."
+    },
+    {
+      "what": "lean-tos",
+      "value": "solid to the ground",
+      "why": "The points show their roofs only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52219.38,22670.356],"angle":-35.5},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-3,-27.2,9.6,27.9]},{"z":6.9,"rect":[-3,-27.2,9.6,27.9]},{"z":7.5,"rect":[-1.7,-25,8.3,25.7]},{"z":8,"rect":[-0.2,-23.1,6.8,23.8]},{"z":8.3,"rect":[1.1,-21.9,5.5,22.6]},{"z":8.5,"rect":[2.5,-21,4.1,21.7]}]},
+      {"name":"canopy","levels":[{"z":3.3,"rect":[-16.5,-9.1,-2.9,7.3]},{"z":3.6},{"z":4.35,"rect":[-16.5,-9.1,-14,7.3]}]},
+      {"name":"canopy post south","box":[-16.4,-9,0,-16,-8.6,3.4]},
+      {"name":"canopy post north","box":[-16.4,6.8,0,-16,7.2,3.4]},
+      {"name":"canopy post middle","box":[-16.4,-1.1,0,-16,-0.7,3.4]},
+      {"name":"north lean-to","box":[-6.3,7.2,0,-2.9,9.8,3.65]},
+      {"name":"south lean-to","box":[-6.3,-17,0,-2.9,-9,3.65]},
+      {"name":"stair landing","box":[-4.2,7.3,0,-2.9,10,6.4]},
+      {"name":"stair","levels":[{"z":0,"rect":[-4.2,9.9,-2.9,16.2]},{"z":2.6},{"z":6.4,"rect":[-4.2,9.9,-2.9,10]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0d33e18bf9bdd57f4703386284d58e989ecdc70ca7a815dad985d71b8bfac73b",
+      "today": "0e0bf50ed394dc002b2f6cf45be88bc91b25a063d4bad71c4e0479e9088bf31a",
+      "points": "bf3c89cd0de2e1551395073c2e256416b0a0c802ba9bc77f8da2f251bb675514"
+    },
+    "points": 98203,
+    "today": {
+      "wallM": 0.338,
+      "roofM": 0.114,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.108,
+      "triangles": 186
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

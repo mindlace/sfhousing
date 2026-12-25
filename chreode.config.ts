@@ -14,11 +14,11 @@ export default defineConfig({
     // rule wins.
     { match: ['docs/dev/pipeline.md'], triggers: ['format', 'unit', 'pipeline'] },
     { match: ['CLAUDE.md', 'docs/dev/**'], triggers: ['format', 'unit'] },
-    // The src entries of PATHS (pipeline/lib/version.ts): the code the pipeline imports, hashed
-    // into the dataset version (load-bearing for deploys: both workflows refuse a commit whose
-    // dataset is unpublished), so a change here also runs test:pipeline and the dataset check.
-    // pipeline/test/version-paths.test.ts holds PATHS to what pipeline/cli.ts imports; keep this
-    // list in step with it. Before the **/*.md and src/** rules: the first matching rule wins.
+    // The files under src/ that the dataset version covers (keyFiles, pipeline/lib/version.ts), and
+    // some beside them: both deploy workflows refuse a commit whose dataset is unpublished, so a
+    // change here also runs test:pipeline and the dataset check, which costs one request when the
+    // version did not move. pipeline/test/version-paths.test.ts fails when a covered file is not
+    // here. Before the **/*.md and src/** rules: the first matching rule wins.
     {
       match: [
         'src/lib/config.ts',
@@ -27,9 +27,12 @@ export default defineConfig({
         'src/lib/timelapse/**',
         'src/lib/plan/types.ts',
         'src/lib/plan/geometry.ts',
+        'src/lib/sim/choice/**',
         'src/lib/sim/finance/**',
+        'src/lib/sim/levers/brushes.ts',
         'src/lib/sim/world/dates.ts',
         'src/lib/sim/world/months.ts',
+        'src/lib/sim/world/rules/funding.ts',
         'src/lib/sim/world/rules/rng.ts',
         'src/lib/sim/cars/**',
         'src/lib/solids/**',
@@ -37,8 +40,8 @@ export default defineConfig({
       ],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'dataset']
     },
-    // What the pipeline's tests import outside PATHS (a walk of the imports from every file under
-    // pipeline/test/): not in the dataset version, so no dataset step, but test:pipeline runs.
+    // What the pipeline's tests import that the dataset version does not cover (a walk of the
+    // imports from every file under pipeline/test/): no dataset step, but test:pipeline runs.
     {
       match: [
         'src/lib/sim/world/**',
@@ -58,44 +61,66 @@ export default defineConfig({
       ],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline']
     },
-    // pipeline/test/ is excluded from codeTreeHash (pipeline/lib/version.ts EXCLUDE_PATHS), so a
-    // change there needs test:pipeline but not the dataset step. Before the pipeline/** rule: the
-    // first matching rule wins.
+    // No file under pipeline/test/ is in a group's key, so a change there needs test:pipeline but
+    // not the dataset step. Before the pipeline/** rule: the first matching rule wins.
     {
       match: ['pipeline/test/**'],
       triggers: ['lint', 'check', 'unit', 'pipeline']
     },
-    // TRANSFER_PATHS (pipeline/lib/version.ts): outside the version too, so no dataset step.
+    // Code that only checks, compares or moves finished files: outside the version too, so no
+    // dataset step.
     {
       match: [
+        'pipeline/groups/list-problems.ts',
+        'pipeline/groups/published.ts',
+        'pipeline/groups/saved.ts',
         'pipeline/lib/content-upload.ts',
+        'pipeline/lib/copy-file.ts',
         'pipeline/lib/r2.ts',
+        'pipeline/steps/checks.ts',
+        'pipeline/steps/compare.ts',
         'pipeline/steps/upload.ts',
         'pipeline/steps/verify.ts'
       ],
       triggers: ['lint', 'check', 'unit', 'pipeline']
     },
-    // The pipeline and the lock feed codeTreeHash/the version, so a change needs its dataset
-    // published on staging (docs/dev/pipeline.md).
+    // The groups' code, their files and the lock feed the version, so a change needs its dataset
+    // published on staging (docs/dev/pipeline.md). The rest of pipeline/ does not, and the dataset
+    // step then costs one request.
     {
       match: ['pipeline/**'],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'dataset']
+    },
+    // The scripts the three upload checks run: pipeline/test/checks.test.ts holds what the key of a
+    // recorded pass covers, so a change also runs test:pipeline. Before the scripts/** rule: the
+    // first matching rule wins.
+    {
+      match: [
+        'scripts/effect-audit.ts',
+        'scripts/effect-audit-verdicts.ts',
+        'scripts/lib/**',
+        'scripts/money-monotone.ts',
+        'scripts/reach-check.ts',
+        'scripts/record-check.ts',
+        'scripts/record-check-accepted.ts'
+      ],
+      triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline']
     },
     // reference/data/ is written by the record's commands (build) and holds no code;
     // reference/data.spec.ts holds it to the tree, so a change runs the unit specs, and
     // `group --check` holds the committed groups to what the committed inputs give. Before the
     // reference/** rule: the first matching rule wins.
     { match: ['reference/data/**'], triggers: ['unit', 'reference'] },
-    // reference/ is outside the dataset version (pipeline/lib/version.ts PATHS); its specs run in the
+    // reference/ is outside the dataset version (pipeline/lib/version.ts); its specs run in the
     // server project. Before the **/*.md rule: the first matching rule wins.
     { match: ['reference/**'], triggers: ['lint', 'check', 'unit', 'reference'] },
     // massing/ is outside the dataset version too; its specs run in the server project.
     { match: ['massing/**'], triggers: ['lint', 'check', 'unit'] },
-    // Any other markdown is format-only. After the code-hash rules (a .md under pipeline/ or src/lib/data
-    // is in the dataset code hash and needs the dataset step): the first matching rule wins.
+    // Any other markdown is format-only. After the pipeline and src rules above, which take their
+    // own markdown: the first matching rule wins.
     { match: ['**/*.md'], triggers: ['format'] },
     // The history page, its file's builder and its fixture (docs/dev/history-page.md): outside the
-    // dataset version (pipeline/lib/version.ts PATHS), so no dataset or pipeline step. Before the
+    // dataset version (pipeline/lib/version.ts), so no dataset or pipeline step. Before the
     // src/**, e2e/** and scripts/** rules: the first matching rule wins.
     {
       match: [
@@ -156,7 +181,7 @@ export default defineConfig({
     // step, dataset included.
   ],
   // A package.json / package-lock.json change that only bumps the version (release-please) runs
-  // prettier alone: neither file feeds the dataset code hash (pipeline/lib/version.ts).
+  // prettier alone: neither file feeds the dataset version (pipeline/lib/version.ts).
   versionBumpTriggers: ['format'],
   steps: [
     { label: 'dataset', run: 'npx tsx scripts/dataset-version.ts --check', when: ['dataset'] },

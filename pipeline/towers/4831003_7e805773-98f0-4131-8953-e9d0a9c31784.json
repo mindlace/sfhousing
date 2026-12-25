@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7e805773-98f0-4131-8953-e9d0a9c31784",
+  "lots": ["4831003","4831010","4831011"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "read from the roof points to about 0.1 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53378.905,21301.11],"angle":-35.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"rect":[-11.5,-18.9,11.45,11.7],"holes":[[[-11.15,-18.55],[-11.15,11.35],[11.1,11.35],[11.1,-18.55]]]},{"z":7.15}]},
+      {"name":"roof, street half","levels":[{"z":0,"rect":[-11.3,-18.7,11.3,-5]},{"z":6.12},{"z":6.4,"rect":[-11.3,-18.7,11.3,-18.6]}]},
+      {"name":"roof, rear half","levels":[{"z":0,"rect":[-11.3,-5,11.3,11.5]},{"z":6.12},{"z":6.4,"rect":[-11.3,11.4,11.3,11.5]}]},
+      {"name":"rear lean-to","levels":[{"z":0,"rect":[-11.5,11.5,11.45,19.2]},{"z":4.55},{"z":4.95,"rect":[-11.5,11.5,11.45,11.6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "defda145d502f6b0bf3bc906f152eb640d2981588b25a4b5647b520a44616099",
+      "today": "2ecaf4623370a94184b3ff568d3cb575419f224bc750eff80686f7a46618f2f1",
+      "points": "687f78f229ab789a2259164e461ae5b4dd691e4461b3ea5f80149360bbb9b9d8"
+    },
+    "points": 87663,
+    "today": {
+      "wallM": 0.294,
+      "roofM": 0.203,
+      "triangles": 120
+    },
+    "model": {
+      "wallM": 0.236,
+      "roofM": 0.092,
+      "triangles": 40
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

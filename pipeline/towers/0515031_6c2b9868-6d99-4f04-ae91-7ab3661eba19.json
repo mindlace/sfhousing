@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6c2b9868-6d99-4f04-ae91-7ab3661eba19",
+  "lots": ["0515031","0515056","0515057"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lower walls",
+      "value": "straight down",
+      "why": "the neighbouring buildings hide them from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49168.864,29395.519],"angle":9.1},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-7.9,-13.9],[6.6,-13.9],[6.6,14.9],[-6.7,14.9],[-6.7,0.4],[-7.9,0.4]]},{"z":8.3}]},
+      {"name":"front parapet","box":[-6.7,13.6,8,6.6,14.9,8.95]},
+      {"name":"east parapet","box":[6.3,-13.9,8,6.6,14.9,8.95]},
+      {"name":"west parapet","box":[-7.9,-13.9,8,-7.6,0.4,8.95]},
+      {"name":"stair tower","box":[-6.6,-13.9,8,-3.6,-11.6,13.1]},
+      {"name":"stair tower, middle","box":[-6.6,-11.6,8,-3.6,-8.6,11.5]},
+      {"name":"stair tower, east","box":[-3.6,-10.2,8,-1.8,-8.6,11.5]},
+      {"name":"stair slope, south","levels":[{"z":8,"rect":[-6.6,-9,-5,-6]},{"z":8.4},{"z":10.3,"rect":[-6.6,-9,-5,-8.6]}]},
+      {"name":"stair head, north","levels":[{"z":8,"rect":[-6.2,2.9,-0.5,4.8]},{"z":8.4},{"z":11.5,"rect":[-2,2.9,-0.5,4.8]}]},
+      {"name":"plant","box":[-2.7,-7.2,8,-0.4,-1.9,10.1]},
+      {"name":"plant, south","box":[-1.7,-13.9,8,0.3,-10.9,10.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "519ccc40fa142ffdfafed327360f871810517f67c40058b71ea3fb85414ceeaf",
+      "today": "c1b2a8889503ae05f238eeac6afe5f4024bb6083afb8f27983d51cce9bad6c12",
+      "points": "5b1e7143e1647cfdbd4834fd5f0f7e5cf5fd552b1fb739093dba859849cebe16"
+    },
+    "points": 43193,
+    "today": {
+      "wallM": 0.307,
+      "roofM": 0.278,
+      "triangles": 348
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.219,
+      "triangles": 136
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

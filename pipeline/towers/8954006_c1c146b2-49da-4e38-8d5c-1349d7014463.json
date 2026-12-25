@@ -1,0 +1,77 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c1c146b2-49da-4e38-8d5c-1349d7014463",
+  "lots": ["8954006"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "scaffold",
+      "value": "left out",
+      "why": "the points hold level decks every 2 m around the walls and the roof room and small covers on the roofs; the 2025 aerial shows them gone"
+    },
+    {
+      "what": "walls below the roof edge",
+      "value": "straight down from the roof edge",
+      "why": "the scaffold hides most of the walls from the points"
+    },
+    {
+      "what": "roof edge thickness",
+      "value": "0.5 m",
+      "why": "read from the roof points to about 0.1 m"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.35 m",
+      "why": "the points show only the top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55446.372,30763.426],"angle":-40.5},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"house 1","levels":[{"z":0,"rect":[-10.6,-22.7,7.1,-16]},{"z":12.6}]},
+      {"name":"parapet 1","levels":[{"z":11.6,"rect":[-10.6,-22.7,7.1,-16],"holes":[[[-10.1,-22.2],[-10.1,-16.5],[6.6,-16.5],[6.6,-22.2]]]},{"z":13.8}]},
+      {"name":"house 2","levels":[{"z":0,"rect":[-9,-16,8.7,-9.95]},{"z":12.3}]},
+      {"name":"parapet 2","levels":[{"z":11.3,"rect":[-9,-16,8.7,-9.95],"holes":[[[-8.5,-15.5],[-8.5,-10.45],[8.2,-10.45],[8.2,-15.5]]]},{"z":13.55}]},
+      {"name":"house 3","levels":[{"z":0,"rect":[-9.95,-9.95,6.95,-3.9]},{"z":11.8}]},
+      {"name":"parapet 3","levels":[{"z":10.8,"rect":[-9.95,-9.95,6.95,-3.9],"holes":[[[-9.45,-9.45],[-9.45,-4.4],[6.45,-4.4],[6.45,-9.45]]]},{"z":13}]},
+      {"name":"house 4","levels":[{"z":0,"rect":[-9.95,-3.9,6.95,2.2]},{"z":11.2}]},
+      {"name":"parapet 4","levels":[{"z":10.2,"rect":[-9.95,-3.9,6.95,2.2],"holes":[[[-9.45,-3.4],[-9.45,1.7000000000000002],[6.45,1.7000000000000002],[6.45,-3.4]]]},{"z":12.5}]},
+      {"name":"house 5","levels":[{"z":0,"rect":[-9.95,2.2,6.95,8.3]},{"z":10.55}]},
+      {"name":"parapet 5","levels":[{"z":9.55,"rect":[-9.95,2.2,6.95,8.3],"holes":[[[-9.45,2.7],[-9.45,7.800000000000001],[6.45,7.800000000000001],[6.45,2.7]]]},{"z":11.75}]},
+      {"name":"house 6","levels":[{"z":0,"rect":[-9,8.3,8.6,14.4]},{"z":9.8}]},
+      {"name":"parapet 6","levels":[{"z":8.8,"rect":[-9,8.3,8.6,14.4],"holes":[[[-8.5,8.8],[-8.5,13.9],[8.1,13.9],[8.1,8.8]]]},{"z":11.05}]},
+      {"name":"house 7","levels":[{"z":0,"rect":[-10.6,14.4,6.95,20.6]},{"z":9.1}]},
+      {"name":"parapet 7","levels":[{"z":8.1,"rect":[-10.6,14.4,6.95,20.6],"holes":[[[-10.1,14.9],[-10.1,20.1],[6.45,20.1],[6.45,14.9]]]},{"z":10.3}]},
+      {"name":"north bay","levels":[{"z":0,"rect":[-10.6,20,-5.6,21.1]},{"z":10.3}]},
+      {"name":"roof room","levels":[{"z":12,"rect":[-6.5,-20.4,1,-16]},{"z":15.8}]},
+      {"name":"roof room parapet","levels":[{"z":15,"rect":[-6.5,-20.4,1,-16],"holes":[[[-6,-19.9],[-6,-16.5],[0.5,-16.5],[0.5,-19.9]]]},{"z":16.4}]},
+      {"name":"north canopy","box":[-10.1,8.6,9.35,-8.8,13,9.7]},
+      {"name":"south canopy","box":[-10.1,-15.8,11.85,-8.8,-12.2,12.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8a72564788cb3c8d3afa8dbcecc0cd74e3e1275e24392d090840b4458799f282",
+      "today": "a2e40b9e56fc0cd358849b3084bd83417bd37829bc38bf46445755b5a9297f43",
+      "points": "11e2fe8ddb3c86afe33c4ac4c0f92f76cb0be2fe2a6ca11e0d63264b375a570f"
+    },
+    "points": 130717,
+    "today": {
+      "wallM": 0.928,
+      "roofM": 1.143,
+      "triangles": 242
+    },
+    "model": {
+      "wallM": 0.559,
+      "roofM": 0.347,
+      "triangles": 302
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.442,
+    "pastSilentShare": 0.05
+  }
+}

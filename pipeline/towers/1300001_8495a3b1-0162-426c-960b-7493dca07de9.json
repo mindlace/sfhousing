@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8495a3b1-0162-426c-960b-7493dca07de9",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.2 m",
+      "why": "the points show only its top; the walls stand 0.5 to 0.7 m behind its edges"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47885.027,29847.734],"angle":-40.2},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall walls","levels":[{"z":0,"outline":[[-30.4,-11.031],[30.65,-10.567],[30.65,9.983],[-30.4,9.519]]},{"z":3.4},{"z":4.2,"outline":[[-30.4,-8.831],[30.65,-8.367],[30.65,9.983],[-30.4,9.519]]},{"z":7.52,"outline":[[-30.4,0.219],[30.65,0.683],[30.65,0.783],[-30.4,0.319]]}]},
+      {"name":"south roof slope","levels":[{"z":3.3,"outline":[[-31,-11.736],[31.1,-11.264],[31.1,-10.704],[-31,-11.176]]},{"z":7.43,"outline":[[-31,-0.286],[31.1,0.186],[31.1,0.746],[-31,0.274]]},{"z":7.63,"outline":[[-31,0.224],[31.1,0.696],[31.1,0.746],[-31,0.274]]}]},
+      {"name":"north roof slope","levels":[{"z":4.12,"outline":[[-31,9.604],[31.1,10.076],[31.1,10.636],[-31,10.164]]},{"z":7.43,"outline":[[-31,0.254],[31.1,0.726],[31.1,1.286],[-31,0.814]]},{"z":7.63,"outline":[[-31,0.254],[31.1,0.726],[31.1,0.776],[-31,0.304]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c89796d82d8bd328b3022488acee7b0b92c21c8da4dbd953c06d594634832072",
+      "today": "c2923fca8b3aa2095281444eee4a3823bde3761c036814c7efbafd5da14b920a",
+      "points": "d04b884b78a9226b880d3bdaec1005d8df988d8602100367581f87e730eda6b5"
+    },
+    "points": 128386,
+    "today": {
+      "wallM": 0.282,
+      "roofM": 0.036,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.066,
+      "roofM": 0.029,
+      "triangles": 52
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

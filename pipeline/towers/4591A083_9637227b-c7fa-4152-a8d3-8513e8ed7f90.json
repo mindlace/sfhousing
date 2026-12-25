@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9637227b-c7fa-4152-a8d3-8513e8ed7f90",
+  "lots": ["4591A083"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south dock below its top",
+      "value": "solid to the ground",
+      "why": "the points show its flat top at 3 m and its ends, but little of its long face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55353.116,21254.417],"angle":16.3},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-30.7,-22.1],[30.7,-22.1],[30.7,25.2],[-30.7,25.2]]},{"z":10.4},{"z":10.6,"outline":[[-30.7,-22.1],[30.7,-22.1],[30.7,12.7],[-30.7,12.7]]},{"z":10.96,"outline":[[-30.7,-5.1],[30.7,-5.1],[30.7,-5],[-30.7,-5]]}]},
+      {"name":"south dock","levels":[{"z":0,"outline":[[-30.7,-26.2],[30.7,-26.2],[30.7,-22],[-30.7,-22]]},{"z":2.95}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "423227c02f2f213ec7c75f93dacf970abd8e0ec7904c2e179618fdf5c61f381d",
+      "today": "e31ea02d004a1d1db195b2cd218c5dc4cacd73b071dc4d0feafb7091f6909477",
+      "points": "77cb933580d461f1beb630d10c7dc3eda88eb96a7abd5ad46cdcf990fa330129"
+    },
+    "points": 230773,
+    "today": {
+      "wallM": 0.222,
+      "roofM": 0.161,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.051,
+      "roofM": 0.053,
+      "triangles": 32
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

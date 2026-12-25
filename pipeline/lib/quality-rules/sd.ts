@@ -161,7 +161,7 @@ export const SD_RULES: readonly QualityRule[] = [
   ),
   // ---- Land mask (45_land.sql; docs/dev/pipeline.md "Land mask") ----
   // The written geometry is the source polygon ∩ OpenStreetMap land, both per record (value tier
-  // 0); the thresholds (land_min_removed_m2 and the rest, config.ts SQL_VARS) are tier 4, from the
+  // 0); the thresholds (land_min_removed_m2 and the rest, SHARED_SQL_VARS) are tier 4, from the
   // 2026-10-19 spike. Of = every parcel. Default shares.
   {
     ...SD,
@@ -195,7 +195,7 @@ export const SD_RULES: readonly QualityRule[] = [
     unitsWeighted: false
   },
   // Road-like lots (55_road_lots.sql): public lots that are street remnants, medians, slopes or
-  // strips beside freeways. The thresholds (road_* in config.ts SQL_VARS) are tier 4, from the
+  // strips beside freeways. The thresholds (road_* in SHARED_SQL_VARS) are tier 4, from the
   // 2026-11-07 investigation. Of = every parcel. Default shares.
   {
     ...SD,

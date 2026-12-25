@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "794dd85d-56e2-4106-9011-76bc844687ca",
+  "lots": ["4105010","4105011"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north wall",
+      "value": "y 8.0 m",
+      "why": "It stands against the neighbour; the roofs meet in a valley here."
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "The points show the top of the roof only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53141.618,24877.354],"angle":4.3},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-27.94,-7.05],[23.35,-7.05],[23.35,8],[-18.632,8]]},{"z":7}]},
+      {"name":"roof","levels":[{"z":6.8,"outline":[[-28.188,-7.45],[23.35,-7.45],[23.35,8],[-18.632,8]]},{"z":7.01},{"z":7.25,"outline":[[-27.746,-6.735],[23.35,-6.735],[23.35,8],[-18.632,8]]},{"z":9.68,"outline":[[-23.237,0.555],[23.35,0.555],[23.35,0.655],[-23.175,0.655]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a420a478c82f712cadc5e32cc999d68e1d45998dc2ed1cccc977048a804e96b2",
+      "today": "f2a7ff03fae7b98b3490391699fa625104ce206d40955cc6d917252839a7de1b",
+      "points": "7abea01d609becdc350f995dfd9a00065867ef0110d7a57e1a839547f73c238c"
+    },
+    "points": 57875,
+    "today": {
+      "wallM": 0.108,
+      "roofM": 0.029,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.107,
+      "roofM": 0.028,
+      "triangles": 30
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

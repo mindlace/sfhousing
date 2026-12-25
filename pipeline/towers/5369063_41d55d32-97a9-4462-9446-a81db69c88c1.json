@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "41d55d32-97a9-4462-9446-a81db69c88c1",
+  "lots": ["5369063","5369069","5369070"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "strip along the north wall",
+      "value": "solid to the ground",
+      "why": "the points show a level 0.6 m wide beside the next shed, and nothing under it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52030.738,22557.152],"angle":4.7},
+  "pastFootprintM": 1.5,
+  "shape": {
+    "solids": [
+      {"name":"long shed","levels":[{"z":0,"rect":[-20.7,-5,16.1,10.4]},{"z":4.1},{"z":6.6,"rect":[-20.7,2.7,16.1,2.8]}]},
+      {"name":"street shed","levels":[{"z":0,"rect":[16,-5.2,29,10.4]},{"z":6},{"z":8.5,"rect":[16,2.6,29,2.7]}]},
+      {"name":"lean-to","levels":[{"z":0,"rect":[-20.7,-16.6,-1.5,-4.9]},{"z":3.5},{"z":4.05,"rect":[-20.7,-5,-1.5,-4.9]}]},
+      {"name":"north gutter strip","box":[-20.7,10.3,0,23.2,11,3.85]},
+      {"name":"north gutter strip at the street","box":[23.2,10.3,0,29,11,4.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2a3df3d70c5175f0fc22d1f4e4431990e56061a4d3df37f8f8333e7fdbddb87f",
+      "today": "79db0fd5c534931fee6f1e076785e1ba0ed42b58b1d09bfffb3f1f3541262104",
+      "points": "fba9fd1ad783c587345b3ff2e3b660bd047cf1c2d69585ca422d9576e032bee2"
+    },
+    "points": 66459,
+    "today": {
+      "wallM": 0.415,
+      "roofM": 0.225,
+      "triangles": 224
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.191,
+      "triangles": 68
+    },
+    "pastFootprintM": 1.5,
+    "pastSupportM": 0.13,
+    "pastSilentShare": 0.32
+  }
+}

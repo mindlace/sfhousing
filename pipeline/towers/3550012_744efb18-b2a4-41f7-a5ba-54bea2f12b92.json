@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "744efb18-b2a4-41f7-a5ba-54bea2f12b92",
+  "lots": ["3550012","3550021"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls where neighbours touch",
+      "value": "straight and plain to the ground",
+      "why": "the points see little of the walls behind the neighbouring buildings"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51158.929,26023.173],"angle":4.2},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"building, west half","levels":[{"z":0,"rect":[-24.7,-8.9,1.1,9.1]},{"z":9.62,"rect":[-24.7,-8.9,1.1,9.1]},{"z":10.17,"rect":[1,-8.9,1.1,9.1]}]},
+      {"name":"building, east half","levels":[{"z":0,"rect":[1,-8.9,24.8,9.1]},{"z":9.92,"rect":[1,-8.9,24.8,9.1]},{"z":10.17,"rect":[1,-8.9,1.1,9.1]}]},
+      {"name":"east parapet","box":[23.9,-8.9,9,24.65,9.1,11.5]},
+      {"name":"south parapet","box":[-24.7,-8.9,9,24,-8.35,10.9]},
+      {"name":"west parapet","box":[-24.7,-8.9,9,-24.3,7,10.7]},
+      {"name":"northwest penthouse","box":[-24.7,6.3,9,-19,9.1,12.7]},
+      {"name":"northwest penthouse, east part","box":[-19.5,6.9,9,-15.4,9.1,12.7]},
+      {"name":"stair head","box":[-15.5,6.9,9,-11.7,9.1,13.9]},
+      {"name":"north penthouse","box":[-0.3,6.5,9,10.8,9.1,12.8]},
+      {"name":"skylight","box":[-12.8,3.5,9,-9.7,6.8,11.2]},
+      {"name":"skylight","box":[-1.1,3.5,9,2,6.8,11.2]},
+      {"name":"skylight","box":[10.3,3.1,9,13.4,6.8,11.2]},
+      {"name":"skylight","box":[-15.7,-6,9,-12.7,-2.5,11.2]},
+      {"name":"skylight","box":[-6.9,-6,9,-3.8,-2.5,11.2]},
+      {"name":"skylight","box":[4.9,-6,9,7.9,-2.5,11.2]},
+      {"name":"skylight","box":[13.8,-6,9,16.7,-2.5,11.2]},
+      {"name":"skylight","box":[-10.3,-7.8,9,-7.5,-5.4,11.2]},
+      {"name":"skylight","box":[-0.1,-7.8,9,2.6,-5.4,11.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7909fa4a6beb32677262db5c7c37eaa44750d82c5dfd9eed4409bb8e6ed3db58",
+      "today": "be5898b8ec683ad8f3b16f39dbcd1a1508dd656b3fbb2c0ced0dc276f3af614f",
+      "points": "a213f65be77ed819fad3fac03625be497257858e7b51f9f536921291c0d5a900"
+    },
+    "points": 59499,
+    "today": {
+      "wallM": 1.331,
+      "roofM": 0.317,
+      "triangles": 448
+    },
+    "model": {
+      "wallM": 1.242,
+      "roofM": 0.275,
+      "triangles": 260
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

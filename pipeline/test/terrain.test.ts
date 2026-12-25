@@ -5,7 +5,6 @@ import { deflateRawSync } from 'node:zlib';
 import { Compression, PMTiles, TileType } from 'pmtiles';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { encodeGround, type GroundGrid } from '../../src/lib/data/ground-codec';
-import { FIXTURE_PROFILE } from '../config';
 import { GROUND } from '../ground-config';
 import { GRADE_PROBES, GROUND_PROBES } from '../ground-probes';
 import { openDuck, type Duck } from '../lib/duck';
@@ -397,7 +396,6 @@ describe('build without a ground-surface artifact', () => {
       derivedRoot: join(dir, 'derived'),
       datasetVersion: 'fixture-0',
       builtAt: '2026-10-10T00:00:00.000Z',
-      profile: FIXTURE_PROFILE,
       skipTiles
     });
     expect(results.find((r) => r.id === 'V44')).toEqual({

@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1f4a1d1d-ee2d-4853-aeae-9f797d4ae5a8",
+  "lots": ["4111008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "base of the valley strip",
+      "value": "solid to the ground",
+      "why": "points show only the gutter roof between this bay and the next"
+    },
+    {
+      "what": "underside of the roof monitors",
+      "value": "closed",
+      "why": "the raised flaps may be open along their eaves"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53637.501,25063.655],"angle":4.4},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-30.4,-8.8,30.2,8]},{"z":14},{"z":17.5,"rect":[-30.4,-0.5,30.2,-0.4]}]},
+      {"name":"west gable wall","levels":[{"z":0,"rect":[-30.8,-8.8,-30.3,8]},{"z":14.8},{"z":17.9,"rect":[-30.8,-0.5,-30.3,-0.4]}]},
+      {"name":"east gable wall","levels":[{"z":0,"rect":[30,-8.8,30.4,8]},{"z":14.8},{"z":17.9,"rect":[30,-0.5,30.4,-0.4]}]},
+      {"name":"valley strip","box":[-30.8,7.5,0,30.4,8.5,11.8]},
+      {"name":"west monitor","levels":[{"z":15,"rect":[-25.2,-4.7,-4.1,3.8]},{"z":17.1},{"z":17.65,"rect":[-25.2,-3.2,-4.1,2.35]}]},
+      {"name":"west monitor south ridge","levels":[{"z":15,"rect":[-25.2,-4.7,-4.1,-0.4]},{"z":17.1},{"z":17.65,"rect":[-25.2,-3.2,-4.1,-0.4]},{"z":18.4,"rect":[-25.2,-2.7,-4.1,-2.6]}]},
+      {"name":"west monitor north ridge","levels":[{"z":15,"rect":[-25.2,-0.4,-4.1,3.8]},{"z":17.1},{"z":17.65,"rect":[-25.2,-0.4,-4.1,2.35]},{"z":18.4,"rect":[-25.2,1.7,-4.1,1.8]}]},
+      {"name":"east monitor","levels":[{"z":15,"rect":[3.7,-4.7,24.9,3.8]},{"z":17.1},{"z":17.65,"rect":[3.7,-3.2,24.9,2.35]}]},
+      {"name":"east monitor south ridge","levels":[{"z":15,"rect":[3.7,-4.7,24.9,-0.4]},{"z":17.1},{"z":17.65,"rect":[3.7,-3.2,24.9,-0.4]},{"z":18.4,"rect":[3.7,-2.7,24.9,-2.6]}]},
+      {"name":"east monitor north ridge","levels":[{"z":15,"rect":[3.7,-0.4,24.9,3.8]},{"z":17.1},{"z":17.65,"rect":[3.7,-0.4,24.9,2.35]},{"z":18.4,"rect":[3.7,1.7,24.9,1.8]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "24637ed7236203ed71caa497e250a68e26cbbc6a5531bbf3db72c017a1b13f4a",
+      "today": "25bfb7f6084e3edc3dd0b57eac02219f1eb3420e72c0466b3e1a0fc0e50caade",
+      "points": "c23ff1fba2340f0352f0a0ef76c8a22950ca7b5c49667f941ad65093e9b08dd9"
+    },
+    "points": 105060,
+    "today": {
+      "wallM": 0.278,
+      "roofM": 0.069,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.049,
+      "triangles": 164
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "67baf8c7-85d4-4680-95aa-3a788f66bafd",
+  "lots": ["5314003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the street front's wall above the low wing",
+      "value": "0.4 m",
+      "why": "the points show its height, 6.4 m, but not its back face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52649.245,22779.196],"angle":-35.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-21.9,-30.1,14.7,30.9]},{"z":6.9,"rect":[-21.9,-30.1,14.7,30.9]},{"z":7.8,"rect":[-3.7,-19,-3.6,22]}]},
+      {"name":"low wing","levels":[{"z":0,"outline":[[14,-30.1],[23.7,-30.1],[23.7,10.7],[20.2,10.7],[20.2,30.9],[14,30.9]]},{"z":4.7}]},
+      {"name":"street front of the wing","box":[14,-30.1,0,23.7,-29.7,6.4]},
+      {"name":"room on the wing","box":[14,-30.1,4,18.7,-26,5.8]},
+      {"name":"penthouse","box":[-7.1,-11.9,6,-3.6,-5.6,13.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f412771b209600ea7226fe987a5d89ce2b8ba5d7f9a5989a00fc03ffe791e987",
+      "today": "f4888059dbc70e4dfde1bc506de29ea3d0cf61ee58da93c59f6081d561fc0002",
+      "points": "908a51a1ab18356cab656c5bcc4a4a4751e8608fc4891143ea143d24c16a4a05"
+    },
+    "points": 268321,
+    "today": {
+      "wallM": 0.222,
+      "roofM": 0.453,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.152,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e467da98-40c7-4a87-89b3-d30f4621ce8a",
+  "lots": ["0469001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.35 m",
+      "why": "points show its top only"
+    },
+    {
+      "what": "eave depth",
+      "value": "0.1 to 0.15 m",
+      "why": "the soffits are not seen from the air"
+    },
+    {
+      "what": "gable end walls",
+      "value": "drawn at the roof's edge above the eaves",
+      "why": "the overhang hides the wall behind"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49494.814,29712.709],"angle":9.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"reading room","levels":[{"z":0,"rect":[-11.7,-13.55,14.9,1.7]},{"z":5.81},{"z":9.58,"rect":[-11.7,-5.93,14.9,-5.83]}]},
+      {"name":"upper flat roof","levels":[{"z":0,"rect":[-10.1,0,13.1,5]},{"z":6.2},{"z":6.45,"rect":[-10.1,0,13.1,0.1]}]},
+      {"name":"north room","box":[-7.4,2,0,11.1,13.2,4.19]},
+      {"name":"north room front curb","box":[-7.4,12.7,0,11.1,13.2,4.5]},
+      {"name":"west wing walls","levels":[{"z":0,"rect":[-16.2,-11.6,-7,10.3]},{"z":3.1}]},
+      {"name":"west wing roof","levels":[{"z":3,"rect":[-16.57,-12.1,-3.93,10.2]},{"z":3.1},{"z":6.51,"rect":[-10.33,-12.1,-10.23,10.2]}]},
+      {"name":"west flat roof","box":[-18.4,2,0,-9,10.9,3.62]},
+      {"name":"northwest canopy","box":[-18.4,10.5,3.3,-7.3,12.9,3.7]},
+      {"name":"northwest end wall","box":[-18.4,10.5,0,-18,12.9,3.4]},
+      {"name":"west gable walls","levels":[{"z":0,"rect":[-18.8,-8.2,-11,3.2]},{"z":3.1}]},
+      {"name":"west gable roof","levels":[{"z":3,"rect":[-19.8,-8.7,-10.5,3.38]},{"z":3.1},{"z":6.32,"rect":[-19.8,-2.72,-10.5,-2.62]}]},
+      {"name":"chimney","box":[-15.2,-3.9,4,-13.8,-2.4,10.5]},
+      {"name":"east wing walls","box":[9.2,-0.9,0,17.7,10.2,2.9]},
+      {"name":"east wing roof","levels":[{"z":2.8,"rect":[7.2,-0.9,18.27,10.2]},{"z":2.9},{"z":6.53,"rect":[12.69,-0.9,12.79,10.2]}]},
+      {"name":"northeast room","box":[10.5,10,0,17.4,10.9,3.62]},
+      {"name":"northeast canopy","box":[10.5,10.5,3.3,17.4,12.8,3.65]},
+      {"name":"east bay walls","levels":[{"z":0,"outline":[[14.5,-10.9],[16.6,-10.9],[19.2,-8],[19.2,-3.6],[16.6,-0.7],[14.5,-0.7]]},{"z":4.9}]},
+      {"name":"east bay roof","levels":[{"z":4.8,"outline":[[14.5,-11.8],[17,-11.8],[20.1,-8.4],[20.1,-3.2],[17,0.2],[14.5,0.2]]},{"z":4.94},{"z":7.48,"outline":[[14.5,-5.98],[14.6,-5.98],[14.724,-5.878],[14.724,-5.722],[14.6,-5.62],[14.5,-5.62]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a5853e8facaca5c72c73e8f37a49e92e363211782275c4941243f713bca58569",
+      "today": "86e97b9d883730a3cbd21ec6ab1fa55459d5af33b8d3f009ef90e7c0d0ba19aa",
+      "points": "9783f4457828f02c5ec4ba7c029ee2549f34daf4aa902f0b98386a0ed63af060"
+    },
+    "points": 94874,
+    "today": {
+      "wallM": 0.502,
+      "roofM": 0.122,
+      "triangles": 332
+    },
+    "model": {
+      "wallM": 0.381,
+      "roofM": 0.093,
+      "triangles": 346
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

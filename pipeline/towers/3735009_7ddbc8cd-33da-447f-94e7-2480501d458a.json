@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7ddbc8cd-33da-447f-94e7-2480501d458a",
+  "lots": ["3735009","3735010","3735062","3735065"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "street wall below the eave",
+      "value": "y = -20.6 m",
+      "why": "trees hide most of it; few points stand on it"
+    },
+    {
+      "what": "eave underside",
+      "value": "10.9 m",
+      "why": "only its top is in the points"
+    },
+    {
+      "what": "west wall",
+      "value": "x = -7.5 m",
+      "why": "it stands against the neighbour, so no points show it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52634.763,27935.639],"angle":44.9},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"rect":[-7.5,-20.6,7.85,15.85]},{"z":9.95}]},
+      {"name":"street parapet","box":[-7.5,-20.6,9,7.85,-19.9,12.3]},
+      {"name":"street eave","levels":[{"z":10.9,"rect":[-7.5,-21.4,7.85,-20.2]},{"z":11.2},{"z":12.2,"rect":[-7.5,-20.3,7.85,-20.2]}]},
+      {"name":"side parapet","box":[7.4,-20.6,9,7.85,15.85,10.5]},
+      {"name":"rear wing","levels":[{"z":0,"rect":[-7.5,15,7.5,20.9]},{"z":6.4}]},
+      {"name":"rear parapet","box":[-7.5,20.6,6,7.5,20.9,7]},
+      {"name":"rear roof room","box":[-0.2,16.5,6,3.5,19.3,8.4]},
+      {"name":"skylight south","levels":[{"z":9.5,"rect":[-3.9,-15,-0.1,-10]},{"z":10},{"z":11.6,"rect":[-2.2,-13.3,-1.4,-11.6]}]},
+      {"name":"skylight north","levels":[{"z":9.5,"rect":[-3.9,-4.8,-0.1,0.2]},{"z":10},{"z":11.05,"rect":[-2.4,-3.4,-1.2,-1.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ea8c236ae0af49d57c847c58775edc6f5bf0fca1f48d8f50bd59134e9ed1c1ed",
+      "today": "125118f40aa471557bda442ce241bbba7ab3316bf31508fbafe4801de9b52db5",
+      "points": "300b7f5d8a942f262d9416f4647b133c966c3071b677beb98ffc0b05a736a757"
+    },
+    "points": 76391,
+    "today": {
+      "wallM": 0.446,
+      "roofM": 0.537,
+      "triangles": 300
+    },
+    "model": {
+      "wallM": 0.251,
+      "roofM": 0.506,
+      "triangles": 132
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

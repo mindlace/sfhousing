@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e7301746-45cf-4c9e-9a6f-934ec695b28c",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof thickness",
+      "value": "about 0.3 m",
+      "why": "the points show only the top of the roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46554.677,29674.929],"angle":-1.3},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-27.8,-10,28.6,11.3]},{"z":3.4},{"z":6.1,"rect":[-27.8,-2.4,28.6,4]}]},
+      {"name":"monitor","levels":[{"z":6,"rect":[-27.8,-2.4,28.6,4]},{"z":7.47},{"z":8.55,"rect":[-27.8,0.75,28.6,0.85]}]},
+      {"name":"south roof","levels":[{"z":3.5,"rect":[-28.4,-10.15,29.2,-9.3]},{"z":6.25,"rect":[-28.4,-2.36,29.2,-1.51]}]},
+      {"name":"north roof","levels":[{"z":3.5,"rect":[-28.4,11.05,29.2,11.9]},{"z":6.25,"rect":[-28.4,3.21,29.2,4.06]}]},
+      {"name":"monitor south roof","levels":[{"z":7.45,"rect":[-28.4,-2.9,29.2,-2.2]},{"z":8.46,"rect":[-28.4,0.1,29.2,0.8]},{"z":8.7,"rect":[-28.4,0.75,29.2,0.85]}]},
+      {"name":"monitor north roof","levels":[{"z":7.45,"rect":[-28.4,3.8,29.2,4.5]},{"z":8.46,"rect":[-28.4,0.8,29.2,1.5]},{"z":8.7,"rect":[-28.4,0.75,29.2,0.85]}]},
+      {"name":"south annex","levels":[{"z":0,"rect":[-11.6,-16.1,1.1,-9.6]},{"z":2.83},{"z":3.04,"rect":[-11.6,-16.1,1.1,-16]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e24d2a640cf2fd1c0e1370a780f7588ff8f1c3e64aed2eb44e5d18bdfe99c86e",
+      "today": "c16f768a5eefce960f43fb7101cdebe7741297b96ad68859dc36d28425443eff",
+      "points": "34c9d5efe734966ae6de8aa58c96c17b5ae7b7b6bf912b0afc6ce206662b8d1f"
+    },
+    "points": 165877,
+    "today": {
+      "wallM": 0.395,
+      "roofM": 0.09,
+      "triangles": 74
+    },
+    "model": {
+      "wallM": 0.284,
+      "roofM": 0.089,
+      "triangles": 152
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

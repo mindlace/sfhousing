@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "56c44fc2-ac06-4afa-97ee-c5f8850f0c0b",
+  "lots": ["4170009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west, east and south walls",
+      "value": "on the footprint line",
+      "why": "neighbours stand against them, so no points show them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53262.802,24658.834],"angle":4.3},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"shed, low roof falling to its ends","levels":[{"z":0,"outline":[[-10.8,-19.7],[10.75,-19.7],[10.75,19.75],[-10.8,19.75]]},{"z":7.12},{"z":7.45,"outline":[[-10.6,-16.9],[10.1,-16.9],[10.1,16.6],[-10.6,16.6]]},{"z":7.65,"outline":[[-8.8,-15.3],[8.2,-15.3],[8.2,14.9],[-8.8,14.9]]},{"z":7.85,"outline":[[-5.8,-13.5],[4.8,-13.5],[4.8,12.9],[-5.8,12.9]]},{"z":7.95,"outline":[[-1.5,-7],[1.5,-7],[1.5,9],[-1.5,9]]}]},
+      {"name":"north parapet","box":[-10.8,19.35,0,10.75,19.75,8.1]},
+      {"name":"west parapet","box":[-10.8,-19.7,0,-10.4,19.75,8.1]},
+      {"name":"east parapet","box":[10.35,-19.7,0,10.75,19.75,8.1]},
+      {"name":"south parapet","box":[0.8,-19.7,0,10.75,-19.35,8.1]},
+      {"name":"roof monitor","box":[-1.2,-4.6,7,2.2,-2.5,9.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9285b52a23b232cb10cbff71764769d13988d5e186f06b9322124a623ec19f2d",
+      "today": "973be3e9bfed0786e6f9b5c612e8f928a23cddc53b63919a451a69b52d61b666",
+      "points": "6bc1601e8945160495ca591809a65e9f2980b069260d39aa2023895f090fd590"
+    },
+    "points": 82143,
+    "today": {
+      "wallM": 0.113,
+      "roofM": 0.22,
+      "triangles": 102
+    },
+    "model": {
+      "wallM": 0.086,
+      "roofM": 0.086,
+      "triangles": 96
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

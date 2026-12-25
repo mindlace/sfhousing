@@ -148,7 +148,7 @@ The entry's `upstreamVersion` (`boxes/2 code=… config=… overture-buildings=�
 
 One lock per key (`boxes-index/<key>.lock`, created with the directory) lets two worktrees with the same key run one derivation: the second waits (`boxes: waiting for pid <pid> on <host> (<key12>)`), then reuses the result. A lock whose holder is dead on this host, or that cannot be parsed, is removed; one that is never stale (a reused pid, or a holder on another host) is cleared by deleting `boxes-index/<key>.lock` by hand. Both source locks are read again after the wait; when the key changed, `boxes` runs in full. `cache import` writes the record for a lock entry whose files verify, so a machine's first `boxes` after the move reuses the old run.
 
-The boxes code stays under `pipeline/`, inside the dataset-version hash, although `build` never runs it. Everything under `pipeline/` is hashed except `pipeline/test/` (tests and the mini fixture, which live builds never read; `EXCLUDE_PATHS` in `pipeline/lib/version.ts`). The exclusion stays that narrow: a misfiled one could let code that `build` reads change without a version change, and `upload` would then refuse the rebuilt version (V13) while staging served the old bytes. The cost is that a boxes-only edit needs a dataset upload, which the tuning loop does anyway.
+`build` never runs the boxes code, so an edit of it moves no key and no dataset version until `boxes` has run and locked a new artifact: the map group's key holds the `building-boxes` entry whole. What `build` does read of the artifact (`pipeline/lib/lidar/artifact.ts` and what it imports) is in the map's key ([pipeline.md](pipeline.md), Lock and datasetVersion).
 
 ## Derived files
 
@@ -186,8 +186,8 @@ V37 "render boxes": without the artifact it is OK with `no boxes artifact`. Othe
    - 2b. Try the values on named buildings first: `npm run pipeline -- boxes --probe <bid,bid,…|@file>` derives only the clusters holding those buildings, prints one JSON line each (`fallback`, `nParts`, `partsChecked`, `partsDisputed`, `partsRejected`, `sliced`, `nStep`, `topM` and each part's verdict) and writes nothing, neither the artifact nor the lock. Unknown ids are named on stderr and skipped; `@file` reads one id per line.
 3. `npm run pipeline -- boxes`. The `building-boxes` entry in `sources.lock.json` changes. `npx tsx scripts/boxes-diff.ts <old lock> <new lock> [--json]` names the buildings whose rows changed and their tallest box in each; look at every one.
 4. Commit the config and the lock.
-5. `npm run pipeline -- build`, then the review script ([Review a round](#review-a-round)).
-6. `npm run pipeline -- upload <v>`, then `npm run signoff`, open the PR and merge. Staging deploys; the owner reviews there.
+5. `npm run pipeline -- build` (only the map runs: the boxes are in its key alone), then the review script ([Review a round](#review-a-round)).
+6. Finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). Staging deploys; the owner reviews there.
 
 After any Overture refresh (`fetch` of `overture-buildings`), run `boxes` before `build`: `build` refuses a stale artifact.
 

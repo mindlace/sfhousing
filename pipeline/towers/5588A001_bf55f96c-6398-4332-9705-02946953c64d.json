@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bf55f96c-6398-4332-9705-02946953c64d",
+  "lots": ["5588A001","5588A002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "at the lot line",
+      "why": "the next building stands against it and hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52261.399,23149.834],"angle":-35.6},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-9.3,-27.4],[9.1,-27.4],[9.1,27.4],[-9.3,27.4]]},{"z":8.3},{"z":8.7,"outline":[[0.35,-27.4],[0.45,-27.4],[0.45,27.4],[0.35,27.4]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e50e5a4dd019e214007b852e8f8b27b48e8432d66df9ce70c8edf2fbf1b409d6",
+      "today": "b40d7662bb2054585579de3ee9e3e389bf5b8cec3a66e45906b9261ce1659df7",
+      "points": "5bccdd5b246fb39b690f841acd219086ce93e565347b1cb79b49bcfd746aa169"
+    },
+    "points": 71892,
+    "today": {
+      "wallM": 0.16,
+      "roofM": 0.091,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.047,
+      "roofM": 0.047,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

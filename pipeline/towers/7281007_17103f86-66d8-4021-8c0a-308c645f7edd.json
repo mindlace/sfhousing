@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "17103f86-66d8-4021-8c0a-308c645f7edd",
+  "lots": ["7281007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "porch roof thickness",
+      "value": "0.3 m at the edge",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "porch posts",
+      "value": "left out",
+      "why": "too thin to see in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43200.409,21787.418],"angle":-18.8},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-12.3,-14.75,12.3,13.5]},{"z":4.9},{"z":8.95,"rect":[-0.05,-14.75,0.05,13.5]}]},
+      {"name":"south dormers","levels":[{"z":0,"rect":[-10.5,-11,10.5,-5]},{"z":7.25},{"z":8.2,"rect":[-10.5,-8.05,10.5,-7.95]}]},
+      {"name":"north dormers","levels":[{"z":0,"rect":[-10.5,3.7,10.5,9.7]},{"z":7.25},{"z":8.2,"rect":[-10.5,6.65,10.5,6.75]}]},
+      {"name":"porch roof","levels":[{"z":3.35,"rect":[-10.2,13.5,10.2,15.5]},{"z":3.65},{"z":4.65,"rect":[-10.2,13.5,10.2,13.6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cd109d279eaf004a58128b5edab59865d0b524a9299bd7536b9464f4296db47d",
+      "today": "03115e554fdb181c46047c4470226159bf936dd97f8a504349c8e3e6eef88d1f",
+      "points": "5335b5f328a2ce70b0467d2f988fd0b8d02a939e135aec03da4c04146ba774aa"
+    },
+    "points": 77592,
+    "today": {
+      "wallM": 0.089,
+      "roofM": 0.044,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.063,
+      "roofM": 0.039,
+      "triangles": 120
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

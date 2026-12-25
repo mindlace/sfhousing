@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "17462096-c8a8-45bc-89ab-de671d79d942",
+  "lots": ["4083004","4083008","4083022"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.45 m",
+      "why": "between the points on its top and on the roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51342.818,25131.658],"angle":4.2},
+  "pastFootprintM": 5.8,
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"rect":[-13.3,-6.4,23.6,9.45]},{"z":8.25},{"z":8.9,"outline":[[-13.3,9.35],[23.6,9.35],[23.6,9.45],[-13.3,9.45]]}]},
+      {"name":"west hall","levels":[{"z":0,"rect":[-20.55,-12.15,-4.8,9.35]},{"z":8.35}]},
+      {"name":"parapet","levels":[{"z":7.5,"outline":[[-4.8,-6.4],[23.6,-6.4],[23.6,9.45],[-13.3,9.45],[-13.3,9],[23.15,9],[23.15,-5.95],[-4.8,-5.95]]},{"z":9.3}]},
+      {"name":"raised roof","box":[-5,-6.4,7.5,-1.3,-3.6,9.13]},
+      {"name":"court shed","box":[-5,-12.1,0,1.8,-6.2,4.75]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fa73737df7c9fb4453a438451a0f18631bdba17cc10ec7dc652ca87156d04886",
+      "today": "c7a64cecbdb77bd596257848b7489cd526eb24404bb8e2abbe4c1aed38c02987",
+      "points": "a5b3f19e3477225821d7efc84fce526b727d8165e74871c1719602d1a59428cd"
+    },
+    "points": 62377,
+    "today": {
+      "wallM": 0.543,
+      "roofM": 0.509,
+      "triangles": 226
+    },
+    "model": {
+      "wallM": 0.443,
+      "roofM": 0.391,
+      "triangles": 80
+    },
+    "pastFootprintM": 5.8,
+    "pastSupportM": 0.291,
+    "pastSilentShare": 0
+  }
+}

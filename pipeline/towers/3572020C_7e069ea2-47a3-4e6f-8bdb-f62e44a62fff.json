@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7e069ea2-47a3-4e6f-8bdb-f62e44a62fff",
+  "lots": ["3572020C","3572021","3572024"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "street parapet thickness",
+      "value": "0.65 m",
+      "why": "the points show the top and the street face, not the back"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51163.21,25665.246],"angle":4.8},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"south block","levels":[{"z":0,"outline":[[-5.4,-29.65],[5.1,-29.65],[5.1,-21.6],[-5.4,-21.6]]},{"z":9.17}]},
+      {"name":"middle block","levels":[{"z":0,"outline":[[-5.4,-21.6],[5,-21.6],[5.1,-21.45],[5.05,2.8],[-5.4,2.8]]},{"z":8.65},{"z":9.06,"outline":[[-5.4,-21.6],[-3.31,-21.6],[5.1,2.65],[5,2.8],[-5.4,2.8]]},{"z":9.16,"outline":[[-5.4,-21.6],[-5.3,-21.6],[-5.25,2.65],[-5.3,2.8],[-5.4,2.8]]}]},
+      {"name":"raised roof","box":[0,-21.6,8,5,-18.4,9.82]},
+      {"name":"gable hall","levels":[{"z":0,"outline":[[-5.3,2.8],[5.12,2.8],[5.12,30.4],[-5.3,30.4]]},{"z":8.1},{"z":11.42,"outline":[[-0.17,2.8],[-0.07,2.8],[-0.07,30.4],[-0.17,30.4]]}]},
+      {"name":"street parapet","box":[-5.4,30.1,0,5.4,30.75,10.53]},
+      {"name":"roof monitor","levels":[{"z":9,"outline":[[-1.25,13.4],[1.25,13.4],[1.25,16.4],[-1.25,16.4]]},{"z":12.85},{"z":13.65,"outline":[[-0.1,13.4],[0,13.4],[0,16.4],[-0.1,16.4]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d86f7ddc683bc8e18f778fbab4fefccd6d04fa280b23a1c324f21302a583cb5c",
+      "today": "43f56534eab628a2c6b230cdc5f54dca5516740dd556666ecc77c1c2baed7984",
+      "points": "2f869d14b5f2111453d3da2664a25edc2e79ac87ef687f97e8a1c661f1025533"
+    },
+    "points": 48629,
+    "today": {
+      "wallM": 0.28,
+      "roofM": 0.093,
+      "triangles": 386
+    },
+    "model": {
+      "wallM": 0.115,
+      "roofM": 0.084,
+      "triangles": 144
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

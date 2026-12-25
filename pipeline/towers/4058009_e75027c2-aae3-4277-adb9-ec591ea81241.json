@@ -1,0 +1,43 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e75027c2-aae3-4277-adb9-ec591ea81241",
+  "lots": ["4058009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[53443.226,25292.681],"angle":4.3},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-25.05,-9.1,24.6,9.25]},{"z":11.85},{"z":11.85,"rect":[-25.05,-9.1,24.6,9.25],"holes":[[[-24.6,-8.6],[24.1,-8.6],[24.1,8.7],[-24.6,8.7]]]},{"z":13.4}]},
+      {"name":"roof","levels":[{"z":11,"rect":[-24.8,-8.8,24.3,8.9]},{"z":11.85},{"z":12.74,"rect":[-24.8,-0.05,24.3,0.05]}]},
+      {"name":"raised parapet, south west","box":[-24,-9.1,13,-21,-8.6,13.95]},
+      {"name":"raised parapet, north west","box":[-24,8.7,13,-21,9.25,13.95]},
+      {"name":"raised parapet, south east","box":[20.4,-9.1,13,23.4,-8.6,13.95]},
+      {"name":"raised parapet, north east","box":[20.4,8.7,13,23.4,9.25,13.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "905e3bb5841628600f946ec7f0f1b2ba74ccae72905cfe8d2963c47d1d74a14f",
+      "today": "a3dea55d10aa6246bcdc8f2b65580c0ac2e52c7b2fd563435e5896dec8890279",
+      "points": "16d88a46e321375aad2698a18d5c8f1ec4de591b04db76bd63db6f31635c5932"
+    },
+    "points": 75612,
+    "today": {
+      "wallM": 0.167,
+      "roofM": 0.287,
+      "triangles": 302
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.167,
+      "triangles": 100
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

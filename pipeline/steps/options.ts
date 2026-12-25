@@ -6,7 +6,7 @@
 // handed over; this step prunes them, adds locationValue, writes and reports.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
@@ -33,10 +33,12 @@ import { capHomes } from '../../src/lib/sim/choice/choose';
 import { BUILDING_FORMS, BUILDING_TYPES, type Option } from '../../src/lib/sim/choice/types';
 import { BuildError } from '../lib/build-error';
 import type { BuildMode } from '../lib/build-mode';
+import { noteReads, recordedFolders } from '../lib/file-reads';
 import type { ShippedStep } from '../lib/fzp-cal/shipped-step';
 import { OPTIONS_BIN } from '../lib/scenario-files';
 
 export { OPTIONS_BIN };
+const REPO_ROOT = resolve(import.meta.dirname, '../..');
 /** The golden's canonical dump of the decoded option table. */
 export const OPTIONS_DUMP = 'scenarios/fzp/options.decoded.json';
 /** The panel's option rows, one per `panel-options-keys.json` entry (derived cache, never shipped). */
@@ -226,6 +228,14 @@ function workerSource(): string {
   );
 }
 
+/**
+ * What options-worker.ts posts: a batch of rows, and last the repository's files it read and the
+ * error it failed on, if it did.
+ */
+type WorkerMessage =
+  | { start: number; rows: Uint32Array[]; district: Uint8Array }
+  | { read: string[]; error?: unknown };
+
 /** Test hooks of the worker pool. */
 export interface OptionsWorkerOpts {
   /** Jobs per batch; default OPTIONS_BATCH. */
@@ -234,6 +244,8 @@ export interface OptionsWorkerOpts {
   onWorker?: (w: Worker) => void;
   /** Test only: this worker throws at once and the others block until terminated. */
   failWorker?: number;
+  /** Test only: a file each worker looks for beside its work. */
+  alsoRead?: string;
   /**
    * With 0 workers: the chunk records to run the jobs on instead of decoding `outDir`'s chunks
    * (the scenario step's in-memory records, for a run without written chunks).
@@ -268,15 +280,32 @@ export async function candidateRows(
   const source = workerSource();
   const batch = opts.batch ?? OPTIONS_BATCH;
   const ws: Worker[] = [];
+  let lists = 0;
   const done = Array.from({ length: workers }, (_, index) => {
     const w = new Worker(source, {
       eval: true,
-      workerData: { outDir, jobs, cursor, batch, index, failWorker: opts.failWorker }
+      workerData: {
+        root: REPO_ROOT,
+        folders: recordedFolders(),
+        outDir: resolve(outDir),
+        jobs,
+        cursor,
+        batch,
+        index,
+        failWorker: opts.failWorker,
+        alsoRead: opts.alsoRead
+      }
     });
     ws.push(w);
     opts.onWorker?.(w);
     return new Promise<void>((res, rej) => {
-      w.on('message', (msg: { start: number; rows: Uint32Array[]; district: Uint8Array }) => {
+      w.on('message', (msg: WorkerMessage) => {
+        if ('read' in msg) {
+          lists++;
+          noteReads(msg.read);
+          if ('error' in msg) rej(msg.error as Error);
+          return;
+        }
         msg.rows.forEach((r, k) => (rows[msg.start + k] = r));
         district.set(msg.district, msg.start);
       });
@@ -294,6 +323,7 @@ export async function candidateRows(
     await Promise.all(ws.map((w) => w.terminate()));
     throw e;
   }
+  if (lists !== workers) throw new Error('options: a worker did not list the files it read');
   for (let i = 0; i < count; i++) {
     if (rows[i] === undefined) throw new Error(`options: no worker built job ${i}`);
   }

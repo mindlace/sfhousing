@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0944aa4d-f727-4a91-a470-e7760b2acc41",
+  "lots": ["3574047","3574091"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy and awning thickness",
+      "value": "0.2 m at the outer edge",
+      "why": "points show the tops only"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "read off the roof heights"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50908.921,25481.062],"angle":4.4},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-17,6.5],[-7.9,6.5],[-7.9,1.1],[-5.35,1.1],[-5.35,-12.3],[13.3,-12.3],[13.3,10.3],[-17,10.3]]},{"z":8}]},
+      {"name":"parapet","levels":[{"z":7.8,"outline":[[-7.5,1.1],[-5.35,1.1],[-5.35,-12.3],[13.3,-12.3],[13.3,10.3],[-17,10.3],[-17,7],[-16.65,7],[-16.65,9.95],[12.95,9.95],[12.95,-11.95],[-5,-11.95],[-5,1.45],[-7.5,1.45]]},{"z":8.8}]},
+      {"name":"clerestory","levels":[{"z":0,"rect":[-17,0.6,-7.5,7]},{"z":9.5},{"z":11.05,"rect":[-17,3.75,-7.5,3.85]}]},
+      {"name":"side aisle","levels":[{"z":0,"rect":[-17,-1.7,-7.5,0.7]},{"z":7.25},{"z":8.4,"rect":[-17,0.6,-7.5,0.7]}]},
+      {"name":"link","box":[-7.6,-1.6,0,-5.2,1.2,3.6]},
+      {"name":"yard canopy","levels":[{"z":4.3,"rect":[-7.8,-12.3,-5.3,-5.4]},{"z":4.5},{"z":5.1,"rect":[-5.4,-12.3,-5.3,-5.4]}]},
+      {"name":"street awning","levels":[{"z":3.6,"rect":[-18.1,1.4,-16.9,7.2]},{"z":3.8},{"z":4.7,"rect":[-17,1.4,-16.9,7.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1041164d29e43d356ffc0ee837668dcffc3c583ed7a0facd66dc49f6c6dd88cb",
+      "today": "d7b94e2c286f4e9c81c924f238ae2408ccb072adf4b4302144b8b1121cd2ee72",
+      "points": "57a417f3d36b19a6d2fdf061622e5d0fcaa87674865ca4ca31e085a6182782ce"
+    },
+    "points": 54377,
+    "today": {
+      "wallM": 0.208,
+      "roofM": 0.1,
+      "triangles": 342
+    },
+    "model": {
+      "wallM": 0.089,
+      "roofM": 0.069,
+      "triangles": 124
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

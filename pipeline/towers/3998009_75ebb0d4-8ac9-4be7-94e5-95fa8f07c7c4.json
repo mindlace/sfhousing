@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "75ebb0d4-8ac9-4be7-94e5-95fa8f07c7c4",
+  "lots": ["3998009","3998021"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.35 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show the top and the faces, not the thickness everywhere"
+    },
+    {
+      "what": "what the raised box at the south of the roof is",
+      "value": "a closed box, 1.2 m high",
+      "why": "the aerial shows a plain rectangle in line with the north one"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53102.322,25516.958],"angle":4.4},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"base with the two terraces","levels":[{"z":0,"rect":[-17.4,-43.4,17.5,43.3]},{"z":10.7}]},
+      {"name":"hall","levels":[{"z":0,"outline":[[-17.4,-35.7],[17.5,-35.7],[17.5,35.3],[-17.4,35.3]]},{"z":13.6,"outline":[[-17.4,-35.7],[17.5,-35.7],[17.5,35.3],[-17.4,35.3]]},{"z":14.4,"outline":[[-17.4,-35.7],[-17.299999999999997,-35.7],[-17.299999999999997,35.3],[-17.4,35.3]]}]},
+      {"name":"hall, north end","levels":[{"z":0,"outline":[[-17.4,34.3],[9.9,34.3],[9.9,43.3],[-17.4,43.3]]},{"z":13.77,"outline":[[-17.4,34.3],[9.9,34.3],[9.9,43.3],[-17.4,43.3]]},{"z":14.4,"outline":[[-17.4,34.3],[-17.299999999999997,34.3],[-17.299999999999997,43.3],[-17.4,43.3]]}]},
+      {"name":"parapet","levels":[{"z":10,"outline":[[-17.4,-35.7],[17.5,-35.7],[17.5,35.3],[9.9,35.3],[9.9,43.3],[-17.4,43.3]],"holes":[[[-17.099999999999998,-35.400000000000006],[17.2,-35.400000000000006],[17.2,35],[9.6,35],[9.6,43],[-17.099999999999998,43]]]},{"z":14.55}]},
+      {"name":"south terrace parapet","levels":[{"z":10,"outline":[[-17.4,-43.4],[17.5,-43.4],[17.5,-35.6],[17.2,-35.6],[17.2,-43.1],[-17.099999999999998,-43.1],[-17.099999999999998,-35.6],[-17.4,-35.6]]},{"z":11.6}]},
+      {"name":"north-east terrace parapet","levels":[{"z":10,"outline":[[17.2,35.199999999999996],[17.5,35.199999999999996],[17.5,43.3],[9.8,43.3],[9.8,43],[17.2,43]]},{"z":11.6}]},
+      {"name":"stair tower","box":[-19.8,-0.2,0,-16.6,6.8,17.05]},
+      {"name":"plant beside the stair tower","box":[-16.8,2.9,13,-10.7,6.6,16.6]},
+      {"name":"skylight curb, north","box":[0.4,19.2,13,3.8,26.6,15.05]},
+      {"name":"plant on the north curb","box":[0.2,21.4,14,3.9,26.5,16.95]},
+      {"name":"skylight, south","box":[0.4,-11.2,13,3.8,-4.1,15.05]},
+      {"name":"street canopy","box":[17.3,-8.5,4.3,18.7,28.7,4.65]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "09dd4af0a8a4fb4ce97eb43f3a1f378a5f75ec7a061b6b967802feeb22fbc06b",
+      "today": "ae0aa22ecd6993d34ef1ebe5db55f0179dc7b225257332c60918753950b58a7c",
+      "points": "c398079ea21d1c722d5c51b609a446f22bfdd0a7e5144fdfb35ba7ec967d9e6a"
+    },
+    "points": 328234,
+    "today": {
+      "wallM": 0.247,
+      "roofM": 0.436,
+      "triangles": 166
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.127,
+      "triangles": 220
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.09,
+    "pastSilentShare": 0
+  }
+}

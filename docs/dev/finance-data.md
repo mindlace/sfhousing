@@ -470,7 +470,7 @@ pool ids as the live site.
 ## `pipeline/enrichment/funding.json`
 
 Hand-transcribed, committed, read directly by `build` (not fetched, not in the lock) and part of the
-dataset-version hash because it sits under `pipeline/`. The pipeline's other enrichment file in this
+dataset-version hash because the simulation group declares it. The pipeline's other enrichment file in this
 style is `multiphase.json` ([pipeline.md](pipeline.md#funding-enrichment)).
 
 Schema 2 (`pipeline/enrichment/funding-schema.ts`). Contents: `perHome` (Exhibit F, average funding
@@ -673,6 +673,6 @@ from an older dataset's calibration unread.
 
 ## Dataset
 
-`pipeline/` and `src/lib/timelapse` are hashed into the dataset version, so a change here needs a
-dataset build and upload before signoff ([pipeline.md](pipeline.md), Finishing a branch that changes
+The files the simulation reads and runs are in its key, and so in the dataset version: a change
+there needs a dataset build, the checks and an upload before signoff ([pipeline.md](pipeline.md), Finishing a branch that changes
 the dataset).

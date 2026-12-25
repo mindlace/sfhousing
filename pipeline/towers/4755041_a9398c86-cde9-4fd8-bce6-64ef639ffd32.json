@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a9398c86-cde9-4fd8-bce6-64ef639ffd32",
+  "lots": ["4755041","4755044"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "points mark its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54208.455,21476.68],"angle":-35.5},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-22.9,-14.9],[22.8,-14.9],[22.8,14.9],[-22.9,14.9]]},{"z":5.9},{"z":6.1,"outline":[[-22.9,-14.9],[22.8,-14.9],[22.8,5],[-22.9,5]]}]},
+      {"name":"east parapet","box":[22.4,-14.9,0,22.8,14.9,7.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f819a9eb85b1e873e38557cef2277ef6906ed01d5bed7a9a3d0b50447b7c51ec",
+      "today": "2f49c5069c66ffcc29882f6a5dbcb08b73f35139ae654325e0544c4fb1276c6e",
+      "points": "d01977cea8828c33f616def33b3292e360bba4f80468a8959768dbd56485a29d"
+    },
+    "points": 135935,
+    "today": {
+      "wallM": 0.143,
+      "roofM": 0.115,
+      "triangles": 46
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.089,
+      "triangles": 24
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

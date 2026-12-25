@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ec93850c-fd7f-46b3-a91c-c9cbfa1e7345",
+  "lots": ["7206001"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the pavilion's walls",
+      "value": "solid",
+      "why": "points stand on all four sides under the eave, but too few to tell walls from open arches"
+    },
+    {
+      "what": "thickness of the pavilion's eave",
+      "value": "0.3 m",
+      "why": "its underside has no points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45483.966,22150.527],"angle":3.1},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"reservoir roof","levels":[{"z":0,"outline":[[-41,36],[-38.9,0],[-36.3,-40.9],[-28,-49.1],[24.3,-54.1],[34.1,-46],[37,-4.9],[39.6,43.4],[29.8,52.7],[-33,45.5]]},{"z":2.25}]},
+      {"name":"pavilion","levels":[{"z":0,"rect":[-32.1,-2.7,-27,1]},{"z":5.2}]},
+      {"name":"pavilion roof","levels":[{"z":5.1,"rect":[-32.7,-3.4,-26.4,1.7]},{"z":5.4,"rect":[-32.7,-3.4,-26.4,1.7]},{"z":6.25,"rect":[-30.9,-0.9,-28.2,-0.8]}]},
+      {"name":"north entrance block","box":[-39.2,3.9,0,-34.3,7.4,3]},
+      {"name":"south entrance block","box":[-38.8,-9,0,-33.5,-5.5,3]},
+      {"name":"north stair hood","levels":[{"z":0,"rect":[-39.2,1.8,-36,3.6]},{"z":2.9},{"z":3.9,"rect":[-39.2,1.8,-37.5,3.6]}]},
+      {"name":"south stair hood","levels":[{"z":0,"rect":[-38.8,-5.1,-35.6,-3.4]},{"z":2.9},{"z":3.9,"rect":[-38.8,-5.1,-37.1,-3.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "19decba442ffbd7a7e1cf7e7b8dede55167583ab88342d9336bb3c259a355aab",
+      "today": "cb628fd9e29cb6685c6994961841894f01ba950614087d6476d0545cce411269",
+      "points": "113442b14d728d35f66c6358dabb046a746f35e46ca92dfeab0f52fca58b32cf"
+    },
+    "points": 756617,
+    "today": {
+      "wallM": 0.448,
+      "roofM": 0.212,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.034,
+      "roofM": 0.125,
+      "triangles": 180
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

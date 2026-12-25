@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cba31b1e-b472-4c02-afd2-bdfc7d5d9279",
+  "lots": ["3212022A","3212023","3212023A","3212023C","3212023E"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m, square to the street",
+      "why": "the points show its top and street face only"
+    },
+    {
+      "what": "cornice depth below its top",
+      "value": "0.7 m",
+      "why": "the points show its top, which stands about 0.7 m outside the street wall"
+    },
+    {
+      "what": "west wall south of y -8",
+      "value": "straight down from the roof edge",
+      "why": "a neighbour stands against it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48542.832,21028.595],"angle":-33},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"gabled hall","levels":[{"z":0,"outline":[[-10.8,-26.7],[2.4,-15.07],[2.4,-6.07],[2.4,5],[2.4,12.05],[-10.8,10.6],[-10.8,5],[-10.8,-17.7]]},{"z":6.32},{"z":6.8,"outline":[[-9.6,-25.64],[0.4,-16.83],[-1.1,-9.15],[-1.1,5],[-0.1,11.78],[-9.1,10.79],[-8.1,5],[-8.1,-15.32]]},{"z":7.1,"outline":[[-8.1,-24.32],[-0.9,-17.98],[-2.4,-10.3],[-2.4,5],[-1.4,11.63],[-7.6,10.95],[-6.6,5],[-6.6,-14]]},{"z":7.53,"outline":[[-5.9,-22.38],[-3.2,-20],[-4.5,-12.15],[-4.5,5],[-3.7,11.38],[-5.4,11.19],[-4.6,5],[-4.6,-12.24]]}]},
+      {"name":"east hall","levels":[{"z":0,"outline":[[2.3,-7],[10.3,0.2],[10.3,25.35],[0.5,24.25],[1.4,12],[2.3,12.1]]},{"z":4.6},{"z":5.1,"outline":[[10.2,0.1],[10.3,0.2],[10.3,25.35],[0.5,24.25],[0.6,23.9],[10.2,24.9]]}]},
+      {"name":"east hall front","levels":[{"z":0,"outline":[[2.3,-15.16],[10.3,-8.11],[10.3,0.8],[2.3,-6.2]]},{"z":4.9},{"z":6.25,"outline":[[2.3,-15.16],[10.3,-8.11],[10.3,-7.51],[2.3,-14.56]]}]},
+      {"name":"street front","levels":[{"z":0,"outline":[[-10.8,-26.7],[10.3,-8.11],[10.3,-7.61],[-10.8,-26.2]]},{"z":7.4}]},
+      {"name":"cornice","levels":[{"z":6.7,"outline":[[-10.8,-27.6],[2.4,-15.97],[2.4,-14.57],[-10.8,-26.2]]},{"z":7.4},{"z":7.4,"outline":[[-9.2,-26.19],[-1.8,-19.67],[-1.8,-18.27],[-9.2,-24.79]]},{"z":8.05,"outline":[[-6.5,-23.81],[-4,-21.61],[-4,-20.21],[-6.5,-22.41]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "698195b91f5bbe7f45d02d4f7bdaf4b63efa4401ccbfdfec8fe9a4a48164a06e",
+      "today": "bf8860728d4d344295e2a23d120435241ae013d860472f06b73d7faf583ccc0c",
+      "points": "957eb7214868a18d4403d4bc4eff7cd256c7dab88e41e65d41946ba44ff363bb"
+    },
+    "points": 86560,
+    "today": {
+      "wallM": 0.158,
+      "roofM": 0.107,
+      "triangles": 336
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.094,
+      "triangles": 178
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

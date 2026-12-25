@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7fc60a35-9ea6-46c8-a909-e9bf4796cc95",
+  "lots": ["4591A083"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave overhang",
+      "value": "none drawn",
+      "why": "the side walls stand about 0.2 m behind the eave, too little to draw"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55408.297,21112.434],"angle":16.4},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-42.8,-20.2,43,20.1]},{"z":4.25},{"z":10.9,"rect":[-42.8,-0.15,43,-0.05]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ac3f79a7d6d3d0f948b7fdeebf018baf0a17b0ca5b2a6b8290070c4b2217995a",
+      "today": "d73af8e2bf21178f77399178e071f90b8d21b0877774aff5de1fdfe24cc7b93f",
+      "points": "17921ffea461be1261881879dd232b9ec2f00ab3348d661ecc8841e0814c5e95"
+    },
+    "points": 246091,
+    "today": {
+      "wallM": 0.371,
+      "roofM": 1.41,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.054,
+      "roofM": 0.028,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

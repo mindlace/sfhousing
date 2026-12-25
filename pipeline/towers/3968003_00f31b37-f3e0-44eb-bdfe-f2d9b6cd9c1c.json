@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "00f31b37-f3e0-44eb-bdfe-f2d9b6cd9c1c",
+  "lots": ["3968003","3968004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north parapet",
+      "value": "continuous, 12.75 m",
+      "why": "The points are cut along the shared lot line; the parapet shows only where they reach past it."
+    },
+    {
+      "what": "walls against the neighbours",
+      "value": "straight down to the ground",
+      "why": "The adjoining buildings hide the lower walls from the survey."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51300.477,25452.631],"angle":4.3},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.95,-9.5,17.3,9.3]},{"z":11.3},{"z":11.85,"rect":[-15.95,9.2,17.3,9.3]}]},
+      {"name":"parapet","levels":[{"z":10.5,"outline":[[-15.95,-9.5],[17.3,-9.5],[17.3,9.3],[-15.95,9.3]],"holes":[[[-15.3,-9],[16.8,-9],[16.8,8.95],[-15.3,8.95]]]},{"z":12.75}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b626c45c1734c934ddbdd935a5f59c737fb9002b649e987a0b097c6217d4bc97",
+      "today": "99ded6223cf851af509e9f8baa9c32e9a2e607d2ea0b982d81f98f45ba12469f",
+      "points": "dd84299dfb4fc77adfb5bf89565ee64ce217d4500961bef79251863e1ce4ba28"
+    },
+    "points": 49123,
+    "today": {
+      "wallM": 0.54,
+      "roofM": 0.179,
+      "triangles": 86
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.065,
+      "triangles": 28
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.145,
+    "pastSilentShare": 0
+  }
+}

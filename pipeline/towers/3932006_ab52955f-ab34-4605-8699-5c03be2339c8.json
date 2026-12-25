@@ -1,0 +1,71 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ab52955f-ab34-4605-8699-5c03be2339c8",
+  "lots": ["3932006","3932016","3932018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "steps along the south hall's roof",
+      "value": "two steps of 0.23 m",
+      "why": "the ridge and eaves fall evenly 0.7 m from west to east, which level outlines cannot give"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.5 m",
+      "why": "read from the spread of the points along the tops"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51782.176,25812.091],"angle":4.4},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"outline":[[-20.9,-20.6],[-4,-20.6],[-4,-6.6],[-20.9,-6.6]]},{"z":6.6866666666666665},{"z":9.236666666666666,"outline":[[-20.9,-13.75],[-4,-13.75],[-4,-13.649999999999999],[-20.9,-13.649999999999999]]}]},
+      {"name":"south hall","levels":[{"z":0,"outline":[[-4,-20.6],[13,-20.6],[13,-6.6],[-4,-6.6]]},{"z":6.46},{"z":9.01,"outline":[[-4,-13.75],[13,-13.75],[13,-13.649999999999999],[-4,-13.649999999999999]]}]},
+      {"name":"south hall","levels":[{"z":0,"outline":[[13,-20.6],[30.5,-20.6],[30.5,-6.6],[13,-6.6]]},{"z":6.233333333333333},{"z":8.783333333333333,"outline":[[13,-13.75],[30.5,-13.75],[30.5,-13.649999999999999],[13,-13.649999999999999]]}]},
+      {"name":"north hall","levels":[{"z":0,"outline":[[-20.9,-6.6],[30.5,-6.6],[30.5,20.3],[-20.9,20.3]]},{"z":6.65},{"z":7.18,"outline":[[-20.9,7.25],[30.5,7.25],[30.5,7.35],[-20.9,7.35]]}]},
+      {"name":"north parapet","box":[-20.9,19.9,0,30.5,20.3,7.6]},
+      {"name":"east parapet","box":[30.1,-6.2,0,30.5,20.3,7.6]},
+      {"name":"skylight strip 1","box":[-9.7,-2.5,6,-8.2,16.7,7.6]},
+      {"name":"skylight strip 2","box":[2.9,-2.5,6,4.3,16.7,7.8]},
+      {"name":"skylight strip 3","box":[14.6,-2.6,6,16.4,16.7,7.8]},
+      {"name":"skylight strip 4","box":[20.4,-2.5,6,22.2,16.7,7.75]},
+      {"name":"west block north","levels":[{"z":0,"rect":[-30.6,-6.2,-20.8,20.2]},{"z":10.58},{"z":10.58,"rect":[-30.6,-6.2,-20.8,20.2],"holes":[[[-30.1,-5.7],[-21.2,-5.7],[-21.2,19.7],[-30.1,19.7]]]},{"z":11.1}]},
+      {"name":"west parapet north","box":[-30.6,-6.2,0,-30.1,20.2,12.25]},
+      {"name":"cross parapet","box":[-30.6,-6.2,0,-20.8,-5.8,12.25]},
+      {"name":"north west parapet","box":[-30.6,19.8,0,-20.8,20.2,11.5]},
+      {"name":"west block south","levels":[{"z":0,"rect":[-30.6,-20.6,-20.8,-6.2]},{"z":8},{"z":8,"rect":[-30,-20.6,-20.8,-6.2]},{"z":11.2},{"z":11.9,"rect":[-30,-20.6,-29.9,-6.2]}]},
+      {"name":"south parapet","box":[-30.6,-20.6,0,-20.8,-20.2,12.3]},
+      {"name":"west parapet","box":[-30,-18.1,8,-29.6,-9.4,12.35]},
+      {"name":"west parapet south end","box":[-30.6,-20.6,0,-30.1,-18.1,12.35]},
+      {"name":"west parapet north end","box":[-30.6,-9.4,0,-30.1,-6.2,12.35]},
+      {"name":"roof room","box":[-24.6,-15.2,10,-20.8,-11,12.06]},
+      {"name":"plant tall","box":[-28.3,-16,10,-26.9,-12.7,15.2]},
+      {"name":"plant low","box":[-28.3,-11.2,10,-25,-8.3,13.05]},
+      {"name":"stair head","box":[-20.9,-3.5,0,-17.4,0,10]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ab4be89e4dd6bf308327496e53c82913a84717a3d2f98e188a3fa1cac5cede65",
+      "today": "403d9fa594e3d07ca1f3d7112d6dabe1f83d60b21cfcc76a6fa2be9e5660c889",
+      "points": "b783fcc7b2288521d767f5646291bbd3360150eb1746d2eb9fa20fc0986ba40c"
+    },
+    "points": 227047,
+    "today": {
+      "wallM": 0.342,
+      "roofM": 0.543,
+      "triangles": 400
+    },
+    "model": {
+      "wallM": 0.271,
+      "roofM": 0.128,
+      "triangles": 376
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

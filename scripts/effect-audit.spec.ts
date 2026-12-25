@@ -1,5 +1,8 @@
 // The effect audit's command: the limits and documents it runs, and the runs it gathers on
 // fixture-0 (§sec-design-runs).
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE, POLICY_KEYS, ROUNDS } from '../src/lib/game/catalogue/rounds';
 import { onKeys } from '../src/lib/game/offer';
@@ -130,6 +133,28 @@ describe('gatherRuns on fixture-0', () => {
     FILL_HOOK_MS
   );
 
+  // What a map change leaves as it was: the checks' worlds and engine read no file of the map's.
+  it(
+    "gives the same runs on a folder without the map's files",
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'sfh-simulation-only-'));
+      for (const name of [
+        'manifest.json',
+        'neighborhoods.geojson',
+        'transit.json',
+        'parcels',
+        'scenarios'
+      ])
+        cpSync(join(FIXTURE, name), join(dir, name), { recursive: true });
+      const { gathered } = await fixtureGathered();
+      const alone = await gatherRuns(await openWorlds(dir), { dir });
+      rmSync(dir, { recursive: true });
+      expect(alone.runs).toEqual(gathered.runs);
+      expect(alone.planEffect2045).toBe(gathered.planEffect2045);
+    },
+    FILL_HOOK_MS
+  );
+
   it(
     "keeps the start model's kept falls, the monotone report's drops and the plan's 2045 effect",
     async () => {
@@ -212,6 +237,13 @@ function recorder(): { io: AuditIo; out: string[]; err: string[] } {
   return { io: { out: (l) => out.push(l), err: (l) => err.push(l) }, out, err };
 }
 
+const SIMULATION = '0123456789abcdef';
+/** The runs as if the dataset named its simulation, which a fixture does not, and `dataset`. */
+const withKey = (gathered: Gathered, dataset = gathered.runs.dataset): Gathered => ({
+  ...gathered,
+  runs: { ...gathered.runs, dataset, simulation: SIMULATION }
+});
+
 describe('main', () => {
   it('exits 2 with one stderr line and nothing on stdout for a bad source', async () => {
     const a = recorder();
@@ -234,7 +266,7 @@ describe('main', () => {
   it(
     'prints one JSON object of four keys, then text with verdicts on fixture-0',
     async () => {
-      const { gathered } = await fixtureGathered();
+      const gathered = withKey((await fixtureGathered()).gathered);
       const gather = async () => gathered;
       const j = recorder();
       const code = await main([FIXTURE, '--json'], j.io, { verdicts: [], gather });
@@ -260,7 +292,7 @@ describe('main', () => {
               tier: 4,
               limit: true,
               ruled: '2026-11-28',
-              dataset: 'fixture-0'
+              simulation: SIMULATION
             }
           : {
               key,
@@ -268,7 +300,7 @@ describe('main', () => {
               evidence: 'fixture',
               tier: 3,
               ruled: '2026-11-27',
-              dataset: 'fixture-0'
+              simulation: SIMULATION
             };
       const [first, ...rest] = flags.map((f) => f.key);
       const limits = first === undefined ? 0 : 1;
@@ -280,7 +312,7 @@ describe('main', () => {
       ];
       const t = recorder();
       expect(await main([FIXTURE], t.io, { verdicts, gather })).toBe(0);
-      expect(t.out[0]).toBe('Dataset fixture-0');
+      expect(t.out.slice(0, 2)).toEqual(['Dataset fixture-0', `Simulation ${SIMULATION}`]);
       expect(t.out).toContain('Verdict matches no flag: nothing:no-effect:2030-12');
       expect(t.out).toContain('Stated limit matches no flag: gone:no-effect:2030-12');
       expect(t.out).toContain(`Stated limits: ${limits} flag${limits === 1 ? '' : 's'}`);
@@ -303,6 +335,51 @@ describe('main', () => {
           `Flag ${first}: ${flags[0].homes.toLocaleString('en-US')} homes, no verdict or limit`
         );
       }
+    },
+    FILL_HOOK_MS
+  );
+
+  it(
+    'a verdict answers the simulation key it names, whatever the dataset version',
+    async () => {
+      const { gathered } = await fixtureGathered();
+      const { flags } = auditOf(gathered.runs);
+      expect(flags.length).toBeGreaterThan(0);
+      const verdicts = flags.map(({ key }): Verdict => ({
+        key,
+        mechanism: 'm',
+        evidence: 'e',
+        tier: 3,
+        ruled: '2026-12-24',
+        simulation: SIMULATION
+      }));
+      for (const dataset of ['2026-12-24-00000001', '2026-12-25-00000002']) {
+        const { io, out } = recorder();
+        const gather = async () => withKey(gathered, dataset);
+        expect(await main([FIXTURE], io, { verdicts, gather })).toBe(0);
+        expect(out[0]).toBe(`Dataset ${dataset}`);
+      }
+      const other = withKey(gathered);
+      other.runs.simulation = 'f'.repeat(16);
+      const { io } = recorder();
+      expect(await main([FIXTURE], io, { verdicts, gather: async () => other })).toBe(1);
+    },
+    FILL_HOOK_MS
+  );
+
+  it(
+    'says why no verdict matches a dataset that names no simulation key',
+    async () => {
+      const { gathered } = await fixtureGathered();
+      expect(gathered.runs.simulation).toBeNull();
+      const gather = async () => gathered;
+      const why = /^No verdict is matched: dataset fixture-0 names no simulation key/;
+      const text = recorder();
+      expect(await main([FIXTURE], text.io, { gather })).toBe(1);
+      expect(text.out[1]).toMatch(why);
+      const json = recorder();
+      await main([FIXTURE, '--json'], json.io, { gather });
+      expect(JSON.parse(json.out[0]).lines[0]).toMatch(why);
     },
     FILL_HOOK_MS
   );

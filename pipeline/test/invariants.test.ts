@@ -30,6 +30,7 @@ import { parseManifest } from '../../src/lib/data/manifest';
 import { checkPolicy } from '../steps/check-policy';
 import { tinyNetwork } from '../../src/lib/data/fixtures/transit-tiny';
 import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE } from '../config';
+import type { InvariantResult } from '../lib/invariant-result';
 import { QUALITY_REPORT_MD, QUALITY_RULES, makeQuality } from '../lib/quality';
 import { deriveProjects } from '../project-records/derive';
 import {
@@ -47,8 +48,7 @@ import {
   checkV43,
   checkV44,
   maxOf,
-  type CheckExtras,
-  type InvariantResult
+  type CheckExtras
 } from '../steps/check';
 import { fixture } from '../steps/fixture';
 import { contentAddress } from '../steps/manifest';

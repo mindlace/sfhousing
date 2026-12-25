@@ -598,8 +598,8 @@ stdout (no source, both a directory and `--version`, an unknown flag, `--from` w
 `--version`, an `--amount` that is not a whole number above 0, a `--cars` that is not `on` or
 `off`, or the engine failing).
 
-It is run before every dataset upload, on the directory that is then uploaded, after the record
-check and the effect audit, and must exit 0 ([pipeline.md](pipeline.md)). Its test is `scripts/reach-check.spec.ts`, on a stub engine with
+It has to exit 0 before a dataset is uploaded: `npm run pipeline -- checks <v>` runs it with the
+record check and the effect audit ([pipeline.md](pipeline.md)). Its test is `scripts/reach-check.spec.ts`, on a stub engine with
 synthetic numbers and the fixture dataset at an amount of 1; no test holds a figure measured on the
 production dataset.
 

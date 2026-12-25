@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "05725a53-cb5d-454b-8ebb-ce9d480dc074",
+  "lots": ["5249001"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long walls",
+      "value": "straight under the roof edge, y -15.5 and 16",
+      "why": "the eaves hide the dock walls and doors; few points below them"
+    },
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.4 m",
+      "why": "only its top has points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52693.269,23470.535],"angle":-35.4},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-53.8,-15.5],[59.5,-15.5],[59.5,16],[-53.8,16]]},{"z":4.85},{"z":7.1,"outline":[[-53.8,-0.05],[59.5,-0.05],[59.5,0.05],[-53.8,0.05]]}]},
+      {"name":"office","levels":[{"z":0,"rect":[-59.7,-12,-53,12.7]},{"z":4.5}]},
+      {"name":"entrance canopy","box":[-61.7,-0.4,4.1,-59,4.8,4.5]},
+      {"name":"west ramp","levels":[{"z":0,"outline":[[-61.6,-12.6],[-59,-12.6],[-59,-0.4],[-61.6,-0.4]]},{"z":0.2},{"z":0.9,"outline":[[-61.6,-0.5],[-59,-0.5],[-59,-0.4],[-61.6,-0.4]]}]},
+      {"name":"east ramp","levels":[{"z":0,"outline":[[59,-7],[66.6,-7],[66.6,-2.9],[59,-2.9]]},{"z":0.05},{"z":0.8,"outline":[[59,-7],[59.6,-7],[59.6,-2.9],[59,-2.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f1d424eefcf212d7daba97f8f93a91a54ac45928b7418f71978a27152e6d8533",
+      "today": "96c353fd29e71d153246807854eefe1c6b289167df8d3a60aa867f00ef45f216",
+      "points": "77f5ba3d5ee82a224f96a0d684cfd0ce2ebc2f1ac5265cfcb194f2dffeb0cc92"
+    },
+    "points": 317374,
+    "today": {
+      "wallM": 1.085,
+      "roofM": 0.542,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.18,
+      "roofM": 0.149,
+      "triangles": 96
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

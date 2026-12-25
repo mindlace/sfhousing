@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "997f8754-a648-4c33-b373-b82ae0d0d567",
+  "lots": ["3775004","3775106"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.6 m",
+      "why": "the points show the roof turning up at the edge, not the inner face"
+    },
+    {
+      "what": "what stands under the party wall strip",
+      "value": "solid to the ground",
+      "why": "the edge of the next building's roof lies inside this footprint; its walls are hidden"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52983.075,27616.806],"angle":44.8},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-14.1,-10.4,0,15.85,10.35,9.3]},
+      {"name":"side street parapet","box":[-14.1,9.7,0,15.85,10.35,10.3]},
+      {"name":"front parapet","box":[15.25,-10.4,0,15.85,10.35,10.5]},
+      {"name":"party wall strip","box":[-14.8,-0.6,0,-13.9,10.35,12.3]},
+      {"name":"stair tower","levels":[{"z":0,"outline":[[-16.75,-5.2],[-13.8,-5.2],[-13.8,-0.4],[-16.75,-0.4]]},{"z":13.7},{"z":14.4,"outline":[[-15.35,-2.85],[-15.25,-2.85],[-15.25,-2.75],[-15.35,-2.75]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e78170b77ddc12cf6f9d0e8068034a0b026be88020ad2be897b2764345b7b174",
+      "today": "733a080a6a7794d390c7486c0ce2cd4bcfdb2fb2e64f8cac918439b81667ba0b",
+      "points": "2dfc268a0a0a95399620ac666cdc295318f8fba8d7f5f69baba4370796da0430"
+    },
+    "points": 93505,
+    "today": {
+      "wallM": 0.714,
+      "roofM": 0.274,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.249,
+      "roofM": 0.195,
+      "triangles": 68
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.133,
+    "pastSilentShare": 0.03
+  }
+}

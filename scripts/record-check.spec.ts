@@ -8,6 +8,7 @@ import type { RecordTargets, Target } from '../pipeline/lib/building-records';
 import type { ProjectHistory } from '../src/lib/timelapse/types';
 import { isoToDay } from '../pipeline/project-records/multiphase';
 import { recordTargets } from '../pipeline/lib/building-records';
+import { addressFiles } from '../pipeline/lib/content-address';
 import { LIVE_CAL } from '../pipeline/lib/fzp-cal/config';
 import { heightTimeDiagnostics } from '../pipeline/lib/fzp-cal/height-time';
 import { shippedStep } from '../pipeline/lib/fzp-cal/shipped-step';
@@ -1576,7 +1577,7 @@ describe('main', () => {
 
 describe('main on a published version', () => {
   it(
-    'reads the dataset and the two build files from the origin, as from the folders',
+    'record-check finds its files under checks/ for an older version',
     async () => {
       const dir = mkdtempSync(join(tmpdir(), 'record-check-version-'));
       temps.push(dir);
@@ -1605,6 +1606,90 @@ describe('main on a published version', () => {
     },
     RUN_MS
   );
+
+  describe('that names its groups', () => {
+    const KEY = '0123456789abcdef';
+    const listUrl = `/data/groups/simulation/${KEY}.json`;
+    /** fixture-0 with the keys, and its simulation's list and check files at their addresses. */
+    const published = async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'record-check-groups-'));
+      temps.push(dir);
+      cpSync(FIXTURE, dir, { recursive: true });
+      const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as object;
+      const groups = { simulation: KEY, map: 'fedcba9876543210' };
+      writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ ...manifest, groups }));
+      const t = join(dir, 'record-targets.json');
+      const h = join(dir, 'project-histories.json');
+      writeFileSync(t, JSON.stringify(targets()));
+      writeFileSync(h, JSON.stringify({ schema: 1, asOf: 20_000, histories: [hist('H1', 3, 4)] }));
+      const checkFiles = await addressFiles(dir, ['project-histories.json', 'record-targets.json']);
+      const list = {
+        schema: 1,
+        group: 'simulation',
+        key: KEY,
+        files: await addressFiles(dir, ['transit.json']),
+        checkFiles,
+        part: {
+          counts: {},
+          warnings: [],
+          sharedWarnings: 0,
+          timings: {},
+          wrote: {},
+          chunks: [],
+          reencodeIdentical: true,
+          checks: []
+        },
+        packages: { node: '24.0.0', platform: 'darwin-arm64' }
+      };
+      const objects: Record<string, string> = { [listUrl]: JSON.stringify(list) };
+      for (const f of checkFiles) objects[f.url] = readFileSync(join(dir, f.name), 'utf8');
+      return { dir, t, h, objects, checkFiles };
+    };
+    const run = async (argv: string[]) => {
+      const out: string[] = [];
+      const err: string[] = [];
+      const code = await main(argv, { out: (l) => out.push(l), err: (l) => err.push(l) });
+      return { code, out, err };
+    };
+
+    it(
+      'record-check finds its files through the group list',
+      async () => {
+        const { dir, t, h, objects } = await published();
+        const server = await serveDataset(dir, 'fixture-0', new Set(), objects);
+        try {
+          const pub = await run(['--version', 'fixture-0', '--from', `${server.origin}/`]);
+          expect(pub.err).toEqual([]);
+          expect(pub.out.length).toBeGreaterThan(20);
+          expect(pub).toEqual(await run([dir, '--targets', t, '--histories', h]));
+        } finally {
+          await server.close();
+        }
+      },
+      RUN_MS
+    );
+
+    it('says so, exit 2, when its list or a file of it is not there', async () => {
+      const { dir, objects, checkFiles } = await published();
+      const [histories] = checkFiles;
+      for (const [missing, why] of [
+        [listUrl, 'is not published'],
+        [histories.url, 'HTTP 404']
+      ]) {
+        const { [missing]: _, ...rest } = objects;
+        const server = await serveDataset(dir, 'fixture-0', new Set(), rest);
+        try {
+          const { code, err } = await run(['--version', 'fixture-0', '--from', server.origin]);
+          expect(code).toBe(2);
+          expect(err).toHaveLength(1);
+          expect(err[0]).toContain(`${server.origin}${missing}`);
+          expect(err[0]).toContain(why);
+        } finally {
+          await server.close();
+        }
+      }
+    });
+  });
 
   it('says so, exit 2, when the version was published without them', async () => {
     const server = await serveDataset(FIXTURE, 'fixture-0');
@@ -1722,16 +1807,21 @@ const FILL_HOOK_MS = 600_000;
 
 /**
  * A `node:http` server on 127.0.0.1:0 serving `dir` under `/data/<version>/`; a path in `missing`
- * (relative to `dir`) answers 404.
+ * (relative to `dir`) answers 404. `objects` are served at their own paths.
  */
 async function serveDataset(
   dir: string,
   version: string,
-  missing: ReadonlySet<string> = new Set()
+  missing: ReadonlySet<string> = new Set(),
+  objects: Readonly<Record<string, string>> = {}
 ): Promise<{ origin: string; close(): Promise<void> }> {
   const prefix = `/data/${version}/`;
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+    if (Object.hasOwn(objects, path)) {
+      res.writeHead(200).end(objects[path]);
+      return;
+    }
     const rel = path.startsWith(prefix) ? path.slice(prefix.length) : null;
     if (rel === null || missing.has(rel)) {
       res.writeHead(404).end();

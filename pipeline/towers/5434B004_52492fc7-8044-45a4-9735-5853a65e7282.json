@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "52492fc7-8044-45a4-9735-5853a65e7282",
+  "lots": ["5434B004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "screen thickness",
+      "value": "0.35 m",
+      "why": "the points give one line; drawn as a thin wall"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "not measured apart from the roof's sloped edge"
+    },
+    {
+      "what": "space under the ducts and plant",
+      "value": "solid down to the roof",
+      "why": "the points do not show the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52451.486,21464.648],"angle":-16.2},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-14.6,-20.8],[13.6,-20.8],[13.6,-8.2],[14.1,-8.2],[14.1,10],[13.6,10],[13.6,22.4],[-14.6,22.4]]},{"z":9.7},{"z":9.7,"outline":[[-14.6,-20.8],[13.6,-20.8],[13.6,-8.2],[14.1,-8.2],[14.1,10],[13.6,10],[13.6,22.4],[-14.6,22.4]],"holes":[[[-14.2,-20.4],[13.2,-20.4],[13.2,22],[-14.2,22]]]},{"z":10.3}]},
+      {"name":"west screen","box":[-13.3,-19.8,9.5,-12.95,16.2,12.7]},
+      {"name":"south screen","box":[-13.3,-19.8,9.5,12.25,-19.45,12.7]},
+      {"name":"east screen","box":[11.9,-19.8,9.5,12.25,21.6,12.7]},
+      {"name":"north screen","box":[-9,21.25,9.5,12.25,21.6,12.7]},
+      {"name":"stair head","levels":[{"z":9.5,"rect":[-14.6,15.9,-11.3,22.4]},{"z":11.2},{"z":12.9,"rect":[-14.6,15.9,-11.3,18.6]}]},
+      {"name":"north unit","box":[-10.3,11.2,9.5,-7.5,16.9,12.6]},
+      {"name":"south unit","box":[-10.3,-2.9,9.5,-7.5,3.1,12.6]},
+      {"name":"main duct","box":[-9.3,2.9,9.5,-7.7,11.4,11.6]},
+      {"name":"cross duct","box":[-7.9,8.2,9.5,-0.2,9.7,12.7]},
+      {"name":"L plant south","box":[-7.2,-16,9.5,-0.8,-13.3,12.1]},
+      {"name":"L plant east","box":[-2.6,-13.5,9.5,-0.8,-7.3,12.1]},
+      {"name":"east unit","box":[2,-3.4,9.5,9.3,-1.3,11.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2fb05318685bb97f301bc2689aea3acf116f8ab4b9f19c4a40bd93c86802076c",
+      "today": "0aecfb16da3cdfeb3d3ff6e8e5be366133252f1a54edbb11b59f11832ed15ae8",
+      "points": "d92e2e3c628c2aba2e8cd314ff4125e126de763203808b3c9c6eb6a8fb8eeeb8"
+    },
+    "points": 144455,
+    "today": {
+      "wallM": 0.582,
+      "roofM": 1.136,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.152,
+      "roofM": 0.398,
+      "triangles": 218
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

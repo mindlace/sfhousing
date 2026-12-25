@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "25ebbe06-f9d7-4933-8a4f-9cb62371fb28",
+  "lots": ["0638016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 (8 cm)"
+  ],
+  "guesses": [
+    {
+      "what": "east wall",
+      "value": "straight at x 10.6 m",
+      "why": "it stands against the next building, so few points reach it"
+    },
+    {
+      "what": "roof house below the roof",
+      "value": "solid to the ground where it passes the east wall",
+      "why": "the gap to the next building hides its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49774.339,28404.445],"angle":9.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"street front","box":[-10.6,-15.55,0,10.6,-13.5,8.93]},
+      {"name":"front roof","levels":[{"z":0,"outline":[[-10.6,-13.5],[10.6,-13.5],[10.6,-7.5],[-10.6,-7.5]]},{"z":8.38,"outline":[[-10.6,-13.5],[10.6,-13.5],[10.6,-7.5],[-10.6,-7.5]]},{"z":8.61,"outline":[[-10.6,-7.6],[10.6,-7.6],[10.6,-7.5],[-10.6,-7.5]]}]},
+      {"name":"main hall","levels":[{"z":0,"outline":[[-10.6,-7.5],[10.6,-7.5],[10.6,15.55],[-10.6,15.55]]},{"z":8.8,"outline":[[-10.6,-7.5],[10.6,-7.5],[10.6,15.55],[-10.6,15.55]]},{"z":9.86,"outline":[[-10.6,-7.5],[10.6,-7.5],[10.6,-7.4],[-10.6,-7.4]]}]},
+      {"name":"roof house","levels":[{"z":0,"outline":[[6.4,-3.7],[11.3,-3.7],[11.3,2.2],[6.4,2.2]]},{"z":9.68,"outline":[[6.4,-3.7],[11.3,-3.7],[11.3,2.2],[6.4,2.2]]},{"z":10.62,"outline":[[6.4,2.1],[11.3,2.1],[11.3,2.2],[6.4,2.2]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "714335d5dd457aed940c9314e1f5242393492cd7b788790bb5ae8ab721c6ed7b",
+      "today": "aa32649bc6db7cf3101fb00838cd584e54d3589dc627f8f1c232164d0324696b",
+      "points": "8620033f799221a3af7a88ac833433110b3dfe69f98498906467417da2e05984"
+    },
+    "points": 55565,
+    "today": {
+      "wallM": 0.279,
+      "roofM": 0.155,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.26,
+      "roofM": 0.147,
+      "triangles": 64
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

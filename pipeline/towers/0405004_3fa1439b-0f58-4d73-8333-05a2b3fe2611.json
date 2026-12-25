@@ -1,0 +1,76 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3fa1439b-0f58-4d73-8333-05a2b3fe2611",
+  "lots": ["0405004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "turret walls",
+      "value": "0.45 to 0.65 m inside the eaves",
+      "why": "The eaves hide them; a few points at the north-west turret show the wall."
+    },
+    {
+      "what": "entrance hood thickness",
+      "value": "0.2 m",
+      "why": "The points show its top only."
+    },
+    {
+      "what": "west range eave thickness",
+      "value": "0.2 m",
+      "why": "The points show its top only."
+    },
+    {
+      "what": "rear terrace",
+      "value": "solid to the ground",
+      "why": "The points show the deck and its outer edge, not what is under it."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50525.683,30411.129],"angle":10.7},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"west range","levels":[{"z":0,"outline":[[-15.9,-12.1],[-13.3,-12.1],[-13.3,3.2],[-15.9,3.2]]},{"z":4.75},{"z":4.75,"outline":[[-16.6,-12.7],[-13.3,-12.7],[-13.3,3.2],[-16.6,3.2]]},{"z":4.95},{"z":6.6,"outline":[[-13.4,-9.6],[-13.3,-9.6],[-13.3,3.2],[-13.4,3.2]]}]},
+      {"name":"west block","box":[-13.5,-12.1,0,-3.5,6.5,8.45]},
+      {"name":"entrance hood","levels":[{"z":2.7,"outline":[[-10.2,-14.3],[-5.5,-14.3],[-5.5,-12],[-10.2,-12]]},{"z":2.9},{"z":3.9,"outline":[[-10.2,-12.1],[-5.5,-12.1],[-5.5,-12],[-10.2,-12]]}]},
+      {"name":"flat-roofed hall","levels":[{"z":0,"outline":[[-5.5,-14.1],[6.3,-14.1],[6.3,-10.8],[8.8,-10.8],[8.8,5],[5,5],[5,-4],[-5.5,-4]]},{"z":8.55}]},
+      {"name":"west parapet","box":[-3.9,-14.2,8,-3.5,-4.4,9.6]},
+      {"name":"street parapet","box":[-3.9,-14.2,8,6.3,-13.8,9.6]},
+      {"name":"hall under the hipped roof","box":[-3.9,-4.6,0,8.6,13.2,7.7]},
+      {"name":"hipped roof","levels":[{"z":7.4,"outline":[[-4.4,-5.8],[7.1,-5.8],[7.1,13.4],[-4.4,13.4]]},{"z":7.6},{"z":10.75,"outline":[[0.1,-1],[2.5,-1],[2.5,8.5],[0.1,8.5]]},{"z":11.55,"outline":[[1.25,-1],[1.35,-1],[1.35,8.5],[1.25,8.5]]}]},
+      {"name":"low roof east of the hip","box":[5.5,5,0,8.5,9.5,8.15]},
+      {"name":"north-east turret","levels":[{"z":0,"outline":[[7.95,12.19],[6.54,13.6],[4.56,13.6],[3.15,12.19],[3.15,10.21],[4.56,8.8],[6.54,8.8],[7.95,10.21]]},{"z":10.15},{"z":10.15,"outline":[[8.4,12.38],[6.73,14.05],[4.37,14.05],[2.7,12.38],[2.7,10.02],[4.37,8.35],[6.73,8.35],[8.4,10.02]]},{"z":10.35},{"z":12,"outline":[[5.65,11.24],[5.59,11.3],[5.51,11.3],[5.45,11.24],[5.45,11.16],[5.51,11.1],[5.59,11.1],[5.65,11.16]]}]},
+      {"name":"north-west turret","levels":[{"z":0,"outline":[[-12.75,6.46],[-14.04,7.75],[-15.86,7.75],[-17.15,6.46],[-17.15,4.64],[-15.86,3.35],[-14.04,3.35],[-12.75,4.64]]},{"z":8.15},{"z":8.15,"outline":[[-12.1,6.73],[-13.77,8.4],[-16.13,8.4],[-17.8,6.73],[-17.8,4.37],[-16.13,2.7],[-13.77,2.7],[-12.1,4.37]]},{"z":8.35},{"z":10,"outline":[[-14.85,5.59],[-14.91,5.65],[-14.99,5.65],[-15.05,5.59],[-15.05,5.51],[-14.99,5.45],[-14.91,5.45],[-14.85,5.51]]}]},
+      {"name":"rear terrace","box":[-3.7,13,0,8,15.8,4.9]},
+      {"name":"east wing, south-west corner","box":[6.2,-14.2,0,8.9,-10.7,7.6]},
+      {"name":"east wing, north","box":[8,4.6,0,13.5,19.5,7.5]},
+      {"name":"skylight","box":[10.2,11.7,7,13,15.8,8.15]},
+      {"name":"east wing, first bay","levels":[{"z":0,"outline":[[8.7,-14.3],[13.5,-14.3],[13.5,-7.6],[8.7,-7.6]]},{"z":7.2},{"z":7.7,"outline":[[8.7,-7.8],[13.5,-7.8],[13.5,-7.6],[8.7,-7.6]]}]},
+      {"name":"east wing, second bay","levels":[{"z":0,"outline":[[8.7,-7.7],[13.5,-7.7],[13.5,-0.4],[8.7,-0.4]]},{"z":7.1},{"z":7.8,"outline":[[8.7,-0.6],[13.5,-0.6],[13.5,-0.4],[8.7,-0.4]]}]},
+      {"name":"east wing, third bay","levels":[{"z":0,"outline":[[8.7,-0.5],[13.5,-0.5],[13.5,4.7],[8.7,4.7]]},{"z":6.85},{"z":8.35,"outline":[[8.7,-0.5],[13.5,-0.5],[13.5,-0.2],[8.7,-0.2]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "aef475bb5db820d35d91918bdd567d61e5f7754008e13a1cf5d2e127258bc52b",
+      "today": "501ec3f22aa14766acd412ce63924d96ab01aca7053046b947d394093cd20bdf",
+      "points": "ba4c08e2682c268f5c6739d585e48161a0bf344fc1332fa7c0fcab2e5bfad839"
+    },
+    "points": 64117,
+    "today": {
+      "wallM": 0.282,
+      "roofM": 0.137,
+      "triangles": 406
+    },
+    "model": {
+      "wallM": 0.251,
+      "roofM": 0.126,
+      "triangles": 504
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "61277a4a-662c-4bd9-84fa-462b3ac72d61",
+  "lots": ["3775022"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls below the neighbours' roofs",
+      "value": "straight down from the roof edge",
+      "why": "The next buildings hide them from the LiDAR."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52929.924,27402.328],"angle":45},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-10.5,-12.8,9.2,11.8]},{"z":10.4},{"z":10.4,"rect":[-9.6,-12.5,8.9,11.5]},{"z":11.1,"rect":[-4.1,-12.5,-4,11.5]}]},
+      {"name":"parapet","levels":[{"z":10.2,"outline":[[-10.5,-12.8],[9.2,-12.8],[9.2,11.8],[-6.9,11.8],[-6.9,7.2],[-9.9,4.9],[-9.9,-2],[-10.5,-2]],"holes":[[[-10,-12.3],[-10,-2.5],[-9.3,-2.5],[-9.3,4.6],[-6.3,6.9],[-6.3,11.3],[8.7,11.3],[8.7,-12.3]]]},{"z":11.7}]},
+      {"name":"rear parapet west","box":[-10.5,11.3,10.2,-6.5,11.8,11.7]},
+      {"name":"skylights","box":[-3.7,3.8,10.3,3.1,8.9,11.6]},
+      {"name":"skylight west","box":[-9.8,-9.2,10.3,-4.3,-6.5,11.6]},
+      {"name":"plant centre","box":[-4,0.5,10.3,0,2.3,12.1]},
+      {"name":"plant south","box":[0.8,-6.2,10.3,5.3,-4.2,11.9]},
+      {"name":"plant west","box":[-9.9,-4.2,10.3,-5.8,-2.4,12]},
+      {"name":"plant east","box":[5.1,1.5,10.3,8.6,3,11.7]},
+      {"name":"plant north","box":[-9.8,8.7,10.3,-6.6,10.2,11.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "35ff8eac1c6ac803fe41ab8a0e2aa9650f1f0e273b98c29ef2d27136969fb9bb",
+      "today": "41aaed272784d11c5fc53319b55adc8a5280a21ba0d6f5c6bb7334fe1dff2edd",
+      "points": "b04048a6760dfea92c411fc6a18ac784e738aba5c2a3af198400be5b4960f6b1"
+    },
+    "points": 56292,
+    "today": {
+      "wallM": 0.615,
+      "roofM": 0.474,
+      "triangles": 338
+    },
+    "model": {
+      "wallM": 0.274,
+      "roofM": 0.34,
+      "triangles": 218
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.365,
+    "pastSilentShare": 0.6
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8517fffe-cb2b-43ee-a534-f829e698e942",
+  "lots": ["3969001"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "about 0.25 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "canopy supports",
+      "value": "none drawn",
+      "why": "no points show posts"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51393.635,25492.821],"angle":4.4},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-7.7,-39,7.1,38.1]},{"z":15},{"z":15.25,"rect":[-0.35,-39,-0.25,38.1]}]},
+      {"name":"entrance canopy","levels":[{"z":3.2,"rect":[6.9,-1,8.4,7.3]},{"z":3.95,"rect":[9.8,-1,11.3,7.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "40cc8a4dd35810fbe0c08b7bb170a2cdb005acebf43daab02c3acd2e4bc1668b",
+      "today": "6c1343f8cce78523ed2e3a65982d21954a5038254c163b335b6cabfefd4ca46c",
+      "points": "010048a707979c0e110f3889cd2176d8fe7356520f7d259d1c5ae8f3e4b0754b"
+    },
+    "points": 124121,
+    "today": {
+      "wallM": 0.482,
+      "roofM": 0.087,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.281,
+      "roofM": 0.051,
+      "triangles": 40
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

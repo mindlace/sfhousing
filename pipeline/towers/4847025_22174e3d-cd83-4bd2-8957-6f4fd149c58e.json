@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "22174e3d-cd83-4bd2-8957-6f4fd149c58e",
+  "lots": ["4847025","4847026"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "straight down at x -12 and 12",
+      "why": "The neighbours stand against both long sides, so no points show them."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53339.278,21238.862],"angle":-35.6},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-12,-30.5,12,30.5]},{"z":6.53},{"z":7.52,"rect":[-0.05,-30.5,0.05,30.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "40844ca9669f84baacb5aa8e435343f5d0cc88859ed19ba9add05fcdf24654a7",
+      "today": "be56a7e9a73d96746e635eed0085f1f783def87270af70967d9cf80bc61d0e81",
+      "points": "4a4bd8bbb4017c5b0ad1ad56f4c036851688154b956061d19a3ac02d0afbae52"
+    },
+    "points": 143762,
+    "today": {
+      "wallM": 0.068,
+      "roofM": 0.061,
+      "triangles": 46
+    },
+    "model": {
+      "wallM": 0.044,
+      "roofM": 0.035,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

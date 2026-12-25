@@ -5,7 +5,7 @@
 -- (before reassignment); duplicate_ids = parcels with more than one direct row. has_row is true for
 -- direct or reassigned parcels, so land_use = 'NONE' <=> NOT has_row.
 
--- Known landuse codes: keep identical to KNOWN_LANDUSE in pipeline/config.ts (sql.test.ts checks it).
+-- Known landuse codes (sql.test.ts pins the list).
 CREATE OR REPLACE TEMP TABLE lu_known(code VARCHAR);
 INSERT INTO lu_known VALUES
   ('RESIDENT'), ('MIXRES'), ('VACANT'), ('MIXED'), ('MIPS'), ('RETAIL/ENT'),

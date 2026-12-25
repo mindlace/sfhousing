@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d7b6b1cc-6c16-4daa-b2ff-ba849a758ebf",
+  "lots": ["4167007","4167009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls against the neighbours",
+      "value": "straight down from the roof edge",
+      "why": "the adjoining buildings hide them from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52926.732,24791.151],"angle":3.9},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-15.8,-34],[-13.4,-40],[14.7,-40],[14.7,33.3],[-15.8,33.3]]},{"z":6.3},{"z":6.3,"outline":[[-15,-35],[-13.2,-39.4],[13.7,-39.4],[13.7,32.4],[-15,32.4]]},{"z":8.6,"outline":[[-11.1,-35.1],[-10.8,-35.4],[9.6,-35.4],[9.6,28.7],[-11.1,28.7]]},{"z":9.8,"outline":[[-0.86,-33.4],[-0.83,-33.45],[-0.74,-33.45],[-0.74,27],[-0.86,27]]}]},
+      {"name":"north annex","levels":[{"z":0,"rect":[-5,33,14.6,43]},{"z":3.6}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7c8471fc167039c0f56a9fbc932fde343f8295cf7d92705b7b3ec6c7fa6c100e",
+      "today": "79208e7ccedc16bf16e19ec5e13234a13d9cee0148cb6fd7815c7a0e0cbfb973",
+      "points": "640864c28d9e566afbf4018c4930c5812d507363508f93756d4483656a8edd15"
+    },
+    "points": 158550,
+    "today": {
+      "wallM": 0.929,
+      "roofM": 0.75,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.459,
+      "roofM": 0.171,
+      "triangles": 62
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "879ad29f-c526-4798-9527-392eae9ea272",
+  "lots": ["3775015","3775101"],
+  "sources": [
+    "LiDAR",
+    "City aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "at x = -10.6 m, the footprint line",
+      "why": "a taller neighbour hides it from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53018.764,27488.39],"angle":44.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"body","box":[-10.6,-11,0,10.5,10.6,11.93]},
+      {"name":"rear parapet","box":[-10.6,10.2,11,10.5,10.6,12.65]},
+      {"name":"side parapet","box":[10.1,-11,11,10.5,10.6,12.75]},
+      {"name":"street parapet","box":[-10.6,-11,11,10.5,-10.6,13]},
+      {"name":"roof deck","levels":[{"z":11.5,"outline":[[-6.3,-8.4],[7.3,-8.4],[7.3,-5.6],[5,-5.6],[5,2.6],[-6.3,2.6]]},{"z":12.15}]},
+      {"name":"stair penthouse","box":[4.8,-5.7,11,10.5,0.4,15.38]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b7d2ec6035decaedcd56da5b891a359b1e7b7622a94e3bf288d9f02ebe5ac1d7",
+      "today": "60985a3d7f3f4bd624c37d2f1926b197f1381c549e059b55f87372bb73accd45",
+      "points": "4fc3514558b354100ef628eb3353e47d63540898f5de73dbe1631feb8f9ed731"
+    },
+    "points": 51136,
+    "today": {
+      "wallM": 0.238,
+      "roofM": 0.373,
+      "triangles": 122
+    },
+    "model": {
+      "wallM": 0.185,
+      "roofM": 0.206,
+      "triangles": 84
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

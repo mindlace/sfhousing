@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "06858a58-35ed-4b83-aa7d-8d1733aed367",
+  "lots": ["3575101"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "stair head walls",
+      "value": "solid down to the roof",
+      "why": "the points show its top and little of its sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50817.781,25372.31],"angle":4.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-18.4,-8.2,18.9,7.2]},{"z":11.58},{"z":12.7,"rect":[10.5,-8.2,18.9,7.2]},{"z":12.9,"rect":[18.8,-8.2,18.9,7.2]}]},
+      {"name":"front parapet","box":[-18.4,-8.2,0,-18,7.2,13.2]},
+      {"name":"stair head","box":[-18.4,-8.2,0,-15.3,-4.1,13.4]},
+      {"name":"north return of the parapet","box":[-18.4,6.6,0,-15.3,7.2,13.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5bb09691745ff7b87031497392bf5b428a8b3cfb2693bcb844442dacdf44dc46",
+      "today": "32e208b1bff5f9e50de9c7fa32055e974b037b8566ad753a37640c07c477c5f4",
+      "points": "cc67340ff4f2c5f19f4c47cfd07685573652d05ffe7b1d079f9be71eb8c56cb5"
+    },
+    "points": 61910,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.076,
+      "triangles": 166
+    },
+    "model": {
+      "wallM": 0.26,
+      "roofM": 0.061,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

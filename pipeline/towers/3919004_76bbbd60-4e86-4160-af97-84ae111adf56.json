@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "76bbbd60-4e86-4160-af97-84ae111adf56",
+  "lots": ["3919004"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023",
+    "City aerial 2025"
+  ],
+  "guesses": [
+    {
+      "what": "south and east walls below the roof",
+      "value": "straight down to the ground",
+      "why": "the yard and the roof beside them hide them from the points"
+    },
+    {
+      "what": "east edge",
+      "value": "13.4 m",
+      "why": "a roof at the same height goes on to the east on ground no footprint holds; it is taken as another building"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51756.387,25929.625],"angle":4.2},
+  "pastFootprintM": 2.5,
+  "shape": {
+    "solids": [
+      {"name":"south bay","levels":[{"z":0,"rect":[-14.1,-14.1,13.4,1.2]},{"z":14.12},{"z":14.45,"rect":[13.3,-14.1,13.4,1.2]}]},
+      {"name":"north bay","levels":[{"z":0,"rect":[-14.1,1.2,13.4,11.5]},{"z":14.24},{"z":14.78,"rect":[-14.1,1.2,-12,11.5]}]},
+      {"name":"street parapet and its slope","levels":[{"z":13.5,"rect":[-14.1,-14.1,-12,11.5]},{"z":14.12},{"z":15.3,"rect":[-14.1,-14.1,-13.4,11.5]}]},
+      {"name":"raised parapet, south","box":[-14.1,-9,13.5,-13.4,-3.2,15.9]},
+      {"name":"raised parapet, north","box":[-14.1,4.2,13.5,-13.4,9,15.9]},
+      {"name":"corner block","box":[-14.1,9,13.5,-11.3,11.5,15.95]},
+      {"name":"north parapet","box":[-11.3,10.9,13.5,13.4,11.5,15.1]},
+      {"name":"south parapet","box":[-13.4,-14.1,13.5,13.4,-13.4,15.2]},
+      {"name":"east parapet","box":[12.9,-13.4,13.5,13.4,10.9,15]},
+      {"name":"ridge between the bays","box":[-12,1,13.5,12.9,1.4,14.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8cccc65246dcaf92ebd27ed41d12937c0cecc1adeb26c98a0fc3f800a6515d67",
+      "today": "0159be553c160a76883df4490f534859296392b71b2b6715316793673285c00d",
+      "points": "b6da53989ac417b349ec818bb6913599ff4ce3201bd6f3a23f5143cf296a4ee6"
+    },
+    "points": 71106,
+    "today": {
+      "wallM": 0.765,
+      "roofM": 0.371,
+      "triangles": 142
+    },
+    "model": {
+      "wallM": 0.187,
+      "roofM": 0.114,
+      "triangles": 112
+    },
+    "pastFootprintM": 2.5,
+    "pastSupportM": 0.197,
+    "pastSilentShare": 0.27
+  }
+}

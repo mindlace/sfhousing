@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BBOX } from '../config';
+import { BBOX } from '../config/map';
 import type { Duck } from '../lib/duck';
 import type { Http } from '../lib/http';
 import type { Lock, LockEntry } from '../lib/lock';

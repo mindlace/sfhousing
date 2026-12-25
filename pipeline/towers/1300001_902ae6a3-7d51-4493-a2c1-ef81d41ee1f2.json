@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "902ae6a3-7d51-4493-a2c1-ef81d41ee1f2",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave overhang",
+      "value": "0.4 to 0.6 m, 0.3 m thick",
+      "why": "the points gather on walls just inside the roof edge; its underside is not seen"
+    },
+    {
+      "what": "front gallery",
+      "value": "solid from ground to roof",
+      "why": "the points do not show how deep its openings are"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45966.929,29366.78],"angle":17.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"main house","levels":[{"z":0,"rect":[-14.9,-2.6,15.2,8]},{"z":7.9},{"z":7.9,"rect":[-15.5,-3,15.8,8.4]},{"z":8.2},{"z":11.35,"rect":[-9.8,2.7,10.1,2.8]}]},
+      {"name":"rear wing","levels":[{"z":0,"rect":[-4.5,-17.3,4.7,2]},{"z":7.9},{"z":7.9,"rect":[-5,-17.7,5.2,2.7]},{"z":8.2},{"z":10.95,"rect":[0.05,-12.9,0.15,2.7]}]},
+      {"name":"front gallery","levels":[{"z":0,"rect":[-15.1,7,15.4,11.3]},{"z":7.7},{"z":8.45,"rect":[-13,7,13.3,8.4]}]},
+      {"name":"gallery centre, front","box":[-4.7,11,0,5,11.6,8.45]},
+      {"name":"gallery centre, west","box":[-4.7,8.2,0,-4.2,11.6,8.45]},
+      {"name":"gallery centre, east","box":[4.5,8.2,0,5,11.6,8.45]},
+      {"name":"west annex","box":[-7.2,-16.8,0,-4.4,-10.2,4.65]},
+      {"name":"front dormer","levels":[{"z":8,"rect":[-9.55,4.2,-6.550000000000001,8.35]},{"z":9.35},{"z":10.05,"rect":[-8.100000000000001,4.2,-8,7]}]},
+      {"name":"front dormer","levels":[{"z":8,"rect":[-1.35,4.2,1.65,8.35]},{"z":9.35},{"z":10.05,"rect":[0.09999999999999999,4.2,0.2,7]}]},
+      {"name":"front dormer","levels":[{"z":8,"rect":[6.65,4.2,9.65,8.35]},{"z":9.35},{"z":10.05,"rect":[8.1,4.2,8.200000000000001,7]}]},
+      {"name":"west dormer","levels":[{"z":8,"rect":[-15.1,1.1,-11.4,4.4]},{"z":9.3},{"z":10.05,"rect":[-14,2.7,-11.4,2.8]}]},
+      {"name":"east dormer","levels":[{"z":8,"rect":[11.7,1.1,15.4,4.4]},{"z":9.3},{"z":10.05,"rect":[11.7,2.7,14.3,2.8]}]},
+      {"name":"chimney","box":[-4.7,6.8,7,-3.4,8.1,11.5]},
+      {"name":"chimney","box":[3.6,6.8,7,4.9,8.1,11.5]},
+      {"name":"chimney","box":[-15,4.4,7,-13.8,5.8,11.5]},
+      {"name":"chimney","box":[14.1,4.4,7,15.3,5.8,11.5]},
+      {"name":"chimney","box":[-2.1,-17.2,7,-0.7,-15.9,11.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5722f60e60c52e89b4db5f42f8f54722e2748e6698eeef076207e2005e959bf7",
+      "today": "1ad323aea11943f182b54bfe7d1c5b34b7dae196fa5f06cc34bb7c1b8d67af15",
+      "points": "da1aab5b7e74f1017841049045267e922ef111f782d89d477546aa5716ab7eac"
+    },
+    "points": 81132,
+    "today": {
+      "wallM": 0.52,
+      "roofM": 0.157,
+      "triangles": 340
+    },
+    "model": {
+      "wallM": 0.295,
+      "roofM": 0.088,
+      "triangles": 408
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

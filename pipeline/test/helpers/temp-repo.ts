@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Lock } from '../../lib/lock';
 
 export const lock = (): Lock => ({
@@ -42,7 +42,24 @@ export const lock = (): Lock => ({
     }
   ]
 });
-/** A throwaway repo with committed pipeline/ and src/lib/ code (never the real repo). */
+/** What a throwaway repo holds: the entries of the shared part, the groups and the manifest. */
+const CODE: Record<string, string> = {
+  'pipeline/a.ts': 'export const a = 1;\n',
+  'pipeline/cli.ts': "import './steps/build';\n",
+  'pipeline/steps/build.ts': "import '../groups/shared';\n",
+  'pipeline/steps/upload.ts': 'export const u = 1;\n',
+  'pipeline/steps/manifest.ts': "import '../../src/lib/data/b';\n",
+  'pipeline/steps/options-worker.ts': 'export const w = 1;\n',
+  'pipeline/groups/shared.ts': "import '../a';\n",
+  'pipeline/groups/simulation.ts': "import '../sim';\n",
+  'pipeline/groups/map.ts': "import '../map';\n",
+  'pipeline/sim.ts': 'export const s = 1;\n',
+  'pipeline/map.ts': 'export const m = 1;\n',
+  'src/lib/data/b.ts': 'export const b = 2;\n',
+  'src/lib/data/unused.ts': 'export const n = 3;\n'
+};
+
+/** A throwaway repo with committed code (never the real repo). */
 export function tempRepo(): { dir: string; git: (...a: string[]) => void } {
   const dir = mkdtempSync(join(tmpdir(), 'sfh-ver-'));
   const git = (...a: string[]) => {
@@ -52,29 +69,10 @@ export function tempRepo(): { dir: string; git: (...a: string[]) => void } {
     });
   };
   git('init', '-q');
-  mkdirSync(join(dir, 'pipeline'), { recursive: true });
-  mkdirSync(join(dir, 'src/lib/data'), { recursive: true });
-  mkdirSync(join(dir, 'src/lib/plan'), { recursive: true });
-  mkdirSync(join(dir, 'src/lib/generator'), { recursive: true });
-  mkdirSync(join(dir, 'src/lib/timelapse'), { recursive: true });
-  mkdirSync(join(dir, 'src/lib/sim/world/rules'), { recursive: true });
-  mkdirSync(join(dir, 'src/lib/sim/levers'), { recursive: true });
-  mkdirSync(join(dir, 'src/lib/sim/finance'), { recursive: true });
-  mkdirSync(join(dir, 'src/lib/sim/other'), { recursive: true });
-  mkdirSync(join(dir, 'src/lib/scoreboard'), { recursive: true });
-  writeFileSync(join(dir, 'pipeline/a.ts'), 'export const a = 1;\n');
-  writeFileSync(join(dir, 'src/lib/config.ts'), 'export const REPO_URL = "x";\n');
-  writeFileSync(join(dir, 'src/lib/data/b.ts'), 'export const b = 2;\n');
-  writeFileSync(join(dir, 'src/lib/plan/geometry.ts'), 'export const g = 3;\n');
-  writeFileSync(join(dir, 'src/lib/plan/other.ts'), 'export const o = 4;\n');
-  writeFileSync(join(dir, 'src/lib/plan/types.ts'), 'export type T = 1;\n');
-  writeFileSync(join(dir, 'src/lib/generator/gen.ts'), 'export const gen = 5;\n');
-  writeFileSync(join(dir, 'src/lib/timelapse/time.ts'), 'export const tl = 6;\n');
-  writeFileSync(join(dir, 'src/lib/sim/world/rules/stages.ts'), 'export const e = 7;\n');
-  writeFileSync(join(dir, 'src/lib/sim/levers/apply.ts'), 'export const l = 8;\n');
-  writeFileSync(join(dir, 'src/lib/sim/finance/prototypes.ts'), 'export const f = 11;\n');
-  writeFileSync(join(dir, 'src/lib/sim/other/x.ts'), 'export const x = 9;\n');
-  writeFileSync(join(dir, 'src/lib/scoreboard/index.ts'), 'export const sb = 10;\n');
+  for (const [file, text] of Object.entries(CODE)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  }
   git('add', '.');
   git('commit', '-q', '-m', 'code');
   return { dir, git };

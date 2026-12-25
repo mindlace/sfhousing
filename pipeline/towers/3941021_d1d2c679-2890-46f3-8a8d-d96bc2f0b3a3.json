@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d1d2c679-2890-46f3-8a8d-d96bc2f0b3a3",
+  "lots": ["3941021","3941041","4052003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
+  ],
+  "guesses": [
+    {
+      "what": "roof drawn whole",
+      "value": "no holes on the east slope",
+      "why": "sheeting is missing over the frame there in 2023 and 2025; the designed roof is drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53916.043,25267.3],"angle":36.5},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-10,-78.1,12.2,78.2]},{"z":10},{"z":10.2,"rect":[-10.4,-78.1,12.6,78.2]},{"z":15.7,"rect":[1.05,-78.1,1.15,78.2]}]},
+      {"name":"lean-to","levels":[{"z":0,"rect":[-13.1,-78.1,-9.5,69]},{"z":3.4},{"z":4.9,"rect":[-10,-78.1,-9.5,69]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9dff4ef8d0aa50f5fd5eb70d5bb14715686938f382ae1885f60a551e33637a8c",
+      "today": "d68f503ec41a4e5992ffe544baed9b43d7cef3762541b1b7e8e50a2f1faaae33",
+      "points": "659dc6bb4faefe9d7008a831e01c7bc39fadc242eed5b4b80ae4a0856c117b39"
+    },
+    "points": 303901,
+    "today": {
+      "wallM": 1.421,
+      "roofM": 1.343,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 0.095,
+      "roofM": 0.11,
+      "triangles": 40
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

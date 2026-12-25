@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2d32094c-b814-4de6-8baf-ea11c5e303bd",
+  "lots": ["4847025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wall",
+      "value": "straight, on the roof's edge",
+      "why": "It stands against the next building, so no point shows it."
+    },
+    {
+      "what": "depth of the roof's edge",
+      "value": "0.4 m",
+      "why": "The roof runs 0.5 m past the west wall in the points; its underside does not show."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53299.245,21267.454],"angle":-35.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"shed, low gable","levels":[{"z":0,"rect":[-11.8,-30.5,12.25,30.5]},{"z":5.9},{"z":5.9,"rect":[-12.35,-30.7,12.25,30.7]},{"z":6.3},{"z":7.35,"rect":[0.4,-30.7,0.5,30.7]}]},
+      {"name":"ridge skylight south","box":[-0.6,-23.3,6.5,1.4,-19.8,8.2]},
+      {"name":"ridge skylight north","box":[-0.6,-11,6.5,1.4,-7.5,8.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a63939ea238976ddb3569318e1004fec1e3e9fa63ff9baf5b825cf89d4c6ab6e",
+      "today": "380ab13594734d19c9e81b2c260b87ca771cb7f326cde09f8a7cdc20014be065",
+      "points": "d6a1ca3718683bcdbe2354de03f8bf8c46822a2563ac47a1bda167f44ada4dba"
+    },
+    "points": 154966,
+    "today": {
+      "wallM": 0.264,
+      "roofM": 0.058,
+      "triangles": 140
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.038,
+      "triangles": 84
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

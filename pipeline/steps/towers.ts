@@ -20,7 +20,13 @@ import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
 import { towersRun } from '../lib/towers/python.js';
-import { describeDrawn, drawnVersions, scoreFallbacks, staleScores } from '../lib/towers/scores.js';
+import {
+  describeDrawn,
+  describeError,
+  drawnVersions,
+  scoreFallbacks,
+  staleScores
+} from '../lib/towers/scores.js';
 import {
   drawnTwice,
   formatShapeFile,
@@ -444,10 +450,9 @@ async function withScores(tower: Tower, file: ShapeFile, measured: Measured): Pr
   const name = shapeFileName(file);
   const known = (version: 'today' | 'model'): VersionScore => {
     const { wallM, roofM, triangles } = measured.versions[version];
-    if (wallM === null || roofM === null) {
+    if (roofM === null) {
       const whose = version === 'today' ? "today's" : "the model's";
-      const what = [wallM === null && 'walls', roofM === null && 'roofs'].filter(Boolean);
-      throw new Refused(`${name}: no point measures ${whose} ${what.join(' and ')}: no score`, 1);
+      throw new Refused(`${name}: no point measures ${whose} roofs: no score`, 1);
     }
     return { wallM, roofM, triangles };
   };
@@ -482,7 +487,7 @@ function describeScores(file: ShapeFile): string {
   const { points, today, model, pastFootprintM, pastSupportM } = file.scores!;
   const silent = Math.round((file.scores!.pastSilentShare ?? 0) * 100);
   const errors = Object.entries({ today, model }).map(
-    ([version, { wallM, roofM }]) => `${version} ${wallM.toFixed(3)} / ${roofM.toFixed(3)}`
+    ([version, { wallM, roofM }]) => `${version} ${describeError(wallM)} / ${describeError(roofM)}`
   );
   const support =
     pastSupportM === null

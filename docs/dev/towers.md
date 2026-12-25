@@ -6,6 +6,7 @@ The LiDAR boxes draw a tall building as a stack of flat slabs. They lose its tap
 - **The format**, the style, the work order for one tower and how to read a score are in [pipeline/towers/README.md](../../pipeline/towers/README.md). This page does not repeat them.
 - **The code** is `pipeline/lib/towers/` (files, solids, join, scores, cut), `pipeline/steps/towers.ts` (the command) and `pipeline/lidar-raster/towers/` (Python: the points, the measures, the pictures). The limits are `TOWERS` in `pipeline/solids-config.ts`.
 - **The artifact and the tiles** are in [lot-solids.md](lot-solids.md) ("Hand-made towers", "Mesh tiles"), and how the page draws them in [mesh-lots.md](mesh-lots.md) ("Mesh tiles", "Stored normals", "Landmarks").
+- **Not only towers**: the files also hold the larger buildings that are not houses (museums, schools, piers, halls, warehouses), at less detail: the README, "Buildings that are not towers", and `docs/superpowers/specs/2026-12-24-other-buildings-design.html`.
 - **The design** is the addendum "Hand-made towers" of `docs/superpowers/specs/2026-12-19-realistic-lot-meshes-design.html`.
 
 ## The tools
@@ -61,13 +62,13 @@ The same shape is in the tiles of zooms 12 to 15, and the z15 tile is drawn at e
 
 ## The limits
 
-| limit                                              | where                                    | past it                                                             |
-| -------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------- |
-| 25,000 triangles a shape                           | `TOWERS.triangles`, once cleaned         | `check` faults; today's shape is drawn                              |
-| 253 curved walls a shape                           | `MOST_CURVED_WALLS`, `pieces.ts`         | `check` faults; today's shape is drawn                              |
-| 8 m past the footprint, its enclosed courts filled | `TOWERS.pastFootprintM`                  | `check` faults and `score` writes nothing, so `solids` stops        |
-| 65,536 vertices a tile part                        | `MAX_PART_VERTICES`, `mesh-tile.ts`      | the next lot starts a new part; a lot alone over it is still stored |
-| 12 MiB a stored tile                               | `meshTileMaxBytes`, `pipeline/config.ts` | V43 fails the build                                                 |
+| limit                                              | where                                        | past it                                                             |
+| -------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- |
+| 25,000 triangles a shape                           | `TOWERS.triangles`, once cleaned             | `check` faults; today's shape is drawn                              |
+| 253 curved walls a shape                           | `MOST_CURVED_WALLS`, `pieces.ts`             | `check` faults; today's shape is drawn                              |
+| 8 m past the footprint, its enclosed courts filled | `TOWERS.pastFootprintM`                      | `check` faults and `score` writes nothing, so `solids` stops        |
+| 65,536 vertices a tile part                        | `MAX_PART_VERTICES`, `mesh-tile.ts`          | the next lot starts a new part; a lot alone over it is still stored |
+| 12 MiB a stored tile                               | `meshTileMaxBytes`, `pipeline/config/map.ts` | V43 fails the build                                                 |
 
 V43 also holds each piece to the 25,000, after the cut by lot has added faces. A shape near the limit on several lots can pass `check` and fail there.
 
@@ -81,13 +82,21 @@ V43 also holds each piece to the 25,000, after the cut by lot has added faces. A
 6. Run the tests: `npm run test:pipeline -- pipeline/test/towers`. They read every file here.
 7. Commit the file, then run `npm run pipeline -- solids`. The shape files are in the solids code hash, and an uncommitted tree hashes differently ([lot-solids.md](lot-solids.md), "The gate, the content check and reuse"). `solids` prints a line for each file it does not draw.
 8. Commit `pipeline/sources.lock.json`. Run `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` and look on the map at each overlap marked `look`.
-9. `npm run pipeline -- build`. Every invariant must pass, V43 included.
+9. `npm run pipeline -- build`. Only the map runs: the artifact is in the map's key and not in the simulation's. Every invariant must pass, V43 included.
 10. `npm run pipeline -- upload <version> --local`, then `npx tsx scripts/tower-views.ts <version> --out <dir> --only <lot>`, and look at the pictures.
-11. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset").
+11. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). The simulation has not, so `checks` runs nothing where its pass is recorded, and the verdicts stay as they are.
 
 Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their own (the README, "The landmarks"). `pipeline/test/towers-landmarks.test.ts` holds them.
 
 ## Known to be missing
+
+**Buildings that are not towers.** Every building of 5,000 m³ or more (drawn height times footprint) with neither a house front nor a tower file was looked at on 2026-12-24: 1,624 of them, leaving out four gantry cranes and three on no lot. 1,604 have a file, and 1,517 of those are closer to the LiDAR than the boxes' shape and are drawn. The rest:
+
+- **87 lose the contest and keep today's shape**, though the form looks right in the pictures. Trees, a freeway or bridge deck overhead, cranes or a neighbour's roof stand in the points, and today's shape draws them as building: the California Academy of Sciences, West Portal station and the sheds under the freeway decks are among them. Only the owner accepts one (`accepted`).
+- **Four were unfinished in the 2023 points** (`c1f88146`, `5e17f033`, `e7588e9d`, `a8095eae`). Today's shape draws a tower crane as a shaft on some.
+- **Gone or not a building**: demolished or replaced since 2023, storage tanks, a tent, an open plaza under trees, the bridge tower. No file.
+- **`4112d5fc`** is mapped about 14 m off the building, past the 8 m limit. **Battery Chamberlin** (`adb6f2a1`) is 3.7 m tall, and no point under 4 m is scored, so it cannot have a score.
+- The 10,776 skipped buildings under 5,000 m³ keep the boxes' shape.
 
 **The mapped footprint is wrong by more than 8 m.** Part of these buildings stands further out than a shape may go, so that part is cut short or left out. The file's `guesses` say where.
 
@@ -105,4 +114,4 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 | 0269001 (`d0ab9cb6`) | 350 Bush Street    | walls           | its mapped ground takes in walls of the Russ Building                                                     |
 | 0204019              | One Maritime Plaza | walls and roofs | the trees on its podium count as building                                                                 |
 
-No file falls back: all 280 are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `towers list` still names.
+All 280 towers are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `towers list` still names.

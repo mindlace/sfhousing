@@ -2,93 +2,41 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATASET_VERSION_RE } from '../../src/lib/data/dataset-version.js';
-import { TOOL_VERSIONS } from '../config.js';
 import { run } from './exec.js';
+import { fileHashes, groupFiles, groupKey } from './group-key.js';
+import { importClosure, treeReader, type ReadFile } from './import-closure.js';
 import { canonicalJson, readLock, type Lock } from './lock.js';
+import { manifestSources } from './manifest-sources.js';
 
 const sha256 = (s: string | Buffer) => createHash('sha256').update(s).digest('hex');
 
+/** The module that writes the manifest, in neither group's key. */
+const MANIFEST_ENTRIES = ['pipeline/steps/manifest.ts'];
+
 /**
- * datasetVersion = `<UTC date of newest retrievedAt>-<first 8 hex of
- * sha256(canonicalJson(lock) \n codeHash \n canonicalJson(toolVersions))>`.
+ * datasetVersion = `<UTC date of newest retrievedAt>-<first 8 hex of the sha256 of the canonical
+ * JSON of the groups' keys, the manifest's code and the sources it prints>`.
  */
 export function computeDatasetVersion(input: {
   lock: Lock;
-  codeHash: string;
-  toolVersions: Record<string, string>;
+  /** The simulation group's key (`groupKey`). */
+  simulation: string;
+  /** The map group's key. */
+  map: string;
+  /** A hash of the code that writes the manifest. */
+  manifestCode: string;
 }): string {
-  const times = input.lock.sources.map((s) => Date.parse(s.retrievedAt));
+  const { lock, simulation, map, manifestCode } = input;
+  const times = lock.sources.map((s) => Date.parse(s.retrievedAt));
   if (times.length === 0 || times.some(Number.isNaN)) {
     throw new Error('lock has no sources or an unparseable retrievedAt');
   }
   const date = new Date(Math.max(...times)).toISOString().slice(0, 10);
-  const h8 = sha256(
-    canonicalJson(input.lock) + '\n' + input.codeHash + '\n' + canonicalJson(input.toolVersions)
-  ).slice(0, 8);
-  const v = `${date}-${h8}`;
+  const body = { simulation, map, manifestCode, sources: manifestSources(lock) };
+  const v = `${date}-${sha256(canonicalJson(body)).slice(0, 8)}`;
   if (!DATASET_VERSION_RE.test(v)) throw new Error(`computed datasetVersion is invalid: ${v}`);
   return v;
 }
-
-/**
- * Code whose bytes shape the published data: pipeline/ and every module it imports. The rule: a
- * module that pipeline/cli.ts reaches through its imports is under an entry here, and an entry
- * covers at least one reached module. An entry ending in `.ts` covers that file; any other entry
- * covers the directory and everything under it. pipeline/test/version-paths.test.ts walks the
- * imports and fails on any difference, so a new import from the pipeline into `src/` lands here
- * in the same change.
- */
-export const PATHS: readonly string[] = [
-  'pipeline',
-  'src/lib/config.ts',
-  'src/lib/data',
-  'src/lib/generator',
-  'src/lib/timelapse',
-  'src/lib/plan/geometry.ts',
-  'src/lib/plan/types.ts',
-  'src/lib/scoreboard/accumulator.ts',
-  'src/lib/scoreboard/format.ts',
-  'src/lib/scoreboard/index.ts',
-  'src/lib/scoreboard/latest.svelte.ts',
-  'src/lib/scoreboard/targets.ts',
-  'src/lib/scoreboard/types.ts',
-  'src/lib/scoreboard/view.ts',
-  'src/lib/sim/choice',
-  'src/lib/sim/finance',
-  'src/lib/sim/cars',
-  'src/lib/sim/levers/brushes.ts',
-  'src/lib/sim/levers/finance.ts',
-  'src/lib/sim/levers/timers.ts',
-  'src/lib/sim/levers/types.ts',
-  'src/lib/sim/world/dates.ts',
-  'src/lib/sim/world/input/policy.ts',
-  'src/lib/sim/world/input/types.ts',
-  'src/lib/sim/world/months.ts',
-  'src/lib/sim/world/rules/funding.ts',
-  'src/lib/sim/world/rules/rng.ts',
-  'src/lib/solids',
-  'src/lib/transit'
-];
-/**
- * Code that moves finished files to and from R2 and checks them there: no step that makes data
- * runs it (version-paths.test.ts), and what `fetch` restores through it is checked by sha256.
- */
-export const TRANSFER_PATHS: readonly string[] = [
-  'pipeline/lib/content-upload.ts',
-  'pipeline/lib/r2.ts',
-  'pipeline/steps/upload.ts',
-  'pipeline/steps/verify.ts'
-];
-/** Inputs, outputs, tests and transfer code under `pipeline`, which shape no data: not in the code hash. */
-const EXCLUDE_PATHS = [
-  'pipeline/sources.lock.json',
-  'pipeline/.cache',
-  'pipeline/out',
-  'pipeline/test',
-  ...TRANSFER_PATHS
-];
-const exclusions = (excludes: string[]): string[] => excludes.map((e) => `:(exclude)${e}`);
-const EXCLUDES = exclusions(EXCLUDE_PATHS);
 
 /**
  * The derivation code of the `boxes` command, recorded in the building-boxes artifact (its stale
@@ -110,10 +58,11 @@ export const BOXES_CODE_PATHS = [
 /**
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
  * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the hand-made towers and
- * their shape files (`pipeline/lib/towers`, `pipeline/towers`), the thresholds, the load
- * and SQL that render the boxes (render-boxes.ts `loadRenderBoxes`, 76), the z15 grid and the ring
- * area the builders import (`src/lib/generator/poly.ts` and its constants). version.test walks the
- * builders' imports so a module outside `pipeline/` they run cannot be left out.
+ * their shape files (`pipeline/lib/towers`, `pipeline/towers`), the thresholds, the load and SQL
+ * that render the boxes (render-boxes.ts `loadRenderBoxes`, 76) with that SQL's variables, the z15
+ * grid and the ring area the builders import (`src/lib/generator/poly.ts` and its constants).
+ * version.test walks the builders' imports so a module outside `pipeline/` they run cannot be left
+ * out.
  */
 export const SOLIDS_CODE_PATHS = [
   'pipeline/steps/solids.ts',
@@ -123,6 +72,7 @@ export const SOLIDS_CODE_PATHS = [
   'pipeline/solids-config.ts',
   'pipeline/steps/render-boxes.ts',
   'pipeline/sql/76_render_boxes.sql',
+  'pipeline/config/map-sql-vars.ts',
   'src/lib/solids',
   'src/lib/data/mesh-grid.ts',
   'src/lib/generator/poly.ts',
@@ -209,6 +159,8 @@ export const ROOF_POINTS_CODE_PATHS = [
   'pipeline/lidar-raster/uv.lock'
 ];
 
+const exclusions = (excludes: string[]): string[] => excludes.map((e) => `:(exclude)${e}`);
+
 /** Reads only: `git status` else takes the index's lock to refresh it, and a commit then fails. */
 async function git(root: string, args: string[]): Promise<string> {
   const r = await run('git', ['--no-optional-locks', ...args], { cwd: root, input: '' });
@@ -216,18 +168,13 @@ async function git(root: string, args: string[]): Promise<string> {
   return r.stdout;
 }
 
-async function dirtyLines(
+export async function dirtyLines(
   repoRoot: string,
   paths: readonly string[],
   specs: string[]
 ): Promise<string[]> {
   const status = await git(repoRoot, ['status', '--porcelain', '--', ...paths, ...specs]);
   return status.split('\n').filter((l) => l.trim() !== '');
-}
-
-/** Porcelain status lines for the code paths (same excludes as the code hash); empty = clean. */
-export async function codePathsDirty(repoRoot: string): Promise<string[]> {
-  return dirtyLines(repoRoot, PATHS, EXCLUDES);
 }
 
 /**
@@ -267,16 +214,6 @@ export async function treeHash(
     .sort();
   for (const f of untracked) out += sha256(fs.readFileSync(path.join(repoRoot, f)));
   return out;
-}
-
-/**
- * Identifies the pipeline + data-schema code: the `treeHash` of PATHS minus
- * EXCLUDE_PATHS. The lock is hashed separately by
- * computeDatasetVersion, so committing it does not change the version (spec AC-5, AC-7).
- * Uncommitted code produces a different datasetVersion than the committed tree.
- */
-export async function codeTreeHash(repoRoot: string): Promise<string> {
-  return treeHash(repoRoot, PATHS, EXCLUDE_PATHS);
 }
 
 /**
@@ -324,13 +261,48 @@ export async function decksCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, DECKS_CODE_PATHS, ['pipeline/lib/decks/land.ts']));
 }
 
-/** The datasetVersion this tree computes: repo lock, code hash (dirty trees included), TOOL_VERSIONS. */
+/**
+ * The datasetVersion of `lock` with the code and hand-made files of the tree at `repoRoot`, read
+ * as they are, committed or not: the same bytes give the same version.
+ */
+export function datasetVersion(
+  repoRoot: string,
+  lock: Lock,
+  read: ReadFile = treeReader(repoRoot)
+): string {
+  return computeDatasetVersion({
+    lock,
+    simulation: groupKey(repoRoot, 'simulation', lock, read).key,
+    map: groupKey(repoRoot, 'map', lock, read).key,
+    manifestCode: sha256(
+      canonicalJson(fileHashes(importClosure(repoRoot, MANIFEST_ENTRIES, read), read))
+    )
+  });
+}
+
+/** The datasetVersion this tree computes with its own lock. */
 export async function treeDatasetVersion(repoRoot: string): Promise<string> {
   const lockPath = path.join(repoRoot, 'pipeline/sources.lock.json');
   if (!fs.existsSync(lockPath)) throw new Error(`no pipeline/sources.lock.json under ${repoRoot}`);
-  return computeDatasetVersion({
-    lock: readLock(lockPath),
-    codeHash: await codeTreeHash(repoRoot),
-    toolVersions: TOOL_VERSIONS
-  });
+  return datasetVersion(repoRoot, readLock(lockPath));
+}
+
+/**
+ * Every file but the lock whose bytes the dataset version covers: both groups' and the manifest's
+ * code, sorted. A declared file may not be there.
+ */
+export function keyFiles(repoRoot: string): string[] {
+  const read = treeReader(repoRoot);
+  return [
+    ...new Set([
+      ...groupFiles(repoRoot, 'simulation', read),
+      ...groupFiles(repoRoot, 'map', read),
+      ...importClosure(repoRoot, MANIFEST_ENTRIES, read)
+    ])
+  ].sort();
+}
+
+/** Porcelain status lines of the files the version covers, the lock aside; empty = clean. */
+export async function keyFilesDirty(repoRoot: string): Promise<string[]> {
+  return dirtyLines(repoRoot, keyFiles(repoRoot), []);
 }

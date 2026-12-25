@@ -10,7 +10,7 @@ import {
   groundUnder,
   type GroundGrid
 } from '../../src/lib/data/ground-codec';
-import { BBOX } from '../config';
+import { BBOX } from '../config/map';
 import { GROUND } from '../ground-config';
 import { GRADE, GRADE_PROBES, GROUND_PROBES } from '../ground-probes';
 import type { Duck } from '../lib/duck';

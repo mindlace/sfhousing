@@ -16,8 +16,7 @@ import { openDuck, type Duck } from '../lib/duck';
 import { readLock, rawPath, type Lock, type LockEntry } from '../lib/lock';
 import { AS_OF_SOURCE_IDS } from '../project-records/parse';
 import { fetchCensus, fetchDmv, loadCensus, normaliseCensus } from '../sources/census';
-import { loadNormalised, normaliseAll } from '../sources/normalise';
-import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
+import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise';
 import { MINI } from './helpers';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'sfh-census-'));
@@ -624,8 +623,8 @@ function miniLockWithoutCensus(): Lock {
   return { sources: lock.sources.filter((s) => !censusTableOf(s.id)) };
 }
 
-describe('normaliseAll without census entries', () => {
-  it('normalises without census entries (the fixture lock less its census)', async () => {
+describe('normaliseCensus and loadCensus beside the other sources', () => {
+  it('makes no census table without census entries (the fixture lock less its census)', async () => {
     expect(
       readLock(join(MINI, 'sources.lock.json')).sources.some((s) => s.id.startsWith('census-'))
     ).toBe(true);
@@ -635,9 +634,11 @@ describe('normaliseAll without census entries', () => {
     const norm = tmp();
     await normaliseAll(db, lockWithoutCensus, join(MINI, 'raw'), norm, {
       byName: true,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+      ids: SOURCE_IDS
     });
-    await loadNormalised(db, norm);
+    await loadNormalised(db, norm, SOURCE_IDS);
+    await normaliseCensus(db, lockWithoutCensus, join(MINI, 'raw'), norm, true);
+    await loadCensus(db, norm);
     for (const t of [
       'src_acs_bg',
       'src_pums_hh',
@@ -652,7 +653,7 @@ describe('normaliseAll without census entries', () => {
     db.close();
   });
 
-  it('creates a census table once its lock entries exist, through normaliseAll and loadNormalised', async () => {
+  it('creates a census table once its lock entries exist', async () => {
     const dir = tmp();
     const e = await fetchCensus(
       'census-acs5-bg-2024',
@@ -675,12 +676,14 @@ describe('normaliseAll without census entries', () => {
     writeFileSync(join(raw, e.files[0].name), readFileSync(rawPath(dir, e.files[0])));
     const db = await openDuck();
     const norm = tmp();
-    const counts = await normaliseAll(db, lock, raw, norm, {
+    await normaliseAll(db, lock, raw, norm, {
       byName: true,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+      ids: SOURCE_IDS
     });
-    await loadNormalised(db, norm);
-    expect(counts['src_acs_bg' as keyof typeof counts]).toBe(ACS_TABLES.length);
+    await loadNormalised(db, norm, SOURCE_IDS);
+    const counts = await normaliseCensus(db, lock, raw, norm, true);
+    await loadCensus(db, norm);
+    expect(counts.src_acs_bg).toBe(ACS_TABLES.length);
     expect(await tableExists(db, 'src_acs_bg')).toBe(true);
     expect(await tableExists(db, 'src_pums_hh')).toBe(false);
     db.close();

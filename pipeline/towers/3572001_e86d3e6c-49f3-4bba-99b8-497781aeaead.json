@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e86d3e6c-49f3-4bba-99b8-497781aeaead",
+  "lots": ["3572001","3572021"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "low wing",
+      "value": "solid to the ground, outer edge 3.5 m from the wall",
+      "why": "The points on it stop 1 m past the mapped footprint; the aerial shows its whole outline but not what is under the roof."
+    },
+    {
+      "what": "west wall",
+      "value": "straight, 12.25 m west of the frame's middle",
+      "why": "The mapped footprint is 2 m off, so the points past it were read from the slices."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51180.047,25673.297],"angle":4.3},
+  "pastFootprintM": 6.2,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-12,-8.99],[-6.96,-8.85],[-6.49,-25.44],[6.35,-25.08],[4.94,25.45],[-12.95,24.95]]},{"z":10.85}]},
+      {"name":"low wing","levels":[{"z":0,"outline":[[-9.89,-28.99],[6.45,-28.53],[5.89,-8.49],[-10.45,-8.95]]},{"z":4.2,"outline":[[-9.89,-28.99],[6.45,-28.53],[5.89,-8.49],[-10.45,-8.95]]},{"z":4.7,"outline":[[-6.3,-25.24],[6.35,-24.88],[5.89,-8.49],[-6.76,-8.84]]}]},
+      {"name":"stair penthouse","levels":[{"z":10,"outline":[[-12.07,9.37],[-7.07,9.51],[-7.17,13.3],[-5.37,13.36],[-5.5,17.85],[-12.3,17.66]]},{"z":14.2}]},
+      {"name":"stair penthouse top","levels":[{"z":13,"outline":[[-12.21,14.56],[-8.91,14.66],[-9,17.76],[-12.3,17.66]]},{"z":15.7}]},
+      {"name":"south penthouse","levels":[{"z":10,"outline":[[3.45,-14.11],[5.84,-14.04],[5.59,-4.95],[2.34,-5.04],[2.42,-7.84],[3.27,-7.81]]},{"z":14.05}]},
+      {"name":"terrace parapet 1","levels":[{"z":10,"outline":[[-7.14,-1.17],[-6.8,-1.17],[-7.1,9.78],[-7.45,9.77]]},{"z":12}]},
+      {"name":"terrace parapet 2","levels":[{"z":10,"outline":[[-7.14,-1.17],[-3.65,-1.08],[-3.66,-0.73],[-7.15,-0.83]]},{"z":12}]},
+      {"name":"terrace parapet 3","levels":[{"z":10,"outline":[[-3.77,-9.08],[-3.42,-9.07],[-3.66,-0.73],[-4.01,-0.74]]},{"z":12}]},
+      {"name":"terrace parapet 4","levels":[{"z":10,"outline":[[-3.77,-9.08],[0.78,-8.96],[0.77,-8.61],[-3.78,-8.73]]},{"z":12}]},
+      {"name":"terrace parapet 5","levels":[{"z":10,"outline":[[0.43,-8.97],[0.78,-8.96],[0.67,-5.11],[0.32,-5.12]]},{"z":12}]},
+      {"name":"terrace parapet 6","levels":[{"z":10,"outline":[[0.33,-5.47],[2.63,-5.4],[2.62,-5.05],[0.32,-5.12]]},{"z":12}]},
+      {"name":"terrace parapet 7","levels":[{"z":10,"outline":[[-9.09,-3.23],[-8.74,-3.22],[-9.1,9.72],[-9.45,9.71]]},{"z":12}]},
+      {"name":"terrace parapet 8","levels":[{"z":10,"outline":[[-9.09,-3.23],[-5.39,-3.13],[-5.4,-2.78],[-9.1,-2.88]]},{"z":12}]},
+      {"name":"terrace parapet 9","levels":[{"z":10,"outline":[[-5.16,-24.03],[-4.81,-24.02],[-5.4,-2.78],[-5.75,-2.79]]},{"z":12}]},
+      {"name":"terrace parapet 10","levels":[{"z":10,"outline":[[-5.16,-24.03],[4.69,-23.75],[4.68,-23.4],[-5.17,-23.68]]},{"z":12}]},
+      {"name":"terrace parapet 11","levels":[{"z":10,"outline":[[4.34,-23.76],[4.69,-23.75],[4.41,-13.81],[4.06,-13.82]]},{"z":12}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c54995eaf9f380eb4f3ba5b5cfb560a0dd017d692676f68e7fe0a400be5ddb0e",
+      "today": "06ad89911804495cbfa86c838d6d3092f6cdb1c627a03ea912e5b48dab7baeee",
+      "points": "b2f7afaa6600035c3131fbd162cadf04f22b39e11a3edbb62e7bae529c6454f7"
+    },
+    "points": 81308,
+    "today": {
+      "wallM": 1.228,
+      "roofM": 0.752,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.969,
+      "roofM": 1.059,
+      "triangles": 248
+    },
+    "pastFootprintM": 6.2,
+    "pastSupportM": 0.197,
+    "pastSilentShare": 0.03
+  }
+}

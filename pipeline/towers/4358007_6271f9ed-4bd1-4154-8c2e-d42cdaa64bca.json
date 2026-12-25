@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6271f9ed-4bd1-4154-8c2e-d42cdaa64bca",
+  "lots": ["4358007","4358022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "at the lot line",
+      "why": "it is shared with the taller hall next door, so no point falls on it"
+    },
+    {
+      "what": "fire wall thickness",
+      "value": "0.35 m on this side",
+      "why": "its top runs on over the hall next door"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53721.945,23943.014],"angle":4.5},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"long wing","levels":[{"z":0,"outline":[[-8.6,-19.6],[2.3,-19.6],[2.3,28.7],[-8.6,28.7]]},{"z":7.1},{"z":7.6,"outline":[[-8.6,28.6],[2.3,28.6],[2.3,28.7],[-8.6,28.7]]}]},
+      {"name":"front wing","levels":[{"z":0,"outline":[[1.7,-20.3],[14.6,-20.3],[14.6,-7.3],[1.7,-7.3]]},{"z":7.45}]},
+      {"name":"east lean-to","levels":[{"z":0,"outline":[[14.6,-18.9],[17.3,-18.9],[17.3,-13.2],[16.1,-9],[15.2,-7.6],[14.6,-7.6]]},{"z":4}]},
+      {"name":"fire wall","box":[-8.6,-19.6,7,-8.25,28.7,9.25]},
+      {"name":"roof plant","box":[7.8,-14,7.3,10.2,-12.3,8.6]},
+      {"name":"roof plant south","box":[8.5,-17,7.3,10.2,-14,8.3]},
+      {"name":"entrance canopy","box":[-2,-20.9,3,7.5,-19.5,3.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7984e9a5b1c6aa61c763ffdf54e383a81311ae720e4dc59262ac1129bd610e13",
+      "today": "68bbe81d1c7445990a4c4a80d3dff54a1c9e1f5b8fbe14e408cbf8f451013b84",
+      "points": "b7c447cc19c57e43ebf29535048f1d5d26516e78a22a4ad19f07a2265f53e800"
+    },
+    "points": 49979,
+    "today": {
+      "wallM": 0.164,
+      "roofM": 0.208,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.101,
+      "roofM": 0.096,
+      "triangles": 120
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

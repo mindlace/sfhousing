@@ -1,0 +1,39 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "95a3b97e-f8b4-4eac-85be-df83b2abe7ad",
+  "lots": ["4785001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[54165.213,21278.715],"angle":-35.6},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall with curved roof","levels":[{"z":0,"rect":[-7.7,-30.6,7.8,30.42]},{"z":4.9},{"z":4.9,"rect":[-7.7,-30.3,7.7,30.1]},{"z":5.7,"rect":[-6,-27.9,6,27.9]},{"z":6.35,"rect":[-4,-26,4,26]},{"z":6.73,"rect":[-2,-24.9,2.1,24.9]},{"z":6.88,"rect":[-0.4,-24.5,0.5,24.5]}]},
+      {"name":"north parapet","box":[-7.7,30.1,4,7.8,30.42,5.72]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fd0271e7dfcb3ac36a9cca6adcf33f33cf54dfdf7e98cfcb6b2e4baceef9a899",
+      "today": "8e5415bcb2a94a54ed94c944ab4abb727fb8c4c7b0f5609e54552e6e56daf399",
+      "points": "68a975af76c5ad85a228a909642c98101055d8151a7fdc9321da8a90ff300818"
+    },
+    "points": 88617,
+    "today": {
+      "wallM": 0.091,
+      "roofM": 0.129,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.063,
+      "roofM": 0.072,
+      "triangles": 58
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

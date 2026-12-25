@@ -4,8 +4,13 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { manifestFiles, parseManifest } from '../../src/lib/data/manifest';
 import { FONT_STACKS } from '../config';
+import type { GroupName } from '../groups/declare';
+import { groupListUrl } from '../groups/published';
+import type { GroupList } from '../groups/saved';
+import { addressFiles } from '../lib/content-address';
 import { contentAddress } from '../steps/manifest';
 import { verify } from '../steps/verify';
+import { MADE_WITH } from './helpers/fake-groups';
 
 const golden = readFileSync(
   join(import.meta.dirname, 'fixtures/mini/golden/manifest.json'),
@@ -268,5 +273,167 @@ describe('verify against the built folder', () => {
     expect(r).toEqual({ ok: true, failures: [] });
     expect(seen).toContain(`HEAD ${address('scenarios/fzp/parcels.bin')}`);
     expect(logs).toEqual([`${built.dir} is another build of ${V}: sizes are not compared`]);
+  });
+
+  it('says so when no build is there', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-verify-'));
+    const logs: string[] = [];
+    const log = (s: string) => logs.push(s);
+    const { f } = fakeFetch();
+    const r = await verify({ datasetVersion: V, origin: 'http://o', fetch: f, outDir: dir, log });
+    expect(r).toEqual({ ok: true, failures: [] });
+    expect(logs).toEqual([`no build of ${V} at ${dir}: sizes are not compared`]);
+  });
+
+  describe('a version that names its groups', () => {
+    const KEYS = { simulation: '0123456789abcdef', map: 'fedcba9876543210' };
+    const URLS = {
+      simulation: groupListUrl('simulation', KEYS.simulation),
+      map: groupListUrl('map', KEYS.map)
+    };
+    const IN_SIMULATION = /^(parcels|scenarios)\/|^(neighborhoods|transit)\./;
+    /** The version published whole, `edit` applied to its lists, `sizes` in place of a file's. */
+    const published = async (
+      edit: (lists: Record<GroupName, GroupList>) => void = () => {},
+      sizes: Record<string, number> = {}
+    ) => {
+      const built = builtDir();
+      const working = mkdtempSync(join(tmpdir(), 'sfh-verify-checks-'));
+      const checks = ['project-histories.json', 'record-targets.json'];
+      checks.forEach((name, i) => writeFileSync(join(working, name), 'c'.repeat(500 + i)));
+      const { address, body } = await byContent(built.dir);
+      const files = await addressFiles(built.dir, built.names);
+      const checkFiles = await addressFiles(working, checks);
+      const part = {
+        counts: {},
+        warnings: [],
+        sharedWarnings: 0,
+        timings: {},
+        wrote: {},
+        overtureContrib: [],
+        chunks: [],
+        reencodeIdentical: true,
+        checks: []
+      };
+      const listOf = (group: GroupName) =>
+        ({
+          schema: 1,
+          group,
+          key: KEYS[group],
+          files: files.filter((f) => IN_SIMULATION.test(f.name) === (group === 'simulation')),
+          checkFiles: group === 'simulation' ? checkFiles : [],
+          part,
+          packages: MADE_WITH
+        }) as unknown as GroupList;
+      const lists = { simulation: listOf('simulation'), map: listOf('map') };
+      edit(lists);
+      const byUrl = new Map([...files, ...checkFiles].map((f) => [f.url, f]));
+      const { f, seen } = fakeFetch(
+        (path, init) => {
+          for (const group of ['simulation', 'map'] as const)
+            if (path === URLS[group]) return new Response(JSON.stringify(lists[group]));
+          const file = byUrl.get(path);
+          if (!file || init.method !== 'HEAD') return undefined;
+          const bytes = sizes[file.name] ?? file.bytes;
+          return new Response(null, { status: 200, headers: { 'content-length': `${bytes}` } });
+        },
+        JSON.stringify({ ...JSON.parse(body), groups: KEYS })
+      );
+      return { f, seen, address, names: built.names, checkFiles, lists };
+    };
+    const check = async (f: typeof fetch, outDir?: string) => {
+      const logs: string[] = [];
+      const log = (s: string) => logs.push(s);
+      const r = await verify({ datasetVersion: V, origin: 'http://o/', fetch: f, log, outDir });
+      return { ...r, logs };
+    };
+
+    it('holds every file of both lists to its size, on a machine without the build', async () => {
+      const { f, seen, address, names, checkFiles } = await published();
+      expect(await check(f, '/nonexistent')).toEqual({ ok: true, failures: [], logs: [] });
+      for (const name of names) expect(seen).toContain(`HEAD ${address(name)}`);
+      for (const file of checkFiles) expect(seen).toContain(`HEAD ${file.url}`);
+    });
+
+    it('asks for the lists past every cache', async () => {
+      const { f } = await published();
+      const asked: string[] = [];
+      const recording = (async (input: string, init?: RequestInit) => {
+        if (input.includes('/groups/')) asked.push(input);
+        return f(input, init);
+      }) as typeof fetch;
+      expect((await check(recording)).ok).toBe(true);
+      expect(asked).toHaveLength(2);
+      expect(asked.filter((u) => !/\?check=\d+$/.test(u))).toEqual([]);
+    });
+
+    it.each(['scenarios/fzp/parcels.bin', 'fonts/OFL.txt', 'record-targets.json'])(
+      'fails when the served %s has another size than its list says',
+      async (name) => {
+        const { f, lists } = await published(() => {}, { [name]: 9999 });
+        const { url, bytes } = Object.values(lists)
+          .flatMap((l) => [...l.files, ...l.checkFiles])
+          .find((x) => x.name === name)!;
+        const named = url.endsWith(name) ? '' : ` (${name})`;
+        const r = await check(f);
+        // OFL.txt keeps its name in its address, below another folder.
+        expect(r.failures).toEqual([
+          `HEAD ${url}${name === 'fonts/OFL.txt' ? ' (fonts/OFL.txt)' : named}: ` +
+            `9999 bytes, listed with ${bytes}`
+        ]);
+      }
+    );
+
+    it('verify fails when a list and the manifest disagree on a file', async () => {
+      const other = `/data/files/${'a'.repeat(64)}.geojson`;
+      const { f, address } = await published(({ simulation }) => {
+        simulation.files.find((x) => x.name === 'neighborhoods.geojson')!.url = other;
+      });
+      const r = await check(f);
+      expect(r.ok).toBe(false);
+      expect(r.failures).toContain(
+        `neighborhoods.geojson: the manifest names ${address('neighborhoods.geojson')}, ` +
+          `its group's list ${other}`
+      );
+    });
+
+    it('fails for a file only one of them names', async () => {
+      const { f } = await published(({ map }) => {
+        const at = map.files.findIndex((x) => x.name === 'basemap.pmtiles');
+        map.files[at] = { ...map.files[at], name: 'more.pmtiles' };
+      });
+      const { failures } = await check(f);
+      expect(failures.join('\n')).toMatch(/basemap\.pmtiles: .*in neither group's list/);
+      expect(failures.join('\n')).toMatch(/more\.pmtiles: .*the manifest does not name it/);
+    });
+
+    it.each(['fonts/OFL.txt', 'fonts/NotoSans-Medium/256-511.pbf'])(
+      'fails when neither list names %s',
+      async (name) => {
+        const { f, address } = await published(({ map }) => {
+          map.files = map.files.filter((x) => x.name !== name);
+        });
+        const { failures } = await check(f);
+        expect(failures).toHaveLength(1);
+        expect(failures[0]).toMatch(/^fonts\/: .*missing/);
+        // The address of the licence is its folder's.
+        expect(failures[0]).toContain(address('fonts/OFL.txt').replace(/OFL\.txt$/, ''));
+      }
+    );
+
+    it.each([
+      ['is not there', () => new Response('', { status: 404 }), 'is not published'],
+      ['cannot be read', () => new Response('', { status: 500 }), 'answered 500'],
+      ['is not a list', () => new Response('{}'), `not the list of map ${KEYS.map}`]
+    ])('fails when a list %s, and still asks for the files', async (_, answer, why) => {
+      const { f, seen, address } = await published();
+      const without = (async (input: string, init?: RequestInit) =>
+        input.includes('/groups/map/') ? answer() : f(input, init)) as typeof fetch;
+      const r = await check(without);
+      expect(r.failures).toHaveLength(1);
+      expect(r.failures[0]).toContain(URLS.map);
+      expect(r.failures[0]).toContain(why);
+      expect(seen).toContain(`HEAD ${address('buildings.pmtiles')}`);
+    });
   });
 });

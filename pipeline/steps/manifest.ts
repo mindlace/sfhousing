@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { parseManifest, type Manifest } from '../../src/lib/data/manifest';
 import { addressFiles, contentUrls, namesUnder } from '../lib/content-address';
 import type { Lock } from '../lib/lock';
+import { manifestSources } from '../lib/manifest-sources';
 import {
   CARS_BIN,
   CAR_ZONES_JSON,
@@ -62,18 +63,13 @@ export function buildManifest(a: {
   options?: boolean;
   /** The build wrote `scenarios/fzp/cars.bin` and `car-zones.json`; only emitted with `scenarios`. */
   cars?: boolean;
+  /** The groups' keys, of a live build. */
+  groups?: Manifest['groups'];
   warn?: (msg: string) => void;
 }): Manifest {
   const { address } = a;
-  const lockSources = [...a.lock.sources].sort((x, y) => cmp(x.id, y.id));
   const overture = a.lock.sources.find((s) => s.id === 'overture-buildings');
-  const sources: Manifest['sources'] = lockSources.map((s) => ({
-    id: s.id,
-    ...(s.label !== undefined ? { label: s.label } : {}),
-    url: s.homepage,
-    retrievedAt: s.retrievedAt,
-    license: s.license
-  }));
+  const sources = manifestSources(a.lock);
   for (const { dataset } of [...a.overtureContrib].sort((x, y) => cmp(x.dataset, y.dataset))) {
     let license = OVERTURE_LICENSES[dataset];
     if (license === undefined) {
@@ -121,7 +117,8 @@ export function buildManifest(a: {
             }
           }
         }
-      : {})
+      : {}),
+    ...(a.groups ? { groups: a.groups } : {})
   });
 }
 

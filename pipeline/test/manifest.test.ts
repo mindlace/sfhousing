@@ -89,6 +89,22 @@ describe('buildManifest', () => {
     expect(m.transit).toBe('/data/fixture-3/transit.json');
   });
 
+  it("names the groups' keys last, and none when it is given none", () => {
+    const base = {
+      datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
+      builtAt: '2026-10-10T00:00:00.000Z',
+      lock: { sources: [] },
+      chunks: [],
+      overtureContrib: []
+    };
+    const groups = { simulation: '0123456789abcdef', map: 'fedcba9876543210' };
+    const m = buildManifest({ ...base, groups });
+    expect(m.groups).toEqual(groups);
+    expect(Object.keys(m).at(-1)).toBe('groups');
+    expect('groups' in buildManifest(base)).toBe(false);
+  });
+
   it('names mesh-tiles.pmtiles after buildings.pmtiles only when the build wrote it', () => {
     const base = {
       datasetVersion: 'fixture-3',

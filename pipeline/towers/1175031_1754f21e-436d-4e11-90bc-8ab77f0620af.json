@@ -1,0 +1,74 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1754f21e-436d-4e11-90bc-8ab77f0620af",
+  "lots": ["1175031"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "base of the balconies and stair",
+      "value": "solid to the ground",
+      "why": "the points give their tops; what is below is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48398.153,26941.007],"angle":14.1},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"west block","box":[-18.3,-7.9,0,-9.3,8.8,13.2]},
+      {"name":"east parapet","box":[-9.6,-7.9,13,-9.3,8.8,13.5]},
+      {"name":"west parapet","box":[-18.3,-2.1,13,-18,3.2,13.5]},
+      {"name":"south parapet","box":[-12.8,-7.9,13,-9.3,-7.6,13.5]},
+      {"name":"north parapet","box":[-12.8,8.5,13,-9.3,8.8,13.5]},
+      {"name":"north pyramid","levels":[{"z":13,"rect":[-18.5,3.1,-12.7,9.1]},{"z":13.9},{"z":16.4,"rect":[-15.65,6.05,-15.55,6.15]}]},
+      {"name":"south pyramid","levels":[{"z":13,"rect":[-18.5,-7.95,-12.7,-2]},{"z":13.9},{"z":16.4,"rect":[-15.65,-5.025,-15.55,-4.925]}]},
+      {"name":"hall","levels":[{"z":0,"rect":[-5.9,-7.95,16.6,8.35]},{"z":10.15},{"z":12.58,"rect":[-5.9,0.15,16.6,0.25]}]},
+      {"name":"hall ends","levels":[{"z":0,"rect":[-9.4,-5.95,18.7,6.35]},{"z":10.75},{"z":12.58,"rect":[-9.4,0.15,18.7,0.25]}]},
+      {"name":"west cross gable","levels":[{"z":0,"rect":[-2,-8.3,2,8.6]},{"z":10.15},{"z":11.6,"rect":[-0.05,-8.3,0.05,8.6]}]},
+      {"name":"east cross gable","levels":[{"z":0,"rect":[8.7,-8.3,12.6,8.6]},{"z":10.15},{"z":11.6,"rect":[10.6,-8.3,10.7,8.6]}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[18.6,-1.9,20,2]},{"z":10.2},{"z":10.8,"rect":[18.6,-1.9,18.7,2]}]},
+      {"name":"chimney","box":[18.6,1.9,0,20.1,3.1,13.3]},
+      {"name":"entrance balcony","box":[-19.3,-2.7,0,-18.2,3.7,7.3]},
+      {"name":"southwest balcony","box":[-9.4,-7.95,0,-5.8,-5.8,7.3]},
+      {"name":"northwest balcony","box":[-8,6.2,0,-5.8,8.35,7.3]},
+      {"name":"southeast balcony","box":[16.5,-7.95,0,18.6,-5.8,7.3]},
+      {"name":"northeast balcony","box":[16.5,6.2,0,18.6,8.35,7.3]},
+      {"name":"south stair","levels":[{"z":0,"outline":[[-16.2,-9.4],[-7.6,-8.6],[-7.6,-7.8],[-16.2,-7.8]]},{"z":4.6},{"z":7.3,"outline":[[-11.6,-8.972],[-7.6,-8.6],[-7.6,-7.8],[-11.6,-7.8]]}]},
+      {"name":"southwest balcony wall, side","box":[-8,-7.95,7,-7.7,-5.8,8.3]},
+      {"name":"southwest balcony wall, front","box":[-8,-7.95,7,-5.8,-7.65,8.3]},
+      {"name":"northwest balcony wall, side","box":[-8,6.2,7,-7.7,8.35,8.3]},
+      {"name":"northwest balcony wall, front","box":[-8,8.05,7,-5.8,8.35,8.3]},
+      {"name":"southeast balcony wall, side","box":[18.3,-7.95,7,18.6,-5.8,8.3]},
+      {"name":"southeast balcony wall, front","box":[16.5,-7.95,7,18.6,-7.65,8.3]},
+      {"name":"northeast balcony wall, side","box":[18.3,6.2,7,18.6,8.35,8.3]},
+      {"name":"northeast balcony wall, front","box":[16.5,8.05,7,18.6,8.35,8.3]},
+      {"name":"entrance balcony wall","box":[-19.3,-2.7,7,-19,3.7,8.3]},
+      {"name":"entrance balcony wall, south","box":[-19.3,-2.7,7,-18.2,-2.4,8.3]},
+      {"name":"entrance balcony wall, north","box":[-19.3,3.4,7,-18.2,3.7,8.3]},
+      {"name":"stair wall","levels":[{"z":0,"outline":[[-16.2,-9.4],[-7.6,-8.6],[-7.6,-8.3],[-16.2,-9.1]]},{"z":5.6},{"z":8.3,"outline":[[-11.6,-8.972],[-7.6,-8.6],[-7.6,-8.3],[-11.6,-8.672]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2101454d654720ab46dece0b477ba5ea21667873e4acd92d015f593afb38bfd6",
+      "today": "ba4ddaa79b010163d4d0406531be739ca6e552e1caed1835e6ebdb870638bf55",
+      "points": "89c7e51eb36a7f029de8033699174a60d7dcf400c55d3dc8545687a382604e7f"
+    },
+    "points": 75670,
+    "today": {
+      "wallM": 0.457,
+      "roofM": 0.116,
+      "triangles": 430
+    },
+    "model": {
+      "wallM": 0.357,
+      "roofM": 0.11,
+      "triangles": 432
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.192,
+    "pastSilentShare": 0
+  }
+}

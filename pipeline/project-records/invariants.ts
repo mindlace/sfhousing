@@ -13,7 +13,7 @@ import type { Day } from '../../src/lib/timelapse/time';
 import { PATHWAYS, STAGE_ORDER } from '../../src/lib/timelapse/types';
 import type { ProjectHistory, Stage } from '../../src/lib/timelapse/types';
 import { QUALITY_RULES } from '../lib/quality';
-import type { InvariantResult } from '../steps/check';
+import type { InvariantResult } from '../lib/invariant-result';
 import { T3_ONLY_QUALITY, T4D_ONLY_QUALITY } from './assemble';
 import { SCALE_BOUNDS } from './multiphase';
 import { checkRhna } from './rhna';

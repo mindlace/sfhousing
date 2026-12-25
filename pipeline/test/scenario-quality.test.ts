@@ -18,12 +18,8 @@ import { candidatesOf } from '../../src/lib/sim/choice/options';
 import { FZP_EFFECTIVE_DAY, densityCap } from '../lib/density-caps';
 import type { BuildMode } from '../lib/build-mode';
 import type { Duck } from '../lib/duck';
-import {
-  QUALITY_RULES,
-  createQualityTables,
-  qualityRule,
-  writeQualityReport
-} from '../lib/quality';
+import { QUALITY_RULES, qualityRule, writeQualityReport } from '../lib/quality';
+import { createQualityTables } from '../lib/quality-tables';
 import { FREEWAY_LAND_JSON } from '../config';
 import { readFreewayLand } from '../lib/freeway-land';
 import { scenarioEligible } from '../lib/scenario-eligibility';

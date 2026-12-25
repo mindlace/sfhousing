@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b1d2a289-8b2c-4736-93fa-78179675b74a",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the eaves",
+      "value": "0.35 m",
+      "why": "the points show the top of the roof and the wall, not the soffit"
+    },
+    {
+      "what": "terraces solid to the ground",
+      "value": "0 m",
+      "why": "the points show their tops only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48155.115,29426.771],"angle":4.9},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"south bar","levels":[{"z":0,"outline":[[-42.43,-40.03],[22.82,-37.41],[22.03,-17.83],[-43.21,-20.45]]},{"z":18.4}]},
+      {"name":"south bar roof","levels":[{"z":18.25,"outline":[[-43.29,-40.87],[23.55,-38.19],[22.7,-16.9],[-44.15,-19.59]]},{"z":18.6},{"z":23.1,"outline":[[-43.72,-30.28],[23.13,-27.59],[23.12,-27.49],[-43.72,-30.18]]}]},
+      {"name":"south bar east end","levels":[{"z":0,"outline":[[22.52,-37.43],[31.81,-37.05],[31.03,-17.47],[21.73,-17.84]]},{"z":14.4}]},
+      {"name":"south bar east end roof","levels":[{"z":14.25,"outline":[[22.55,-38.23],[32.54,-37.82],[31.69,-16.54],[21.7,-16.94]]},{"z":14.6},{"z":19.1,"outline":[[22.13,-27.63],[32.12,-27.23],[32.11,-27.13],[22.12,-27.53]]}]},
+      {"name":"north bar","levels":[{"z":0,"outline":[[-30.85,15.57],[29.5,18],[28.73,37.08],[-31.62,34.66]]},{"z":14.4}]},
+      {"name":"north bar roof","levels":[{"z":14.25,"outline":[[-31.51,14.45],[30.54,16.94],[29.69,38.22],[-32.36,35.73]]},{"z":14.6},{"z":19.2,"outline":[[-31.93,25.04],[30.12,27.53],[30.12,27.63],[-31.93,25.14]]}]},
+      {"name":"north bar east end","levels":[{"z":0,"outline":[[29.3,17.99],[38.59,18.36],[37.83,37.45],[28.54,37.08]]},{"z":10.4}]},
+      {"name":"north bar east end roof","levels":[{"z":10.25,"outline":[[29.35,16.89],[39.34,17.29],[38.48,38.58],[28.49,38.17]]},{"z":10.6},{"z":15.1,"outline":[[28.92,27.48],[38.91,27.88],[38.91,27.98],[28.92,27.58]]}]},
+      {"name":"link west strip","levels":[{"z":0,"outline":[[-24.88,-21.02],[-19.18,-20.79],[-20.71,17.18],[-26.4,16.95]]},{"z":10.1}]},
+      {"name":"link","levels":[{"z":0,"outline":[[-20.28,-20.83],[21.79,-19.14],[20.26,18.83],[-21.81,17.14]]},{"z":14.1}]},
+      {"name":"link centre","levels":[{"z":0,"outline":[[-8.19,-20.35],[5.2,-19.81],[3.48,22.96],[-9.91,22.42]]},{"z":18.6}]},
+      {"name":"link skylight","levels":[{"z":18,"outline":[[-6.36,-6.06],[2.63,-5.7],[2.25,3.89],[-6.75,3.53]]},{"z":19.2}]},
+      {"name":"link centre dormer","levels":[{"z":18,"outline":[[-8.17,-25.85],[5.72,-25.29],[5.4,-17.4],[-8.49,-17.96]]},{"z":21.2},{"z":22,"outline":[[-8.17,-25.85],[5.72,-25.29],[5.72,-25.19],[-8.17,-25.75]]}]},
+      {"name":"south entrance","levels":[{"z":0,"outline":[[-5.26,-43.45],[13.12,-42.71],[12.88,-36.51],[-5.51,-37.25]]},{"z":13.95}]},
+      {"name":"south bar east annex","levels":[{"z":0,"outline":[[31.51,-36.97],[37.1,-36.74],[36.33,-17.36],[30.73,-17.58]]},{"z":6.2}]},
+      {"name":"north bar east annex","levels":[{"z":0,"outline":[[38.1,23.15],[43.5,23.36],[43.12,32.76],[37.72,32.54]]},{"z":6.2}]},
+      {"name":"north terrace","levels":[{"z":0,"outline":[[-26.68,33.96],[8.59,35.37],[8.35,41.37],[-26.93,39.95]]},{"z":2.2}]},
+      {"name":"north terrace east","levels":[{"z":0,"outline":[[5.39,35.24],[28.17,36.16],[27.78,45.95],[5,45.04]]},{"z":1.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8bc48f0d33e234d4c99a5d0b5a27c7477843dee652a3605224f4235a8790dc68",
+      "today": "8a12166fe25df06a04c8d26a5d6db35f3d816f595d077f984491454a52794b3e",
+      "points": "c3bcbb34235db06b19ac75ca30c5408bfc555f30c06fb95332dbfefacfaf2976"
+    },
+    "points": 554241,
+    "today": {
+      "wallM": 0.874,
+      "roofM": 2.124,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 0.451,
+      "roofM": 0.129,
+      "triangles": 406
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4d9c931c-fc96-4353-9b85-14f8bf16f3c0",
+  "lots": ["9900024","9900024H"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "runs from y -31.0 at x -5 to -27.4 at the east wall",
+      "why": "the bridge hides it from the LiDAR and the aerial; it follows the mapped footprint, and the east wall's points end there"
+    },
+    {
+      "what": "canopy slab thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "loading dock",
+      "value": "solid under its top at 1.5 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53484.472,28384.873],"angle":23},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-20.9,-31],[-5,-31],[0.2,-30.3],[21.3,-27.4],[21.3,30],[-20.9,30]]},{"z":7.8},{"z":9.1,"outline":[[0.15,-30.32],[0.18,-30.31],[0.2,-30.3],[0.25,-30.29],[0.25,30],[0.15,30]]}]},
+      {"name":"monitor","levels":[{"z":7.5,"outline":[[-4.1,-26],[4.6,-26],[4.6,30],[-4.1,30]]},{"z":10.4},{"z":10.9,"outline":[[0.2,-26],[0.3,-26],[0.3,30],[0.2,30]]}]},
+      {"name":"canopy","levels":[{"z":5.4,"outline":[[-20.5,30],[-21.7,30],[-22.7,-31],[-20.5,-31]]},{"z":5.7}]},
+      {"name":"dock","levels":[{"z":0,"outline":[[-20.5,30],[-21.7,30],[-22.7,-31],[-20.5,-31]]},{"z":1.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "49efb2948bc771d7ff439b6774ac4be5b2172e7e17c3b3ea8a93273f1e8f84d7",
+      "today": "01ab1d15801fed812f7a81a10a1de4f8e78882d744934f74e530e85f524549c4",
+      "points": "6065a1d951b9403d7f0196bb379724800668fba877a67645ee271efb43646393"
+    },
+    "points": 494086,
+    "today": {
+      "wallM": 2.236,
+      "roofM": 0.669,
+      "triangles": 624
+    },
+    "model": {
+      "wallM": 2.073,
+      "roofM": 0.446,
+      "triangles": 80
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.602,
+    "pastSilentShare": 0.49
+  }
+}

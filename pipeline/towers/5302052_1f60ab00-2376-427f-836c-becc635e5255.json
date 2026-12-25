@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1f60ab00-2376-427f-836c-becc635e5255",
+  "lots": ["5302052","5302058"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eaves",
+      "value": "left out",
+      "why": "the roof runs about 0.4 m past the long walls and 0.25 m past the ends; the walls are drawn where the points stand"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52534.543,22966.73],"angle":-35.5},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-15.25,-30.45],[15.25,-30.45],[15.25,30.45],[-15.25,30.45]]},{"z":8.2},{"z":9.5,"outline":[[-0.05,-30.45],[0.05,-30.45],[0.05,30.45],[-0.05,30.45]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4959e7bd0cedaeb9a3c8b499450a82ec07e0c575ef58a06ebf091cb4e4bf3967",
+      "today": "110f1ebc9c938c442cd477818a9744829e2a0d0290e819323760bccbb476e4c6",
+      "points": "02d5f583e0af142625cc970955dced63d6978a89016ada9af8ddd5a7d5def643"
+    },
+    "points": 190320,
+    "today": {
+      "wallM": 0.241,
+      "roofM": 0.304,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.064,
+      "roofM": 0.053,
+      "triangles": 20
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ee8931df-b72b-4e33-9090-7beb68a1d6b5",
+  "lots": ["7517157","7517COM"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north-east corner",
+      "value": "the main roof at 10.45 m carries on to the mapped corner",
+      "why": "a tree covers it in the points and the photo"
+    },
+    {
+      "what": "porch",
+      "value": "solid from the ground to 2.2 m",
+      "why": "only its top is in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48703.32,23487.591],"angle":13.7},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-20.09,9.68],[-22.9,-9.73],[-18.4,-10.38],[-18.25,-9.36],[-11.97,-10.27],[-12.11,-11.27],[-6.42,-12.1],[-6.27,-11.1],[-2.82,-11.6],[-2.32,-8.18],[1.99,-8.8],[2.15,-7.64],[8.39,-8.55],[8.23,-9.61],[13.89,-10.42],[14.04,-9.38],[17.58,-9.88],[18.73,-1.92],[19.7,4.9],[22.13,4.55],[22.71,8.93],[15.67,9.96],[15.55,9.16],[9.69,10.01],[9.83,10.96],[4.1,11.79],[3.96,10.84],[0.5,11.35],[-0.02,7.75],[-6.2,8.65],[-6.32,7.68],[-12.6,8.6],[-12.45,9.58],[-17.27,10.28],[-17.42,9.29]]},{"z":10.45}]},
+      {"name":"stair","levels":[{"z":0,"outline":[[18.73,-1.92],[22.93,-2.53],[23.97,4.63],[19.77,5.24]]},{"z":10.4,"outline":[[18.73,-1.92],[22.93,-2.53],[23.97,4.63],[19.77,5.24]]},{"z":12.75,"outline":[[18.73,-1.92],[18.83,-1.93],[19.87,5.23],[19.77,5.24]]}]},
+      {"name":"roof-hatch","levels":[{"z":10,"outline":[[0.3,-0.3],[2.9,-0.67],[3.45,3.1],[0.85,3.48]]},{"z":12.1}]},
+      {"name":"porch","levels":[{"z":0,"outline":[[23,0.47],[25.04,0.17],[25.51,3.45],[23.5,3.74]]},{"z":2.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "11d7f0cd84e8a4597e6dec625fda52780bfcd37f506d68eb640b0ef73d91410f",
+      "today": "16193c7a3e81403931ab51740a7e29691d0453242d92efcc8aee3e0719601b10",
+      "points": "25009cf61b65d5a0908cb540c664f6e7ec239867b3fdc7510a6177ddc5910726"
+    },
+    "points": 113814,
+    "today": {
+      "wallM": 0.782,
+      "roofM": 0.325,
+      "triangles": 224
+    },
+    "model": {
+      "wallM": 0.706,
+      "roofM": 0.243,
+      "triangles": 194
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

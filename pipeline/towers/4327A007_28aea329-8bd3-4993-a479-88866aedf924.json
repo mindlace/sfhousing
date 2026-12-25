@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "28aea329-8bd3-4993-a479-88866aedf924",
+  "lots": ["4327A007","4328A007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the south bay's roof",
+      "value": "closed to the ground",
+      "why": "few points stand on the face below the roof edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52366.519,23999.009],"angle":4.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"outline":[[-24.1,-16.3],[24.6,-16.3],[24.6,27.2],[-24.1,32.7]]},{"z":7.2}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[24,-14.1,29.7,23.1]},{"z":6.8}]},
+      {"name":"north-east corner","levels":[{"z":0,"outline":[[24,22.5],[29.7,22.5],[29.7,26.3],[24,26.96]]},{"z":4.7}]},
+      {"name":"south bay","levels":[{"z":0,"rect":[-8,-22.9,25.2,-15.5]},{"z":5.3}]},
+      {"name":"street wing","levels":[{"z":0,"rect":[-24.1,-42,-7,-15.5]},{"z":4.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9a0c455434286bee66f959b91c4a6c6deeb065e90b34da12d392672f02589cef",
+      "today": "3f865a23cad6a6e525deb6216c31039181890e049265d320882c4679d9d8bdbb",
+      "points": "01cc7062f8be9814cd067e6072a44ed83ceb97a48c139bc830243092cd2f3c31"
+    },
+    "points": 290473,
+    "today": {
+      "wallM": 0.322,
+      "roofM": 0.567,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.255,
+      "roofM": 0.23,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

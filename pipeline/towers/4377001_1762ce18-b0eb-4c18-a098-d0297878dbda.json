@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1762ce18-b0eb-4c18-a098-d0297878dbda",
+  "lots": ["4377001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "straight down under the eave",
+      "why": "the building touches the next shed, so no points show it"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points give the tops only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53582.361,23835.748],"angle":4.4},
+  "pastFootprintM": 3.3,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-7.8,-50.9,7.7,51]},{"z":8.05},{"z":9.95,"rect":[-0.05,-50.9,0.05,51]}]},
+      {"name":"dock canopy 1","box":[7.6,-44.5,6.4,10.8,-37.5,6.7]},
+      {"name":"dock canopy 2","box":[7.6,-32,6.4,10.8,-24.7,6.7]},
+      {"name":"dock canopy 3","box":[7.6,-13,6.4,10.8,-5.8,6.7]},
+      {"name":"south awning","levels":[{"z":3.9,"rect":[-2.4,-52,5.8,-50.8]},{"z":4.05},{"z":4.6,"rect":[-2.4,-50.9,5.8,-50.8]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bea0711cf35e40c4d6011620c27fec4efd6b45298166bee2e46f5e6ad7066891",
+      "today": "0f3eb9cc42eec6b61fc88b927b0b9a6defe17483f52b6bcf10e61bab72375942",
+      "points": "a2a996fa0c3d849ddfaa93dc123dff8944b38675fe14c582bcdb9c2cbb89c05f"
+    },
+    "points": 120356,
+    "today": {
+      "wallM": 0.325,
+      "roofM": 0.472,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.303,
+      "roofM": 0.079,
+      "triangles": 84
+    },
+    "pastFootprintM": 3.3,
+    "pastSupportM": 0.254,
+    "pastSilentShare": 0
+  }
+}

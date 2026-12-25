@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c80331ee-245f-4780-aee3-2b7bdfce1507",
+  "lots": ["3968004","3968005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.6 m",
+      "why": "The points give the top of the parapet, not its inner face."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51298.955,25473.596],"angle":4.3},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-16,-12,17.2,12]},{"z":6.85},{"z":7.85,"rect":[-16,-12,17.2,-11.9]}]},
+      {"name":"raised roof","levels":[{"z":6,"rect":[-11.7,-7.1,13,7.6]},{"z":8.85},{"z":9.75,"rect":[-11.7,0.2,13,0.3]}]},
+      {"name":"parapet east","box":[16.8,-12,6,17.2,12,8.5]},
+      {"name":"plant","box":[-11.7,8.2,6,-9.8,10.9,8.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3f9604c786d3cdc6b3c09b60d2918c3c7b6933694ec470ab7c8f1d2f33aeb6c8",
+      "today": "9bab70e6195c9ed3af42a7ebe1e6ff51eca4efb72bcc27efd443d83492828218",
+      "points": "e4137d60b3eaafd509bbd3772a7408467f967aafb8ab4f10a2e17c3ef9b6dc80"
+    },
+    "points": 65443,
+    "today": {
+      "wallM": 0.759,
+      "roofM": 0.923,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.189,
+      "roofM": 0.418,
+      "triangles": 64
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.196,
+    "pastSilentShare": 0
+  }
+}

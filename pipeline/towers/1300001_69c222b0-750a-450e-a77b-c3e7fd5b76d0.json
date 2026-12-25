@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "69c222b0-750a-450e-a77b-c3e7fd5b76d0",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.2 to 0.25 m",
+      "why": "the points show the top of the eaves, not the underside"
+    },
+    {
+      "what": "walls of the north side strips and the annex",
+      "value": "solid below their lean-to roofs",
+      "why": "trees and shade hide whether part of them is an open porch"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47307.013,29221.26],"angle":-30.5},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"main walls","levels":[{"z":0,"outline":[[-21.6,-3.3],[21.8,-3.3],[21.8,7.2],[-21.6,7.2]]},{"z":10.9}]},
+      {"name":"main hip roof","levels":[{"z":10.75,"outline":[[-22.3,-4],[22.5,-4],[22.5,7.8],[-22.3,7.8]]},{"z":11},{"z":13.85,"outline":[[-16.6,1.85],[16.8,1.85],[16.8,1.95],[-16.6,1.95]]}]},
+      {"name":"north pavilion walls","levels":[{"z":0,"outline":[[-5.3,2],[5.3,2],[5.3,10.7],[-5.3,10.7]]},{"z":10.9}]},
+      {"name":"north gable roof","levels":[{"z":10.75,"outline":[[-6,1.9],[6,1.9],[6,11.3],[-6,11.3]]},{"z":11},{"z":13.85,"outline":[[-0.05,1.9],[0.05,1.9],[0.05,11.3],[-0.05,11.3]]}]},
+      {"name":"north side walls","levels":[{"z":0,"outline":[[-21.6,6],[21.8,6],[21.8,10.1],[-21.6,10.1]]},{"z":7.9}]},
+      {"name":"north west lean-to roof","levels":[{"z":7.7,"outline":[[-21.9,7],[-5,7],[-5,10.6],[-21.9,10.6]]},{"z":7.9},{"z":8.6,"outline":[[-21.9,7],[-5,7],[-5,7.1],[-21.9,7.1]]}]},
+      {"name":"north east lean-to roof","levels":[{"z":7.7,"outline":[[5,7],[21.9,7],[21.9,10.6],[5,10.6]]},{"z":7.9},{"z":8.6,"outline":[[5,7],[21.9,7],[21.9,7.1],[5,7.1]]}]},
+      {"name":"south wing walls","levels":[{"z":0,"outline":[[-5.1,-18.5],[5.3,-18.5],[5.3,-3],[-5.1,-3]]},{"z":8}]},
+      {"name":"south hip roof","levels":[{"z":7.9,"outline":[[-5.8,-19.2],[5.9,-19.2],[5.9,-3],[-5.8,-3]]},{"z":8.1},{"z":11,"outline":[[0,-13.6],[0.1,-13.6],[0.1,-3],[0,-3]]}]},
+      {"name":"west annex walls","levels":[{"z":0,"outline":[[-7.4,-18.2],[-5,-18.2],[-5,-12.5],[-7.4,-12.5]]},{"z":4.5}]},
+      {"name":"west annex roof","levels":[{"z":4.3,"outline":[[-8,-18.7],[-5,-18.7],[-5,-12],[-8,-12]]},{"z":4.5},{"z":4.9,"outline":[[-5.1,-18.7],[-5,-18.7],[-5,-12],[-5.1,-12]]}]},
+      {"name":"chimney north east","box":[7.5,3.7,11,8.7,5,14.7]},
+      {"name":"chimney north west","box":[-8.8,3.8,11,-7.3,5.1,14.4]},
+      {"name":"chimney at the ridge","box":[7.5,0.4,12,8.5,2,15.1]},
+      {"name":"chimney south west","box":[-8.3,-1.4,11,-7.3,0,14.3]},
+      {"name":"chimney west end","box":[-21.4,3.7,10.9,-20.7,5,13.4]},
+      {"name":"chimney east end","box":[20.8,3.7,10.9,21.7,5,13.4]},
+      {"name":"chimney south wing","box":[-2.9,-18.6,8,-1.3,-17.8,10.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9d44b89af16f26a9ae7b6d0a9de06bd06011d2b448df5445fe2899e41795f334",
+      "today": "ee09391ce6491b8d5b8a7adc0addd550bb2ce3142856a6db8a9c9b8a61b917d0",
+      "points": "37a128a827fefc1748badd84a3f9dbb226e7b9b68d975c11c609c2bf77ab72fd"
+    },
+    "points": 101687,
+    "today": {
+      "wallM": 0.442,
+      "roofM": 0.092,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.219,
+      "roofM": 0.069,
+      "triangles": 344
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

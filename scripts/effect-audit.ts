@@ -225,6 +225,7 @@ export async function gatherRuns(
   return {
     runs: {
       dataset: worlds.datasetVersion,
+      simulation: worlds.simulation,
       asOf: worlds.asOf,
       comparison: auditRunOf(law, worlds),
       subjects: subjectRuns,
@@ -314,17 +315,23 @@ export async function main(
     const worlds = await openWorlds(src, { warn: io.err });
     const gathered = await gather(worlds, src);
     const { rows, flags } = auditOf(gathered.runs);
-    const dataset = gathered.runs.dataset;
-    const exit = auditExit(flags, verdicts, dataset);
-    const mine = verdicts.filter((v) => v.dataset === dataset);
-    const unmatched = unmatchedVerdicts(flags, verdicts, dataset);
+    const { dataset, simulation } = gathered.runs;
+    const exit = auditExit(flags, verdicts, simulation);
+    const mine = verdicts.filter((v) => v.simulation === simulation);
+    const unmatched = unmatchedVerdicts(flags, verdicts, simulation);
 
-    const lines: string[] = [];
+    // A fixture and an older version name none.
+    const answered =
+      simulation === null
+        ? `No verdict is matched: dataset ${dataset} names no simulation key, and each verdict ` +
+          'answers the key it names'
+        : `Simulation ${simulation}`;
+    const lines: string[] = simulation === null ? [answered] : [];
     const flagLines: string[] = [];
     let byLimit = 0;
     let without = 0;
     for (const f of flags) {
-      const v = answerOf(f.key, verdicts, dataset);
+      const v = answerOf(f.key, verdicts, simulation);
       const answer = !v ? 'no verdict or limit' : isStatedLimit(v) ? 'stated limit' : 'verdict';
       if (!v) without += 1;
       else if (isStatedLimit(v)) byLimit += 1;
@@ -334,7 +341,7 @@ export async function main(
       );
       lines.push(...flagDetailLines(gathered.runs, rows, f));
     }
-    const answers = answerLines(flags, verdicts, dataset);
+    const answers = answerLines(flags, verdicts, simulation);
     const unmatchedLines = unmatched.map(
       (v) => `${isStatedLimit(v) ? 'Stated limit' : 'Verdict'} matches no flag: ${v.key}`
     );
@@ -349,7 +356,7 @@ export async function main(
             flags,
             verdicts: mine.map((v) => ({
               ...v,
-              matched: flags.some((f) => verdictMatches(v, f.key, dataset))
+              matched: flags.some((f) => verdictMatches(v, f.key, simulation))
             })),
             lines
           },
@@ -359,6 +366,7 @@ export async function main(
       );
     } else {
       io.out(`Dataset ${dataset}`);
+      io.out(answered);
       for (const l of flagLines) io.out(l);
       for (const l of answers) io.out(l);
       for (const l of unmatchedLines) io.out(l);

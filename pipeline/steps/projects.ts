@@ -12,7 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import type { ParcelId } from '../../src/lib/data/parcel';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { ProjectHistory } from '../../src/lib/timelapse/types';
-import type { InvariantProfile } from '../config';
+import type { SimulationProfile } from '../config/simulation';
 import {
   parseConstructionVerified,
   type ConstructionVerifiedFile
@@ -46,7 +46,7 @@ import {
   spentByRecord
 } from '../lib/affordable-records/read';
 import { PROJECT_SOURCE_IDS, type ProjectSourceId, type RawRow } from '../project-records/types';
-import type { InvariantResult } from './check';
+import type { InvariantResult } from '../lib/invariant-result';
 
 /** The reviewed re-file pairs; absent means no review. */
 export const REFILES_JSON = resolve(import.meta.dirname, '../enrichment/refiles.json');
@@ -199,7 +199,7 @@ export async function writeProjectRecords(o: {
   derivedDir: string;
   multiphasePath: string;
   constructionVerifiedPath: string;
-  profile: InvariantProfile;
+  profile: SimulationProfile;
   asOf: Day;
   counts: Record<string, number>;
 }): Promise<{

@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ce3653d0-f649-49d0-b9f6-22251c5f55fc",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long walls under the main eaves",
+      "value": "in line with the end walls, 1.3 m behind the eaves",
+      "why": "the eaves hide them from the LiDAR"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.25 m",
+      "why": "the LiDAR shows only the top"
+    },
+    {
+      "what": "landing and landing roof thickness",
+      "value": "0.3 m",
+      "why": "the LiDAR shows only the top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45761.053,29762.667],"angle":0.1},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-8.22,-23.7,8.42,23.7]},{"z":8.3}]},
+      {"name":"main roof","levels":[{"z":7.8,"rect":[-9.5,-14.9,9.7,14.9]},{"z":8.05},{"z":12.85,"rect":[0.05,-14.9,0.15,14.9]}]},
+      {"name":"main roof, south end","levels":[{"z":7.85,"rect":[-8.22,-19.1,8.42,-14.9]},{"z":8.693},{"z":12.85,"rect":[0.05,-19.1,0.15,-14.9]}]},
+      {"name":"main roof, north end","levels":[{"z":7.85,"rect":[-8.22,14.9,8.42,19.1]},{"z":8.693},{"z":12.85,"rect":[0.05,14.9,0.15,19.1]}]},
+      {"name":"south wing roof","levels":[{"z":7.85,"rect":[-8.22,-25.1,8.42,-14.9]},{"z":8.1},{"z":9.4,"rect":[-8.22,-22.85,8.42,-14.9]},{"z":12,"rect":[-8.22,-19.05,8.42,-18.95]}]},
+      {"name":"north wing roof","levels":[{"z":7.85,"rect":[-8.22,14.9,8.42,25.1]},{"z":8.1},{"z":9.4,"rect":[-8.22,14.9,8.42,22.85]},{"z":12,"rect":[-8.22,18.95,8.42,19.05]}]},
+      {"name":"dormer west -8.3","levels":[{"z":8.2,"rect":[-7.75,-9.95,-3.2,-6.65]},{"z":10.35},{"z":11.1,"rect":[-7.75,-8.35,-3.2,-8.25]}]},
+      {"name":"dormer east -8.3","levels":[{"z":8.2,"rect":[3.4,-9.95,8,-6.65]},{"z":10.35},{"z":11.1,"rect":[3.4,-8.35,8,-8.25]}]},
+      {"name":"dormer west 0","levels":[{"z":8.2,"rect":[-7.75,-1.65,-3.2,1.65]},{"z":10.35},{"z":11.1,"rect":[-7.75,-0.05,-3.2,0.05]}]},
+      {"name":"dormer east 0","levels":[{"z":8.2,"rect":[3.4,-1.65,8,1.65]},{"z":10.35},{"z":11.1,"rect":[3.4,-0.05,8,0.05]}]},
+      {"name":"dormer west 8.3","levels":[{"z":8.2,"rect":[-7.75,6.65,-3.2,9.95]},{"z":10.35},{"z":11.1,"rect":[-7.75,8.25,-3.2,8.35]}]},
+      {"name":"dormer east 8.3","levels":[{"z":8.2,"rect":[3.4,6.65,8,9.95]},{"z":10.35},{"z":11.1,"rect":[3.4,8.25,8,8.35]}]},
+      {"name":"chimney","box":[-2.6,22.5,8,-0.6,23.8,13.5]},
+      {"name":"north landing","box":[-9.4,14.5,4.6,-8,19.8,4.85]},
+      {"name":"north landing roof","box":[-9.4,17.4,8.7,-8,20.6,9]},
+      {"name":"south landing","box":[-9.4,-20.6,4.6,-8,-17.4,4.9]},
+      {"name":"south landing roof","box":[-9.4,-20.6,8.7,-8,-17.3,9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "497bd1d7169909259cfe7dd1b4ebefcc4bdcad8d4cc03b5b94bc74a3e0d71270",
+      "today": "9709c5896d63e8b7b3e61e0cba906db2059f341e2437e60f37bb89e58a67cce2",
+      "points": "5f8b5d23b08384fb46da981e714ca56d56fbf0fa941e694b2dbb8781080218de"
+    },
+    "points": 80835,
+    "today": {
+      "wallM": 0.301,
+      "roofM": 0.058,
+      "triangles": 256
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.051,
+      "triangles": 344
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

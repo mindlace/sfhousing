@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "39d48233-d7f4-478f-9ad2-0b01b0c46630",
+  "lots": ["3572012","3572024"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lean-to walls",
+      "value": "solid to the ground",
+      "why": "the points show the roofs; few reach the walls below them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51095.456,25569.85],"angle":4.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"west hall","levels":[{"z":0,"outline":[[-17.9,-20.9],[0.9,-20.9],[0.9,15.7],[-17.9,15.7]]},{"z":6.17,"outline":[[-17.9,-20.9],[0.9,-20.9],[0.9,15.7],[-17.9,15.7]]},{"z":6.91,"outline":[[-8.65,-20.9],[-8.55,-20.9],[-8.55,15.7],[-8.65,15.7]]}]},
+      {"name":"east hall","levels":[{"z":0,"outline":[[0.9,-3.3],[22,-3.3],[22,15.7],[0.9,15.7]]},{"z":6.2,"outline":[[0.9,-3.3],[22,-3.3],[22,15.7],[0.9,15.7]]},{"z":6.93,"outline":[[0.9,6.15],[22,6.15],[22,6.25],[0.9,6.25]]}]},
+      {"name":"south lean-to","levels":[{"z":0,"outline":[[0.9,-6.2],[22,-6.2],[22,-3.3],[0.9,-3.3]]},{"z":4.88,"outline":[[0.9,-6.2],[22,-6.2],[22,-3.3],[0.9,-3.3]]},{"z":5.14,"outline":[[0.9,-3.4],[22,-3.4],[22,-3.3],[0.9,-3.3]]}]},
+      {"name":"yard lean-to","levels":[{"z":0,"outline":[[0.9,-20.9],[4,-20.9],[4,-3.3],[0.9,-3.3]]},{"z":4.86,"outline":[[0.9,-20.9],[4,-20.9],[4,-3.3],[0.9,-3.3]]},{"z":5.12,"outline":[[0.9,-20.9],[1,-20.9],[1,-3.3],[0.9,-3.3]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bccc67bd010d466b6269493a7fa8514460c9dff42ed7ac285af6ccf08f584c1a",
+      "today": "34e9643772275c9df2831b8e611d5c5beae9e5b75b040e0ef24d4d7498514f53",
+      "points": "422aaf2e575e0f889a75d7a51ef07d50323d2ce6539b3bdf22881e472596b6f2"
+    },
+    "points": 81995,
+    "today": {
+      "wallM": 1.02,
+      "roofM": 0.319,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.881,
+      "roofM": 0.209,
+      "triangles": 66
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

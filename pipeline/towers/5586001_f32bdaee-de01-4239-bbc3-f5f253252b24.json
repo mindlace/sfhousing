@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f32bdaee-de01-4239-bbc3-f5f253252b24",
+  "lots": ["5586001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points give the height and the outer face only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52214.624,22846.34],"angle":19.5},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"main roof","levels":[{"z":0,"outline":[[-80,-14.8],[80,-14.8],[80,10.6],[-80,10.6]]},{"z":5.35},{"z":5.95,"outline":[[-80,10.5],[80,10.5],[80,10.6],[-80,10.6]]}]},
+      {"name":"north bay","levels":[{"z":0,"outline":[[-80,10.5],[80,10.5],[80,15.8],[-80,15.8]]},{"z":6.65}]},
+      {"name":"south parapet","box":[-80,-14.8,0,80,-14.5,6.3]},
+      {"name":"north parapet","box":[-80,15.5,0,80,15.8,7.6]},
+      {"name":"west parapet","box":[-80,-14.8,0,-79.7,10.5,6.3]},
+      {"name":"east parapet","box":[79.7,-14.8,0,80,10.5,6.3]},
+      {"name":"west parapet, north bay","box":[-80,10.5,0,-79.7,15.8,7.6]},
+      {"name":"east parapet, north bay","box":[79.7,10.5,0,80,15.8,7.6]},
+      {"name":"fire wall","box":[3.7,-14.8,0,4.1,15.8,6.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "736204222903febfe6cf84e5f65f9c234a6cf106bb282aba6a9aa4277452b300",
+      "today": "46f9284ad3a263bc7699362508fbe7ba867c6a79a3cae0b6558bfd2f881759e1",
+      "points": "65ae144a1b1e67730697d876218f65e76536659ee2a2b82c35d75c3db95413b4"
+    },
+    "points": 443172,
+    "today": {
+      "wallM": 0.377,
+      "roofM": 0.323,
+      "triangles": 34
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.105,
+      "triangles": 84
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

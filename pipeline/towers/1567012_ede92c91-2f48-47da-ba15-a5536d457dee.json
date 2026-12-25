@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ede92c91-2f48-47da-ba15-a5536d457dee",
+  "lots": ["1567012"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice underside",
+      "value": "9.1 m",
+      "why": "the points show its top at 9.45 m, not its underside"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.7 m",
+      "why": "read from the top of the points, blurred by the mast stays at the corners"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45032.7,26952.331],"angle":3.2},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-10.2,-14.6,11.65,14.3]},{"z":9.85}]},
+      {"name":"cornice","levels":[{"z":9.1,"rect":[-11.1,-15.4,12.3,15]},{"z":9.45}]},
+      {"name":"parapet","levels":[{"z":9.2,"outline":[[-10.5,-14.8],[11.9,-14.8],[11.9,14.6],[-10.5,14.6]],"holes":[[[-9.8,-14.1],[11.2,-14.1],[11.2,13.9],[-9.8,13.9]]]},{"z":10.6}]},
+      {"name":"skylight","box":[-0.4,-8.45,9.7,1.6,-6.75,10.9]},
+      {"name":"skylight","box":[-0.4,-1,9.7,1.6,0.7,10.9]},
+      {"name":"skylight","box":[-0.4,6.65,9.7,1.6,8.35,10.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0299f83c717ac81c5095a1b231945f51a6a9782ca06683d6824f6bac407351e3",
+      "today": "24f091250f96276c3949c8e0c0000242251cd06d63f8a0aa05267782d11e811c",
+      "points": "c2ac88f0b14a1e6bdee9ef091a9728d672e3c1e457c1a28e1b4fcc39dfa4db33"
+    },
+    "points": 73751,
+    "today": {
+      "wallM": 0.602,
+      "roofM": 0.258,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.146,
+      "triangles": 108
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.079,
+    "pastSilentShare": 0
+  }
+}

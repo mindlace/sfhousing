@@ -1767,7 +1767,6 @@ describe('build and the building-solids lock entry', () => {
         derivedRoot: join(outRoot, 'derived'),
         datasetVersion: 'fixture-0',
         builtAt: '2026-10-10T00:00:00.000Z',
-        profile: FIXTURE_PROFILE,
         skipTiles: true
       });
       await expect(run).rejects.toBeInstanceOf(BuildError);
@@ -1793,7 +1792,6 @@ describe('build with --skip-tiles', () => {
         derivedRoot: join(outRoot, 'derived'),
         datasetVersion: 'fixture-0',
         builtAt: '2026-10-10T00:00:00.000Z',
-        profile: FIXTURE_PROFILE,
         skipTiles: true
       });
       const report = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')) as {

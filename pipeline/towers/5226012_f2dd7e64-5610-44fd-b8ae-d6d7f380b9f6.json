@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f2dd7e64-5610-44fd-b8ae-d6d7f380b9f6",
+  "lots": ["5226012"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show only the tops of the two roofs that pass the south wall"
+    },
+    {
+      "what": "walls between the ranges",
+      "value": "straight down from the roof edges",
+      "why": "the inner walls are hidden under the lower roofs"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53304.266,23346.913],"angle":-35.6},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hipped hall","levels":[{"z":0,"outline":[[-23.4,-19],[7,-19],[7,11.3],[-23.4,11.3]]},{"z":5.4}]},
+      {"name":"south hip","levels":[{"z":5,"outline":[[-22.4,-18.2],[6.4,-18.2],[6.4,-3.6],[-22.4,-3.6]]},{"z":5.4},{"z":7,"outline":[[-17.5,-11.35],[1.5,-11.35],[1.5,-11.25],[-17.5,-11.25]]}]},
+      {"name":"north hip","levels":[{"z":5,"outline":[[-22.4,-3.6],[6.4,-3.6],[6.4,10.6],[-22.4,10.6]]},{"z":5.4},{"z":7,"outline":[[-17.5,3.85],[1.5,3.85],[1.5,3.95],[-17.5,3.95]]}]},
+      {"name":"west parapet","box":[-23.4,-19,5,-22.9,11.3,6]},
+      {"name":"south parapet","box":[-23.4,-19,5,7,-18.5,6]},
+      {"name":"east parapet","box":[6.5,-19,5,7,-8,6]},
+      {"name":"north range","levels":[{"z":0,"outline":[[-23.4,11],[6.7,11],[6.7,17.7],[-23.4,17.7]]},{"z":7.25},{"z":7.55,"outline":[[-23.4,11],[6.7,11],[6.7,11.1],[-23.4,11.1]]}]},
+      {"name":"high range","levels":[{"z":0,"outline":[[6.7,-8],[15.8,-8],[15.8,21.8],[12.1,21.8],[12.1,17.7],[6.7,17.7]]},{"z":7.8}]},
+      {"name":"lean-to","levels":[{"z":0,"outline":[[15.5,-8],[22.5,-8],[22.5,21.8],[15.5,21.8]]},{"z":3.9},{"z":4.95,"outline":[[15.5,-8],[15.6,-8],[15.6,21.8],[15.5,21.8]]}]},
+      {"name":"lean-to parapet","box":[22.1,-8,3.5,22.6,21.8,4.8]},
+      {"name":"office","box":[6.5,-19,0,12.4,-7.5,4.95]},
+      {"name":"office eave","box":[6.9,-19.8,4.65,12.4,-18.5,4.95]},
+      {"name":"corner room","box":[12,-19,0,22.4,-7.5,3.4]},
+      {"name":"corner room eave","box":[12.4,-19.8,3.1,22.4,-18.5,3.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "65f1dd30ba7096ab5c35fd3ab824010eda12de46f0b58391bd74328a633d8de0",
+      "today": "14c052321167cd78c020706e28346c60b258473b99b056e4544a0e4444af5a0e",
+      "points": "0b410e77a2191b291a3e9b4438a0eb5f44a688e055527d88fec0ec16f2c91641"
+    },
+    "points": 128586,
+    "today": {
+      "wallM": 0.359,
+      "roofM": 0.893,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.142,
+      "triangles": 156
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}
