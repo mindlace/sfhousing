@@ -32,7 +32,7 @@ import {
   transferAll,
   type SizeOf
 } from '../lib/content-upload';
-import { codePathsDirty } from '../lib/version';
+import { keyFilesDirty } from '../lib/version';
 import { lockSha256, rawPath, type Lock } from '../lib/lock';
 import { contentTypeFor, type R2Target } from '../lib/r2';
 
@@ -75,7 +75,7 @@ export interface UploadArgs {
   log?: (s: string) => void;
   /**
    * Repo root for the dirty-tree guard: when set (and not `local`), an upload is refused while
-   * the code-hash paths have uncommitted changes, since the built version would match no commit.
+   * files the dataset version covers have uncommitted changes: the version would match no commit.
    */
   repoRoot?: string;
   /** Local R2 (fixtures, dev loads): exempt from the dirty-tree guard and the scratch refusal. */
@@ -197,10 +197,10 @@ export async function upload(a: UploadArgs): Promise<number> {
     return 1;
   }
   if (a.repoRoot !== undefined && !a.local) {
-    const dirty = await codePathsDirty(a.repoRoot);
+    const dirty = await keyFilesDirty(a.repoRoot);
     if (dirty.length > 0) {
-      log('refusing to upload: uncommitted changes under the code-hash paths, so this dataset');
-      log('version matches no commit. Commit them, rebuild, then upload:');
+      log('refusing to upload: uncommitted changes to files the dataset version covers, so it');
+      log('matches no commit. Commit them, rebuild, then upload:');
       for (const d of dirty) log(d);
       return 1;
     }

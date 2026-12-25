@@ -148,7 +148,7 @@ The entry's `upstreamVersion` (`boxes/2 code=… config=… overture-buildings=�
 
 One lock per key (`boxes-index/<key>.lock`, created with the directory) lets two worktrees with the same key run one derivation: the second waits (`boxes: waiting for pid <pid> on <host> (<key12>)`), then reuses the result. A lock whose holder is dead on this host, or that cannot be parsed, is removed; one that is never stale (a reused pid, or a holder on another host) is cleared by deleting `boxes-index/<key>.lock` by hand. Both source locks are read again after the wait; when the key changed, `boxes` runs in full. `cache import` writes the record for a lock entry whose files verify, so a machine's first `boxes` after the move reuses the old run.
 
-The boxes code stays under `pipeline/`, inside the dataset-version hash, although `build` never runs it. Everything under `pipeline/` is hashed except `pipeline/test/` (tests and the mini fixture, which live builds never read; `EXCLUDE_PATHS` in `pipeline/lib/version.ts`). The exclusion stays that narrow: a misfiled one could let code that `build` reads change without a version change, and `upload` would then refuse the rebuilt version (V13) while staging served the old bytes. The cost is that a boxes-only edit needs a dataset upload, which the tuning loop does anyway.
+`build` never runs the boxes code, so an edit of it moves no key and no dataset version until `boxes` has run and locked a new artifact: the map group's key holds the `building-boxes` entry whole. What `build` does read of the artifact (`pipeline/lib/lidar/artifact.ts` and what it imports) is in the map's key ([pipeline.md](pipeline.md), Lock and datasetVersion).
 
 ## Derived files
 

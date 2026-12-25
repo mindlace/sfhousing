@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PATHS } from '../pipeline/lib/version';
+import { keyFiles } from '../pipeline/lib/version';
 import { CannotRun } from './lib/cannot-run';
 import { GROUP_ENTRIES } from './group/key';
 import { HISTORY_PROJECTS_ENTRIES, HISTORY_THINGS_ENTRIES } from './history/key';
@@ -118,7 +118,7 @@ describe("the record's boundaries", () => {
   });
 
   it('stays outside the dataset version', () => {
-    expect(PATHS.filter((p) => p === 'reference' || p.startsWith('reference/'))).toEqual([]);
+    expect(keyFiles(repoRoot).filter((f) => f.startsWith('reference/'))).toEqual([]);
     const walked = filesUnder(['pipeline', 'src']);
     expect(walked.length).toBeGreaterThan(100);
     expect(walked.filter(importsReference)).toEqual([]);

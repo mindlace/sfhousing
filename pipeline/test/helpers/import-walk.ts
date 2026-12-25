@@ -16,53 +16,6 @@ function resolveSpecifier(root: string, fromFile: string, specifier: string): st
   return hit === undefined ? '' : relative(root, hit).split('\\').join(posix.sep);
 }
 
-/**
- * Every module reachable from `entries` through static imports, type-only imports,
- * `export … from` and literal `import('…')`. Only `.ts` files are parsed; a resolved `.json` or
- * `.svelte` is a leaf. Package specifiers are not followed. Paths are repo-relative and posix.
- */
-export function reachedModules(
-  root: string,
-  entries: readonly string[]
-): { modules: Set<string>; unresolved: string[] } {
-  const modules = new Set<string>();
-  const unresolved: string[] = [];
-  const queue = [...entries];
-  while (queue.length > 0) {
-    const file = queue.pop() as string;
-    if (modules.has(file)) continue;
-    modules.add(file);
-    if (!file.endsWith('.ts')) continue;
-    const text = readFileSync(join(root, file), 'utf8');
-    for (const ref of ts.preProcessFile(text, true, true).importedFiles) {
-      const hit = resolveSpecifier(root, file, ref.fileName);
-      if (hit === null) continue;
-      if (hit === '') unresolved.push(`${ref.fileName} in ${file}`);
-      else queue.push(hit);
-    }
-  }
-  return { modules, unresolved };
-}
-
-const covers = (entry: string, mod: string): boolean =>
-  entry.endsWith('.ts') ? mod === entry : mod === entry || mod.startsWith(`${entry}/`);
-
-/**
- * What is wrong between `paths` and the modules `entry` reaches: a reached module outside
- * `pipeline/` under no entry, an entry that covers no reached module, an unresolved specifier.
- */
-export function pathsProblems(root: string, entry: string, paths: readonly string[]): string[] {
-  const { modules, unresolved } = reachedModules(root, [entry]);
-  const outside = [...modules]
-    .filter((m) => !m.startsWith('pipeline/') && !paths.some((p) => covers(p, m)))
-    .sort()
-    .map((m) => `module outside PATHS: ${m}`);
-  const idle = paths
-    .filter((p) => ![...modules].some((m) => covers(p, m)))
-    .map((p) => `PATHS entry reaches no module: ${p}`);
-  return [...outside, ...idle, ...unresolved.map((u) => `unresolved import: ${u}`)];
-}
-
 /** The specifiers of `text`'s imports and re-exports that carry runtime code (not `import type`). */
 function runtimeSpecifiers(text: string): string[] {
   const source = ts.createSourceFile('m.ts', text, ts.ScriptTarget.Latest, false);

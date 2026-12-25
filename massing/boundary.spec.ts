@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { PATHS } from '../pipeline/lib/version';
+import { keyFiles } from '../pipeline/lib/version';
 import { importsOf as importsOfIn } from '../reference/lib/imports';
 import { repoRoot, sameFile, tsFilesUnder, under } from './test/walk';
 
@@ -48,7 +48,7 @@ const importsMassing = (f: string): boolean => importsOf(f).some((t) => under(t,
 
 describe("the massing judge's boundaries", () => {
   it('stays outside the dataset version', () => {
-    expect(PATHS.filter((p) => p === 'massing' || p.startsWith('massing/'))).toEqual([]);
+    expect(keyFiles(repoRoot).filter((f) => f.startsWith('massing/'))).toEqual([]);
     const walked = filesUnder(['src', 'pipeline']);
     expect(walked.length).toBeGreaterThan(100);
     expect(walked.filter(importsMassing)).toEqual([]);

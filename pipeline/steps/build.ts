@@ -34,8 +34,7 @@ import {
 } from '../lib/solids/artifact';
 import {
   boxesCodeHash,
-  codeTreeHash,
-  computeDatasetVersion,
+  datasetVersion as versionOf,
   groundCodeHash,
   roofFitsCodeHash,
   solidsCodeHash
@@ -162,13 +161,7 @@ export async function build(
   // Ground made for another basemap would have its shores and lakes in the wrong places.
   const groundProblem = groundLockProblem(lock);
   if (groundProblem) throw new BuildError(groundProblem);
-  const datasetVersion =
-    opts.datasetVersion ??
-    computeDatasetVersion({
-      lock,
-      codeHash: await codeTreeHash(REPO_ROOT),
-      toolVersions: TOOL_VERSIONS
-    });
+  const datasetVersion = opts.datasetVersion ?? versionOf(REPO_ROOT, lock);
   const mode = buildMode(datasetVersion);
   const fixtureMode = mode === 'fixture';
   // The non-gated inputs, code and config only warn, and only off fixture builds (plan Decisions:

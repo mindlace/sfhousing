@@ -10,7 +10,7 @@ export const STAGING_ORIGIN = 'https://sfhousing-staging.mindlace.net';
 export const PRODUCTION_ORIGIN = 'https://sfhousing.mindlace.net';
 export const IMMUTABLE = 'public, max-age=31536000, immutable';
 
-/** Every pinned tool: part of the dataset version, printed in the report. */
+/** Every pinned tool, printed in the report; a group's key holds the ones it runs. */
 export const TOOL_VERSIONS = { ...MAP_TOOL_VERSIONS, ...SHARED_TOOL_VERSIONS } as const;
 
 /** The bounds only the invariants read (`check`). */

@@ -110,6 +110,14 @@ describe('versionCommand', () => {
     expect(calls.length).toBe(0);
     expect(err.join('\n')).toContain('pipeline/a.ts');
   });
+  it('--check asks for the version while only code outside the keys has changed', async () => {
+    const { dir, err, io } = setup();
+    writeFileSync(join(dir, 'pipeline/cli.ts'), 'export const c = 2;\n');
+    const { f, calls } = fakeFetch([200]);
+    expect(await versionCommand({ repoRoot: dir, check: O, fetch: f, delayMs: 0, ...io })).toBe(0);
+    expect(calls.length).toBe(1);
+    expect(err).toEqual([]);
+  });
   it('--check reports unreachable without the recipe', async () => {
     const { dir, err, io } = setup();
     const { f } = fakeFetch(['throw']);

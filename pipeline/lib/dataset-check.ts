@@ -1,4 +1,4 @@
-import { codePathsDirty, treeDatasetVersion } from './version';
+import { keyFilesDirty, treeDatasetVersion } from './version';
 
 export type Served = 'served' | 'missing' | 'unreachable';
 
@@ -55,16 +55,16 @@ export async function versionCommand(a: {
 }): Promise<number> {
   const v = await treeDatasetVersion(a.repoRoot);
   a.out(v);
-  const dirty = await codePathsDirty(a.repoRoot);
+  const dirty = await keyFilesDirty(a.repoRoot);
   if (a.check === undefined) {
     if (dirty.length > 0)
       a.err(
-        'uncommitted changes under the code-hash paths; the committed tree computes a different version'
+        'uncommitted changes to files the dataset version covers; the committed tree computes a different version'
       );
     return 0;
   }
   if (dirty.length > 0) {
-    a.err('uncommitted changes under the code-hash paths; commit them first:');
+    a.err('uncommitted changes to files the dataset version covers; commit them first:');
     for (const d of dirty) a.err(d);
     return 1;
   }
