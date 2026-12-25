@@ -18,6 +18,7 @@ import {
   terrariumRgb,
   writeTerrain
 } from '../lib/ground/terrain';
+import { SOLIDS_ID } from '../lib/solids/artifact';
 import { readLock, writeLock } from '../lib/lock';
 import { NodeFileSource, archiveTiles } from '../lib/pmtiles-file';
 import { build } from '../steps/build';
@@ -246,8 +247,8 @@ describe('build without a ground-surface artifact', () => {
   it('warns, and writes neither file nor manifest key', async () => {
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const lockPath = join(dir, 'sources.lock.json');
-    // The fronts are made from the ground, so a lock without it has none.
-    const made = [GROUND_ID, FRONTS_ID];
+    // The fronts are made from the ground and the solids from both, so a lock without it has none.
+    const made = [GROUND_ID, FRONTS_ID, SOLIDS_ID];
     writeLock(lockPath, { sources: lock.sources.filter((s) => !made.includes(s.id)) });
     const { outDir, results } = await build({
       lockPath,
