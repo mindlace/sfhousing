@@ -76,9 +76,12 @@ export default defineConfig({
           exclude: ['src/**/*.svelte.{test,spec}.ts']
         }
       },
-      clientTestConfig({ perf: true }),
+      // Standalone like the client project: an inline project inherits this file unless told not to,
+      // which would load SvelteKit into it.
+      { ...clientTestConfig({ perf: true }), extends: false },
       // Data pipeline: standalone (no SvelteKit config); imports src/lib/data by relative path.
       {
+        extends: false,
         plugins: [srcLibForSrc],
         test: {
           name: 'pipeline',

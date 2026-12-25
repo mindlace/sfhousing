@@ -27,8 +27,8 @@ describe('NoticeStack', () => {
     await expect.element(page.getByText('Second notice')).toBeVisible();
     const status = page.getByRole('status');
     expect(status.elements()).toHaveLength(1);
-    await expect.element(status).toHaveTextContent('First notice');
-    await expect.element(status).toHaveTextContent('Second notice');
+    await expect.element(status).toMatchTextContent('First notice');
+    await expect.element(status).toMatchTextContent('Second notice');
     expect(status.element().querySelector('ul, li')).toBeNull();
   });
 
@@ -39,12 +39,12 @@ describe('NoticeStack', () => {
     await expect.element(status).toBeInTheDocument();
     await expect.element(status).toHaveAttribute('role', 'status');
     await expect.element(status).toHaveAttribute('aria-live', 'polite');
-    await expect.element(status).toHaveTextContent('');
+    await expect.element(status).toMatchTextContent('');
     expect(page.getByRole('button', { name: 'Dismiss' }).elements()).toHaveLength(0);
     const node = status.element();
 
     await rerender({ notices: [{ id: 'n3', text: 'Arrived later' }], ondismiss: () => {} });
-    await expect.element(status).toHaveTextContent('Arrived later');
+    await expect.element(status).toMatchTextContent('Arrived later');
     expect(status.element()).toBe(node);
   });
 

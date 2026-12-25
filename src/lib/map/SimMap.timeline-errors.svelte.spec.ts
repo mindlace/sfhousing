@@ -41,7 +41,7 @@ describe('SimMap timeline start-up errors', { timeout: 30_000 }, () => {
     const handle = screen.component as unknown as SimMapHandle;
     handle.applyTimeline(timelineSmall);
     await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('error');
-    await expect.element(page.getByRole('alert')).toHaveTextContent(ERROR_COPY);
+    await expect.element(page.getByRole('alert')).toMatchTextContent(ERROR_COPY);
     expect(error).toHaveBeenCalledWith('[map] failed to start', expect.anything());
     expect(handle.getMap()).toBeNull();
     // Later updates are dropped, not queued for a controller that will never exist.

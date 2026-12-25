@@ -20,7 +20,7 @@ const data = {
 describe('/about', () => {
   it('the page: h1 About this model, the intro, the four parts in order, the source code link', async () => {
     render(Page, { data });
-    await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent(ABOUT_TITLE);
+    await expect.element(page.getByRole('heading', { level: 1 })).toMatchTextContent(ABOUT_TITLE);
     expect(ABOUT_TITLE).toBe('About this model');
     await expect.element(page.getByText(ABOUT_INTRO)).toBeInTheDocument();
     const h2 = [...document.querySelectorAll('h2')].map((h) => h.textContent?.trim());

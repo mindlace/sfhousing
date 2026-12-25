@@ -145,7 +145,7 @@ describe('SimPage and the outlook', () => {
       game: gameWith({ phase: 'runs', round: 1 }, { storage: mem })
     });
     expect('world' in w().lastOf('openTimeline')!).toBe(false);
-    await expect.element(bar()).toHaveTextContent('Controller, low growth');
+    await expect.element(bar()).toMatchTextContent('Controller, low growth');
     await bar().click();
     expect(select().elements()).toHaveLength(0);
     expect(storedDoc(mem).world).toEqual(named('tariffs-end'));
@@ -204,7 +204,7 @@ describe('SimPage and the outlook', () => {
     await select().selectOptions('Tariffs end');
     await expect.poll(() => w().lastOf('setPolicy')?.world).toEqual(named('tariffs-end'));
     emit(errorMsg(w().lastOf('setPolicy')!.rev, 'bad-request'));
-    await expect.element(bar()).toHaveTextContent('Controller, low growth');
+    await expect.element(bar()).toMatchTextContent('Controller, low growth');
     await expect.element(select()).toHaveValue('controller-low');
   });
 });

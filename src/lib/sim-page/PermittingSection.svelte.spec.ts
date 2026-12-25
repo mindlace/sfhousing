@@ -62,7 +62,7 @@ describe('PermittingSection', () => {
     expect(store.undoLabel).toBe("Timelines: Permits at San Diego's pace");
     await expect
       .element(page.getByTestId('timing-label'))
-      .toHaveTextContent("Permits at San Diego's pace");
+      .toMatchTextContent("Permits at San Diego's pace");
     expect(announce).toHaveBeenCalledWith("Timelines: Permits at San Diego's pace");
   });
 

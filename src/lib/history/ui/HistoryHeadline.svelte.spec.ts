@@ -16,8 +16,8 @@ describe('HistoryHeadline', () => {
     await render(HistoryHeadline, { at: AT });
     expect(FIRST).toBe('1,204 homes completed in the last 12 months');
     expect(REST).toBe('61 removed · 5,310 under way · 293 stalled');
-    await expect.element(page.getByTestId('history-headline-first')).toHaveTextContent(FIRST);
-    await expect.element(page.getByTestId('history-headline-rest')).toHaveTextContent(REST);
+    await expect.element(page.getByTestId('history-headline-first')).toMatchTextContent(FIRST);
+    await expect.element(page.getByTestId('history-headline-rest')).toMatchTextContent(REST);
     await expect.element(page.getByTestId('history-headline-toggle')).not.toBeVisible();
   });
 
@@ -32,7 +32,7 @@ describe('HistoryHeadline', () => {
     await toggle.click();
     await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect.element(page.getByTestId('history-headline-more')).toBeVisible();
-    await expect.element(page.getByTestId('history-headline-more')).toHaveTextContent(REST);
+    await expect.element(page.getByTestId('history-headline-more')).toMatchTextContent(REST);
     // Escape closes it, focus on the button.
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByTestId('history-headline-more')).not.toBeVisible();

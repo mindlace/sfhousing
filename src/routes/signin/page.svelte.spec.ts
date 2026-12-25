@@ -157,7 +157,7 @@ test('shows the dev link in the sent state when the server returned one', async 
     Page,
     props({}, { sent: true, devLink: 'http://localhost/api/auth/magic-link/verify?token=t' })
   );
-  await expect.element(screen.getByTestId('dev-link')).toHaveTextContent(AUTH_COPY.devLink);
+  await expect.element(screen.getByTestId('dev-link')).toMatchTextContent(AUTH_COPY.devLink);
 });
 
 test('google error routes through the status node with error tone', async () => {
@@ -210,7 +210,7 @@ test('shows the post-reset confirmation when arriving with ?reset=1', async () =
   const screen = await render(Page, props({ reset: true }));
   await expect
     .element(screen.getByTestId('reset-done'))
-    .toHaveTextContent(AUTH_COPY.passwordResetDone);
+    .toMatchTextContent(AUTH_COPY.passwordResetDone);
 });
 
 test('default methods render no password field, no passkey button, no Google button', async () => {
@@ -297,7 +297,7 @@ test('with no sign-in method in effect renders its heading and no form', async (
   const screen = await render(Page, props({ methods: [] }));
   await expect
     .element(screen.getByRole('heading', { level: 1 }))
-    .toHaveTextContent(AUTH_COPY.signIn);
+    .toMatchTextContent(AUTH_COPY.signIn);
   expect(screen.container.querySelector('form')).toBeNull();
   expect(screen.container.querySelector('#identifier')).toBeNull();
   expect(screen.getByTestId('sendlink-submit').elements()).toHaveLength(0);
@@ -316,7 +316,7 @@ test('with password but no magic link: the password field shows and posts to sig
 test('a failed magic link shows one line in the status under the heading', async () => {
   const screen = await render(Page, props({ methods: ['magic-link'], linkError: true }));
   const status = screen.getByTestId('form-status');
-  await expect.element(status).toHaveTextContent(AUTH_COPY.linkFailed);
+  await expect.element(status).toMatchTextContent(AUTH_COPY.linkFailed);
   await expect.element(status).toHaveAttribute('data-tone', 'error');
   expect(status.element().textContent).not.toContain(AUTH_COPY.googleError);
 });

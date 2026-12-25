@@ -55,16 +55,16 @@ describe('PolicyDetails', () => {
     await expect
       .element(pane.getByRole('heading', { name: 'Taller near Muni Metro' }))
       .toBeVisible();
-    await expect.element(pane).toHaveTextContent('Zoning · off · New');
-    await expect.element(pane).toHaveTextContent('Stops');
-    await expect.element(pane).toHaveTextContent('Muni Metro');
-    await expect.element(pane).toHaveTextContent('Within 402 m');
-    await expect.element(pane).toHaveTextContent('6 stories (65 ft)');
-    await expect.element(pane).toHaveTextContent('402 to 805 m');
-    await expect.element(pane).toHaveTextContent('5 stories (55 ft)');
-    await expect.element(pane).toHaveTextContent('When');
-    await expect.element(pane).toHaveTextContent(/, no end/);
-    await expect.element(pane).toHaveTextContent('Editable after a win with it on.');
+    await expect.element(pane).toMatchTextContent('Zoning · off · New');
+    await expect.element(pane).toMatchTextContent('Stops');
+    await expect.element(pane).toMatchTextContent('Muni Metro');
+    await expect.element(pane).toMatchTextContent('Within 402 m');
+    await expect.element(pane).toMatchTextContent('6 stories (65 ft)');
+    await expect.element(pane).toMatchTextContent('402 to 805 m');
+    await expect.element(pane).toMatchTextContent('5 stories (55 ft)');
+    await expect.element(pane).toMatchTextContent('When');
+    await expect.element(pane).toMatchTextContent(/, no end/);
+    await expect.element(pane).toMatchTextContent('Editable after a win with it on.');
     const link = page.getByRole('link', { name: 'SB 79 (2025), Tier 2' });
     await expect.element(link).toHaveAttribute('href', expect.stringContaining('leginfo'));
     expect(pane.element().querySelectorAll('input, select, [role=switch]')).toHaveLength(0);
@@ -72,13 +72,15 @@ describe('PolicyDetails', () => {
 
   it('on reads "on"', async () => {
     setup({ ...metro, on: true });
-    await expect.element(page.getByTestId('policy-details')).toHaveTextContent('Zoning · on · New');
+    await expect
+      .element(page.getByTestId('policy-details'))
+      .toMatchTextContent('Zoning · on · New');
   });
 
   it('a money policy gives its rules in a line', async () => {
     setup(bond, 'housing-bond');
     const pane = page.getByTestId('policy-details');
-    await expect.element(pane).toHaveTextContent('Public money · off · New');
+    await expect.element(pane).toMatchTextContent('Public money · off · New');
     // The entry's line, once, and no Rules row repeating it.
     const text = pane.element().textContent ?? '';
     const line = 'A City bond for affordable homes, repaid over 20 years.';

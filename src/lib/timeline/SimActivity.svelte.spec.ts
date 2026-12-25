@@ -168,7 +168,7 @@ describe('SimActivity', () => {
     expect(region.element().textContent!.trim()).toBe('');
     await r.rerender(props({ refusal: words, ondismissrefusal }));
     const card = region.element().querySelector('[data-shape]')!;
-    await expect.element(region).toHaveTextContent(words);
+    await expect.element(region).toMatchTextContent(words);
     expect(card.getAttribute('data-shape')).toBe('card');
     // Under the starters, and its own words only: no second live region inside it.
     const list = page.getByRole('list', { name: 'Try one:' }).element();

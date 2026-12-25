@@ -46,7 +46,7 @@ describe('AuthenticationPane', () => {
     await vi.waitFor(() => expect(passkey.deletePasskey).toHaveBeenCalledWith({ id: 'pk1' }));
     await expect
       .element(screen.getByTestId('passkey-status'))
-      .toHaveTextContent(ACCOUNT_COPY.passkeyRemoved);
+      .toMatchTextContent(ACCOUNT_COPY.passkeyRemoved);
   });
 
   it('shows connected Google state', async () => {
@@ -183,7 +183,7 @@ describe('AuthenticationPane', () => {
     await vi.waitFor(() => expect(passkey.addPasskey).toHaveBeenCalled());
     await expect
       .element(screen.getByTestId('passkey-status'))
-      .toHaveTextContent(ACCOUNT_COPY.passkeyAdded);
+      .toMatchTextContent(ACCOUNT_COPY.passkeyAdded);
   });
 
   it('a failed removal error replaces the status, and a later successful add replaces the error', async () => {
@@ -198,12 +198,12 @@ describe('AuthenticationPane', () => {
     await screen.getByRole('button', { name: removePasskeyNamed(passkeyName) }).click();
     await vi.waitFor(() => expect(passkey.deletePasskey).toHaveBeenCalled());
     const status = screen.getByTestId('passkey-status');
-    await expect.element(status).toHaveTextContent(ACCOUNT_COPY.passkeyRemoveError);
+    await expect.element(status).toMatchTextContent(ACCOUNT_COPY.passkeyRemoveError);
     expect(status.element().getAttribute('data-tone')).toBe('error');
 
     await screen.getByRole('button', { name: ACCOUNT_COPY.passkeyAdd }).click();
     await vi.waitFor(() => expect(passkey.addPasskey).toHaveBeenCalled());
-    await expect.element(status).toHaveTextContent(ACCOUNT_COPY.passkeyAdded);
+    await expect.element(status).toMatchTextContent(ACCOUNT_COPY.passkeyAdded);
     expect(status.element().getAttribute('data-tone')).toBe('info');
   });
 
@@ -216,7 +216,7 @@ describe('AuthenticationPane', () => {
     });
     await screen.getByRole('button', { name: ACCOUNT_COPY.passkeyAdd }).click();
     const status = screen.getByTestId('passkey-status');
-    await expect.element(status).toHaveTextContent(ACCOUNT_COPY.passkeyAddError);
+    await expect.element(status).toMatchTextContent(ACCOUNT_COPY.passkeyAddError);
     expect(screen.container.textContent).not.toContain('raw server text');
   });
 
@@ -245,7 +245,7 @@ describe('AuthenticationPane', () => {
       const status = screen.getByTestId('email-status');
       await expect.element(status).toBeInTheDocument();
       await screen.getByTestId('confirm-email').click();
-      await expect.element(status).toHaveTextContent(emailSentTo('ada@x.com'));
+      await expect.element(status).toMatchTextContent(emailSentTo('ada@x.com'));
       const init = vi.mocked(globalThis.fetch).mock.calls[0][1] as RequestInit;
       expect(JSON.parse(String(init.body))).toEqual({ email: 'ada@x.com' });
       // The status sits under the heading, before the section's buttons.
@@ -318,7 +318,7 @@ describe('AuthenticationPane', () => {
     const node = status.element();
     await screen.getByLabelText(ACCOUNT_COPY.emailLabel).fill('new@x.com');
     await screen.getByRole('button', { name: ACCOUNT_COPY.sendLink }).click();
-    await expect.element(status).toHaveTextContent(emailSentTo('new@x.com'));
+    await expect.element(status).toMatchTextContent(emailSentTo('new@x.com'));
     expect(screen.getByTestId('email-status').element()).toBe(node);
   });
 
