@@ -1,6 +1,6 @@
 // The locked `bridge-decks` artifact: decks.json (a DeckLine a deck, its ends not yet landed),
-// measured.json (MeasuredTops, for V46; never served) and inputs.json, written by
-// `npm run pipeline -- decks` and read by `build`. The lock entry's upstreamVersion carries 12-hex
+// measured.json (MeasuredTops, for V46), unseen.json (UnseenSlab, for the build report; neither is
+// served) and inputs.json, written by `npm run pipeline -- decks` and read by `build`. The lock entry's upstreamVersion carries 12-hex
 // prefixes of every recorded input, so the stale checks need only the locks.
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
@@ -19,6 +19,7 @@ export const DECKS_ID = 'bridge-decks';
 export const DECKS_FILES = {
   decks: 'bridge-decks/decks.json',
   measured: 'bridge-decks/measured.json',
+  unseen: 'bridge-decks/unseen.json',
   inputs: 'bridge-decks/inputs.json'
 } as const;
 /** Inputs the runs of bridge come from: a mismatch stops `build`. */
@@ -79,6 +80,23 @@ export function parseDeckLines(json: unknown): DeckLine[] {
 export interface MeasuredTops {
   paint: DeckPaint;
   at: [lng: number, lat: number, topM: number][];
+}
+
+/**
+ * One run of unseen.json: its stations, about 2 m apart, where the slab is over 2 m above the ground
+ * and the cloud has nothing within 1 m of its top. The ground is class 2 at the line, else the
+ * nearest to it, or the USGS elevation where the cloud has 'no point' at all.
+ */
+export interface UnseenSlab {
+  id: string;
+  paint: DeckPaint;
+  at: [
+    lng: number,
+    lat: number,
+    topM: number,
+    groundM: number,
+    why: 'under a deck' | 'no point' | 'not seen'
+  ][];
 }
 
 const SCHEMA = 'decks/1';
@@ -214,3 +232,7 @@ export const decksFileOf = (lock: Lock, rawDir: string, byName: boolean): string
 /** The path of the locked measured.json, as decksFileOf. */
 export const decksMeasuredFileOf = (lock: Lock, rawDir: string, byName: boolean): string | null =>
   lockedFileOf(lock, rawDir, byName, DECKS_FILES.measured);
+
+/** The path of the locked unseen.json, as decksFileOf. */
+export const decksUnseenFileOf = (lock: Lock, rawDir: string, byName: boolean): string | null =>
+  lockedFileOf(lock, rawDir, byName, DECKS_FILES.unseen);

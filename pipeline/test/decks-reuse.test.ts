@@ -30,6 +30,8 @@ import { MINI } from './helpers';
 
 const NOW = '2026-12-24T00:00:00.000Z';
 const MEASURED = '[\n{"paint": "highway", "at": [[-122.44, 37.7, 12.5]]}\n]\n';
+const UNSEEN =
+  '[\n{"id": "w8", "paint": "highway", "at": [[-122.44, 37.7, 12, 3, "not seen"]]}\n]\n';
 
 const dirs: string[] = [];
 let lines: { out: string[]; err: string[] };
@@ -132,6 +134,7 @@ function python(fail?: string) {
     mkdirSync(request.out, { recursive: true });
     writeFileSync(join(request.out, 'heights.json'), JSON.stringify(heights));
     writeFileSync(join(request.out, 'measured.json'), MEASURED);
+    writeFileSync(join(request.out, 'unseen.json'), UNSEEN);
     return { stdout: 'decks: {}\n', stderr: '', code: 0 };
   };
   return { calls, run };
@@ -152,7 +155,7 @@ const drop = (path: string, id: string) =>
   writeLock(path, { sources: readLock(path).sources.filter((e) => e.id !== id) });
 
 describe('decks', () => {
-  it('locks the lines, the measured tops and the inputs', async () => {
+  it('locks the lines, what Python wrote beside the heights, and the inputs', async () => {
     const s = await setup();
     expect(await decksCommand(optsOf(s, python().run))).toBe(0);
     const lock = readLock(s.lockPath);
@@ -166,10 +169,10 @@ describe('decks', () => {
     const entry = decksEntry(s.lockPath)!;
     expect(entry).toMatchObject({ retrievedAt: NOW, license: 'ODbL-1.0' });
     expect(entry.files.map((f) => f.name)).toEqual(Object.values(DECKS_FILES));
-    const [, measured, inputsFile] = entry.files.map((f) =>
+    const [, measured, unseen, inputsFile] = entry.files.map((f) =>
       readFileSync(rawPath(s.rawDir, f), 'utf8')
     );
-    expect(measured).toBe(MEASURED);
+    expect([measured, unseen]).toEqual([MEASURED, UNSEEN]);
     const inputs = JSON.parse(inputsFile);
     expect(inputsFile).toBe(`${canonicalJson(inputs)}\n`);
     expect(entry.upstreamVersion).toBe(decksUpstreamVersion(inputs));

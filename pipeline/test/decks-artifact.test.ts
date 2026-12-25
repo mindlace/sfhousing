@@ -14,6 +14,7 @@ import {
   decksInputsOf,
   decksLockProblem,
   decksMeasuredFileOf,
+  decksUnseenFileOf,
   decksStaleWarnings,
   decksUpstreamVersion,
   parseDeckLines
@@ -82,6 +83,10 @@ describe('bridge-decks artifact', () => {
     expect(
       decksMeasuredFileOf({ sources: [{ ...entry, files: [file, measured] }] }, '/raw', false)
     ).toBe('/raw/def');
+    const unseen = { ...file, name: DECKS_FILES.unseen };
+    expect(decksUnseenFileOf({ sources: [{ ...entry, files: [unseen] }] }, '/raw', true)).toBe(
+      '/raw/bridge-decks/unseen.json'
+    );
     expect(() => decksFileOf({ sources: [{ ...entry, files: [] }] }, '/raw', true)).toThrow(
       /lists no bridge-decks\/decks\.json/
     );

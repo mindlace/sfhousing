@@ -319,7 +319,7 @@ describe('requestRuns', () => {
         ],
         { paint: 'link' }
       )
-    ]) as { continues: unknown; joined: boolean; line: number[][] }[];
+    ]) as { continues: unknown; joined: boolean; line: number[][]; atEdge: boolean[] }[];
     expect(asked.map((r) => r.continues)).toEqual([
       null,
       [
@@ -330,5 +330,6 @@ describe('requestRuns', () => {
     ]);
     expect(asked[0].line.map((p) => Math.round(p[2]))).toEqual([0, 50]);
     expect(asked[1].joined).toBe(false);
+    expect(asked[1].atEdge).toEqual([false, false]);
   });
 });

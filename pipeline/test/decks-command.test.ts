@@ -27,7 +27,7 @@ function optsOf() {
 const othersOf = (lockPath: string) => readLock(lockPath).sources.filter((s) => s.id !== DECKS_ID);
 
 describe('decks --fixture', () => {
-  it('decks --fixture locks the three files by name and keeps the other entries', async () => {
+  it('decks --fixture locks its files by name and keeps the other entries', async () => {
     const o = optsOf();
     const before = othersOf(o.lockPath);
     expect(await decksFixtureCommand(o)).toBe(0);
@@ -44,7 +44,8 @@ describe('decks --fixture', () => {
     expect(await verifyRaw({ sources: [entry] }, o.rawDir, { byName: true })).toEqual([]);
     const locked = readFileSync(join(o.rawDir, DECKS_FILES.decks), 'utf8');
     expect(parseDeckLines(JSON.parse(locked))).toEqual(miniDeckLines());
-    expect(readFileSync(join(o.rawDir, DECKS_FILES.measured), 'utf8')).toBe('[]\n');
+    for (const name of [DECKS_FILES.measured, DECKS_FILES.unseen])
+      expect(readFileSync(join(o.rawDir, name), 'utf8')).toBe('[]\n');
     expect(before.length).toBeGreaterThan(20);
     expect(othersOf(o.lockPath)).toEqual(before);
   });

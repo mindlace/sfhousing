@@ -25,6 +25,7 @@ BARRIER_M = 2.0  # but what is under it is hidden past breaks up to this
 LAYER_HALF_M = 1.2  # points this near a layer's height are its surface
 ASIDE_M = 1.5
 TOP_WITHIN_M = 1.5
+SHOWS_M = 1.0  # points this near a height show a deck there
 TILE_M = 250
 CELL_M = 4
 FETCHES = 8
@@ -50,9 +51,10 @@ class Section(NamedTuple):
   top: float  # the highest class 17 surface within TOP_WITHIN_M, or NaN
   # (class 17, other) heights within lower.withinM of the line, where asked for; else None
   shoulder: tuple[np.ndarray, np.ndarray] | None
+  shows: list[tuple[float, float]]  # the spans of height a deck at the line would show in
 
 
-EMPTY = Section(0, [], [], np.nan, np.nan, np.nan, None)
+EMPTY = Section(0, [], [], np.nan, np.nan, np.nan, None, [])
 
 
 def split_layers(z):
@@ -99,6 +101,18 @@ def flat_strips(z, strip):
   return sorted(found)
 
 
+def spans_shown(z):
+  """[from, to] of the heights with LAYER_POINTS points or more within SHOWS_M."""
+  z = np.sort(z)
+  spans = []
+  for low, high in zip(z[LAYER_POINTS - 1 :] - SHOWS_M, z[: 1 - LAYER_POINTS] + SHOWS_M):
+    if spans and low <= spans[-1][1]:
+      spans[-1][1] = float(high)
+    elif low <= high:
+      spans.append([float(low), float(high)])
+  return [tuple(span) for span in spans]
+
+
 def ground_beside(aside, z):
   """The class 2 height nearest to the line, to either side."""
   if len(z) < LAYER_POINTS:
@@ -134,6 +148,7 @@ def section(aside, z, cls, middle, wants_shoulder, strip, lower):
     beside=ground_beside(aside[ground], z[ground]),
     top=float(np.median(tops[-1])) if tops else np.nan,
     shoulder=shoulder,
+    shows=spans_shown(z[away <= TOP_WITHIN_M]),
   )
 
 

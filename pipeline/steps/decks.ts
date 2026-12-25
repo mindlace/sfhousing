@@ -113,23 +113,24 @@ async function readRuns(o: DecksCommandOpts): Promise<BridgeRun[]> {
 const rowsJson = (rows: readonly object[]): string =>
   rows.length === 0 ? '[]\n' : `[\n${rows.map((row) => canonicalJson(row)).join(',\n')}\n]\n`;
 
-/** Store the artifact's files, `measuredFile` moved, and replace the lock's entry. */
+/** Store the artifact's files, those of `readDir` moved, and replace the lock's entry. */
 async function lockDecks(
   o: { lockPath: string; rawDir: string; byName: boolean; now: string },
   work: string,
   lines: readonly DeckLine[],
-  measuredFile: string,
+  readDir: string,
   inputs: DecksInputs
 ): Promise<void> {
   const local = {
     decks: join(work, 'decks.json'),
-    measured: measuredFile,
+    measured: join(readDir, 'measured.json'),
+    unseen: join(readDir, 'unseen.json'),
     inputs: join(work, 'inputs.json')
   };
   writeFileSync(local.decks, rowsJson(lines));
   writeFileSync(local.inputs, `${canonicalJson(inputs)}\n`);
   const files: LockFile[] = [];
-  for (const key of ['decks', 'measured', 'inputs'] as const)
+  for (const key of ['decks', 'measured', 'unseen', 'inputs'] as const)
     files.push(await storeDerivedFile(o.rawDir, o.byName, DECKS_FILES[key], local[key]));
   // Read again: the lock may have changed during the run, and its other entries stay.
   const others = readLock(o.lockPath).sources.filter((s) => s.id !== DECKS_ID);
@@ -193,7 +194,7 @@ export async function decksCommand(o: DecksCommandOpts): Promise<number> {
     }
     const heights = JSON.parse(readFileSync(join(out, 'heights.json'), 'utf8')) as RunHeights[];
     const lines = parseDeckLines(deckLines(runs, heights));
-    await lockDecks(o, work, lines, join(out, 'measured.json'), inputs);
+    await lockDecks(o, work, lines, out, inputs);
     console.log(`decks: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     return 0;
   } finally {
@@ -217,10 +218,10 @@ export async function decksFixtureCommand(o: {
   });
   const work = mkdtempSync(join(tmpdir(), 'sfh-decks-fixture-'));
   try {
-    const measured = join(work, 'measured.json');
-    writeFileSync(measured, rowsJson([]));
+    for (const name of ['measured.json', 'unseen.json'])
+      writeFileSync(join(work, name), rowsJson([]));
     const at = { lockPath: o.lockPath, rawDir: o.rawDir, byName: true, now: FIXTURE_RETRIEVED_AT };
-    await lockDecks(at, work, lines, measured, inputs);
+    await lockDecks(at, work, lines, work, inputs);
     return 0;
   } finally {
     rmSync(work, { recursive: true, force: true });

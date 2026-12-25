@@ -82,13 +82,15 @@ const measuredLine = (line: readonly LngLat[]): [number, number, number][] => {
 /** The runs as heights.py takes them; its docstring names the fields. */
 export function requestRuns(runs: readonly BridgeRun[]): object[] {
   const next = neighboursOf(runs);
-  return runs.map(({ id, paint, kind, flagged, levels, connectors, crosses, ...run }, k) => ({
-    ...{ id, paint, kind, flagged, levels, connectors, crosses },
-    joined: !flagged && isJoinedGap(run.line),
-    line: measuredLine(run.line),
-    approaches: run.approaches.map(measuredLine),
-    continues: flagged ? null : next[k]
-  }));
+  return runs.map(
+    ({ id, paint, kind, flagged, levels, connectors, crosses, atEdge, ...run }, k) => ({
+      ...{ id, paint, kind, flagged, levels, connectors, crosses, atEdge },
+      joined: !flagged && isJoinedGap(run.line),
+      line: measuredLine(run.line),
+      approaches: run.approaches.map(measuredLine),
+      continues: flagged ? null : next[k]
+    })
+  );
 }
 
 /** A run with its heights. */

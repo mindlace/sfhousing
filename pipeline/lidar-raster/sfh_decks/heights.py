@@ -4,17 +4,19 @@
 
 request.json:
   runs       the runs in order, each with its `paint`, `kind`, `flagged`, `joined` (a gap known to
-             be a bridge), `levels`, `connectors` and `crosses` as pipeline/lib/decks/runs.ts gives
-             them, its `line` and two `approaches` as [lng, lat, metres along], and `continues`:
-             for each end of a gap the [run, end] it runs on from, or null
+             be a bridge), `levels`, `connectors`, `crosses` and `atEdge` as
+             pipeline/lib/decks/runs.ts gives them, its `line` and two `approaches` as [lng, lat,
+             metres along], and `continues`: for each end of a gap the [run, end] it runs on from,
+             or null
   ept        {url, cache}, the point cloud; --las files (EPSG:3857) stand in for it in tests
   usgs       path of the USGS GeoTIFF, the ground where the cloud has no point
   jobs, out  processes, and the folder to write to
   and the numbers of DECKS (pipeline/decks-config.ts)
 
 Writes heights.json (a line a run, as RunHeights in pipeline/lib/decks/lines.ts), measured.json (the
-highest class 17 surface along each run, wherever no other deck is over it) and stats.json. The same
-request gives the same bytes for any `jobs`.
+highest class 17 surface along each run, wherever no other deck is over it), unseen.json (each run's
+slab where it is over the ground and no point shows it, and why) and stats.json. The same request
+gives the same bytes for any `jobs`.
 """
 
 import argparse
@@ -53,6 +55,8 @@ STREET_M = 10.0  # class 2 this near a crossing is the street's, or its sidewalk
 RAISE_ROUNDS = 10
 SHORT_M = 0.01
 STRIP_M = 3.5  # what looks like a deck over less than this may be a tree, or a storey
+OFF_GROUND_M = 2.0  # a slab this near the ground may rest on it
+STAIR_GRADE = 0.7  # the steepest a path climbs
 KEPT = -100.0  # what one costs that is taken whatever it takes to get there
 
 ELEVATION = 0.2  # what the USGS ground weighs, where there is no point
@@ -74,6 +78,7 @@ RULES = {
   'elevation': 'worked-out',
   '': 'worked-out',
 }
+NO_DECK = ('', 'ground', 'elevation')  # the kinds of a station that shows none
 # GeoTIFF tags
 PIXEL_SCALE, TIEPOINT, GDAL_NODATA = 33550, 33922, 42113
 
@@ -142,8 +147,11 @@ class Decks:
       request['jobs'],
     )
     self.floor = self._floor()
+    ground = np.array([s.ground for s in self.sections])
+    self.ground = np.where(np.isfinite(ground), ground, self.floor)
     self.z, self.kind = np.full(n, np.nan), np.full(n, '', object)
     self.active = np.ones(len(self.runs), bool)  # a gap until it is found to be none
+    self.on = {}
     self._use()
 
   def _joins(self):
@@ -524,6 +532,45 @@ class Decks:
       on.setdefault(int(p.one[i]), int(p.other[i]))
     return on
 
+  def _is_hanging(self, i):
+    """Whether station `i` is off the ground, though the cloud shows nothing there as high as its
+    deck. What shows higher may hide the deck."""
+    over = self.h[i] - self.ground[i]
+    shown = max((high for _, high in self.sections[i].shows), default=-np.inf)
+    return over < -OFF_GROUND_M or (over > OFF_GROUND_M and shown < self.h[i])
+
+  def land_free_ends(self, crossings):
+    """Lets the ends of paths that hang in the air, or lie under the ground, down to the ground:
+    straight from the nearest station that shows a deck, joins another run or is one of
+    `crossings`, unless that is steeper than a stair."""
+    st = self.st
+    fixed = np.isin(self.kind, NO_DECK, invert=True)
+    fixed[[*crossings, *self.on]] = True
+    for here in self.nodes:
+      joined = [nearest_station(st, k, m) for k, m in here if self.active[k]]
+      if len({st.run_of[i] for i in joined}) > 1:
+        fixed[joined] = True
+    for k in np.flatnonzero(self.active & ~self.grounded & (self.kinds == 'path')):
+      stations = np.arange(st.runs[k].start, st.runs[k].stop)
+      own = stations[st.inside[stations]]
+      cut = self.runs[k]['atEdge']
+      hangs = [
+        e for e in (0, -1) if not (fixed[own[e]] or cut[e]) and self._is_hanging(own[e])
+      ]
+      top = self.h.copy()
+      top[own[hangs]] = self.ground[own[hangs]]
+      for end in hangs:
+        way = own if end == 0 else own[::-1]
+        way = way[: [*np.flatnonzero(fixed[way]), len(way) - 1][0] + 1]
+        away, ends = np.abs(st.t[way] - st.t[way[0]]), way[[0, -1]]
+        if abs(top[ends[1]] - top[ends[0]]) > STAIR_GRADE * away[-1]:
+          continue
+        self.h[way] = np.interp(away, away[[0, -1]], top[ends])
+        self.kind[way[:-1]] = ''
+        past = stations[st.t[stations] < 0 if end == 0 else st.t[stations] > st.t[own[-1]]]
+        self.h[past] = self.ground[past]
+        self.grounded[k] = (self.h[own] - self.floor[own] <= self.r['onGroundM']).all()
+
   def widths(self, on):
     """Each side to its measured edge or halfway to a neighbour, as medians along the run."""
     st, p = self.st, self.pairs
@@ -595,8 +642,7 @@ class Decks:
     self.grounded = self.on_ground(raised)
     self.on = {i: j for i, j in self.carried().items() if not self.grounded[st.run_of[i]]}
     grounded = self.grounded[st.run_of] & st.inside
-    own = np.array([s.ground for s in self.sections])
-    self.z[grounded] = np.where(np.isfinite(own), own, self.floor)[grounded]
+    self.z[grounded] = self.ground[grounded]
     self.kind[grounded] = 'ground'
     self.z[list(self.on)], self.kind[list(self.on)] = np.nan, ''
     # one that is raised may lower the next
@@ -613,10 +659,11 @@ class Decks:
       road = np.flatnonzero(st.inside[road]) + road.start
       along = st.t[j] + (st.place[i] - st.place[j]) @ st.along[j]
       self.h[i] = np.interp(along, st.t[road], self.h[road])
+    self.land_free_ends([i for i, _ in clearances])
     self.widths(self.on)
 
   def result(self):
-    """(RunHeights a run, measured.json, stats.json)"""
+    """(RunHeights a run, measured.json, unseen.json, stats.json)"""
     st = self.st
     out = []
     metres = collections.defaultdict(collections.Counter)
@@ -654,16 +701,22 @@ class Decks:
         for paint, by in sorted(metres.items())
       },
     }
-    return out, self.seen_from_above(), stats
+    under = self.under_a_deck()
+    return out, self.seen_from_above(under), self.unseen(under), stats
 
-  def seen_from_above(self):
-    """Of each run the highest class 17 surface at its stations, but those under another deck."""
+  def under_a_deck(self):
+    """The stations another deck hides from above."""
     st, p = self.st, self.pairs
     under = np.zeros(len(st.t), bool)
     over = self.h[p.other] > self.h[p.one] + SAME_LAYER_M
     left, right = (a[p.other] + EDGE_SHOWS_M for a in (self.hides_left, self.hides_right))
     hides = over & (p.aside >= -left) & (p.aside <= right) & self.active[st.run_of[p.other]]
     under[p.one[hides]] = True
+    return under
+
+  def seen_from_above(self, under):
+    """Of each run the highest class 17 surface at its stations, but those under another deck."""
+    st = self.st
     lng, lat = TO_LNGLAT.transform(*st.place.T)
     out = []
     for k in np.flatnonzero(self.active):
@@ -674,6 +727,26 @@ class Decks:
       ]
       if at:
         out.append({'paint': self.runs[k]['paint'], 'at': at})
+    return out
+
+  def unseen(self, under):
+    """Of each run with a slab the stations over OFF_GROUND_M up where no point shows it."""
+    st = self.st
+    lng, lat = TO_LNGLAT.transform(*st.place.T)
+    ground, out = self.ground, []
+    for k in np.flatnonzero(self.active & ~self.grounded):
+      at = []
+      for i in range(st.runs[k].start, st.runs[k].stop):
+        top = self.h[i]
+        if not st.inside[i] or i in self.on or not top - ground[i] > OFF_GROUND_M:
+          continue
+        if any(low <= top <= high for low, high in self.sections[i].shows):
+          continue
+        why = 'no point' if self.empty[i] else 'under a deck' if under[i] else 'not seen'
+        place = round(float(lng[i]), 7), round(float(lat[i]), 7)
+        at.append([*place, round(float(top), 2), round(float(ground[i]), 2), why])
+      if at:
+        out.append({'id': self.runs[k]['id'], 'paint': self.runs[k]['paint'], 'at': at})
     return out
 
 
@@ -700,10 +773,11 @@ def main(argv=None):
   with open(args.request) as f:
     request = json.load(f)
   source = LasSource(args.las) if args.las else Ept(**request['ept'])
-  heights, measured, stats = measure(request, source)
+  heights, measured, unseen, stats = measure(request, source)
   os.makedirs(request['out'], exist_ok=True)
   _write(request['out'], 'heights.json', heights)
   _write(request['out'], 'measured.json', measured)
+  _write(request['out'], 'unseen.json', unseen)
   with open(os.path.join(request['out'], 'stats.json'), 'w') as f:
     json.dump(stats, f, indent=2)
   print(f'decks: {json.dumps(stats)}', flush=True)

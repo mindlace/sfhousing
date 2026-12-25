@@ -17,10 +17,17 @@
           "url": "derived:bridge-decks/measured.json"
         },
         {
-          "archiveKey": "sources/c643d86caceac328b46f27ace6532042a3cf2e80483ea4b3084c530195f0904c.json",
+          "archiveKey": "sources/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.json",
+          "bytes": 3,
+          "name": "bridge-decks/unseen.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "url": "derived:bridge-decks/unseen.json"
+        },
+        {
+          "archiveKey": "sources/6aeaf54ea71dac532479849d1d82a25570ecd71163c30aeb39363b3abbc61106.json",
           "bytes": 380,
           "name": "bridge-decks/inputs.json",
-          "sha256": "c643d86caceac328b46f27ace6532042a3cf2e80483ea4b3084c530195f0904c",
+          "sha256": "6aeaf54ea71dac532479849d1d82a25570ecd71163c30aeb39363b3abbc61106",
           "url": "derived:bridge-decks/inputs.json"
         }
       ],
@@ -30,7 +37,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 1,
-      "upstreamVersion": "decks/1 code=71860dbcfe74 config=ca680b8e28a7 overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "decks/1 code=fd29ef019b11 config=ca680b8e28a7 overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [

@@ -86,6 +86,7 @@ def run(name, start, end, *, past=(0, 0), joins=(None, None), level=1, crosses=(
     'line': measured_line(start, end),
     'approaches': [measured_line(*line) if far else [] for line, far in zip(out, past)],
     'continues': None,
+    'atEdge': [False, False],
     **fields,
   }
 
@@ -100,7 +101,8 @@ def decks_of(tmp_path):
     write_las(path, x + X0, y + Y0, z, cls, np.ones(x.size), np.ones(x.size))
     usgs = write_usgs(tmp_path / 'usgs.tif', lambda lng, lat: np.zeros_like(lng))
     request = {**NUMBERS, 'runs': runs, 'usgs': str(usgs), 'jobs': jobs}
-    found, measured, _ = heights.measure(request, LasSource([str(path)]))
+    found, measured, unseen, _ = heights.measure(request, LasSource([str(path)]))
+    measure.unseen = unseen
     return {h['id']: h for h in found}, measured
 
   return measure
@@ -446,6 +448,94 @@ def test_measured_leaves_out_what_shows_a_strip_past_the_barrier_of_a_deck_over_
   assert len(measured[1]['at']) >= 45
 
 
+PATH = {'paint': 'path', 'kind': 'path'}
+
+
+def test_a_stair_over_a_crest_comes_down_to_the_ground_on_the_far_side(decks_of):
+  street = surface((-20, 60), (-20, 60), 0, STREET)
+  tread = lambda x, y: 7 - np.maximum(np.abs(x - 12) - 1.5, 0) * 7 / 10.5
+  treads = surface((0, 24), (-1.5, 1.5), tread, OTHER)
+  walk = surface((10.5, 13.5), (1.5, 60), 7, OTHER)
+  stair = run('stair', (0, 0), (24, 0), **PATH)
+  stair['connectors'].insert(1, {'id': 'crest', 'alongM': 12})
+  walk_run = run('walk', (12, 0), (12, 60), joins=('crest', None), **PATH)
+  found, _ = decks_of([stair, walk_run], street, treads, walk)
+  top = column(found['stair'], 'topM')
+  assert top[[0, 6, 12]] == pytest.approx([0, 7, 0], abs=0.3)
+  assert top[[3, 9]] == pytest.approx([3.5, 3.5], abs=1)
+  assert rules(found['stair'], 14) == {'worked-out'}
+  assert column(found['walk'], 'topM')[-1] == pytest.approx(7, abs=0.1)
+
+
+def test_the_free_end_of_a_path_is_on_the_ground_unless_its_deck_may_be_there(decks_of):
+  # each starts on a deck 6 m up that shows for 26 m, and is 40 m long
+  names = ['unseen', 'seen', 'cut', 'met', 'road', 'roofed', 'steep']
+  runs = {name: run(name, (0, 40 * k), (40, 40 * k), **PATH) for k, name in enumerate(names)}
+  middle = lambda name: 40 * names.index(name)
+  at = lambda name, x, z: surface(x, (middle(name) - 1.5, middle(name) + 1.5), z, OTHER)
+  points = [surface((-20, 80), (-20, 280), 0, STREET)]
+  points += [at(name, (0, 26), 6) for name in names]
+  points += [at('seen', (36, 40), 6), at('roofed', (30, 40), 12), at('steep', (26, 36), 6)]
+  runs['cut']['atEdge'] = [False, True]
+  runs['road'] |= {'paint': 'major', 'kind': 'road'}
+  runs['met']['connectors'][1]['id'] = 'join'
+  points.append(surface((38.5, 41.5), (124, 140), 6, OTHER))
+  runs['on'] = run('on', (40, 120), (40, 140), joins=('join', None), **PATH)
+  found, _ = decks_of(list(runs.values()), *points)
+  tops = {name: column(found[name], 'topM') for name in names}
+  assert tops.pop('unseen')[[0, 12, 20]] == pytest.approx([6, 6, 0], abs=0.1)
+  assert {name: round(top[-1]) for name, top in tops.items()} == dict.fromkeys(names[1:], 6)
+  assert rules(found['unseen'], 30) == {'worked-out'}
+
+
+def test_a_path_that_shows_no_deck_from_end_to_end_is_on_the_ground(decks_of):
+  # its road past an end goes up a hill too steep for a deck, and is followed from the top
+  hill = lambda x, y: np.clip((x - 10) * 0.6, 0, 12)
+  land = surface((-20, 80), (-10, 10), hill, STREET)
+  tree = np.repeat(surface((-5, 15), (-3, 3), 0, OTHER), 8, axis=0)
+  tree[:, 2] = np.random.default_rng(1).uniform(1, 6, len(tree))
+  found, _ = decks_of([run('a', (0, 0), (10, 0), past=(0, 60), **PATH)], land, tree)
+  assert column(found['a'], 'topM') == pytest.approx(0, abs=0.3)
+  assert found['a']['onGround']
+  assert found['a']['approachTopM'][1][0] == pytest.approx(1.2, abs=0.3)
+
+
+def test_a_free_end_under_the_ground_comes_up_to_it(decks_of):
+  land = [surface((-20, 30), (-10, 10), 0, STREET), surface((30, 60), (-10, 10), 8, STREET)]
+  deck = surface((0, 26), (-1.5, 1.5), lambda x, y: 6 - 0.1 * x, OTHER)
+  found, _ = decks_of([run('a', (0, 0), (40, 0), **PATH)], *land, deck)
+  assert column(found['a'], 'topM')[[12, 20]] == pytest.approx([3.6, 8], abs=0.2)
+
+
+def test_a_path_let_down_at_its_ends_still_clears_what_it_crosses(decks_of):
+  far = surface((-900, -800), (-10, 10), 0, STREET)
+  path = run('a', (0, 0), (60, 0), crosses=[(12, 'road'), (48, 'road')], **PATH)
+  found, _ = decks_of([path], far)
+  assert column(found['a'], 'topM')[[0, 6, 24, 30]] == pytest.approx([0, 6.4, 6.4, 0], abs=0.15)
+
+
+def test_unseen_lists_the_slabs_nothing_shows_and_says_why(decks_of):
+  runs, points = stacked()
+  street = surface((-20, 220), (60, 100), 0, STREET)
+  # a gap of 40 m in the middle of a deck, and a truck in it that is not one
+  halves = [surface(x, (73, 87), 12, DECK) for x in ((0, 80), (120, 200))]
+  truck = surface((90, 100), (78, 82), 15, OTHER)
+  gap = run('gap', (0, 80), (200, 80))
+  far = run('far', (0, -900), (60, -900), crosses=[(30, 'road')])
+  decks_of([*runs, gap, far], *points, street, *halves, truck)
+  rows = {row['id']: row['at'] for row in decks_of.unseen}
+  assert set(rows) == {'under', 'gap', 'far'}
+  assert {why for *_, why in rows['under']} == {'under a deck'}
+  assert {why for *_, why in rows['gap']} == {'not seen'}
+  assert {why for *_, why in rows['far']} == {'no point'}
+  lng, _, top, ground, _ = (list(c) for c in zip(*rows['gap']))
+  west, east = (TO_LNGLAT.transform(X0 + x, Y0 + 80)[0] for x in (79, 121))
+  assert west < min(lng) and max(lng) < east
+  assert 18 <= len(lng) <= 21
+  assert top == pytest.approx([12] * len(top), abs=0.1)
+  assert ground == pytest.approx([0] * len(top), abs=0.1)
+
+
 def test_the_files_are_the_same_whatever_the_jobs(tmp_path):
   top = lambda x, y: 12 + 0.01 * x + 0.05 * np.sin(x)
   points = np.vstack(
@@ -468,5 +558,5 @@ def test_the_files_are_the_same_whatever_the_jobs(tmp_path):
     request.write_text(json.dumps(NUMBERS | fields))
     assert heights.main(['--request', str(request), '--las', str(las)]) == 0
     written.append({f.name: f.read_bytes() for f in out.iterdir()})
-  assert sorted(written[0]) == ['heights.json', 'measured.json', 'stats.json']
+  assert sorted(written[0]) == ['heights.json', 'measured.json', 'stats.json', 'unseen.json']
   assert written[0] == written[1]
