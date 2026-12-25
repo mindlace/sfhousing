@@ -1039,7 +1039,7 @@ describe('the house fronts of the mini', () => {
 
   it('closes each front with its body, or says why there is none', () => {
     for (const r of rows) {
-      expect(r.body).toBe('today');
+      expect(r.fallback ? ['today'] : ['clean', 'today']).toContain(r.body);
       if (r.fallback) {
         expect([r.why, r.body_vertices, r.front_faces, r.door_lng]).toEqual([
           expect.any(String),
@@ -1057,6 +1057,37 @@ describe('the house fronts of the mini', () => {
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.fronts [1-9]\d*$/));
     expect(lines).toContainEqual('solids.fronts.fallback.failed 0');
   });
+
+  it("takes the body the LiDAR allows, and today's without its tiles", async () => {
+    const drawn = Number(lines.find((l) => /^solids\.fronts \d/.test(l))!.split(' ')[1]);
+    const countOf = (said: string[], body: string) =>
+      Number(said.find((l) => l.startsWith(`solids.fronts.body.${body} `))!.split(' ')[1]);
+    expect(countOf(lines, 'clean')).toBeGreaterThan(0);
+    expect(countOf(lines, 'clean') + countOf(lines, 'today') + countOf(lines, 'no_lidar')).toBe(
+      drawn
+    );
+    expect(new Set(rows.map((r) => r.body))).toContain('clean');
+
+    const blind = miniCopy(true);
+    rmSync(join(blind.rawDir, 'usgs-lidar-sf'), { recursive: true });
+    const said: string[] = [];
+    expect(await run(blind, said)).toBe(0);
+    expect(said).toContain(
+      "LiDAR tiles missing or not as locked, 1 of 1 (fetch --restore --lidar gets them): every house's body is today's"
+    );
+    // so that `build` warns, and no later run takes these files for the ones the LiDAR gives
+    expect(solidsEntry(c).upstreamVersion).toMatch(/ usgs-lidar-sf=[0-9a-f]{12}/);
+    expect(solidsEntry(blind).upstreamVersion).toContain(' usgs-lidar-sf=-');
+    expect(countOf(said, 'no_lidar')).toBe(
+      Number(/\d+$/.exec(said.find((l) => /^solids\.fronts \d/.test(l))!)![0])
+    );
+    expect(new Set((await rowsOf(blind)).map((r) => r.body))).toEqual(new Set(['today']));
+    // the bodies are chosen beside the pieces, never in them
+    for (const name of [SOLIDS_FILES.pieces, SOLIDS_FILES.buildings])
+      expect(readFileSync(fileOf(blind, solidsEntry(blind), name)), name).toEqual(
+        readFileSync(fileOf(c, solidsEntry(c), name))
+      );
+  }, 60_000);
 
   it('leaves pieces.parquet and buildings.parquet as they are without fronts', async () => {
     const bare = withoutFronts();

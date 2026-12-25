@@ -25,7 +25,10 @@ export const SOLIDS_GATED = [
   'building-fronts',
   'ground-surface'
 ] as const;
-/** Held in the LiDAR lock: the towers' scores were measured on it, and no solid reads it. */
+/**
+ * Held in the LiDAR lock: the towers' scores were measured on it, and the bodies behind the houses'
+ * fronts are chosen by it.
+ */
 const LIDAR_SOURCE = 'usgs-lidar-sf';
 /**
  * Every recorded source (the SQL through 50_clip.sql reads them, plus the boxes, plus the survey);

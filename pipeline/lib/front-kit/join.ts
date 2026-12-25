@@ -96,12 +96,15 @@ export const pieceKey = (p: Pick<ArtifactPiece, 'parcelId'>): string => p.parcel
  * The house with its fronts, or why it keeps today's shape. The main side's front comes first: a
  * corner's front ends behind it.
  *
+ * @param i.pieces the body it is to stand on: today's shape, or the clean one
+ * @param i.today today's shape where that is not the body: the triangles added are counted from it
  * @param i.lots each lot's rings on the grid, read even-odd
  * @param i.neighbours the outlines of the buildings around it, EPSG:7131
  * @param i.otherLots the lots around it that are not its own, each its rings, EPSG:7131
  */
 export type FrontBuilder = (i: {
   pieces: ArtifactPiece[];
+  today?: ArtifactPiece[];
   fronts: { front: Front; side: StreetSide }[];
   lots: ReadonlyMap<string, Ring[]>;
   neighbours: Ring[];
@@ -515,7 +518,7 @@ export function sectionOf(wasm: Library, rings: Ring[]): InstanceType<Library['C
   throw new Error(`a block with no ground: ${JSON.stringify(rings)}`);
 }
 
-/** Triangles the fronts add to the pieces, by piece. */
+/** Triangles the house with its fronts has more than these pieces, today's, by piece. */
 export function addedTriangles(
   built: Pick<BuiltFront, 'pieces'>,
   pieces: readonly ArtifactPiece[]
@@ -557,7 +560,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
   const MOST_SOLIDS = 256;
   const firstId = wasm.Manifold.reserveIDs(MOST_SOLIDS);
 
-  const build: FrontBuilder = ({ pieces, fronts, lots, neighbours, otherLots }) => {
+  const build: FrontBuilder = ({ pieces, today, fronts, lots, neighbours, otherLots }) => {
     const frames = fronts.map(({ side }) => sideFrame(side));
     const meshes = pieces.map((p) => p.mesh);
     const bodies = frames.map((frame) => bodyAt(frame, meshes));
@@ -748,7 +751,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
           return fallbackOf('cut', `nothing is left on ${where(p)}`);
         built.set(pieceKey(p), made);
       }
-      const added = [...addedTriangles({ pieces: built }, pieces).values()].reduce(
+      const added = [...addedTriangles({ pieces: built }, today ?? pieces).values()].reduce(
         (s, n) => s + n,
         0
       );

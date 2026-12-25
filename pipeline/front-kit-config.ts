@@ -308,6 +308,31 @@ export const FRONT_KIT = {
   /** How far around a front to look for a neighbour's building, and the step of the look. */
   room: { mostM: 10, stepM: 0.25, reachM: 1 },
   /** Joining a front to today's shape of its house (`join.ts`, `house.ts`). */
+  /**
+   * The clean body behind a front: flat runs from front to back over the footprint, its outline
+   * without jogs under `jogM`. The LiDAR's heights are read in rows `rowM` deep, `mostRows` of them
+   * at most. A run more must bring the mean height error down by `worthM`, be `leastRunM` deep and
+   * differ from the next by `leastStepM`.
+   */
+  cleanBody: {
+    jogM: 0.35,
+    /** A corner this near the line between its neighbours goes, one that adds ground much nearer. */
+    straightM: 0.05,
+    straightOutM: 0.01,
+    rowM: 0.25,
+    mostRows: 80,
+    mostRuns: 3,
+    worthM: 0.1,
+    leastRunM: 1.5,
+    leastStepM: 0.5,
+    /** How far a lower run goes on under a higher one, so that no slit is left between them. */
+    underM: 0.5,
+    /**
+     * A street wall that stands so much over the roof behind it stays, as deep as a false front of
+     * the building boxes and within the metre that the front is cut from.
+     */
+    falseFront: { leastM: 0.3, mostM: 2, deepM: 0.5, withinM: 0.9 }
+  },
   join: {
     /** Under or over these a house keeps today's shape: no room for a front, or no straight one. */
     narrowUnderM: 3,

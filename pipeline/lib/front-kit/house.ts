@@ -1,5 +1,5 @@
 // A house's fronts from its record: the kit's parts laid out on each street side and joined to
-// today's shape, tried again with less on them before the house keeps today's shape.
+// its body, tried again with less on them before the house keeps today's shape.
 import { FRONT_KIND } from '../../../src/lib/data/front-faces.js';
 import { area, polygons, type Pt, type Ring } from '../../../src/lib/solids/rings.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
@@ -26,7 +26,10 @@ export interface House {
   record: FrontRecord;
   /** The building's street sides, the main one among them. */
   sides: readonly StreetSide[];
+  /** The body its fronts are to stand on: today's shape, or the clean one. */
   pieces: ArtifactPiece[];
+  /** Today's shape where that is not the body: the triangles added are counted from it. */
+  today?: ArtifactPiece[];
   /** Each lot's rings on the grid, read even-odd. */
   lots: ReadonlyMap<string, Ring[]>;
   /** The outlines of the buildings around it, EPSG:7131. */
@@ -248,8 +251,8 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
       side: p.side,
       front: frontOf(record, siteAt(p), { hasCornerWindows })
     }));
-    const { pieces, lots, neighbours, otherLots } = h;
-    const built = build({ pieces, fronts, lots, neighbours, otherLots });
+    const { pieces, today, lots, neighbours, otherLots } = h;
+    const built = build({ pieces, today, fronts, lots, neighbours, otherLots });
     const [{ front }] = fronts;
     if (!('fallback' in built)) {
       const frame = sideFrame(own.side);

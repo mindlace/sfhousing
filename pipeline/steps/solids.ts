@@ -24,9 +24,11 @@ import {
   type CityFronts
 } from '../lib/front-kit/city.js';
 import { createFrontBuilder } from '../lib/front-kit/join.js';
+import { readRoofSurvey } from '../lib/front-kit/roof-survey.js';
 import { FRONTS_ID, frontsLockProblem, readFronts } from '../lib/fronts/artifact.js';
 import { openDuck, type Duck } from '../lib/duck.js';
 import { BOXES_ID, boxesFilesOf, boxesLockProblem } from '../lib/lidar/artifact.js';
+import { openLidarMosaic } from '../lib/lidar/mosaic.js';
 import {
   canonicalJson,
   isCommittedLock,
@@ -72,6 +74,7 @@ import { modelTowers, towerProblems, withTowers, type Towers } from '../lib/towe
 import { surveyLock } from '../lib/towers/site.js';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
 import { solidsCodeHash } from '../lib/version.js';
+import { lidarTilesOf } from '../sources/lidar.js';
 import { loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos.js';
 import { loadRenderBoxes } from './render-boxes.js';
@@ -401,6 +404,38 @@ export function roofFitsProblem(lock: Lock, o: SolidsCommandOpts): string | null
   return null;
 }
 
+/** What the houses' fronts are made from, the LiDAR's roofs read where every tile is as locked. */
+async function cityOf(
+  db: Duck,
+  o: SolidsCommandOpts,
+  fronts: Pick<CityFronts, 'records' | 'sides'>,
+  out: (line: string) => void
+): Promise<CityFronts> {
+  const survey = surveyLock(o);
+  const tiles = lidarTilesOf(survey, o.rawDir, o.byName);
+  const bad = survey ? await verifyRaw(survey, o.rawDir, { byName: o.byName }) : [];
+  const mosaic = bad.length ? null : openLidarMosaic(tiles);
+  if (!mosaic) {
+    const why = bad.length
+      ? `LiDAR tiles missing or not as locked, ${bad.length} of ${tiles.size} ` +
+        '(fetch --restore --lidar gets them)'
+      : 'no LiDAR lock';
+    out(`${why}: every house's body is today's`);
+  }
+  const neighbours = await readNeighbours(db);
+  return {
+    ...fronts,
+    neighbours,
+    lots: await readLots(db),
+    build: await createFrontBuilder(),
+    roofs:
+      mosaic &&
+      (await readRoofSurvey(db, mosaic, [...fronts.records.keys()].sort(), (bid) =>
+        neighbours.of(bid)
+      ))
+  };
+}
+
 /**
  * Refuse without a current building-boxes entry, or with a building-roof-fits entry it cannot
  * draw (`roofFitsProblem`), or a building-fronts entry made on other inputs; verify the raw cache
@@ -415,7 +450,9 @@ export function roofFitsProblem(lock: Lock, o: SolidsCommandOpts): string | null
  *
  * A building with a shape file (`shapesDir`) is drawn from it where `modelBuilding` lets it. Every
  * file is checked first (`towerProblems`), and any problem stops the command with all of them
- * printed. The LiDAR is not read: the files hold their scores. Returns the exit code.
+ * printed; they hold their scores, so the LiDAR is not read for them. It is read for the houses with
+ * a front, whose body is today's shape or a clean one (`contestOf`); without its tiles every body is
+ * today's, as the step says. Returns the exit code.
  */
 export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));
@@ -477,12 +514,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     const towers = await modelTowers(db, shapes, cutter, err);
     const fronts = await readFronts(db, lock, o.rawDir, o.byName);
     if (!fronts) out(`no ${FRONTS_ID}: no house has a front`);
-    const city = fronts && {
-      ...fronts,
-      neighbours: await readNeighbours(db),
-      lots: await readLots(db),
-      build: await createFrontBuilder()
-    };
+    const city = fronts && (await cityOf(db, o, fronts, out));
     const rows = {
       pieces: join(work, 'pieces.ndjson'),
       buildings: join(work, 'buildings.ndjson'),
@@ -508,7 +540,9 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       return 1;
     }
 
-    const inputs = solidsInputsOf(lock, surveyLock(o), await solidsCodeHash(o.repoRoot));
+    // a run that could not read the survey says so: `build` warns, and it is not indexed as one that did
+    const survey = city && !city.roofs ? null : surveyLock(o);
+    const inputs = solidsInputsOf(lock, survey, await solidsCodeHash(o.repoRoot));
     const art = join(work, 'artifact');
     mkdirSync(art, { recursive: true });
     const local = {

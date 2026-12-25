@@ -218,6 +218,13 @@ describe('solidsCodeHash', () => {
       'pipeline/front-kit-config.ts',
       'pipeline/lib/fronts/place.ts',
       'pipeline/lib/near-index.ts',
+      'pipeline/lib/lidar/derive.ts',
+      'pipeline/lib/lidar/mosaic.ts',
+      'pipeline/lib/lidar/raster.ts',
+      'pipeline/lib/lidar/tile.ts',
+      'pipeline/boxes-config.ts',
+      'pipeline/lib/roofs/roof-error.ts',
+      'pipeline/lib/roofs/polygons.ts',
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql',
       'src/lib/solids',
@@ -248,9 +255,11 @@ describe('solidsCodeHash', () => {
     expect(outside).toEqual([]);
     const inPipeline = [...reached].filter((m) => m.startsWith('pipeline/') && !covered(m)).sort();
     // A new module here belongs in SOLIDS_CODE_PATHS unless it is of the same kind. fronts-config
-    // gives the kit the names of its counts, no more.
+    // gives the kit the names of its counts, no more; geom.ts is the boxes', beside the ground that
+    // the roof error reads from the same file.
     expect(inPipeline).toEqual([
       'pipeline/fronts-config.ts',
+      'pipeline/geom.ts',
       'pipeline/lib/duck.ts',
       'pipeline/lib/exec.ts',
       'pipeline/lib/fronts/artifact.ts',
