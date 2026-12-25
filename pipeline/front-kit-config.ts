@@ -332,13 +332,6 @@ export const FRONT_KIT = {
     /** And where its roof edge at the street would be more than this under today's. */
     lowFrontM: 2,
     /**
-     * And where less than this share of the samples just behind the street wall is measured (the
-     * band of `falseFront.lookM`) and the clean roof edge there is more than `unseenLowerM` under
-     * today's: that height is then only carried on from the roof further back.
-     */
-    leastFrontSeenShare: 0.2,
-    unseenLowerM: 0.5,
-    /**
      * A street wall of today's that stands so much over the clean one stays, where the LiDAR has it
      * to within `nearM` in the first `lookM` behind the wall. It is as deep as a false front of the
      * building boxes, and no deeper than what the main front takes off.

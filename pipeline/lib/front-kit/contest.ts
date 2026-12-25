@@ -7,14 +7,7 @@ import type { StreetSide } from '../fronts/sides.js';
 import { roofErrorOver, type RoofCells, type RoofErrorResult } from '../roofs/roof-error.js';
 import type { ArtifactPiece } from '../solids/assemble.js';
 import { bodyAt } from './body.js';
-import {
-  cleanBody,
-  cleanPieces,
-  cleanRuns,
-  frontSeenShare,
-  ROUNDING_M,
-  withFalseFront
-} from './clean-body.js';
+import { cleanBody, cleanPieces, cleanRuns, ROUNDING_M, withFalseFront } from './clean-body.js';
 import { cutDepth, wallSetback } from './layouts.js';
 import { sideFrame, type SideFrame } from './pavement.js';
 
@@ -75,18 +68,10 @@ function errorOfPieces(
 
 /**
  * Why today's body stands: the LiDAR has too little of the house, there is no clean body, its roof
- * is too far off, it cannot be put on the house's lots, its street edge is too low, or that edge is
- * lower and the LiDAR has little of the roof behind it. In the order they are looked for: a house
- * has the first.
+ * is too far off, it cannot be put on the house's lots, or its street edge is too low. In the
+ * order they are looked for: a house has the first.
  */
-export const KEPT_REASONS = [
-  'few_cells',
-  'no_clean',
-  'worse',
-  'off_lots',
-  'low_front',
-  'unseen_front'
-] as const;
+export const KEPT_REASONS = ['few_cells', 'no_clean', 'worse', 'off_lots', 'low_front'] as const;
 export type KeptReason = (typeof KEPT_REASONS)[number];
 
 /** How far each body's roof is from the LiDAR on average; NaN for a clean one that is none. */
@@ -154,12 +139,11 @@ export function contestOf(i: {
     return bodyAt(frame, meshes).roofM;
   };
   const [todayM, cleanM] = [edgeOf(pieces), edgeOf(clean)];
-  const { lowFrontM, unseenLowerM, leastFrontSeenShare } = FRONT_KIT.cleanBody;
-  const isLowerBy = (m: number): boolean =>
-    todayM !== null && cleanM !== null && todayM - cleanM > m + ROUNDING_M;
-  if (isLowerBy(lowFrontM)) return keep('low_front', cleanMeanM);
-  if (isLowerBy(unseenLowerM) && frontSeenShare(runs, input) < leastFrontSeenShare)
-    return keep('unseen_front', cleanMeanM);
+  const isLow =
+    todayM !== null &&
+    cleanM !== null &&
+    todayM - cleanM > FRONT_KIT.cleanBody.lowFrontM + ROUNDING_M;
+  if (isLow) return keep('low_front', cleanMeanM);
   const cutM = cutDepth(wallSetback(record, false));
   const walled = withFalseFront(runs, { ...input, todayM, cleanM, cutM });
   const withWall = walled.length > runs.length ? cleanPieces(walled, input, pieces, lots) : null;
