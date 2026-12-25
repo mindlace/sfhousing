@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
-import { parseManifest } from '../../src/lib/data/manifest';
+import { manifestFiles, parseManifest, type Manifest } from '../../src/lib/data/manifest';
 import {
   changedFile,
   productsDir,
@@ -125,8 +125,30 @@ export function recordPass(
   writeFileAtomic(passFile(key), JSON.stringify(record));
 }
 
-/** Names the first file in the folders `at` that is not the one `list` names; null when none is. */
+/** The manifest's fields for the files the simulation makes; the others are the map's. */
+const OF_SIMULATION = /^(neighborhoods|transit|scenarios\.|chunks\.)/;
+
+const readManifest = (dir: string): Manifest =>
+  parseManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
+
+/**
+ * Names the first file in the folders `at` that is not the one `list` names, or that the manifest
+ * and `list` do not name by the same address; null when there is none. The checks find a file by
+ * the manifest, whose code no key of theirs covers: one it leaves out would go unchecked.
+ */
 async function otherFile(list: GroupList, at: GroupFolders): Promise<string | null> {
+  const manifest = join(at.outDir, 'manifest.json');
+  let named: Map<string, string>;
+  try {
+    const own = manifestFiles(readManifest(at.outDir)).filter((f) => OF_SIMULATION.test(f.key));
+    named = new Map(own.map((f) => [f.name, f.url]));
+  } catch (e) {
+    return `${manifest} cannot be read (${(e as Error).message})`;
+  }
+  const listed = new Map(list.files.map((f) => [f.name, f.url]));
+  const other = [...listed.keys(), ...named.keys()].find((n) => named.get(n) !== listed.get(n));
+  if (other !== undefined)
+    return `${manifest} and the saved list do not name ${other} by the same address`;
   const folders = [
     { dir: at.outDir, files: list.files },
     { dir: at.workingDir, files: list.checkFiles }
@@ -155,8 +177,8 @@ function outcomeOf({ code, stdout }: RunResult): Outcome {
 /**
  * Runs the three checks at once, each in a process of its own, on `<outRoot>/<version>` and prints
  * the whole output of each, one after another. Records the pass when all three exit 0; with one
- * recorded for these files and this tree's checks it runs nothing. The files have to be those of
- * the saved simulation, before the checks and after them. 1: a check did not pass; 2: one could
+ * recorded for these files and this tree's checks it runs nothing. The files, and what the
+ * manifest names, have to be those of the saved simulation, before the checks and after them. 1: a check did not pass; 2: one could
  * not run, or the dataset is none that a pass can be recorded for.
  */
 export async function runChecks(a: {
@@ -180,8 +202,7 @@ export async function runChecks(a: {
   }
   let simulation: string | undefined;
   try {
-    simulation = parseManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))).groups
-      ?.simulation;
+    simulation = readManifest(dir).groups?.simulation;
   } catch (e) {
     log(`cannot read ${dir}/manifest.json: ${(e as Error).message}`);
     return 2;

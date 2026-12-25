@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { GroupInput } from '../groups/part';
 import { CHECK_FILES_OF, saveGroup } from '../groups/saved';
-import { addressFiles, namesUnder } from '../lib/content-address';
+import { addressFiles, namesUnder, type AddressedFile } from '../lib/content-address';
 import type { RunResult } from '../lib/exec';
 import { groupKey } from '../lib/group-key';
 import { treeReader, type ReadFile } from '../lib/import-closure';
@@ -39,17 +39,57 @@ function manifest(over: object = { groups: { simulation: SIMULATION, map: 'fedcb
   writeFileSync(join(outRoot, VERSION, 'manifest.json'), JSON.stringify(made));
 }
 
-/** Keeps what is in the test's folders as the simulation, as `build --force` does. */
+/** The fields of a manifest that names `files`, a simulation's, by content. */
+function naming(files: readonly AddressedFile[]) {
+  const url = (name: string) => files.find((f) => f.name === name)?.url;
+  const scenario = (file: string) => url(`scenarios/fzp/${file}`);
+  return {
+    groups: { simulation: SIMULATION, map: 'fedcba9876543210' },
+    neighborhoods: url('neighborhoods.geojson'),
+    transit: url('transit.json'),
+    scenarios: {
+      fzp: {
+        parcels: scenario('parcels.bin'),
+        projects: scenario('projects.json'),
+        calibration: scenario('calibration.json'),
+        options: scenario('options.bin')
+      }
+    },
+    chunks: files
+      .filter((f) => f.name.startsWith('parcels/'))
+      .map((f) => ({
+        cellId: f.name.slice('parcels/'.length, -'.json'.length),
+        bbox: [-122.5, 37.7, -122.4, 37.8],
+        url: f.url,
+        parcelCount: 1
+      }))
+  };
+}
+
+/** The addresses of the files in the test's `out/`. */
+const addressed = () => {
+  const dir = join(outRoot, VERSION);
+  return addressFiles(
+    dir,
+    namesUnder(dir).filter((name) => name !== 'manifest.json')
+  );
+};
+
+/**
+ * Keeps what is in the test's folders as the simulation, as `build --force` does, and writes the
+ * manifest that names it.
+ */
 async function kept() {
   const from = { outDir: join(outRoot, VERSION), workingDir: join(derivedRoot, VERSION) };
-  const names = namesUnder(from.outDir).filter((name) => name !== 'manifest.json');
+  const files = await addressed();
+  manifest(naming(files));
   const input = { outDir: tmp('part'), workingDir: tmp('part') } as GroupInput;
   await saveGroup(
     {
       schema: 1,
       group: 'simulation',
       key: SIMULATION,
-      files: await addressFiles(from.outDir, names),
+      files,
       checkFiles: await addressFiles(from.workingDir, [...CHECK_FILES_OF.simulation]),
       part: await runSimulation(input, await runShared()),
       packages: MADE_WITH
@@ -62,7 +102,9 @@ async function kept() {
 async function built() {
   const input = { outDir: join(outRoot, VERSION), workingDir: join(derivedRoot, VERSION) };
   await runSimulation(input as GroupInput, await runShared());
-  manifest();
+  mkdirSync(join(input.outDir, 'scenarios/fzp'), { recursive: true });
+  for (const name of ['parcels.bin', 'projects.json', 'calibration.json', 'options.bin'])
+    writeFileSync(join(input.outDir, 'scenarios/fzp', name), name);
   await kept();
 }
 
@@ -226,7 +268,7 @@ describe('runChecks', () => {
   });
 
   describe.each([
-    ['published file', () => join(outRoot, VERSION, 'more.json')],
+    ['published file', () => join(outRoot, VERSION, 'scenarios/fzp/options.bin')],
     ['file of the record check', () => join(derivedRoot, VERSION, 'project-histories.json')]
   ])('a %s that is not the saved one', (_, file) => {
     beforeEach(async () => {
@@ -254,6 +296,69 @@ describe('runChecks', () => {
       expect(ran).toHaveLength(3);
       expect(lines.at(-1)).toContain(file());
       expect(lines.at(-1)).toMatch(/nothing is recorded/);
+      expect(record()).toBeNull();
+    });
+  });
+
+  describe('a manifest and a list that do not name the same files', () => {
+    const OPTIONS = 'scenarios/fzp/options.bin';
+    const without = (files: AddressedFile[], name: string) => files.filter((f) => f.name !== name);
+    const cases: [string, string, (files: AddressedFile[]) => void][] = [
+      [
+        'leaves out an optional file',
+        OPTIONS,
+        (files) => manifest(naming(without(files, OPTIONS)))
+      ],
+      [
+        'leaves out a parcel file',
+        'parcels/10_20.json',
+        (files) => manifest(naming(without(files, 'parcels/10_20.json')))
+      ],
+      [
+        'has another address',
+        'transit.json',
+        (files) => manifest({ ...naming(files), transit: `/data/files/${'a'.repeat(64)}.json` })
+      ],
+      [
+        'names a file the list does not have',
+        'scenarios/fzp/cars.bin',
+        (files) => {
+          const { scenarios, ...rest } = naming(files);
+          const cars = `/data/files/${'a'.repeat(64)}.bin`;
+          manifest({ ...rest, scenarios: { fzp: { ...scenarios.fzp, cars } } });
+        }
+      ]
+    ];
+    it.each(cases)(
+      'starts nothing when the manifest %s, with a pass too',
+      async (_, name, edit) => {
+        await built();
+        const files = await addressed();
+        await checked();
+        edit(files);
+        const { code, ran, said } = await checked();
+        expect(code).toBe(2);
+        expect(ran).toEqual([]);
+        expect(said).toContain(name);
+        expect(said).toMatch(/rebuild/);
+      }
+    );
+    it.each(cases)('records nothing when by the end it %s', async (_, name, edit) => {
+      await built();
+      const files = await addressed();
+      const { code, ran, lines } = await checked({}, () => edit(files));
+      expect(code).toBe(2);
+      expect(ran).toHaveLength(3);
+      expect(lines.at(-1)).toContain(name);
+      expect(lines.at(-1)).toMatch(/nothing is recorded/);
+      expect(record()).toBeNull();
+    });
+    it('records nothing when the manifest cannot be read by the end', async () => {
+      await built();
+      const file = join(outRoot, VERSION, 'manifest.json');
+      const { code, lines } = await checked({}, () => writeFileSync(file, '{'));
+      expect(code).toBe(2);
+      expect(lines.at(-1)).toContain(file);
       expect(record()).toBeNull();
     });
   });
