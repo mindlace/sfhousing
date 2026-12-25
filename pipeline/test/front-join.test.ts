@@ -10,6 +10,7 @@ import { houseFront, isTrap, type House, type HouseFront } from '../lib/front-ki
 import {
   addedTriangles,
   createFrontBuilder,
+  laidOut,
   wholeOf,
   type BuiltFront,
   type FrontBuilder,
@@ -154,6 +155,36 @@ function volumeOf(m: ReturnType<typeof wholeOf>): number {
   }
   return sum;
 }
+
+describe('laidOut', () => {
+  it('keeps all of a region with a notch of a few millimetres, however it is turned', () => {
+    // the ground behind the end of a real front: laid out through clipper again, it came back with
+    // three of its corners and inside out, and the library aborted on the block it made of that
+    const ground: Ring[] = [
+      [
+        [7.594, -1.836],
+        [7.59, -1.836],
+        [7.59, 0],
+        [6.87, 0],
+        [6.87, -1.887]
+      ]
+    ];
+    for (let degrees = 0; degrees < 360; degrees += 4)
+      for (let k = 0; k < 40; k++)
+        for (const mirror of [1, -1]) {
+          const [cos, sin] = [Math.cos, Math.sin].map((f) => f((degrees * Math.PI) / 180));
+          const laid = laidOut(ground, ([u, v]) => [
+            u * cos - v * sin + 0.0131 * k,
+            mirror * (u * sin + v * cos) + 0.0077 * k
+          ]);
+          expect(area(laid), `${degrees} ${k} ${mirror}`).toBeCloseTo(area(ground), 2);
+        }
+    // a hole stays one
+    const holed = [rect(0, 0, 4, 4), [...rect(1, 1, 2, 2)].reverse()];
+    for (const mirror of [1, -1])
+      expect(area(laidOut(holed, ([u, v]) => [mirror * u, v]))).toBeCloseTo(15);
+  });
+});
 
 describe('createFrontBuilder', () => {
   it.each(FRONT_TYPES)('closes body and front together: %s', (type) => {
@@ -944,6 +975,32 @@ describe('createFrontBuilder', () => {
       expect(got.untidied).toBe(1);
     }
     expect(built(house()).untidied).toBe(0);
+  });
+
+  it("takes a sliver of a wall that rounding lays flat out of the wall's own face", () => {
+    const h = house();
+    const front = kitFront(h);
+    const look = lookOf({ kind: FRONT_KIND.garage, zeroCm: 0, topCm: 501 });
+    // a step 3 cm high, which the grid has no height for, with a post through its front
+    const step = prism(
+      [{ at: [1, -2] }, { at: [1, 0.4], look }, { at: [6, 0.4] }, { at: [6, -2] }],
+      5.01,
+      5.04
+    );
+    const post = prism(
+      [{ at: [3, 0] }, { at: [3, 0.8] }, { at: [3.5, 0.8] }, { at: [3.5, 0] }],
+      4,
+      5.025
+    );
+    const made = join(h, { ...front, add: [...front.add, step, post] });
+    if ('fallback' in made) throw new Error(made.why);
+    const { normals, faceOf, faces } = only(made).front;
+    const flat = Array.from(faceOf)
+      .map((face, v) => ({ kind: faces[face].kind, up: normals[3 * v + 2] }))
+      .filter(({ up }) => up === 127);
+    expect(flat.length).toBeGreaterThan(0);
+    expect(flat.filter(({ kind }) => kind === FRONT_KIND.garage)).toEqual([]);
+    expect(solidEdgeUse(wholeOf(only(made))).open).toBe(0);
   });
 
   it('draws nothing between the foot and the pavement', () => {

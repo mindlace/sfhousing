@@ -354,8 +354,8 @@ export const FRONT_KIT = {
     runOn: { mostM: 1, slantM: 0.2, cornerM: 3, sideFromM: 2, sideToM: 4 },
     /**
      * A corner side's front ends where the house's own wall does: an end over `pastEndM` long with
-     * no wall within this behind the line is taken off. The corner wall stands 0.5 m behind the line
-     * and goes on into the house, so that what is nearer needs no block behind it.
+     * no wall within this behind the line is taken off. The corner wall stands 0.5 m behind the
+     * line and goes on into the house, so that what is nearer needs no block behind it.
      */
     cornerBackM: 1,
     /** The most a front is shortened at an end that would stand in a neighbour's building. */

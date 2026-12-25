@@ -407,16 +407,17 @@ function rounded(
       const own = [0, 1, 2].map((k) => triVerts[3 * t + k]);
       const [a, b, c] = own.map((v) => corners[v].join());
       if (a === b || b === c || a === c) continue;
-      const kit = source?.kit?.[faceID[t]];
       const held =
         source?.today?.normalOf(faceID[t]) ??
         source?.normalOf(faceID[t]) ??
         crossOf(metres[own[0]], metres[own[1]], metres[own[2]]);
       // tidying and rounding can lay a wall of a few centimetres flat in the roof beside it: it is
-      // drawn as that roof
+      // drawn as that roof, and is no part of a garage or a window any more
       const drawn = crossOf(drawnAt(own[0]), drawnAt(own[1]), drawnAt(own[2]));
       const isLaidFlat = slopeOf(held) < WALL_NORMAL_Z && slopeOf(drawn) > FLAT_NORMAL_Z;
       const today = isLaidFlat ? null : source?.today;
+      const ofKit = source?.kit?.[faceID[t]];
+      const kit = isLaidFlat ? null : ofKit;
       const normal = isLaidFlat ? [0, 0, 127] : today ? held : storedNormal(held as V3);
       const isWall = Math.abs(normal[2]) < WALL_NORMAL_Z * 127;
       const lightOf = (zM: number): number => {
@@ -425,7 +426,7 @@ function rounded(
         return isWall ? uncutWallGradient(Math.min(top, Math.max(0, zM)), 0, top) : FULL_GRADIENT;
       };
       // an ordinary mesh holds no height at or under the base but its foot
-      const isBody = !kit && own.every((v) => isFoot[v] || corners[v][2] > 0);
+      const isBody = !ofKit && own.every((v) => isFoot[v] || corners[v][2] > 0);
       const face = isBody
         ? 0
         : kit
@@ -494,6 +495,15 @@ function clearOf(rings: Ring[], neighbours: readonly Ring[], onOthers: Ring[]): 
   return taken.length ? difference(rings, union(...taken)) : rings;
 }
 
+/**
+ * A region in another frame, turned or mirrored: its outers still wind to the left. It does not go
+ * through clipper again, which can turn one with a notch of a few millimetres inside out.
+ */
+export function laidOut(rings: readonly Ring[], at: (p: Pt) => Pt): Ring[] {
+  const moved = rings.map((ring) => ring.map(at));
+  return area(moved) < 0 ? moved.map((ring) => ring.reverse()) : moved;
+}
+
 /** Triangles the fronts add to the pieces, by piece. */
 export function addedTriangles(
   built: Pick<BuiltFront, 'pieces'>,
@@ -509,8 +519,8 @@ export function addedTriangles(
 }
 
 /**
- * The shape less the edges that hardly move it. On a wall that is all but flat the library can put a
- * corner far outside the shape, even kilometres: then null.
+ * The shape less the edges that hardly move it. On a wall that is all but flat the library can put
+ * a corner far outside the shape, even kilometres: then null.
  */
 function tidied(whole: Manifold): Manifold | null {
   const { simplifyM, gridStepM } = FRONT_KIT.join;
@@ -643,14 +653,10 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
           .fill(front.setbackM + FRONT_KIT.wall.inBodyM)
           .flatMap(({ rings, topM: high }) => {
             const free = clearOf(rings, around[k], onOthers);
-            const ground = region(
-              free.map((ring) =>
-                ring.map(([u, v]): Pt => {
-                  const [x, y] = frames[k].toGrid(u, v);
-                  return [(x - x0) * l.stepM, (y - y0) * l.stepM];
-                })
-              )
-            );
+            const ground = laidOut(free, ([u, v]) => {
+              const [x, y] = frames[k].toGrid(u, v);
+              return [(x - x0) * l.stepM, (y - y0) * l.stepM];
+            });
             return ground.length ? [block(ground, -footM, high)] : [];
           });
       });
