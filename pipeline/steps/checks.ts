@@ -178,8 +178,9 @@ function outcomeOf({ code, stdout }: RunResult): Outcome {
  * Runs the three checks at once, each in a process of its own, on `<outRoot>/<version>` and prints
  * the whole output of each, one after another. Records the pass when all three exit 0; with one
  * recorded for these files and this tree's checks it runs nothing. The files, and what the
- * manifest names, have to be those of the saved simulation, before the checks and after them. 1: a check did not pass; 2: one could
- * not run, or the dataset is none that a pass can be recorded for.
+ * manifest names, have to be those of the saved simulation, before the checks and after them.
+ * 1: a check did not pass; 2: one could not run, or the dataset is none that a pass can be
+ * recorded for.
  */
 export async function runChecks(a: {
   version: string;
