@@ -92,7 +92,7 @@ A project's events, support and sources are too large for the one file, so they 
 
 The files are published under a folder named by a key over every served file: the first 16 hex characters of the sha256 of the listing `<sha256 of the file>  <path>`, one line per file sorted by path, of `history.json` and `panel/*.json` (`folderKey`; `report.md` is the builder's and does not count). The build writes deterministically: the same inputs give the same key, and a published key is never overwritten. The aim is `history.json` under 3 MB compressed.
 
-The published file (`PUBLISHED`, measured 22 December 2026): key `6d0ea32123d60766`, built from the committed history on dataset `2026-12-22-8eef2d67`, record date 4 December 2026. Its copied buildings carry their stored ground (`ground` on a part), which the file before it (`b35c9a38cf888347`) does not.
+The published file (`PUBLISHED`, measured 25 December 2026): key `b30f84ae4ff5cc2a`, built from the committed history on dataset `2026-12-25-c3e69fd0`, record date 4 December 2026. Against the file before it (`6d0ea32123d60766`) only five buildings' shapes differ.
 
 | File                    | Raw      | gzip -9 | Brotli 11 |
 | ----------------------- | -------- | ------- | --------- |
