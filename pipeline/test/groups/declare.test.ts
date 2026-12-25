@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GROUPS, SHARED, type Declaration } from '../../groups/declare';
@@ -23,8 +23,11 @@ describe('what each group declares', () => {
   it.each(ALL)('%s names files that are there, each once', (_, d) => {
     for (const list of [d.entries, d.sources, d.files, d.tables])
       expect(list).toEqual([...new Set(list)]);
-    for (const f of [...d.entries, ...d.files])
-      expect(existsSync(join(REPO_ROOT, f)), f).toBe(true);
+    // A folder would count in the key as a file that is not there.
+    for (const f of [...d.entries, ...d.files]) {
+      const file = join(REPO_ROOT, f);
+      expect(existsSync(file) && statSync(file).isFile(), f).toBe(true);
+    }
   });
 
   it('every SQL file is declared, and each by one part only', () => {

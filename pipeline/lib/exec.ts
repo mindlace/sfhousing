@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { refuseUnseenProgram } from './file-reads.js';
 
 export interface RunResult {
   stdout: string;
@@ -7,7 +8,8 @@ export interface RunResult {
 }
 
 /**
- * Run a command with an argument array (never a shell). Never throws on non-zero exit.
+ * Run a command with an argument array (never a shell). Never throws on non-zero exit. While a
+ * group runs, a command that names a file of the repository is refused.
  * `env` adds to (and overrides) the inherited environment.
  */
 export function run(
@@ -16,6 +18,7 @@ export function run(
   opts: { cwd?: string; input?: string; env?: Record<string, string> } = {}
 ): Promise<RunResult> {
   return new Promise((resolve) => {
+    refuseUnseenProgram(cmd, args, opts.cwd);
     const child = execFile(
       cmd,
       args,

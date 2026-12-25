@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { DuckDBInstance } from '@duckdb/node-api';
 import { SHARED_SQL_VARS } from '../config/shared';
+import { refuseUnseenQuery } from './file-reads';
 
 export interface Duck {
   run(sql: string): Promise<void>;
@@ -29,6 +30,7 @@ function plain(v: unknown): unknown {
 /**
  * A database with spatial loaded and the shared SQL variables set, and `vars` beside them: a
  * group's own (`SIMULATION_SQL_VARS`, `MAP_SQL_VARS`), without which `runSqlFile` refuses its SQL.
+ * While a group runs, a query that names a file of the repository is refused.
  */
 export async function openDuck(
   opts: { httpfs?: boolean; path?: string; vars?: Record<string, number> } = {}
@@ -37,9 +39,11 @@ export async function openDuck(
   const conn = await instance.connect();
   const db: Duck = {
     async run(sql) {
+      refuseUnseenQuery(sql);
       await conn.run(sql);
     },
     async all<T = Record<string, unknown>>(sql: string) {
+      refuseUnseenQuery(sql);
       const reader = await conn.runAndReadAll(sql);
       return reader.getRowObjectsJS().map((r) => plain(r) as T);
     },

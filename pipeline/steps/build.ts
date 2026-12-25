@@ -3,14 +3,16 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FIXTURE_PROFILE, LIVE_PROFILE, TOOL_VERSIONS } from '../config/publish';
 import { FREEWAY_LAND_JSON } from '../config/shared';
-import { HANDED_TABLES } from '../groups/declare';
+import { GROUPS, HANDED_TABLES, SHARED, type GroupName } from '../groups/declare';
 import { runMap } from '../groups/map';
 import { mergeParts } from '../groups/part';
 import { runShared } from '../groups/shared';
 import { checkFunding, runSimulation } from '../groups/simulation';
 import { BuildError } from '../lib/build-error';
 import { run, which } from '../lib/exec';
-import { buildMode } from '../lib/build-mode';
+import { buildMode, type BuildMode } from '../lib/build-mode';
+import { declaredLock } from '../lib/declared-lock';
+import { recordReads, undeclaredReads } from '../lib/file-reads';
 import { readFreewayLandSet } from '../lib/freeway-land';
 import {
   GROUND_ID,
@@ -18,6 +20,8 @@ import {
   groundLockProblem,
   groundStaleWarnings
 } from '../lib/ground/artifact';
+import { groupFiles } from '../lib/group-key';
+import { treeReader } from '../lib/import-closure';
 import type { InvariantResult } from '../lib/invariant-result';
 import { boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import { lockSha256, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
@@ -149,12 +153,50 @@ const DERIVED_LICENSE = {
     'Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0.'
 };
 
+/** What DuckDB and the guards on queries and sources say, to which `runPart` adds the part. */
+const UNDECLARED = /Table with name .* does not exist|^a query or program names /;
+
+/**
+ * Runs one part of the build on what it declares: its sources of the lock, the tables handed to
+ * it, and `files`. It stops, naming the part, on any other table or source as it is read, and on
+ * other files of the repository once the part has run, with all of them in one message.
+ */
+async function runPart<T>(
+  a: {
+    name: 'shared' | GroupName;
+    lock: Lock;
+    sources: readonly string[];
+    files: readonly string[];
+    mode: BuildMode;
+    /** Folders whose files are no inputs of the repository: raw files, output and scratch. */
+    ignore: readonly string[];
+  },
+  run: (lock: Lock) => Promise<T>
+): Promise<T> {
+  const { name, mode } = a;
+  const { value, read } = await recordReads({ root: REPO_ROOT, ignore: a.ignore }, () =>
+    run(declaredLock(a.lock, name, a.sources))
+  ).catch((e: unknown) => {
+    if (!(e instanceof Error) || !UNDECLARED.test(e.message)) throw e;
+    throw new BuildError(`${name}: ${e.message}`, { cause: e });
+  });
+  const undeclared = undeclaredReads(read, a.files, mode);
+  if (undeclared.length > 0) {
+    throw new BuildError(
+      `${name} read ${undeclared.join(', ')}, which it does not declare: ` +
+        `add what it needs to files in pipeline/groups/declare/${name}.ts`
+    );
+  }
+  return value;
+}
+
 /**
  * Spec §4.2 `build`: verify the lock and gate the locked artifacts, then make the shared tables
  * (pipeline/groups/shared.ts) and from them, each in a database of its own, the simulation's files
  * (pipeline/groups/simulation.ts) and the map's (pipeline/groups/map.ts), into
  * `<outRoot>/<datasetVersion>/` and the derived cache; then the manifest, the invariants and
- * report.json. Throws BuildError when a raw file does not match the lock.
+ * report.json. Throws BuildError when a raw file does not match the lock, and when a part reads
+ * what it does not declare.
  */
 export async function build(
   opts: BuildOpts
@@ -219,16 +261,46 @@ export async function build(
       outDir,
       workingDir: join(opts.derivedRoot ?? DERIVED_ROOT, datasetVersion)
     };
-    const shared = await runShared({
-      ...input,
-      scratch: join(work, 'shared'),
-      tables: HANDED_TABLES
-    });
-    const simulation = await runSimulation(
-      { ...input, ...outputs, scratch: join(work, 'simulation') },
-      shared
+    const read = treeReader(REPO_ROOT);
+    const files = {
+      simulation: groupFiles(REPO_ROOT, 'simulation', read),
+      map: groupFiles(REPO_ROOT, 'map', read)
+    };
+    const guard = { lock, mode, ignore: [opts.rawDir, work, outDir, outputs.workingDir] };
+    const shared = await runPart(
+      {
+        ...guard,
+        name: 'shared',
+        sources: SHARED.sources,
+        // What it reads goes into both groups' files, so it may read only what is in both keys.
+        files: files.simulation.filter((f) => files.map.includes(f))
+      },
+      (declared) =>
+        runShared({
+          ...input,
+          lock: declared,
+          scratch: join(work, 'shared'),
+          tables: HANDED_TABLES
+        })
     );
-    const map = await runMap({ ...input, ...outputs, scratch: join(work, 'map') }, shared);
+    const simulation = await runPart(
+      {
+        ...guard,
+        name: 'simulation',
+        sources: GROUPS.simulation.sources,
+        files: files.simulation
+      },
+      (declared) =>
+        runSimulation(
+          { ...input, ...outputs, lock: declared, scratch: join(work, 'simulation') },
+          shared
+        )
+    );
+    const map = await runPart(
+      { ...guard, name: 'map', sources: GROUPS.map.sources, files: files.map },
+      (declared) =>
+        runMap({ ...input, ...outputs, lock: declared, scratch: join(work, 'map') }, shared)
+    );
     const merged = mergeParts(simulation, map);
     const { counts } = merged;
     report.warnings.push(...merged.warnings);
