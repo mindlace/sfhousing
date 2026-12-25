@@ -196,7 +196,7 @@ describe('ChartRow', () => {
     await render(ChartRow, { props: props({ view, target }) });
     await expect
       .element(page.getByTestId('chart-target-note'))
-      .toHaveTextContent(goalNote(40, view.months[12]));
+      .toMatchTextContent(goalNote(40, view.months[12]));
     // The scale at today: niceCeil(40) = 50, so 40 sits a fifth of the way down the plot.
     expect(num('chart-target', 'y1')).toBeCloseTo(2 + (1 - 40 / 50) * 96, 1);
     // The step ends at the end of the deadline's month, where the ruler's goal flag sits.
@@ -208,14 +208,14 @@ describe('ChartRow', () => {
     const { rerender } = await render(ChartRow, { props: props({ view }) });
     await expect.element(page.getByTestId('chart-readout')).not.toBeInTheDocument();
     (overlay().element() as HTMLElement).focus();
-    await expect.element(page.getByTestId('chart-readout')).toHaveTextContent('0 homes by today');
+    await expect.element(page.getByTestId('chart-readout')).toMatchTextContent('0 homes by today');
     await expect.element(overlay()).toHaveAttribute('aria-valuetext', '0 homes by today');
     (overlay().element() as HTMLElement).blur();
     const end = lastDay(view);
     await rerender({ day: end, reached: end });
     (overlay().element() as HTMLElement).focus();
     const text = homesBy(view.rows[LAST].completedNet, view.months[LAST]);
-    await expect.element(page.getByTestId('chart-readout')).toHaveTextContent(text);
+    await expect.element(page.getByTestId('chart-readout')).toMatchTextContent(text);
     await expect.element(overlay()).toHaveAttribute('aria-valuetext', text);
   });
 
@@ -232,7 +232,7 @@ describe('ChartRow', () => {
     await expect.element(overlay()).toHaveAttribute('aria-valuenow', String(max));
     await expect
       .element(page.getByTestId('chart-readout'))
-      .toHaveTextContent(homesBy(view.rows[6].completedNet, view.months[6]));
+      .toMatchTextContent(homesBy(view.rows[6].completedNet, view.months[6]));
   });
 
   it('shows the numbers on hover', async () => {
@@ -339,7 +339,7 @@ describe('ChartRow', () => {
     (overlay().element() as HTMLElement).focus();
     await expect
       .element(page.getByTestId('chart-readout'))
-      .toHaveTextContent(chartReading(view, LAST + 1, false, 'source'));
+      .toMatchTextContent(chartReading(view, LAST + 1, false, 'source'));
     (overlay().element() as HTMLElement).blur();
     // The same with a policy in force.
     await rerender({ inForce: true });
@@ -410,7 +410,7 @@ describe('ChartRow', () => {
     (overlay().element() as HTMLElement).focus();
     await expect
       .element(page.getByTestId('chart-readout'))
-      .toHaveTextContent(chartReading(view, LAST + 1, true, 'effect'));
+      .toMatchTextContent(chartReading(view, LAST + 1, true, 'effect'));
     (overlay().element() as HTMLElement).blur();
     // Without a policy in force the lens falls back to homes, goal and all.
     await rerender({ inForce: false });

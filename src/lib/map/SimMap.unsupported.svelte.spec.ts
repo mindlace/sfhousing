@@ -47,8 +47,8 @@ describe('SimMap without WebGL 2 (C1)', () => {
     await expect.element(alert).toBeVisible();
     await expect
       .element(alert.getByRole('heading', { level: 2 }))
-      .toHaveTextContent('This map needs WebGL 2');
-    await expect.element(alert).toHaveTextContent(BODY);
+      .toMatchTextContent('This map needs WebGL 2');
+    await expect.element(alert).toMatchTextContent(BODY);
     const root = host.querySelector('[data-testid="map-root"]')!;
     expect(root.getAttribute('data-state')).toBe('unsupported');
     expect(events).toHaveLength(1);

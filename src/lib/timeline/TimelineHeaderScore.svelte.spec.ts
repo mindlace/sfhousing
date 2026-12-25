@@ -43,7 +43,7 @@ describe('TimelineHeaderScore', () => {
   it('shows calculating with no text', async () => {
     await page.viewport(1280, 768);
     await render(TimelineHeaderScore, { props: props({ text: null }) });
-    await expect.element(bar()).toHaveTextContent(CALCULATING);
+    await expect.element(bar()).toMatchTextContent(CALCULATING);
     expect(page.getByTestId('score-detail').elements()).toEqual([]);
     expect(bar().element().getAttribute('aria-describedby')).toBeNull();
   });
@@ -55,8 +55,8 @@ describe('TimelineHeaderScore', () => {
     await expect
       .element(bar())
       .toHaveAccessibleDescription('+1,817 from your policy · 68% of the goal');
-    await expect.element(page.getByTestId('score-delta')).toHaveTextContent(TEXT.effect!);
-    await expect.element(page.getByTestId('score-goal')).toHaveTextContent(TEXT.goal!);
+    await expect.element(page.getByTestId('score-delta')).toMatchTextContent(TEXT.effect!);
+    await expect.element(page.getByTestId('score-goal')).toMatchTextContent(TEXT.goal!);
     await expect.element(page.getByTestId('score-detail')).toBeVisible();
   });
 
@@ -71,7 +71,7 @@ describe('TimelineHeaderScore', () => {
   it('no meter and no RHNA anywhere in the box', async () => {
     await page.viewport(1280, 768);
     await render(TimelineHeaderScore, { props: props() });
-    await expect.element(bar()).toHaveTextContent(TEXT.main);
+    await expect.element(bar()).toMatchTextContent(TEXT.main);
     expect(page.getByRole('meter').elements()).toEqual([]);
     expect(box().element().textContent).not.toMatch(/RHNA/);
   });
@@ -83,7 +83,7 @@ describe('TimelineHeaderScore', () => {
     const before = box().element().getBoundingClientRect().height;
     (bar().element() as HTMLElement).focus();
     const tip = page.getByRole('tooltip');
-    await expect.element(tip).toHaveTextContent(TEXT.goalName!);
+    await expect.element(tip).toMatchTextContent(TEXT.goalName!);
     expect(Math.abs(box().element().getBoundingClientRect().height - before)).toBeLessThanOrEqual(
       0.5
     );
@@ -94,7 +94,7 @@ describe('TimelineHeaderScore', () => {
     await userEvent.keyboard('{Escape}');
     await expect.element(tip).not.toBeInTheDocument();
     await userEvent.hover(bar());
-    await expect.element(page.getByRole('tooltip')).toHaveTextContent(TEXT.goalName!);
+    await expect.element(page.getByRole('tooltip')).toMatchTextContent(TEXT.goalName!);
   });
 
   it('the goal name stays open as the pointer stops between the box and it (WCAG 1.4.13)', async () => {
@@ -102,13 +102,13 @@ describe('TimelineHeaderScore', () => {
     await render(TimelineHeaderScore, { props: props() });
     await userEvent.hover(bar());
     const tip = page.getByRole('tooltip');
-    await expect.element(tip).toHaveTextContent(TEXT.goalName!);
+    await expect.element(tip).toMatchTextContent(TEXT.goalName!);
     const below = box().element().getBoundingClientRect().bottom;
     expect(tip.element().getBoundingClientRect().top - below).toBeGreaterThan(1);
     await pointerBetween(tip, below);
     await expect.element(tip).toBeVisible();
     await userEvent.hover(tip);
-    await expect.element(tip).toHaveTextContent(TEXT.goalName!);
+    await expect.element(tip).toMatchTextContent(TEXT.goalName!);
   });
 
   it('focus holds on the button as the numbers come and go; no goal, no name', async () => {
@@ -119,12 +119,12 @@ describe('TimelineHeaderScore', () => {
     await expect.element(button).toHaveFocus();
     expect(page.getByRole('tooltip').elements()).toEqual([]);
     await s.rerender(props());
-    await expect.element(page.getByRole('tooltip')).toHaveTextContent(TEXT.goalName!);
+    await expect.element(page.getByRole('tooltip')).toMatchTextContent(TEXT.goalName!);
     await expect.element(page.getByRole('tooltip')).toBeVisible();
     expect(bar().element()).toBe(button);
     expect(document.activeElement).toBe(button);
     await s.rerender(props({ text: null }));
-    await expect.element(bar()).toHaveTextContent(CALCULATING);
+    await expect.element(bar()).toMatchTextContent(CALCULATING);
     expect(document.activeElement).toBe(button);
   });
 
@@ -137,7 +137,7 @@ describe('TimelineHeaderScore', () => {
     button.focus();
     await expect.element(button).toHaveFocus();
     await s.rerender(props());
-    await expect.element(bar()).toHaveTextContent(TEXT.main);
+    await expect.element(bar()).toMatchTextContent(TEXT.main);
     await expect.element(page.getByRole('tooltip')).toBeVisible();
     button.blur();
     await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
@@ -152,7 +152,7 @@ describe('TimelineHeaderScore', () => {
     const s = await render(TimelineHeaderScore, { props: props({ text: null }) });
     await userEvent.hover(bar());
     await s.rerender(props());
-    await expect.element(page.getByRole('tooltip')).toHaveTextContent(TEXT.goalName!);
+    await expect.element(page.getByRole('tooltip')).toMatchTextContent(TEXT.goalName!);
     await userEvent.unhover(bar());
     await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
     const detailId = document.querySelector('[id$="-detail"]')!.id;

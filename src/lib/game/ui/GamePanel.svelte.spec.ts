@@ -78,20 +78,20 @@ describe('GamePanel', () => {
       currentId: 'id-Richmond',
       state: { phase: 'runs', round: 3 }
     });
-    await expect.element(page.getByRole('heading', { level: 2 })).toHaveTextContent('Richmond');
-    await expect.element(page.getByTestId('game-stage')).toHaveTextContent('Round 3');
+    await expect.element(page.getByRole('heading', { level: 2 })).toMatchTextContent('Richmond');
+    await expect.element(page.getByTestId('game-stage')).toMatchTextContent('Round 3');
     unmount();
     await mount({ saves: THREE() });
-    await expect.element(page.getByTestId('game-stage')).toHaveTextContent('Painting');
+    await expect.element(page.getByTestId('game-stage')).toMatchTextContent('Painting');
   });
 
   it('a row reads Painting or the round, then Playing or when it was played', async () => {
     await mount();
     await expect.element(rowOf('Mission')).toHaveAttribute('aria-current', 'true');
-    await expect.element(rowOf('Mission')).toHaveTextContent('Painting · Playing');
+    await expect.element(rowOf('Mission')).toMatchTextContent('Painting · Playing');
     await expect.element(rowOf('Sunset')).not.toHaveAttribute('aria-current');
-    await expect.element(rowOf('Sunset')).toHaveTextContent('Current law · Yesterday');
-    await expect.element(rowOf('Richmond')).toHaveTextContent('Round 3 ·');
+    await expect.element(rowOf('Sunset')).toMatchTextContent('Current law · Yesterday');
+    await expect.element(rowOf('Richmond')).toMatchTextContent('Round 3 ·');
     expect(rows().elements()).toHaveLength(3);
   });
 
@@ -104,9 +104,9 @@ describe('GamePanel', () => {
       currentId: 'id-Mission',
       state: { phase: 'runs', round: 4, finished: true }
     });
-    await expect.element(page.getByTestId('game-stage')).toHaveTextContent('Every policy');
-    await expect.element(rowOf('Mission')).toHaveTextContent('Every policy · Playing');
-    await expect.element(rowOf('Sunset')).toHaveTextContent('Every policy · Yesterday');
+    await expect.element(page.getByTestId('game-stage')).toMatchTextContent('Every policy');
+    await expect.element(rowOf('Mission')).toMatchTextContent('Every policy · Playing');
+    await expect.element(rowOf('Sunset')).toMatchTextContent('Every policy · Yesterday');
   });
 
   it("each sync state's words", async () => {
@@ -116,7 +116,7 @@ describe('GamePanel', () => {
     const states: SyncState[] = ['local', 'saving', 'offline', 'sign-in', 'full'];
     for (const state of states) {
       sync.state = state;
-      await expect.element(page.getByTestId('game-sync')).toHaveTextContent(syncText(state)!);
+      await expect.element(page.getByTestId('game-sync')).toMatchTextContent(syncText(state)!);
     }
     sync.state = 'sign-in';
     const link = page.getByRole('link', { name: 'Sign in to save' });
@@ -183,18 +183,18 @@ describe('GamePanel', () => {
     for (const [reason, words] of cases) {
       game.refuse = { ok: false, reason };
       await page.getByRole('button', { name: 'Sunset', exact: true }).click();
-      await expect.element(errorLine()).toHaveTextContent(words);
+      await expect.element(errorLine()).toMatchTextContent(words);
       await newGameButton().click();
-      await expect.element(errorLine()).toHaveTextContent(words);
+      await expect.element(errorLine()).toMatchTextContent(words);
       await page.getByRole('button', { name: 'Delete Sunset' }).click();
       await page.getByRole('button', { name: 'Delete', exact: true }).click();
-      await expect.element(errorLine()).toHaveTextContent(words);
+      await expect.element(errorLine()).toMatchTextContent(words);
       await expect.element(rowOf('Sunset')).toBeVisible();
       expect(reloadGame).not.toHaveBeenCalled();
     }
     // Sunset's own delete question is still open, so the rename that clears the alert is Richmond's.
     await page.getByRole('button', { name: 'Rename Richmond' }).click();
-    await expect.element(errorLine()).toHaveTextContent(/^$/);
+    await expect.element(errorLine()).toMatchTextContent(/^$/);
   });
 
   it('rename by Enter', async () => {
@@ -283,10 +283,10 @@ describe('GamePanel', () => {
     game.refuse = { ok: false, reason: 'storage' };
     await page.getByRole('button', { name: 'Delete Sunset' }).click();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect.element(errorLine()).toHaveTextContent(STORAGE_TEXT);
+    await expect.element(errorLine()).toMatchTextContent(STORAGE_TEXT);
     await expect.element(rowOf('Sunset')).toBeVisible();
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect.element(errorLine()).toHaveTextContent(/^$/);
+    await expect.element(errorLine()).toMatchTextContent(/^$/);
   });
 
   it('at MAX_SAVES New game is aria-disabled and does nothing', async () => {
@@ -330,8 +330,8 @@ describe('GamePanel', () => {
     await render(PanelHost, { props: { game: store } });
     await expect
       .element(page.getByRole('heading', { level: 2 }))
-      .toHaveTextContent(store.saves[0].name);
-    await expect.element(page.getByTestId('game-stage')).toHaveTextContent('Painting');
+      .toMatchTextContent(store.saves[0].name);
+    await expect.element(page.getByTestId('game-stage')).toMatchTextContent('Painting');
     await newGameButton().click();
     expect(store.saves).toHaveLength(2);
     expect(reloadGame).toHaveBeenCalledTimes(1);

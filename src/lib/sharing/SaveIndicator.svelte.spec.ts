@@ -110,7 +110,7 @@ describe('SaveIndicator', () => {
     render(SaveIndicator, { status: 'saving' });
     const text = page.getByTestId('save-text');
     await expect.element(text).toBeVisible();
-    await expect.element(text).toHaveTextContent('Saving…');
+    await expect.element(text).toMatchTextContent('Saving…');
   });
 
   it('shows an "Autosave off" button for off', async () => {
@@ -122,27 +122,27 @@ describe('SaveIndicator', () => {
     const { rerender } = await render(SaveIndicator, { status: 'saved' });
     await expect.element(live()).toHaveAttribute('role', 'status');
     await expect.element(live()).toHaveAttribute('aria-live', 'polite');
-    await expect.element(live()).toHaveTextContent('');
+    await expect.element(live()).toMatchTextContent('');
 
     await rerender({ status: 'saving' });
-    await expect.element(live()).toHaveTextContent('');
+    await expect.element(live()).toMatchTextContent('');
 
     await rerender({ status: 'off' });
-    await expect.element(live()).toHaveTextContent('Autosave off');
+    await expect.element(live()).toMatchTextContent('Autosave off');
 
     // Recovery is only known once a write succeeds.
     await rerender({ status: 'saving' });
-    await expect.element(live()).toHaveTextContent('Autosave off');
+    await expect.element(live()).toMatchTextContent('Autosave off');
 
     await rerender({ status: 'saved' });
-    await expect.element(live()).toHaveTextContent('Autosave on');
+    await expect.element(live()).toMatchTextContent('Autosave on');
   });
 
   it('starting off announces nothing until a transition', async () => {
     const { rerender } = await render(SaveIndicator, { status: 'off' });
-    await expect.element(live()).toHaveTextContent('');
+    await expect.element(live()).toMatchTextContent('');
     await rerender({ status: 'saved' });
-    await expect.element(live()).toHaveTextContent('Autosave on');
+    await expect.element(live()).toMatchTextContent('Autosave on');
   });
 
   it('toggles the N4 popover from the Autosave off button', async () => {

@@ -685,7 +685,7 @@ describe('SimRoute in a game: taking a win', () => {
     await seeWin();
     const flagBefore = rulerFlag().element().textContent;
     const roundLabel = page.getByTestId('round-label');
-    await expect.element(roundLabel).toHaveTextContent('Current law');
+    await expect.element(roundLabel).toMatchTextContent('Current law');
     await gift().click();
     await expect.poll(() => game.state.round).toBe(1);
     await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
@@ -699,7 +699,7 @@ describe('SimRoute in a game: taking a win', () => {
     expect((gift().element() as HTMLButtonElement).disabled).toBe(true);
     await accept().click();
     await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
-    await expect.element(roundLabel).toHaveTextContent('Round 1');
+    await expect.element(roundLabel).toMatchTextContent('Round 1');
     await expect.element(gift()).not.toBeInTheDocument();
   });
 
@@ -733,10 +733,10 @@ describe('SimRoute in a game: taking a win', () => {
     expect(last.top).toBeGreaterThanOrEqual(box.top);
     expect(last.bottom).toBeLessThanOrEqual(box.bottom);
     await expect.element(goalHeadline()).toHaveAttribute('data-state', 'pending');
-    await expect.element(rulerFlag()).toHaveTextContent(`Target ${formatShortMonthYear(M[K])}`);
+    await expect.element(rulerFlag()).toMatchTextContent(`Target ${formatShortMonthYear(M[K])}`);
     await expect
       .element(status())
-      .toHaveTextContent('3 new policies in the timeline, switched off.');
+      .toMatchTextContent('3 new policies in the timeline, switched off.');
   });
 
   it('from md the cards and Accept sit above the dock', async () => {
@@ -855,7 +855,7 @@ describe('SimRoute in a game: taking a win', () => {
     await expect.element(newButton('sb423-clock')).toHaveFocus();
     await expect
       .element(status())
-      .toHaveTextContent('2 new policies in the timeline, switched off.');
+      .toMatchTextContent('2 new policies in the timeline, switched off.');
     expect(document.querySelector('[data-testid=tl-kind-money]')).toBeNull();
   });
 
@@ -1070,7 +1070,7 @@ describe('SimRoute in a game: taking a win', () => {
     for (const kind of ['zoning', 'permitting'])
       await expect
         .element(page.getByTestId(`tl-kind-${kind}`).getByTestId('tl-new-count'))
-        .toHaveTextContent('1 new');
+        .toMatchTextContent('1 new');
   });
 
   it('after the gift each offered policy is fixed and reads New', async () => {

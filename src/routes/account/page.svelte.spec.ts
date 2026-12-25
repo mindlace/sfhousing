@@ -164,7 +164,7 @@ describe('/account page', () => {
   it('a confirm link that came back failed shows one line under the heading', async () => {
     const screen = await render(Page, props({ linkError: true }));
     const status = screen.getByTestId('account-status');
-    await expect.element(status).toHaveTextContent(AUTH_COPY.linkFailed);
+    await expect.element(status).toMatchTextContent(AUTH_COPY.linkFailed);
     const h1 = screen.getByRole('heading', { level: 1 }).element();
     expect(!!(h1.compareDocumentPosition(status.element()) & 4)).toBe(true);
     for (const b of screen.container.querySelectorAll('button')) {

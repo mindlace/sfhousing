@@ -100,7 +100,7 @@ describe('PasswordSection', () => {
       .toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalled();
     const done = screen.getByTestId('password-done');
-    await expect.element(done).toHaveTextContent(ACCOUNT_COPY.passwordSetDone);
+    await expect.element(done).toMatchTextContent(ACCOUNT_COPY.passwordSetDone);
     expect(done.element().textContent).not.toContain(ACCOUNT_COPY.passwordChangedDone);
   });
 
@@ -131,7 +131,7 @@ describe('PasswordSection', () => {
     // The nudge is for a FIRST password only — a change means they already saw it.
     expect(screen.container.textContent).not.toContain(ACCOUNT_COPY.passwordAddRecoveryNudge);
     const done = screen.getByTestId('password-done');
-    await expect.element(done).toHaveTextContent(ACCOUNT_COPY.passwordChangedDone);
+    await expect.element(done).toMatchTextContent(ACCOUNT_COPY.passwordChangedDone);
     expect(done.element().textContent).not.toContain(ACCOUNT_COPY.passwordSetDone);
   });
 
@@ -498,7 +498,7 @@ describe('PasswordSection', () => {
     });
     await screen.getByRole('button', { name: ACCOUNT_COPY.remove }).click();
     const err = screen.getByTestId('password-error');
-    await expect.element(err).toHaveTextContent(ACCOUNT_COPY.passwordSetError);
+    await expect.element(err).toMatchTextContent(ACCOUNT_COPY.passwordSetError);
     const row = screen
       .getByRole('button', { name: ACCOUNT_COPY.passwordChange })
       .element().parentElement;

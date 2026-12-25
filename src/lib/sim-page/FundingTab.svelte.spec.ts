@@ -117,7 +117,7 @@ describe('FundingTab', () => {
       await expect.element(r).toHaveAttribute('aria-pressed', 'false');
       await expect
         .element(r)
-        .toHaveTextContent(`pays ${formatDollarsExact(g.perHome)} of each home`);
+        .toMatchTextContent(`pays ${formatDollarsExact(g.perHome)} of each home`);
     }
   });
 
@@ -149,7 +149,7 @@ describe('FundingTab', () => {
         ]
       })
     );
-    await expect.element(row(/^City ·/)).toHaveTextContent(`Changes from July ${YEAR}`);
+    await expect.element(row(/^City ·/)).toMatchTextContent(`Changes from July ${YEAR}`);
     await row(/^City ·/).click();
     const removes = page.getByRole('button', {
       name: removeChangeName(JULY, 'City money'),
@@ -301,7 +301,7 @@ describe('FundingTab', () => {
         )
       )
       .toBeVisible();
-    await expect.element(row(/^State ·/)).toHaveTextContent(`Changes from July ${YEAR}`);
+    await expect.element(row(/^State ·/)).toMatchTextContent(`Changes from July ${YEAR}`);
   });
 
   it('the coverage disclosure carries no R22 or R24 caveat, and private projects in one sentence', async () => {
@@ -476,7 +476,7 @@ describe('FundingTab: the federal group', () => {
       { pool: 'federal', from: JULY, scale: 1.5 }
     ]);
     expect(store.undoLabel).toBe(`Today's funding: federal 150% from July ${YEAR}`);
-    await expect.element(federal()).toHaveTextContent(`Changes from July ${YEAR}`);
+    await expect.element(federal()).toMatchTextContent(`Changes from July ${YEAR}`);
     const lines = [...document.querySelectorAll('[data-scale-line]')].map((l) => l.textContent);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain(`From July ${YEAR}: 150% of today's amount`);

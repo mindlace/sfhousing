@@ -65,18 +65,18 @@ describe('RewardCard', () => {
   it('shows the kind, the title as its heading, the figure and the line', async () => {
     await render(RewardCard, { props: { card: RAIL_CARD, face: 'up' } });
     const card = page.getByRole('article', { name: 'Taller near BART and Caltrain' });
-    await expect.element(card).toHaveTextContent('Zoning');
+    await expect.element(card).toMatchTextContent('Zoning');
     await expect
       .element(page.getByRole('heading', { level: 2 }))
-      .toHaveTextContent('Taller near BART and Caltrain');
-    await expect.element(page.getByTestId('reward-figure')).toHaveTextContent('7 stories');
-    await expect.element(card).toHaveTextContent('Walking distance to a station.');
+      .toMatchTextContent('Taller near BART and Caltrain');
+    await expect.element(page.getByTestId('reward-figure')).toMatchTextContent('7 stories');
+    await expect.element(card).toMatchTextContent('Walking distance to a station.');
     await expect.element(card).toHaveAttribute('data-kind', 'zoning');
   });
 
   it('draws the figure at the counted value', async () => {
     await render(RewardCard, { props: { card: RAIL_CARD, face: 'up', shown: 3 } });
-    await expect.element(page.getByTestId('reward-figure')).toHaveTextContent('3 stories');
+    await expect.element(page.getByTestId('reward-figure')).toMatchTextContent('3 stories');
   });
 
   it("draws the icon's paths, each with pathLength 1, hidden from assistive tech", async () => {
@@ -168,7 +168,7 @@ describe('RewardCard', () => {
     await render(RewardCard, { props: { card: EVERY_CARD, face: 'up' } });
     const card = page.getByRole('article', { name: 'Every policy' });
     await expect.element(card).toHaveAttribute('data-kind', 'every');
-    await expect.element(card).toHaveTextContent('Every lever is yours to add and edit.');
+    await expect.element(card).toMatchTextContent('Every lever is yours to add and edit.');
     expect(document.querySelector('[data-testid=reward-figure]')).toBeNull();
   });
 });

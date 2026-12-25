@@ -68,7 +68,7 @@ describe('/ header save state', () => {
   it('in the opening at 1280px: name, save state, Room for 0 homes, Publish, Menu, in order', async () => {
     await page.viewport(1280, 800);
     render(PaintHeaderHost, { props: { data: homeData() } });
-    await expect.element(page.getByTestId('score-bar')).toHaveTextContent('Room for 0 homes');
+    await expect.element(page.getByTestId('score-bar')).toMatchTextContent('Room for 0 homes');
     const row = [
       page.getByRole('link', { name: 'SF Housing', exact: true }),
       page.getByTestId('save-state'),

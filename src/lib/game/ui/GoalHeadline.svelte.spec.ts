@@ -68,8 +68,8 @@ describe('GoalHeadline', () => {
   it('renders line 1, line 2 and a bar filled to fill', async () => {
     await page.viewport(1280, 800);
     await mount();
-    await expect.element(page.getByTestId('goal-line1')).toHaveTextContent(WORDS.line1);
-    await expect.element(page.getByTestId('goal-line2')).toHaveTextContent(WORDS.line2);
+    await expect.element(page.getByTestId('goal-line1')).toMatchTextContent(WORDS.line1);
+    await expect.element(page.getByTestId('goal-line2')).toMatchTextContent(WORDS.line2);
     await expect.element(page.getByTestId('goal-bar')).toHaveAttribute('data-fill', '40');
   });
 
@@ -82,8 +82,8 @@ describe('GoalHeadline', () => {
       await page.viewport(1280, 800);
       await mount(p);
       await expect.element(page.getByTestId('goal-headline')).toHaveAttribute('data-state', name);
-      await expect.element(page.getByTestId('goal-line1')).toHaveTextContent(w.line1);
-      await expect.element(page.getByTestId('goal-line2')).toHaveTextContent(w.line2);
+      await expect.element(page.getByTestId('goal-line1')).toMatchTextContent(w.line1);
+      await expect.element(page.getByTestId('goal-line2')).toMatchTextContent(w.line2);
       await expect.element(page.getByTestId('goal-bar')).toBeVisible();
     });
   }
@@ -92,7 +92,7 @@ describe('GoalHeadline', () => {
     await page.viewport(1280, 800);
     const ongift = vi.fn();
     await mount(win({ ongift }));
-    await expect.element(page.getByTestId('goal-line2')).toHaveTextContent('2 yr 3 mo early');
+    await expect.element(page.getByTestId('goal-line2')).toMatchTextContent('2 yr 3 mo early');
     const g = page.getByRole('button', { name: WIN_WORDS.gift! });
     await expect.element(g).toBeVisible();
     expect(g.element()).toBe(giftEl().element());
@@ -107,7 +107,7 @@ describe('GoalHeadline', () => {
     expect(document.querySelector('[data-testid="goal-gift"]')).toBeNull();
     for (const p of [props({ ongift: () => {} }), late({ ongift: () => {} })]) {
       await r.rerender({ headline: p });
-      await expect.element(page.getByTestId('goal-line2')).toHaveTextContent(p.words.line2);
+      await expect.element(page.getByTestId('goal-line2')).toMatchTextContent(p.words.line2);
       expect(document.querySelector('[data-testid="goal-gift"]')).toBeNull();
     }
   });
@@ -205,9 +205,9 @@ describe('GoalHeadline', () => {
       .toHaveAttribute('data-state', 'pending');
     expect(live().element().textContent).toBe('');
     await r.rerender({ headline: late() });
-    await expect.element(live()).toHaveTextContent(LATE_WORDS.live!);
+    await expect.element(live()).toMatchTextContent(LATE_WORDS.live!);
     await r.rerender({ headline: win({ ongift: () => {} }) });
-    await expect.element(live()).toHaveTextContent(WIN_WORDS.live!);
+    await expect.element(live()).toMatchTextContent(WIN_WORDS.live!);
   });
 
   it('the win marks its box beyond the words: an accent border', async () => {
@@ -299,7 +299,7 @@ describe('GoalHeadline', () => {
       const seen = recordTexts(page.getByTestId('goal-line2').element());
       await r.rerender({ headline: win({ words: round0, ongift: () => {} }) });
       await expect.element(headline()).not.toHaveAttribute('data-arrival');
-      await expect.element(page.getByTestId('goal-line2')).toHaveTextContent('Current law');
+      await expect.element(page.getByTestId('goal-line2')).toMatchTextContent('Current law');
       expect(seen.filter((t) => /early/.test(t))).toEqual([]);
       expect(seen.at(-1)).toBe('Current law');
     });
@@ -373,7 +373,7 @@ describe('GoalHeadline', () => {
       const seen = recordTexts(page.getByTestId('goal-line2').element());
       await r.rerender({ headline: marginWin() });
       expect(headline().element().hasAttribute('data-arrival')).toBe(false);
-      await expect.element(page.getByTestId('goal-line2')).toHaveTextContent('1 yr 4 mo early');
+      await expect.element(page.getByTestId('goal-line2')).toMatchTextContent('1 yr 4 mo early');
       expect(seen.filter((t) => /early/.test(t))).toEqual(['1 yr 4 mo early']);
     });
 
