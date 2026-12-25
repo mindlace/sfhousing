@@ -1164,7 +1164,14 @@ describe('what the checks find in tiles from a faulty packer', () => {
       it('finds an old box in the input, whatever is beside it and whether or not it is drawn', () => {
         expect(keptNoLotPieces([square], [tower], [neighbour, towerBox])).toEqual([inInput]);
         expect(keptNoLotPieces([], [tower], [neighbour, towerBox])).toEqual([inInput]);
-        // alone it does not explain its own polygon
+        // under text a hair off it still does not explain its own polygon
+        const [outline] = towerBox.rings;
+        const moved = {
+          ...towerBox,
+          rings: [outline.map(([x, y]): [number, number] => [x + 0.1, y])]
+        };
+        expect(keptNoLotPieces([square], [tower], [moved])).toEqual([inTile]);
+        // nor under its own
         expect(keptNoLotPieces([square], [tower], [towerBox])).toEqual([inInput, inTile]);
       });
     });

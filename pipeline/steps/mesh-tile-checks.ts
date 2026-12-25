@@ -329,6 +329,13 @@ function distanceOutside([x, y]: Point, rings: Point[][]): number {
   return isInside ? 0 : nearest;
 }
 
+const isAsHigh = (a: OldBox, b: OldBox): boolean =>
+  Math.abs(a.heightM - b.heightM) < 0.01 && Math.abs(a.baseM - b.baseM) < 0.01;
+
+/** Whether a shape is an old box or holds all of it, to within a step of the grid. */
+const coversBox = (shape: OldBox, box: OldBox): boolean =>
+  isAsHigh(shape, box) && box.rings.flat().every((p) => distanceOutside(p, shape.rings) <= 1);
+
 /**
  * A line, naming the building, for each shape with no parcel id in the z12 and z13 buildings tiles
  * or in their input that is what is `old` there: the part on no lot of a tower or of a building one
@@ -342,7 +349,8 @@ function distanceOutside([x, y]: Point, rings: Point[][]): number {
  * base and every corner on its outline, or as near as the tile moves one; or when it is the small
  * square tippecanoe draws in place of a tiny shape, and reaches it. Another building's strip that
  * runs on from the old box as high as it can look the same, so a polygon that may as well be
- * another shape of the input is not named.
+ * another shape of the input is not named. One that covers an old box, as high and from the same
+ * base, explains nothing: it may be that box under other text.
  */
 export function keptNoLotPieces(
   polygons: (OldBox & { address: string })[],
@@ -358,7 +366,7 @@ export function keptNoLotPieces(
     const own = oldOf.get(shapeOf(shape));
     if (own)
       inInput.push(`building ${own.bid}: its old box on no lot is in the buildings tiles' input`);
-    else others.push(shape);
+    else if (!old.some((o) => coversBox(shape, o))) others.push(shape);
   }
   const inTiles = polygons.flatMap(({ address, heightM, baseM, rings }) => {
     const across = 2 ** (MESH_TILE_MAX_Z - Number(address.split('/')[0])) * GRID_EXTENT;
@@ -367,8 +375,7 @@ export function keptNoLotPieces(
     const isOn = (outline: Point[][]): boolean =>
       rings.flat().every((p) => distanceOutside(p, outline) <= CORNER_UNITS * unit) ||
       (square !== null && distanceOutside(square.middle, outline) <= square.half);
-    const mayBe = (o: OldBox): boolean =>
-      Math.abs(o.heightM - heightM) < 0.01 && Math.abs(o.baseM - baseM) < 0.01 && isOn(o.rings);
+    const mayBe = (o: OldBox): boolean => isAsHigh(o, { heightM, baseM, rings }) && isOn(o.rings);
     const own = old.find(mayBe);
     return own && !others.some(mayBe)
       ? [`building ${own.bid}: its old box on no lot is in the buildings tile ${address}`]
