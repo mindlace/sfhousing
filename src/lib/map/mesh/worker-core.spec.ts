@@ -555,15 +555,19 @@ describe('worker core: the far tiles', () => {
     const [m, transfer] = posts[0];
     expect(m).toMatchObject({ type: 'tile', source: ref.z < 14 ? 'mvt' : 'mesh' });
     const { parts } = meshOf();
-    const towers = parts.filter((p) => p.normals);
+    // a house front has normals too, and at z15 the fixture's tile has one
+    const [towers, fronts] = [false, true].map((isFront) =>
+      parts.filter((p) => p.normals && Boolean(p.walls) === isFront)
+    );
     expect(towers).toHaveLength(1);
     // a far tile holds the tower’s lots alone, and all of this one’s are its
-    expect(parts).toHaveLength(ref.z < 14 ? 1 : 2);
+    expect(parts).toHaveLength((ref.z < 14 ? 1 : 2) + fronts.length);
+    expect(fronts).toHaveLength(ref.z < 15 ? 0 : 1);
     for (const p of towers) {
       expect(p.normals!.byteLength).toBe((p.vertices.byteLength / STRIDE) * 4);
       expect(transfer).toContain(p.normals);
     }
-    expect(transfer).toHaveLength(parts.length * 2 + 1);
+    expect(transfer).toHaveLength(parts.length * 2 + 1 + 2 * fronts.length);
     expect(new Set(transfer).size).toBe(transfer.length);
   });
 
