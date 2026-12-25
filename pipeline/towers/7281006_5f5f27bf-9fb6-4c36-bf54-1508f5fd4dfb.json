@@ -1,0 +1,74 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5f5f27bf-9fb6-4c36-bf54-1508f5fd4dfb",
+  "lots": ["7281006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cage roofs",
+      "value": "solid down to the ground",
+      "why": "the points pass through the mesh and glass"
+    },
+    {
+      "what": "rockwork",
+      "value": "flat blocks",
+      "why": "its top is uneven, drawn at its middle height"
+    },
+    {
+      "what": "north wall behind the trees",
+      "value": "straight at 10.5 m",
+      "why": "trees hide its middle part"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43449.392,22021.683],"angle":15.8},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"hall base","box":[-20.7,-11.3,0,21.4,10.5,6.1]},
+      {"name":"roof south","levels":[{"z":0,"rect":[-20.7,-5.4,21.4,0.5]},{"z":6.7},{"z":7.3,"rect":[-20.7,0.4,21.4,0.5]}]},
+      {"name":"roof north","levels":[{"z":0,"rect":[-20.7,0.4,21.4,7.4]},{"z":6.3},{"z":7.3,"rect":[-20.7,0.4,21.4,0.5]}]},
+      {"name":"south skylight","levels":[{"z":0,"rect":[-20.7,-8.8,21.4,-5.4]},{"z":6.1},{"z":7.45,"rect":[-20.7,-5.5,21.4,-5.4]}]},
+      {"name":"north skylight","levels":[{"z":0,"rect":[-20.7,7.4,21.4,10.5]},{"z":6.3},{"z":7.3,"rect":[-20.7,10.1,21.4,10.5]}]},
+      {"name":"south parapet","box":[-20.7,-9.4,0,21.4,-9,7.5]},
+      {"name":"south rockwork","box":[-20.7,-11.3,0,21.4,-10.1,6.9]},
+      {"name":"west gable parapet","box":[-20.7,-9.4,0,-20.2,10.5,7.5]},
+      {"name":"east gable parapet","box":[20.9,-9.4,0,21.4,10.5,7.5]},
+      {"name":"east wing base","box":[21.4,-9.3,0,25.9,10.5,3.9]},
+      {"name":"east wing","box":[21.4,-5.7,0,25.9,7.2,5.7]},
+      {"name":"east wall","box":[25.5,-9.3,0,25.9,10.5,6.1]},
+      {"name":"east wing north wall","box":[21.4,10.1,0,25.9,10.5,6.1]},
+      {"name":"south-east rockwork","box":[21.4,-11.3,0,24.4,-8.8,6.3]},
+      {"name":"west wing","box":[-25.5,-5.6,0,-20.7,10.5,5.3]},
+      {"name":"west cage roof","levels":[{"z":0,"rect":[-25.5,-8.9,-20.7,-5.6]},{"z":4.6},{"z":5.8,"rect":[-25.5,-5.7,-20.7,-5.6]}]},
+      {"name":"west skylight","levels":[{"z":0,"rect":[-23.4,-3.8,-20.7,5]},{"z":5.5},{"z":6.8,"rect":[-23.4,-3.8,-23.3,5]}]},
+      {"name":"west roof room","box":[-26,-0.4,0,-23.2,1.7,8]},
+      {"name":"south-west rockwork","box":[-27.6,-11.3,0,-20.7,-8.9,6.2]},
+      {"name":"west rockwork","box":[-27.6,-8.9,0,-25.5,-3.2,6.2]},
+      {"name":"west entrance wall","box":[-27.6,-0.4,0,-25.5,5,6.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "68523b3df502c1652e36a6aad6d7893d478ed63bd35b9d0f5bebfa79bad228b6",
+      "today": "2335425de9653e45985b99df3cc05687d632740d7fedc784494f18f98aed3b77",
+      "points": "a465521b45ffdb3e85fb57eec4c560bd8a1b27a254e47fc229bec00fcdd63c80"
+    },
+    "points": 96540,
+    "today": {
+      "wallM": 1.209,
+      "roofM": 0.735,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 1.028,
+      "roofM": 0.536,
+      "triangles": 250
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.241,
+    "pastSilentShare": 0.1
+  }
+}

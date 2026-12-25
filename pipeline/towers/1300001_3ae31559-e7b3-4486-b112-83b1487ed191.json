@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3ae31559-e7b3-4486-b112-83b1487ed191",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave soffit",
+      "value": "flat, at 8.7 m",
+      "why": "The points show the top of the eaves only."
+    },
+    {
+      "what": "north porch",
+      "value": "solid to the ground",
+      "why": "Few points fall under its roof; its walls are not clear."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45966.956,29723.694],"angle":11},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-8.8,-14.75,0,8.9,14.05,9]},
+      {"name":"roof","levels":[{"z":8.7,"outline":[[-10.7,-14.75],[10.8,-14.75],[10.8,14.05],[-10.7,14.05]]},{"z":8.95},{"z":14.2,"outline":[[0,-14.75],[0.1,-14.75],[0.1,14.05],[0,14.05]]}]},
+      {"name":"south gable parapet","levels":[{"z":0,"outline":[[-8.8,-14.75],[8.9,-14.75],[8.9,-14.15],[-8.8,-14.15]]},{"z":10.45},{"z":14,"outline":[[-3,-14.75],[3.1,-14.75],[3.1,-14.15],[-3,-14.15]]},{"z":14.9,"outline":[[0,-14.75],[0.1,-14.75],[0.1,-14.15],[0,-14.15]]}]},
+      {"name":"north gable parapet","levels":[{"z":0,"outline":[[-8.8,13.4],[8.9,13.4],[8.9,14.05],[-8.8,14.05]]},{"z":10.45},{"z":14,"outline":[[-3,13.4],[3.1,13.4],[3.1,14.05],[-3,14.05]]},{"z":14.9,"outline":[[0,13.4],[0.1,13.4],[0.1,14.05],[0,14.05]]}]},
+      {"name":"west chimney","box":[-8.8,-3.1,0,-7.9,-1.3,14.4]},
+      {"name":"south chimney","box":[-7.2,-14.75,0,-6.1,-13.6,14.4]},
+      {"name":"north porch","levels":[{"z":0,"outline":[[-8.1,14],[-4.5,14],[-4.5,16.3],[-8.1,16.3]]},{"z":2.45},{"z":3.1,"outline":[[-6.35,14],[-6.25,14],[-6.25,14.4],[-6.35,14.4]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4b55d251b53d5d19ebb917ab5854afbe827caa1c4986007654cb88d55fa766a5",
+      "today": "7707d7256720b3062559d58bd2126a0b661f5199273028fc7b24c0a3e49f2d42",
+      "points": "b0ecdc9f534c140ba522f25f6dfa15ec3fd45f81acd73f9515ca14de1ccbf488"
+    },
+    "points": 78445,
+    "today": {
+      "wallM": 0.196,
+      "roofM": 0.085,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.111,
+      "roofM": 0.075,
+      "triangles": 166
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

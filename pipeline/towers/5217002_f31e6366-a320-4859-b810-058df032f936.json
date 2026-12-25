@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f31e6366-a320-4859-b810-058df032f936",
+  "lots": ["5217002","5217003","5217004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "platform slab thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "posts under the platform",
+      "value": "eight, 0.3 m square, at the ends",
+      "why": "the platform stands clear of the roof on a frame the points do not settle"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53413.213,23405.275],"angle":-35.3},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-13.9,-15.2,13.4,16.7]},{"z":4.95,"rect":[-13.9,-15.2,13.4,16.7]}]},
+      {"name":"parapet","levels":[{"z":0,"rect":[-13.9,-15.2,13.4,16.7],"holes":[[[-13.3,-14.6],[12.9,-14.6],[12.9,16.1],[-13.3,16.1]]]},{"z":5.55}]},
+      {"name":"vault","levels":[{"z":4,"outline":[[-11.95,-14.6],[11.65,-14.6],[12.65,-13.6],[12.65,15.1],[11.65,16.1],[-11.95,16.1],[-12.95,15.1],[-12.95,-13.6]]},{"z":4.95,"outline":[[-11.95,-14.6],[11.65,-14.6],[12.65,-13.6],[12.65,15.1],[11.65,16.1],[-11.95,16.1],[-12.95,15.1],[-12.95,-13.6]]},{"z":6,"outline":[[-7.65,-12.99],[7.35,-12.99],[10.35,-9.99],[10.35,11.5],[7.35,14.5],[-7.65,14.5],[-10.65,11.5],[-10.65,-9.99]]},{"z":6.9,"outline":[[-4.95,-11.62],[4.65,-11.62],[7.85,-8.42],[7.85,9.94],[4.65,13.14],[-4.95,13.14],[-8.15,9.94],[-8.15,-8.42]]},{"z":7.6,"outline":[[-2.95,-10.55],[2.65,-10.55],[5.15,-8.05],[5.15,9.57],[2.65,12.07],[-2.95,12.07],[-5.45,9.57],[-5.45,-8.05]]},{"z":8.1,"outline":[[-0.95,-9.78],[0.65,-9.78],[1.35,-9.08],[1.35,10.61],[0.65,11.31],[-0.95,11.31],[-1.65,10.61],[-1.65,-9.08]]}]},
+      {"name":"plant platform","levels":[{"z":9,"outline":[[-7.05,-9.9],[6.05,-9.9],[6.05,9.6],[0.8,9.6],[0.8,-4.4],[-1.9,-4.4],[-1.9,9.6],[-7.05,9.6]]},{"z":9.3}]},
+      {"name":"platform post","box":[-6.8,-9.6,6,-6.5,-9.3,9.1]},
+      {"name":"platform post","box":[-6.8,9,6,-6.5,9.3,9.1]},
+      {"name":"platform post","box":[-2.4,-9.6,6,-2.1,-9.3,9.1]},
+      {"name":"platform post","box":[-2.4,9,6,-2.1,9.3,9.1]},
+      {"name":"platform post","box":[1.1,-9.6,6,1.4,-9.3,9.1]},
+      {"name":"platform post","box":[1.1,9,6,1.4,9.3,9.1]},
+      {"name":"platform post","box":[5.5,-9.6,6,5.8,-9.3,9.1]},
+      {"name":"platform post","box":[5.5,9,6,5.8,9.3,9.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "576e5292aeeec54f32cea557471443838bd7be8b3f0532cc4abac9caad398fbd",
+      "today": "f94e5852cebbc92f848b1ec740d4e3d2b9344174aad0d2d29fee1fc956209f83",
+      "points": "da8d2bfadc682aba0c80c322632567915c0782214769b2ab7baadda221ae71bc"
+    },
+    "points": 106169,
+    "today": {
+      "wallM": 0.375,
+      "roofM": 0.353,
+      "triangles": 482
+    },
+    "model": {
+      "wallM": 0.119,
+      "roofM": 0.278,
+      "triangles": 304
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

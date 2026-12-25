@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9e0f4da8-de8b-4218-95e1-0d59caecb166",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR 2023 points: walls, eaves, roof levels and slopes, canopies",
+    "City and County of San Francisco aerial, 2023: roof form"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the roof edges and canopies",
+      "value": "0.3 to 0.4 m",
+      "why": "the points show only their tops"
+    },
+    {
+      "what": "the walls close under the eaves",
+      "value": "straight up to the roof",
+      "why": "the eaves hide the top 1 to 2 m of the walls from the scanner"
+    },
+    {
+      "what": "walls of the small west monitor",
+      "value": "flush with its roof",
+      "why": "no wall points under its roof edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55592.458,21712.65],"angle":-35.4},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"high hall","box":[-25.6,-22.8,0,40.7,7.75,12.6]},
+      {"name":"west bay","box":[-37.1,-22.8,0,-25,7.75,8.9]},
+      {"name":"low wing","box":[-37.1,7,0,29.7,24.8,6.4]},
+      {"name":"high roof","levels":[{"z":12.4,"outline":[[-26.5,-23.7],[41.5,-23.7],[41.5,8.7],[-26.5,8.7]]},{"z":12.8},{"z":13.25,"outline":[[-26.5,-7.55],[41.5,-7.55],[41.5,-7.45],[-26.5,-7.45]]}]},
+      {"name":"west roof","box":[-38,-23.7,8.75,-25.3,8.7,9.15]},
+      {"name":"low roof","levels":[{"z":6.2,"outline":[[-38,7.2],[30.6,7.2],[30.6,25.7],[-38,25.7]]},{"z":6.55},{"z":6.95,"outline":[[-38,7.2],[30.6,7.2],[30.6,7.3],[-38,7.3]]}]},
+      {"name":"monitor","box":[-14.5,-10.4,12.7,29.7,-4.7,15.4]},
+      {"name":"monitor roof","box":[-15.1,-11,15.25,30.2,-4,15.65]},
+      {"name":"west monitor","box":[-32.9,-13,9,-29.7,3,10.3]},
+      {"name":"canopy north-east","box":[7.8,24.5,2.7,31.6,26.5,3]},
+      {"name":"canopy south-east","box":[29.4,7.5,2.7,31.6,26.5,3]},
+      {"name":"skylight 1","box":[-25.400000000000002,13,6.3,-14.399999999999999,19.2,9]},
+      {"name":"skylight 1 roof","box":[-26.1,12.3,8.85,-13.7,19.9,9.2]},
+      {"name":"skylight 2","box":[-9,13,6.3,2.0999999999999996,19.2,9]},
+      {"name":"skylight 2 roof","box":[-9.7,12.3,8.85,2.8,19.9,9.2]},
+      {"name":"skylight 3","box":[7.4,13,6.3,18.6,19.2,9]},
+      {"name":"skylight 3 roof","box":[6.7,12.3,8.85,19.3,19.9,9.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "84d87a86c38abaef5be869a3cfa878168dfdf85c1f361ea8558fa24fbf6e5932",
+      "today": "6ac4d72c9068bf71bff25e2f111ba2e86952957ebe96cf553acae5a17595eb44",
+      "points": "ca18c36820249422e008c85a579de4901b1d7005da5fabe2034537c3dd00789c"
+    },
+    "points": 396350,
+    "today": {
+      "wallM": 0.686,
+      "roofM": 0.43,
+      "triangles": 1478
+    },
+    "model": {
+      "wallM": 0.081,
+      "roofM": 0.053,
+      "triangles": 282
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1b8e1645-8ded-4492-957e-5f46c0bf4a42",
+  "lots": ["3509015B","3509015C"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[51075.85,26773.197],"angle":44.9},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-17.9,-9.3,16.6,9.3]},{"z":10.72},{"z":11.05,"rect":[-17.9,9.2,16.6,9.3]}]},
+      {"name":"parapet","levels":[{"z":10,"rect":[-17.9,-9.3,16.6,9.3],"holes":[[[-17.55,-8.95],[16.25,-8.95],[16.25,8.95],[-17.55,8.95]]]},{"z":11.7}]},
+      {"name":"skylight 1","box":[-4.9,2.4,10,-2.2,6.4,11.65]},
+      {"name":"skylight 2","box":[0.8,2.4,10,3.5,6.4,11.65]},
+      {"name":"skylight 3","box":[-4.9,-6.4,10,-2.2,-2.4000000000000004,11.65]},
+      {"name":"skylight 4","box":[0.8,-6.4,10,3.5,-2.4000000000000004,11.65]},
+      {"name":"plant south","box":[8,-8.3,10,10.9,-5.8,12.1]},
+      {"name":"plant north","box":[8,6.3,10,10.6,8.3,12.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8f2a40e14b492c67e1fa91a8a61bd93b5fc132225efe9e51f58e7cd6c7e57090",
+      "today": "fa4e5a8de14b66cfe25ffec9f2ff5e82fd596a41b778912e1794e6d6fc6ed8b1",
+      "points": "3b3d97735d74e819837bd4ed9bd860970e634df72bd177f85d704f642241a80b"
+    },
+    "points": 59650,
+    "today": {
+      "wallM": 0.479,
+      "roofM": 0.225,
+      "triangles": 232
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.108,
+      "triangles": 126
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.171,
+    "pastSilentShare": 0.04
+  }
+}

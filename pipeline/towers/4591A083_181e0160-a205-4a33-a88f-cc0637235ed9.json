@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "181e0160-a205-4a33-a88f-cc0637235ed9",
+  "lots": ["4591A083"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls",
+      "value": "one plane from the ground to the eave",
+      "why": "the roof edge stands 0.3 to 0.4 m past the wall; the wall is drawn between the two"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55224.179,20881.624],"angle":16.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-38.1,-61.4],[38.8,-61.4],[38.8,61.4],[-38.1,61.4]]},{"z":9.5,"outline":[[-38.1,-61.4],[38.8,-61.4],[38.8,61.4],[-38.1,61.4]]},{"z":10.8,"outline":[[0.2,-61.4],[0.3,-61.4],[0.3,61.4],[0.2,61.4]]}]},
+      {"name":"plant south west","box":[-19,-31,9,-11.6,-27.2,12.4]},
+      {"name":"plant south east","box":[12.2,-31,9,19.6,-27.2,12.4]},
+      {"name":"plant north west","box":[-19,30,9,-11.6,33.8,12.4]},
+      {"name":"plant north east","box":[12.2,30,9,19.6,33.8,12.4]},
+      {"name":"duct plant north","box":[-32,42.7,9,-24,45.3,12]},
+      {"name":"duct plant south","box":[-32,37,9,-25.4,39.6,12]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "109c7555bd26fcee5e9f6357d2cf474c0d9795b70d38f2a7058d0ebf77c740c4",
+      "today": "45607edf86e208663db15aa0255d3a934d94bfbb6d74e704184294848135da99",
+      "points": "f2b31daddc3b59fa13de1a5ac0b8601cbec14d71724d9332b2e080edc48b4851"
+    },
+    "points": 898678,
+    "today": {
+      "wallM": 0.388,
+      "roofM": 0.347,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.215,
+      "roofM": 0.096,
+      "triangles": 116
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "65536d88-9e7b-44e5-a0a3-ea52e7a33670",
+  "lots": ["6428008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "balconies",
+      "value": "solid below their top floor",
+      "why": "the points show the floors and rails, but not how deep each open storey is"
+    },
+    {
+      "what": "west balcony front walls",
+      "value": "0.3 m thick",
+      "why": "the points show their tops and outer faces"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50260.334,19425.368],"angle":-19.4},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"south house","levels":[{"z":0,"outline":[[-6.2,-29.5],[-0.7,-29.5],[-0.7,-30.3],[5.6,-30.3],[5.6,-22.4],[7.2,-22.4],[7.2,-19.7],[-5.1,-19.7],[-5.1,-22.4],[-6.2,-22.4]]},{"z":13.24}]},
+      {"name":"south house, west balcony","box":[-6.2,-22.4,0,-5.1,-19.7,10.9]},
+      {"name":"south house, east balcony","box":[5.6,-26.4,0,6.9,-22.4,10.04]},
+      {"name":"south house, low balcony","box":[5.6,-30.3,0,7.6,-26.4,5.68]},
+      {"name":"second house","levels":[{"z":0,"outline":[[-6.2,-19.7],[6.2,-19.7],[6.2,-16.3],[7.2,-16.3],[7.2,-13],[-5.1,-13],[-5.1,-15.7],[-6.2,-15.7]]},{"z":11.69}]},
+      {"name":"second house, west balcony","box":[-6.2,-15.7,0,-5.1,-13,9.78]},
+      {"name":"second house, east balcony","box":[6.2,-19.7,0,7.2,-16.3,8.63]},
+      {"name":"third house","levels":[{"z":0,"outline":[[-6.2,-13],[5.6,-13],[5.6,-5.35],[0.7,-5.35],[0.7,-9.1],[-6.2,-9.1]]},{"z":10.37}]},
+      {"name":"link","box":[-4.7,-9.1,0,0.7,3.5,10.27]},
+      {"name":"fourth house","levels":[{"z":0,"outline":[[0.7,-0.3],[5.6,-0.3],[5.6,7.2],[7.2,7.2],[7.2,10.2],[-5.1,10.2],[-5.1,7.5],[-6.2,7.5],[-6.2,3.5],[0.7,3.5]]},{"z":10.37}]},
+      {"name":"fourth house, west balcony","box":[-6.2,7.5,0,-5.1,10.2,9.66]},
+      {"name":"fifth house","levels":[{"z":0,"outline":[[-6.2,10.2],[6.2,10.2],[6.2,18.3],[7.2,18.3],[7.2,21.2],[-5.1,21.2],[-5.1,18.5],[-6.2,18.5]]},{"z":8.95}]},
+      {"name":"fifth house, west balcony","box":[-6.2,18.5,0,-5.1,21.2,8.35]},
+      {"name":"fifth house, east balcony 1","box":[6.2,10.2,0,7.2,13.3,5.93]},
+      {"name":"fifth house, east balcony 2","box":[6.2,15.2,0,7.2,18.3,5.93]},
+      {"name":"north house","levels":[{"z":0,"outline":[[-6.2,21.2],[5.6,21.2],[5.6,28.8],[-0.7,28.8],[-0.7,28.1],[-6.2,28.1]]},{"z":7.78}]},
+      {"name":"north house, east balcony","box":[5.6,21.2,0,7,25,4.6]},
+      {"name":"south house roof fall","levels":[{"z":12.24,"outline":[[-6.2,-29.5],[0.9,-29.5],[0.9,-22.4],[-6.2,-22.4]]},{"z":13.24},{"z":13.524,"outline":[[-6.2,-29.5],[-6.1000000000000005,-29.5],[-6.1000000000000005,-22.4],[-6.2,-22.4]]}]},
+      {"name":"south house roof fall by the balcony","levels":[{"z":12.24,"outline":[[-5.1,-22.4],[0.9,-22.4],[0.9,-19.7],[-5.1,-19.7]]},{"z":13.24},{"z":13.48,"outline":[[-5.1,-22.4],[-5,-22.4],[-5,-19.7],[-5.1,-19.7]]}]},
+      {"name":"south house, east roof fall","levels":[{"z":12.24,"outline":[[0.9,-30.3],[5.6,-30.3],[5.6,-19.7],[0.9,-19.7]]},{"z":13.24},{"z":13.475,"outline":[[5.5,-30.3],[5.6,-30.3],[5.6,-19.7],[5.5,-19.7]]}]},
+      {"name":"second house roof fall","levels":[{"z":10.690000000000001,"outline":[[-6.2,-19.7],[5,-19.7],[5,-15.7],[-6.2,-15.7]]},{"z":11.69},{"z":12.138,"outline":[[-6.2,-19.7],[-6.1000000000000005,-19.7],[-6.1000000000000005,-15.7],[-6.2,-15.7]]}]},
+      {"name":"second house roof fall by the balcony","levels":[{"z":10.690000000000001,"outline":[[-5.1,-15.7],[5,-15.7],[5,-13],[-5.1,-13]]},{"z":11.69},{"z":12.094,"outline":[[-5.1,-15.7],[-5,-15.7],[-5,-13],[-5.1,-13]]}]},
+      {"name":"third house roof fall","levels":[{"z":9.3696,"outline":[[-6.2,-13],[3.6,-13],[3.6,-9.1],[-6.2,-9.1]]},{"z":10.37},{"z":10.752,"outline":[[-6.2,-13],[-6.1000000000000005,-13],[-6.1000000000000005,-9.1],[-6.2,-9.1]]}]},
+      {"name":"third house roof fall, east","levels":[{"z":9.3696,"outline":[[0.7,-9.1],[3.6,-9.1],[3.6,-5.35],[0.7,-5.35]]},{"z":10.37},{"z":10.483,"outline":[[0.7,-9.1],[0.7999999999999999,-9.1],[0.7999999999999999,-5.35],[0.7,-5.35]]}]},
+      {"name":"fourth house roof fall","levels":[{"z":9.3696,"outline":[[-6.2,3.5],[3.6,3.5],[3.6,7.5],[-6.2,7.5]]},{"z":10.37},{"z":10.752,"outline":[[-6.2,3.5],[-6.1000000000000005,3.5],[-6.1000000000000005,7.5],[-6.2,7.5]]}]},
+      {"name":"fourth house roof fall by the balcony","levels":[{"z":9.3696,"outline":[[-5.1,7.5],[3.6,7.5],[3.6,10.2],[-5.1,10.2]]},{"z":10.37},{"z":10.709,"outline":[[-5.1,7.5],[-5,7.5],[-5,10.2],[-5.1,10.2]]}]},
+      {"name":"fourth house roof fall, south","levels":[{"z":9.3696,"outline":[[0.7,-0.3],[3.6,-0.3],[3.6,3.5],[0.7,3.5]]},{"z":10.37},{"z":10.483,"outline":[[0.7,-0.3],[0.7999999999999999,-0.3],[0.7999999999999999,3.5],[0.7,3.5]]}]},
+      {"name":"fifth house roof fall","levels":[{"z":7.949199999999999,"outline":[[-6.2,10.2],[4.9,10.2],[4.9,18.5],[-6.2,18.5]]},{"z":8.949},{"z":9.415,"outline":[[-6.2,10.2],[-6.1000000000000005,10.2],[-6.1000000000000005,18.5],[-6.2,18.5]]}]},
+      {"name":"fifth house roof fall by the balcony","levels":[{"z":7.949199999999999,"outline":[[-5.1,18.5],[4.9,18.5],[4.9,21.2],[-5.1,21.2]]},{"z":8.949},{"z":9.369,"outline":[[-5.1,18.5],[-5,18.5],[-5,21.2],[-5.1,21.2]]}]},
+      {"name":"north house roof fall","levels":[{"z":6.762,"outline":[[-6.2,21.2],[1,21.2],[1,28.1],[-6.2,28.1]]},{"z":7.762},{"z":8.036,"outline":[[-6.2,21.2],[-6.1000000000000005,21.2],[-6.1000000000000005,28.1],[-6.2,28.1]]}]},
+      {"name":"north house, east roof fall","levels":[{"z":6.792,"outline":[[1.6,21.2],[5.6,21.2],[5.6,28.8],[1.6,28.8]]},{"z":7.792},{"z":7.972,"outline":[[5.5,21.2],[5.6,21.2],[5.6,28.8],[5.5,28.8]]}]},
+      {"name":"south house, east wing","box":[5.5,-22.4,0,7.2,-19.7,13.62]},
+      {"name":"fifth house, east wing","box":[6.1,18.3,0,7.2,21.2,9.1]},
+      {"name":"fourth house, east wing","box":[5.5,7.2,0,7.2,10.2,10.48]},
+      {"name":"south house roof hatch","box":[-0.4,-21.7,12.95,2,-20.3,13.95]},
+      {"name":"second house roof hatch","box":[-0.4,-16.1,11.48,2,-14.700000000000001,12.48]},
+      {"name":"fourth house roof hatch","box":[-0.4,8.1,10.17,2,9.5,11.17]},
+      {"name":"fifth house roof hatch","box":[-0.4,18.9,8.77,2,20.299999999999997,9.77]},
+      {"name":"south house, west balcony front wall","box":[-6.2,-22.4,0,-5.9,-19.7,12.5]},
+      {"name":"second house, west balcony front wall","box":[-6.2,-15.7,0,-5.9,-13,11.13]},
+      {"name":"fourth house, west balcony front wall","box":[-6.2,7.5,0,-5.9,10.2,11.1]},
+      {"name":"fifth house, west balcony front wall","box":[-6.2,18.5,0,-5.9,21.2,9.72]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4687e342f1026b08a67ae82996b77ff5b8c0ce8f9640239252797e3a3c3a9b1c",
+      "today": "8b08d6d2636cc721aea2deb1d3d3d2b9f93588f5a2ff54fd26462ce772d50182",
+      "points": "826fcaa3ccaf24c6642386e7972791de8db3018ff4f3cf6ec58c63400f05e0e7"
+    },
+    "points": 69116,
+    "today": {
+      "wallM": 0.286,
+      "roofM": 0.146,
+      "triangles": 310
+    },
+    "model": {
+      "wallM": 0.151,
+      "roofM": 0.141,
+      "triangles": 498
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

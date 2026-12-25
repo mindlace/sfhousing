@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a0b0c527-27da-493a-9f0f-93ba0a341a80",
+  "lots": ["6221005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the gym's roof beams",
+      "value": "14.6 m",
+      "why": "few points show the ends of the beams from below"
+    },
+    {
+      "what": "ground under the yard side",
+      "value": "solid from 0 m",
+      "why": "the yard to the north and east stands about 3.2 m above the street side"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51326.283,20187.874],"angle":-18.8},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"classrooms","levels":[{"z":0,"rect":[-34.1,-30.5,13.8,30.6]},{"z":7.3},{"z":7.3,"rect":[-34.1,-30.5,13.8,30.6],"holes":[[[-22,-8.8],[1.8,-8.8],[1.8,-2.5],[-22,-2.5]]]},{"z":11.6}]},
+      {"name":"classroom parapet","levels":[{"z":11.6,"rect":[-34.1,-30.5,13.8,30.6],"holes":[[[-33.7,-30.1],[13.4,-30.1],[13.4,30.2],[-33.7,30.2]]]},{"z":12.3}]},
+      {"name":"court curb","levels":[{"z":11.6,"rect":[-22.5,-9.3,2.3,-2],"holes":[[[-22,-8.8],[1.8,-8.8],[1.8,-2.5],[-22,-2.5]]]},{"z":12.6}]},
+      {"name":"raised shed roof","levels":[{"z":11.6,"rect":[-10.4,17.5,13.8,24.2]},{"z":12.7},{"z":14.9,"rect":[-10.4,24.1,13.8,24.2]}]},
+      {"name":"west stair bay","box":[-26.4,-32.3,0,-22,-30,10.4]},
+      {"name":"east stair bay","box":[1.7,-32.3,0,6,-30,10.4]},
+      {"name":"link","box":[13,-7.5,0,21,7.7,11.6]},
+      {"name":"gym","levels":[{"z":0,"rect":[20.6,-16.7,45.1,16.8]},{"z":14.8}]},
+      {"name":"gym side parapets","levels":[{"z":14.8,"rect":[20.6,-16.7,45.1,16.8],"holes":[[[21.1,-16.2],[44.6,-16.2],[44.6,16.3],[21.1,16.3]]]},{"z":15.9}]},
+      {"name":"gym roof beam 1","box":[19.9,-17,14.6,45.8,-16.2,15.9]},
+      {"name":"gym roof beam 2","box":[19.9,-10.35,14.6,45.8,-9.55,15.9]},
+      {"name":"gym roof beam 3","box":[19.9,-3.7,14.6,45.8,-2.9,15.9]},
+      {"name":"gym roof beam 4","box":[19.9,3,14.6,45.8,3.8,15.9]},
+      {"name":"gym roof beam 5","box":[19.9,9.65,14.6,45.8,10.45,15.9]},
+      {"name":"gym roof beam 6","box":[19.9,16.3,14.6,45.8,17.1,15.9]},
+      {"name":"plant","box":[10.5,3,11.6,14.5,5.4,13.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a09422a7fdeaa1d5118793a162a565beaf2cb9eaf8cf68ded436c03bad25e892",
+      "today": "d0470557b4022d558900ce184aa77cf405c937c8cb50bdd4b0c017e75e45d3a5",
+      "points": "857414094d42d5d83d54303e409d6b0fa23bbfd823404da2aad93ad9c2357492"
+    },
+    "points": 432759,
+    "today": {
+      "wallM": 0.517,
+      "roofM": 0.399,
+      "triangles": 370
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.178,
+      "triangles": 442
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

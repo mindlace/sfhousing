@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "50c948fd-a670-4ff5-b8f9-4e2cbf314148",
+  "lots": ["3763015A","3763015B"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long side walls",
+      "value": "straight, at the mapped lines",
+      "why": "both stand against the buildings next door and hold no wall points"
+    },
+    {
+      "what": "air units solid to the roof",
+      "value": "no gap",
+      "why": "the points show their tops only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52839.449,27599.814],"angle":44.9},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-7.7,-23.6,0,6.5,23.5,8.42]},
+      {"name":"hipped roof","levels":[{"z":8,"outline":[[-7.6,-18.6],[-4.5,-23.5],[2.4,-23.5],[5.5,-18.6],[5.5,18.6],[1.4,23.5],[-3.5,23.5],[-7.6,18.6]]},{"z":8.42},{"z":10.85,"outline":[[-1.35,-17.41],[-1.23,-17.6],[-0.82,-17.6],[-0.7,-17.41],[-0.7,17.46],[-0.82,17.6],[-1.23,17.6],[-1.35,17.46]]}]},
+      {"name":"east parapet and gutter","box":[6.4,-23.6,0,7.8,23.5,8.95]},
+      {"name":"street parapet south","box":[-7.7,-23.7,0,7.8,-23.3,9.55]},
+      {"name":"street parapet north","box":[-7.7,23.2,0,7.8,23.6,9.5]},
+      {"name":"roof unit middle","box":[-1.9,-1.9,9,0.6,-0.2,12.7]},
+      {"name":"air unit west","levels":[{"z":9,"rect":[-5.2,5.8,-1.7,9.3]},{"z":10.9},{"z":12.3,"rect":[-2.2,5.8,-1.7,9.3]}]},
+      {"name":"air unit west duct","box":[-7.7,5.8,8,-5,9.2,10.6]},
+      {"name":"air unit east","levels":[{"z":9,"rect":[-0.2,-15.3,3.7,-12]},{"z":10.7},{"z":12.3,"rect":[-0.2,-15.3,0.3,-12]}]},
+      {"name":"air unit east duct","box":[3.5,-15.3,8,6.2,-12,10.6]},
+      {"name":"parapet pier","box":[6.4,-23.7,8,7,-20.9,10.45]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "675e14ee3043eb38f3abeab51bca12fe426f81a1b49717bb954256f5e1c3d8d6",
+      "today": "aa1b326b22367df0756cc223b8969a0fc8e04d7648ec86ec36d8851af5b86d59",
+      "points": "9993b8cec9342381ab7f0a975e8e323eda1ac7ff9096aeccbacb764c88853f7a"
+    },
+    "points": 96621,
+    "today": {
+      "wallM": 0.259,
+      "roofM": 0.165,
+      "triangles": 648
+    },
+    "model": {
+      "wallM": 0.185,
+      "roofM": 0.158,
+      "triangles": 194
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

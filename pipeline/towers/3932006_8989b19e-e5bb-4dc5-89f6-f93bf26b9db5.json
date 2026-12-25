@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8989b19e-e5bb-4dc5-89f6-f93bf26b9db5",
+  "lots": ["3932006","3932010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north end of the west court",
+      "value": "open to the ground",
+      "why": "too few points reach it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51800.054,25780.598],"angle":4.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"rect":[-13.1,-12,14.4,0.5]},{"z":5.1},{"z":5.4,"rect":[-0.75,-12,-0.6499999999999999,0.5]}]},
+      {"name":"north hall","levels":[{"z":0,"rect":[-13.1,1.7,14.4,12.1]},{"z":5.1},{"z":5.4,"rect":[-0.75,1.7,-0.6499999999999999,12.1]}]},
+      {"name":"west of the light well","levels":[{"z":0,"outline":[[-13.1,0.5],[-4,0.5],[-4,1.7],[-13.1,1.7]]},{"z":5.1},{"z":5.32,"outline":[[-4.1,0.5],[-4,0.5],[-4,1.7],[-4.1,1.7]]}]},
+      {"name":"east of the light well","levels":[{"z":0,"outline":[[1.1,0.5],[14.4,0.5],[14.4,1.7],[1.1,1.7]]},{"z":5.1},{"z":5.36,"outline":[[1.1,0.5],[1.2,0.5],[1.2,1.7],[1.1,1.7]]}]},
+      {"name":"light well floor","box":[-4,0.5,0,1.1,1.7,1.95]},
+      {"name":"south west corner","box":[-15.1,-12,0,-13.1,-1.4,5.25]},
+      {"name":"west court","box":[-15.1,-1.4,0,-13.1,3.9,1.95]},
+      {"name":"north parapet","box":[-15.1,11.3,0,15.3,12.1,6.6]},
+      {"name":"north parapet step","box":[-12.3,10.9,5,14.3,11.3,6.17]},
+      {"name":"south parapet","box":[-15.1,-12,0,15.3,-11,6.7]},
+      {"name":"south parapet centre","box":[-9,-12,5,8.4,-11,7.08]},
+      {"name":"east parapet","box":[14.3,-12,0,15.3,12.1,6.5]},
+      {"name":"west parapet","box":[-13.1,-1.9,5,-12.3,11.3,5.9]},
+      {"name":"court south parapet","box":[-15.1,-1.9,5,-13.1,-1.4,5.82]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cfeb8ef0771343785fab3962ef34cce6ba956f1c9cc921ae06127b6edcebea05",
+      "today": "b193d3abd7e2f14c6e47c515ef0e4c9fef47b8e16e91b7ca281f96e6a691713d",
+      "points": "c3fd7fb797f379b473e2b9480e1bb3a7487ff70d2cd75d30923be0314e826a33"
+    },
+    "points": 70350,
+    "today": {
+      "wallM": 0.325,
+      "roofM": 0.467,
+      "triangles": 70
+    },
+    "model": {
+      "wallM": 0.282,
+      "roofM": 0.329,
+      "triangles": 158
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

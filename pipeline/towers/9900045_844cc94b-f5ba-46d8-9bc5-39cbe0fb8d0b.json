@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "844cc94b-f5ba-46d8-9bc5-39cbe0fb8d0b",
+  "lots": ["9900045"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapets",
+      "value": "left out",
+      "why": "the points show a kerb of only 0.3 to 0.5 m along the north side and the ends"
+    },
+    {
+      "what": "penthouse roof",
+      "value": "flat at 11.1 m",
+      "why": "the points show a fall of about 0.4 m along it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50683.076,30750.81],"angle":-39.9},
+  "pastFootprintM": 3.2,
+  "shape": {
+    "solids": [
+      {"name":"south slope, bay end","levels":[{"z":0,"rect":[-103.7,-17.15,-9,0]},{"z":6.86,"rect":[-103.7,-17.15,-9,0]},{"z":7.93,"rect":[-103.7,-0.1,-9,0]}]},
+      {"name":"south slope, land end","levels":[{"z":0,"rect":[-9,-13.65,84.9,0]},{"z":7.07,"rect":[-9,-13.65,84.9,0]},{"z":7.93,"rect":[-9,-0.1,84.9,0]}]},
+      {"name":"north slope, bay end","levels":[{"z":0,"outline":[[-103.7,0],[3.8,0],[3.8,19.04],[3.4,18.97],[-48,10.4],[-66,9],[-103.7,9]]},{"z":6.78,"outline":[[-103.7,0],[3.8,0],[3.8,19.04],[3.4,18.97],[-48,10.4],[-66,9],[-103.7,9]]},{"z":7.3,"outline":[[-103.7,0],[3.8,0],[3.8,10.4],[-47.6,10.4],[-48,10.4],[-66,9],[-103.7,9]]},{"z":7.385,"outline":[[-103.7,0],[3.8,0],[3.8,9],[-47.6,9],[-48,9],[-66,9],[-103.7,9]]},{"z":7.93,"outline":[[-103.7,0],[3.8,0],[3.8,0.1],[-47.6,0.1],[-48,0.1],[-66,0.1],[-103.7,0.1]]}]},
+      {"name":"north aisle, land end","levels":[{"z":0,"outline":[[3.8,0],[84.9,0],[84.9,24.05],[38,24.05],[26,22.6],[3.8,19.04]]},{"z":7.05,"outline":[[3.8,0],[84.9,0],[84.9,24.05],[38,24.05],[26,22.6],[3.8,19.04]]},{"z":7.14,"outline":[[3.8,0],[84.9,0],[84.9,22.6],[38,22.6],[26,22.6],[3.8,19.04]]},{"z":7.35,"outline":[[3.8,0],[84.9,0],[84.9,19.04],[38,19.04],[4.2,19.04],[3.8,19.04]]},{"z":7.86,"outline":[[3.8,0],[84.9,0],[84.9,10.7],[38,10.7],[4.2,10.7],[3.8,10.7]]}]},
+      {"name":"raised roof","levels":[{"z":5,"rect":[3.8,-0.25,84.9,10.7]},{"z":9.56,"rect":[3.8,-0.25,84.9,10.7]},{"z":9.88,"rect":[3.8,5.2,84.9,5.3]}]},
+      {"name":"penthouse","box":[-102.9,-17.15,5,-93.5,-1.6,11.1]},
+      {"name":"plant","box":[15.1,-7,7,17.8,-0.25,9.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d9996965cd04eb6889fd0c18f3aca740d280821336ceda721c6488a1faebe22b",
+      "today": "9ccaf711d200f9dff9d0dc69f686e37055585b08055d6ad9db594ed2801111af",
+      "points": "027fbcea2ecf4d5fa87a35eceaf008525723305890721dffa8df6fbc3800c372"
+    },
+    "points": 611319,
+    "today": {
+      "wallM": 0.969,
+      "roofM": 0.58,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 0.161,
+      "roofM": 0.081,
+      "triangles": 122
+    },
+    "pastFootprintM": 3.2,
+    "pastSupportM": 0.211,
+    "pastSilentShare": 0
+  }
+}

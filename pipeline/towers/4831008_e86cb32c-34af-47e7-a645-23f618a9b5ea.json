@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e86cb32c-34af-47e7-a645-23f618a9b5ea",
+  "lots": ["4831008","4831010","4831011"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wall, and the west wall south of y 7",
+      "value": "straight down from the eaves",
+      "why": "the neighbours stand against them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53401.255,21299.454],"angle":-35.5},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-7.65,-30.5,7.65,30.55]},{"z":4.5},{"z":7,"rect":[-0.05,-30.5,0.05,30.55]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0220a7d4bf2d8904048b991c12eac6123624343b49586ea30345da7094619cb5",
+      "today": "b182581cadb9f3fe2ccadfb64db68ab4d86f3b532b69cbc680fb232a114b5c56",
+      "points": "4a6619dae8248b557076be690661816595da5bc308f2db169435a66eb3b896ef"
+    },
+    "points": 88151,
+    "today": {
+      "wallM": 0.096,
+      "roofM": 0.071,
+      "triangles": 94
+    },
+    "model": {
+      "wallM": 0.085,
+      "roofM": 0.062,
+      "triangles": 20
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

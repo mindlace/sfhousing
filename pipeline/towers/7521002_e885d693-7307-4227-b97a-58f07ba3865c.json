@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e885d693-7307-4227-b97a-58f07ba3865c",
+  "lots": ["7521002","7521006","7521007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls",
+      "value": "0.9 m inside the eaves",
+      "why": "the eaves hide them from the points"
+    },
+    {
+      "what": "covered walk thickness",
+      "value": "0.3 m",
+      "why": "only its top is in the points"
+    },
+    {
+      "what": "covered walk posts",
+      "value": "left out",
+      "why": "too thin to see in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48911.943,23265.311],"angle":-4.3},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-23,-12,0,22.6,13.1,5.2]},
+      {"name":"roof","levels":[{"z":5,"rect":[-23.9,-12.9,23.5,14]},{"z":5.3},{"z":8.6,"rect":[-11,0.5,10.4,0.6]}]},
+      {"name":"covered walk","levels":[{"z":3.7,"outline":[[-25.6,-4.8],[-22.9,-4.8],[-22.9,13],[22.5,13],[22.5,-4.8],[25.1,-4.8],[25.1,15.7],[-25.6,15.7]]},{"z":4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8078c199c9e7dc6d2855e36d0c438fb0f24863d4757e29e58d18f8183274457e",
+      "today": "dd5755dbf1b3990ffcffbd43562d468aba26fa49d6fce928af12b123e1d60c25",
+      "points": "21363f2b6fd8dd8405b1475adce8ffaf14dc6924a80d711b89ba43c1cf71c30d"
+    },
+    "points": 123286,
+    "today": {
+      "wallM": 0.945,
+      "roofM": 0.76,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.049,
+      "roofM": 0.06,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "975eab76-2e36-4b33-89b4-2798d492bd30",
+  "lots": ["3905012","3906004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls against the neighbours",
+      "value": "full height, on the lot line",
+      "why": "the buildings beside it hide them from the survey"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51615.992,26056.67],"angle":4.4},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"west bay","levels":[{"z":0,"outline":[[-30,-15.05],[-14.2,-15.05],[-14.2,14.2],[-30,14.2]]},{"z":10.27},{"z":10.5,"outline":[[-22.05,-8],[-21.95,-8],[-21.95,8],[-22.05,8]]}]},
+      {"name":"middle bay","levels":[{"z":0,"rect":[-14.5,-15.05,10.4,14.1]},{"z":10.4}]},
+      {"name":"east bay","levels":[{"z":0,"outline":[[10.2,-15.05],[26.4,-15.05],[26.15,1.8],[34.5,1.8],[34.5,14],[10.2,14]]},{"z":10.51}]},
+      {"name":"stair house","box":[-18.2,1.3,10,-14.1,5.7,11.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "27087d23f9c25317638b94cffa74d082d0158eb03adce6e3da566e781d1d10e2",
+      "today": "1123a988285f6b085fcadbe6ef9c507ff7aee6c19c9990406f0ca966f0c71ece",
+      "points": "d38c7032b7eedfd94023d948b16e445cef96f5cd3414adc05b6c0de6c80abada"
+    },
+    "points": 98798,
+    "today": {
+      "wallM": 0.201,
+      "roofM": 0.095,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.138,
+      "roofM": 0.061,
+      "triangles": 90
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

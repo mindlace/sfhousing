@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "981ee2fa-ed63-4546-aff2-c3067c8ee581",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.3 m",
+      "why": "The points show the top of the eave and the wall below it, not the underside between them."
+    },
+    {
+      "what": "dock and platform bases",
+      "value": "solid",
+      "why": "The points show the decks and part of their faces, not what is under them."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45911.43,29548.189],"angle":37.8},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-24.5,-5.8,22.2,5.8]},{"z":8.6}]},
+      {"name":"roof","levels":[{"z":8.6,"rect":[-25.1,-6.4,22.9,6.4]},{"z":8.9},{"z":9.25,"rect":[-25.1,-0.05,22.9,0.05]}]},
+      {"name":"end dock","levels":[{"z":0,"rect":[22.1,-6,27.6,4.4]},{"z":1.9},{"z":2.55,"rect":[22.1,-6,22.2,4.4]}]},
+      {"name":"side platform","box":[-22,5.7,0,19,7.2,1.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0261550427d1ecb7016795a3d3ff9c76d52c1fe730b9431e5c60fd469303a57c",
+      "today": "8d0cab9a4bed79f8c5d98bc42d433b1f7da66be876a7208c02bbcf018aaeff45",
+      "points": "920b90bba82197ddfcbcdd4fffb8e6244b1bd9c0af6ce2a06b43d13fdf65d36d"
+    },
+    "points": 87413,
+    "today": {
+      "wallM": 0.491,
+      "roofM": 0.105,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.064,
+      "roofM": 0.065,
+      "triangles": 74
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.141,
+    "pastSilentShare": 0
+  }
+}

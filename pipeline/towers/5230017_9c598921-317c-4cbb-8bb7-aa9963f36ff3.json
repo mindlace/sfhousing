@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9c598921-317c-4cbb-8bb7-aa9963f36ff3",
+  "lots": ["5230017"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top of the canopies"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52585.848,23493.322],"angle":-35.4},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"front block","levels":[{"z":0,"rect":[-16.8,-35.5,16.7,-11.1]},{"z":6.9}]},
+      {"name":"hall","levels":[{"z":0,"rect":[-10.7,-11.1,10.6,31.9]},{"z":6.6},{"z":7,"rect":[-0.15,-11.1,-0.05,31.9]}]},
+      {"name":"rear wing","levels":[{"z":0,"outline":[[-10.7,31.8],[10.6,31.8],[10.6,45.4],[-5.3,45.4],[-5.3,39.9],[-10.7,39.9]]},{"z":5.1}]},
+      {"name":"west canopy","box":[-15.4,-11.2,2.4,-10.6,-9.9,2.7]},
+      {"name":"east canopy","box":[10.5,-11.2,2.4,11.6,-5.2,2.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b1a9942f118cff6331aeeea161e5552120920feac6b1a6a836af146452181a67",
+      "today": "e70af1b949eaae0eb418d717c1478239b9f94d06f0bd3349736c9e0c89f7d4dd",
+      "points": "308f51ae4689d1ab25b75ca458aaf2516e6e95ced670f0f7223311ae15e3b2ba"
+    },
+    "points": 205896,
+    "today": {
+      "wallM": 0.175,
+      "roofM": 0.331,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.066,
+      "roofM": 0.157,
+      "triangles": 88
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

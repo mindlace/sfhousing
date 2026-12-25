@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ea4711ec-58ec-4906-b686-33364d71cfbe",
+  "lots": ["3764063"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south-east wall line",
+      "value": "straight between the footprint's corners",
+      "why": "trees hide the wall from the LiDAR"
+    },
+    {
+      "what": "roof slope",
+      "value": "flat at 7.9 m",
+      "why": "the points fall from 8.05 to 7.75 m to the edges, too little to see"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52986.252,27928.323],"angle":-45},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-14.9,-23.5],[-4.8,-23.5],[8.4,-7.2],[10,-8],[18.4,1.6],[24.1,10],[16.8,16.4],[-10,16.4],[-10,10.9],[-12.1,10.9],[-14.9,13.6]]},{"z":7.9}]},
+      {"name":"sloping roof room","levels":[{"z":0,"outline":[[4.8,-3.4],[10.01,-8.01],[18.45,1.59],[13.25,6.2]]},{"z":7.9,"outline":[[4.8,-3.4],[10.01,-8.01],[18.45,1.59],[13.25,6.2]]},{"z":9.8,"outline":[[4.8,-3.4],[10.01,-8.01],[10.07,-7.93],[4.87,-3.32]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "799918a4b4cba41588e0221789fd685f8f09096b7549653acb3cc3138943d90b",
+      "today": "bb7e3f1e2f061b4b7f21c0ae2bd087ba98239cf2cb5c8281a1c62ac2e1ef4e8b",
+      "points": "818faf67abe074b9d3b7cf7ed9fdeea6dba77d8f0630ec800ab8a7353c990f85"
+    },
+    "points": 128180,
+    "today": {
+      "wallM": 0.423,
+      "roofM": 0.24,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.334,
+      "roofM": 0.237,
+      "triangles": 60
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.863,
+    "pastSilentShare": 0.29
+  }
+}

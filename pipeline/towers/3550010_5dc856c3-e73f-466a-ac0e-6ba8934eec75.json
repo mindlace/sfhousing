@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5dc856c3-e73f-466a-ac0e-6ba8934eec75",
+  "lots": ["3550010","3550021"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "tall east wall",
+      "value": "solid, 0.3 m thick, part of this building",
+      "why": "the points show one upright plane on the roof's edge and the aerial a full shadow; neither shows its thickness or which lot it belongs to"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show one line along its top"
+    },
+    {
+      "what": "side walls of the base",
+      "value": "at the roof edge, down to the ground",
+      "why": "the neighbouring buildings hide most of them from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51115.004,26033.244],"angle":4.4},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"base","levels":[{"z":0,"rect":[-18.3,-22.2,18.2,22.4]},{"z":5.15}]},
+      {"name":"raised roof","levels":[{"z":5,"rect":[-12.2,-17.1,12.3,17.3]},{"z":7.7},{"z":8.3,"rect":[0,-17.1,0.1,17.3]}]},
+      {"name":"west parapet","box":[-18.3,-22.2,4.8,-18,22.4,5.65]},
+      {"name":"south parapet","box":[-18.3,-22.2,4.8,18.2,-21.9,5.65]},
+      {"name":"north parapet","box":[-18.3,22.1,4.8,18.2,22.4,5.65]},
+      {"name":"tall east wall","box":[17.9,-21.5,0,18.2,-3.5,10.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2bff0630214d5f7ee2ebd8864939fe808c3d9a8e932461243459df46e18f83b8",
+      "today": "a0ab7083c44ea4d861a5046c1efaa436c946653d3790485b5650650534e33906",
+      "points": "dca8f2bcecfa078009226be23c116e7bd54c6c0940580d2609bee87b0fef4363"
+    },
+    "points": 108893,
+    "today": {
+      "wallM": 1.632,
+      "roofM": 0.158,
+      "triangles": 232
+    },
+    "model": {
+      "wallM": 0.84,
+      "roofM": 0.113,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

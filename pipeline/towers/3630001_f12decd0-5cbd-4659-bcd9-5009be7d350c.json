@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f12decd0-5cbd-4659-bcd9-5009be7d350c",
+  "lots": ["3630001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "The points show the top of the eaves and not their underside."
+    },
+    {
+      "what": "walls of the low wing",
+      "value": "about 1 m inside the eaves",
+      "why": "Trees and eaves hide them; the main block's walls stand 1.3 m inside its eaves."
+    },
+    {
+      "what": "north entrance walls",
+      "value": "x 15.3 to 21.7, 0.6 m inside the gable's edge",
+      "why": "Trees hide them; only the gable roof shows in the points and the aerial."
+    },
+    {
+      "what": "court deck",
+      "value": "solid to the ground",
+      "why": "The points show its top at 2.7 m and little below it."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50092.037,24509.369],"angle":4.4},
+  "pastFootprintM": 2.9,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"rect":[-19.4,-52.2,0.45,33.3]},{"z":11.8}]},
+      {"name":"main hip roof","levels":[{"z":11.6,"outline":[[-20.9,-53.3],[1.75,-53.3],[1.75,34.5],[-20.9,34.5]]},{"z":11.9},{"z":15.75,"outline":[[-9.62,-42],[-9.52,-42],[-9.52,23.2],[-9.62,23.2]]}]},
+      {"name":"south west bay wall","levels":[{"z":0,"outline":[[-18.2,-51.9],[-18.2,-52.2],[-17.85,-53.75],[-16.9,-54.88],[-15.6,-55.3],[-14.3,-54.88],[-13.35,-53.75],[-13,-52.2],[-13,-51.9]]},{"z":7.1}]},
+      {"name":"south west bay roof","levels":[{"z":6.9,"outline":[[-18.7,-51.9],[-18.7,-52.2],[-18.28,-54.1],[-17.15,-55.49],[-15.6,-56],[-14.05,-55.49],[-12.92,-54.1],[-12.5,-52.2],[-12.5,-51.9]]},{"z":7.2},{"z":8.4,"outline":[[-15.75,-51.9],[-15.75,-52.2],[-15.73,-52.3],[-15.67,-52.37],[-15.6,-52.4],[-15.53,-52.37],[-15.47,-52.3],[-15.45,-52.2],[-15.45,-51.9]]}]},
+      {"name":"south east bay wall","levels":[{"z":0,"outline":[[-6.2,-51.9],[-6.2,-52.2],[-5.85,-53.75],[-4.9,-54.88],[-3.6,-55.3],[-2.3,-54.88],[-1.35,-53.75],[-1,-52.2],[-1,-51.9]]},{"z":7.1}]},
+      {"name":"south east bay roof","levels":[{"z":6.9,"outline":[[-6.7,-51.9],[-6.7,-52.2],[-6.28,-54.1],[-5.15,-55.49],[-3.6,-56],[-2.05,-55.49],[-0.92,-54.1],[-0.5,-52.2],[-0.5,-51.9]]},{"z":7.2},{"z":8.4,"outline":[[-3.75,-51.9],[-3.75,-52.2],[-3.73,-52.3],[-3.68,-52.37],[-3.6,-52.4],[-3.53,-52.37],[-3.47,-52.3],[-3.45,-52.2],[-3.45,-51.9]]}]},
+      {"name":"low wing","levels":[{"z":0,"rect":[8,18.4,43.3,33.2]},{"z":7}]},
+      {"name":"low wing hip roof","levels":[{"z":6.5,"outline":[[6.7,17.4],[44.3,17.4],[44.3,34.3],[6.7,34.3]]},{"z":6.8},{"z":9.7,"outline":[[15.2,25.8],[35.8,25.8],[35.8,25.9],[15.2,25.9]]}]},
+      {"name":"link","levels":[{"z":0,"rect":[0,29.7,8.5,33.2]},{"z":7}]},
+      {"name":"link gable roof","levels":[{"z":6.5,"outline":[[0,28.8],[10,28.8],[10,34.3],[0,34.3]]},{"z":6.8},{"z":7.7,"outline":[[0,31.5],[10,31.5],[10,31.6],[0,31.6]]}]},
+      {"name":"north entrance","levels":[{"z":0,"rect":[15.3,33,21.7,34.6]},{"z":7}]},
+      {"name":"north entrance gable","levels":[{"z":6.6,"outline":[[14.3,29],[22.7,29],[22.7,35.2],[14.3,35.2]]},{"z":6.9},{"z":8.4,"outline":[[18.45,29],[18.55,29],[18.55,35.2],[18.45,35.2]]}]},
+      {"name":"east annex","levels":[{"z":0,"rect":[43,19.6,46.4,32]},{"z":4.9}]},
+      {"name":"east annex roof","levels":[{"z":4.4,"outline":[[43.1,18.8],[47,18.8],[47,32.8],[43.1,32.8]]},{"z":4.7},{"z":5.6,"outline":[[43.1,21.6],[43.4,21.6],[43.4,30],[43.1,30]]}]},
+      {"name":"court deck","box":[0,19.9,0,8.3,30,2.7]},
+      {"name":"north chimney","box":[-13.3,26.6,13,-11.3,28.9,16.2]},
+      {"name":"north east chimney","box":[-5.8,28.9,12.5,-3.6,31.1,15]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8ada38dd94cd70065431010373628ee91686135f9e8cbe82f95ba6e532e1d896",
+      "today": "39d60d628eba73533c6e7155277438881b156dc647bfd9c5f3ca444d1daaea4b",
+      "points": "1b3985340822d8c68d6365924a1e41f51e85822026b3ae60b1bb0029bee13319"
+    },
+    "points": 304449,
+    "today": {
+      "wallM": 0.962,
+      "roofM": 0.729,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.835,
+      "roofM": 0.057,
+      "triangles": 404
+    },
+    "pastFootprintM": 2.9,
+    "pastSupportM": 0.197,
+    "pastSilentShare": 0.12
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "462ca69f-8e23-4c9d-99d9-bd6b78fb6b2c",
+  "lots": ["7281004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.2 m",
+      "why": "The points show the top of the eave and the wall below it, not the underside between them."
+    },
+    {
+      "what": "door porches",
+      "value": "solid",
+      "why": "The points show their flat tops and some of their sides, not the inside."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43286.166,21596.241],"angle":-18.2},
+  "pastFootprintM": 3.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-33.2,-8.1,33.3,7.7]},{"z":3.8}]},
+      {"name":"roof","levels":[{"z":3.8,"rect":[-33.3,-8.6,33.4,8.1]},{"z":4},{"z":6.85,"rect":[-33.3,-0.25,33.4,-0.15]}]},
+      {"name":"west door porch","levels":[{"z":0,"rect":[-31.9,-11.4,-28.4,-8]},{"z":2.6}]},
+      {"name":"middle door porch","levels":[{"z":0,"rect":[-15.2,-11.4,-11.7,-8]},{"z":2.6}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e2c2bdd694d58253daffa0a694e797733800b35dfb5a120f2a95d82899f958ef",
+      "today": "f7010f2b3a06cce76ce5fbb5e29559345671fdf660765200a0f78a40689f823c",
+      "points": "20c0ad3b76e43d2c236c9de06b753f3fb7f9a3af6dc1f7dcab4df66ba70291a2"
+    },
+    "points": 121788,
+    "today": {
+      "wallM": 0.102,
+      "roofM": 0.04,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.097,
+      "roofM": 0.032,
+      "triangles": 68
+    },
+    "pastFootprintM": 3.4,
+    "pastSupportM": 0.291,
+    "pastSilentShare": 0
+  }
+}

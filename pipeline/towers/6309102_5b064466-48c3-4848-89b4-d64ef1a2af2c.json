@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5b064466-48c3-4848-89b4-d64ef1a2af2c",
+  "lots": ["6309102"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave overhang",
+      "value": "not drawn",
+      "why": "the roof edge stands about 0.3 m outside the walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51552.536,19399.835],"angle":-18.7},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-21.1,-9.05],[17.4,-9.05],[17.4,9.7],[-21.1,9.7]]},{"z":6.55},{"z":7.35,"outline":[[-21.1,0.35],[17.4,0.35],[17.4,0.45],[-21.1,0.45]]}]},
+      {"name":"annex","levels":[{"z":0,"outline":[[17.3,-9.05],[23.6,-9.05],[23.6,-1.5],[17.3,-1.5]]},{"z":4.4},{"z":4.83,"outline":[[17.3,-9.05],[17.4,-9.05],[17.4,-1.5],[17.3,-1.5]]}]},
+      {"name":"annex north part","levels":[{"z":0,"outline":[[17.3,-1.6],[20.6,-1.6],[20.6,1.5],[17.3,1.5]]},{"z":4.6},{"z":4.83,"outline":[[17.3,-1.6],[17.4,-1.6],[17.4,1.5],[17.3,1.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3008c900a069e323778770aeba0bdaa9ab1776d3d4dbffa40c4d09c317542c86",
+      "today": "f5f3e5920a920aa6a0c5b86e57f40e582b2fd3c60602ac98f94cf0eed52724ae",
+      "points": "f3e333219e71e3dcf248ea906d295b2f665db30c9981e5f2d863171c2b202a3a"
+    },
+    "points": 62638,
+    "today": {
+      "wallM": 0.283,
+      "roofM": 0.077,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.265,
+      "roofM": 0.045,
+      "triangles": 42
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "127ba294-2a42-4219-80ae-55e067f721af",
+  "lots": ["3750079","3750600"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "flat walls on the west, north and upper faces",
+      "value": "one plane at the middle of the folds",
+      "why": "the glass is folded in bays about 1.8 m wide and 0.7 m deep; too fine to draw"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52649.481,27834.731],"angle":44.9},
+  "pastFootprintM": 4.1,
+  "shape": {
+    "solids": [
+      {"name":"base","levels":[{"z":0,"rect":[-19.6,-37,18.9,30.5]},{"z":28.6}]},
+      {"name":"terrace planter","box":[10.4,-7.4,28.6,16.2,23.5,29.8]},
+      {"name":"upper floors","levels":[{"z":0,"outline":[[-19.6,-30.2],[4.8,-30.2],[4.8,30.9],[-19.6,30.9]]},{"z":28.6},{"z":28.6,"outline":[[-19.6,-30.2],[12.1,-30.2],[12.1,-9.4],[5.7,-9.4],[5.7,17.6],[4.8,17.6],[4.8,30.9],[-19.6,30.9]]},{"z":51.2}]},
+      {"name":"parapet","levels":[{"z":51.2,"outline":[[-19.6,-30.2],[12.1,-30.2],[12.1,-9.4],[5.7,-9.4],[5.7,17.6],[4.8,17.6],[4.8,30.9],[-19.6,30.9]],"holes":[[[-18.8,-29.3],[11.2,-29.3],[11.2,-10.3],[4.8,-10.3],[4.8,16.7],[3.9,16.7],[3.9,30.1],[-18.8,30.1]]]},{"z":52.4}]},
+      {"name":"penthouse","levels":[{"z":51.2,"rect":[-5.9,-26.3,5.7,17.6]},{"z":55}]},
+      {"name":"elevator house","box":[-6.1,8.1,51.2,-1.5,17.8,57.1]},
+      {"name":"plant screen","levels":[{"z":51.2,"outline":[[-16.2,-26.3],[-5.9,-26.3],[-5.9,-25.7],[-15.6,-25.7],[-15.6,5.4],[-5.9,5.4],[-5.9,6],[-16.2,6]]},{"z":55.3}]},
+      {"name":"cooling towers","box":[-14.6,-24.2,51.2,-7.1,-16.3,55.6]},
+      {"name":"plant","box":[-14.6,-6.6,51.2,-8.6,3,54.9]},
+      {"name":"plant","box":[-11.6,-11.2,51.2,-6.4,-7.8,53.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e956756fb9e97a6959b4b9b44d32494510a67ab0af4bec459fd5437db8212f24",
+      "today": "fa3483083c011864b9ddf57249bd56f1ead8cab6ac67a9a23698b9ac9abcb652",
+      "points": "c2775fecbd56469d89d6a4babbd1b066e27f48dd3466bb4a7681d0207357315e"
+    },
+    "points": 378386,
+    "today": {
+      "wallM": 0.809,
+      "roofM": 0.964,
+      "triangles": 3172
+    },
+    "model": {
+      "wallM": 0.264,
+      "roofM": 0.41,
+      "triangles": 202
+    },
+    "pastFootprintM": 4.1,
+    "pastSupportM": 0.267,
+    "pastSilentShare": 0.56
+  }
+}

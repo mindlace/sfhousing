@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2c62579a-0db5-4b15-8b2f-5d1b898c5410",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the eaves",
+      "value": "0.3 m",
+      "why": "the points show only the tops of the roofs past the walls"
+    },
+    {
+      "what": "long walls of the roof monitor",
+      "value": "at its roof's edge",
+      "why": "few points reach them below the monitor's roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55108.557,20869.619],"angle":16.5},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-44.4,-7,45.1,15.7]},{"z":11.8},{"z":11.8,"rect":[-44.4,-7.7,45.1,16.4]},{"z":12.1,"rect":[-44.4,-7.7,45.1,16.4]},{"z":13.1,"rect":[-44.4,4.4,45.1,4.5]}]},
+      {"name":"lean-to","levels":[{"z":0,"rect":[-44.4,-16.1,45.1,-6.5]},{"z":6.3},{"z":6.3,"rect":[-44.4,-16.7,45.1,-6.5]},{"z":6.6,"rect":[-44.4,-16.7,45.1,-6.5]},{"z":7.5,"rect":[-44.4,-6.6,45.1,-6.5]}]},
+      {"name":"roof monitor","levels":[{"z":12,"rect":[-33.7,1.5,34,7.3]},{"z":14.4,"rect":[-33.7,1.5,34,7.3]},{"z":14.7,"rect":[-33.7,4.4,34,4.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "eb20f17f513c1b22a0795a5fcf63f39ad704e73d59f96ee86af1cdce6f8e423a",
+      "today": "4b785e349093c82ecdbffbdf63414347daee06d9ed350d048c6b3d944af814d3",
+      "points": "2b1dac0bd414d6137bf531aeb2d78989989bcffce26aa0e8cf137be253e968e1"
+    },
+    "points": 232851,
+    "today": {
+      "wallM": 0.346,
+      "roofM": 0.451,
+      "triangles": 384
+    },
+    "model": {
+      "wallM": 0.07,
+      "roofM": 0.07,
+      "triangles": 84
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.038,
+    "pastSilentShare": 0
+  }
+}

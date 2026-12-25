@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b11d379a-1d1d-4ccf-80d7-99f5fa147601",
+  "lots": ["4288003","4288004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.5 m",
+      "why": "read from the tops of the points only"
+    },
+    {
+      "what": "canopy slab",
+      "value": "0.3 m thick",
+      "why": "the points show its top and, thinly, its underside"
+    },
+    {
+      "what": "roof units",
+      "value": "one box",
+      "why": "several small ducts and units stand close together"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52928.167,24107.335],"angle":4.2},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-50.4,-14.2,46.6,14.3]},{"z":4.65},{"z":5.25,"rect":[-50.4,12,46.6,14.3]}]},
+      {"name":"north strip","box":[-2.2,13,0,46.6,15.6,5.25]},
+      {"name":"south parapet","box":[-50.4,-14.2,0,46.6,-13.7,5.4]},
+      {"name":"north parapet","box":[-2.2,15.2,0,46.6,15.6,5.95]},
+      {"name":"east parapet","box":[46.2,-14.2,0,46.6,15.6,5.35]},
+      {"name":"canopy","box":[46.3,-2.7,3.9,50.4,8.3,4.2]},
+      {"name":"canopy front","box":[50,-2.7,3.9,50.4,8.3,4.85]},
+      {"name":"canopy south edge","box":[46.3,-2.7,3.9,50.4,-2.3,4.85]},
+      {"name":"canopy north edge","box":[46.3,7.9,3.9,50.4,8.3,4.85]},
+      {"name":"roof units","box":[-24.4,-1,4,-21.6,9,6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "58f0915ff1df0564b661d3092befe99d57aef5e4aff0041cc758744d8d2879e1",
+      "today": "4258a08d1557614139235b091a1dca093b95ba7f451b6ddff43b7ab1865960c9",
+      "points": "7aa5a69e4dc030e841fbb8853035f40f61f1a3495bb92a50824ab3e4a92905e8"
+    },
+    "points": 283922,
+    "today": {
+      "wallM": 1.198,
+      "roofM": 0.395,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.723,
+      "roofM": 0.207,
+      "triangles": 100
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.284,
+    "pastSilentShare": 0.03
+  }
+}

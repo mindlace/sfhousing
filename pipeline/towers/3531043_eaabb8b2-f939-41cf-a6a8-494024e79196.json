@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "eaabb8b2-f939-41cf-a6a8-494024e79196",
+  "lots": ["3531043","3531046"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof rooms' walls",
+      "value": "upright from the outline of their roofs",
+      "why": "The points show the roofs and few of the walls."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50756.388,26065.857],"angle":4.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.5,-18.2],[18.9,-18.2],[18.9,17.5],[-15.5,17.5]]},{"z":6.9}]},
+      {"name":"west bay","levels":[{"z":0,"outline":[[-26.8,-18.2],[-15.5,-18.2],[-15.5,17.5],[-26.8,17.5]]},{"z":7.2}]},
+      {"name":"east bay","levels":[{"z":0,"outline":[[18.9,-18.2],[26.6,-18.2],[26.6,17.5],[18.9,17.5]]},{"z":3.1}]},
+      {"name":"raised roof","levels":[{"z":0,"outline":[[-7.8,-11.2],[10.9,-11.2],[10.9,11.2],[-7.8,11.2]]},{"z":9.3}]},
+      {"name":"north roof room","levels":[{"z":0,"outline":[[-13.4,12.6],[-10,10.9],[-6.6,12.6],[-6.6,17.5],[-13.4,17.5]]},{"z":9.8}]},
+      {"name":"west roof room","levels":[{"z":0,"outline":[[-19.4,2],[-16.6,-0.3],[-15,-0.3],[-13.8,2],[-13.8,4.4],[-15.5,5.8],[-19.4,4]]},{"z":9.8}]},
+      {"name":"skylight","box":[-22.8,5,7,-19.4,10.4,8.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bccf3fcdf5a6c1c544248912503ee95b57c817cce944862bdaea891e1e5bbc0c",
+      "today": "2c657d528f88346640bd79ad5f60f204c045f3556fa7928055dca7936dd1eb99",
+      "points": "8e6f1914d99be7a0cd1341285a68ed7f4b9dd611284b60d250c68112d59ddc28"
+    },
+    "points": 184879,
+    "today": {
+      "wallM": 0.608,
+      "roofM": 0.765,
+      "triangles": 418
+    },
+    "model": {
+      "wallM": 0.411,
+      "roofM": 0.343,
+      "triangles": 116
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.173,
+    "pastSilentShare": 0.02
+  }
+}

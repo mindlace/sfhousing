@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d0b555ee-4548-41e1-892e-a4b0455f7184",
+  "lots": ["4763045","4763046","4763050","4763053"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "party walls",
+      "value": "straight to the ground at the footprint",
+      "why": "the neighbours touch them, so no wall points show"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54044.957,21488.114],"angle":-35.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"main roof","levels":[{"z":0,"rect":[-15.6,-15.1,13.8,14.92]},{"z":5.82},{"z":6.42,"rect":[-15.6,-15.1,13.8,-15]}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[13.8,-15.1,15.5,14.92]},{"z":5.58},{"z":6.2,"rect":[13.8,-15.1,15.5,-15]}]},
+      {"name":"front parapet","box":[-15.6,14.5,0,15.5,14.92,6.7]},
+      {"name":"rear parapet","box":[-15.6,-15.1,0,14,-14.8,7.1]},
+      {"name":"fire wall","box":[13.6,-15.1,0,14,-0.3,6.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bb0528e6f43c4fcadef374040fed00944aa5cd62150b6e659bfdc568e8dd27c6",
+      "today": "5c28a9e50d9044c31d6a3d7a5398bdc7864f5376606a8d05d8d185b32c2db567",
+      "points": "69971e85a12920c8be324dcd7e935be63fe148d4f346c9f19ad1f8f0dd478cff"
+    },
+    "points": 63714,
+    "today": {
+      "wallM": 0.12,
+      "roofM": 0.094,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.065,
+      "roofM": 0.077,
+      "triangles": 56
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

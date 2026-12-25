@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f8a28c54-691b-4041-99e1-e56d01320935",
+  "lots": ["8946005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the roof edges",
+      "value": "straight down from the roof edge",
+      "why": "few points reach the walls on the east and north sides, where containers and sheds stand against them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55053.293,32463.892],"angle":28.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"west lean-to","box":[-38.9,-58.1,0,-37.1,54.6,2.57]},
+      {"name":"west aisle","levels":[{"z":0,"rect":[-37.1,-58.1,-29.7,54.6]},{"z":4.15,"rect":[-37.1,-58.1,-29.7,54.6]},{"z":4.34,"rect":[-29.8,-58.1,-29.7,54.6]}]},
+      {"name":"west hall","levels":[{"z":0,"rect":[-29.7,-58.1,-15.7,54.6]},{"z":5.92,"rect":[-29.7,-58.1,-15.7,54.6]},{"z":6.27,"rect":[-15.799999999999999,-58.1,-15.7,54.6]}]},
+      {"name":"monitor","levels":[{"z":0,"rect":[-15.7,-58.1,-7.7,54.6]},{"z":7.79,"rect":[-15.7,-58.1,-7.7,54.6]},{"z":7.95,"rect":[-7.8,-58.1,-7.7,54.6]}]},
+      {"name":"east hall","levels":[{"z":0,"rect":[-7.7,-58.1,6.5,54.6]},{"z":5.94,"rect":[-7.7,-58.1,6.5,54.6]},{"z":6.28,"rect":[-7.7,-58.1,-7.6000000000000005,54.6]}]},
+      {"name":"east aisle 1","levels":[{"z":0,"rect":[6.5,-60,26,-58.1]},{"z":3.942,"rect":[6.5,-60,26,-58.1]},{"z":4.4,"rect":[6.5,-60,6.6,-58.1]}]},
+      {"name":"east aisle 2","levels":[{"z":0,"rect":[6.5,-58.1,28,-39]},{"z":3.895,"rect":[6.5,-58.1,28,-39]},{"z":4.4,"rect":[6.5,-58.1,6.6,-39]}]},
+      {"name":"east aisle 3","levels":[{"z":0,"rect":[6.5,-39,26,-25]},{"z":3.942,"rect":[6.5,-39,26,-25]},{"z":4.4,"rect":[6.5,-39,6.6,-25]}]},
+      {"name":"east aisle 4","levels":[{"z":0,"rect":[6.5,-25,28,-15.3]},{"z":3.895,"rect":[6.5,-25,28,-15.3]},{"z":4.4,"rect":[6.5,-25,6.6,-15.3]}]},
+      {"name":"east aisle 5","levels":[{"z":0,"rect":[6.5,-15.3,32.2,-8]},{"z":3.796,"rect":[6.5,-15.3,32.2,-8]},{"z":4.4,"rect":[6.5,-15.3,6.6,-8]}]},
+      {"name":"east aisle 6","levels":[{"z":0,"rect":[6.5,-8,25.8,11.2]},{"z":3.946,"rect":[6.5,-8,25.8,11.2]},{"z":4.4,"rect":[6.5,-8,6.6,11.2]}]},
+      {"name":"east aisle 7","levels":[{"z":0,"rect":[6.5,11.2,31.2,54.6]},{"z":3.82,"rect":[6.5,11.2,31.2,54.6]},{"z":4.4,"rect":[6.5,11.2,6.6,54.6]}]},
+      {"name":"south dock","levels":[{"z":0,"rect":[-2,-61.5,7.1,-58.1]},{"z":4.4,"rect":[-2,-61.5,7.1,-58.1]},{"z":4.67,"rect":[-2,-61.5,-1.9,-58.1]}]},
+      {"name":"low roof","box":[25.8,-8,0,30.7,11.2,2.78]},
+      {"name":"east wing","box":[30.7,-4.8,0,46.2,17,3.82]},
+      {"name":"wing front parapet","box":[46.2,-4.8,0,46.6,17.8,4.62]},
+      {"name":"north-east wing","levels":[{"z":0,"rect":[31.2,16.7,44.3,54.6]},{"z":4.56,"rect":[31.2,16.7,44.3,54.6]},{"z":4.88,"rect":[44.199999999999996,16.7,44.3,54.6]}]},
+      {"name":"roof room","box":[11.6,-43.7,0,19.2,-28.2,5.68]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "710d8b2b9f6fbe8e4e7d0f0638e448a47c815dca41208b4a539df18d2f03bfb5",
+      "today": "b55a098f1b9b94817f9754f4b88d70535b5cfe238e0e38e8c13791a64ad489df",
+      "points": "91c35bf60f9c795bb0e1dae74da464ab01455fb8bdeb5bd885f34e86807a84c6"
+    },
+    "points": 922259,
+    "today": {
+      "wallM": 0.537,
+      "roofM": 0.922,
+      "triangles": 1064
+    },
+    "model": {
+      "wallM": 0.438,
+      "roofM": 0.096,
+      "triangles": 222
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

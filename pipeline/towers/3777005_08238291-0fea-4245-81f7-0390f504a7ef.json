@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "08238291-0fea-4245-81f7-0390f504a7ef",
+  "lots": ["3777005","3777007","3777009","3777011","3777054","3777055"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls beside the neighbours",
+      "value": "straight down from the roof edge",
+      "why": "the walls against the neighbouring buildings have no points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52545.533,27216.813],"angle":44.7},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"front block","levels":[{"z":0,"outline":[[-15.2,-15],[15.3,-15],[15.3,-5.6],[-15.2,-5.6]]},{"z":7.95},{"z":8.4,"outline":[[-15.2,-5.7],[15.3,-5.7],[15.3,-5.6],[-15.2,-5.6]]}]},
+      {"name":"shed","levels":[{"z":0,"outline":[[-15.2,-5.8],[15.3,-5.8],[15.3,15.7],[-15.2,15.7]]},{"z":4.62},{"z":7.15,"outline":[[-15.2,-5.8],[15.3,-5.8],[15.3,-5.7],[-15.2,-5.7]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2ae6082fd88d8e5ef2e6bce184fbc6023e7c110eadcae924469b6a4c71a93d04",
+      "today": "67348f0934fa18636c8c8cb44dbc06bdbaadb1bb5580c948f57d2556b2cd2cc9",
+      "points": "1505c8991078d2baa131ed6f81dc2885240b3dbf6f0141401e6c7c83c74ddd90"
+    },
+    "points": 94798,
+    "today": {
+      "wallM": 0.116,
+      "roofM": 0.118,
+      "triangles": 330
+    },
+    "model": {
+      "wallM": 0.086,
+      "roofM": 0.114,
+      "triangles": 24
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "41ad5d29-23e3-4ca7-a661-e3821d9fcfcd",
+  "lots": ["4111007","4114002","4114008","4114009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show the parapet's height; its thickness is read roughly."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53759.609,25044.177],"angle":4.4},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-11.5,-36.2],[11.6,-36.2],[11.6,35.8],[-11.5,35.8]]},{"z":23.5}]},
+      {"name":"warehouse parapet","levels":[{"z":23.5,"outline":[[-11.5,-36.2],[11.6,-36.2],[11.6,35.8],[-11.5,35.8]],"holes":[[[-11.1,-35.8],[11.2,-35.8],[11.2,35.4],[-11.1,35.4]]]},{"z":24.3}]},
+      {"name":"west stair tower","levels":[{"z":0,"outline":[[-12.1,11.5],[-5.8,11.5],[-5.8,18.6],[-12.1,18.6]]},{"z":24.9}]},
+      {"name":"south penthouse","levels":[{"z":23.5,"outline":[[-0.1,-36.2],[6.3,-36.2],[6.3,-30.3],[-0.1,-30.3]]},{"z":27.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e1aa4108b79b7ce685278d693b6f37840402da3a1a4cfef416ae671306d4a7c1",
+      "today": "6944d3a2445bedfecee9d38f4845631fc5e4a0a48bdec08b964dceeea8fa26f4",
+      "points": "0ca20933f8b94247167a7421fddb7aa827692380b11a2a19c92fb3f24d8ecec3"
+    },
+    "points": 224176,
+    "today": {
+      "wallM": 0.184,
+      "roofM": 0.157,
+      "triangles": 118
+    },
+    "model": {
+      "wallM": 0.115,
+      "roofM": 0.086,
+      "triangles": 84
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "70538da8-f42e-4e0b-a567-9ae2d22c7955",
+  "lots": ["4880004","4880005","4880007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "party walls",
+      "value": "plain and vertical at the mapped lot line",
+      "why": "the neighbours touch them, so no points show them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53109.129,21193.058],"angle":-35.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"wide shed","levels":[{"z":0,"outline":[[-36.1,-28.5],[8.2,-28.5],[8.2,12.5],[-36.1,12.5]]},{"z":5.4},{"z":7.2,"outline":[[-36.1,-8.05],[8.2,-8.05],[8.2,-7.95],[-36.1,-7.95]]}]},
+      {"name":"north shed, west part","levels":[{"z":0,"outline":[[-24.7,12.5],[0.4,12.5],[0.4,31],[-24.7,31]]},{"z":4.3},{"z":5.6,"outline":[[-24.7,16.67],[0.4,16.67],[0.4,31],[-24.7,31]]},{"z":7.2,"outline":[[-24.7,21.75],[0.4,21.75],[0.4,21.85],[-24.7,21.85]]}]},
+      {"name":"north shed, east part","levels":[{"z":0,"outline":[[0.4,12.5],[32.9,12.5],[32.9,31],[0.4,31]]},{"z":4.2},{"z":4.3,"outline":[[0.4,12.5],[32.9,12.5],[32.9,30.69],[0.4,30.69]]},{"z":7.2,"outline":[[0.4,21.75],[32.9,21.75],[32.9,21.85],[0.4,21.85]]}]},
+      {"name":"east bay 1","levels":[{"z":0,"outline":[[8.2,-4.2],[32.9,-4.2],[32.9,12.5],[8.2,12.5]]},{"z":4.3},{"z":7.2,"outline":[[8.2,4.25],[32.9,4.25],[32.9,4.35],[8.2,4.35]]}]},
+      {"name":"east bay 2","levels":[{"z":0,"outline":[[8.2,-16.5],[32.9,-16.5],[32.9,-4.2],[8.2,-4.2]]},{"z":4.3},{"z":6.3,"outline":[[8.2,-10.350000000000001],[32.9,-10.350000000000001],[32.9,-10.25],[8.2,-10.25]]}]},
+      {"name":"east bay 3","levels":[{"z":0,"outline":[[8.2,-28.5],[32.9,-28.5],[32.9,-16.5],[8.2,-16.5]]},{"z":4.3},{"z":6.3,"outline":[[8.2,-22.45],[32.9,-22.45],[32.9,-22.349999999999998],[8.2,-22.349999999999998]]}]},
+      {"name":"east fire wall","box":[32.4,-28.5,0,32.9,31,6.6]},
+      {"name":"west fire wall of the north shed","box":[-24.7,12.5,0,-24.1,31,6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7af027abcd70ec1be7354a12ed5e247c37831c73a7a5d854cbdf853552acfca7",
+      "today": "ac82e461f0a9c48c22389fb8e2b30efb5ab00aee0164b92b26be2923be3e3002",
+      "points": "5f036c93f5add4c8a156e06e2cd658e615f93cf482ea89c98646ca9a016cbc8e"
+    },
+    "points": 277976,
+    "today": {
+      "wallM": 0.608,
+      "roofM": 0.604,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.078,
+      "roofM": 0.085,
+      "triangles": 148
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

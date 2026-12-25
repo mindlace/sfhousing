@@ -1,0 +1,71 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "96d10bba-9fd2-4f2d-976a-e9aabc933c61",
+  "lots": ["4591A009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the two roofs' parapets",
+      "value": "0.4 m",
+      "why": "too thin to measure in the points"
+    },
+    {
+      "what": "thickness of the eave round the upper roof",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "depth of the entrance canopy's edge",
+      "value": "1.1 m",
+      "why": "its underside is not clear in the points"
+    },
+    {
+      "what": "entrance bay under the canopy",
+      "value": "solid to the ground",
+      "why": "the points show its front wall but not the doors' recess"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54763.722,21366.64],"angle":-24.5},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-62.65,-16.4],[63.05,-16.4],[63.05,16.2],[-62.65,16.2]]},{"z":29.8}]},
+      {"name":"block parapet","levels":[{"z":29.3,"outline":[[-62.65,-16.4],[63.05,-16.4],[63.05,16.2],[-62.65,16.2]],"holes":[[[-62.25,-16],[62.65,-16],[62.65,15.8],[-62.25,15.8]]]},{"z":30.55}]},
+      {"name":"upper floor","levels":[{"z":29.5,"outline":[[-27.6,-13.95],[1.7,-13.95],[1.7,16.2],[-33.1,16.2],[-33.1,6.5],[-27.6,6.5],[-27.6,-4.5],[-32.15,-4.5],[-32.15,-9.6],[-27.6,-9.6]]},{"z":35.2}]},
+      {"name":"upper floor parapet","levels":[{"z":34.7,"outline":[[-27.6,-13.95],[1.7,-13.95],[1.7,16.2],[-33.1,16.2],[-33.1,6.5],[-27.6,6.5],[-27.6,-4.5],[-32.15,-4.5],[-32.15,-9.6],[-27.6,-9.6]],"holes":[[[-27.2,-13.55],[1.3,-13.55],[1.3,15.8],[-32.7,15.8],[-32.7,6.9],[-27.2,6.9],[-27.2,-4.9],[-31.75,-4.9],[-31.75,-9.2],[-27.2,-9.2]]]},{"z":35.8}]},
+      {"name":"eave south","box":[-27.6,-15.9,33,3.6,-13.5,33.3]},
+      {"name":"eave east","box":[1.3,-15.9,33,3.6,9.5,33.3]},
+      {"name":"west roof house","levels":[{"z":29.5,"outline":[[-50.8,-7.15],[-27.2,-7.15],[-27.2,9.1],[-43,9.1],[-43,7.05],[-50.8,7.05]]},{"z":33.2}]},
+      {"name":"west lift house","box":[-42.5,8.7,29.5,-38.4,15.4,37.6]},
+      {"name":"east lift house","box":[6.9,8.7,29.5,11.1,13.5,37.5]},
+      {"name":"west screen wall","box":[-45.7,12,29.5,-44.9,15.8,33.9]},
+      {"name":"east screen wall","box":[13.6,9.2,29.5,14.4,14.6,33.9]},
+      {"name":"entrance bay","box":[-27,-18.2,0,-4.4,-16,6]},
+      {"name":"entrance canopy","box":[-27.4,-18.8,5.7,-4.1,-16,6.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3c12fc26bb4634c7f533fa60acee6eea4aeba916cf7629dacca39e4dacfdc13c",
+      "today": "44bab89efaaa1b621e74b59898d29b91e550261185d2839145e4cddb82912df9",
+      "points": "72c17a39a2a66d7e6f58071cdd34537fc46920c6ebdf0208a0db1c4b60665acd"
+    },
+    "points": 485218,
+    "today": {
+      "wallM": 0.394,
+      "roofM": 0.349,
+      "triangles": 792
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.171,
+      "triangles": 272
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6b171f60-cc50-4e62-b93e-b07c47685b68",
+  "lots": ["3752012"],
+  "sources": [
+    "LiDAR",
+    "City aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south-east corner of the roof",
+      "value": "square, at the height of the rest",
+      "why": "a tree covers it in the points and the aerial"
+    },
+    {
+      "what": "courtyard walls",
+      "value": "at the edge of the roof",
+      "why": "ground points under the edge show the roof passes the walls by up to 2 m; the walls behind are not measured"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52369.124,27404.397],"angle":44.4},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"classrooms","levels":[{"z":0,"outline":[[-11.4,-17.8],[15.6,-17.8],[15.6,7.5],[9.1,7.5],[9.1,18.4],[-18.1,18.4],[-18.1,6],[-11.4,6]],"holes":[[[0.1,-14.3],[4.3,-14.3],[4.3,-6.2],[0.1,-6.2]],[[0.1,-2.9],[4.3,-2.9],[4.3,6.1],[0.1,6.1]],[[-7.3,3.9],[-2.3,3.9],[-2.3,6.2],[-7.3,6.2]]]},{"z":3.46}]},
+      {"name":"shed roof","levels":[{"z":3,"outline":[[-8.1,-6.7],[-1.95,-6.7],[-1.95,3.9],[-8.1,3.9]]},{"z":3.48},{"z":6.08,"outline":[[-2.05,-6.7],[-1.95,-6.7],[-1.95,3.9],[-2.05,3.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "901427f7df30c313048f114a26efe3a5dbacf59cd7e463a7cd21c61ed5571cab",
+      "today": "03e02fd24f05e9a60df60f5de61b428f641f6b1b11b28524234adab28353cf54",
+      "points": "3636a5a7e49a414bf8ac4ca5e5876bd1b69d228b46b4bb111e13bdf23966e290"
+    },
+    "points": 122788,
+    "today": {
+      "wallM": 0.398,
+      "roofM": 0.362,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 1.461,
+      "roofM": 1.902,
+      "triangles": 108
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

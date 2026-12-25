@@ -1,0 +1,78 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "86437748-df46-428e-88cd-3f624730382a",
+  "lots": ["3283124"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lower balcony slabs, north side",
+      "value": "0.3 m thick",
+      "why": "the points show their tops only"
+    },
+    {
+      "what": "beams across the south recesses",
+      "value": "1 m high, 0.3 m thick",
+      "why": "the points show their tops and outer faces, not the underside"
+    },
+    {
+      "what": "upper balcony slabs, north side",
+      "value": "0.3 m thick",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "raised fronts over the recesses",
+      "value": "0.3 m thick, from 8.2 m",
+      "why": "the points show their tops and outer faces, not the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46990.794,21324.65],"angle":-22.6},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-26.15,-6.05],[-23,-6.05],[-23,-5.1],[-18.3,-5.1],[-18.3,-6.05],[-10.2,-6.05],[-10.2,-5.1],[-5.3,-5.1],[-5.3,-6.05],[4.7,-6.05],[4.7,-5.1],[9.4,-5.1],[9.4,-6.05],[17.5,-6.05],[17.5,-5.1],[22.4,-5.1],[22.4,-6.05],[26.55,-6.05],[26.55,-1.9],[25.5,-1.9],[25.5,1.7],[26.55,1.7],[26.55,6.1],[22.4,6.1],[22.4,4.8],[17.5,4.8],[17.5,6.1],[9.4,6.1],[9.4,4.8],[4.7,4.8],[4.7,6.1],[-5.3,6.1],[-5.3,4.8],[-10.2,4.8],[-10.2,6.1],[-18.3,6.1],[-18.3,4.8],[-23,4.8],[-23,6.1],[-26.15,6.1]]},{"z":8.8}]},
+      {"name":"south beam 1","box":[-23.1,-6.05,5.9,-18.2,-5.75,6.9]},
+      {"name":"north balcony 1","box":[-23.1,4.7,5.6,-18.2,6.1,5.9]},
+      {"name":"north balcony rail 1","box":[-23.1,5.8,5.6,-18.2,6.1,6.9]},
+      {"name":"south raised front 2","box":[-10.299999999999999,-6.05,8.2,-5.2,-5.75,9.6]},
+      {"name":"north balcony 2","box":[-10.299999999999999,4.7,5.6,-5.2,6.1,5.9]},
+      {"name":"north balcony rail 2","box":[-10.299999999999999,5.8,5.6,-5.2,6.1,6.9]},
+      {"name":"north raised front 2","box":[-10.299999999999999,5.8,8.2,-5.2,6.1,9.6]},
+      {"name":"south beam 3","box":[4.6000000000000005,-6.05,5.9,9.5,-5.75,6.9]},
+      {"name":"north balcony 3","box":[4.6000000000000005,4.7,5.6,9.5,6.1,5.9]},
+      {"name":"north balcony rail 3","box":[4.6000000000000005,5.8,5.6,9.5,6.1,6.9]},
+      {"name":"south raised front 4","box":[17.4,-6.05,8.2,22.5,-5.75,9.6]},
+      {"name":"north balcony 4","box":[17.4,4.7,5.6,22.5,6.1,5.9]},
+      {"name":"north balcony rail 4","box":[17.4,5.8,5.6,22.5,6.1,6.9]},
+      {"name":"north raised front 4","box":[17.4,5.8,8.2,22.5,6.1,9.6]},
+      {"name":"north lower balcony 1","box":[-23.1,4.7,2.5,-18.2,6.1,2.8]},
+      {"name":"north lower balcony 2","box":[-10.299999999999999,4.7,2.5,-5.2,6.1,2.8]},
+      {"name":"north lower balcony 3","box":[4.6000000000000005,4.7,2.5,9.5,6.1,2.8]},
+      {"name":"north lower balcony 4","box":[17.4,4.7,2.5,22.5,6.1,2.8]},
+      {"name":"east raised front","box":[26.25,-2,8.2,26.55,1.8,9.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a7a477cd82ad90d76862b370953e53d180e80301521e52751015fc94f7ce283d",
+      "today": "b639932e7499c623098cdfc6591c332cfd8d4605a948f72fa89ad51510dae373",
+      "points": "2c6181d57ed823fabebe1ac5e855b2bc8db59754f689b6fb331813f4b733d684"
+    },
+    "points": 84670,
+    "today": {
+      "wallM": 0.219,
+      "roofM": 0.161,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.09,
+      "roofM": 0.077,
+      "triangles": 496
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.077,
+    "pastSilentShare": 0
+  }
+}

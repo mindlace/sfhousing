@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ad57f187-6ed3-4d56-b939-6213f5489c21",
+  "lots": ["5370052","5370057"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "shed roof thickness",
+      "value": "0.3 m at its low edge",
+      "why": "The LiDAR sees its top only"
+    },
+    {
+      "what": "shed posts",
+      "value": "not drawn",
+      "why": "Ground points under both long edges show the shed is open; no points settle where its posts stand"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51927.827,22565.604],"angle":4.3},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"south bay","levels":[{"z":0,"rect":[-18.4,-13.4,12.3,1.89]},{"z":5.56},{"z":5.63,"rect":[-18.4,-13.19,12.3,1.89]},{"z":8.13,"rect":[-18.4,-5.71,12.3,-5.61]}]},
+      {"name":"north bay","levels":[{"z":0,"rect":[-18.4,1.89,12.3,17.4]},{"z":5.45},{"z":5.63,"rect":[-18.4,1.89,12.3,16.86]},{"z":8.13,"rect":[-18.4,9.31,12.3,9.41]}]},
+      {"name":"open shed roof","levels":[{"z":4.1,"rect":[12.2,-13.5,36.3,-7.9]},{"z":4.4},{"z":4.73,"rect":[12.2,-8,36.3,-7.9]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "01510e3f5fab6e5263d52f77c3973670ec1bc518b0c0f86663f34eb2f608bff9",
+      "today": "8b28fd51b85da6b29851eafb9ce70ced54c7cb1b7a77650f83101b4d7f628fe5",
+      "points": "d8853a5508d8f4e810018af27f90c71c0d865d261ae6a39d2a6a695a798c7f3e"
+    },
+    "points": 105634,
+    "today": {
+      "wallM": 0.287,
+      "roofM": 0.075,
+      "triangles": 206
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.066,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d496cbe1-012a-4766-b04a-67711f86f1dd",
+  "lots": ["4114002","4114010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the east canopy",
+      "value": "0.4 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "groups of small plant as solid boxes",
+      "value": "5 boxes",
+      "why": "the units stand close together in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53791.041,24970.354],"angle":4.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall and low roofs","levels":[{"z":0,"rect":[-37.8,-37.1,38.2,37.1]},{"z":15,"rect":[-37.8,-37.1,38.2,37.1]},{"z":15.3,"rect":[-37.8,-37.1,26,37.1]},{"z":16.1,"rect":[-6.75,-37.1,-6.65,37.1]}]},
+      {"name":"raised roof, south","levels":[{"z":0,"rect":[-37.8,-31,38.2,-23.9]},{"z":17.4,"rect":[-37.8,-31,38.2,-23.9]},{"z":17.8,"rect":[-37.8,-31,21.9,-23.9]},{"z":18.5,"rect":[-6.75,-31,-6.65,-23.9]}]},
+      {"name":"raised roof, south middle","levels":[{"z":0,"rect":[-37.8,-18.8,38.2,-11.7]},{"z":17.4,"rect":[-37.8,-18.8,38.2,-11.7]},{"z":17.8,"rect":[-37.8,-18.8,21.9,-11.7]},{"z":18.5,"rect":[-6.75,-18.8,-6.65,-11.7]}]},
+      {"name":"raised roof, centre","levels":[{"z":0,"rect":[-37.8,-6.7,38.2,6.7]},{"z":17.4,"rect":[-37.8,-6.7,38.2,6.7]},{"z":17.8,"rect":[-37.8,-6.7,21.9,6.7]},{"z":18.5,"rect":[-6.75,-6.7,-6.65,6.7]}]},
+      {"name":"raised roof, north middle","levels":[{"z":0,"rect":[-37.8,11.7,38.2,18.8]},{"z":17.4,"rect":[-37.8,11.7,38.2,18.8]},{"z":17.8,"rect":[-37.8,11.7,21.9,18.8]},{"z":18.5,"rect":[-6.75,11.7,-6.65,18.8]}]},
+      {"name":"raised roof, north","levels":[{"z":0,"rect":[-37.8,23.9,38.2,31]},{"z":17.4,"rect":[-37.8,23.9,38.2,31]},{"z":17.8,"rect":[-37.8,23.9,21.9,31]},{"z":18.5,"rect":[-6.75,23.9,-6.65,31]}]},
+      {"name":"plant, south west","box":[-22.6,-11.1,15,-15.5,-8.3,17.3]},
+      {"name":"plant, south middle","box":[-15.5,-10.3,15,-6.8,-7.4,18.2]},
+      {"name":"plant, south units","box":[-6.4,-11.1,15,4.8,-7.3,18.4]},
+      {"name":"plant, north west","box":[-22.4,7.1,15,-19.2,10.9,18.4]},
+      {"name":"plant, north units","box":[-2.9,7.2,15,4.8,10.9,18.2]},
+      {"name":"canopy, east","box":[38,-5.5,3.4,39.1,5.7,3.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "984fb9ccf7e73cfe490624d98640cab964f65c83b29f9c016b2ca2a03d5baf0c",
+      "today": "852968639033eae42f58485f126e73608eac35260cfd14b395c324c57df80b61",
+      "points": "b017257ed66de5d07120857822e8e4b6f8c26ed2042eeba93ed27ce8fc8c8cbf"
+    },
+    "points": 511627,
+    "today": {
+      "wallM": 1.145,
+      "roofM": 0.836,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.279,
+      "roofM": 0.078,
+      "triangles": 286
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

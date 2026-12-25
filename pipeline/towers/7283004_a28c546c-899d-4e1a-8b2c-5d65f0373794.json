@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a28c546c-899d-4e1a-8b2c-5d65f0373794",
+  "lots": ["7283004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the roof edge",
+      "value": "a straight slope from the wall at 6.7 m out to the lip",
+      "why": "the points show the wall top and the upper face only"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "only its top has points"
+    },
+    {
+      "what": "wall under the canopy",
+      "value": "in line with the wall beside it",
+      "why": "no points reach it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44808.768,20322.54],"angle":-39.1},
+  "pastFootprintM": 2.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-7.8,-21.9,9.9,20.8]},{"z":8.15}]},
+      {"name":"roof tray","levels":[{"z":6.7,"rect":[-7.8,-21.9,9.9,20.8]},{"z":8.15,"rect":[-8.55,-22.5,10.55,21.55]},{"z":8.15,"rect":[-8.55,-22.5,10.55,21.55],"holes":[[[-7.3,-21.3],[-7.3,20.3],[9.4,20.3],[9.4,-21.3]]]},{"z":8.95,"rect":[-8.9,-22.8,10.9,21.9],"holes":[[[-8.7,-22.6],[-8.7,21.7],[10.7,21.7],[10.7,-22.6]]]}]},
+      {"name":"entrance canopy","box":[-8.9,-6.2,3.8,-7.7,5.2,4.1]},
+      {"name":"entrance canopy front","box":[-9.8,-2.8,3.8,-8.8,1.8,4.1]},
+      {"name":"skylight 1","levels":[{"z":8,"rect":[-0.2,-13.200000000000001,2.4,-10.6]},{"z":8.85,"rect":[0.7,-12.3,1.5,-11.5]}]},
+      {"name":"skylight 2","levels":[{"z":8,"rect":[-0.2,-1.8,2.4,0.8]},{"z":8.85,"rect":[0.7,-0.9,1.5,-0.09999999999999998]}]},
+      {"name":"skylight 3","levels":[{"z":8,"rect":[-0.2,9.6,2.4,12.200000000000001]},{"z":8.85,"rect":[0.7,10.5,1.5,11.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8af3035a5e4f1f96db5c0fddaf656860fa7f0a2921410c9060aea50a941b8eeb",
+      "today": "8ad4a5bc54ee196a3fea6dfe0df323146d04fc3490f03d5b7790cb88299bfa73",
+      "points": "64be4bddd970d801b6b2102fbed06c7cc3485cfca6733a35842fa3cba3900fd4"
+    },
+    "points": 134405,
+    "today": {
+      "wallM": 0.879,
+      "roofM": 0.254,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.061,
+      "roofM": 0.067,
+      "triangles": 124
+    },
+    "pastFootprintM": 2.1,
+    "pastSupportM": 0.124,
+    "pastSilentShare": 0.17
+  }
+}

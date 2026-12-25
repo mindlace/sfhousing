@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3b37f5be-9a1e-44b9-80a2-1750d9974870",
+  "lots": ["4343001G","4343007","4343031"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall below the next roof",
+      "value": "straight down to the ground",
+      "why": "the lower building beside it hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52249.956,23610.636],"angle":22.6},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-26,-10.4],[25.9,-10.4],[25.9,9.2],[18.6,9.2],[18.6,16.5],[-26,5.6]]},{"z":8.1},{"z":8.1,"outline":[[-23.5,-9.2],[22,-9.2],[24,-6],[23.8,4.5],[18.5,8],[13,13.5],[-23,5.5],[-25.2,3],[-25.2,-7.5]]},{"z":9,"outline":[[-19.5,-7.4],[18.5,-7.4],[21,-5],[21.5,2.5],[17.5,6.3],[12,11.3],[-18,4.2],[-21,2.3],[-22,-3.5]]},{"z":9.8,"outline":[[-17,-4.6],[16,-4.6],[18.5,-2.5],[18.2,2],[15.5,5.7],[12,9],[-10,3.9],[-16.5,1.6],[-19,-1.5]]},{"z":10.3,"outline":[[-5,-1.9],[13,-2.6],[14.6,-1],[15,1.5],[14,5.2],[12,7],[5,5],[0,3],[-7,0]]},{"z":10.75,"outline":[[9,1.5],[11.5,1],[12.3,1.5],[12.5,2.2],[12.4,3],[12,3.8],[11,3.8],[9.5,3.4],[8.7,2.2]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fbe46dbe805cc373734947dfad45a7644f078ab337974ba1f91b2590a4ac24c2",
+      "today": "dae7a3f1c924ab8385e047bdaba9e449362a7e5e3827a53b1990db1265b18bd0",
+      "points": "87d12ce034299a17df8f078cc023d8266d2413f822f8c81784f11e4daa5557ff"
+    },
+    "points": 72726,
+    "today": {
+      "wallM": 0.625,
+      "roofM": 0.153,
+      "triangles": 340
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.093,
+      "triangles": 110
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.097,
+    "pastSilentShare": 0
+  }
+}

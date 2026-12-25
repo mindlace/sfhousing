@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b8dc24de-d9ea-482e-8f8c-abdf8bae93e3",
+  "lots": ["6949011","6949013"],
+  "name": {"text":"Balboa Park Station","source":"https://www.openstreetmap.org/node/6133371923"},
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "track canopy below its eaves",
+      "value": "solid to the ground",
+      "why": "it is an open glass canopy over the tracks, which lie below the ground of the map"
+    },
+    {
+      "what": "roof wing thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "brick deck around the roof",
+      "value": "left out",
+      "why": "it lies at the ground level of the map"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48222.253,20854.278],"angle":-5.6},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"west glazed wall","levels":[{"z":0,"outline":[[-7.96,-34.26],[-4.46,-34.53],[-0.21,20.72],[-3.71,20.99]]},{"z":3.4},{"z":3.75,"outline":[[-7.96,-34.26],[-7.86,-34.27],[-3.61,20.98],[-3.71,20.99]]}]},
+      {"name":"east glazed wall","levels":[{"z":0,"outline":[[-3.66,-34.59],[-0.41,-34.84],[3.84,20.41],[0.59,20.66]]},{"z":3.45},{"z":3.7,"outline":[[-0.51,-34.83],[-0.41,-34.84],[3.84,20.41],[3.74,20.42]]}]},
+      {"name":"gutter","levels":[{"z":0,"outline":[[-4.58,-34.72],[-3.58,-34.8],[0.72,21.05],[-0.28,21.13]]},{"z":3.1}]},
+      {"name":"west wing","levels":[{"z":3.25,"outline":[[-4.63,-34.72],[-4.53,-34.72],[-0.23,21.13],[-0.33,21.13]]},{"z":3.55,"outline":[[-7.48,-34.5],[-4.53,-34.72],[-0.23,21.13],[-3.18,21.35]]},{"z":3.68,"outline":[[-8.68,-34.4],[-5.78,-34.63],[-1.48,21.22],[-4.38,21.45]]},{"z":3.98,"outline":[[-8.68,-34.4],[-8.58,-34.41],[-4.28,21.44],[-4.38,21.45]]}]},
+      {"name":"east wing","levels":[{"z":3.3,"outline":[[-3.63,-34.79],[-3.53,-34.8],[0.77,21.05],[0.67,21.06]]},{"z":3.6,"outline":[[-3.63,-34.79],[-0.42,-35.04],[3.88,20.81],[0.67,21.06]]},{"z":3.68,"outline":[[-2.74,-34.86],[0.42,-35.1],[4.72,20.75],[1.56,20.99]]},{"z":3.98,"outline":[[0.32,-35.1],[0.42,-35.1],[4.72,20.75],[4.62,20.75]]}]},
+      {"name":"track canopy","levels":[{"z":0,"outline":[[-6.69,32.54],[8.76,31.35],[9.53,41.3],[-5.92,42.49]]},{"z":1.5},{"z":3.55,"outline":[[1.16,31.93],[1.26,31.93],[2.03,41.88],[1.93,41.88]]}]},
+      {"name":"south enclosure","levels":[{"z":0,"outline":[[-0.14,-38.53],[3.06,-38.78],[3.44,-33.78],[0.24,-33.53]]},{"z":0.3},{"z":0.3,"outline":[[-0.14,-38.53],[3.06,-38.78],[3.44,-33.78],[0.24,-33.53]],"holes":[[[0.18,-38.25],[2.78,-38.45],[3.12,-34.05],[0.52,-33.85]]]},{"z":1.85}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e736e771f0f28a28e28855553d72268c9a72db522571e79e83e8081ec9e8bd35",
+      "today": "177fa6ca7b1584ca8cdc88bba39629f3ac12eacef7b139576b5dcac3e3f6b53d",
+      "points": "9013c6d11968a66b0449e295c5722c2e9458597cf62d0238c6a7edbd67efc38e"
+    },
+    "points": 190394,
+    "today": {
+      "wallM": null,
+      "roofM": 1.529,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": null,
+      "roofM": 0.27,
+      "triangles": 212
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "eabcdbb4-a19b-4510-8a99-a48a14d900bf",
+  "lots": ["0211001","0211007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "trellis",
+      "value": "a closed disc 0.2 m thick",
+      "why": "The aerial shows a round lattice of close beams; the points do not show its depth."
+    },
+    {
+      "what": "trellis posts",
+      "value": "four, 0.3 m wide",
+      "why": "Neither the points nor the aerial show what carries it."
+    },
+    {
+      "what": "space under the deck",
+      "value": "drawn solid",
+      "why": "The points show only its top and its outer walls."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51671.689,28960.458],"angle":9.7},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"deck","levels":[{"z":0,"outline":[[-2,-23.3],[3.15,-23.3],[7.65,1.2],[13.4,3.1],[13.4,18.8],[-2,18.8]]},{"z":2.94},{"z":2.94,"outline":[[-2,-17.3],[4.49,-16],[7.65,1.2],[13.4,3.1],[13.4,18.8],[-2,18.8]]},{"z":3.6,"outline":[[-2,-16.1],[4.82,-14.2],[7.65,1.2],[13.4,3.1],[13.4,18.8],[-2,18.8]]},{"z":3.6,"outline":[[-2,-3.4],[7.32,-0.6],[7.65,1.2],[13.4,3.1],[13.4,18.8],[-2,18.8]]},{"z":4.28,"outline":[[-2,-1.8],[7.63,1.1],[7.65,1.2],[13.4,3.1],[13.4,18.8],[-2,18.8]]}]},
+      {"name":"deck parapet","levels":[{"z":0,"outline":[[2.7,-23.3],[3.15,-23.3],[7.65,1.2],[13.4,3.1],[13.4,18.8],[-1.5,18.8],[-1.5,18.1],[12.75,18.1],[12.75,3.6],[7.25,1.65]]},{"z":4.78}]},
+      {"name":"north wing","box":[-8.4,4.1,0,-1.5,18.8,7.08]},
+      {"name":"stair house","box":[-3.65,4.1,0,-0.35,11.95,9.73]},
+      {"name":"middle wing","levels":[{"z":0,"rect":[-8.4,-15.9,-2,4.1]},{"z":4.76},{"z":4.76,"rect":[-8.4,-15.9,-2,4.1],"holes":[[[-7.6,0.45],[-2.6,0.45],[-2.6,3.75],[-7.6,3.75]],[[-7.6,-5.25],[-2.6,-5.25],[-2.6,-2],[-7.6,-2]]]},{"z":7}]},
+      {"name":"south wing","box":[-4.45,-21.35,0,-0.4,-14.3,7.1]},
+      {"name":"south low roof","box":[-6.1,-23.3,0,-0.4,-17.4,5.68]},
+      {"name":"south west low roof","box":[-8.4,-23.3,0,-6.1,-15.9,4.26]},
+      {"name":"south west low roof, east part","box":[-6.1,-17.4,0,-4.45,-15.9,4.26]},
+      {"name":"west screen wall","box":[-8.4,-23.3,0,-7.75,-15.9,5.8]},
+      {"name":"trellis","curved":true,"levels":[{"z":7.6,"outline":[[10.35,7.7],[10,9.48],[8.99,10.99],[7.48,12],[5.7,12.35],[3.92,12],[2.41,10.99],[1.4,9.48],[1.05,7.7],[1.4,5.92],[2.41,4.41],[3.92,3.4],[5.7,3.05],[7.48,3.4],[8.99,4.41],[10,5.92]]},{"z":7.8}]},
+      {"name":"trellis post 1","box":[7.95,9.95,4.2,8.25,10.25,7.7]},
+      {"name":"trellis post 2","box":[3.15,9.95,4.2,3.45,10.25,7.7]},
+      {"name":"trellis post 3","box":[3.15,5.15,4.2,3.45,5.45,7.7]},
+      {"name":"trellis post 4","box":[7.95,5.15,4.2,8.25,5.45,7.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b9738d38ac288618261d851be33c4a8064a9bf837c921d3b77c44ba206f4555e",
+      "today": "4079f27e0eaddc611cd6806472ae0450eec34d360bc13f4dac54323366708a8e",
+      "points": "3211a94c3702341a91f33e313b0933a0c58f1aa92f21c97e4735a8e34976245f"
+    },
+    "points": 112088,
+    "today": {
+      "wallM": 0.457,
+      "roofM": 1.164,
+      "triangles": 392
+    },
+    "model": {
+      "wallM": 0.28,
+      "roofM": 0.273,
+      "triangles": 326
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.091,
+    "pastSilentShare": 0
+  }
+}

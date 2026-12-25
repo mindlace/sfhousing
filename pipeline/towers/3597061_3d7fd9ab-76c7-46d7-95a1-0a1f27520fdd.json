@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3d7fd9ab-76c7-46d7-95a1-0a1f27520fdd",
+  "lots": ["3597061"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof under the tree",
+      "value": "3.45 m, as beside it",
+      "why": "a tree hides the roof at the northeast corner"
+    },
+    {
+      "what": "space under the north roof",
+      "value": "solid",
+      "why": "the points do not show whether the edge toward the pool is open"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50414.081,25054.778],"angle":4.2},
+  "pastFootprintM": 2.1,
+  "shape": {
+    "solids": [
+      {"name":"west wing","box":[-16.2,-19.1,0,-12.2,14.2,3.6]},
+      {"name":"north wing","box":[-12.4,14,0,1.5,17.9,3.5]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[1.4,-19.4],[18.5,-19.4],[18.5,-6.1],[16.3,-6.1],[16.3,17],[1.4,17]]},{"z":3.45}]},
+      {"name":"east hall, two gables","levels":[{"z":0,"outline":[[4.8,-8.3],[15.2,-8.3],[15.2,2.4],[4.8,2.4]]},{"z":4.4},{"z":7.05,"outline":[[4.8,-2.55],[15.2,-2.55],[15.2,-2.45],[4.8,-2.45]]}]},
+      {"name":"east hall, north gable","levels":[{"z":0,"outline":[[4.8,2.4],[15.2,2.4],[15.2,13.2],[4.8,13.2]]},{"z":4.4},{"z":7.05,"outline":[[4.8,7.4],[15.2,7.4],[15.2,7.5],[4.8,7.5]]}]},
+      {"name":"northwest gable","levels":[{"z":0,"outline":[[-16.1,14],[-12,14],[-12,22],[-16.1,22]]},{"z":4.2},{"z":5.8,"outline":[[-16.1,17.849999999999998],[-12,17.849999999999998],[-12,17.95],[-16.1,17.95]]}]},
+      {"name":"its west parapet","levels":[{"z":0,"outline":[[-16.4,14],[-15.9,14],[-15.9,22.1],[-16.4,22.1]]},{"z":4.8},{"z":6.35,"outline":[[-16.4,17.849999999999998],[-15.9,17.849999999999998],[-15.9,17.95],[-16.4,17.95]]}]},
+      {"name":"its east parapet","levels":[{"z":0,"outline":[[-12.4,14],[-11.7,14],[-11.7,22.2],[-12.4,22.2]]},{"z":5.9},{"z":7.8,"outline":[[-12.4,17.849999999999998],[-11.7,17.849999999999998],[-11.7,17.95],[-12.4,17.95]]}]},
+      {"name":"north shed roof","levels":[{"z":0,"outline":[[-12,17.7],[0.5,17.7],[0.5,22.2],[-12,22.2]]},{"z":5.15},{"z":7.25,"outline":[[-12,17.7],[0.5,17.7],[0.5,17.8],[-12,17.8]]}]},
+      {"name":"north shed east parapet","levels":[{"z":0,"outline":[[0.3,17.7],[1,17.7],[1,22.2],[0.3,22.2]]},{"z":5.7},{"z":7.8,"outline":[[0.3,17.7],[1,17.7],[1,17.8],[0.3,17.8]]}]},
+      {"name":"north cross gable","levels":[{"z":3,"outline":[[-9.6,17.7],[-1.4,17.7],[-1.4,21.8],[-9.6,21.8]]},{"z":6.45},{"z":8,"outline":[[-5.55,17.7],[-5.45,17.7],[-5.45,21.8],[-5.55,21.8]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c4874ebe539361db941675eaeebadeeadbe3c1c2318df89aa2ddd9fb301a30d4",
+      "today": "92ff77486fc37e1f07826dad078135f323b8686f60e22608fef7af751cb80961",
+      "points": "8a624bbec4d09842e4911b6a86bb224fff021d4370ac74a120dd4b8246769ed5"
+    },
+    "points": 98029,
+    "today": {
+      "wallM": 3.248,
+      "roofM": 1.339,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 2.972,
+      "roofM": 0.932,
+      "triangles": 208
+    },
+    "pastFootprintM": 2.1,
+    "pastSupportM": 0.205,
+    "pastSilentShare": 0.01
+  }
+}

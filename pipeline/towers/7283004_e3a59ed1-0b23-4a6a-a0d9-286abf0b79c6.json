@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e3a59ed1-0b23-4a6a-a0d9-286abf0b79c6",
+  "lots": ["7283004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall line behind the eaves",
+      "value": "1.5 m",
+      "why": "the points show the deck about 1.5 m in under the eaves, not the wall"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.45 m",
+      "why": "the points show the top only"
+    },
+    {
+      "what": "side canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show its top and the ground beneath"
+    },
+    {
+      "what": "base under the deck",
+      "value": "solid",
+      "why": "the space under the deck is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43633.365,21288.75],"angle":-43.9},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"lower floor and deck","levels":[{"z":0,"outline":[[-27.32,-3.55],[-9.26,-2.33],[-8.93,-7.32],[-3.04,-6.92],[-2.32,-17.5],[21.17,-15.91],[19.15,14.02],[-28.29,10.81]]},{"z":2.4}]},
+      {"name":"upper floor","levels":[{"z":2,"outline":[[-25.92,-2],[-2.03,-0.39],[-1.05,-14.85],[19.2,-13.48],[17.45,12.46],[-26.7,9.47]]},{"z":5.5}]},
+      {"name":"eaves","levels":[{"z":5.3,"outline":[[-27.32,-3.6],[-6.27,-2.18],[-3.21,-5.13],[-2.45,-16.45],[20.8,-14.88],[18.84,14.05],[-28.3,10.86]]},{"z":5.75}]},
+      {"name":"side canopy","levels":[{"z":4.7,"outline":[[19.56,-0.18],[20.8,-0.1],[20.26,7.89],[19.02,7.8]]},{"z":5}]},
+      {"name":"hipped roof","levels":[{"z":5.6,"outline":[[-26.66,-2.91],[-2.22,-1.25],[-1.26,-15.42],[20.09,-13.98],[18.25,13.21],[-27.55,10.11]]},{"z":5.77},{"z":7.06,"outline":[[-20.72,4.01],[3.53,5.65],[4.5,-8.72],[13.38,-8.12],[12.4,6.35],[-20.72,4.11]]},{"z":7.06,"outline":[[4.5,-8.72],[13.38,-8.12],[12.4,6.35],[3.52,5.75]]},{"z":7.5,"outline":[[6.11,-7.3],[11.89,-6.91],[11.08,5.06],[5.3,4.67]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c377ad92e7d04f390a2af87de04366be18ae4abe0aaf053355bbe43206a90798",
+      "today": "c70c7d8d612eeb2d5ce999cdfb9a372578b4e9a7d451125638f0ab8fe306dfce",
+      "points": "5601600060cae259e515523dcae0aa3bb8d33cca24968038c924cd3b782ced7c"
+    },
+    "points": 114916,
+    "today": {
+      "wallM": 0.781,
+      "roofM": 0.134,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.768,
+      "roofM": 0.069,
+      "triangles": 140
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.103,
+    "pastSilentShare": 0
+  }
+}

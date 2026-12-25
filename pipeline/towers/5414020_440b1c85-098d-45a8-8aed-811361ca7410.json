@@ -1,0 +1,39 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "440b1c85-098d-45a8-8aed-811361ca7410",
+  "lots": ["5414020","5414021","5414022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52900.112,21643.466],"angle":-35.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-11.9,-13.5],[10.8,-13.5],[10.8,24.66],[-11.9,14.45]]},{"z":3.78},{"z":4.7,"outline":[[-0.6,-13.5],[-0.5,-13.5],[-0.5,19.57],[-0.6,19.53]]}]},
+      {"name":"front","box":[-11.8,-19.75,0,11,-13.1,7.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0d500bafe00cb8641d6345f5290bafbeea04a84559bf10dc9ea557bac95c7187",
+      "today": "de3534bd95cea5fdf6211a4475ec5f4d2f2f7e3624d288042a158c5eb5da3d5c",
+      "points": "7ecf53d510b355c7875f9f985b04bd2216624d23e25ddf6832798d52e39e6c0f"
+    },
+    "points": 83696,
+    "today": {
+      "wallM": 0.153,
+      "roofM": 0.2,
+      "triangles": 154
+    },
+    "model": {
+      "wallM": 0.151,
+      "roofM": 0.087,
+      "triangles": 40
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

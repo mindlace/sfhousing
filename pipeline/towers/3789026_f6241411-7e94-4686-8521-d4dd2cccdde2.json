@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f6241411-7e94-4686-8521-d4dd2cccdde2",
+  "lots": ["3789026","3789028"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parking floors",
+      "value": "a solid block with no openings",
+      "why": "the openings between floors are not drawn at this detail"
+    },
+    {
+      "what": "south-west screen wall",
+      "value": "solid from the roof to its top at 17 m",
+      "why": "the points show its top and few below it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53286.472,27571.548],"angle":44.9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"garage","levels":[{"z":0,"outline":[[-26.55,-16.3],[14.95,-16.3],[14.95,0.05],[24.6,0.05],[24.6,18.25],[-9.25,18.25],[-9.25,2.2],[-26.55,2.2]]},{"z":15.02}]},
+      {"name":"south-west screen wall","box":[-26.55,-16.3,14,-9,-15.7,16.95]},
+      {"name":"parapet","levels":[{"z":14,"outline":[[-9.5,-16.3],[14.95,-16.3],[14.95,0.05],[24.6,0.05],[24.6,18.25],[-9.25,18.25],[-9.25,17.7],[24,17.7],[24,0.55],[14.35,0.55],[14.35,-15.8],[-9.5,-15.8]]},{"z":15.5}]},
+      {"name":"stair pavilion","levels":[{"z":0,"rect":[9.2,-16.3,14.95,-10.7]},{"z":19},{"z":19,"rect":[9.7,-15.9,14.5,-11.1]},{"z":20.85,"rect":[12.05,-13.55,12.15,-13.45]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0648cb784de398bad1c1168f4158a135ea105e982e775f3720aab52458d433cb",
+      "today": "aa486d292f21d1157a74abc9276086bfe85ca31ebc73b3f60b739888372cb98c",
+      "points": "eab06ebee3185f8d6e0e95c9abe5f1eda19731ad98430e8f0816db3f783fe440"
+    },
+    "points": 174886,
+    "today": {
+      "wallM": 0.238,
+      "roofM": 0.187,
+      "triangles": 316
+    },
+    "model": {
+      "wallM": 0.209,
+      "roofM": 0.171,
+      "triangles": 96
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

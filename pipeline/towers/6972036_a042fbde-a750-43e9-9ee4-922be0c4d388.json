@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a042fbde-a750-43e9-9ee4-922be0c4d388",
+  "lots": ["6972036"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show the top of the eave only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48319.991,20661.522],"angle":-26.3},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"car house","levels":[{"z":0,"outline":[[-11.65,-31.4],[11.65,-31.4],[11.65,29.9],[-11.65,29.9]]},{"z":6.55}]},
+      {"name":"roof and monitor","levels":[{"z":6.55,"outline":[[-12.05,-31.4],[12.05,-31.4],[12.05,29.9],[-12.05,29.9]]},{"z":6.85},{"z":8.1,"outline":[[-4.35,-31.4],[4.35,-31.4],[4.35,29.9],[-4.35,29.9]]},{"z":9.35},{"z":10,"outline":[[-0.05,-31.4],[0.05,-31.4],[0.05,29.9],[-0.05,29.9]]}]},
+      {"name":"north parapet","levels":[{"z":0,"outline":[[-12.05,29.4],[12.05,29.4],[12.05,30],[-12.05,30]]},{"z":7.45},{"z":8.7,"outline":[[-4.35,29.4],[4.35,29.4],[4.35,30],[-4.35,30]]},{"z":10.35},{"z":11,"outline":[[-0.05,29.4],[0.05,29.4],[0.05,30],[-0.05,30]]}]},
+      {"name":"south parapet","levels":[{"z":0,"outline":[[-12.05,-31.5],[12.05,-31.5],[12.05,-30.9],[-12.05,-30.9]]},{"z":7.45},{"z":8.7,"outline":[[-4.35,-31.5],[4.35,-31.5],[4.35,-30.9],[-4.35,-30.9]]},{"z":10.35},{"z":11,"outline":[[-0.05,-31.5],[0.05,-31.5],[0.05,-30.9],[-0.05,-30.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b0e637b256c904e152de3bd285483fa32d5b56c7a71d087992aa4dac16df160e",
+      "today": "e144f68817d583d1c5328be448db54ffe8931ebdf2baadd278acfba292a9f3b4",
+      "points": "38044410c3fcb4ca770ff5e93c33075ab896e699db45509a571e8c4cd83d06b0"
+    },
+    "points": 178428,
+    "today": {
+      "wallM": 0.456,
+      "roofM": 0.122,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.033,
+      "triangles": 140
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.103,
+    "pastSilentShare": 0.02
+  }
+}

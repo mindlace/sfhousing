@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "49e95651-324d-4911-ae5d-c8b15786e9a3",
+  "lots": ["1700001"],
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "the depth of the roof edge along the south front",
+      "value": "0.4 m",
+      "why": "the points show the top and no underside"
+    },
+    {
+      "what": "the south front, set back 1.9 m under the roof",
+      "value": "at y -5.7 m",
+      "why": "the end walls start there; few points reach the front itself"
+    },
+    {
+      "what": "whether the curved link has walls",
+      "value": "solid to the ground",
+      "why": "few points stand under its roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47585.056,26457.932],"angle":36.4},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.1,-5.7],[24.1,-5.7],[24.1,7.35],[-19.9,7.55],[-19.9,3.15],[-17.6,3.15],[-17.2,1.6],[-16.5,0.8],[-15.1,0.4]]},{"z":8}]},
+      {"name":"roof","levels":[{"z":7.9,"rect":[-15.45,-7.6,24.25,7.7]},{"z":8.29},{"z":9.12,"rect":[-15.45,7.6,24.25,7.7]}]},
+      {"name":"roof, north-west end","levels":[{"z":7.9,"rect":[-20.3,3.15,-15.3,7.7]},{"z":8.85},{"z":9.12,"rect":[-20.3,7.6,-15.3,7.7]}]},
+      {"name":"roof, by the link","levels":[{"z":7.9,"rect":[-17.1,0.8,-15.3,7.7]},{"z":8.73},{"z":9.12,"rect":[-17.1,7.6,-15.3,7.7]}]},
+      {"name":"link, high end","levels":[{"z":0,"outline":[[-20.3,-0.4],[-15.1,-0.4],[-15.1,3.4],[-20.3,3.4]]},{"z":4.6}]},
+      {"name":"link, bend","levels":[{"z":0,"outline":[[-22.5,-1.8],[-20.3,-0.4],[-20.3,5.7],[-25.8,3.6]]},{"z":4.3}]},
+      {"name":"link, middle","levels":[{"z":0,"outline":[[-24.2,-4.6],[-24.2,-3.7],[-22.5,-1.8],[-25.8,3.6],[-29.5,-2],[-29.6,-2.8]]},{"z":4}]},
+      {"name":"link, low end","levels":[{"z":0,"outline":[[-30.1,-7.9],[-24.7,-8.4],[-24.2,-4.6],[-29.6,-2.8]]},{"z":3.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "30abc508c41df63947d187ed1ef6f75a7fddd39da95d882eb37b9a690c5c3ded",
+      "today": "5acedcf98b6e3965170a3616eb2c6aa9b960e75be16d55af8465f86252115fde",
+      "points": "718187bf36705317ee83b65275bfdac58fc4ed6a0ab562663c1beb63915af495"
+    },
+    "points": 86712,
+    "today": {
+      "wallM": 0.71,
+      "roofM": 0.147,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.599,
+      "roofM": 0.142,
+      "triangles": 146
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

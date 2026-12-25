@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "81641f2d-f8dd-4993-9c71-db7aad8c358e",
+  "lots": ["3928001","3928013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points give the parapet's top and outer face, not its inner face exactly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51430.347,25812.551],"angle":4.4},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-30.3,-16.2,30.8,16.2]},{"z":11.25},{"z":11.25,"rect":[-30.3,-16.2,30.8,16.2],"holes":[[[-29.9,-15.8],[30.4,-15.8],[30.4,15.8],[-29.9,15.8]]]},{"z":12.3}]},
+      {"name":"north-east penthouse","box":[27.4,8.1,0,30.8,16.2,14.2]},
+      {"name":"south-west penthouse","levels":[{"z":0,"outline":[[-30.3,-16.2],[-26.1,-16.2],[-26.1,-13.2],[-24.1,-13.2],[-24.1,-10],[-30.3,-10]]},{"z":14.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "281aa03d0fc21ebb4532b216c0ebb1afdd2ccc1dd0c4e6a4eaad1b5c8192bb42",
+      "today": "92901a265c036411dccdbb1e601fcd865bd2e509420b24bfc1195defc2416125",
+      "points": "e53545fed47ce0bc07ead36b0c272a2f25a6fac76dab93bc854d63b81b8e0c32"
+    },
+    "points": 189871,
+    "today": {
+      "wallM": 0.213,
+      "roofM": 0.187,
+      "triangles": 144
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.101,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

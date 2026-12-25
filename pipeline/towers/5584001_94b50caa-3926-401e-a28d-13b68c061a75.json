@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "94b50caa-3926-401e-a28d-13b68c061a75",
+  "lots": ["5584001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy slab thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the top points, about half a metre wide"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52063.206,22938.908],"angle":-17.9},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-14.8,-21.7,15.8,46.9]},{"z":5.1,"rect":[-14.8,-21.7,15.8,46.9]},{"z":5.75,"rect":[-14.8,-21.7,-9.4,46.9]}]},
+      {"name":"west strip","box":[-14.8,-21.7,0,-9.4,46.9,6.8]},
+      {"name":"west parapet","box":[-14.8,-21.7,0,-14.4,46.9,7.4]},
+      {"name":"north parapet","box":[-14.8,46.5,0,15.8,46.9,6.7]},
+      {"name":"east parapet","box":[15.4,-21.7,0,15.8,46.9,6.6]},
+      {"name":"south parapet","box":[-14.8,-21.7,0,15.8,-21.3,7.3]},
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-15,-40.2,16.2,-21.6]},{"z":6.45,"rect":[-15,-40.2,16.2,-21.6]},{"z":7.7,"rect":[-15,-30.95,16.2,-30.85]}]},
+      {"name":"south-west wing","box":[-9.9,-50.8,0,0.7,-40,4.6]},
+      {"name":"south-east wing","box":[0.5,-46.2,0,15.8,-40,3.4]},
+      {"name":"north canopy","box":[-15.5,46.7,3.1,-9.3,48.5,3.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7928172fa51ca952316c1fb7046ed348dc40a0dfda7970d3aba5cd0a7d6c4da1",
+      "today": "3d60e071552305f0152e2221946c0311987d82cada78ba4c8bc6c3d5ef986e52",
+      "points": "6bb9849df7157e0d8f5f173326cd759ec53989789f2a3c6e9cc9bebec5add573"
+    },
+    "points": 271839,
+    "today": {
+      "wallM": 0.355,
+      "roofM": 0.69,
+      "triangles": 154
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.095,
+      "triangles": 138
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

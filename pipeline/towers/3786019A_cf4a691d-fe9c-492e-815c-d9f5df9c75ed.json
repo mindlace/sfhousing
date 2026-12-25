@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cf4a691d-fe9c-492e-815c-d9f5df9c75ed",
+  "lots": ["3786019A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "front parapet thickness",
+      "value": "0.6 m",
+      "why": "the points show the roof turning up at the edge, not the inner face"
+    },
+    {
+      "what": "side and rear walls",
+      "value": "straight down from the roof edge",
+      "why": "they stand against the neighbours and have no points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52689.201,26949.452],"angle":-44.6},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-18.4,-14,0,18.1,14,6]},
+      {"name":"front parapet","box":[-18.4,-14,0,-17.8,14,6.4]},
+      {"name":"north gable","levels":[{"z":5.5,"outline":[[-16.5,2.0999999999999996],[18.1,2.0999999999999996],[18.1,12.1],[-16.5,12.1]]},{"z":6},{"z":7,"outline":[[-12,7.05],[18.1,7.05],[18.1,7.1499999999999995],[-12,7.1499999999999995]]}]},
+      {"name":"south gable","levels":[{"z":5.5,"outline":[[-16.5,-12.1],[18.1,-12.1],[18.1,-2.0999999999999996],[-16.5,-2.0999999999999996]]},{"z":6},{"z":7,"outline":[[-12,-7.1499999999999995],[18.1,-7.1499999999999995],[18.1,-7.05],[-12,-7.05]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2eb29a170179b322bcbd27741f643b1a37972da3b24091e0f61cb3f92f76900a",
+      "today": "3806720d287c955064eae57332d6474ebb89f489fe93c653f3697e55866b0a36",
+      "points": "f5ab134cf9d027768032656fc29435a08eaf41c1d6638a5487497d6c45377dc4"
+    },
+    "points": 65704,
+    "today": {
+      "wallM": 0.131,
+      "roofM": 0.23,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.09,
+      "roofM": 0.2,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

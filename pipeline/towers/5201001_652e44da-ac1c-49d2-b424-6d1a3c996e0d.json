@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "652e44da-ac1c-49d2-b424-6d1a3c996e0d",
+  "lots": ["5201001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the long eaves",
+      "value": "at the eave line",
+      "why": "few points show the sides under the eaves; parts may be open"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53384.436,23610.942],"angle":-35.5},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-41,-6.1,45.1,6.9]},{"z":5.2},{"z":7.35,"rect":[-41,0.15,45.1,0.25]}]},
+      {"name":"south eave","levels":[{"z":0,"rect":[-34.8,-8,45.1,-6]},{"z":4.6},{"z":5.2,"rect":[-34.8,-6.1,45.1,-6]}]},
+      {"name":"south-east eave","levels":[{"z":0,"rect":[26.2,-8.6,45.1,-7.9]},{"z":4.4},{"z":4.6,"rect":[26.2,-8,45.1,-7.9]}]},
+      {"name":"north eave, west","levels":[{"z":0,"rect":[-41,6.8,8.3,8.7]},{"z":4.55},{"z":5.2,"rect":[-41,6.8,8.3,6.9]}]},
+      {"name":"north eave, east","levels":[{"z":0,"rect":[14.3,6.8,45.1,8.7]},{"z":4.55},{"z":5.2,"rect":[14.3,6.8,45.1,6.9]}]},
+      {"name":"flat end","levels":[{"z":0,"outline":[[-50.7,-6],[-40.9,-6],[-40.9,6.5],[-44.5,6.5]]},{"z":4.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5f7af284b4db7a96b612526e4165a39186d835e8b62937f7f4e565a810bd768b",
+      "today": "610a3f011905ff5c17c0392c0d5d60afd13165e1e9eb87ac391106b2b65de5f9",
+      "points": "95de5aadd257bbdce7ac221028b514a3e44cb82ddc9ea403277dfcb4cb576002"
+    },
+    "points": 160743,
+    "today": {
+      "wallM": 0.473,
+      "roofM": 0.647,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.163,
+      "roofM": 0.078,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ed306c3d-4690-4722-832b-63bc920fa106",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves of the long sides",
+      "value": "8.3 m from the ridge",
+      "why": "the eaves hide them; set in line with the walls beside"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "small bays on the west side",
+      "value": "solid from the ground",
+      "why": "the points show a floor at 4.5 m and a roof at 8.6 m, not whether the sides are open"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45760.918,29888.167],"angle":0.1},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-8.3,-15,8.3,15]},{"z":7.2250000000000005},{"z":7.2250000000000005,"rect":[-9.8,-15,9.8,15]},{"z":7.525},{"z":12.4,"rect":[-0.05,-15,0.05,15]}]},
+      {"name":"hall ends","levels":[{"z":0,"rect":[-7,-19.3,7,19.3]},{"z":8.925},{"z":12.4,"rect":[-0.05,-19.3,0.05,19.3]}]},
+      {"name":"cross wing 1","levels":[{"z":0,"rect":[-8.4,-23.8,8.4,-12.7]},{"z":7.12},{"z":7.12,"rect":[-8.4,-25.3,8.4,-12.7]},{"z":7.42},{"z":11.42,"rect":[-8.4,-19.05,8.4,-18.95]}]},
+      {"name":"cross wing 2","levels":[{"z":0,"rect":[-8.4,12.7,8.4,23.8]},{"z":7.12},{"z":7.12,"rect":[-8.4,12.7,8.4,25.3]},{"z":7.42},{"z":11.42,"rect":[-8.4,18.95,8.4,19.05]}]},
+      {"name":"dormer -8.4 a","levels":[{"z":6,"rect":[-7.8,-10.1,-2,-6.7]},{"z":10.1},{"z":10.9,"rect":[-6.1,-8.45,-2,-8.35]}]},
+      {"name":"dormer -8.4 b","levels":[{"z":6,"rect":[2,-10.1,7.8,-6.7]},{"z":10.1},{"z":10.9,"rect":[2,-8.45,6.1,-8.35]}]},
+      {"name":"dormer 0 a","levels":[{"z":6,"rect":[-7.8,-1.7,-2,1.7]},{"z":10.1},{"z":10.9,"rect":[-6.1,-0.05,-2,0.05]}]},
+      {"name":"dormer 0 b","levels":[{"z":6,"rect":[2,-1.7,7.8,1.7]},{"z":10.1},{"z":10.9,"rect":[2,-0.05,6.1,0.05]}]},
+      {"name":"dormer 8.4 a","levels":[{"z":6,"rect":[-7.8,6.7,-2,10.1]},{"z":10.1},{"z":10.9,"rect":[-6.1,8.35,-2,8.45]}]},
+      {"name":"dormer 8.4 b","levels":[{"z":6,"rect":[2,6.7,7.8,10.1]},{"z":10.1},{"z":10.9,"rect":[2,8.35,6.1,8.45]}]},
+      {"name":"chimney","box":[-2.9,22.6,5,-0.7,23.8,12.8]},
+      {"name":"north bay","box":[-9.6,17.3,0,-8,20.6,8.6]},
+      {"name":"north bay, low part","box":[-9.6,14.9,0,-8,17.3,4.6]},
+      {"name":"south bay","box":[-9.6,-20.6,0,-8,-17.3,8.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6e4e1e44da38aeac2480ad4b22794d58e4fd8761078aadda8a454a221a5cc216",
+      "today": "e5c4d7c7d385e06ffad63156eaf73ed07b5fafa5e3b1747e2a337d0ceca175cc",
+      "points": "086842b6344716f0b183792cf0ce25d78256d555aed5115ca2bced6b12f81320"
+    },
+    "points": 81461,
+    "today": {
+      "wallM": 0.245,
+      "roofM": 0.06,
+      "triangles": 330
+    },
+    "model": {
+      "wallM": 0.149,
+      "roofM": 0.053,
+      "triangles": 358
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

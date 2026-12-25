@@ -1,0 +1,79 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "82d596b0-a193-472c-a383-9961e56c1bc4",
+  "lots": ["1107008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the underside of the eaves is not seen from the air"
+    },
+    {
+      "what": "pergola as a closed slab",
+      "value": "0.3 m thick",
+      "why": "the lattice of beams is too fine to draw one by one"
+    },
+    {
+      "what": "pergola posts",
+      "value": "two of 0.3 m",
+      "why": "the points under the lattice are sparse"
+    },
+    {
+      "what": "north porch as a solid",
+      "value": "3 m tall",
+      "why": "only its top is seen from the air"
+    },
+    {
+      "what": "stair head walls",
+      "value": "at the edge of its roof",
+      "why": "its walls are hidden under its eaves"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47916.248,27280.798],"angle":9.2},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"house","levels":[{"z":0,"outline":[[-6,-16.1],[11.85,-16.1],[11.85,17.05],[-9.05,17.05],[-9.05,10.35],[-6,10.35]]},{"z":12.25}]},
+      {"name":"tile roof","levels":[{"z":11.9,"outline":[[-6.6,-16.5],[12.4,-16.5],[12.4,17.65],[-9.6,17.65],[-9.6,9.75],[-6.6,9.75]],"holes":[[[-2.4,-12.25],[8.2,-12.25],[8.2,13.4],[-2.4,13.4]]]},{"z":12.2,"outline":[[-6.6,-16.5],[12.4,-16.5],[12.4,17.65],[-9.6,17.65],[-9.6,9.75],[-6.6,9.75]],"holes":[[[-2.4,-12.25],[8.2,-12.25],[8.2,13.4],[-2.4,13.4]]]},{"z":14.2,"outline":[[-2.6,-12.45],[8.4,-12.45],[8.4,13.75],[-5.5,13.75],[-5.5,13.65],[-2.6,13.65]],"holes":[[[-2.4,-12.25],[8.2,-12.25],[8.2,13.4],[-2.4,13.4]]]}]},
+      {"name":"well platform","box":[3.6,10,12,8.3,13.5,12.75]},
+      {"name":"stair head","levels":[{"z":12,"outline":[[-3.35,7],[0.65,7],[0.65,11.2],[-3.35,11.2]]},{"z":15.25},{"z":15.85,"outline":[[-1.4,9.05],[-1.3,9.05],[-1.3,9.15],[-1.4,9.15]]}]},
+      {"name":"roof hatch room","box":[-2.5,3.2,12,-0.6,5.8,14]},
+      {"name":"north chimney","box":[-4.2,16.3,0,-2.8,17.85,15.7]},
+      {"name":"west flue","box":[-6.95,-8.6,0,-5.9,-6.4,12]},
+      {"name":"west flue eave","box":[-7.35,-9,11.9,-6,-6,12.2]},
+      {"name":"bay","levels":[{"z":0,"outline":[[-8.9,15.9],[-9.05,15.9],[-10.2,14.9],[-10.2,12.6],[-9.05,11.6],[-8.9,11.6]]},{"z":6.2}]},
+      {"name":"west wing","levels":[{"z":0,"outline":[[-19.5,-11.7],[-5.9,-11.7],[-5.9,-3.5],[-19.5,-3.5]]},{"z":6.2}]},
+      {"name":"wing pavilion roof","levels":[{"z":6,"outline":[[-20.3,-12.05],[-10.7,-12.05],[-10.7,-3.05],[-20.3,-3.05]]},{"z":6.25},{"z":7.95,"outline":[[-15.55,-7.6],[-15.45,-7.6],[-15.45,-7.5],[-15.55,-7.5]]}]},
+      {"name":"wing link roof","levels":[{"z":6,"outline":[[-15.5,-12.05],[-5.9,-12.05],[-5.9,-3.05],[-15.5,-3.05]]},{"z":6.25},{"z":7.35,"outline":[[-15.5,-7.6],[-5.9,-7.6],[-5.9,-7.5],[-15.5,-7.5]]}]},
+      {"name":"pergola","box":[-9.7,-3.4,5.8,-5.9,9.8,6.1]},
+      {"name":"pergola post south","box":[-9.6,-0.2,0,-9.3,0.1,6]},
+      {"name":"pergola post north","box":[-9.6,6.3,0,-9.3,6.6,6]},
+      {"name":"north porch","box":[-6.55,17,0,-0.45,19,3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "18bb0d65c43a0edb328c48556aa188cc9a2d89cf5170f50a4d08820a9a9c3fdf",
+      "today": "dff3e9f9219ff54bc6f90173c5455d4066a9b019ebcc5c36449ae27231030303",
+      "points": "73fa965a1250bde98e041f3d94af327b2b189b2a581ecba670b13a106fe589b0"
+    },
+    "points": 117112,
+    "today": {
+      "wallM": 0.807,
+      "roofM": 0.173,
+      "triangles": 254
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.116,
+      "triangles": 336
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.075,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "728dd100-1098-4ced-9baf-894020fed1b6",
+  "lots": ["3514022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "billboard posts",
+      "value": "three posts 0.4 m square",
+      "why": "the points show the panel and its walkway; its supports are too thin to place"
+    },
+    {
+      "what": "billboard panel thickness",
+      "value": "0.4 m",
+      "why": "the points show one face"
+    },
+    {
+      "what": "east walls",
+      "value": "straight down from the roof edge",
+      "why": "the next building stands against them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50723.162,26273.989],"angle":-13.2},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"west hall","levels":[{"z":0,"outline":[[-31.3,-24.7],[17.4,-22.8],[15.3,24.3],[-33,19.2]]},{"z":5.6}]},
+      {"name":"west hall parapet","levels":[{"z":5.2,"outline":[[-31.3,-24.7],[17.4,-22.8],[15.3,24.3],[-33,19.2]],"holes":[[[-32.59,18.84],[14.92,23.86],[16.98,-22.42],[-30.92,-24.28]]]},{"z":6.25}]},
+      {"name":"west hall roof","levels":[{"z":5.2,"outline":[[-30.01,-19.15],[-25.86,-22.99],[12.04,-21.51],[15.86,-17.36],[14.27,18.27],[10.11,21.84],[-27.45,17.88],[-31.28,13.46]]},{"z":5.6},{"z":7.2,"outline":[[-26.91,-16.52],[-23.28,-19.88],[9.51,-18.6],[12.85,-14.97],[11.48,15.76],[7.84,18.89],[-24.66,15.46],[-28,11.59]]},{"z":8.05,"outline":[[-22.62,-16.16],[-20.55,-18.08],[7.63,-16.98],[9.54,-14.9],[8.2,15.21],[6.12,17],[-21.8,14.05],[-23.71,11.84]]},{"z":8.65,"outline":[[-8.32,-16.1],[-7.8,-16.58],[-6.8,-16.54],[-6.33,-16.02],[-7.64,13.53],[-8.16,13.98],[-8.98,13.89],[-9.46,13.34]]}]},
+      {"name":"east shed","levels":[{"z":0,"outline":[[16.6,-10.9],[35.3,-10.6],[35.3,25.1],[15.1,24.3]]},{"z":7.55},{"z":8,"outline":[[25.5,-10.76],[25.6,-10.76],[25.6,24.71],[25.5,24.71]]}]},
+      {"name":"south-east wing","levels":[{"z":0,"outline":[[17,-22.82],[34.2,-22.1],[34.2,-10.4],[17,-10.4]]},{"z":5.4}]},
+      {"name":"south-east parapet","levels":[{"z":5,"outline":[[17,-22.82],[34.2,-22.1],[34.2,-21.7],[17,-22.42]]},{"z":6.25}]},
+      {"name":"west annex","levels":[{"z":0,"outline":[[-41.5,-5.5],[-31.8,-5.2],[-32.4,10.7],[-42.7,10.4]]},{"z":4.3}]},
+      {"name":"billboard","box":[33.3,-22,8.6,33.7,-7.5,13.5]},
+      {"name":"billboard post","box":[33.3,-20,5,33.7,-19.6,9]},
+      {"name":"billboard post","box":[33.3,-15,5,33.7,-14.6,9]},
+      {"name":"billboard post","box":[33.3,-9.5,5,33.7,-9.1,9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2377250159677656b4f6626620e4ff5d5797aaa38587a63ed0cb97153ae9e1b2",
+      "today": "c3cb051f8e5012a333664fe35483dfc6aa835ee746b08a1b56c59b109a83e91e",
+      "points": "bd879fa3d73773aa527fb4eaad6ccdaf2a073e7651855ca14ef15498d8f85f7b"
+    },
+    "points": 309232,
+    "today": {
+      "wallM": 0.719,
+      "roofM": 0.848,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.28,
+      "roofM": 0.161,
+      "triangles": 238
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "775cc793-2fd0-45ba-ba33-1ead92a4c057",
+  "lots": ["2094012"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the roof overhangs",
+      "value": "0.6 m",
+      "why": "the points give the top of the roof and the wall behind it, not the underside"
+    },
+    {
+      "what": "low roofs west and south of the south hall",
+      "value": "open canopies 0.4 to 0.5 m thick",
+      "why": "the points show their tops and the ground at their edges but no wall under them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43855.455,24064.643],"angle":3.3},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"rect":[-43.2,-76.2,-23.2,14]},{"z":6.6},{"z":6.6,"rect":[-44.7,-77.5,-21.4,14]},{"z":7.2}]},
+      {"name":"north front","levels":[{"z":0,"rect":[-43.2,48,0,63.2]},{"z":6.6},{"z":6.6,"rect":[-44.7,48,0.9,64.3]},{"z":7.2}]},
+      {"name":"court south side","levels":[{"z":0,"rect":[-31.8,8,0,18.9]},{"z":6.6},{"z":6.6,"rect":[-31.8,8,-1.7,18.9]},{"z":7.2}]},
+      {"name":"court west side","levels":[{"z":0,"rect":[-43.2,13,-30.8,50]},{"z":6.6},{"z":6.6,"rect":[-44.7,13,-29.4,50]},{"z":7.2}]},
+      {"name":"south classrooms","levels":[{"z":0,"rect":[-32.8,0.3,0.6,15.1]},{"z":8.2},{"z":8.2,"rect":[-32.8,0.1,2.1,15.1]},{"z":8.8}]},
+      {"name":"link","levels":[{"z":0,"outline":[[0,1],[0.6,1],[0.6,11.4],[7,11.4],[7,54.2],[0,54.2]]},{"z":8.2},{"z":8.2,"outline":[[-1.7,1],[2.1,1],[2.1,11.4],[7,11.4],[7,54.2],[-1.7,54.2]]},{"z":8.8}]},
+      {"name":"north classrooms","levels":[{"z":0,"rect":[-32.8,41.5,0.6,55.9]},{"z":8.8}]},
+      {"name":"north corridor","levels":[{"z":0,"rect":[0.3,38.1,62,54.4]},{"z":8.8}]},
+      {"name":"middle hall","levels":[{"z":0,"rect":[5.7,16.1,36.5,41.3]},{"z":12.1},{"z":12.1,"rect":[4.4,15.1,37.6,41.5]},{"z":12.7}]},
+      {"name":"east gym","levels":[{"z":0,"rect":[60.9,3.9,83.6,58.3]},{"z":12.7},{"z":12.7,"rect":[59.6,3.7,85.1,58.6]},{"z":13.3}]},
+      {"name":"south hall","levels":[{"z":0,"rect":[-31.6,-116.2,-8.5,-82]},{"z":9.2},{"z":9.2,"rect":[-33.2,-117.6,-7,-81.7]},{"z":9.8}]},
+      {"name":"south hall west side","levels":[{"z":3.1,"rect":[-36.4,-121.7,-31.2,-76]},{"z":3.5},{"z":4.5,"rect":[-36.4,-121.7,-35,-76]}]},
+      {"name":"south hall south side","levels":[{"z":4.2,"rect":[-36.4,-121.7,-19.9,-116]},{"z":4.7}]},
+      {"name":"south hall link","levels":[{"z":0,"rect":[-32,-82.5,-23.2,-76]},{"z":4.7}]},
+      {"name":"middle hall roof plant","box":[30.3,22,12,34.3,34.4,14]},
+      {"name":"chimney","box":[-3.6,48.7,8,-0.8,51.5,13.3]},
+      {"name":"east gym plant","box":[74.5,2.8,12,78.7,6,15.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "039258ba47897f5ecdd0fc235bb32e134ffb07bbaa1673a248c4edcd6645aeac",
+      "today": "1b9a527d205e2d453e4d37d9cf1d53fd3d3936b68aecbaaaeda8573bab31ca13",
+      "points": "feb3abff72bd7e276b895724e4a1e8a3040434227f1f6dc12c4b2f6f78dd34bf"
+    },
+    "points": 1212267,
+    "today": {
+      "wallM": 0.735,
+      "roofM": 0.589,
+      "triangles": 948
+    },
+    "model": {
+      "wallM": 0.522,
+      "roofM": 0.132,
+      "triangles": 410
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.209,
+    "pastSilentShare": 0.02
+  }
+}

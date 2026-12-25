@@ -1,0 +1,41 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "60a47606-c477-4776-a2a1-73eb34b769f9",
+  "lots": ["3523008","3523013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[51282.678,26211.642],"angle":-28.8},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-21.3,-9.05],[21.6,-9.05],[21.6,8.6],[14.2,9.35],[-21.3,9.35]]},{"z":6.68},{"z":7.5,"outline":[[-21.3,-9.05],[21.6,-9.05],[21.6,-8.95],[14.2,-8.95],[-21.3,-8.95]]}]},
+      {"name":"north bay","box":[-15.4,9,0,-8.8,10,6.68]},
+      {"name":"street parapet","box":[-21.45,-9.05,0,-20.75,8.9,7.6]},
+      {"name":"street front","box":[-21.85,-7,0,-21.3,7.3,6.75]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4404917b5b5ea1c2b915b1e855fd0571803eda1607ecd1679c56608b0c4db2ba",
+      "today": "a2bbf70c9719defe6d89d378a7af25df3a5c85486277453624716b360816d1a2",
+      "points": "94cbc2b45b6a571a044dc6e5962eb894aa6c8b20044d104ca57bd1587d9d5647"
+    },
+    "points": 83675,
+    "today": {
+      "wallM": 0.207,
+      "roofM": 0.119,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.114,
+      "roofM": 0.093,
+      "triangles": 72
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

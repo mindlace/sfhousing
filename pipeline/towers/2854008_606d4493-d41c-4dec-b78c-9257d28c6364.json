@@ -1,0 +1,101 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "606d4493-d41c-4dec-b78c-9257d28c6364",
+  "lots": ["2854008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "balcony slab thickness",
+      "value": "0.3 m",
+      "why": "the points give the tops only"
+    },
+    {
+      "what": "wall behind the end balconies",
+      "value": "x 4.0",
+      "why": "taken in line with the wall above; no points behind the slabs"
+    },
+    {
+      "what": "light well depth",
+      "value": "open to the ground",
+      "why": "the points show its walls down to 2 m and no floor"
+    },
+    {
+      "what": "terrace wall thickness",
+      "value": "0.3 m, solid",
+      "why": "the points give a narrow top; the faces are hardly seen"
+    },
+    {
+      "what": "underside of the uphill upper storey",
+      "value": "10 m",
+      "why": "the points on its wall stop there; the soffit is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48362.005,24326.405],"angle":-23.8},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"upper wing","box":[-10.1,-16.9,0,-2.4,16.9,13.05]},
+      {"name":"uphill upper storey, south","box":[-10.5,-16.9,10,-10,-4.3,13.05]},
+      {"name":"uphill upper storey, north","box":[-10.5,4.3,10,-10,16.9,13.05]},
+      {"name":"upper roof","levels":[{"z":12.7,"outline":[[-10.9,-17],[-2.15,-17],[-2.15,17],[-10.9,17],[-10.9,4.2],[-10.5,4.2],[-10.5,-4.2],[-10.9,-4.2]]},{"z":13.1}]},
+      {"name":"middle wing, south","levels":[{"z":0,"rect":[-2.5,-16.9,4.1,-4.45]},{"z":9.7},{"z":10.05,"rect":[-2.5,-16.9,-2.4,-4.45]}]},
+      {"name":"middle wing, centre","levels":[{"z":0,"rect":[-2.5,-1.15,4.1,1.2]},{"z":9.7},{"z":10.05,"rect":[-2.5,-1.15,-2.4,1.2]}]},
+      {"name":"middle wing, north","levels":[{"z":0,"rect":[-2.5,4.5,4.1,16.9]},{"z":9.7},{"z":10.05,"rect":[-2.5,4.5,-2.4,16.9]}]},
+      {"name":"middle wing beside the light well, south","levels":[{"z":0,"rect":[-0.7,-4.55,4.1,-1.05]},{"z":9.7},{"z":9.95,"rect":[-0.7,-4.55,-0.54,-1.05]}]},
+      {"name":"middle wing beside the light well, north","levels":[{"z":0,"rect":[-0.7,1.1,4.1,4.6]},{"z":9.7},{"z":9.95,"rect":[-0.7,1.1,-0.54,4.6]}]},
+      {"name":"terrace wall, east","box":[10.65,-6.9,6.4,10.95,6.75,7.6]},
+      {"name":"terrace wall, north","box":[5.2,6.45,6.4,10.95,6.75,7.6]},
+      {"name":"terrace wall, south","box":[5.2,-6.9,6.4,10.95,-6.6,7.6]},
+      {"name":"south balcony wall, east","box":[5.5,-16.9,6.4,5.8,-12.9,7.6]},
+      {"name":"south balcony wall, south","box":[4,-16.9,6.4,5.8,-16.6,7.6]},
+      {"name":"south roof terrace wall, east","box":[-0.75,-10.5,9.6,-0.45,-6,11.2]},
+      {"name":"south roof terrace wall, end 1","box":[-2.5,-10.5,9.6,-0.45,-10.2,11.2]},
+      {"name":"south roof terrace wall, end 2","box":[-2.5,-6.3,9.6,-0.45,-6,11.2]},
+      {"name":"north roof terrace wall, east","box":[-0.75,5.5,9.6,-0.45,10.4,11.2]},
+      {"name":"north roof terrace wall, end 1","box":[-2.5,5.5,9.6,-0.45,5.8,11.2]},
+      {"name":"north roof terrace wall, end 2","box":[-2.5,10.1,9.6,-0.45,10.4,11.2]},
+      {"name":"middle bay","box":[4,-7,0,5.3,6.9,9.6]},
+      {"name":"lower wing","box":[4,-13,0,11.2,13.1,6.6]},
+      {"name":"roof housing","box":[-2.3,-1.2,9,2.7,1.2,10.5]},
+      {"name":"balcony 1 at 1.1","box":[11,-13,0.8,12.9,-8.3,1.1]},
+      {"name":"balcony 2 at 1.1","box":[11,-2.3,0.8,12.9,2.5,1.1]},
+      {"name":"balcony 3 at 1.1","box":[11,8.3,0.8,12.9,13.1,1.1]},
+      {"name":"south end balcony at 1.1","box":[4,-16.9,0.8,6,-12.9,1.1]},
+      {"name":"north end balcony at 1.1","box":[4,13,0.8,6,16.9,1.1]},
+      {"name":"balcony 1 at 3.9","box":[11,-13,3.6,12.9,-8.3,3.9]},
+      {"name":"balcony 2 at 3.9","box":[11,-2.3,3.6,12.9,2.5,3.9]},
+      {"name":"balcony 3 at 3.9","box":[11,8.3,3.6,12.9,13.1,3.9]},
+      {"name":"south end balcony at 3.9","box":[4,-16.9,3.6,6,-12.9,3.9]},
+      {"name":"north end balcony at 3.9","box":[4,13,3.6,6,16.9,3.9]},
+      {"name":"balcony 1 at 6.6","box":[11,-13,6.3,12.9,-8.3,6.6]},
+      {"name":"balcony 2 at 6.6","box":[11,-2.3,6.3,12.9,2.5,6.6]},
+      {"name":"balcony 3 at 6.6","box":[11,8.3,6.3,12.9,13.1,6.6]},
+      {"name":"south end balcony at 6.6","box":[4,-16.9,6.3,6,-12.9,6.6]},
+      {"name":"north end balcony at 6.6","box":[4,13,6.3,6,16.9,6.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f24958720f39e52a4c2264cd79e055dba05115053d6f4a9aaf056292eeaadfe8",
+      "today": "a98cab143940144edff549885ade652acf340a33397944452c018512ead2b4ed",
+      "points": "37e85e1d876d3b5d53ff0dc2820f6d7829af9e2ce475dcf523a907666e9f94f4"
+    },
+    "points": 74005,
+    "today": {
+      "wallM": 0.351,
+      "roofM": 0.128,
+      "triangles": 240
+    },
+    "model": {
+      "wallM": 0.282,
+      "roofM": 0.099,
+      "triangles": 540
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

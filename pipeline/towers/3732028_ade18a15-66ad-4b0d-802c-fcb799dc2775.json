@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ade18a15-66ad-4b0d-802c-fcb799dc2775",
+  "lots": ["3732028","3732029","3732030","3732033","3732035"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "floor of the west light wells",
+      "value": "7.0 m",
+      "why": "A sagging surface, perhaps a net, lies at 7 m; some points pass it to about 3 m"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 to 0.6 m",
+      "why": "Points show only its top and outer face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51913.592,27223.051],"angle":44.8},
+  "pastFootprintM": 2.4,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-7.7,-25.7],[7,-25.7],[7,23.4],[-7.7,23.4]]},{"z":7},{"z":7,"outline":[[-7.7,-25.7],[7,-25.7],[7,23.4],[-7.7,23.4]],"holes":[[[-7.4,-7],[-7.4,-1.4],[-5.1,-1.4],[-5.1,-7]],[[-7.4,-0.8],[-7.4,4.9],[-5.1,4.9],[-5.1,-0.8]],[[4.4,-7],[4.4,-1.4],[6.6,-1.4],[6.6,-7]],[[4.4,-0.8],[4.4,4.9],[6.6,4.9],[6.6,-0.8]]]},{"z":10.95}]},
+      {"name":"east well floor","box":[4.2,-7.2,6,6.8,5.1,7.4]},
+      {"name":"south parapet","box":[-7.7,-25.7,10,7,-25.1,12.4]},
+      {"name":"north parapet","box":[-7.7,23.1,10,7,23.4,11.8]},
+      {"name":"west parapet south","box":[-7.7,-25.4,10,-7.4,-7,11.8]},
+      {"name":"west parapet north","box":[-7.7,4.9,10,-7.4,23.2,11.8]},
+      {"name":"east parapet south","box":[6.6,-25.4,10,7,-7,11.8]},
+      {"name":"east parapet north","box":[6.6,4.9,10,7,23.2,11.8]},
+      {"name":"west well parapet","box":[-5.1,-7.3,10,-4.8,5.2,11.8]},
+      {"name":"west well parapet south","box":[-7.7,-7.3,10,-4.8,-7,11.8]},
+      {"name":"west well parapet north","box":[-7.7,4.9,10,-4.8,5.2,11.8]},
+      {"name":"east well parapet","box":[4.1,-7.3,10,4.4,5.2,11.8]},
+      {"name":"east well parapet south","box":[4.1,-7.3,10,7,-7,11.8]},
+      {"name":"east well parapet north","box":[4.1,4.9,10,7,5.2,11.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "01fcbc775528600073fa994f8209e3fc5c7d4adba55e67988ac7f74d82919f97",
+      "today": "93f72e95568c135f6181aef45b4cdb9f5993f4e8e2dc225aa3a74f1c520313cf",
+      "points": "8c9b82c6cbc168142e4a6f1155038e02bede6fd36454c6f8ff43cd4c716fe773"
+    },
+    "points": 60639,
+    "today": {
+      "wallM": 0.477,
+      "roofM": 0.371,
+      "triangles": 146
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.19,
+      "triangles": 158
+    },
+    "pastFootprintM": 2.4,
+    "pastSupportM": 0.19,
+    "pastSilentShare": 0.27
+  }
+}

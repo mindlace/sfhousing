@@ -1,0 +1,97 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "690eb50a-8180-4fdc-acb4-db26a95e3b55",
+  "lots": ["3556068","3556072"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "balcony slab thickness",
+      "value": "0.3 m",
+      "why": "the points show the floors, not their undersides"
+    },
+    {
+      "what": "lower balconies",
+      "value": "one below each top balcony, at 3.4 m and 6.15 m",
+      "why": "the points show these floors on some stacks and only traces on others"
+    },
+    {
+      "what": "outer ends of the south and west bays",
+      "value": "to y -16.9 m and x -19.3 m",
+      "why": "read from sparse points past the footprint and the aerial"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50180.081,25706.99],"angle":4.3},
+  "pastFootprintM": 2.5,
+  "shape": {
+    "solids": [
+      {"name":"north wing","levels":[{"z":0,"outline":[[-17.1,-0.7],[1.9,-0.7],[1.9,15.6],[-17.1,15.6]]},{"z":11.72},{"z":12.13,"outline":[[-9.05,-0.7],[-8.95,-0.7],[-8.95,15.6],[-9.05,15.6]]}]},
+      {"name":"south-west wing","levels":[{"z":0,"outline":[[-17.1,-14.5],[-2.4,-14.5],[-2.4,-0.6],[-17.1,-0.6]]},{"z":11.73},{"z":12.13,"outline":[[-17.1,-0.7],[-2.4,-0.7],[-2.4,-0.6],[-17.1,-0.6]]}]},
+      {"name":"south-west corner","levels":[{"z":0,"outline":[[-18.35,-14.5],[-16.9,-14.5],[-16.9,-7],[-18.35,-7]]},{"z":11.8}]},
+      {"name":"south-east corner","levels":[{"z":0,"outline":[[-2.6,-14.5],[1.9,-14.5],[1.9,-0.6],[-2.6,-0.6]]},{"z":11.7},{"z":12.13,"outline":[[-2.6,-0.7],[1.9,-0.7],[1.9,-0.6],[-2.6,-0.6]]}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[-1.4,-10.5],[21.4,-10.5],[21.4,8.8],[-1.4,8.8]]},{"z":11.7},{"z":12.13,"outline":[[-1.4,-0.75],[21.4,-0.75],[21.4,-0.6499999999999999],[-1.4,-0.6499999999999999]]}]},
+      {"name":"west bay","levels":[{"z":0,"outline":[[-16.9,2.4],[-16.9,5.9],[-17.1,5.9],[-18.3,5.2],[-18.3,3],[-17.1,2.4]]},{"z":11.7}]},
+      {"name":"south-west bay","levels":[{"z":0,"outline":[[-18.2,-13.8],[-18.2,-8.6],[-19.3,-9.7],[-19.3,-12.7]]},{"z":11.75}]},
+      {"name":"south bay","levels":[{"z":0,"outline":[[-7.8,-14.3],[-7.8,-15.5],[-6.6,-16.9],[-4.4,-16.9],[-3.2,-15.5],[-3.2,-14.3]]},{"z":11.7}]},
+      {"name":"south-east bay","levels":[{"z":0,"outline":[[5.6,-10.3],[5.6,-11.8],[6.8,-12.9],[9,-12.9],[10.2,-11.8],[10.2,-10.3]]},{"z":11.7}]},
+      {"name":"north bay","levels":[{"z":0,"outline":[[10.3,8.7],[14.6,8.7],[13.7,9.8],[11.2,9.8]]},{"z":11.7}]},
+      {"name":"north-east bay","levels":[{"z":0,"outline":[[17.4,8.7],[21.3,8.7],[21.3,10.1],[18.8,10.1]]},{"z":11.7}]},
+      {"name":"stair head","levels":[{"z":11.6,"outline":[[-4.1,-5.7],[-1.1,-5.7],[-1.1,-0.3],[-4.1,-0.3]]},{"z":13.2},{"z":14.38,"outline":[[-4.1,-2.1],[-1.1,-2.1],[-1.1,-0.3],[-4.1,-0.3]]}]},
+      {"name":"lift head","box":[-1.2,-4.1,11.6,1.9,-1.6,13.25]},
+      {"name":"fire wall south","box":[-2.55,-14.4,11.5,-2.15,-5.6,12.9]},
+      {"name":"fire wall north","levels":[{"z":11.5,"outline":[[-1.55,-0.4],[-1.15,-0.4],[-1.15,4.6],[2.2,4.6],[3.8,6.3],[3.8,8.7],[3.4,8.7],[3.4,6.5],[2,5],[-1.55,5]]},{"z":12.9}]},
+      {"name":"balcony west 1 at 3.4","box":[-19,8,3.1,-17,11.8,3.4]},
+      {"name":"balcony west 1 at 6.15","box":[-19,8,5.85,-17,11.8,6.15]},
+      {"name":"balcony west 1 at 8.9","box":[-19,8,8.6,-17,11.8,8.9]},
+      {"name":"balcony west 2 at 3.4","box":[-19,-7.1,3.1,-17,-2.9,3.4]},
+      {"name":"balcony west 2 at 6.15","box":[-19,-7.1,5.85,-17,-2.9,6.15]},
+      {"name":"balcony west 2 at 8.9","box":[-19,-7.1,8.6,-17,-2.9,8.9]},
+      {"name":"balcony south 2 at 3.4","box":[-11.4,-16,3.1,-7.7,-14.4,3.4]},
+      {"name":"balcony south 2 at 6.15","box":[-11.4,-16,5.85,-7.7,-14.4,6.15]},
+      {"name":"balcony south 2 at 8.9","box":[-11.4,-16,8.6,-7.7,-14.4,8.9]},
+      {"name":"balcony south 3 at 3.4","box":[-2.3,-16,3.1,1.95,-14.4,3.4]},
+      {"name":"balcony south 3 at 6.15","box":[-2.3,-16,5.85,1.95,-14.4,6.15]},
+      {"name":"balcony south 3 at 8.9","box":[-2.3,-16,8.6,1.95,-14.4,8.9]},
+      {"name":"balcony south-east 1 at 3.4","box":[1.8,-12.3,3.1,5.7,-10.4,3.4]},
+      {"name":"balcony south-east 1 at 6.15","box":[1.8,-12.3,5.85,5.7,-10.4,6.15]},
+      {"name":"balcony south-east 1 at 8.9","box":[1.8,-12.3,8.6,5.7,-10.4,8.9]},
+      {"name":"balcony south-east 2 at 3.4","box":[10.1,-11.6,3.1,14.4,-10.4,3.4]},
+      {"name":"balcony south-east 2 at 6.15","box":[10.1,-11.6,5.85,14.4,-10.4,6.15]},
+      {"name":"balcony south-east 2 at 8.9","box":[10.1,-11.6,8.6,14.4,-10.4,8.9]},
+      {"name":"balcony south-east 3 at 3.4","box":[17.2,-11.5,3.1,21.5,-10.4,3.4]},
+      {"name":"balcony south-east 3 at 6.15","box":[17.2,-11.5,5.85,21.5,-10.4,6.15]},
+      {"name":"balcony south-east 3 at 8.9","box":[17.2,-11.5,8.6,21.5,-10.4,8.9]},
+      {"name":"balcony north-east at 3.4","box":[14.7,8.7,3.1,21.2,10.7,3.4]},
+      {"name":"balcony north-east at 6.15","box":[14.7,8.7,5.85,21.2,10.7,6.15]},
+      {"name":"balcony north-east at 8.9","box":[14.7,8.7,8.6,21.2,10.7,8.9]},
+      {"name":"balcony north at 3.4","box":[1.8,12.2,3.1,3.2,15.4,3.4]},
+      {"name":"balcony north at 6.15","box":[1.8,12.2,5.85,3.2,15.4,6.15]},
+      {"name":"balcony north at 8.9","box":[1.8,12.2,8.6,3.2,15.4,8.9]},
+      {"name":"balcony south 1 at 3.4","box":[-14.5,-16,3.1,-11.3,-14.4,3.4]},
+      {"name":"balcony south 1 at 6.15","box":[-14.5,-16,5.85,-11.3,-14.4,6.15]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fd9d924c77d98228420781b1082553d4309551ebbe84d1c1780d9558f5e3e4c1",
+      "today": "69c229aec6760e714632f28f2308fc936d11ead48b2d786d13348b58bb79a07b",
+      "points": "e59cec81be09406c816e8ace3fdf99fca1a0b9d539cc77f28981f21a68b886ae"
+    },
+    "points": 89190,
+    "today": {
+      "wallM": 0.632,
+      "roofM": 0.235,
+      "triangles": 218
+    },
+    "model": {
+      "wallM": 0.266,
+      "roofM": 0.109,
+      "triangles": 884
+    },
+    "pastFootprintM": 2.5,
+    "pastSupportM": 0.117,
+    "pastSilentShare": 0.19
+  }
+}

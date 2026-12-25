@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6a8d4439-fc2f-4ee3-b931-687c4f730a63",
+  "lots": ["4170009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "party walls east, west and north",
+      "value": "on the footprint",
+      "why": "neighbours stand against them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53285.995,24622.513],"angle":4.8},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-12.3,-18.7,12.3,18.2]},{"z":7.25},{"z":7.6,"rect":[-9.2,-18.7,9,18.2]},{"z":7.9,"rect":[-7,-14.5,6.6,13.5]},{"z":8.06,"rect":[-5,-6,5,6]}]},
+      {"name":"north parapet","box":[-12.3,17.9,0,12.3,18.2,8.37]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "80ad3e99cbb950709e962dbfde7b861c7a1410bc21613d2c7fc63cf0720f32b5",
+      "today": "985221a87e0a98f44d59807f3ed8be1cd278c802b6e51f53b2547e7291441e6e",
+      "points": "244bf823bb8e013edfc0bc9bdf237018029f5b27c3702d948e44dd8ad8c97333"
+    },
+    "points": 87633,
+    "today": {
+      "wallM": 0.167,
+      "roofM": 0.17,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.103,
+      "roofM": 0.107,
+      "triangles": 48
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4cb28222-221a-4a7f-8324-91473f7aaf8e",
+  "lots": ["0836005","0836006","0836007","0836068"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "on the line of the taller neighbour",
+      "why": "The neighbour hides the wall from the survey."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50645.067,26781.878],"angle":9.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-9.8,-28.6],[10.6,-14.2],[10.6,22.1],[-9.8,22.1]]},{"z":12.35},{"z":13.2,"outline":[[-9.8,-28.6],[10.6,-14.2],[10.6,-14.1],[-9.8,-28.5]]}]},
+      {"name":"penthouse","box":[-9.8,-13.8,0,-2.1,2.1,17.2]},
+      {"name":"stair head","box":[-9.8,9.2,0,-6.2,15.5,15.1]},
+      {"name":"plant","box":[-2.2,-11.4,0,7.6,-8.9,15.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e46ad8b09bc85dc7eb3bac6f5f92abe4cc1c71485a49d59bfaf6cffe87b1c517",
+      "today": "585886137f8d3e4c3a0a32dcaf20b06348d44580336d1c246a8a8852096f6e77",
+      "points": "7e9c46b254efe72d74a128e83832b19354dcc600d5df9aa60ccc46cc991ab72c"
+    },
+    "points": 101523,
+    "today": {
+      "wallM": 0.285,
+      "roofM": 0.619,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.189,
+      "roofM": 0.422,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a87569bb-11bc-432f-b25f-7abbc807785e",
+  "lots": ["5230022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.2 m",
+      "why": "the points show the top only"
+    },
+    {
+      "what": "underside of the awning",
+      "value": "flat at 2.7 m",
+      "why": "the points show its sloping top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52365.306,23497.841],"angle":42.1},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-18.3,-12.4,18.6,12.1]},{"z":6.4}]},
+      {"name":"gable roof","levels":[{"z":6.3,"rect":[-18.4,-12.85,18.7,12.55]},{"z":6.5},{"z":7.12,"rect":[-18.4,-0.15,18.7,-0.05]}]},
+      {"name":"awning","levels":[{"z":2.7,"rect":[-20.2,-12.3,-18.1,-6]},{"z":2.8},{"z":4.55,"rect":[-18.4,-12.3,-18.1,-6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e3f35afd467f9df21e6a3ebb6072393a61d4bbc36d379f4f238b1ff39455e001",
+      "today": "354c6cdbf2e9f5cf6d01393b6955fb5fdf4fa8656067a08bb34f905fd0e363dd",
+      "points": "ef7b8df535cad952e7f3de689d47f6fdeebf60e7b21b17c96e46f30b43663805"
+    },
+    "points": 65449,
+    "today": {
+      "wallM": 0.289,
+      "roofM": 0.169,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.249,
+      "roofM": 0.056,
+      "triangles": 56
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

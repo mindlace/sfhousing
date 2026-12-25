@@ -1,0 +1,91 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6cdcc787-7918-4122-a43a-223ff628047a",
+  "lots": ["3556068","3556072"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "balcony slab and front thickness",
+      "value": "0.3 m",
+      "why": "the points show the floors and the rail tops only"
+    },
+    {
+      "what": "balcony fronts",
+      "value": "solid",
+      "why": "the points give the rail height, not whether it is open"
+    },
+    {
+      "what": "first balcony floor",
+      "value": "2.0 m",
+      "why": "plants hide it; set one storey below the floor above"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50217.973,25711.906],"angle":4.4},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-16.6,-9.4],[-9.3,-9.4],[-9.3,-10.7],[-4.1,-10.7],[-3,-12],[-0.6,-12],[0.7,-10.7],[1.3,-10.7],[1.3,-9.4],[6,-9.4],[6.8,-10.7],[9.1,-10.7],[10.2,-9.4],[17.3,-9.4],[17.3,9.4],[13.2,9.4],[13.2,9.9],[10.4,9.9],[9.2,11],[6.8,11],[5.6,9.9],[1.3,9.9],[1.3,10.9],[0.9,10.9],[-0.2,12.2],[-3.1,12.2],[-4.3,11.1],[-9.3,11.1],[-9.3,9.9],[-12.4,9.9],[-12.4,9.4],[-16.6,9.4]]},{"z":10.3}]},
+      {"name":"roof","levels":[{"z":0,"rect":[-16.6,-9.4,17.3,9.4]},{"z":10.3},{"z":10.7,"rect":[-16.6,-0.05,17.3,0.05]}]},
+      {"name":"balcony sw 1","box":[-16.6,-10.6,1.7,-12.3,-9.3,2]},
+      {"name":"balcony front sw 1","box":[-16.6,-10.6,1.7,-12.3,-10.299999999999999,2.85]},
+      {"name":"balcony sw 2","box":[-16.6,-10.6,4.4,-12.3,-9.3,4.7]},
+      {"name":"balcony front sw 2","box":[-16.6,-10.6,4.4,-12.3,-10.299999999999999,5.55]},
+      {"name":"balcony sw 3","box":[-16.6,-10.6,7.1,-12.3,-9.3,7.4]},
+      {"name":"balcony front sw 3","box":[-16.6,-10.6,7.1,-12.3,-10.299999999999999,8.25]},
+      {"name":"balcony s 1","box":[1.3,-11.2,1.7,3.9,-9.3,2]},
+      {"name":"balcony front s 1","box":[1.3,-11.2,1.7,3.9,-10.899999999999999,2.85]},
+      {"name":"balcony s 2","box":[1.3,-11.2,4.4,3.9,-9.3,4.7]},
+      {"name":"balcony front s 2","box":[1.3,-11.2,4.4,3.9,-10.899999999999999,5.55]},
+      {"name":"balcony s 3","box":[1.3,-11.2,7.1,3.9,-9.3,7.4]},
+      {"name":"balcony front s 3","box":[1.3,-11.2,7.1,3.9,-10.899999999999999,8.25]},
+      {"name":"balcony se 1","box":[13.1,-10.6,1.7,17.3,-9.3,2]},
+      {"name":"balcony front se 1","box":[13.1,-10.6,1.7,17.3,-10.299999999999999,2.85]},
+      {"name":"balcony se 2","box":[13.1,-10.6,4.4,17.3,-9.3,4.7]},
+      {"name":"balcony front se 2","box":[13.1,-10.6,4.4,17.3,-10.299999999999999,5.55]},
+      {"name":"balcony se 3","box":[13.1,-10.6,7.1,17.3,-9.3,7.4]},
+      {"name":"balcony front se 3","box":[13.1,-10.6,7.1,17.3,-10.299999999999999,8.25]},
+      {"name":"balcony nw 1","box":[-16.6,9.3,1.7,-12.3,11.1,2]},
+      {"name":"balcony front nw 1","box":[-16.6,10.799999999999999,1.7,-12.3,11.1,2.85]},
+      {"name":"balcony nw 2","box":[-16.6,9.3,4.4,-12.3,11.1,4.7]},
+      {"name":"balcony front nw 2","box":[-16.6,10.799999999999999,4.4,-12.3,11.1,5.55]},
+      {"name":"balcony nw 3","box":[-16.6,9.3,7.1,-12.3,11.1,7.4]},
+      {"name":"balcony front nw 3","box":[-16.6,10.799999999999999,7.1,-12.3,11.1,8.25]},
+      {"name":"balcony n 1","box":[1.3,9.8,1.7,3.9,11.6,2]},
+      {"name":"balcony front n 1","box":[1.3,11.299999999999999,1.7,3.9,11.6,2.85]},
+      {"name":"balcony n 2","box":[1.3,9.8,4.4,3.9,11.6,4.7]},
+      {"name":"balcony front n 2","box":[1.3,11.299999999999999,4.4,3.9,11.6,5.55]},
+      {"name":"balcony n 3","box":[1.3,9.8,7.1,3.9,11.6,7.4]},
+      {"name":"balcony front n 3","box":[1.3,11.299999999999999,7.1,3.9,11.6,8.25]},
+      {"name":"balcony ne 1","box":[13.2,9.3,1.7,17.3,10.7,2]},
+      {"name":"balcony front ne 1","box":[13.2,10.399999999999999,1.7,17.3,10.7,2.85]},
+      {"name":"balcony ne 2","box":[13.2,9.3,4.4,17.3,10.7,4.7]},
+      {"name":"balcony front ne 2","box":[13.2,10.399999999999999,4.4,17.3,10.7,5.55]},
+      {"name":"balcony ne 3","box":[13.2,9.3,7.1,17.3,10.7,7.4]},
+      {"name":"balcony front ne 3","box":[13.2,10.399999999999999,7.1,17.3,10.7,8.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e0e0a30f52340df713f652f19d8c6f914b6f078aa9443dfc6b86bbfaeeda28ee",
+      "today": "f6d139ecabcd5cf9eedabfdc29e83f2eb00c30e22a8e94672b8796e9e2ec8409",
+      "points": "656d97885176bb4c202ccc29d299674b83a6de8a8a030a1f99e7e8e7d9cd3a53"
+    },
+    "points": 59536,
+    "today": {
+      "wallM": 0.755,
+      "roofM": 0.24,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.41,
+      "roofM": 0.163,
+      "triangles": 628
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.164,
+    "pastSilentShare": 0.08
+  }
+}

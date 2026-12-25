@@ -1,0 +1,102 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "be860ffb-4666-4dae-b792-5f85e5138fd7",
+  "lots": ["3546002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "front hoods and canopies thickness",
+      "value": "0.3 m",
+      "why": "The points give only their tops."
+    },
+    {
+      "what": "rear deck 4",
+      "value": "2.7 m high",
+      "why": "A parasol hides it; its height is that of the decks beside it."
+    },
+    {
+      "what": "rear decks",
+      "value": "solid to the ground",
+      "why": "The points do not show the space under them."
+    },
+    {
+      "what": "solar panels",
+      "value": "closed at the sides",
+      "why": "The gap under the panels is not drawn."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50390.052,25867.811],"angle":4.3},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"west roof","levels":[{"z":0,"rect":[-24.5,-3.7,-20.2,6]},{"z":8.66},{"z":9.26,"rect":[-24.5,5.9,-20.2,6]}]},
+      {"name":"west roof behind the recess","levels":[{"z":0,"rect":[-20.2,-2.3,-17.9,6]},{"z":8.75},{"z":9.26,"rect":[-20.2,5.9,-17.9,6]}]},
+      {"name":"west roof, full depth","levels":[{"z":0,"rect":[-17.9,-4.7,-8.2,6]},{"z":8.6},{"z":9.26,"rect":[-17.9,5.9,-8.2,6]}]},
+      {"name":"middle roof, west","levels":[{"z":0,"rect":[-8.2,-3.7,-4,6]},{"z":8.46},{"z":9.14,"rect":[-8.2,5.9,-4,6]}]},
+      {"name":"middle roof behind the recess","levels":[{"z":0,"rect":[-4,-2.3,0.7,6]},{"z":8.56},{"z":9.14,"rect":[-4,5.9,0.7,6]}]},
+      {"name":"middle roof, east","levels":[{"z":0,"rect":[0.7,-3.7,4.9,6]},{"z":8.46},{"z":9.14,"rect":[0.7,5.9,4.9,6]}]},
+      {"name":"east roof","levels":[{"z":0,"rect":[4.9,-4.7,24.1,6]},{"z":8.34},{"z":8.98,"rect":[4.9,5.9,24.1,6]}]},
+      {"name":"west lower storeys","box":[-24.5,-4.7,0,-17.9,0,5.8]},
+      {"name":"middle lower storeys","box":[-8.2,-4.7,0,4.9,0,5.7]},
+      {"name":"rear bay, west","box":[-14.8,-6.6,0,-11.1,0,8.75]},
+      {"name":"rear bay, middle","box":[-11.1,-5.5,0,-8.2,0,8.6]},
+      {"name":"rear bay, east","box":[7.8,-6.6,0,11.4,0,8.6]},
+      {"name":"front porch","box":[20.6,5,0,23.9,7.4,5.6]},
+      {"name":"east bay","box":[23,2.4,0,24.7,5.2,9.05]},
+      {"name":"front bay, west","box":[-11.7,5,0,-9.1,6.6,8.4]},
+      {"name":"front bay, east","box":[5.9,5,0,8.1,6.6,8.1]},
+      {"name":"front hood 1","box":[-23.1,5.5,7.5,-20.3,6.8,7.8]},
+      {"name":"front canopy 1","box":[-23.1,5.5,2.4,-20.3,6.9,2.7]},
+      {"name":"front hood 2","box":[-16.5,5.5,7.5,-14,6.8,7.8]},
+      {"name":"front canopy 2","box":[-16.5,5.5,2.4,-14,6.9,2.7]},
+      {"name":"front hood 3","box":[-7,5.5,7.5,-4.1,6.8,7.8]},
+      {"name":"front canopy 3","box":[-7,5.5,2.4,-4.1,6.9,2.7]},
+      {"name":"front hood 4","box":[1,5.5,7.5,3.6,6.8,7.8]},
+      {"name":"front canopy 4","box":[1,5.5,2.4,3.6,6.9,2.7]},
+      {"name":"front hood 5","box":[10.8,5.5,7.5,13.2,6.8,7.8]},
+      {"name":"front canopy 5","box":[10.8,5.5,2.4,13.2,6.9,2.7]},
+      {"name":"front hood 6","box":[14.4,5.5,7.5,16.9,6.8,7.8]},
+      {"name":"front canopy 6","box":[14.4,5.5,2.4,16.9,6.9,2.7]},
+      {"name":"rear deck 1","box":[-20.9,-6,0,-14.8,-4,2.7]},
+      {"name":"rear deck 2","box":[-11.1,-6.8,0,-8.2,-4,2.7]},
+      {"name":"rear deck 3","box":[-4.9,-6.6,0,1.6,-4,2.7]},
+      {"name":"rear deck 4","box":[4.9,-7.1,0,7.8,-4,2.7]},
+      {"name":"rear deck 5","box":[11.4,-6.2,0,14.1,-4,2.7]},
+      {"name":"rear deck 6","box":[15.5,-6.6,0,23.1,-4,2.7]},
+      {"name":"solar panels 1","levels":[{"z":8,"rect":[-23.3,-0.8,-16.6,3.2]},{"z":9.45},{"z":9.91,"rect":[-23.3,3.1,-16.6,3.2]}]},
+      {"name":"solar panels 2","levels":[{"z":8,"rect":[-16.6,-2.7,-8.4,3.2]},{"z":9.23},{"z":9.91,"rect":[-16.6,3.1,-8.4,3.2]}]},
+      {"name":"solar panels 3","levels":[{"z":8,"rect":[-6.7,-0.8,1.6,3.2]},{"z":9.28},{"z":9.76,"rect":[-6.7,3.1,1.6,3.2]}]},
+      {"name":"solar panels 4","levels":[{"z":8,"rect":[1.6,-1.8,6.6,3.9]},{"z":9.16},{"z":9.84,"rect":[1.6,3.8,6.6,3.9]}]},
+      {"name":"solar panels 5","levels":[{"z":8,"rect":[6.6,-3.7,21.7,3.2]},{"z":8.93},{"z":9.76,"rect":[6.6,3.1,21.7,3.2]}]},
+      {"name":"solar panels 6","levels":[{"z":8,"rect":[21.7,-3.7,23.2,1]},{"z":8.93},{"z":9.49,"rect":[21.7,0.9,23.2,1]}]},
+      {"name":"solar panels 7","levels":[{"z":8,"rect":[-23.3,-1.7,-21.5,4.3]},{"z":9.34},{"z":10.04,"rect":[-23.3,4.2,-21.5,4.3]}]},
+      {"name":"solar panels 8","levels":[{"z":8,"rect":[-9.9,-1.5,-8.4,4.3]},{"z":9.37},{"z":10.04,"rect":[-9.9,4.2,-8.4,4.3]}]},
+      {"name":"solar panels 9","levels":[{"z":8,"rect":[-6.7,-1.7,-5,4.3]},{"z":9.17},{"z":9.89,"rect":[-6.7,4.2,-5,4.3]}]},
+      {"name":"solar panels 10","levels":[{"z":8,"rect":[13.6,0,17.2,4.3]},{"z":9.38},{"z":9.89,"rect":[13.6,4.2,17.2,4.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "26ef9404e8f69cec4df643b052932e7bf89033732a369d6a2212f90ccaff6528",
+      "today": "8f3d5a8081618bcc67149f1c03e42e4fc82cabb5b7377f3aef6f4b2cad258adb",
+      "points": "555fcceae356000a18662082482d774250d7cac452575452230aa5655309ef7c"
+    },
+    "points": 78453,
+    "today": {
+      "wallM": 0.345,
+      "roofM": 0.156,
+      "triangles": 380
+    },
+    "model": {
+      "wallM": 0.114,
+      "roofM": 0.144,
+      "triangles": 736
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.111,
+    "pastSilentShare": 0
+  }
+}

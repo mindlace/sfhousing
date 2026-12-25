@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "88e53610-0405-4daa-9339-4da6a0e30326",
+  "lots": ["5501056","5501057"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show its top but not its inner face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50871.962,23754.661],"angle":1.3},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-7.2,-11.9],[8.05,-14.3],[8.05,-3.6],[3.5,-3.6],[3.5,-0.7],[8.05,-0.7],[8.05,8.4],[-7.2,16.5],[-7.2,2.8],[-5.1,2.8],[-5.1,-3.7],[-7.2,-3.7]]},{"z":12.6}]},
+      {"name":"south roof slope","levels":[{"z":12,"outline":[[-7.2,-11.9],[8.05,-14.3],[8.05,-6.1],[-7.2,-3.7]]},{"z":12.6},{"z":13,"outline":[[-7.2,-11.9],[8.05,-14.3],[8.05,-14.2],[-7.2,-11.8]]}]},
+      {"name":"north roof slope","levels":[{"z":12,"outline":[[-7.2,7.4],[8.05,-0.7],[8.05,8.4],[-7.2,16.5]]},{"z":12.6},{"z":13.1,"outline":[[-7.2,16.4],[8.05,8.3],[8.05,8.4],[-7.2,16.5]]}]},
+      {"name":"street parapet","levels":[{"z":12,"outline":[[-7.2,16.05],[8.05,7.95],[8.05,8.4],[-7.2,16.5]]},{"z":14.1}]},
+      {"name":"stair bulkhead","levels":[{"z":12,"rect":[-1,-3.5,0.35,1.4]},{"z":12.7},{"z":14.9,"rect":[-1,-3.5,0.35,-1.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "625d2b49ba3d0f85c2e0d497429e4c75074ebdd4cc69db5281f6c1dbce62b826",
+      "today": "64a34843d2f6d28054eeecdbd054ed48ea9027e5bb0b71d6ced30a79bf0d034a",
+      "points": "c7f810e625b56b59ec864e3a5864b426d6ee73fb9125ec4906587f39e71eda3d"
+    },
+    "points": 40612,
+    "today": {
+      "wallM": 0.284,
+      "roofM": 0.203,
+      "triangles": 194
+    },
+    "model": {
+      "wallM": 0.167,
+      "roofM": 0.188,
+      "triangles": 80
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "882a221e-6185-4120-b634-f4ac04696f09",
+  "lots": ["4357003","4357006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "yard canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "plant underside",
+      "value": "4.3 m",
+      "why": "the frame below is open and thinly seen"
+    },
+    {
+      "what": "corner tower",
+      "value": "solid to the ground",
+      "why": "its lower walls are only partly seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53634.867,23944.016],"angle":4.4},
+  "pastFootprintM": 3.3,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-26.95,-26.1,22.4,28.7]},{"z":6.4},{"z":6.6,"rect":[-26.95,-26.1,-15,28.7]},{"z":7.1,"rect":[-26.95,-26.1,-26.85,28.7]}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[21,-26.1,33.2,-4]},{"z":4.75}]},
+      {"name":"yard canopy","box":[22,1.7,4.3,25.4,23,4.6]},
+      {"name":"plant","box":[22,-3.9,4.3,25.2,1.3,7.8]},
+      {"name":"corner tower","levels":[{"z":0,"rect":[26.4,-28,28.8,-25.4]},{"z":8.3}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fbbe05e05e08e589e8c596b9ed1251aa9ba6a4d4b5c8e9dcbc13f9a4c201e12d",
+      "today": "a27840248de1d3ea4f8ddd5ba862bf67ff3299d041f72574d6eda0e4ce76eb0d",
+      "points": "0399537d81df7e82a4c6509e422670b9b26724be66e7a5192aefdbf230fe5f26"
+    },
+    "points": 216116,
+    "today": {
+      "wallM": 0.606,
+      "roofM": 0.31,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.24,
+      "roofM": 0.121,
+      "triangles": 96
+    },
+    "pastFootprintM": 3.3,
+    "pastSupportM": 0.177,
+    "pastSilentShare": 0.09
+  }
+}

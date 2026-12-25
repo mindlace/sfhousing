@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "59860b35-049b-4e1e-ac9b-0b93fe9eba7c",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof thickness at the eaves and gable ends",
+      "value": "0.2 m",
+      "why": "the points show the roof edge past the walls, not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47950.867,29819.531],"angle":-40.1},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"gabled hall","levels":[{"z":0,"outline":[[-30.43,-9.34],[30.67,-8.86],[30.52,9.74],[-30.58,9.26]]},{"z":4.35},{"z":7.56,"outline":[[-30.5,-0.09],[30.6,0.39],[30.6,0.49],[-30.5,0.01]]}]},
+      {"name":"south roof slope","levels":[{"z":3.96,"outline":[[-30.82,-10.2],[31.13,-9.7],[31.13,-9.6],[-30.82,-10.1]]},{"z":4.16,"outline":[[-30.82,-10.2],[31.13,-9.7],[31.12,-9.12],[-30.83,-9.62]]},{"z":7.46,"outline":[[-30.9,-0.63],[31.05,-0.13],[31.05,0.5],[-30.9,0]]},{"z":7.66,"outline":[[-30.9,-0.1],[31.05,0.4],[31.05,0.5],[-30.9,0]]}]},
+      {"name":"north roof slope","levels":[{"z":3.96,"outline":[[-30.98,10],[30.97,10.5],[30.97,10.6],[-30.98,10.1]]},{"z":4.16,"outline":[[-30.98,9.52],[30.97,10.02],[30.97,10.6],[-30.98,10.1]]},{"z":7.46,"outline":[[-30.9,-0.1],[31.05,0.4],[31.04,1.03],[-30.91,0.53]]},{"z":7.66,"outline":[[-30.9,-0.1],[31.05,0.4],[31.05,0.5],[-30.9,0]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "730e10d44e7d3a70c88be81606d84d0960fdc6d69a44f70ed577f5dffcfd2d97",
+      "today": "cc27aeab44480b5ee7cf81c566b55f59707df50d706225ec294c64110694034e",
+      "points": "f86ec08a6090dccf46849ee3091fd8b85c3d7982441de88f99580a31aa570022"
+    },
+    "points": 118046,
+    "today": {
+      "wallM": 0.494,
+      "roofM": 0.044,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.087,
+      "roofM": 0.041,
+      "triangles": 78
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

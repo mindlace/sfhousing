@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "90c858b6-01cc-41c2-af62-9ead253efb1c",
+  "lots": ["5280001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "west end of the two galleries",
+      "value": "cut at x -15.7 m",
+      "why": "they run on west, up to the silos, and the model of that building draws them from there"
+    },
+    {
+      "what": "underside of the two galleries",
+      "value": "about 2 m below the ridge, sloping with it",
+      "why": "the points show the tops and upper sides, with open ground below, but not the underside"
+    },
+    {
+      "what": "underside of the hood the galleries run into",
+      "value": "level at 3 m",
+      "why": "the points show its leaning west face down to 3 m and open ground below, not its base"
+    },
+    {
+      "what": "underside of the duct",
+      "value": "4.4 m",
+      "why": "the points show its top and sides, not its base"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52971.625,22813],"angle":-35.6},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-9.15,-9.1,14.55,10.55]},{"z":12.75},{"z":13.1,"rect":[-9.15,-9.1,14.55,-9]}]},
+      {"name":"stair","box":[-12,4.9,0,-9,10.55,9.75]},
+      {"name":"entrance block","levels":[{"z":0,"rect":[-12.6,-3.7,-9,3.9]},{"z":3},{"z":3,"rect":[-13.9,-3.7,-9,3.9]},{"z":6,"rect":[-12.77,-3.7,-9,3.9]},{"z":6.7,"rect":[-12.5,-3.7,-12.4,3.9]}]},
+      {"name":"gallery south","levels":[{"z":4.24,"outline":[[-12.71,-3.29],[-12.66,-3.29],[-12.61,-2.59],[-12.61,-1.14],[-12.66,-0.44],[-12.71,-0.44]]},{"z":5.34,"outline":[[-15.7,-3.29],[-12.66,-3.29],[-12.61,-2.59],[-12.61,-1.14],[-12.66,-0.44],[-15.7,-0.44]]},{"z":6.04,"outline":[[-15.7,-3.29],[-14.58,-3.29],[-12.61,-2.59],[-12.61,-1.14],[-14.58,-0.44],[-15.7,-0.44]]},{"z":6.44,"outline":[[-15.7,-3.29],[-15.6,-3.29],[-13.73,-2.59],[-13.73,-1.14],[-15.6,-0.44],[-15.7,-0.44]]},{"z":7.14,"outline":[[-15.7,-2.59],[-15.65,-2.59],[-15.6,-2.59],[-15.6,-1.14],[-15.65,-1.14],[-15.7,-1.14]]}]},
+      {"name":"gallery north","levels":[{"z":4.24,"outline":[[-12.71,0.51],[-12.66,0.51],[-12.61,1.21],[-12.61,2.66],[-12.66,3.36],[-12.71,3.36]]},{"z":5.34,"outline":[[-15.7,0.51],[-12.66,0.51],[-12.61,1.21],[-12.61,2.66],[-12.66,3.36],[-15.7,3.36]]},{"z":6.04,"outline":[[-15.7,0.51],[-14.58,0.51],[-12.61,1.21],[-12.61,2.66],[-14.58,3.36],[-15.7,3.36]]},{"z":6.44,"outline":[[-15.7,0.51],[-15.6,0.51],[-13.73,1.21],[-13.73,2.66],[-15.6,3.36],[-15.7,3.36]]},{"z":7.14,"outline":[[-15.7,1.21],[-15.65,1.21],[-15.6,1.21],[-15.6,2.66],[-15.65,2.66],[-15.7,2.66]]}]},
+      {"name":"louvre box","box":[-10.1,-1.6,5.9,-9,3,8.6]},
+      {"name":"duct south","box":[-10.4,-10.3,4.4,14.55,-8.8,5.1]},
+      {"name":"duct west","box":[-10.4,-10.3,4.4,-9,-3.6,5.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ef978033a8bb2a4cad5503db193ab0378ecb7cc073e63e84408c8c3a50d7e98d",
+      "today": "a3d7f38e18c12c4a57d15626ab6554b6144fc210778bc6dc4e1f233819aaada9",
+      "points": "b64f67db19e8fb4077d2e5b63620fe7ed580a23e9c162f963ca42a0236953bc8"
+    },
+    "points": 71330,
+    "today": {
+      "wallM": 1.153,
+      "roofM": 0.489,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.173,
+      "roofM": 0.254,
+      "triangles": 208
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.132,
+    "pastSilentShare": 0.01
+  }
+}

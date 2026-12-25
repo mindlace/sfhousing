@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f76e2b51-a664-4f8a-a36a-1be3b545f805",
+  "lots": ["4876020"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.35 m",
+      "why": "The points show its top and front edge, not its underside."
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "Read from the points on its top, which are sparse at the edge."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53741.456,20728.101],"angle":-35.6},
+  "pastFootprintM": 5.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-11.4,-18,11.8,12.7]},{"z":8.55},{"z":8.55,"rect":[-11.4,-18,11.8,12.7],"holes":[[[-11,-17.6],[-11,12.3],[11.4,12.3],[11.4,-17.6]]]},{"z":9.65}]},
+      {"name":"roof","levels":[{"z":8.3,"rect":[-11.2,-17.8,11.6,12.5]},{"z":8.6},{"z":9.27,"rect":[-0.05,-11,0.05,5.5]}]},
+      {"name":"entrance canopy","box":[-2.2,-18.6,3.9,2.7,-17.8,4.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dca21171f833fb64c002073a6b621f45daf1233c8fa3e2f40cf290c8ea4fb558",
+      "today": "6f57f2d18ed96b970fcbceeefd07865c27870326531b44967dd05d2cd2ed6759",
+      "points": "a392bd41daca9a8bfa100ea93c84a17d9c7b667d56fe9c78db2828e46f0f5d27"
+    },
+    "points": 58412,
+    "today": {
+      "wallM": 2.25,
+      "roofM": 0.728,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.083,
+      "roofM": 0.085,
+      "triangles": 60
+    },
+    "pastFootprintM": 5.9,
+    "pastSupportM": 0.126,
+    "pastSilentShare": 0.06
+  }
+}

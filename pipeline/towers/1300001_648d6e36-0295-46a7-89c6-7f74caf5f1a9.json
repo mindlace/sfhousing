@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "648d6e36-0295-46a7-89c6-7f74caf5f1a9",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR 2023",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north wall",
+      "value": "on the valley between the two roofs",
+      "why": "the next shed stands against it, so no point reaches it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47957.065,30030.565],"angle":8.2},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-30.5,-10.42],[30.95,-9.68],[30.55,10.12],[-30.95,9.38]]},{"z":4.22},{"z":4.47,"outline":[[-30.5,-7.57],[30.95,-6.83],[30.55,7.07],[-30.95,6.33]]},{"z":5.12,"outline":[[-30.5,-0.62],[30.95,0.12],[30.55,0.22],[-30.95,-0.52]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "afa415fae7a4197c8fcd4487aa602afb9455f5e9d648dea53e4d3648a5ccfeb3",
+      "today": "8af7fdb5eb06edd6649e5c7b1ec67290369f30da8c6daf863d5c00dda4967bf6",
+      "points": "1815875a7136e14c5aaac5f0511276c39343b75f4717550bcba79a23b1b558c8"
+    },
+    "points": 121338,
+    "today": {
+      "wallM": 0.534,
+      "roofM": 0.071,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.485,
+      "roofM": 0.042,
+      "triangles": 28
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "dbe3a5a9-6191-42bb-9e6a-5be0c4b28836",
+  "lots": ["0409002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "two roof boxes, as chimneys",
+      "value": "solid, 1.6 m above the ridge",
+      "why": "points and the aerial show their size and height, not what they are"
+    },
+    {
+      "what": "walls under the eaves",
+      "value": "flush with the roof edge",
+      "why": "hidden from above"
+    },
+    {
+      "what": "porch piers and roof thickness",
+      "value": "two piers 0.7 m wide, roof edge 0.5 m",
+      "why": "the porch is open to the drive but its supports are hidden"
+    },
+    {
+      "what": "roof under the trees at the north-west",
+      "value": "flat, as the roof beside it",
+      "why": "trees cover the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50075.018,30224.02],"angle":-36.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"upper floor","levels":[{"z":0,"outline":[[-6.47,-8.47],[16.85,-10.92],[18.12,1.11],[-5.21,3.56]]},{"z":7.8},{"z":10,"outline":[[-0.81,-3.84],[12.02,-5.19],[12.18,-3.69],[-0.65,-2.35]]}]},
+      {"name":"upper floor wing","levels":[{"z":0,"outline":[[4.06,-4.45],[14.2,-5.51],[15.5,6.82],[5.35,7.88]]},{"z":7.8},{"z":10,"outline":[[9.25,-3.79],[9.35,-3.8],[9.98,2.17],[9.88,2.18]]}]},
+      {"name":"upper floor bay","levels":[{"z":0,"outline":[[10.38,5.95],[15.35,5.43],[15.47,6.52],[13.83,8.2],[11.94,8.4],[10.52,7.34]]},{"z":8}]},
+      {"name":"upper floor east part","levels":[{"z":0,"outline":[[8.7,-10.06],[16.85,-10.92],[18.26,2.5],[10.11,3.36]]},{"z":7.8},{"z":10,"outline":[[9.24,-4.89],[12.02,-5.19],[12.33,-2.3],[9.54,-2.01]]}]},
+      {"name":"round room","levels":[{"z":0,"outline":[[2.7,1.73],[13.54,0.59],[14.63,11.03],[14.6,12.45],[14.19,13.82],[13.45,15.03],[12.42,16.01],[11.17,16.69],[9.78,17.02],[8.36,16.98],[7,16.58],[5.78,15.84],[4.8,14.8],[4.13,13.55],[3.79,12.17]]},{"z":3.5}],"curved":true},
+      {"name":"north hall","levels":[{"z":0,"outline":[[-16.1,-3.94],[3.99,-6.05],[5.89,12.05],[-14.2,14.16]]},{"z":4.05},{"z":4.5,"outline":[[-16.1,-3.94],[3.99,-6.05],[4,-5.95],[-16.09,-3.84]]}]},
+      {"name":"round room inner roof","levels":[{"z":0,"outline":[[5.34,7.78],[14.19,6.85],[14.74,12.03],[5.89,12.96]]},{"z":3.7},{"z":4.2,"outline":[[5.34,7.78],[14.19,6.85],[14.2,6.95],[5.35,7.88]]}]},
+      {"name":"service hall","levels":[{"z":0,"outline":[[-19.18,-5.53],[-16.2,-5.84],[-15.78,-1.86],[-18.76,-1.55]]},{"z":4.5}]},
+      {"name":"west wing south","levels":[{"z":0,"outline":[[-17.92,-13.6],[-5.19,-14.94],[-4.16,-5.09],[-16.89,-3.76]]},{"z":5}]},
+      {"name":"service wing","levels":[{"z":0,"outline":[[-24.94,-13.47],[-16.59,-14.34],[-14.22,8.23],[-22.57,9.11]]},{"z":3.5}]},
+      {"name":"service wing west","levels":[{"z":0,"outline":[[-26.07,-14.65],[-24.19,-14.85],[-22.74,-1.13],[-24.63,-0.93]]},{"z":4.2}]},
+      {"name":"service wing south-west","levels":[{"z":0,"outline":[[-26.07,-14.65],[-22.2,-15.06],[-21.17,-5.32],[-25.05,-4.91]]},{"z":4.2}]},
+      {"name":"service wing south","levels":[{"z":0,"outline":[[-26.07,-14.65],[-17.32,-15.57],[-16.84,-11],[-25.59,-10.08]]},{"z":4.2}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[13.2,-2.59],[29.41,-4.3],[30.83,9.23],[14.62,10.93]]},{"z":3.9},{"z":6.25,"outline":[[19.46,3.38],[24.33,2.87],[24.35,3.07],[19.48,3.58]]}]},
+      {"name":"south-east room","levels":[{"z":0,"outline":[[14.03,-10.02],[22.58,-10.92],[23.43,-2.86],[14.88,-1.97]]},{"z":3.9},{"z":5.2,"outline":[[15.47,-5.85],[18.46,-6.16],[18.47,-6.06],[15.48,-5.75]]}]},
+      {"name":"porch roof","levels":[{"z":3.4,"outline":[[5.86,-15],[10.24,-15.46],[10.85,-9.69],[6.47,-9.23]]},{"z":3.9},{"z":4.4,"outline":[[8.22,-13.13],[8.32,-13.14],[8.7,-9.56],[8.6,-9.55]]}]},
+      {"name":"west chimney","levels":[{"z":8,"outline":[[4.6,-2.19],[5.89,-2.33],[6.02,-1.04],[4.73,-0.9]]},{"z":11.5}]},
+      {"name":"east chimney","levels":[{"z":8,"outline":[[9.02,-0.24],[10.81,-0.43],[10.94,0.76],[9.15,0.95]]},{"z":11.6}]},
+      {"name":"porch pier 1","levels":[{"z":0,"outline":[[5.86,-15],[6.56,-15.07],[6.63,-14.37],[5.94,-14.3]]},{"z":3.5}]},
+      {"name":"porch pier 2","levels":[{"z":0,"outline":[[9.54,-15.38],[10.24,-15.46],[10.31,-14.76],[9.62,-14.69]]},{"z":3.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dd5402d7544da1df5501198fec20002d18d19322e14a2e4684821e17f3651eb0",
+      "today": "be0e0bba54b65eab7ffa54cb2ce02ecd65aa9e019eb703c0bcb9f7505e794223",
+      "points": "e9323b1c5d01db9aca67f621021c67442f4ab86499901ade361859a24c3b958c"
+    },
+    "points": 110091,
+    "today": {
+      "wallM": 2.61,
+      "roofM": 0.34,
+      "triangles": 492
+    },
+    "model": {
+      "wallM": 2.575,
+      "roofM": 0.333,
+      "triangles": 450
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

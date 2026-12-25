@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5ec08fe4-2ac5-41a5-807d-59846db010c8",
+  "lots": ["4277013"],
+  "sources": [
+    "LiDAR",
+    "City aerial"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "the points show only a narrow raised edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51905.491,24171.534],"angle":4.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"rect":[-30.5,-15,30.5,15.1]},{"z":12.2}]},
+      {"name":"parapet","levels":[{"z":12,"rect":[-30.5,-15,30.5,15.1],"holes":[[[-30,-14.5],[-30,14.6],[30,14.6],[30,-14.5]]]},{"z":13}]},
+      {"name":"roof stair house","box":[-23,-13.5,12,-18.9,-8.8,15.2]},
+      {"name":"roof plant","box":[2.1,4.3,12,4.2,7.7,14.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8090f89c573cacd4691d338d75c47ecf92bf274604ed87ac31e6455db7a4bb72",
+      "today": "3db7ded1f6ebd5ab55cdf1b60bee6e470dcdbc6d01a3a1d3c51c38872b8857b0",
+      "points": "23ab5c6db4600d942ff8545d1527890ba261c1a1ad9662be81b9b6649fb9a9c3"
+    },
+    "points": 178861,
+    "today": {
+      "wallM": 0.256,
+      "roofM": 0.304,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.23,
+      "roofM": 0.194,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

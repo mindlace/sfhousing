@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7e964bad-2faa-40a8-b174-06493aff57e3",
+  "lots": ["3528001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid below the cooling units",
+      "value": "13.2 to 17 m",
+      "why": "the units stand on an open steel frame; drawn closed for simplicity"
+    },
+    {
+      "what": "condensers and ducts solid to the roof",
+      "value": "13.2 to 15.2 m",
+      "why": "the points show their tops only"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the roof points to about 0.2 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51544.06,26203.416],"angle":45},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"north block","levels":[{"z":0,"outline":[[-31.9,-9.6],[28.9,-9.6],[28.9,26.8],[-31.9,26.8]]},{"z":13.2},{"z":13.2,"outline":[[-31.9,-9.6],[28.9,-9.6],[28.9,26.8],[-31.9,26.8]],"holes":[[[-31.5,-9.2],[28.5,-9.2],[28.5,26.4],[-31.5,26.4]]]},{"z":14.2}]},
+      {"name":"south block","levels":[{"z":0,"outline":[[-26.7,-20.4],[-18,-24.6],[-10,-26.9],[-2,-28.4],[6.5,-29.8],[28.9,-29.8],[28.9,-9.4],[-26.7,-9.4]]},{"z":12.1},{"z":12.1,"outline":[[-26.7,-20.4],[-18,-24.6],[-10,-26.9],[-2,-28.4],[6.5,-29.8],[28.9,-29.8],[28.9,-9.4],[-26.7,-9.4]],"holes":[[[-26.3,-20.1],[-17.8,-24.2],[-9.9,-26.5],[-1.9,-28],[6.5,-29.4],[28.5,-29.4],[28.5,-9.8],[-26.3,-9.8]]]},{"z":13.1}]},
+      {"name":"penthouse","levels":[{"z":12.9,"outline":[[-26.4,5.7],[-15.1,5.7],[-15.1,10.9],[-12.8,10.9],[-12.8,21.6],[-26.4,21.6]]},{"z":18.1}]},
+      {"name":"penthouse east bay","box":[-13,11.7,12.9,-11.3,20.7,17.3]},
+      {"name":"penthouse west bay","box":[-31.9,5.6,12.9,-26.2,11.4,17.2]},
+      {"name":"lift head","box":[-23.9,5.9,17.9,-20.4,11.3,20.4]},
+      {"name":"cooling unit south","levels":[{"z":13,"rect":[-5.4,5.5,2.4,7.9]},{"z":18.4,"rect":[-5.4,5.5,2.4,7.9]},{"z":19.1,"rect":[-5.4,5.74,2.4,7.66]},{"z":19.5,"rect":[-5.4,6.1,2.4,7.3]},{"z":19.7,"rect":[-5.4,6.6,2.4,6.8]}]},
+      {"name":"cooling unit north","levels":[{"z":13,"rect":[-5.4,9.1,2.4,11.5]},{"z":18.4,"rect":[-5.4,9.1,2.4,11.5]},{"z":19.1,"rect":[-5.4,9.34,2.4,11.26]},{"z":19.5,"rect":[-5.4,9.7,2.4,10.9]},{"z":19.7,"rect":[-5.4,10.2,2.4,10.4]}]},
+      {"name":"stair head","levels":[{"z":12.9,"outline":[[18.6,-9.8],[28.7,-9.8],[28.7,-6.7],[18.6,-6.7]]},{"z":14.1,"outline":[[18.6,-9.8],[28.7,-9.8],[28.7,-6.7],[18.6,-6.7]]},{"z":16,"outline":[[18.6,-9.8],[24,-9.8],[24,-6.7],[18.6,-6.7]]}]},
+      {"name":"stair head back","box":[18.6,-6.9,12.9,25.2,-5.2,16]},
+      {"name":"condensers","box":[10.2,1,12.9,24.9,5.7,15.2]},
+      {"name":"duct","box":[-9.6,-7.7,12.9,-7,10.6,15.2]},
+      {"name":"duct branch","box":[-7.2,-0.9,12.9,2.8,0.6,15]},
+      {"name":"duct west","box":[-11.6,-1.9,12.9,-9.4,9,14.7]},
+      {"name":"plant on low roof","box":[-18.7,-12.9,12,-13.9,-9.7,14.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "73457731e20066f1f0ffa1bd552a1ade1d56bbb9eac8bbe2a3d1dd2106a0af38",
+      "today": "3fbfab1b6e8178d2a7f9d0960493d2e18081a4f418fea4213ed0dd47fefb4a78",
+      "points": "3b3a3852853576037846abb89fb8a455af869e1f894b51f775bdbd40e9d5ec5f"
+    },
+    "points": 271806,
+    "today": {
+      "wallM": 0.252,
+      "roofM": 0.618,
+      "triangles": 752
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.252,
+      "triangles": 388
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

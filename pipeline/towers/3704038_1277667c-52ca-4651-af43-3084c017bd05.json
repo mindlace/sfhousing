@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1277667c-52ca-4651-af43-3084c017bd05",
+  "lots": ["3704038","3704039"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof ducts",
+      "value": "solid boxes down to the roof",
+      "why": "round ducts on low stands; their undersides are not in the points"
+    },
+    {
+      "what": "second stack",
+      "value": "drawn as part of this plant",
+      "why": "it stands in the plant's yard outside the mapped footprint, joined to this roof by a duct"
+    },
+    {
+      "what": "stack tops",
+      "value": "closed",
+      "why": "the open flues are not drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51654.611,27598.741],"angle":44.8},
+  "pastFootprintM": 6.9,
+  "shape": {
+    "solids": [
+      {"name":"boiler hall","levels":[{"z":0,"outline":[[-18.9,-4],[13.35,-4],[13.35,17.5],[-18.9,17.5]]},{"z":12.72},{"z":13.65,"outline":[[-18.9,6.75],[13.35,6.75],[13.35,6.85],[-18.9,6.85]]}]},
+      {"name":"cross gable","levels":[{"z":12,"outline":[[-7.4,-4],[13.35,-4],[13.35,6.8],[-7.4,6.8]]},{"z":12.72},{"z":13.64,"outline":[[2.6,-4],[2.7,-4],[2.7,6.8],[2.6,6.8]]}]},
+      {"name":"skylight","levels":[{"z":12,"outline":[[-15.9,3.4],[3,3.4],[3,10.3],[-15.9,10.3]]},{"z":14.68},{"z":15.28,"outline":[[-15.9,6.8],[3,6.8],[3,6.9],[-15.9,6.9]]}]},
+      {"name":"south hall","levels":[{"z":0,"outline":[[-7.95,-22.6],[13.35,-22.6],[13.35,-3],[-7.95,-3]]},{"z":12.05}]},
+      {"name":"roof house","box":[0,-18,11,5.4,-8.3,14.5]},
+      {"name":"south porch","box":[-0.8,-23.7,0,6.3,-22,7.55]},
+      {"name":"duct along the hall","box":[-7.9,-6.9,11.5,5.9,-5.1,15.3]},
+      {"name":"duct to the hall roof","box":[4.3,-6.9,11.5,5.9,0.8,15.3]},
+      {"name":"duct bend","box":[-4.6,-10.2,11.5,-3,-6,15.2]},
+      {"name":"duct at the roof edge","box":[-7.9,-10.2,11.5,-4,-8.6,15]},
+      {"name":"duct to the second stack","box":[-12.8,-10.2,8.8,-7.5,-8.6,11.2]},
+      {"name":"stack","curved":true,"levels":[{"z":0,"outline":[[9.2,11.05],[8.98,12.03],[8.35,12.81],[7.45,13.24],[6.45,13.24],[5.55,12.81],[4.92,12.03],[4.7,11.05],[4.92,10.07],[5.55,9.29],[6.45,8.86],[7.45,8.86],[8.35,9.29],[8.98,10.07]]},{"z":13},{"z":60.6,"outline":[[8.85,11.05],[8.67,11.83],[8.17,12.46],[7.45,12.8],[6.65,12.8],[5.93,12.46],[5.43,11.83],[5.25,11.05],[5.43,10.27],[5.93,9.64],[6.65,9.3],[7.45,9.3],[8.17,9.64],[8.67,10.27]]}]},
+      {"name":"second stack","curved":true,"levels":[{"z":0,"outline":[[-11.43,-10],[-11.57,-9.38],[-11.96,-8.89],[-12.53,-8.62],[-13.17,-8.62],[-13.74,-8.89],[-14.13,-9.38],[-14.27,-10],[-14.13,-10.62],[-13.74,-11.11],[-13.17,-11.38],[-12.53,-11.38],[-11.96,-11.11],[-11.57,-10.62]]},{"z":47.9,"outline":[[-11.65,-10],[-11.77,-9.48],[-12.1,-9.06],[-12.58,-8.83],[-13.12,-8.83],[-13.6,-9.06],[-13.93,-9.48],[-14.05,-10],[-13.93,-10.52],[-13.6,-10.94],[-13.12,-11.17],[-12.58,-11.17],[-12.1,-10.94],[-11.77,-10.52]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f36f4b3aa87d8381d392c136848c6cee35c1f78f8e25cc80cc94a39be5f9c8cc",
+      "today": "2d10444b25016d7129c18f0739ed48e9ae42f035efa6fdd8571505fe4ea73af9",
+      "points": "d53047a046c763778d050672f4c6de67aac967e64d1f049349c7fae8bd1207b4"
+    },
+    "points": 118870,
+    "today": {
+      "wallM": 2.15,
+      "roofM": 1.046,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.204,
+      "roofM": 0.352,
+      "triangles": 326
+    },
+    "pastFootprintM": 6.9,
+    "pastSupportM": 0.221,
+    "pastSilentShare": 0.11
+  }
+}

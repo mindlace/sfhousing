@@ -43,7 +43,8 @@ export interface ShapeGuess {
 
 /** One mesh against the LiDAR: its mean distances from the wall and the roof points, metres. */
 export interface VersionScore {
-  wallM: number;
+  /** Null when no point measures a wall: the eaves are lower than the points counted, 4 m. */
+  wallM: number | null;
   roofM: number;
   triangles: number;
 }
@@ -373,9 +374,20 @@ function scoresProblems(scores: unknown, problems: Problems): void {
       continue;
     }
     here.keys(score, ['wallM', 'roofM', 'triangles']);
-    if (!isDistance(score.wallM) || !isDistance(score.roofM) || !isPositive(score.triangles))
+    const { wallM } = score;
+    if (
+      !(wallM === null || isDistance(wallM)) ||
+      !isDistance(score.roofM) ||
+      !isPositive(score.triangles)
+    )
       here.add('needs wallM, roofM and triangles');
   }
+  const hasNoWall = (name: string): boolean => {
+    const score = scores[name];
+    return isFields(score) && score.wallM === null;
+  };
+  if (hasNoWall('today') !== hasNoWall('model'))
+    problems.add('today and model: one has a wallM and the other none');
   if (!isDistance(pastFootprintM)) problems.add('pastFootprintM is not a distance');
   if (pastSupportM !== null && !isDistance(pastSupportM))
     problems.add('pastSupportM is neither a distance nor null');

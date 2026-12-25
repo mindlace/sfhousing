@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "23a43fe6-e0c6-4746-8d97-5ff32658286f",
+  "lots": ["0140001","0140009","0140012"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "entry canopy thickness",
+      "value": "0.6 m",
+      "why": "points show its top at 4.1 m and a face down to about 3.5 m"
+    },
+    {
+      "what": "solar racks",
+      "value": "solid wedges down to the roof",
+      "why": "the panels stand on open frames that are too slight to draw"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "read off the roof heights, to about 0.2 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52479.311,29464.271],"angle":9.2},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"main wing","levels":[{"z":0,"outline":[[-20.5,-11.6],[-12.4,-11.6],[-12.4,-9.8],[-10.8,-9.8],[-10.8,-11.6],[-2.6,-11.6],[-2.6,1.8],[15.8,1.8],[15.8,11.9],[-20.5,11.9]]},{"z":19.35},{"z":19.35,"outline":[[-20.5,-11.6],[-12.4,-11.6],[-12.4,-9.8],[-10.8,-9.8],[-10.8,-11.6],[-2.6,-11.6],[-2.6,1.8],[15.8,1.8],[15.8,11.9],[-20.5,11.9]],"holes":[[[-20,-11.1],[-12.9,-11.1],[-12.9,-9.3],[-10.3,-9.3],[-10.3,-11.1],[-3.1,-11.1],[-3.1,2.3],[15.3,2.3],[15.3,11.4],[-20,11.4]]]},{"z":20.6}]},
+      {"name":"low wing","levels":[{"z":0,"rect":[6.9,-11.7,19.9,11.9]},{"z":13.4},{"z":13.4,"rect":[6.9,-11.7,19.9,11.9],"holes":[[[7.4,-11.2],[19.4,-11.2],[19.4,11.4],[15.4,11.4],[15.4,1.6],[7.4,1.6]]]},{"z":14.5}]},
+      {"name":"roof garden","box":[11,-11.4,13.2,19.6,11.6,13.8]},
+      {"name":"penthouse","levels":[{"z":19.2,"outline":[[-17.7,-0.9],[-10.7,-0.9],[-10.7,1.9],[-2.9,1.9],[-2.9,9.8],[-17.7,9.8]]},{"z":22.45}]},
+      {"name":"entry canopy","box":[-2.8,-0.8,3.5,7.1,2,4.1]},
+      {"name":"plant","box":[-4.9,-4.2,19.2,-3.7,1.4,21.7]},
+      {"name":"rack 1","levels":[{"z":19.2,"rect":[-17.8,-10,-13.6,-7.3]},{"z":19.9},{"z":21.6,"rect":[-17.8,-7.3999999999999995,-13.6,-7.3]}]},
+      {"name":"rack 2","levels":[{"z":19.2,"rect":[-9.5,-10,-4,-7.3]},{"z":19.9},{"z":21.6,"rect":[-9.5,-7.3999999999999995,-4,-7.3]}]},
+      {"name":"rack 3","levels":[{"z":19.2,"rect":[-3,4.8,3.8,7.5]},{"z":19.9},{"z":21.6,"rect":[-3,7.4,3.8,7.5]}]},
+      {"name":"rack 4","levels":[{"z":19.2,"rect":[5.7,4.8,13.9,7.5]},{"z":19.9},{"z":21.6,"rect":[5.7,7.4,13.9,7.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b2c4027f19b8ab760ac5c9843c2f3294ce0f3256d34ffbe1faee51462de0944a",
+      "today": "00687bc9392d66df27cffb58a6b511a2d2437b6f5eeae0c5f70c61d945e7cb30",
+      "points": "31d8518c546ed7c449ae66cce28c27f4877d62568f0e26dcdd6fb98d3106e9d9"
+    },
+    "points": 124731,
+    "today": {
+      "wallM": 0.742,
+      "roofM": 0.686,
+      "triangles": 480
+    },
+    "model": {
+      "wallM": 0.101,
+      "roofM": 0.209,
+      "triangles": 270
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

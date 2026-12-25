@@ -16,7 +16,7 @@ import {
   solidsLockProblem,
   solidsStaleWarnings
 } from '../pipeline/lib/solids/artifact';
-import { describeDrawn, drawnVersions } from '../pipeline/lib/towers/scores';
+import { describeDrawn, describeError, drawnVersions } from '../pipeline/lib/towers/scores';
 import {
   readShapeFiles,
   shapeFileName,
@@ -98,7 +98,7 @@ export async function towerReport(i: {
 
 const errorsOf = (version: string, score: VersionScore | null): string =>
   score
-    ? `${version} ${score.wallM.toFixed(3)} / ${score.roofM.toFixed(3)} (${score.triangles})`
+    ? `${version} ${describeError(score.wallM)} / ${describeError(score.roofM)} (${score.triangles})`
     : `${version} none`;
 
 /** A line a tower under a line that says how to read them. */

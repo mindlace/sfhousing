@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7cee692e-c745-4bb2-9e28-f8bf2087aca6",
+  "lots": ["5242015","5242016","5242020"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show the top of the parapet, not both faces."
+    },
+    {
+      "what": "south wall",
+      "value": "y -14.3",
+      "why": "The neighbour stands against it and hides the wall."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53378.602,23115.339],"angle":-35.4},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"north hall","levels":[{"z":0,"outline":[[-17.35,3.9],[1.1,3.9],[1.2,3.9],[1.2,4],[1.2,16.15],[-17.35,16.15]]},{"z":6.9},{"z":7.5,"outline":[[-17.35,3.9],[-17.25,3.9],[-17.25,16.05],[1.2,16.05],[1.2,16.15],[-17.35,16.15]]}]},
+      {"name":"south hall","levels":[{"z":0,"outline":[[-17.35,-14.3],[-5,-14.3],[-5,3.9],[-17.35,3.9]]},{"z":6.45},{"z":7.05,"outline":[[-17.35,-14.3],[-17.25,-14.3],[-17.25,3.9],[-17.35,3.9]]}]},
+      {"name":"middle shed","levels":[{"z":0,"outline":[[-5,-14.3],[1.3,-14.3],[1.3,3.9],[-5,3.9]]},{"z":3.55},{"z":5.8,"outline":[[-5,-14.3],[-4.9,-14.3],[-4.9,3.9],[-5,3.9]]}]},
+      {"name":"gabled bay","levels":[{"z":0,"outline":[[1.3,-14.3],[13.4,-14.3],[13.4,3.9],[1.3,3.9]]},{"z":3.6},{"z":4.8,"outline":[[6.95,-14.3],[7.05,-14.3],[7.05,3.9],[6.95,3.9]]}]},
+      {"name":"east lean-to","levels":[{"z":0,"outline":[[13.4,-14.3],[20.8,-14.3],[20.8,1.2],[13.4,1.2]]},{"z":2.35},{"z":3.1,"outline":[[13.4,-14.3],[20.8,-14.3],[20.8,-14.200000000000001],[13.4,-14.200000000000001]]}]},
+      {"name":"north-east roof","levels":[{"z":0,"outline":[[1.2,3.9],[13.45,3.9],[13.45,16.15],[1.2,16.15]]},{"z":3}]},
+      {"name":"north-east upper deck","levels":[{"z":0,"outline":[[1.2,3.9],[8.3,3.9],[6.5,6],[5.7,10],[5.4,16.15],[1.2,16.15]]},{"z":3.7}]},
+      {"name":"north-east parapet","levels":[{"z":0,"outline":[[6.4,6],[6.8,6.1],[6,10],[5.8,15.8],[13.05,15.8],[13.05,5.7],[10.1,5.7],[10.1,3.9],[13.45,3.9],[13.45,16.15],[5.2,16.15],[5.6,10]]},{"z":4.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a3123dc2531b0adc0541cab785f193736756c55ae6a8f199118ac09ef5bb656b",
+      "today": "bae90fce7e3f094f5b5b18e6c5358e6e47a3590f13f0f863a44a7bfac2a134a7",
+      "points": "009d87a9e5cc0dd4ababa25d80f69b5ef513558e5f3c4b1292bc92002ce8767e"
+    },
+    "points": 75099,
+    "today": {
+      "wallM": 0.225,
+      "roofM": 0.17,
+      "triangles": 410
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.149,
+      "triangles": 144
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e3f4cbaf-0885-4552-b7b7-48a19500d7fd",
+  "lots": ["3572001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west parapet",
+      "value": "same cove and 17 m top as the other three sides",
+      "why": "it stands past the mapped footprint; the aerial shows the same border on all four sides"
+    },
+    {
+      "what": "west wall below 6 m",
+      "value": "straight down",
+      "why": "hidden by the neighbour across a narrow gap"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51208.855,25676.555],"angle":4.2},
+  "pastFootprintM": 2.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-22.1,-26.2],[11.4,-26.2],[26.8,24.4],[-19.6,24.2],[-21.4,23.4],[-22.5,21]]},{"z":15.9},{"z":15.9,"outline":[[-22.1,-26.2],[11.4,-26.2],[26.8,24.4],[-19.6,24.2],[-21.4,23.4],[-22.5,21]],"holes":[[[-20.41,-24.5],[10.14,-24.5],[24.5,22.69],[-19.24,22.5],[-20.12,22.11],[-20.8,20.64]]]},{"z":17,"outline":[[-22.1,-26.2],[11.4,-26.2],[26.8,24.4],[-19.6,24.2],[-21.4,23.4],[-22.5,21]],"holes":[[[-21.31,-25.4],[10.81,-25.4],[25.72,23.6],[-19.43,23.4],[-20.8,22.79],[-21.7,20.83]]]}]},
+      {"name":"air handler, north","box":[-11.6,-6.5,15.6,-7.7,3.5,19.8]},
+      {"name":"air handler, south","box":[-11.6,-12.3,15.6,-7.7,-6.5,19.3]},
+      {"name":"roof house","box":[0.4,-19.9,15.6,6.8,-16.5,19]},
+      {"name":"plant","box":[-2.7,-3.3,15.6,2.9,3.9,17.7]},
+      {"name":"duct","box":[-8,-6.8,15.6,-0.5,-4.5,18.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ec1d49bd4753e85d3b7b52a42d76560fa2168aa92fefd44abc843712733fe304",
+      "today": "e883b90bc322ab93443d23979cc57ea31d2a66e8a9ebd831e8ea07c4c704e643",
+      "points": "e86a9bafa92f80eb0e3b8d70722ac6cc68189efde6a92d2b4c39cfa65ab06220"
+    },
+    "points": 141818,
+    "today": {
+      "wallM": 0.376,
+      "roofM": 0.281,
+      "triangles": 198
+    },
+    "model": {
+      "wallM": 0.189,
+      "roofM": 0.212,
+      "triangles": 118
+    },
+    "pastFootprintM": 2.7,
+    "pastSupportM": 0.141,
+    "pastSilentShare": 0.3
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8a284c16-722f-4aff-a619-502d0d7070c2",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab underside",
+      "value": "5.4 m",
+      "why": "The eave hides the top of the wall"
+    },
+    {
+      "what": "annexes",
+      "value": "solid to the ground",
+      "why": "Mapped as part of the footprint, with wall points on their outer sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45684.837,30293.07],"angle":40.2},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-11.7,-22.9,10.4,19.3]},{"z":5.6}]},
+      {"name":"roof slab","levels":[{"z":5.4,"rect":[-12,-23.2,10.8,19.7]},{"z":5.8}]},
+      {"name":"north east wing","levels":[{"z":0,"outline":[[10,9.6],[13.6,9.6],[13.6,22.6],[3,22.6],[1.3,20.9],[1.3,19],[10,19]]},{"z":3.45}]},
+      {"name":"east annex","levels":[{"z":0,"rect":[10,-12,13.1,-4.4]},{"z":2.9}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "702de2e86263ddb306e1fb4fbb7faaae812de1719cce9311f60e9cc6f776d3b3",
+      "today": "9ad1551bf6ba99be5839004bb011cdd974f4f624cb988a6f32364932d81f1835",
+      "points": "58aaee04d93c5662c50cde7373106be88727d6e6c5f05cfcee037d26f56e1a11"
+    },
+    "points": 119001,
+    "today": {
+      "wallM": 0.239,
+      "roofM": 0.078,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.075,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7cd8bbe2-83cc-4e5c-9e41-f51f87231393",
+  "lots": ["3913004","3913005"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "at y -15.5",
+      "why": "trees hide it; the roof ends there"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52264.792,25995.295],"angle":4.4},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"west bay","levels":[{"z":0,"rect":[-14.9,-15.5,5.1,15.4]},{"z":6.65},{"z":10.3,"rect":[-4.75,-15.5,-4.65,15.4]}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[5.1,-15.5,15.7,15.4]},{"z":6.65},{"z":8.65,"rect":[10.25,-15.5,10.350000000000001,15.4]}]},
+      {"name":"east fire wall","box":[15.6,-15.5,0,16,15.4,9.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "208ca3ab41011f2578fa4ac668410fcdfcb3ee63d030c144e7ebb55b782f5aeb",
+      "today": "445a97ad25158d47ce57575ece3a289b6847f9720f96fca25201635faf452b06",
+      "points": "63d564e78f4a09ab06af770d459df96d49ecdb35f079a0047afaf0fc537db1e6"
+    },
+    "points": 97435,
+    "today": {
+      "wallM": 0.855,
+      "roofM": 0.233,
+      "triangles": 136
+    },
+    "model": {
+      "wallM": 0.79,
+      "roofM": 0.133,
+      "triangles": 40
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

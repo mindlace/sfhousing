@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6ddce81b-fe3f-49ac-a4af-29a591dda8ce",
+  "lots": ["4343028","4343029"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the width of the raised edge in the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52128.091,23721.625],"angle":28.1},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall north","levels":[{"z":0,"outline":[[-12,-7],[12.3,-7],[12.3,21.9],[-10.2,31.9],[-12,22.5]]},{"z":7.57}]},
+      {"name":"hall south","levels":[{"z":0,"outline":[[-12,-27.3],[12.3,-27.3],[12.3,-7],[-12,-7]]},{"z":7.25},{"z":7.52,"outline":[[-12,-27.3],[-3,-27.3],[-3,-7],[-12,-7]]}]},
+      {"name":"parapet","levels":[{"z":7,"outline":[[-12,-27.3],[12.3,-27.3],[12.3,21.9],[-10.2,31.9],[-12,22.5]],"holes":[[[-11.6,-26.9],[11.9,-26.9],[11.9,21.64],[-9.9,31.33],[-11.6,22.46]]]},{"z":8.2}]},
+      {"name":"long skylight","levels":[{"z":7,"outline":[[-7.1,-11.3],[7.8,-11.3],[7.8,-8.8],[-7.1,-8.8]]},{"z":8},{"z":8.95,"outline":[[-7.1,-9.8],[7.8,-9.8],[7.8,-8.8],[-7.1,-8.8]]}]},
+      {"name":"roof hut","box":[-2.2,-20.7,7,0.6,-18.3,8.9]},
+      {"name":"plant","box":[7.6,-16,7,10.5,-14.1,8.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "df32b93052252d2e6b17534fa5d021848544807be00017f055c4cdf8fbe8bfc5",
+      "today": "b1bd6e08bcb072f6967de51f666481b3f341199e85ed05e568222c339c6cb62e",
+      "points": "03d52d61e399ada16494c913d1eb41b4c11e5d9f33b3b738971492b5f7d87f34"
+    },
+    "points": 78152,
+    "today": {
+      "wallM": 0.262,
+      "roofM": 0.117,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 0.077,
+      "roofM": 0.086,
+      "triangles": 104
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

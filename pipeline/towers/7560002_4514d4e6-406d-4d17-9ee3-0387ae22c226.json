@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4514d4e6-406d-4d17-9ee3-0387ae22c226",
+  "lots": ["7560002"],
+  "name": {"text":"Glen Park Recreation Center","source":"OpenStreetMap, way 37180632 (ODbL)"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lobby eave thickness",
+      "value": "0.25 m",
+      "why": "the points show the top of the eave only"
+    },
+    {
+      "what": "north end of the east aisle",
+      "value": "y = -12 m",
+      "why": "a tree hides it; the mapped footprint ends there"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48808.601,22566.31],"angle":11},
+  "pastFootprintM": 1.7,
+  "shape": {
+    "solids": [
+      {"name":"gym west bay","levels":[{"z":0,"rect":[-12.7,0.6,-6.7,21.7]},{"z":5.85},{"z":9.68,"rect":[-12.7,4.2,-6.7,18.3]},{"z":12.3,"rect":[-12.7,11.15,-6.7,11.25]}]},
+      {"name":"gym east bay","levels":[{"z":0,"rect":[14.1,0.6,20.2,21.7]},{"z":5.85},{"z":9.68,"rect":[14.1,4.2,20.2,18.3]},{"z":12.3,"rect":[14.1,11.15,20.2,11.25]}]},
+      {"name":"gym middle","levels":[{"z":0,"rect":[-6.7,0.6,14.1,21.7]},{"z":8.35},{"z":9.68,"rect":[-6.7,4.2,14.1,18.3]},{"z":12.3,"rect":[-6.7,11.15,14.1,11.25]}]},
+      {"name":"gym north shelf","box":[-5.8,21,0,13.5,22.6,3.9]},
+      {"name":"link","levels":[{"z":0,"outline":[[-12.7,-7.4],[22.6,-7.4],[22.6,6.4],[19,6.4],[19,1.5],[-12.7,1.5]]},{"z":5.1}]},
+      {"name":"west lobby","levels":[{"z":0,"rect":[-20.5,-6.1,-12,3.1]},{"z":2.3},{"z":2.3,"rect":[-21.2,-6.6,-12,3.4]},{"z":2.55},{"z":4.9,"rect":[-18.7,-4.1,-12,1.1]}]},
+      {"name":"west lobby wide part","levels":[{"z":0,"rect":[-17.2,-7,-12,6.3]},{"z":2.3},{"z":2.3,"rect":[-17.7,-7.4,-12,6.7]},{"z":2.55},{"z":4.9,"rect":[-17.7,-4,-12,1]}]},
+      {"name":"west lobby top","levels":[{"z":4.5,"rect":[-18.6,-4.1,-11.5,1.1]},{"z":5},{"z":7.65,"rect":[-16.4,-1.55,-11.5,-1.45]}]},
+      {"name":"auditorium","levels":[{"z":0,"rect":[-12.6,-24,0.8,-10.5]},{"z":5.35},{"z":6.3,"rect":[-12.6,-24,-0.15,-10.5]},{"z":12.85,"rect":[-6.45,-24,-6.35,-10.5]}]},
+      {"name":"auditorium north hip","levels":[{"z":0,"rect":[-12.6,-10.5,0.8,-5]},{"z":5.35},{"z":6.3,"rect":[-12.6,-10.5,-0.15,-6.1]},{"z":10.6,"rect":[-8.55,-10.5,-4.3,-10.4]}]},
+      {"name":"north hip dormer","levels":[{"z":4,"rect":[-9.3,-8.5,-3.3,-4.1]},{"z":7.1},{"z":8.2,"rect":[-9.3,-8.5,-3.3,-8.4]}]},
+      {"name":"south block","levels":[{"z":0,"rect":[-14,-30.3,1.3,-21.9]},{"z":5},{"z":10.1,"rect":[-14,-30.1,1.3,-23.8]},{"z":13.5,"rect":[-14,-26.95,1.3,-26.85]}]},
+      {"name":"chimney","box":[0.5,-14,0,2,-11.5,13.6]},
+      {"name":"east aisle","levels":[{"z":0,"rect":[0,-24.6,3.7,-12]},{"z":2.5},{"z":5.3,"rect":[0,-22.6,0.75,-12]}]},
+      {"name":"west aisle","levels":[{"z":0,"rect":[-16.2,-25,-12,-20.2]},{"z":2.5},{"z":5.8,"rect":[-12.8,-23,-12,-20.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2b1fc2b3e03d7fbd7ed5862f9f5ea6cd0d716f619aad795911acfa22e41c3902",
+      "today": "8d431c4a6e6c217feac3843c4f392778c095690fcac7ef743e51c8d9edec00f4",
+      "points": "e323b3397b0e74752b69c9ffe95e0741631407cccef4ade56717e602027373fc"
+    },
+    "points": 151275,
+    "today": {
+      "wallM": 0.537,
+      "roofM": 0.09,
+      "triangles": 480
+    },
+    "model": {
+      "wallM": 0.658,
+      "roofM": 0.093,
+      "triangles": 380
+    },
+    "pastFootprintM": 1.7,
+    "pastSupportM": 0.272,
+    "pastSilentShare": 0
+  }
+}

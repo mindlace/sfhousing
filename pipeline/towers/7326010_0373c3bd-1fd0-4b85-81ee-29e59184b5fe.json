@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0373c3bd-1fd0-4b85-81ee-29e59184b5fe",
+  "lots": ["7326010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the raised edge but not its inner face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45977.851,20271.835],"angle":17.4},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"lower deck","levels":[{"z":0,"rect":[-18.4,-55.8,0,55.9]},{"z":4}]},
+      {"name":"upper deck","levels":[{"z":0,"rect":[-1,-55.8,18.5,55.9]},{"z":5.42}]},
+      {"name":"raised strip","levels":[{"z":0,"rect":[-2.8,-55.8,0.1,55.9]},{"z":6.25}]},
+      {"name":"upper parapet","levels":[{"z":0,"outline":[[-1,-55.8],[18.5,-55.8],[18.5,55.9],[-1,55.9]],"holes":[[[-0.5,-55.4],[18.1,-55.4],[18.1,55.5],[-0.5,55.5]]]},{"z":6.2}]},
+      {"name":"lower parapet","levels":[{"z":0,"outline":[[-18.4,-55.8],[-1,-55.8],[-1,55.9],[-18.4,55.9]],"holes":[[[-18,-55.4],[-1.5,-55.4],[-1.5,55.5],[-18,55.5]]]},{"z":4.6}]},
+      {"name":"block on the upper deck","box":[0,-45.8,5,7.5,-41.3,6.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "976225b4350f8e44b886a4d592745d9134304c43449819791e321750c49046f5",
+      "today": "93c6f632a150711ad044ddc1c310d8337ee15c6a8eb64c7f0d0ea0593d242964",
+      "points": "69fc60b7b1625385de04e6532a4b3f1f97f1396039ce0b02c88b54567cfffe81"
+    },
+    "points": 448576,
+    "today": {
+      "wallM": 0.554,
+      "roofM": 0.203,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.218,
+      "roofM": 0.083,
+      "triangles": 86
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "09fb127d-0099-4bb2-b5cb-32b56a389224",
+  "lots": ["5246052","5246053"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "corner block at the south-east",
+      "value": "solid to 4.1 m",
+      "why": "the points show its roof and some walls, not whether it is open below"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52745.781,23554.767],"angle":-35.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"gable shed","levels":[{"z":0,"outline":[[-49.4,-34.1],[-5,-34.1],[6.7,-34.1],[6.7,28],[-5,28],[-49.4,28]]},{"z":5.5},{"z":9.6,"outline":[[-49.4,-8.244897959183678],[-5,-8.244897959183678],[6.7,-3.25],[6.7,-3.1500000000000004],[-5,1.893877551020413],[-49.4,1.893877551020413]]},{"z":10.4,"outline":[[-49.4,-3.25],[-5.3,-3.25],[-5,-3.23],[-5,-3.1700000000000004],[-5.3,-3.1500000000000004],[-49.4,-3.1500000000000004]]}]},
+      {"name":"flat hall","levels":[{"z":0,"rect":[6.5,-20.2,47,33.6]},{"z":7.2}]},
+      {"name":"north bay","box":[6.7,33.4,0,47,39,5.6]},
+      {"name":"east fire wall","box":[46.6,-20.2,0,47,33.6,9]},
+      {"name":"south offices","levels":[{"z":0,"outline":[[6.7,-32.6],[15.8,-32.6],[15.8,-28.5],[40.2,-28.5],[40.2,-20],[6.7,-20]]},{"z":8.6}]},
+      {"name":"stair slope","levels":[{"z":0,"rect":[40,-28.5,43.2,-20]},{"z":7.7},{"z":8.6,"rect":[40,-28.5,40.1,-20]}]},
+      {"name":"entry","box":[43,-28.5,0,47,-20,5.2]},
+      {"name":"corner","box":[42.2,-34,0,47,-28.3,4.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a9e966bf5e4499dcc0cd007fe40e2057947f0a7d23a949c598c3311fcd5060fc",
+      "today": "ace29e13550ff1759774adc83ba326d1c9c4622227dbb6eda46fa037bb3fd2d7",
+      "points": "0c856ac62a8bc71286bb1f04d165a995587efd79e4f35b9016ea54345070c5b6"
+    },
+    "points": 405515,
+    "today": {
+      "wallM": 0.361,
+      "roofM": 0.616,
+      "triangles": 794
+    },
+    "model": {
+      "wallM": 0.25,
+      "roofM": 0.154,
+      "triangles": 132
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

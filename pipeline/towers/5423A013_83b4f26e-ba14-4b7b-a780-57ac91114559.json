@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "83b4f26e-ba14-4b7b-a780-57ac91114559",
+  "lots": ["5423A013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the north west annex",
+      "value": "solid to the ground",
+      "why": "the points show its roof and few of its walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52505.23,21657.169],"angle":-14.5},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"south gable","levels":[{"z":0,"outline":[[-29.9,-17],[24.94,-18.2],[30.23,-4.2],[-29.9,-2.7]]},{"z":5.1},{"z":7.75,"outline":[[-29.9,-9.55],[27.64,-11.05],[27.68,-10.95],[-29.9,-9.45]]}]},
+      {"name":"north gable","levels":[{"z":0,"outline":[[-29.9,-5.9],[29.02,-7.4],[37.14,14.1],[-29.9,14]]},{"z":3.9},{"z":7.75,"outline":[[-29.9,4.55],[32.95,3],[32.99,3.1],[-29.9,4.65]]}]},
+      {"name":"strip of the hall next door","levels":[{"z":0,"outline":[[-25.3,14],[37.1,14.1],[37.5,15.2],[-25.3,16.8]]},{"z":7.6},{"z":8.4,"outline":[[-25.3,16.7],[37.45,15.1],[37.5,15.2],[-25.3,16.8]]}]},
+      {"name":"party wall","levels":[{"z":0,"outline":[[-25.3,13.9],[37.1,14],[37.2,14.35],[-25.3,14.25]]},{"z":8.6}]},
+      {"name":"north west annex","box":[-34,13.8,0,-25.3,16.8,5.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a4e61f8b6e7f10b97150f3798416cd8686bce29412fcab697fb6c5b02eac3b98",
+      "today": "6c0ae6e6f92b882895244e78c3cadabe9c09a8ddeb8cf9c456d8d73d4c9d21ae",
+      "points": "c49b4faab3a14c4253b16e4ecda8c7ec9cbf7decc2419751a7e6ae3835b5e579"
+    },
+    "points": 138568,
+    "today": {
+      "wallM": 0.529,
+      "roofM": 0.905,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.146,
+      "triangles": 100
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

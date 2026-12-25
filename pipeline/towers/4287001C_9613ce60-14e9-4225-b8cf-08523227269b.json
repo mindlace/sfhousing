@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9613ce60-14e9-4225-b8cf-08523227269b",
+  "lots": ["4287001C","4287004","4287005","4287008"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "sign frame under the platform",
+      "value": "one solid 0.8 m thick",
+      "why": "The points show the sign and its platform from above, not the posts that carry them."
+    },
+    {
+      "what": "sign platform thickness",
+      "value": "0.3 m",
+      "why": "The points show its top only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52789.176,24004.532],"angle":4.8},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.1,-15.2,15.3,15.1]},{"z":5.2},{"z":5.2,"rect":[-14.8,-14.9,14.9,15.1]},{"z":5.6,"rect":[-6,-14.9,6,15.1]},{"z":5.9,"rect":[-0.05,-14.9,0.05,15.1]}]},
+      {"name":"east parapet","box":[14.9,-15.2,5,15.3,15.1,5.9]},
+      {"name":"south parapet","box":[-15.1,-15.2,5,15.3,-14.8,5.9]},
+      {"name":"sign platform","box":[-14.5,-14.5,9,-11.8,-6.2,9.3]},
+      {"name":"roof sign","box":[-13.6,-14.6,9.2,-12.4,-7,13.2]},
+      {"name":"sign frame","box":[-13.4,-13.9,5,-12.6,-7.7,9.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cb4be219c96478874261cd6777388d418ebbe5e13fd3fade1a4a1cb7ce86dcb9",
+      "today": "36246ea85ea999c2e6852fdefa2342ae27b09a03331ec8a93847ba2186e41aab",
+      "points": "0af0d3ae05514de416f2c98c616d9b08811d03a07257c4cc3663543ad23a30bd"
+    },
+    "points": 69884,
+    "today": {
+      "wallM": 0.291,
+      "roofM": 0.327,
+      "triangles": 74
+    },
+    "model": {
+      "wallM": 0.239,
+      "roofM": 0.1,
+      "triangles": 100
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

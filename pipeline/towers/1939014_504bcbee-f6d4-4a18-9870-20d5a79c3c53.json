@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "504bcbee-f6d4-4a18-9870-20d5a79c3c53",
+  "lots": ["1939014","1939018"],
+  "name": {"text":"Torpedo Storehouse (Building 262)","source":"National Park Service, National Register of Historic Places, 08000086, https://npgallery.nps.gov/AssetDetail/NRIS/08000086"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof under the bridge deck",
+      "value": "one straight gable from end to end",
+      "why": "the deck hides parts of the roof from the LiDAR; the parts seen on both sides line up"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55985.37,31188.789],"angle":-43.6},
+  "pastFootprintM": 6.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-24.3,-18],[24.8,-18],[24.8,4.9],[-24.3,4.9]]},{"z":7.75},{"z":12.3,"outline":[[-24.3,-6.6],[24.8,-6.6],[24.8,-6.5],[-24.3,-6.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d9e2e9868e5b097056ee04dd5f2df817ed0559991ec7f164a6dbb39c8337410c",
+      "today": "7c17b2089517f848bf71bc605e71960138d8674cf4319bb30589054213d78e31",
+      "points": "1da592718ad3ab346bba0283448aa922aef95033fceb6f06f4252aae703def24"
+    },
+    "points": 229802,
+    "today": {
+      "wallM": 3.929,
+      "roofM": 4.568,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 3.204,
+      "roofM": 4.37,
+      "triangles": 20
+    },
+    "pastFootprintM": 6.7,
+    "pastSupportM": 0.809,
+    "pastSilentShare": 0.31
+  }
+}

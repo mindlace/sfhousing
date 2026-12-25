@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bb41c612-223a-4eec-b02e-746fec471977",
+  "lots": ["4167009","4167010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls against the neighbours",
+      "value": "straight down to the ground",
+      "why": "The adjoining buildings hide the lower walls from the survey."
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.4 m",
+      "why": "The points show the wall 1.2 m behind the roof edge, not the underside of the eave."
+    },
+    {
+      "what": "plant",
+      "value": "solid boxes",
+      "why": "The points show tops of ducts and units only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52952.339,24820.976],"angle":4.3},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"low west hall","box":[-13.05,-16.1,0,-6.5,14.9,6]},
+      {"name":"low west parapet","box":[-13.05,-16.1,5,-12.75,14.9,7.6]},
+      {"name":"main hall walls","box":[-6.9,-16.1,0,11.2,14.9,8.6]},
+      {"name":"main roof with eaves","levels":[{"z":8.4,"rect":[-7.4,-16.1,12.45,16.1]},{"z":8.8},{"z":9.25,"rect":[5.2,-16.1,5.3,9]}]},
+      {"name":"deeper eave, north-west","box":[-8.25,5.8,8.4,-7,16.1,8.8]},
+      {"name":"plant west","box":[0.2,-4.5,8.5,2.7,1.9,10.55]},
+      {"name":"plant north","box":[2.5,0.4,8.5,5.3,1.9,10.5]},
+      {"name":"plant south-west","box":[0.7,-7.1,8.5,2.4,-4,11.65]},
+      {"name":"plant east","box":[3.3,-5.7,8.5,5.2,-1.2,11.1]},
+      {"name":"plant south","box":[2.2,-7.6,8.5,4.8,-5.5,10.2]},
+      {"name":"unit on the low roof","box":[-10.2,-8.5,5,-8.6,-2,7.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "87c55e96d435f9ce649d7b2211ece12a0cc91dfc4f482832c292bdf5921dede4",
+      "today": "5a2fec546a80165e30088f02eaeacf84ed84870a93ea98341710dfd4d73db894",
+      "points": "d6c1ebd15b1a9df85f1dd634cef7522e1c2493a29b2706975d515914694511bb"
+    },
+    "points": 58815,
+    "today": {
+      "wallM": 0.685,
+      "roofM": 0.156,
+      "triangles": 274
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.081,
+      "triangles": 174
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

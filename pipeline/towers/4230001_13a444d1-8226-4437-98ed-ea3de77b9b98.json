@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "13a444d1-8226-4437-98ed-ea3de77b9b98",
+  "lots": ["4230001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53432.515,24489.978],"angle":4.3},
+  "pastFootprintM": 2.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-22.8,-12.4],[13.1,-12.4],[13.1,12.4],[-22.8,12.4]]},{"z":6.2,"outline":[[-22.8,-12.4],[13.1,-12.4],[13.1,12.4],[-22.8,12.4]]},{"z":7.2,"outline":[[-22.8,-0.25],[13.1,-0.25],[13.1,-0.15],[-22.8,-0.15]]}]},
+      {"name":"east end","levels":[{"z":0,"outline":[[13.1,-11.1],[23.9,-11.1],[23.9,11.1],[13.1,11.1]]},{"z":6.31,"outline":[[13.1,-11.1],[23.9,-11.1],[23.9,11.1],[13.1,11.1]]},{"z":7.2,"outline":[[13.1,-0.25],[23.9,-0.25],[23.9,-0.15],[13.1,-0.15]]}]},
+      {"name":"loading dock canopy","box":[-25.4,-7.9,2.58,-22.8,4.6,2.88]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6564e3d70add79e37f3a171072673537626508339f03fdfb4fb2fa3357815fda",
+      "today": "e78ec260a8c3aabaaf9743cb3b5fc62dbc6ba97ba2d4a405742aef7941fa696e",
+      "points": "1908d8a79febe0944d63b0296f8d19adccd9fc0e66513cac3583c5610118f5fb"
+    },
+    "points": 105540,
+    "today": {
+      "wallM": 0.408,
+      "roofM": 0.076,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.258,
+      "roofM": 0.053,
+      "triangles": 58
+    },
+    "pastFootprintM": 2.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

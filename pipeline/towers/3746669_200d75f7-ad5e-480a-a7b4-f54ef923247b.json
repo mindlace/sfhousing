@@ -1,0 +1,82 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "200d75f7-ad5e-480a-a7b4-f54ef923247b",
+  "lots": ["3746669"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m, 0.3 m on the upper penthouse",
+      "why": "the points give its two faces only roughly"
+    },
+    {
+      "what": "plant and coolers solid down to the roof",
+      "value": "boxes",
+      "why": "the points show their tops, not what is open below"
+    },
+    {
+      "what": "court mouth beam",
+      "value": "26.0 to 28.2 m, 0.4 m thick",
+      "why": "the aerial shows the roof edge going on across it; its underside is read from few points"
+    },
+    {
+      "what": "corner terrace outer edge without its low rail",
+      "value": "open at 24.0 m",
+      "why": "a rail is too thin to draw"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53183.437,28232.21],"angle":44.9},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"court floor","box":[8,-36.1,0,14,-31.2,17.6]},
+      {"name":"terrace","box":[22,-36.1,0,42.4,-29.8,24]},
+      {"name":"block","levels":[{"z":0,"outline":[[-41.5,-36.1],[8.6,-36.1],[8.6,-31.8],[13.4,-31.8],[13.4,-36.1],[22.7,-36.1],[22.7,-30.4],[42.4,-30.4],[42.4,35.4],[-41.5,35.4]]},{"z":27.2}]},
+      {"name":"roof parapet","levels":[{"z":26.5,"outline":[[-41.5,-36.1],[8.6,-36.1],[8.6,-31.8],[13.4,-31.8],[13.4,-36.1],[22.7,-36.1],[22.7,-30.4],[42.4,-30.4],[42.4,35.4],[-41.5,35.4]],"holes":[[[-41.1,-35.7],[8.2,-35.7],[8.2,-31.400000000000002],[13.8,-31.400000000000002],[13.8,-35.7],[22.3,-35.7],[22.3,-30],[42,-30],[42,35],[-41.1,35]]]},{"z":28.2}]},
+      {"name":"beam over the court mouth","box":[8.4,-36.1,26,13.6,-35.7,28.2]},
+      {"name":"atrium roof","levels":[{"z":27,"rect":[-35.2,-0.9,-13.4,14.4]},{"z":30.1},{"z":31.2,"rect":[-32.4,1.6,-16.2,11.9]},{"z":31.9,"rect":[-29.4,4,-19.2,9.5]}]},
+      {"name":"penthouse, west slope","levels":[{"z":27,"rect":[-10.2,-7.9,7.8,16.3]},{"z":31.1},{"z":31.8,"rect":[7.7,-7.9,7.8,16.3]}]},
+      {"name":"penthouse, east slope","levels":[{"z":27,"rect":[7.2,-7.9,13.8,7.3]},{"z":30.8},{"z":31.8,"rect":[7.2,-7.9,7.3,7.3]}]},
+      {"name":"upper penthouse","box":[0.2,-8.4,30,7.9,7.8,34]},
+      {"name":"upper penthouse parapet","levels":[{"z":33.5,"rect":[0.2,-8.4,7.9,7.8],"holes":[[[0.5,-8.1],[7.6,-8.1],[7.6,7.5],[0.5,7.5]]]},{"z":34.8}]},
+      {"name":"top plant","box":[1,-5.8,33,7,5,36.6]},
+      {"name":"plant house NW","box":[-19.2,26.4,27,-8.3,35.1,31.6]},
+      {"name":"plant house N","box":[16.1,26.4,27,27,35.1,31.6]},
+      {"name":"plant house E","box":[16,-22.3,27,27,-13.7,31.6]},
+      {"name":"stair house E","box":[35.5,-6.7,27,42.2,-0.1,31.2]},
+      {"name":"stair house S","box":[-26.2,-35.8,27,-15.2,-27.2,31.6]},
+      {"name":"stair house S, high part","box":[-25,-35.7,31,-21.8,-30.3,32.4]},
+      {"name":"stair house S, side","box":[-30,-34.3,27,-25.7,-30.2,31.2]},
+      {"name":"cooling tower N","box":[2,23.1,27,7.8,27.8,34.1]},
+      {"name":"cooling tower S","box":[0.1,-20.4,27,7.8,-15.2,33.6]},
+      {"name":"plant N","box":[1,29.5,27,7.2,32.5,29.9]},
+      {"name":"cooler 1","box":[27.3,7,27,35.4,9.8,30]},
+      {"name":"cooler 2","box":[27.3,11,27,35.4,13.8,30]},
+      {"name":"cooler 3","box":[27.3,15,27,35.4,17.7,30]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4bfb7a2e54c83b013008f5e85fabb3c1edd5dc73986b46022fdddf0919e186da",
+      "today": "6bdce71c98437e42367e39240fe4ec4a7eb9c0cb9ac475f9e6f4dbd39f153293",
+      "points": "852a14184e4d8b5f56eecf43e22677a0f8f193ea67f212c4101fa4ff6afaf04d"
+    },
+    "points": 1111657,
+    "today": {
+      "wallM": 0.521,
+      "roofM": 0.939,
+      "triangles": 1302
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.343,
+      "triangles": 462
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

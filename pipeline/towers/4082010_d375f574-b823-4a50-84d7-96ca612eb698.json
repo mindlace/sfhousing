@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d375f574-b823-4a50-84d7-96ca612eb698",
+  "lots": ["4082010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall below the neighbour's roof",
+      "value": "straight down from the parapet",
+      "why": "the adjoining building hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51405.796,25140.603],"angle":4.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"body and low gable roof","levels":[{"z":0,"rect":[-22.3,-5.35,21.8,5.35]},{"z":11.52},{"z":11.52,"rect":[-22.2,-4.7,21.7,4.7]},{"z":12.09,"rect":[-22.2,-0.05,21.7,0.05]}]},
+      {"name":"north parapet","box":[-22.3,4.95,11,21.8,5.35,12.55]},
+      {"name":"south parapet","box":[-22.3,-5.35,11,21.8,-4.95,12.55]},
+      {"name":"west parapet","box":[-22.3,-5.35,11,-21.9,5.35,12.85]},
+      {"name":"east parapet","box":[21.4,-5.35,11,21.8,5.35,12.85]},
+      {"name":"stair penthouse","box":[-1.75,-5.35,11,1.1,-0.9,14.56]},
+      {"name":"penthouse side","box":[1,-5.35,11,2.3,-3.9,14.45]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9d383a41e4913b1d2f75560ade0db641ba0b5a53273bc62934132680f8f51bc7",
+      "today": "059eca8c207be4c395d7c855958e871d098ee26589017f470366c1b72722a1c3",
+      "points": "dcb14a8c6346fdbcafcdb18d0c16cf2dd58aa8bcd9e0a5a014fd391b6ed52bed"
+    },
+    "points": 57223,
+    "today": {
+      "wallM": 1.071,
+      "roofM": 0.879,
+      "triangles": 182
+    },
+    "model": {
+      "wallM": 1.061,
+      "roofM": 0.664,
+      "triangles": 102
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4130a59d-ffd7-4d10-8128-8054b6fd7b22",
+  "lots": ["4602A016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "corner cladding",
+      "value": "solid down to the ground",
+      "why": "the points show its outer face and top, little below 2 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54112.896,22686.404],"angle":-35.5},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"parapet","levels":[{"z":0,"outline":[[-21.1,-17.2],[21.9,-17.2],[21.9,17.25],[-21.1,17.25]],"holes":[[[-20.6,-16.7],[21.4,-16.7],[21.4,16.75],[-20.6,16.75]]]},{"z":7.55}]},
+      {"name":"hall","levels":[{"z":0,"outline":[[-20.8,-16.9],[21.6,-16.9],[21.6,16.95],[-20.8,16.95]]},{"z":6.64,"outline":[[-20.8,-16.9],[21.6,-16.9],[21.6,16.95],[-20.8,16.95]]},{"z":7.3,"outline":[[-13,2.95],[14,2.95],[14,3.05],[-13,3.05]]}]},
+      {"name":"corner-cladding","levels":[{"z":0,"outline":[[-21.85,6],[-20.9,6],[-20.9,17],[-10,17],[-10,17.95],[-21.85,17.95]]},{"z":7.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9115f07529a1dac508f885004867d32e30d94348b9728c813d1542aed9163920",
+      "today": "b624eb4c8d4182d70097fcd813f2e67f39175e05814518623aecf8e8a72fa898",
+      "points": "3228fb21069cebd1ffcf3b011c3d6cdb7d91a4be444cb61849deb7923d435e3a"
+    },
+    "points": 115084,
+    "today": {
+      "wallM": 0.482,
+      "roofM": 0.23,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.211,
+      "roofM": 0.07,
+      "triangles": 64
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.098,
+    "pastSilentShare": 0
+  }
+}

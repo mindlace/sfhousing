@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "34e55310-7309-460c-b1e1-ab90b59a93ec",
+  "lots": ["3774013","3774074"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "x -12.8 m",
+      "why": "it stands against the taller neighbour, whose wall is all the points show"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53131.611,27720.941],"angle":44.9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-12.8,-12.2],[13.6,-12.2],[13.6,12],[-12.8,12]]},{"z":14.5},{"z":14.5,"outline":[[-12.8,-12.2],[13.6,-12.2],[13.6,12],[-12.8,12]],"holes":[[[-12.3,-11.7],[13.1,-11.7],[13.1,11.3],[-12.3,11.3]]]},{"z":15.35}]},
+      {"name":"plant west","box":[-10.5,-7.8,14,0,-4.3,17.5]},
+      {"name":"plant east","box":[3.9,-7.2,14,9.4,-3.9,17.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3de598a9c090c7d2e8618ac0df5eb0f3db59509b71a0c250d6343fec4359fab2",
+      "today": "d34732675339e2d2b5a490375afaedf4073db225679fce79d1d82f0b2a122733",
+      "points": "f0c6e2284d3d4488a93bff438a1fc4fa40801770e28106c6c33452550cc1d9af"
+    },
+    "points": 67376,
+    "today": {
+      "wallM": 0.273,
+      "roofM": 0.693,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.53,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

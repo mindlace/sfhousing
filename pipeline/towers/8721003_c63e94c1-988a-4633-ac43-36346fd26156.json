@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c63e94c1-988a-4633-ac43-36346fd26156",
+  "lots": ["8721003","8721004","8721017","8722021","8722025"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023",
+    "City aerial 2025"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.4 m",
+      "why": "the points show the top of the roof, not its underside"
+    },
+    {
+      "what": "glass walls behind the eaves",
+      "value": "about 3 m in",
+      "why": "the plaza's points stop there; the glass gives no points"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "terrace edge",
+      "value": "at the eave line, solid below",
+      "why": "the plaza deck runs on past it at the same height"
+    },
+    {
+      "what": "east lower wall",
+      "value": "at x 20 m",
+      "why": "the plaza at 7.6 m covers it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53512.553,26084.527],"angle":5.1},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-9.8,-11.2],[2.9,-11.2],[2.9,-11.8],[18.8,-11.8],[18.8,8.8],[-5.9,8.8],[-5.9,8],[-20,8],[-20,9.4],[-24.3,9.4],[-24.3,-2.2],[-20.3,-2.2],[-20.3,4.4],[-6,4.4]]},{"z":12.6}]},
+      {"name":"lower floor, north","box":[-22,7,0,-4,9,5.4]},
+      {"name":"lower floor, east","box":[17,-4.4,0,20,8.8,7.6]},
+      {"name":"roof","levels":[{"z":12.4,"outline":[[-11.8,-11.4],[3.2,-11.4],[3.2,-4.4],[20.1,-4.4],[20.1,9.1],[-5.4,9.1],[-5.4,9.8],[-24.6,9.8],[-24.6,6.5],[-25.6,6.5],[-25.6,-0.2],[-26.2,-0.2],[-26.2,-4.8],[-17.2,-4.8],[-17.2,3.2],[-8.9,3.2]]},{"z":12.8}]},
+      {"name":"terrace under the eaves, west","levels":[{"z":0,"outline":[[-26.2,-4.8],[-17.2,-4.8],[-17.2,3.2],[-24,3.2],[-24,-0.2],[-26.2,-0.2]]},{"z":5.4}]},
+      {"name":"terrace under the eaves, court","levels":[{"z":0,"outline":[[-11.8,-11.4],[-5,-11.4],[-5,5],[-18,5],[-18,3.2],[-8.9,3.2]]},{"z":5.4}]},
+      {"name":"upper tier","levels":[{"z":11,"outline":[[2.8,-11.8],[18.8,-11.8],[18.8,1.8],[2.8,1.8]]},{"z":12.85},{"z":12.85,"outline":[[2.8,-11.8],[18.8,-11.8],[18.8,1.8],[2.8,1.8]],"holes":[[[3.1,-11.5],[18.5,-11.5],[18.5,1.5],[3.1,1.5]]]},{"z":14.7}]},
+      {"name":"upper tier roof","box":[3,-11.7,12,18.6,-4.3,13.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3830f2c3398a5c2de4daec28c48bd4877a75851d399d6d6982f452c964a53c0b",
+      "today": "9ecd2f4f8acb85a0658519cadc1781455c98751d895db74f60ad805190769024",
+      "points": "2617b0c914dae8fa395830e1c4336b8dc388e9120989ca3fefb80ac60f47e905"
+    },
+    "points": 90719,
+    "today": {
+      "wallM": 0.506,
+      "roofM": 0.265,
+      "triangles": 408
+    },
+    "model": {
+      "wallM": 0.366,
+      "roofM": 0.138,
+      "triangles": 232
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.129,
+    "pastSilentShare": 0
+  }
+}

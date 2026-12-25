@@ -1,0 +1,101 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8fef3d9a-4045-46a8-96e4-4df0de3c8d35",
+  "lots": ["7295004","7295038"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall behind the open southeast side",
+      "value": "x = 18",
+      "why": "ground points run in under the upper deck to about x = 18.5; no point shows the wall"
+    },
+    {
+      "what": "underside of the canopy roof",
+      "value": "15.1 m",
+      "why": "the lowest points on its edge; nothing shows the underside itself"
+    },
+    {
+      "what": "parapet and screen thickness",
+      "value": "0.4 to 0.5 m",
+      "why": "the points show their tops about this wide"
+    },
+    {
+      "what": "southeast block and stair walls down to the ground",
+      "value": "solid",
+      "why": "few points on their lower walls, which are partly glass or open"
+    },
+    {
+      "what": "underside of the north canopy",
+      "value": "5 m",
+      "why": "only its top is measured"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45642.354,21683.964],"angle":-2.5},
+  "pastFootprintM": 4,
+  "shape": {
+    "solids": [
+      {"name":"lower store","levels":[{"z":0,"outline":[[-52.7,-49.5],[-41.5,-49.5],[-41.5,-46.2],[18,-46.2],[18,27.6],[-52.7,27.6]]},{"z":13.9}]},
+      {"name":"lower roof west","levels":[{"z":13,"outline":[[-52.7,-46.2],[11.7,-46.2],[11.7,-2.9],[-52.7,-2.9]]},{"z":13.9},{"z":15,"outline":[[-25,-46.2],[-24.9,-46.2],[-24.9,-2.9],[-25,-2.9]]}]},
+      {"name":"lower roof middle","levels":[{"z":13,"outline":[[-16.6,-46.2],[18,-46.2],[18,-20],[-16.6,-20]]},{"z":13.9},{"z":15.45,"outline":[[17.9,-46.2],[18,-46.2],[18,-20],[17.9,-20]]}]},
+      {"name":"canopy roof","levels":[{"z":15.1,"outline":[[10,-46.2],[27.2,-46.2],[27.2,-17.6],[10,-17.6]]},{"z":16.1,"outline":[[27.1,-46.2],[27.2,-46.2],[27.2,-17.6],[17.5,-17.6]]},{"z":17.4,"outline":[[27.1,-17.7],[27.2,-17.7],[27.2,-17.6],[27.1,-17.6]]}]},
+      {"name":"upper deck","box":[17,-46.2,5.5,25.2,-17.6,8.7]},
+      {"name":"south penthouse","levels":[{"z":13,"outline":[[-31,-46.2],[-12.6,-46.2],[-12.6,-31],[-31,-31]]},{"z":17.3},{"z":17.95,"outline":[[-31,-46.2],[-30.9,-46.2],[-30.9,-31],[-31,-31]]}]},
+      {"name":"southwest box","box":[-48.3,-49.5,13,-41.5,-47,17.3]},
+      {"name":"west screen","box":[-51,-31.5,13,-50.5,-3.1,16.2]},
+      {"name":"southeast stair","levels":[{"z":0,"outline":[[20.4,-51.8],[29.9,-51.8],[29.9,-46],[17.4,-46],[17.4,-49.5],[20.4,-49.5]]},{"z":12}]},
+      {"name":"southeast stair parapet","levels":[{"z":11,"outline":[[20.4,-51.8],[29.9,-51.8],[29.9,-46],[17.4,-46],[17.4,-49.5],[20.4,-49.5]],"holes":[[[20.9,-51.3],[29.4,-51.3],[29.4,-46.5],[17.9,-46.5],[17.9,-49],[20.9,-49]]]},{"z":14}]},
+      {"name":"east block","levels":[{"z":0,"outline":[[17,-10],[51.1,-10],[51.1,-1.2],[52.4,-1.2],[51.8,12],[51.2,24],[50.9,38],[51,53.6],[17,53.6]]},{"z":15.1}]},
+      {"name":"east ledge parapet","levels":[{"z":14,"outline":[[52.4,-1.2],[51.8,12],[51.2,24],[50.9,38],[51,53.6],[28.2,53.6],[28.2,53.2],[50.6,53.2],[50.5,38],[50.8,24],[51.4,12],[51.9,-1.2]]},{"z":16.5}]},
+      {"name":"upper store west","levels":[{"z":13,"outline":[[-49.4,-3.1],[0,-3.1],[0,27.6],[-20,27.6],[-20,25],[-49.4,25]]},{"z":18.75}]},
+      {"name":"upper store","levels":[{"z":0,"outline":[[-5.7,-24.9],[18,-24.9],[18,-20.9],[21,-20.9],[24.2,-18],[24.2,5.6],[48.6,5.6],[48.6,19],[49.5,19],[49.5,49.7],[28.2,49.7],[28.2,53.6],[16.4,53.6],[16.4,49.7],[-5.7,49.7]]},{"z":18.5}]},
+      {"name":"upper roof west","levels":[{"z":17,"outline":[[-5.7,-24.9],[17,-24.9],[17,49.7],[-5.7,49.7]]},{"z":18.5},{"z":19.1,"outline":[[-5.7,-24.9],[-5.6,-24.9],[-5.6,49.7],[-5.7,49.7]]}]},
+      {"name":"upper roof east","levels":[{"z":17,"outline":[[17,5.6],[48.6,5.6],[48.6,49.7],[17,49.7]]},{"z":18.5},{"z":19.25,"outline":[[48.5,5.6],[48.6,5.6],[48.6,49.7],[48.5,49.7]]}]},
+      {"name":"parapet west","box":[-49.4,-3.1,17.5,-48.9,25,20.1]},
+      {"name":"parapet southwest","box":[-49.4,-3.1,17.5,-5.7,-2.6,20.1]},
+      {"name":"parapet northwest","box":[-49.4,24.5,17.5,-20,25,20.1]},
+      {"name":"parapet north step side","box":[-20,24.5,17.5,-19.5,27.6,20.4]},
+      {"name":"parapet north step","box":[-20,27.1,17.5,-5.7,27.6,20.4]},
+      {"name":"parapet middle west","box":[-5.7,-24.9,17.5,-5.2,-2.6,20.1]},
+      {"name":"parapet south","levels":[{"z":17.5,"outline":[[-5.7,-24.9],[18,-24.9],[18,-20.9],[21,-20.9],[24.2,-18],[24.2,-17.3],[20.8,-20.4],[17.5,-20.4],[17.5,-24.4],[-5.7,-24.4]]},{"z":20.1}]},
+      {"name":"parapet north wing west","box":[-5.7,27.1,17.5,-5.2,49.7,20.4]},
+      {"name":"parapet north","box":[-5.7,49.2,17.5,16.4,49.7,20.4]},
+      {"name":"parapet northeast","box":[28.2,49.2,17.5,49.5,49.7,20.4]},
+      {"name":"parapet east","box":[49,19,17.5,49.5,49.7,20.4]},
+      {"name":"parapet east step","box":[48.1,5.6,17.5,48.6,19.5,20.4]},
+      {"name":"parapet east jog","box":[48.1,19,17.5,49.5,19.5,20.4]},
+      {"name":"southeast block","levels":[{"z":0,"outline":[[24,-17.8],[33,-17.8],[51.1,-18.7],[51.1,5.8],[24,5.8]]},{"z":22.2}]},
+      {"name":"southeast block roof","levels":[{"z":21,"outline":[[24,-17.8],[51.1,-17.8],[51.1,5.8],[24,5.8]]},{"z":22.2},{"z":22.85,"outline":[[51,-17.8],[51.1,-17.8],[51.1,5.8],[51,5.8]]}]},
+      {"name":"southeast block parapet","levels":[{"z":21,"outline":[[24,-17.8],[33,-17.8],[51.1,-18.7],[51.1,5.8],[24,5.8]],"holes":[[[24.5,-17.3],[33,-17.3],[50.6,-18.2],[50.6,5.3],[24.5,5.3]]]},{"z":24}]},
+      {"name":"north canopy","box":[9.2,49,5,17,53.5,5.9]},
+      {"name":"cooling towers west","box":[-26.7,-11.5,13,-19.9,-5.5,20.3]},
+      {"name":"cooling towers east","box":[-17.8,-11.5,13,-11.2,-5.5,20.3]},
+      {"name":"plant","box":[13,20.3,18,19.8,23.3,21.9]},
+      {"name":"plant screen","box":[24.2,14.7,18,24.7,27.2,22.6]},
+      {"name":"plant screen return","box":[21.7,26.7,18,24.7,27.2,22.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a8fa3807884553936de740f5bec60e15f5ac549efd3e8d4b69f07c1330cd47f8",
+      "today": "ebbc02a8c2c4c84286879e175c69dfe8121a48368bdd23de081f94a4aaf5c7c0",
+      "points": "484934a5d320df85f40929f3d2f6894d64d977463ba20c3436ac59eddc8779b5"
+    },
+    "points": 905358,
+    "today": {
+      "wallM": 0.454,
+      "roofM": 0.513,
+      "triangles": 1436
+    },
+    "model": {
+      "wallM": 0.181,
+      "roofM": 0.268,
+      "triangles": 612
+    },
+    "pastFootprintM": 4,
+    "pastSupportM": 0.403,
+    "pastSilentShare": 0
+  }
+}

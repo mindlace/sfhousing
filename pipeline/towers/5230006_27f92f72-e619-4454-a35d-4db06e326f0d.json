@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "27f92f72-e619-4454-a35d-4db06e326f0d",
+  "lots": ["5230006","5230016","5230017"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north wall and middle of the east wall",
+      "value": "at the roof edge",
+      "why": "the next buildings stand against them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52605.704,23585.457],"angle":-35.4},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-10.9,-24.25],[11.35,-24.25],[11.35,24.2],[-10.9,24.2]]},{"z":5.25},{"z":6.17,"outline":[[-10.9,-0.05],[11.35,-0.05],[11.35,0.05],[-10.9,0.05]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1e5c02706d702dfb3f98c441edb11ddf0887f97110f645525f88eca472ce9a2f",
+      "today": "0a01ab2420e86a4cfc5141286abe59f01d734a44f8c5eeaad918d71f5add1501",
+      "points": "7f247430508300c296c74ffb94f56e0e209a58b033f283ae622cc309f33b1798"
+    },
+    "points": 102043,
+    "today": {
+      "wallM": 0.278,
+      "roofM": 0.077,
+      "triangles": 96
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.055,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

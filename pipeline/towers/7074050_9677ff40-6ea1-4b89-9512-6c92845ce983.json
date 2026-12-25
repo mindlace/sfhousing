@@ -1,0 +1,74 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9677ff40-6ea1-4b89-9512-6c92845ce983",
+  "lots": ["7074050"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.3 to 0.4 m",
+      "why": "the points show the top and edge of the roofs, not their underside"
+    },
+    {
+      "what": "canopy underside",
+      "value": "6.35 m",
+      "why": "only the top of the canopy has points"
+    },
+    {
+      "what": "canopy west wall",
+      "value": "one wall from end to end, 0.5 m thick",
+      "why": "the points show it only within about 1.5 m of its north and south ends; the roof hides the rest"
+    },
+    {
+      "what": "under the canopy",
+      "value": "open from north to south between the two walls",
+      "why": "no points show a wall across either end, and the roof hides what stands further in"
+    },
+    {
+      "what": "south wall",
+      "value": "solid to the ground 0.6 m behind the roof edge",
+      "why": "few points reach the wall under the eave"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46501.584,20268.665],"angle":0.4},
+  "pastFootprintM": 6.3,
+  "shape": {
+    "solids": [
+      {"name":"classrooms","box":[-34.5,-6.2,0,-28,10.8,5.6]},
+      {"name":"main walls","box":[-29,-10.8,0,34.2,10.8,5.6]},
+      {"name":"west roof","box":[-35.2,-6.5,5.5,-29,11.2,5.9]},
+      {"name":"main roof","box":[-15,-11.4,5.5,34.9,11.4,5.9]},
+      {"name":"hall","box":[-29.6,-13.5,0,-15,10.8,8.5]},
+      {"name":"hall roof","box":[-30.6,-14,8.3,-13.8,11.4,8.65]},
+      {"name":"stack","box":[-15.2,-6.7,8,-14,-3.9,10.3]},
+      {"name":"canopy","levels":[{"z":6.35,"rect":[34.8,-2.7,43.85,11.8]},{"z":6.7},{"z":7.17,"rect":[34.8,-2.7,43.85,-2.6]}]},
+      {"name":"canopy east wall","box":[43.35,-2.6,0,43.75,11.7,6.5]},
+      {"name":"canopy west wall","box":[34.9,-2.6,0,35.4,11.7,6.5]},
+      {"name":"west terrace","box":[-36.3,-7.7,0,-29,11,2.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6af3584599a005d31e53e4124c70e4a548fa73c09a06bff08a69af1a2b51455e",
+      "today": "a0741fb2a1dff121531b47a874bbb10d9640d56c7e4f5cede8ae8857037239cb",
+      "points": "0dfcfa12743d2d6a1b5819b8beab5133680f7951493c1cdbdd0633154abad34c"
+    },
+    "points": 212080,
+    "today": {
+      "wallM": 0.892,
+      "roofM": 0.214,
+      "triangles": 154
+    },
+    "model": {
+      "wallM": 0.167,
+      "roofM": 0.056,
+      "triangles": 200
+    },
+    "pastFootprintM": 6.3,
+    "pastSupportM": 0.101,
+    "pastSilentShare": 0
+  }
+}

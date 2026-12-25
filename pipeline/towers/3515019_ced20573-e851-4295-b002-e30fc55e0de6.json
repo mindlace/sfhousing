@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ced20573-e851-4295-b002-e30fc55e0de6",
+  "lots": ["3515019","3515022","3515027","3515029","3515030","3515031","3515032","3515037"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid below the parking deck",
+      "value": "solid from the ground to the deck",
+      "why": "the lower parking storey is partly open at its sides, and the points do not settle where its walls stand"
+    },
+    {
+      "what": "solid below the ramp",
+      "value": "solid from the ground to the ramp",
+      "why": "the points show only the top of the ramp"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "the points show a narrow rim whose inner face is not settled"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50930.849,26286.254],"angle":-20.4},
+  "pastFootprintM": 1.7,
+  "shape": {
+    "solids": [
+      {"name":"deck","levels":[{"z":0,"outline":[[-9.38,-39.53],[7.86,-36.49],[7.72,-35.7],[21.9,-33.2],[15.13,5.21],[13.35,4.89],[8.65,31.58],[-5,29.1],[-5,35.3],[-17.7,37.3],[-19.2,26.6],[-20.7,26.1]]},{"z":5.7}]},
+      {"name":"ramp","levels":[{"z":0,"outline":[[-5.2,29],[10.5,32],[25.6,30],[26.2,36],[12.6,38.2],[-5.2,35.3]]},{"z":0.1},{"z":2.6,"outline":[[-5.2,29],[10.5,32],[10.6,32],[12.7,38.2],[12.6,38.2],[-5.2,35.3]]},{"z":5.6,"outline":[[-5.2,29],[-5.1,29],[-5,29],[-5,35.3],[-5.1,35.3],[-5.2,35.3]]}]},
+      {"name":"south apron","levels":[{"z":0,"outline":[[8.67,-41.12],[22.46,-38.69],[21.49,-33.17],[7.7,-35.6]]},{"z":4.4},{"z":5.2,"outline":[[7.72,-35.7],[21.5,-33.27],[21.49,-33.17],[7.7,-35.6]]}]},
+      {"name":"parapet 1","levels":[{"z":5.5,"outline":[[-9.38,-39.53],[7.86,-36.49],[7.8,-36.15],[-9.44,-39.19]]},{"z":6.4}]},
+      {"name":"parapet 3","levels":[{"z":5.5,"outline":[[7.72,-35.7],[21.9,-33.2],[21.84,-32.86],[7.66,-35.36]]},{"z":6.4}]},
+      {"name":"parapet 4","levels":[{"z":5.5,"outline":[[21.9,-33.2],[15.13,5.21],[14.79,5.15],[21.56,-33.26]]},{"z":6.4}]},
+      {"name":"parapet 6","levels":[{"z":5.5,"outline":[[13.35,4.89],[8.65,31.58],[8.31,31.52],[13.01,4.83]]},{"z":6.4}]},
+      {"name":"parapet 7","levels":[{"z":5.5,"outline":[[8.65,31.58],[-5,29.1],[-4.94,28.76],[8.71,31.24]]},{"z":6.4}]},
+      {"name":"parapet 9","levels":[{"z":5.5,"outline":[[-5,35.3],[-17.7,37.3],[-17.75,36.95],[-5.05,34.95]]},{"z":6.4}]},
+      {"name":"parapet 10","levels":[{"z":5.5,"outline":[[-17.7,37.3],[-19.2,26.6],[-18.85,26.55],[-17.35,37.25]]},{"z":6.4}]},
+      {"name":"parapet 12","levels":[{"z":5.5,"outline":[[-20.7,26.1],[-9.38,-39.53],[-9.04,-39.47],[-20.36,26.16]]},{"z":6.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "850f7f15a2605086564510a275c4f6ab32752da0829a670b8ecc83c274f5e276",
+      "today": "4a4ceaa45d8aebfe3d4f5ae9723cecf36a25c99a9549b9fb9289302e1f8d52a9",
+      "points": "bad8ec47094920d302b718cc3e9ce32e011331d56ce0fdddf26d3d7a8525d5b5"
+    },
+    "points": 186362,
+    "today": {
+      "wallM": 0.933,
+      "roofM": 0.885,
+      "triangles": 132
+    },
+    "model": {
+      "wallM": 0.652,
+      "roofM": 0.845,
+      "triangles": 198
+    },
+    "pastFootprintM": 1.7,
+    "pastSupportM": 0.202,
+    "pastSilentShare": 0.01
+  }
+}

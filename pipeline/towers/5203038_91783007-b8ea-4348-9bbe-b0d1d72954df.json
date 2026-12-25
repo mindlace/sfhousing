@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "91783007-b8ea-4348-9bbe-b0d1d72954df",
+  "lots": ["5203038"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the tops only as a thin line"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53751.695,23346.589],"angle":-35.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"west part","levels":[{"z":0,"rect":[-22.7,-18.15,-5.2,15.1]},{"z":5.15},{"z":6.25,"rect":[-22.7,-4.5,-5.2,15.1]},{"z":6.7,"rect":[-22.7,15,-5.2,15.1]}]},
+      {"name":"east part","levels":[{"z":0,"rect":[-5.2,-12.15,24.9,15.1]},{"z":5.63},{"z":6.25,"rect":[-5.2,-4.5,24.9,15.1]},{"z":6.7,"rect":[-5.2,15,24.9,15.1]}]},
+      {"name":"south parapet","box":[-22.7,-18.15,4,-5.2,-17.75,6.1]},
+      {"name":"wing parapet","box":[-5.6,-18.15,4,-5.2,-12.15,6.3]},
+      {"name":"west parapet, south","box":[-22.7,-18.15,4,-22.4,-6,6.2]},
+      {"name":"west parapet, north","box":[-22.7,-6,4,-22.4,15.1,7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "64600e76a456cffd72ab6ab9afac762d06dd5fb17ca8f908ba08a9ae8b48a472",
+      "today": "9d40cdafa91f37f43454a8e7e4016bbb750dcc73cdd3443e35e33bd42fbb1fae",
+      "points": "ae48c77c6da7ab0921248af4399c21fef1899d88ec2f9a3fd1799a9b61705965"
+    },
+    "points": 100919,
+    "today": {
+      "wallM": 0.183,
+      "roofM": 0.147,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.099,
+      "roofM": 0.093,
+      "triangles": 66
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

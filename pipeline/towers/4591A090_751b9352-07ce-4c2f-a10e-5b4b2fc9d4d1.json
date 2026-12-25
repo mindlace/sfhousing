@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "751b9352-07ce-4c2f-a10e-5b4b2fc9d4d1",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show the top of the eave only"
+    },
+    {
+      "what": "porch",
+      "value": "solid to the ground",
+      "why": "the points show its roof, its front line and its steps, not how open it is"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55201.251,21786.752],"angle":-35.5},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-29.1,-5.8,29.5,5.5]},{"z":8.1}]},
+      {"name":"roof","levels":[{"z":7.9,"rect":[-29.3,-6.8,29.7,6.7]},{"z":8.2},{"z":8.8,"rect":[-29.3,-0.05,29.7,0.05]}]},
+      {"name":"porch","levels":[{"z":0,"rect":[-4.6,5,5,7.4]},{"z":4.65},{"z":5.5,"rect":[0.15,5,0.25,7.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e7e4151425781e8c838d746265e9f9677ff23ac0e1e070d238fe31f89e9fbc72",
+      "today": "9cd884173a44168f346248794a63418833bee8047ec99a4fb16d2470c117099e",
+      "points": "e6f7b73da951d38f55dadecfbaafd5426b78de35f3107a033e824a9dbe1e8432"
+    },
+    "points": 66032,
+    "today": {
+      "wallM": 0.67,
+      "roofM": 0.121,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.129,
+      "roofM": 0.031,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

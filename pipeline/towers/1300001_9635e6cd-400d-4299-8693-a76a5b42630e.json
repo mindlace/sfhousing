@@ -1,0 +1,110 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9635e6cd-400d-4299-8693-a76a5b42630e",
+  "lots": ["1300001"],
+  "name": {"text":"Walt Disney Family Museum","source":"https://en.wikipedia.org/wiki/Walt_Disney_Family_Museum"},
+  "sources": [
+    "LiDAR",
+    "City aerial"
+  ],
+  "guesses": [
+    {
+      "what": "porch posts and their spacing",
+      "value": "0.4 m posts about 3.7 m apart",
+      "why": "the points show an open front under the porch roof but do not settle single posts"
+    },
+    {
+      "what": "eave and porch roof thickness",
+      "value": "0.25 to 0.3 m",
+      "why": "the underside is not seen"
+    },
+    {
+      "what": "courtyard infill west wall",
+      "value": "x -18.0, under the roof edge",
+      "why": "few points return from the wall; it is on the mapped footprint"
+    },
+    {
+      "what": "side entrances under the small west roofs",
+      "value": "solid to the ground",
+      "why": "points gather there at every height but do not show openings"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47233.253,29701.854],"angle":-31.1},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"brick walls","levels":[{"z":0,"outline":[[-18.9,-21],[-9.1,-21],[-9.1,-19.8],[1,-19.8],[1,-22.9],[15.6,-22.9],[15.6,-10],[14.6,-10],[14.6,10],[15.6,10],[15.6,22.9],[1,22.9],[1,19.8],[-9.1,19.8],[-9.1,21],[-18.9,21],[-18.9,10],[1.8,10],[1.8,-10],[-18.9,-10]]},{"z":10.2}]},
+      {"name":"courtyard infill","box":[-18,-10.2,0,2,10.2,9.2]},
+      {"name":"infill raised roof","box":[-2.8,5.4,9,2,10.2,9.9]},
+      {"name":"lift and stair block","box":[-2.5,-10.9,9,8.3,-5.6,15.6]},
+      {"name":"main roof","levels":[{"z":10.1,"rect":[1,-16.5,15.6,16.5]},{"z":10.4},{"z":15.75,"rect":[8.25,-16.5,8.35,16.5]}]},
+      {"name":"north end roof","levels":[{"z":10.1,"rect":[0.2,9.3,16.4,23.8]},{"z":10.4},{"z":15.75,"rect":[7.5,16.5,9.1,16.6]}]},
+      {"name":"north wing roof","levels":[{"z":10.1,"rect":[-14.2,9.4,8,20.6]},{"z":10.4},{"z":14.5,"rect":[-14.2,14.95,8,15.05]}]},
+      {"name":"north wing end roof","levels":[{"z":10.1,"rect":[-19.8,9.4,-8.6,21.7]},{"z":10.4},{"z":14.5,"rect":[-14.25,14.95,-14.15,16.15]}]},
+      {"name":"north front dormer","levels":[{"z":10.5,"rect":[9.5,2.4999999999999996,14.8,7.699999999999999]},{"z":12.7},{"z":14.5,"rect":[9.5,5.05,14.8,5.1499999999999995]}]},
+      {"name":"north end front dormer","levels":[{"z":10.5,"rect":[9.5,13.9,15.8,19.1]},{"z":12.7},{"z":14.5,"rect":[9.5,16.45,15.8,16.55]}]},
+      {"name":"north end dormer","levels":[{"z":10.5,"rect":[6.000000000000001,18,10.600000000000001,22.7]},{"z":12.6},{"z":14.2,"rect":[8.25,18,8.350000000000001,22.7]}]},
+      {"name":"north wing outer dormer 1","levels":[{"z":10.5,"rect":[-14.2,15.6,-11,21.1]},{"z":12.4},{"z":13.5,"rect":[-12.65,15.6,-12.549999999999999,21.1]}]},
+      {"name":"north wing outer dormer 2","levels":[{"z":10.5,"rect":[-8.6,15.6,-5.4,20]},{"z":12.4},{"z":13.5,"rect":[-7.05,15.6,-6.95,20]}]},
+      {"name":"north wing outer dormer 3","levels":[{"z":10.5,"rect":[-3.1,15.6,0.10000000000000009,20]},{"z":12.4},{"z":13.5,"rect":[-1.55,15.6,-1.45,20]}]},
+      {"name":"north wing inner dormer 1","levels":[{"z":10.5,"rect":[-14.5,10,-11.3,14.6]},{"z":12.4},{"z":13.5,"rect":[-12.950000000000001,10,-12.85,14.6]}]},
+      {"name":"north wing inner dormer 2","levels":[{"z":10.5,"rect":[-8.6,10,-5.4,14.6]},{"z":12.4},{"z":13.5,"rect":[-7.05,10,-6.95,14.6]}]},
+      {"name":"north wing end dormer","levels":[{"z":10.5,"rect":[-19,13.9,-13.8,17.1]},{"z":12.3},{"z":13.4,"rect":[-19,15.45,-13.8,15.55]}]},
+      {"name":"north porch roof","levels":[{"z":5.25,"rect":[14.4,6.8,19,23]},{"z":5.5},{"z":6.5,"rect":[14.4,9.5,15.5,20]}]},
+      {"name":"north porch floor","box":[14.4,6.8,0,18.6,22.8,1.5]},
+      {"name":"north porch post 1","box":[18.1,7.1,1.4,18.5,7.5,5.4]},
+      {"name":"north porch post 2","box":[18.1,10.8,1.4,18.5,11.2,5.4]},
+      {"name":"north porch post 3","box":[18.1,14.600000000000001,1.4,18.5,15,5.4]},
+      {"name":"north porch post 4","box":[18.1,18.400000000000002,1.4,18.5,18.8,5.4]},
+      {"name":"north porch post 5","box":[18.1,22.2,1.4,18.5,22.599999999999998,5.4]},
+      {"name":"north side entrance","levels":[{"z":0,"rect":[-20.3,18.3,-18.5,20.7]},{"z":5.5},{"z":6.4,"rect":[-18.95,18.3,-18.5,20.7]}]},
+      {"name":"south end roof","levels":[{"z":10.1,"rect":[0.2,-23.8,16.4,-9.3]},{"z":10.4},{"z":15.75,"rect":[7.5,-16.6,9.1,-16.5]}]},
+      {"name":"south wing roof","levels":[{"z":10.1,"rect":[-14.2,-20.6,8,-9.4]},{"z":10.4},{"z":14.5,"rect":[-14.2,-15.05,8,-14.95]}]},
+      {"name":"south wing end roof","levels":[{"z":10.1,"rect":[-19.8,-21.7,-8.6,-9.4]},{"z":10.4},{"z":14.5,"rect":[-14.25,-16.15,-14.15,-14.95]}]},
+      {"name":"south front dormer","levels":[{"z":10.5,"rect":[9.5,-7.699999999999999,14.8,-2.4999999999999996]},{"z":12.7},{"z":14.5,"rect":[9.5,-5.1499999999999995,14.8,-5.05]}]},
+      {"name":"south end front dormer","levels":[{"z":10.5,"rect":[9.5,-19.1,15.8,-13.9]},{"z":12.7},{"z":14.5,"rect":[9.5,-16.55,15.8,-16.45]}]},
+      {"name":"south end dormer","levels":[{"z":10.5,"rect":[6.000000000000001,-22.7,10.600000000000001,-18]},{"z":12.6},{"z":14.2,"rect":[8.25,-22.7,8.350000000000001,-18]}]},
+      {"name":"south wing outer dormer 1","levels":[{"z":10.5,"rect":[-14.2,-21.1,-11,-15.6]},{"z":12.4},{"z":13.5,"rect":[-12.65,-21.1,-12.549999999999999,-15.6]}]},
+      {"name":"south wing outer dormer 2","levels":[{"z":10.5,"rect":[-8.6,-20,-5.4,-15.6]},{"z":12.4},{"z":13.5,"rect":[-7.05,-20,-6.95,-15.6]}]},
+      {"name":"south wing outer dormer 3","levels":[{"z":10.5,"rect":[-3.1,-20,0.10000000000000009,-15.6]},{"z":12.4},{"z":13.5,"rect":[-1.55,-20,-1.45,-15.6]}]},
+      {"name":"south wing inner dormer 1","levels":[{"z":10.5,"rect":[-14.5,-14.6,-11.3,-10]},{"z":12.4},{"z":13.5,"rect":[-12.950000000000001,-14.6,-12.85,-10]}]},
+      {"name":"south wing inner dormer 2","levels":[{"z":10.5,"rect":[-8.6,-14.6,-5.4,-10]},{"z":12.4},{"z":13.5,"rect":[-7.05,-14.6,-6.95,-10]}]},
+      {"name":"south wing end dormer","levels":[{"z":10.5,"rect":[-19,-17.1,-13.8,-13.9]},{"z":12.3},{"z":13.4,"rect":[-19,-15.55,-13.8,-15.45]}]},
+      {"name":"south porch roof","levels":[{"z":5.25,"rect":[14.4,-23,19,-6.8]},{"z":5.5},{"z":6.5,"rect":[14.4,-20,15.5,-9.5]}]},
+      {"name":"south porch floor","box":[14.4,-22.8,0,18.6,-6.8,1.5]},
+      {"name":"south porch post 1","box":[18.1,-7.5,1.4,18.5,-7.1,5.4]},
+      {"name":"south porch post 2","box":[18.1,-11.2,1.4,18.5,-10.8,5.4]},
+      {"name":"south porch post 3","box":[18.1,-15,1.4,18.5,-14.600000000000001,5.4]},
+      {"name":"south porch post 4","box":[18.1,-18.8,1.4,18.5,-18.400000000000002,5.4]},
+      {"name":"south porch post 5","box":[18.1,-22.599999999999998,1.4,18.5,-22.2,5.4]},
+      {"name":"south side entrance","levels":[{"z":0,"rect":[-20.3,-20.7,-18.5,-18.3]},{"z":5.5},{"z":6.4,"rect":[-18.95,-20.7,-18.5,-18.3]}]},
+      {"name":"middle porch roof","levels":[{"z":5.25,"rect":[13.9,-7,18,7]},{"z":5.5},{"z":6.5,"rect":[13.9,-7,14.5,7]}]},
+      {"name":"middle porch floor","box":[13.9,-7,0,17.6,7,1.4]},
+      {"name":"middle porch post 1","box":[17.1,-3.8000000000000003,1.3,17.5,-3.4,5.4]},
+      {"name":"middle porch post 2","box":[17.1,-0.2,1.3,17.5,0.2,5.4]},
+      {"name":"middle porch post 3","box":[17.1,3.4,1.3,17.5,3.8000000000000003,5.4]},
+      {"name":"courtyard dormer","levels":[{"z":10.5,"rect":[1.7,2.5,7,7.7]},{"z":12.7},{"z":14.5,"rect":[1.7,5.05,7,5.15]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "062c9cb1047bf350603c756d43348ac3633f6c5e0deb3171ba7a8e962cd447ae",
+      "today": "46056d6b46336250ef2ea14a912add51581ed2232ee2c113272a06f5bdd5e1b8",
+      "points": "1cc429c9f14aaa5b8bad48ee25a3a299fe81cb7b9b7e864864723a7a8e46ac70"
+    },
+    "points": 181005,
+    "today": {
+      "wallM": 0.729,
+      "roofM": 0.673,
+      "triangles": 1672
+    },
+    "model": {
+      "wallM": 0.186,
+      "roofM": 0.145,
+      "triangles": 1092
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

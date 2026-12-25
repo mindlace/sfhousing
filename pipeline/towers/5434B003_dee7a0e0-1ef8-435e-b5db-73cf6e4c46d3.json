@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "dee7a0e0-1ef8-435e-b5db-73cf6e4c46d3",
+  "lots": ["5434B003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "straight down from the roof edge",
+      "why": "the neighbour stands against it"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the points on its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52462.86,21599.438],"angle":-16.3},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.1,-22.8],[6.5,-22.8],[15,-22.8],[15,-3],[15,6],[15,22.3],[5,22.3],[-7,22.3],[-15.1,22.3]]},{"z":6.4},{"z":6.6,"outline":[[-14.6,-22.7],[6.5,-22.7],[12.3,-13],[14.6,-3],[14.6,6],[10.5,16.5],[5,21.5],[-7,21.5],[-14.8,15]]},{"z":6.9,"outline":[[-11.5,-21],[-7,-21],[1,-14],[9,-5],[9.5,3],[3,15],[-4,15],[-11,10],[-12,-5]]},{"z":7.13,"outline":[[-10.3,-9.5],[-7,-9.5],[-3,-7.5],[0,-5],[1.5,2.5],[-1,7.5],[-4,7.5],[-9.5,5],[-10.5,-4]]}]},
+      {"name":"street and side walls with their parapet","levels":[{"z":0,"outline":[[-15.3,-22.8],[-14.9,-22.8],[-14.9,22.2],[14.8,22.2],[14.8,-22.8],[15.2,-22.8],[15.2,22.5],[-15.3,22.5]]},{"z":7.42}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2a7bc539895747b866f120fd08194f2409e6965ee399a11540ade30ee2fa8b5c",
+      "today": "d02e7875b7a387b5466bbd8d389282edc59d146076e41e302c581f7cf8d758ae",
+      "points": "8e740e7f2fc6e7c2864c115ec97a59edb98c028f8a1745af532d76087464788a"
+    },
+    "points": 121343,
+    "today": {
+      "wallM": 0.137,
+      "roofM": 0.208,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.042,
+      "roofM": 0.096,
+      "triangles": 106
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

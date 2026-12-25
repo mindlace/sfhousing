@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4cc2e472-0e8f-4703-8efa-40ac9e5fd007",
+  "lots": ["9900002","9900278"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave underside",
+      "value": "9.0 m",
+      "why": "the LiDAR shows the roof edge and the wall behind it, not the soffit"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53093.295,28900.35],"angle":36.2},
+  "pastFootprintM": 3.6,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"rect":[-20.2,-27.1,-4.3,23.8]},{"z":9},{"z":9,"outline":[[-21,-28],[-3.6,-28],[-3.6,24.6],[-21,24.6]]},{"z":9.25},{"z":12.6,"outline":[[-12.35,-19.4],[-12.25,-19.4],[-12.25,16.2],[-12.35,16.2]]}]},
+      {"name":"south wing","levels":[{"z":0,"rect":[-10,-26.9,27.3,-16.5]},{"z":9},{"z":9,"outline":[[-10,-27.7],[27.9,-27.7],[27.9,-15.8],[-10,-15.8]]},{"z":9.3},{"z":10.4,"outline":[[-10,-24.7],[24.8,-24.7],[24.8,-18.8],[-10,-18.8]]}]},
+      {"name":"rear hall","levels":[{"z":0,"rect":[-6,-18,18.2,23.6]},{"z":6.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8cce87a401bc90c831cdaaf227684c1b632d9d6744c2e78456034ae048d72e08",
+      "today": "0acabab5332f436a99e4d48888c6051870b3447d3056c0881008ac723b39fd3f",
+      "points": "78682984a9c9dad52de15379d20febe7551467c996239027c54fdfc07597fc1b"
+    },
+    "points": 395793,
+    "today": {
+      "wallM": 0.943,
+      "roofM": 0.59,
+      "triangles": 618
+    },
+    "model": {
+      "wallM": 0.17,
+      "roofM": 0.159,
+      "triangles": 92
+    },
+    "pastFootprintM": 3.6,
+    "pastSupportM": 0.264,
+    "pastSilentShare": 0.05
+  }
+}

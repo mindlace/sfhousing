@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a68a04e2-5301-425e-9122-4816509a6c83",
+  "lots": ["3780002","3780069","3780083","3780094"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "raised roof drawn solid",
+      "value": "closed from the main roof up to 7.9 m",
+      "why": "The points show its top but few points on its sides, so it may be open below"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52011.846,26628.495],"angle":-44.9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-25,-7.9,24.9,8.2]},{"z":4.5,"rect":[-25,-7.9,24.9,8.2]},{"z":5.2,"rect":[-25,-7.9,24.9,4.2]},{"z":5.55,"rect":[-25,-1.65,24.9,-1.55]}]},
+      {"name":"raised roof","levels":[{"z":4,"rect":[-18.5,-2.4,13.6,5]},{"z":7.9,"rect":[-18.5,-2.4,13.6,5]},{"z":8.05,"rect":[-18.5,-2.4,13.6,-2.3]}]},
+      {"name":"back parapet","box":[-25,-7.9,4,24.9,-7.6,6.2]},
+      {"name":"end parapet north","box":[-25,-7.9,4,-24.6,4.3,6.3]},
+      {"name":"end parapet south","box":[24.6,-7.9,4,24.9,4.3,6.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4b1219b3fe1082304442e8ede1c26f477d0e60079dc36486235101fbb0387b0e",
+      "today": "2e838fa897ec620e646d52818355ef4e1733c17f239c3e396ae08304c98c27ea",
+      "points": "c0faa010bb57fc04cfe2677ad686cf5af9da8a6fe5f04d407520e2cfeca65988"
+    },
+    "points": 52473,
+    "today": {
+      "wallM": 0.241,
+      "roofM": 0.33,
+      "triangles": 514
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.201,
+      "triangles": 84
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2df6e5a1-a17f-4261-90bf-a5d05c8d57ad",
+  "lots": ["3923005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "duct and plant undersides",
+      "value": "solid down to the roof",
+      "why": "the points do not show the gaps under the ducts"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51422.382,25899.257],"angle":4.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-28.85,-15.1],[32.4,-15.1],[32.4,7.9],[-28.85,20.9]]},{"z":14.65}]},
+      {"name":"west roof slope","levels":[{"z":14,"outline":[[-28.85,-15.1],[0,-15.1],[0,14.78],[-28.85,20.9]]},{"z":14.65},{"z":15.2,"outline":[[-28.85,-15.1],[-28,-15.1],[-28,20.72],[-28.85,20.9]]}]},
+      {"name":"north roof slope","levels":[{"z":14,"outline":[[-28.85,18.4],[32.4,5.4],[32.4,7.9],[-28.85,20.9]]},{"z":14.65},{"z":15.3,"outline":[[-28.85,20.4],[32.4,7.4],[32.4,7.9],[-28.85,20.9]]}]},
+      {"name":"air unit, north-west","levels":[{"z":14,"outline":[[-11.37,12.16],[-1.58,10.13],[-1.07,12.58],[-10.86,14.61]]},{"z":17.2}]},
+      {"name":"air unit, west","levels":[{"z":14,"outline":[[-12.14,3.53],[-2.54,1.55],[-1.99,4.19],[-11.59,6.18]]},{"z":17.2}]},
+      {"name":"air unit, east","levels":[{"z":14,"outline":[[8.21,7.08],[17.61,5.14],[18.22,8.07],[8.82,10.02]]},{"z":17.2}]},
+      {"name":"duct junction","levels":[{"z":14,"outline":[[-0.3,0.2],[4.5,0.2],[7.6,2.8],[6,4],[3.9,4],[3.2,7],[0,6]]},{"z":17.2}]},
+      {"name":"duct, north-west","levels":[{"z":14,"outline":[[-23.7,13.2],[-20.3,10.2],[-19.3,14.2],[-16.2,14],[-16.2,7.8],[-14.6,7.8],[-14.6,3.2],[-13.2,3.2],[-13.2,12],[-12.4,15.5],[-22.9,17.6]]},{"z":16.7}]},
+      {"name":"plant, east","levels":[{"z":14,"outline":[[23.5,1.9],[30.2,1.9],[30.2,6.5],[27.2,7],[26.8,5],[23.9,5],[23.7,8.4],[20.9,8],[21.5,5.2],[18,5.2],[18,2.3]]},{"z":16.6}]},
+      {"name":"stair house","levels":[{"z":14,"outline":[[26.2,-5.4],[28.8,0.6],[24.5,1.6],[22.6,-2.3]]},{"z":18}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9b70e216ed931aa0899419d1fa35e41dfb2c9b916e4ecf60e4361670902db33e",
+      "today": "1320f0fae58a20f6f864c816d85dff10b6f2f7f2c9fcb97e0e78c47c52bdbc49",
+      "points": "a3a1ddb2701e3b5965aa53e3daf2f9ce50d1149193cc6d4b1d1f3312c760aa28"
+    },
+    "points": 157297,
+    "today": {
+      "wallM": 0.342,
+      "roofM": 0.637,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.283,
+      "triangles": 234
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

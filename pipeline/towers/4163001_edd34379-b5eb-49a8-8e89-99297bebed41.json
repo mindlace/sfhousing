@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "edd34379-b5eb-49a8-8e89-99297bebed41",
+  "lots": ["4163001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "hall end walls",
+      "value": "flush with the roof's ends",
+      "why": "the end walls stand about 0.6 m inside the roof's edge"
+    },
+    {
+      "what": "north shed and entrance box",
+      "value": "solid to the ground",
+      "why": "the points show their tops and little below"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52652.908,24686.005],"angle":4.4},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"vaulted hall","levels":[{"z":0,"rect":[-31,-14,8.5,14]},{"z":2.8,"rect":[-31,-13.25,8.5,13.25]},{"z":5.3,"rect":[-31,-12.05,8.5,12.05]},{"z":8,"rect":[-31,-9.85,8.5,9.85]},{"z":10,"rect":[-31,-7.2,8.5,7.2]},{"z":11.2,"rect":[-31,-4.5,8.5,4.5]},{"z":11.85,"rect":[-31,-1.7,8.5,1.7]}]},
+      {"name":"south ledge","levels":[{"z":0,"rect":[-29.2,-13.65,7,-9]},{"z":5.3}]},
+      {"name":"west annex","levels":[{"z":0,"rect":[-39.45,-6.6,-30,6.9]},{"z":3.75}]},
+      {"name":"north shed","levels":[{"z":0,"rect":[-5.1,12,1.4,15.9]},{"z":2.3}]},
+      {"name":"north link","levels":[{"z":0,"rect":[8,7,12,12.4]},{"z":2.5}]},
+      {"name":"south link","levels":[{"z":0,"rect":[8,-9,12,-6.5]},{"z":3.45}]},
+      {"name":"lean-to link","levels":[{"z":0,"rect":[9.2,-7,11.8,5.6]},{"z":3.8},{"z":5.4,"rect":[11.6,-7,11.8,5.6]}]},
+      {"name":"middle block","levels":[{"z":0,"outline":[[11.4,-10],[22.3,-10],[22.3,-3.7],[18.7,-3.7],[18.7,7.1],[11.4,7.1]]},{"z":6.2}]},
+      {"name":"north block","levels":[{"z":0,"rect":[11.4,6,20.5,13.2]},{"z":4.85}]},
+      {"name":"north-east block","levels":[{"z":0,"rect":[19,6,24.4,12.4]},{"z":3.45}]},
+      {"name":"south block","levels":[{"z":0,"rect":[11.4,-14.4,22.3,-9]},{"z":3.45}]},
+      {"name":"south-east block","levels":[{"z":0,"rect":[21,-12.5,24,-8.7]},{"z":4.4}]},
+      {"name":"gabled room","levels":[{"z":0,"rect":[18,-6.4,31.7,7.1]},{"z":4.2},{"z":5.6,"rect":[18,0.3,31.7,0.4]}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[21,-10.2],[43.7,-10.2],[43.7,-3.5],[37.7,-3.5],[37.7,6.4],[30,6.4],[30,-5],[21,-5]]},{"z":3.45}]},
+      {"name":"entrance box","levels":[{"z":0,"outline":[[33,5.6],[36.4,4.7],[37,6.2],[33.4,7.1]]},{"z":6.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6953e7cff895478621b1165cee834763fcf1fbe0c8a72aded2c3a7257ce2bc27",
+      "today": "2953f76536900f3ddce275a1333e85970f48555df68be0a0013e3236f360ec20",
+      "points": "ed8e0bd07e49b8ed1a299a030a47f866791c63012a41447a91c94fd633de16d1"
+    },
+    "points": 150221,
+    "today": {
+      "wallM": 0.531,
+      "roofM": 0.88,
+      "triangles": 532
+    },
+    "model": {
+      "wallM": 0.287,
+      "roofM": 0.081,
+      "triangles": 314
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.153,
+    "pastSilentShare": 0.06
+  }
+}

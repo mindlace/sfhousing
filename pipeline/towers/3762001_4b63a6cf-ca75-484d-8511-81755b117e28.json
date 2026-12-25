@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4b63a6cf-ca75-484d-8511-81755b117e28",
+  "lots": ["3762001","3762003","3762118"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north wall over the roof",
+      "value": "0.8 m thick, part of this building",
+      "why": "it stands on the line with the neighbour; the points do not say whose it is"
+    },
+    {
+      "what": "thickness of the parapets",
+      "value": "0.6 to 0.8 m",
+      "why": "the points show the tops only roughly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52641.4,27551.37],"angle":44.9},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"south bay","levels":[{"z":0,"rect":[-20,-10.1,26.2,3.5]},{"z":4.63},{"z":6.91,"rect":[-20,-3.35,26.2,-3.25]}]},
+      {"name":"north bay","levels":[{"z":0,"rect":[-20,3.1,2,14]},{"z":4.59},{"z":6.91,"rect":[-20,8.65,2,8.75]}]},
+      {"name":"south parapet","box":[-20,-10.5,0,26.4,-9.9,6.18]},
+      {"name":"east parapet, south bay","levels":[{"z":0,"rect":[25.7,-10.5,26.4,3.7]},{"z":6.22},{"z":8,"rect":[25.7,-4.8,26.4,-2.6]}]},
+      {"name":"east parapet, north bay","levels":[{"z":0,"rect":[1.3,3.2,2.1,14]},{"z":5.8},{"z":7.65,"rect":[1.3,8.1,2.1,8.7]}]},
+      {"name":"north fire wall","box":[-20,13.9,0,2.1,14.7,8.27]},
+      {"name":"north parapet, south bay","box":[2.1,3.3,0,26.4,3.8,5.35]},
+      {"name":"duct","box":[-14.9,3,4,-13.8,8.2,7.5]},
+      {"name":"plant 3","box":[12,-0.7,5,15.6,0.5,7.6]},
+      {"name":"plant 1","box":[2.8,-1.1,5,6.6,0.9,7.8]},
+      {"name":"plant 2","box":[-12.1,5.3,5,-9.7,8.2,8.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "caa714791d844740a6866ff271a34b1d854d768d4422714a3d6c2aacccddffe4",
+      "today": "ae76e65d37ae22bc1b8953041345cb5a6cf892436406cdb1922a7c69d34f52ee",
+      "points": "bd1380c2894ad1e284aa17fd2ed5cb10b9ea7ab39fab8bbf351ea3ef9d139d5d"
+    },
+    "points": 97521,
+    "today": {
+      "wallM": 0.231,
+      "roofM": 0.144,
+      "triangles": 374
+    },
+    "model": {
+      "wallM": 0.156,
+      "roofM": 0.079,
+      "triangles": 172
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ccdc8e57-ab86-4f2a-9238-a99eddae3e24",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "hood thickness",
+      "value": "0.3 m",
+      "why": "The points show the top of the hoods over the dock doors, not the underside."
+    },
+    {
+      "what": "solid dock",
+      "value": "solid down to the ground",
+      "why": "The points show the deck of the loading dock and little of what is under it."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46019.363,29693.681],"angle":0},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-11.1,-22.85,7.55,24.05]},{"z":4.12},{"z":6.79,"rect":[-1.8,-22.85,-1.7,24.05]}]},
+      {"name":"loading dock","levels":[{"z":0,"rect":[7.3,-22.85,10.4,24]},{"z":0.76,"rect":[7.3,-22.85,10.4,20.8]}]},
+      {"name":"door hood 1","box":[7.3,-17.2,3.25,8.05,-11.9,3.55]},
+      {"name":"door hood 2","box":[7.3,-9,3.25,8.05,-2.6,3.55]},
+      {"name":"door hood 3","box":[7.3,-0.9,3.25,8.05,4.7,3.55]},
+      {"name":"door hood 4","box":[7.3,7,3.25,8.05,12.4,3.55]},
+      {"name":"door hood 5","box":[7.3,15.6,3.25,8.05,22.4,3.55]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "82e74bcf88b770a987b521831441f95b22e1306a850dd2fbca01058fb4918013",
+      "today": "a73da7b2442966936ded5f46a6237610d9a4d8a36d7a51fa147a6e091ff187a1",
+      "points": "0593b9270aa24cc871457bd047b2a9e10ea75323e338e31f841934c41c505ab1"
+    },
+    "points": 133247,
+    "today": {
+      "wallM": 4.041,
+      "roofM": 0.592,
+      "triangles": 78
+    },
+    "model": {
+      "wallM": 4.052,
+      "roofM": 0.589,
+      "triangles": 112
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2efba47a-54a5-477e-9088-5df50ed1acee",
+  "lots": ["3575100","3575101"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall on the neighbour's side",
+      "value": "straight down from the roof edge",
+      "why": "the next building stands against it"
+    },
+    {
+      "what": "stair house",
+      "value": "solid to the roof",
+      "why": "the points show its top and little of its sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50839.152,25350.452],"angle":4.3},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-7.5,-15.3,7.65,15.25]},{"z":12},{"z":13.15,"rect":[-7.5,15.15,7.65,15.25]}]},
+      {"name":"front parapet","box":[-7.5,-15.4,11.5,7.65,-14.9,13.75]},
+      {"name":"corner parapet","box":[7.15,-15.4,11.5,7.65,-12.1,14.1]},
+      {"name":"stair","box":[-7.5,-15.4,11.5,-3.7,-12,14]},
+      {"name":"roof duct","box":[-7.5,-2.9,12,-4.1,-1.6,14.15]},
+      {"name":"roof duct","box":[-7.5,6.5,12.5,-3.9,7.8,14.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4944a2476dd2645cec9faee0c1aa56e3bab1966da00c224042b78b087dff8ebf",
+      "today": "5597d9a608658df052a1b6eb8dc9351d0e83664bfafa2a383f07dfc8ff6c5b04",
+      "points": "4642ac4f3e2b887dbcd4e0c09d837762ebbac13c8a6b321d1a199b6c440194f0"
+    },
+    "points": 52687,
+    "today": {
+      "wallM": 0.122,
+      "roofM": 0.1,
+      "triangles": 132
+    },
+    "model": {
+      "wallM": 0.108,
+      "roofM": 0.069,
+      "triangles": 88
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0b251774-ff39-45e7-b148-3312fdef9b84",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof thickness at the overhang",
+      "value": "0.15 m",
+      "why": "The points show the top of the roof past the walls, not its underside."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46425.461,29969.456],"angle":41.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-10.2,-18.5,10.15,18.5]},{"z":4.42},{"z":8.6,"rect":[-0.2,-18.5,0.2,18.5]}]},
+      {"name":"roof east","levels":[{"z":4.4,"rect":[10.14,-18.8,10.5,18.8]},{"z":8.64,"rect":[0,-18.8,0.36,18.8]}]},
+      {"name":"roof west","levels":[{"z":4.41,"rect":[-10.5,-18.8,-10.14,18.8]},{"z":8.64,"rect":[-0.36,-18.8,0,18.8]}]},
+      {"name":"ridge","levels":[{"z":8.5,"rect":[-0.36,-18.8,0.36,18.8]},{"z":8.64},{"z":8.77,"rect":[-0.05,-18.8,0.05,18.8]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "55eccca11fba195c81240f3cb303df62638f92a71dce84146fddd1569bd6ef89",
+      "today": "8fedbff1f8ee9d2adeb1b0807438b955bb369e87b9759ec715b491b2310c9dd2",
+      "points": "771a85f2c2538e652c1664ab67df5550e435c61d3262b79acf2aecbec84decfc"
+    },
+    "points": 85989,
+    "today": {
+      "wallM": 0.202,
+      "roofM": 0.031,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.052,
+      "roofM": 0.033,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

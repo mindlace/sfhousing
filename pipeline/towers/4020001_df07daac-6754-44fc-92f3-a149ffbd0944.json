@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "df07daac-6754-44fc-92f3-a149ffbd0944",
+  "lots": ["4020001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "straight to the ground",
+      "why": "the neighbour touches it, so few wall points show"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51314.63,25273.65],"angle":4.5},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"body","box":[-19.95,-7.4,0,18,7.5,8.6]},
+      {"name":"roof falling to two drains","levels":[{"z":8,"outline":[[-19.6,-7.4],[17.8,-7.4],[17.8,7.2],[8.6,7.2],[8.5,7.2],[8.4,7.2],[-9.9,7.2],[-10,7.2],[-10.1,7.2],[-19.6,7.2]]},{"z":8.6},{"z":9.2,"outline":[[-19.6,-7.4],[17.8,-7.4],[17.8,7.2],[17.6,7.2],[8.5,-7.2],[-0.9,7.2],[-1.1,7.2],[-10,-7.2],[-19.4,7.2],[-19.6,7.2]]}]},
+      {"name":"west parapet","box":[-19.95,-7.4,0,-19.4,7.5,10.05]},
+      {"name":"east parapet","box":[17.5,-7.4,0,18,7.5,10.05]},
+      {"name":"north parapet","box":[-19.95,6.9,0,18,7.5,10.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8d5c64c7a571f5ad1c0618275b514df9163768e0d00926e8030d4cc434b8532a",
+      "today": "c57c4785577221ed7ef48e58048c728db573aaa3021ffe2763e7b469ad0a499d",
+      "points": "d26be3c107fb2bc75aae1bf0622d61022bc8749523c4cff4c34eb75f5b9fdd5d"
+    },
+    "points": 46091,
+    "today": {
+      "wallM": 0.608,
+      "roofM": 0.176,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.092,
+      "roofM": 0.156,
+      "triangles": 48
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.109,
+    "pastSilentShare": 0
+  }
+}

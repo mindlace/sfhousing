@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f464e4a1-ba8e-42d1-8304-c48ef3ef6156",
+  "lots": ["8925001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "dock canopy thickness",
+      "value": "0.25 m",
+      "why": "the survey sees the top only"
+    },
+    {
+      "what": "roof edge thickness",
+      "value": "0.3 m",
+      "why": "the survey sees the top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55146.102,32107.368],"angle":28.1},
+  "pastFootprintM": 2.8,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-10.9,-36.7,13.8,39.6]},{"z":9.1},{"z":9.1,"rect":[-11.5,-37.9,15,40.6]},{"z":9.45}]},
+      {"name":"raised centre roof","levels":[{"z":9,"rect":[-5.5,-31.1,8.6,33.9]},{"z":10.9},{"z":11.15,"outline":[[1.5,-31.1],[1.6,-31.1],[1.6,33.9],[1.5,33.9]]}]},
+      {"name":"west aisle","levels":[{"z":0,"rect":[-16.8,-36.7,-10.9,39.6]},{"z":7.5},{"z":7.5,"rect":[-17.9,-37,-10.9,40]},{"z":7.8},{"z":8,"outline":[[-11,-37],[-10.9,-37],[-10.9,40],[-11,40]]}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[13.8,-22.2,17.4,-13.2]},{"z":9.1},{"z":9.1,"rect":[13.8,-22.4,18.4,-13]},{"z":9.45}]},
+      {"name":"east dock canopy","box":[13.8,-13.2,4.15,16.2,34.3,4.4]},
+      {"name":"south-east dock canopy","box":[13.8,-39.1,4.15,16.2,-22.2,4.4]},
+      {"name":"south dock canopy","box":[-11,-39.1,4.15,13.8,-36.7,4.4]},
+      {"name":"north dock canopy","box":[-12.9,39.6,4.15,10.2,42.2,4.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "525be6338cbaee77fbd3cf4ee6f1b9b641a1fd15c5eca41f5f621c95b238f29e",
+      "today": "c1ed538ff71478b02bee17d685728d3790b31aa80795b5968d6015d5c9cee324",
+      "points": "628d7a775b7d2653a3db7b77232178e47aadf00c133d146da4d59d1eef3cc623"
+    },
+    "points": 311146,
+    "today": {
+      "wallM": 1.229,
+      "roofM": 0.803,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.074,
+      "triangles": 172
+    },
+    "pastFootprintM": 2.8,
+    "pastSupportM": 0.135,
+    "pastSilentShare": 0
+  }
+}

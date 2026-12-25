@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "06f8c4de-128d-469b-81d5-019cb45e0aba",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "shade frame north of the greenhouses",
+      "value": "left out",
+      "why": "the points and the aerial show an open frame of thin posts and netting over planting tables, not a building"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46135.255,29671.954],"angle":-2.8},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"greenhouse west","levels":[{"z":0,"outline":[[-8.6,-36.8],[-0.9,-36.8],[-0.9,-17.4],[-8.6,-17.4]]},{"z":2.8},{"z":4.7,"outline":[[-4.45,-36.8],[-4.35,-36.8],[-4.35,-17.4],[-4.45,-17.4]]}]},
+      {"name":"greenhouse middle","levels":[{"z":0,"outline":[[-0.9,-36.8],[4.6,-36.8],[4.6,-14],[-0.9,-14]]},{"z":2.85},{"z":4.3,"outline":[[1.95,-36.8],[2.05,-36.8],[2.05,-14],[1.95,-14]]}]},
+      {"name":"greenhouse east","levels":[{"z":0,"outline":[[4.6,-36.8],[10.4,-36.8],[10.4,-14],[4.6,-14]]},{"z":2.85},{"z":4.3,"outline":[[7.35,-36.8],[7.45,-36.8],[7.45,-14],[7.35,-14]]}]},
+      {"name":"headhouse","box":[-9.4,-14.2,0,11.3,-8.8,3.3]},
+      {"name":"north greenhouse","levels":[{"z":0,"outline":[[-5.1,-3.6],[10.3,-3.6],[10.3,2.7],[-5.1,2.7]]},{"z":2.95},{"z":4.4,"outline":[[-5.1,-0.5],[10.3,-0.5],[10.3,-0.4],[-5.1,-0.4]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "939ba6ddb2f91589c7f314d0bc4f360fb50ea44af7896305cff84c2e71063e2f",
+      "today": "f1613fc3d239d9dce9f9c9913f71bad5027cd07477e55d6752b67cba66d7a196",
+      "points": "4884b119affb1cdea0dde0a501e865f14716ebdc184884282e907d8c91b211ac"
+    },
+    "points": 184328,
+    "today": {
+      "wallM": null,
+      "roofM": 0.947,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": null,
+      "roofM": 0.047,
+      "triangles": 104
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

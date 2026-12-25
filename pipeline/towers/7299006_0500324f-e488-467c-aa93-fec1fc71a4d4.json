@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0500324f-e488-467c-aa93-fec1fc71a4d4",
+  "lots": ["7299006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the eaves",
+      "value": "0.3 m",
+      "why": "the points show the top of the eaves and the west wall behind them, not the underside"
+    },
+    {
+      "what": "east wall",
+      "value": "straight at the footprint's line",
+      "why": "trees hide most of it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45260.606,21367.666],"angle":28.7},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"outline":[[-10.7,-56.5],[11.4,-56.5],[11.4,-28.7],[-10.7,-28.7]]},{"z":5.2700000000000005},{"z":5.2700000000000005,"outline":[[-11.4,-56.5],[11.8,-56.5],[11.8,-28.7],[-11.4,-28.7]]},{"z":5.57},{"z":6.13,"outline":[[0.05,-56.5],[0.15,-56.5],[0.15,-28.7],[0.05,-28.7]]}]},
+      {"name":"middle hall","levels":[{"z":0,"outline":[[-10.7,-28.7],[11.4,-28.7],[11.4,45.6],[-10.7,45.6]]},{"z":5.5200000000000005},{"z":5.5200000000000005,"outline":[[-11.4,-28.7],[11.8,-28.7],[11.8,45.6],[-11.4,45.6]]},{"z":5.82},{"z":6.38,"outline":[[0.05,-28.7],[0.15,-28.7],[0.15,45.6],[0.05,45.6]]}]},
+      {"name":"fire wall","box":[-11.4,-28.9,0,11.8,-28.5,6.85]},
+      {"name":"north hall","levels":[{"z":0,"outline":[[-13.9,45.4],[11.8,45.4],[11.8,55.8],[-13.9,55.8]]},{"z":7.07},{"z":7.32,"outline":[[-13.9,50.5],[11.8,50.5],[11.8,50.6],[-13.9,50.6]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0dc9e0d4e3c3ba71fa62a519b2ac8cea9dd49a88aaa5713dd7d81d04f31e96aa",
+      "today": "23dbfcded1d3f61ac10a5c18e6e8abcf35629193096193bd4d7a9ca96602b9d0",
+      "points": "117bac5c961054ea60fcf80b9f869e502a386e832dbaf6d4c36d8f012dbe589f"
+    },
+    "points": 232426,
+    "today": {
+      "wallM": 4.097,
+      "roofM": 1.191,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 4.067,
+      "roofM": 1.006,
+      "triangles": 118
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

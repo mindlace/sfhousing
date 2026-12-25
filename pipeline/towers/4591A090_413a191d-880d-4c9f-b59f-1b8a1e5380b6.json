@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "413a191d-880d-4c9f-b59f-1b8a1e5380b6",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the eaves",
+      "value": "0.28 m",
+      "why": "the points show only their top"
+    },
+    {
+      "what": "thickness of the canopies and the landing",
+      "value": "0.25 to 0.28 m",
+      "why": "the points show only their top"
+    },
+    {
+      "what": "south wall behind the eave",
+      "value": "y = -5.9",
+      "why": "few points reach it; set from the end walls and the ground line"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55268.542,21738.424],"angle":-35.5},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-30.2,-5.9],[28.5,-5.9],[28.5,5.5],[-30.2,5.5]]},{"z":7.65},{"z":7.65,"outline":[[-30.35,-7],[28.6,-7],[28.6,6.8],[-30.35,6.8]]},{"z":7.93},{"z":8.55,"outline":[[-30.35,-0.3],[28.6,-0.3],[28.6,-0.2],[-30.35,-0.2]]}]},
+      {"name":"north entrance canopy","levels":[{"z":4.1,"outline":[[-6,5.3],[4.1,5.3],[4.1,7.5],[-6,7.5]]},{"z":4.38},{"z":5.18,"outline":[[-1.05,5.3],[-0.95,5.3],[-0.95,7.5],[-1.05,7.5]]}]},
+      {"name":"south entrance canopy","box":[-1.2,-7.7,2.8,8.8,-5.7,3.05]},
+      {"name":"east door hood","box":[28.3,-1.4,7.65,29.8,0.6,7.93]},
+      {"name":"east stair landing","box":[28.3,-1.5,4.25,29.8,0.5,4.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fa37b0102183462e333a57408804a9f9b8b2339e2096b405de19ef0a6bd60865",
+      "today": "688e2851b8ad592536b8e0e849e6e78d2d9d4871a05b4d09708427ff83c048b7",
+      "points": "68fcb76460cc0dbe056d205935f049dd8c61008669c3827ccab3b7c4de0aaafb"
+    },
+    "points": 67674,
+    "today": {
+      "wallM": 0.825,
+      "roofM": 0.128,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.289,
+      "roofM": 0.06,
+      "triangles": 108
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

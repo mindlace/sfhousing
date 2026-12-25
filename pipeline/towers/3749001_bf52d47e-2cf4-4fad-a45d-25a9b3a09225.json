@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bf52d47e-2cf4-4fad-a45d-25a9b3a09225",
+  "lots": ["3749001"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52891.433,28105.855],"angle":-44.9},
+  "pastFootprintM": 3.2,
+  "shape": {
+    "solids": [
+      {"name":"body","box":[-15.6,-10,0,15.2,13,17.05]},
+      {"name":"parapet, south","box":[-15,-10,16.5,14.7,-9.5,18.33]},
+      {"name":"parapet, north","box":[-15,12.5,16.5,14.7,13,18.38]},
+      {"name":"parapet, west","box":[-15.6,-10,16.5,-15,13,18.4]},
+      {"name":"parapet, west, raised middle","box":[-15.6,-4.5,16.5,-15,7.8,18.88]},
+      {"name":"parapet, east","box":[14.7,-10,16.5,15.2,13,18.3]},
+      {"name":"stair head","box":[-8.3,-10,16.5,-4.9,-6.3,20.25]},
+      {"name":"stair cover","levels":[{"z":16.5,"rect":[-13.5,-8.3,-8.3,-6.5]},{"z":17.1},{"z":19.5,"rect":[-10.8,-8.3,-8.3,-6.5]}]},
+      {"name":"roof box","box":[-15,7,16.5,-12.3,10,17.72]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f780c41495264e07ba40e374ec5516d9c9fcc8ed02228a765e823a43031c2559",
+      "today": "0e8eb6592b691c5d2b960d87818ce15419224fc22ca0093edf10962129222b7a",
+      "points": "0bb93c8283f3501dc9a5a008812c2f4cdf8744aea21e3b637825914da2b54ec8"
+    },
+    "points": 130868,
+    "today": {
+      "wallM": 1.251,
+      "roofM": 0.505,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.175,
+      "triangles": 126
+    },
+    "pastFootprintM": 3.2,
+    "pastSupportM": 0.101,
+    "pastSilentShare": 0.01
+  }
+}

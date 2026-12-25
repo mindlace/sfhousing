@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "05c91887-eb5d-4d48-be66-c6b26b3b9753",
+  "lots": ["3179010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the eaves",
+      "value": "0.3 m",
+      "why": "the LiDAR shows the top of the eaves and the walls behind them, not the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47911.251,21107.666],"angle":0.3},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"low roof","levels":[{"z":0,"outline":[[-19.1,-19.2],[-15.9,-19.2],[-15.9,-33.9],[-1.6,-33.9],[-1.6,-28.9],[22.9,-28.4],[22.9,6.1],[15.4,6.1],[15.4,30.3],[-1.5,30.3],[-1.5,34.4],[-19.1,34.4]]},{"z":3.9},{"z":3.9,"outline":[[-20.1,-19.6],[-17.1,-19.6],[-17.1,-34],[-0.6,-34],[-0.6,-29],[23.2,-28.5],[23.2,6.2],[15.4,6.2],[15.4,30.3],[-0.6,30.3],[-0.6,34.6],[-20.1,34.6]]},{"z":4.2}]},
+      {"name":"main hall","levels":[{"z":0,"outline":[[-4.9,-14],[15.4,-14],[15.4,30.3],[-4.9,30.3]]},{"z":5.9},{"z":5.9,"outline":[[-4.9,-14],[16.5,-14],[16.5,30.6],[-4.9,30.6]]},{"z":6.2}]},
+      {"name":"raised room","levels":[{"z":0,"outline":[[-1.8,-22.2],[13.5,-22.2],[13.5,-13.5],[-1.8,-13.5]]},{"z":7.8}]},
+      {"name":"roof units, west","box":[0.5,-23.7,4.2,2.4,-20.8,9.9]},
+      {"name":"roof unit, east","box":[11.4,-23.6,4.2,12.7,-20.7,9.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "eb3bf938b693a997886e50cf003e4a4deeb9337f82619a6f38a057af3fd3f09d",
+      "today": "0562f5eef12995c1c3fe5d0af512bd13ee65725e9aa29253f07f10ecc58d7f61",
+      "points": "3faffcd0c44cd621d5a6a836b414c39a61f46114d4133161bfb770d7d286da9f"
+    },
+    "points": 275542,
+    "today": {
+      "wallM": 0.206,
+      "roofM": 0.905,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 0.194,
+      "roofM": 0.149,
+      "triangles": 184
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

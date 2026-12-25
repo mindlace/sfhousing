@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "dd9749e2-ddb1-40af-8797-ad6ae7cd85f3",
+  "lots": ["5314001","5314049"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top of the canopies"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points give the outer face and top; the inner face is not settled"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52748.589,22707.043],"angle":-35.4},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"main roof","levels":[{"z":0,"rect":[-22.8,-28.5,24.3,23.1]},{"z":6.45},{"z":7.02,"rect":[-16.3,-27.3,17.5,20.7]},{"z":7.4,"rect":[-9,-20.6,10.8,18.9]},{"z":7.96,"rect":[0.45,-10.5,0.55,16.2]}]},
+      {"name":"north wing","levels":[{"z":0,"rect":[-22.8,0,1.3,32.3]},{"z":6.4},{"z":7.04,"rect":[-17,9,-4.1,29.6]},{"z":7.63,"rect":[-10.05,22,-9.95,27.7]}]},
+      {"name":"street front","levels":[{"z":0,"rect":[-22.8,-28.6,24.3,-9.8]},{"z":6.5},{"z":7.62,"rect":[-22.8,-28.6,24.3,-16.4]},{"z":7.82,"rect":[-22.8,-28.6,24.3,-28.5]}]},
+      {"name":"west parapet","box":[-22.8,-28.6,6,-22.4,-10,8.3]},
+      {"name":"east parapet","box":[23.9,-28.6,6,24.3,-10,8]},
+      {"name":"east canopy","box":[24.2,-10,3.9,25.5,23.1,4.2]},
+      {"name":"north canopy","box":[1.2,23,4.2,2.4,32.3,4.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "639fe3ac2ecfa769b4ab6df3640af0a21861d0b09d162004593c20f2273fb342",
+      "today": "44991bd916336480c29fcbe0c388c7819c8f747620ff83ee59ec102796b5ddf6",
+      "points": "2942382a4d143ebd50f21cc25777043c57c5d0ae47ff81c6995e8d4efc62cb83"
+    },
+    "points": 255770,
+    "today": {
+      "wallM": 0.419,
+      "roofM": 0.36,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.076,
+      "triangles": 166
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

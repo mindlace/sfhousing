@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9d25dac5-92bd-4203-8d2b-318208c1519f",
+  "lots": ["4224179"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the vaulted roof past the end walls",
+      "value": "0.65 m",
+      "why": "the points show the roof's top and the walls set back under it, not its underside"
+    },
+    {
+      "what": "south wall under the edge of the roof",
+      "value": "y -31.4",
+      "why": "few points on this wall; drawn at the roof's edge"
+    },
+    {
+      "what": "north-west block solid to the ground",
+      "value": "z 0 to 12.1",
+      "why": "only its roof and upper walls show; it is the end of the taller building to the north"
+    },
+    {
+      "what": "north walls end at the mapped footprint",
+      "value": "y 31.7",
+      "why": "the roofs run on into the building to the north, so no wall shows"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52978.66,24493.696],"angle":4.4},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-37.6,-31.4,41.9,31.4]},{"z":7.15,"rect":[-37.6,-31.4,41.9,31.4]},{"z":9.15,"rect":[-37.6,-22,41.9,22]},{"z":10.45,"rect":[-37.6,-13,41.9,13]},{"z":11.1,"rect":[-37.6,-5,41.9,5]}]},
+      {"name":"vault south","levels":[{"z":7.15,"rect":[-39.1,-31.4,43.5,-31.3]},{"z":7.8,"rect":[-39.1,-31.4,43.5,-28.35]},{"z":9.15,"rect":[-39.1,-25.05,43.5,-22]},{"z":9.8,"rect":[-39.1,-22,43.5,-17.5]},{"z":10.45,"rect":[-39.1,-17.5,43.5,-13]},{"z":11.1,"rect":[-39.1,-13,43.5,-5]}]},
+      {"name":"vault north","levels":[{"z":7.15,"rect":[-39.1,31.3,43.5,31.4]},{"z":7.8,"rect":[-39.1,28.35,43.5,31.4]},{"z":9.15,"rect":[-39.1,22,43.5,25.05]},{"z":9.8,"rect":[-39.1,17.5,43.5,22]},{"z":10.45,"rect":[-39.1,13,43.5,17.5]},{"z":11.1,"rect":[-39.1,5,43.5,13]}]},
+      {"name":"vault crown","levels":[{"z":11.1,"rect":[-39.1,-13,43.5,13]},{"z":11.75,"rect":[-39.1,-5,43.5,5]}]},
+      {"name":"west wing","box":[-46.3,-25.6,0,-37.6,23.5,6.5]},
+      {"name":"north gutter","box":[-27,31.4,0,41.9,31.7,7.3]},
+      {"name":"north-west block","box":[-39.1,24.6,0,-27,31.7,12.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8158e25e001d9fe961c547a8fed0d9541a4e44eda4b4150c32c005271bbbc224",
+      "today": "7571443633c87afac60237e75dd5a8cb864c23a7d9384519544f9d5b73ebf994",
+      "points": "bd96f3ce9595824a923f991e460c20beb2047f4bd98161556c319e9dc07142f5"
+    },
+    "points": 429080,
+    "today": {
+      "wallM": 2.297,
+      "roofM": 0.958,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.258,
+      "roofM": 0.136,
+      "triangles": 178
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.121,
+    "pastSilentShare": 0
+  }
+}

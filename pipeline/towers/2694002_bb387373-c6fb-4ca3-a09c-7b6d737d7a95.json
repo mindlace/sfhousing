@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bb387373-c6fb-4ca3-a09c-7b6d737d7a95",
+  "lots": ["2694002","2694028","2694039"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show the parapets' tops but not their inner faces."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49194.331,25139.042],"angle":4.5},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"gym","levels":[{"z":0,"outline":[[-15.1,-27.7],[7.1,-27.7],[7.1,5.5],[-15.1,5.5]]},{"z":7.6},{"z":7.6,"outline":[[-15.1,-27.7],[7.1,-27.7],[7.1,5.5],[-15.1,5.5]],"holes":[[[-14.7,-27.3],[6.699999999999999,-27.3],[6.699999999999999,5.1],[-14.7,5.1]]]},{"z":8.35}]},
+      {"name":"gym north-west box","box":[-15.1,5,0,-10.1,7.1,7.8]},
+      {"name":"middle wing","box":[-15.1,5,0,4.7,17.2,5.63]},
+      {"name":"north-west wing","levels":[{"z":0,"outline":[[-15.1,16.8],[7.1,16.8],[7.1,25.3],[-15.1,25.3]]},{"z":3.9},{"z":3.9,"outline":[[-15.1,16.8],[7.1,16.8],[7.1,25.3],[-15.1,25.3]],"holes":[[[-14.7,17.2],[6.699999999999999,17.2],[6.699999999999999,24.900000000000002],[-14.7,24.900000000000002]]]},{"z":4.9}]},
+      {"name":"penthouse","box":[3,11.4,0,10.3,16.7,6.96]},
+      {"name":"roof screen west","box":[-0.9,11,5.4,-0.4,16.7,6.5]},
+      {"name":"roof screen north","box":[-0.9,16.2,5.4,3.4,16.7,6.5]},
+      {"name":"link","box":[4.4,-0.9,0,11.8,17,2.6]},
+      {"name":"link north","box":[6.8,14.5,0,13.8,25.3,2.6]},
+      {"name":"link parapet south","box":[7,-0.9,0,11.8,-0.5,3.9]},
+      {"name":"link parapet east","box":[11.4,-0.9,0,11.8,5,3.9]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[11.4,4.8],[21.9,4.8],[21.9,25.3],[13.5,25.3],[13.5,14.5],[11.4,14.5]]},{"z":3.8}]},
+      {"name":"south wing","box":[-1.7,-38.1,0,8.1,-27.4,3.72]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dd404cc0c94fbc750a94a9e4ba199e8fc7b0d2aee07342dbabd4abacf4135100",
+      "today": "a5fb5792ecd7e32905a278553a22001fa62b0dda9527b107853aee65e30c9404",
+      "points": "ba9d0360f8245c81934650b285b16f29c8a2a2be499acad8ab1df16a0bff8486"
+    },
+    "points": 193142,
+    "today": {
+      "wallM": 1.426,
+      "roofM": 0.558,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 1.148,
+      "roofM": 0.265,
+      "triangles": 210
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

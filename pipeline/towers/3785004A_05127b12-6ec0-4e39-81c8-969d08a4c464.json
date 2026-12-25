@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "05127b12-6ec0-4e39-81c8-969d08a4c464",
+  "lots": ["3785004A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the projecting cornice",
+      "value": "9.6 m",
+      "why": "the points show its top and its edge, not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52541.565,26770.486],"angle":44.5},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"front hall","levels":[{"z":0,"rect":[-20.2,-32.2,15.1,7.4]},{"z":10.1}]},
+      {"name":"rear hall","levels":[{"z":0,"rect":[-3.3,6,15.1,43.9]},{"z":10.2}]},
+      {"name":"front parapet","box":[-20.9,-32.8,9.6,15.6,-32,10.8]},
+      {"name":"west parapet","box":[-20.9,-32.8,9.6,-20,7.4,10.8]},
+      {"name":"east parapet","box":[14.6,-32.8,9.6,15.6,44.3,11.2]},
+      {"name":"rear parapet","box":[-3.3,43.3,9.6,15.6,44.3,11.1]},
+      {"name":"rear parapet centre","box":[3.5,43.3,9.6,8.5,44.3,11.7]},
+      {"name":"fire wall","box":[-20.9,5.2,9.6,15.6,6.1,11.1]},
+      {"name":"fire wall west end","box":[-20.9,5,9.6,-14,7.4,11.4]},
+      {"name":"fire wall east end","box":[8.2,5,9.6,15.6,7.4,11.4]},
+      {"name":"roof house","box":[7.1,-26.2,9.6,12.1,-22.2,13.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dc245ce95458bc9bf28bb028a1960c55e06953f97be0733a38042cef24d701e6",
+      "today": "d99ac0b4bf0d40ff7bdacaf7c831a215b3006edcfc81892256f01043f8ad210e",
+      "points": "72e42e3babbfc6472024159d446f8470b3f8b3ef0fbf1e1c05b9b3212c746dc1"
+    },
+    "points": 214139,
+    "today": {
+      "wallM": 0.26,
+      "roofM": 0.284,
+      "triangles": 128
+    },
+    "model": {
+      "wallM": 0.172,
+      "roofM": 0.167,
+      "triangles": 156
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

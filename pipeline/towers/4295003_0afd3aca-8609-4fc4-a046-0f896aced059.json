@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0afd3aca-8609-4fc4-a046-0f896aced059",
+  "lots": ["4295003","4295016"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "dock canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "east and south walls",
+      "value": "straight, on the edge of the lot",
+      "why": "the roof runs on into the next building, so no points show them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53432.482,24248.217],"angle":4.1},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-16.7,-23.9],[17.7,-23.9],[17.7,23.1],[-18.5,23.1],[-18.5,-1.4],[-16.7,-1.4]]},{"z":7.3}]},
+      {"name":"roof rise","levels":[{"z":6.5,"rect":[-15.3,-23.9,17.7,23.1]},{"z":7.3},{"z":8,"rect":[-9,-0.55,15,-0.45]}]},
+      {"name":"dock canopy","box":[-18.7,-20.9,4.2,-16.6,-1.3,4.5]},
+      {"name":"loading dock","box":[-18.7,-20.9,0,-16.6,-1.3,1.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6090deb625a7cfbf8b5313912b7f8e78c1320b9c16a5b9a824b6768320226ce7",
+      "today": "2ebb1bbbe0aee08cc23b1cd5add95119eaf4961cd7894d7f63b8f1e5fe14c5ae",
+      "points": "b514b94e2ac46566aff61f1254676707b27d249b76b11cefb0fd5acf2619cd39"
+    },
+    "points": 161238,
+    "today": {
+      "wallM": 0.224,
+      "roofM": 0.218,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.091,
+      "triangles": 72
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.084,
+    "pastSilentShare": 0
+  }
+}

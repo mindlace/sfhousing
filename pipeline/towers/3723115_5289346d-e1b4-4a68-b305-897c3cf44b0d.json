@@ -1,0 +1,81 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5289346d-e1b4-4a68-b305-897c3cf44b0d",
+  "lots": ["3723115"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid base under the deck",
+      "value": "filled to the ground",
+      "why": "the walk lies on the garden terrace over the convention halls"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.15 m at the edge",
+      "why": "the underside is not seen from the air"
+    },
+    {
+      "what": "posts",
+      "value": "0.3 m square, in pairs every 9.12 m, every second real pair",
+      "why": "the rows follow the roof joints in the aerial, 4.56 m apart; half are left out to keep the shape light, and their size is not settled"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52238.731,27823.075],"angle":-45},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"deck","levels":[{"z":0,"rect":[-2.75,-57.2,1.7,53.1]},{"z":6.1},{"z":6.1,"rect":[-2.75,-57.2,1.7,40.5]},{"z":6.9,"rect":[-2.75,-57.2,1.7,27]},{"z":7.3,"rect":[-2.75,-43.5,1.7,21]}]},
+      {"name":"vaulted canopy","levels":[{"z":10.6,"rect":[-2.75,-57.2,1.7,53.1]},{"z":10.75,"rect":[-2.75,-57.2,1.7,53.1]},{"z":10.95,"rect":[-2.1,-57.2,1.1,53.1]},{"z":11.12,"rect":[-1.2,-57.2,0.2,53.1]}]},
+      {"name":"post","box":[-2.6,-56.97,6,-2.3,-56.67,10.8]},
+      {"name":"post","box":[1.25,-56.97,6,1.55,-56.67,10.8]},
+      {"name":"post","box":[-2.6,-47.85,6,-2.3,-47.55,10.8]},
+      {"name":"post","box":[1.25,-47.85,6,1.55,-47.55,10.8]},
+      {"name":"post","box":[-2.6,-38.73,6,-2.3,-38.43,10.8]},
+      {"name":"post","box":[1.25,-38.73,6,1.55,-38.43,10.8]},
+      {"name":"post","box":[-2.6,-29.61,6,-2.3,-29.31,10.8]},
+      {"name":"post","box":[1.25,-29.61,6,1.55,-29.31,10.8]},
+      {"name":"post","box":[-2.6,-20.49,6,-2.3,-20.19,10.8]},
+      {"name":"post","box":[1.25,-20.49,6,1.55,-20.19,10.8]},
+      {"name":"post","box":[-2.6,-11.37,6,-2.3,-11.07,10.8]},
+      {"name":"post","box":[1.25,-11.37,6,1.55,-11.07,10.8]},
+      {"name":"post","box":[-2.6,-2.25,6,-2.3,-1.95,10.8]},
+      {"name":"post","box":[1.25,-2.25,6,1.55,-1.95,10.8]},
+      {"name":"post","box":[-2.6,6.87,6,-2.3,7.17,10.8]},
+      {"name":"post","box":[1.25,6.87,6,1.55,7.17,10.8]},
+      {"name":"post","box":[-2.6,15.99,6,-2.3,16.29,10.8]},
+      {"name":"post","box":[1.25,15.99,6,1.55,16.29,10.8]},
+      {"name":"post","box":[-2.6,25.11,6,-2.3,25.41,10.8]},
+      {"name":"post","box":[1.25,25.11,6,1.55,25.41,10.8]},
+      {"name":"post","box":[-2.6,34.23,6,-2.3,34.53,10.8]},
+      {"name":"post","box":[1.25,34.23,6,1.55,34.53,10.8]},
+      {"name":"post","box":[-2.6,43.35,6,-2.3,43.65,10.8]},
+      {"name":"post","box":[1.25,43.35,6,1.55,43.65,10.8]},
+      {"name":"post","box":[-2.6,52.47,6,-2.3,52.77,10.8]},
+      {"name":"post","box":[1.25,52.47,6,1.55,52.77,10.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e7cc76eadbb113229dddd155e6ab7a924eb7c1f26a4d72f6c58037f87190d7ee",
+      "today": "229d4024959ab49314d5a9ce24cfb59a5885a69d8d01c14a2366f3b036213e40",
+      "points": "90f0d4ba600526b45b437259a950a1dd5babb15deaca41c62a2c9004bec3da86"
+    },
+    "points": 103274,
+    "today": {
+      "wallM": 0.73,
+      "roofM": 0.454,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.39,
+      "roofM": 0.377,
+      "triangles": 694
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.175,
+    "pastSilentShare": 0.59
+  }
+}

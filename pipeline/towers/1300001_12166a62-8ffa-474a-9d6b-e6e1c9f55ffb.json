@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "12166a62-8ffa-474a-9d6b-e6e1c9f55ffb",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top of the tiles"
+    },
+    {
+      "what": "north wall of the hall",
+      "value": "1.7 m behind the eave",
+      "why": "the eave hides it; the points on the east end wall stop there"
+    },
+    {
+      "what": "front under the terrace",
+      "value": "solid",
+      "why": "the points do not show how far the entrance is recessed"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46987.769,29597.799],"angle":-2.6},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"east wing walls","box":[12.2,-20.8,0,26.8,-7.7,3]},
+      {"name":"east wing","levels":[{"z":2.9,"rect":[11.8,-20.8,26.8,-7.7]},{"z":3.2},{"z":3.9,"rect":[14.1,-20.8,26.8,-7.7]},{"z":3.9,"rect":[14.1,-20.8,27.8,-7.7]},{"z":4.2,"rect":[15,-20.8,27.8,-7.7]},{"z":6.1,"rect":[21.35,-20.8,21.45,-7.7]}]},
+      {"name":"east wing front","levels":[{"z":0,"rect":[15,-21.9,26.8,-20.7]},{"z":3.9},{"z":3.9,"rect":[15,-21.9,27.8,-20.7]},{"z":4.2},{"z":6.1,"rect":[21.35,-21.9,21.45,-20.7]}]},
+      {"name":"east wing back","levels":[{"z":0,"rect":[16.1,-7.8,26.8,5.6]},{"z":3.9},{"z":3.9,"rect":[16.1,-7.8,27.8,5.6]},{"z":4.2},{"z":4.5,"rect":[16.1,-7.8,26.8,5.6]},{"z":6.1,"rect":[21.35,-7.8,21.45,5.6]}]},
+      {"name":"east cross wing","levels":[{"z":0,"rect":[12.1,0,26.8,15.2]},{"z":3.5},{"z":3.5,"rect":[12.1,0,27.8,15.9]},{"z":3.8},{"z":4.5,"rect":[12.1,0,27.8,13.5]},{"z":6.4,"rect":[12.1,6.75,27.8,6.85]}]},
+      {"name":"east service bay","box":[12.1,-3.6,0,16.2,0.1,4.8]},
+      {"name":"west wing walls","box":[-26.8,-20.8,0,-12.2,-7.7,3]},
+      {"name":"west wing","levels":[{"z":2.9,"rect":[-26.8,-20.8,-11.8,-7.7]},{"z":3.2},{"z":3.9,"rect":[-26.8,-20.8,-14.1,-7.7]},{"z":3.9,"rect":[-27.8,-20.8,-14.1,-7.7]},{"z":4.2,"rect":[-27.8,-20.8,-15,-7.7]},{"z":6.1,"rect":[-21.45,-20.8,-21.35,-7.7]}]},
+      {"name":"west wing front","levels":[{"z":0,"rect":[-26.8,-21.9,-15,-20.7]},{"z":3.9},{"z":3.9,"rect":[-27.8,-21.9,-15,-20.7]},{"z":4.2},{"z":6.1,"rect":[-21.45,-21.9,-21.35,-20.7]}]},
+      {"name":"west wing back","levels":[{"z":0,"rect":[-26.8,-7.8,-16.1,5.6]},{"z":3.9},{"z":3.9,"rect":[-27.8,-7.8,-16.1,5.6]},{"z":4.2},{"z":4.5,"rect":[-26.8,-7.8,-16.1,5.6]},{"z":6.1,"rect":[-21.45,-7.8,-21.35,5.6]}]},
+      {"name":"west cross wing","levels":[{"z":0,"rect":[-26.8,0,-12.1,15.2]},{"z":3.5},{"z":3.5,"rect":[-27.8,0,-12.1,15.9]},{"z":3.8},{"z":4.5,"rect":[-27.8,0,-12.1,13.5]},{"z":6.4,"rect":[-27.8,6.75,-12.1,6.85]}]},
+      {"name":"west service bay","box":[-16.2,-3.6,0,-12.1,0.1,4.8]},
+      {"name":"hall","levels":[{"z":0,"rect":[-12.2,-4.6,12.2,17.2]},{"z":6},{"z":8.63,"rect":[-12.2,4.5,12.2,17.2]},{"z":10.45,"rect":[-12.2,10.7,12.2,10.8]}]},
+      {"name":"hall roof, south slope","levels":[{"z":5.8,"rect":[-13,-4.7,13,-4.6]},{"z":6.1,"rect":[-13,-4.7,13,-3.6]},{"z":10.3,"rect":[-13,9.7,13,10.8]},{"z":10.6,"rect":[-13,10.7,13,10.8]}]},
+      {"name":"hall roof, north slope","levels":[{"z":8,"rect":[-13,18.8,13,18.9]},{"z":8.3,"rect":[-13,17.8,13,18.9]},{"z":10.3,"rect":[-13,10.7,13,11.8]},{"z":10.6,"rect":[-13,10.7,13,10.8]}]},
+      {"name":"terrace","box":[-16.2,-7.7,0,16.2,-3.5,3.4]},
+      {"name":"terrace parapet","box":[-16.2,-7.7,3,16.2,-7.3,4.2]},
+      {"name":"east dormer","levels":[{"z":4,"rect":[12.1,0.8,19.3,5.4]},{"z":7},{"z":7.8,"rect":[12.1,3.05,19.3,3.15]}]},
+      {"name":"chimney","box":[-13.3,9.5,4,-12,12.1,12.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "427ac11c639ad28438da930da1fcc28df1a49c90f95b519d874f00e936669fd0",
+      "today": "43d67575109cd4af1b64f79838adc4c1920325fe8a96d8e15bba601182d4c1d5",
+      "points": "eba9909803807a790506ad04fadf4582bd57af751e12120687702cd5a534c628"
+    },
+    "points": 198997,
+    "today": {
+      "wallM": 2.331,
+      "roofM": 0.695,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 2.232,
+      "roofM": 0.183,
+      "triangles": 386
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

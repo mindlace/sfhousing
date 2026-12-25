@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a941433d-2f5f-4241-b3d4-d526b9a329bb",
+  "lots": ["3779084","3779112","3779132"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "straight down from the roof edge",
+      "why": "neighbours stand close and few points reach it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52211.628,26717.043],"angle":44.8},
+  "pastFootprintM": 1.5,
+  "shape": {
+    "solids": [
+      {"name":"vaulted hall","levels":[{"z":0,"outline":[[-29.7,-11.8],[29.8,-12.6],[30.2,-12.2],[30.2,10.1],[29.8,10.5],[-29.7,10.5],[-30.1,10.1],[-30.1,-11.4]]},{"z":5.9},{"z":6.5,"outline":[[-29.18,-11.81],[27.76,-10.46],[28.66,-9.53],[28.66,7.53],[27.76,8.46],[-29.18,10.05],[-30.08,9.18],[-30.08,-10.9]]},{"z":7.3,"outline":[[-26.97,-10.36],[25.57,-8.57],[27.17,-6.91],[27.17,4.91],[25.57,6.57],[-26.97,8.36],[-28.57,6.81],[-28.57,-8.81]]},{"z":8,"outline":[[-25.65,-8.59],[24.28,-6.38],[25.88,-4.69],[25.88,2.69],[24.28,4.38],[-25.65,6.59],[-27.25,5.05],[-27.25,-7.05]]},{"z":8.55,"outline":[[-24.91,-6.86],[23.56,-3.54],[24.86,-2.09],[24.86,0.09],[23.56,1.54],[-24.91,4.86],[-26.21,3.62],[-26.21,-5.62]]},{"z":9,"outline":[[-23.4,-5],[3,-2],[3.6,-1.4],[3.6,-0.6],[3,0],[-23.4,3],[-24,2.4],[-24,-4.4]]},{"z":9.3,"outline":[[-23.9,-1.4],[-19.1,-1.1],[-19,-1.05],[-19,-0.95],[-19.1,-0.9],[-23.9,-0.6],[-24,-0.7],[-24,-1.3]]}]},
+      {"name":"west well deck","box":[-24.2,5.9,3,-19.1,10.5,8.65]},
+      {"name":"west well screen north","box":[-24.2,10.1,3,-19.1,10.5,9.7]},
+      {"name":"west well screen west","box":[-24.2,5.9,3,-23.8,10.5,9.7]},
+      {"name":"west well screen east","box":[-19.5,5.9,3,-19.1,10.5,9.7]},
+      {"name":"middle well deck","box":[-4.3,5.9,3,5.2,10.5,8.28]},
+      {"name":"middle well screen north","box":[-4.3,10.1,3,5.2,10.5,9.4]},
+      {"name":"middle well screen west","box":[-4.3,5.9,3,-3.9,10.5,9.4]},
+      {"name":"middle well screen east","box":[4.8,5.9,3,5.2,10.5,9.4]},
+      {"name":"east well deck","box":[19.3,5.9,3,24.4,10.5,8.1]},
+      {"name":"east well screen north","box":[19.3,10.1,3,24.4,10.5,9.2]},
+      {"name":"east well screen west","box":[19.3,5.9,3,19.7,10.5,9.2]},
+      {"name":"east well screen east","box":[24,5.9,3,24.4,10.5,9.2]},
+      {"name":"south deck","box":[-5.7,-12,3,7,-7.6,8.53]},
+      {"name":"south plant 1","box":[-4.6,-11,8,-0.3,-8.3,10.15]},
+      {"name":"south plant 2","box":[1.6,-11,8,5.9,-8.3,10.15]},
+      {"name":"west plant","box":[-23.2,7.6,8,-20,9.1,9.85]},
+      {"name":"east plant","box":[20.8,7.7,8,23.2,9.1,9.3]},
+      {"name":"middle plant 1","box":[-3.7,7.2,8,-0.9,9,9.7]},
+      {"name":"middle plant 2","box":[0.5,6.7,8,3.8,8.4,9.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c41f867f9e533ff8dd458b8eb5a36959da1de89b066135ed268468fd0e598b5e",
+      "today": "eed58f261d375430359f9616c6eb2006d98b836bfa2ccdde72ddb07a1f07314e",
+      "points": "d6e761381d351e163626f61e235978926d30265bed15eef6213402dd29ffa996"
+    },
+    "points": 138129,
+    "today": {
+      "wallM": 0.476,
+      "roofM": 0.272,
+      "triangles": 390
+    },
+    "model": {
+      "wallM": 0.264,
+      "roofM": 0.218,
+      "triangles": 416
+    },
+    "pastFootprintM": 1.5,
+    "pastSupportM": 0.549,
+    "pastSilentShare": 0.27
+  }
+}

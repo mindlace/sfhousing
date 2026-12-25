@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ac7d20a7-a0ae-4640-8db3-2b48bf363850",
+  "lots": ["5285A004","5285A005","5285A009","5285A010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls of the west shed",
+      "value": "solid down to the ground",
+      "why": "the points show its roof and little below it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52325.796,23239.514],"angle":-35.5},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.2,-46.1],[15.4,-46.1],[15.4,45.1],[-15.2,45.1]]},{"z":6.7}]},
+      {"name":"sloping roof","levels":[{"z":5,"rect":[-15.1,-46,15.3,30]},{"z":6.7},{"z":7.2,"rect":[-12,-34,-11.9,6]}]},
+      {"name":"west parapet","levels":[{"z":6,"rect":[-15.2,-46.1,-14.85,45.1]},{"z":6.8},{"z":7.95,"rect":[-15.2,-40,-14.85,45.1]}]},
+      {"name":"fire wall","box":[-15.1,29.8,6,15.3,30.15,7.65]},
+      {"name":"west shed","box":[-24.7,9.6,0,-15,14.7,3.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3fdacef921ca8667f81ec113f25586a80f75bf95bf16fcba51d9965c5432e42a",
+      "today": "fe83ff212bc715611bcde0084e5a8752760fcdd1b757d6af308c07ef29252470",
+      "points": "04a8c70d531e853c3d0b0432b9520bfbe061e82d644504c09610a873b0368690"
+    },
+    "points": 196018,
+    "today": {
+      "wallM": 0.257,
+      "roofM": 0.183,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.137,
+      "roofM": 0.098,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

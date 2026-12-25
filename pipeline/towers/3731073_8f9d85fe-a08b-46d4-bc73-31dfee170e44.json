@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8f9d85fe-a08b-46d4-bc73-31dfee170e44",
+  "lots": ["3731073","3731074"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice underside",
+      "value": "7.9 m",
+      "why": "points show the cornice past the wall, not its lower edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51679.083,27172.989],"angle":44.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-7.55,-12.7],[7.75,-12.7],[7.75,12.85],[-7.55,12.85]]},{"z":8.2}]},
+      {"name":"parapet","levels":[{"z":7.9,"outline":[[-7.55,-12.7],[8.15,-12.7],[8.15,13.35],[-7.55,13.35]],"holes":[[[-7.05,-12.3],[7.3,-12.3],[7.3,12.2],[-7.05,12.2]]]},{"z":9}]},
+      {"name":"lift and stair penthouse","box":[-3.75,-12.7,8,2.3,-5.35,13.6]},
+      {"name":"penthouse side room","box":[2.2,-12.7,8,4.05,-9.95,10.8]},
+      {"name":"roof stair","box":[-7.2,0,8,-5.85,5.25,10.7]},
+      {"name":"roof deck","box":[-3.8,-5.45,8,3.95,0.35,8.7]},
+      {"name":"deck screen","levels":[{"z":8.5,"outline":[[-3.8,-5.45],[3.95,-5.45],[3.95,0.75],[-3.8,0.75]],"holes":[[[-3.35,-5.05],[3.5,-5.05],[3.5,0.2],[-3.35,0.2]]]},{"z":9.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f3c9d55993c26cb9aaf19aca83359e7146e7cac35321da91b1e6f7b7c407edc0",
+      "today": "58099bb974957fffa0eb23de077681b5c97066d5fb4bbb36afaa5c00d7cccefc",
+      "points": "9a0686366d99c45b5bb417124c3321f9ece035fadc95544e9b055d9d035118c9"
+    },
+    "points": 36798,
+    "today": {
+      "wallM": 0.504,
+      "roofM": 0.449,
+      "triangles": 504
+    },
+    "model": {
+      "wallM": 0.433,
+      "roofM": 0.42,
+      "triangles": 148
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.394,
+    "pastSilentShare": 0
+  }
+}

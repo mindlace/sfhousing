@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1f86a884-a6e2-4eab-a959-82c1d4bb1487",
+  "lots": ["7299006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "y -11.8 m, straight",
+      "why": "it stands against the bank and under trees"
+    },
+    {
+      "what": "roof plant",
+      "value": "solid to the roof",
+      "why": "the points show the tops; the space under the ducts is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45325.653,21133.294],"angle":20.7},
+  "pastFootprintM": 2.2,
+  "shape": {
+    "solids": [
+      {"name":"high block","levels":[{"z":0,"rect":[-26.1,-11.8,0.6,7.7]},{"z":7.95},{"z":8.4,"rect":[-26.1,-11.8,0.6,-11.7]}]},
+      {"name":"low block","levels":[{"z":0,"rect":[0.6,-11.8,18.9,14.7]},{"z":2.9},{"z":3.45,"rect":[0.6,-11.8,18.9,-11.7]}]},
+      {"name":"low block north","box":[2.9,14.5,0,18.9,17,2.85]},
+      {"name":"low block west","box":[-6.9,7.6,0,3,14.7,2.95]},
+      {"name":"roof plant north","levels":[{"z":8,"rect":[-17.2,-0.7,-14.6,6.4]},{"z":12.6},{"z":12.6,"rect":[-17.2,-0.7,-14.6,5]},{"z":14,"rect":[-16.5,-0.19999999999999996,-15.1,4.5]}]},
+      {"name":"roof plant south","levels":[{"z":8,"rect":[-17.2,-6.3,-14.6,-1.1]},{"z":12.6},{"z":12.6,"rect":[-17.2,-5.1,-14.6,-1.1]},{"z":14,"rect":[-16.5,-4.6,-15.1,-1.6]}]},
+      {"name":"plant side north","box":[-18.2,-0.7,8,-17.2,5,10.9]},
+      {"name":"plant side south","box":[-14.6,-5.1,8,-13.5,-1.2,10.9]},
+      {"name":"long duct","box":[5.2,-3,3,6.5,6.8,5.2]},
+      {"name":"cross duct","box":[0.6,-2.9,3,10,-1.2,5.2]},
+      {"name":"air unit north","box":[5.5,10.1,2.8,9,12.9,5.1]},
+      {"name":"air unit east","box":[14,-2.2,3,16.8,0.5,5.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3a3789a7f187f0cb6d9015d316bbf10aa7f1e47c29b83b96917895fa1eb050ea",
+      "today": "86c3c2540835c8768b9e8abf93deda0b25a8aed1edf605511c9ff6f6afebe73d",
+      "points": "34519bf3f31d36919c03f6ea09b859962e042ae4ed30e09e312a1303e3a426b5"
+    },
+    "points": 108010,
+    "today": {
+      "wallM": 3.185,
+      "roofM": 1.607,
+      "triangles": 560
+    },
+    "model": {
+      "wallM": 2.97,
+      "roofM": 1.215,
+      "triangles": 226
+    },
+    "pastFootprintM": 2.2,
+    "pastSupportM": 0.226,
+    "pastSilentShare": 0.29
+  }
+}

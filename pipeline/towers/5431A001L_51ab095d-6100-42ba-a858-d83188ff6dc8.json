@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "51ab095d-6100-42ba-a858-d83188ff6dc8",
+  "lots": ["5431A001L"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall below 6 m",
+      "value": "straight down to the ground",
+      "why": "a ledge hides it from the LiDAR"
+    },
+    {
+      "what": "underside of the stair tower eave",
+      "value": "27.5 m",
+      "why": "the LiDAR sees only the top of the eave"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52413.536,21167.677],"angle":-16.6},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-15.5,-24.1,15,24]},{"z":23.1},{"z":23.55,"rect":[-15.5,-0.05,15,0.05]}]},
+      {"name":"parapet","levels":[{"z":22,"outline":[[-15.5,-24.1],[-15,-24.1],[-15,23.5],[14.5,23.5],[14.5,-24.1],[15,-24.1],[15,24],[-15.5,24]]},{"z":24.5}]},
+      {"name":"stair tower","levels":[{"z":22,"rect":[-15.5,-10.6,-10,-2.5]},{"z":27.6}]},
+      {"name":"stair tower hip roof","levels":[{"z":27.5,"rect":[-16.1,-11.2,-9.5,-1.9]},{"z":27.8},{"z":29.2,"rect":[-12.85,-8,-12.75,-5.1]}]},
+      {"name":"corner room","box":[11.6,-24.1,22,15,-18.5,25.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a0af1b19d14c08f3f3256121db2fb7cef77d2d46ee7b2511bd1768ee1d8eb379",
+      "today": "81c50414ec3d378824fcb12673795142bd1426bf1d0457424894fd990837db7d",
+      "points": "f6a7950be1565c6b8f4ba0bf1c5e10e8613a7ba30c7389b50f1613d9357f7158"
+    },
+    "points": 166952,
+    "today": {
+      "wallM": 0.353,
+      "roofM": 0.274,
+      "triangles": 82
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.097,
+      "triangles": 96
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

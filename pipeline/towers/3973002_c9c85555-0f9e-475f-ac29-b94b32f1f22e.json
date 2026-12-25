@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c9c85555-0f9e-475f-ac29-b94b32f1f22e",
+  "lots": ["3973002","3973002A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "street front on the east",
+      "value": "a plain gable end at x 15.2 m",
+      "why": "Street trees hide the top of the front in the points and in the aerial"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51727.253,25527.873],"angle":4.2},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-15.2,-7.1,15.2,7.1]},{"z":4.45},{"z":6.5,"rect":[-15.2,-0.05,15.2,0.05]}]},
+      {"name":"south wall","box":[-15.2,-7.65,0,15.2,-7.1,5.4]},
+      {"name":"north wall","box":[-15.2,7.1,0,15.2,7.65,5.85]},
+      {"name":"west parapet","box":[-15.2,-7.65,0,-14.8,7.65,5.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "97d06504a5e5c700a985e29cc9d1d50809c681553e0b6c0ec8be2049262708a6",
+      "today": "a3ca7daabab8b1a62115fb94635048c854ccea78b9285be606456fe2771fd72e",
+      "points": "a63f97c594f599c58fb1d7adbad70b22c6699bd0dc08666457d18462a16116bb"
+    },
+    "points": 42081,
+    "today": {
+      "wallM": 0.334,
+      "roofM": 0.217,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 2.093,
+      "roofM": 0.731,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

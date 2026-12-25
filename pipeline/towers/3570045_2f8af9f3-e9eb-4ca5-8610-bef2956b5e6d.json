@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2f8af9f3-e9eb-4ca5-8610-bef2956b5e6d",
+  "lots": ["3570045","3570046"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls beside the neighbours",
+      "value": "straight down from the roof edge",
+      "why": "the walls against the neighbouring buildings have no points"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show only the top and the outer face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50788.418,25591.753],"angle":4.1},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-15.8,-15.3,0,16.1,15.3,5.85]},
+      {"name":"parapet","levels":[{"z":5,"outline":[[-15.8,-15.3],[16.1,-15.3],[16.1,15.3],[-15.8,15.3]],"holes":[[[-15.4,-14.9],[15.7,-14.9],[15.7,14.9],[-15.4,14.9]]]},{"z":6.7}]},
+      {"name":"hipped roof","levels":[{"z":5.5,"outline":[[-14.8,-14.6],[15.1,-14.6],[15.1,14.6],[-14.8,14.6]]},{"z":5.85},{"z":7.8,"outline":[[-9.4,-10],[9.9,-10],[9.9,10],[-9.4,10]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a8b00af4b03c4f51245a24109bed3ad9350b79e8532c1dfe3eecf377ee27d266",
+      "today": "ccad5017b7b81cdd0ab743546a34c5a1f605167210bdc17b28c65a693a7c3d27",
+      "points": "68d9151ff266de2df01f4fba1bcc1e888cc90f78366c27752340e15e3279ab03"
+    },
+    "points": 96717,
+    "today": {
+      "wallM": 0.284,
+      "roofM": 0.624,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.259,
+      "triangles": 44
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

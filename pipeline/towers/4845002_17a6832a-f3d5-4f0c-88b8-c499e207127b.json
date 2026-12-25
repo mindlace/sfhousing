@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "17a6832a-f3d5-4f0c-88b8-c499e207127b",
+  "lots": ["4845002","4845003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls below the eaves",
+      "value": "closed and straight to the ground",
+      "why": "Stored goods hide much of the lower walls from the scanner, and the 2023 aerial shows only the roof."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53706.31,20948.957],"angle":-35.7},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-30.5,-7.81],[30.6,-7.63],[30.6,8.02],[-30.5,7.56]]},{"z":5.71,"outline":[[-30.5,-7.81],[30.6,-7.63],[30.6,8.02],[-30.5,7.56]]},{"z":8.25,"outline":[[-30.5,-0.23],[30.6,-0.05],[30.6,0.38],[-30.5,-0.09]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7d6a8efb2bffb492fc503db8d0a0955f7e64541ad25bc369f3791f41e74ae059",
+      "today": "4ceb93d516a865d4309e5ab64eaef9b4e75f22abbe3821a23aa82cdb7fbb10bc",
+      "points": "d469e7da60c933439ac88af833f2cf4e310b8640e4ae22ad6b7de52b09b0145d"
+    },
+    "points": 75583,
+    "today": {
+      "wallM": 0.129,
+      "roofM": 0.028,
+      "triangles": 98
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.023,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

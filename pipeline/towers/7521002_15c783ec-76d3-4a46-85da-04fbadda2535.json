@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "15c783ec-76d3-4a46-85da-04fbadda2535",
+  "lots": ["7521002","7521006","7521007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.35 m",
+      "why": "The points show only its top."
+    },
+    {
+      "what": "walls under the canopy",
+      "value": "in line with the roof edge above",
+      "why": "The canopy hides them from the LiDAR and the aerial."
+    },
+    {
+      "what": "canopy corner at the south-west",
+      "value": "square",
+      "why": "Trees cover it."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48886.518,23301.591],"angle":-3.3},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall and pyramid roof","levels":[{"z":0,"outline":[[-15.35,-15.1],[14.05,-15.7],[14.65,15.45],[-14.75,16]]},{"z":5.1},{"z":7.25,"outline":[[-7.37,-7.04],[6.44,-7.33],[6.73,7.31],[-7.09,7.57]]},{"z":8.97,"outline":[[-0.36,0.04],[-0.24,0.04],[-0.24,0.16],[-0.36,0.16]]}]},
+      {"name":"canopy round the hall","levels":[{"z":3.4,"outline":[[-17.3,-17.4],[16.25,-17.95],[16.85,17.6],[-16.7,18.15]]},{"z":3.75}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1c9f3cd9d662194b2defe65a68bc88bdd34268c8d37157900739f022d935e75b",
+      "today": "b75b52263174d8bb99528e2f6a65f0dcb5a621f520964616e470d9e97bac3689",
+      "points": "f6782fbed5315d1e25725a26ea1f8d2cf3fa7bfd1603102b72480f19fa726b0b"
+    },
+    "points": 109084,
+    "today": {
+      "wallM": 3.227,
+      "roofM": 0.49,
+      "triangles": 318
+    },
+    "model": {
+      "wallM": 3.873,
+      "roofM": 0.619,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f44f871f-d565-4e95-9568-e6b8e2b40424",
+  "lots": ["4358022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "awning thickness",
+      "value": "0.3 m at its edge",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "east wall",
+      "value": "at the mapped footprint",
+      "why": "it adjoins the next building"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53704.05,24006.934],"angle":4.2},
+  "pastFootprintM": 1.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.4,-22,15.7,22.5]},{"z":6.35},{"z":7.15,"rect":[0.2,-7,0.3,22.5]}]},
+      {"name":"west awning","levels":[{"z":5.75,"rect":[-16.7,-23,-15,22.5]},{"z":6.05},{"z":6.95,"rect":[-15.5,-22.1,-15.2,22.5]}]},
+      {"name":"south awning","levels":[{"z":5.75,"rect":[-16.7,-23,16.2,-21.5]},{"z":6},{"z":6.8,"rect":[-15.5,-22.1,16.2,-21.8]}]},
+      {"name":"north parapet","box":[-15.4,22.2,0,15.7,22.5,7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7b3c3d7cc8e6c7363d2f90b44119ba6085679538e3e60ad49bcfdbb3d8cebe6b",
+      "today": "7c8401d212d873caa476949c1fcb6c9095cb64130490679c1fc9b6000209fcc7",
+      "points": "add203f678f0b5194bd83d65bf1155899580285bb63ed7bc000ed5512b182ce3"
+    },
+    "points": 106756,
+    "today": {
+      "wallM": 0.478,
+      "roofM": 0.243,
+      "triangles": 86
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.178,
+      "triangles": 92
+    },
+    "pastFootprintM": 1.5,
+    "pastSupportM": 0.156,
+    "pastSilentShare": 0.02
+  }
+}

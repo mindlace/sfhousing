@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "19a1e671-af13-40e7-8d84-60ba11206771",
+  "lots": ["4811009","4811015"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "Walls against the neighbours",
+      "value": "straight, on the parapet's outer edge",
+      "why": "The neighbours hide them from the LiDAR; only the parapet tops are seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53564.355,21374.122],"angle":-35.4},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-15.2,-15.35,15.5,15.05],"holes":[[[-14.6,-15],[15.1,-15],[15.1,14.7],[-14.6,14.7]]]},{"z":6.5}]},
+      {"name":"roof","levels":[{"z":0,"outline":[[-14.7,-15.1],[-2.5,-15.1],[15.2,-15.1],[15.2,-2.5],[15.2,14.8],[-2.5,14.8],[-14.7,14.8],[-14.7,-2.5]]},{"z":5.45,"outline":[[-14.7,-15.1],[-2.5,-15.1],[15.2,-15.1],[15.2,-2.5],[15.2,14.8],[-2.5,14.8],[-14.7,14.8],[-14.7,-2.5]]},{"z":5.68,"outline":[[-8.6,-8.8],[-2.5,-15],[6.3,-8.8],[15.1,-2.5],[6.3,6.1],[-2.5,14.700000000000001],[-8.6,6.1],[-14.6,-2.5]]},{"z":6.1,"outline":[[-2.6,-2.6],[-2.5,-2.65],[-2.4,-2.6],[-2.35,-2.5],[-2.4,-2.4],[-2.5,-2.35],[-2.6,-2.4],[-2.65,-2.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7fddcd1e2d3430b46a4089b090b8751bde39328dc130d4c9f4a336e82b3935c1",
+      "today": "40defcad3f7dce525713952e6feab689301dba40491c1e4c331b424c54b9a98a",
+      "points": "51733010bf77ad5d199e863d0b64033fd91f6f007446a878581854a41161ae2b"
+    },
+    "points": 70897,
+    "today": {
+      "wallM": 0.188,
+      "roofM": 0.268,
+      "triangles": 168
+    },
+    "model": {
+      "wallM": 0.113,
+      "roofM": 0.129,
+      "triangles": 72
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

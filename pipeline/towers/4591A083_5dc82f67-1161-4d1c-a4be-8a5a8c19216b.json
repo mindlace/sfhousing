@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5dc82f67-1161-4d1c-a4be-8a5a8c19216b",
+  "lots": ["4591A083"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "stair and landing on the east",
+      "value": "solid to the ground",
+      "why": "the points show the treads and landing; how open it is below is not settled"
+    },
+    {
+      "what": "canopy and roof edge thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "sides of the raised roofs",
+      "value": "closed down to the main roof",
+      "why": "hardly any points stand below their edges"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55409.781,21024.142],"angle":16.2},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-19.05,-25.95,19.15,25.2]},{"z":7}]},
+      {"name":"main roof","levels":[{"z":6.8,"rect":[-19.55,-25.95,19.6,25.2]},{"z":7.08},{"z":8.02,"rect":[-2.3,-25.95,-2.2,25.2]}]},
+      {"name":"south raised roof","levels":[{"z":7,"rect":[-2.45,-25.95,4.7,-15.9]},{"z":9.02},{"z":9.28,"rect":[-2.45,-25.95,-2.35,-15.9]}]},
+      {"name":"north-east raised roof","levels":[{"z":7,"rect":[12.1,9,19.6,25.2]},{"z":9.04},{"z":9.33,"rect":[12.1,9,12.2,25.2]}]},
+      {"name":"landing canopy","levels":[{"z":8.63,"rect":[19.5,15.2,20.7,25.2]},{"z":8.98}]},
+      {"name":"stair","levels":[{"z":0,"rect":[19.1,8.5,20.7,25.2]},{"z":0.1},{"z":5.15,"rect":[19.1,16,20.7,25.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4a1c041c36bd78226060452d956ae1c68ef489de2ce6bc50c7b2d7b70c8be081",
+      "today": "a2ec6b6a04b9128e915c5e41fe0827c166e2069cf1190b9346f28c1bee58deff",
+      "points": "f9ef60c2235f3042286f7dfaa3063a61dd26184010d3ee85640081cfea1bc20b"
+    },
+    "points": 145785,
+    "today": {
+      "wallM": 0.482,
+      "roofM": 0.422,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.123,
+      "roofM": 0.088,
+      "triangles": 104
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.156,
+    "pastSilentShare": 0.05
+  }
+}

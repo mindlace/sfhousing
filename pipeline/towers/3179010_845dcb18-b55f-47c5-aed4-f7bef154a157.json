@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "845dcb18-b55f-47c5-aed4-f7bef154a157",
+  "lots": ["3179010"],
+  "name": {"text":"Student Union","source":"OpenStreetMap"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap way 159024985 (ODbL)"
+  ],
+  "guesses": [
+    {
+      "what": "upper floor walls",
+      "value": "1.8 m behind the roof's edge",
+      "why": "points on the terrace floor reach about 1.5 to 2 m in under the roof, and no wall was hit"
+    },
+    {
+      "what": "lower floor",
+      "value": "solid, its wall flush with the terrace edge",
+      "why": "the glazed wall below the terrace was barely hit, and trees hide the north side"
+    },
+    {
+      "what": "columns",
+      "value": "left out",
+      "why": "a few stray points only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47964.088,21132.563],"angle":0.5},
+  "pastFootprintM": 4.7,
+  "shape": {
+    "solids": [
+      {"name":"lower floor","levels":[{"z":0,"outline":[[-3.6,-13.8],[20,-13.8],[20,11],[-22.4,11],[-22.4,-9.8],[-3.6,-9.8]]},{"z":5.2}]},
+      {"name":"terrace parapet, south and east","levels":[{"z":5,"outline":[[-3.6,-13.8],[20,-13.8],[20,11],[19.7,11],[19.7,-13.5],[-3.6,-13.5]]},{"z":6.25}]},
+      {"name":"sloping parapet of the south walk","levels":[{"z":5,"rect":[-22.4,-9.8,-3.6,-9.5]},{"z":6.25},{"z":7.2,"rect":[-22.4,-9.8,-20,-9.5]}]},
+      {"name":"south walk","levels":[{"z":5,"rect":[-22.4,-9.6,-3.6,-6.5]},{"z":5.2},{"z":6.1,"rect":[-22.4,-9.6,-21,-6.5]}]},
+      {"name":"west edge at the plaza","levels":[{"z":5,"rect":[-22.4,-9.6,-20,11]},{"z":6.1}]},
+      {"name":"upper floor, set back","levels":[{"z":5,"outline":[[5,-11.9],[18.2,-11.9],[18.2,9.4],[-20.6,9.4],[-20.6,-7.2],[5,-7.2]]},{"z":9}]},
+      {"name":"roof slab","levels":[{"z":8.7,"outline":[[3.2,-13.8],[20,-13.8],[20,11.2],[-22.4,11.2],[-22.4,-9.05],[3.2,-9.05]]},{"z":10}]},
+      {"name":"east shaft","levels":[{"z":0,"rect":[18,0.35,22.35,3.55]},{"z":10}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8c89f93797409db4a704b7baa9f57932cb4d804b540bb2c1b6ef4972fc8c5f39",
+      "today": "6a2a0ca03dd334629866382d9e6555aa04ca8a582dfbea28e17b97731fa97522",
+      "points": "8afdae4544ed890583aa384479b650f3776bc67a9ee2a882ad8fa4285d7e7287"
+    },
+    "points": 117646,
+    "today": {
+      "wallM": 0.97,
+      "roofM": 0.276,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.701,
+      "roofM": 0.219,
+      "triangles": 152
+    },
+    "pastFootprintM": 4.7,
+    "pastSupportM": 0.118,
+    "pastSilentShare": 0.02
+  }
+}

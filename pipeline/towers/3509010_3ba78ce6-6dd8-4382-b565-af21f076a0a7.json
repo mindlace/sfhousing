@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3ba78ce6-6dd8-4382-b565-af21f076a0a7",
+  "lots": ["3509010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wall",
+      "value": "on the mapped footprint",
+      "why": "the neighbours touch it and hide it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51160.332,26740.706],"angle":44.8},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-8.5,-21.1,8.5,21.4]},{"z":5.6}]},
+      {"name":"west parapet","levels":[{"z":0,"rect":[-8.5,-21.1,-8,21.4]},{"z":6.4}]},
+      {"name":"south parapet","levels":[{"z":0,"rect":[-8.5,-21.1,8.5,-20.6]},{"z":6.4}]},
+      {"name":"hip skirt","levels":[{"z":0,"rect":[-7,-19.4,7,18.8]},{"z":5.6},{"z":6.25,"rect":[-5.5,-16.6,5.5,16.4]}]},
+      {"name":"gable","levels":[{"z":0,"rect":[-7.2,-16.6,7.2,16.4]},{"z":5.6},{"z":8.5,"rect":[-0.05,-16.6,0.05,16.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4830308e5060500f8f112c64a49d56e91416f19be0047b86ba1953c63904d3fd",
+      "today": "53f265c2642c15a28a0ab66ba913d480c78748a460c224ebb14e70a815bd818c",
+      "points": "16d8a17aa1752191e3c4b2074eeecc099fdc0609f62d2f3cd645769a5786b66d"
+    },
+    "points": 70194,
+    "today": {
+      "wallM": 0.178,
+      "roofM": 0.177,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.166,
+      "triangles": 64
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

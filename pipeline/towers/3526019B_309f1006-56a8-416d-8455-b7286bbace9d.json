@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "309f1006-56a8-416d-8455-b7286bbace9d",
+  "lots": ["3526019B"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "two rows of sign letters",
+      "value": "plain blocks, 0.9 m deep, standing on the roof edge",
+      "why": "the points show four square tops in each row and little of their sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51604.587,26277.654],"angle":-44.8},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"outline":[[-15.1,-13.7],[15.65,-13.7],[15.65,15.05],[-15.1,15.05]]},{"z":8.85}]},
+      {"name":"west vault","levels":[{"z":8.6,"outline":[[-14.7,-13.5],[0.4,-13.5],[0.4,14.8],[-14.7,14.8]]},{"z":8.95,"outline":[[-14.7,-13.5],[0.4,-13.5],[0.4,14.8],[-14.7,14.8]]},{"z":9.5,"outline":[[-12.5,-13.5],[-1.7,-13.5],[-1.7,14.8],[-12.5,14.8]]},{"z":9.9,"outline":[[-11,-13.5],[-3.1,-13.5],[-3.1,14.8],[-11,14.8]]},{"z":10.2,"outline":[[-9,-13.5],[-5,-13.5],[-5,14.8],[-9,14.8]]},{"z":10.35,"outline":[[-7.1,-13.5],[-7,-13.5],[-7,14.8],[-7.1,14.8]]}]},
+      {"name":"east vault","levels":[{"z":8.6,"outline":[[0.6,-13.5],[14.4,-13.5],[14.4,14.8],[0.6,14.8]]},{"z":8.9,"outline":[[0.6,-13.5],[14.4,-13.5],[14.4,14.8],[0.6,14.8]]},{"z":9.5,"outline":[[3,-13.5],[12.5,-13.5],[12.5,14.8],[3,14.8]]},{"z":9.85,"outline":[[5,-13.5],[11,-13.5],[11,14.8],[5,14.8]]},{"z":10.1,"outline":[[6.5,-13.5],[9.3,-13.5],[9.3,14.8],[6.5,14.8]]},{"z":10.25,"outline":[[7.85,-13.5],[7.95,-13.5],[7.95,14.8],[7.85,14.8]]}]},
+      {"name":"valley","box":[-1,-13.5,8.5,2,14.8,9.15]},
+      {"name":"north-east parapet","box":[-15.1,14.55,8,15.65,15.05,10.55]},
+      {"name":"south-west parapet","box":[-15.1,-13.7,8,15.65,-13.1,10.35]},
+      {"name":"north-west parapet","box":[-15.1,-13.7,8,-14.75,15.05,9.7]},
+      {"name":"south-east parapet","box":[15.3,-13.7,8,15.65,15.05,9.5]},
+      {"name":"raised corner","box":[13.7,-13.7,8,15.65,-10.6,9.95]},
+      {"name":"sign letter","box":[-1.6,14.2,9,-0.7,15,12.1]},
+      {"name":"sign letter","box":[-0.1,14.2,9,0.8,15,12.1]},
+      {"name":"sign letter","box":[1.2,14.2,9,2.05,15,12.1]},
+      {"name":"sign letter","box":[2.4,14.2,9,3.3,15,12.1]},
+      {"name":"sign letter","box":[15.2,-0.9,9,16.1,0,12.1]},
+      {"name":"sign letter","box":[15.2,0.3,9,16.1,1.15,12.1]},
+      {"name":"sign letter","box":[15.2,1.5,9,16.1,2.4,12.1]},
+      {"name":"sign letter","box":[15.2,2.7,9,16.1,3.6,12.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "35737c7976cb07a912ccb0acdee76f5a80f475867f545a36d2c13850da1221ef",
+      "today": "9da94607607c005d280265df4eb40da60e8124cef7ecc5bf25be646eb9378ac1",
+      "points": "2cbb4fee6c7c0e499c45af48d5021d656174658d37a5c3e054d54636bf852d7f"
+    },
+    "points": 91894,
+    "today": {
+      "wallM": 0.573,
+      "roofM": 0.311,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.142,
+      "roofM": 0.189,
+      "triangles": 368
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.1,
+    "pastSilentShare": 0
+  }
+}

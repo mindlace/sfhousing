@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f14eac7a-0afc-48ac-b219-4510f569a31c",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "at the eave line",
+      "why": "the eaves and the trees hide the walls from the air"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47128.502,29403.034],"angle":-27.6},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-13.7,-27.7],[11.75,-28.8],[14.55,22.3],[-10.9,23.5]]},{"z":4.46},{"z":8.7,"outline":[[-0.2,-15.5],[-0.1,-15.5],[1.25,10],[1.15,10]]}]},
+      {"name":"wide north part","levels":[{"z":0,"outline":[[-14.6,0.1],[16,-1.1],[17.3,24.5],[-13.5,26]]},{"z":3.6},{"z":4.46,"outline":[[-12.15,0.1],[13.25,-1.1],[14.55,22.3],[-10.9,23.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bc725ea1c587049dfdecb92af1cc100f151febc04e3d1eb86bd64dd7c110fc1d",
+      "today": "6a03dc48e69d8df4707f33c811e353f68c9f25131d0fe16b8cae2d261b5e8380",
+      "points": "e3eb7137ca2e5534b2f41fcd94b2d598f36f3829f4dab351180b3697c126dead"
+    },
+    "points": 165180,
+    "today": {
+      "wallM": 3.332,
+      "roofM": 0.243,
+      "triangles": 54
+    },
+    "model": {
+      "wallM": 3.33,
+      "roofM": 0.24,
+      "triangles": 48
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.112,
+    "pastSilentShare": 0
+  }
+}

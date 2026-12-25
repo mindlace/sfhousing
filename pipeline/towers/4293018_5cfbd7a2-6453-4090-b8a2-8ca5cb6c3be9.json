@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5cfbd7a2-6453-4090-b8a2-8ca5cb6c3be9",
+  "lots": ["4293018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "depth of the recess in the east wall",
+      "value": "0.6 m, up to 3 m",
+      "why": "the points on its back wall are few"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53275.344,24221.255],"angle":4.4},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-30.46,-11.35],[29.9,-11.35],[29.9,-2.6],[30.46,-2.6],[30.46,11.3],[-30.46,11.3]]},{"z":3},{"z":3,"rect":[-30.46,-11.35,30.46,11.3]},{"z":6.35}]},
+      {"name":"roof","levels":[{"z":6,"outline":[[-30.46,-11.35],[0,-11.35],[30.4,-11.35],[30.4,0],[30.4,11.3],[-30.46,11.3]]},{"z":6.45},{"z":6.7,"outline":[[-30.46,-11.35],[-12,-11.35],[23,-8.5],[28.1,0],[24,11.3],[-30.46,11.3]]},{"z":6.85,"outline":[[-30,-5.5],[-12,-9.5],[23,-6.8],[26.9,0],[22,9],[-30.4,11.2]]},{"z":7,"outline":[[-26.8,-6.3],[-12,-7.2],[24,-4.8],[25.6,0],[23.5,5.7],[-26.5,8.6]]},{"z":7.3,"outline":[[-24.5,-3.2],[-12,-2.2],[2,-0.7],[3,0.2],[2,2.2],[-24.5,5]]},{"z":7.4,"outline":[[-24,-0.8],[-18,-0.6],[-13,-0.2],[-12.8,0.2],[-13,0.8],[-24,1.8]]}]},
+      {"name":"east parapet","levels":[{"z":6,"rect":[30.2,-11.35,30.46,11.3]},{"z":7.1}]},
+      {"name":"skylight 1","box":[-20.75,-0.6,6.5,-19.45,1.9,7.7]},
+      {"name":"skylight 2","box":[-13.45,-0.6,6.5,-12.15,1.9,7.7]},
+      {"name":"skylight 3","box":[-4.85,-0.6,6.5,-3.55,1.9,7.7]},
+      {"name":"skylight 4","box":[3.55,-0.6,6.5,4.85,1.9,7.7]},
+      {"name":"skylight 5","box":[10.95,-0.6,6.5,12.25,1.9,7.7]},
+      {"name":"skylight 6","box":[18.25,-0.6,6.5,19.55,1.9,7.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f380b82f7a995a897c3071eb63e9d0e92e4527e07c529a0d5dff229d25a40c68",
+      "today": "963f740df2d6f47f73afc6bbffecaa9a15670a770d3f1b9c8291e32c7212df5e",
+      "points": "92e96ec86e39a865a1a74e6e997245d142ea81e8e10b49bfbff93a016ae7a883"
+    },
+    "points": 120502,
+    "today": {
+      "wallM": 0.065,
+      "roofM": 0.158,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.056,
+      "roofM": 0.067,
+      "triangles": 228
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

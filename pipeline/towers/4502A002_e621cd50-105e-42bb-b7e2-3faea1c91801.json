@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e621cd50-105e-42bb-b7e2-3faea1c91801",
+  "lots": ["4502A002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ramp and steps in the entrance court",
+      "value": "left out",
+      "why": "small and low; only the landing is drawn"
+    },
+    {
+      "what": "ducts on the roof",
+      "value": "one box a row",
+      "why": "many small pieces 1 to 2 m tall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54685.93,23033.259],"angle":0.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[12.7,25.3],[-14.1,23.95],[-12.73,2.99],[-14.44,2.88],[-14.13,-1.66],[-30.64,-2.77],[-29.6,-18.21],[-1.4,-16.2],[-2.3,-7.6],[3,-7.2],[3.6,-15.9],[31.45,-14.14],[30.4,1.41],[15.72,0.43],[15.42,4.78],[13.53,4.65]]},{"z":5.6}]},
+      {"name":"entrance landing","box":[-2.5,-11.7,0,3.4,-7,1.6]},
+      {"name":"west plant","box":[-4.4,2,5,-2.4,10.6,7]},
+      {"name":"east plant","box":[2.6,3.4,5,4.4,11,7.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "845ca4e9ee74b1f5716c29ddc522b4d7739b8ce53f9354c84dac4ba37505f60b",
+      "today": "423266472f610558d400259aefb6670388d7c39d06953daac781ffeba19e37ac",
+      "points": "43b51a5dd41a1cc91bd26f578d35d93335b5e3afa43985560c04ce5aa081d72a"
+    },
+    "points": 131434,
+    "today": {
+      "wallM": 2.673,
+      "roofM": 0.367,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 2.635,
+      "roofM": 0.327,
+      "triangles": 100
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

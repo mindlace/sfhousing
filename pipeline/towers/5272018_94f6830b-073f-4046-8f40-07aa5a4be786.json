@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "94f6830b-073f-4046-8f40-07aa5a4be786",
+  "lots": ["5272018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wall",
+      "value": "1.6 m behind the eave",
+      "why": "the ground is seen up to there, the wall itself hardly at all"
+    },
+    {
+      "what": "south bay",
+      "value": "closed sides down to the ground, near the eaves",
+      "why": "its roof is clear in the aerial, so the ground and plants seen through it do not show whether the sides are open; the points do not settle where the sides stand"
+    },
+    {
+      "what": "foot of the south gable end",
+      "value": "on the ground",
+      "why": "the points on it thin out below 2 m, behind plants and parked cars"
+    },
+    {
+      "what": "lean-to glasshouse",
+      "value": "closed sides down to the ground",
+      "why": "its roof is clear in the aerial, so the ground seen through it does not show open sides"
+    },
+    {
+      "what": "underside of the main eaves",
+      "value": "flat, 0.3 m thick at the edge",
+      "why": "the points show only the tops"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53267.093,22862.937],"angle":-35.3},
+  "pastFootprintM": 4.9,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-5.9,-15.1,0,5.5,30.1,6.6]},
+      {"name":"south bay","box":[-6.2,-30.1,0,6.9,-15,6.6]},
+      {"name":"roof","levels":[{"z":6.5,"rect":[-6.45,-30.1,7.1,30.1]},{"z":6.8},{"z":8.42,"rect":[0.45,-30.1,0.55,30.1]}]},
+      {"name":"lean-to glasshouse","levels":[{"z":0,"rect":[-11.1,-7.5,-5.8,8.3]},{"z":3.4},{"z":4.3,"rect":[-5.9,-7.5,-5.8,8.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "41625d49dec324729d5c5ac82b296037d1aa70d8e5201d23bc44e2f1ed9f8ca6",
+      "today": "a0dd8490d21c5f2a7ae25f875730871c6a82ec83495a0702506f1fd696cf13e2",
+      "points": "6abb87d7a48ae33b513536a01fb4421856a3c74166a7340fdd4caee53ea42156"
+    },
+    "points": 81115,
+    "today": {
+      "wallM": 0.549,
+      "roofM": 0.118,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.404,
+      "roofM": 0.072,
+      "triangles": 68
+    },
+    "pastFootprintM": 4.9,
+    "pastSupportM": 0.287,
+    "pastSilentShare": 0
+  }
+}

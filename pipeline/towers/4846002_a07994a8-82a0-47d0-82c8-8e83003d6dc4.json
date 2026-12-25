@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a07994a8-82a0-47d0-82c8-8e83003d6dc4",
+  "lots": ["4846002","4846003","4846013","4846016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "yard roof and deck between the halls",
+      "value": "solid to the ground",
+      "why": "The points show the roofs and little of what stands under them"
+    },
+    {
+      "what": "east annex",
+      "value": "solid to the ground",
+      "why": "The points show its roof, not whether its sides are open"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m at its low edge",
+      "why": "Its underside is not in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53536.748,21106.629],"angle":-35.5},
+  "pastFootprintM": 7.9,
+  "shape": {
+    "solids": [
+      {"name":"west hall","levels":[{"z":0,"rect":[-21.8,-2.1,-6.2,22.6]},{"z":6.25},{"z":8.85,"rect":[-14.05,-2.1,-13.95,22.6]}]},
+      {"name":"east hall","levels":[{"z":0,"rect":[-0.4,-5.9,18.1,18.9]},{"z":6.15},{"z":9.2,"rect":[8.8,-5.9,8.9,18.9]}]},
+      {"name":"west shed","levels":[{"z":0,"outline":[[-21.8,-12.7],[-0.4,-12.7],[-0.4,-2.1],[-21.8,-2.1]]},{"z":4.45},{"z":6.2,"outline":[[-21.8,-2.2],[-0.4,-2.2],[-0.4,-2.1],[-21.8,-2.1]]}]},
+      {"name":"link","box":[-6.3,-2.2,0,-0.3,2.7,6.2]},
+      {"name":"east shed","levels":[{"z":0,"outline":[[-0.4,-19.2],[18.1,-19.2],[18.1,-5.9],[-0.4,-5.9]]},{"z":3.75},{"z":5.3,"outline":[[-0.4,-6],[18.1,-6],[18.1,-5.9],[-0.4,-5.9]]}]},
+      {"name":"yard deck","box":[-6.3,2.6,0,-0.3,9,4.4]},
+      {"name":"yard roof","levels":[{"z":0,"outline":[[-6.3,8.8],[-0.3,8.8],[-0.3,18],[-6.3,18]]},{"z":4.8},{"z":5.75,"outline":[[-6.3,8.8],[-0.3,8.8],[-0.3,8.9],[-6.3,8.9]]}]},
+      {"name":"south canopy","levels":[{"z":3.05,"outline":[[-11.1,-20.6],[-0.3,-20.6],[-0.3,-12.6],[-11.1,-12.6]]},{"z":3.35},{"z":4.35,"outline":[[-11.1,-12.7],[-0.3,-12.7],[-0.3,-12.6],[-11.1,-12.6]]}]},
+      {"name":"east annex","levels":[{"z":0,"outline":[[18,-19.2],[26.9,-19.2],[26.9,-14.9],[18,-14.9]]},{"z":2.15},{"z":2.5,"outline":[[18,-19.2],[26.9,-19.2],[26.9,-19.099999999999998],[18,-19.099999999999998]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5527775688b82ba27b8aee94b58abbfc4b636a2003fc5efed1c86dea3d4d3aae",
+      "today": "cda951d865af0ad5d61bd7f9d6fc95854a835b0d854ea3d7e3d6718bfadf213d",
+      "points": "0e98d61743d778992643ffa7ed2d24690e0988df2d3027a2569c479967b364a3"
+    },
+    "points": 128238,
+    "today": {
+      "wallM": 0.396,
+      "roofM": 0.168,
+      "triangles": 484
+    },
+    "model": {
+      "wallM": 0.163,
+      "roofM": 0.091,
+      "triangles": 152
+    },
+    "pastFootprintM": 7.9,
+    "pastSupportM": 0.311,
+    "pastSilentShare": 0.03
+  }
+}

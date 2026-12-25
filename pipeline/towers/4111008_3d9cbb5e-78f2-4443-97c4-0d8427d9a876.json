@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3d9cbb5e-78f2-4443-97c4-0d8427d9a876",
+  "lots": ["4111008"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "on the bay lines",
+      "why": "the bays north and south stand against this one, so no point shows its side walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53632.764,25127.04],"angle":4.3},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"bay","levels":[{"z":0,"rect":[-30.65,-6.7,30.2,6.6]},{"z":8.2},{"z":8.2,"rect":[-30.65,-6.7,30.2,5.95]},{"z":8.28,"rect":[-30.65,-6.65,30.2,5.75]},{"z":10.47,"rect":[-30.65,-0.4,30.2,-0.3]}]},
+      {"name":"north valley slope","levels":[{"z":7.9,"rect":[-30.65,5.75,30.2,6.6]},{"z":8.2,"rect":[-30.65,5.75,30.2,6.6]},{"z":8.62,"rect":[-30.65,6.5,30.2,6.6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4b4aae468d34f700f089d7d365e8af9107efce3de177585ea127e2df4a957c20",
+      "today": "8991730ce1c1d09deae9c71b3ee31e5acab5be5a4044cf948f0a0c520c6cb646",
+      "points": "92d2436a4b08c61592c553ca5aa29b76887655ba738a484078e0dca85e6c0032"
+    },
+    "points": 74688,
+    "today": {
+      "wallM": 0.323,
+      "roofM": 0.069,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.098,
+      "roofM": 0.054,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5f310bea-f2c0-4c0e-84fd-5eefa9ed9754",
+  "lots": ["4755049"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show one line along its top"
+    },
+    {
+      "what": "west wall",
+      "value": "at the roof edge, down to the ground",
+      "why": "the neighbouring building hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54317.495,21380.202],"angle":-35.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.1,-30.6,15.1,30.4]},{"z":6.9},{"z":7.3,"rect":[-0.05,-30.6,0.05,30.4]}]},
+      {"name":"north parapet","box":[-15.1,30.1,6.5,15.1,30.4,7.95]},
+      {"name":"south parapet","box":[-15.1,-30.6,6.5,15.1,-30.2,7.95]},
+      {"name":"east parapet","box":[14.8,-30.6,6.5,15.1,30.4,7.95]},
+      {"name":"west parapet","box":[-15.1,-30.6,6.5,-14.8,3.8,7.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d189ce554d16e42c7fecf3907d9338641b2b7af7a5afd7ccb2531cb682d28ca0",
+      "today": "25d5c6c11dcd19cce5d9e88bc044c6b034a2e52f7a79256770a9b0d9c5fe669f",
+      "points": "7ba0154d75b4b18048cff3c916924e073bbea8d3ba626da27fdcf19b2a0c7590"
+    },
+    "points": 134877,
+    "today": {
+      "wallM": 0.159,
+      "roofM": 0.152,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.107,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

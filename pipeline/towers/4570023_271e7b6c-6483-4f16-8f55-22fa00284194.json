@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "271e7b6c-6483-4f16-8f55-22fa00284194",
+  "lots": ["4570023","4570025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge depth",
+      "value": "0.3 m at the low side, 1 m at the high side",
+      "why": "The points show the roof's top and the walls up to 7.1 m, not the underside of the overhang."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54245.318,22753.578],"angle":-35.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-29.1,-7.8,28.95,7.65]},{"z":7.9}]},
+      {"name":"roof","levels":[{"z":7.8,"rect":[-29.3,-8.1,29.2,8.4]},{"z":8.12},{"z":8.83,"rect":[-29.3,8.3,29.2,8.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "82de4f66b7613818e1b6c0527a3e2f103f3f6dc6e6b1b00cea5cec3658ed99ab",
+      "today": "2d9bb2e7dafe930ee491bdf0270484b2c34ec4b6e2cfc75162349d6071f63185",
+      "points": "9e7e628e880164831666c2217380bf501174833dbd5dc6ec715e1524d768c0ef"
+    },
+    "points": 79120,
+    "today": {
+      "wallM": 0.355,
+      "roofM": 0.034,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.297,
+      "roofM": 0.023,
+      "triangles": 32
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

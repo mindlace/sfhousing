@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d30cf5b3-78ce-4208-b2bb-f3bd400d5a06",
+  "lots": ["4167009","4167010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "a straight wall at y -43.1",
+      "why": "few points fall on it; placed at the edge of the roof points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52974.029,24762.986],"angle":4.3},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"bay 1","levels":[{"z":0,"rect":[-30.3,-43.1,30.65,-21.4]},{"z":10.15,"rect":[-30.3,-43.1,30.65,-21.4]},{"z":10.8,"rect":[-30.3,-32.3,30.65,-32.2]}]},
+      {"name":"bay 2","levels":[{"z":0,"rect":[-30.3,-21.4,30.65,0]},{"z":10.15,"rect":[-30.3,-21.4,30.65,0]},{"z":10.8,"rect":[-30.3,-10.75,30.65,-10.65]}]},
+      {"name":"bay 3","levels":[{"z":0,"rect":[-30.3,0,30.65,21.3]},{"z":10.15,"rect":[-30.3,0,30.65,21.3]},{"z":10.8,"rect":[-30.3,10.6,30.65,10.7]}]},
+      {"name":"bay 4","levels":[{"z":0,"rect":[-30.3,21.3,30.65,42.6]},{"z":10.15,"rect":[-30.3,21.3,30.65,42.6]},{"z":10.8,"rect":[-30.3,31.9,30.65,32]}]},
+      {"name":"vaulted skylight","levels":[{"z":9,"rect":[-4.6,-20.2,-0.9,41]},{"z":10.8,"rect":[-4.6,-20.2,-0.9,41]},{"z":11.3,"rect":[-4,-20.2,-1.5,41]},{"z":11.6,"rect":[-3.2,-20.2,-2.3,41]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "220775111d50a32db9c2908b2521b6412e648f5f7e34c9077cbda58cb408c298",
+      "today": "bb819e164a46477d7fb8ed631d9afbc2c751ae79f0b4772a50522675a062d04d",
+      "points": "b903eac2b14d62c659095a69ab8c81f44010ff880073f2616595ed1d3cb6fa02"
+    },
+    "points": 365199,
+    "today": {
+      "wallM": 0.202,
+      "roofM": 0.198,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.141,
+      "triangles": 120
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -25,7 +25,7 @@ import {
 } from '../lib/towers/shape';
 
 const now = { today: 'a'.repeat(64), points: 'b'.repeat(64) };
-type Errors = [wallM: number, roofM: number];
+type Errors = [wallM: number | null, roofM: number];
 
 /** A file whose shape scored these errors, its scores in date. */
 function scored(today: Errors, model: Errors, accepted?: string): ShapeFile {
@@ -62,6 +62,11 @@ describe('drawnVersions', () => {
     [[1, 1], [1.2, 0.5], 'today']
   ])('draws the shape when both its errors are lower: %j %j', (today, model, drawn) => {
     expect(drawnVersions(scored(today, model)).drawn).toBe(drawn);
+  });
+
+  it('lets the roofs decide when no point measures a wall', () => {
+    expect(drawnVersions(scored([null, 1], [null, 0.5])).drawn).toBe('model');
+    expect(drawnVersions(scored([null, 1], [null, 1])).why).toMatch(/its roof error$/);
   });
 
   it('says which error lost', () => {

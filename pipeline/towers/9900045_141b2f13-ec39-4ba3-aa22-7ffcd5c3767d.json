@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "141b2f13-ec39-4ba3-aa22-7ffcd5c3767d",
+  "lots": ["9900045"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "front entrance",
+      "value": "drawn as plain wall",
+      "why": "no points return from the wide opening in the middle of the front, so its depth is unknown"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50932.203,30630.762],"angle":-39.8},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-88.9,-19.55],[63.8,-19.55],[112.5,18.15],[-88.9,18.15]]},{"z":7.05,"outline":[[-88.9,-19.55],[63.8,-19.55],[112.5,18.15],[-88.9,18.15]]},{"z":7.9,"outline":[[-88.9,-6.2],[81.05,-6.2],[95.38,4.9],[-88.9,4.9]]}]},
+      {"name":"raised middle","levels":[{"z":0,"outline":[[-88.9,-6.2],[81.05,-6.2],[95.38,4.9],[-88.9,4.9]]},{"z":9.55,"outline":[[-88.9,-6.2],[81.05,-6.2],[95.38,4.9],[-88.9,4.9]]},{"z":9.92,"outline":[[-88.9,-0.75],[88.09,-0.75],[88.21,-0.65],[-88.9,-0.65]]}]},
+      {"name":"front parapet","levels":[{"z":0,"outline":[[63.8,-19.55],[112.5,18.15],[111.85,18.15],[63.15,-19.55]]},{"z":8.3}]},
+      {"name":"front parapet, middle","levels":[{"z":0,"outline":[[80.27,-6.8],[96.29,5.6],[95.63,5.6],[79.62,-6.8]]},{"z":10.5}]},
+      {"name":"front gable","levels":[{"z":9,"outline":[[83.11,-4.6],[93.19,3.2],[92.53,3.2],[82.46,-4.6]]},{"z":10.5,"outline":[[83.11,-4.6],[93.19,3.2],[92.53,3.2],[82.46,-4.6]]},{"z":11.4,"outline":[[87.5,-1.2],[88.8,-0.2],[88.14,-0.2],[86.85,-1.2]]}]},
+      {"name":"parapet return, south wing","levels":[{"z":6,"outline":[[55,-19.55],[63.8,-19.55],[64.32,-19.150000000000002],[55,-19.150000000000002]]},{"z":8.3}]},
+      {"name":"parapet return, north wing","levels":[{"z":6,"outline":[[102.5,17.75],[111.98,17.75],[112.5,18.15],[102.5,18.15]]},{"z":8.3}]},
+      {"name":"middle return, south","levels":[{"z":7,"outline":[[75.5,-6.8],[80.27,-6.8],[81.05,-6.2],[75.5,-6.2]]},{"z":10.5}]},
+      {"name":"middle return, north","levels":[{"z":7,"outline":[[88.5,4.9],[95.38,4.9],[96.29,5.6],[88.5,5.6]]},{"z":10.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7a8f00455b8a8168c4d2eaedb4abdda64c824797012a8b3dabbaa65e2b5c0b15",
+      "today": "f90c2b004e0cd85c8532a77a7a0c8b0df6599a657f8d55b81c371858505f2e76",
+      "points": "4f68d6a8a8996f2e7011287eefb307008c54d7e781c196bdaff826aeba702aee"
+    },
+    "points": 470814,
+    "today": {
+      "wallM": 0.265,
+      "roofM": 0.795,
+      "triangles": 26
+    },
+    "model": {
+      "wallM": 0.107,
+      "roofM": 0.056,
+      "triangles": 156
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "678f0bff-67d9-4312-bdde-a19bef8b1f04",
+  "lots": ["5230006","5230011","5230018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "docks on the east side, height of the opening",
+      "value": "5.2 m",
+      "why": "The points show the wall above and almost nothing below; the soffit itself is not seen."
+    },
+    {
+      "what": "docks, wall behind",
+      "value": "1.4 m and 3.7 m back",
+      "why": "Seen at the ends only and carried along the side."
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points give its line and height, not its thickness."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52522.151,23440.144],"angle":-35.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"north hall","levels":[{"z":0,"rect":[-27.3,-9.6,23.9,38.6]},{"z":7.4},{"z":8,"rect":[-27.3,13.45,23.9,13.55]}]},
+      {"name":"north hall, west bay","box":[-27.3,-15.2,0,-11,-9.5,7.7]},
+      {"name":"north hall over the docks","levels":[{"z":5.2,"rect":[23.8,-2.3,25.3,38.6]},{"z":7.6},{"z":8.2,"rect":[23.8,13.45,25.3,13.55]}]},
+      {"name":"east bay","box":[23.8,-9.6,0,25.9,-2.3,7.8]},
+      {"name":"north hall parapet","levels":[{"z":7,"outline":[[-27.3,-15.2],[-26.9,-15.2],[-26.9,38.2],[24.9,38.2],[24.9,-2.7],[25.5,-2.7],[25.5,-9.6],[25.9,-9.6],[25.9,-2.3],[25.3,-2.3],[25.3,38.6],[-27.3,38.6]]},{"z":8.75}]},
+      {"name":"south hall","box":[-27.3,-36.6,0,25.9,-9.4,7.1]},
+      {"name":"south hall over the docks","box":[25.8,-31.8,5.2,29.6,-13.8,7.1]},
+      {"name":"south hall, street arm","box":[25.8,-36.6,0,38.2,-31.7,7.1]},
+      {"name":"south hall roof","levels":[{"z":6.5,"rect":[-26.9,-36.2,24,-9.5]},{"z":7.1},{"z":7.8,"rect":[-10,-23.55,4,-23.45]}]},
+      {"name":"south hall parapet","levels":[{"z":6.5,"outline":[[-27.3,-36.6],[38.2,-36.6],[38.2,-31.7],[29.6,-31.7],[29.6,-13.8],[29.2,-13.8],[29.2,-32.1],[37.8,-32.1],[37.8,-36.2],[-26.9,-36.2],[-26.9,-15.2],[-27.3,-15.2]]},{"z":7.75}]},
+      {"name":"roof duct","box":[-4.8,28.4,7,-3.2,37.4,11.4]},
+      {"name":"roof unit","box":[9.8,33.2,7,15.1,35.6,10.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8c59854bba7dec2a15365e4daf4eb12a13230e02080187aee05cfa516eddf678",
+      "today": "a70d059d2199e9415b4ea845e28d55020cb21007d3ba55863377f18a7560afe9",
+      "points": "6e22e1caeda7d8509ed51262159be0a1df8fc52f3b5db6e203feb976287fca77"
+    },
+    "points": 380826,
+    "today": {
+      "wallM": 0.21,
+      "roofM": 0.336,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.096,
+      "roofM": 0.154,
+      "triangles": 202
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

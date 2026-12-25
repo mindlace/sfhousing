@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "17fd7adf-f75b-4d3b-a9e5-f5b7d5255155",
+  "lots": ["5590A003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lean-to walls",
+      "value": "solid to the ground",
+      "why": "the points show its roof and little of what is under it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52389.405,22969.054],"angle":-35.6},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"vaulted hall","levels":[{"z":0,"rect":[-7.6,-28.1,7.9,33.2]},{"z":7.55,"rect":[-7.6,-28.1,7.9,33.2]},{"z":8.35,"rect":[-5.89,-28.1,6.2,33.2]},{"z":9.09,"rect":[-3.73,-28.1,4.03,33.2]},{"z":9.52,"rect":[-1.4,-28.1,1.7,33.2]}]},
+      {"name":"rear wing","levels":[{"z":0,"rect":[-7.2,-33.7,7.8,-28]},{"z":5.75},{"z":6.05,"rect":[-7.2,-28.1,7.8,-28]}]},
+      {"name":"lean-to","box":[-8.9,-27,0,-7.5,-20.2,2.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "da06cf5163721e7777d67386eb7f2dec2cf2eb8e2982590520064e19b5ae6325",
+      "today": "1e9e031a1e1d498715b0ffdb10efe34e4ad11ba26845c2719e22a3270e537697",
+      "points": "0a6a684fafc755c116d9601ab5c491c614349cde26a55a2422d969fe53b4e311"
+    },
+    "points": 73189,
+    "today": {
+      "wallM": 0.241,
+      "roofM": 0.126,
+      "triangles": 142
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.058,
+      "triangles": 68
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

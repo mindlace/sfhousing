@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "59cf26b9-2914-43cd-b02e-eec59649c841",
+  "lots": ["5286A020","5286A021"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "dock canopy, solid to the ground",
+      "value": "4.9 m",
+      "why": "The points show the canopy's top and a low dock under it, not what closes the space between."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52307.044,23401.272],"angle":-35.6},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-24.9,-44.1,25.4,40.2]},{"z":8.3},{"z":9.5,"rect":[-3.55,-44.1,-3.45,34.5]}]},
+      {"name":"dock canopy west","box":[-24.9,40,0,-16.2,41.8,4.9]},
+      {"name":"dock canopy east","box":[-8.2,40,0,25.4,41.8,4.9]},
+      {"name":"roof unit","box":[-21.1,-18.3,8,-18.9,-14,12.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b14d7eec75581019d9a6d4cf0cd84a82d7e4dbee1afd1a4587ac55ece8239b2c",
+      "today": "3cc662f14c21cc62875c457d9b975bd54987269be30e8772395fa99e1076066f",
+      "points": "12c0743bae7b38e8ea66e4778fbe49b8b798cd182c82647696e46e80c94be12a"
+    },
+    "points": 291200,
+    "today": {
+      "wallM": 0.327,
+      "roofM": 0.34,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.072,
+      "roofM": 0.141,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "99a265e1-0eed-4022-858e-c5d70bc8892b",
+  "lots": ["5431A005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "front block under its roof",
+      "value": "solid to the ground",
+      "why": "the points show only its roof, at 5.7 to 6.7 m; the mapped footprint includes it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52711.821,21009.93],"angle":-16.7},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-33.9,-22.6,33.4,23.6]},{"z":6.6},{"z":6.7,"rect":[-32.8,-21.4,32.4,22.4]},{"z":8.7,"rect":[-27.8,-18.2,27.6,19.2]}]},
+      {"name":"front block","levels":[{"z":0,"rect":[-1.4,-26.3,16.9,-22]},{"z":5.7},{"z":6.6,"rect":[-1.4,-22.6,16.9,-22]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e6166d9d24b80e7e897ad1ea51f2fe43d94c05892bfb93fc32c7ad4c7551fd4a",
+      "today": "f75af93693fb4622342f83b2cbcc8c9aca37d5e6346be66ee8669bf8276d682b",
+      "points": "8fafb5f719d719d93ec225bfc7be22e0c47277c4129305bc085f9c6c066aa870"
+    },
+    "points": 200004,
+    "today": {
+      "wallM": 0.205,
+      "roofM": 0.46,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.148,
+      "roofM": 0.137,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

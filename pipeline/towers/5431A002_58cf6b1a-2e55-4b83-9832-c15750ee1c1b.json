@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "58cf6b1a-2e55-4b83-9832-c15750ee1c1b",
+  "lots": ["5431A002"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 to 0.45 m",
+      "why": "few points fall on the tops"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52546.864,21363.275],"angle":-16.1},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-10.95,-29.95],[11.45,-29.95],[11.45,29.75],[-10.95,29.75]]},{"z":8.02},{"z":8.6,"outline":[[-10.95,-29.95],[-10.85,-29.95],[-10.85,29.75],[-10.95,29.75]]}]},
+      {"name":"west parapet","box":[-10.95,-29.95,7,-10.5,29.75,9.65]},
+      {"name":"south parapet","box":[-10.95,-29.95,7,10.2,-29.599999999999998,9.55]},
+      {"name":"north parapet","box":[-10.95,29.35,7,11.45,29.75,9.55]},
+      {"name":"roof room","box":[-10.95,8.4,7,-7.2,11.9,10.2]},
+      {"name":"side wing","levels":[{"z":0,"outline":[[-14.65,-3.7],[-10.8,-3.7],[-10.8,11.9],[-14.65,11.9]]},{"z":5.1},{"z":5.72,"outline":[[-10.9,-3.7],[-10.8,-3.7],[-10.8,11.9],[-10.9,11.9]]}]},
+      {"name":"side wing end","box":[-15.8,-7.45,0,-10.8,-3.6,5.02]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e0229548c21c8ed083b7877c23c42cde848b5b23b80c6331ae55007eaf9fd2fb",
+      "today": "e64c4aaff2b62ea17d9019c9bd50f7821aa059a280c907f7a36bcc3cf420ef8c",
+      "points": "03d2a891a93a37e753b1fa0601d6ea3507e2fe3823b7f6f7c72e18c675ab5834"
+    },
+    "points": 98344,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.163,
+      "triangles": 196
+    },
+    "model": {
+      "wallM": 0.154,
+      "roofM": 0.093,
+      "triangles": 98
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

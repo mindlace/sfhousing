@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "43308226-d021-4c7e-8145-9a463e51f269",
+  "lots": ["1313023"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "sides below the decks",
+      "value": "solid walls",
+      "why": "the lidar sees little of the parking level under the decks, so it is drawn closed"
+    },
+    {
+      "what": "stair pit floors",
+      "value": "1.0 m",
+      "why": "the stairs run down from about 1.7 m to 0 m; one flat floor stands for them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43299.788,27541.76],"angle":-5.7},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"west deck","levels":[{"z":0,"rect":[-19,-32.2,-0.2,32.1]},{"z":1},{"z":1,"rect":[-19,-32.2,-0.2,32.1],"holes":[[[-16,-31.4],[-16,-29.2],[-13,-29.2],[-13,-31.4]],[[-18.2,28.5],[-18.2,31.3],[-14,31.3],[-14,28.5]]]},{"z":2.75},{"z":2.75,"rect":[-19,-28,-0.2,28]},{"z":4.1,"rect":[-19,-5,-0.2,3]}]},
+      {"name":"east deck south","levels":[{"z":0,"rect":[-0.2,-32.2,19,-5]},{"z":1.42},{"z":1.42,"rect":[-0.2,-32.2,19,-5]},{"z":2.75,"rect":[-0.2,-32.2,19,-28]}]},
+      {"name":"east deck north","levels":[{"z":0,"rect":[-0.2,3,19,32.1]},{"z":1.42},{"z":1.42,"rect":[-0.2,3,19,32.1]},{"z":2.75,"rect":[-0.2,28,19,32.1]}]},
+      {"name":"east deck middle","box":[-0.2,-5,0,19,3,1.42]},
+      {"name":"west parapet","levels":[{"z":0,"rect":[-19,-32.2,-18.45,32.1]},{"z":3.8},{"z":3.8,"rect":[-19,-28,-18.45,32.1]},{"z":4.4,"rect":[-19,-18,-18.45,32.1]},{"z":4.4,"rect":[-19,-18,-18.45,17]},{"z":5.17,"rect":[-19,-4,-18.45,4]}]},
+      {"name":"middle parapet","levels":[{"z":0,"rect":[-0.45,-27.3,0.05,27.5]},{"z":4},{"z":5.38,"rect":[-0.45,-4,0.05,2]}]},
+      {"name":"east parapet south","levels":[{"z":0,"rect":[18.4,-32.2,19,-5]},{"z":2.7},{"z":2.7,"rect":[18.4,-32.2,19,-5]},{"z":3.8,"rect":[18.4,-32.2,19,-28]}]},
+      {"name":"east parapet north","levels":[{"z":0,"rect":[18.4,5,19,32.1]},{"z":2.7},{"z":2.7,"rect":[18.4,5,19,32.1]},{"z":3.8,"rect":[18.4,28,19,32.1]}]},
+      {"name":"east parapet middle","box":[18.4,-5,0,19,5,2.7]},
+      {"name":"south parapet","box":[-19,-32.2,0,19,-31.55,3.9]},
+      {"name":"north parapet","box":[-19,31.45,0,19,32.1,4.4]},
+      {"name":"stair and lift head","box":[-18.6,24.9,0,-15.7,28.3,7.6]},
+      {"name":"stair head low part","box":[-15.8,24.9,0,-14.2,28.1,5.37]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "19a62d3c76c7e98649b2e39b45962bcdbfd08704715078cbc0fc4b78959fe487",
+      "today": "942ef01080fd2fd34b741a6033ebfd1bd35edecb31662a91fa5d3e57ffb624bd",
+      "points": "3757e69bbc425c0df55330fe055e9899f21ec4f307e46fccee36db1882209289"
+    },
+    "points": 331588,
+    "today": {
+      "wallM": 3.729,
+      "roofM": 2.359,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 3.242,
+      "roofM": 1.1,
+      "triangles": 208
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

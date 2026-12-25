@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8d9cd977-086b-45b2-95a4-c1ed2be97c9c",
+  "lots": ["5429002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "street canopy thickness",
+      "value": "0.45 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "wall under the street canopy",
+      "value": "straight down from the wall above",
+      "why": "the canopy hides it from the points"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the roof cells, not measured"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52866.373,21390.316],"angle":-35.5},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-68.7,-13.2],[73.7,-13.2],[66.7,11.3],[-68.7,11.3]]},{"z":13.3},{"z":13.3,"outline":[[-68.7,-13.2],[73.7,-13.2],[66.7,11.3],[-68.7,11.3]],"holes":[[[-68.3,-12.8],[73.17,-12.8],[66.4,10.9],[-68.3,10.9]]]},{"z":14.2}]},
+      {"name":"west stair block","box":[-52.7,-16.2,0,-36.6,-13,12.5]},
+      {"name":"west lift block","box":[34.4,-16.2,0,42.7,-13,12.3]},
+      {"name":"lift head","box":[37,-16.2,12,40.2,-12.6,16.2]},
+      {"name":"west shaft","box":[-9.8,-14.6,0,-8.2,-13,15.9]},
+      {"name":"street canopy","box":[-60.6,11,4.4,50.5,14.8,4.85]},
+      {"name":"roof house","box":[58,-2.1,13,62.7,2.1,16.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fcd228f243f253537f74a41d241d28176a5afb0d09cb7aa379173e322380dce4",
+      "today": "384917e87efb477a70b188d891e1f32fc40111c97beabed6af4daeab6194f533",
+      "points": "c8e6e6f2521431daf8e656ed559db7c1915a16e85c68887853b5c92cc47ece65"
+    },
+    "points": 414743,
+    "today": {
+      "wallM": 0.352,
+      "roofM": 0.239,
+      "triangles": 86
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.145,
+      "triangles": 148
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.083,
+    "pastSilentShare": 0
+  }
+}
