@@ -10,6 +10,7 @@ import {
   fontNames,
   type AddressedFile
 } from '../pipeline/lib/content-address';
+import { keyOfUrl } from '../src/lib/data/address';
 import {
   DATASET_VERSION_RE,
   manifestFiles,
@@ -17,7 +18,6 @@ import {
   parseManifest,
   type Manifest
 } from '../src/lib/data/manifest';
-import { keyOfUrl } from './lib/dataset-files';
 import { purgeLocalCache } from './r2-load-local';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));

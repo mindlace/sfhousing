@@ -22,6 +22,9 @@ export function contentFolderUrl(sha256: string): string {
   return `${VERSION_FREE}${sha256}`;
 }
 
+/** The R2 key of a dataset URL. */
+export const keyOfUrl = (url: string): string => url.slice(1);
+
 /** Whether a manifest of `version` may name `url`: a file of that version, or one by content. */
 export function isDatasetUrl(url: string, version: string): boolean {
   const byContent = url.startsWith(VERSION_FREE);
