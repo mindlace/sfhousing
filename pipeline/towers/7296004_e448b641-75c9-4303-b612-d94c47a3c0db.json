@@ -1,0 +1,69 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e448b641-75c9-4303-b612-d94c47a3c0db",
+  "lots": ["7296004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west balconies between the wings",
+      "value": "solid to their outer edge",
+      "why": "The points give the slab edges and not the wall behind them"
+    },
+    {
+      "what": "roof slab over the east balconies",
+      "value": "1 m thick",
+      "why": "The points give its top and an underside line near 29.2 m"
+    },
+    {
+      "what": "slab under the east balconies",
+      "value": "0.3 m thick",
+      "why": "Only its top is in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45334.742,21372.282],"angle":30.2},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-4.2,-32.7],[2.5,-32.6],[4.1,-31.7],[4.1,-30.8],[6.7,-29.9],[6.7,-28.9],[9.4,-28.3],[9.4,28.7],[6.9,29.2],[6.9,30.5],[4,31.3],[1.2,31.9],[-4.2,31.9],[-4.2,25.9],[-2.5,25.9],[-2.5,18.4],[-14.6,18.4],[-14.6,6.3],[-0.1,6.3],[-0.1,-6.1],[-14.6,-6.1],[-14.6,-18.1],[-2.5,-18.1],[-2.5,-26.8],[-4.2,-26.8]]},{"z":30.2}]},
+      {"name":"west balconies","box":[-2.3,-6.5,0,0.5,6.6,29.35]},
+      {"name":"east bay","box":[9,-3.7,0,10.6,3.9,30.2]},
+      {"name":"balcony roof","box":[9,-9.7,29.2,10.6,9.9,30.2]},
+      {"name":"balcony base","box":[9,-9.7,3.8,10.6,9.9,4.1]},
+      {"name":"screen front","box":[10.3,-3.7,30,10.6,3.9,33.8]},
+      {"name":"screen south","box":[8.7,-3.7,30,10.6,-3.4,33.8]},
+      {"name":"screen north","box":[8.7,3.6,30,10.6,3.9,33.8]},
+      {"name":"north lift","box":[0,11,30,2.7,15.2,33.8]},
+      {"name":"north stair","box":[-1,15.2,30,3.2,17.8,32.5]},
+      {"name":"north plant","box":[-2,11,30,0,15.2,32.5]},
+      {"name":"north chimney","box":[-2,13.7,30,-0.7,15.2,34.8]},
+      {"name":"south lift","box":[0,-14.9,30,2.7,-10.8,33.8]},
+      {"name":"south stair","box":[-2.3,-17.6,30,2.7,-14.9,32.5]},
+      {"name":"south plant","box":[-3.3,-14.9,30,0,-12.5,33.2]},
+      {"name":"south chimney","box":[-2,-14.9,30,-0.7,-12.5,34.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e31f63a73131e176c375a223b4b7707eefbe0824610db18bfbc6f673bf634224",
+      "today": "f286e77914a086f277feb055df0cbb964872e172595e2866447414b318a15a59",
+      "points": "edeebc96abbd192cc9e0a90e86d52fd2c9ed0dca5eb83cc2f526efb2230ffdf5"
+    },
+    "points": 118106,
+    "today": {
+      "wallM": 0.351,
+      "roofM": 0.209,
+      "triangles": 346
+    },
+    "model": {
+      "wallM": 0.113,
+      "roofM": 0.155,
+      "triangles": 316
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.107,
+    "pastSilentShare": 0.02
+  }
+}

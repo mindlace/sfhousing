@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "acb12b1f-3ded-42e6-978a-a560132a08ce",
+  "lots": ["5431A013","5431A023"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopies on the west end",
+      "value": "left out",
+      "why": "Low sheds under 2 m deep that the points show only in part."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52336.794,21406.294],"angle":-16.2},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"south shed","levels":[{"z":0,"outline":[[-26,-16.7],[26,-16.7],[26,0.1],[-26,0.1]]},{"z":4.85},{"z":8.1,"outline":[[-26,-8.05],[26,-8.05],[26,-7.95],[-26,-7.95]]}]},
+      {"name":"south monitor","levels":[{"z":4.5,"outline":[[-20.4,-11.1],[20.4,-11.1],[20.4,-4.9],[-20.4,-4.9]]},{"z":9},{"z":9.95,"outline":[[-20.4,-8.05],[20.4,-8.05],[20.4,-7.95],[-20.4,-7.95]]}]},
+      {"name":"north shed","levels":[{"z":0,"outline":[[-26,-0.1],[26,-0.1],[26,16.7],[-26,16.7]]},{"z":4.85},{"z":8.1,"outline":[[-26,7.95],[26,7.95],[26,8.05],[-26,8.05]]}]},
+      {"name":"north monitor","levels":[{"z":4.5,"outline":[[-20.4,4.9],[20.4,4.9],[20.4,11.1],[-20.4,11.1]]},{"z":9},{"z":9.95,"outline":[[-20.4,7.95],[20.4,7.95],[20.4,8.05],[-20.4,8.05]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "95b86511da958068de4a104587989b8386b17c15aded66e3227244c7bd61a499",
+      "today": "973685900af2bbdbf676fc66ec7a898236726ab2bbc3e58be880c261954e1099",
+      "points": "a11da9e1c451a0a2530504d7d3ee445cf5b0ed2a28037de820663e73f8c839fc"
+    },
+    "points": 163509,
+    "today": {
+      "wallM": 0.353,
+      "roofM": 0.466,
+      "triangles": 1144
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.079,
+      "triangles": 96
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

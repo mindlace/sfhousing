@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2cfcade1-5acc-4d44-8832-11e21b6531ce",
+  "lots": ["7299006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "low north bay below its roof",
+      "value": "solid to the ground",
+      "why": "few points under the roof; it may be an open shed"
+    },
+    {
+      "what": "wall behind the eave",
+      "value": "about 0.2 m inside the roof edge, drawn as one face between the two",
+      "why": "the overhang is too small to draw"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45350.978,21181.373],"angle":-33.5},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-8.7,-22.6,7.2,15.05]},{"z":8.72},{"z":9.12,"rect":[-0.9,-22.6,-0.8,15.05]}]},
+      {"name":"low bay","levels":[{"z":0,"rect":[-8.7,14,7.2,24.1]},{"z":3.67},{"z":4.03,"rect":[-0.9,14,-0.8,24.1]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "171cc0f8867d1b6c738510788b6bc990be016eefbbc2041a0636cfadb5331ce1",
+      "today": "785a05dd8a6bcd5deb72188e65c32d66bf6dbeb36817afd75209b81e9eddb851",
+      "points": "be70ca55aa276d8abe05a369b03e4a8fdd78ff8e82d7441362c40d2efdec862b"
+    },
+    "points": 67129,
+    "today": {
+      "wallM": 3.295,
+      "roofM": 0.58,
+      "triangles": 38
+    },
+    "model": {
+      "wallM": 3.376,
+      "roofM": 0.511,
+      "triangles": 36
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.072,
+    "pastSilentShare": 0.44
+  }
+}

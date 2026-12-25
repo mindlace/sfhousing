@@ -1,0 +1,73 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c58eae0a-0a45-4ec1-bf74-6087c5a85dcd",
+  "lots": ["5992A073"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "foot of the garden bays",
+      "value": "at the terrace, 3.25 m",
+      "why": "Few points reach the wall between the terrace and 6 m; the bays are sure only above that."
+    },
+    {
+      "what": "ground floor under the terrace",
+      "value": "closed to the terrace's edge",
+      "why": "The points show the terrace's top and a wall line at its edge, not what is behind."
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show its top and its outer face."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50919.108,21325.08],"angle":18.2},
+  "pastFootprintM": 1.7,
+  "shape": {
+    "solids": [
+      {"name":"row of homes","levels":[{"z":0,"outline":[[-8.8,-22.3],[6.3,-22.3],[6.3,18.3],[3,19.9],[-8.8,19.9]]},{"z":10.1}]},
+      {"name":"street parapet","levels":[{"z":9,"outline":[[6.3,15.2],[6.3,18.3],[3,19.9],[-8.8,19.9],[-8.8,-22.3],[-2,-22.3],[-2,-21.9],[-8.4,-21.9],[-8.4,19.5],[2.9,19.5],[5.9,18.05],[5.9,15.2]]},{"z":10.9}]},
+      {"name":"garden terrace","levels":[{"z":0,"outline":[[6,-22.3],[8,-22.3],[8,17.4],[6.3,18.3],[6,18.3]]},{"z":3.25}]},
+      {"name":"garden bay 1","box":[6,-21.4,3,7,-18.3,10.3]},
+      {"name":"garden bay 2","box":[6,-17.3,3,7,-14.2,10.3]},
+      {"name":"garden bay 3","box":[6,-12.2,3,7,-8.9,10.3]},
+      {"name":"garden bay 4","box":[6,-7.8,3,7,-4.6,10.3]},
+      {"name":"garden bay 5","box":[6,-3,3,7,0.2,10.3]},
+      {"name":"garden bay 6","box":[6,1.7,3,7,4.9,10.3]},
+      {"name":"garden bay 7","box":[6,6.6,3,7,9.6,10.3]},
+      {"name":"garden bay 8","box":[6,10.7,3,7,13.8,10.3]},
+      {"name":"terrace wall 1","box":[6,-22.3,3,8,-21.8,5.2]},
+      {"name":"terrace wall 2","box":[6,-18.05,3,8,-17.55,5.2]},
+      {"name":"terrace wall 3","box":[6,-13.35,3,8,-12.85,5.2]},
+      {"name":"terrace wall 4","box":[6,-8.65,3,8,-8.15,5.2]},
+      {"name":"terrace wall 5","box":[6,-3.95,3,8,-3.45,5.2]},
+      {"name":"terrace wall 6","box":[6,0.75,3,8,1.25,5.2]},
+      {"name":"terrace wall 7","box":[6,5.35,3,8,5.85,5.2]},
+      {"name":"terrace wall 8","box":[6,9.95,3,8,10.45,5.2]},
+      {"name":"terrace wall 9","box":[6,14.65,3,8,15.15,5.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "99da66b95f7fb730ee75c8019d3daa4d5971a8daab2e5751fe415bc72dc90923",
+      "today": "3203f56ed698ecf9eb3fb47de728cf69fe2a15c517361727ed46a61d8c7004dd",
+      "points": "20c492713b626541d182ef45013cd4e0c571abd3982a9786955230f20f47dd6d"
+    },
+    "points": 61515,
+    "today": {
+      "wallM": 0.799,
+      "roofM": 0.239,
+      "triangles": 324
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.166,
+      "triangles": 386
+    },
+    "pastFootprintM": 1.7,
+    "pastSupportM": 0.237,
+    "pastSilentShare": 0.18
+  }
+}

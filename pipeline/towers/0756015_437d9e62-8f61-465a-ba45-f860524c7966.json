@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "437d9e62-8f61-465a-ba45-f860524c7966",
+  "lots": ["0756015"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side of the ridge light",
+      "value": "closed down to the roof",
+      "why": "few points under its raised edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49605.986,27373.739],"angle":9.2},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-21.3,-7.1,21.5,7]},{"z":11.2},{"z":11.2,"rect":[-21.3,-6,21.5,5.9]},{"z":14.3,"rect":[-21.3,-0.15,21.5,-0.05]}]},
+      {"name":"ridge light","levels":[{"z":11.8,"rect":[-2.6,-1.7,10,-0.05]},{"z":14.25},{"z":14.85,"rect":[-2.6,-1.7,10,-1.6]}]},
+      {"name":"south eave kerb","box":[-21.3,-7.1,0,21.5,-6.4,11.5]},
+      {"name":"north eave kerb","box":[-21.3,6.2,0,21.5,7,11.5]},
+      {"name":"roof hatch","box":[-20.9,4.3,0,-18.7,6.5,12.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "984eac602c3f1eee5bc9b6a6a9e017dd61da97a8459510f6e79abef3c17508e9",
+      "today": "c76d047a1deab0d30b146ecff5be76b1aedfc918afdb3b5cd2f090d02f12603e",
+      "points": "35e22e355757cf72abedabda29b9e86b2b1062146bc47fdff59169a6fe35d240"
+    },
+    "points": 54810,
+    "today": {
+      "wallM": 0.173,
+      "roofM": 0.119,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.07,
+      "triangles": 88
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

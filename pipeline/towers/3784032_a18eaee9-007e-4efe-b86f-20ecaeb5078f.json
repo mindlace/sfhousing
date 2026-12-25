@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a18eaee9-007e-4efe-b86f-20ecaeb5078f",
+  "lots": ["3784032","3784035"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "rear and north walls",
+      "value": "on the footprint line",
+      "why": "neighbours stand against them, so few points show them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52201.762,26600.858],"angle":-45},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-15.1,-12.2],[15.35,-12.2],[15.35,12.3],[-15.1,12.3]]},{"z":11.45}]},
+      {"name":"front parapet","levels":[{"z":0,"outline":[[-15.1,-12.2],[-14.7,-12.2],[-14.7,12.3],[-15.1,12.3]]},{"z":12.5}]},
+      {"name":"front gable","levels":[{"z":0,"outline":[[-15.1,-3.7],[-14.7,-3.7],[-14.7,3.7],[-15.1,3.7]]},{"z":13.1},{"z":13.6,"outline":[[-15.1,-0.4],[-14.7,-0.4],[-14.7,0.4],[-15.1,0.4]]}]},
+      {"name":"south parapet","box":[-14.7,-12.2,0,15.35,-11.9,12.05]},
+      {"name":"north parapet","box":[-14.7,12,0,15.35,12.3,12.05]},
+      {"name":"rear pier","box":[15.35,9.8,0,16.2,12.3,11.9]},
+      {"name":"stair house","box":[5.3,-5.1,0,8.8,-2.5,12.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1e2d67f80f030ffc98b2cae54131e93e6548af28ee8c1b2cf4076d4a65ab557b",
+      "today": "70643bf801d029bb6ec25b221040a37963f7907e798ecadf3417e57b89cb3a9d",
+      "points": "98d8eaea0502bd5428813ac4e10eae90f3c55eea20724b5cbea4e7a5a18c4f57"
+    },
+    "points": 73726,
+    "today": {
+      "wallM": 0.357,
+      "roofM": 0.13,
+      "triangles": 198
+    },
+    "model": {
+      "wallM": 0.294,
+      "roofM": 0.101,
+      "triangles": 96
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

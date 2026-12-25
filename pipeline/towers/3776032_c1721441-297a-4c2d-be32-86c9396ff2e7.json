@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c1721441-297a-4c2d-be32-86c9396ff2e7",
+  "lots": ["3776032","3776117"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show its top and faces only roughly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52620.736,27270.718],"angle":44.9},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-12.1,-18.8,12.5,19]},{"z":6.6}]},
+      {"name":"deck","box":[-11.7,-13.7,6,12.1,14.4,6.9]},
+      {"name":"parapet west","box":[-12.1,-18.8,6,-11.7,19,7.8]},
+      {"name":"parapet south","box":[-12.1,-18.8,6,12.5,-18.4,7.8]},
+      {"name":"parapet east","box":[12.1,-18.8,6,12.5,19,7.8]},
+      {"name":"parapet north","box":[-12.1,18.6,6,-5,19,7.8]},
+      {"name":"raised parapet","box":[-12.1,-2,6,-11.7,2.6,8.9]},
+      {"name":"sawtooth middle","levels":[{"z":6.5,"rect":[-6.4,-13.7,0.4,14.4]},{"z":6.9},{"z":9.65,"rect":[-0.2,-13.7,0.4,14.4]}]},
+      {"name":"sawtooth east","levels":[{"z":6.5,"rect":[3.4,-13.7,10,14.4]},{"z":6.9},{"z":9.5,"rect":[9.3,-13.7,10,14.4]}]},
+      {"name":"sawtooth west, north part","levels":[{"z":6.5,"rect":[-11.6,3.2,-7,14.4]},{"z":6.9},{"z":8.45,"rect":[-7.5,3.2,-7,14.4]}]},
+      {"name":"sawtooth west, south part","levels":[{"z":6.5,"rect":[-11.6,-13.7,-7,-3.3]},{"z":6.9},{"z":8.45,"rect":[-7.5,-13.7,-7,-3.3]}]},
+      {"name":"kerb middle","levels":[{"z":6.5,"rect":[0.3,-13.7,2.2,14.4]},{"z":6.9},{"z":7.6,"rect":[0.3,-13.7,0.4,14.4]}]},
+      {"name":"kerb east","levels":[{"z":6.5,"rect":[9.9,-13.7,12,14.4]},{"z":6.9},{"z":7.5,"rect":[9.9,-13.7,10,14.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "76c00905c163d6dbb8158facab49bc6f5766e030d4f2d846a6dd939317fe0142",
+      "today": "0f37a90d82339c6d3b7151499816ad16b75e5c0981746a6d8f7c0d94a34c19ba",
+      "points": "c0704d463d412cbfc1a786ee8562ba37fcbab5de31f19877037c6e433b6b2542"
+    },
+    "points": 66515,
+    "today": {
+      "wallM": 0.214,
+      "roofM": 0.193,
+      "triangles": 404
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.181,
+      "triangles": 144
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

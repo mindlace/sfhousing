@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b4dfcced-5582-485b-8fd4-d7f2e1b96653",
+  "lots": ["3638004"],
+  "name": {"text":"Cesar Chavez Elementary School","source":"OpenStreetMap way 578689959, ODbL"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points give the parapet's top and outer face, not its inner face exactly"
+    },
+    {
+      "what": "solar panels",
+      "value": "left out",
+      "why": "low racks on the classroom wing's roof, under 1 m tall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51079.89,24556.34],"angle":4.4},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"classroom wing","levels":[{"z":0,"outline":[[-23.8,-50.4],[1.1,-50.4],[1.1,-40.9],[-1.3,-40.9],[-1.3,5.9],[0.5,5.9],[0.5,31],[-23.3,31],[-23.3,5.9],[-21.4,5.9],[-21.4,-40.9],[-23.8,-40.9]]},{"z":10.15},{"z":10.15,"outline":[[-23.8,-50.4],[1.1,-50.4],[1.1,-40.9],[-1.3,-40.9],[-1.3,5.9],[0.5,5.9],[0.5,31],[-23.3,31],[-23.3,5.9],[-21.4,5.9],[-21.4,-40.9],[-23.8,-40.9]],"holes":[[[-23.4,-50],[0.7,-50],[0.7,-41.3],[-1.7,-41.3],[-1.7,6.3],[0.1,6.3],[0.1,30.6],[-22.9,30.6],[-22.9,6.3],[-21,6.3],[-21,-41.3],[-23.4,-41.3]]]},{"z":11}]},
+      {"name":"classroom wing roof","levels":[{"z":9,"rect":[-21,-50,-1.7,30.6]},{"z":10.15},{"z":10.8,"rect":[-11.3,-50,-11.2,30.6]}]},
+      {"name":"stair","box":[-1.7,3.1,0,1,6.3,9.9]},
+      {"name":"hall","levels":[{"z":0,"rect":[3.8,16.3,31,29.7]},{"z":7.2},{"z":10.55,"rect":[10,22.95,24.8,23.05]}]},
+      {"name":"link","box":[0,16,0,4,27.1,5.8]},
+      {"name":"low wing","levels":[{"z":0,"outline":[[-1,3.1],[3.4,3.1],[3.4,5.9],[26.2,5.9],[26.2,16.5],[-1,16.5]]},{"z":4.2}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[26,0.8],[36.4,0.8],[37.7,2.2],[37.7,4.8],[39.5,4.8],[39.5,25],[37.7,25],[37.7,27.4],[36.3,28.8],[26,28.8]]},{"z":4.8},{"z":4.8,"outline":[[26,0.8],[36.4,0.8],[37.7,2.2],[37.7,4.8],[39.5,4.8],[39.5,25],[37.7,25],[37.7,27.4],[36.3,28.8],[26,28.8]],"holes":[[[26.4,1.2],[36.2,1.2],[37.3,2.4],[37.3,5.2],[39.1,5.2],[39.1,24.6],[37.3,24.6],[37.3,27.2],[36.1,28.4],[26.4,28.4]]]},{"z":5.6}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7891a5d5248006e842688abd2c2f3ccb735df347b64cdaad8b08a0bc80bde311",
+      "today": "e8736751006d80626c04490b0eb2131c1ef42ab90e4f5c2fbf63a04b4843e915",
+      "points": "1fd5c735dd83c8fe241ceb4e89cc108b8f40eee828ba8585fc077f331ff67737"
+    },
+    "points": 280784,
+    "today": {
+      "wallM": 0.807,
+      "roofM": 0.946,
+      "triangles": 132
+    },
+    "model": {
+      "wallM": 0.181,
+      "roofM": 0.122,
+      "triangles": 268
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

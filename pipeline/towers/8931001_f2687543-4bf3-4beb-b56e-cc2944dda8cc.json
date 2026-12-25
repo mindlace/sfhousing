@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f2687543-4bf3-4beb-b56e-cc2944dda8cc",
+  "lots": ["8931001","8931002","8931006"],
+  "name": {"text":"Hall of Transportation (Building 2), Treasure Island","source":"https://en.wikipedia.org/wiki/Hall_of_Transportation,_Treasure_Island"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "window bays of the long walls",
+      "value": "flat at the pier faces",
+      "why": "the glass stands about 0.7 m behind; left out as fine relief"
+    },
+    {
+      "what": "head of the recessed west doors",
+      "value": "10.5 m",
+      "why": "few points show the soffit"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55236.607,31603.934],"angle":28},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"hall vault","levels":[{"z":0,"rect":[-44.9,-31.1,44.1,42]},{"z":17.2,"rect":[-44.9,-31.1,44.1,42]},{"z":17.6,"rect":[-44.9,-28.3,44.1,38.3]},{"z":18.2,"rect":[-44.9,-26.3,44.1,35.7]},{"z":20.2,"rect":[-44.9,-19.3,44.1,28.8]},{"z":22.3,"rect":[-44.9,-8,44.1,17.3]},{"z":23.1,"rect":[-44.9,0.5,44.1,9.2]}]},
+      {"name":"west end","levels":[{"z":0,"rect":[-48.3,-27,-44.6,37.6]},{"z":10.5},{"z":10.5,"rect":[-49.8,-27,-44.6,37.6]},{"z":18.9,"rect":[-49.8,-27,-44.6,37.6]},{"z":20.2,"rect":[-49.8,-22.7,-44.6,32.3]},{"z":22.3,"rect":[-49.8,-13.9,-44.6,23.7]},{"z":23.4,"rect":[-49.8,-6,-44.6,15.5]},{"z":23.9,"rect":[-49.8,1.5,-44.6,8]}]},
+      {"name":"east end","levels":[{"z":0,"rect":[43.8,-27,48.9,37.6]},{"z":18.9,"rect":[43.8,-27,48.9,37.6]},{"z":20.2,"rect":[43.8,-22.7,48.9,32.3]},{"z":22.3,"rect":[43.8,-13.9,48.9,23.7]},{"z":23.4,"rect":[43.8,-6,48.9,15.5]},{"z":23.9,"rect":[43.8,1.5,48.9,8]}]},
+      {"name":"tower sw","levels":[{"z":0,"rect":[-51.5,-33.4,-44.4,-26.2]},{"z":19,"rect":[-50.9,-32.9,-44.6,-26.7]},{"z":19,"rect":[-50.2,-32.3,-45.1,-27.2]},{"z":20.4}]},
+      {"name":"tower nw","levels":[{"z":0,"rect":[-51.5,37.2,-44.4,44.3]},{"z":19,"rect":[-50.9,37.6,-44.6,43.8]},{"z":19,"rect":[-50.2,38.1,-45.1,43.2]},{"z":20.4}]},
+      {"name":"tower se","levels":[{"z":0,"rect":[43.6,-33.4,50.7,-26.2]},{"z":19,"rect":[43.8,-32.9,50.1,-26.7]},{"z":19,"rect":[44.4,-32.3,49.4,-27.2]},{"z":20.4}]},
+      {"name":"tower ne","levels":[{"z":0,"rect":[43.6,37.2,50.7,44.3]},{"z":19,"rect":[43.8,37.6,50.1,43.8]},{"z":19,"rect":[44.4,38.1,49.4,43.2]},{"z":20.4}]},
+      {"name":"annex","levels":[{"z":0,"rect":[-44.6,-43.5,44,-31]},{"z":5.7}]},
+      {"name":"annex parapet front","levels":[{"z":0,"rect":[-44.6,-43.5,44,-43.1]},{"z":6.7}]},
+      {"name":"annex parapet west","levels":[{"z":0,"rect":[-44.6,-43.5,-44.2,-31]},{"z":6.7}]},
+      {"name":"annex monitor","levels":[{"z":0,"rect":[-31.8,-39.9,37.2,-34.4]},{"z":6.2,"rect":[-31.8,-39.9,37.2,-34.4]},{"z":6.9,"rect":[-31.8,-37.2,37.2,-37.1]}]},
+      {"name":"annex east block","levels":[{"z":0,"rect":[43.6,-43.5,52.3,-33]},{"z":6.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e95ba76e3841fa7679fc08824db591ee058ea6fd8eefc04ca6389a4d6d1af945",
+      "today": "55fa1df8f2f503ca240130deac93cd5cb1b4f74c5e5f74586061a1e99ad5cdc7",
+      "points": "b216d7cb1c9abb818917207c164a144efa4686b6cb9381f4715cb7a9062702cd"
+    },
+    "points": 884518,
+    "today": {
+      "wallM": 1.178,
+      "roofM": 2.147,
+      "triangles": 122
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.132,
+      "triangles": 348
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.158,
+    "pastSilentShare": 0
+  }
+}

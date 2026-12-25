@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "977a01c9-246d-431b-bea3-92953270156f",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "the points show the roof edge past the walls but not its underside"
+    },
+    {
+      "what": "door canopy thickness",
+      "value": "0.4 m",
+      "why": "only its top is in the points"
+    },
+    {
+      "what": "docks solid to the ground",
+      "value": "0.9 m tall",
+      "why": "the points show the deck; what is under it is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48003.637,29775.731],"angle":-40},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-30.7,-9.1,0,30.85,9.5,4]},
+      {"name":"roof","levels":[{"z":3.9,"rect":[-30.7,-9.93,30.85,10.05]},{"z":4.1},{"z":6.58,"rect":[-30.7,-3.03,30.85,3]},{"z":7.57,"rect":[-30.7,0.05,30.85,0.15]}]},
+      {"name":"door canopy","box":[-11.4,9.4,3.5,-4.2,11.1,3.9]},
+      {"name":"dock north","box":[-31.9,-9.1,0,-4.2,10.6,0.9]},
+      {"name":"dock south","box":[13.7,-9.1,0,31.9,10.6,0.9]},
+      {"name":"eave units","box":[-5.5,-10,3.5,-1.1,-9.2,5.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9bdbd28e22ff664db24c478d9ead2dd8320dae1b932d1d8b8c8072892b5e83b0",
+      "today": "4b447deee79b9549dc891358d63ac99035b48b2682b3b9668f9e30a9368a0070",
+      "points": "b9d75e56860e3f9a5f0bb8d302987da0e24f2a7ea4561420474513bb4a7e603f"
+    },
+    "points": 120843,
+    "today": {
+      "wallM": 0.192,
+      "roofM": 0.044,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.04,
+      "triangles": 136
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

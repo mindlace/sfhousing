@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4076c7a5-8d13-4cfd-83e1-ba5b937b347c",
+  "lots": ["3528003","3528007","3528011","3528012"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.5 m",
+      "why": "The points give the top and the outer face; the inner face is blurred."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51609.796,26159.899],"angle":-0.1},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-19.1,-14.6],[28.2,-14],[30.2,-11.7],[-4.2,22.7],[-19.1,10.6]]},{"z":7.2}]},
+      {"name":"parapet","levels":[{"z":7.2,"outline":[[-19.1,-14.6],[28.2,-14],[30.2,-11.7],[-4.2,22.7],[-19.1,10.6]],"holes":[[[-18.7,-14.19],[28.02,-13.6],[29.65,-11.72],[-4.23,22.16],[-18.7,10.41]]]},{"z":7.95}]},
+      {"name":"party wall","levels":[{"z":7,"outline":[[-10,-14.4],[-9.5,-14.4],[-9.5,-8.9],[8.9,9.4],[8.5,9.8],[-10,-8.6]]},{"z":7.95}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3e409475c2e5d30c01961c5c7d94dc2cff864570f1cca7608aed57a4c2f42be7",
+      "today": "2f980625bd728afbb277dc45d29c3e0ecd7e3dc3a379ce43a0824960d132b2dc",
+      "points": "0b33c94c83cd8b1e558a007b2fd12f0be53db31b3a9a8a3ab59db6f2bad25422"
+    },
+    "points": 114223,
+    "today": {
+      "wallM": 0.418,
+      "roofM": 0.238,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.112,
+      "triangles": 60
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.298,
+    "pastSilentShare": 0.28
+  }
+}

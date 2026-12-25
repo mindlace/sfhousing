@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0a9944f0-c454-41a1-9212-2a9b26d51010",
+  "lots": ["4910010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.4 m",
+      "why": "The points show only the top of the two canopies"
+    },
+    {
+      "what": "open below the canopies",
+      "value": "no walls",
+      "why": "No wall points stand on their outer edge, though the wall beside them is well seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53100.334,20978.499],"angle":-35.3},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-18.7,-21.1],[19.6,-21.1],[19.6,21.4],[-18.7,21.4]]},{"z":4.78},{"z":5,"outline":[[-18.7,-15.5],[19.6,-15.5],[19.6,15],[-18.7,15]]},{"z":5.22,"outline":[[-18.7,-9.5],[19.6,-9.5],[19.6,10],[-18.7,10]]},{"z":5.29,"outline":[[-18.7,-3.5],[19.6,-3.5],[19.6,4],[-18.7,4]]}]},
+      {"name":"north dock canopy","box":[-21.8,7.3,4.1,-18.5,14.9,4.5]},
+      {"name":"south dock canopy","box":[-21.8,-14.1,4.1,-18.5,-6.4,4.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9793c2870e54aab503225d7895bf3b3d5f55e52d08fc75e07b62333a42c61cfc",
+      "today": "353801481bb67afc4759414e2a028f75102e29f75dd907989ad3fd7beeea443d",
+      "points": "c2708815bfe028e729d130d3dfbefbec8fbb61424d3286e9fae6ed3de6610458"
+    },
+    "points": 123716,
+    "today": {
+      "wallM": 0.224,
+      "roofM": 0.176,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.093,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

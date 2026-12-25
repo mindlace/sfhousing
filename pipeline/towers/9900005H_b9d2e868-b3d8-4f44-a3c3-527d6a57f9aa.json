@@ -1,0 +1,69 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b9d2e868-b3d8-4f44-a3c3-527d6a57f9aa",
+  "lots": ["9900005H"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth",
+      "value": "0.8 m",
+      "why": "The points settle the top of the cornice and the wall, not its underside"
+    },
+    {
+      "what": "arch head",
+      "value": "rises from 5.5 m to 9.4 m",
+      "why": "Few points fall on the curve of the front arch"
+    },
+    {
+      "what": "rear balcony slab",
+      "value": "0.3 m thick",
+      "why": "Only its top has points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52722.689,29365.207],"angle":35.9},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"wings","levels":[{"z":0,"outline":[[-5.7,-35.8],[4.4,-35.8],[4.4,14.5],[9.3,14.5],[9.3,30.3],[-5.7,30.3]]},{"z":9.6},{"z":9.6,"outline":[[-6.4,-36.1],[5,-36.1],[5,14.3],[9.9,14.3],[9.9,31],[-6.4,31]]},{"z":10.4},{"z":11,"outline":[[-5.7,-35.4],[4.3,-35.4],[4.3,15],[9.2,15],[9.2,30.3],[-5.7,30.3]]}]},
+      {"name":"front pavilion with arch","levels":[{"z":0,"outline":[[-6.6,-15.2],[-2.1,-15.2],[-2.1,9.6],[-6.6,9.6],[-6.6,2],[-4.6,2],[-4.6,-7.8],[-6.6,-7.8]]},{"z":5.5},{"z":7.6,"outline":[[-6.6,-15.2],[-2.1,-15.2],[-2.1,9.6],[-6.6,9.6],[-6.6,1.2],[-4.6,1.2],[-4.6,-7],[-6.6,-7]]},{"z":8.9,"outline":[[-6.6,-15.2],[-2.1,-15.2],[-2.1,9.6],[-6.6,9.6],[-6.6,-0.7],[-4.6,-0.7],[-4.6,-5.1],[-6.6,-5.1]]},{"z":9.4,"outline":[[-6.6,-15.2],[-2.1,-15.2],[-2.1,9.6],[-6.6,9.6],[-6.6,-2.2],[-4.6,-2.2],[-4.6,-3.6],[-6.6,-3.6]]},{"z":9.4,"outline":[[-6.6,-15.2],[-2.1,-15.2],[-2.1,9.6],[-6.6,9.6]]},{"z":12.8}]},
+      {"name":"pavilion body","levels":[{"z":0,"outline":[[-4.5,-14.8],[5.4,-14.8],[5.4,9.1],[-4.5,9.1]]},{"z":10.3}]},
+      {"name":"rear eave roof","levels":[{"z":9.8,"outline":[[-2.2,-15],[5.8,-15],[5.8,9.7],[-2.2,9.7]]},{"z":10.3},{"z":11.3,"outline":[[-2.2,-11],[5.8,-11],[5.8,5.4],[-2.2,5.4]]}]},
+      {"name":"centre gable","levels":[{"z":9.8,"outline":[[-4.5,-11],[5.8,-11],[5.8,5.5],[-4.5,5.5]]},{"z":12.95},{"z":14.35,"outline":[[-4.5,-2.8],[5.8,-2.8],[5.8,-2.7],[-4.5,-2.7]]}]},
+      {"name":"north corner block","levels":[{"z":12.6,"outline":[[-7.1,5.2],[-2.1,5.2],[-2.1,9.8],[-7.1,9.8]]},{"z":14}]},
+      {"name":"south corner block","levels":[{"z":12.6,"outline":[[-7.1,-15.4],[-2.1,-15.4],[-2.1,-10.8],[-7.1,-10.8]]},{"z":14}]},
+      {"name":"front pediment","levels":[{"z":12.6,"outline":[[-7,-10.8],[-4.2,-10.8],[-4.2,5.2],[-7,5.2]]},{"z":13.7},{"z":16,"outline":[[-7,-4.5],[-4.2,-4.5],[-4.2,-1],[-7,-1]]},{"z":16.6,"outline":[[-7,-4.2],[-4.2,-4.2],[-4.2,-1.3],[-7,-1.3]]}]},
+      {"name":"rear balcony","box":[5,-10.3,5.8,6.8,5,6.1]},
+      {"name":"south plant","box":[-2,-27,10.8,0.6,-16.5,13.3]},
+      {"name":"south plant duct","box":[-2,-17,10.8,-0.7,-11.2,13.15]},
+      {"name":"south plant, low part","box":[0.4,-24.5,10.8,3,-21,12.4]},
+      {"name":"north plant","box":[-1.8,12,10.8,1.2,18.7,12.8]},
+      {"name":"north plant, end","box":[-1.8,18.5,10.8,1.2,20.6,13.6]},
+      {"name":"north plant, east part","box":[1,12,10.8,3.9,18.8,12.6]},
+      {"name":"north plant, ducts","box":[-2.2,5.4,10.8,3.4,9.4,12.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "eca1ac711dc1f723b4e7f40ff281026ab02506b3c9e0d0d5106c3a9a30e2cced",
+      "today": "0c1ee9c46ef0c8fc8ecb4a2fe34f8a1a78d794a4f9313684ac845bbc3400b8c9",
+      "points": "3e86791d434d3b2f5c0e804bd36832917f8376f70c8c505075a683ed2269cfdb"
+    },
+    "points": 156000,
+    "today": {
+      "wallM": 0.499,
+      "roofM": 0.227,
+      "triangles": 466
+    },
+    "model": {
+      "wallM": 0.139,
+      "roofM": 0.193,
+      "triangles": 390
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.268,
+    "pastSilentShare": 0
+  }
+}

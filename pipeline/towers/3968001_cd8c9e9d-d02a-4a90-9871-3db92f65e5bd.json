@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cd8c9e9d-d02a-4a90-9871-3db92f65e5bd",
+  "lots": ["3968001","3968005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show its top about two cells wide"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51297.438,25494.529],"angle":4.3},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"west part","levels":[{"z":0,"rect":[-16.1,-8.8,4.8,8.8]},{"z":6.55},{"z":6.93,"rect":[-16.1,8.700000000000001,4.8,8.8]}]},
+      {"name":"east part","levels":[{"z":0,"rect":[4.8,-8.8,17.2,8.8]},{"z":8.84},{"z":9.22,"rect":[17.1,-8.8,17.2,8.8]}]},
+      {"name":"south-west room","box":[-16.1,-8.8,0,-2.9,-4.6,7.35]},
+      {"name":"skylight south-west","levels":[{"z":5,"rect":[-12.2,-8.2,-6.8,-5.6]},{"z":7.5},{"z":8.6,"rect":[-12.2,-8.2,-6.8,-8.1]}]},
+      {"name":"skylight west","levels":[{"z":5,"rect":[-3.8,4.2,0,7.9]},{"z":7.2},{"z":8.1,"rect":[-3.8,4.2,-3.7,7.9]}]},
+      {"name":"skylight east","levels":[{"z":5,"rect":[0.4,4.2,4.4,7.9]},{"z":7.2},{"z":8.1,"rect":[0.4,4.2,0.5,7.9]}]},
+      {"name":"south parapet","box":[-3,-8.8,0,4.9,-8.4,7.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e0a21ea7c8b9face7557140a036939a9544830cd5da278f0ed17c1683c4421f0",
+      "today": "3ab0afa136735fde9a683b764320730a7eb4f72dd04bd2c2d3bc5e9ec851d5d6",
+      "points": "9e530a931cccf061fdff119dda0e98913a2fb047abe19993818302f212dbade9"
+    },
+    "points": 51415,
+    "today": {
+      "wallM": 0.48,
+      "roofM": 0.137,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.114,
+      "triangles": 114
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.23,
+    "pastSilentShare": 0
+  }
+}

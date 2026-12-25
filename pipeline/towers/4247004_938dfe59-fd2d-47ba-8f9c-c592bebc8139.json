@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "938dfe59-fd2d-47ba-8f9c-c592bebc8139",
+  "lots": ["4247004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show its top but not both faces cleanly."
+    },
+    {
+      "what": "loading canopy",
+      "value": "an open slab 0.3 m thick",
+      "why": "The points show its top, and no wall under its outer edge; its posts are not visible."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53345.807,24392.646],"angle":4.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-28.9,-14.9,26.2,15.3]},{"z":7.6},{"z":7.6,"rect":[-28.9,-14.9,26.2,15.3],"holes":[[[-28.5,-14.5],[-28.5,14.9],[25.8,14.9],[25.8,-14.5]]]},{"z":8.2}]},
+      {"name":"penthouse","box":[17,-14.9,7,20,-9.4,10]},
+      {"name":"loading canopy","box":[26,-7.9,4.1,32.3,3.4,4.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "81e2507c26301fcab91cddb54684eb7595fb7a9c5d681c83baa9071d4e7ed458",
+      "today": "762c9a108ab78c64228838eedcdbab87867194f4d8570c1c8b8cf97a6406e926",
+      "points": "8442b1dd49f4145d98be9c8822a6b43b92f3f810f9d52bd9103dc46aa3c6fd19"
+    },
+    "points": 173383,
+    "today": {
+      "wallM": 0.507,
+      "roofM": 0.218,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.107,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

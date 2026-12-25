@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bc3d965c-4e78-481b-b83a-3f88131faedf",
+  "lots": ["9900054"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lean-tos closed to the ground",
+      "value": "solid",
+      "why": "few points reach their sides behind the stored goods"
+    },
+    {
+      "what": "annex canopy thickness",
+      "value": "0.25 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "space under the outside stair",
+      "value": "solid",
+      "why": "the points do not show the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53744.081,26230.176],"angle":-26},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-53.9,-11.9,46.4,11.3]},{"z":8.9},{"z":8.9,"rect":[-54,-12.1,46.5,11.6]},{"z":9.1},{"z":9.6,"rect":[-54,-0.3,46.5,-0.2]}]},
+      {"name":"annex, valleys","levels":[{"z":0,"outline":[[46.2,-11.9],[50.4,-11.9],[50.5,-11.8],[50.6,-11.9],[54.8,-11.9],[54.8,0.2],[50.6,0.2],[50.5,0.1],[50.4,0.2],[46.2,0.2]]},{"z":5.6},{"z":6.95,"outline":[[46.2,-11.9],[46.4,-11.9],[50.5,-6],[54.7,-11.9],[54.8,-11.9],[54.8,0.2],[54.7,0.2],[50.5,-5.7],[46.4,0.2],[46.2,0.2]]}]},
+      {"name":"annex, east slope","levels":[{"z":0,"rect":[54.7,-11.9,60,0.2]},{"z":5.2},{"z":6.95,"rect":[54.7,-11.9,54.8,0.2]}]},
+      {"name":"annex canopy","box":[49.5,0.1,2.7,60,1.1,2.95]},
+      {"name":"stair landing","box":[59.9,-8.4,0,61.6,-6.1,3]},
+      {"name":"stair","levels":[{"z":0,"rect":[59.9,-6.2,61.6,-1.2]},{"z":3,"rect":[59.9,-6.2,61.6,-6.1]}]},
+      {"name":"lean-to, north","levels":[{"z":0,"rect":[-27.6,11.2,-17.9,16.2]},{"z":3.3},{"z":3.75,"rect":[-27.6,11.2,-17.9,11.3]}]},
+      {"name":"lean-to, middle","levels":[{"z":0,"rect":[-12,11.2,2.5,16.4]},{"z":3.3},{"z":3.75,"rect":[-12,11.2,2.5,11.3]}]},
+      {"name":"lean-to, south","levels":[{"z":0,"rect":[10.6,11.2,17.2,15.8]},{"z":3.3},{"z":3.75,"rect":[10.6,11.2,17.2,11.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "da9d817a3726570ec3ec91aa1efbd552fc1e6ad93bdfaa9a203a72aaa7bbe9f3",
+      "today": "9a08800103f2630e10785ed9c82dad3e35bb460885d53e4a8dbba8e9bc3d8f1d",
+      "points": "299e9f7c8d72a0d1017426efdb33e3db88c0d23c799e22fecddba241abd66e2d"
+    },
+    "points": 204590,
+    "today": {
+      "wallM": 0.571,
+      "roofM": 0.252,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.099,
+      "roofM": 0.038,
+      "triangles": 178
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

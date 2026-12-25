@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "66f38c13-fc84-4114-8133-02e0bc1b0d86",
+  "lots": ["3780083","3780094"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "at the lot line",
+      "why": "a taller neighbour stands against it"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "the inner face is blurred by the roofing turned up against it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52006.29,26605.551],"angle":44.9},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-12.1,-12.85,12.25,12.85]},{"z":8.65}]},
+      {"name":"street parapet","box":[-12.1,-12.85,8,-11.75,12.85,9.55]},
+      {"name":"rear parapet","box":[11.9,-12.85,8,12.25,12.85,9.5]},
+      {"name":"side parapet","box":[-12.1,12.5,8,12.25,12.85,9.65]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d99d0248db3a58cea1710d79d57ca9ee8987dcb20e67da5b1b1db26da6492f36",
+      "today": "500f4e4b12549f6362a9cded27ff7040f6d28d37d24959347e0a65f341e39720",
+      "points": "48d4936af4e377a8d52b2399a8f4b82ce55b8d49b9f9ddb3e05d7576014b452a"
+    },
+    "points": 40919,
+    "today": {
+      "wallM": 0.112,
+      "roofM": 0.265,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.2,
+      "triangles": 38
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

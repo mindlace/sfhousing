@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "96632221-426c-459f-8623-34233e4530f1",
+  "lots": ["0692030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 to 0.6 m",
+      "why": "the points show the tops, not the inner faces"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50733.581,28179.276],"angle":9.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"west bay floor to gutter","box":[-13.9,-18,0,-1.5,18.9,6.3]},
+      {"name":"east bay floor to gutter","box":[-1.5,-18,0,13.8,18.9,6.6]},
+      {"name":"north parapet","box":[-13.9,18.3,0,13.8,18.9,8.3]},
+      {"name":"south parapet","box":[-13.9,-18,0,13.8,-17.4,8.1]},
+      {"name":"west parapet","box":[-13.9,-18,0,-13.3,18.9,8.15]},
+      {"name":"spine wall north","box":[-2,-4.6,0,-0.8,18.9,7.5]},
+      {"name":"spine wall south","box":[-2,-18,0,-0.8,-4.6,8.2]},
+      {"name":"east parapet north","box":[13.3,-4.6,0,13.8,18.9,7.7]},
+      {"name":"east parapet south","box":[13.3,-18,0,13.8,-4.6,8.35]},
+      {"name":"west bay south roof","box":[-13.9,-18,0,-1.5,-9.2,7.25]},
+      {"name":"east bay south roof","box":[-1.5,-18,0,13.8,-4.6,7.45]},
+      {"name":"west bay ridge 1","levels":[{"z":0,"rect":[-13.3,-9.5,-8,10.3]},{"z":6.3},{"z":6.9,"rect":[-10.4,-9.5,-10.3,10.3]}]},
+      {"name":"west bay ridge 2","levels":[{"z":0,"rect":[-8,-9.5,-2,10.3]},{"z":6.3},{"z":6.8,"rect":[-4.7,-9.5,-4.6,10.3]}]},
+      {"name":"west bay north roof","levels":[{"z":0,"rect":[-13.3,10.3,-2,18.5]},{"z":6.35},{"z":7.1,"rect":[-10.6,10.3,-5.4,18.5]}]},
+      {"name":"east bay ridge 1","levels":[{"z":0,"rect":[-0.9,-4.8,6,18.5]},{"z":6.6},{"z":7.45,"rect":[2.6,-4.8,2.7,18.5]}]},
+      {"name":"east bay ridge 2","levels":[{"z":0,"rect":[6,-4.8,13.4,18.5]},{"z":6.6},{"z":7.4,"rect":[9.7,-4.8,9.8,18.5]}]},
+      {"name":"stair head","box":[0,7.4,0,3.4,10.7,9.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ef170f310d7353395feba6afccb3e96e6516e41e0f5278ea5e75369a03ca1260",
+      "today": "31fb418ecb2d0abbea3ed830f13da28fdca3444540dceea020f65c1a7535ef8f",
+      "points": "33f838b6751ea915a2886a0765ef7e0247ed0cdaa1c7f98777f79489dc66acc0"
+    },
+    "points": 82206,
+    "today": {
+      "wallM": 0.313,
+      "roofM": 0.419,
+      "triangles": 610
+    },
+    "model": {
+      "wallM": 0.197,
+      "roofM": 0.358,
+      "triangles": 182
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

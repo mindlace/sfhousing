@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "73d1f8d7-2b15-4db3-b3c2-845a2326010f",
+  "lots": ["3762021","3762023","3762046","3762124"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52639.417,27384.204],"angle":44.8},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall base","levels":[{"z":0,"rect":[-11.35,-12.2,6.1,11.9]},{"z":6.8}]},
+      {"name":"rear strip","levels":[{"z":0,"rect":[-11.35,11.8,6.1,12.3]},{"z":6.5}]},
+      {"name":"sawtooth south","levels":[{"z":0,"rect":[-11.35,-11.7,5.95,-4.15]},{"z":6.84},{"z":10.03,"rect":[-11.35,-5.35,5.95,-5.25]}]},
+      {"name":"sawtooth middle","levels":[{"z":0,"rect":[-11.35,-3.65,5.95,3.85]},{"z":6.84},{"z":10.03,"rect":[-11.35,2.6,5.95,2.7]}]},
+      {"name":"sawtooth north","levels":[{"z":0,"rect":[-11.35,4.3,5.95,11.85]},{"z":6.84},{"z":10.03,"rect":[-11.35,10.55,5.95,10.65]}]},
+      {"name":"street parapet","levels":[{"z":0,"rect":[-11.35,-12.2,6.1,-11.9]},{"z":7.65}]},
+      {"name":"side aisle","levels":[{"z":0,"rect":[6,-12.2,11.4,12.3]},{"z":7.1},{"z":7.1,"rect":[6.7,-12.2,11.4,12.3]},{"z":9.38,"rect":[11.05,-12.2,11.4,12.3]}]},
+      {"name":"aisle street parapet low","levels":[{"z":0,"rect":[6,-12.2,9,-11.8]},{"z":8.35}]},
+      {"name":"aisle street parapet high","levels":[{"z":0,"rect":[8.9,-12.2,11.4,-11.8]},{"z":9.65}]},
+      {"name":"aisle rear parapet low","levels":[{"z":0,"rect":[6,11.7,9,12.3]},{"z":8.2}]},
+      {"name":"aisle rear parapet high","levels":[{"z":0,"rect":[8.9,11.7,11.4,12.3]},{"z":9.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3f5077da9ad2f38678f1a1de94cf428ac7c319460ddee7c999a70fe82c1f65c9",
+      "today": "b8e1da65b681002d6549b876779678c148b4b94e4273b878aec0fa45773e4876",
+      "points": "68b563c48b34daa7aaf489387c6575424f9ff9bbd674fdbb32a33446fb62494b"
+    },
+    "points": 38207,
+    "today": {
+      "wallM": 0.102,
+      "roofM": 0.076,
+      "triangles": 324
+    },
+    "model": {
+      "wallM": 0.09,
+      "roofM": 0.044,
+      "triangles": 152
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

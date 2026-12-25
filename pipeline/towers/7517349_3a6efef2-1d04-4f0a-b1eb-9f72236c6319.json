@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3a6efef2-1d04-4f0a-b1eb-9f72236c6319",
+  "lots": ["7517349","7517COM"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "link landing",
+      "value": "closed down to the ground",
+      "why": "the points show its roof and sides, not whether its floors are open"
+    },
+    {
+      "what": "link deck thickness",
+      "value": "0.3 m",
+      "why": "only the tops are seen"
+    },
+    {
+      "what": "space under the terrace",
+      "value": "solid",
+      "why": "not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48745.613,23591.909],"angle":0.3},
+  "pastFootprintM": 4.2,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[1.1,-12.4],[5.1,-12.4],[5.1,-11.5],[15.2,-11.5],[15.2,-12.4],[19.6,-12.4],[19.6,-2.7],[21.1,-2.7],[21.1,1.7],[22.2,1.7],[22.2,6.3],[19.6,6.3],[19.6,9.4],[15.2,9.4],[15.2,8.6],[5.1,8.6],[5.1,9.5],[1.2,9.5],[1.2,12.7],[-5.2,12.7],[-5.2,13.5],[-9.4,13.5],[-9.4,12.7],[-12.8,12.7],[-12.8,13.5],[-17.2,13.5],[-17.2,12],[-19.8,12],[-19.8,8.6],[-21.5,8.6],[-21.5,1.6],[-17.2,1.6],[-17.2,-8.4],[-13.2,-8.4],[-13.2,-7.5],[-9.8,-7.5],[-9.8,-8.4],[1.1,-8.4]]},{"z":11.8}]},
+      {"name":"west stair","levels":[{"z":11,"outline":[[-21.5,1.6],[-16.9,1.6],[-16.9,8.6],[-21.5,8.6]]},{"z":11.6},{"z":15.1,"outline":[[-17,1.6],[-16.9,1.6],[-16.9,8.6],[-17,8.6]]}]},
+      {"name":"east stair","levels":[{"z":11,"outline":[[19.3,1.7],[22.2,1.7],[22.2,6.3],[19.3,6.3]]},{"z":13},{"z":15.1,"outline":[[19.3,1.7],[22.2,1.7],[22.2,1.8],[19.3,1.8]]}]},
+      {"name":"plant room","box":[2.6,-3.2,11.5,6.8,0.3,13.4]},
+      {"name":"terrace","levels":[{"z":0,"outline":[[-17.2,-11.5],[1.3,-11.5],[1.3,-7.3],[-17.2,-7.3]]},{"z":3.4}]},
+      {"name":"terrace front","box":[-17.2,-11.5,3.2,1.3,-11.1,5]},
+      {"name":"terrace side","box":[-17.2,-11.5,3.2,-16.8,-8.2,5]},
+      {"name":"terrace wall 1","box":[-11.7,-11.5,3.2,-11.3,-7.3,5]},
+      {"name":"terrace wall 2","box":[-6.2,-11.5,3.2,-5.8,-8.2,5]},
+      {"name":"link landing","levels":[{"z":0,"outline":[[-21.3,1.6],[-21.3,4.3],[-23.4,2.98],[-22.4,1.6]]},{"z":9}]},
+      {"name":"link deck 1","levels":[{"z":3.2,"outline":[[-22.3,1.7],[-22.9,3.2],[-25.9,1.4],[-24.9,-0.4]]},{"z":3.5}]},
+      {"name":"link deck 2","levels":[{"z":6,"outline":[[-22.3,1.7],[-22.9,3.2],[-25.9,1.4],[-24.9,-0.4]]},{"z":6.3}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "045005996e1e0dd31c64448bcfda20c3616ffe131a1477ff8c07375186a7e7e9",
+      "today": "dc3f6258b137c7720c570e92adda93df5b3bda7ed23ff5bf6443aeb383d06ea1",
+      "points": "e37908096e566e5d5c05e73bb6727c17d648a1a293b55d13c32e850939db158a"
+    },
+    "points": 127458,
+    "today": {
+      "wallM": 0.283,
+      "roofM": 0.142,
+      "triangles": 570
+    },
+    "model": {
+      "wallM": 0.109,
+      "roofM": 0.075,
+      "triangles": 290
+    },
+    "pastFootprintM": 4.2,
+    "pastSupportM": 0.073,
+    "pastSilentShare": 0
+  }
+}

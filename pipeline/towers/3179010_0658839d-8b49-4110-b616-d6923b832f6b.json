@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0658839d-8b49-4110-b616-d6923b832f6b",
+  "lots": ["3179010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only their tops"
+    },
+    {
+      "what": "walls of the two entrance blocks",
+      "value": "solid under the whole roof",
+      "why": "few points reach the walls under these roofs"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47819.556,21532.78],"angle":0.5},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-12.1,-18.9,12.1,20.7]},{"z":8.15},{"z":8.6,"rect":[-0.05,-18.9,0.05,20.7]}]},
+      {"name":"parapet","levels":[{"z":0,"outline":[[-12.35,-19.2],[12.4,-19.2],[12.4,21],[-12.35,21]],"holes":[[[-11.8,-18.6],[11.9,-18.6],[11.9,20.4],[-11.8,20.4]]]},{"z":9.25}]},
+      {"name":"raised parapet south","box":[4.3,-19.2,0,12.4,-18.6,10.05]},
+      {"name":"raised parapet east","box":[11.9,-19.2,0,12.4,-10.4,10.05]},
+      {"name":"south stair","box":[-4.4,-23.1,0,-1.1,-19,8.7]},
+      {"name":"south entrance","box":[-1.3,-23.1,0,10.2,-19,7.35]},
+      {"name":"north entrance","box":[-5.1,20.8,0,3.8,23.7,7.35]},
+      {"name":"south canopy","box":[-12.7,-20.4,2.6,-4.2,-19,2.9]},
+      {"name":"east canopy south","box":[12.2,-18.1,3.55,14.2,-11.6,3.85]},
+      {"name":"east canopy north","box":[12.2,-10.8,3.55,14.2,-4.4,3.85]},
+      {"name":"plant north","box":[1.1,-1.9,8,4,6.1,11.2]},
+      {"name":"plant south","box":[0.2,-7.7,8,6.2,-5.1,10.55]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5e650bc797336c29b13ac5a5a5cea85802dc7bf1fd58e08ce3fc8de724d2faf2",
+      "today": "99ec16c7eb0a2aee5426aedb7aca07db86ab64d937a507cd129ac48884938c8e",
+      "points": "314940b7cdf8ebfeca4812b2f57c2eb4eebc515096af15ea9eabed6f31a6bc4c"
+    },
+    "points": 132629,
+    "today": {
+      "wallM": 0.278,
+      "roofM": 0.276,
+      "triangles": 262
+    },
+    "model": {
+      "wallM": 0.258,
+      "roofM": 0.206,
+      "triangles": 180
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

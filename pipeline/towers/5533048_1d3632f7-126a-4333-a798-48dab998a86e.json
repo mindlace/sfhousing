@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1d3632f7-126a-4333-a798-48dab998a86e",
+  "lots": ["5533048","5533049"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "The points give the top of the eave, not its underside."
+    },
+    {
+      "what": "west aisle wall",
+      "value": "under the roof edge",
+      "why": "The points on that side are few; no clear overhang shows."
+    },
+    {
+      "what": "roof housings",
+      "value": "solid boxes",
+      "why": "The points show their tops; the aerial does not show what fills the sides."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52009.366,23447.568],"angle":-19},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"main shed walls","levels":[{"z":0,"outline":[[-3.9,-30.4],[9.05,-30.4],[7.45,30.8],[-4.7,30.8]]},{"z":5}]},
+      {"name":"main shed roof","levels":[{"z":4.9,"outline":[[-3.8,-30.7],[9.6,-30.7],[8.1,31.1],[-4.6,31.1]]},{"z":5.1,"outline":[[-3.8,-30.7],[9.6,-30.7],[8.1,31.1],[-4.6,31.1]]},{"z":7.4,"outline":[[2.8,-30.7],[2.9,-30.7],[1.45,31.1],[1.35,31.1]]}]},
+      {"name":"west aisle","levels":[{"z":0,"outline":[[-9.7,-30.7],[-3.6,-30.7],[-4.4,31.1],[-8.7,31.1],[-8.9,3.4],[-9.9,3.4]]},{"z":4.65,"outline":[[-9.7,-30.7],[-3.6,-30.7],[-4.4,31.1],[-8.7,31.1],[-8.9,3.4],[-9.9,3.4]]},{"z":5.12,"outline":[[-3.7,-30.7],[-3.6,-30.7],[-4.4,31.1],[-4.5,31.1],[-4.15,3.4],[-4.15,3.3]]}]},
+      {"name":"raised west roof","levels":[{"z":0,"outline":[[-9.3,3],[-4.2,3],[-4.2,22.1],[-9.3,22.1]]},{"z":6.4,"outline":[[-9.3,3],[-4.2,3],[-4.2,22.1],[-9.3,22.1]]},{"z":6.8,"outline":[[-9.3,3],[-9.200000000000001,3],[-9.200000000000001,22.1],[-9.3,22.1]]}]},
+      {"name":"roof housing north","levels":[{"z":4,"outline":[[-8.4,-13.4],[-4.7,-13.4],[-4.7,-4],[-8.4,-4]]},{"z":5.8,"outline":[[-8.4,-13.4],[-4.7,-13.4],[-4.7,-4],[-8.4,-4]]},{"z":6.1,"outline":[[-4.8,-13.4],[-4.7,-13.4],[-4.7,-4],[-4.8,-4]]}]},
+      {"name":"roof housing south","levels":[{"z":4,"outline":[[-8.6,-21],[-4.4,-21],[-4.4,-15.7],[-8.6,-15.7]]},{"z":5.8,"outline":[[-8.6,-21],[-4.4,-21],[-4.4,-15.7],[-8.6,-15.7]]},{"z":6.1,"outline":[[-4.5,-21],[-4.4,-21],[-4.4,-15.7],[-4.5,-15.7]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d75be9ed1e89ba76baf6d47710eca98d24c5453d1334d517b71f61a1f38719b7",
+      "today": "eb272c40664bd1dff8a27620837e193831e3a5a1c1b7aa58cdfa816281463cc9",
+      "points": "6ae98f15d7dc1acfb82412084ef8e4fd2f22839fc494bc9f0805129e84c72c7b"
+    },
+    "points": 117762,
+    "today": {
+      "wallM": 0.37,
+      "roofM": 0.172,
+      "triangles": 416
+    },
+    "model": {
+      "wallM": 0.298,
+      "roofM": 0.163,
+      "triangles": 138
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

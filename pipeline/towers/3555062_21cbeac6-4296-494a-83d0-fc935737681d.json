@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "21cbeac6-4296-494a-83d0-fc935737681d",
+  "lots": ["3555062"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "trellises over the top decks",
+      "value": "solid slabs 0.25 m thick",
+      "why": "open beams in the aerial; the points give only their tops"
+    },
+    {
+      "what": "balcony fronts",
+      "value": "solid, 1.3 m tall from the slab underside",
+      "why": "few points on the fronts"
+    },
+    {
+      "what": "light well",
+      "value": "open to the ground",
+      "why": "points inside it stand at the ground, its foot is partly hidden"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50428.002,25766.83],"angle":4.2},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"house","levels":[{"z":0,"outline":[[-8.9,-14.2],[7,-14.2],[7,-11.6],[8.2,-11.6],[8.2,-8],[9.4,-8],[9.4,-4],[8.2,-4],[8.2,4.2],[9.4,4.2],[9.4,8.1],[8.3,8.1],[8.3,12],[7.3,12],[7.3,14.7],[2.9,14.7],[2.9,13.4],[1.6,13.4],[1.6,14.7],[-3.2,14.7],[-3.2,13.5],[-8.9,13.5],[-8.9,7.7],[-7,7.7],[-7,-7.6],[-8.9,-7.6]],"holes":[[[-2.5,-1.4],[4,-1.4],[4,1.6],[-2.5,1.6]]]},{"z":8.6},{"z":8.6,"outline":[[-8.9,-14.2],[7,-14.2],[7,-11.6],[8.2,-11.6],[8.2,-8],[9.4,-8],[9.4,-4],[8.2,-4],[8.2,4.2],[9.4,4.2],[9.4,8.1],[8.3,8.1],[8.3,12],[7.3,12],[7.3,14.7],[2.9,14.7],[2.9,13.4],[1.6,13.4],[1.6,14.7],[-3.2,14.7],[-3.2,13.5],[-8.9,13.5],[-8.9,7.7],[-3.6,7.7],[-3.6,3],[-6.9,3],[-6.9,-4],[-3.6,-4],[-3.6,-7.6],[-8.9,-7.6]],"holes":[[[-2.5,-1.4],[4,-1.4],[4,1.6],[-2.5,1.6]]]},{"z":11.75}]},
+      {"name":"balcony 1","box":[-8,-7.6,2.6,-7,7.7,3.9]},
+      {"name":"balcony 2","box":[-8,-7.6,5.5,-7,7.7,6.8]},
+      {"name":"top deck","box":[-8,-7.6,8.3,-7,7.7,8.6]},
+      {"name":"top deck parapet","box":[-8,-7.6,8.3,-7.6,7.7,9.7]},
+      {"name":"middle bay","box":[-8,-4,8.3,-6.9,2.2,11.45]},
+      {"name":"middle deck","box":[-8.7,-2,8.3,-8,2.1,8.6]},
+      {"name":"trellis north","box":[-6.5,3,11.2,-3.6,7.7,11.45]},
+      {"name":"trellis south","box":[-6.5,-7.6,11.2,-3.6,-4,11.45]},
+      {"name":"stair house","box":[-6.9,-4,11.75,-3.1,3,12.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f351db1404dc7b37858916cf956517bccf8feb7be2e8879dd5b31502b0167364",
+      "today": "fb75588cdb05b8e27aee36981227d94c03900a600c65ea4e93226cbb21de5e3e",
+      "points": "58531858910afc250a668649ae69d2086a264b5d282cc9533c1686397fe1f43b"
+    },
+    "points": 58452,
+    "today": {
+      "wallM": 0.7,
+      "roofM": 0.191,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.134,
+      "triangles": 268
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

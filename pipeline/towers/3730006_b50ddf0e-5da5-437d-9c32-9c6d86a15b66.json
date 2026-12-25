@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b50ddf0e-5da5-437d-9c32-9c6d86a15b66",
+  "lots": ["3730006","3730007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "monitor side walls",
+      "value": "under the roof edge",
+      "why": "the wall behind the short eave has few points"
+    },
+    {
+      "what": "front parapet thickness",
+      "value": "0.4 m",
+      "why": "only its top shows in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51632.734,26996.822],"angle":44.9},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-25.2,-7.3,25.2,7.1]},{"z":6.2},{"z":9.05,"rect":[-25.2,-0.2,25.2,-0.1]}]},
+      {"name":"monitor","levels":[{"z":0,"rect":[-25.2,-3.3,18.6,2.95]},{"z":9.9},{"z":11.15,"rect":[-25.2,-0.2,18.6,-0.1]}]},
+      {"name":"front parapet","box":[24.8,-7.3,0,25.2,7.1,8.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a60ff76b8097f8e431abb9ba56c80c6812e90e6d44fa0a3658e1468beb66fc03",
+      "today": "9d614a5e2aac6d15ea39ac5194f7764fb9ee40ded275184f2750b0d70678dd41",
+      "points": "ad962d03dd9365a2ce5ce1b624aeb48af1718ec12db6ae479f5ffab397e64f87"
+    },
+    "points": 73563,
+    "today": {
+      "wallM": 0.326,
+      "roofM": 0.363,
+      "triangles": 654
+    },
+    "model": {
+      "wallM": 0.239,
+      "roofM": 0.174,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "80a0af44-c898-427f-a923-f7cb385956cf",
+  "lots": ["3591024","3591030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "balcony slab thickness",
+      "value": "0.3 m",
+      "why": "points show only the top"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "points show its line and top only"
+    },
+    {
+      "what": "court podium's depth",
+      "value": "3.4 m",
+      "why": "the podium runs on north under the planted court, past the mapped footprint; only the part by the building is drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50929.509,25183.592],"angle":4.4},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"lower floors","levels":[{"z":0,"outline":[[-14.4,-20.3],[22.7,-20.3],[22.7,0.2],[6,0.2],[6,4.6],[6.9,4.6],[6.9,22.9],[-2.4,22.9],[-2.4,21.9],[-4.9,21.9],[-4.9,22.9],[-14.4,22.9]]},{"z":16.9}]},
+      {"name":"upper floors","levels":[{"z":0,"outline":[[-11.4,-17.4],[22.7,-17.4],[22.7,0.2],[6,0.2],[6,4.6],[6.9,4.6],[6.9,22.9],[-2.4,22.9],[-2.4,21.9],[-5.1,21.9],[-5.1,16.3],[-5.6,16.3],[-5.6,11.3],[-11.4,11.3]]},{"z":19.9},{"z":19.9,"outline":[[-11.4,-17.4],[22.7,-17.4],[22.7,0.2],[18.7,0.2],[18.7,-0.9],[17,-0.9],[17,0.2],[13.1,0.2],[13.1,-0.9],[11.5,-0.9],[11.5,0.2],[8,0.2],[8,-0.9],[6,-0.9],[6,4.6],[6.9,4.6],[6.9,22.9],[-2.4,22.9],[-2.4,21.9],[-5.1,21.9],[-5.1,16.3],[-5.6,16.3],[-5.6,11.3],[-11.4,11.3]]},{"z":23}]},
+      {"name":"court podium","box":[6,0,0,22.7,3.4,4.9]},
+      {"name":"stair head","box":[-3.1,-9.8,22,0.2,-6.2,25.2]},
+      {"name":"parapet west","box":[-14.4,-20.3,16,-14.1,22.9,17.9]},
+      {"name":"parapet south","box":[-14.4,-20.3,16,22.7,-20,17.9]},
+      {"name":"parapet north","box":[-14.4,22.6,16,-4.9,22.9,17.9]},
+      {"name":"west bay","box":[-15.1,-20.3,4.7,-14,-18.3,17.9]},
+      {"name":"west bay","box":[-15.1,-13.5,4.7,-14,-11.2,17.9]},
+      {"name":"west bay","box":[-15.1,18.8,4.7,-14,21.2,17.9]},
+      {"name":"west balcony","box":[-13.4,-13.5,19.6,-11,-11.3,19.9]},
+      {"name":"west balcony","box":[-13.4,-9,19.6,-11,-6.800000000000001,19.9]},
+      {"name":"west balcony","box":[-13.4,-5.4,19.6,-11,-3.1999999999999997,19.9]},
+      {"name":"west balcony","box":[-13.4,-1.5,19.6,-11,0.7000000000000001,19.9]},
+      {"name":"west balcony","box":[-13.4,2.3,19.6,-11,4.5,19.9]},
+      {"name":"west balcony","box":[-13.4,8.1,19.6,-11,10.299999999999999,19.9]},
+      {"name":"south balcony","box":[-6.3,-19.2,19.6,-3.8999999999999995,-17,19.9]},
+      {"name":"south balcony","box":[1.5000000000000002,-19.2,19.6,3.9000000000000004,-17,19.9]},
+      {"name":"south balcony","box":[9,-19.2,19.6,11.399999999999999,-17,19.9]},
+      {"name":"south balcony","box":[16.7,-19.2,19.6,19.099999999999998,-17,19.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "959c56df7b26c04b2bf1ff143edfa4978c443ea1b9100b1c1ac6c32c3d876f37",
+      "today": "7847821c2719c5180981886847ba90d4073dd2f9ddc21be3f00ffa2a12fb9395",
+      "points": "be8fa4be76f21d6a67a9215399dfec4d9ad4c3c1ec4ecb545079b24301297555"
+    },
+    "points": 156502,
+    "today": {
+      "wallM": 1.136,
+      "roofM": 0.587,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.191,
+      "roofM": 0.418,
+      "triangles": 400
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.152,
+    "pastSilentShare": 0.14
+  }
+}

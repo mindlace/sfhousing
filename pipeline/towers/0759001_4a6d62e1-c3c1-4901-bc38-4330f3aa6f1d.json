@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4a6d62e1-c3c1-4901-bc38-4330f3aa6f1d",
+  "lots": ["0759001"],
+  "name": {"text":"San Francisco Department of Emergency Management","source":"https://www.openstreetmap.org/way/258107724"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.4 m",
+      "why": "the survey sees the top of the eaves only"
+    },
+    {
+      "what": "underside of the raised roof",
+      "value": "14.1 m",
+      "why": "the points give its top; the gap above the vault is seen from the side only"
+    },
+    {
+      "what": "south wall",
+      "value": "y -15.5 m",
+      "why": "hidden behind the eave; the side walls end there"
+    },
+    {
+      "what": "plant under the raised roof",
+      "value": "one solid block",
+      "why": "the pipes and units between the two roofs are too small to draw one by one"
+    },
+    {
+      "what": "street canopy thickness",
+      "value": "0.3 m",
+      "why": "only its top is in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50088.698,27440.574],"angle":9.1},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"plinth","levels":[{"z":0,"rect":[-25.6,-17.1,24.8,17.3]},{"z":2.4}]},
+      {"name":"walls","levels":[{"z":0,"rect":[-25,10,24.3,17]},{"z":10.7}]},
+      {"name":"walls under the vault","levels":[{"z":0,"rect":[-25,-15.5,24.3,10.7]},{"z":10},{"z":10.9,"rect":[-25,-13.1,24.3,10.7]},{"z":11.8,"rect":[-25,-10,24.3,10.7]},{"z":12.45,"rect":[-25,-7,24.3,10.7]},{"z":12.9,"rect":[-25,-4,24.3,10.7]}]},
+      {"name":"leaning side bays","levels":[{"z":0,"rect":[-25.4,-3,24.6,6]},{"z":10.4,"rect":[-26.3,-3,25.6,6]},{"z":12.9}]},
+      {"name":"vault, south","levels":[{"z":8.7,"rect":[-27.05,-18.95,26.3,-18.85]},{"z":9.1,"rect":[-27.05,-18.95,26.3,-17.95]},{"z":10.3,"rect":[-27.05,-16,26.3,-14.85]},{"z":11.34,"rect":[-27.05,-13,26.3,-11.6]},{"z":12.2,"rect":[-27.05,-10,26.3,-8.15]},{"z":12.85,"rect":[-27.05,-7,26.3,-4.4]},{"z":13.25,"rect":[-27.05,-4.5,26.3,-4.3]}]},
+      {"name":"vault, crest","levels":[{"z":12.65,"rect":[-27.05,-4.4,26.3,10.8]},{"z":13.05},{"z":13.25,"rect":[-27.05,-4.4,26.3,9.4]},{"z":13.53,"rect":[-27.05,-1.5,26.3,7]},{"z":13.73,"rect":[-27.05,2.3,26.3,2.9]}]},
+      {"name":"raised roof","levels":[{"z":14.1,"rect":[-24.05,-4.5,23.4,10.6]},{"z":14.3},{"z":14.75,"rect":[-24.05,-4.5,23.4,7]},{"z":14.9,"rect":[-24.05,-4.5,23.4,3]},{"z":15.05,"rect":[-24.05,-2.5,23.4,-1]}]},
+      {"name":"plant under the raised roof","box":[-22,-2.4,12,22,8.9,14.2]},
+      {"name":"street-side roof","box":[-27.05,10.7,10.6,26.3,18.95,11.05]},
+      {"name":"canopy, north","box":[7,16.8,5.6,26.2,18.95,5.9]},
+      {"name":"canopy, east","box":[24,10.2,5.6,26.2,18.95,5.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "46bb590c42cf48b89a14af103b58873d10a4b7db62acf10d9493289e1fa277cf",
+      "today": "7d5203a874271cd9688dd649bfab3de885b312e154593e139c420a1a93a88579",
+      "points": "002f97759efc95acd15a704778827b56f9309cceebc4ba0394e5e9b8b958e0bc"
+    },
+    "points": 264530,
+    "today": {
+      "wallM": 0.939,
+      "roofM": 1.42,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.091,
+      "triangles": 312
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

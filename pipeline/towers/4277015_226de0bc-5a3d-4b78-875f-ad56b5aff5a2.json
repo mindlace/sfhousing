@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "226de0bc-5a3d-4b78-875f-ad56b5aff5a2",
+  "lots": ["4277015","4277016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof at the south-east corner",
+      "value": "the shed slope runs on to the corner",
+      "why": "a tree covers it in the points and the aerial"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52004.618,23978.497],"angle":20.2},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"west bay","levels":[{"z":0,"outline":[[-10.14,-20.79],[-1.81,-20.39],[-3.75,19.52],[-12.08,19.11]]},{"z":4.05,"outline":[[-10.14,-20.79],[-1.81,-20.39],[-3.75,19.52],[-12.08,19.11]]},{"z":5.82,"outline":[[-6.3,-20.61],[-6.2,-20.6],[-8.14,19.31],[-8.24,19.3]]}]},
+      {"name":"middle bay","levels":[{"z":0,"outline":[[-2.76,-20.43],[4.92,-20.06],[2.99,19.84],[-4.69,19.47]]},{"z":4.05,"outline":[[-2.76,-20.43],[4.92,-20.06],[2.99,19.84],[-4.69,19.47]]},{"z":5.92,"outline":[[0.98,-20.25],[1.08,-20.25],[-0.85,19.66],[-0.95,19.65]]}]},
+      {"name":"east bay","levels":[{"z":0,"outline":[[3.26,-4.24],[11.29,-3.85],[10.12,20.19],[2.09,19.8]]},{"z":4.05,"outline":[[3.26,-4.24],[11.29,-3.85],[10.12,20.19],[2.09,19.8]]},{"z":5.9,"outline":[[7.4,-4.04],[7.5,-4.04],[6.33,20.01],[6.23,20]]}]},
+      {"name":"south-east shed","levels":[{"z":0,"outline":[[4.72,-20.07],[12.06,-19.72],[11.27,-3.45],[3.93,-3.81]]},{"z":3.77,"outline":[[4.72,-20.07],[12.06,-19.72],[11.27,-3.45],[3.93,-3.81]]},{"z":4.68,"outline":[[4.72,-20.07],[4.82,-20.07],[4.03,-3.8],[3.93,-3.81]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "babd6433b3d9111b4dc9061a33fe472792a7d55473ce71e9cd60563efb46cce1",
+      "today": "212b3f4c4a168786dd47be21a7d320b9c892d2a179070664bcf85b5f9d599d69",
+      "points": "58afb458e79233be28f174104943b2575eafa7f232f25b191d46401971224688"
+    },
+    "points": 85127,
+    "today": {
+      "wallM": 0.568,
+      "roofM": 0.108,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 1.603,
+      "roofM": 0.215,
+      "triangles": 102
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

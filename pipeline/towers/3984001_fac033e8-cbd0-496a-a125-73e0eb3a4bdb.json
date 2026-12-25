@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fac033e8-cbd0-496a-a125-73e0eb3a4bdb",
+  "lots": ["3984001","3984031"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "base of the walls",
+      "value": "z = 0 all round",
+      "why": "the streets fall about 3 m from south to north and the shape has one ground level"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52650.185,25648.017],"angle":4.4},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"west gable","levels":[{"z":0,"rect":[-30.4,-12,-10.4,11.3]},{"z":2.95},{"z":5.5,"rect":[-20.15,-12,-20.05,11.3]}]},
+      {"name":"second gable","levels":[{"z":0,"rect":[-10.4,-12,0,14]},{"z":3.05},{"z":5.35,"rect":[-5.2,-12,-5.1000000000000005,14]}]},
+      {"name":"third gable","levels":[{"z":0,"rect":[0,-12,10.2,18.8]},{"z":3.05},{"z":5.35,"rect":[5.2,-12,5.3,18.8]}]},
+      {"name":"fourth gable","levels":[{"z":0,"rect":[10.2,-12,20.3,18.8]},{"z":3.05},{"z":5.35,"rect":[15.299999999999999,-12,15.4,18.8]}]},
+      {"name":"east gable","levels":[{"z":0,"rect":[20.3,-12,30.6,18.8]},{"z":3.05},{"z":5.35,"rect":[25.3,-12,25.400000000000002,18.8]}]},
+      {"name":"west monitor","levels":[{"z":2.5,"rect":[-24.8,-5.2,-15.4,11.4]},{"z":4.9},{"z":6.25,"rect":[-20.15,-5.2,-20.05,11.4]}]},
+      {"name":"north-west roof","levels":[{"z":0,"rect":[-30.4,11.2,-10,19.1]},{"z":3.15},{"z":3.55,"rect":[-30.4,11.2,-30.3,19.1]}]},
+      {"name":"north parapet","box":[0,18.4,0,30.6,19.1,5.4]},
+      {"name":"red gable","levels":[{"z":0,"rect":[-10.4,13.4,0.4,19.2]},{"z":5.8},{"z":7,"rect":[-10.4,16.25,0.4,16.35]}]},
+      {"name":"stair block","box":[-12.6,11,0,-10,16.4,5.5]},
+      {"name":"south range","box":[-30.5,-19,0,30.6,-11.4,6.65]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a3f3f85e2c327a5599e69f83bc737715fca5aa059e4887a47cc361db52a45062",
+      "today": "15c9872abce295d47bf355f88c03fe1df64d920ae7c17c4daf49cee1d7085c84",
+      "points": "c0dbfd94481563dc3bbf1484a9ce3d47d841483f852a3b8fdf822c49a641f2c0"
+    },
+    "points": 224102,
+    "today": {
+      "wallM": 0.569,
+      "roofM": 0.779,
+      "triangles": 248
+    },
+    "model": {
+      "wallM": 0.14,
+      "roofM": 0.11,
+      "triangles": 194
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

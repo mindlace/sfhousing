@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "df9dc397-4ecc-4dea-9cf1-0f51bd1a6e5c",
+  "lots": ["3784014","3784015","3784017","3784018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "about 0.3 m",
+      "why": "the points show the tops of the parapets but not their inner faces"
+    },
+    {
+      "what": "walls against the neighbours",
+      "value": "where the roof points end",
+      "why": "buildings stand against them, so no points show these walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52179.428,26550.238],"angle":44.8},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-21.7,-10],[2.7,-10],[2.7,-9.7],[27.3,-9.7],[27.3,5.3],[2.7,5.3],[2.7,13.2],[-21.7,13.2]]},{"z":6.93}]},
+      {"name":"hall roof","levels":[{"z":6,"outline":[[-21.7,-9.1],[2.7,-9.1],[2.7,12.7],[-21.7,12.7]]},{"z":6.93,"outline":[[-21.7,-9.1],[2.7,-9.1],[2.7,12.7],[-21.7,12.7]]},{"z":8.75,"outline":[[-17.1,-5.7],[2.7,-5.7],[2.7,9.4],[-17.1,9.4]]},{"z":9.48,"outline":[[-16,1.75],[2.7,1.75],[2.7,1.85],[-16,1.85]]}]},
+      {"name":"wing roof","levels":[{"z":6,"outline":[[2.7,-9.1],[27.2,-9.1],[27.2,5.1],[2.7,5.1]]},{"z":6.93,"outline":[[2.7,-9.1],[27.2,-9.1],[27.2,5.1],[2.7,5.1]]},{"z":8.75,"outline":[[2.7,-5.7],[21.7,-5.7],[21.7,1.65],[2.7,1.65]]},{"z":9.16,"outline":[[2.7,-0.6],[21.1,-0.6],[21.1,-0.5],[2.7,-0.5]]}]},
+      {"name":"south parapet, hall","box":[-21.7,-10,0.5,2.7,-9.7,7.6]},
+      {"name":"south parapet, wing","box":[2.7,-9.7,0.5,27.3,-9.4,7.5]},
+      {"name":"north parapet","box":[-21.7,12.9,0.5,2.7,13.2,7.6]},
+      {"name":"west parapet","box":[-21.7,-10,0.5,-21.4,13.2,7.6]},
+      {"name":"east parapet","box":[27,-9.7,0.5,27.3,5.3,7.6]},
+      {"name":"skylight 1","box":[-14.5,7.2,6,-10,9.1,9.27]},
+      {"name":"skylight 2","box":[-2.7,7.2,6,2.4,9.1,9.25]},
+      {"name":"skylight 3","box":[-8.8,4,6,-4.2,5.7,9.6]},
+      {"name":"skylight 4","box":[-8.8,-5.4,6,-4.2,-3.9,9.18]},
+      {"name":"roof unit","box":[8.9,-1.8,6,10.3,-0.5,10.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b96d6180f6d0ef57773bd0dd8296836888e93158f61b31432d9ac36c4abd64d2",
+      "today": "4a4090b2a540b1e927c9f2c5c08815c2ce4ca914806f8871d3f763526851325b",
+      "points": "7270871f328edc12606d7602332fdde5b555c4a4469fb1641fef76e251ed0f15"
+    },
+    "points": 92667,
+    "today": {
+      "wallM": 0.254,
+      "roofM": 0.196,
+      "triangles": 430
+    },
+    "model": {
+      "wallM": 0.213,
+      "roofM": 0.173,
+      "triangles": 194
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

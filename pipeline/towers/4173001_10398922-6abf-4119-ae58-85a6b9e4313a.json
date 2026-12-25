@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "10398922-6abf-4119-ae58-85a6b9e4313a",
+  "lots": ["4173001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south canopy thickness",
+      "value": "0.5 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "roof screen thickness",
+      "value": "0.4 m",
+      "why": "the points show a thin line only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53489.208,24787.817],"angle":4.4},
+  "pastFootprintM": 1.5,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-26.4,-89.3],[28.6,-89.3],[28.6,87.4],[-32.2,87.4],[-26.4,-42]]},{"z":19.66}]},
+      {"name":"south canopy","box":[-26.4,-91.7,4.4,21.8,-89,4.9]},
+      {"name":"north penthouse","levels":[{"z":19.5,"outline":[[0.8,81.3],[5.6,81.3],[5.6,83.8],[13,83.8],[13,87.4],[0.8,87.4]]},{"z":22.9}]},
+      {"name":"west penthouse","levels":[{"z":19.5,"outline":[[-27.5,-13.8],[-23.6,-13.8],[-23.6,-5.5],[-22.4,-5.5],[-22.4,3.7],[-28.3,3.7]]},{"z":23}]},
+      {"name":"south penthouse","box":[-9.9,-87.3,19.5,1.2,-82.5,22.7]},
+      {"name":"south roof screen","levels":[{"z":19.5,"outline":[[-23.7,-87.3],[-9.5,-87.3],[-9.5,-86.9],[-23.3,-86.9],[-23.3,-76],[-23.7,-76]]},{"z":22.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "52ff1f6ba2afd5f82124602713274e564c3b783542897d95c4db6d4b2c500a6c",
+      "today": "a29b7bd19a768c2127fa9395644eb01c843f4327653638f2aba3c48a0c789524",
+      "points": "d3beac2a1cd764a94050f6f13dce39b0fae59b492221e9a373f3a0705f14cdff"
+    },
+    "points": 762159,
+    "today": {
+      "wallM": 0.35,
+      "roofM": 0.164,
+      "triangles": 216
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.137,
+      "triangles": 120
+    },
+    "pastFootprintM": 1.5,
+    "pastSupportM": 0.819,
+    "pastSilentShare": 0.01
+  }
+}

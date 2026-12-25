@@ -1,0 +1,174 @@
+{
+ "format": "sfh-shape/2",
+ "bid": "6c72249d-e635-4f51-89fb-0141a831639b",
+ "lots": [
+  "3731043",
+  "3731128"
+ ],
+ "sources": [
+  "LiDAR",
+  "City and County of San Francisco aerial, 2023"
+ ],
+ "guesses": [
+  {
+   "what": "west wall",
+   "value": "x -7.4 m",
+   "why": "it stands against the taller neighbour and no points show it"
+  }
+ ],
+ "frame": {
+  "crs": "EPSG:7131",
+  "origin": [
+   51635.79,
+   27126.192
+  ],
+  "angle": 44.8
+ },
+ "pastFootprintM": 0.1,
+ "shape": {
+  "solids": [
+   {
+    "name": "hall",
+    "levels": [
+     {
+      "z": 0,
+      "rect": [
+       -7.4,
+       -15.25,
+       7.45,
+       15.2
+      ]
+     },
+     {
+      "z": 9.8
+     }
+    ]
+   },
+   {
+    "name": "roof rising to the front",
+    "levels": [
+     {
+      "z": 9,
+      "rect": [
+       -7.4,
+       5,
+       7.45,
+       15.2
+      ]
+     },
+     {
+      "z": 9.8
+     },
+     {
+      "z": 10.4,
+      "outline": [
+       [
+        -7.4,
+        15.1
+       ],
+       [
+        7.45,
+        15.1
+       ],
+       [
+        7.45,
+        15.2
+       ],
+       [
+        -7.4,
+        15.2
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "east parapet",
+    "box": [
+     7.1,
+     -15.25,
+     0,
+     7.45,
+     15.2,
+     10.9
+    ]
+   },
+   {
+    "name": "rear parapet",
+    "box": [
+     -7.4,
+     -15.25,
+     0,
+     7.45,
+     -14.95,
+     10.6
+    ]
+   },
+   {
+    "name": "front parapet",
+    "box": [
+     -7.4,
+     14.85,
+     0,
+     7.45,
+     15.2,
+     11.2
+    ]
+   },
+   {
+    "name": "front parapet shoulder",
+    "box": [
+     -3,
+     14.85,
+     0,
+     3.2,
+     15.2,
+     11.6
+    ]
+   },
+   {
+    "name": "front parapet crown",
+    "box": [
+     -0.8,
+     14.85,
+     0,
+     1,
+     15.2,
+     12.2
+    ]
+   },
+   {
+    "name": "front parapet corner",
+    "box": [
+     6.1,
+     14.85,
+     0,
+     7.45,
+     15.2,
+     11.7
+    ]
+   }
+  ]
+ },
+ "scores": {
+  "hashes": {
+   "shape": "393833142cf3138184e63a21e2b27a4257f81c11b9dec67b7ca48a073719fe1b",
+   "today": "12b8ca529d40c1404f5efd43704a3d2dfec0f9e5c036ce506b13152270308d35",
+   "points": "6c2cb073ebfc226cc3037ad901243a2d212fc3ca3df65c8926047b567367ad24"
+  },
+  "points": 47057,
+  "today": {
+   "wallM": 0.187,
+   "roofM": 0.563,
+   "triangles": 52
+  },
+  "model": {
+   "wallM": 0.12,
+   "roofM": 0.466,
+   "triangles": 82
+  },
+  "pastFootprintM": 0.1,
+  "pastSupportM": null,
+  "pastSilentShare": null
+ }
+}

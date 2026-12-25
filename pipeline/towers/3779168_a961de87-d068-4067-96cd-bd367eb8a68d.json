@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a961de87-d068-4067-96cd-bd367eb8a68d",
+  "lots": ["3779168"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 to 0.6 m",
+      "why": "the points show the tops about two cells wide"
+    },
+    {
+      "what": "ducts and fans",
+      "value": "a few solid boxes",
+      "why": "the points show a tangle of ducts and fan units 1 to 2 m above the roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52022.37,26699.907],"angle":-45},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"north room","box":[-12.2,8.5,0,12.3,15.9,4.82]},
+      {"name":"valley","box":[-12.2,-10.6,0,4.4,8.6,4.25]},
+      {"name":"east room","levels":[{"z":0,"rect":[4.4,-10.6,12.3,8.6]},{"z":4.34},{"z":4.68,"rect":[4.4,8.5,12.3,8.6]}]},
+      {"name":"sawtooth west","levels":[{"z":0,"rect":[-12,-10.6,-6.8,8.4]},{"z":4.5},{"z":5.7,"rect":[-12,-10.6,-11.9,8.4]}]},
+      {"name":"sawtooth middle","levels":[{"z":0,"rect":[-6.8,-10.6,-1.4,6.2]},{"z":4.42},{"z":6.55,"rect":[-6.8,-10.6,-6.7,6.2]}]},
+      {"name":"sawtooth east","levels":[{"z":0,"rect":[-1.4,-7.7,4.3,6.2]},{"z":4.22},{"z":6.53,"rect":[-1.4,-7.7,-1.3,6.2]}]},
+      {"name":"wall between the rooms","box":[4.3,-10.6,0,4.75,8.6,5.1]},
+      {"name":"wall to the north room","box":[-12.2,8.2,0,12.3,8.85,5.1]},
+      {"name":"south room","box":[-12.2,-15.9,0,12.3,-10.5,5.65]},
+      {"name":"south-east stair","box":[10.4,-10.6,0,12.3,-7.6,5.65]},
+      {"name":"parapet west","box":[-12.2,-15.9,0,-11.8,8.5,6.65]},
+      {"name":"parapet north-west","box":[-12.2,8.4,0,-11.75,15.9,6.35]},
+      {"name":"parapet south","box":[-12.2,-15.9,0,12.3,-15.6,6.62]},
+      {"name":"parapet south-east","box":[11.85,-15.9,0,12.3,-10.8,6.3]},
+      {"name":"duct south","box":[-11.5,-13.3,5,9.8,-12.6,6.7]},
+      {"name":"plant south-west","box":[-5.5,-11,4,-2.2,-8.8,7.1]},
+      {"name":"plant south","box":[-3,-14,5,-0.6,-11.6,6.95]},
+      {"name":"plant south-east","box":[0.2,-14.1,5,2.6,-11.8,6.9]},
+      {"name":"fan south-east","box":[0.5,-15.3,5,3.5,-14.1,7.1]},
+      {"name":"plant north-west","box":[-7.6,8.9,4,-4.8,10.8,6.44]},
+      {"name":"plant north middle","box":[-3.5,8.9,4,-1.2,10.8,6.44]},
+      {"name":"plant north","box":[0.6,9.1,4,3.2,10.6,6.25]},
+      {"name":"duct north-west","box":[-8.5,7,4,-7.5,10.7,6.68]},
+      {"name":"duct north middle","box":[-4.4,6.6,4,-3.4,10.4,7.15]},
+      {"name":"duct north","box":[-0.4,7,4,0.7,10.4,6.4]},
+      {"name":"fan north-west","box":[-10.8,12.4,4,-9.2,14.4,7.04]},
+      {"name":"plant east","box":[6.4,5,4,8.2,7.5,6.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0c3b5071ba9e93ac70421353320d4d9025f091b851bbc75dcc92316c56248df0",
+      "today": "346e942e44fb2ea704544d24461eaa5d1b7c0dab4a9b8d2a0b033b3e438b2680",
+      "points": "c40816c79e329c97874a9551c6f0d49b985b5be9c3db7c9290a5d4c7f982c540"
+    },
+    "points": 69357,
+    "today": {
+      "wallM": 0.151,
+      "roofM": 0.189,
+      "triangles": 478
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.129,
+      "triangles": 470
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

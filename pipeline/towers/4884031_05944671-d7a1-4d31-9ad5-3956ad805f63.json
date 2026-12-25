@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "05944671-d7a1-4d31-9ad5-3956ad805f63",
+  "lots": ["4884031","8811001"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy and eaves thickness",
+      "value": "0.3 m and 0.8 m",
+      "why": "the points show only their tops"
+    },
+    {
+      "what": "east wall below 4.2 m",
+      "value": "straight down to the street level",
+      "why": "a raised courtyard hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53611.86,20510.731],"angle":-35.6},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-6.1,-23.6],[-1.2,-23.6],[-1.2,-23],[5.8,-23],[5.8,-17.5],[6.1,-17.5],[6.1,6.2],[5.8,6.2],[5.8,23.4],[1.7,23.4],[1.7,24],[-5.2,24],[-5.2,7.4],[-5.5,7.4],[-5.5,-18.6],[-6.1,-18.6]]},{"z":10.65},{"z":10.65,"rect":[-5.2,-23,5.8,23.4]},{"z":10.95,"rect":[5.7,-23,5.8,23.4]}]},
+      {"name":"corner parapet","levels":[{"z":10.5,"rect":[-6.5,-24,-1,-18.5],"holes":[[[-5.6,-23.1],[-1.6,-23.1],[-1.6,-19.1],[-5.6,-19.1]]]},{"z":11.8}]},
+      {"name":"north-west canopy","levels":[{"z":9.8,"outline":[[-6,20.8],[-5,20.8],[-5,23.8],[-1.7,23.8],[-1.7,25.1],[-6,25.1]]},{"z":10.1}]},
+      {"name":"entrance bay","box":[-6.2,13.4,3.6,-5,16.8,7.2]},
+      {"name":"west eaves","levels":[{"z":10.5,"rect":[-6,-18.6,-5.4,7.4]},{"z":11.3}]},
+      {"name":"east parapet","box":[5.7,-17.5,10.5,6.1,6.2,11.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2b66a89431dc012923457f859c119a8edbe604c72ea7106e39f8dba7db3ae1d2",
+      "today": "9e1508919d5de24c6d16a5f9982df9aafc250bd9b4a76a7e6b6e1fa5c7fa94a1",
+      "points": "a30c1f710531e47b45e22b31745ed0a58f1ba95ba0ed392ab6d97f48d752c872"
+    },
+    "points": 57375,
+    "today": {
+      "wallM": 0.263,
+      "roofM": 0.163,
+      "triangles": 428
+    },
+    "model": {
+      "wallM": 0.172,
+      "roofM": 0.152,
+      "triangles": 176
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.068,
+    "pastSilentShare": 0
+  }
+}

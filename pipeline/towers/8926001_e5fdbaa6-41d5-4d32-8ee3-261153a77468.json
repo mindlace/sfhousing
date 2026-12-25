@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e5fdbaa6-41d5-4d32-8ee3-261153a77468",
+  "lots": ["8926001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls",
+      "value": "at the roof's edge",
+      "why": "few points reach the walls under the flat roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54686.522,32665.097],"angle":27.8},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"classroom wing","levels":[{"z":0,"outline":[[-38.2,-31.3],[-12.9,-31.3],[-12.9,54.5],[-38.2,54.5]]},{"z":3.9}]},
+      {"name":"hall","levels":[{"z":0,"outline":[[-44.8,-23],[-15,-23],[-15,-5.1],[-44.8,-5.1]]},{"z":5.8}]},
+      {"name":"hall strip","box":[-44.2,-5.2,0,-38.1,-2.7,3.9]},
+      {"name":"north link","box":[-13,-6.9,0,-2.3,-2.6,3.9]},
+      {"name":"south link","box":[-13,-21.7,0,-2.3,-17.1,3.9]},
+      {"name":"centre","levels":[{"z":0,"outline":[[-2.4,-21.7],[1,-21.7],[1,-24.8],[13.6,-24.8],[13.6,-30.8],[25.3,-30.8],[25.3,-24.8],[41,-24.8],[41,0.8],[23.9,0.8],[23.9,7],[12.3,7],[12.3,0.8],[1,0.8],[1,-2.6],[-2.4,-2.6]]},{"z":3.9}]},
+      {"name":"east link","box":[40.9,-13.7,0,45.5,-10,3.9]},
+      {"name":"east block","levels":[{"z":0,"outline":[[45.4,-30.8],[57.2,-30.8],[57.2,-24.6],[66.9,-24.6],[66.9,1.1],[57.2,1.1],[57.2,7.1],[45.4,7.1]]},{"z":4.1}]},
+      {"name":"plant 1","box":[-27,7,3.8,-24.1,13,5.9]},
+      {"name":"plant 2","box":[-27,24,3.8,-24.1,30,5.9]},
+      {"name":"plant 3","box":[-27,41,3.8,-24.1,47,5.9]},
+      {"name":"plant 4","box":[6.4,-13.3,3.8,12.5,-10.5,6]},
+      {"name":"plant 5","box":[29.5,-13.3,3.8,35.6,-10.5,6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a64fbda7ef01ae70610c213a8802922ffbb7070ff4a40a4b899dbf57db6a0a6e",
+      "today": "9e2696420ef8650595ddcb4b193411df88d90ac3f2fff6475c5c318aa678d2ed",
+      "points": "c24bb18ae1f5f4ec3555136bc334fda4d5f1f10b8a8b636ba9541cb1cda95c7e"
+    },
+    "points": 409194,
+    "today": {
+      "wallM": 3.008,
+      "roofM": 1.547,
+      "triangles": 168
+    },
+    "model": {
+      "wallM": 2.389,
+      "roofM": 0.506,
+      "triangles": 260
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

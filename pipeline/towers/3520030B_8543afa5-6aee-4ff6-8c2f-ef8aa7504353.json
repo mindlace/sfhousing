@@ -1,0 +1,91 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8543afa5-6aee-4ff6-8c2f-ef8aa7504353",
+  "lots": ["3520030B","3520030C","3520031"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top, with the ground and a car below"
+    },
+    {
+      "what": "west wall",
+      "value": "straight, on the edge of the roof",
+      "why": "it stands against the next building, so few points show it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51233.783,26442.681],"angle":44.8},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-8.2,-22.7],[13.75,-22.7],[13.75,23.2],[-13.9,23.2],[-13.9,-2.5],[-8.2,-2.5]]},{"z":5.4}]},
+      {"name":"sawtooth 1","levels":[{"z":5,"rect":[-8.2,-21.8,13.75,-14.85]},{"z":5.4},{"z":7.88,"rect":[-8.2,-16.35,13.75,-16.1]}]},
+      {"name":"sawtooth 2","levels":[{"z":5,"rect":[-8.2,-14.25,13.75,-7.3]},{"z":5.4},{"z":7.88,"rect":[-8.2,-8.8,13.75,-8.55]}]},
+      {"name":"sawtooth 3","levels":[{"z":5,"rect":[-7.9,-6.7,13.75,0.25]},{"z":5.4},{"z":7.88,"rect":[-7.9,-1.25,13.75,-1]}]},
+      {"name":"sawtooth 4","levels":[{"z":5,"rect":[-13.9,0.85,13.75,7.8]},{"z":5.4},{"z":7.88,"rect":[-13.9,6.3,13.75,6.55]}]},
+      {"name":"sawtooth 5","levels":[{"z":5,"rect":[-13.9,8.4,13.75,15.35]},{"z":5.4},{"z":7.88,"rect":[-13.9,13.85,13.75,14.1]}]},
+      {"name":"sawtooth 6","levels":[{"z":5,"rect":[-13.9,15.95,13.75,22.9]},{"z":5.4},{"z":7.88,"rect":[-13.9,21.4,13.75,21.65]}]},
+      {"name":"low south-west roof","levels":[{"z":0,"rect":[-13.9,-22.7,-7.9,-10.3]},{"z":4.4},{"z":4.75,"rect":[-13.9,-10.4,-7.9,-10.3]}]},
+      {"name":"tall room","levels":[{"z":0,"rect":[-13.9,-10.3,-7.8,-2.4]},{"z":9.65},{"z":10,"rect":[-13.9,-2.5,-7.8,-2.4]}]},
+      {"name":"roof behind the tall room","levels":[{"z":5,"rect":[-13.9,-2.5,-7.9,0.4]},{"z":5.4},{"z":6.6,"rect":[-13.9,-2.5,-7.9,-2.2]}]},
+      {"name":"south canopy","box":[2.8,-25.5,5.1,8.6,-22.6,5.4]},
+      {"name":"north edge","box":[-13.9,22.6,5,13.75,23.2,5.62]},
+      {"name":"plant 1","box":[1.4,-21.1,5.2,2.6,-18.8,10.6]},
+      {"name":"plant 1, low part","box":[0.2,-21.4,5.2,1.6,-19.5,7.95]},
+      {"name":"plant 2","box":[2.7,-13.2,5.2,5,-11.7,8.8]},
+      {"name":"low roof plant 1","box":[-12.7,-11.3,4.2,-9.3,-10.2,6.1]},
+      {"name":"low roof plant 2","box":[-11.5,-17,4.2,-10.3,-15.8,6.2]},
+      {"name":"low roof plant 3","box":[-11.6,-22.1,4.2,-10.2,-20.8,6.2]},
+      {"name":"west parapet","box":[-8.2,-22.7,4.2,-7.4,-10.2,6.1]},
+      {"name":"low roof box 1","box":[-9.2,-22.7,4.2,-8.1,-21.4,5.8]},
+      {"name":"low roof box 2","box":[-9.2,-13.8,4.2,-8.1,-12.7,5.75]},
+      {"name":"skylight 1.2","box":[-6,-15.85,5.2,-3.5,-15.05,7.05]},
+      {"name":"skylight 1.3","box":[-1,-15.85,5.2,1.5,-15.05,7.05]},
+      {"name":"skylight 1.4","box":[4.15,-15.85,5.2,6.65,-15.05,7.05]},
+      {"name":"skylight 1.5","box":[9.25,-15.85,5.2,11.75,-15.05,7.05]},
+      {"name":"skylight 2.2","box":[-6,-8.3,5.2,-3.5,-7.5,7.05]},
+      {"name":"skylight 2.3","box":[-1,-8.3,5.2,1.5,-7.5,7.05]},
+      {"name":"skylight 2.4","box":[4.15,-8.3,5.2,6.65,-7.5,7.05]},
+      {"name":"skylight 2.5","box":[9.25,-8.3,5.2,11.75,-7.5,7.05]},
+      {"name":"skylight 3.2","box":[-6,-0.75,5.2,-3.5,0.05,7.05]},
+      {"name":"skylight 3.3","box":[-1,-0.75,5.2,1.5,0.05,7.05]},
+      {"name":"skylight 3.4","box":[4.15,-0.75,5.2,6.65,0.05,7.05]},
+      {"name":"skylight 3.5","box":[9.25,-0.75,5.2,11.75,0.05,7.05]},
+      {"name":"skylight 4.1","box":[-12,6.8,5.2,-9.5,7.6,7.05]},
+      {"name":"skylight 4.2","box":[-6,6.8,5.2,-3.5,7.6,7.05]},
+      {"name":"skylight 4.3","box":[-1,6.8,5.2,1.5,7.6,7.05]},
+      {"name":"skylight 4.4","box":[4.15,6.8,5.2,6.65,7.6,7.05]},
+      {"name":"skylight 4.5","box":[9.25,6.8,5.2,11.75,7.6,7.05]},
+      {"name":"skylight 5.1","box":[-12,14.35,5.2,-9.5,15.15,7.05]},
+      {"name":"skylight 5.2","box":[-6,14.35,5.2,-3.5,15.15,7.05]},
+      {"name":"skylight 5.3","box":[-1,14.35,5.2,1.5,15.15,7.05]},
+      {"name":"skylight 5.4","box":[4.15,14.35,5.2,6.65,15.15,7.05]},
+      {"name":"skylight 5.5","box":[9.25,14.35,5.2,11.75,15.15,7.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4c4a9da7167baddeadf142e3088631e342611c5d9e1d25f9b1ec7807b14986cb",
+      "today": "6d054d1453265bcf84d8fd794a763bce4c55b6f9f24195489e5a5b952b91f192",
+      "points": "dd276063b66f9f2dbd73c0f727901a1adc004a9267220b1e4690ffd6c578d649"
+    },
+    "points": 122106,
+    "today": {
+      "wallM": 0.252,
+      "roofM": 0.16,
+      "triangles": 532
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.156,
+      "triangles": 588
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

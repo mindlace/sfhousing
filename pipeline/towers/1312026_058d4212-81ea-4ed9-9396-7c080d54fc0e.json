@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "058d4212-81ea-4ed9-9396-7c080d54fc0e",
+  "lots": ["1312026","1313029","1313030"],
+  "sources": [
+    "LiDAR 2023",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "y -13.6",
+      "why": "hidden behind the eave and trees; set in as the side walls are"
+    },
+    {
+      "what": "eave, balcony and canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only the tops"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44156.47,28089.074],"angle":6.6},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"house","levels":[{"z":0,"rect":[-6.1,-13.6,6.1,7.2]},{"z":13.9}]},
+      {"name":"roof","levels":[{"z":13.75,"rect":[-6.9,-14.4,6.9,8.3]},{"z":14.05},{"z":16.1,"rect":[-2.7,-6.2,2.7,0.1]}]},
+      {"name":"lantern","levels":[{"z":15.5,"rect":[-2.2,-5.2,2.2,-0.8]},{"z":17.05},{"z":17.35,"rect":[-1.6,-4.6,1.6,-1.4]},{"z":17.7,"rect":[-0.05,-3.05,0.05,-2.95]}]},
+      {"name":"east bay","box":[5,-2.35,0,7.7,2.3,14.65]},
+      {"name":"west bay","box":[-6.7,-1,4.5,-5.5,1,13.9]},
+      {"name":"east chimney","box":[5.8,3.6,0,6.8,5.3,15.9]},
+      {"name":"north balcony","box":[-6.1,7,5.8,5.9,9,6.1]},
+      {"name":"entrance canopy","box":[-1.3,-15.9,11,2,-13.4,11.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4020f9a8e6203a96822264acb0cceb7b524dd8c72f10e4cfa79f6b476c2a40cf",
+      "today": "722e690d29b4778f0abfaab4ecfde32a2007f992dcd4845b51536a9ba1c6dbac",
+      "points": "8fc76407a090a757eeb76652ef609bb30b681df57d7fa518deb8205d2516511c"
+    },
+    "points": 66660,
+    "today": {
+      "wallM": 0.808,
+      "roofM": 0.708,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.772,
+      "roofM": 0.655,
+      "triangles": 176
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.122,
+    "pastSilentShare": 0.23
+  }
+}

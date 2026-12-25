@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "353d4fd1-22e0-4bef-8f18-821e32ff9dc4",
+  "lots": ["0409002"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the wall under the monitor's eave",
+      "value": "x = -4.3 and 4.3",
+      "why": "the eave stands about 0.3 m past the wall; one line is drawn for both"
+    },
+    {
+      "what": "thickness of the end walls' parapets",
+      "value": "0.5 m",
+      "why": "the points show the top's edge only roughly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49741.646,30477.627],"angle":9},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-17.4,-87.7,17.4,87.7]},{"z":7.4},{"z":12.1,"rect":[-0.05,-87.7,0.05,87.7]}]},
+      {"name":"monitor","levels":[{"z":0,"rect":[-4.3,-82.1,4.3,82.1]},{"z":12.95},{"z":14.1,"rect":[-0.05,-82.1,0.05,82.1]}]},
+      {"name":"south parapet","levels":[{"z":0,"rect":[-17.4,-87.7,17.4,-87.2]},{"z":8.4},{"z":8.4,"rect":[-15,-87.7,15,-87.2]},{"z":12.7,"rect":[-0.05,-87.7,0.05,-87.2]}]},
+      {"name":"north parapet","levels":[{"z":0,"rect":[-17.4,87.2,17.4,87.7]},{"z":8.4},{"z":8.4,"rect":[-15,87.2,15,87.7]},{"z":12.7,"rect":[-0.05,87.2,0.05,87.7]}]},
+      {"name":"west entrance roof","levels":[{"z":0,"rect":[-17.4,-14.5,-6,-7.9]},{"z":9.2},{"z":9.95,"rect":[-17.4,-11.25,-6,-11.15]}]},
+      {"name":"west entrance front","levels":[{"z":0,"rect":[-17.4,-14.5,-16.6,-7.9]},{"z":12.2},{"z":13,"rect":[-17.4,-14.5,-17,-7.9]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "915eb6ff5c63ab2df12a8c1aab2e16659b8579d5ded9599d7201db117765a3e1",
+      "today": "5dd6b47686b208154eaa397667cb2b46998af5e4714f1ee800b5f46073a5b256",
+      "points": "5c05990538ef77432f5acaa2060c939c52c0f2b84f2b2c39bb0ab2ec7504e193"
+    },
+    "points": 642830,
+    "today": {
+      "wallM": 0.552,
+      "roofM": 1.594,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.225,
+      "triangles": 134
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

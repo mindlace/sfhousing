@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "69e65163-4e6f-43b7-a093-312e74404986",
+  "lots": ["0206017"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "height of the ground-floor recess on the west side",
+      "value": "6 m",
+      "why": "points show the recessed wall to 2.7 m and the upper wall from about 6 m; the soffit is not seen"
+    },
+    {
+      "what": "east wall",
+      "value": "on the lot line",
+      "why": "the next building hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52282.136,29054.646],"angle":9.2},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-13.5,-15.5],[13.3,-15.5],[13.3,14.9],[-13.5,14.9],[-13.5,12.9],[-12.2,12.9],[-12.2,-4.3],[-13.5,-4.3]]},{"z":6},{"z":6,"rect":[-13.5,-15.5,13.3,14.9]},{"z":6.95},{"z":6.95,"rect":[-13.5,-15.5,13.3,14.9],"holes":[[[-7,-2],[7.5,-2],[7.5,10.4],[-7,10.4]]]},{"z":10.4},{"z":10.4,"rect":[-7.4,-2.4,7.9,10.8],"holes":[[[-7,-2],[7.5,-2],[7.5,10.4],[-7,10.4]]]},{"z":11.4}]},
+      {"name":"plant","box":[2.9,-5.7,10.4,6.5,-4.1,13.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e89a7b0282ba12e35a9bc5dcd547f82b4359850775d7cd0400f22f94ab788a35",
+      "today": "ede91cf563df8bd589c6533bb8f507c195c9dc881412c65fa2efedc510098214",
+      "points": "a1dfcecdfdcf8cc0f4cb60ab5a1b944d24b6c485ac26a6d378900558fd3e072a"
+    },
+    "points": 124811,
+    "today": {
+      "wallM": 1.034,
+      "roofM": 0.852,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.224,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

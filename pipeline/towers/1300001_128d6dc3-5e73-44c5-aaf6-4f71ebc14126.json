@@ -1,0 +1,73 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "128d6dc3-5e73-44c5-aaf6-4f71ebc14126",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "inner halves of the wing gables",
+      "value": "mirror of the outer halves",
+      "why": "the main roof hides them in the points"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "balcony rails",
+      "value": "solid, 0.9 m high",
+      "why": "the points do not show if they are open"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45895.378,29579.458],"angle":44},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-23.7,-8.15,23.55,8.45]},{"z":8.6}]},
+      {"name":"main roof","levels":[{"z":8.3,"rect":[-15,-9.5,14.7,9.7]},{"z":8.5,"rect":[-15,-9.5,14.7,9.7]},{"z":13.2,"rect":[-15,0.05,14.7,0.15]}]},
+      {"name":"main ridge","levels":[{"z":8.5,"rect":[-19.2,-8,19.1,8.2]},{"z":9.25,"rect":[-19.2,-8,19.1,8.2]},{"z":13.2,"rect":[-19.2,0.05,19.1,0.15]}]},
+      {"name":"west wing roof","levels":[{"z":8.3,"rect":[-25.1,-8.2,-14.6,8.4]},{"z":8.5,"rect":[-25.1,-8.2,-14.6,8.4]},{"z":9.3,"rect":[-23.6,-8.2,-14.6,8.4]},{"z":12.5,"rect":[-19.05,-8.2,-18.95,8.4]}]},
+      {"name":"west wing south gable","levels":[{"z":0,"rect":[-23.6,-8.5,-14.5,-8]},{"z":10,"rect":[-23.6,-8.5,-14.5,-8]},{"z":10.9,"rect":[-22.5,-8.5,-15.5,-8]},{"z":10.9,"rect":[-21.1,-8.5,-16.9,-8]},{"z":12.8,"rect":[-19.5,-8.5,-18.5,-8]}]},
+      {"name":"west wing north gable","levels":[{"z":0,"rect":[-23.6,8.2,-14.5,8.7]},{"z":10,"rect":[-23.6,8.2,-14.5,8.7]},{"z":10.9,"rect":[-22.5,8.2,-15.5,8.7]},{"z":10.9,"rect":[-21.1,8.2,-16.9,8.7]},{"z":12.8,"rect":[-19.5,8.2,-18.5,8.7]}]},
+      {"name":"east wing roof","levels":[{"z":8.3,"rect":[14.6,-8.2,25.1,8.4]},{"z":8.5,"rect":[14.6,-8.2,25.1,8.4]},{"z":9.3,"rect":[14.6,-8.2,23.6,8.4]},{"z":12.5,"rect":[18.95,-8.2,19.05,8.4]}]},
+      {"name":"east wing south gable","levels":[{"z":0,"rect":[14.5,-8.5,23.6,-8]},{"z":10,"rect":[14.5,-8.5,23.6,-8]},{"z":10.9,"rect":[15.5,-8.5,22.5,-8]},{"z":10.9,"rect":[16.9,-8.5,21.1,-8]},{"z":12.8,"rect":[18.5,-8.5,19.5,-8]}]},
+      {"name":"east wing north gable","levels":[{"z":0,"rect":[14.5,8.2,23.6,8.7]},{"z":10,"rect":[14.5,8.2,23.6,8.7]},{"z":10.9,"rect":[15.5,8.2,22.5,8.7]},{"z":10.9,"rect":[16.9,8.2,21.1,8.7]},{"z":12.8,"rect":[18.5,8.2,19.5,8.7]}]},
+      {"name":"dormer south 1","levels":[{"z":8.8,"rect":[-10.05,-8.1,-6.75,-3]},{"z":10.7,"rect":[-10.05,-8.1,-6.75,-3]},{"z":11.5,"rect":[-8.45,-8.1,-8.35,-3]}]},
+      {"name":"dormer north 1","levels":[{"z":8.8,"rect":[-10.05,3.2,-6.75,8.3]},{"z":10.7,"rect":[-10.05,3.2,-6.75,8.3]},{"z":11.5,"rect":[-8.45,3.2,-8.35,8.3]}]},
+      {"name":"dormer south 2","levels":[{"z":8.8,"rect":[-1.65,-8.1,1.65,-3]},{"z":10.7,"rect":[-1.65,-8.1,1.65,-3]},{"z":11.5,"rect":[-0.05,-8.1,0.05,-3]}]},
+      {"name":"dormer north 2","levels":[{"z":8.8,"rect":[-1.65,3.2,1.65,8.3]},{"z":10.7,"rect":[-1.65,3.2,1.65,8.3]},{"z":11.5,"rect":[-0.05,3.2,0.05,8.3]}]},
+      {"name":"dormer south 3","levels":[{"z":8.8,"rect":[6.65,-8.1,9.95,-3]},{"z":10.7,"rect":[6.65,-8.1,9.95,-3]},{"z":11.5,"rect":[8.25,-8.1,8.35,-3]}]},
+      {"name":"dormer north 3","levels":[{"z":8.8,"rect":[6.65,3.2,9.95,8.3]},{"z":10.7,"rect":[6.65,3.2,9.95,8.3]},{"z":11.5,"rect":[8.25,3.2,8.35,8.3]}]},
+      {"name":"west balcony","box":[-20,-9.4,5.2,-14.6,-7.9,6.1]},
+      {"name":"west upper balcony","box":[-20.7,-9.4,9.2,-17.4,-7.9,10.1]},
+      {"name":"east balcony","box":[17.3,-9.4,5.2,20,-7.9,6.1]},
+      {"name":"east upper balcony","box":[17.3,-9.4,9.2,20.6,-7.9,10.1]},
+      {"name":"chimney","box":[-23.9,-2.6,0,-22.8,-0.5,13.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b77762575a0547ed7508160e875b684d911d86ddc1e3f5388fd9dfdc6920acb5",
+      "today": "6fe4ab3a8058140769907ed40a9876c4eb2341e044c12b7290c22b1f385639ea",
+      "points": "d3ae132b864fa82046499f0dc9972f2a6baa77916e57bfb6d631baafae83e01f"
+    },
+    "points": 118590,
+    "today": {
+      "wallM": 0.846,
+      "roofM": 0.142,
+      "triangles": 298
+    },
+    "model": {
+      "wallM": 0.585,
+      "roofM": 0.117,
+      "triangles": 702
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

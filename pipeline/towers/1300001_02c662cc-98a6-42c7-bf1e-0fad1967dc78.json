@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "02c662cc-98a6-42c7-bf1e-0fad1967dc78",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 to 0.4 m",
+      "why": "points show the roof edge past the walls, not its underside"
+    },
+    {
+      "what": "walls under the two lean-to roofs",
+      "value": "solid to the roof edge",
+      "why": "few points reach under them; the mapped footprint takes them in"
+    },
+    {
+      "what": "east wall of the west wing",
+      "value": "0.4 m inside the roof edge",
+      "why": "no wall points there; same eave as the other sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48073.568,29712.667],"angle":-41},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-22.5,-8],[26.2,-8],[26.2,9.7],[-22.5,9.7]]},{"z":8},{"z":8,"outline":[[-23.4,-8.95],[27.1,-8.95],[27.1,10.75],[-23.4,10.75]]},{"z":8.38},{"z":8.78,"outline":[[-23.4,0.8],[27.1,0.8],[27.1,0.9],[-23.4,0.9]]}]},
+      {"name":"ridge skylight","box":[-13.4,-0.5,8.4,16.9,2.3,9.08]},
+      {"name":"west wing","levels":[{"z":0,"outline":[[-22.5,-17.6],[-12.4,-17.6],[-12.4,-7.9],[-22.5,-7.9]]},{"z":3.2},{"z":3.2,"outline":[[-23.2,-18.1],[-12,-18.1],[-12,-7.9],[-23.2,-7.9]]},{"z":3.46},{"z":4.86,"outline":[[-17.85,-18.1],[-17.75,-18.1],[-17.75,-7.9],[-17.85,-7.9]]}]},
+      {"name":"south lean-to","levels":[{"z":0,"outline":[[-14,-11.7],[19.3,-11.7],[19.3,-7.9],[-14,-7.9]]},{"z":3.38},{"z":4.3,"outline":[[-14,-8],[19.3,-8],[19.3,-7.9],[-14,-7.9]]}]},
+      {"name":"north lean-to","levels":[{"z":0,"outline":[[-15.5,9.6],[19.3,9.6],[19.3,13.5],[-15.5,13.5]]},{"z":3.32},{"z":4.22,"outline":[[-15.5,9.6],[19.3,9.6],[19.3,9.7],[-15.5,9.7]]}]},
+      {"name":"north block","box":[-21.7,9.6,0,-15.4,13.3,3.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0490a39ffab8ba3e35593547cd35aa2f79650a9062a75d05b5f7485a6a01e057",
+      "today": "a00080a35ab6cf8ffb21103301a3705ccc65589b57102d68ac2f01bdc48226e3",
+      "points": "be19a410f067bd39d747b29eb7810c6d01805b523e5749ea71de07c44082f338"
+    },
+    "points": 156601,
+    "today": {
+      "wallM": 1.027,
+      "roofM": 0.093,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 0.072,
+      "roofM": 0.038,
+      "triangles": 144
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

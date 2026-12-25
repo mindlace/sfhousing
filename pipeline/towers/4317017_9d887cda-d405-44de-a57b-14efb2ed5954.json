@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9d887cda-d405-44de-a57b-14efb2ed5954",
+  "lots": ["4317017","4317018"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls shared with the buildings beside it",
+      "value": "straight, on the roof's north and south edges",
+      "why": "no points reach a wall between two joined buildings"
+    },
+    {
+      "what": "roof plant",
+      "value": "solid down to the roof",
+      "why": "the points show the tops of the units; gaps beneath are not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53286.246,24077.783],"angle":4.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-30.45,-19.9,0,30.6,19.9,6.5]},
+      {"name":"north roof","levels":[{"z":6,"rect":[-30.45,0,30.6,19.9]},{"z":6.6},{"z":6.85,"rect":[-30.35,3.6,26.3,19.8]},{"z":7,"rect":[-27,5,25,19.7]},{"z":7.38,"rect":[-23.5,10.2,19,10.5]}]},
+      {"name":"south roof","levels":[{"z":6,"rect":[-30.45,-19.9,30.6,0]},{"z":6.5},{"z":6.65,"rect":[-30.35,-18.3,27.3,-0.8]},{"z":6.9,"rect":[-27,-14.5,24,-4.8]},{"z":7.18,"rect":[-24,-10.2,20,-9.9]}]},
+      {"name":"roof plant 1","box":[14,5,6,17,7,8.9]},
+      {"name":"roof plant 2","box":[14,0.6,6,17.4,2.4,8.8]},
+      {"name":"roof plant 3","box":[14,-2,6,17,-0.3,8.6]},
+      {"name":"roof plant 4","box":[14,-7.8,6,17,-5.9,8.8]},
+      {"name":"roof plant 5","box":[-26.2,-4.3,6,-22,-2.8,8.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "633b067b20e58c68939bb50ee4bec6de677a0073e315ace6404ab1bfb2ba9ae0",
+      "today": "0c00fd32a2d9dabad9faa3d19ca0a81692be906562aef3afd100a669e794b223",
+      "points": "734b065304dbd1f3ec826dc06eb0db97a309c70f4e76e0c7435ff467882df204"
+    },
+    "points": 203877,
+    "today": {
+      "wallM": 0.315,
+      "roofM": 0.247,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.119,
+      "roofM": 0.105,
+      "triangles": 152
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

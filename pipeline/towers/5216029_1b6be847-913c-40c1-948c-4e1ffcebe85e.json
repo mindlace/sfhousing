@@ -1,0 +1,39 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1b6be847-913c-40c1-948c-4e1ffcebe85e",
+  "lots": ["5216029","5216030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[53251.961,23499.974],"angle":-35.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-21.2,-27.4,21.3,27.4]},{"z":6.65},{"z":7.15,"rect":[-18,-22.6,18.6,22]},{"z":7.35,"rect":[-4,-17,14,17]}]},
+      {"name":"fire wall","box":[-20.1,-27.2,0,-19.7,27.2,7.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2f04a4499b24b164b763507edaac6a58e3137bd7bb832e117f6ab5c419bc257c",
+      "today": "4e19eaa55fb3f36f73fccb8f9b75816683b7afc0fcedeb95d4e6807b3564c124",
+      "points": "57296d479d7176f03e5e6187ac7007d6c4efcab6ee589bd70711917768577982"
+    },
+    "points": 160121,
+    "today": {
+      "wallM": 0.283,
+      "roofM": 0.209,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.11,
+      "roofM": 0.119,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

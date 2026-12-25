@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5d6c902a-4a4a-40bf-803d-e487935de7ec",
+  "lots": ["3518001","3518035"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "y -15.7 m",
+      "why": "it stands against the next building; the roof points end there"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51243.135,26735.649],"angle":44.8},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.7,-15.7],[16.6,-15.7],[16.6,14.6],[-15.7,14.6]]},{"z":4.47,"outline":[[-15.7,-15.7],[16.6,-15.7],[16.6,14.6],[-15.7,14.6]]},{"z":4.47,"outline":[[-15.7,-15.7],[16.6,-15.7],[16.6,14.6],[-15.7,14.6]],"holes":[[[-1.2,-0.1],[-0.8,-0.1],[-0.8,0.3],[-1.2,0.3]]]},{"z":4.8,"outline":[[-15.7,-15.7],[16.6,-15.7],[16.6,14.6],[-15.7,14.6]],"holes":[[[-8,-7.5],[8.5,-7.5],[8.5,8],[-8,8]]]},{"z":5.08,"outline":[[-15.7,-15.7],[16.6,-15.7],[16.6,14.6],[-15.7,14.6]],"holes":[[[-14.5,-15.6],[15.9,-15.6],[15.9,13.8],[-14.5,13.8]]]}]},
+      {"name":"west parapet","box":[-15.7,-15.7,4,-14.5,14.6,5.98]},
+      {"name":"north parapet","box":[-15.7,13.8,4,16.6,14.6,5.85]},
+      {"name":"east parapet","box":[15.9,-15.7,4,16.6,14.6,5.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0906ad30d1577df56659c5ffa75cdb0190e216269c63f1cd338549a9d2468982",
+      "today": "8810920e463a9a66d044fde24c2c0cb2fa6dd876f5decd05ae2640592f387af6",
+      "points": "0d82f50469107b466b4a27ccf6bb83f3b7cccb23853d35ff274def23f840c4c4"
+    },
+    "points": 90876,
+    "today": {
+      "wallM": 0.5,
+      "roofM": 0.195,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.097,
+      "triangles": 52
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.071,
+    "pastSilentShare": 0
+  }
+}

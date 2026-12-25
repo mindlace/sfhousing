@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c92f5e40-5405-44e8-9fb4-844d3e51a990",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "0.8 to 1 m in from the eaves",
+      "why": "Only a few faces have points; the others are set in by the same amount."
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.25 m",
+      "why": "The points show the top of the roof only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46476.497,29927.79],"angle":-33.2},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"centre walls","levels":[{"z":0,"outline":[[-8.4,-4.4],[9.4,-4.4],[9.4,6.3],[-8.4,6.3]]},{"z":8.1}]},
+      {"name":"centre roof","levels":[{"z":7.949999999999999,"outline":[[-9.3,-5.4],[10.3,-5.4],[10.3,7.3],[-9.3,7.3]]},{"z":8.2},{"z":11.6,"outline":[[-3.1,0.85],[4.2,0.85],[4.2,0.95],[-3.1,0.95]]}]},
+      {"name":"west walls","levels":[{"z":0,"outline":[[-18.9,-10],[-10,-10],[-10,7.6],[-18.9,7.6]]},{"z":4.5}]},
+      {"name":"west roof","levels":[{"z":4.35,"outline":[[-19.8,-10.8],[-9.2,-10.8],[-9.2,8.6],[-19.8,8.6]]},{"z":4.6},{"z":7.65,"outline":[[-14.55,-5.5],[-14.45,-5.5],[-14.45,3.3],[-14.55,3.3]]}]},
+      {"name":"east walls","levels":[{"z":0,"outline":[[11,-7.8],[19.9,-7.8],[19.9,7.6],[11,7.6]]},{"z":4.5}]},
+      {"name":"east roof","levels":[{"z":4.35,"outline":[[10.1,-8.6],[20.8,-8.6],[20.8,8.5],[10.1,8.5]]},{"z":4.6},{"z":7.75,"outline":[[15.4,-3.4],[15.5,-3.4],[15.5,3.3],[15.4,3.3]]}]},
+      {"name":"west link","levels":[{"z":0,"outline":[[-11.5,-4.3],[-8.2,-4.3],[-8.2,6],[-11.5,6]]},{"z":5.3}]},
+      {"name":"east link","levels":[{"z":0,"outline":[[9.2,-4.3],[12,-4.3],[12,6],[9.2,6]]},{"z":5.3}]},
+      {"name":"west porch","levels":[{"z":0,"outline":[[-11.5,-6.2],[-8,-6.2],[-8,-4.3],[-11.5,-4.3]]},{"z":4.5}]},
+      {"name":"east porch","levels":[{"z":0,"outline":[[9,-6.2],[12,-6.2],[12,-4.3],[9,-4.3]]},{"z":4.5}]},
+      {"name":"west porch roof","levels":[{"z":4.35,"outline":[[-12,-6.9],[-7.1,-6.9],[-7.1,-4.3],[-12,-4.3]]},{"z":4.6},{"z":6.1,"outline":[[-12,-4.4],[-9.2,-4.4],[-9.2,-4.3],[-12,-4.3]]}]},
+      {"name":"east porch roof","levels":[{"z":4.35,"outline":[[8,-7.1],[12.5,-7.1],[12.5,-4.3],[8,-4.3]]},{"z":4.6},{"z":6.1,"outline":[[9.9,-4.4],[12.5,-4.4],[12.5,-4.3],[9.9,-4.3]]}]},
+      {"name":"north bay","levels":[{"z":0,"outline":[[-2.2,6.2],[3.4,6.2],[3.4,8.8],[-2.2,8.8]]},{"z":4.7}]},
+      {"name":"north dormer west","levels":[{"z":8.5,"outline":[[-2.55,1],[-0.6500000000000001,1],[-0.6500000000000001,5.9],[-2.55,5.9]]},{"z":10.6},{"z":11.05,"outline":[[-1.6500000000000001,1],[-1.55,1],[-1.55,5.9],[-1.6500000000000001,5.9]]}]},
+      {"name":"north dormer east","levels":[{"z":8.5,"outline":[[1.6500000000000001,1],[3.55,1],[3.55,5.9],[1.6500000000000001,5.9]]},{"z":10.6},{"z":11.05,"outline":[[2.5500000000000003,1],[2.65,1],[2.65,5.9],[2.5500000000000003,5.9]]}]},
+      {"name":"south dormer","levels":[{"z":8.5,"outline":[[-0.49999999999999994,-4.1],[1.4,-4.1],[1.4,1],[-0.49999999999999994,1]]},{"z":10.6},{"z":11.05,"outline":[[0.4,-4.1],[0.5,-4.1],[0.5,1],[0.4,1]]}]},
+      {"name":"chimney","box":[2.3,-4.4,8,3.5,-3.3,12.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d4e8ba84a0ddc8aa2480f481b249e88c3d8d0c5795a1ebf030d6b55b4e34bd58",
+      "today": "f522caaf73dd1cdb6ec90a253d3d541d11e96a76826fde7e572013d741a100a1",
+      "points": "476bf73f13553a3048a30ef1fb1bb4b1e702eb5bf9af43dbb023a050c9de59bc"
+    },
+    "points": 88999,
+    "today": {
+      "wallM": 0.439,
+      "roofM": 0.139,
+      "triangles": 294
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.124,
+      "triangles": 316
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5b4d3dba-d9a5-47a3-b560-f4e4f54cce10",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side stairs and landings",
+      "value": "solid boxes to the ground",
+      "why": "the points show open stairs, too fine to draw"
+    },
+    {
+      "what": "rear link wall",
+      "value": "3.2 m south of the main wall line",
+      "why": "few points reach the wall under the link's roof"
+    },
+    {
+      "what": "porch posts",
+      "value": "0.4 m square",
+      "why": "the points give their places, not their size"
+    },
+    {
+      "what": "roof vents",
+      "value": "1.2 m square boxes",
+      "why": "the points show small round caps on the ridges"
+    },
+    {
+      "what": "eave and porch slab thickness",
+      "value": "0.3 m",
+      "why": "the points show the top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46348.549,29582.729],"angle":-27.6},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"main walls","box":[-18.5,-0.1,0,18.7,8,8.6]},
+      {"name":"main roof","levels":[{"z":8.3,"outline":[[-19.1,-0.8],[19.4,-0.8],[19.4,8.6],[-19.1,8.6]]},{"z":8.6},{"z":11.72,"outline":[[-19.1,3.85],[19.4,3.85],[19.4,3.95],[-19.1,3.95]]}]},
+      {"name":"west wing walls","box":[-15.4,-13.8,0,-7.5,1,8.6]},
+      {"name":"east wing walls","box":[7.8,-13.8,0,15.7,1,8.6]},
+      {"name":"west wing roof","levels":[{"z":8.3,"outline":[[-16.2,-14.5],[-6.7,-14.5],[-6.7,3.8],[-16.2,3.8]]},{"z":8.6},{"z":11.72,"outline":[[-11.6,-14.5],[-11.5,-14.5],[-11.5,3.8],[-11.6,3.8]]}]},
+      {"name":"east wing roof","levels":[{"z":8.3,"outline":[[7,-14.5],[16.5,-14.5],[16.5,3.8],[7,3.8]]},{"z":8.6},{"z":11.72,"outline":[[11.7,-14.5],[11.8,-14.5],[11.8,3.8],[11.7,3.8]]}]},
+      {"name":"front gable","levels":[{"z":7.6,"outline":[[-3.4,4],[3.6,4],[3.6,9.5],[-3.4,9.5]]},{"z":9.4},{"z":11.72,"outline":[[0.05,4],[0.15,4],[0.15,9.5],[0.05,9.5]]}]},
+      {"name":"porch base","box":[-18.5,7.8,0,18.7,11.2,1]},
+      {"name":"porch base middle","box":[-3.3,11,0,3.4,12.1,1]},
+      {"name":"porch upper floor","box":[-18.5,7.8,4.2,18.7,11.2,4.5]},
+      {"name":"porch upper floor middle","box":[-3.3,11,4.2,3.4,12.1,4.5]},
+      {"name":"porch roof","levels":[{"z":7.5,"outline":[[-18.9,7.8],[18.9,7.8],[18.9,11.5],[-18.9,11.5]]},{"z":7.7},{"z":8.1,"outline":[[-18.9,7.8],[18.9,7.8],[18.9,8.6],[-18.9,8.6]]}]},
+      {"name":"porch gable","levels":[{"z":7.5,"outline":[[-3.3,8],[3.4,8],[3.4,12.4],[-3.3,12.4]]},{"z":7.8},{"z":8.7,"outline":[[0,8],[0.1,8],[0.1,12.4],[0,12.4]]}]},
+      {"name":"porch post","box":[-18.4,10.7,0.9,-18,11.1,7.6]},
+      {"name":"porch post","box":[-15.299999999999999,10.7,0.9,-14.9,11.1,7.6]},
+      {"name":"porch post","box":[-12.299999999999999,10.7,0.9,-11.9,11.1,7.6]},
+      {"name":"porch post","box":[-9.2,10.7,0.9,-8.8,11.1,7.6]},
+      {"name":"porch post","box":[-6.2,10.7,0.9,-5.8,11.1,7.6]},
+      {"name":"porch post","box":[5.7,10.7,0.9,6.1000000000000005,11.1,7.6]},
+      {"name":"porch post","box":[8.9,10.7,0.9,9.299999999999999,11.1,7.6]},
+      {"name":"porch post","box":[11.9,10.7,0.9,12.299999999999999,11.1,7.6]},
+      {"name":"porch post","box":[15,10.7,0.9,15.399999999999999,11.1,7.6]},
+      {"name":"porch post","box":[18,10.7,0.9,18.4,11.1,7.6]},
+      {"name":"porch post","box":[-3.2,11.6,0.9,-2.8,12,7.6]},
+      {"name":"porch post","box":[-1.5,11.6,0.9,-1.1,12,7.6]},
+      {"name":"porch post","box":[1.3,11.6,0.9,1.7,12,7.6]},
+      {"name":"porch post","box":[2.9,11.6,0.9,3.3000000000000003,12,7.6]},
+      {"name":"rear link","box":[-7.6,-3.2,0,7.9,0,4.1]},
+      {"name":"rear link roof","levels":[{"z":4,"outline":[[-7.6,-3.2],[7.9,-3.2],[7.9,0.4],[-7.6,0.4]]},{"z":4.65},{"z":5.36,"outline":[[-7.6,0],[7.9,0],[7.9,0.4],[-7.6,0.4]]}]},
+      {"name":"rear link eave","box":[-7.6,-4.2,3.8,7.9,-3.1,4.1]},
+      {"name":"rear hall","box":[-3.4,-12.8,0,3.7,-3,4.2]},
+      {"name":"rear hall roof","box":[-3.9,-13.2,4.1,4.1,-3.6,4.4]},
+      {"name":"west stair","box":[-17,-5.4,0,-15.3,0,5]},
+      {"name":"east stair","box":[15.6,-5.4,0,17.3,0,5]},
+      {"name":"west landing","box":[-19.6,-8.2,0,-15.3,-4.2,3]},
+      {"name":"east landing","box":[15.6,-8.2,0,18.8,-4.2,3]},
+      {"name":"roof vent","box":[-9.799999999999999,3.3,9,-8.6,4.5,13]},
+      {"name":"roof vent","box":[8.5,3.3,9,9.7,4.5,13]},
+      {"name":"roof vent","box":[-12.1,-7.1,9,-10.9,-5.9,13]},
+      {"name":"roof vent","box":[11.1,-7.1,9,12.299999999999999,-5.9,13]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "967669f65b7441c56c4dd2e0308e7a45a363c5c4427e43e057d6277e0cba4b42",
+      "today": "4725a7a7c3223274ab8e3163534cfde2d4b40416542bf801fb3873341037914e",
+      "points": "0b9ce40eb20fe5e79946ff9e568f3f38a90765e5706803e31a93bfa67661e05e"
+    },
+    "points": 115045,
+    "today": {
+      "wallM": 0.576,
+      "roofM": 0.082,
+      "triangles": 316
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.049,
+      "triangles": 1096
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.254,
+    "pastSilentShare": 0
+  }
+}

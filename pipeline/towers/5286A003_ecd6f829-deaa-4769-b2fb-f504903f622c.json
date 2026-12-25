@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ecd6f829-deaa-4769-b2fb-f504903f622c",
+  "lots": ["5286A003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 to 0.6 m",
+      "why": "points mark the tops only"
+    },
+    {
+      "what": "wall along the south line, west half",
+      "value": "left out above 6.1 m",
+      "why": "read as the wall of the taller neighbour"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52167.218,23342.098],"angle":-35.3},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-19.2,-11.1],[25,-11.1],[25,10.4],[-30,10.4]]},{"z":6.1},{"z":6.1,"outline":[[-19.6,-10.3],[25,-10.5],[25,10.4],[-30,10.4]]},{"z":7.45,"outline":[[-21.11,-7.3],[25,-8.4],[25,10.4],[-30,10.4]]},{"z":7.7,"outline":[[-26.03,2.5],[25,-7.8],[25,10.4],[-30,10.4]]},{"z":7.9,"outline":[[-29.7,9.8],[25,-4.5],[25,10.4],[-30,10.4]]},{"z":8.1,"outline":[[13,10.3],[25,4],[25,10.4],[13,10.4]]}]},
+      {"name":"east parapet","box":[24.4,-11.1,0,25,10.4,8.9]},
+      {"name":"party wall","box":[-29.3,9.3,0,24.8,9.7,8.8]},
+      {"name":"flue 1","box":[18.1,9,5,18.9,9.8,14.4]},
+      {"name":"flue 2","box":[20.6,9,5,21.4,9.8,14.4]},
+      {"name":"flue 3","box":[22.9,9,5,23.7,9.8,14.4]},
+      {"name":"west parapet","levels":[{"z":0,"outline":[[-19.2,-11.1],[-18.7,-11.1],[-29.5,10.4],[-30,10.4]]},{"z":8.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3503912ca261e4385b6b3d2462ccc3d8480b1e4608ec71714aa82a775ebe0e95",
+      "today": "36a9d36a4849aebe77a225060c69a94a53a9680294f1a5e6913a95676b22fb62",
+      "points": "efb9bec237ff2a7c267455418602433be15ffdcbce5b40d5b6138da560b6c782"
+    },
+    "points": 97353,
+    "today": {
+      "wallM": 0.131,
+      "roofM": 0.198,
+      "triangles": 96
+    },
+    "model": {
+      "wallM": 0.087,
+      "roofM": 0.158,
+      "triangles": 194
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

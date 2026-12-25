@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "74f7e88a-c1e7-474d-b424-3aacb5a061d0",
+  "lots": ["5212026"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls against the two neighbours",
+      "value": "on the change of roof at x -16.5 and 16.4",
+      "why": "the buildings touch, so no points show these walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53286.348,23583.983],"angle":-35.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-16.5,-30.7,16.4,30.5]},{"z":6.3},{"z":6.7,"rect":[-16.5,-24.8,14,25.2]},{"z":6.96,"rect":[-16.5,-0.05,8,0.05]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ebab654096c461e29eef226d27960fa4ae4ff6ccbede5734437f703067f8d75a",
+      "today": "18f9674b6da011ab822651d865660a491e820aa4c411d5a475719cb69101470c",
+      "points": "a346e5abad66fd071efa6617e04c0c16a2b2e8facb62e11d143fae33c9f3f114"
+    },
+    "points": 132831,
+    "today": {
+      "wallM": 0.142,
+      "roofM": 0.145,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.099,
+      "roofM": 0.076,
+      "triangles": 28
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a029f7e7-ba58-48d8-b0d3-c623e071fd97",
+  "lots": ["3517013","3517041"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the eave",
+      "value": "0.4 m",
+      "why": "The points show its top only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51213.888,26517.509],"angle":44.9},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-41.5,-18,41.9,18.3]},{"z":10.3}]},
+      {"name":"roof edge front","levels":[{"z":10.3,"outline":[[-41.5,-18],[41.9,-18],[40.3,-16.9],[-39.9,-16.9]]},{"z":11.3,"outline":[[-41.5,-18],[41.9,-18],[41.8,-17.9],[-41.4,-17.9]]}]},
+      {"name":"roof edge north","levels":[{"z":10.3,"outline":[[41.9,-18],[41.9,18.3],[40.3,16.9],[40.3,-16.9]]},{"z":11.3,"outline":[[41.9,-18],[41.9,18.3],[41.8,18.2],[41.8,-17.9]]}]},
+      {"name":"roof edge back","levels":[{"z":10.3,"outline":[[41.9,18.3],[-41.5,18.3],[-39.9,16.9],[40.3,16.9]]},{"z":11.3,"outline":[[41.9,18.3],[-41.5,18.3],[-41.4,18.2],[41.8,18.2]]}]},
+      {"name":"roof edge south","levels":[{"z":10.3,"outline":[[-41.5,18.3],[-41.5,-18],[-39.9,-16.9],[-39.9,16.9]]},{"z":11.3,"outline":[[-41.5,18.3],[-41.5,-18],[-41.4,-17.9],[-41.4,18.2]]}]},
+      {"name":"eave","levels":[{"z":10.9,"outline":[[-41.5,-19.1],[43,-19.1],[43,19.1],[32.2,19.1],[32.2,18],[41.6,18],[41.6,-17.8],[-41.5,-17.8]]},{"z":11.3}]},
+      {"name":"raised roof","levels":[{"z":10,"rect":[-33.4,-10.8,33.9,10.8]},{"z":12.9},{"z":13.35,"rect":[-33.4,-0.05,33.9,0.05]}]},
+      {"name":"stair head","box":[-8.9,-15.5,10,-2.5,-10.5,13.15]},
+      {"name":"penthouse","levels":[{"z":10,"rect":[-3.8,-10.6,4.2,-1.7]},{"z":15.8},{"z":15.8,"rect":[-3.8,-8.7,4.2,-3.7]},{"z":18.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0c9f8391b8cc34737cb7d849c95fa83f2f4212145a4b53dff89abdf4df091ad2",
+      "today": "de202b158553d3175fd9c451bb3ed17e4d24a6b22c7d682fb7b1d5789c95a5d7",
+      "points": "f9ae10ccee6d37cd776db9435b75f425477220e6cf0dcaf10f0b0fe00cc51c9b"
+    },
+    "points": 318983,
+    "today": {
+      "wallM": 0.686,
+      "roofM": 0.227,
+      "triangles": 1048
+    },
+    "model": {
+      "wallM": 0.321,
+      "roofM": 0.098,
+      "triangles": 172
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.265,
+    "pastSilentShare": 0
+  }
+}

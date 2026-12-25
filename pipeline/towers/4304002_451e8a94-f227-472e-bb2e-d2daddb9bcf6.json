@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "451e8a94-f227-472e-bb2e-d2daddb9bcf6",
+  "lots": ["4304002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south and west walls",
+      "value": "under the roof's edge",
+      "why": "few points reach these walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53966.731,23948.604],"angle":4.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"west half","levels":[{"z":0,"rect":[-18.6,-14.1,-1.7,14.1]},{"z":6.76},{"z":7.13,"rect":[-18.6,-14.1,-18.5,14.1]}]},
+      {"name":"east half","levels":[{"z":0,"rect":[-1.7,-14.1,18.5,14.1]},{"z":6.76},{"z":7.13,"rect":[18.4,-14.1,18.5,14.1]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9eea3dcbe9805fc9339934dc6288eabbcf9809bccec8e4196563e8ced7f235c7",
+      "today": "fb3bc0191555ac5b31e1156cf23b9083593bfb347d9cd4b70846a5749ca6c0d4",
+      "points": "4208eaa21672acf82ad4f73ff1e784a682c87f10378652d34f439988fc27143a"
+    },
+    "points": 77852,
+    "today": {
+      "wallM": 0.134,
+      "roofM": 0.112,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.111,
+      "roofM": 0.053,
+      "triangles": 24
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

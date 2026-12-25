@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9137f645-210f-4e8c-ad84-557874381bbe",
+  "lots": ["5315056","5315057","5315058"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 to 0.5 m",
+      "why": "read from the tops only; the south one stands against the next building"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52541.612,22871.602],"angle":-35.3},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-14.8,-12.35],[14.85,-12.35],[14.85,12.1],[-14.8,12.1]]},{"z":5.3},{"z":5.3,"outline":[[-14.8,-12.35],[14.85,-12.35],[14.85,12.1],[-14.8,12.1]],"holes":[[[-14.3,-12],[14.4,-12],[14.4,11.65],[-14.3,11.65]]]},{"z":6.67}]},
+      {"name":"roof","levels":[{"z":5,"outline":[[-14.2,-12.1],[14.3,-12.1],[14.3,0],[12.7,10.9],[-11.7,10.8],[-14.2,0]]},{"z":5.63},{"z":6,"outline":[[-11.9,-11],[12.9,-11.1],[13.6,0],[11.9,10.2],[-10.6,10.2],[-13.1,0]]},{"z":7,"outline":[[-9.4,-9.9],[11.3,-9.9],[12.4,0],[10.6,9],[-8.5,9],[-10.8,0]]},{"z":7.38,"outline":[[-8.5,-9.1],[10.6,-9.1],[11.8,0],[10.6,6.3],[-8.5,6.3],[-9.9,0]]},{"z":8.18,"outline":[[-8.4,-0.2],[10.6,-0.2],[10.7,-0.1],[10.6,0],[-8.4,0],[-8.5,-0.1]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0e7fa5011b677d6065cdfc6873038f36ed1eb75cf7990aaa84a7fbebe04eccb8",
+      "today": "0b29f98328901724bb5fe3463e565fac3b503120ae7507596c6e8800cad7e87f",
+      "points": "0f2e8b928391055b5eaee0c8b6865dbd1df4f8bf5f41a450a06207c4f05b98bf"
+    },
+    "points": 71909,
+    "today": {
+      "wallM": 0.25,
+      "roofM": 0.252,
+      "triangles": 238
+    },
+    "model": {
+      "wallM": 0.206,
+      "roofM": 0.088,
+      "triangles": 108
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

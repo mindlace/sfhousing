@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "28a028a5-f1ae-471d-8ad0-e7e2ac4decc4",
+  "lots": ["3761007","3761062"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "Read from the roof points, which blur its inner face."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52445.959,27197.357],"angle":45},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"outline":[[-18,-16.4],[18.8,-16.4],[18.8,13.22],[-18,16.41]]},{"z":6.3},{"z":6.3,"outline":[[-18,-16.4],[18.8,-16.4],[18.8,13.22],[-18,16.41]],"holes":[[[-17.5,15.86],[18.3,12.77],[18.3,-15.9],[-17.5,-15.9]]]},{"z":7.4}]},
+      {"name":"bow roof with sloped ends","levels":[{"z":5.5,"outline":[[-17.5,-15.9],[18.3,-15.9],[18.3,12.77],[-17.5,15.86]]},{"z":6.3,"outline":[[-17.5,-15.9],[18.3,-15.9],[18.3,12.77],[-17.5,15.86]]},{"z":7.21,"outline":[[-16.21,-14],[17.04,-14.17],[17.04,11.15],[-16.21,13.85]]},{"z":8.25,"outline":[[-14.75,-11.49],[15.6,-11.85],[15.6,8.95],[-14.75,11.22]]},{"z":9.25,"outline":[[-13.34,-8.36],[14.21,-8.94],[14.21,6.16],[-13.34,7.96]]},{"z":9.99,"outline":[[-12.31,-4.94],[13.2,-5.71],[13.2,3.02],[-12.31,4.46]]},{"z":10.35,"outline":[[-11.8,-0.33],[12.7,-1.38],[12.7,-1.27],[-11.8,-0.2]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9d81073ea9baa73a85856e03f29d8717e5a48c89180064207191213ed0f2245c",
+      "today": "905cd19bf6aed87c758e6aef9d0d915ac12fbf13e9cee1f4ff2d80276ca47c60",
+      "points": "833d2454fd81679e5ff5bce8986075048fbdf5b6836ec6e4ec4448241d28d291"
+    },
+    "points": 113205,
+    "today": {
+      "wallM": 0.545,
+      "roofM": 0.21,
+      "triangles": 248
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.16,
+      "triangles": 68
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.126,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bb25f0be-5674-49f0-8148-df1b25ff1554",
+  "lots": ["3511001","3511003","3511073","3511074"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "party wall thickness",
+      "value": "0.5 m",
+      "why": "the points settle its top and one face only"
+    },
+    {
+      "what": "south and west walls",
+      "value": "at the footprint line",
+      "why": "they stand against the next buildings"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50912.895,26647.828],"angle":-43.4},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-12.7,-13.7,0,12.3,8,5.23]},
+      {"name":"roof hatch","box":[-11.5,9.3,7,-9.9,11,8.4]},
+      {"name":"west gable","levels":[{"z":4,"outline":[[-11.4,-13.7],[2.75,-13.7],[2.1,8],[-12,8]]},{"z":5.15},{"z":7.65,"outline":[[-4.45,-13.7],[-4.35,-13.7],[-5,8],[-5.1,8]]}]},
+      {"name":"east gable","levels":[{"z":4,"outline":[[3.55,-13.7],[11.35,-13.7],[10.85,8],[3.05,8]]},{"z":5.15},{"z":6.57,"outline":[[7.4,-13.7],[7.5,-13.7],[7,8],[6.9,8]]}]},
+      {"name":"front block","levels":[{"z":0,"outline":[[-12.7,8],[-1,8],[-1,7.6],[11.8,7.6],[11.8,13.9],[-12.7,13.9]]},{"z":7.35}]},
+      {"name":"front parapet","box":[-12.7,13.1,7,11.8,13.9,8.1]},
+      {"name":"front parapet, west raise","box":[-8,13.1,7,-3,13.9,8.5]},
+      {"name":"front parapet, east raise","box":[1,13.1,7,7,13.9,8.65]},
+      {"name":"east parapet","box":[11.1,7.6,7,11.8,13.9,8.1]},
+      {"name":"east wall head","box":[11.6,-13.7,0,12.3,7.6,5.65]},
+      {"name":"west party wall","box":[-12.7,-13.7,0,-12.2,8,9.3]},
+      {"name":"west party wall, front","box":[-12.7,8,0,-12.2,13.9,8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f1a04ba7392ea27cc5626ac8884b5aeb93ff4fc8d55f1c396c00f839a1af21f3",
+      "today": "80b7110f7ba3be54fc44a763ebeccc72b780ad2db1c7531c0b0af6b1f147c403",
+      "points": "ea67f77b2cf2d4ffb9901bbd620d99059e97d648ade1b2239bdc1f3ac1a26048"
+    },
+    "points": 49528,
+    "today": {
+      "wallM": 0.283,
+      "roofM": 0.136,
+      "triangles": 334
+    },
+    "model": {
+      "wallM": 0.228,
+      "roofM": 0.135,
+      "triangles": 168
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

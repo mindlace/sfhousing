@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f34d07e8-f251-4c71-a70b-140eb9d61359",
+  "lots": ["3778001B"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls on the west end and beside the neighbours",
+      "value": "at the roof's edge",
+      "why": "few points reach these walls"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the 0.25 m height cells"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52382.914,26983.034],"angle":44.9},
+  "pastFootprintM": 2.1,
+  "shape": {
+    "solids": [
+      {"name":"south hipped roof","levels":[{"z":0,"rect":[-57.2,-17.8,46.6,-5.1]},{"z":4.4},{"z":7.5,"rect":[-51.2,-11.45,40.8,-11.35]}]},
+      {"name":"middle hipped roof","levels":[{"z":0,"rect":[-57.2,-5.1,46.6,7.1]},{"z":4.4},{"z":7.5,"rect":[-51.2,0.9,40.8,1]}]},
+      {"name":"north hipped roof","levels":[{"z":0,"rect":[-57.2,7.1,46.6,19.4]},{"z":4.4},{"z":7.5,"rect":[-51.2,13.25,40.8,13.35]}]},
+      {"name":"front","levels":[{"z":0,"outline":[[46.6,-17.8],[56.8,-17.8],[56.8,13.2],[47.4,19.4],[46.6,19.4]]},{"z":8},{"z":8,"outline":[[46.6,-17.8],[56.8,-17.8],[56.8,13.2],[47.4,19.4],[46.6,19.4]],"holes":[[[47,19],[47.28,19],[56.4,12.98],[56.4,-17.4],[47,-17.4]]]},{"z":8.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "be74249d63d23539c25168d7df4ff96ee79220a56a974afda9bb231faeefb3be",
+      "today": "03088cbbff5a410df1804c15bb31dce9a6861877658bb48ba376b96da98ec04e",
+      "points": "158d68c793d14155c295218f56a7eccb3c2eb4758560bd04fe2b14090fdec37a"
+    },
+    "points": 301250,
+    "today": {
+      "wallM": 0.532,
+      "roofM": 0.811,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.139,
+      "triangles": 76
+    },
+    "pastFootprintM": 2.1,
+    "pastSupportM": 0.138,
+    "pastSilentShare": 0
+  }
+}

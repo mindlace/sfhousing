@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "55e90868-5db7-46a1-a703-4323d0e51f37",
+  "lots": ["3899001","9900050"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.4 m",
+      "why": "The points show the top of the canopy, not its underside."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53861.464,26693.609],"angle":4.3},
+  "pastFootprintM": 5.2,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-93.2,-18.9],[-80,-21.1],[-69,-22.7],[-62,-23.2],[93.8,-23.2],[93.8,19.3],[81,21.9],[73,22.9],[-93.2,22.9]]},{"z":7.2},{"z":8.75,"outline":[[-93.2,-0.05],[-80,-0.05],[-69,-0.05],[-62,-0.05],[93.8,-0.05],[93.8,0.05],[81,0.05],[73,0.05],[-93.2,0.05]]}]},
+      {"name":"parapet","levels":[{"z":0,"outline":[[-93.2,-18.9],[-80,-21.1],[-69,-22.7],[-62,-23.2],[93.8,-23.2],[93.8,19.3],[81,21.9],[73,22.9],[-93.2,22.9]],"holes":[[[-92.7,22.4],[73,22.4],[81,21.4],[93.3,18.9],[93.3,-22.7],[-62,-22.7],[-69,-22.2],[-80,-20.6],[-92.7,-18.5]]]},{"z":8}]},
+      {"name":"monitor","levels":[{"z":0,"rect":[-81.4,-8.2,80.5,8.1]},{"z":9.9},{"z":10.5,"rect":[-81.4,-0.05,80.5,0.05]}]},
+      {"name":"canopy","box":[11.8,-27.6,4.9,92.6,-23,5.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6168b538a08c5b0a44f314a666564a0198b65214f5935d5c56ffeb3ffaa2b7e9",
+      "today": "7cd2d46cc554f0e73fa98bcfecf63c2387e8835aa1c2428f2a14d46cd4a0728d",
+      "points": "96ab977ce423634f5417c4a8f11649e54412445ceb25478708ba9ba6d1ecdcc1"
+    },
+    "points": 744411,
+    "today": {
+      "wallM": 0.35,
+      "roofM": 0.665,
+      "triangles": 6204
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.105,
+      "triangles": 168
+    },
+    "pastFootprintM": 5.2,
+    "pastSupportM": 0.262,
+    "pastSilentShare": 0.01
+  }
+}

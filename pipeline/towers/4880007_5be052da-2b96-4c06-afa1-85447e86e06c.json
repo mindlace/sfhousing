@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5be052da-2b96-4c06-afa1-85447e86e06c",
+  "lots": ["4880007","4880008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "walls against the buildings next door",
+      "value": "straight, to the ground",
+      "why": "the neighbours hide them from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53073.605,21225.058],"angle":-35.2},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"outline":[[-11.5,-25.15],[11.15,-25.25],[11.5,25.5],[-11.4,25.55]],"holes":[[[-11.15,-24.75],[10.85,-24.85],[11.15,25.15],[-11.05,25.2]]]},{"z":7.88}]},
+      {"name":"roof","levels":[{"z":0,"outline":[[-11.15,-24.75],[10.85,-24.85],[11.15,25.15],[-11.05,25.2]]},{"z":7.02},{"z":7.27,"outline":[[-0.1,-24.75],[0,-24.85],[0,25.15],[-0.1,25.2]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "93e3bd5122e9ed3f3e5ce65afbe70e8c033bd5b993ae288b9a9214390eddd8b1",
+      "today": "d60639b8d63aacf91f0727e0678d543be39d6484c6bd100aee886e43d58ada73",
+      "points": "a7ccf0a7d5d819a4ae9e0362a6c99fc42b469bd181aa995902e8f1baab1efc05"
+    },
+    "points": 82826,
+    "today": {
+      "wallM": 0.134,
+      "roofM": 0.187,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.085,
+      "roofM": 0.118,
+      "triangles": 42
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

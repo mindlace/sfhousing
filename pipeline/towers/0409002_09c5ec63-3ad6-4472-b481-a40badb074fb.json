@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "09c5ec63-3ad6-4472-b481-a40badb074fb",
+  "lots": ["0409002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof and canopy thickness",
+      "value": "0.2 to 0.3 m at the eaves, flat underneath",
+      "why": "The undersides are hidden from the air."
+    },
+    {
+      "what": "outer edge of the east canopy and dock",
+      "value": "x = 13.5 and 13.2",
+      "why": "Read from the aerial and from the twin canopy next door; the points stand to within about 0.3 m of them."
+    },
+    {
+      "what": "underside of the bridge to the next building",
+      "value": "5 m above the ground",
+      "why": "The points show its roof and sides from about 5 m up, not its underside."
+    },
+    {
+      "what": "end stairs",
+      "value": "landings and one flight, undersides 0.3 m down",
+      "why": "The points show their tops; the flights under the eaves and the railings are left out."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49726.316,30318.087],"angle":9.1},
+  "pastFootprintM": 3.4,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-8.1,-30.8,0,10.2,30.4,12.8]},
+      {"name":"hip roof","levels":[{"z":12.7,"rect":[-9.8,-32.3,11.6,31.8]},{"z":13},{"z":16.55,"rect":[1,-22,1.1,21.3]}]},
+      {"name":"monitor","box":[-2.2,0.1,14,4.3,4.4,17.3]},
+      {"name":"monitor roof","levels":[{"z":17.2,"rect":[-2.8,-0.4,4.9,4.9]},{"z":17.35},{"z":18.6,"rect":[1,-0.4,1.1,4.9]}]},
+      {"name":"east canopy","levels":[{"z":4,"rect":[10.1,-25.7,13.5,25.9]},{"z":4.2},{"z":5.45,"rect":[10.1,-25.7,10.2,25.9]}]},
+      {"name":"loading dock","box":[-9.7,-32.4,0,13.2,31.8,0.9]},
+      {"name":"west dock","box":[-10.6,-13,0,-9.6,30.5,0.9]},
+      {"name":"bridge end","box":[-10.1,-4.2,5,-8,-1.2,12.3]},
+      {"name":"south stair upper landing","box":[-3,-33.4,7.05,-1.9,-30.7,7.35]},
+      {"name":"south stair lower landing","box":[0.4,-33.4,5.1,1.8,-30.7,5.4]},
+      {"name":"south stair flight","levels":[{"z":5.1,"rect":[-1.9,-33.4,0.4,-31.6]},{"z":5.4},{"z":7.35,"rect":[-1.9,-33.4,-1.8,-31.6]}]},
+      {"name":"north stair upper landing","box":[-3,30.3,7.05,-1.9,33.2,7.35]},
+      {"name":"north stair lower landing","box":[0.4,30.3,5.1,1.8,33.2,5.4]},
+      {"name":"north stair flight","levels":[{"z":5.1,"rect":[-1.9,31.4,0.4,33.2]},{"z":5.4},{"z":7.35,"rect":[-1.9,31.4,-1.8,33.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8ec7a119b486b39c913b9795e3c8e7e5c084a60145d8943c25a6abfed534a4bf",
+      "today": "378646156786ae49b00b68fdffedcbfc713d138e47b5778670724aeae0ac832a",
+      "points": "f786dc6d0d3253cbe2d13ac5ec989a72c4a51007d243291aea0963512562674c"
+    },
+    "points": 169047,
+    "today": {
+      "wallM": 1.061,
+      "roofM": 0.222,
+      "triangles": 90
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.053,
+      "triangles": 244
+    },
+    "pastFootprintM": 3.4,
+    "pastSupportM": 0.15,
+    "pastSilentShare": 0.05
+  }
+}

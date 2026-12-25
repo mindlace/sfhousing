@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bf1a2ed0-7689-4d5f-a575-5833a615a3cf",
+  "lots": ["4909031","4909032"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall below the neighbour's roof",
+      "value": "straight down from the parapet",
+      "why": "the adjoining building hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53308.004,20822.693],"angle":-35.5},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"body and roof falling to the street","levels":[{"z":0,"rect":[-15,-15.05,15.65,15.1]},{"z":6.68},{"z":6.68,"rect":[-14.9,-14.95,15.55,15]},{"z":6.88,"rect":[-14.9,-0.5,15.55,15]},{"z":7.22,"rect":[-14.9,14.9,15.55,15]}]},
+      {"name":"west parapet","box":[-15,-15.05,6,-14.1,15.1,7.7]},
+      {"name":"east parapet","box":[15.2,-15.05,6,15.65,15.1,7.85]},
+      {"name":"street parapet","box":[-15,-15.05,6,15.65,-14.65,7.7]},
+      {"name":"back parapet","box":[-15,14.75,6,15.65,15.1,7.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "678c70787a9f61819ec0a55f13d4680b711f94f3d02614dcf7dcfb271639a498",
+      "today": "575ca4d4d43715f2762fbc6d8fdcd5033d8a35a5e1bd70cb4f73af7ee03bca16",
+      "points": "b6349d505b2a3745cf11cd6dc4ace60984036c62dd6c88d0f67f75a0eda959c1"
+    },
+    "points": 102156,
+    "today": {
+      "wallM": 0.252,
+      "roofM": 0.177,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.072,
+      "roofM": 0.067,
+      "triangles": 40
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "49ba1bd4-05f4-4fc5-802b-45091c86dad7",
+  "lots": ["4912006","4912018","4912019","4912023","4912027"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east and west strips",
+      "value": "drawn at their own roof heights",
+      "why": "The mapped footprint gives them to this building; in the aerial they look like edges of the neighbours' roofs."
+    },
+    {
+      "what": "hip roofs' feet",
+      "value": "5.75 m in the valleys",
+      "why": "The points read 5.6 to 5.9 m there."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52967.075,20979.876],"angle":-35.5},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-16,-30.2],[14.7,-30.2],[14.7,30.9],[-16,30.9]]},{"z":5.75}]},
+      {"name":"south front","levels":[{"z":0,"outline":[[-16,-30.2],[14.7,-30.2],[14.7,-29],[-16,-29]]},{"z":6}]},
+      {"name":"north front","levels":[{"z":0,"outline":[[-16,29.5],[14.7,29.5],[14.7,30.9],[-16,30.9]]},{"z":6}]},
+      {"name":"west hip roof","levels":[{"z":0,"outline":[[-16,-29],[-5.6,-29],[-5.6,29.5],[-16,29.5]]},{"z":5.75},{"z":7.5,"outline":[[-10.55,-24.5],[-10.45,-24.5],[-10.45,25.5],[-10.55,25.5]]}]},
+      {"name":"middle hip roof","levels":[{"z":0,"outline":[[-5.6,-29],[4.6,-29],[4.6,29.5],[-5.6,29.5]]},{"z":5.75},{"z":7.5,"outline":[[-0.55,-24.5],[-0.45,-24.5],[-0.45,25.5],[-0.55,25.5]]}]},
+      {"name":"east hip roof","levels":[{"z":0,"outline":[[4.6,-29],[14.7,-29],[14.7,29.5],[4.6,29.5]]},{"z":5.75},{"z":7.5,"outline":[[9.649999999999999,-24.5],[9.75,-24.5],[9.75,25.5],[9.649999999999999,25.5]]}]},
+      {"name":"west strip, south","levels":[{"z":0,"outline":[[-19.2,-30.2],[-16,-30.2],[-16,-8.2],[-19.2,-8.2]]},{"z":5.2}]},
+      {"name":"west strip, middle","levels":[{"z":0,"outline":[[-16.4,-8.2],[-16,-8.2],[-16,16.7],[-16.4,16.7]]},{"z":5.2}]},
+      {"name":"west strip, north","levels":[{"z":0,"outline":[[-19.2,16.7],[-16,16.7],[-16,30.9],[-19.2,30.9]]},{"z":5.2}]},
+      {"name":"east wall, south","levels":[{"z":0,"outline":[[14.7,-30.2],[15.4,-30.2],[15.4,0.6],[14.7,0.6]]},{"z":9.2}]},
+      {"name":"east wall, north","levels":[{"z":0,"outline":[[14.7,0.6],[15.4,0.6],[15.4,30.9],[14.7,30.9]]},{"z":8.2}]},
+      {"name":"east strip, south","levels":[{"z":0,"outline":[[15.4,-30.2],[18.8,-30.2],[18.8,0.6],[15.4,0.6]]},{"z":8.1}]},
+      {"name":"east strip, north","levels":[{"z":0,"outline":[[15.4,11.2],[18.8,11.2],[18.8,30.9],[15.4,30.9]]},{"z":7}]},
+      {"name":"west roof room","levels":[{"z":0,"outline":[[-10.3,13.8],[-7,13.8],[-7,25.2],[-10.3,25.2]]},{"z":8}]},
+      {"name":"small west roof room","levels":[{"z":0,"outline":[[-10.3,-2.6],[-8,-2.6],[-8,3.2],[-10.3,3.2]]},{"z":7.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b4012815b612a3112c12779c5c7e0761f065e2423afbf24b14d1a7dc9d0b7d90",
+      "today": "7bfb8c7fdc55ecc3780f634ea379232c6ba0e9a78779fe3c303f5076d1466c23",
+      "points": "3945b337015c6d1a3ccdb3dd61d0f49d94d9b0005ef91dcc930a03fef7e0f547"
+    },
+    "points": 205686,
+    "today": {
+      "wallM": 0.655,
+      "roofM": 0.674,
+      "triangles": 178
+    },
+    "model": {
+      "wallM": 0.145,
+      "roofM": 0.223,
+      "triangles": 162
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

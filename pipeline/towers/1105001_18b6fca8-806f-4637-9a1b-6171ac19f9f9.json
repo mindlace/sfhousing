@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "18b6fca8-806f-4637-9a1b-6171ac19f9f9",
+  "lots": ["1105001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.45 m on the main block, 0.4 m on the south-west wing, 0.35 m on the canopy",
+      "why": "the points show the top of the eaves only"
+    },
+    {
+      "what": "sunshade thickness",
+      "value": "0.3 m",
+      "why": "the points show the top only"
+    },
+    {
+      "what": "north stair as a solid",
+      "value": "2.8 m by 2.6 m",
+      "why": "points show its sides and top; whether it is open below is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48330.035,27390.971],"angle":9.1},
+  "pastFootprintM": 2.6,
+  "shape": {
+    "solids": [
+      {"name":"main block walls","levels":[{"z":0,"outline":[[-13.7,-29.6],[-2.2,-29.6],[-2.2,-39.6],[1.3,-39.6],[1.3,-33.4],[9.4,-33.4],[9.4,56.9],[-8.5,56.9],[-8.5,34.9],[-10.6,34.9],[-10.6,10.4],[-8.5,10.4],[-8.5,-1.8],[-13.7,-1.8]]},{"z":7.8}]},
+      {"name":"main roof slab","levels":[{"z":7.8,"outline":[[-14.2,-29.6],[-3.1,-29.6],[-3.1,-39.6],[2.1,-39.6],[2.1,-33.4],[10.5,-33.4],[10.5,57.9],[-9.1,57.9],[-9.1,35.6],[-11.7,35.6],[-11.7,9.6],[-9.4,9.6],[-9.4,-1.3],[-14.2,-1.3]]},{"z":8.25}]},
+      {"name":"south-west wing walls","box":[-38.2,-41,0,-2.6,-20.5,4.7]},
+      {"name":"south-west wing roof","levels":[{"z":5.2,"outline":[[-39.2,-41.6],[-9,-41.6],[-9,-36.6],[-2.6,-36.6],[-2.6,-29],[-13.8,-29],[-13.8,-19.7],[-39.2,-19.7]]},{"z":5.6}]},
+      {"name":"south-west wing upper walls","levels":[{"z":4.7,"outline":[[-38.2,-41],[-9,-41],[-9,-36.6],[-2.6,-36.6],[-2.6,-29],[-13.8,-29],[-13.8,-20.5],[-38.2,-20.5]]},{"z":5.2}]},
+      {"name":"south-east wing","levels":[{"z":0,"outline":[[2.9,-44.8],[36.2,-44.8],[36.2,-30.5],[1.3,-30.5],[1.3,-41.5],[2.9,-41.5]]},{"z":5.5}]},
+      {"name":"north-east wing","box":[9,52,0,37.6,61.7,4.45]},
+      {"name":"north-east wing canopy","box":[9,49.5,3.6,38.5,55,3.95]},
+      {"name":"chimney","box":[-2.2,-42,0,1.2,-38.7,10]},
+      {"name":"west sunshade, upper","box":[-10,36.7,6.8,-8.5,53.3,7.1]},
+      {"name":"west sunshade, lower","box":[-10,36.7,3.1,-8.5,53.3,3.4]},
+      {"name":"north stair","box":[-1.1,56.9,0,1.7,60.5,8.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "21cea7892abf720f07d38539767e842580c6394b271155483a700f1306bd127e",
+      "today": "af3294e690539fb4192b79aac1f9cc0d8ebd7a163966782108b80f7f28853b37",
+      "points": "bc5fb73144f227578d8a5b4b0c956cdc2c904521c88adbcf79dac03c791ab862"
+    },
+    "points": 372207,
+    "today": {
+      "wallM": 0.886,
+      "roofM": 0.389,
+      "triangles": 2790
+    },
+    "model": {
+      "wallM": 0.552,
+      "roofM": 0.218,
+      "triangles": 324
+    },
+    "pastFootprintM": 2.6,
+    "pastSupportM": 0.25,
+    "pastSilentShare": 0
+  }
+}

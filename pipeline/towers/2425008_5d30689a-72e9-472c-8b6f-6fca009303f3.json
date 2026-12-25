@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5d30689a-72e9-472c-8b6f-6fca009303f3",
+  "lots": ["2425008"],
+  "name": {"text":"Dianne Feinstein Elementary School","source":"OpenStreetMap way 173105226"},
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid base under the low roofs",
+      "value": "solid to the ground",
+      "why": "The points show the low roofs, not how open they are below."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45214.702,22855.747],"angle":3.1},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"main","levels":[{"z":0,"outline":[[-16.3,-56.9],[9.9,-56.9],[9.9,-13.6],[9.3,-13.6],[9.3,-5.2],[11.5,-5.2],[11.5,2.6],[9.9,2.6],[9.9,10.6],[-1.7,10.6],[-1.7,28.8],[26.1,28.8],[26.1,45.6],[-17.2,45.6],[-17.2,36],[-16.3,36],[-16.3,2.6],[-17.2,2.6],[-17.2,-5.2],[-15.6,-5.2],[-15.6,-13.6],[-16.3,-13.6]]},{"z":8.7}]},
+      {"name":"west entry bay","box":[-17.6,-11.8,0,-15,-5.2,8]},
+      {"name":"east entry bay","box":[9,-11.8,0,12.3,-5.2,7.9]},
+      {"name":"west ledge","box":[-17.1,20.2,0,-16,36.2,3.8]},
+      {"name":"courtyard walk","box":[-2,10,0,2.6,29,3.7]},
+      {"name":"courtyard porch","box":[2,10,0,10,13.2,2.7]},
+      {"name":"north hall","box":[-2.1,45,0,26.3,54.6,4.3]},
+      {"name":"north-east bay","box":[25.5,28.4,0,28,34.4,4]},
+      {"name":"play yard canopy","box":[11.5,26.2,0,20.8,29,4.8]},
+      {"name":"east arcade","box":[9.5,-50,0,13.9,-14.6,3.5]},
+      {"name":"penthouse","box":[-5.5,-11.6,8,-0.3,2.6,11.3]},
+      {"name":"skylight","box":[-3.2,-34.5,8,-0.3,-25,9.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6fb15e62a4ece439c2eaa4eede90eec013778872bc2bcc24afe82c6959c81af8",
+      "today": "b48978602d6721f615082000b1f04a1a702b52369076da98e7e6f44a834becb4",
+      "points": "fb9a355ba09a51556cca12ee38c7bdc811d6a0586cf3d36be8a38a1a1819a080"
+    },
+    "points": 387180,
+    "today": {
+      "wallM": 0.945,
+      "roofM": 0.363,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.178,
+      "triangles": 252
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

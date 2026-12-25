@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cd6e89f0-dd27-4749-8dd8-413ce90ef90e",
+  "lots": ["3941027","9900068"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eaves thickness",
+      "value": "0.36 m",
+      "why": "the points show the top of the eaves, not the underside"
+    },
+    {
+      "what": "south wall",
+      "value": "y -6.4",
+      "why": "few points reach it under the eaves; set as deep as the north wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53583.812,25200.492],"angle":4.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-19.6,-6.4,19.5,6.5]},{"z":10.2}]},
+      {"name":"eaves and hip roof","levels":[{"z":10,"rect":[-20.9,-7.5,20.45,7.55]},{"z":10.36},{"z":10.36,"rect":[-20.1,-6.95,19.95,6.95]},{"z":10.58},{"z":13.2,"rect":[-13.5,-0.05,13.3,0.05]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8f97da7383b42cfdbb02e12418c05db41d805eb095aac9fbedb022cae549b3ca",
+      "today": "0c392c8a88cd9bf2db3b164378fc10e70e8634c253a3f86a02e4381e2ab0b67f",
+      "points": "116c6261ceb46454f47a1abb0ff36bb0e79224ab32d54d6c37456447c0e3bdbd"
+    },
+    "points": 57471,
+    "today": {
+      "wallM": 0.698,
+      "roofM": 0.052,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.076,
+      "roofM": 0.05,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

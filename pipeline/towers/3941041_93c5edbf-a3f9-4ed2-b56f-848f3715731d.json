@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "93c5edbf-a3f9-4ed2-b56f-848f3715731d",
+  "lots": ["3941041","9900068"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall under the north eave and the west end",
+      "value": "solid to the ground",
+      "why": "the aisle and the building to the west hide these walls from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53691.517,25327.641],"angle":4.4},
+  "pastFootprintM": 4.4,
+  "shape": {
+    "solids": [
+      {"name":"low roof","levels":[{"z":0,"outline":[[-45.6,-12.4],[45.5,-12.4],[45.5,13.4],[-45.6,13.4]]},{"z":8.45},{"z":9.3,"outline":[[-45.6,0.45],[45.5,0.45],[45.5,0.55],[-45.6,0.55]]}]},
+      {"name":"high bay 1","levels":[{"z":0,"outline":[[-45.7,-12.4],[-36.6,-12.4],[-36.6,13.4],[-45.7,13.4]]},{"z":10.15},{"z":10.98,"outline":[[-45.7,0.45],[-36.6,0.45],[-36.6,0.55],[-45.7,0.55]]}]},
+      {"name":"high bay 2","levels":[{"z":0,"outline":[[-31.1,-12.4],[-18.1,-12.4],[-18.1,13.4],[-31.1,13.4]]},{"z":10.15},{"z":10.98,"outline":[[-31.1,0.45],[-18.1,0.45],[-18.1,0.55],[-31.1,0.55]]}]},
+      {"name":"high bay 3","levels":[{"z":0,"outline":[[-12.9,-12.4],[0.2,-12.4],[0.2,13.4],[-12.9,13.4]]},{"z":10.15},{"z":10.98,"outline":[[-12.9,0.45],[0.2,0.45],[0.2,0.55],[-12.9,0.55]]}]},
+      {"name":"high bay 4","levels":[{"z":0,"outline":[[5.4,-12.4],[18.5,-12.4],[18.5,13.4],[5.4,13.4]]},{"z":10.15},{"z":10.98,"outline":[[5.4,0.45],[18.5,0.45],[18.5,0.55],[5.4,0.55]]}]},
+      {"name":"high bay 5","levels":[{"z":0,"outline":[[23.7,-12.4],[45.6,-12.4],[45.6,13.4],[23.7,13.4]]},{"z":10.15},{"z":10.98,"outline":[[23.7,0.45],[45.6,0.45],[45.6,0.55],[23.7,0.55]]}]},
+      {"name":"north aisle","levels":[{"z":0,"rect":[-46.7,13.2,34,16.6]},{"z":7.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ec9dbcefbaaf57eebcd474ef15980d690a451bd25b975ae594349046bc718751",
+      "today": "a3b3dee455b769ba87bc69d330e85b9d42ae852755a4afa729c7efd6f7f02f81",
+      "points": "2862d711b4a28c2a8a26bb5ffb873ac5959d3e9a7c1f8b75df43899d243cf411"
+    },
+    "points": 248859,
+    "today": {
+      "wallM": 0.84,
+      "roofM": 0.716,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.179,
+      "roofM": 0.07,
+      "triangles": 168
+    },
+    "pastFootprintM": 4.4,
+    "pastSupportM": 0.162,
+    "pastSilentShare": 0.38
+  }
+}

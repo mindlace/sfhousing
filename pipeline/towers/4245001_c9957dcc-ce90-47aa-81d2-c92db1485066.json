@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c9957dcc-ce90-47aa-81d2-c92db1485066",
+  "lots": ["4245001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the LiDAR shows the roof top and the wall, not the underside of the eave"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53529.651,24427.644],"angle":4.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-13.9,-26.1,13.9,26.1]},{"z":5.8},{"z":5.8,"rect":[-14.6,-26.1,14.6,26.1]},{"z":6.1,"rect":[-14.6,-26.1,14.6,26.1]},{"z":11.65,"rect":[-0.05,-26.1,0.05,26.1]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0df5cff7438129b51a30f1723e97d9cea19965e41666f932495ca89023cb5b36",
+      "today": "2ab46394f88187eb878e8f2802e5858b61393262aed00262a4d546e5b4515467",
+      "points": "1e454bdfaf8a89d56c28a9e3ccb55735f16d61e5675ee6c80ba996612fd9e9ef"
+    },
+    "points": 108897,
+    "today": {
+      "wallM": 0.275,
+      "roofM": 1.135,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.072,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

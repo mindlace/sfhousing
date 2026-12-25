@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f1f4def6-ee83-462e-b8fa-255962ec88cd",
+  "lots": ["5216028","5216029"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "straight, on the mapped lot lines",
+      "why": "The buildings on both sides touch it at the same height, so no points stand on them."
+    },
+    {
+      "what": "canopy depth and thickness",
+      "value": "1.4 m past the front, 0.4 m thick",
+      "why": "The points stop 1 m past the mapped footprint."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53220.576,23522.438],"angle":-35.5},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-17.6,-27.4,17.5,27.3]},{"z":6.45},{"z":7,"rect":[-15.5,-23,15.5,21.5]},{"z":7.3,"rect":[-0.05,-20.5,0.05,19]}]},
+      {"name":"south parapet","levels":[{"z":0,"rect":[-17.6,-27.4,17.5,-27]},{"z":7.1}]},
+      {"name":"north parapet","levels":[{"z":0,"rect":[-17.6,26.9,17.5,27.3]},{"z":7}]},
+      {"name":"entrance canopy","box":[0.9,-28.6,3,6.7,-27.2,3.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ab40b74c3d5e5c61e0e84b3cd8cc8679a73c1c5be7775201770bf1736deeec85",
+      "today": "45f80183c35c8338a68203ac6227639895fa43b100bb482a1d3fb7e0448181ad",
+      "points": "a04033a89f30b16fe23bf52e6ecae268bda89fa7e33b4984448d20a47a00509f"
+    },
+    "points": 130549,
+    "today": {
+      "wallM": 0.25,
+      "roofM": 0.18,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.069,
+      "roofM": 0.101,
+      "triangles": 68
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

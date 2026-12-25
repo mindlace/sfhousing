@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8b59f951-4db7-45b9-a506-b2aa4bdd86b4",
+  "lots": ["5211027","5211028"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show the parapet but not its inner face clearly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53515.006,23470.723],"angle":-1.7},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-2.2,-18.8],[10.8,-18.8],[10.8,19.2],[5.1,19.2],[4.6,20.3],[3.6,20.7],[2.6,20.3],[2.1,19.2],[-5.7,19.2],[-5.7,15.7],[-7.9,12.8],[-16.5,0],[-11.6,-3.6],[-11.6,-12.4]]},{"z":10.57},{"z":10.57,"outline":[[-2.2,-18.8],[10.8,-18.8],[10.8,19.2],[5.1,19.2],[4.6,20.3],[3.6,20.7],[2.6,20.3],[2.1,19.2],[-5.7,19.2],[-5.7,15.7],[-7.9,12.8],[-16.5,0],[-11.6,-3.6],[-11.6,-12.4]],"holes":[[[10.5,-18.5],[10.5,18.9],[4.91,18.9],[4.38,20.07],[3.6,20.38],[2.82,20.07],[2.29,18.9],[-5.4,18.9],[-5.4,15.6],[-7.66,12.63],[-16.09,0.07],[-11.3,-3.45],[-11.3,-12.24],[-2.11,-18.5]]]},{"z":11.5}]},
+      {"name":"roof plant","box":[-3.3,-3,10.4,-0.6,1.5,13.1]},
+      {"name":"roof hatch","box":[0.4,-1.7,10.4,3.4,1.4,12.3]},
+      {"name":"roof plant north","box":[-3.5,9.2,10.4,-1.1,11.8,12.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "40df788d67a8cad0df08a37dabf0aadc7c6c78cb339dfb170e649743a16c9d66",
+      "today": "76b59a2a715e4af51aaa7c9ae523d93cdbd094bd2624589b873cafa639fd63ef",
+      "points": "463c081ca3a76e8a844f92398acd5aad2f8b37afae42ffdf7671aa51d1b1e9d0"
+    },
+    "points": 92464,
+    "today": {
+      "wallM": 0.246,
+      "roofM": 0.293,
+      "triangles": 346
+    },
+    "model": {
+      "wallM": 0.209,
+      "roofM": 0.285,
+      "triangles": 156
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

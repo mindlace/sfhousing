@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "745c5cf4-83ea-4c97-987e-5800fb42550c",
+  "lots": ["7531096","7531COM"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "link to the next building",
+      "value": "solid, ending at that building's footprint",
+      "why": "its roof runs on without a break; its underside is not in the points"
+    },
+    {
+      "what": "walls of the south end",
+      "value": "straight down from the roof edge",
+      "why": "trees hide much of them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49148.352,23042.221],"angle":22.4},
+  "pastFootprintM": 4.7,
+  "shape": {
+    "solids": [
+      {"name":"west half","levels":[{"z":0,"rect":[-10.85,-18.35,-4.45,12.6]},{"z":9.98},{"z":11.47,"rect":[-7,-18.35,-4.45,12.6]}]},
+      {"name":"sunk strip","box":[-4.6,-17.6,0,-0.8,12.6,10.12]},
+      {"name":"east half","levels":[{"z":0,"rect":[-0.95,-17.7,8.2,12.6]},{"z":9.87},{"z":12.1,"rect":[-0.95,-17.7,2.85,12.6]}]},
+      {"name":"east half ends","levels":[{"z":0,"rect":[3.7,-18.35,8.2,13.35]},{"z":9.87},{"z":11.73,"rect":[3.7,-18.35,3.75,13.35]}]},
+      {"name":"west bay","box":[-11.6,-18.35,0,-10.75,-15,9.8]},
+      {"name":"west bay","box":[-11.6,-7,0,-10.75,-3.7,9.8]},
+      {"name":"west bay","box":[-11.6,-1.5,0,-10.75,1.7,9.8]},
+      {"name":"west bay","box":[-11.6,9.5,0,-10.75,13.3,9.8]},
+      {"name":"east bay","box":[8.1,-18.35,0,8.9,-15,9.75]},
+      {"name":"east bay","box":[8.1,-7,0,8.9,-3.7,9.75]},
+      {"name":"east bay","box":[8.1,-1.5,0,8.9,1.7,9.75]},
+      {"name":"east bay","box":[8.1,9.5,0,8.9,13.3,9.75]},
+      {"name":"north-west corner","box":[-10.95,12.5,0,-9.3,13.3,10.15]},
+      {"name":"stair","levels":[{"z":0,"rect":[-6.6,-20.4,-1.8,-17.5]},{"z":11.4},{"z":13.08,"rect":[-3.6,-20.4,-1.8,-17.5]}]},
+      {"name":"stair side","box":[-2,-19.2,0,-0.4,-17.5,9.95]},
+      {"name":"link","levels":[{"z":0,"outline":[[-9,12.4],[-0.3,12.4],[-0.3,14.2],[-2.6,14.2],[-4.4,19.7],[-9,18.4]]},{"z":10.02}]},
+      {"name":"chimney","box":[-9.2,11.85,9,-7.4,12.8,12.25]},
+      {"name":"chimney","box":[3.75,12.2,9,6.3,13.35,12.9]},
+      {"name":"chimney","box":[-9.2,-3.4,9,-7.4,-1.95,12.25]},
+      {"name":"chimney","box":[4.7,-3.4,9,6.6,-1.85,12.87]},
+      {"name":"chimney","box":[-8.85,-18.45,9,-6.5,-17.3,12.38]},
+      {"name":"chimney","box":[3.75,-18.45,9,6.3,-17.3,12.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e32a551b93ce438d08aba2f86ca0b6d731e1e0a691b600dc5807c6e42697c41f",
+      "today": "cb2d509038e30db2a88dbb7eaab554e19cd056e416b4359fed7194ca44ef90e7",
+      "points": "47838b4a4bcf23d90607debab4824c327a5ca1e2bb93ba61c9e960baaac5a159"
+    },
+    "points": 104991,
+    "today": {
+      "wallM": 1.558,
+      "roofM": 0.598,
+      "triangles": 548
+    },
+    "model": {
+      "wallM": 0.456,
+      "roofM": 0.205,
+      "triangles": 388
+    },
+    "pastFootprintM": 4.7,
+    "pastSupportM": 0.147,
+    "pastSilentShare": 0.07
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0e54244e-1927-4d1d-b1cc-6e4f2c681065",
+  "lots": ["4287010","4287026"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show only its top."
+    },
+    {
+      "what": "parapet and screen wall thickness",
+      "value": "0.4 m",
+      "why": "The points do not settle it."
+    },
+    {
+      "what": "canopy's outer wing",
+      "value": "left out",
+      "why": "It reaches 12 m past the footprint, over the 8 m limit."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52763.005,24147.378],"angle":4.4},
+  "pastFootprintM": 5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-30.5,-30,30.7,31.9]},{"z":4.2},{"z":5.4,"rect":[-0.05,-22,0.05,24]}]},
+      {"name":"south bay","levels":[{"z":0,"rect":[-20.1,-32.9,5.5,-28]},{"z":4.1},{"z":4.6,"rect":[-20.1,-28.1,5.5,-28]}]},
+      {"name":"offices","levels":[{"z":0,"rect":[-30.5,-29.9,-19.8,9]},{"z":7.8},{"z":7.8,"rect":[-30.5,-29.9,-19.8,9],"holes":[[[-30.1,-29.5],[-30.1,8.6],[-20.2,8.6],[-20.2,-29.5]]]},{"z":8.6}]},
+      {"name":"street screen wall","box":[-30.5,8.8,0,-30.1,31.9,8.6]},
+      {"name":"loading canopy","box":[7.4,-35.6,3.4,30.7,-29.8,3.7]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[-13.9,-13.4,-11.299999999999999,-7.4]},{"z":5},{"z":5.8,"rect":[-12.65,-12.8,-12.549999999999999,-8]}]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[-13.9,1.7999999999999998,-11.299999999999999,7.8]},{"z":5},{"z":5.8,"rect":[-12.65,2.4,-12.549999999999999,7.199999999999999]}]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[-13.9,17,-11.299999999999999,23]},{"z":5},{"z":5.8,"rect":[-12.65,17.6,-12.549999999999999,22.4]}]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[-1.3,-13.4,1.3,-7.4]},{"z":5.4},{"z":6.2,"rect":[-0.05,-12.8,0.05,-8]}]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[-1.3,1.7999999999999998,1.3,7.8]},{"z":5.4},{"z":6.2,"rect":[-0.05,2.4,0.05,7.199999999999999]}]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[-1.3,17,1.3,23]},{"z":5.4},{"z":6.2,"rect":[-0.05,17.6,0.05,22.4]}]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[11.5,-13.4,14.100000000000001,-7.4]},{"z":5},{"z":5.8,"rect":[12.75,-12.8,12.850000000000001,-8]}]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[11.5,1.7999999999999998,14.100000000000001,7.8]},{"z":5},{"z":5.8,"rect":[12.75,2.4,12.850000000000001,7.199999999999999]}]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[11.5,17,14.100000000000001,23]},{"z":5},{"z":5.8,"rect":[12.75,17.6,12.850000000000001,22.4]}]},
+      {"name":"skylight","levels":[{"z":3.5,"rect":[-26.8,17,-24.2,23]},{"z":4.4},{"z":5.2,"rect":[-25.55,17.6,-25.45,22.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cc49dd3809eca66b714091a8769d351bb705b037338f5ac2269d0f64ededcca8",
+      "today": "1bd10e160ed146f39712492264c457a2040ce75f7b11f7686edbe93960237cd3",
+      "points": "962f731985d185c7bd8ec7ae7fbda71b3912001ea281dee8adbf42a0d6010df8"
+    },
+    "points": 306189,
+    "today": {
+      "wallM": 2.482,
+      "roofM": 0.537,
+      "triangles": 180
+    },
+    "model": {
+      "wallM": 2.295,
+      "roofM": 0.29,
+      "triangles": 376
+    },
+    "pastFootprintM": 5,
+    "pastSupportM": 0.119,
+    "pastSilentShare": 0
+  }
+}

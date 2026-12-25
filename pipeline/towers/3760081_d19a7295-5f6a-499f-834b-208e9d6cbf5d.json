@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d19a7295-5f6a-499f-834b-208e9d6cbf5d",
+  "lots": ["3760081"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall of the middle shed behind the street tree",
+      "value": "x -13.3 m",
+      "why": "the tree hides the wall from the points; taken from the mapped footprint"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52176.816,27115.634],"angle":-45},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"front block","levels":[{"z":0,"rect":[-19.2,-8.8,-11.7,3.7]},{"z":6.93},{"z":7.35,"rect":[-19.2,-8.8,-19.099999999999998,3.7]}]},
+      {"name":"middle shed","levels":[{"z":0,"rect":[-13.3,-8.8,2,9.6]},{"z":4.8},{"z":5.65,"rect":[-13.3,-8.8,-13.200000000000001,9.6]}]},
+      {"name":"rear shed","levels":[{"z":0,"rect":[1.9,-8.8,17.4,9.6]},{"z":4.6}]},
+      {"name":"cross wall","levels":[{"z":0,"rect":[1.8,-8.6,2.3,9.3]},{"z":5.65}]},
+      {"name":"roof wall north","levels":[{"z":0,"rect":[-11.8,3.3,-4.3,3.7]},{"z":6.4},{"z":7,"rect":[-11.8,3.3,-11.700000000000001,3.7]}]},
+      {"name":"roof wall middle","levels":[{"z":0,"rect":[-11.8,-0.8,-4.3,-0.4]},{"z":6.4},{"z":7,"rect":[-11.8,-0.8,-11.700000000000001,-0.4]}]},
+      {"name":"roof wall south","levels":[{"z":0,"rect":[-11.8,-4.7,-4.3,-4.3]},{"z":6.4},{"z":7,"rect":[-11.8,-4.7,-11.700000000000001,-4.3]}]},
+      {"name":"south parapet front","levels":[{"z":0,"rect":[-11.8,-8.8,-4.3,-8.4]},{"z":6.85}]},
+      {"name":"south parapet middle","levels":[{"z":0,"rect":[-4.4,-8.8,2,-8.4]},{"z":5.5}]},
+      {"name":"south parapet rear","levels":[{"z":0,"rect":[1.9,-8.8,17.4,-8.4]},{"z":5.1}]},
+      {"name":"east parapet","levels":[{"z":0,"rect":[17,-8.8,17.4,9.6]},{"z":5.2}]},
+      {"name":"north parapet middle","levels":[{"z":0,"rect":[-13.3,9.2,2.1,9.6]},{"z":5.7}]},
+      {"name":"north parapet rear","levels":[{"z":0,"rect":[2,9.2,17.4,9.6]},{"z":5.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4cc5d9193cc0e942ba4c251351394e0d2ca6606e2f6a7ae8e18ee0b87a95fbde",
+      "today": "92669909c245d53681a30ddb2e175403c88f0b442ae32031380f9eca6243e356",
+      "points": "a0e75c9b55930bdc105356053c824066a250bc52e96698d4b70031bcd7aee614"
+    },
+    "points": 63365,
+    "today": {
+      "wallM": 0.228,
+      "roofM": 0.249,
+      "triangles": 140
+    },
+    "model": {
+      "wallM": 0.412,
+      "roofM": 0.164,
+      "triangles": 194
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

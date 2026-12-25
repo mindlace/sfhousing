@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4051d434-660c-4ec3-b66a-fa2aabdc4b3f",
+  "lots": ["3756001","3756002","3756019","3756046","3756047"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "The points show the parapets' tops and outer faces, not their depth."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51533.207,26718.993],"angle":44.9},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15,-11],[14.9,-11],[14.9,11.55],[-15,11.55]]},{"z":12.3},{"z":16.6,"outline":[[-7.9,0.15],[7.85,0.15],[7.85,0.25],[-7.9,0.25]]}]},
+      {"name":"south wall and parapet","box":[-15,-11.3,0,15.15,-10.9,13.2]},
+      {"name":"east wall and parapet","box":[14.8,-11.3,0,15.15,11.55,13.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8005de9244e77fa1f85818b0b303c1cdaea320d047da7d138066f29ab1c21a85",
+      "today": "482d0d86d7851221d2b0c82047e4f1ad389260be4c6490138ffa8ab6e5d92630",
+      "points": "a82fb18fd58a7b48f5baac9604ead2d7cb6fa6291a183943a3265b51ea5e32d5"
+    },
+    "points": 68979,
+    "today": {
+      "wallM": 0.194,
+      "roofM": 0.116,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.108,
+      "triangles": 38
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

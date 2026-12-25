@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "da798005-6841-46f9-ba24-0932038f4ba2",
+  "lots": ["0598010A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth from top to underside",
+      "value": "0.4 m",
+      "why": "the points show its top and edge, not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50411.548,28862.81],"angle":9.1},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"lower floors","levels":[{"z":0,"rect":[-17.3,-9.4,16.5,10.6]},{"z":6.5}]},
+      {"name":"upper floors","levels":[{"z":0,"rect":[-17,-9.4,16.5,10.3]},{"z":14.15},{"z":14.15,"outline":[[-17,-9.4],[16.5,-9.4],[16.5,10.3],[-17,10.3]],"holes":[[[-2.5,-9.1],[3,-9.1],[3,-5.5],[-2.5,-5.5]]]},{"z":14.85,"outline":[[-17,-9.4],[16.5,-9.4],[16.5,10.3],[-17,10.3]],"holes":[[[-16.6,-9.1],[16.2,-9.1],[16.2,9.9],[-16.6,9.9]]]},{"z":15.35}]},
+      {"name":"cornice","levels":[{"z":14.2,"outline":[[-17.8,-9.4],[-16.8,-9.4],[-16.8,10.1],[16.5,10.1],[16.5,10.9],[-17.8,10.9]]},{"z":14.6}]},
+      {"name":"street parapet","levels":[{"z":14,"outline":[[-17.2,-9.4],[-16.6,-9.4],[-16.6,9.9],[16.5,9.9],[16.5,10.5],[-17.2,10.5]]},{"z":16.1}]},
+      {"name":"penthouse","levels":[{"z":14,"outline":[[12,2.5],[16.5,2.5],[16.5,10.5],[9.1,10.5],[9.1,4.5],[12,4.5]]},{"z":17.65}]},
+      {"name":"penthouse parapet","levels":[{"z":17,"outline":[[16.1,2.5],[16.5,2.5],[16.5,10.5],[9.1,10.5],[9.1,10.1],[16.1,10.1]]},{"z":18.25}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "43e0d291863324f1dca474cf4a92de699913b4131ebff972522a8ed7884f5ecf",
+      "today": "bcbc650df908219de6c522affb188cf3be25de585719c5fa7d9352d8c9e97a27",
+      "points": "3229a97fa5255169ea9da8356a049ab3e0112cf4386cd4ce2174d4271a0fd93c"
+    },
+    "points": 87784,
+    "today": {
+      "wallM": 0.402,
+      "roofM": 0.327,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.066,
+      "triangles": 128
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": 0.115,
+    "pastSilentShare": 0.01
+  }
+}

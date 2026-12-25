@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "75c3ce83-3a40-4aa1-9c6e-4cc6832ea0d8",
+  "lots": ["5587004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.35 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "east enclosure",
+      "value": "solid to the ground",
+      "why": "the points show its top and sides; what stands under it is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52164.047,23036.88],"angle":-35.5},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-58.2,-14.7,56.1,15.8]},{"z":5.35},{"z":5.9,"rect":[-58.2,-9.5,56.1,-9.4]}]},
+      {"name":"front bay","levels":[{"z":0,"rect":[-58.2,-14.7,56.1,-9.4]},{"z":6.65}]},
+      {"name":"front parapet","box":[-58.2,-14.7,6,56.1,-14.3,7.55]},
+      {"name":"front bay west parapet","box":[-58.2,-14.7,6,-57.8,-9.4,7.55]},
+      {"name":"front bay east parapet","box":[55.7,-14.7,6,56.1,-9.4,7.55]},
+      {"name":"rear parapet","box":[-58.2,15.4,5,56.1,15.8,6.4]},
+      {"name":"west parapet","box":[-58.2,-9.6,5,-57.8,15.8,6.4]},
+      {"name":"east parapet","box":[55.7,-9.6,5,56.1,15.8,6.6]},
+      {"name":"east enclosure","box":[56,10,0,57.8,12.5,4.8]},
+      {"name":"entrance canopy","box":[-57.6,-16.2,2.9,-50.3,-14.6,3.25]},
+      {"name":"entrance canopy","box":[-12.3,-16.2,2.9,11,-14.6,3.25]},
+      {"name":"entrance canopy","box":[51,-16.2,2.9,56.1,-14.6,3.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "89ae015c87953c29e583219b8e5789b3c430071baa6d6188022aedfa0abc4826",
+      "today": "8e20b3a7aa324611377961fc321d2c48050421305692783354c3e83cafdce855",
+      "points": "569cd3204cff7e64bdde57b1c4e432f214f8b08a914bbcb938d88b6392fd176c"
+    },
+    "points": 338158,
+    "today": {
+      "wallM": 0.496,
+      "roofM": 0.326,
+      "triangles": 38
+    },
+    "model": {
+      "wallM": 0.081,
+      "roofM": 0.103,
+      "triangles": 124
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.125,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b22e2e1b-767c-4510-8ab3-20e1413811b7",
+  "lots": ["1939023"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "at the roof edge",
+      "why": "the points under the eaves are few"
+    },
+    {
+      "what": "roof slot in the west wing",
+      "value": "one open slot along the wing",
+      "why": "small roofs bridge it in places"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55782.804,30758.993],"angle":3.5},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"west wing north roof","levels":[{"z":0,"rect":[-20.2,14.3,-5.4,20.8]},{"z":5.95},{"z":7.8,"rect":[-20.2,14.3,-5.4,14.4]}]},
+      {"name":"west wing south roof","levels":[{"z":0,"rect":[-20.2,10,-5.4,13.4]},{"z":6.3},{"z":7.35,"rect":[-20.2,13.3,-5.4,13.4]}]},
+      {"name":"west wing roof slot","box":[-20.2,13.4,0,-5.4,14.3,6.5]},
+      {"name":"bend outer roof","levels":[{"z":0,"outline":[[2.7,6.1],[10.7,6.1],[10.7,13.4],[1.4,22.4],[-5.4,22.4],[-5.4,14.4],[-1.8,14.4],[2.7,10]]},{"z":5.95},{"z":8.2,"outline":[[2.7,6.1],[2.8,6.1],[2.8,10.04],[-1.76,14.5],[-5.4,14.5],[-5.4,14.4],[-1.8,14.4],[2.7,10]]}]},
+      {"name":"bend inner roof","levels":[{"z":0,"outline":[[-5.4,10],[-1.2,6.1],[1.8,9.6],[-2.2,13.5]]},{"z":6.9},{"z":8.2,"outline":[[-2.267,13.426],[1.735,9.524],[1.8,9.6],[-2.2,13.5]]}]},
+      {"name":"bend inner roof north","levels":[{"z":0,"rect":[-5.4,10,-2.2,13.5]},{"z":7.2},{"z":8.2,"rect":[-5.4,13.4,-2.2,13.5]}]},
+      {"name":"bend inner roof east","levels":[{"z":0,"rect":[-1.2,6.1,1.8,9.6]},{"z":7.35},{"z":8.2,"rect":[1.7,6.1,1.8,9.6]}]},
+      {"name":"bend roof slot","levels":[{"z":0,"outline":[[1.8,6.1],[2.7,6.1],[2.7,10],[-1.8,14.4],[-5.4,14.4],[-5.4,13.5],[-2.2,13.5],[1.8,9.6]]},{"z":6.5}]},
+      {"name":"middle block west roof","levels":[{"z":0,"rect":[-1.9,-16.9,1.8,5.2]},{"z":3},{"z":4.1,"rect":[1.7,-16.9,1.8,5.2]}]},
+      {"name":"middle block east roof","levels":[{"z":0,"rect":[2.7,-15.2,9.4,3.4]},{"z":2.9},{"z":4.8,"rect":[2.7,-15.2,2.8,3.4]}]},
+      {"name":"middle block flat roof","box":[1.8,-17.7,0,7.1,6.1,3.2]},
+      {"name":"link flat roof","box":[-3,-17.7,0,1.8,-16.9,2.9]},
+      {"name":"south block west roof","levels":[{"z":0,"rect":[-3,-29.3,3.7,-17.7]},{"z":2.85},{"z":4.75,"rect":[3.6,-29.3,3.7,-17.7]}]},
+      {"name":"south block east roof","levels":[{"z":0,"rect":[4.6,-27.6,13,-16.1]},{"z":3.05},{"z":5.5,"rect":[4.6,-27.6,4.7,-16.1]}]},
+      {"name":"south block flat roof","box":[3.7,-27.6,0,4.6,-17.7,3.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c7ef11b0ec595fb44415b9923e7dc0a613c4e5f4442ff63279f5ef3f550d2fc3",
+      "today": "a28428cee77b5d77f79ed09f7fc62ee3f6980e8b7f2d7b1fd17f3f80d55613a7",
+      "points": "f380f247fd024be97d998ccb729a6e0275284a2e831dbce05d519e7e4edfe482"
+    },
+    "points": 126082,
+    "today": {
+      "wallM": 0.291,
+      "roofM": 0.106,
+      "triangles": 358
+    },
+    "model": {
+      "wallM": 0.166,
+      "roofM": 0.069,
+      "triangles": 240
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

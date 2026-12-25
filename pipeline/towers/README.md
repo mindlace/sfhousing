@@ -113,11 +113,11 @@ Never change the frame `new` writes: +x, -x, +y and -y name the sides, and each 
 - `pastSilentShare`: the share of those walls, 0 to 1, with no point within 1 m. It decides nothing. High with a low `pastSupportM`, the walls are right where they were seen, mostly near the top, and the LiDAR says nothing of the rest: look at the photos.
 - `hashes`: of the shape file, of today's meshes and of what decides the points (the survey, the building's ground and shift, the footprint, the neighbours and `SCORE_RULES`). When one no longer matches, the scores are old: `score --stale` finds and scores those files. The hashes do not see the code, so raise `SCORE_RULES` in `pipeline/lib/towers/scores.ts` when a change to it can change a score: the mesh a file makes (`solids.ts`, `join.ts`), the point set or a measure (`sfh_towers`, `pastFootprint` in `check.ts`). Two tests on made shapes fail when it was forgotten.
 
-An error that no point measures is not written, and neither are the scores of a file that changed while it was measured. Of several towers, each that fails is named, the rest go on, and the command exits 1.
+A building with eaves under 4 m has no wall error, since lower points are not counted: `wallM` is null for both shapes, and the roofs alone decide. A roof error that no point measures is not written, and neither are the scores of a file that changed while it was measured. Of several towers, each that fails is named, the rest go on, and the command exits 1.
 
 The filter that drops stray points also drops real points on a wall in a narrow court, where few beams reach. It drops them for every shape alike, so the contest is fair, but such a wall can be right and read as silent.
 
-`drawnVersions` decides from them. The model is drawn, at every zoom, when both its errors are lower than today's; a tie is not lower. Otherwise today's shape stays. An accepted landmark is drawn whatever its scores.
+`drawnVersions` decides from them. The model is drawn, at every zoom, when both its errors are lower than today's; a tie is not lower. With no wall error, the roofs decide. Otherwise today's shape stays. An accepted landmark is drawn whatever its scores.
 
 ## Cut by lot
 
@@ -180,6 +180,22 @@ For one modelling agent on one tower. The conductor gives the building id and it
 - Roof plant is plain boxes, where it is over about 3 m tall and clearly visible from the air.
 - Two faces are either flush, on the same numbers, or clearly apart (0.1 m). A gap or an overlap of a few centimetres leaves slivers when the solids are joined, and one of a millimetre can fold a face over: `check` faults that.
 - Sizes come from the LiDAR. Tall roofs lean in the aerial photos: read form from them, not positions.
+
+## Buildings that are not towers
+
+Museums, schools, halls, piers and warehouses are modelled in the same files with the same tools and the same bar, at less detail. Where this section and the rest differ, this one wins for a building under 40 m that people do not know by its crown.
+
+- **The outline** as designed: straight walls, wings, courts, the walls within about 0.3 m of the points.
+- **Every roof level and the true roof form**: gable, hip, sawtooth, vault, dome, monitor, a parapet over 0.6 m. The roof is most of what is seen of a low building. A sawtooth is a slope to a strip along one side, a vault four to six steps, a dome three to five rings of 12 to 16 corners marked `curved`.
+- **Relief from about 0.6 m** deep, wide enough to see from across the street: porticos, recessed entrances, big canopies. No fins, window grids or railings.
+- **Roof plant** over 2 m tall and 3 m wide, as boxes; many small units are one or a few.
+- **100 to 800 triangles** as a rule, about 3,000 for a landmark.
+- **About three rounds** of `check`, `score --dry-run` and `look`, five at most.
+- **No file** for a crane, ship, bridge, tent, or a building gone in the 2025 aerial, nor for one unfinished in the 2023 points whose finished height nothing gives.
+
+Trees beside a low building count as wall points, and under an open canopy or in a court they can make the right shape lose to a solid block. Leave the honest shape and say so: only the owner accepts a file that loses.
+
+One agent can model two or three small buildings side by side, and one reviewer can judge eight from their pictures.
 
 ## Reading the score
 

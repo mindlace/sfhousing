@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9c2bc115-b00d-4154-a41c-dff338a56438",
+  "lots": ["5431A001M","5431A001U"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "strip along the north wall",
+      "value": "0.7 m wide, solid to the ground",
+      "why": "the points show only its top, between this hall and the one to the north"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52732.312,21105.251],"angle":-16.7},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-19.1,-13.1],[19.1,-13.1],[19.1,12.2],[-19.1,12.2]]},{"z":5.8,"outline":[[-19.1,-13.1],[19.1,-13.1],[19.1,12.2],[-19.1,12.2]]},{"z":6.34,"outline":[[-19.1,-0.45],[19.1,-0.45],[19.1,-0.35],[-19.1,-0.35]]}]},
+      {"name":"north gutter strip","box":[-19.1,12,0,19.1,12.9,4.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "33090b527b5b7fcdcc92d1d96bb5f4fb2a287d5c6f1eaf175fa804c76461a66d",
+      "today": "cdca8f3de3125928d6e580b3aa13776862cf95690372ee5be747546f72339bce",
+      "points": "d18efee200752e952feefb3a56403df83bd967fcae4e6c1118d61f552c7e1553"
+    },
+    "points": 70195,
+    "today": {
+      "wallM": 0.309,
+      "roofM": 0.143,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.256,
+      "roofM": 0.053,
+      "triangles": 28
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

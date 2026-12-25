@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4362d663-7252-46af-a695-31567e5337aa",
+  "lots": ["5286A007A","5286A007E"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ridge level",
+      "value": "7.2 m",
+      "why": "The ridge falls from about 7.5 m at the street to 7.0 m at the back; drawn level at the middle."
+    },
+    {
+      "what": "south wall",
+      "value": "straight, at y -9.4",
+      "why": "The next building stands against it, so no points reach the wall."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52183.214,23479.714],"angle":-35.6},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.9,-9.4],[21.2,-9.4],[21.2,8.7],[-25.4,8.7]]},{"z":6.7},{"z":7.2,"outline":[[-20.81,-0.05],[21.2,-0.05],[21.2,0.05],[-20.86,0.05]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "01897bc55ef6b6c53aa3ad1052f56b92be6b426515346b277fee30408de944f4",
+      "today": "7a9a32b66589826f9eca4650cb4d3a42c20e3f42092d2c54c002fdaede56e888",
+      "points": "e6430dbbd746ac2ddaa74a2c462fdf1164ef471da82799125e34733c3a157bbc"
+    },
+    "points": 71990,
+    "today": {
+      "wallM": 0.277,
+      "roofM": 0.157,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.098,
+      "roofM": 0.154,
+      "triangles": 20
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

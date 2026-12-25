@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "47a6bfd6-4100-4fd1-941d-d36e47a7b9a1",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "the walls stand at the roof's edge",
+      "why": "The wall points stand 0.2 to 0.8 m inside the roof's edge; the overhang is too small to draw."
+    },
+    {
+      "what": "the link between the halls",
+      "value": "closed to the ground",
+      "why": "Few points show its sides; the aerial shows only its roof."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47936.26,29804.768],"angle":-39.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-29.1,-11.1],[32.8,-11.1],[32.8,10.65],[-29.1,10.85]]},{"z":3.45},{"z":4,"outline":[[-29.1,-9.49],[32.8,-9.63],[32.8,10.65],[-29.1,10.85]]},{"z":4.17,"outline":[[-29.1,-8.99],[32.8,-9.17],[32.8,10.17],[-29.1,10.85]]},{"z":7.61,"outline":[[-29.1,0.85],[32.8,0.49],[32.8,0.59],[-29.1,0.95]]}]},
+      {"name":"north link","levels":[{"z":0,"rect":[-36,-4.4,-29.1,6.6]},{"z":3.7},{"z":5.69,"rect":[-36,1,-29.1,1.1]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f8c49220d03278ff02e36baaacdb60fcb0d6f6ab52e6cbc2afa18ce800de837f",
+      "today": "506e2bfe812d47ed4f2144108ef88fa432ec80993ddebce0f992bdc3f58e413f",
+      "points": "bbb43afa1d99b3e6161e966547bfa886558eaf4bbff7e9e3bfee006ac424af83"
+    },
+    "points": 133560,
+    "today": {
+      "wallM": 0.203,
+      "roofM": 0.047,
+      "triangles": 74
+    },
+    "model": {
+      "wallM": 0.174,
+      "roofM": 0.052,
+      "triangles": 54
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

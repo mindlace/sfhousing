@@ -1,0 +1,80 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9a58f6fe-e9ad-4b50-ae12-c8ec10b25280",
+  "lots": ["7380005"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "no overhang",
+      "why": "The points show eaves about 0.5 m past the walls; the walls are drawn near the wall lines and the eaves left out."
+    },
+    {
+      "what": "north-east corner of the kitchen roof",
+      "value": "one hip, ridge 6.1 m",
+      "why": "A tree hides part of this corner from the points and the photo."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45581.947,19816.426],"angle":5.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"rect":[-13.2,-9.3,-1,15.45]},{"z":3.75},{"z":8,"rect":[-9,-9.3,-2.2,15.45]},{"z":9.97,"rect":[-5.5,-9.3,-5.4,15.45]}]},
+      {"name":"main hall south","levels":[{"z":0,"rect":[-10.1,-22.65,-0.8,-9]},{"z":4.6},{"z":8,"rect":[-8.8,-22.65,-2.2,-9]},{"z":9.97,"rect":[-5.5,-20.7,-5.4,-9]}]},
+      {"name":"south bay","levels":[{"z":0,"rect":[-9.4,-28.5,-1.05,-22]},{"z":4.75}]},
+      {"name":"west wing","levels":[{"z":0,"rect":[-32.9,-19.2,-5.4,-9.3]},{"z":3.9},{"z":8.55,"rect":[-32.9,-14.3,-5.4,-14.2]}]},
+      {"name":"south-west wing","levels":[{"z":0,"rect":[-32.9,-26.7,-27.3,-15]},{"z":3.9},{"z":5.8,"rect":[-30.15,-26.7,-30.05,-15]}]},
+      {"name":"entry","levels":[{"z":0,"outline":[[-18.5,-10],[-11,-10],[-11,-3.2],[-19.6,-3.2],[-19.6,-6.5],[-18.5,-6.5]]},{"z":4.05}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[-5.4,-14.2,21.2,-3.7]},{"z":4.2},{"z":7.19,"rect":[-5.4,-12.8,21.2,-5.1]},{"z":9.35,"rect":[-5.4,-9,21.2,-8.9]}]},
+      {"name":"east low wing","levels":[{"z":0,"rect":[21,-12.9,35.1,-3.4]},{"z":4},{"z":7.85,"rect":[21,-8.15,35.1,-8.05]}]},
+      {"name":"kitchen","levels":[{"z":0,"rect":[-5,-5,15,27]},{"z":4.15}]},
+      {"name":"north gable","levels":[{"z":0,"rect":[-9.4,15,-2.6,29.2]},{"z":3.55},{"z":5.55,"rect":[-6.05,15,-5.95,29.2]}]},
+      {"name":"kitchen roof rim","levels":[{"z":0,"outline":[[-6,26],[14,26],[14,-5],[17,-5],[17,29.2],[-6,29.2]]},{"z":3.75},{"z":4.95,"outline":[[-6,26],[14,26],[14,-5],[14.1,-5],[14.1,26.1],[-6,26.1]]}]},
+      {"name":"north-east hip","levels":[{"z":3,"rect":[9.8,18.6,16.9,29.1]},{"z":4.1},{"z":6.1,"rect":[13.5,22,13.6,25.8]}]},
+      {"name":"west dormer 1","levels":[{"z":4.5,"rect":[-11.45,-8.7,-8.2,-6.8]},{"z":6.95},{"z":7.85,"rect":[-11.45,-7.8,-8.2,-7.7]}]},
+      {"name":"west dormer 2","levels":[{"z":4.5,"rect":[-11.45,-4.6,-8.2,-2.7]},{"z":6.95},{"z":7.85,"rect":[-11.45,-3.7,-8.2,-3.6]}]},
+      {"name":"west dormer 3","levels":[{"z":4.5,"rect":[-11.45,-0.55,-8.2,1.35]},{"z":6.95},{"z":7.85,"rect":[-11.45,0.35,-8.2,0.45]}]},
+      {"name":"west dormer 4","levels":[{"z":4.5,"rect":[-11.45,3.6,-8.2,5.5]},{"z":6.95},{"z":7.85,"rect":[-11.45,4.5,-8.2,4.6]}]},
+      {"name":"west dormer 5","levels":[{"z":4.5,"rect":[-11.45,7.75,-8.2,9.65]},{"z":6.95},{"z":7.85,"rect":[-11.45,8.65,-8.2,8.75]}]},
+      {"name":"west dormer 6","levels":[{"z":4.5,"rect":[-11.45,11.8,-8.2,13.7]},{"z":6.95},{"z":7.85,"rect":[-11.45,12.7,-8.2,12.8]}]},
+      {"name":"east dormer 1","levels":[{"z":3.8,"rect":[-3.2,3.65,-1.2,5.55]},{"z":6.6},{"z":7.6,"rect":[-3.2,4.55,-1.2,4.65]}]},
+      {"name":"east dormer 2","levels":[{"z":3.8,"rect":[-3.2,7.75,-1.2,9.65]},{"z":6.6},{"z":7.6,"rect":[-3.2,8.65,-1.2,8.75]}]},
+      {"name":"east dormer 3","levels":[{"z":3.8,"rect":[-3.2,11.8,-1.2,13.7]},{"z":6.6},{"z":7.6,"rect":[-3.2,12.7,-1.2,12.8]}]},
+      {"name":"south dormer 1","levels":[{"z":3.8,"rect":[3.25,-14.1,5.85,-11]},{"z":6.45},{"z":7.75,"rect":[4.5,-14.1,4.6,-11]}]},
+      {"name":"north dormer 1","levels":[{"z":3.8,"rect":[3.25,-6.5,5.85,-3.85]},{"z":6.35},{"z":7.5,"rect":[4.5,-6.5,4.6,-3.85]}]},
+      {"name":"south dormer 2","levels":[{"z":3.8,"rect":[15.35,-14.1,17.95,-11]},{"z":6.45},{"z":7.75,"rect":[16.6,-14.1,16.7,-11]}]},
+      {"name":"north dormer 2","levels":[{"z":3.8,"rect":[15.35,-6.5,17.95,-3.85]},{"z":6.35},{"z":7.5,"rect":[16.6,-6.5,16.7,-3.85]}]},
+      {"name":"south upper wall 1","levels":[{"z":3.8,"rect":[0.1,-14.05,2.6,-12]},{"z":6.49},{"z":7.19,"rect":[0.1,-12.8,2.6,-12]}]},
+      {"name":"south upper wall 2","levels":[{"z":3.8,"rect":[5.8,-14.05,15.4,-12]},{"z":6.49},{"z":7.19,"rect":[5.8,-12.8,15.4,-12]}]},
+      {"name":"north upper wall","levels":[{"z":3.8,"rect":[8,-6,15.4,-3.85]},{"z":6.49},{"z":7.19,"rect":[8,-6,15.4,-5.1]}]},
+      {"name":"chimney 1","box":[-2.6,-1.2,7,-1.4,1.2,10]},
+      {"name":"chimney 2","box":[8,-13.6,6.5,9.2,-11.2,9.65]},
+      {"name":"chimney 3","box":[-21.5,-11.2,3.8,-19.5,-9.9,9]},
+      {"name":"chimney 4","box":[-9.1,-20,5,-7.9,-18.5,10.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1910007787641e17d1f1606064bea5323463b996cdd1090a131714c23ab63e05",
+      "today": "467dfdad123643de6eed4cd1897f7208b539e1a4955c9a0920ccc0e776cf37b7",
+      "points": "d01f1417a67db7f9e205656e9d91884db08e1de5224fb46afa2263f27adac7e2"
+    },
+    "points": 167274,
+    "today": {
+      "wallM": 1.311,
+      "roofM": 0.659,
+      "triangles": 880
+    },
+    "model": {
+      "wallM": 1.179,
+      "roofM": 0.329,
+      "triangles": 686
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

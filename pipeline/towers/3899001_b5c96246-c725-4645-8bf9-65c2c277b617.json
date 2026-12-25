@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b5c96246-c725-4645-8bf9-65c2c277b617",
+  "lots": ["3899001","9900050"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.4 m",
+      "why": "The points show the top of the canopies, not their underside."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53862.373,26570.305],"angle":-29.6},
+  "pastFootprintM": 5.2,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-105.6,-22.7],[108,-22.7],[108,23.3],[-88,23.3],[-105.6,20.8]]},{"z":7.1},{"z":8.5,"outline":[[-105.6,0.25],[108,0.25],[108,0.35],[-88,0.35],[-105.6,0.35]]}]},
+      {"name":"monitor","levels":[{"z":0,"rect":[-93.7,-7.6,94.5,8.2]},{"z":9.7},{"z":10.2,"rect":[-93.7,0.25,94.5,0.35]}]},
+      {"name":"canopy west","box":[-11.8,23,4.7,42,27.8,5.1]},
+      {"name":"canopy east","box":[53,23,4.7,107.6,27.8,5.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "abbdee755b2162ac49f6c56fc40a803e45cf190c01c56a13d6432bf3d4381dfb",
+      "today": "258588e5e0cacc5dfbe4f95584496f5177ddffdec6ce3f9a1dfe5e6a6561673f",
+      "points": "3c2e9c13bb37305801dd77459036b478df0a1a7619cb45250f3488bd3235976c"
+    },
+    "points": 818577,
+    "today": {
+      "wallM": 0.75,
+      "roofM": 0.735,
+      "triangles": 5784
+    },
+    "model": {
+      "wallM": 0.122,
+      "roofM": 0.086,
+      "triangles": 88
+    },
+    "pastFootprintM": 5.2,
+    "pastSupportM": 0.155,
+    "pastSilentShare": 0.02
+  }
+}

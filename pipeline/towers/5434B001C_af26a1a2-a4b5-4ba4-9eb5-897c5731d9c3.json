@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "af26a1a2-a4b5-4ba4-9eb5-897c5731d9c3",
+  "lots": ["5434B001C","5434B003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof's fall below the parapet",
+      "value": "one even slope to each side",
+      "why": "the points show a gentle fall that is not quite the same on every side"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52450.988,21558.55],"angle":-16.2},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"parapet","levels":[{"z":0,"outline":[[-15.35,-19.7],[15.25,-19.7],[15.25,19.1],[-15.35,19.1]],"holes":[[[-14.95,18.6],[14.85,18.6],[14.85,-19.2],[-14.95,-19.2]]]},{"z":8.05}]},
+      {"name":"north edge","levels":[{"z":0,"outline":[[-15.35,18.7],[15.25,18.7],[15.25,19.8],[-15.35,19.8]]},{"z":7.2}]},
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.1,-19.4],[15,-19.4],[15,18.8],[-15.1,18.8]]},{"z":6.9},{"z":6.9,"outline":[[-14.95,-19.2],[14.85,-19.2],[14.85,18.6],[-14.95,18.6]]},{"z":7.6,"outline":[[-10,-3],[2,-3],[2,11],[-10,11]]}]},
+      {"name":"roof hatch","box":[-9.4,14.1,7,-6.7,16,9.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d3d74eb508e7cb999e3f68cd6bc37bd86fb8d8141f6d41f48fbca2777055ab86",
+      "today": "6eee7aea40e9cdf2746346eca718747cfeabaecfbddffda57f3369452604e43d",
+      "points": "8964938994d47203a165f216adf6559371f40006836d9684fcb1387feaa792f1"
+    },
+    "points": 112871,
+    "today": {
+      "wallM": 0.135,
+      "roofM": 0.216,
+      "triangles": 110
+    },
+    "model": {
+      "wallM": 0.066,
+      "roofM": 0.101,
+      "triangles": 60
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

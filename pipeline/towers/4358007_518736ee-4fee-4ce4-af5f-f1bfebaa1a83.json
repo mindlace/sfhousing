@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "518736ee-4fee-4ce4-af5f-f1bfebaa1a83",
+  "lots": ["4358007","4358009","4358022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wing eave thickness",
+      "value": "0.24 m",
+      "why": "the points show the roof edge 0.6 m past the walls, not its underside"
+    },
+    {
+      "what": "north wing roof",
+      "value": "one bend in each slope",
+      "why": "the points show the slopes sag a little; one bend stands for the curve"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53749.987,23953.81],"angle":4},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"north wing","levels":[{"z":0,"outline":[[-19.8,4.1],[11.6,4.1],[11.6,20.2],[-19.8,20.2]]},{"z":4.4},{"z":4.53,"outline":[[-19.8,4.48],[11.6,4.48],[11.6,20.2],[-19.8,20.2]]},{"z":6.2,"outline":[[-19.8,9.48],[11.6,9.39],[11.6,15.19],[-19.8,14.74]]},{"z":7.18,"outline":[[-19.8,12.02],[11.6,12.16],[11.6,12.26],[-19.8,12.12]]}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-3.65,-27.8],[11.6,-27.8],[11.6,4.7],[-3.65,4.7]]},{"z":3.7},{"z":3.7,"outline":[[-4.25,-28.1],[12.15,-28.1],[12.15,-28],[12.15,4.7],[-4.25,4.7],[-4.25,-28]]},{"z":3.94},{"z":4.39,"outline":[[-2.79,-28.1],[10.95,-28.1],[12.15,4.6],[12.15,4.7],[-4.25,4.7],[-4.25,4.6]]},{"z":6.69,"outline":[[4,-28.1],[4.1,-28.1],[5.21,4.6],[5.22,4.7],[2.52,4.7],[2.53,4.6]]},{"z":7.14,"outline":[[3.83,4.5],[3.93,4.5],[3.93,4.6],[3.93,4.7],[3.83,4.7],[3.83,4.6]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "49d5ed35dd15ebfd99cb64d76b77cccb1b55ad194cc02559a32af263015d52ce",
+      "today": "2059e17b9f6c711d8682deaf1babc4b96b5da13be7b330505547e8fc9875827c",
+      "points": "1a698f61975f0bab02e428d41776a88a217c4adcb8c333e1cb53fdd504ac7977"
+    },
+    "points": 86671,
+    "today": {
+      "wallM": 0.172,
+      "roofM": 0.029,
+      "triangles": 140
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.025,
+      "triangles": 104
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

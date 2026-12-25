@@ -1,0 +1,78 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "345609a1-0a77-4f28-9c7a-b869a6f382a6",
+  "lots": ["7068001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.2 to 0.3 m",
+      "why": "the points show the top of the eaves only"
+    },
+    {
+      "what": "walls of the court and of the gabled hall",
+      "value": "under the low roof edge",
+      "why": "trees and eaves hide the walls"
+    },
+    {
+      "what": "pavilion posts",
+      "value": "four, 0.4 m square, at the corners",
+      "why": "the points show paving running in under the roof and no walls above 1.2 m; the posts are hidden by the roof"
+    },
+    {
+      "what": "pavilion roof",
+      "value": "flat underside at 3.4 m",
+      "why": "only the top is in the points"
+    },
+    {
+      "what": "annex parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show its height"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47339.643,20260.247],"angle":0.5},
+  "pastFootprintM": 2.6,
+  "shape": {
+    "solids": [
+      {"name":"gym","levels":[{"z":0,"rect":[13.9,-17.6,34.7,15.9]},{"z":7.7},{"z":7.7,"rect":[12.4,-18,36.2,16.3]},{"z":8},{"z":9.23,"rect":[14.8,-18,33.8,16.3]},{"z":10.22,"rect":[17.3,-18,31.3,16.3]},{"z":10.91,"rect":[19.8,-18,28.8,16.3]},{"z":11.3,"rect":[22.3,-18,26.3,16.3]},{"z":11.4,"rect":[24.25,-18,24.35,16.3]}]},
+      {"name":"north wing","levels":[{"z":0,"rect":[-38.9,5,14.5,16.4]},{"z":3.3},{"z":3.3,"rect":[-40,6.4,14.5,16.9]},{"z":3.5},{"z":4.8,"rect":[-40,6.4,14.5,14.2]},{"z":5.2,"rect":[-40,7.7,14.5,12.9]},{"z":5.5,"rect":[-40,10.25,14.5,10.35]}]},
+      {"name":"north bay west","box":[-37,12.7,3,-29,16.9,5.4]},
+      {"name":"north bay east","box":[-12,12.7,3,-4,16.9,5.4]},
+      {"name":"low roof","levels":[{"z":0,"outline":[[-38.9,3.3],[-35,3.3],[-35,-13.2],[-30,-13.2],[-30,-17.7],[-12.7,-17.7],[-12.7,3.3],[14.5,3.3],[14.5,7],[-38.9,7]]},{"z":3.2}]},
+      {"name":"low roof eave","box":[-40.6,3.3,2.9,-38,7,3.2]},
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-30,-19.7,-17.6,4]},{"z":4.5},{"z":4.5,"rect":[-30.8,-20.4,-16.8,4.4]},{"z":4.8},{"z":8.2,"rect":[-23.85,-20.4,-23.75,4.4]}]},
+      {"name":"pavilion","levels":[{"z":3.4,"rect":[0.9,-26.4,12,-12.8]},{"z":3.6},{"z":5.4,"rect":[6.4,-19.7,6.5,-19.6]}]},
+      {"name":"pavilion post 1","box":[2,-25.3,0,2.4,-24.9,3.5]},
+      {"name":"pavilion post 2","box":[10.4,-25.3,0,10.8,-24.9,3.5]},
+      {"name":"pavilion post 3","box":[2,-14.3,0,2.4,-13.9,3.5]},
+      {"name":"pavilion post 4","box":[10.4,-14.3,0,10.8,-13.9,3.5]},
+      {"name":"pavilion side wall west","box":[2,-25.3,0,2.4,-13.9,1.2]},
+      {"name":"east annex","box":[34,-6.5,0,38.5,4.8,4.55]},
+      {"name":"east annex parapet","levels":[{"z":4.3,"rect":[34.3,-6.5,38.5,4.8],"holes":[[[34.599999999999994,-6.2],[38.2,-6.2],[38.2,4.5],[34.599999999999994,4.5]]]},{"z":5.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d0730e78a1be4bcb911f79f48e2b6f6cc6c13d3b1476c07a94ba8b914b41729f",
+      "today": "87d1d82660dc3d8098ba720433bdd420684e048df86472428ac8a16a0200d650",
+      "points": "956879519cf2973dfae66dd29ac7ef67423ad428c559043426d56832672a4a2a"
+    },
+    "points": 271582,
+    "today": {
+      "wallM": 0.949,
+      "roofM": 0.565,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 0.563,
+      "roofM": 0.131,
+      "triangles": 412
+    },
+    "pastFootprintM": 2.6,
+    "pastSupportM": 0.067,
+    "pastSilentShare": 0
+  }
+}

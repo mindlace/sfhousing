@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "badde8f1-b405-4c8b-a8f8-97b32ee32f33",
+  "lots": ["5559009","5559020","5559021"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south awning thickness",
+      "value": "0.2 m at its outer edge",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "too thin to measure in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52097.273,23441.059],"angle":-17.2},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall parapet","levels":[{"z":0,"outline":[[-38.8,-19],[33,-19],[33,20.98],[-38.8,12]],"holes":[[[-38.5,-18.7],[-38.5,11.74],[32.7,20.64],[32.7,-18.7]]]},{"z":6.1}]},
+      {"name":"hall hipped roof","levels":[{"z":0,"outline":[[-23,-19],[33,-19],[33,20.98],[-23,13.97]]},{"z":5.4},{"z":7.6,"outline":[[-22,-13],[26,-13],[26,15],[-22,9.2]]},{"z":8.15,"outline":[[-17.1,-13],[-17,-13],[-17,9.8],[-17.1,9.8]]}]},
+      {"name":"west flat roof","levels":[{"z":0,"outline":[[-38.8,-19],[-18,-19],[-18,14.6],[-38.8,12]]},{"z":5.6},{"z":7.4,"outline":[[-38.8,-19],[-23,-19],[-23,13.97],[-38.8,12]]}]},
+      {"name":"west parapet","levels":[{"z":0,"outline":[[-38.8,-19],[-18,-19],[-18,-18.7],[-38.5,-18.7],[-38.5,11.74],[-18,14.3],[-18,14.6],[-38.8,12]]},{"z":8.2}]},
+      {"name":"annex","levels":[{"z":0,"outline":[[13,18],[23.5,19],[23.3,26.7],[12.6,25.6]]},{"z":3.8}]},
+      {"name":"low annex","levels":[{"z":0,"outline":[[23.3,19],[33,20.5],[32.7,26],[31.2,32.3],[25.6,31.6],[25.6,28.9],[24,28.7],[24,26]]},{"z":2.2}]},
+      {"name":"south awning","levels":[{"z":3.9,"rect":[-11.2,-21,7.8,-18.9]},{"z":4.1},{"z":5,"rect":[-11.2,-19,7.8,-18.9]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fca7c41aab149aa307d935f56e0c37dfec0e6d993404c33e33a599bf4ee11b9a",
+      "today": "29747790beb97afe5c3b3deaec2f42334f353ea3053df4a30c723b183e78a253",
+      "points": "272173dbd4feab51a06cb11440c1d9855dd0b95a83821ea0df4903b5a1e78e9f"
+    },
+    "points": 255486,
+    "today": {
+      "wallM": 0.448,
+      "roofM": 0.497,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.161,
+      "roofM": 0.186,
+      "triangles": 152
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

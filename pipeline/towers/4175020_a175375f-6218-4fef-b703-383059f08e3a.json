@@ -1,0 +1,105 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a175375f-6218-4fef-b703-383059f08e3a",
+  "lots": ["4175020","4175025","4175026"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
+  ],
+  "guesses": [
+    {
+      "what": "roof trusses",
+      "value": "filled plates 0.3 m thick",
+      "why": "the roof covering is gone in the points and the 2025 aerial; the trusses are open webs of thin steel, too fine to draw"
+    },
+    {
+      "what": "monitor and ridge frame",
+      "value": "closed",
+      "why": "open steel frames whose rafters and purlins stand close together; drawn as the form they make"
+    },
+    {
+      "what": "floors and machine deck",
+      "value": "solid to the ground",
+      "why": "the survey sees only their tops through the open roof"
+    },
+    {
+      "what": "purlins, the hipped frame at the south end and the props on the east side",
+      "value": "left out",
+      "why": "single thin steel members"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53747.469,24691.114],"angle":4.3},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall walls","levels":[{"z":0,"outline":[[-5.5,-59.2],[14.7,-59.2],[14.7,73.2],[-5.5,73.2]],"holes":[[[-4.2,-57.8],[13.5,-57.8],[13.5,72],[-4.2,72]]]},{"z":15.3}]},
+      {"name":"hall upper walls","levels":[{"z":15.3,"outline":[[-5.5,-59.2],[14.7,-59.2],[14.7,73.2],[-5.5,73.2]],"holes":[[[-5,-58.6],[14.1,-58.6],[14.1,72.4],[-5,72.4]]]},{"z":19.3}]},
+      {"name":"east parapet","box":[14.1,-59.2,19.3,14.7,19.9,19.9]},
+      {"name":"south parapet","box":[-5.5,-59.2,19.3,14.7,-58.6,19.9]},
+      {"name":"floor north","box":[-4.5,7.3,0,13.8,72.3,3.8]},
+      {"name":"floor middle","box":[-4.5,-6.2,0,1.5,7.5,3.8]},
+      {"name":"machine deck","box":[1.8,-52.1,0,11.6,-6.5,7.2]},
+      {"name":"bracing beam east 14.6","box":[14.4,-60.2,14.6,15.9,74.3,14.9]},
+      {"name":"bracing beam west 14.6","box":[-5.2,-58.9,14.6,-3.2,72.8,14.9]},
+      {"name":"bracing beam south 14.6","box":[-5.2,-60.2,14.6,14.6,-58.9,14.9]},
+      {"name":"bracing beam north 14.6","box":[-5.2,72.8,14.6,14.6,74.3,14.9]},
+      {"name":"bracing beam east 18.3","box":[14.4,-60.2,18.3,15.9,74.3,18.6]},
+      {"name":"bracing beam west 18.3","box":[-5.2,-58.9,18.3,-3.8,72.8,18.6]},
+      {"name":"bracing beam south 18.3","box":[-5.2,-60.2,18.3,14.6,-58.9,18.6]},
+      {"name":"bracing beam north 18.3","box":[-5.2,72.8,18.3,14.6,74.3,18.6]},
+      {"name":"roof truss 1","levels":[{"z":18.5,"rect":[-5.2,-53,14.3,-52.7]},{"z":19.3},{"z":23.1,"rect":[4.5,-53,4.6,-52.7]}]},
+      {"name":"roof truss 2","levels":[{"z":18.5,"rect":[-5.2,-47.809999999999995,14.3,-47.51]},{"z":19.3},{"z":23.1,"rect":[4.5,-47.809999999999995,4.6,-47.51]}]},
+      {"name":"roof truss 3","levels":[{"z":18.5,"rect":[-5.2,-42.629999999999995,14.3,-42.33]},{"z":19.3},{"z":23.1,"rect":[4.5,-42.629999999999995,4.6,-42.33]}]},
+      {"name":"roof truss 4","levels":[{"z":18.5,"rect":[-5.2,-37.449999999999996,14.3,-37.15]},{"z":19.3},{"z":23.1,"rect":[4.5,-37.449999999999996,4.6,-37.15]}]},
+      {"name":"roof truss 5","levels":[{"z":18.5,"rect":[-5.2,-32.26,14.3,-31.96]},{"z":19.3},{"z":23.1,"rect":[4.5,-32.26,4.6,-31.96]}]},
+      {"name":"roof truss 6","levels":[{"z":18.5,"rect":[-5.2,-27.08,14.3,-26.78]},{"z":19.3},{"z":23.1,"rect":[4.5,-27.08,4.6,-26.78]}]},
+      {"name":"roof truss 7","levels":[{"z":18.5,"rect":[-5.2,-21.889999999999997,14.3,-21.59]},{"z":19.3},{"z":23.1,"rect":[4.5,-21.889999999999997,4.6,-21.59]}]},
+      {"name":"roof truss 8","levels":[{"z":18.5,"rect":[-5.2,-16.709999999999997,14.3,-16.41]},{"z":19.3},{"z":23.1,"rect":[4.5,-16.709999999999997,4.6,-16.41]}]},
+      {"name":"roof truss 9","levels":[{"z":18.5,"rect":[-5.2,-11.52,14.3,-11.219999999999999]},{"z":19.3},{"z":23.1,"rect":[4.5,-11.52,4.6,-11.219999999999999]}]},
+      {"name":"roof truss 10","levels":[{"z":18.5,"rect":[-5.2,-6.340000000000001,14.3,-6.04]},{"z":19.3},{"z":23.1,"rect":[4.5,-6.340000000000001,4.6,-6.04]}]},
+      {"name":"roof truss 11","levels":[{"z":18.5,"rect":[-5.2,-1.15,14.3,-0.85]},{"z":19.3},{"z":23.1,"rect":[4.5,-1.15,4.6,-0.85]}]},
+      {"name":"roof truss 12","levels":[{"z":18.5,"rect":[-5.2,4.029999999999999,14.3,4.33]},{"z":19.3},{"z":23.1,"rect":[4.5,4.029999999999999,4.6,4.33]}]},
+      {"name":"roof truss 13","levels":[{"z":18.5,"rect":[-5.2,9.219999999999999,14.3,9.52]},{"z":19.3},{"z":23.1,"rect":[4.5,9.219999999999999,4.6,9.52]}]},
+      {"name":"roof truss 14","levels":[{"z":18.5,"rect":[-5.2,14.4,14.3,14.700000000000001]},{"z":19.3},{"z":23.1,"rect":[4.5,14.4,4.6,14.700000000000001]}]},
+      {"name":"roof truss 15","levels":[{"z":18.5,"rect":[-5.2,19.59,14.3,19.889999999999997]},{"z":19.3},{"z":23.1,"rect":[4.5,19.59,4.6,19.889999999999997]}]},
+      {"name":"roof truss 16","levels":[{"z":18.5,"rect":[-5.2,24.770000000000003,14.3,25.07]},{"z":19.3},{"z":23.1,"rect":[4.5,24.770000000000003,4.6,25.07]}]},
+      {"name":"roof truss 17","levels":[{"z":18.5,"rect":[-5.2,29.96,14.3,30.259999999999998]},{"z":19.3},{"z":23.1,"rect":[4.5,29.96,4.6,30.259999999999998]}]},
+      {"name":"roof truss 18","levels":[{"z":18.5,"rect":[-5.2,35.14,14.3,35.44]},{"z":19.3},{"z":23.1,"rect":[4.5,35.14,4.6,35.44]}]},
+      {"name":"roof truss 19","levels":[{"z":18.5,"rect":[-5.2,40.33,14.3,40.629999999999995]},{"z":19.3},{"z":23.1,"rect":[4.5,40.33,4.6,40.629999999999995]}]},
+      {"name":"roof truss 20","levels":[{"z":18.5,"rect":[-5.2,45.51,14.3,45.809999999999995]},{"z":19.3},{"z":23.1,"rect":[4.5,45.51,4.6,45.809999999999995]}]},
+      {"name":"roof truss 21","levels":[{"z":18.5,"rect":[-5.2,50.7,14.3,51]},{"z":19.3},{"z":23.1,"rect":[4.5,50.7,4.6,51]}]},
+      {"name":"roof truss 22","levels":[{"z":18.5,"rect":[-5.2,55.88,14.3,56.18]},{"z":19.3},{"z":23.1,"rect":[4.5,55.88,4.6,56.18]}]},
+      {"name":"roof truss 23","levels":[{"z":18.5,"rect":[-5.2,61.07,14.3,61.37]},{"z":19.3},{"z":23.1,"rect":[4.5,61.07,4.6,61.37]}]},
+      {"name":"north gable","levels":[{"z":19,"rect":[-5.5,72.4,14.7,73.2]},{"z":19.3},{"z":23.4,"rect":[4.5,72.4,4.6,73.2]}]},
+      {"name":"ridge roof frame","levels":[{"z":22,"rect":[1.7,19.9,7.4,61.3]},{"z":22.2},{"z":23.5,"rect":[4.5,19.9,4.6,61.3]}]},
+      {"name":"monitor","levels":[{"z":22.4,"rect":[2.3,-47.8,6.9,19.7]},{"z":23.9},{"z":24.6,"rect":[4.5,-47.8,4.6,19.7]}]},
+      {"name":"annex","box":[-18.3,-59.2,0,-5.3,17.4,20]},
+      {"name":"annex west parapet","box":[-18.3,-59.2,19.8,-17.9,17.4,21.1]},
+      {"name":"annex north parapet","box":[-18.3,17,19.8,-5.5,17.4,21.1]},
+      {"name":"annex south parapet","box":[-18.3,-59.2,19.8,-5.5,-58.8,21.1]},
+      {"name":"annex penthouse","box":[-9.3,-52.6,19.8,-5.4,-46.6,22.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "51e0d2cf48a5837f6bfd10149a216053deae689652b67b1b73522ab279d57b2c",
+      "today": "3066dedc414ba011be5af3d0a8aa72cd9cc5fd5866c957185306490d0f92ca8b",
+      "points": "fdfb7b29c6b8751b289a9baab5a0329da94cbd9890485d63760b521709338ac5"
+    },
+    "points": 584283,
+    "today": {
+      "wallM": 1.248,
+      "roofM": 1.087,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 0.32,
+      "roofM": 0.404,
+      "triangles": 1362
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.169,
+    "pastSilentShare": 0
+  }
+}

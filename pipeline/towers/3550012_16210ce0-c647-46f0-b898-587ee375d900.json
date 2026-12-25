@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "16210ce0-c647-46f0-b898-587ee375d900",
+  "lots": ["3550012","3550021"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side and rear walls",
+      "value": "straight to the ground",
+      "why": "they stand against the neighbours and no points reach them"
+    },
+    {
+      "what": "clerestory below each raised roof edge",
+      "value": "closed and upright",
+      "why": "the points show the raised edge and the lower slope, not the glazing"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51157.351,26045.482],"angle":4.3},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"south gable","levels":[{"z":0,"rect":[-24.8,-12.8,24.1,0.2]},{"z":4},{"z":6.59,"rect":[-24.8,-6.4,24.1,-6.300000000000001]}]},
+      {"name":"south monitor","levels":[{"z":0,"rect":[-18.8,-12.8,18.3,-3.2]},{"z":4},{"z":7.85,"rect":[-18.8,-3.3000000000000003,18.3,-3.2]}]},
+      {"name":"north gable","levels":[{"z":0,"rect":[-24.8,0.2,24.1,13.4]},{"z":3.9},{"z":6.58,"rect":[-24.8,6.7,24.1,6.8]}]},
+      {"name":"north monitor","levels":[{"z":0,"rect":[-18.8,0.2,18.3,9.4]},{"z":3.9},{"z":7.65,"rect":[-18.8,9.3,18.3,9.4]}]},
+      {"name":"street parapet","box":[-24.8,13.3,0,24.1,13.6,4.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ba43a47fbbb617ae6bac11d1146d81c2b7bcb02310214151ef9093122a8f8035",
+      "today": "b8e30aacd37edaad1365cfda0b8fdfc3652a6b6bc48e8258f86e252041d30e9d",
+      "points": "c3977d0ee9d61e22f2030d410a57a6e9c0b8b445cb720d8dc63d2ce6d91adb88"
+    },
+    "points": 89750,
+    "today": {
+      "wallM": 0.414,
+      "roofM": 0.889,
+      "triangles": 332
+    },
+    "model": {
+      "wallM": 0.279,
+      "roofM": 0.373,
+      "triangles": 88
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

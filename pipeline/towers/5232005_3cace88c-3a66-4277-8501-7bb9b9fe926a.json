@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3cace88c-3a66-4277-8501-7bb9b9fe926a",
+  "lots": ["5232005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "closed south end",
+      "value": "a wall at y -21.9",
+      "why": "the lower shed beyond it is a separate building and hides the wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53040.646,23418.27],"angle":-34.2},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"rect":[-9,-21.9,9.4,12.1]},{"z":6.95},{"z":7.8,"rect":[0.15000000000000002,-21.9,0.25,12.1]}]},
+      {"name":"north hall","levels":[{"z":0,"rect":[-9,12.1,10.5,19.8]},{"z":7.05},{"z":7.95,"rect":[0.15000000000000002,12.1,0.25,19.8]}]},
+      {"name":"north end","levels":[{"z":0,"rect":[-2.6,19.8,10.5,23.3]},{"z":7.05},{"z":7.7,"rect":[-2.6,19.8,3.1,23.3]},{"z":7.95,"rect":[0.15,19.8,0.25,23.3]}]},
+      {"name":"north tab","box":[-2.6,23.2,0,1,24.2,7.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ef0f4fc9d6a6614f2a714593321b9ec49ed3fedc46a3dd3dc745c36dc264042b",
+      "today": "f4490180e2b122f66c18057df9ede1ca73f8c99da213ffd170cde6b531a4d206",
+      "points": "3e26bca2544f305f93e1d795ff735908081023e9a177b2510d28febb95d895e6"
+    },
+    "points": 90239,
+    "today": {
+      "wallM": 0.552,
+      "roofM": 0.085,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.208,
+      "roofM": 0.061,
+      "triangles": 72
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

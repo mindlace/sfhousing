@@ -1,0 +1,40 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bf5ec652-bef1-4174-a11d-6eee64f33eb4",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[56048.177,21481.764],"angle":16.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"middle bay","levels":[{"z":0,"rect":[-46.3,-6,51.3,9.95]},{"z":13.55,"rect":[-46.3,-6,51.3,9.95]},{"z":13.85,"rect":[-46.3,1.95,51.3,2.05]}]},
+      {"name":"south aisle","levels":[{"z":0,"rect":[-46.3,-21.4,51.3,-5]},{"z":10.85,"rect":[-46.3,-21.4,51.3,-5]},{"z":11.3,"rect":[-46.3,-5.1,51.3,-5]}]},
+      {"name":"north aisle","levels":[{"z":0,"rect":[-48.3,9.9,51.3,25.4]},{"z":10.85,"rect":[-48.3,9.9,51.3,25.4]},{"z":11.3,"rect":[-48.3,9.9,51.3,10]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "29aebcc6fa0846e170861fdccb9fde7e6956f92fae9a7e37c8d6d1c37338c7ef",
+      "today": "9be5867a22356a49290d1b6c0cd7011b460ed937b86328fcc4cbd64d48161b2c",
+      "points": "30987369045bd15f0a9a26111542a79ebe784fe9589c52859fab1bbba8e57f8a"
+    },
+    "points": 508412,
+    "today": {
+      "wallM": 0.683,
+      "roofM": 0.223,
+      "triangles": 2990
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.113,
+      "triangles": 48
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a2bcdab7-e397-4375-96b2-563ba22ba7f7",
+  "lots": ["3788009A","3788010","3788074"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "straight down from the parapets",
+      "why": "The neighbours stand against both long sides, so no points show them."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53096.331,27330.819],"angle":45},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-13.4,-37.6,13.3,38.6]},{"z":8.95}]},
+      {"name":"west parapet","box":[-13.4,-37.6,8,-12.9,38.6,10.4]},
+      {"name":"south parapet","box":[-13.4,-37.6,8,13.3,-37,9.9]},
+      {"name":"south parapet, west end","box":[-13.4,-37.6,8,-9.6,-37,10.7]},
+      {"name":"south parapet, east end","box":[10,-37.6,8,13.3,-37,10.7]},
+      {"name":"north parapet","box":[-13.4,38.2,8,6.6,38.6,9.9]},
+      {"name":"stair head","levels":[{"z":8,"outline":[[11.3,-31],[13.3,-31],[13.3,-24.7],[11.3,-24.7]]},{"z":9.05},{"z":11.6,"outline":[[11.3,-27.2],[13.3,-27.2],[13.3,-24.7],[11.3,-24.7]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "03369c1b8f371b31f9ef35a8bdee857b7e7ad26ba0374e478be061d87439ba61",
+      "today": "b4c886154d291c6864fc0fb726e23fa3a373a4f629390440dfbe812af9ec632f",
+      "points": "cd2daaaa02e29486793c860c2b54688bd24ddd8615a8fde8678a54d993f22f05"
+    },
+    "points": 157528,
+    "today": {
+      "wallM": 0.846,
+      "roofM": 0.249,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.233,
+      "roofM": 0.149,
+      "triangles": 76
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.103,
+    "pastSilentShare": 0.28
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7ce3f6e1-6942-4c56-8018-cc738f1c8633",
+  "lots": ["4245001","4245002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the east roofs",
+      "value": "drawn at the roof edge",
+      "why": "the points show the roofs and few walls; the low roofs may be open sheds"
+    },
+    {
+      "what": "east end of the north-east lean-to",
+      "value": "x 12.4",
+      "why": "the same low roof runs on east past the mapped footprint; it is cut in line with the south-east eave"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53503.746,24362.814],"angle":4.5},
+  "pastFootprintM": 1.7,
+  "shape": {
+    "solids": [
+      {"name":"south block","levels":[{"z":0,"outline":[[-8.75,-33.5],[-0.4,-33.5],[-0.4,-18.6],[-8.75,-18.6]]},{"z":6.6}]},
+      {"name":"long gable","levels":[{"z":0,"outline":[[-9.2,-18.9],[3.1,-18.9],[3.1,26.7],[-9.2,26.7]]},{"z":4.48},{"z":6.05,"outline":[[-9.2,-18.9],[-2.27,-18.9],[-2.27,26.7],[-9.2,26.7]]},{"z":7.05,"outline":[[-5.7,-18.9],[-5.6,-18.9],[-5.6,26.7],[-5.7,26.7]]}]},
+      {"name":"raised gable","levels":[{"z":0,"outline":[[-9.6,-18.8],[-1.5,-18.8],[-1.5,12.7],[-9.6,12.7]]},{"z":8.05},{"z":9.32,"outline":[[-5.7,-18.8],[-5.6,-18.8],[-5.6,12.7],[-5.7,12.7]]}]},
+      {"name":"east lean-to","levels":[{"z":0,"outline":[[3,-18.9],[10.8,-18.9],[10.8,19.7],[3,19.7]]},{"z":4.12},{"z":4.48,"outline":[[3,-18.9],[3.1,-18.9],[3.1,19.7],[3,19.7]]}]},
+      {"name":"south-east eave","levels":[{"z":0,"outline":[[10.6,-18.9],[12.3,-18.9],[12.3,3],[10.6,3]]},{"z":3.65}]},
+      {"name":"north slope","levels":[{"z":0,"outline":[[3,19.5],[11.2,19.5],[11.2,23.7],[3,23.7]]},{"z":2.9},{"z":4.12,"outline":[[3,19.5],[11.2,19.5],[11.2,19.7],[3,19.7]]}]},
+      {"name":"north-east lean-to","levels":[{"z":0,"outline":[[10.6,11.2],[12.4,11.2],[12.4,17.9],[10.6,17.9]]},{"z":3.76}]},
+      {"name":"north-east slope","levels":[{"z":0,"outline":[[10.6,17.7],[12.4,17.7],[12.4,23.9],[10.6,23.9]]},{"z":2.7},{"z":3.6,"outline":[[10.6,17.7],[12.4,17.7],[12.4,19.6],[10.6,19.6]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "479dd2ff74f41a6d70308c5b97ee50b8980652886305b057b359c3838e5887a3",
+      "today": "8ea97e667d835ba04962c4b3679d526b98a7d90f7dd7a19ede3a3ffc0ce0e693",
+      "points": "296fe2063c137871be9feab111eb7a14c700b8b5eccf915460d26d0ea63efc79"
+    },
+    "points": 84309,
+    "today": {
+      "wallM": 0.491,
+      "roofM": 0.134,
+      "triangles": 324
+    },
+    "model": {
+      "wallM": 0.709,
+      "roofM": 0.162,
+      "triangles": 170
+    },
+    "pastFootprintM": 1.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

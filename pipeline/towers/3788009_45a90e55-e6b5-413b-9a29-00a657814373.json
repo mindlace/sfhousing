@@ -1,0 +1,39 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "45a90e55-e6b5-413b-9a29-00a657814373",
+  "lots": ["3788009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[53136.612,27350.099],"angle":44.9},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"high bay, shed roof","levels":[{"z":0,"outline":[[-10.2,-22.9],[-3.05,-22.9],[-3.05,22.35],[-10.2,22.35]]},{"z":12.65},{"z":13.62,"outline":[[-10.2,-22.9],[-7.75,-22.9],[-7.75,22.35],[-10.2,22.35]]},{"z":14.23,"outline":[[-10.2,-22.9],[-10.1,-22.9],[-10.1,22.35],[-10.2,22.35]]}]},
+      {"name":"low bay, shed roof","levels":[{"z":0,"outline":[[-3.4,-22.9],[10.3,-22.9],[10.3,22.35],[-3.4,22.35]]},{"z":6.95},{"z":8.5,"outline":[[-3.4,-22.9],[3.75,-22.9],[3.75,22.35],[-3.4,22.35]]},{"z":10.29,"outline":[[-3.4,-22.9],[-3.3,-22.9],[-3.3,22.35],[-3.4,22.35]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a5dc36810b4bfd4f084400d646efd1784bd04bbff1496ed35e4bd9712817052f",
+      "today": "6b6d016bc7eef9c9c839737ce580168f37d4f145df0a31d73ce8be5110f73f42",
+      "points": "8ec344e3c8c23072ba519834b8b9d802d07dd49a21a93d95078bee7eed7867e7"
+    },
+    "points": 63052,
+    "today": {
+      "wallM": 0.363,
+      "roofM": 0.058,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.156,
+      "roofM": 0.043,
+      "triangles": 32
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

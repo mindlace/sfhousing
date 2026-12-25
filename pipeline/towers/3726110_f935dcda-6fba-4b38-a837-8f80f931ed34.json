@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f935dcda-6fba-4b38-a837-8f80f931ed34",
+  "lots": ["3726110","3726111","3726152"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lower side walls",
+      "value": "straight down from the parapets",
+      "why": "the neighbours hide them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51617.746,27369.474],"angle":44.9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"house","levels":[{"z":0,"rect":[-3.95,-25.1,3.95,24]},{"z":11}]},
+      {"name":"west parapet","box":[-3.95,-25.1,0,-3.45,24,11.7]},
+      {"name":"east parapet","box":[3.45,-25.1,0,3.95,24,11.7]},
+      {"name":"south parapet","box":[-3.95,-25.1,0,3.95,-24.6,11.7]},
+      {"name":"north parapet","box":[-3.95,23.4,0,3.95,24,12.4]},
+      {"name":"stair house","box":[-0.8,20,11,0.8,22.9,12.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1855ebbeb4501d72a08987d65b3524971ca981602c31a8744f34e764b6aca87b",
+      "today": "15b1a80f3574759f0f7e06d7492b35a964a325a43aabcee386618ebf51f622cc",
+      "points": "00f04cd491d84da6e220e72dc3b4a5a517017701f4b722ebd46d5697b1c0c39c"
+    },
+    "points": 53491,
+    "today": {
+      "wallM": 0.493,
+      "roofM": 0.245,
+      "triangles": 306
+    },
+    "model": {
+      "wallM": 0.283,
+      "roofM": 0.338,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

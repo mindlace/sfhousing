@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5061336d-85fe-4816-b7d1-ff331066df57",
+  "lots": ["4170009"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "party walls",
+      "value": "at the parapets",
+      "why": "units stand against three sides, so no wall points reach them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53285.2,24660.6],"angle":4.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-11.95,-20,11.9,19.6]},{"z":6.95},{"z":7.35,"rect":[-11.2,-16.7,11.2,16.4]},{"z":7.67,"rect":[-9.6,-14.9,9.6,14.5]},{"z":7.8,"rect":[-6,-13.9,6,13.8]},{"z":7.9,"rect":[-1,-13.5,1,13.5]}]},
+      {"name":"parapet","levels":[{"z":0,"rect":[-11.95,-20,11.9,19.6],"holes":[[[-11.55,-19.7],[-11.55,19.2],[11.5,19.2],[11.5,-19.7]]]},{"z":8.08}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7a2284c43f42b89bec4b994629f9444cff384696f25333f81334516925ef93c5",
+      "today": "6ae7944c7891530fb243de4a5b9bafeed63ef4c2cfba306cfcce52ec93049f23",
+      "points": "8e81d3de43f991ac5609c6903e3f93152c1520afc5901c24e15bd6b82147a88d"
+    },
+    "points": 90025,
+    "today": {
+      "wallM": 0.114,
+      "roofM": 0.205,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.087,
+      "roofM": 0.076,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

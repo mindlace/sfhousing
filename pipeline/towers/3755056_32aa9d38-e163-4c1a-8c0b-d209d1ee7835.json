@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "32aa9d38-e163-4c1a-8c0b-d209d1ee7835",
+  "lots": ["3755056","3755256"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show only its top line"
+    },
+    {
+      "what": "walls against the neighbour",
+      "value": "straight, under the parapet",
+      "why": "the party walls are hidden from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51576.472,26781.321],"angle":-45},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-25.6,-34.6],[0.7,-34.6],[0.7,2],[42.9,2],[42.9,21.3],[-25.6,21.3]]},{"z":9.5}]},
+      {"name":"parapet","levels":[{"z":9,"outline":[[-25.6,-34.6],[0.7,-34.6],[0.7,2],[42.9,2],[42.9,21.3],[-25.6,21.3]],"holes":[[[-25.2,-34.2],[0.3,-34.2],[0.3,4.9],[-25.2,4.9]],[[-25.2,5.3],[0.3,5.3],[0.3,20.9],[-25.2,20.9]],[[0.7,2.4],[42.5,2.4],[42.5,20.9],[0.7,20.9]]]},{"z":10.45}]},
+      {"name":"corner roof","box":[-25.4,5.1,9,0.5,21.1,9.85]},
+      {"name":"sawtooth 1","levels":[{"z":9,"rect":[-10.2,-26.4,-7.9,-7.7]},{"z":9.5},{"z":10.8,"rect":[-10.2,-26.4,-10.1,-7.7]}]},
+      {"name":"sawtooth 2","levels":[{"z":9,"rect":[-3.6,-26.4,-1.3,-7.7]},{"z":9.5},{"z":10.8,"rect":[-3.6,-26.4,-3.5,-7.7]}]},
+      {"name":"lift house","box":[6.3,2,9,13.3,5.3,12.1]},
+      {"name":"street stair house","box":[-25.6,2,9,-22.2,5.3,12.85]},
+      {"name":"stair house","levels":[{"z":9,"outline":[[-7.1,-32.5],[0,-32.5],[0,-27],[-1.2,-27],[-1.2,-30.8],[-4,-30.8],[-4,-29.8],[-7.1,-29.8]]},{"z":11.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "06ec5d6649bef3c410b8f4e6af05ab748f47da42bf17565958f4ed9421c6af6e",
+      "today": "a1740d8ef5df7f0546fef4cabbb069ec7ecf2818424807300d2f3c032917d9e3",
+      "points": "3eb18a11a8e0310f9f12485a525168e870a5adee1cc73079ff3735c7ab3b2c24"
+    },
+    "points": 219736,
+    "today": {
+      "wallM": 0.22,
+      "roofM": 0.376,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.157,
+      "roofM": 0.106,
+      "triangles": 178
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

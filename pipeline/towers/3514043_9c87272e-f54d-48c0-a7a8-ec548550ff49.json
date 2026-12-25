@@ -1,0 +1,99 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9c87272e-f54d-48c0-a7a8-ec548550ff49",
+  "lots": ["3514043","3514045"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
+  ],
+  "guesses": [
+    {
+      "what": "ground floor under the roof",
+      "value": "solid",
+      "why": "points do not show which bays are open"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.5 m",
+      "why": "points show mostly its top"
+    },
+    {
+      "what": "cupola shaft and lantern",
+      "value": "solid",
+      "why": "points show only posts and roofs"
+    },
+    {
+      "what": "cupola eaves",
+      "value": "0.2 m thick",
+      "why": "points show only the roof tops"
+    },
+    {
+      "what": "court beams depth",
+      "value": "0.6 to 0.7 m",
+      "why": "points show mostly the tops"
+    },
+    {
+      "what": "entrance sign",
+      "value": "solid, carried down to the canopy",
+      "why": "points show its two faces, the frame between them and a few struts under it"
+    },
+    {
+      "what": "entrance canopy",
+      "value": "solid, 0.85 m deep, down into the hall roof",
+      "why": "points show mostly its top, and little under the sign"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50755.402,26454.891],"angle":14.1},
+  "pastFootprintM": 4.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-26.7,-0.9],[-15.7,-9.2],[-13.4,-6.9],[-9.3,-7.9],[8.9,-23.3],[2.5,-30.8],[14.2,-39.5],[14.6,20.4],[0.7,31.4]],"holes":[[[11.6,10.7],[11.04,7.91],[9.46,5.54],[7.09,3.96],[4.3,3.4],[1.51,3.96],[-0.86,5.54],[-2.44,7.91],[-3,10.7],[-2.44,13.49],[-0.86,15.86],[1.51,17.44],[4.3,18],[7.09,17.44],[9.46,15.86],[11.04,13.49]],[[-2.1,-2.1],[2.2,-5.8],[-1.6,-9.9],[-6,-6.2]]]},{"z":6.2}]},
+      {"name":"west wing","levels":[{"z":0,"outline":[[-26.7,-0.9],[-15.7,-9.2],[-12.5,-4.4],[-23.2,3.3]]},{"z":6.75}]},
+      {"name":"south low roof","levels":[{"z":0,"outline":[[-4,-38.3],[-1.49,-39.7],[0.8,-39.2],[0.82,-37.7],[10.1,-38],[13.9,-39.4],[2.5,-30.8]]},{"z":3.2}]},
+      {"name":"south parapet","levels":[{"z":0,"outline":[[2.5,-30.8],[14.2,-39.5],[14.2,-39],[2.8,-30.5]]},{"z":6.9}]},
+      {"name":"yard parapet","levels":[{"z":0,"outline":[[2.5,-30.8],[2.9,-30.9],[9.3,-23.6],[8.9,-23.3]]},{"z":6.9}]},
+      {"name":"street parapet","box":[13.9,-39,0,14.35,-14.5,6.9]},
+      {"name":"door canopy","levels":[{"z":3.3,"outline":[[-13.4,-8.4],[-9.5,-9.3],[-9.3,-7.9],[-13.4,-6.9]]},{"z":3.8}]},
+      {"name":"cupola shaft","levels":[{"z":0,"outline":[[5.2,23.7],[7.1,25.6],[5.2,27.5],[3.3,25.6]]},{"z":11}]},
+      {"name":"cupola lower roof","levels":[{"z":11,"outline":[[5.2,23],[7.8,25.6],[5.2,28.2],[2.6,25.6]]},{"z":11.2},{"z":12.4,"outline":[[5.2,24.3],[6.5,25.6],[5.2,26.9],[3.9,25.6]]}]},
+      {"name":"cupola lantern","levels":[{"z":12,"outline":[[5.2,24.4],[6.4,25.6],[5.2,26.8],[4,25.6]]},{"z":14}]},
+      {"name":"cupola upper roof","levels":[{"z":13.9,"outline":[[5.2,23.9],[6.9,25.6],[5.2,27.3],[3.5,25.6]]},{"z":14.1},{"z":15.1,"outline":[[5.2,25.5],[5.3,25.6],[5.2,25.7],[5.1,25.6]]}]},
+      {"name":"round court main beam","levels":[{"z":5.2,"outline":[[-2.39,14.67],[9.91,4.72],[10.29,5.18],[-2.01,15.13]]},{"z":5.9}]},
+      {"name":"round court beam 2","levels":[{"z":5.2,"outline":[[0.81,3.71],[9.31,16.46],[8.89,16.74],[0.39,3.99]]},{"z":5.9}]},
+      {"name":"round court beam 3","levels":[{"z":5.2,"outline":[[2.49,3.44],[11.19,14.24],[10.81,14.56],[2.11,3.76]]},{"z":5.9}]},
+      {"name":"round court tie 1","levels":[{"z":5.2,"outline":[[-1.2,5.8],[-1.2,15.4],[-1.6,15.4],[-1.6,5.8]]},{"z":5.8}]},
+      {"name":"round court tie 2","levels":[{"z":5.2,"outline":[[-1.54,13.51],[7.66,16.31],[7.54,16.69],[-1.66,13.89]]},{"z":5.8}]},
+      {"name":"small court beam 1","levels":[{"z":5.2,"outline":[[-2.45,-1.92],[-1.85,-10.22],[-1.35,-10.18],[-1.95,-1.88]]},{"z":5.9}]},
+      {"name":"small court beam 2","levels":[{"z":5.2,"outline":[[-1.4,-6.75],[0.8,-3.85],[0.4,-3.55],[-1.8,-6.45]]},{"z":5.9}]},
+      {"name":"roof plant","levels":[{"z":6,"outline":[[-13.28,0.38],[-11.58,2.38],[-13.02,3.62],[-14.72,1.62]]},{"z":7.6}]},
+      {"name":"roof skylight","levels":[{"z":6,"outline":[[-8.8,-1.7],[-6.6,0.4],[-8.8,2.5],[-11,0.4]]},{"z":6.4},{"z":7.4,"outline":[[-8.8,0.3],[-8.7,0.4],[-8.8,0.5],[-8.9,0.4]]}]},
+      {"name":"entrance post","levels":[{"z":0,"outline":[[11.46,25.21],[12.25,25.32],[12.15,26.06],[11.36,25.95]]},{"z":6.3}]},
+      {"name":"entrance canopy","levels":[{"z":6,"outline":[[8.54,23.21],[15.19,24.09],[14.7,27.76],[8.06,26.88]]},{"z":6.85}]},
+      {"name":"entrance sign","levels":[{"z":6.7,"outline":[[8.65,24.29],[14.9,25.11],[14.69,26.7],[8.45,25.87]]},{"z":10.6}]},
+      {"name":"sign south face","levels":[{"z":10.4,"outline":[[8.65,24.29],[14.9,25.11],[14.85,25.51],[8.6,24.68]]},{"z":11.5}]},
+      {"name":"sign north face","levels":[{"z":10.4,"outline":[[8.5,25.48],[14.74,26.3],[14.69,26.7],[8.45,25.87]]},{"z":11.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fa51148b3008065910bbd67ed2f27b831203385af3ce6a09e12d6bb2d3332c5f",
+      "today": "c521e30437f39d9d464d23fd5698470bcffdb1dd95201dbdc4c0fbf7dcf65e3d",
+      "points": "4cc1d9569f111cf09d97762580388626b50eb44cc2b36ab050a48a4faac0cebf"
+    },
+    "points": 173384,
+    "today": {
+      "wallM": 1.357,
+      "roofM": 0.468,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.479,
+      "roofM": 0.311,
+      "triangles": 642
+    },
+    "pastFootprintM": 4.9,
+    "pastSupportM": 0.152,
+    "pastSilentShare": 0
+  }
+}

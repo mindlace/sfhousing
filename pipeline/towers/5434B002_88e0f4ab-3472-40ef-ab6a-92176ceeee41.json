@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "88e0f4ab-3472-40ef-ab6a-92176ceeee41",
+  "lots": ["5434B002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.2 to 0.3 m",
+      "why": "the points show the tops and not the undersides"
+    },
+    {
+      "what": "lean-to walls",
+      "value": "solid to the ground",
+      "why": "the points show the roof and only a few returns below it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52494.2,21575.871],"angle":-16},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"north hall","box":[-9.1,-7,0,9.3,42,7]},
+      {"name":"north hall roof","levels":[{"z":6.9,"rect":[-9.5,-7.3,9.6,42.3]},{"z":7.1},{"z":7.5,"rect":[-3.4,-7.3,3.5,42.3]}]},
+      {"name":"monitor","box":[-3.4,-7.3,7,3.5,42.3,9.75]},
+      {"name":"south hall","box":[-9.1,-38.9,0,9.3,-6.5,5.6]},
+      {"name":"south hall roof","box":[-9.6,-39.2,5.4,9.6,-6.5,5.7]},
+      {"name":"west lean-to","box":[-9.6,-42.7,0,-4.3,-38.8,3.6]},
+      {"name":"east lean-to","box":[-3.1,-42.7,0,9.2,-38.8,3.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "56c1c5cb001fca7bc26e6064884d28e86c2cd63062a37e11cdb6ca203a258949",
+      "today": "4722c639dfa59fab72ebc1fc3c4feda00a3e17bab8f79f76d7737ee22b843362",
+      "points": "f46d9736ea740453d26faabf9a033205935a6e1b9b0358c7b6aaca80b8accf4f"
+    },
+    "points": 121210,
+    "today": {
+      "wallM": 0.32,
+      "roofM": 0.487,
+      "triangles": 470
+    },
+    "model": {
+      "wallM": 0.142,
+      "roofM": 0.051,
+      "triangles": 112
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

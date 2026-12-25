@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3e47019a-7065-498f-ae70-ac4f27a6d881",
+  "lots": ["4850027","4850028"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east party wall",
+      "value": "solid from the ground, 0.7 m thick",
+      "why": "the points show only its top, against the taller building beside it"
+    },
+    {
+      "what": "side walls",
+      "value": "at the footprint line",
+      "why": "they stand against the next buildings"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53361.21,21124.715],"angle":-35.6},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.5,-11.6,14.4,13.6]},{"z":4.45},{"z":5.07,"rect":[-0.4,-11.6,-0.3,13.6]}]},
+      {"name":"raised north roof","levels":[{"z":0,"outline":[[-15.5,6.8],[-0.35,5.1],[14.4,6.8],[14.4,13.6],[-15.5,13.6]]},{"z":4.45},{"z":6.6,"outline":[[-15.5,13.4],[-0.35,11.6],[14.4,13.4],[14.4,13.6],[-15.5,13.6]]},{"z":7.2,"outline":[[-1,13.4],[-0.35,13.3],[0.3,13.4],[0.3,13.6],[-1,13.6]]}]},
+      {"name":"southeast wing","levels":[{"z":0,"rect":[8,-17.2,14.4,-11.6]},{"z":4.43},{"z":4.72,"rect":[8,-17.2,8.1,-11.6]}]},
+      {"name":"southwest wing","box":[-15.5,-14.7,0,-9.4,-11.6,4.1]},
+      {"name":"east party wall","box":[14.4,-17.2,0,15.1,13.5,8.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "15e1816a44854f613360d79c7df9177863fe8b8bc134cdf6ef866db506316c03",
+      "today": "c0984a1129126f8795c0ebb3f787469106e635ecb2c4da32e4548e87e03d9e65",
+      "points": "dbdc50c7cc4486c0bb3feb80a75f4e2bf7bf896507f8795db914eb7dd177e287"
+    },
+    "points": 82508,
+    "today": {
+      "wallM": 0.192,
+      "roofM": 0.163,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.11,
+      "triangles": 90
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

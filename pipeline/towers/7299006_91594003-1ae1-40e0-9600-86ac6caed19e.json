@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "91594003-1ae1-40e0-9600-86ac6caed19e",
+  "lots": ["7299006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "base end walls",
+      "value": "y -37.3 and 37.3",
+      "why": "Few points on the ends under the podium slab"
+    },
+    {
+      "what": "window line and slab undersides",
+      "value": "windows 0.9 m behind the sills; slab undersides at 7.5, 33.9 and 42 m",
+      "why": "Glass and undersides return almost no points; taken from the lowest points on each edge"
+    },
+    {
+      "what": "walls of the top floor and machine room below their edges",
+      "value": "top floor flush with its parapet; machine room 1 m or more behind its edge",
+      "why": "The walls under the edges are hidden from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45626.784,21109.38],"angle":-2.5},
+  "pastFootprintM": 2.4,
+  "shape": {
+    "solids": [
+      {"name":"base","box":[-10.6,-37.3,0,11.7,37.3,8]},
+      {"name":"podium slab","box":[-11.8,-38,7.5,12.9,38.4,8.8]},
+      {"name":"floors","levels":[{"z":8,"rect":[-9.7,-36,11,36.7]},{"z":12.9},{"z":12.9,"rect":[-10.6,-36,11.9,36.7]},{"z":13.8,"rect":[-10.6,-36,11.9,36.7]},{"z":14.8,"rect":[-9.7,-36,11,36.7]},{"z":17},{"z":17,"rect":[-10.6,-36,11.9,36.7]},{"z":17.9,"rect":[-10.6,-36,11.9,36.7]},{"z":18.9,"rect":[-9.7,-36,11,36.7]},{"z":21.1},{"z":21.1,"rect":[-10.6,-36,11.9,36.7]},{"z":22,"rect":[-10.6,-36,11.9,36.7]},{"z":23,"rect":[-9.7,-36,11,36.7]},{"z":25.2},{"z":25.2,"rect":[-10.6,-36,11.9,36.7]},{"z":26.1,"rect":[-10.6,-36,11.9,36.7]},{"z":27.1,"rect":[-9.7,-36,11,36.7]},{"z":29.2},{"z":29.2,"rect":[-10.6,-36,11.9,36.7]},{"z":30.1,"rect":[-10.6,-36,11.9,36.7]},{"z":31.1,"rect":[-9.7,-36,11,36.7]},{"z":34.5}]},
+      {"name":"south end wall west","box":[-10.9,-36.8,12.7,-0.7,-35.6,34.5]},
+      {"name":"south end wall east","box":[2.1,-36.8,12.7,12.2,-35.6,34.5]},
+      {"name":"north end wall west","box":[-10.9,36.3,12.7,-0.7,37.6,34.5]},
+      {"name":"north end wall east","box":[2.1,36.3,12.7,12.2,37.6,34.5]},
+      {"name":"terrace","levels":[{"z":33.9,"outline":[[-11.5,-36.8],[-0.7,-36.8],[-0.7,-36],[2.1,-36],[2.1,-36.8],[12.7,-36.8],[12.7,37.6],[2.1,37.6],[2.1,36.7],[-0.7,36.7],[-0.7,37.6],[-11.5,37.6]]},{"z":35.2},{"z":35.2,"outline":[[-11.5,-36.8],[-0.7,-36.8],[-0.7,-36],[2.1,-36],[2.1,-36.8],[12.7,-36.8],[12.7,37.6],[2.1,37.6],[2.1,36.7],[-0.7,36.7],[-0.7,37.6],[-11.5,37.6]],"holes":[[[-11.1,-35.6],[12.3,-35.6],[12.3,36.3],[-11.1,36.3]]]},{"z":36.3}]},
+      {"name":"top floor","levels":[{"z":34.5,"outline":[[-8.6,-35.6],[9.8,-35.6],[9.8,36.3],[-8.6,36.3]]},{"z":37.2},{"z":37.2,"outline":[[-8.6,-35.6],[9.8,-35.6],[9.8,36.3],[-8.6,36.3]],"holes":[[[3.2,31.2],[7.6,31.2],[7.6,34.8],[3.2,34.8]]]},{"z":39},{"z":39,"outline":[[-8.6,-35.6],[9.8,-35.6],[9.8,36.3],[-8.6,36.3]],"holes":[[[-8.1,-35.1],[9.3,-35.1],[9.3,35.8],[-8.1,35.8]]]},{"z":40}]},
+      {"name":"machine room","box":[-8.2,-6.7,35,11,7.5,42.5]},
+      {"name":"machine room top","levels":[{"z":42,"outline":[[-9.6,-7.1],[12,-7.1],[12,7.9],[-9.6,7.9]]},{"z":42.6},{"z":42.6,"outline":[[-9.6,-7.1],[12,-7.1],[12,7.9],[-9.6,7.9]],"holes":[[[-9.2,-6.7],[-4.4,-6.7],[-4.4,7.5],[-9.2,7.5]]]},{"z":43.9}]},
+      {"name":"machine room hatch","box":[-4.4,-3.6,43,2.7,4.2,44.5]},
+      {"name":"north plant","box":[-5,20.3,38.5,3.6,30,40.9]},
+      {"name":"south plant","box":[-5,-30.3,38.5,3.6,-20.5,40.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "afe4c08348a7d54c90ca8e79c956a279ebaa054d08b9ba6b8c804c19346db27b",
+      "today": "5ef6785d57570e9e792b469a4b751d2488698cdba0a0d4a2a1e37ad7710fd76d",
+      "points": "0a00d731809f8c0e880687671677f95230b248a653ef6d73a779004670eb0f4a"
+    },
+    "points": 289512,
+    "today": {
+      "wallM": 0.749,
+      "roofM": 0.741,
+      "triangles": 196
+    },
+    "model": {
+      "wallM": 0.247,
+      "roofM": 0.288,
+      "triangles": 498
+    },
+    "pastFootprintM": 2.4,
+    "pastSupportM": 0.129,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9e80838c-da37-425b-91d6-3652895c73a1",
+  "lots": ["5585001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "the points give the parapets' heights and outer faces, not their thickness"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52133.811,22986.584],"angle":-35.4},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-57.2,-15.25,57.25,15.3]},{"z":5.35},{"z":5.85,"rect":[-57.2,15.200000000000001,57.25,15.3]}]},
+      {"name":"west roof","levels":[{"z":0,"outline":[[-57.2,-15.25],[-49.4,-15.25],[-49.4,-3.5],[-51.1,-3.5],[-51.1,8.2],[-49.4,8.2],[-49.4,15.3],[-57.2,15.3]]},{"z":6.6}]},
+      {"name":"north roof","box":[-19.3,9.95,0,57.25,15.3,6.6]},
+      {"name":"west parapet","box":[-57.2,-15.25,0,-56.85,15.3,7.35]},
+      {"name":"west end south parapet","box":[-57.2,-15.25,0,-49.4,-14.9,7.35]},
+      {"name":"west end north parapet","box":[-57.2,14.950000000000001,0,-49.4,15.3,7.35]},
+      {"name":"south parapet","box":[-49.4,-15.25,0,57.25,-14.9,6.28]},
+      {"name":"north parapet","box":[-49.4,14.950000000000001,0,-19.3,15.3,6.85]},
+      {"name":"north roof parapet","box":[-19.3,14.950000000000001,0,57.25,15.3,7.5]},
+      {"name":"east parapet","box":[56.9,-15.25,0,57.25,9.95,6.5]},
+      {"name":"east parapet, north roof","box":[56.9,9.95,0,57.25,15.3,7.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d14f3f0d2525d085b256ab913f6b79eabeab65baf02b98fc14fbc704b4644add",
+      "today": "5ebd0c344df3e338ed06af59b86ddb9a3b2c8aacfe7d3ecd2b092111762904e3",
+      "points": "838a424d268437f79547b91a80f0e78c5e6391f8a632e5b66281fd105c78f756"
+    },
+    "points": 339265,
+    "today": {
+      "wallM": 0.17,
+      "roofM": 0.314,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.074,
+      "roofM": 0.106,
+      "triangles": 106
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "70475669-9b15-4e06-8bbc-7578b2b43e57",
+  "lots": ["7283004"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ground floor walls",
+      "value": "1.2 m behind the eaves",
+      "why": "the lower roof hides them"
+    },
+    {
+      "what": "long clerestory walls",
+      "value": "about 1.2 m behind the eaves",
+      "why": "only the end walls are in the points"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.2 to 0.25 m",
+      "why": "only the roof tops are in the points"
+    },
+    {
+      "what": "porch and trellis posts",
+      "value": "0.5 m and 0.4 m posts",
+      "why": "few points reach them; the porch is taken as open"
+    },
+    {
+      "what": "north trellis roof",
+      "value": "a closed slab",
+      "why": "it is a row of beams 1.2 m apart in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44146.187,21191.504],"angle":33.7},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"ground floor","levels":[{"z":0,"outline":[[-19,-11.9],[19,-11.9],[19,11.4],[-19,11.4]]},{"z":3.6}]},
+      {"name":"lower roof","levels":[{"z":3.4,"outline":[[-20.2,-13.1],[20.2,-13.1],[20.2,12.6],[7,12.6],[7,8.3],[-7,8.3],[-7,12.6],[-20.2,12.6]]},{"z":3.65},{"z":4.95,"outline":[[-14.8,-7.7],[14.8,-7.7],[14.8,8.4],[7,8.4],[7,8.3],[-7,8.3],[-7,8.4],[-14.8,8.4]]}]},
+      {"name":"roof edge before the well","levels":[{"z":3.4,"outline":[[-7.1,11],[7.1,11],[7.1,12.6],[-7.1,12.6]]},{"z":3.65},{"z":4.15,"outline":[[-7.1,11],[7.1,11],[7.1,11.1],[-7.1,11.1]]}]},
+      {"name":"well floor","box":[-7.1,7,3.4,7.1,11.1,3.95]},
+      {"name":"well rail","box":[-7.2,10.9,3.4,7.2,11.2,4.95]},
+      {"name":"clerestory","levels":[{"z":3,"outline":[[-14.7,-7.5],[14.7,-7.5],[14.7,7.2],[-14.7,7.2]]},{"z":6.6}]},
+      {"name":"upper roof","levels":[{"z":6.45,"outline":[[-15.8,-8.8],[15.8,-8.8],[15.8,8.35],[-15.8,8.35]]},{"z":6.65},{"z":9.55,"outline":[[-15.8,-0.25],[15.8,-0.25],[15.8,-0.15],[-15.8,-0.15]]}]},
+      {"name":"north gable","levels":[{"z":6.45,"outline":[[-5.3,-0.1],[5.3,-0.1],[5.3,8.35],[-5.3,8.35]]},{"z":6.65},{"z":8.8,"outline":[[-0.05,-0.1],[0.05,-0.1],[0.05,8.35],[-0.05,8.35]]}]},
+      {"name":"porch roof","levels":[{"z":3.25,"outline":[[6.6,-16.8],[11.9,-16.8],[11.9,-7.6],[6.6,-7.6]]},{"z":3.5},{"z":5.1,"outline":[[9.2,-16.8],[9.3,-16.8],[9.3,-7.6],[9.2,-7.6]]}]},
+      {"name":"porch post west","box":[6.9,-16.5,0,7.4,-16,3.4]},
+      {"name":"porch post east","box":[11.1,-16.5,0,11.6,-16,3.4]},
+      {"name":"north trellis","levels":[{"z":2.9,"outline":[[-15,12.5],[7.7,12.5],[7.7,15],[-15,15]]},{"z":3.05},{"z":3.65,"outline":[[-15,12.5],[7.7,12.5],[7.7,12.6],[-15,12.6]]}]},
+      {"name":"trellis post 1","box":[-14.9,14.5,0,-14.5,14.9,3]},
+      {"name":"trellis post 2","box":[-7.4,14.5,0,-7,14.9,3]},
+      {"name":"trellis post 3","box":[0.1,14.5,0,0.5,14.9,3]},
+      {"name":"trellis post 4","box":[7.2,14.5,0,7.6000000000000005,14.9,3]},
+      {"name":"chimney west","box":[-13.2,-0.6,6.5,-10.7,3.1,10.95]},
+      {"name":"chimney east","box":[10.8,-0.5,6.5,13.3,3.1,10.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3104d57079b4a0c2ae4945de56f4e6f23b8f6ac14775897eea768c7455b4fd70",
+      "today": "d3d97de2637683de9196c86392a8de6c208eeed964494f1f95b58dab7d702da4",
+      "points": "f2e3b09433cb9f237643117879e1eda7c0624bcee04089c82ddbb7c826510016"
+    },
+    "points": 140644,
+    "today": {
+      "wallM": 0.261,
+      "roofM": 0.068,
+      "triangles": 278
+    },
+    "model": {
+      "wallM": 0.119,
+      "roofM": 0.056,
+      "triangles": 350
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

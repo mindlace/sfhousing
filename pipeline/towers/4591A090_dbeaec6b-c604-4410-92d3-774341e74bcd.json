@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "dbeaec6b-c604-4410-92d3-774341e74bcd",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.2 m",
+      "why": "only the top of the overhanging eaves is in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54766.808,21271.179],"angle":-24.6},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-17.5,-14.6,17.65,14.9]},{"z":6.6}]},
+      {"name":"aisle roofs","levels":[{"z":6.5,"rect":[-17.5,-15.75,17.65,15.7]},{"z":6.7},{"z":7.15,"rect":[-17.5,-3.1,17.65,3.1]}]},
+      {"name":"monitor","levels":[{"z":6.5,"rect":[-17.5,-3.1,17.65,3.1]},{"z":8.65}]},
+      {"name":"monitor roof","levels":[{"z":8.55,"rect":[-17.5,-3.6,17.65,3.55]},{"z":8.72},{"z":8.87,"rect":[-17.5,-0.05,17.65,0.05]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bc2a5bda2b73e511030bbe62e8883bd278678ad80a9f17aaecbd986bd240a0cb",
+      "today": "35ff1cd8a24b1e4d487454c1e79606a11fd17fcf4e5594a9e36f067132090fd5",
+      "points": "c49445f5da61cd46776837b79fec348dd9451aab136d44632a75706fb41209d9"
+    },
+    "points": 118481,
+    "today": {
+      "wallM": 0.237,
+      "roofM": 0.037,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.054,
+      "roofM": 0.035,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

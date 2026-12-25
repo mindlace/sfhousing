@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f66541c7-5d55-4a4b-920a-248fac62c3a1",
+  "lots": ["3941041","9900068"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "sides of the ridge monitor",
+      "value": "solid",
+      "why": "the monitor stands open at the sides over the roof; the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53520.122,25445.508],"angle":4.3},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-24,-8.3,22.2,7.6]},{"z":8.6}]},
+      {"name":"gable roof","levels":[{"z":8.4,"rect":[-24.4,-8.9,22.6,8.1]},{"z":8.7},{"z":12.95,"rect":[-24.4,-0.45,22.6,-0.35]}]},
+      {"name":"ridge monitor","levels":[{"z":11.8,"rect":[-19.1,-2.1,17.4,1.3]},{"z":13.2},{"z":14,"rect":[-19.1,-0.45,17.4,-0.35]}]},
+      {"name":"lean-to","levels":[{"z":0,"rect":[22,-0.6,26.4,7.6]},{"z":4.4}]},
+      {"name":"lean-to roof","levels":[{"z":4.3,"rect":[22,-0.8,26.8,7.9]},{"z":4.5},{"z":6.9,"rect":[22,-0.8,22.1,7.9]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0b52463bb3754a68328a25d79908892de75f0cedb0fed26f0cc7fa192b965883",
+      "today": "2841857fdaac094f7b7cc372d789d26a370eeee3f28baf78d7246019ebdaec0a",
+      "points": "8113d0a28b329ebaf11ada37c12516be4adffcc12f237e5798a3c884a618e2c7"
+    },
+    "points": 68662,
+    "today": {
+      "wallM": 0.249,
+      "roofM": 0.048,
+      "triangles": 180
+    },
+    "model": {
+      "wallM": 0.099,
+      "roofM": 0.045,
+      "triangles": 104
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

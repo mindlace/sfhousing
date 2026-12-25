@@ -1,0 +1,90 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5482f1c0-82ae-4327-b2cb-1652e2c903b3",
+  "lots": ["3526013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the great billboard's frame is drawn as one solid from its back legs to its face",
+      "value": "full depth, 5 to 6 m",
+      "why": "it is open steel lattice; the points give its outer faces, and its many thin members are left out"
+    },
+    {
+      "what": "posts under the billboards, the tank and the canopy",
+      "value": "0.4 m square",
+      "why": "the points show the decks and a few thin legs, not each post's place or size"
+    },
+    {
+      "what": "the water tank's side",
+      "value": "radius 2.5 m, from 29.2 to 34.2 m",
+      "why": "the points show only its roof and the platform it stands on"
+    },
+    {
+      "what": "solid bases under the stair head and the plant platform",
+      "value": "solid from the roof",
+      "why": "only the tops hold points"
+    },
+    {
+      "what": "the dock canopy's thickness",
+      "value": "0.3 m",
+      "why": "only its top holds points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51739.871,26220.321],"angle":44.9},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"rect":[-27.5,-16.5,27.2,13.7]},{"z":19.75},{"z":19.75,"rect":[-27.5,-16.5,27.2,13.7],"holes":[[[-27.1,-16.1],[26.8,-16.1],[26.8,13.3],[-27.1,13.3]]]},{"z":21.3}]},
+      {"name":"loading dock","levels":[{"z":0,"rect":[-15.7,13.3,21.7,18.6]},{"z":1.2}]},
+      {"name":"dock canopy","levels":[{"z":3.9,"outline":[[-15.7,13.3],[21.7,13.3],[21.7,18.4],[-15.7,18.4]]},{"z":4.2,"outline":[[-15.7,13.3],[21.7,13.3],[21.7,18.4],[-15.7,18.4]]},{"z":4.8,"outline":[[-15.7,18.3],[21.7,18.3],[21.7,18.4],[-15.7,18.4]]}]},
+      {"name":"dock canopy west post","box":[-15.5,17.8,1,-15.1,18.2,4]},
+      {"name":"dock canopy east post","box":[21.1,17.8,1,21.5,18.2,4]},
+      {"name":"water tank","curved":true,"levels":[{"z":29.2,"outline":[[-21.94,11.3],[-22.58,12.42],[-23.7,13.06],[-25,13.06],[-26.12,12.42],[-26.76,11.3],[-26.76,10],[-26.12,8.88],[-25,8.24],[-23.7,8.24],[-22.58,8.88],[-21.94,10]]},{"z":34.2},{"z":34.2,"outline":[[-21.69,11.36],[-22.41,12.59],[-23.64,13.31],[-25.06,13.31],[-26.29,12.59],[-27.01,11.36],[-27.01,9.94],[-26.29,8.71],[-25.06,7.99],[-23.64,7.99],[-22.41,8.71],[-21.69,9.94]]},{"z":35.5,"outline":[[-24.25,10.68],[-24.28,10.72],[-24.32,10.75],[-24.38,10.75],[-24.42,10.72],[-24.45,10.68],[-24.45,10.62],[-24.42,10.58],[-24.38,10.55],[-24.32,10.55],[-24.28,10.58],[-24.25,10.62]]}]},
+      {"name":"tank platform","box":[-27.5,7.5,28.9,-21.4,13.7,29.3]},
+      {"name":"tank lower platform","box":[-27.5,7.5,24.8,-21.4,13.7,25.2]},
+      {"name":"tank leg 1","box":[-27.4,7.6,19.5,-27,8,29]},
+      {"name":"tank leg 2","box":[-21.9,7.6,19.5,-21.5,8,29]},
+      {"name":"tank leg 3","box":[-27.4,13.2,19.5,-27,13.6,29]},
+      {"name":"tank leg 4","box":[-21.9,13.2,19.5,-21.5,13.6,29]},
+      {"name":"stair and lift head","box":[-2.1,-8.3,19.5,3.5,-4,23.5]},
+      {"name":"plant platform","box":[-9.7,6.6,19.5,-3.2,9.1,23.2]},
+      {"name":"small billboard","box":[-26.3,-13.9,23,-11.4,-12.8,28.2]},
+      {"name":"small billboard walkway","box":[-26.3,-15.1,22.8,-11.4,-12.6,23.1]},
+      {"name":"small billboard post 1","box":[-26,-13.6,19.5,-25.6,-13.2,23.1]},
+      {"name":"small billboard post 2","box":[-19,-13.6,19.5,-18.6,-13.2,23.1]},
+      {"name":"small billboard post 3","box":[-12.1,-13.6,19.5,-11.7,-13.2,23.1]},
+      {"name":"great billboard","levels":[{"z":24,"outline":[[15,2],[20.2,-15.4],[26.4,-16],[19.8,6]]},{"z":31.6,"outline":[[15,2],[20.2,-15.4],[26.4,-16],[19.8,6]]},{"z":42,"outline":[[18.5,4.6],[24.2,-15.4],[26.4,-16],[19.8,6]]},{"z":43.6}]},
+      {"name":"great billboard platform","box":[15,1.6,23.6,21.5,8,23.9]},
+      {"name":"great billboard post 1","box":[15.6,2.1,19.5,16,2.5,24.2]},
+      {"name":"great billboard post 2","box":[17.7,-6.2,19.5,18.1,-5.8,24.2]},
+      {"name":"great billboard post 3","box":[20.3,-15,19.5,20.7,-14.6,24.2]},
+      {"name":"great billboard post 4","box":[19.3,5,19.5,19.7,5.4,24.2]},
+      {"name":"great billboard post 5","box":[22.2,-4.8,19.5,22.6,-4.4,24.2]},
+      {"name":"great billboard post 6","box":[25.6,-15.6,19.5,26,-15.2,24.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b98eabaedc1fe80c9a0ab8793d4c6904aa6ea89e9c2c04564962dde657d98975",
+      "today": "5477cbc615ac0a94774446fe203e8e8a952fa0555d5f67e8fbac31e608d7fc43",
+      "points": "b85b91d798f2c747894bbdd316ecd3dc941da7b6003b6f6952cf0ab41f4c3c28"
+    },
+    "points": 201410,
+    "today": {
+      "wallM": 2.483,
+      "roofM": 0.965,
+      "triangles": 288
+    },
+    "model": {
+      "wallM": 0.323,
+      "roofM": 0.272,
+      "triangles": 724
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

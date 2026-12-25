@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c84364ca-b191-49b5-8fb7-18e0aa18a818",
+  "lots": ["3788006","3788044"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "monitor sides",
+      "value": "upright under the eave",
+      "why": "the points show its roof only"
+    },
+    {
+      "what": "ducts and cooling plant",
+      "value": "solid to the roof",
+      "why": "the points show its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53194.046,27393.213],"angle":44.9},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-24.7,-13.5,23.9,12.6]},{"z":9.35},{"z":9.35,"rect":[-23.7,-12.5,23,11.6]},{"z":10.2,"rect":[-23,-11.7,22.2,10.8]},{"z":11.35,"rect":[-22.1,-10.8,21.3,9.9]}]},
+      {"name":"monitor","levels":[{"z":11,"rect":[-15.4,-3.4,14.8,2.6]},{"z":12.75},{"z":13.7,"rect":[-12.8,-0.45,12.2,-0.35]}]},
+      {"name":"annex","levels":[{"z":0,"rect":[3.4,12,16.1,16.8]},{"z":7.8}]},
+      {"name":"cooling plant","box":[7,13.2,7.5,11,15.9,10.2]},
+      {"name":"annex duct","box":[12.8,12.4,7.5,14.4,16.6,10.2]},
+      {"name":"south duct","box":[0.7,-6.9,11,7.4,-5.2,13]},
+      {"name":"south duct, turn","box":[6,-10.4,11,7.6,-6.8,13]},
+      {"name":"east duct","box":[12,-8.3,11,19.8,-7,13]},
+      {"name":"north duct","box":[-5.6,7.2,11,-0.9,8.6,12.9]},
+      {"name":"north duct, end","box":[-7.8,5.9,11,-4.5,7.3,12.9]},
+      {"name":"middle duct","box":[-0.6,4.7,11,5,5.9,12.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5be2a3aa6ab823a842cfc5156bc0ca59b88463299868efac3113993b0aaef14c",
+      "today": "8ae52f273adefde00ab8fd912d58a02cf626d6a171cafd40402e979e62393ee9",
+      "points": "35f8f47dc0fc2a1149668ccbd396ab72acb2f78689b6e26010f4b9562e5bfdfe"
+    },
+    "points": 103827,
+    "today": {
+      "wallM": 0.22,
+      "roofM": 0.188,
+      "triangles": 472
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.159,
+      "triangles": 212
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7f8f1c28-2889-4ff1-af22-9b215f3c22ad",
+  "lots": ["5586001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show the tops only, about one cell wide"
+    },
+    {
+      "what": "roof screen at the west end",
+      "value": "a solid wedge",
+      "why": "The points show an upright panel and its slanting braces; the space between them is open"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52083.511,22799.608],"angle":19.4},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-49.3,-14.9,50,10.2]},{"z":5.45},{"z":5.85,"rect":[-49.3,10.1,50,10.2]}]},
+      {"name":"hall parapet","levels":[{"z":0,"outline":[[-49.3,-14.9],[50,-14.9],[50,10.2],[49.6,10.2],[49.6,-14.5],[-48.9,-14.5],[-48.9,10.2],[-49.3,10.2]]},{"z":6.5}]},
+      {"name":"north bay","levels":[{"z":0,"rect":[-49.3,10.2,50,15.7]},{"z":6.7}]},
+      {"name":"north parapet","levels":[{"z":0,"outline":[[50,9.6],[50,15.7],[-49.3,15.7],[-49.3,9.6],[-48.9,9.6],[-48.9,15.3],[49.6,15.3],[49.6,9.6]]},{"z":7.6}]},
+      {"name":"roof screen","levels":[{"z":5,"rect":[-47.8,-14.1,-46.5,-8]},{"z":5.6},{"z":9.9,"rect":[-47.8,-14.1,-47.4,-8]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "574ed6f5b639d4811251218790916f743c3a9461bb646de0d18865a8fb9c792c",
+      "today": "4029ff483ccbf29c2d780ee5c6a924a0fdfdd7e05124005d6aec8445bff69876",
+      "points": "93e6ea6c712fe0b08f33e3c272d9361cc3f674082a4a51ff9ed11a093ee44341"
+    },
+    "points": 284629,
+    "today": {
+      "wallM": 0.336,
+      "roofM": 0.333,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.08,
+      "triangles": 78
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

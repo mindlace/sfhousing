@@ -1,0 +1,38 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e32da623-c9ed-41ce-86cc-f5af166b71e2",
+  "lots": ["5226022","5226023","5226024"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[53374.337,23314.735],"angle":-35.6},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"warehouse, gable roof","levels":[{"z":0,"outline":[[-15.2,-27.5],[15.2,-27.5],[15.2,27.4],[-15.2,27.4]]},{"z":4.85},{"z":6.08,"outline":[[-0.05,-27.5],[0.05,-27.5],[0.05,27.4],[-0.05,27.4]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5073ee49dee8199d7c6a1fc727cc2144fd17df9089b4dfaef907863d2c3adef2",
+      "today": "e9aff99af1750b6abefe1467939a67bc612c071e5c5e58c786fd1662e54a87c8",
+      "points": "63b82135b5810239e494f476923cb32961807d5a29a0b8b5661024108710e11a"
+    },
+    "points": 123120,
+    "today": {
+      "wallM": 0.179,
+      "roofM": 0.289,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.048,
+      "roofM": 0.052,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

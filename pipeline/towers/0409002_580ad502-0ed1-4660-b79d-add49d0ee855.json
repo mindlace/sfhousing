@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "580ad502-0ed1-4660-b79d-add49d0ee855",
+  "lots": ["0409002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof and canopy thickness",
+      "value": "0.2 to 0.35 m at the eaves, flat underneath",
+      "why": "The undersides are hidden from the air."
+    },
+    {
+      "what": "end walls",
+      "value": "y = -29.2 and 32.1",
+      "why": "The eaves hide them; the lines are where the long walls' points stop."
+    },
+    {
+      "what": "monitor walls",
+      "value": "about 0.5 to 0.7 m inside the monitor roof",
+      "why": "Taken from the roof's shadow in the points, which show no wall."
+    },
+    {
+      "what": "end of the bridge to the next building west",
+      "value": "y = 2.2 to 4.3, underside 4.9 m, solid",
+      "why": "The points show an enclosed bridge with side walls from about 4.5 m up to a roof at 12.4 m, but not its underside. The rest of it is in the shape of 5097ff9d-d441-437a-9c7c-30632866bb07, and this piece is set in line with that one. This building's points, moved onto its footprint, put it 0.8 m further north."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49631.825,30301.975],"angle":9.1},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-9.9,-29.2,0,8.4,32.1,12.7]},
+      {"name":"hip roof","levels":[{"z":12.6,"rect":[-11.35,-30.5,9.95,33.35]},{"z":12.95},{"z":16.5,"rect":[-0.75,-20,-0.65,22.8]}]},
+      {"name":"monitor","box":[-4,1.7,14,2.6,6.2,17.2]},
+      {"name":"monitor roof","levels":[{"z":17.1,"rect":[-4.6,1.3,3.2,6.6]},{"z":17.35},{"z":18.6,"rect":[-0.75,1.3,-0.65,6.6]}]},
+      {"name":"canopy","levels":[{"z":4,"rect":[8.35,-24.2,11.75,27.1]},{"z":4.2},{"z":5.35,"rect":[8.35,-24.2,8.45,27.1]}]},
+      {"name":"dock 1","box":[-11.35,-30.3,0,9.95,33.35,0.9]},
+      {"name":"dock 2","box":[-12.4,-26.4,0,11.5,26.6,0.9]},
+      {"name":"bridge end","box":[-12.16,2.2,4.9,-9.8,4.3,12.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5b4a0f76f92515ee9352a12953bf8825bef89cbc938b616a7381521a2f91c1d6",
+      "today": "b9d95d93a485edb19836b2b9d842c6dee4a1a8cb3ef0e21d9d2b95d4de1592e5",
+      "points": "1956773e5dc6132b60a1fa9aca6a2abba7a694493c0ac2bf6262e587af5080d8"
+    },
+    "points": 121179,
+    "today": {
+      "wallM": 0.399,
+      "roofM": 0.065,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.343,
+      "roofM": 0.041,
+      "triangles": 172
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.085,
+    "pastSilentShare": 0
+  }
+}

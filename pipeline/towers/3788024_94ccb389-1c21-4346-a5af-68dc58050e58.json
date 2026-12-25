@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "94ccb389-1c21-4346-a5af-68dc58050e58",
+  "lots": ["3788024"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.5 m",
+      "why": "the points show the crest, not both faces clearly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53004.68,27393.489],"angle":44.9},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-9,-20.9,8.2,20.9]},{"z":9.45},{"z":9.75,"rect":[-9,-20.9,-8.9,20.9]}]},
+      {"name":"west parapet","box":[-9,-20.9,9,-8.6,20.9,10.4]},
+      {"name":"east parapet","box":[7.8,-20.9,9,8.2,20.9,10.7]},
+      {"name":"street parapet","box":[-9,20.4,9,8.2,20.9,10.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a3de3ce0947d6cfc06c427f1c56628e31446827cf51e9f25daea3dd0c487354c",
+      "today": "62748b93df39e594e67ae1263ca715756bf48872324c242d835ddb859ce635c5",
+      "points": "93948893a2bae7ca4b80ffb557fbcf91678f1c1aa9d487c0e76c0aa4ced4d6d6"
+    },
+    "points": 80104,
+    "today": {
+      "wallM": 0.439,
+      "roofM": 0.217,
+      "triangles": 144
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.131,
+      "triangles": 38
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4b94ce95-c058-46b2-8e9a-7fa71645d2b1",
+  "lots": ["5272020"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge",
+      "value": "drawn flush with the walls",
+      "why": "the roof runs about 0.4 m past the wall points; the overhang is too small to draw"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53209.901,22881.843],"angle":-35.5},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.5,-12.5],[15.15,-12.5],[15.15,12.65],[-15.5,12.65]]},{"z":5.9},{"z":6.27,"outline":[[-15.5,-12.5],[11.6,-12.5],[11.6,12.65],[-15.5,12.65]]},{"z":7.35,"outline":[[-0.05,-12.5],[0.05,-12.5],[0.05,12.65],[-0.05,12.65]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "389e8a25cd46ccf4320a56c07fab0999b146d23ff5c887f03397ddb247ecd446",
+      "today": "c0a15b09726bb61167de5275814c4d90e99f1acac48caf9dfa0fe4ef009dfc29",
+      "points": "7c910f6dd6687f1dee4a56d3a0e674268aef9f42ea5286023a629e45d3fbfa66"
+    },
+    "points": 67313,
+    "today": {
+      "wallM": 0.301,
+      "roofM": 0.072,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.086,
+      "roofM": 0.052,
+      "triangles": 24
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

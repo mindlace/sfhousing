@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1a21abbc-dcfa-4046-8c01-c10c98248db4",
+  "lots": ["9900200"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "outside stair",
+      "value": "solid under its flights and landings",
+      "why": "The points show the treads and rails but not whether the space below is open."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53126.084,29089.268],"angle":29.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-20.6,-13.55,22,12.4]},{"z":7},{"z":7,"rect":[-20.35,-13.3,21.75,12.15]},{"z":9.3},{"z":11.6,"rect":[-18.3,-11.1,19.6,10]},{"z":11.95,"rect":[-18.3,-0.6,19.6,-0.5]}]},
+      {"name":"stair tower","levels":[{"z":0,"rect":[-11,13.7,-8.4,16.3]},{"z":11.8},{"z":13.9,"rect":[-11,13.7,-8.4,13.8]}]},
+      {"name":"stair landing","levels":[{"z":0,"outline":[[-12.4,12],[-8.4,12],[-8.4,16.3],[-13.7,16.3],[-13.7,14.4],[-12.4,14.4]]},{"z":6.4}]},
+      {"name":"upper flight","levels":[{"z":0,"rect":[-18.3,14.4,-13.5,16.3]},{"z":3.4},{"z":6.4,"rect":[-13.7,14.4,-13.5,16.3]}]},
+      {"name":"lower landing","levels":[{"z":0,"rect":[-20.6,12,-18.2,16.3]},{"z":3.4}]},
+      {"name":"lower flight","levels":[{"z":0,"rect":[-18.3,12,-14.7,14.2]},{"z":1.3},{"z":3.4,"rect":[-18.3,12,-18.2,14.2]}]},
+      {"name":"roof duct 1","box":[-16.6,0.9,11,-12.2,3.2,12.9]},
+      {"name":"roof duct 2","box":[-16.6,-1.5,11,-12.2,0.6,12.9]},
+      {"name":"roof duct 3","box":[-16.6,-4,11,-12.2,-2,12.9]},
+      {"name":"roof duct 4","box":[-2.9,-1.9,11,0.9,0.6,13.25]},
+      {"name":"roof duct 5","box":[4.6,4.8,11,10.4,6.8,12.9]},
+      {"name":"roof duct 6","box":[3.7,2.2,11,10.3,4.2,12.9]},
+      {"name":"roof duct 7","box":[4.6,-0.6,11,9.6,1.4,12.9]},
+      {"name":"roof duct 8","box":[3.7,-3.4,11,10.3,-1.4,12.9]},
+      {"name":"roof duct 9","box":[-4,2.1,11,-2.1,4,12.9]},
+      {"name":"bent duct","levels":[{"z":11,"outline":[[4.7,-5.6],[8.5,-5.7],[12.2,-6.8],[12.2,-4.9],[8.8,-4.2],[5.8,-3.6],[4.7,-3.6]]},{"z":12.85}]},
+      {"name":"south duct","levels":[{"z":11,"outline":[[5.2,-8],[10.3,-8.8],[10.3,-6.6],[5.2,-6]]},{"z":12.85}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1db9c42a1fb641e586ad675a5155a6533351647e9d04ec1ce5c313f9009bd9ab",
+      "today": "2b43d370f98db4338ca3f2e6f0bf3c4994b49d5463725e7eaab955c7954cf870",
+      "points": "2cd88781539dfd0e8ed374559d09aeaa7dada67cc173923d107207885ce350b6"
+    },
+    "points": 199914,
+    "today": {
+      "wallM": 0.276,
+      "roofM": 0.129,
+      "triangles": 380
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.105,
+      "triangles": 318
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

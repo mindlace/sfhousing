@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "81c79d3d-0fa2-4d35-aa3d-00a611e88887",
+  "lots": ["5268007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "The undersides are hidden from the air"
+    },
+    {
+      "what": "side lean-to",
+      "value": "solid to the ground",
+      "why": "The points show its roof only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52644.774,23324.613],"angle":-35.5},
+  "pastFootprintM": 2.8,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-63.8,-14.4,63.9,16.1]},{"z":6},{"z":8.6,"outline":[[-63.8,-14.4],[63.9,-14.4],[63.9,-14.3],[-63.8,-14.3]]}]},
+      {"name":"dock canopy","box":[-63.8,-16.1,4.4,63.9,-14,4.7]},
+      {"name":"rear canopy","box":[17.5,15.8,4.8,30.2,17.9,5.1]},
+      {"name":"side lean-to","box":[63.5,-8.2,0,66.8,7.5,2.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "697df54ad04bb57e5f4a34e13b747d068c9aff12b50cf34bb1943edc93d951e3",
+      "today": "98902984b06e70943c0bd0691c120139e59c61508755a8bb4953c08ffb2365c9",
+      "points": "44f62cf711e97282d9dfb7c6b769384e3d0243712257013ef746c0c97fdb040a"
+    },
+    "points": 406909,
+    "today": {
+      "wallM": 0.288,
+      "roofM": 0.609,
+      "triangles": 118
+    },
+    "model": {
+      "wallM": 0.109,
+      "roofM": 0.056,
+      "triangles": 64
+    },
+    "pastFootprintM": 2.8,
+    "pastSupportM": 0.386,
+    "pastSilentShare": 0
+  }
+}

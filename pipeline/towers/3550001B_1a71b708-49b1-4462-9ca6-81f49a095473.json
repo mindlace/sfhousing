@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1a71b708-49b1-4462-9ca6-81f49a095473",
+  "lots": ["3550001B","3550020"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall and north edge of the hall",
+      "value": "on the footprint line",
+      "why": "Neighbours stand against them, so no points reach them"
+    },
+    {
+      "what": "stepped wall on the north edge",
+      "value": "0.4 m thick, solid from the ground, 11.4 to 12.6 m tall",
+      "why": "The wall shared with the taller north neighbour: the points show its stepped top inside the mapped footprint, but not whose it is or how thick it is below this roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51199.311,25996.226],"angle":4.5},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-13.65,-14.7],[13.75,-14.7],[13.75,14.05],[-13.65,14.05]]},{"z":6.64},{"z":7.2,"outline":[[-13.65,-14.7],[13.75,-14.7],[13.75,-14.6],[-13.65,-14.6]]}]},
+      {"name":"west gable","levels":[{"z":6,"outline":[[-13.65,-14.7],[-0.2,-14.7],[-0.2,14.05],[-13.65,14.05]]},{"z":6.64},{"z":8.68,"outline":[[-7.15,-14.7],[-7.05,-14.7],[-7.05,14.05],[-7.15,14.05]]}]},
+      {"name":"west gable skylight","levels":[{"z":7.5,"outline":[[-9.3,-3.6],[-4.9,-3.6],[-4.9,3.9],[-9.3,3.9]]},{"z":8.3},{"z":8.88,"outline":[[-7.5,-3.6],[-6.7,-3.6],[-6.7,3.9],[-7.5,3.9]]}]},
+      {"name":"east gable","levels":[{"z":6,"outline":[[-0.2,-14.7],[13.75,-14.7],[13.75,14.05],[-0.2,14.05]]},{"z":6.64},{"z":8.68,"outline":[[6.7,-14.7],[6.8,-14.7],[6.8,14.05],[6.7,14.05]]}]},
+      {"name":"east gable skylight","levels":[{"z":7.5,"outline":[[4.55,-3.6],[8.95,-3.6],[8.95,3.9],[4.55,3.9]]},{"z":8.3},{"z":8.88,"outline":[[6.35,-3.6],[7.15,-3.6],[7.15,3.9],[6.35,3.9]]}]},
+      {"name":"south parapet","levels":[{"z":0,"outline":[[-13.65,-14.82],[13.75,-14.82],[13.75,-14.15],[-13.65,-14.15]]},{"z":7.5},{"z":7.5,"outline":[[-11.3,-14.82],[10.8,-14.82],[10.8,-14.15],[-11.3,-14.15]]},{"z":8.12},{"z":8.12,"outline":[[-9.2,-14.82],[8.7,-14.82],[8.7,-14.15],[-9.2,-14.15]]},{"z":8.67}]},
+      {"name":"east parapet","box":[13.35,-14.4,5,13.75,14.05,7.5]},
+      {"name":"north party wall 1","box":[-13.65,13.95,0,-10.3,14.35,11.4]},
+      {"name":"north party wall 2","box":[-10.3,13.95,0,-3.7,14.35,12.4]},
+      {"name":"north party wall 3","box":[-3.7,13.95,0,3,14.35,11.5]},
+      {"name":"north party wall 4","box":[3,13.95,0,9.9,14.35,12.6]},
+      {"name":"north party wall 5","box":[9.9,13.95,0,13.75,14.35,11.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8d6957c81c68442d597d06f9e1e12595004be204c53ce81a746a044588856cd9",
+      "today": "060b770314f6724baf5b7e9b6f333ac3f7a903bd4e9087562909e4fd5b059598",
+      "points": "522a286cf1bbbaf4d36481c384d59ad929fdbc472d74f1f9700a57808724790a"
+    },
+    "points": 74707,
+    "today": {
+      "wallM": 0.332,
+      "roofM": 0.144,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 0.24,
+      "roofM": 0.068,
+      "triangles": 226
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

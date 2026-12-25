@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0abfae0f-167d-418d-a34e-e9618e2d3f30",
+  "lots": ["4847026"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls against the neighbours",
+      "value": "upright from the ground",
+      "why": "the buildings beside it stand against them, so the LiDAR shows only their tops"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53382.929,21207.69],"angle":-35.6},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"low shed roof","levels":[{"z":0,"rect":[-4.55,-30.5,7.25,30.55]},{"z":6.58},{"z":7.58,"rect":[-4.55,-30.5,-4.45,30.55]}]},
+      {"name":"high roof, west","levels":[{"z":0,"rect":[-7.4,-30.5,-4.4,30.55]},{"z":9.08},{"z":9.33,"rect":[-7.4,-30.5,-7.3,30.55]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c26c47387f9184d95804b816a2f1b9b738b39425777659397e8aa8b560653a53",
+      "today": "41243439248af40d5d36c6e4e36e1d5e961e46e9fd732e3b254ff899e341658b",
+      "points": "8ab46a9b209a872e0d5d7a3c07cba78fea54d85e557ab761e1e7ab22aa966505"
+    },
+    "points": 87964,
+    "today": {
+      "wallM": 0.173,
+      "roofM": 0.035,
+      "triangles": 120
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.029,
+      "triangles": 24
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

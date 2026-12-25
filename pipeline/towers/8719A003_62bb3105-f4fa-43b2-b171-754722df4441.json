@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "62bb3105-f4fa-43b2-b171-754722df4441",
+  "lots": ["8719A003","9900050"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the main roof under the monitor",
+      "value": "8.27 m, flat",
+      "why": "hidden by the monitor; only the slopes on both sides are seen"
+    },
+    {
+      "what": "the two low west parts are closed to the ground",
+      "value": "solid",
+      "why": "wall points stand at their edges, but openings cannot be told apart from walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53639.808,26617.913],"angle":4.1},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-91,-17.5],[100.9,-17.5],[100.9,17.7],[-68,17.7],[-74,17.1],[-80.5,16.3],[-87.5,14.8],[-91,13.9]]},{"z":7.4,"outline":[[-91,-17.5],[100.9,-17.5],[100.9,17.7],[-68,17.7],[-74,17.1],[-80.5,16.3],[-87.5,14.8],[-91,13.9]]},{"z":7.65,"outline":[[-91,-13.7],[100.9,-13.7],[100.9,13.5],[-68,13.5],[-74,13.5],[-80.5,13.5],[-87.5,13.5],[-91,13.5]]},{"z":8.27,"outline":[[-91,-5],[100.9,-5],[100.9,5.3],[-68,5.3],[-74,5.3],[-80.5,5.3],[-87.5,5.3],[-91,5.3]]}]},
+      {"name":"monitor","levels":[{"z":7.5,"rect":[-89.3,-5.1,100.9,5.4]},{"z":10.07,"rect":[-89.3,-5.1,100.9,5.4]},{"z":10.43,"rect":[-89.3,0.1,100.9,0.2]}]},
+      {"name":"west end","levels":[{"z":0,"outline":[[-95.2,-4.7],[-90,-4.7],[-90,14.1],[-95.2,12.9]]},{"z":7.35},{"z":8.05,"outline":[[-95.2,-4.7],[-90,-4.7],[-90,0.5],[-95.2,0.5]]}]},
+      {"name":"southwest wing","levels":[{"z":0,"outline":[[-105.6,-22.2],[-102.3,-21.8],[-90,-17.7],[-90,-4.3],[-105.6,-4.3]]},{"z":4.45}]},
+      {"name":"northwest wing","levels":[{"z":0,"outline":[[-104.6,4.4],[-94.5,4.4],[-94.5,13.1],[-104.8,8],[-105.6,6]]},{"z":3.15}]},
+      {"name":"northwest roof room","box":[-95.3,8.2,7,-93,14.3,10.25]},
+      {"name":"plant west","box":[-81.9,-4.3,9.5,-77.5,0.5,12.5]},
+      {"name":"plant east","box":[-75.7,-4.3,9.5,-71.2,0.5,12.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b58cca2db73767853e739567c9a0f90d25d86afbe1cec4ebb93a89124191517a",
+      "today": "1ab4b239faf36be457854d1ced3151610a1e940dd1a407dd1215871622f6420f",
+      "points": "c086bcaec041da4317d91d6e7bcb7d29cd465cd524404eb6175b492920e770bc"
+    },
+    "points": 556856,
+    "today": {
+      "wallM": 0.673,
+      "roofM": 0.518,
+      "triangles": 3460
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.063,
+      "triangles": 226
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.053,
+    "pastSilentShare": 0.17
+  }
+}

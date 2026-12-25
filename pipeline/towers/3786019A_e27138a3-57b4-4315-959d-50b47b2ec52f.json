@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e27138a3-57b4-4315-959d-50b47b2ec52f",
+  "lots": ["3786019A","3786161"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "skylight openings",
+      "value": "closed roof",
+      "why": "small openings, uncovered while the roof was under repair in 2023 and 2025"
+    },
+    {
+      "what": "west wall",
+      "value": "straight, on the footprint",
+      "why": "the taller building next door stands against it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52672.014,26932.23],"angle":44.7},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-10.4,-18.2,10.3,18.2]},{"z":8.85}]},
+      {"name":"roof rising to the west wall","levels":[{"z":8,"rect":[-10.3,-18,-1,18]},{"z":8.85},{"z":9.27,"rect":[-10.3,-18,-10.2,18]}]},
+      {"name":"roof rising to the east wall","levels":[{"z":8,"rect":[-1,-18,10.2,18]},{"z":8.85},{"z":9.38,"rect":[10.1,-18,10.2,18]}]},
+      {"name":"west parapet","box":[-10.4,-18.2,0,-9.8,18.2,10.1]},
+      {"name":"east parapet","box":[9.9,-18.2,0,10.4,18.2,10.02]},
+      {"name":"street parapet","box":[-10.4,17.65,0,10.4,18.3,9.88]},
+      {"name":"rear parapet","box":[-10.4,-18.3,0,10.4,-17.7,10.3]},
+      {"name":"roof monitor","box":[-3.3,10.4,8,-0.1,14.9,10.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "32057cce8b61f24eb0e3c5add14570222453f8c25083a92a41c625c00e134a5f",
+      "today": "7c24f215119f4bc9d8eba6e28c4819fca2fcd75ef1c496c06deef6a31077a46c",
+      "points": "54d56b9bd53ac7781caa3b06ce0a0eacb097f8ade9809816411dba85d75af666"
+    },
+    "points": 53706,
+    "today": {
+      "wallM": 0.288,
+      "roofM": 0.481,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.255,
+      "roofM": 0.347,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

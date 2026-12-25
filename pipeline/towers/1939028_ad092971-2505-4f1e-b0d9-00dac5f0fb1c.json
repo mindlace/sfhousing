@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ad092971-2505-4f1e-b0d9-00dac5f0fb1c",
+  "lots": ["1939028"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walkway roof thickness",
+      "value": "0.3 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "north end of the walkway roof",
+      "value": "28.5 m along the wing",
+      "why": "a tree hides it past there"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55039.111,31685.242],"angle":32.1},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"north-west wing","levels":[{"z":0,"outline":[[-17.08,9.99],[-14.19,9.8],[-14.12,10.85],[-1.95,10.05],[-0.34,34.5],[-15.41,35.48]]},{"z":3.73}]},
+      {"name":"north-west wing, low gable","levels":[{"z":0,"outline":[[-17.01,11.04],[-1.95,10.05],[-0.34,34.5],[-15.41,35.48]]},{"z":3.73},{"z":4.09,"outline":[[-7.93,10.44],[-7.83,10.43],[-6.23,34.88],[-6.33,34.89]]}]},
+      {"name":"hall, low gable","levels":[{"z":0,"outline":[[-16.19,-19.18],[1.07,-20.31],[3.06,9.92],[-14.21,11.05]]},{"z":5.5},{"z":5.88,"outline":[[-7.61,-19.74],[-7.51,-19.75],[-5.53,10.48],[-5.63,10.49]]}]},
+      {"name":"south wing, low gable","levels":[{"z":0,"outline":[[-1.52,-35.48],[14.04,-36.5],[14.7,-26.52],[-0.87,-25.5]]},{"z":3.78},{"z":4.1,"outline":[[5.86,-35.96],[5.96,-35.97],[6.61,-25.99],[6.51,-25.98]]}]},
+      {"name":"south wing by the hall, low gable","levels":[{"z":0,"outline":[[-0.88,-25.6],[14.09,-26.58],[14.45,-21.09],[-0.52,-20.11]]},{"z":3.76},{"z":4.08,"outline":[[6.51,-26.08],[6.61,-26.09],[6.97,-20.6],[6.87,-20.59]]}]},
+      {"name":"east side, roof falling from the hall","levels":[{"z":0,"outline":[[0.97,-20.31],[14.45,-21.19],[15.92,1.26],[2.45,2.14]]},{"z":3.79},{"z":4.33,"outline":[[0.97,-20.31],[1.07,-20.31],[2.55,2.14],[2.45,2.14]]}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[2.44,2.04],[19.4,0.93],[20.2,13.11],[-2.45,14.59],[-2.74,10.2],[2.95,9.83]]},{"z":4.62}]},
+      {"name":"walkway roof","levels":[{"z":2.7,"outline":[[-1.76,14.45],[16.1,13.28],[16.25,15.47],[1.38,16.45],[2.16,28.42],[-0.83,28.62]]},{"z":3}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a6f28838618ef5a5fb5fbf09d951fcf1367e2cfe57359efcab377d8935d7aa2e",
+      "today": "ab0b7758bc999e7f0b7cf81f9edbd78b1489d10238266b21650e8bac0ad5bbb0",
+      "points": "efee950bafafda77cae61b5ed6e880972ffe6c5bb9f274e8464a44f400d232c7"
+    },
+    "points": 146039,
+    "today": {
+      "wallM": 3.898,
+      "roofM": 1.411,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 3.745,
+      "roofM": 0.567,
+      "triangles": 172
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

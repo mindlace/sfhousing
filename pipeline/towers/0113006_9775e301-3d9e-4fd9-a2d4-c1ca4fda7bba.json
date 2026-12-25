@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9775e301-3d9e-4fd9-a2d4-c1ca4fda7bba",
+  "lots": ["0113006","0113009","0113029","0113040"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "x -17.0 m",
+      "why": "The points stop a metre past the mapped footprint; the 2023 aerial shows the roof and its parapet run on to here."
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "The points give only its top and one face."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52143.039,29605.107],"angle":9.2},
+  "pastFootprintM": 2.4,
+  "shape": {
+    "solids": [
+      {"name":"parapet","levels":[{"z":0,"outline":[[-17,-13.5],[14.5,-13.5],[14.5,14.7],[-17,14.7]],"holes":[[[-16.7,-13.2],[0.3,-13.2],[0.3,14.4],[-16.7,14.4]],[[0.7,-13.2],[14.2,-13.2],[14.2,14.4],[0.7,14.4]]]},{"z":8.3}]},
+      {"name":"west roof","levels":[{"z":0,"outline":[[-16.8,-13.3],[0.5,-13.3],[0.5,14.5],[-16.8,14.5]]},{"z":7.55}]},
+      {"name":"east roof","levels":[{"z":0,"outline":[[0.5,-13.3],[14.3,-13.3],[14.3,14.5],[0.5,14.5]]},{"z":7.35}]},
+      {"name":"raised roof","levels":[{"z":7.2,"outline":[[1.6,-13.3],[13.6,-13.3],[13.6,14.5],[1.6,14.5]]},{"z":7.35},{"z":8.55,"outline":[[2.9,-7.8],[12.1,-7.8],[12.1,9],[2.9,9]]},{"z":8.8,"outline":[[7.2,-7.8],[7.3,-7.8],[7.3,9],[7.2,9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1c2bfee6d76b23e4dcba5b91fc33109ab335f97351be5143dbcbe43d1473bbc6",
+      "today": "60cf4df63d6963354d2095a4013ff62b0397d5bf3738a52f9a8b593c98be5fe1",
+      "points": "8fe6df4fb8cb8b1705db15ae606bd57ced6eeadb5ab511a239da47cf55c4d61b"
+    },
+    "points": 112375,
+    "today": {
+      "wallM": 2.001,
+      "roofM": 0.512,
+      "triangles": 214
+    },
+    "model": {
+      "wallM": 1.505,
+      "roofM": 0.295,
+      "triangles": 76
+    },
+    "pastFootprintM": 2.4,
+    "pastSupportM": 0.576,
+    "pastSilentShare": 0.15
+  }
+}

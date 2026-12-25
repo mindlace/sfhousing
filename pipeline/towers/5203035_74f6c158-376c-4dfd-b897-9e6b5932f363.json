@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "74f6c158-376c-4dfd-b897-9e6b5932f363",
+  "lots": ["5203035"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "shade slabs at the second floor and the roof",
+      "value": "0.3 m thick and solid",
+      "why": "seen from above; the roof trellis is an open steel grid"
+    },
+    {
+      "what": "solar panels",
+      "value": "solid wedges",
+      "why": "the racks under the panels are not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53562.657,23251.77],"angle":-35.6},
+  "pastFootprintM": 4.3,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-28.2,-10.7],[29,-10.7],[29,9.9],[-28.2,9.9]]},{"z":14.2}]},
+      {"name":"north-west wing","box":[-29.9,1.5,0,-28.1,9.9,13.9]},
+      {"name":"wing screen","box":[-29.9,8.5,13.8,-25.2,10,14.9]},
+      {"name":"stair head","box":[14.9,2.3,14.1,18.8,9.8,14.8]},
+      {"name":"ground floor","levels":[{"z":0,"outline":[[-29.9,-12.5],[9.2,-12.5],[9.2,-10.5],[-28,-10.5],[-28,1.6],[-29.9,1.6]]},{"z":4.8}]},
+      {"name":"shade second floor","box":[-29.4,-12.1,9.1,28.6,-10.6,9.4]},
+      {"name":"shade second floor west","box":[-29.4,-12.1,9.1,-28.1,1.4,9.4]},
+      {"name":"roof trellis","box":[-30.8,-13.3,13.5,28.8,-10.6,13.8]},
+      {"name":"roof trellis west","box":[-30.8,-13.3,13.5,-28.1,1.4,13.8]},
+      {"name":"plant west","box":[-20.4,-2.3,14.1,-12.8,0,16.4]},
+      {"name":"plant east","box":[10.3,-2.3,14.1,17.8,0,16.4]},
+      {"name":"plant middle","box":[-6.4,-2.8,14.1,-1.2,0,15.9]},
+      {"name":"solar panels west","levels":[{"z":14.1,"rect":[-19.7,-8.7,-9.2,-4.6]},{"z":14.6,"rect":[-19.7,-8.7,-9.2,-4.6]},{"z":15.3,"rect":[-19.7,-4.7,-9.2,-4.6]}]},
+      {"name":"solar panels middle","levels":[{"z":14.1,"rect":[-7.4,-8.7,7.1,-4.6]},{"z":14.6,"rect":[-7.4,-8.7,7.1,-4.6]},{"z":15.3,"rect":[-7.4,-4.7,7.1,-4.6]}]},
+      {"name":"solar panels east","levels":[{"z":14.1,"rect":[8.5,-8.7,22.9,-4.6]},{"z":14.6,"rect":[8.5,-8.7,22.9,-4.6]},{"z":15.3,"rect":[8.5,-4.7,22.9,-4.6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3eb7bb4afb88f5c6d74bdebbf5c5e07d7b2b500db4ff758371afe188fb267e61",
+      "today": "988eb3aa7d4df4358679dbc6903009a175334b72748b9dbb8aa7d8e292448d4d",
+      "points": "5311ea1d69f45611aab04e856141e0a624a54f5ae166d30b4e705a6e59109dae"
+    },
+    "points": 160097,
+    "today": {
+      "wallM": 0.99,
+      "roofM": 0.504,
+      "triangles": 168
+    },
+    "model": {
+      "wallM": 0.371,
+      "roofM": 0.228,
+      "triangles": 228
+    },
+    "pastFootprintM": 4.3,
+    "pastSupportM": 0.156,
+    "pastSilentShare": 0.03
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3d332d78-0d9d-47b0-8feb-8ccd0395e6d5",
+  "lots": ["5216002","5216030"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north and east parapets",
+      "value": "left out",
+      "why": "they stand only about 0.1 to 0.4 m over the roof"
+    },
+    {
+      "what": "walls against the west and south neighbours",
+      "value": "straight to the ground",
+      "why": "hidden from the points by the buildings beside them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53305.646,23480.882],"angle":-35.8},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-33.6,-17.4],[4.2,-17.4],[12.2,-12.6],[33.7,-12.6],[33.7,17.7],[-15.25,17.7],[-15.25,11.7],[-33.6,11.7]]},{"z":6.55},{"z":7,"outline":[[-31,-17.4],[4.2,-17.4],[12.2,-12.6],[33.7,-12.6],[33.7,8],[-15.25,8],[-15.25,5.5],[-31,5.5]]},{"z":7.35,"outline":[[-18,-17.4],[4.2,-17.4],[12.2,-12.6],[33.7,-12.6],[33.7,-12.2],[12.1,-12.2],[4.1,-17],[-18,-17]]}]},
+      {"name":"south parapet","levels":[{"z":0,"outline":[[-33.6,-17.4],[4.2,-17.4],[12.2,-12.6],[33.7,-12.6],[33.7,-12.1],[12.06,-12.1],[4.06,-16.9],[-33.6,-16.9]]},{"z":8.25}]},
+      {"name":"west parapet","levels":[{"z":0,"rect":[-33.6,-17.4,-33.2,11.7]},{"z":7.82}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "066120fc55ac2f00bd678aa32ff3f2d6b3763b3da1f3e51a1c0677bbc6dd443e",
+      "today": "dd0d84127b9e9b32dc6fd1f9280b3762c1c3e090cb25f867ac6e12110bd45a46",
+      "points": "abe77bf4dce5d0e00e0a0a044b73288cbe04a170ad54e2749b7aa20e014b22a5"
+    },
+    "points": 147638,
+    "today": {
+      "wallM": 0.347,
+      "roofM": 0.189,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.161,
+      "roofM": 0.088,
+      "triangles": 72
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

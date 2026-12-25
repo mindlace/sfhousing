@@ -1,0 +1,84 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b0c2c55d-419c-4e88-a69e-2521b8810c98",
+  "lots": ["8722021","8722025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.8 m",
+      "why": "the points give its top, and beams from 11.9 m"
+    },
+    {
+      "what": "west wall of the ground floors",
+      "value": "under the plaza edge",
+      "why": "the raised plaza stands against it"
+    },
+    {
+      "what": "canopy posts",
+      "value": "0.4 m square",
+      "why": "only a few points stand on each"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53595.117,26033.784],"angle":4.4},
+  "pastFootprintM": 7.5,
+  "shape": {
+    "solids": [
+      {"name":"ground floors","box":[-6.4,-26.2,0,5.75,22.3,8.4]},
+      {"name":"upper floor","box":[-6.4,-14.6,8.4,5.65,1.4,12.75]},
+      {"name":"sunk roof","box":[-6.4,-22.9,8.4,5.65,-14.5,11.8]},
+      {"name":"raised corner","box":[-6.4,-22.9,8.4,-2,-19.9,12.85]},
+      {"name":"south parapet","box":[-6.4,-23.2,8.4,5.65,-22.7,13.05]},
+      {"name":"east parapet","box":[5.15,-22.9,8.4,5.65,-14.5,13.1]},
+      {"name":"south terrace","box":[-6.4,-26.2,8.4,-1.2,-23,11.9]},
+      {"name":"south planter","box":[-1.3,-26.2,8.4,5.65,-23,11.4]},
+      {"name":"lower planter","box":[-2.4,-29,0,5.7,-26,10.6]},
+      {"name":"canopy frame","levels":[{"z":11.9,"outline":[[-6.3,1.2],[5.7,1.2],[5.7,21.4],[-6.3,21.4]],"holes":[[[-5.5,2.4],[4.6,2.4],[4.6,18.4],[-5.5,18.4]]]},{"z":12.7}]},
+      {"name":"canopy glass","box":[-3.9,6.4,11.5,2.9,13.9,11.75]},
+      {"name":"long beam 1","box":[-3.2,2.3,11.9,-2.8,18.5,12.55]},
+      {"name":"long beam 2","box":[-0.7,2.3,11.9,-0.3,18.5,12.55]},
+      {"name":"long beam 3","box":[2.0999999999999996,2.3,11.9,2.5,18.5,12.55]},
+      {"name":"cross beam middle","box":[-5.6,10,11.9,4.7,10.4,12.65]},
+      {"name":"cross beam 1","box":[-5.6,2.5999999999999996,11.6,4.7,3,12]},
+      {"name":"cross beam 2","box":[-5.6,4.3999999999999995,11.6,4.7,4.8,12]},
+      {"name":"cross beam 3","box":[-5.6,6.1,11.6,4.7,6.5,12]},
+      {"name":"cross beam 4","box":[-5.6,13.75,11.6,4.7,14.149999999999999,12]},
+      {"name":"cross beam 5","box":[-5.6,15.450000000000001,11.6,4.7,15.85,12]},
+      {"name":"cross beam 6","box":[-5.6,17.25,11.6,4.7,17.65,12]},
+      {"name":"post east 1","box":[5.2,2,8.3,5.6,2.4000000000000004,12]},
+      {"name":"post west 1","box":[-6.2,2,8.3,-5.8,2.4000000000000004,12]},
+      {"name":"post east 2","box":[5.2,10.100000000000001,8.3,5.6,10.5,12]},
+      {"name":"post west 2","box":[-6.2,10.100000000000001,8.3,-5.8,10.5,12]},
+      {"name":"post east 3","box":[5.2,18.5,8.3,5.6,18.9,12]},
+      {"name":"post west 3","box":[-6.2,18.5,8.3,-5.8,18.9,12]},
+      {"name":"duct north","box":[-0.4,-11,12,1.2,-5.7,14.7]},
+      {"name":"duct middle","box":[-0.2,-17.5,11.5,1,-10.9,14.4]},
+      {"name":"duct west","box":[-5.6,-17.8,11.5,0,-15.4,14.3]},
+      {"name":"plant south","box":[1.4,-22.3,11.5,2.9,-18.5,14.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5a0abef3ef5115cec96c40b5e4030262addaa9da61c9f299bf94303c2365f189",
+      "today": "b7170f3d12bfe42f34e34e7f179c921eda399feabac41bdb25e17950d1d22343",
+      "points": "2082c3c1d05f293b03cff30ea96f43cd9fe663728bccb7467dc7937d4d9b7503"
+    },
+    "points": 72884,
+    "today": {
+      "wallM": 1.318,
+      "roofM": 0.992,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.245,
+      "roofM": 0.193,
+      "triangles": 1114
+    },
+    "pastFootprintM": 7.5,
+    "pastSupportM": 0.426,
+    "pastSilentShare": 0.51
+  }
+}

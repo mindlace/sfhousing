@@ -1,0 +1,79 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ddf63c31-b4ca-4968-9822-9a5db82028a0",
+  "lots": ["3565001"],
+  "name": {"text":"Sanchez Elementary School","source":"OpenStreetMap way 260470611 (ODbL)"},
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "belfry openings",
+      "value": "flat heads at 18 m, square piers, solid below 13.5 m",
+      "why": "the points show arched openings on four sides but not the inside of the piers; the floor inside is lower, at 11.7 m"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "the points show the overhang, not its underside"
+    },
+    {
+      "what": "south-east stair",
+      "value": "solid under the flight",
+      "why": "the points show only its sides and top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49716.584,25506.037],"angle":4.4},
+  "pastFootprintM": 2.4,
+  "shape": {
+    "solids": [
+      {"name":"classroom wing","levels":[{"z":0,"outline":[[-12.4,-57.7],[-4.9,-57.7],[-4.9,-62.3],[7.4,-62.3],[7.4,35.2],[-12.4,35.2]]},{"z":11.4}]},
+      {"name":"classroom roof","levels":[{"z":11.4,"rect":[-13.1,-58.3,8,35.7]},{"z":11.6,"rect":[-13.1,-58.3,8,35.7]},{"z":15.5,"rect":[-2.6,-48.5,-2.5,25.5]}]},
+      {"name":"south end roof","levels":[{"z":11.4,"rect":[-5.5,-62.9,8,-50]},{"z":11.6,"rect":[-5.5,-62.9,8,-50]},{"z":14.089,"rect":[1.2,-56.2,1.3,-50]}]},
+      {"name":"west bay","levels":[{"z":0,"rect":[-13.9,20,-8,30.1]},{"z":11.4}]},
+      {"name":"west bay roof","levels":[{"z":11.4,"rect":[-14.6,19.4,-8,30.7]},{"z":11.6,"rect":[-14.6,19.4,-8,30.7]},{"z":13.4,"rect":[-9.4,25,-8,25.1]}]},
+      {"name":"chimney","levels":[{"z":11.4,"rect":[0.2,23.9,2.3,25.2]},{"z":17.7}]},
+      {"name":"tower","levels":[{"z":0,"rect":[-12.2,29.3,-6.3,35.1]},{"z":13.5}]},
+      {"name":"belfry pier SW","levels":[{"z":13.5,"outline":[[-11.3,29.3],[-10.6,29.3],[-10.6,30.9],[-12.2,30.9],[-12.2,30.2]]},{"z":18}]},
+      {"name":"belfry pier SE","levels":[{"z":13.5,"outline":[[-7.9,29.3],[-7.2,29.3],[-6.3,30.2],[-6.3,30.9],[-7.9,30.9]]},{"z":18}]},
+      {"name":"belfry pier NE","levels":[{"z":13.5,"outline":[[-7.9,33.5],[-6.3,33.5],[-6.3,34.2],[-7.2,35.1],[-7.9,35.1]]},{"z":18}]},
+      {"name":"belfry pier NW","levels":[{"z":13.5,"outline":[[-12.2,33.5],[-10.6,33.5],[-10.6,35.1],[-11.3,35.1],[-12.2,34.2]]},{"z":18}]},
+      {"name":"belfry head","levels":[{"z":18,"outline":[[-11.299999999999999,29.3],[-7.2,29.3],[-6.3,30.2],[-6.3,34.2],[-7.2,35.1],[-11.299999999999999,35.1],[-12.2,34.2],[-12.2,30.2]]},{"z":19.2}]},
+      {"name":"belfry roof","levels":[{"z":19.2,"outline":[[-11.700000000000001,28.6],[-6.8,28.6],[-5.6,29.8],[-5.6,34.599999999999994],[-6.8,35.8],[-11.700000000000001,35.8],[-12.9,34.599999999999994],[-12.9,29.8]]},{"z":19.4,"outline":[[-11.700000000000001,28.6],[-6.8,28.6],[-5.6,29.8],[-5.6,34.599999999999994],[-6.8,35.8],[-11.700000000000001,35.8],[-12.9,34.599999999999994],[-12.9,29.8]]},{"z":20.95,"outline":[[-9.299999999999999,32.1],[-9.200000000000001,32.1],[-9.15,32.15],[-9.15,32.25],[-9.200000000000001,32.3],[-9.299999999999999,32.3],[-9.35,32.25],[-9.35,32.15]]}]},
+      {"name":"auditorium","levels":[{"z":0,"rect":[-0.6,34.3,19.8,49.4]},{"z":10.3}]},
+      {"name":"auditorium roof","levels":[{"z":10.3,"rect":[-1.2,33.5,20.4,50.1]},{"z":10.5,"rect":[-1.2,33.5,20.4,50.1]},{"z":13.9,"rect":[-1.2,41.75,20.4,41.85]}]},
+      {"name":"stage end","levels":[{"z":0,"rect":[19.5,36.8,23.4,46.8]},{"z":10.3}]},
+      {"name":"stage end roof","levels":[{"z":10.3,"rect":[19.5,36.3,24,47.2]},{"z":10.5,"rect":[19.5,36.3,24,47.2]},{"z":11.95,"rect":[19.5,40,20.4,43.5]}]},
+      {"name":"low wing","levels":[{"z":0,"outline":[[-12.3,34.5],[7,34.5],[7,29.8],[21.1,29.8],[21.1,34.2],[23.4,34.2],[23.4,49.4],[-12.3,49.4]]},{"z":7.1}]},
+      {"name":"parapet west","box":[-12.3,35.1,7.1,-11.6,49.4,8.3]},
+      {"name":"parapet north","box":[-12.3,48.7,7.1,-0.6,49.4,8.3]},
+      {"name":"parapet south","box":[7.4,29.8,7.1,21.1,30.3,8.1]},
+      {"name":"parapet south-east","box":[20.6,29.8,7.1,21.1,34.7,8.1]},
+      {"name":"parapet east return","box":[20.6,34.2,7.1,23.4,34.7,8.1]},
+      {"name":"parapet north-east","box":[19.8,48.9,7.1,23.4,49.4,8.1]},
+      {"name":"south-east stair","levels":[{"z":0,"rect":[7.4,-62.3,9.1,-53]},{"z":1.7,"rect":[7.4,-62.3,9.1,-53]},{"z":4.9,"rect":[7.4,-62.3,9.1,-59.8]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f109c0982506ec42125c6e5bc57f820ddd9a5b68147859bf28e14d7748379308",
+      "today": "b98c3f05a7bd5b92cc652c3591058acf29bb4d488cefd9c042973fddbd5ab6da",
+      "points": "1ca1fc902e1964b5d0539fbf78f64dea4917aa3e734251e6c00a9eed28932de6"
+    },
+    "points": 303458,
+    "today": {
+      "wallM": 0.706,
+      "roofM": 0.794,
+      "triangles": 416
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.07,
+      "triangles": 464
+    },
+    "pastFootprintM": 2.4,
+    "pastSupportM": 0.149,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ba09c51a-5d91-48ec-b2b9-835a0f717026",
+  "lots": ["4913003","4913004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "read from a band of points one or two cells wide"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53150.553,20830.265],"angle":-35.3},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.2,-15.2],[15.4,-15.2],[15.4,15.4],[-15.2,15.4]]},{"z":5.4}]},
+      {"name":"vaulted roof","levels":[{"z":5,"outline":[[-14.8,-14.8],[14.8,-14.8],[14.8,14.7],[-14.8,14.7]]},{"z":5.4,"outline":[[-14.8,-14.8],[14.8,-14.8],[14.8,14.7],[-14.8,14.7]]},{"z":6.5,"outline":[[-12.9,-13],[12.9,-13],[12.9,13.1],[-12.9,13.1]]},{"z":7.5,"outline":[[-10.4,-11.45],[10.4,-11.45],[10.4,11.6],[-10.4,11.6]]},{"z":8.2,"outline":[[-8.3,-10.4],[8.3,-10.4],[8.3,10.6],[-8.3,10.6]]},{"z":8.8,"outline":[[-5.6,-9.5],[5.6,-9.5],[5.6,9.7],[-5.6,9.7]]},{"z":9.1,"outline":[[-3.4,-9.05],[3.4,-9.05],[3.4,9.3],[-3.4,9.3]]},{"z":9.3,"outline":[[-0.5,-8.8],[0.5,-8.8],[0.5,9.1],[-0.5,9.1]]}]},
+      {"name":"parapet","levels":[{"z":5,"outline":[[-15.2,-15.2],[15.4,-15.2],[15.4,15.4],[-15.2,15.4]],"holes":[[[-14.85,15.05],[15.05,15.05],[15.05,-14.85],[-14.85,-14.85]]]},{"z":6.05}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c7e6623478ce5cc386447f7364491c71958105bbef9fbcb4e9509122df52ca57",
+      "today": "e0c136a592cc108e077df79cc63b7e45c9cccdce45043961a1980b6aae656909",
+      "points": "57b53f28befa7b6e5d01832796629a86da26d2527795ddafad7b95f360e85295"
+    },
+    "points": 77240,
+    "today": {
+      "wallM": 0.419,
+      "roofM": 0.595,
+      "triangles": 428
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.148,
+      "triangles": 84
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

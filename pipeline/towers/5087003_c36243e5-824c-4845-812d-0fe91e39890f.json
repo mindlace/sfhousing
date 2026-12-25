@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c36243e5-824c-4845-812d-0fe91e39890f",
+  "lots": ["5087003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west canopy slab thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "east terrace",
+      "value": "solid to the ground",
+      "why": "the points show only its deck"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52249.287,19787.406],"angle":-14.1},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-17,-8.2,13.7,7.4]},{"z":8.2},{"z":12.65,"rect":[-17,-0.45,13.7,-0.35]}]},
+      {"name":"rear flat dormer","levels":[{"z":0,"rect":[-8.3,-8.3,5,-1.3]},{"z":11.65},{"z":12.05,"rect":[-8.3,-1.4,5,-1.3]}]},
+      {"name":"front wing","levels":[{"z":0,"rect":[-6.3,0,3.1,9]},{"z":8.2},{"z":10.9,"rect":[-1.65,0,-1.55,9]}]},
+      {"name":"front gable parapet","levels":[{"z":0,"rect":[-5.2,8.8,2,9.5]},{"z":9.5},{"z":11.4,"rect":[-1.65,8.8,-1.55,9.5]}]},
+      {"name":"west entrance canopy","box":[-18.2,-2,3.95,-16.8,4.3,4.25]},
+      {"name":"east terrace","box":[13.5,-8.1,0,17.4,7.2,0.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "383cd05c78f719b7dafafe1fb35805671cad3de88a96e4ff2653e201113a5035",
+      "today": "010698de6772dcce06fadca6a53dc047c1d58f9c59faa981432487caac91d1c1",
+      "points": "4af7038c68217e8b5c286617ebca830ded93ff940386741f4c15ad31dfd5510d"
+    },
+    "points": 63996,
+    "today": {
+      "wallM": 0.2,
+      "roofM": 0.103,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.085,
+      "triangles": 128
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

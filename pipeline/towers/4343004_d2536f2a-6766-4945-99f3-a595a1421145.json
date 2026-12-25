@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d2536f2a-6766-4945-99f3-a595a1421145",
+  "lots": ["4343004","4343022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "awning thickness",
+      "value": "0.3 m",
+      "why": "The points give only its top."
+    },
+    {
+      "what": "east party wall",
+      "value": "drawn with this building",
+      "why": "It stands inside this footprint, on the line shared with the taller shed beside it; the points do not say whose it is."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52408.4,23684.166],"angle":23},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-15.5,-39.3,15.4,40.2]},{"z":6.15},{"z":7.5,"rect":[-0.25,-39.3,-0.15,40.2]}]},
+      {"name":"east party wall","box":[14.9,-39.3,0,15.4,40.2,8.3]},
+      {"name":"street awning","box":[-15.5,-40.6,2.6,-3.3,-39.2,2.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "371b157df87be9bed2ef53307f32a85bf759ff78f411170222728113b6bf5cbf",
+      "today": "9e481e35aae200930401aef82996c855fb66454e107b75a2c14af2d0ec2289fb",
+      "points": "8124b661711038c270be6c169bd610fadaf4feba9c08a77047be5fadd4e785a4"
+    },
+    "points": 241466,
+    "today": {
+      "wallM": 0.311,
+      "roofM": 0.358,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.11,
+      "roofM": 0.118,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

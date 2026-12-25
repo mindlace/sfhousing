@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "49e39f89-4cb5-493c-b46c-2de4d6b3a689",
+  "lots": ["4291017","4292008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "the parts under the freeway decks",
+      "value": "the same gabled roof on to the mapped ends",
+      "why": "the decks hide them from above; points show the roof running under both decks and a wall near the east end"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53158.997,24168.446],"angle":-6.9},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-24.9,-6.7],[23.7,-9],[23.9,6.7],[-24.2,9.2]]},{"z":2.9},{"z":3.6,"outline":[[-24.6,1.1],[23.8,-1.2],[23.8,-1.1],[-24.6,1.2]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dbf6726e9c22fd219e8ae2a76f56259bf49be9bc8788836e86daaa209a9a67e0",
+      "today": "fd1fe5001768c1071ca81f6afa1e304542ebacd6901bc026d320c12288bb3938",
+      "points": "cb6d9bc5a6c18b9d1097f293ba0397392df65e8a4b2c71639c8cda1aeade5617"
+    },
+    "points": 60678,
+    "today": {
+      "wallM": 0.284,
+      "roofM": 0.37,
+      "triangles": 154
+    },
+    "model": {
+      "wallM": 5,
+      "roofM": 5,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

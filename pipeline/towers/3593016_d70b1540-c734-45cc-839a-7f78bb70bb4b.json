@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d70b1540-c734-45cc-839a-7f78bb70bb4b",
+  "lots": ["3593016","3593016A","3593016B","3593019","3593033","3593038","3593039"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls on the south and west sides",
+      "value": "under the roof edge",
+      "why": "neighbours and glazing leave few wall points"
+    },
+    {
+      "what": "roof duct underside",
+      "value": "solid down to the roof",
+      "why": "the points show its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51153.667,25121.128],"angle":6.6},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"west bay","levels":[{"z":0,"outline":[[-20.4,-12.9],[-4.4,-13.4],[-4.4,9.7],[-20.1,10.3]]},{"z":5.4},{"z":7.95,"outline":[[-20.2,-5],[-4.4,-5.6],[-4.4,9.7],[-20.1,10.3]]},{"z":10.45,"outline":[[-20.1,2.6],[-4.4,1.9],[-4.4,2],[-20.1,2.7]]}]},
+      {"name":"east bay","levels":[{"z":0,"outline":[[-4.4,-5.6],[24.8,-6.7],[24.8,8.3],[-4.4,9.7]]},{"z":7.95},{"z":10.45,"outline":[[-4.4,1.9],[24.8,0.7],[24.8,0.8],[-4.4,2]]}]},
+      {"name":"roof vent","box":[-16.2,-2.2,8,-13.5,0.3,11.6]},
+      {"name":"roof duct","box":[-3.8,7.2,8,5.5,7.9,9.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5729d4a1bf4cf7152c53f7777e1a0aca3b7558977520935f8e3d46422195d15c",
+      "today": "dd3cf4d5f80bd9bc0925486529820e1ecb901153806a735b9d58bfe4537297a1",
+      "points": "8f4aa96846459d926c42a3f77075a5309447f50e0a2b07d234833ce2b4d89a5c"
+    },
+    "points": 55946,
+    "today": {
+      "wallM": 0.433,
+      "roofM": 0.104,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.292,
+      "roofM": 0.092,
+      "triangles": 76
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a3a61f6f-9665-480f-a577-6eda5727da5f",
+  "lots": ["4017003","4017004"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north strip",
+      "value": "18.8 m, with 22.4 m at its west end",
+      "why": "the taller building to the north stands about 1.9 m inside this mapped footprint; its edge is drawn here so that no gap is left"
+    },
+    {
+      "what": "south party wall",
+      "value": "0.4 m thick, 12.9 m tall",
+      "why": "only its top is in the points; it is probably the wall of the building to the south"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51483.446,25358.759],"angle":4.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.4,-14.6],[15.1,-14.6],[15.1,13.2],[-15.4,13.2]]},{"z":5.95},{"z":9.05,"outline":[[-11.55,-11.85],[11.2,-11.85],[11.2,10.45],[-11.55,10.45]]},{"z":10.1,"outline":[[-10.2,-0.8],[9.9,-0.8],[9.9,-0.7],[-10.2,-0.7]]}]},
+      {"name":"south party wall","box":[-15.3,-14.9,0,15.2,-14.5,12.9]},
+      {"name":"north party wall","box":[-15.3,13.05,0,15.2,14.9,18.8]},
+      {"name":"north stair head","box":[-15.3,13.05,0,-9.7,14.9,22.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4a749fbd1a8f209b18025035dc0682dfb192ded092bca8c5c274a143b5a70a11",
+      "today": "30936c8fb39b3dfb5c27fd7ced1f33f79cb229647801bbbe8f5a454009092096",
+      "points": "ca594d70791858b84197212c6ed327619a9534ff5e1307438eb8026429a37329"
+    },
+    "points": 94979,
+    "today": {
+      "wallM": 0.246,
+      "roofM": 0.244,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.205,
+      "roofM": 0.231,
+      "triangles": 88
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

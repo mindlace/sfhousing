@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d6d8c631-2ae8-4ceb-b3f2-fe2f2a606206",
+  "lots": ["9900040"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long side walls between the door posts",
+      "value": "solid, on the line of the posts",
+      "why": "The points on the long sides fall on posts and door heads; the doors between them are hardly seen."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53610.415,27522.572],"angle":4.4},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-64.4,-17.2,64.6,16.4]},{"z":7.4},{"z":7.9,"rect":[-64.4,-6.1,64.6,5.3]},{"z":9.5},{"z":9.75,"rect":[-64.4,-0.4,64.6,-0.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e6068dedeb2eb46299906de4586cdc194689efa7ee77d64e93499b2e9c6ee742",
+      "today": "500db708da66f9bd3a987ad9a6156a898a490a07519382bbaec2e41200129be7",
+      "points": "e1668b72e609f0f19aa65129be6cdca803aa54b250ca852f3e5b4f9fbc2c1ec2"
+    },
+    "points": 306313,
+    "today": {
+      "wallM": 0.279,
+      "roofM": 0.811,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.105,
+      "triangles": 36
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.251,
+    "pastSilentShare": 0.44
+  }
+}

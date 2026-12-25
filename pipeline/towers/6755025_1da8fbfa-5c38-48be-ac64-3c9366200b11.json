@@ -1,0 +1,76 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1da8fbfa-5c38-48be-ac64-3c9366200b11",
+  "lots": ["6755025","6755026"],
+  "name": {"text":"Glen Park station","source":"https://en.wikipedia.org/wiki/Glen_Park_station"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west ledge",
+      "value": "solid down to the ground",
+      "why": "the points show its top and only a little of its outer face"
+    },
+    {
+      "what": "upper roof thickness",
+      "value": "about 0.35 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "lower roof thickness",
+      "value": "0.4 m at the edge",
+      "why": "the points show its top and little of its edge"
+    },
+    {
+      "what": "north-west canopy",
+      "value": "solid down to the ground",
+      "why": "the points show its roof only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49428.199,22124.762],"angle":39.7},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-22,-9.2,0,21.5,7.7,7.2]},
+      {"name":"lower roof","levels":[{"z":7,"outline":[[-23.5,-12.5],[22.5,-12.5],[22.5,11],[-23.5,11]]},{"z":7.38},{"z":7.62,"outline":[[-23.5,-6.9],[22.5,-6.9],[22.5,5.5],[-23.5,5.5]]}]},
+      {"name":"beam","box":[-22.2,-12.9,6.3,-21.4,12.1,7.15]},
+      {"name":"beam","box":[-11.5,-12.9,6.3,-10.7,12.1,7.15]},
+      {"name":"beam","box":[-0.9,-12.9,6.3,-0.1,12.1,7.15]},
+      {"name":"beam","box":[9.7,-12.9,6.3,10.5,12.1,7.15]},
+      {"name":"beam","box":[20.4,-12.9,6.3,21.2,12.1,7.15]},
+      {"name":"south clerestory","levels":[{"z":7,"outline":[[-22,-6.4],[21.5,-6.4],[21.5,-1.1],[-22,-1.1]]},{"z":8.4},{"z":9.3,"outline":[[-22,-6.4],[21.5,-6.4],[21.5,-6.3],[-22,-6.3]]}]},
+      {"name":"north clerestory","levels":[{"z":7,"outline":[[-22,-0.4],[21.5,-0.4],[21.5,5],[-22,5]]},{"z":8.4},{"z":9.35,"outline":[[-22,4.9],[21.5,4.9],[21.5,5],[-22,5]]}]},
+      {"name":"south wing of the upper roof","levels":[{"z":8.3,"outline":[[-23.6,-1.2],[22.8,-1.2],[22.8,-1.1],[-23.6,-1.1]]},{"z":8.65,"outline":[[-23.6,-3.07],[22.8,-3.07],[22.8,-1.1],[-23.6,-1.1]]},{"z":9.4,"outline":[[-23.6,-7.3],[22.8,-7.3],[22.8,-5.45],[-23.6,-5.45]]},{"z":9.72,"outline":[[-23.6,-7.3],[22.8,-7.3],[22.8,-7.2],[-23.6,-7.2]]}]},
+      {"name":"north wing of the upper roof","levels":[{"z":8.3,"outline":[[-23.6,-0.4],[22.8,-0.4],[22.8,-0.3],[-23.6,-0.3]]},{"z":8.65,"outline":[[-23.6,-0.4],[22.8,-0.4],[22.8,1.6],[-23.6,1.6]]},{"z":9.4,"outline":[[-23.6,4.1],[22.8,4.1],[22.8,5.9],[-23.6,5.9]]},{"z":9.72,"outline":[[-23.6,5.8],[22.8,5.8],[22.8,5.9],[-23.6,5.9]]}]},
+      {"name":"gutter beam","box":[-24.2,-1.1,7,23.9,-0.4,7.76]},
+      {"name":"west ledge","box":[-24.2,-9.6,0,-21.9,11,4.2]},
+      {"name":"north skylight","box":[-11.8,7.2,7,10.7,8,8.6]},
+      {"name":"north hanging screen","box":[-12.3,10,2.9,11.2,10.4,7.2]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[21,-5.1],[27,-5.1],[27,3.8],[21,3.8]]},{"z":4.03},{"z":4.44,"outline":[[26.9,-5.1],[27,-5.1],[27,3.8],[26.9,3.8]]}]},
+      {"name":"north-west canopy","levels":[{"z":0,"outline":[[-20,11],[-11.3,17],[-12.9,19.3],[-22.2,12.7]]},{"z":3.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "889af96e6e6128ddd83ecee84e2cfd4b44aee3b685b6435cd136f33732a71ab7",
+      "today": "20c32ca504b0a8f91b5dc12785083b0f2132a9e1423556e6a7ecbc8fe2f71920",
+      "points": "166e9f49b78e8a10e0cf8eb5584bb8665e81532ccd60c2f2d2321d5376cce0af"
+    },
+    "points": 126029,
+    "today": {
+      "wallM": 0.568,
+      "roofM": 0.216,
+      "triangles": 232
+    },
+    "model": {
+      "wallM": 0.371,
+      "roofM": 0.112,
+      "triangles": 558
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.104,
+    "pastSilentShare": 0
+  }
+}

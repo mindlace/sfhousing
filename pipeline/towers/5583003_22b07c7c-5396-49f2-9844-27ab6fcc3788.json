@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "22b07c7c-5396-49f2-9844-27ab6fcc3788",
+  "lots": ["5583003","5583014","5583015"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 to 0.45 m",
+      "why": "the points give the tops and only a rough inner edge"
+    },
+    {
+      "what": "lower west and north walls",
+      "value": "plumb below the parapets",
+      "why": "neighbouring buildings hide parts of them from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51985.202,22831.598],"angle":-3.9},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"shop","levels":[{"z":0,"rect":[-21.05,-35.2,20.3,35.3]},{"z":4.85}]},
+      {"name":"west parapet","levels":[{"z":0,"rect":[-21.05,-35.2,-20.6,35.3]},{"z":5.42}]},
+      {"name":"east parapet","levels":[{"z":0,"rect":[19.9,-35.2,20.3,35.3]},{"z":5.42}]},
+      {"name":"south parapet","levels":[{"z":0,"rect":[-21.05,-35.2,20.3,-34.85]},{"z":5.42}]},
+      {"name":"north parapet","levels":[{"z":0,"rect":[-21.05,34.85,20.3,35.3]},{"z":5.42}]},
+      {"name":"plant","box":[-2.2,-25.5,4.5,-0.1,-22.9,7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1fcd05c21dad4370c7db2ce2892d82bc7beedcf02eb1b0c47d5930410bd00a1b",
+      "today": "a4cb7b656942f20452686e129c3c61420b1110978b305a80a854f5fbed5fa4f4",
+      "points": "b667e339308903d9ddbd730289fbd04cceb1e81d5d120f420911ab1150848441"
+    },
+    "points": 197890,
+    "today": {
+      "wallM": 0.321,
+      "roofM": 0.146,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.227,
+      "roofM": 0.092,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

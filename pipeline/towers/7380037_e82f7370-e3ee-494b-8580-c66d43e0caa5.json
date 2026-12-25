@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e82f7370-e3ee-494b-8580-c66d43e0caa5",
+  "lots": ["7380037"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "chimney base",
+      "value": "down to the ground",
+      "why": "Only its top is seen from above."
+    },
+    {
+      "what": "nave walls",
+      "value": "straight from ground to 4.9 m",
+      "why": "Trees and hedges hide the lower walls on the west and north."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45828.537,19904.775],"angle":-1.4},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"low wing","levels":[{"z":0,"outline":[[-19.2,-15.9],[-13.5,-15.9],[-12.7,-21.3],[0.2,-21.3],[0.8,-15.9],[19,-15.9],[19,-5.9],[23.1,-5.9],[23.1,-8.8],[29.2,-8.8],[29.2,-1.5],[20,-1.5],[20,2.1],[19,2.1],[19,3.9],[-19.2,3.9]]},{"z":4}]},
+      {"name":"nave walls","levels":[{"z":0,"rect":[-18.7,-3.1,4.8,22.5]},{"z":4.9}]},
+      {"name":"nave roof","levels":[{"z":4.5,"outline":[[-15.6,-3.1],[1.9,-3.1],[1.9,22.5],[-15.6,22.5]]},{"z":4.9},{"z":12,"outline":[[-8.8,-4.3],[-5,-4.3],[-5,23.8],[-8.8,23.8]]}]},
+      {"name":"cross roof 1","levels":[{"z":4.5,"outline":[[-18.7,3.3],[4.8,3.3],[4.8,7],[-18.7,7]]},{"z":4.9},{"z":12,"outline":[[-18.7,4.5],[4.8,4.5],[4.8,5.9],[-18.7,5.9]]}]},
+      {"name":"cross roof 2","levels":[{"z":4.5,"outline":[[-18.7,7.9],[4.8,7.9],[4.8,11.6],[-18.7,11.6]]},{"z":4.9},{"z":12,"outline":[[-18.7,9.1],[4.8,9.1],[4.8,10.5],[-18.7,10.5]]}]},
+      {"name":"cross roof 3","levels":[{"z":4.5,"outline":[[-18.7,12.5],[4.8,12.5],[4.8,16.2],[-18.7,16.2]]},{"z":4.9},{"z":12,"outline":[[-18.7,13.7],[4.8,13.7],[4.8,15.1],[-18.7,15.1]]}]},
+      {"name":"east hall","levels":[{"z":0,"outline":[[20,-1],[29.2,-1],[29.2,7.9],[20,7.9]]},{"z":5.2},{"z":7,"outline":[[24.55,-1],[24.65,-1],[24.65,7.9],[24.55,7.9]]}]},
+      {"name":"east hall south parapet","levels":[{"z":0,"outline":[[20,-1.5],[29.2,-1.5],[29.2,-0.3],[20,-0.3]]},{"z":5.8},{"z":7.9,"outline":[[24.55,-1.5],[24.65,-1.5],[24.65,-0.3],[24.55,-0.3]]}]},
+      {"name":"east hall chimney","box":[23.5,6.8,0,25.8,8.1,8.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7090a077e9ee884191c60b365715b962d169bc9633d02d21cc072f4621d0c867",
+      "today": "6760e6e4ec115458309677708c0e20ddef444586f0c12fa47a0e7e66b9d6ac4f",
+      "points": "19d50b81105052b76976edd67483e1bbd9098268ff4dab514b80cb829a845c24"
+    },
+    "points": 166413,
+    "today": {
+      "wallM": 0.52,
+      "roofM": 0.104,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.089,
+      "triangles": 254
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

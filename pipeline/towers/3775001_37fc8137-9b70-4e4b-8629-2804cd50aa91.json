@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "37fc8137-9b70-4e4b-8629-2804cd50aa91",
+  "lots": ["3775001","3775002","3775099"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall on the west side",
+      "value": "straight, on the footprint",
+      "why": "the next building stands against it and hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52969.211,27633.516],"angle":-45},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-6,-13.9,5.6,13.5]},{"z":18.95}]},
+      {"name":"roof falling to a valley","levels":[{"z":18.8,"outline":[[-6,-13.9],[5.6,-13.9],[5.6,13.5],[-6,13.5]]},{"z":18.95},{"z":18.95,"outline":[[-6,-13.9],[5.6,-13.9],[5.6,13.5],[-6,13.5]],"holes":[[[-0.35,-13.4],[-0.25,-13.4],[-0.25,-13.3],[-0.35,-13.3]]]},{"z":19.35,"outline":[[-6,-13.9],[5.6,-13.9],[5.6,13.5],[-6,13.5]],"holes":[[[-3.1,-13.4],[2.4,-13.4],[-0.25,0],[-0.35,0]]]},{"z":19.75,"outline":[[-6,-13.9],[5.6,-13.9],[5.6,13.5],[-6,13.5]],"holes":[[[-5.9,-13.4],[5,-13.4],[5,12.9],[-5.9,12.9]]]}]},
+      {"name":"cornice and parapet, alley","box":[5,-13.9,18.9,5.9,13.7,21.05]},
+      {"name":"cornice and parapet, street","box":[-6,12.9,18.9,5.9,13.7,21.15]},
+      {"name":"rear parapet","box":[-6,-13.9,18.9,5.1,-13.4,20.45]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "34df3c87a35e5cbc95067ef0ed3a1f632086f0f7408dc2b0a45e03fab34ee491",
+      "today": "fec2660de6def623d64af4ae8172006a6d844cad0ae3a595a756a101dda35ec9",
+      "points": "b0a54e4ff491af6e52763e3cde2b46a0ffcd311c77ba0ea2043dccaa8c33a903"
+    },
+    "points": 53418,
+    "today": {
+      "wallM": 0.428,
+      "roofM": 0.217,
+      "triangles": 218
+    },
+    "model": {
+      "wallM": 0.241,
+      "roofM": 0.171,
+      "triangles": 68
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

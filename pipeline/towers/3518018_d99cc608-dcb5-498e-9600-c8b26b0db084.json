@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d99cc608-dcb5-498e-9600-c8b26b0db084",
+  "lots": ["3518018","3518040","3518042"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west and south walls below the neighbours' roofs",
+      "value": "straight down from the parapet",
+      "why": "they stand against other buildings and no points reach them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51257.247,26626.573],"angle":44.9},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-11.65,-11.75],[11.1,-11.75],[11.1,11.75],[-11.65,11.75]]},{"z":9.65}]},
+      {"name":"parapet","levels":[{"z":9,"outline":[[-11.65,-11.75],[11.1,-11.75],[11.1,11.75],[-11.65,11.75]],"holes":[[[-11.3,-11],[10.6,-11],[10.6,11],[-11.3,11]]]},{"z":10.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9a3b0d8187fc5e3812999654db301de52bf45949d6500698e6351b7aee57f327",
+      "today": "00f1fa92902accf6a071cc4fc52b7db6e4ccf666d92de54526d08151e6fd7b34",
+      "points": "40f4e9da902420dddde4590fc9b16e44aa876d6b2f34168aee76674573181a58"
+    },
+    "points": 50504,
+    "today": {
+      "wallM": 0.284,
+      "roofM": 0.328,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.256,
+      "roofM": 0.204,
+      "triangles": 28
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}
