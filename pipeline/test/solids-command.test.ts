@@ -973,9 +973,11 @@ describe('hand-made towers', () => {
       workDir: join(first.c.dir, 'work'),
       eptDir: '/ept',
       python: () => Promise.reject(new Error('nothing is scored')),
-      out: (l) => lines.push(l)
+      out: (l) => lines.push(l),
+      err: (l) => said.push(l)
     });
     expect([scored, lines]).toEqual([0, ['0 to score']]);
+    expect(said).toEqual([expect.stringMatching(/^reading the city/)]);
 
     // the same pieces the artifact holds when the tower has no file
     const was = ['b14', 'b13'].flatMap((bid) =>

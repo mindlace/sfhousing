@@ -58,7 +58,9 @@ class Houses:
         columns = {f.name: getattr(self, f.name) for f in fields(self)}
         columns["bid"] = [self.bid[k] for k in order]
         columns["fields"] = {f: v[order] for f, v in self.fields.items()}
-        return Houses(**{n: v[order] if isinstance(v, np.ndarray) else v for n, v in columns.items()})
+        return Houses(
+            **{n: v[order] if isinstance(v, np.ndarray) else v for n, v in columns.items()}
+        )
 
 
 def read_houses(path) -> Houses:

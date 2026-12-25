@@ -675,7 +675,7 @@ describe('frontRows with the LiDAR', () => {
 
     it('counts a house that is cleared for a stair and drawn with none', () => {
       const { h, roof } = stairs((_u, v) => 2.6 - v, { source: 'guessed', ...upper });
-      // as beside a neighbour: no front with a stair can be built, so the door is set at the pavement
+      // as beside a neighbour: a stair cannot be built, and the door goes to the pavement
       const noRoom: FrontBuilder = (i) =>
         i.fronts[0].front.add.some((s) => s.faces.some((f) => f.kind === FRONT_KIND.steps))
           ? { fallback: 'neighbour', why: 'its stair' }

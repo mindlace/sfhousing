@@ -78,8 +78,9 @@ const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
 /** Where the guesses come from: the model in the repository, one fitted now, the mini's file. */
 export interface FrontsModel {
   /**
-   * The likelihoods of every house, and how good such guesses are: numbers that came with the model,
-   * or, for one fitted now, the likelihoods of each read house from models that never saw its block.
+   * The likelihoods of every house, and how good such guesses are: numbers that came with the
+   * model, or, for one fitted now, the likelihoods of each read house from models that never saw
+   * its block.
    */
   types(
     houses: House[],
@@ -336,8 +337,8 @@ async function writeParquet(
 
 /**
  * Refuse without the sources, the building boxes and the ground locked, current and in raw
- * (`frontsProblem`), or a guess model for this code; find the street sides, guess, draw the types and
- * fill a record a house; print the report and lock the artifact. A run that misses a bar
+ * (`frontsProblem`), or a guess model for this code; find the street sides, guess, draw the types
+ * and fill a record a house; print the report and lock the artifact. A run that misses a bar
  * (`barsMissed`) locks nothing and leaves the model's file as it was. Returns the exit code.
  */
 export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {

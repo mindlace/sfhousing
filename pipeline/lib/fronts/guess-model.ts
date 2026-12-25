@@ -1,6 +1,6 @@
-// The fitted guess model in the repository (pipeline/fronts/guess-model.json): what `fronts` guesses
-// from. Only `fronts --refit` writes it, so an unread house keeps its guess while the readings, the
-// data or its neighbours change. What Python reads of it is described in
+// The fitted guess model in the repository (pipeline/fronts/guess-model.json): what `fronts`
+// guesses from. Only `fronts --refit` writes it, so an unread house keeps its guess while the
+// readings, the data or its neighbours change. What Python reads of it is described in
 // pipeline/fronts-model/fronts_model/model.py; `fitted`, added here, says what it was made of.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -86,5 +86,5 @@ export function writeGuessModel(to: string, from: string, fitted: Fitted): void 
 export const newerReadings = (fitted: Fitted, readings: string): string | null =>
   fitted.readings === readings
     ? null
-    : `the photo readings are newer than the guess model of ${fitted.on}: the houses they read have ` +
-      `them, the guesses of the others wait for npm run pipeline -- fronts --refit`;
+    : `the photo readings are newer than the guess model of ${fitted.on}: the houses they read ` +
+      `have them, the guesses of the others wait for npm run pipeline -- fronts --refit`;

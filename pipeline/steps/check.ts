@@ -1215,10 +1215,10 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
  * `over_limit`, `mismatched`, `lots_missing`), the houses it saw (`.houses`) are all those with a
  * front, and no house's front failed with an error (`solids.fronts.fallback.failed`). A house that
  * keeps today's shape for any other reason is quoted, never a failure. What the tiles drop for
- * having no area is quoted too. A live build must also have guessed at least FRONTS.bars' share of hidden types right
- * (`fronts.held_out_type_pct`) and drawn no type's share further off than its points
- * (`fronts.worst_mix_points`); a fixture build measures neither. A count it needs that is absent is
- * a failure.
+ * having no area is quoted too. A live build must also have guessed at least FRONTS.bars' share of
+ * hidden types right (`fronts.held_out_type_pct`) and drawn no type's share further off than its
+ * points (`fronts.worst_mix_points`); a fixture build measures neither. A count it needs that is
+ * absent is a failure.
  */
 export function checkV46(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
   if (c['mesh_tiles.skipped'] === 1) return { id: 'V46', ok: true, detail: 'mesh tiles skipped' };

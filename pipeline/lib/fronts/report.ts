@@ -1,5 +1,5 @@
-// How good the guesses are, by hiding what was read, and the two bars they are held to (FRONTS.bars);
-// and the report of the `fronts` command.
+// How good the guesses are, by hiding what was read, and the two bars they are held to
+// (FRONTS.bars); and the report of the `fronts` command.
 import { FRONTS, FRONT_TYPES } from '../../fronts-config.js';
 import { trainingType, type House } from './houses.js';
 import type { FrontRecord, FrontType } from './record.js';
