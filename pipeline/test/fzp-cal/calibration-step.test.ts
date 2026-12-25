@@ -1,6 +1,7 @@
 // The calibration build step on fixture-0 (stage-calibration spec §4.3, §4.4a, §4.10).
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -28,6 +29,7 @@ import {
 import { decodeTransit } from '../../../src/lib/data/transit-codec';
 import { PARCELS_BIN } from '../../lib/scenario-files';
 import { fixture } from '../../steps/fixture';
+import { PANEL_OPTIONS_KEYS } from '../../steps/options';
 import { PERMITS_PARQUET, PROJECTS_JSON } from '../../steps/projects';
 
 const REPO = join(import.meta.dirname, '../../..');
@@ -157,7 +159,7 @@ describe('calibration step on fixture-0', () => {
           db,
           outDir: tmp,
           derivedDir,
-          datasetVersion: 'fixture-0',
+          mode: 'fixture',
           asOf,
           histories: { schema: 1, asOf: asOf - 1, histories: [] },
           cal: FIXTURE_CAL,
@@ -172,6 +174,34 @@ describe('calibration step on fixture-0', () => {
     expect(readdirSync(derivedDir)).toEqual([]);
   });
 
+  it('stops when the panel table was written for other keys', async () => {
+    const derivedDir = mkdtempSync(join(tmpdir(), 'sfh-cal-panel-'));
+    cpSync(join(derivedRoot, 'fixture-0'), derivedDir, { recursive: true });
+    const keysFile = join(derivedDir, PANEL_OPTIONS_KEYS);
+    const keys = JSON.parse(readFileSync(keysFile, 'utf8')) as unknown[];
+    writeFileSync(keysFile, JSON.stringify(keys.toReversed()));
+    const { asOf } = JSON.parse(readFileSync(join(outDir, PROJECTS_JSON), 'utf8')) as {
+      asOf: number;
+    };
+    const db = await openDuck();
+    try {
+      await expect(
+        writeCalibration({
+          db,
+          outDir,
+          derivedDir,
+          mode: 'fixture',
+          asOf,
+          cal: FIXTURE_CAL,
+          counts: {},
+          ...sources
+        })
+      ).rejects.toThrow(/panel-options\.bin .*other rows than/);
+    } finally {
+      db.close();
+    }
+  });
+
   it('reads the market enrichment from marketPath and rejects one that does not parse', async () => {
     const tmp = mkdtempSync(join(tmpdir(), 'sfh-cal-market-'));
     const marketPath = join(tmp, 'market.json');
@@ -183,7 +213,7 @@ describe('calibration step on fixture-0', () => {
           db,
           outDir: tmp,
           derivedDir: tmp,
-          datasetVersion: 'fixture-0',
+          mode: 'fixture',
           asOf: 0,
           cal: FIXTURE_CAL,
           counts: {},
@@ -208,7 +238,7 @@ describe('calibration step on fixture-0', () => {
         db,
         outDir: tmp,
         derivedDir: tmp,
-        datasetVersion: 'fixture-0',
+        mode: 'fixture',
         asOf: 0,
         cal: FIXTURE_CAL,
         counts: {},
@@ -235,7 +265,7 @@ describe('calibration step on fixture-0', () => {
         db,
         outDir: tmp,
         derivedDir: tmp,
-        datasetVersion: 'fixture-0',
+        mode: 'fixture',
         asOf: 0,
         cal: FIXTURE_CAL,
         counts: {},

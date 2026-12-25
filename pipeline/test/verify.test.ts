@@ -1,6 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { manifestFiles, parseManifest } from '../../src/lib/data/manifest';
+import { FONT_STACKS } from '../config';
+import { contentAddress } from '../steps/manifest';
 import { verify } from '../steps/verify';
 
 const golden = readFileSync(
@@ -39,6 +43,17 @@ describe('verify', () => {
     expect(seen).toContain(`HEAD /data/${V}/fonts/NotoSans-Medium/0-255.pbf`);
     expect(seen).toContain(`GET /data/${V}/buildings.pmtiles`);
     expect(seen).toContain(`HEAD /data/${V}/transit.json`);
+  });
+  it('asks past every cache', async () => {
+    const heads: string[] = [];
+    const { f } = fakeFetch();
+    const recording = (async (input: string, init: RequestInit = {}) => {
+      if (init.method === 'HEAD') heads.push(input);
+      return f(input, init);
+    }) as typeof fetch;
+    await verify({ datasetVersion: V, origin: 'http://o', fetch: recording });
+    expect(heads.length).toBeGreaterThan(0);
+    expect(heads.filter((u) => !/\?check=\d+$/.test(u))).toEqual([]);
   });
   it('HEAD-checks the existing scenarios.fzp urls on the golden manifest', async () => {
     const { f, seen } = fakeFetch();
@@ -158,5 +173,100 @@ describe('verify', () => {
     const r = await verify({ datasetVersion: V, origin: 'http://o', fetch: f });
     expect(r.ok).toBe(false);
     expect(r.failures[0]).toMatch(/manifest/);
+  });
+});
+
+describe('verify against the built folder', () => {
+  /** A folder with a file of its own size for each name the golden manifest has, and the licence. */
+  const builtDir = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-verify-'));
+    const glyphs = { stacks: Object.values(FONT_STACKS), ranges: ['0-255', '256-511'] };
+    const names = manifestFiles(parseManifest(JSON.parse(golden)), glyphs).map((f) => f.name);
+    [...names, 'fonts/OFL.txt'].forEach((name, i) => {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), 'x'.repeat(i + 1));
+    });
+    return { dir, names: [...names, 'fonts/OFL.txt'] };
+  };
+  /** An origin that serves `dir` at `address`, with `sizes` in place of a file's own. */
+  const serving = (
+    built: ReturnType<typeof builtDir>,
+    address: (name: string) => string,
+    manifestBody: string,
+    sizes: Record<string, number> = {}
+  ) => {
+    writeFileSync(join(built.dir, 'manifest.json'), manifestBody);
+    const nameOf = new Map(built.names.map((n) => [address(n), n]));
+    return fakeFetch((path, init) => {
+      const name = nameOf.get(path);
+      if (name === undefined || init.method !== 'HEAD') return undefined;
+      const bytes = sizes[name] ?? statSync(join(built.dir, name)).size;
+      return new Response(null, { status: 200, headers: { 'content-length': String(bytes) } });
+    }, manifestBody);
+  };
+  const readable = (name: string) => `/data/${V}/${name}`;
+  const byContent = async (dir: string) => {
+    const address = await contentAddress(dir, V);
+    const named = new RegExp(`"/data/${V}/([^"]+)"`, 'g');
+    return { address, body: golden.replace(named, (_, n: string) => `"${address(n)}"`) };
+  };
+  const run = (dir: string, f: typeof fetch) =>
+    verify({ datasetVersion: V, origin: 'http://o', fetch: f, outDir: dir });
+
+  it('is ok when every file has its built size, in readable form', async () => {
+    const built = builtDir();
+    const { f, seen } = serving(built, readable, golden);
+    expect(await run(built.dir, f)).toEqual({ ok: true, failures: [] });
+    expect(seen).toContain(`HEAD ${readable('fonts/OFL.txt')}`);
+    expect(seen).toContain(`HEAD ${readable('fonts/NotoSans-Medium/256-511.pbf')}`);
+  });
+
+  it('is ok when every file has its built size, stored by content', async () => {
+    const built = builtDir();
+    const { address, body } = await byContent(built.dir);
+    const { f, seen } = serving(built, address, body);
+    expect(await run(built.dir, f)).toEqual({ ok: true, failures: [] });
+    for (const name of built.names) expect(seen).toContain(`HEAD ${address(name)}`);
+    // named one level down in the manifest
+    expect(built.names).toContain('decks.bin');
+  });
+
+  it('fails naming a file whose served size is not the built one', async () => {
+    const built = builtDir();
+    const { address, body } = await byContent(built.dir);
+    const name = 'scenarios/fzp/parcels.bin';
+    const { f } = serving(built, address, body, { [name]: 9999 });
+    const bytes = statSync(join(built.dir, name)).size;
+    expect((await run(built.dir, f)).failures).toEqual([
+      `HEAD ${address(name)} (${name}): 9999 bytes, built with ${bytes}`
+    ]);
+  });
+
+  it('fails naming a file with no served size', async () => {
+    const built = builtDir();
+    writeFileSync(join(built.dir, 'manifest.json'), golden);
+    const { f } = fakeFetch();
+    const r = await run(built.dir, f);
+    expect(r.failures).toContain(
+      `HEAD ${readable('neighborhoods.geojson')}: 200 with no content-length`
+    );
+  });
+
+  it('compares no sizes with another build of the version, and says so', async () => {
+    const built = builtDir();
+    const { address, body } = await byContent(built.dir);
+    const { f, seen } = serving(built, address, body, { 'scenarios/fzp/parcels.bin': 9999 });
+    writeFileSync(join(built.dir, 'manifest.json'), golden);
+    const logs: string[] = [];
+    const r = await verify({
+      datasetVersion: V,
+      origin: 'http://o',
+      fetch: f,
+      outDir: built.dir,
+      log: (s) => logs.push(s)
+    });
+    expect(r).toEqual({ ok: true, failures: [] });
+    expect(seen).toContain(`HEAD ${address('scenarios/fzp/parcels.bin')}`);
+    expect(logs).toEqual([`${built.dir} is another build of ${V}: sizes are not compared`]);
   });
 });

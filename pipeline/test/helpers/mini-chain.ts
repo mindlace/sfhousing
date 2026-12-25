@@ -60,7 +60,7 @@ export function miniChain(): Promise<MiniChain> {
       db,
       outDir,
       derivedDir,
-      datasetVersion: 'fixture-0',
+      mode: 'fixture',
       records,
       capDay,
       report: new Report(),
@@ -79,7 +79,7 @@ export function miniChain(): Promise<MiniChain> {
     const policyStep = await writePolicy({
       db,
       outDir,
-      datasetVersion: 'fixture-0',
+      mode: 'fixture',
       records,
       capDay,
       buildCounts,

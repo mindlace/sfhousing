@@ -4,9 +4,10 @@
 //
 // Wire format (`scenarios/fzp/options.bin`, deflate-raw): ASCII `SFHO`, u8 version, then for
 // version 1 u8 length + ASCII datasetVersion, for version 2 (which names no dataset version) u32le
-// idsHash of parcels.bin's lot ids; then u32le row count, then per row u16le n, f32le locationValue
-// and n options of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes). Type and form are
-// codes into BUILDING_TYPES and BUILDING_FORMS; a row's options rise in stories.
+// idsHash of the ids of the table's rows (here parcels.bin's lot ids); then u32le row count, then
+// per row u16le n, f32le locationValue and n options of (u8 type, u8 form, u8 stories, LEB128
+// plates, LEB128 homes). Type and form are codes into BUILDING_TYPES and BUILDING_FORMS; a row's
+// options rise in stories.
 import { idsHash, inflateRawBody } from './column-file';
 import type { ScenarioParcels } from './scenario-codec';
 import { BUILDING_FORMS, BUILDING_TYPES, type Option } from '../sim/choice/types';
@@ -24,7 +25,10 @@ export interface OptionTable {
   format: 'sfh-options/1';
   /** null in wire version 2, which names no dataset version. */
   datasetVersion: string | null;
-  /** `idsHash` of the parcels.bin lot ids; null in wire version 1. */
+  /**
+   * `idsHash` of the ids of the table's rows, null in wire version 1: for options.bin the
+   * parcels.bin lot ids, for the pipeline's panel table the keys written beside it.
+   */
   idsHash: number | null;
   count: number;
   /** count + 1: row i's options are [offset[i], offset[i + 1]). */
@@ -51,8 +55,8 @@ function byte(v: number, what: string): number {
 export function optionTableOf(
   datasetVersion: string | null,
   rows: readonly { options: readonly Option[]; locationValue: number }[],
-  /** For a table that names no dataset version, and only for one. */
-  lotsHash: number | null = null
+  /** `OptionTable.idsHash`: for a table that names no dataset version, and only for one. */
+  rowsHash: number | null = null
 ): OptionTable {
   const count = rows.length;
   let total = 0;
@@ -67,7 +71,7 @@ export function optionTableOf(
   const t: OptionTable = {
     format: 'sfh-options/1',
     datasetVersion,
-    idsHash: lotsHash,
+    idsHash: rowsHash,
     count,
     offset: new Uint32Array(count + 1),
     type: new Uint8Array(total),
@@ -177,7 +181,7 @@ export function decodeOptionPayload(bytes: Uint8Array): OptionTable {
   need(1, 'header');
   const version = bytes[at++];
   let datasetVersion: string | null = null;
-  let lotsHash: number | null = null;
+  let rowsHash: number | null = null;
   if (version === VERSION_NAMED) {
     need(1, 'header');
     const nameLen = bytes[at++];
@@ -186,7 +190,7 @@ export function decodeOptionPayload(bytes: Uint8Array): OptionTable {
     at += nameLen;
   } else if (version === VERSION_NAMELESS) {
     need(8, 'header');
-    lotsHash = view.getUint32(at, true);
+    rowsHash = view.getUint32(at, true);
     at += 4;
   } else {
     throw new Error(`options: unsupported version ${version}`);
@@ -248,7 +252,7 @@ export function decodeOptionPayload(bytes: Uint8Array): OptionTable {
   return {
     format: 'sfh-options/1',
     datasetVersion,
-    idsHash: lotsHash,
+    idsHash: rowsHash,
     count,
     offset,
     type: Uint8Array.from(type),

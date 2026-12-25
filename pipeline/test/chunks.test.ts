@@ -11,7 +11,6 @@ import { writeChunks, writeNeighborhoods } from '../steps/chunks';
 import { miniDuck } from './helpers';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sfh-chunks-'));
-const V = 'fixture-1';
 
 describe('writeChunks / writeNeighborhoods on the mini fixture', () => {
   let db: Duck;
@@ -23,7 +22,7 @@ describe('writeChunks / writeNeighborhoods on the mini fixture', () => {
     await runSql(db);
     dirA = tmp();
     report = new Report();
-    outs = await writeChunks(db, dirA, V, report, new Set());
+    outs = await writeChunks(db, dirA, report, new Set());
   });
 
   it('puts every parcel in exactly one decodable chunk', async () => {
@@ -76,9 +75,17 @@ describe('writeChunks / writeNeighborhoods on the mini fixture', () => {
     }
   });
 
+  it('names no dataset version in a chunk', () => {
+    for (const o of outs) {
+      const chunk = JSON.parse(fs.readFileSync(path.join(dirA, o.path), 'utf8'));
+      expect(chunk.cellId).toBe(o.cellId);
+      expect(chunk).not.toHaveProperty('datasetVersion');
+    }
+  });
+
   it('is byte-deterministic across output dirs', async () => {
     const dirB = tmp();
-    await writeChunks(db, dirB, V, new Report(), new Set());
+    await writeChunks(db, dirB, new Report(), new Set());
     const list = fs.readdirSync(path.join(dirA, 'parcels')).sort();
     expect(fs.readdirSync(path.join(dirB, 'parcels')).sort()).toEqual(list);
     for (const f of list) {
@@ -167,7 +174,6 @@ describe('writeChunks edge cases (stub db)', () => {
         row({ id: '2', x0: -0.01, y0: -1000 })
       ]),
       dir,
-      V,
       rep,
       new Set()
     );
@@ -183,7 +189,6 @@ describe('writeChunks edge cases (stub db)', () => {
     const outs = await writeChunks(
       stub([row({ id: 'A', geojson7131: collapsed })]),
       dir,
-      V,
       rep,
       new Set()
     );
@@ -200,7 +205,6 @@ describe('writeChunks edge cases (stub db)', () => {
     const outs = await writeChunks(
       stub([row({ id: 'A', units: 3 }), row({ id: 'B', units: 3 })]),
       dir,
-      V,
       new Report(),
       new Set(['A'])
     );
@@ -231,7 +235,7 @@ describe('writeChunks edge cases (stub db)', () => {
         ]
       ]
     });
-    await writeChunks(stub([row({ geojson7131: g })]), tmp(), V, rep, new Set());
+    await writeChunks(stub([row({ geojson7131: g })]), tmp(), rep, new Set());
     expect(rep.counts['chunks.empty_polygon']).toBe(0);
     expect(rep.counts['chunks.label_outside_local']).toBe(1);
   });

@@ -47,6 +47,7 @@ import { isoOf } from '../../project-records/parse';
 import { isoToDay } from '../../project-records/multiphase';
 import { overLimitTargets, recordTargets, type RecordTargets } from '../building-records';
 import type { RawRow } from '../../project-records/types';
+import type { BuildMode } from '../build-mode';
 import { cohortSpells, fundedStages, siteChoice } from './affordable';
 import {
   AFFORDABLE_MIN_SPELLS,
@@ -132,7 +133,7 @@ export interface CalInput {
   panelOptions: OptionTable;
   /** The location value's provenance (locationValueByLot). */
   locationValue: Provenance;
-  datasetVersion: string;
+  mode: BuildMode;
   /** the parsed `pipeline/enrichment/market.json` and its path (for error messages) */
   market: { file: MarketFile; path: string };
   /** the parsed `pipeline/enrichment/funding.json` (or the mini fixture's) */
@@ -769,7 +770,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     ...(affordableFit !== undefined ? { affordableFit } : {})
   };
   out.reportMd = calibrationReport({
-    datasetVersion: input.datasetVersion,
     cal,
     calibration,
     counts,

@@ -247,7 +247,10 @@ export interface ProjectHistory {
   planningProposed?: { units: number | null; affordable: number | null } | null;
 }
 
-/** `pipeline/.cache/derived/<datasetVersion>/project-histories.json`; never shipped. */
+/**
+ * `pipeline/.cache/derived/<datasetVersion>/project-histories.json`, published with the dataset at
+ * `data/<datasetVersion>/checks/` for the record check. The app never reads it.
+ */
 export type ProjectHistoriesFile = { schema: 1; asOf: Day; histories: ProjectHistory[] };
 
 // F1: money and income tiers (sim-financing step 0).

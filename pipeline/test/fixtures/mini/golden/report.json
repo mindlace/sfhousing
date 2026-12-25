@@ -143,8 +143,8 @@
     "chunks.empty_polygon": 0,
     "chunks.label_outside_local": 0,
     "chunks.max_parcels": 22,
-    "chunks.max_raw_bytes": 2447,
-    "chunks.total_raw_bytes": 3020,
+    "chunks.max_raw_bytes": 2418,
+    "chunks.total_raw_bytes": 2962,
     "decks.count": 1,
     "decks.ends.landed": 1,
     "decks.ends.solid": 1,
@@ -262,7 +262,7 @@
     "multiphase.u.2010.0002PRX": 40,
     "multiphase.u.2010.0002PRX.n": 1,
     "neighborhoods.bytes": 709,
-    "options.bytes.payload": 2360,
+    "options.bytes.payload": 2354,
     "options.clamped": 0,
     "options.district_rows": 0,
     "options.e_crossings": 0,
@@ -316,7 +316,7 @@
     "pieces.remainder_sliver_dropped": 0,
     "pieces.sliver_dropped": 1,
     "pipeline.cutoffDay": 20662,
-    "policy.bytes.payload": 7914,
+    "policy.bytes.payload": 7882,
     "policy.current.from_s207": 2,
     "policy.current.fzp_mismatch": 0,
     "policy.current.net_capacity": 124,
@@ -637,7 +637,7 @@
     "road_like.raw.r2s": 1,
     "road_like.raw.r3": 1,
     "road_like.raw.r7": 1,
-    "scenario.bytes.payload": 10890,
+    "scenario.bytes.payload": 10858,
     "scenario.capacity.fzp_net_total": 61,
     "scenario.density_cap.NC-1": 1,
     "scenario.density_cap.RH-1": 2,
@@ -811,7 +811,7 @@
       "ok": true
     },
     {
-      "detail": "largest chunk: 22/6000 parcels, 2447/1500000 B raw",
+      "detail": "largest chunk: 22/6000 parcels, 2418/1500000 B raw",
       "id": "V9",
       "ok": true
     },
@@ -978,6 +978,11 @@
     {
       "detail": "25 location values finite and above 0",
       "id": "V41",
+      "ok": true
+    },
+    {
+      "detail": "20 files are there, 0 with the bytes their addresses promise",
+      "id": "V45",
       "ok": true
     }
   ],

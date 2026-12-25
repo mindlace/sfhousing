@@ -180,6 +180,8 @@ The calibration step (`pipeline/lib/fzp-cal/calibrate.ts`) writes `calibration.c
 `shipped-step.ts`, the same one the options step's cost-pruned report prices on). It reads
 `scenarios/fzp/options.bin`, `<derivedDir>/panel-options.bin` and the location value's
 provenance; `scenario_panel.option_row` points each panel parcel-year into panel-options.bin.
+`readPanelOptions` (`pipeline/steps/options.ts`) reads that file and stops the build when its hash
+or its row count does not match `<derivedDir>/panel-options-keys.json`, one key a row.
 The calibration writes no fill-level size model (`calibration.size`); `parseCalibration` ignores
 a `size` key.
 `calibration.method.sizeOverEnvelope` counts the choice records over their limit.
@@ -550,7 +552,7 @@ neighbourhood with no building).
 
 ## The codec (`src/lib/data/option-table.ts`, `sfh-options/1`)
 
-`optionTableOf(datasetVersion, rows, lotsHash?)` packs one row per scenario row, each `{ options,
+`optionTableOf(datasetVersion, rows, rowsHash?)` packs one row per scenario row, each `{ options,
 locationValue }`, into flat columns: `offset` (count + 1), per option `type` and `form`
 (codes into `BUILDING_TYPES` and `BUILDING_FORMS`), `stories`, `plates` and `homes`
 (`Uint16Array`; plates too, since a district tower sums its lots' plates), and per row
@@ -560,14 +562,19 @@ row whose stories fall; the run time reads a row's allowed options as the prefix
 up to the cap.
 
 Wire format (deflate-raw): ASCII `SFHO`, u8 version; then, in version 1, u8 length and the
-ASCII `datasetVersion`, or, in version 2, which names no dataset version, u32le `idsHash` of
-the `parcels.bin` lot ids (`column-file.ts`); then u32le row count, then per row u16le n, f32le
-`locationValue` and n options of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes).
-A table with a `datasetVersion` is written as version 1; one with `null` is written as version 2
-and needs its `idsHash` (the third argument of `optionTableOf`). `decodeOptionPayload` gives
-`idsHash` null for version 1 and `datasetVersion` null for version 2, throws
+ASCII `datasetVersion`, or, in version 2, which names no dataset version, u32le `idsHash`
+(`column-file.ts`) of the ids of the table's rows; then u32le row count, then per row u16le n,
+f32le `locationValue` and n options of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes).
+The pipeline writes version 2, for live builds and fixtures; older published datasets hold
+version 1, and the reader takes both. `optionTableOf` with a `datasetVersion` makes a version 1
+table; with `null` it makes a version 2 one, which needs its `idsHash` (the third argument).
+`decodeOptionPayload` gives `idsHash` null for version 1 and `datasetVersion` null for version 2, throws
 `options: truncated …` on a short payload and rejects bad magic, versions, codes, row lengths,
 story order and trailing bytes. `readOptionTable(body)` inflates and decodes;
 `optionTableProblem(t, parcels)` names a table that does not belong to `parcels.bin`: another row
 count, another `datasetVersion` where both name one, or another lot list where the table holds a
 hash.
+
+The ids are the `parcels.bin` lot ids for `options.bin`. The pipeline's own `panel-options.bin`
+has a row for each roll year a lot's inputs changed, so its hash is over the entries of
+`panel-options-keys.json`, each as JSON.

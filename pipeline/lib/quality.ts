@@ -261,15 +261,10 @@ export function makeQuality(input: readonly QualityRule[]) {
     return rows.get(counts) ?? new Map();
   }
 
-  function writeQualityReport(
-    file: string,
-    datasetVersion: string,
-    counts: Counts,
-    sections: string[] = []
-  ): void {
+  function writeQualityReport(file: string, counts: Counts, sections: string[] = []): void {
     const got = reportRows(counts);
     const lines = [
-      `# Data quality report: ${datasetVersion}`,
+      '# Data quality report',
       '',
       'One row per registered T14 rule (`pipeline/lib/quality.ts`), in id order. Counts are as',
       'recorded by `recordQuality`; a rule with no row is "not reported", and V30 fails on it.',
@@ -466,11 +461,10 @@ export function recordSqlQuality(
  *  Deterministic. */
 export function writeQualityReport(
   file: string,
-  datasetVersion: string,
   counts: Record<string, number>,
   sections: string[] = []
 ): void {
-  REGISTRY.writeQualityReport(file, datasetVersion, counts, sections);
+  REGISTRY.writeQualityReport(file, counts, sections);
 }
 
 /** V30 over report.json counts. */

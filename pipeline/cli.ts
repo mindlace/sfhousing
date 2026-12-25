@@ -381,7 +381,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   upload: {
-    help: 'publish out/<v>/ to R2, manifest last [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
+    help: 'publish out/<v>/ to R2, only the files it does not hold, manifest last [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
     run: async (args) => {
       const v = args.positional[0];
       if (!v) {
@@ -418,7 +418,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   verify: {
-    help: 'check a published version through a running origin <v> --origin <url>',
+    help: 'check a published version through a running origin, sizes against out/<v>/ when it is there <v> --origin <url>',
     run: async (args) => {
       const v = args.positional[0];
       const origin = str(args.flags.origin);
@@ -426,7 +426,10 @@ const steps: Record<string, { help: string; run: Step }> = {
         console.error('usage: verify <datasetVersion> --origin <url>');
         return 2;
       }
-      const r = await verify({ datasetVersion: v, origin });
+      const outDir = join(OUT, v);
+      const built = existsSync(join(outDir, 'manifest.json'));
+      if (!built) console.log(`no built dataset ${v} under ${OUT}: sizes are not compared`);
+      const r = await verify({ datasetVersion: v, origin, outDir: built ? outDir : undefined });
       for (const f of r.failures) console.error(`FAIL ${f}`);
       console.log(
         r.ok ? `OK   ${v} verified against ${origin}` : `${r.failures.length} failure(s)`

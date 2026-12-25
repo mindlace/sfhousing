@@ -1,9 +1,36 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
+import { keyOfUrl } from '../../src/lib/data/address';
 import { DATASET_VERSION_RE } from '../../src/lib/data/dataset-version';
-import { manifestFiles, parseManifest, type Manifest } from '../../src/lib/data/manifest';
+import {
+  manifestFiles,
+  parseManifest,
+  type GlyphSet,
+  type Manifest
+} from '../../src/lib/data/manifest';
 import { FONT_STACKS, IMMUTABLE, STAGING_ORIGIN } from '../config';
+import { buildMode } from '../lib/build-mode';
+import { addressFiles, isContentUrl, type AddressedFile } from '../lib/content-address';
+import {
+  PUTS_AT_ONCE,
+  TransferError,
+  pool,
+  sendMissing,
+  servedSize,
+  transferAll,
+  type SizeOf
+} from '../lib/content-upload';
 import { codePathsDirty } from '../lib/version';
 import { lockSha256, rawPath, type Lock } from '../lib/lock';
 import { contentTypeFor, type R2Target } from '../lib/r2';
@@ -17,10 +44,12 @@ const PRIVATE = 'private, no-store';
 export const CHECK_FILES = ['record-targets.json', 'project-histories.json'] as const;
 /** A check file's path under `data/<v>/`. */
 export const checkPath = (name: (typeof CHECK_FILES)[number]): string => `checks/${name}`;
-/** manifest.json is published last, separately. */
+/** manifest.json is published last, and report.json just before it. */
 const MANIFEST = 'manifest.json';
+const REPORT = 'report.json';
+/** One range of each font stands for them all: an address by content is their whole folder's. */
+const GLYPHS: GlyphSet = { stacks: Object.values(FONT_STACKS), ranges: ['0-255'] };
 const SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
-const FIXTURE_RE = /^fixture-\d+$/;
 /** A key segment must match the platform's route contract and must not be a dotfile. */
 const badKey = (key: string): boolean =>
   key.split('/').some((seg) => !SEGMENT_RE.test(seg) || seg.startsWith('.'));
@@ -39,7 +68,8 @@ export interface UploadArgs {
   /** Where the build wrote CHECK_FILES; default `<repoRoot>/pipeline/.cache/derived/<v>`. */
   derivedDir?: string;
   target: R2Target;
-  concurrency?: number;
+  /** The size of what R2 holds at an address by content; default asks staging. */
+  sizeOf?: SizeOf;
   retries?: number;
   log?: (s: string) => void;
   /**
@@ -64,28 +94,6 @@ function walk(dir: string): string[] {
     .sort();
 }
 
-/** Run `fn` over `items` with at most `n` in flight; resolves to the failures. */
-async function pool<T>(
-  items: T[],
-  n: number,
-  fn: (item: T) => Promise<void>
-): Promise<{ item: T; error: unknown }[]> {
-  const failures: { item: T; error: unknown }[] = [];
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const item = items[next++];
-      try {
-        await fn(item);
-      } catch (error) {
-        failures.push({ item, error });
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
-  return failures;
-}
-
 interface BuildReport {
   invariants?: { id?: unknown; ok?: unknown }[];
   tilesSkipped?: unknown;
@@ -96,12 +104,14 @@ interface BuildReport {
  * Spec §4.9 "any failure -> nothing uploaded": the reasons `outDir` is not a publishable
  * dataset. report.json must exist with every invariant ok and tiles built; every file the
  * manifest names (chunks, both PMTiles, neighborhoods, transit, `0-255.pbf` per font stack)
- * must exist; and for a live version the lock being archived must be the lock that built it. Fixture
- * versions (`fixture-<n>`) archive nothing and are built from the committed mini lock, so the
- * lock check is skipped for them.
+ * must exist, named by content in a live version and by its readable path in a fixture; and for a
+ * live version the lock being archived must be the lock that built it. Fixture versions
+ * (`fixture-<n>`) archive nothing and are built from the committed mini lock, so the lock check is
+ * skipped for them.
  */
 export function datasetProblems(outDir: string, v: string, raw: unknown, lock: Lock): string[] {
   const problems: string[] = [];
+  const live = buildMode(v) === 'live';
   let report: BuildReport | undefined;
   try {
     report = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')) as BuildReport;
@@ -116,9 +126,9 @@ export function datasetProblems(outDir: string, v: string, raw: unknown, lock: L
       problems.push('report.json has no tilesSkipped: rebuild');
     else if (report.tilesSkipped !== false)
       problems.push('built with --skip-tiles (V11 tiles skipped)');
-    if (!FIXTURE_RE.test(v) && report.lockSha256 === undefined) {
+    if (live && report.lockSha256 === undefined) {
       problems.push('report.json has no lockSha256: rebuild');
-    } else if (!FIXTURE_RE.test(v) && report.lockSha256 !== lockSha256(lock)) {
+    } else if (live && report.lockSha256 !== lockSha256(lock)) {
       problems.push(
         `current lock (sha256 ${lockSha256(lock).slice(0, 12)}) is not the lock that built ${v} (${String(report.lockSha256).slice(0, 12)})`
       );
@@ -131,20 +141,51 @@ export function datasetProblems(outDir: string, v: string, raw: unknown, lock: L
     problems.push((e as Error).message);
     return problems;
   }
-  const prefix = `/data/${v}/`;
-  const urls = manifestFiles(m, { stacks: Object.values(FONT_STACKS), ranges: ['0-255'] })
-    .filter((f) => !f.optional && f.key !== 'scenarios.fzp.frontage')
-    .map((f) => f.url);
-  for (const u of urls) {
-    const rel = u.slice(prefix.length);
-    if (!u.startsWith(prefix) || !existsSync(join(outDir, rel))) {
-      problems.push(`manifest names ${u} but ${outDir}/${rel} is missing`);
-    }
+  for (const { key, name, url, optional } of manifestFiles(m, GLYPHS)) {
+    if (isContentUrl(url) !== live)
+      problems.push(
+        `manifest names ${name} by ${url}, not by its ${live ? 'content' : 'readable path'}: rebuild`
+      );
+    const needed = !optional && key !== 'scenarios.fzp.frontage';
+    if (needed && !existsSync(join(outDir, name)))
+      problems.push(`manifest names ${url} but ${outDir}/${name} is missing`);
   }
   return problems;
 }
 
-/** Spec §4.10: archives, then artifacts (8 at a time, retried), the manifest strictly last. */
+/**
+ * The address by content of each of `names`, files under `outDir`. Throws when the manifest names
+ * one by another file's address, as after a change made since the build.
+ */
+async function addressedFiles(
+  outDir: string,
+  names: string[],
+  m: Manifest
+): Promise<AddressedFile[]> {
+  const files = await addressFiles(outDir, names);
+  const urlOf = new Map(files.map((f) => [f.name, f.url]));
+  for (const { name, url } of manifestFiles(m, GLYPHS))
+    if (urlOf.get(name) !== url)
+      throw new Error(`${name} does not have the bytes the manifest's ${url} promises: rebuild`);
+  return files;
+}
+
+/**
+ * Copies `f` of `outDir` to `copy` and holds the copy to the bytes `f`'s address promises: what is
+ * put is the copy, so a change to the built file meanwhile cannot reach an address for good.
+ */
+async function copyChecked(outDir: string, f: AddressedFile, copy: string): Promise<void> {
+  copyFileSync(join(outDir, f.name), copy, constants.COPYFILE_FICLONE);
+  const [copied] = await addressFiles(dirname(copy), [basename(copy)]);
+  if (copied.sha256 !== f.sha256) throw new Error('changed since the upload checked it: rebuild');
+}
+
+/**
+ * Spec §4.10. The order: the private archives; the dataset's files, 8 at a time and retried (a
+ * live version's by content, only those R2 does not hold); the record check's files; the report;
+ * the manifest strictly last, so that a version is never visible half-uploaded. A run that failed
+ * can be run again.
+ */
 export async function upload(a: UploadArgs): Promise<number> {
   const log = a.log ?? ((s: string) => console.log(s));
   const sleep = a.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
@@ -163,9 +204,11 @@ export async function upload(a: UploadArgs): Promise<number> {
       return 1;
     }
   }
+  let manifestBytes: Buffer;
   let raw: unknown;
   try {
-    raw = JSON.parse(readFileSync(join(a.outDir, 'manifest.json'), 'utf8'));
+    manifestBytes = readFileSync(join(a.outDir, MANIFEST));
+    raw = JSON.parse(manifestBytes.toString('utf8'));
   } catch (e) {
     log(`refusing to upload: cannot read ${a.outDir}/manifest.json (${(e as Error).message})`);
     return 1;
@@ -188,9 +231,10 @@ export async function upload(a: UploadArgs): Promise<number> {
   // Fixture versions publish none: record-check takes theirs from the command line.
   const derivedDir =
     a.derivedDir ?? (a.repoRoot ? join(a.repoRoot, 'pipeline/.cache/derived', v) : null);
-  const checks = FIXTURE_RE.test(v)
-    ? []
-    : CHECK_FILES.map((name) => ({ rel: checkPath(name), file: join(derivedDir ?? '', name) }));
+  const live = buildMode(v) === 'live';
+  const checks = live
+    ? CHECK_FILES.map((name) => ({ name: checkPath(name), file: join(derivedDir ?? '', name) }))
+    : [];
   const absent = checks.filter((c) => derivedDir === null || !existsSync(c.file));
   if (absent.length > 0) {
     for (const c of absent)
@@ -201,6 +245,7 @@ export async function upload(a: UploadArgs): Promise<number> {
   const rels = walk(a.outDir)
     .map((f) => relative(a.outDir, f).split(sep).join('/'))
     .filter((r) => r !== MANIFEST);
+  const names = rels.filter((r) => r !== REPORT);
   const bad = [
     ...rels.filter(badKey),
     ...[...a.lock.sources, ...(a.lidarLock?.sources ?? [])]
@@ -212,11 +257,36 @@ export async function upload(a: UploadArgs): Promise<number> {
     return 1;
   }
 
-  const manifestKey = `data/${v}/manifest.json`;
-  if (await a.target.exists(manifestKey)) {
+  const versionKey = (name: string) => `data/${v}/${name}`;
+  if (await a.target.exists(versionKey(MANIFEST))) {
     log(`version ${v} already published`);
     return 1;
   }
+
+  let files: AddressedFile[] = [];
+  if (live) {
+    try {
+      files = await addressedFiles(a.outDir, names, parseManifest(raw));
+    } catch (e) {
+      log(`refusing to upload: ${(e as Error).message}`);
+      return 1;
+    }
+  }
+
+  const putWithRetry = async (...object: Parameters<R2Target['put']>): Promise<void> => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await a.target.put(...object);
+        return;
+      } catch (e) {
+        if (attempt >= retries) throw e;
+        await sleep(200 * 2 ** attempt);
+      }
+    }
+  };
+  /** A public file of the dataset: `name` gives its type. */
+  const putPublic = (key: string, name: string, file: string): Promise<void> =>
+    putWithRetry(key, file, contentTypeFor(name), IMMUTABLE);
 
   // LiDAR tiles: no per-tile probe. Without the marker, a tile absent from the raw cache is
   // probed (it must already be archived); anything else refuses with nothing sent.
@@ -250,19 +320,10 @@ export async function upload(a: UploadArgs): Promise<number> {
   }
 
   if (lidar && marker && !lidarMarked) {
-    const putArchive = async (t: (typeof lidarTodo)[number]) => {
-      for (let attempt = 0; ; attempt++) {
-        try {
-          await a.target.put(t.archiveKey, t.src, 'application/octet-stream', PRIVATE);
-          return;
-        } catch (e) {
-          if (attempt >= retries) throw e;
-          await sleep(200 * 2 ** attempt);
-        }
-      }
-    };
     log(`archive ${lidarTodo.length} LiDAR tile(s)`);
-    const failed = await pool(lidarTodo, a.concurrency ?? 8, putArchive);
+    const failed = await pool(lidarTodo, PUTS_AT_ONCE, (t) =>
+      putWithRetry(t.archiveKey, t.src, 'application/octet-stream', PRIVATE)
+    );
     if (failed.length > 0) {
       for (const f of failed) log(`failed: ${f.item.archiveKey}: ${(f.error as Error).message}`);
       log(`${failed.length} LiDAR tile(s) failed; no marker, nothing else uploaded`);
@@ -278,33 +339,52 @@ export async function upload(a: UploadArgs): Promise<number> {
     }
   }
 
-  const files = [...rels.map((rel) => ({ rel, file: join(a.outDir, rel) })), ...checks];
-  const putWithRetry = async ({ rel, file }: (typeof files)[number]) => {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await a.target.put(`data/${v}/${rel}`, file, contentTypeFor(rel), IMMUTABLE);
-        return;
-      } catch (e) {
-        if (attempt >= retries) throw e;
-        await sleep(200 * 2 ** attempt);
-      }
+  const putVersioned = (items: readonly { name: string; file: string }[]): Promise<void> =>
+    transferAll(items, PUTS_AT_ONCE, (f) => putPublic(versionKey(f.name), f.name, f.file));
+  const built = (name: string) => ({ name, file: join(a.outDir, name) });
+  /** A live version's file, from a copy of its own that no edit of the build reaches. */
+  const putAddressed = async (f: AddressedFile): Promise<void> => {
+    const dir = mkdtempSync(join(work, 'file-'));
+    try {
+      const copy = join(dir, 'copy.bin');
+      await copyChecked(a.outDir, f, copy);
+      await putPublic(keyOfUrl(f.url), f.name, copy);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   };
-  const failures = await pool(files, a.concurrency ?? 8, putWithRetry);
-  if (failures.length > 0) {
-    for (const f of failures) log(`failed: ${f.item.rel}: ${(f.error as Error).message}`);
-    log(`${failures.length} object(s) failed; manifest NOT published`);
+  const work = mkdtempSync(join(tmpdir(), 'sfh-upload-'));
+  let total: { sent: number; present: number; bytes: number };
+  try {
+    if (live) {
+      total = await sendMissing(files, {
+        sizeOf: a.local ? async () => null : (a.sizeOf ?? servedSize(STAGING_ORIGIN)),
+        put: putAddressed
+      });
+    } else {
+      await putVersioned(names.map(built));
+      const bytes = names.reduce((sum, name) => sum + statSync(join(a.outDir, name)).size, 0);
+      total = { sent: names.length, present: 0, bytes };
+    }
+    await putVersioned(checks);
+    await putVersioned([built(REPORT)]);
+    const manifestFile = join(work, MANIFEST);
+    writeFileSync(manifestFile, manifestBytes);
+    await putVersioned([{ name: MANIFEST, file: manifestFile }]);
+  } catch (e) {
+    if (!(e instanceof TransferError)) throw e;
+    for (const problem of e.problems) log(`failed: ${problem}`);
+    log(`${e.problems.length} file(s) failed; manifest NOT published. Run it again for the rest`);
     return 1;
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
-
-  await a.target.put(
-    manifestKey,
-    join(a.outDir, 'manifest.json'),
-    contentTypeFor('manifest.json'),
-    IMMUTABLE
+  log(`published data/${v}/${MANIFEST}`);
+  log(`next: npm run pipeline -- verify ${v} --origin ${STAGING_ORIGIN}`);
+  log('then: npm run signoff (the dataset step checks staging serves this version)');
+  log(
+    `${total.sent} file(s) sent (${(total.bytes / 1e6).toFixed(1)} MB), ` +
+      `${total.present} already there`
   );
-  log(`published ${files.length + 1} object(s) under data/${v}/`);
-  log('next: npm run signoff (the dataset step checks staging serves this version)');
-  log(`npm run pipeline -- verify ${v} --origin ${STAGING_ORIGIN}`);
   return 0;
 }

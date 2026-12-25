@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { keyOfUrl } from '../src/lib/data/address';
 import { DATASET_VERSION_RE, manifestUrl, parseManifest } from '../src/lib/data/manifest';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { readLock } from '../pipeline/lib/lock';
@@ -12,7 +13,6 @@ import { fetchAll } from '../pipeline/steps/fetch';
 import { writeTransit } from '../pipeline/steps/transit';
 import { GTFS_IDS } from '../pipeline/transit-config';
 import { devVarsVersion, lockDrift, manifestWithTransit } from './lib/data-transit-helpers';
-import { keyOfUrl } from './lib/dataset-files';
 import { purgeLocalCache } from './r2-load-local';
 import { putLocal } from './r2-put-local';
 

@@ -76,7 +76,7 @@ level under the part, after "Costs and values over time" (below).
   `manifest.scenarios.fzp.calibration` (`fetchCalibration`) and shows `modelSections`; then the
   data checks load `manifest.scenarios.fzp.projects`. Closing and opening again fetches nothing,
   except that a failed data-checks load tries again on the next open (`loadChecks()`).
-  These are the same-origin, immutable `/data/<version>/…` files the simulation loads.
+  These are the same-origin, immutable `/data/…` files the simulation loads.
 - The state shows as a `Message`: "Loading…", then nothing, or `ASSUMPTIONS_FAILED` with Retry
   (`BUTTON_QUIET`), which loads again. One `role="status"` region, a plain `sr-only` block mounted
   with the disclosure, carries the same words alone (never Retry), so each change is announced once

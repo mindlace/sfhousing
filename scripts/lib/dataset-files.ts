@@ -10,9 +10,6 @@ import type { FetchBytesLike } from '../../src/lib/sim/world/input/load';
 
 export type Sources = { fetch: FetchLike; fetchBytes: FetchBytesLike };
 
-/** The R2 key of a dataset URL. */
-export const keyOfUrl = (url: string): string => url.slice(1);
-
 /**
  * The file in `dir` that `m` names by `url`, whether or not it is there; null for a URL `m` does
  * not name. The glyphs are named by their template, so a single font's URL gives null.

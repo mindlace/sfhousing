@@ -14,6 +14,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { BBOX, FREEWAY_LAND_JSON, TOOL_VERSIONS, type InvariantProfile } from '../config';
 import { BuildError } from '../lib/build-error';
+import { buildMode } from '../lib/build-mode';
 import { run } from '../lib/exec';
 import { openDuck, type Duck } from '../lib/duck';
 import { lockSha256, rawPath, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
@@ -77,7 +78,7 @@ import { readParcelRecords, writeChunks, writeNeighborhoods, type ChunkOut } fro
 import { writeDeckFiles } from './deck-files';
 import { GROUND_BIN, TERRAIN_PMTILES, readGroundBin, writeGroundFiles } from './ground-files';
 import { readOptionsBin, writeOptions } from './options';
-import { buildManifest, writeManifest } from './manifest';
+import { buildManifest, contentAddress, versionAddress, writeManifest } from './manifest';
 import { writePolicy } from './policy';
 import { PERMITS_PARQUET, writeProjectRecords } from './projects';
 import { MESH_TILES_PMTILES, writeMeshTiles, type MeshTilesResult } from './mesh-tiles';
@@ -154,7 +155,6 @@ export function roofFitsSampleProblem(lock: Lock, scratch: boolean): string | nu
 }
 /** SF housing stock (2023 Housing Inventory, Table 1); spec §4.9 V1. */
 const HOUSING_STOCK = { end2022: 413208, end2023: 415803 };
-const FIXTURE_RE = /^fixture-\d+$/;
 const DERIVED_ROOT = join(REPO_ROOT, 'pipeline/.cache/derived');
 /** Curated DA phasing (project-records spec §4.10.1): live, and the mini fixture's. */
 const MULTIPHASE = {
@@ -303,7 +303,8 @@ export async function build(
       codeHash: await codeTreeHash(REPO_ROOT),
       toolVersions: TOOL_VERSIONS
     });
-  const fixtureMode = FIXTURE_RE.test(datasetVersion);
+  const mode = buildMode(datasetVersion);
+  const fixtureMode = mode === 'fixture';
   // The non-gated inputs, code and config only warn, and only off fixture builds (plan Decisions:
   // the golden report stays stable; a test re-deriving the mini artifact catches drift there).
   if (!fixtureMode)
@@ -360,16 +361,10 @@ export async function build(
       writeRenderBoxes({ db, files: boxesFilesOf(lock, opts.rawDir, byName), derivedDir })
     );
     const chunks = await report.time('chunks', () =>
-      writeChunks(db, outDir, datasetVersion, report, freewayLandSet(freewayLand))
+      writeChunks(db, outDir, report, freewayLandSet(freewayLand))
     );
     const reencodeIdentical = await report.time('reencode', async () => {
-      await writeChunks(
-        db,
-        join(work, 'reencode'),
-        datasetVersion,
-        new Report(),
-        freewayLandSet(freewayLand)
-      );
+      await writeChunks(db, join(work, 'reencode'), new Report(), freewayLandSet(freewayLand));
       return sameFiles(join(outDir, 'parcels'), join(work, 'reencode', 'parcels'));
     });
     // Two dates, each from its own named sources (docs/dev/pipeline.md, Lock and datasetVersion);
@@ -392,7 +387,7 @@ export async function build(
         db,
         outDir,
         derivedDir,
-        datasetVersion,
+        mode,
         records,
         capDay: asOf,
         report,
@@ -440,7 +435,7 @@ export async function build(
       return writeOptions({
         outDir,
         derivedDir,
-        datasetVersion,
+        mode,
         candidates,
         step,
         locationValue: lv.locationValue
@@ -494,7 +489,7 @@ export async function build(
         db,
         outDir,
         derivedDir,
-        datasetVersion,
+        mode,
         asOf,
         histories: { schema: 1, asOf, histories: projects.histories },
         cal: fixtureMode ? FIXTURE_CAL : LIVE_CAL,
@@ -518,7 +513,7 @@ export async function build(
       writePolicy({
         db,
         outDir,
-        datasetVersion,
+        mode,
         records,
         capDay: asOf,
         buildCounts: counts,
@@ -532,9 +527,7 @@ export async function build(
     if (!basemap) throw new BuildError('lock has no protomaps-basemap file');
     const basemapRaw = rawPath(opts.rawDir, basemap, byName);
     // After the last step that records T14 counts (spec §4.10), so the report covers every owner.
-    writeQualityReport(join(derivedDir, QUALITY_REPORT_MD), datasetVersion, counts, [
-      await landClipSection(db)
-    ]);
+    writeQualityReport(join(derivedDir, QUALITY_REPORT_MD), counts, [await landClipSection(db)]);
     let meshTiles: MeshTilesResult = { written: false, counts: {}, warnings: [] };
     if (!opts.skipTiles) {
       // With the building-boxes artifact, z14+ carry the render boxes (docs/dev/building-boxes.md);
@@ -608,8 +601,12 @@ export async function build(
     const overtureContrib = await db.all<{ dataset: string; n: number }>(
       'SELECT dataset, n FROM overture_contrib ORDER BY dataset'
     );
+    const address = fixtureMode
+      ? versionAddress(datasetVersion)
+      : await report.time('address', () => contentAddress(outDir, datasetVersion));
     const manifest = buildManifest({
       datasetVersion,
+      address,
       builtAt,
       lock,
       chunks,

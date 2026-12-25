@@ -16,6 +16,7 @@ import {
 import { fnv1a32 } from '../../src/lib/generator';
 import { candidatesOf } from '../../src/lib/sim/choice/options';
 import { FZP_EFFECTIVE_DAY, densityCap } from '../lib/density-caps';
+import type { BuildMode } from '../lib/build-mode';
 import type { Duck } from '../lib/duck';
 import {
   QUALITY_RULES,
@@ -89,7 +90,7 @@ async function synthetic(
   schema: string,
   edit: string[],
   recs: Record<string, Partial<ParcelRecord>> = {},
-  datasetVersion = 'fixture-0'
+  mode: BuildMode = 'fixture'
 ): Promise<Synthetic> {
   await db.run(`ATTACH ':memory:' AS ${schema}`);
   for (const t of [
@@ -124,7 +125,7 @@ async function synthetic(
       db,
       outDir,
       derivedDir: join(root, 'derived'),
-      datasetVersion,
+      mode,
       records,
       capDay: Date.UTC(2026, 9, 10) / 86400000,
       report: new Report(),
@@ -184,7 +185,7 @@ async function tally(s: Synthetic, id: string) {
  */
 async function reported(s: Synthetic, id: string) {
   const file = join(s.outDir, '..', `quality-${s.schema}.md`);
-  writeQualityReport(file, 'fixture-0', s.quality);
+  writeQualityReport(file, s.quality);
   const [, section] = readFileSync(file, 'utf8').split(`### ${id}\n\n`);
   const [first, ids] = section.split('\n\n');
   return {
@@ -1191,7 +1192,7 @@ describe('the TS-side zoning and yield rules on a synthetic copy of mini', () =>
   let s: Synthetic;
   beforeAll(async () => {
     // A split code on lot 10 (hostable) and on lot 7 (ineligible, so not hostable). Lot 3 keeps
-    // its generic NC code. A non-fixture version, so no fixture-only path hides a warning.
+    // its generic NC code. A live build, so no fixture-only path hides a warning.
     s = await synthetic(
       'z',
       [
@@ -1199,7 +1200,7 @@ describe('the TS-side zoning and yield rules on a synthetic copy of mini', () =>
          WHERE mapblklot IN ('3512010', '3512007')`
       ],
       {},
-      'synthetic-0'
+      'live'
     );
   });
 
