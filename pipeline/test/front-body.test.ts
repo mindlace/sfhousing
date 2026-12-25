@@ -222,6 +222,35 @@ describe('contestOf', () => {
     expect(streetAt(6.9).cleanMeanM).toBeLessThan(streetAt(6.9).todayMeanM);
   });
 
+  it.each([0, 1.5])(
+    "keeps today's body where no cell was measured just behind a street wall %d m back",
+    (backM) => {
+      const plan = rect(0, -DEEP_M, WIDE_M, -backM);
+      const h = house();
+      h.pieces[0] = pieceOn(h.sides[0], 'A', plan, 9);
+      const roof = roofOver(h.sides[0], plan, () => 9);
+      const { fromCity } = sideFrame(h.sides[0]);
+      const { w, shift, k, heightM } = roof.cells;
+      const vOf = (cell: number) => {
+        const [i, j] = [cell % w.nx, Math.floor(cell / w.nx)];
+        const x = w.x0 + (i + 0.5) * w.res - shift.dx;
+        return fromCity([x, w.y0 + (j + 0.5) * w.res - shift.dy])[1];
+      };
+      const near = [...k.keys()].filter((n) => vOf(k[n]) > -backM - 1.2);
+      /** The contest on the cells behind the first 1.2 m, and on `more` of those in it. */
+      const seenBut = (more: number[]) => {
+        const isKept = (_: number, n: number) => !near.includes(n) || more.includes(n);
+        const cells = { ...roof.cells, k: k.filter(isKept), heightM: heightM.filter(isKept) };
+        return contestOf({ ...h, side: h.sides[0], roof: { ...roof, cells } });
+      };
+      const unseen = seenBut([]);
+      expect(unseen).toMatchObject({ kept: 'unseen_front', pieces: null });
+      expect(bodyOf(unseen)).toBe('clean');
+      const inBand = near.find((n) => vOf(k[n]) < -backM - 0.3 && vOf(k[n]) > -backM - 0.5)!;
+      expect(seenBut([inBand])).toMatchObject({ kept: null, pieces: [{}] });
+    }
+  );
+
   it("keeps today's body where the LiDAR has little of the house", () => {
     const seen = (h: House, plan: Pt[], cells: number) => {
       const roof = roofOver(h.sides[0], plan, () => 9);
@@ -467,9 +496,13 @@ describe('frontRows with the LiDAR', () => {
   it("counts why today's body stands, each house once", () => {
     const lost = house([7.6, 7.6]);
     const h = house();
+    // the eaves are measured from 1.5 m behind the street wall on
+    const unseen = roofOver(h.sides[0], rect(0, -DEEP_M, WIDE_M, -1.5), () => 9);
+    unseen.footprint = [inCity(h.sides[0], box)];
     const cases: [House, HouseRoof, Record<string, number>][] = [
       [lost, roofOver(lost.sides[0], box, () => 9), { off_lots: 1 }],
-      [h, roofOver(h.sides[0], box, (_, v) => (v > -3 ? 6 : 9)), { low_front: 1 }]
+      [h, roofOver(h.sides[0], box, (_, v) => (v > -3 ? 6 : 9)), { low_front: 1 }],
+      [h, unseen, { unseen_front: 1 }]
     ];
     for (const [own, roof, why] of cases) {
       const { rows, counts } = run(own, cityOf(own, roof));

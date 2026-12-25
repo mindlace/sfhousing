@@ -255,7 +255,7 @@ export function cleanRuns({ footprint, side, roofM }: CleanBodyInput): CleanRun[
 }
 
 /** What the street wall of a clean body is held to. */
-export interface StreetWall extends Pick<CleanBodyInput, 'side' | 'roofM'> {
+export interface StreetWall extends MeasuredFront {
   /** The roof edge at the street of today's shape and of the clean one. */
   todayM: number | null;
   cleanM: number | null;
@@ -263,12 +263,31 @@ export interface StreetWall extends Pick<CleanBodyInput, 'side' | 'roofM'> {
   cutM: number;
 }
 
-/** Whether the LiDAR has the roof about `edgeM` high just behind the wall at `wallV`. */
-function hasWall({ side, roofM }: StreetWall, wallV: number, edgeM: number): boolean {
-  const { lookM, nearM, highShare } = SIZES.falseFront;
+/** Ground along the main front, up to a grid step from its ends. */
+const alongFront = ({ lengthM }: StreetSide, low: number, high: number): Ring => {
+  const { gridStepM } = FRONT_KIT.join;
+  return [
+    [gridStepM, low],
+    [lengthM - gridStepM, low],
+    [lengthM - gridStepM, high],
+    [gridStepM, high]
+  ];
+};
+
+/** Where the street wall of ground in the side's (u, v) stands, never before the front's line. */
+const wallOf = (ground: readonly Ring[]): number =>
+  Math.min(
+    0,
+    ground.flat().reduce((most, [, v]) => Math.max(most, v), -Infinity)
+  );
+
+type MeasuredFront = Pick<CleanBodyInput, 'side' | 'roofM'>;
+
+/** The heights measured in the first `lookM` behind the wall at `wallV`, lowest first. */
+function heightsBehind({ side, roofM }: MeasuredFront, wallV: number): number[] {
   const across = Math.max(1, Math.round(side.lengthM / SIZES.rowM));
-  const deep = Math.floor(lookM / SIZES.rowM);
-  const heights = Array.from({ length: across * deep }, (_, k) =>
+  const deep = Math.floor(SIZES.falseFront.lookM / SIZES.rowM);
+  return Array.from({ length: across * deep }, (_, k) =>
     roofM(
       ((k % across) + 0.5) * (side.lengthM / across),
       wallV - (Math.floor(k / across) + 0.5) * SIZES.rowM
@@ -276,6 +295,21 @@ function hasWall({ side, roofM }: StreetWall, wallV: number, edgeM: number): boo
   )
     .filter((z) => z !== null)
     .sort((p, q) => p - q);
+}
+
+/** Whether the LiDAR has anything of a clean body just behind its wall along the main front. */
+export function isFrontSeen(runs: readonly CleanRun[], i: MeasuredFront): boolean {
+  if (i.side.lengthM <= 2 * FRONT_KIT.join.gridStepM) return false;
+  const ground = union(...runs.map(({ rings }) => rings));
+  const vs = ground.flat().map(([, v]) => v);
+  const own = overlap(ground, [alongFront(i.side, Math.min(...vs) - 1, Math.max(...vs) + 1)]);
+  return own.length > 0 && heightsBehind(i, wallOf(own)).length > 0;
+}
+
+/** Whether the LiDAR has the roof about `edgeM` high just behind the wall at `wallV`. */
+function hasWall(wall: StreetWall, wallV: number, edgeM: number): boolean {
+  const { nearM, highShare } = SIZES.falseFront;
+  const heights = heightsBehind(wall, wallV);
   if (!heights.length) return false;
   const high = heights[Math.ceil(highShare * heights.length) - 1];
   return edgeM >= medianOf(heights) - nearM - ROUNDING_M && edgeM <= high + nearM + ROUNDING_M;
@@ -293,23 +327,14 @@ export function withFalseFront(runs: readonly CleanRun[], wall: StreetWall): Cle
   if (todayM === null || cleanM === null) return [...runs];
   const overM = todayM - cleanM;
   if (overM < leastM - ROUNDING_M || overM > mostM + ROUNDING_M) return [...runs];
-  const across = (low: number, high: number): Ring => [
-    [gridStepM, low],
-    [side.lengthM - gridStepM, low],
-    [side.lengthM - gridStepM, high],
-    [gridStepM, high]
-  ];
   // a step short of the cut on every side, as the body is rounded to the grid
   const [lowM, highM] = [gridStepM - cutM, beforeM - gridStepM];
   if (side.lengthM <= 2 * gridStepM) return [...runs];
   const ground = union(...runs.map(({ rings }) => rings));
-  const within = overlap(ground, [across(lowM, highM)]);
-  const wallV = Math.min(
-    0,
-    within.flat().reduce((most, [, v]) => Math.max(most, v), -Infinity)
-  );
+  const within = overlap(ground, [alongFront(side, lowM, highM)]);
+  const wallV = wallOf(within);
   if (!within.length || !hasWall(wall, wallV, todayM)) return [...runs];
-  const band = across(Math.max(lowM, wallV - deepM), highM);
+  const band = alongFront(side, Math.max(lowM, wallV - deepM), highM);
   const rings = overlap(within, [band]);
   return rings.length ? [...runs, { rings, topM: todayM, band }] : [...runs];
 }

@@ -7,7 +7,14 @@ import type { StreetSide } from '../fronts/sides.js';
 import { roofErrorOver, type RoofCells, type RoofErrorResult } from '../roofs/roof-error.js';
 import type { ArtifactPiece } from '../solids/assemble.js';
 import { bodyAt } from './body.js';
-import { cleanBody, cleanPieces, cleanRuns, ROUNDING_M, withFalseFront } from './clean-body.js';
+import {
+  cleanBody,
+  cleanPieces,
+  cleanRuns,
+  isFrontSeen,
+  ROUNDING_M,
+  withFalseFront
+} from './clean-body.js';
 import { cutDepth, wallSetback } from './layouts.js';
 import { sideFrame, type SideFrame } from './pavement.js';
 
@@ -68,9 +75,17 @@ function errorOfPieces(
 
 /**
  * Why today's body stands: the LiDAR has too little of the house, there is no clean body, its roof
- * is too far off, its street edge is too low, or it cannot be put on the house's lots.
+ * is too far off, it cannot be put on the house's lots, its street edge is too low, or the LiDAR has
+ * nothing just behind its street wall. In the order they are looked for: a house has the first.
  */
-export const KEPT_REASONS = ['few_cells', 'no_clean', 'worse', 'low_front', 'off_lots'] as const;
+export const KEPT_REASONS = [
+  'few_cells',
+  'no_clean',
+  'worse',
+  'off_lots',
+  'low_front',
+  'unseen_front'
+] as const;
 export type KeptReason = (typeof KEPT_REASONS)[number];
 
 /** How far each body's roof is from the LiDAR on average; NaN for a clean one that is none. */
@@ -143,6 +158,7 @@ export function contestOf(i: {
     cleanM !== null &&
     todayM - cleanM > FRONT_KIT.cleanBody.lowFrontM + ROUNDING_M;
   if (isLow) return keep('low_front', cleanMeanM);
+  if (!isFrontSeen(runs, input)) return keep('unseen_front', cleanMeanM);
   const cutM = cutDepth(wallSetback(record, false));
   const walled = withFalseFront(runs, { ...input, todayM, cleanM, cutM });
   const withWall = walled.length > runs.length ? cleanPieces(walled, input, pieces, lots) : null;
