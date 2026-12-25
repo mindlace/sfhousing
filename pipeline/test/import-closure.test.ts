@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { GROUPS, SHARED } from '../groups/declare';
-import { importClosure } from '../lib/import-closure';
+import { importClosure, importedPackages } from '../lib/import-closure';
 import { runtimeModules } from './helpers/import-walk';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -111,6 +111,28 @@ describe('importClosure', () => {
       'unresolved import ./gone.js in a.ts'
     );
     expect(() => closureOf({})).toThrow('no a.ts');
+  });
+});
+
+describe('importedPackages', () => {
+  it('names each package once, by scope and name, and no built-in, type or own module', () => {
+    const files: Record<string, string> = {
+      'a.ts': [
+        "import { DuckDBInstance } from '@duckdb/node-api';",
+        "import { z } from 'zod/v4';",
+        "import type { T } from 'typescript';",
+        "import fs from 'node:fs';",
+        "import { join } from 'path';",
+        "import { b } from './b';",
+        "import { c } from '$lib/c';"
+      ].join('\n'),
+      'b.ts': "import { z } from 'zod';\n",
+      'rows.json': '"import x from \'sharp\'"'
+    };
+    expect(importedPackages(Object.keys(files), (file) => files[file])).toEqual([
+      '@duckdb/node-api',
+      'zod'
+    ]);
   });
 });
 

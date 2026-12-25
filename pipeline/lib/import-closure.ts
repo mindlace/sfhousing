@@ -1,6 +1,7 @@
 // Which files of the repository a module runs, read from the text of its imports: Node built-ins
 // only, since the app's build loads this to compute the dataset version.
 import fs from 'node:fs';
+import { isBuiltin } from 'node:module';
 import path from 'node:path';
 
 /** The bytes or text of a repo-relative file, or null when there is none. */
@@ -85,4 +86,22 @@ export function importClosure(
     }
   }
   return [...reached].sort();
+}
+
+/** A package's name at the start of a specifier, `@scope/name` or `name`. */
+const PACKAGE = /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*(?=\/|$)/;
+
+/** The packages `files`, a closure, import, sorted; a word in a comment may be taken for one. */
+export function importedPackages(files: readonly string[], read: ReadFile): string[] {
+  const names = new Set<string>();
+  for (const file of files) {
+    if (!RUNS.test(file)) continue;
+    const text = (read(file) ?? '').toString().replace(TYPES_ONLY, '');
+    for (const [, , specifier] of text.matchAll(SPECIFIER)) {
+      if (targetOf(file, specifier) !== null || isBuiltin(specifier)) continue;
+      const name = PACKAGE.exec(specifier)?.[0];
+      if (name !== undefined) names.add(name);
+    }
+  }
+  return [...names].sort();
 }

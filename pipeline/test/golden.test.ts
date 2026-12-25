@@ -32,7 +32,9 @@ import { tmpdir } from 'node:os';
 import { runMap } from '../groups/map';
 import { HANDED_TABLES } from '../groups/declare';
 import { mergeParts } from '../groups/part';
+import { CHECK_FILES_OF, saveGroup, type GroupList } from '../groups/saved';
 import { runShared } from '../groups/shared';
+import { addressFiles } from '../lib/content-address';
 import { runSimulation } from '../groups/simulation';
 import { readLock } from '../lib/lock';
 
@@ -234,6 +236,24 @@ describe('pipeline fixture', () => {
       expect(readFileSync(join(workingDir, f), 'utf8'), f).toBe(
         readFileSync(join(golden, 'derived', f), 'utf8')
       );
+    // Both come back from the shared cache as they were, the parts of the report included.
+    for (const [group, part] of [
+      ['simulation', simulation],
+      ['map', map]
+    ] as const) {
+      const from = of(group);
+      const list: GroupList = {
+        schema: 1,
+        group,
+        key: '0'.repeat(16),
+        files: await addressFiles(from.outDir, files(from.outDir)),
+        checkFiles: await addressFiles(from.workingDir, [...CHECK_FILES_OF[group]]),
+        part,
+        packages: {}
+      };
+      expect(JSON.stringify((await saveGroup(list, from)).list), group).toBe(JSON.stringify(list));
+    }
+
     const mapDir = of('map').outDir;
     expect(files(mapDir)).toContain('basemap.pmtiles');
     if (!skipTiles) {

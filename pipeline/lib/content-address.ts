@@ -34,7 +34,8 @@ export function fontNames(dir: string): string[] {
   return namesUnder(dir, FONTS);
 }
 
-async function hashFile(path: string): Promise<{ sha256: string; bytes: number }> {
+/** The sha256 and size of the file at `path`. */
+export async function hashFile(path: string): Promise<{ sha256: string; bytes: number }> {
   const hash = createHash('sha256');
   let bytes = 0;
   for await (const part of createReadStream(path) as AsyncIterable<Buffer>) {

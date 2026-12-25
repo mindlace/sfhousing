@@ -70,9 +70,12 @@ export default defineConfig({
     // Code that only moves finished files: outside the version too, so no dataset step.
     {
       match: [
+        'pipeline/groups/published.ts',
+        'pipeline/groups/saved.ts',
         'pipeline/lib/content-upload.ts',
         'pipeline/lib/copy-file.ts',
         'pipeline/lib/r2.ts',
+        'pipeline/steps/compare.ts',
         'pipeline/steps/upload.ts',
         'pipeline/steps/verify.ts'
       ],

@@ -4,7 +4,7 @@ import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE, STAGING_ORIGIN } from
 import { localCacheNotice, sharedCache } from './lib/cache-root';
 import { versionCommand } from './lib/dataset-check';
 import type { InvariantResult } from './lib/invariant-result';
-import { build, printResults } from './steps/build';
+import { build, buildChoices, printResults } from './steps/build';
 import { CALIBRATION_CHECK_IDS, PROJECT_CHECK_IDS, checkDataset } from './steps/check';
 import { boxesCommand } from './steps/boxes';
 import { boxesReusing } from './steps/boxes-reuse';
@@ -69,7 +69,20 @@ type Step = (args: ParsedArgs) => Promise<number>;
 const str = (v: string | true | undefined): string | undefined =>
   typeof v === 'string' ? v : undefined;
 
+/** The options of `build` on the command line, or null after saying what is wrong with them. */
+function chosen(): ReturnType<typeof buildChoices> | null {
+  try {
+    // Read from the whole line: `parseArgs` keeps one value a flag.
+    return buildChoices(process.argv.slice(3));
+  } catch (e) {
+    console.error((e as Error).message);
+    return null;
+  }
+}
+
 async function runBuild(args: ParsedArgs): Promise<number> {
+  const choices = chosen();
+  if (!choices) return 2;
   const lock = str(args.flags.lock);
   const lockPath = lock ? resolve(lock) : LOCK;
   if (!existsSync(lockPath)) {
@@ -77,6 +90,7 @@ async function runBuild(args: ParsedArgs): Promise<number> {
     return 1;
   }
   const { outDir, results } = await build({
+    ...choices,
     lockPath,
     // Any other lock (a sample's scratch lock) builds a dataset only local R2 takes; a symlink to
     // the committed lock is the committed lock.
@@ -249,7 +263,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   build: {
-    help: 'verify the lock, build out/<v>/ and run the invariants (offline) [--skip-tiles] [--lock <path>: a scratch lock; the manifest says scratch and only upload --local takes it]',
+    help: 'verify the lock, build out/<v>/ and run the invariants; a group whose key did not move is taken from the shared cache or from staging, else run [--force <group>: run simulation or map again] [--fresh: run both] [--fresh --compare [<v>]: also fail on any file that differs from the saved or published groups, or from the published version <v>] [--skip-tiles] [--lock <path>: a scratch lock; the manifest says scratch and only upload --local takes it]',
     run: runBuild
   },
   check: {
@@ -430,6 +444,7 @@ const steps: Record<string, { help: string; run: Step }> = {
   all: {
     help: 'fetch (when the lock is missing) then build with the live profile; never uploads',
     run: async (args) => {
+      if (!chosen()) return 2;
       if (!existsSync(LOCK)) {
         const code = await fetchAll({
           release: str(args.flags.release),

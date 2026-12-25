@@ -30,14 +30,21 @@ describe('the files the dataset version covers', () => {
   });
 
   it('code that only moves files, and tests, run no dataset step', () => {
+    const covered = keyFiles(REPO_ROOT);
     for (const file of [
+      'pipeline/groups/published.ts',
+      'pipeline/groups/saved.ts',
       'pipeline/lib/content-upload.ts',
+      'pipeline/lib/copy-file.ts',
       'pipeline/lib/r2.ts',
+      'pipeline/steps/compare.ts',
       'pipeline/steps/upload.ts',
       'pipeline/steps/verify.ts',
       'pipeline/test/version.test.ts'
-    ])
+    ]) {
       expect(triggersOf(file), file).toEqual(['lint', 'check', 'unit', 'pipeline']);
+      expect(covered).not.toContain(file);
+    }
   });
 
   it('the version chain imports node built-ins only, with .js extensions', () => {

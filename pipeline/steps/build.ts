@@ -1,18 +1,30 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
-import { FIXTURE_PROFILE, LIVE_PROFILE, TOOL_VERSIONS } from '../config/publish';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { DATASET_VERSION_RE } from '../../src/lib/data/dataset-version';
+import { FIXTURE_PROFILE, LIVE_PROFILE, STAGING_ORIGIN, TOOL_VERSIONS } from '../config/publish';
 import { FREEWAY_LAND_JSON } from '../config/shared';
 import { GROUPS, HANDED_TABLES, SHARED, type GroupName } from '../groups/declare';
 import { runMap } from '../groups/map';
-import { mergeParts } from '../groups/part';
+import { mergeParts, type MapPart, type SimulationPart } from '../groups/part';
+import { fetchPublished } from '../groups/published';
+import {
+  CHECK_FILES_OF,
+  DamagedGroupError,
+  copyGroup,
+  groupLockFile,
+  saveGroup,
+  savedGroup,
+  type GroupFolders,
+  type GroupList
+} from '../groups/saved';
 import { runShared } from '../groups/shared';
 import { checkFunding, runSimulation } from '../groups/simulation';
+import { moveIntoPlace } from '../lib/atomic';
 import { BuildError } from '../lib/build-error';
 import { run, which } from '../lib/exec';
 import { buildMode, type BuildMode } from '../lib/build-mode';
-import { namesUnder } from '../lib/content-address';
-import { copyFile } from '../lib/copy-file';
+import { addressFiles, namesUnder } from '../lib/content-address';
 import { declaredLock } from '../lib/declared-lock';
 import { recordReads, undeclaredReads } from '../lib/file-reads';
 import { readFreewayLandSet } from '../lib/freeway-land';
@@ -22,9 +34,11 @@ import {
   groundLockProblem,
   groundStaleWarnings
 } from '../lib/ground/artifact';
-import { groupFiles } from '../lib/group-key';
+import { fileHashes, groupKey } from '../lib/group-key';
 import { treeReader } from '../lib/import-closure';
+import { installedPackages, otherVersions } from '../lib/installed-packages';
 import type { InvariantResult } from '../lib/invariant-result';
+import { withKeyLock, type KeyLockDeps } from '../lib/key-lock';
 import { boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import { lockSha256, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { Report } from '../lib/report';
@@ -50,6 +64,7 @@ import { asOfFromLock } from '../project-records/parse';
 import { LIDAR_LOCK, readLidarLock, readRasterLock } from '../sources/lidar';
 import { overtureReleaseProblem } from '../sources/overture';
 import { checkDataset } from './check';
+import { comparedWith, differenceProblem, type GroupLists } from './compare';
 import { GROUND_BIN, TERRAIN_PMTILES } from './ground-files';
 import { buildManifest, contentAddress, versionAddress, writeManifest } from './manifest';
 import { tippecanoeCheck, type ToolDeps } from './doctor';
@@ -76,6 +91,21 @@ export interface BuildOpts {
   derivedRoot?: string;
   /** How the installed tools are asked their version (default: the machine's). */
   tools?: ToolDeps;
+  /** Groups to run though a finished copy is there; the copy kept here is replaced. */
+  force?: GroupName[];
+  /** Run both groups, whatever is saved or published. */
+  fresh?: boolean;
+  /**
+   * With `fresh`: hold the built files to each group's saved copy, else its published one, or to a
+   * published version. A `BuildError` names each file that differs, and nothing is saved then.
+   */
+  compare?: true | string;
+  /** How the published groups are asked for (default: the network, from staging). */
+  fetchImpl?: typeof fetch;
+  /** How to wait for another build of the same group. */
+  lockDeps?: KeyLockDeps;
+  /** Takes what the build says before its results (default: standard output). */
+  log?: (line: string) => void;
 }
 
 export { BuildError };
@@ -157,6 +187,42 @@ const DERIVED_LICENSE = {
 
 /** What DuckDB and the guards on queries and sources say, to which `runPart` adds the part. */
 const UNDECLARED = /Table with name .* does not exist|^a query or program names /;
+
+const GROUP_NAMES: readonly GroupName[] = ['simulation', 'map'];
+
+/** What `build`'s options ask for; throws on one that is not known, with what is. */
+export function buildChoices(
+  argv: readonly string[]
+): Required<Pick<BuildOpts, 'force' | 'fresh'>> & Pick<BuildOpts, 'compare'> {
+  const force: GroupName[] = [];
+  let fresh = false;
+  let compare: true | string | undefined;
+  argv.forEach((option, i) => {
+    const next: string | undefined = argv[i + 1];
+    const value = next === undefined || next.startsWith('--') ? undefined : next;
+    if (option === '--force') {
+      const group = GROUP_NAMES.find((name) => name === value);
+      if (!group) {
+        throw new Error(
+          `--force needs a group, ${GROUP_NAMES.join(' or ')}` + (value ? `, not ${value}` : '')
+        );
+      }
+      force.push(group);
+    } else if (option === '--fresh') {
+      if (value !== undefined) throw new Error(`--fresh takes no value, not ${value}`);
+      fresh = true;
+    } else if (option === '--compare') {
+      if (value !== undefined && (!DATASET_VERSION_RE.test(value) || buildMode(value) !== 'live'))
+        throw new Error(`--compare takes a published dataset version, not ${value}`);
+      compare = value ?? true;
+    }
+  });
+  if (compare !== undefined && !fresh)
+    throw new Error('--compare needs --fresh: a build that reuses a group has nothing to compare');
+  if (compare !== undefined && argv.includes('--skip-tiles'))
+    throw new Error('--compare needs the tiles: leave out --skip-tiles');
+  return { force, fresh, ...(compare !== undefined ? { compare } : {}) };
+}
 
 type PartName = 'shared' | GroupName;
 const PART_NAMES: readonly PartName[] = ['shared', 'simulation', 'map'];
@@ -246,7 +312,7 @@ async function runPart<T>(
 }
 
 /**
- * Puts the files of the groups' folders `from` together in `to`, which is emptied first. A file
+ * Moves the files of the groups' folders `from` together to `to`, which is emptied first. A file
  * two of them hold is a `BuildError`: it could not be told whose it is.
  */
 function putTogether(from: readonly string[], to: string): void {
@@ -255,24 +321,68 @@ function putTogether(from: readonly string[], to: string): void {
   for (const dir of from) {
     for (const name of namesUnder(dir)) {
       if (existsSync(join(to, name))) throw new BuildError(`both groups wrote ${name}`);
-      copyFile(join(dir, name), join(to, name));
+      mkdirSync(dirname(join(to, name)), { recursive: true });
+      moveIntoPlace(join(dir, name), join(to, name));
     }
   }
 }
 
+/** A group's files in its folders, from a finished copy. */
+interface Taken {
+  from: 'saved' | 'published';
+  list: GroupList;
+  hasWorkingFiles: boolean;
+}
+
+/** Why a group's files, made from its key's `files`, do not belong to `key` any more, or null. */
+function movedProblem(
+  group: GroupName,
+  lock: Lock,
+  was: { key: string; hashes: [string, string | null][] }
+): string | null {
+  const read = treeReader(REPO_ROOT);
+  if (groupKey(REPO_ROOT, group, lock, read).key === was.key) return null;
+  const now = fileHashes(
+    was.hashes.map(([file]) => file),
+    read
+  );
+  const edited = was.hashes.filter(([, hash], i) => hash !== now[i][1]).map(([file]) => file);
+  return (
+    `${group} is not saved: ${edited.join(', ') || 'what its key covers'} ` +
+    'changed while the build ran. Build again'
+  );
+}
+
 /**
- * Spec §4.2 `build`: verify the lock and gate the locked artifacts, then make the shared tables
- * (pipeline/groups/shared.ts) and from them, each in a database of its own, the simulation's files
- * (pipeline/groups/simulation.ts) and the map's (pipeline/groups/map.ts), each into folders of its
- * own; put them together in `<outRoot>/<datasetVersion>/` and the derived cache; then the manifest,
- * the invariants and report.json. Throws BuildError when a raw file does not match the lock, and when a part reads
- * what it does not declare.
+ * Spec §4.2 `build`: verify the lock and gate the locked artifacts; then, for the simulation and
+ * for the map, take the finished copy kept here under the group's key, else the published one, else
+ * run the group. A group that runs starts from the shared tables (pipeline/groups/shared.ts),
+ * works in a database and folders of its own (pipeline/groups/simulation.ts, map.ts), and is kept
+ * once its guards have passed. The groups' files are put together in `<outRoot>/<datasetVersion>/`
+ * and the derived cache; then come the manifest, the invariants, always all of them, and
+ * report.json. A fixture build neither takes nor keeps a group, and one without tiles not the map.
+ * Throws BuildError when a raw file does not match the lock, and when a part reads what it does
+ * not declare.
  */
 export async function build(
   opts: BuildOpts
 ): Promise<{ outDir: string; datasetVersion: string; results: InvariantResult[] }> {
+  const log = opts.log ?? ((line: string) => console.log(line));
   const report = new Report();
   const lock = readLock(opts.lockPath);
+  // The keys are read first, close to when this process loaded the code they cover.
+  const read = treeReader(REPO_ROOT);
+  const keyOf = (group: GroupName) => {
+    const { key, files } = groupKey(REPO_ROOT, group, lock, read);
+    return { key, files, hashes: fileHashes(files, read) };
+  };
+  const keys = { simulation: keyOf('simulation'), map: keyOf('map') };
+  const datasetVersion = opts.datasetVersion ?? versionOf(REPO_ROOT, lock, read);
+  const mode = buildMode(datasetVersion);
+  const fixtureMode = mode === 'fixture';
+  const skipTiles = opts.skipTiles ?? false;
+  if (opts.compare !== undefined && (!opts.fresh || skipTiles || fixtureMode))
+    throw new BuildError('only a live build of both groups from nothing (--fresh) is compared');
   const byName = opts.rawByName ?? false;
   const mismatches = await report.time('verify', () => verifyRaw(lock, opts.rawDir, { byName }));
   if (mismatches.length > 0) {
@@ -292,11 +402,6 @@ export async function build(
   // Ground made for another basemap would have its shores and lakes in the wrong places.
   const groundProblem = groundLockProblem(lock);
   if (groundProblem) throw new BuildError(groundProblem);
-  const installed = await toolProblem(opts.tools, opts.skipTiles);
-  if (installed) throw new BuildError(installed);
-  const datasetVersion = opts.datasetVersion ?? versionOf(REPO_ROOT, lock);
-  const mode = buildMode(datasetVersion);
-  const fixtureMode = mode === 'fixture';
   // The non-gated inputs, code and config only warn, and only off fixture builds (plan Decisions:
   // the golden report stays stable; a test re-deriving the mini artifact catches drift there).
   if (!fixtureMode)
@@ -315,108 +420,284 @@ export async function build(
   const builtAt = opts.builtAt ?? new Date().toISOString();
   const outDir = join(opts.outRoot, datasetVersion);
   const workingDir = join(opts.derivedRoot ?? DERIVED_ROOT, datasetVersion);
-  // A build that stops leaves no finished one behind that it was to replace.
-  rmSync(outDir, { recursive: true, force: true });
+  const site = { origin: STAGING_ORIGIN, fetchImpl: opts.fetchImpl ?? fetch };
   const work = mkdtempSync(join(tmpdir(), 'sfh-build-'));
+  const folders = { simulation: partFolders(work, 'simulation'), map: partFolders(work, 'map') };
+  /** Whether a finished copy of the group may be taken and kept. */
+  const keeps = (group: GroupName) => !fixtureMode && !(group === 'map' && skipTiles);
+  const said = new Set<string>();
+  const sayOnce = (line: string) => {
+    if (!said.has(line)) log(line);
+    said.add(line);
+  };
+
+  /** Puts the copy kept here in the group's folders at once: another build may replace it. */
+  const takeSaved = async (group: GroupName): Promise<Taken | null> => {
+    try {
+      const saved = await savedGroup(group, keys[group].key);
+      if (!saved) return null;
+      copyGroup(saved, folders[group]);
+      return { from: 'saved', list: saved.list, hasWorkingFiles: saved.hasWorkingFiles };
+    } catch (e) {
+      rmSync(folders[group].own, { recursive: true, force: true });
+      if (!(e instanceof DamagedGroupError)) throw e;
+      sayOnce(`${e.message}. It is not used`);
+      return null;
+    }
+  };
+  /** Downloads the published copy to the group's folders, and keeps it here. */
+  const takePublished = async (group: GroupName): Promise<Taken | null> => {
+    const { key } = keys[group];
+    let list: GroupList | null;
+    try {
+      list = await fetchPublished(group, key, { ...site, dir: folders[group].own });
+    } catch (e) {
+      log(`${group} ${key}: the published copy cannot be used: ${(e as Error).message}`);
+      return null;
+    }
+    if (!list) return null;
+    await saveGroup(list, { ...folders[group], hasWorkingFiles: false });
+    return { from: 'published', list, hasWorkingFiles: false };
+  };
+  /**
+   * Calls `use` with the finished copies of `names`, null for a group that has to run. Its lock is
+   * held then until `use` ends, so that a second build of the key waits for the result. Every build
+   * takes the locks in the order of GROUP_NAMES, so two never wait for each other.
+   */
+  const withGroups = async <T>(
+    [group, ...rest]: readonly GroupName[],
+    use: (taken: Record<GroupName, Taken | null>) => Promise<T>
+  ): Promise<T> => {
+    if (group === undefined) return use({ simulation: null, map: null });
+    const next = (own: Taken | null) =>
+      withGroups(rest, (taken) => use({ ...taken, [group]: own }));
+    if (!keeps(group)) return next(null);
+    const { key } = keys[group];
+    const run = opts.fresh || (opts.force ?? []).includes(group);
+    const saved = run ? null : await takeSaved(group);
+    if (saved) return next(saved);
+    return withKeyLock(
+      groupLockFile(group, key),
+      async () => next(run ? null : ((await takeSaved(group)) ?? (await takePublished(group)))),
+      {
+        ...opts.lockDeps,
+        onWait: (holder) => {
+          log(`${group} ${key}: waiting for pid ${holder.pid} on ${holder.host}, which makes it`);
+          opts.lockDeps?.onWait?.(holder);
+        }
+      }
+    );
+  };
+
+  /** Says what is taken and what will run, and what to know about a copy that is taken. */
+  const announce = (taken: Record<GroupName, Taken | null>) => {
+    for (const group of GROUP_NAMES)
+      log(`${group} ${keys[group].key}: ${taken[group]?.from ?? 'will run'}`);
+    log(`dataset ${datasetVersion}`);
+    for (const group of GROUP_NAMES) {
+      const copy = taken[group];
+      if (!copy) continue;
+      const { key, files } = keys[group];
+      if (!copy.hasWorkingFiles)
+        log(
+          `${group} ${key}: a published copy has no working files but those of the record check: ` +
+            `build --force ${group} makes them`
+        );
+      const { tippecanoe: _, ...packages } = copy.list.packages;
+      const others = otherVersions(packages, installedPackages(REPO_ROOT, files, read));
+      if (others.length > 0)
+        log(
+          `${group} ${key}: built with ${others.join(', ')}: ` +
+            'build --fresh --compare shows whether its files are still the same'
+        );
+    }
+  };
+
+  /** What a group that ran made, as it is kept. */
+  const listOf = async (
+    group: GroupName,
+    part: SimulationPart | MapPart,
+    from: GroupFolders
+  ): Promise<GroupList> => {
+    const { key, files } = keys[group];
+    const moved = movedProblem(group, lock, keys[group]);
+    if (moved) throw new BuildError(moved);
+    const packages = installedPackages(REPO_ROOT, files, read);
+    // The build has refused any tippecanoe but the pinned one.
+    if (group === 'map' && !skipTiles) packages.tippecanoe = TOOL_VERSIONS.tippecanoe;
+    return {
+      schema: 1,
+      group,
+      key,
+      files: await addressFiles(from.outDir, namesUnder(from.outDir)),
+      checkFiles: await addressFiles(from.workingDir, [...CHECK_FILES_OF[group]]),
+      part,
+      packages
+    };
+  };
 
   try {
-    const input = {
-      lock,
-      rawDir: opts.rawDir,
-      byName,
-      mode,
-      tablesFile: join(work, 'shared.duckdb'),
-      skipTiles: opts.skipTiles ?? false
-    };
-    const read = treeReader(REPO_ROOT);
-    const files = {
-      simulation: groupFiles(REPO_ROOT, 'simulation', read),
-      map: groupFiles(REPO_ROOT, 'map', read)
-    };
-    const built = [opts.outRoot, opts.derivedRoot ?? DERIVED_ROOT];
-    const guard = { lock, mode, rawDir: opts.rawDir, work, built };
-    const shared = await runPart(
-      {
-        ...guard,
-        name: 'shared',
-        sources: SHARED.sources,
-        // What it reads goes into both groups' files, so it may read only what is in both keys.
-        files: files.simulation.filter((f) => files.map.includes(f))
-      },
-      (declared, { scratch }) =>
-        runShared({ ...input, lock: declared, scratch, tables: HANDED_TABLES })
-    );
-    const simulation = await runPart(
-      {
-        ...guard,
-        name: 'simulation',
-        sources: GROUPS.simulation.sources,
-        files: files.simulation
-      },
-      (declared, folders) => runSimulation({ ...input, ...folders, lock: declared }, shared)
-    );
-    const map = await runPart(
-      { ...guard, name: 'map', sources: GROUPS.map.sources, files: files.map },
-      (declared, folders) => runMap({ ...input, ...folders, lock: declared }, shared)
-    );
-    const groups = [partFolders(work, 'simulation'), partFolders(work, 'map')];
-    putTogether(
-      groups.map((g) => g.outDir),
-      outDir
-    );
-    putTogether(
-      groups.map((g) => g.workingDir),
-      workingDir
-    );
-    const merged = mergeParts(simulation, map);
-    const { counts } = merged;
-    report.warnings.push(...merged.warnings);
-    Object.assign(report.timings, shared.timings, merged.timings);
-    const address = fixtureMode
-      ? versionAddress(datasetVersion)
-      : await report.time('address', () => contentAddress(outDir, datasetVersion));
-    const manifest = buildManifest({
-      datasetVersion,
-      address,
-      builtAt,
-      lock,
-      chunks: simulation.chunks,
-      overtureContrib: map.overtureContrib,
-      ...simulation.wrote,
-      ...map.wrote,
-      warn: (w) => report.warnings.push(w)
-    });
-    counts['manifest.bytes'] = writeManifest(outDir, manifest, { scratch: opts.scratch });
-    const results = await report.time('check', () =>
-      checkDataset(outDir, fixtureMode ? FIXTURE_PROFILE : LIVE_PROFILE, {
+    return await withGroups(GROUP_NAMES, async (taken) => {
+      announce(taken);
+      if (!taken.map) {
+        const installed = await toolProblem(opts.tools, skipTiles);
+        if (installed) throw new BuildError(installed);
+      }
+      const other =
+        opts.compare === undefined
+          ? null
+          : await comparedWith(
+              opts.compare,
+              { simulation: keys.simulation.key, map: keys.map.key },
+              { ...site, log }
+            );
+      // A build that stops leaves no finished one behind that it was to replace.
+      rmSync(outDir, { recursive: true, force: true });
+
+      const input = {
+        lock,
+        rawDir: opts.rawDir,
+        byName,
+        mode,
+        tablesFile: join(work, 'shared.duckdb'),
+        skipTiles
+      };
+      const built = [opts.outRoot, opts.derivedRoot ?? DERIVED_ROOT];
+      const guard = { lock, mode, rawDir: opts.rawDir, work, built };
+      const lists: Partial<GroupLists> = {
+        simulation: taken.simulation?.list,
+        map: taken.map?.list
+      };
+      /** Keeps a group that ran; a compared one waits for the comparison. */
+      const finish = async (group: GroupName, part: SimulationPart | MapPart) => {
+        if (fixtureMode) return;
+        const list = await listOf(group, part, folders[group]);
+        lists[group] = list;
+        if (keeps(group) && !other) await saveGroup(list, folders[group]);
+      };
+
+      const shared =
+        taken.simulation && taken.map
+          ? null
+          : await runPart(
+              {
+                ...guard,
+                name: 'shared',
+                sources: SHARED.sources,
+                // What it reads goes into both groups' files, so it may read only what is in both
+                // keys.
+                files: keys.simulation.files.filter((f) => keys.map.files.includes(f))
+              },
+              (declared, { scratch }) =>
+                runShared({ ...input, lock: declared, scratch, tables: HANDED_TABLES })
+            );
+      let simulation = taken.simulation?.list.part as SimulationPart | undefined;
+      if (!simulation) {
+        simulation = await runPart(
+          {
+            ...guard,
+            name: 'simulation',
+            sources: GROUPS.simulation.sources,
+            files: keys.simulation.files
+          },
+          (declared, own) => runSimulation({ ...input, ...own, lock: declared }, shared!)
+        );
+        await finish('simulation', simulation);
+      }
+      let map = taken.map?.list.part as MapPart | undefined;
+      if (!map) {
+        map = await runPart(
+          { ...guard, name: 'map', sources: GROUPS.map.sources, files: keys.map.files },
+          (declared, own) => runMap({ ...input, ...own, lock: declared }, shared!)
+        );
+        await finish('map', map);
+      }
+
+      const problem = other && differenceProblem(lists as GroupLists, other, outDir);
+      if (other && !problem) {
+        log(`no file differs from ${other.called}`);
+        // The copies it was compared with stay as they are.
+        for (const group of GROUP_NAMES)
+          if (!(await isSaved(group, keys[group].key)))
+            await saveGroup((lists as GroupLists)[group], folders[group]);
+      }
+
+      const own = GROUP_NAMES.map((group) => folders[group]);
+      putTogether(
+        own.map((f) => f.outDir),
+        outDir
+      );
+      putTogether(
+        own.map((f) => f.workingDir),
+        workingDir
+      );
+      // Without a manifest and a report the folder can be looked at, and not uploaded.
+      if (problem) throw new BuildError(problem);
+
+      const merged = mergeParts(simulation, map);
+      const { counts } = merged;
+      report.warnings.push(...merged.warnings);
+      Object.assign(report.timings, shared?.timings, merged.timings);
+      const address = fixtureMode
+        ? versionAddress(datasetVersion)
+        : await report.time('address', () => contentAddress(outDir, datasetVersion));
+      for (const list of Object.values(lists)) {
+        const file = list?.files.find((f) => address(f.name) !== f.url);
+        if (file) throw new BuildError(`${file.name} changed while the groups were put together`);
+      }
+      const manifest = buildManifest({
+        datasetVersion,
+        address,
+        builtAt,
+        lock,
+        chunks: simulation.chunks,
+        overtureContrib: map.overtureContrib,
+        ...simulation.wrote,
+        ...map.wrote,
+        warn: (w) => report.warnings.push(w)
+      });
+      counts['manifest.bytes'] = writeManifest(outDir, manifest, { scratch: opts.scratch });
+      const results = await report.time('check', () =>
+        checkDataset(outDir, fixtureMode ? FIXTURE_PROFILE : LIVE_PROFILE, {
+          counts,
+          reencodeIdentical: simulation.reencodeIdentical,
+          skipTiles: skipTiles,
+          stableDetail: fixtureMode,
+          asOf: asOfFromLock(lock),
+          projectChecks: simulation.checks,
+          calibrationChecks: simulation.checks,
+          freewayLand: readFreewayLandSet(FREEWAY_LAND_JSON[mode])
+        })
+      );
+      const body: Record<string, unknown> = {
+        datasetVersion,
         counts,
-        reencodeIdentical: simulation.reencodeIdentical,
-        skipTiles: opts.skipTiles ?? false,
-        stableDetail: fixtureMode,
-        asOf: asOfFromLock(lock),
-        projectChecks: simulation.checks,
-        calibrationChecks: simulation.checks,
-        freewayLand: readFreewayLandSet(FREEWAY_LAND_JSON[mode])
-      })
-    );
-    const body: Record<string, unknown> = {
-      datasetVersion,
-      counts,
-      warnings: report.warnings,
-      toolVersions: TOOL_VERSIONS,
-      housingStock: HOUSING_STOCK,
-      license: DERIVED_LICENSE,
-      invariants: results,
-      // `upload` refuses unless the current lock hashes to this and tiles were built.
-      lockSha256: lockSha256(lock),
-      tilesSkipped: opts.skipTiles ?? false
-    };
-    // Fixture reports stay byte-stable: no wall-clock timings.
-    if (!fixtureMode) body.timings = report.timings;
-    writeFileSync(join(outDir, 'report.json'), JSON.stringify(sortKeys(body), null, 2) + '\n');
-    return { outDir, datasetVersion, results };
+        warnings: report.warnings,
+        toolVersions: TOOL_VERSIONS,
+        housingStock: HOUSING_STOCK,
+        license: DERIVED_LICENSE,
+        invariants: results,
+        // `upload` refuses unless the current lock hashes to this and tiles were built.
+        lockSha256: lockSha256(lock),
+        tilesSkipped: skipTiles
+      };
+      // Fixture reports stay byte-stable: no wall-clock timings.
+      if (!fixtureMode) body.timings = report.timings;
+      writeFileSync(join(outDir, 'report.json'), JSON.stringify(sortKeys(body), null, 2) + '\n');
+      return { outDir, datasetVersion, results };
+    });
   } finally {
     rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/** Whether a whole copy of the group is kept here. */
+async function isSaved(group: GroupName, key: string): Promise<boolean> {
+  try {
+    return (await savedGroup(group, key)) !== null;
+  } catch (e) {
+    if (e instanceof DamagedGroupError) return false;
+    throw e;
   }
 }
 

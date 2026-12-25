@@ -1,0 +1,211 @@
+// The finished groups this machine keeps, each under its key in the shared cache, for every
+// worktree: `<cache root>/products/<group>/<key>/` with `group.json`, `files/` and `working/`.
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { z } from 'zod';
+import { tempSibling } from '../lib/atomic';
+import { BuildError } from '../lib/build-error';
+import { cacheRoot } from '../lib/cache-root';
+import {
+  addressFiles,
+  hashFile,
+  isContentUrl,
+  namesUnder,
+  type AddressedFile
+} from '../lib/content-address';
+import { copyFile } from '../lib/copy-file';
+import type { GroupName } from './declare';
+import type { MapPart, SimulationPart } from './part';
+
+/** A group's own list of what it made: what is published of it beside its files. */
+export interface GroupList {
+  schema: 1;
+  group: GroupName;
+  key: string;
+  files: AddressedFile[];
+  /** The record check's files, by their names among the working files; none of the map's. */
+  checkFiles: AddressedFile[];
+  part: SimulationPart | MapPart;
+  /**
+   * The installed version of each package the group's code imports, and of the tippecanoe it ran:
+   * its key does not cover them (docs/dev/pipeline.md).
+   */
+  packages: Record<string, string>;
+}
+
+/** Where a group's files are: the published ones and the working ones. */
+export interface GroupFolders {
+  outDir: string;
+  workingDir: string;
+}
+
+export interface SavedGroup {
+  dir: string;
+  list: GroupList;
+  /** Every working file is there: a copy that was published has only `checkFiles`. */
+  hasWorkingFiles: boolean;
+  /** The names under `working/`. */
+  workingFiles: readonly string[];
+}
+
+/** The working files that are published with a group, for the record check. */
+export const CHECK_FILES_OF: Record<GroupName, readonly string[]> = {
+  simulation: ['project-histories.json', 'record-targets.json'],
+  map: []
+};
+
+/** A path under a folder, never out of it. */
+const nameSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-][A-Za-z0-9._-]*(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/);
+const hashedSchema = z.object({
+  name: nameSchema,
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  bytes: z.number().int().nonnegative()
+});
+const addressedSchema = hashedSchema.extend({ url: z.string().refine(isContentUrl) });
+const partSchema = z.looseObject({
+  counts: z.record(z.string(), z.number()),
+  warnings: z.array(z.string()),
+  sharedWarnings: z.number().int().nonnegative(),
+  timings: z.record(z.string(), z.number()),
+  wrote: z.record(z.string(), z.boolean())
+});
+const PART_SCHEMAS = {
+  simulation: partSchema.extend({
+    chunks: z.array(z.looseObject({ cellId: z.string(), path: z.string() })),
+    reencodeIdentical: z.boolean(),
+    checks: z.array(z.looseObject({ id: z.string(), ok: z.boolean() }))
+  }),
+  map: partSchema.extend({
+    overtureContrib: z.array(z.object({ dataset: z.string(), n: z.number() }))
+  })
+};
+
+/** `json` as the list of `group` under `key`; throws when it is anything else. */
+export function parseGroupList(json: unknown, group: GroupName, key: string): GroupList {
+  const schema = z.object({
+    schema: z.literal(1),
+    group: z.literal(group),
+    key: z.literal(key),
+    files: z.array(addressedSchema).min(1),
+    checkFiles: z.array(addressedSchema),
+    part: PART_SCHEMAS[group],
+    packages: z.record(z.string(), z.string())
+  });
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    const [issue] = parsed.error.issues;
+    throw new Error(
+      `not the list of ${group} ${key}: ${issue.path.join('.') || 'the file'}: ${issue.message}`
+    );
+  }
+  // As it was read: a parsed copy has its fields in another order.
+  return json as GroupList;
+}
+
+/** Names the first of `files` that `now`, the same files hashed again, does not match. */
+export function changedFile(
+  files: readonly { name: string; sha256: string; bytes: number; url?: string }[],
+  now: readonly { name: string; sha256: string; bytes: number; url?: string }[]
+): string | null {
+  const byName = new Map(now.map((f) => [f.name, f]));
+  const other = files.find((f) => {
+    const is = byName.get(f.name);
+    return !is || is.sha256 !== f.sha256 || is.bytes !== f.bytes || is.url !== f.url;
+  });
+  return other?.name ?? null;
+}
+
+/** A saved copy that is not what was saved: it is never used, and the next save replaces it. */
+export class DamagedGroupError extends BuildError {}
+
+export const productsDir = (): string => join(cacheRoot(), 'products');
+const groupDir = (group: GroupName, key: string): string => join(productsDir(), group, key);
+/** Held by the build that makes the group, so that a second build waits and uses the result. */
+export const groupLockFile = (group: GroupName, key: string): string =>
+  join(productsDir(), group, `.${key}.lock`);
+
+const foldersIn = (dir: string): GroupFolders => ({
+  outDir: join(dir, 'files'),
+  workingDir: join(dir, 'working')
+});
+
+const recordSchema = z.object({
+  list: z.unknown(),
+  hasWorkingFiles: z.boolean(),
+  working: z.array(hashedSchema)
+});
+
+/**
+ * The copy of `group` kept under `key`, every file of it checked against its hash; null when none
+ * is kept. Throws a `DamagedGroupError`, which names the copy and what is wrong, when it is not
+ * whole.
+ */
+export async function savedGroup(group: GroupName, key: string): Promise<SavedGroup | null> {
+  const dir = groupDir(group, key);
+  if (!existsSync(dir)) return null;
+  const { outDir, workingDir } = foldersIn(dir);
+  try {
+    const record = recordSchema.parse(JSON.parse(readFileSync(join(dir, 'group.json'), 'utf8')));
+    const list = parseGroupList(record.list, group, key);
+    const names = list.files.map((f) => f.name);
+    const working: typeof record.working = [];
+    for (const { name } of record.working)
+      working.push({ name, ...(await hashFile(join(workingDir, name))) });
+    const changed =
+      changedFile(list.files, await addressFiles(outDir, names)) ??
+      changedFile(record.working, working);
+    if (changed !== null) throw new Error(`${changed} does not have the bytes that were saved`);
+    const workingFiles = record.working.map((f) => f.name);
+    const missing = list.checkFiles.find((f) => !workingFiles.includes(f.name));
+    if (missing) throw new Error(`${missing.name} is not among its working files`);
+    return { dir, list, hasWorkingFiles: record.hasWorkingFiles, workingFiles };
+  } catch (e) {
+    const why = e instanceof Error ? e.message : String(e);
+    throw new DamagedGroupError(`the saved copy ${dir} is damaged: ${why}`, { cause: e });
+  }
+}
+
+/** Copies a saved group's files to the folders `to`. */
+export function copyGroup(saved: SavedGroup, to: GroupFolders): void {
+  const from = foldersIn(saved.dir);
+  for (const dir of [to.outDir, to.workingDir]) mkdirSync(dir, { recursive: true });
+  for (const { name } of saved.list.files) copyFile(join(from.outDir, name), join(to.outDir, name));
+  for (const name of saved.workingFiles)
+    copyFile(join(from.workingDir, name), join(to.workingDir, name));
+}
+
+/**
+ * Keeps a finished group: the files `list` names, from `from.outDir`, and every working file. It
+ * is written beside its place and renamed, so a build that stops leaves no half a copy there; one
+ * already kept under the key is replaced. `hasWorkingFiles` is false for a published copy.
+ */
+export async function saveGroup(
+  list: GroupList,
+  from: GroupFolders & { hasWorkingFiles?: boolean }
+): Promise<SavedGroup> {
+  const dir = groupDir(list.group, list.key);
+  const hidden = join(dirname(dir), `.${list.key}`);
+  const [written, replaced] = [tempSibling(hidden), tempSibling(hidden)];
+  try {
+    const to = foldersIn(written);
+    for (const folder of [to.outDir, to.workingDir]) mkdirSync(folder, { recursive: true });
+    for (const { name } of list.files) copyFile(join(from.outDir, name), join(to.outDir, name));
+    const working: z.infer<typeof hashedSchema>[] = [];
+    for (const name of namesUnder(from.workingDir)) {
+      copyFile(join(from.workingDir, name), join(to.workingDir, name));
+      working.push({ name, ...(await hashFile(join(to.workingDir, name))) });
+    }
+    const record = { list, hasWorkingFiles: from.hasWorkingFiles ?? true, working };
+    writeFileSync(join(written, 'group.json'), JSON.stringify(record));
+    if (existsSync(dir)) renameSync(dir, replaced);
+    renameSync(written, dir);
+  } finally {
+    rmSync(written, { recursive: true, force: true });
+    rmSync(replaced, { recursive: true, force: true });
+  }
+  const saved = await savedGroup(list.group, list.key);
+  if (!saved) throw new BuildError(`${dir} is gone just after it was saved`);
+  return saved;
+}
