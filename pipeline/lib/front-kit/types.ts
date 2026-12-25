@@ -51,7 +51,9 @@ const trianglesIn = (solids: readonly KitSolid[]): number =>
 const MODERN: ReadonlySet<FrontRecord['type']> = new Set(['PB', 'MB']);
 /** Their cornice is thin: drawn, never standing out. */
 const DRAWN_CORNICE: ReadonlySet<FrontRecord['type']> = new Set(['FC', 'OG']);
-/** Up to these a door never has a small roof over it: no ornament, or a porch or arch of its own. */
+/**
+ * Up to these a door never has a small roof over it: no ornament, or a porch or arch of its own.
+ */
 const NO_PORCH: ReadonlySet<FrontRecord['type']> = new Set(['PB', 'MB', 'CR', 'SS', 'OG', 'AP']);
 
 const SPACES = { recess, tunnel, garage: garageRecess };
@@ -299,7 +301,9 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
   };
   const shops: Span[] = [];
   let hasGroundWindows = false;
-  /** The lowest wall, with windows where neither a door nor a garage breaks a long stretch of it. */
+  /**
+   * The lowest wall, with windows where neither a door nor a garage breaks a long stretch of it.
+   */
   const groundPanels = (): Panel[] => {
     const { bareM, bareWindowM } = FRONT_KIT.garage;
     const { endM } = FRONT_KIT.bay;
@@ -585,7 +589,8 @@ export function frontOf(r: FrontRecord, s: FrontSite): Front {
   checkSite(s);
   // too many triangles: first all garages but one go, then the cornice is only drawn, then a
   // door's small roof, an awning and a porch's piers go, then the balconies, then the dormer or a
-  // shaped parapet, then a door whose stair runs inside comes down to the pavement, and bays go last
+  // shaped parapet, then a door whose stair runs inside comes down to the pavement, and bays go
+  // last
   let limits: Limits = {
     bays: Math.max(r.bays, 0),
     garages: 3,

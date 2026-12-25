@@ -111,14 +111,18 @@ export function wallSetback(r: FrontRecord, isCorner: boolean): number {
   return FRONT_KIT.setbackM[r.type];
 }
 
-/** The span a part forward across the whole front takes: with room for its cornice by a neighbour. */
+/**
+ * The span a part forward across the whole front takes: with room for its cornice by a neighbour.
+ */
 const wholeSpan = (s: FrontSite): Span => {
   const [left, right] = usableOf(s);
   const { outM } = FRONT_KIT.cornice;
   return [left > 0 ? left + outM : 0, right < s.widthM ? right - outM : s.widthM];
 };
 
-/** A door over which there are bays, in the middle under one or between two, if a garage still fits. */
+/**
+ * A door over which there are bays, in the middle under one or between two, if a garage still fits.
+ */
 function underBays(doorU: number, bays: readonly Span[], [left, right]: Span): number {
   const half = FRONT_KIT.entry.widthM / 2;
   const over = bays.find(([from, to]) => doorU + half > from + EPS && doorU - half < to - EPS);

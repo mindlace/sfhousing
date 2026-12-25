@@ -163,9 +163,10 @@ export function roofFitsSampleProblem(lock: Lock, scratch: boolean): string | nu
 }
 
 /**
- * What V45 holds of the locked fronts' own report: how well a hidden type was guessed, and how far the
- * drawn mix of types is from the read one. {} without a building-fronts entry; a report without
- * either number is a BuildError, or V45 would take the build for a fixture's and hold it to neither.
+ * What V45 holds of the locked fronts' own report: how well a hidden type was guessed, and how far
+ * the drawn mix of types is from the read one. {} without a building-fronts entry; a report without
+ * either number is a BuildError, or V45 would take the build for a fixture's and hold it to
+ * neither.
  */
 export function frontsReportCounts(
   lock: Lock,

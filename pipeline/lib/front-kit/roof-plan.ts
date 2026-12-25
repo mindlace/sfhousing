@@ -26,7 +26,9 @@ const todaysRoof = (s: FrontSite): TodaysRoof =>
     heightAt: (_, backM) => (backM <= s.depthM ? s.roofM : null),
     endsAt: (backM) => (backM <= s.depthM ? [0, s.widthM] : null)
   };
-/** The roof at places along the front, `backM` behind it; null where there is none at one of them. */
+/**
+ * The roof at places along the front, `backM` behind it; null where there is none at one of them.
+ */
 function heightsAt(s: FrontSite, backM: number): number[] | null {
   const heights = ALONG.flatMap((share) => todaysRoof(s).heightAt(share * s.widthM, backM) ?? []);
   return heights.length === ALONG.length ? heights : null;

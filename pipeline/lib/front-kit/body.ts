@@ -93,26 +93,26 @@ export interface BodyAtSide {
   pastLeftM: number;
   pastRightM: number;
   /**
-   * Where the body's own walls end at a depth `v`, along the front: 0 and its length but for rounding,
-   * and just those where the body goes on past an end or stops well short of it. An end where the
-   * body lies further back is measured there.
+   * Where the body's own walls end at a depth `v`, along the front: 0 and its length but for
+   * rounding, and just those where the body goes on past an end or stops well short of it. An end
+   * where the body lies further back is measured there.
    */
   endsAt(v: number): [left: number, right: number];
   /**
-   * What stands between the front line and the body's wall wherever that wall lies further back than
-   * `backM`: blocks up to the roof edge there, a little into the body.
+   * What stands between the front line and the body's wall wherever that wall lies further back
+   * than `backM`: blocks up to the roof edge there, a little into the body.
    */
   fill(backM: number): Fill[];
   /** The share of the front with no wall of the body within `bentOverM` behind it. */
   openShare(): number;
   /**
-   * How far in from each end the body's wall first comes within `backM` of the front line: the whole
-   * length at both where it never does.
+   * How far in from each end the body's wall first comes within `backM` of the front line: the
+   * whole length at both where it never does.
    */
   setBack(backM: number): [left: number, right: number];
   /**
-   * How far the body's own side lies past each end, up to `runOn.mostM`; 0 where it does not, or where
-   * the wall there slants or steps and the end is at a street corner.
+   * How far the body's own side lies past each end, up to `runOn.mostM`; 0 where it does not, or
+   * where the wall there slants or steps and the end is at a street corner.
    */
   runOn(isCorner: readonly [left: boolean, right: boolean]): [left: number, right: number];
   /** The top of the body, for what the front puts on it. */
@@ -211,7 +211,9 @@ function fillOf(
   });
 }
 
-/** How far the body's side lies past an end at `end`, to the right for `way` 1, to the left for -1. */
+/**
+ * How far the body's side lies past an end at `end`, to the right for `way` 1, to the left for -1.
+ */
 function runOnAt(
   roofs: readonly (readonly [Corner, Corner, Corner])[],
   end: number,
@@ -249,7 +251,9 @@ function runOnAt(
   return isStraight && isNear(near) && wallAt(near - 0.1) !== null ? near : 0;
 }
 
-/** How far in from both ends a wall within `backM` first stands, by a place every few centimetres. */
+/**
+ * How far in from both ends a wall within `backM` first stands, by a place every few centimetres.
+ */
 function setBackOf(
   roofs: readonly (readonly [Corner, Corner, Corner])[],
   lengthM: number,

@@ -1,4 +1,5 @@
-// Along and up a front: spans of it, the part free of its neighbours, and the heights of its floors.
+// Along and up a front: spans of it, the part free of its neighbours, and the heights of its
+// floors.
 import { FRONT_KIT } from '../../front-kit-config.js';
 import type { FrontRecord } from '../fronts/record.js';
 import type { FrontSite } from './frame.js';

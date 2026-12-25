@@ -72,8 +72,8 @@ export const stepMetresAt = ([x, y]: Pt): number =>
   tileUnitMetres(15, gridTileOf(x, y, 15)[1], GRID_EXTENT);
 
 /**
- * The place before `u` whose level the side's `pavementM` holds, as lng, lat: `toLotLineM` + 1 m out,
- * where `streetSides` reads every step.
+ * The place before `u` whose level the side's `pavementM` holds, as lng, lat: `toLotLineM` + 1 m
+ * out, where `streetSides` reads every step.
  */
 export const pavementPlace = (side: StreetSide, frame: SideFrame, u: number): Pt =>
   lngLatOf(frame.toCity(u, side.toLotLineM + 1));
@@ -127,8 +127,8 @@ const FAR_STEPS = 50;
 
 /**
  * The ground of each lot by which a front is shared out: its own, and of what no lot holds the part
- * that is nearest. Rings in grid steps about the house. A lot far from the front is left out, and so
- * is one that holds next to nothing of the front metres, unless they all do.
+ * that is nearest. Rings in grid steps about the house. A lot far from the front is left out, and
+ * so is one that holds next to nothing of the front metres, unless they all do.
  *
  * @param metres the front metre of each front
  */

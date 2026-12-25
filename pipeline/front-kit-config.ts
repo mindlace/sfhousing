@@ -14,10 +14,10 @@ export const FRONT_KIT = {
   /**
    * About the most that joining a front to a body adds to its parts' own triangles, fitted to
    * 5,600 fronts of every type joined to a box: for a stair, one that runs on into the
-   * house (a tunnel is counted in), a    * solid cornice without one and with one, a tunnel without one, each balcony, what stands on the
-   * roof edge (less where a bay reaches that), an entry's low wing, a porch and the
-   * roof over it, a garage beyond the first, and windows beside a garage. One with none of
-   * these loses some.
+   * house (a tunnel is counted in), a solid cornice without one and with one, a tunnel without one,
+   * each balcony, what stands on the roof edge (less where a bay reaches that), an entry's low
+   * wing, a porch and the roof over it, a garage beyond the first, and windows beside a garage. One
+   * with none of these loses some.
    */
   joiningTriangles: {
     stair: 4,
@@ -284,15 +284,17 @@ export const FRONT_KIT = {
     narrowUnderM: 3,
     lowUnderM: 2.4,
     bentOverM: 2,
-    /** The most triangles the joined fronts may add to a house; the kit alone aims for `triangles`. */
+    /**
+     * The most triangles the joined fronts may add to a house; the kit alone aims for `triangles`.
+     */
     mostTriangles: 250,
     /** The most square metres of a front, outside its own footprint, in a neighbour's building. */
     inNeighbourM2: 0.1,
     /** The body may pass an end of the front by less than this, from rounding: it is cut too. */
     pastEndM: 0.3,
     /**
-     * Edges that move the shape by less than this are taken out of the joined solid: where the kit's
-     * straight walls meet a body rounded to the grid they are a dozen or two a house.
+     * Edges that move the shape by less than this are taken out of the joined solid: where the
+     * kit's straight walls meet a body rounded to the grid they are a dozen or two a house.
      */
     simplifyM: 0.02,
     /**
@@ -301,8 +303,8 @@ export const FRONT_KIT = {
      */
     leastLotM: 0.3,
     /**
-     * The block between a front and a wall that lies further back: how far it goes into the house, how
-     * far under the roof edge it ends, and how much two roof edges under one block may differ.
+     * The block between a front and a wall that lies further back: how far it goes into the house,
+     * how far under the roof edge it ends, and how much two roof edges under one block may differ.
      */
     fill: { inBodyM: 0.25, underRoofM: 0.1, levelM: 0.3 },
     /**
@@ -312,16 +314,17 @@ export const FRONT_KIT = {
     mostOpenShare: 0.2,
     gridStepM: 0.12,
     /**
-     * How far a front runs on past its line's end to the house's own side. Where another street side
-     * of the house begins within `cornerM` of the end, the wall there may step or slant by `slantM` at
-     * most: more is a cut corner, which the front must not fill. Elsewhere it may slant, as a bay's
-     * cheek does, when the side behind it is straight within `slantM` from `sideFromM` to `sideToM`.
+     * How far a front runs on past its line's end to the house's own side. Where another street
+     * side of the house begins within `cornerM` of the end, the wall there may step or slant by
+     * `slantM` at most: more is a cut corner, which the front must not fill. Elsewhere it may
+     * slant, as a bay's cheek does, when the side behind it is straight within `slantM` from
+     * `sideFromM` to `sideToM`.
      */
     runOn: { mostM: 1, slantM: 0.2, cornerM: 3, sideFromM: 2, sideToM: 4 },
     /**
-     * A corner side's front ends where the house's own wall does: an end over `pastEndM` long with no
-     * wall within this behind the line is taken off. The corner wall stands 0.5 to 0.85 m behind the
-     * line, so that what is nearer needs no block behind it.
+     * A corner side's front ends where the house's own wall does: an end over `pastEndM` long with
+     * no wall within this behind the line is taken off. The corner wall stands 0.5 to 0.85 m behind
+     * the line, so that what is nearer needs no block behind it.
      */
     cornerBackM: 1,
     /** The most a front is shortened at an end that would stand in a neighbour's building. */

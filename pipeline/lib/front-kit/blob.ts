@@ -1,6 +1,6 @@
-// A front's mesh as the blobs fronts.parquet stores, little-endian: vertices (int32 x, int32 y on the
-// global grid, int16 z in decimetres or the foot mark, int8 ×3 normal, uint8 gradient, uint16 along,
-// uint32 face), uint32 indices, and the faces as `writeWall` writes them, with no along.
+// A front's mesh as the blobs fronts.parquet stores, little-endian: vertices (int32 x, int32 y on
+// the global grid, int16 z in decimetres or the foot mark, int8 ×3 normal, uint8 gradient, uint16
+// along, uint32 face), uint32 indices, and the faces as `writeWall` writes them, with no along.
 import { readWall, WALL_BYTES, writeWall } from '../../../src/lib/data/front-faces.js';
 import type { FrontMesh } from './join.js';
 

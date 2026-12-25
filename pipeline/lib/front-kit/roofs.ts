@@ -1,5 +1,6 @@
 // What finishes a front at its roof edge: cornice, gable, hip, slopes, tile strip and parapet. Each
-// but the cornice stands on the edge at `topM`, sunk a little into the roof, with an eave of its own.
+// but the cornice stands on the edge at `topM`, sunk a little into the roof, with an eave of its
+// own.
 import { FRONT_KIND } from '../../../src/lib/data/front-faces.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
 import { bayLine, wallLook, windowRow, type BaySpec, type Corner } from './parts.js';
@@ -61,7 +62,10 @@ export function cornice(c: {
 type Look = FlatFace['look'];
 const ROOF = lookOf({ kind: FRONT_KIND.roof });
 
-/** Where a roof part stands: over a span of the front, from a plane at the street back into the house. */
+/**
+ * Where a roof part stands: over a span of the front, from a plane at the street back into the
+ * house.
+ */
 export interface RoofPlace {
   from: number;
   to: number;
@@ -73,7 +77,9 @@ export interface RoofPlace {
   tone: number;
 }
 
-/** An outline seen from the street, left to right along its top, run from `frontV` back to `backV`. */
+/**
+ * An outline seen from the street, left to right along its top, run from `frontV` back to `backV`.
+ */
 function runBack(
   outline: readonly (readonly [u: number, z: number])[],
   [frontV, backV]: readonly [number, number],
@@ -126,7 +132,9 @@ function runAlong(
   ]);
 }
 
-/** A gable to the street, its wall `wallM` high under the slopes, with a window where there is room. */
+/**
+ * A gable to the street, its wall `wallM` high under the slopes, with a window where there is room.
+ */
 export function gable(p: RoofPlace & { wallM?: number; windowM: number }): KitSolid {
   const { sunkM, eaveM, windowRiseM } = FRONT_KIT.roof;
   const { from, to, topM, tone } = p;
@@ -249,7 +257,9 @@ export function tileStrip(p: Omit<RoofPlace, 'backV' | 'riseM'>): KitSolid {
   return sideGable({ ...p, riseM, ridgeV: p.frontV - ridgeM, backV: p.frontV - backM });
 }
 
-/** The street slope of a roof whose upper part is today's: from the wall up to it behind the cut. */
+/**
+ * The street slope of a roof whose upper part is today's: from the wall up to it behind the cut.
+ */
 export function leanTo(p: RoofPlace): KitSolid {
   const { sunkM, eaveM } = FRONT_KIT.roof;
   const { from, to, frontV, backV, topM, tone } = p;

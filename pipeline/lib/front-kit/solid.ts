@@ -127,7 +127,10 @@ function triangulate(ring: readonly Place[]): [number, number, number][] {
   return out;
 }
 
-/** The solid the faces enclose. They must meet edge to edge; a corner on another's edge is one of its. */
+/**
+ * The solid the faces enclose. They must meet edge to edge; a corner on another's edge is one of
+ * its.
+ */
 export function solidOf(flat: readonly FlatFace[]): KitSolid {
   const places: Place[] = [];
   const placeAt = (p: Place): number => {

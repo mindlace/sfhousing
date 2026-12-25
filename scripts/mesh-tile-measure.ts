@@ -5,10 +5,9 @@
 // its parts' bytes joined and gzipped alone at level 9, so the sections need not sum to the stored
 // bytes a triangle: the header and piece table are in none, and the stored tile is one gzip
 // stream over every section), the triangles, vertices and bytes of the house fronts' parts where a
-// zoom has any (in the zoom's totals too; their bytes are the tile with those parts alone, gzipped),
-// and the time `decodeMeshTile` takes on an inflated tile. A report,
-// never a gate. Exit 2 when the archive is missing or cannot be read
-// (an archive of an older version is named as such).
+// zoom has any (in the zoom's totals too; their bytes are the tile with those parts alone,
+// gzipped), and the time `decodeMeshTile` takes on an inflated tile. A report, never a gate. Exit 2
+// when the archive is missing or cannot be read (an archive of an older version is named as such).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';

@@ -1,5 +1,5 @@
-// A house's fronts from its record: the kit's parts laid out on each street side and joined to today's
-// shape, tried again with less on them before the house keeps today's shape.
+// A house's fronts from its record: the kit's parts laid out on each street side and joined to
+// today's shape, tried again with less on them before the house keeps today's shape.
 import { FRONT_KIND } from '../../../src/lib/data/front-faces.js';
 import { area, polygons, type Pt, type Ring } from '../../../src/lib/solids/rings.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
@@ -46,7 +46,9 @@ export const FRONT_RETRIES = ['door_lowered', 'shortened', 'simpler', 'corner_le
 export type FrontRetry = (typeof FRONT_RETRIES)[number];
 
 export interface HouseFront extends BuiltFront {
-  /** What body and front stand on, absolute metres: the house's ground, or the pavement without one. */
+  /**
+   * What body and front stand on, absolute metres: the house's ground, or the pavement without one.
+   */
   levelM: number;
   /** Before the main side's door and its first garage; null without one. */
   door: PavementPoint | null;
@@ -167,9 +169,9 @@ function runOn(
 }
 
 /**
- * A corner side without the ends where the house's own wall stands well back from it, as beside a main
- * front that stands forward: filled, they would be fins. Null when no wall is near it at all. Not for
- * the main side, where such an end is as often a notch that the front closes.
+ * A corner side without the ends where the house's own wall stands well back from it, as beside a
+ * main front that stands forward: filled, they would be fins. Null when no wall is near it at all.
+ * Not for the main side, where such an end is as often a notch that the front closes.
  */
 function trimmed(side: StreetSide, body: BodyAtSide): StreetSide | null {
   const { cornerBackM, pastEndM } = FRONT_KIT.join;
@@ -179,12 +181,12 @@ function trimmed(side: StreetSide, body: BodyAtSide): StreetSide | null {
 }
 
 /**
- * The house with its fronts, or why it keeps today's shape. A front that enters a neighbour's building
- * is tried once more with its door at the pavement, since `siteOf` looks for neighbours only a metre
- * out and a stair may go three, then with the end shortened that stands in it. One with too many
- * triangles is tried once more with less on it. A corner side that cannot be built is left out rather
- * than the main front, which then starts again from its full record; one known to be at fault goes at
- * once. Throws what is not the house's shape at fault: `frontRows` holds that.
+ * The house with its fronts, or why it keeps today's shape. A front that enters a neighbour's
+ * building is tried once more with its door at the pavement, since `siteOf` looks for neighbours
+ * only a metre out and a stair may go three, then with the end shortened that stands in it. One
+ * with too many triangles is tried once more with less on it. A corner side that cannot be built is
+ * left out rather than the main front, which then starts again from its full record; one known to
+ * be at fault goes at once. Throws what is not the house's shape at fault: `frontRows` holds that.
  */
 export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseFront {
   const main = h.sides.find((s) => s.role === 'main');

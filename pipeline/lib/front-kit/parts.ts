@@ -195,7 +195,9 @@ export interface Panel {
   look: Look;
 }
 
-/** A rectangle at `v`, facing the street, with the openings that come in over its low or high edge. */
+/**
+ * A rectangle at `v`, facing the street, with the openings that come in over its low or high edge.
+ */
 function notched(p: Omit<Panel, 'look'>, v: number, openings: readonly Opening[]): Place[] {
   const over: Place[] = [];
   const under: Place[] = [];
@@ -393,7 +395,9 @@ export interface Band {
   look: Look;
 }
 
-/** A part of the upper floors that stands forward of the wall, square, with windows in its front. */
+/**
+ * A part of the upper floors that stands forward of the wall, square, with windows in its front.
+ */
 export function projection(p: {
   from: number;
   to: number;

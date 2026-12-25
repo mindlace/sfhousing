@@ -193,9 +193,9 @@ function farMesh(m: SolidMesh, z: FarZoom): SolidMesh {
 }
 
 /**
- * The piece as the tiles of zoom `z` draw it in their ordinary or towers' parts, or null when they do
- * not: a collapsed or a replaced piece is in none, nor is a mesh with no triangle left to draw. A
- * tower's keeps its normals. At z15 a house with a front is its body, `frontShapeOf` the rest.
+ * The piece as the tiles of zoom `z` draw it in their ordinary or towers' parts, or null when they
+ * do not: a collapsed or a replaced piece is in none, nor is a mesh with no triangle left to draw.
+ * A tower's keeps its normals. At z15 a house with a front is its body, `frontShapeOf` the rest.
  */
 function shapeOf(p: ArtifactPieceRow, z: number): WeldedPiece | null {
   if (p.replaced || p.fallback === 'collapsed') return null;
@@ -221,9 +221,9 @@ interface FrontShape extends Pick<FrontMesh, 'x' | 'y' | 'zDm' | 'gradient' | 'a
 }
 
 /**
- * The piece's front as a z15 tile draws it, or null without one. It is not welded: no two faces share
- * a corner. The triangles at the foot that face down and those with no area are left out, as an
- * ordinary piece's are, and the corners go face by face, which the codec asks for. A face of the
+ * The piece's front as a z15 tile draws it, or null without one. It is not welded: no two faces
+ * share a corner. The triangles at the foot that face down and those with no area are left out, as
+ * an ordinary piece's are, and the corners go face by face, which the codec asks for. A face of the
  * kit's `plain` kind may have walls turned several ways, so the normal parts it too.
  */
 function frontShapeOf(p: ArtifactPieceRow, z: number): FrontShape | null {
@@ -332,12 +332,12 @@ interface TileParts {
 
 /**
  * What the tile's parts hold, lot by lot: a lot is in the towers' when a tower's piece is drawn on
- * it, in the ordinary ones when another building's is, in the fronts' when a house's front is, and in
- * each that holds something of it with the same row. A
- * far tile names every lot of `far` in it, drawn or not, so a reader can leave those out of the
- * ordinary tile: one with nothing drawn is among the ordinary. So are the lots `beside` it, of `far`
- * too, which have a polygon in the ordinary tile and may have no piece here: each such lot has the
- * whole lot's row and draws nothing.
+ * it, in the ordinary ones when another building's is, in the fronts' when a house's front is, and
+ * in each that holds something of it with the same row. A far tile names every lot of `far` in it,
+ * drawn or not, so a reader can leave those out of the ordinary tile: one with nothing drawn is
+ * among the ordinary. So are the lots `beside` it, of `far` too, which have a polygon in the
+ * ordinary tile and may have no piece here: each such lot has the whole lot's row and draws
+ * nothing.
  */
 function lotsByPart(
   tile: Pick<MeshTile, 'z' | 'x' | 'y'>,
@@ -638,9 +638,9 @@ export async function solidsContentProblem(db: Duck, piecesFile: string): Promis
 }
 
 /**
- * null when each row of a house's front matches one piece and each piece of such a house one row, and
- * every row has its level and its meshes; else the first that does not, named as above. Without this
- * the join of `readPieces` would leave a house as it is today and say nothing.
+ * null when each row of a house's front matches one piece and each piece of such a house one row,
+ * and every row has its level and its meshes; else the first that does not, named as above. Without
+ * this the join of `readPieces` would leave a house as it is today and say nothing.
  */
 export async function frontsContentProblem(
   db: Duck,
@@ -906,7 +906,9 @@ export interface SolidsFiles {
   fronts: string;
 }
 
-/** The pieces a condition on `pieces.parquet` picks, in artifact order, each house with its front. */
+/**
+ * The pieces a condition on `pieces.parquet` picks, in artifact order, each house with its front.
+ */
 export async function readPieces(
   db: Duck,
   files: Pick<SolidsFiles, 'pieces' | 'fronts'>,
@@ -980,13 +982,13 @@ async function oldOnNoLot(db: Duck, solidPieces: string): Promise<(OldBox & { bi
 /**
  * With the artifact's files: check it against render_pieces (a difference is a BuildError), pack
  * its pieces into z14 and z15 tiles one z14 tile at a time and its towers' lots into z12 and z13
- * tiles, decode each tile again and hold it to the artifact (mesh-tile-checks.ts, and front-tile-checks.ts
- * for the house fronts, which needs the ground's file), gzip each and write MESH_TILES_PMTILES into
- * outDir. Returns the counts, a warning for each hand-made tower a fault keeps off the map
- * (`towersNotDrawn`), one naming each of the first mismatched pieces, one for each old box on no lot
- * that the buildings tiles keep of a tower (read from `low_export` and that archive, both made
- * before) and one when the artifact has no piece to draw (so the manifest has no meshTiles). Without
- * the artifact nothing is written.
+ * tiles, decode each tile again and hold it to the artifact (mesh-tile-checks.ts, and
+ * front-tile-checks.ts for the house fronts, which needs the ground's file), gzip each and write
+ * MESH_TILES_PMTILES into outDir. Returns the counts, a warning for each hand-made tower a fault
+ * keeps off the map (`towersNotDrawn`), one naming each of the first mismatched pieces, one for
+ * each old box on no lot that the buildings tiles keep of a tower (read from `low_export` and that
+ * archive, both made before) and one when the artifact has no piece to draw (so the manifest has no
+ * meshTiles). Without the artifact nothing is written.
  */
 export async function writeMeshTiles(a: {
   db: Duck;

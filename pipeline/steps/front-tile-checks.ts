@@ -46,7 +46,9 @@ export interface FrontFaults {
   inNeighbour: number;
   /** Houses whose front adds too many triangles. */
   overLimit: number;
-  /** Pieces whose decoded front, or its level, is not the artifact's, or is missing, or has no row. */
+  /**
+   * Pieces whose decoded front, or its level, is not the artifact's, or is missing, or has no row.
+   */
   mismatched: number;
   /** Pieces with a mesh whose lot no part of their tile holds. */
   lotsMissing: number;
@@ -73,9 +75,10 @@ const APART_M = 1;
 const GRID_SIZE = 2 ** MESH_TILE_MAX_Z * GRID_EXTENT;
 
 /**
- * How far inside a neighbour's outline a front counts as in its building, in grid steps. The builder
- * measures the front before it is put on the grid, which moves a corner by up to half a step each
- * way: along a party wall that alone is a sliver of tenths of a square metre a finger wide.
+ * How far inside a neighbour's outline a front counts as in its building, in grid steps. The
+ * builder measures the front before it is put on the grid, which moves a corner by up to half a
+ * step each way: along a party wall that alone is a sliver of tenths of a square metre a finger
+ * wide.
  */
 const ROUNDING_STEPS = 1;
 
@@ -101,7 +104,9 @@ function groupBy<T>(all: readonly T[], keyOf: (one: T) => string): Map<string, T
 /** A corner's numbers: its place and height, then the rest of what the tile holds of it. */
 type Corner = number[];
 
-/** A triangle by its corners in turn from the least: its winding counts, where it starts does not. */
+/**
+ * A triangle by its corners in turn from the least: its winding counts, where it starts does not.
+ */
 function cycleKey(corners: Corner[]): string {
   const keys = corners.map((c) => c.join());
   const least = keys.indexOf([...keys].sort()[0]);
@@ -267,7 +272,9 @@ function facesOf({ part, piece, triangles, cornerAt }: DecodedFront, stepM: numb
 
 const isOff = (oneM: number, otherM: number): boolean => Math.abs(oneM - otherM) > PAVEMENT_M;
 
-/** The pavement before a garage's own middle: on the line the recorded place is on, along the front. */
+/**
+ * The pavement before a garage's own middle: on the line the recorded place is on, along the front.
+ */
 function placeBefore({ middle, along }: DrawnFace, [lng, lat]: Pt): Pt {
   const [x, y] = lngLatToGrid(lng, lat);
   const past = (middle[0] - x) * along[0] + (middle[1] - y) * along[1];
@@ -277,11 +284,11 @@ function placeBefore({ middle, along }: DrawnFace, [lng, lat]: Pt): Pt {
 
 /**
  * How many of a house's doors, garages and flights of stairs are off the pavement. The recorded
- * places are held to the ground; then the drawn faces, as the tiles have them: a flight's foot and a
- * door with no flight to the ground at the door's place, a door over a flight to its head, and every
- * garage to the ground before its own middle. One drawn with no place recorded counts too. On a plot
- * that rises from the sidewalk a flight's foot may stand in the ground: its block runs on down, so
- * nothing hangs.
+ * places are held to the ground; then the drawn faces, as the tiles have them: a flight's foot and
+ * a door with no flight to the ground at the door's place, a door over a flight to its head, and
+ * every garage to the ground before its own middle. One drawn with no place recorded counts too. On
+ * a plot that rises from the sidewalk a flight's foot may stand in the ground: its block runs on
+ * down, so nothing hangs.
  */
 function countOff({ door, garage }: House, drawn: DrawnFace[], grid: GroundGrid, stepM: number) {
   const pavementM = (at: Pt): number => groundAt(grid, ...at);
@@ -321,8 +328,8 @@ interface HouseSeen {
 
 /**
  * Holds the fronts in the decoded z15 tiles to the artifact's rows, the ground and the neighbours'
- * buildings. What a piece shows is counted as its tile comes; what belongs to a whole house once, by
- * `judge`, on all of its rows and faces whatever tiles they are in.
+ * buildings. What a piece shows is counted as its tile comes; what belongs to a whole house once,
+ * by `judge`, on all of its rows and faces whatever tiles they are in.
  *
  * @param o.around the outer rings of the buildings around each house, by the house's own id, on the
  *   z15 grid

@@ -556,8 +556,8 @@ const emptyTower = (p: ArtifactPieceRow): ArtifactPieceRow => ({
 });
 
 /**
- * A house 200 steps square with its front: the body stands behind y + 160 and the front, a box down to
- * the foot mark, before it and 20 steps out over the pavement. Each side of the front is a face.
+ * A house 200 steps square with its front: the body stands behind y + 160 and the front, a box down
+ * to the foot mark, before it and 20 steps out over the pavement. Each side of the front is a face.
  */
 function house(bid: string, parcelId: string | null, x: number, y: number): ArtifactPieceRow {
   const p = piece(bid, parcelId, [box(x, y)]);
@@ -1743,8 +1743,8 @@ describe('writeMeshTiles on the mini fixture', () => {
     // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
     // keeps; the mini mesher leaves two slivers in bpier and the front strip's union three in
     // b02, where the strip's face meets the fit's wall (the cut's faces merged, b06 has none)
-    // two narrow triangles beside a front, on b10's wall and b13's slope: their corners' rounding to
-    // the grid turns them by more than 3°, which V43 quotes and never fails on
+    // two narrow triangles beside a front, on b10's wall and b13's slope: their corners' rounding
+    // to the grid turns them by more than 3°, which V43 quotes and never fails on
     expect(result.counts['mesh_tiles.triangles.normal_differs']).toBe(2);
     expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(5);
     expect(result.counts['mesh_tiles.pieces.emptied']).toBe(0);

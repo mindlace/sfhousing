@@ -1,7 +1,7 @@
 // Joins a house's fronts to today's shape of it with manifold-3d: the front metre is cut off, the
-// kit's parts put in its place, and the whole shared out by lot and rounded to the z15 grid. What was
-// today's shape stays an ordinary mesh, the body; what is the kit's is the front, whose faces hold
-// their windows. The two are closed together, not each alone.
+// kit's parts put in its place, and the whole shared out by lot and rounded to the z15 grid. What
+// was today's shape stays an ordinary mesh, the body; what is the kit's is the front, whose faces
+// hold their windows. The two are closed together, not each alone.
 import {
   FRONT_FOOT_DM,
   FRONT_KIND,
@@ -65,8 +65,8 @@ export const isTrap = (error: unknown): boolean =>
   (error instanceof RangeError && /call stack/i.test(error.message));
 
 /**
- * As `SolidMesh`, on the z15 grid, but z is signed, with `FRONT_FOOT_DM` for the foot, and each vertex
- * has a face and its distance along it. No two faces share a vertex.
+ * As `SolidMesh`, on the z15 grid, but z is signed, with `FRONT_FOOT_DM` for the foot, and each
+ * vertex has a face and its distance along it. No two faces share a vertex.
  */
 export interface FrontMesh {
   x: Int32Array;
@@ -225,8 +225,9 @@ class Groups {
 }
 
 /**
- * Today's piece in local metres, its foot at the kit's. Triangles in one plane that share an edge are
- * one face, told in whole steps, so that the library lays out anew only what a cut goes through.
+ * Today's piece in local metres, its foot at the kit's. Triangles in one plane that share an edge
+ * are one face, told in whole steps, so that the library lays out anew only what a cut goes
+ * through.
  */
 function todaySource(m: SolidMesh, l: Local) {
   const places = new Map<string, number>();
@@ -470,9 +471,9 @@ function othersGround(
 }
 
 /**
- * The ground less each part of it that lies in a neighbour's building, over the least, or on another
- * lot. A part on another lot narrower than `leastLotM` stays: many houses pass their lot line by a
- * hand's breadth, and a slit would be left there.
+ * The ground less each part of it that lies in a neighbour's building, over the least, or on
+ * another lot. A part on another lot narrower than `leastLotM` stays: many houses pass their lot
+ * line by a hand's breadth, and a slit would be left there.
  */
 function clearOf(rings: Ring[], neighbours: readonly Ring[], onOthers: Ring[]): Ring[] {
   const { inNeighbourM2, leastLotM } = FRONT_KIT.join;
@@ -504,10 +505,10 @@ export function addedTriangles(
 }
 
 /**
- * Loads the library and gives the builder. Each piece of today's shape is cut and joined by itself, so
- * that what the front does not reach stays as it is; the front's parts are cut by the ground of each
- * lot (`frontRegions`). The library's own error gives `cut`, any other thrown one `failed` with its
- * message; only a trap in the library, after which it cannot be trusted, is thrown on.
+ * Loads the library and gives the builder. Each piece of today's shape is cut and joined by itself,
+ * so that what the front does not reach stays as it is; the front's parts are cut by the ground of
+ * each lot (`frontRegions`). The library's own error gives `cut`, any other thrown one `failed`
+ * with its message; only a trap in the library, after which it cannot be trusted, is thrown on.
  */
 export async function createFrontBuilder(): Promise<FrontBuilder> {
   const wasm = await loadLibrary();

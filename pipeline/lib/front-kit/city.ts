@@ -1,5 +1,5 @@
-// The fronts of every house of a run: the locked records and street sides, the buildings around each
-// house, and the rows of `building-solids/fronts.parquet` with their counts.
+// The fronts of every house of a run: the locked records and street sides, the buildings around
+// each house, and the rows of `building-solids/fronts.parquet` with their counts.
 import { ringArea, type Pt, type Ring } from '../../../src/lib/solids/rings.js';
 import { FRONT_TYPES } from '../../fronts-config.js';
 import type { Duck } from '../duck.js';
@@ -142,9 +142,9 @@ function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
 /**
  * One row a piece of each building with a record, blobs as base64, and the counts added to. A tower
  * and a building it stands in for have no row, whatever record is left of them. An error thrown
- * anywhere in a house's work gives it `failed`, before anything of it is counted; only one after which
- * the library cannot be trusted (`isTrap`) is thrown on. `solids.fronts` and its `read`, `guessed` and
- * `type` count the houses that got a front; `fallback` those that keep today's shape.
+ * anywhere in a house's work gives it `failed`, before anything of it is counted; only one after
+ * which the library cannot be trusted (`isTrap`) is thrown on. `solids.fronts` and its `read`,
+ * `guessed` and `type` count the houses that got a front; `fallback` those that keep today's shape.
  */
 export function frontRows(
   city: CityFronts,
