@@ -668,6 +668,25 @@ describe('frontRows with the LiDAR', () => {
       else expect(stairAt(h, rows[0])).toBeCloseTo(atU, 0);
       expect(counts['solids.fronts.stair_moved_door']).toBe(moved);
       expect(counts['solids.fronts.stair_given']).toBe(given);
+      expect(counts['solids.fronts.stair_not_drawn']).toBe(atU === null ? 1 : 0);
+      // an AP is not missing one: its type has none
+      expect(counts['solids.fronts.stair_missed']).toBe(0);
+    });
+
+    it('counts a house that is cleared for a stair and drawn with none', () => {
+      const { h, roof } = stairs((_u, v) => 2.6 - v, { source: 'guessed', ...upper });
+      // as beside a neighbour: no front with a stair can be built, so the door is set at the pavement
+      const noRoom: FrontBuilder = (i) =>
+        i.fronts[0].front.add.some((s) => s.faces.some((f) => f.kind === FRONT_KIND.steps))
+          ? { fallback: 'neighbour', why: 'its stair' }
+          : build(i);
+      const { rows, counts } = run(h, cityOf(h, roof, noRoom));
+      expect(stairAt(h, rows[0])).toBeNull();
+      expect(counts).toMatchObject({
+        'solids.fronts.stair_cleared': 1,
+        'solids.fronts.stair_not_drawn': 1,
+        'solids.fronts.stair_missed': 1
+      });
     });
 
     it('leaves a read record as it was read', () => {
@@ -678,6 +697,8 @@ describe('frontRows with the LiDAR', () => {
       const { rows: bare, counts } = run(none.h, cityOf(none.h, none.roof));
       expect(stairAt(none.h, bare[0])).toBeNull();
       expect(counts['solids.fronts.stair_cleared']).toBe(1);
+      expect(counts['solids.fronts.stair_not_drawn']).toBe(1);
+      expect(counts['solids.fronts.stair_missed']).toBe(0);
       expect(counts['solids.fronts.stair_moved_door']).toBe(0);
       expect(counts['solids.fronts.stair_given']).toBe(0);
     });

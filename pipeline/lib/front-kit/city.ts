@@ -1,5 +1,6 @@
 // The fronts of every house of a run: the locked records and street sides, the buildings around
 // each house, and the rows of `building-solids/fronts.parquet` with their counts.
+import { FRONT_KIND } from '../../../src/lib/data/front-faces.js';
 import { ringArea, type Pt, type Ring } from '../../../src/lib/solids/rings.js';
 import { FRONT_TYPES } from '../../fronts-config.js';
 import type { Duck } from '../duck.js';
@@ -19,6 +20,7 @@ import {
   type NoHouseFront
 } from './house.js';
 import { addedTriangles, FRONT_FALLBACKS, pieceKey, type FrontBuilder } from './join.js';
+import { RAISED_DOOR_TYPES } from './layouts.js';
 import { recordAtStair } from './measured-stair.js';
 import type { RoofSurvey } from './roof-survey.js';
 
@@ -119,6 +121,8 @@ export function emptyFrontCounts(): Record<string, number> {
       '.stair_cleared',
       '.stair_moved_door',
       '.stair_given',
+      '.stair_not_drawn',
+      '.stair_missed',
       '.untidied',
       '.added_triangles',
       '.added_mean_x10',
@@ -215,6 +219,8 @@ function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
  * row's `why` then tells). `false_front` are those of `clean` with today's street wall.
  * `stair_cleared` are the houses whose body gave up a low part before the front line; of the
  * guessed ones among them, `stair_moved_door` had their door elsewhere and `stair_given` no stair.
+ * `stair_not_drawn` are those of them whose front has no stair all the same, and `stair_missed` the
+ * guessed ones among these of a type that can have one.
  */
 export function frontRows(
   city: CityFronts,
@@ -326,6 +332,14 @@ export function frontRows(
       counts['solids.fronts.stair_cleared']++;
       if (doorSide !== record.doorSide) counts['solids.fronts.stair_moved_door']++;
       if (stair !== record.stair) counts['solids.fronts.stair_given']++;
+      const hasStair = [...got.pieces.values()].some(({ front }) =>
+        front.faces.some((f) => f.kind === FRONT_KIND.steps)
+      );
+      if (!hasStair) {
+        counts['solids.fronts.stair_not_drawn']++;
+        if (record.source === 'guessed' && RAISED_DOOR_TYPES.has(record.type))
+          counts['solids.fronts.stair_missed']++;
+      }
     }
     for (const retry of got.retries) counts[`solids.fronts.retry.${retry}`]++;
     counts['solids.fronts.untidied'] += got.untidied;
