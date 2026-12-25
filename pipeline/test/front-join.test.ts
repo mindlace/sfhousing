@@ -19,6 +19,7 @@ import type { Front } from '../lib/front-kit/parts';
 import { sideFrame } from '../lib/front-kit/pavement';
 import { lookOf, prism } from '../lib/front-kit/solid';
 import { frontOf } from '../lib/front-kit/types';
+import { lngLatOf } from '../lib/fronts/place';
 import type { FrontRecord } from '../lib/fronts/record';
 import type { StreetSide } from '../lib/fronts/sides';
 import type { ArtifactPiece } from '../lib/solids/assemble';
@@ -980,6 +981,71 @@ describe('houseFront', () => {
       expect(zeroM).toBeGreaterThan(GROUND_M);
       expect(zeroM).toBeLessThan(GROUND_M + 1.6);
     }
+  });
+});
+
+describe('the pavement before the door and the garage of a front that was moved', () => {
+  /** A hillside: 0.15 up a metre to the north, 0.1 to the east. */
+  const groundAt = ([lng, lat]: Pt) =>
+    GROUND_M + 0.15 * (lat - 37.7597) * 111_000 + 0.1 * (lng + 122.4193) * 88_000;
+  /** The levels as `streetSides` reads them: on the ground, at the side's one distance. */
+  const measured = (side: StreetSide): StreetSide => {
+    const { toCity } = sideFrame(side);
+    return {
+      ...side,
+      pavementM: side.pavementM.map((_, k) =>
+        groundAt(lngLatOf(toCity(Math.min(k, side.lengthM), side.toLotLineM + 1)))
+      )
+    };
+  };
+  const onHill = (h: House): House => {
+    const sides = h.sides.map(measured);
+    const groundM = sides[0].pavementM[4];
+    return { ...h, sides, pieces: h.pieces.map((p) => ({ ...p, groundM, groundMinM: groundM })) };
+  };
+  const drawnBack: Pt[] = [
+    [0, -15],
+    [7.6, -15],
+    [7.6, -1.4],
+    [6.8, -1.4],
+    [6.8, 0],
+    [0, 0]
+  ];
+  const wider = rect(-0.7, -15, 7.6 + 0.7, 0);
+  const whole = house();
+  const [side] = whole.sides;
+
+  it.each<[string, House, number]>([
+    ['as it is, its last step 0.6 m', whole, 7.6],
+    ['a last step of 5 cm', house([7.05]), 7.05],
+    [
+      'shortened',
+      {
+        ...whole,
+        pieces: [pieceOn(side, 'A', drawnBack, 9)],
+        neighbours: [inCity(side, rect(6.85, -12, 14, 0))]
+      },
+      6.85
+    ],
+    ['run on past both ends', { ...whole, pieces: [pieceOn(side, 'A', wider, 9)] }, 9]
+  ])('%s', (_, h, widthM) => {
+    const seen: StreetSide[] = [];
+    const watched: FrontBuilder = (i) => {
+      seen.push(i.fronts[0].side);
+      return build(i);
+    };
+    const got = houseFront(watched, onHill(h));
+    if ('fallback' in got) throw new Error(got.why);
+    const drawn = seen.at(-1)!;
+    expect(drawn.lengthM).toBeCloseTo(widthM, 0);
+    expect(drawn.pavementM).toHaveLength(Math.ceil(drawn.lengthM) + 1);
+    const { toCity } = sideFrame(drawn);
+    drawn.pavementM.forEach((levelM, k) => {
+      const at = toCity(Math.min(k, drawn.lengthM), drawn.toLotLineM + 1);
+      expect(levelM, `step ${k}`).toBeCloseTo(groundAt(lngLatOf(at)), 3);
+    });
+    for (const { lngLat, zeroM } of [got.door!, got.garage!])
+      expect(zeroM).toBeCloseTo(groundAt(lngLat), 3);
   });
 });
 

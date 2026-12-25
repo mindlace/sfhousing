@@ -12,9 +12,9 @@ Every house gets one small record of its street front: the type, the floors, the
 
 - `main` is the front. `corner` is a second street or a wing set back on the same one, `other` the rest. A building with no `main` side has no front.
 - Two stretches of front are one side when their streets have the same centreline or name, or when they are parallel and either one also faces the other's street. The second case is a front along a street that changes name.
-- `pavementM` is the ground 1 m outside the lot's street line, every metre along the side, in absolute metres from the ground surface ([ground.md](ground.md)). Side coordinates are EPSG:7131 metres; `lngLatOf` (`place.ts`) converts them for `groundAt`.
+- `toLotLineM` is the least distance from the side to its lots' street line. `pavementM` is the ground 1 m past that distance, every metre along the side, in absolute metres from the ground surface ([ground.md](ground.md)). It is one distance for the whole side, so a door's place (`pavementPlace`) and its level always belong together. Where the lot line jumps outwards along a side, the levels behind the jump are of the lot's own ground. Side coordinates are EPSG:7131 metres; `lngLatOf` (`place.ts`) converts them for `groundAt`.
 
-Centrelines are the ones the building boxes use: no freeways, private streets or park paths. A side whose pavement lies on another lot is dropped.
+Centrelines are the ones the building boxes use: no freeways, private streets or park paths. A side is dropped when, at more than half of its steps, the point 1 m past the lot line there lies on another lot.
 
 **The second try.** `citySides` (`city.ts`) runs `streetSides` for every building, then tries again for a building of at least 40 m² that has no side, when no other building on its lots has one or is a tower. This time:
 

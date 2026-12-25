@@ -2,11 +2,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FRONT_KIND } from '../../src/lib/data/front-faces';
-import type { GroundGrid } from '../../src/lib/data/ground-codec';
+import { groundAt, type GroundGrid } from '../../src/lib/data/ground-codec';
+import { gridTileOf, lngLatToGrid } from '../../src/lib/data/mesh-grid';
 import { decodeMeshTile, encodeMeshTile, type MeshTile } from '../../src/lib/data/mesh-tile';
+import { pieceSolid } from '../../src/lib/solids/piece';
 import type { Ring } from '../../src/lib/solids/rings';
 import { FRONT_KIT } from '../front-kit-config';
 import { openDuck } from '../lib/duck';
+import { houseFront } from '../lib/front-kit/house';
+import { createFrontBuilder } from '../lib/front-kit/join';
+import { lngLatOf } from '../lib/fronts/place';
+import type { FrontRecord } from '../lib/fronts/record';
+import { StreetsByFace, streetSides } from '../lib/fronts/sides';
 import { groundFileOf } from '../lib/ground/artifact';
 import { readLock } from '../lib/lock';
 import { solidsFilesOf } from '../lib/solids/artifact';
@@ -87,6 +94,93 @@ describe('checkFronts', () => {
       front: { ...front, indices: front.indices.slice(3) }
     }));
     expect(faults(torn)).toEqual({ ...CLEAN, open: 1 });
+  });
+
+  it('finds a house on the pavement where its lot line jumps on a slope', async () => {
+    // 0.3 m a metre down to the street; the lot runs 2 m out, and 4 m from the fourth metre on
+    const [x, y] = [50_700, 25_100];
+    const ring = (pts: Ring): Ring => pts.map(([u, v]) => [x + u, y + v]);
+    const lot = ring([
+      [0, 20],
+      [0, -2],
+      [4, -2],
+      [4, -4],
+      [7.6, -4],
+      [7.6, 20]
+    ]);
+    const plan = ring([
+      [0, 0],
+      [7.6, 0],
+      [7.6, 15],
+      [0, 15]
+    ]);
+    const TILE = 256;
+    const [i0, j0] = lngLatToGrid(...lngLatOf([x, y])).map((v) => Math.floor(v / 32) - TILE);
+    const northOf = (j: number) => 1.2 * (TILE - j);
+    const slope: GroundGrid = {
+      ...{ x0: i0, y0: j0, width: 2 * TILE, height: 2 * TILE },
+      dm: Int16Array.from({ length: 4 * TILE * TILE }, (_, n) =>
+        Math.round(10 * (100 + northOf(Math.floor(n / (2 * TILE)))))
+      )
+    };
+    const levelAt = (p: [number, number]) => groundAt(slope, ...lngLatOf(p));
+    expect(levelAt([x, y - 3]) - levelAt([x, y - 5])).toBeGreaterThan(0.5);
+
+    const sides = streetSides({
+      bid: 'jump',
+      footprint: [plan],
+      lots: [[lot]],
+      streets: new StreetsByFace([
+        {
+          cnn: '1',
+          name: 'A ST',
+          line: ring([
+            [-90, -9],
+            [90, -9]
+          ])
+        }
+      ]),
+      addresses: new Map(),
+      readCnn: null,
+      inOtherLot: () => false,
+      groundAt: levelAt
+    });
+    const toGrid = (r: Ring): Ring => r.map((p) => lngLatToGrid(...lngLatOf(p)));
+    const flipped = toGrid(plan).map(([px, py]): [number, number] => [
+      Math.round(px),
+      Math.round(py)
+    ]);
+    const template = rows.find((p) => p.bid === 'b01')!;
+    const groundM = sides[0].pavementM[4];
+    const mesh = pieceSolid([{ rings: [flipped], baseM: 0, heightM: 9 }]);
+    const [centreX, centreY] = [flipped[0][0] + 30, flipped[0][1] - 60];
+    const [tileX, tileY] = gridTileOf(centreX, centreY, 15);
+    const piece: ArtifactPieceRow = {
+      ...{ ...template, bid: 'jump', parcelId: 'J', ordinal: 0, groundM, groundMinM: groundM },
+      ...{ mesh, centreX, centreY, tileX, tileY, triangles: mesh.indices.length / 3 }
+    };
+    delete piece.house;
+    const record: FrontRecord = {
+      ...{ bid: 'jump', lot: 'J', source: 'read', type: 'FCB', floors: 2, roof: 'cornice' },
+      ...{ bay: 'square', bays: 1, doorSide: 'left', doorLevel: 'ground', entry: 'recessed' },
+      ...{ stair: 'none', garage: 'single', shop: false, overhang: false, tone: 'light' }
+    };
+    const got = houseFront(await createFrontBuilder(), {
+      record,
+      sides,
+      pieces: [piece],
+      lots: new Map([['J', [toGrid(lot)]]]),
+      neighbours: [],
+      otherLots: []
+    });
+    if ('fallback' in got) throw new Error(got.why);
+    const [{ body, front }] = got.pieces.values();
+    const { levelM, door, garage } = got;
+    expect([door, garage]).not.toContain(null);
+    const drawn = { ...piece, house: { body, front, levelM, door, garage } };
+    const [tile] = meshTilesFromPieces([drawn]).filter((t) => t.z === 15);
+    const reread = decodeMeshTile(encodeMeshTile(tile));
+    expect(checkFronts(reread, [drawn], slope, NO_NEIGHBOURS)).toEqual(CLEAN);
   });
 
   it.each(['door', 'garage'] as const)('finds a %s off the pavement', (what) => {

@@ -8,6 +8,7 @@ import {
   streetSides,
   type Street
 } from '../lib/fronts/sides';
+import { sideFrame } from '../lib/front-kit/pavement';
 import type { Pt } from '../../src/lib/solids/rings';
 import type { Ring } from '../geom';
 import { miniDuck } from './helpers';
@@ -248,6 +249,35 @@ describe('streetSides', () => {
     [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75].forEach((h, k) =>
       expect(side.pavementM[k]).toBeCloseTo(h, 9)
     );
+  });
+
+  // The lot line runs along y = 0, and 2 m further out from the wall's fourth metre on.
+  const JUMPING: Ring = [
+    [0, 2],
+    [4, 2],
+    [4, 0],
+    [8, 0],
+    [8, 30],
+    [0, 30]
+  ];
+
+  it('reads every level at one distance where the lot line jumps, the place the door is given', () => {
+    const groundAt = ([x, y]: Pt) => 20 + x / 20 + 0.3 * y;
+    const [side] = sides(box(0, 3, 7.5, 16), { lots: [[JUMPING]], groundAt });
+    expect(side.toLotLineM).toBe(1);
+    const frame = sideFrame(side);
+    expect(side.pavementM).toHaveLength(9);
+    side.pavementM.forEach((levelM, k) => {
+      const at = frame.toCity(Math.min(k, side.lengthM), side.toLotLineM + 1);
+      expect(levelM, `step ${k}`).toBeCloseTo(groundAt(at), 9);
+    });
+  });
+
+  it('still looks past the lot line of each step for another lot in the way', () => {
+    // 1 m past the nearest lot line every point is on its own lot or free; past its own, five of
+    // the nine are on the lot in front
+    const inOtherLot = ([, y]: Pt) => y < -0.5;
+    expect(sides(box(0, 3, 8, 16), { lots: [[JUMPING]], inOtherLot })).toEqual([]);
   });
 
   it('never puts the lot line behind the front, nor needs a lot', () => {

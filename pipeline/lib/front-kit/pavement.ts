@@ -71,7 +71,10 @@ export function fittedFrame(f: SideFrame, [left, right]: readonly [number, numbe
 export const stepMetresAt = ([x, y]: Pt): number =>
   tileUnitMetres(15, gridTileOf(x, y, 15)[1], GRID_EXTENT);
 
-/** The place on the pavement before `u` whose level the side's `pavementM` holds, as lng, lat. */
+/**
+ * The place before `u` whose level the side's `pavementM` holds, as lng, lat: `toLotLineM` + 1 m out,
+ * where `streetSides` reads every step.
+ */
 export const pavementPlace = (side: StreetSide, frame: SideFrame, u: number): Pt =>
   lngLatOf(frame.toCity(u, side.toLotLineM + 1));
 

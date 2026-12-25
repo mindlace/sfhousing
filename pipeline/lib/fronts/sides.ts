@@ -125,8 +125,9 @@ export interface StreetSide {
   /** Metres from the line out to the lot's street line, at least 0; the least along the side. */
   toLotLineM: number;
   /**
-   * Ground 1 m outside the lot's street line, absolute metres, every metre from a to b, ends
-   * included: entry k is at min(k, lengthM) from a.
+   * Ground `toLotLineM` + 1 m out from the line, absolute metres, every metre from a to b, ends
+   * included: entry k is at min(k, lengthM) from a. One distance for all, so that a level's place
+   * follows from the side alone; where the lot runs further out than its least, it is on the lot.
    */
   pavementM: number[];
 }
@@ -378,15 +379,17 @@ function landAhead(lots: Ring[][], f: Frame, from: Pt): number | null {
 }
 
 /**
- * A side's distance to its lots' street line, and the points 1 m past it, one a step. With `streets`,
- * the land ends before the street even when the lot runs on, so that the points stay `streetHalfM`
- * from its centreline; those of a wall less than 1 m further off than that lie 1 m from the wall.
+ * A side's least distance to its lots' street line, and two points a step: `pavement`, 1 m past the
+ * least, where the levels are read, and `beyond`, 1 m past the step's own line, which tells whose land
+ * the side looks over. With `streets`, the land ends before the street even when the lot runs on, so
+ * that the points stay `streetHalfM` from its centreline; those of a wall less than 1 m further off
+ * than that lie 1 m from the wall.
  */
 function pavementOf(
   s: OpenSide,
   lots: Ring[][],
   streets: StreetsByFace | null
-): { toLotLineM: number; pavement: Pt[] } {
+): { toLotLineM: number; pavement: Pt[]; beyond: Pt[] } {
   const lengthM = lengthOf(s);
   const steps = stepsOf(lengthM);
   // Just inside the ends, where the way out would run along the lot's own side line.
@@ -401,15 +404,16 @@ function pavementOf(
   const toLotLineM = known.length > 0 ? Math.max(0, Math.min(...known)) : 0;
   return {
     toLotLineM,
-    pavement: steps.map((u, k) => place(s, s.u0 + u, s.v + Math.max(0, land[k] ?? toLotLineM) + 1))
+    pavement: steps.map((u) => place(s, s.u0 + u, s.v + toLotLineM + 1)),
+    beyond: steps.map((u, k) => place(s, s.u0 + u, s.v + Math.max(0, land[k] ?? toLotLineM) + 1))
   };
 }
 
 /**
  * The street sides of one building, the main one first; none when no wall of at least `minM` faces
  * a street within `streetM`, as for a rear cottage. A wall that sees its street over another lot (the
- * party wall of the house next to a corner house) is no side: more than half of its pavement points
- * lie in that lot.
+ * party wall of the house next to a corner house) is no side: more than half of the points
+ * 1 m past its lot line lie in that lot.
  *
  * @param i.footprint the outer ring first, then any holes, which face no street
  * @param i.lots the lots the building stands on, each an outer ring and its holes
@@ -431,7 +435,7 @@ export function streetSides(i: {
 }): StreetSide[] {
   const sides = openSides(i.footprint[0] ?? [], i.streets)
     .map((s) => ({ ...s, ...pavementOf(s, i.lots, i.landEndsAtStreet ? i.streets : null) }))
-    .filter((s) => 2 * s.pavement.filter((p) => i.inOtherLot(p)).length <= s.pavement.length);
+    .filter((s) => 2 * s.beyond.filter((p) => i.inOtherLot(p)).length <= s.beyond.length);
   if (sides.length === 0) return [];
   // A street's number changes at each crossing, and an address or a photo near one can carry the
   // next segment's: the same name counts as the same street.
