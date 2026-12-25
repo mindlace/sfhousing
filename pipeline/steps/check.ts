@@ -1367,8 +1367,7 @@ export function checkV46(c: Record<string, number>, tilesSkipped: boolean): Inva
 /**
  * V47 house fronts, from the counts. OK with `mesh tiles skipped` as V43. The houses the solids
  * hold with a record, with a front or as today, must be as many as the locked fronts have records
- * for (`fronts.records`): fewer where `solids` lost rows, or where a tower added since the fronts
- * were read still has one. With none of either it is OK with `no house fronts`. Otherwise it
+ * for (`fronts.records`): fewer where `solids` lost rows. With none of either it is OK with `no house fronts`. Otherwise it
  * passes iff the zoom 15 tiles' fronts, as `FrontChecks` (front-tile-checks.ts) reads them back,
  * have no fault (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `bare`,
  * `over_limit`, `mismatched`, `lots_missing`), the houses it saw (`.houses`) are all those with a

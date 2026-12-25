@@ -17,8 +17,9 @@ import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../
 import { canonicalJson, rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
 import { frontFromBlobs } from '../lib/front-kit/blob';
 import { wholeOf } from '../lib/front-kit/join';
-import { FRONTS_ID } from '../lib/fronts/artifact';
+import { FRONTS_FILES, FRONTS_ID } from '../lib/fronts/artifact';
 import { solidEdgeUse } from '../../src/lib/solids/piece';
+import { storeDerivedFile } from '../lib/raw';
 import { ROOF_FITS_ID, roofFitsInputsOf, roofFitsUpstreamVersion } from '../lib/roofs/artifact';
 import { FIT_PIECE_FALLBACKS, assemblePiecesCounting } from '../lib/solids/assemble';
 import {
@@ -113,6 +114,10 @@ function withoutBoxes(c: Copy): Copy {
   const lock = readLock(d.lockPath);
   writeLock(d.lockPath, { sources: lock.sources.filter((s) => s.id !== 'building-boxes') });
   return { ...d, repoRoot: c.repoRoot };
+}
+
+function withoutEntry(c: Copy, id: string): void {
+  writeLock(c.lockPath, { sources: readLock(c.lockPath).sources.filter((s) => s.id !== id) });
 }
 
 const solidsEntry = (c: Copy): LockEntry =>
@@ -626,13 +631,18 @@ describe('hand-made towers', () => {
   const tower = (over: Partial<ShapeFile> = {}) =>
     shapeOf('b14', ['3512014'], box(-3, -10, 0, 3, 10, 58), over);
 
-  /** Runs `solids` on a copy of the mini with those shape files. */
+  /**
+   * Runs `solids` on a copy of the mini with those shape files, without house fronts: the mini's
+   * have records of buildings that the files here name. `edit` changes the copy first.
+   */
   async function solidsWith(
     files: ShapeFile[],
     over: Partial<SolidsCommandOpts> = {},
-    fits = false
+    fits = false,
+    edit: (c: Copy) => Promise<void> = async (c) => withoutEntry(c, FRONTS_ID)
   ) {
     const c = miniCopy(fits);
+    await edit(c);
     const shapesDir = join(c.dir, 'towers');
     mkdirSync(shapesDir);
     for (const f of files) writeFileSync(join(shapesDir, shapeFileName(f)), formatShapeFile(f));
@@ -821,23 +831,59 @@ describe('hand-made towers', () => {
     expect(out.join('\n')).toMatch(/3512014_b14\.json: not drawn: curved: 254 curved walls/);
   });
 
-  it('gives no front to a building that a shape file names, drawn or not', async () => {
-    const withFits = { ...mini, ...miniCopy(true) };
-    const over = { shape: { solids: drums(254) } };
-    const named = await shapeOf('b13', ['3512013'], box(-3, -10, 0, 3, 10, 7), over, withFits);
-    const housesOf = async (files: ShapeFile[]) => {
-      const { c, code, err, out } = await solidsWith(files, {}, true);
+  describe('of a house with a front record', () => {
+    /** The copy's fronts as `fronts` writes them once `bid` has a shape file. */
+    const madeWithout = (bid: string) => async (c: Copy) => {
+      const lock = readLock(c.lockPath);
+      const entry = lock.sources.find((s) => s.id === FRONTS_ID)!;
+      const path = fileOf(c, entry, FRONTS_FILES.records);
+      const kept = join(c.dir, 'kept.parquet');
+      await city.run(
+        `COPY (SELECT * FROM read_parquet(${q(path)}) WHERE bid <> ${q(bid)} ORDER BY bid)
+         TO ${q(kept)} (FORMAT parquet)`
+      );
+      const file = await storeDerivedFile(c.rawDir, true, FRONTS_FILES.records, kept);
+      entry.files = entry.files.map((f) => (f.name === file.name ? file : f));
+      entry.rowCount--;
+      writeLock(c.lockPath, lock);
+    };
+    const asLocked = async () => {};
+    const undrawn = { shape: { solids: drums(254) } };
+    const withFits = () => ({ ...mini, ...miniCopy(true) });
+    const b13 = (over: Partial<ShapeFile> = {}) =>
+      shapeOf('b13', ['3512013'], box(-3, -10, 0, 3, 10, 7), over, withFits());
+    const replacer = () =>
+      shapeOf('b14', ['3512014'], box(-3, -10, 0, 3, 10, 58), replacing, withFits());
+
+    it.each([
+      ['draws', () => b13()],
+      ['names and does not draw', () => b13(undrawn)],
+      ['replaces', replacer]
+    ])('stops at its start on one that a file %s, naming fronts', async (_, file) => {
+      const { c, code, err, out } = await solidsWith([await file()], {}, true, asLocked);
+      expect(code).toBe(1);
+      expect(err).toBe(
+        'building-fronts have a record of b13, which a shape file draws or replaces: ' +
+          'run npm run pipeline -- fronts, then npm run pipeline -- solids'
+      );
+      expect(out).toEqual([]);
+      expect(solidsEntry(c)).toBeUndefined();
+    });
+
+    it.each([
+      ['drawn', {}, /solids\.buildings\.modelled 1/],
+      ['not drawn', undrawn, /3512013_b13\.json: not drawn: curved/]
+    ])('goes on once the fronts have none of it, the shape %s', async (_, over, said) => {
+      const edit = madeWithout('b13');
+      const { c, code, err, out } = await solidsWith([await b13(over)], {}, true, edit);
       expect([code, err]).toEqual([0, '']);
+      expect(out.join('\n')).toMatch(said);
       const file = q(fileOf(c, solidsEntry(c), SOLIDS_FILES.fronts));
       const rows = await city.all<{ bid: string }>(
         `SELECT DISTINCT bid FROM read_parquet(${file}) ORDER BY bid`
       );
-      return { bids: rows.map((r) => r.bid), out: out.join('\n') };
-    };
-    expect((await housesOf([])).bids).toContain('b13');
-    const { bids, out } = await housesOf([named]);
-    expect(out).toMatch(/3512013_b13\.json: not drawn: curved/);
-    expect(bids).toEqual(['b01', 'b02', 'b03', 'b04', 'b06', 'b10']);
+      expect(rows.map((r) => r.bid)).toEqual(['b01', 'b02', 'b03', 'b04', 'b06', 'b10']);
+    });
   });
 
   describe('when one tower cannot be made', () => {

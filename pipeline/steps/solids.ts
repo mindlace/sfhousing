@@ -411,6 +411,19 @@ async function lockedFronts(lock: Lock, o: SolidsCommandOpts): ReturnType<typeof
   }
 }
 
+/**
+ * The buildings with a front record that a shape file draws or replaces, sorted. `fronts` gives
+ * such a building none, drawn or not, so these are of fronts made before the file, and V47 would
+ * miss the houses at the end of the build.
+ */
+const frontsOfTowers = (
+  shapes: ReadonlyMap<string, ShapeFile>,
+  records: ReadonlyMap<string, unknown>
+): string[] =>
+  [...new Set([...shapes].flatMap(([bid, file]) => [bid, ...replacedBy(file)]))]
+    .filter((bid) => records.has(bid))
+    .sort();
+
 /** The LiDAR that the bodies are chosen by: its tiles, and what of it is not there as locked. */
 interface Survey {
   tiles: Map<string, string>;
@@ -456,7 +469,8 @@ async function cityOf(
 
 /**
  * Refuse without a current building-boxes entry, or with a building-roof-fits entry it cannot
- * draw (`roofFitsProblem`), or a building-fronts entry made on other inputs; verify the raw cache (the lock minus building-solids);
+ * draw (`roofFitsProblem`), or a building-fronts entry made on other inputs or with a record of a
+ * building that a shape file names; verify the raw cache (the lock minus building-solids);
  * normalise, run the SQL through 50_clip and the render boxes (76); mesh the render pieces into
  * buildings.parquet and pieces.parquet, and the houses with a front into fronts.parquet, beside inputs.json; store
  * them and replace the lock's building-solids entry.
@@ -517,6 +531,14 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     return 1;
   }
   const fronts = await lockedFronts(lock, o);
+  const named = fronts ? frontsOfTowers(shapes, fronts.records) : [];
+  if (named.length) {
+    err(
+      `${FRONTS_ID} have a record of ${named.join(', ')}, which a shape file draws or replaces: ` +
+        'run npm run pipeline -- fronts, then npm run pipeline -- solids'
+    );
+    return 1;
+  }
   const lidar = fronts && (await surveyOf(o));
   if (lidar?.faults.length && isCommittedLock(o.lockPath, o.repoRoot)) {
     err(
@@ -540,9 +562,6 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     const cutter = o.cutter ?? (await createCutter());
     const towers = await modelTowers(db, shapes, cutter, err);
     if (!fronts) out(`no ${FRONTS_ID}: no house has a front`);
-    // as `fronts` leaves them out, so also of an older artifact, and where the shape is not drawn
-    for (const [bid, file] of shapes)
-      for (const named of [bid, ...replacedBy(file)]) fronts?.records.delete(named);
     const city = fronts && lidar && (await cityOf(db, fronts, lidar, out));
     const rows = {
       pieces: join(work, 'pieces.ndjson'),
