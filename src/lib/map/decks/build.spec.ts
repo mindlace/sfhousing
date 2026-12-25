@@ -53,7 +53,8 @@ function verticesOf(mesh: DeckMesh) {
       side: dv.getUint8(o + 37) === 0 ? 'left' : 'right',
       isPaint: dv.getUint8(o + 38) > 0,
       isSoftEdge: dv.getUint8(o + 38) === 2,
-      faceM: dv.getUint8(o + 39) / 10
+      faceM: dv.getUint8(o + 39) / 10,
+      risePerM: dv.getFloat32(o + 40, true)
     };
   });
 }
@@ -358,6 +359,36 @@ describe('buildDeckMesh', () => {
       const bare = deckOf(northEast, { slab: false, ends: ['landed', 'square'] });
       expect(pastEnds([bare, at])).toEqual([0, 0]);
     });
+  });
+
+  it('gives each side what a metre farther out adds to its height over the ground', () => {
+    // up to the north, the deck's left
+    const risesOf = (ground: (n: number) => number, widthM = 8) => {
+      const all = new Float32Array(4).fill(widthM);
+      const deck = deckOf(STRAIGHT, { leftM: all, rightM: all });
+      const vertices = verticesOf(
+        buildDeckMesh(
+          [deck],
+          hillGrid((_, n) => ground(n), { spanM: 400 })
+        )
+      );
+      return (['left', 'right'] as const).map((side) => {
+        const own = vertices.filter((x) => x.side === side).map((x) => x.risePerM);
+        expect(Math.max(...own) - Math.min(...own)).toBeLessThan(0.01);
+        return own[0];
+      });
+    };
+    for (const widthM of [2, 8, 15]) {
+      const [left, right] = risesOf((n) => 10 + n / 4, widthM);
+      expect(left).toBeCloseTo(-0.25, 2);
+      expect(right).toBeCloseTo(0.25, 2);
+    }
+    // over 60 m, not the deck's own 4
+    const [left, right] = risesOf((n) => (n < 0 ? 10 : 12), 2);
+    expect(left).toBeCloseTo(-2 / 60, 2);
+    expect(right).toBeCloseTo(2 / 60, 2);
+    // a ridge has no cross slope
+    for (const rise of risesOf((n) => 20 - Math.abs(n) / 4)) expect(rise).toBeCloseTo(0, 2);
   });
 
   it('gives each place on the body the height of its face', () => {

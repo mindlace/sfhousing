@@ -14,10 +14,11 @@ export const DECK_THICK_M = 1.5;
  * real edge), 28 the metres along the deck; 32 the tile units in a metre there. uint8: at 36 the
  * index in DECK_PAINTS, 37 the side (0 left, 1 right), 38 what it is of (DECK_PART), 39 on the body
  * the height of the face down to it, decimetres to 255: the slab's thickness, at a solid end's foot
- * the wall's; on the paint 0.
+ * the wall's; on the paint 0. float32 at 40: how much more height over the ground each metre farther
+ * out to its side has.
  * The shader puts it at place + direction · width in metres · units in a metre.
  */
-export const DECK_STRIDE = 40;
+export const DECK_STRIDE = 44;
 /** `paintEdge`: the paint's room for a soft edge, on out from its slab's. */
 export const DECK_PART = { body: 0, paint: 1, paintEdge: 2 } as const;
 type Part = (typeof DECK_PART)[keyof typeof DECK_PART];
@@ -34,6 +35,11 @@ const DIRECTION_STEP_M = 0.25;
  * metre covers to a pitch of 70.
  */
 const ROAD_PAST_END_M = 1;
+/**
+ * How far to each side the ground's cross slope is taken from, metres: about as far as a road is
+ * drawn at zoom 12. The deck's own width would make a slope of any kerb beside a narrow one.
+ */
+const CROSS_SLOPE_M = 30;
 /** Two decks' ends no farther apart than this, along and up, are one place on a road. */
 const SAME_END_M = 1;
 const METRES_PER_DEGREE = EARTH_CIRCUMFERENCE_M / 360;
@@ -163,24 +169,43 @@ function setMitre(
   left[2 * station + 1] = dirV;
 }
 
-/** Where a station's real edge is. */
-function edgeAt(deck: Deck, { left }: Line, station: number, side: Side): [number, number] {
+/** Where a station's edge is: the real one, or as if it were that wide. */
+function edgeAt(
+  deck: Deck,
+  { left }: Line,
+  station: number,
+  side: Side,
+  outM = (side === LEFT ? deck.leftM : deck.rightM)[station]
+): [number, number] {
   const [lng, lat] = [deck.lng[station], deck.lat[station]];
   const perLng = METRES_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
-  const widthM = side === LEFT ? deck.leftM[station] : -deck.rightM[station];
+  const widthM = side === LEFT ? outM : -outM;
   return [
     lng + (left[2 * station] * widthM) / perLng,
     lat - (left[2 * station + 1] * widthM) / METRES_PER_DEGREE
   ];
 }
 
-/** The ground under a station's two real edges, metres: left and right a station. */
-function groundAtEdges(deck: Deck, line: Line, g: GroundGrid): Float64Array {
-  const out = new Float64Array(2 * deck.lng.length);
-  for (let i = 0; i < deck.lng.length; i++)
+interface GroundUnder {
+  /** Under the two real edges, metres: left and right a station. */
+  atEdges: Float64Array;
+  /** How much it rises each metre to the left, a station. */
+  riseToLeft: Float64Array;
+}
+
+function groundUnder(deck: Deck, line: Line, g: GroundGrid): GroundUnder {
+  const n = deck.lng.length;
+  const atEdges = new Float64Array(2 * n);
+  const riseToLeft = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
     for (const side of [LEFT, RIGHT] as const)
-      out[2 * i + side] = groundAt(g, ...edgeAt(deck, line, i, side));
-  return out;
+      atEdges[2 * i + side] = groundAt(g, ...edgeAt(deck, line, i, side));
+    const [left, right] = ([LEFT, RIGHT] as const).map((side) =>
+      groundAt(g, ...edgeAt(deck, line, i, side, CROSS_SLOPE_M))
+    );
+    riseToLeft[i] = (left - right) / (2 * CROSS_SLOPE_M);
+  }
+  return { atEdges, riseToLeft };
 }
 
 class DeckWriter {
@@ -205,7 +230,7 @@ class DeckWriter {
     station: number,
     side: Side,
     heightM: number,
-    groundM: number,
+    ground: GroundUnder,
     { part = DECK_PART.body as Part, faceM = 0, pastM = 0 }
   ): void {
     const toward = side === LEFT ? 1 : -1;
@@ -220,9 +245,10 @@ class DeckWriter {
     float(12, toward * line.left[2 * station + 1]);
     float(16, (side === LEFT ? deck.leftM : deck.rightM)[station]);
     float(20, heightM);
-    float(24, heightM - groundM);
+    float(24, heightM - ground.atEdges[2 * station + side]);
     float(28, line.alongM[station] + pastM);
     float(32, line.unitsPerM[station]);
+    float(40, -toward * ground.riseToLeft[station]);
     this.#view.setUint8(at + 36, DECK_PAINTS.indexOf(deck.paint));
     this.#view.setUint8(at + 37, side);
     this.#view.setUint8(at + 38, part);
@@ -260,7 +286,7 @@ function writeBody(
   body: IndexWriter,
   deck: Deck,
   line: Line,
-  ground: Float64Array,
+  ground: GroundUnder,
   g: GroundGrid
 ): void {
   const n = deck.lng.length;
@@ -268,7 +294,7 @@ function writeBody(
   for (let i = 0; i < n; i++)
     for (const heightM of [deck.topM[i], deck.topM[i] - DECK_THICK_M])
       for (const side of [LEFT, RIGHT] as const)
-        w.vertex(deck, line, i, side, heightM, ground[2 * i + side], { faceM: DECK_THICK_M });
+        w.vertex(deck, line, i, side, heightM, ground, { faceM: DECK_THICK_M });
 
   for (let i = 0; i + 1 < n; i++) {
     const a = first + BODY_VERTICES * i;
@@ -293,9 +319,9 @@ function writeBody(
     const foot = w.next;
     const underM = deck.topM[station] - DECK_THICK_M;
     for (const side of [LEFT, RIGHT] as const) {
-      const groundM = ground[2 * station + side];
+      const groundM = ground.atEdges[2 * station + side];
       const footM = Math.min(underM, footUnder(g, [edgeAt(deck, line, station, side)], groundM));
-      w.vertex(deck, line, station, side, footM, groundM, { faceM: deck.topM[station] - footM });
+      w.vertex(deck, line, station, side, footM, ground, { faceM: deck.topM[station] - footM });
     }
     const [e, f] = [foot + far, foot + near];
     // from the top to the foot, with no edge across at the slab's underside
@@ -343,7 +369,7 @@ function writePaint(
   w: DeckWriter,
   deck: Deck,
   line: Line,
-  ground: Float64Array,
+  ground: GroundUnder,
   [before, after]: [boolean, boolean]
 ): void {
   const row = (i: number, pastM = 0) => {
@@ -353,7 +379,7 @@ function writePaint(
       [RIGHT, DECK_PART.paint],
       [RIGHT, DECK_PART.paintEdge]
     ] as const)
-      w.vertex(deck, line, i, side, deck.topM[i], ground[2 * i + side], { part, pastM });
+      w.vertex(deck, line, i, side, deck.topM[i], ground, { part, pastM });
   };
   if (before) row(0, -ROAD_PAST_END_M);
   for (let i = 0; i < deck.lng.length; i++) row(i);
@@ -385,7 +411,7 @@ export function buildDeckMesh(decks: readonly Deck[], g: GroundGrid): DeckMesh {
   const strips = decks.map((deck, i) => {
     const { structure } = deck;
     const line = lines[i];
-    const ground = groundAtEdges(deck, line, g);
+    const ground = groundUnder(deck, line, g);
     if (deck.slab) {
       const from = body.count;
       writeBody(w, body, deck, line, ground, g);

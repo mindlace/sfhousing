@@ -41,6 +41,12 @@ export interface DeckFrame {
  * freeway overlap, under a deck a level up.
  */
 const PAINT_NEARER_M = 0.6;
+/**
+ * Two slabs drawn wide over uneven ground are not quite as much nearer as each other, so far out the
+ * paint is drawn at least this share of `nudgeGoneM` over them, straight up: 1.2 m at zoom 12.2 and
+ * 0.7 at 13. A road 3 m under a deck stays hidden.
+ */
+const PAINT_OVER_SHARE = 1 / 16;
 /** The most a pixel's share of the ground is taken to stretch with the pitch, for the soft edge. */
 const MAX_STRETCH = 6;
 
@@ -102,6 +108,7 @@ export class DeckBatch {
     floats(DECK_ATTR.heights, 2, 20);
     floats(DECK_ATTR.unitsPerM, 1, 32);
     floats(DECK_ATTR.alongM, 1, 28);
+    floats(DECK_ATTR.risePerM, 1, 40);
     gl.enableVertexAttribArray(DECK_ATTR.kinds);
     gl.vertexAttribIPointer(DECK_ATTR.kinds, 4, gl.UNSIGNED_BYTE, DECK_STRIDE, 36);
     const indices = (data: Uint32Array) => {
@@ -167,6 +174,7 @@ export class DeckBatch {
     const metresPerPixel = metersPerPixel(zoom);
     const pixelM = metresPerPixel / pixelRatio;
     const stretch = Math.min(1 / Math.cos((frame.pitchDeg * Math.PI) / 180), MAX_STRETCH);
+    const nearerM = Math.max(PAINT_NEARER_M, PAINT_OVER_SHARE * frame.nudgeGoneM * stretch);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -177,7 +185,7 @@ export class DeckBatch {
     // a canvas pixel at the whole zoom the dashes are laid out for
     gl.uniform1f(u.u_dashEdgeM, pixelM * 2 ** (zoom - Math.floor(zoom)));
     // Depth is A + B / w (depthNudge), and a share of a half gives B; w is in CSS pixels.
-    gl.uniform2f(u.u_nearer, depthNudge(frame.matrix, 0.5), PAINT_NEARER_M / metresPerPixel);
+    gl.uniform2f(u.u_nearer, depthNudge(frame.matrix, 0.5), nearerM / metresPerPixel);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.#paint);
     let decks = 0;
     for (const pass of [0, 1]) {

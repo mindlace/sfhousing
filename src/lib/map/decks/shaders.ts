@@ -17,7 +17,9 @@ export const DECK_ATTR = {
   unitsPerM: 4,
   /** The index in DECK_PAINTS, the side (0 left, 1 right), the part, the face's height. */
   kinds: 5,
-  alongM: 6
+  alongM: 6,
+  /** More height over the ground for each metre farther out. */
+  risePerM: 7
 } as const;
 
 export const DECK_UNIFORMS = [
@@ -52,6 +54,19 @@ float slabHalfM(uint kind, float realM) {
 }
 `;
 
+/**
+ * Drawn wider than it is, a deck goes on out over the ground at its cross slope: two side by side
+ * then have one height over the ground, and are drawn as much nearer, wherever they overlap.
+ */
+const OVER_GROUND_GLSL = `
+layout(location = ${DECK_ATTR.widthM}) in float a_widthM;
+layout(location = ${DECK_ATTR.heights}) in vec2 a_heights;
+layout(location = ${DECK_ATTR.risePerM}) in float a_risePerM;
+float overGroundAt(float halfM) {
+  return a_heights.y + a_risePerM * (halfM - a_widthM);
+}
+`;
+
 /** A deck near the ground is drawn nearer than it is, to clear the drawn ground's error. */
 const NUDGE_GLSL = `
 uniform float u_nudge;      // clip z that draws a deck nearer than the drawn ground
@@ -73,20 +88,20 @@ export const DECK_VERTEX_SHADER = `#version 300 es
 precision highp float;
 layout(location = ${DECK_ATTR.centre}) in vec2 a_centre;
 layout(location = ${DECK_ATTR.side}) in vec2 a_side;
-layout(location = ${DECK_ATTR.widthM}) in float a_widthM;
-layout(location = ${DECK_ATTR.heights}) in vec2 a_heights;
 layout(location = ${DECK_ATTR.unitsPerM}) in float a_unitsPerM;
 layout(location = ${DECK_ATTR.kinds}) in uvec4 a_kinds;
 uniform mat4 u_matrix;
 ${PAINT_GLSL}
+${OVER_GROUND_GLSL}
 out vec3 v_place;       // x east, y south, z up, all in tile units
 out float v_overGroundM;
 out float v_faceUnits;  // the height of the face, tile units
 void main() {
-  vec2 place = a_centre + a_side * (slabHalfM(a_kinds.x, a_widthM) * a_unitsPerM);
+  float halfM = slabHalfM(a_kinds.x, a_widthM);
+  vec2 place = a_centre + a_side * (halfM * a_unitsPerM);
   gl_Position = u_matrix * vec4(place, a_heights.x, 1.0);
   v_place = vec3(place, a_heights.x * a_unitsPerM);
-  v_overGroundM = a_heights.y;
+  v_overGroundM = overGroundAt(halfM);
   v_faceUnits = 0.1 * float(a_kinds.w) * a_unitsPerM;
 }`;
 
@@ -119,22 +134,20 @@ void main() {
 
 /**
  * The strip has its slab's own faces, so that both have the same nudge at every place, and only the
- * road's width of it shows. Its soft edge is a face more on each side, as high over the ground as the
- * slab's edge. Where a slab wider than a bend's radius turns within a few short stations, the road's
- * outside bulges by a pixel or two.
+ * road's width of it shows. Its soft edge is a face more on each side. Where a slab wider than a
+ * bend's radius turns within a few short stations, the road's outside bulges by a pixel or two.
  */
 export const DECK_PAINT_VERTEX_SHADER = `#version 300 es
 precision highp float;
 layout(location = ${DECK_ATTR.centre}) in vec2 a_centre;
 layout(location = ${DECK_ATTR.side}) in vec2 a_side;
-layout(location = ${DECK_ATTR.widthM}) in float a_widthM;
-layout(location = ${DECK_ATTR.heights}) in vec2 a_heights;
 layout(location = ${DECK_ATTR.unitsPerM}) in float a_unitsPerM;
 layout(location = ${DECK_ATTR.kinds}) in uvec4 a_kinds;
 layout(location = ${DECK_ATTR.alongM}) in float a_alongM;
 uniform mat4 u_matrix;
 uniform vec2 u_reach; // room for the soft edge, metres: the least, and for each unit of clip w
 ${PAINT_GLSL}
+${OVER_GROUND_GLSL}
 out float v_acrossM; // from the centreline, left of it under 0
 out float v_alongM;
 out float v_overGroundM;
@@ -148,7 +161,7 @@ void main() {
   gl_Position = u_matrix * vec4(a_centre + a_side * (halfM * a_unitsPerM), a_heights.x, 1.0);
   v_acrossM = a_kinds.y == 0u ? -halfM : halfM;
   v_alongM = a_alongM;
-  v_overGroundM = a_heights.y;
+  v_overGroundM = overGroundAt(halfM);
   v_kind = a_kinds.x;
 }`;
 

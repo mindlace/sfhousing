@@ -15,7 +15,7 @@ import { deckThrough } from '../test/decks';
 import { hillGrid, offset, square } from '../test/hill-grid';
 import type { CameraFrame, Theme } from '../types';
 import { DeckBatch } from './batch';
-import { buildDeckMesh } from './build';
+import { buildDeckMesh, DECK_STRIDE } from './build';
 import { DECK_LAYERS, DECK_PAINT_FLOATS, deckPaint, deckPaintAt } from './paint';
 import { AT, lit, mountDecks, UP, type Rgb } from './test/deck-map';
 
@@ -300,8 +300,10 @@ describe('the road on a deck', () => {
       ...[0, 0, -0.01, 0],
       ...[0, perV * v, 0, 1]
     ]);
-    // the canvas shows one place along it: x is stretched from the line's start to its end
-    const [u0, u1] = [0, 40].map((at) => new DataView(mesh.vertices).getFloat32(at * 4, true));
+    // the canvas shows one place along it: x is stretched from its first station to its second
+    const [u0, u1] = [0, 4].map((vertex) =>
+      new DataView(mesh.vertices).getFloat32(vertex * DECK_STRIDE, true)
+    );
     matrix[0] = 2 / (u1 - u0);
     matrix[12] = -(u1 + u0) / (u1 - u0);
     const style = deckPaint(baseLayers('light'));
@@ -456,37 +458,60 @@ describe('the road on a deck', () => {
       }
   });
 
-  it('looks the same over a cross slope as over level ground, far off and to its edges', async () => {
-    const alongDeck = { ...topAt(13), pitch: 60 };
-    for (const [slope, halfM] of [
-      [0.25, 15],
-      [0.15, 12]
-    ]) {
-      const decks = [deck(['highway', NORTHWARD], { halfM, topM: 6 })];
-      const maps = [];
-      for (const grid of [WIDE_LEVEL, hillGrid((e) => slope * e, { at: AT, spanM: 6000 })])
-        maps.push(
-          await mountDecks({ decks, grid, camera: alongDeck, theme: 'dark', size: [512, 900] })
-        );
-      for (const zoom of [13, 14, 15]) {
-        const [level, sloped] = await Promise.all(
+  describe('over uneven ground looks as over level, far off and to its edges', () => {
+    const northward = (kind: DeckPaint, eastM: number, halfM: number) =>
+      deck([kind, NORTHWARD.map(([, n]) => [eastM, n])], { halfM, topM: 6 });
+    const scenes = {
+      'one highway, 15 m': [northward('highway', 0, 15)],
+      'one highway, 12 m': [northward('highway', 0, 12)],
+      'two highways 25 m apart': [-12.5, 12.5].map((e) => northward('highway', e, 12)),
+      'two highways 16 m apart': [-8, 8].map((e) => northward('highway', e, 10)),
+      'a link uphill of a highway': [northward('highway', 0, 15), northward('link', 17, 4)],
+      'a link downhill of a highway': [northward('highway', 0, 15), northward('link', -17, 4)]
+    };
+    const grounds: Record<string, (eastM: number) => number> = {
+      level: () => 0,
+      '1 in 10': (e) => e / 10,
+      '1 in 4': (e) => e / 4,
+      // a bank under the road, and a wall 6 m high beside it
+      ridge: (e) => -6 * Math.min(1, Math.max(0, (Math.abs(e) - 20) / 15)),
+      wall: (e) => (e > 10 ? 6 : 0)
+    };
+    it.each(Object.entries(scenes))('%s', async (_, decks) => {
+      const maps = await Promise.all(
+        Object.values(grounds).map((ground) =>
+          mountDecks({
+            decks,
+            grid: hillGrid(ground, { at: AT, spanM: 6000 }),
+            camera: { ...topAt(13), pitch: 60 },
+            theme: 'dark',
+            size: [512, 900]
+          })
+        )
+      );
+      for (const zoom of [12.2, 13, 13.5, 14, 15]) {
+        const [want, ...got] = await Promise.all(
           maps.map(async (m) => {
             m.map.jumpTo({ zoom });
             await m.settle();
             return m.pixels();
           })
         );
-        let [road, off] = [0, 0];
-        for (let i = 0; i < level.length; i += 4) {
-          const c = level.subarray(i, i + 3);
-          if (diff(c, token('road', 'dark')) <= 2) road++;
-          if (diff(c, sloped.subarray(i, i + 3)) > 2) off++;
+        const count = (isIn: (i: number) => boolean) => {
+          let n = 0;
+          for (let i = 0; i < want.length; i += 4) if (isIn(i)) n++;
+          return n;
+        };
+        const at = (px: Uint8Array, i: number) => px.subarray(i, i + 3);
+        const road = count((i) => diff(at(want, i), token('road', 'dark')) <= 2);
+        expect(road, `zoom ${zoom}`).toBeGreaterThan(150);
+        const [, ...names] = Object.keys(grounds);
+        for (const [k, px] of got.entries()) {
+          const off = count((i) => diff(at(want, i), at(px, i)) > 2);
+          expect.soft(off, `zoom ${zoom}, ${names[k]}: pixels off, of ${road} of road`).toBe(0);
         }
-        const note = `1 m in ${1 / slope}, ${halfM} m to a side, zoom ${zoom}`;
-        expect(road, note).toBeGreaterThan(500);
-        expect.soft(off, `${note}: pixels off, of ${road} of road`).toBe(0);
       }
-    }
+    });
   });
 
   it('does not show the road of a deck 6 m lower through the upper one', async () => {
@@ -506,6 +531,47 @@ describe('the road on a deck', () => {
         for (let x = 100; x < 156; x++) expect(both(x, y)).toEqual(alone(x, y));
       expect(diff(both(128, 60), alone(128, 60)), 'the lower road beside it').toBeGreaterThan(2);
     }
+  });
+
+  it.each([0, 0.1, 0.25])('hides a road 5 m under a deck on a cross slope of %f', async (slope) => {
+    const upper = deck(['highway', NORTHWARD], { topM: 11, halfM: 10 });
+    const lower = [
+      deck(['highway', NORTHWARD.map(([, n]) => [8, n])], { topM: 6, halfM: 10 }),
+      deck(['major', eastward(0)], { topM: 6 }),
+      deck(['major', eastward(200)], { topM: 6 })
+    ];
+    const grid = hillGrid((e) => slope * e, { at: AT, spanM: 6000 });
+    const [both, alone] = await Promise.all(
+      [[...lower, upper], [upper]].map((decks) =>
+        mountDecks({ decks, grid, camera: topAt(13), theme: 'dark', size: [512, 900] })
+      )
+    );
+    const whole = [
+      token('road', 'dark'),
+      token('roadMinor', 'dark'),
+      lit('deck', UP, { theme: 'dark' })
+    ];
+    for (const pitch of [0, 60, 70])
+      for (const zoom of [12.2, 13, 14, 16]) {
+        const [got, want] = await Promise.all(
+          [both, alone].map(async (m) => {
+            m.map.jumpTo({ zoom, pitch });
+            await m.settle();
+            return m.pixels();
+          })
+        );
+        let [seen, through] = [0, 0];
+        for (let i = 0; i < want.length; i += 4) {
+          const c = want.subarray(i, i + 3);
+          // not the upper road's own soft edge
+          if (!whole.some((w) => diff(c, w) <= 1)) continue;
+          seen++;
+          if (diff(c, got.subarray(i, i + 3)) > 2) through++;
+        }
+        const note = `zoom ${zoom}, pitch ${pitch}`;
+        expect(seen, note).toBeGreaterThan(150);
+        expect.soft(through, `${note}: seen through, of ${seen}`).toBe(0);
+      }
   });
 
   it('paints a sidewalk with no slab on its bridge, and the bridge’s own road over it', async () => {
