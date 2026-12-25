@@ -821,6 +821,25 @@ describe('hand-made towers', () => {
     expect(out.join('\n')).toMatch(/3512014_b14\.json: not drawn: curved: 254 curved walls/);
   });
 
+  it('gives no front to a building that a shape file names, drawn or not', async () => {
+    const withFits = { ...mini, ...miniCopy(true) };
+    const over = { shape: { solids: drums(254) } };
+    const named = await shapeOf('b13', ['3512013'], box(-3, -10, 0, 3, 10, 7), over, withFits);
+    const housesOf = async (files: ShapeFile[]) => {
+      const { c, code, err, out } = await solidsWith(files, {}, true);
+      expect([code, err]).toEqual([0, '']);
+      const file = q(fileOf(c, solidsEntry(c), SOLIDS_FILES.fronts));
+      const rows = await city.all<{ bid: string }>(
+        `SELECT DISTINCT bid FROM read_parquet(${file}) ORDER BY bid`
+      );
+      return { bids: rows.map((r) => r.bid), out: out.join('\n') };
+    };
+    expect((await housesOf([])).bids).toContain('b13');
+    const { bids, out } = await housesOf([named]);
+    expect(out).toMatch(/3512013_b13\.json: not drawn: curved/);
+    expect(bids).toEqual(['b01', 'b02', 'b03', 'b04', 'b06', 'b10']);
+  });
+
   describe('when one tower cannot be made', () => {
     const both = async () => [
       await tower(replacing),

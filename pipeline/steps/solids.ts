@@ -72,7 +72,7 @@ import type { FitRow } from '../lib/solids/fitted.js';
 import { fitsOf, lotsOf, renderRows } from '../lib/solids/read.js';
 import { runSql } from '../lib/sql.js';
 import { modelTowers, towerProblems, withTowers, type Towers } from '../lib/towers/draw.js';
-import { surveyLock } from '../lib/towers/site.js';
+import { replacedBy, surveyLock } from '../lib/towers/site.js';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
 import { solidsCodeHash } from '../lib/version.js';
 import { lidarTilesOf } from '../sources/lidar.js';
@@ -511,6 +511,9 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     const towers = await modelTowers(db, shapes, cutter, err);
     const fronts = await readFronts(db, lock, o.rawDir, o.byName);
     if (!fronts) out(`no ${FRONTS_ID}: no house has a front`);
+    // as `fronts` leaves them out, so also of an older artifact, and where the shape is not drawn
+    for (const [bid, file] of shapes)
+      for (const named of [bid, ...replacedBy(file)]) fronts?.records.delete(named);
     const city = fronts && (await cityOf(db, o, fronts, out));
     const rows = {
       pieces: join(work, 'pieces.ndjson'),
