@@ -287,15 +287,16 @@ export async function build(
   // Stale boxes would sit on the wrong footprints: stop before anything is written.
   const boxesProblem = boxesLockProblem(lock);
   if (boxesProblem) throw new BuildError(boxesProblem);
-  // Solids derived from other footprints, parcels or boxes would draw the wrong buildings.
-  const solidsProblem = solidsLockProblem(lock);
-  if (solidsProblem) throw new BuildError(solidsProblem);
+  // Each artifact before those made from it, so the message names the command to run first.
   // Ground made for another basemap would have its shores and lakes in the wrong places.
   const groundProblem = groundLockProblem(lock);
   if (groundProblem) throw new BuildError(groundProblem);
   // Fronts made for other footprints, lots, boxes or ground would not stand on their walls.
   const frontsProblem = frontsLockProblem(lock);
   if (frontsProblem) throw new BuildError(frontsProblem);
+  // Solids derived from other footprints, parcels or boxes would draw the wrong buildings.
+  const solidsProblem = solidsLockProblem(lock);
+  if (solidsProblem) throw new BuildError(solidsProblem);
   const datasetVersion =
     opts.datasetVersion ??
     computeDatasetVersion({
