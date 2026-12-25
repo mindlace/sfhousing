@@ -135,7 +135,7 @@ The game's rules are in [game.md](game.md), saved games in [game-save.md](game-s
 
 ## The effect audit
 
-`npx tsx scripts/effect-audit.ts <datasetDir> | --version <v> [--from <origin>] [--json]` lists the policy effects that need a reason and holds each to a verdict for the dataset's simulation, by its key ([policy-effects.md](policy-effects.md)). It is the second upload check: exit 0 when every flag has a verdict, 1 when one has none, 2 when it could not run. Its tests run on fixture-0: `scripts/effect-audit.spec.ts` (each run's parts sum to its engine series, the kept falls, the monotone report's drops and the plan's 2045 effect, the round limits, the JSON and text output, and exit 2 on a bad source), `scripts/lib/effect-audit.spec.ts` (flags, keys, detail lines and the verdict rules) and `scripts/effect-audit-verdicts.spec.ts` (the verdict list's refusals).
+`npx tsx scripts/effect-audit.ts <datasetDir> | --version <v> [--from <origin>] [--json]` lists the policy effects that need a reason and holds each to a verdict for the dataset's simulation, by its key ([policy-effects.md](policy-effects.md)). It is one of the three upload checks, which `npm run pipeline -- checks <v>` runs together: exit 0 when every flag has a verdict, 1 when one has none, 2 when it could not run. Its tests run on fixture-0: `scripts/effect-audit.spec.ts` (each run's parts sum to its engine series, the kept falls, the monotone report's drops and the plan's 2045 effect, the round limits, the JSON and text output, and exit 2 on a bad source), `scripts/lib/effect-audit.spec.ts` (flags, keys, detail lines and the verdict rules) and `scripts/effect-audit-verdicts.spec.ts` (the verdict list's refusals).
 
 ## The money monotonicity check
 

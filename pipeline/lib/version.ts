@@ -144,7 +144,7 @@ async function git(root: string, args: string[]): Promise<string> {
   return r.stdout;
 }
 
-async function dirtyLines(
+export async function dirtyLines(
   repoRoot: string,
   paths: readonly string[],
   specs: string[]

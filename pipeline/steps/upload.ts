@@ -37,10 +37,10 @@ import {
   transferAll,
   type SizeOf
 } from '../lib/content-upload';
-import { keyFilesDirty } from '../lib/version';
+import { dirtyLines, keyFilesDirty } from '../lib/version';
 import { lockSha256, rawPath, type Lock } from '../lib/lock';
 import { contentTypeFor, type R2Target } from '../lib/r2';
-import { checksKey, checksPassed } from './checks';
+import { checksFiles, checksKey, listHash, otherChecksNote, recordedPass } from './checks';
 import { differingFiles, differingResults } from './compare';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -76,6 +76,7 @@ export interface UploadArgs {
   /**
    * Repo root for the dirty-tree guard: when set (and not `local`), an upload is refused while
    * files the dataset version covers have uncommitted changes: the version would match no commit.
+   * For a live version so do the files of its checks, whose pass no commit would explain.
    */
   repoRoot?: string;
   /**
@@ -290,6 +291,16 @@ export async function upload(a: UploadArgs): Promise<number> {
       for (const d of dirty) log(d);
       return 1;
     }
+    const unexplained =
+      buildMode(v) === 'live' ? await dirtyLines(a.repoRoot, checksFiles(a.repoRoot), []) : [];
+    if (unexplained.length > 0) {
+      log(
+        'refusing to upload: uncommitted changes to files of the checks, so no commit would show'
+      );
+      log('why they passed. Commit them, then upload:');
+      for (const d of unexplained) log(d);
+      return 1;
+    }
   }
   let manifestBytes: Buffer;
   let raw: unknown;
@@ -341,14 +352,20 @@ export async function upload(a: UploadArgs): Promise<number> {
   if (live) {
     try {
       const m = parseManifest(raw);
-      const { simulation } = m.groups!;
-      if (!a.local && !checksPassed(checksKey(a.repoRoot ?? REPO_ROOT, simulation)))
-        throw new Error(
-          'no pass of the record check, effect audit and reach check is recorded on this ' +
-            `machine for simulation ${simulation} with this code: run npm run pipeline -- ` +
-            `checks ${v}`
-        );
       groups = await groupsOf(a.outDir, names, m, m.groups!);
+      if (!a.local) {
+        const { list } = groups.find((group) => group.name === 'simulation')!;
+        const checksRoot = a.repoRoot ?? REPO_ROOT;
+        const pass = recordedPass(checksKey(checksRoot, list.key), listHash(list));
+        if (!pass)
+          throw new Error(
+            'no pass of the record check, effect audit and reach check is recorded on this ' +
+              `machine for these files of simulation ${list.key} with this code: run npm run ` +
+              `pipeline -- checks ${v}`
+          );
+        const note = otherChecksNote(pass, checksRoot);
+        if (note !== null) log(note);
+      }
     } catch (e) {
       return refuse(e);
     }

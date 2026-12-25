@@ -3,12 +3,21 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { z } from 'zod';
 import { parseManifest } from '../../src/lib/data/manifest';
-import { productsDir } from '../groups/saved';
+import {
+  changedFile,
+  productsDir,
+  savedGroup,
+  type GroupFolders,
+  type GroupList
+} from '../groups/saved';
 import { writeFileAtomic } from '../lib/atomic';
+import { addressFiles } from '../lib/content-address';
 import type { RunResult, run } from '../lib/exec';
 import { fileHashes } from '../lib/group-key';
 import { importClosure, treeReader, type ReadFile } from '../lib/import-closure';
+import { installedPackages, otherVersions } from '../lib/installed-packages';
 import { canonicalJson } from '../lib/lock';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -32,7 +41,8 @@ export function checksFiles(repoRoot: string, read: ReadFile = treeReader(repoRo
 
 /**
  * What a pass of the checks is recorded under: 16 hex over the simulation's key and the bytes of
- * `checksFiles` on the tree at `repoRoot`. As in a group's key, installed packages are not in it.
+ * `checksFiles` on the tree at `repoRoot`. As in a group's key, installed packages are not in it: a
+ * pass names them (`checksMadeWith`).
  */
 export function checksKey(
   repoRoot: string,
@@ -50,22 +60,85 @@ export function checksKey(
 /** Where a pass under `key` is recorded: on this machine, for every worktree. */
 export const passFile = (key: string): string => join(productsDir(), 'checks', `${key}.json`);
 
-/** Whether the three checks are recorded as passed under `key`; false for a damaged record. */
-export function checksPassed(key: string): boolean {
-  if (!existsSync(passFile(key))) return false;
+/**
+ * One hash of every file the checks read of a simulation: name and sha256 of each published file
+ * and each of the record check's. Two builds may make other files under one key.
+ */
+export function listHash(list: Pick<GroupList, 'files' | 'checkFiles'>): string {
+  const hashes = (files: GroupList['files']) =>
+    files.map((f) => [f.name, f.sha256]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const body = { files: hashes(list.files), checkFiles: hashes(list.checkFiles) };
+  return createHash('sha256').update(canonicalJson(body)).digest('hex');
+}
+
+/** What runs the checks here that `checksKey` does not cover, as a group's list names it. */
+export function checksMadeWith(
+  repoRoot: string,
+  read: ReadFile = treeReader(repoRoot)
+): Record<string, string> {
+  return {
+    ...installedPackages(repoRoot, checksFiles(repoRoot, read), read),
+    node: process.versions.node,
+    platform: `${process.platform}-${process.arch}`
+  };
+}
+
+const passSchema = z.object({
+  key: z.string(),
+  /** `listHash` of the files that were checked. */
+  files: z.string(),
+  packages: z.record(z.string(), z.string())
+});
+type Pass = z.infer<typeof passSchema>;
+
+/**
+ * The recorded pass of the three checks under `key` on the files whose `listHash` is `files`; null
+ * when there is none, when it is for other files or does not say for which, and when it is damaged.
+ */
+export function recordedPass(key: string, files: string): Pass | null {
+  if (!existsSync(passFile(key))) return null;
   try {
-    const record = JSON.parse(readFileSync(passFile(key), 'utf8')) as { key?: unknown } | null;
-    return record?.key === key;
+    const pass = passSchema.parse(JSON.parse(readFileSync(passFile(key), 'utf8')));
+    return pass.key === key && pass.files === files ? pass : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-/** Records that the three checks passed under `key`, on the simulation of the version `on` names. */
-export function recordPass(key: string, on: { simulation: string; version: string }): void {
+/** Says which versions here are not those `pass` was made with; null when all are the same. */
+export function otherChecksNote(pass: Pass, repoRoot: string): string | null {
+  const others = otherVersions(pass.packages, checksMadeWith(repoRoot));
+  if (others.length === 0) return null;
+  return (
+    `the checks passed with ${others.join(', ')}: ` +
+    `delete ${passFile(pass.key)} to run them again with what is here`
+  );
+}
+
+/** Records under `key` that the three checks passed on the version and the files `on` names. */
+export function recordPass(
+  key: string,
+  on: Omit<Pass, 'key'> & { simulation: string; version: string }
+): void {
   mkdirSync(dirname(passFile(key)), { recursive: true });
   const record = { schema: 1, key, ...on, passedAt: new Date().toISOString() };
   writeFileAtomic(passFile(key), JSON.stringify(record));
+}
+
+/** Names the first file in the folders `at` that is not the one `list` names; null when none is. */
+async function otherFile(list: GroupList, at: GroupFolders): Promise<string | null> {
+  const folders = [
+    { dir: at.outDir, files: list.files },
+    { dir: at.workingDir, files: list.checkFiles }
+  ];
+  for (const { dir, files } of folders) {
+    const missing = files.find((f) => !existsSync(join(dir, f.name)));
+    if (missing) return `${join(dir, missing.name)} is missing`;
+    const names = files.map((f) => f.name);
+    const changed = changedFile(files, await addressFiles(dir, names));
+    if (changed !== null) return `${join(dir, changed)} is not the file that was saved`;
+  }
+  return null;
 }
 
 type Outcome = 'passed' | 'did not pass' | 'could not run';
@@ -82,8 +155,9 @@ function outcomeOf({ code, stdout }: RunResult): Outcome {
 /**
  * Runs the three checks at once, each in a process of its own, on `<outRoot>/<version>` and prints
  * the whole output of each, one after another. Records the pass when all three exit 0; with one
- * recorded for this simulation and this tree's checks it runs nothing. 1: a check did not pass;
- * 2: one could not run, or the dataset is none that a pass can be recorded for.
+ * recorded for these files and this tree's checks it runs nothing. The files have to be those of
+ * the saved simulation, before the checks and after them. 1: a check did not pass; 2: one could
+ * not run, or the dataset is none that a pass can be recorded for.
  */
 export async function runChecks(a: {
   version: string;
@@ -92,6 +166,8 @@ export async function runChecks(a: {
   repoRoot?: string;
   /** The folder of built datasets (default: the tree's `pipeline/out`). */
   outRoot?: string;
+  /** The folder of the builds' working files (default: the tree's `pipeline/.cache/derived`). */
+  derivedRoot?: string;
   log?: (line: string) => void;
 }): Promise<0 | 1 | 2> {
   const { version } = a;
@@ -114,14 +190,39 @@ export async function runChecks(a: {
     log(`the manifest of ${version} names no groups, so no pass can be recorded: rebuild`);
     return 2;
   }
+  let list: GroupList;
+  try {
+    const saved = await savedGroup('simulation', simulation);
+    if (!saved) {
+      log(`simulation ${simulation} is not saved on this machine, so there is no list: rebuild`);
+      return 2;
+    }
+    list = saved.list;
+  } catch (e) {
+    log((e as Error).message);
+    return 2;
+  }
+  // The record check reads its two files where the build of this tree wrote them.
+  const derivedRoot = a.derivedRoot ?? join(repoRoot, 'pipeline/.cache/derived');
+  const folders = { outDir: dir, workingDir: join(derivedRoot, version) };
+  const before = await otherFile(list, folders);
+  if (before !== null) {
+    log(`${before} for simulation ${simulation}, so no pass can be recorded: rebuild`);
+    return 2;
+  }
+  const files = listHash(list);
   const key = checksKey(repoRoot, simulation);
-  if (checksPassed(key)) {
+  const pass = recordedPass(key, files);
+  if (pass) {
     log(
       `the checks passed for simulation ${simulation} with this code, nothing to run ` +
         `(delete ${passFile(key)} to run them again)`
     );
+    const note = otherChecksNote(pass, repoRoot);
+    if (note !== null) log(note);
     return 0;
   }
+  const packages = checksMadeWith(repoRoot);
 
   const names = CHECKS.map((check) => check.name).join(', ');
   log(`${names}: running together on ${version}, simulation ${simulation} (about 4 minutes)`);
@@ -145,12 +246,17 @@ export async function runChecks(a: {
     log(`${summary}: nothing is recorded`);
     return outcomes.includes('could not run') ? 2 : 1;
   }
-  // The processes read the code after the key did.
+  // The processes read the files and the code after they were looked at above.
+  const after = await otherFile(list, folders);
+  if (after !== null) {
+    log(`the checks passed, but by now ${after}: nothing is recorded. Rebuild and run again`);
+    return 2;
+  }
   if (checksKey(repoRoot, simulation) !== key) {
     log('the checks passed, but their code changed while they ran: nothing is recorded. Run again');
     return 2;
   }
-  recordPass(key, { simulation, version });
+  recordPass(key, { files, packages, simulation, version });
   log(`the three checks passed: recorded in ${passFile(key)}`);
   return 0;
 }

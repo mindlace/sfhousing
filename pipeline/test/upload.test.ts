@@ -10,7 +10,7 @@ import { addressFiles, namesUnder } from '../lib/content-address';
 import { copyFiles } from '../lib/copy-file';
 import { lockSha256, type Lock } from '../lib/lock';
 import type { R2Target } from '../lib/r2';
-import { checksKey, passFile, recordPass } from '../steps/checks';
+import { checksKey, checksMadeWith, listHash, passFile, recordPass } from '../steps/checks';
 import { contentAddress } from '../steps/manifest';
 import { datasetProblems, upload } from '../steps/upload';
 import { MADE_WITH, newCache, resaved } from './helpers/fake-groups';
@@ -179,7 +179,8 @@ async function keepGroups(dir: string): Promise<Record<GroupName, GroupList>> {
   return { simulation: await kept('simulation'), map: await kept('map') };
 }
 
-const CHECKS_KEY = checksKey(resolve(import.meta.dirname, '../..'), KEYS.simulation);
+const REPO_ROOT = resolve(import.meta.dirname, '../..');
+const CHECKS_KEY = checksKey(REPO_ROOT, KEYS.simulation);
 
 /**
  * A publishable live dataset, as a live build writes it, its two groups kept in the cache and its
@@ -196,8 +197,13 @@ async function liveDir(report: Record<string, unknown> = {}) {
     file,
     text.replace(named, (_, name: string) => `"${address(name)}"`)
   );
-  await keepGroups(d);
-  recordPass(CHECKS_KEY, { simulation: KEYS.simulation, version: LIVE });
+  const { simulation } = await keepGroups(d);
+  recordPass(CHECKS_KEY, {
+    files: listHash(simulation),
+    packages: checksMadeWith(REPO_ROOT),
+    simulation: KEYS.simulation,
+    version: LIVE
+  });
   return d;
 }
 const opts = (target: R2Target, extra = {}) => ({
@@ -840,6 +846,46 @@ describe('upload', () => {
       const said = await refused(r);
       expect(said).toMatch(/^refusing to upload: .*effect audit/);
       expect(said).toContain(`npm run pipeline -- checks ${LIVE}`);
+    });
+    it('refuses files the recorded pass is not for, naming the command', async () => {
+      const r = await run();
+      const { dir, list } = await kept('simulation');
+      // As `build --force simulation` leaves them: another check file, under the same key.
+      const made = mkdtempSync(join(tmpdir(), 'sfh-made-'));
+      const from = { outDir: join(dir, 'files'), workingDir: made };
+      for (const name of Object.keys(CHECK_TEXTS)) writeFileSync(join(made, name), '{"other":1}');
+      const checkFiles = await addressFiles(made, Object.keys(CHECK_TEXTS));
+      await saveGroup({ ...list, checkFiles }, from);
+      expect(await refused(r)).toContain(`npm run pipeline -- checks ${LIVE}`);
+    });
+    it('refuses a pass recorded without a hash of its files', async () => {
+      const r = await run();
+      const { files: _, ...older } = JSON.parse(readFileSync(passFile(CHECKS_KEY), 'utf8'));
+      writeFileSync(passFile(CHECKS_KEY), JSON.stringify(older));
+      expect(await refused(r)).toContain(`npm run pipeline -- checks ${LIVE}`);
+    });
+    it('names the versions that are not those the pass was made with', async () => {
+      const { o, logs } = await run();
+      const pass = JSON.parse(readFileSync(passFile(CHECKS_KEY), 'utf8'));
+      pass.packages.zod = '1.0.0';
+      writeFileSync(passFile(CHECKS_KEY), JSON.stringify(pass));
+      expect(await upload(o)).toBe(0);
+      expect(logs.join('\n')).toMatch(/zod 1\.0\.0 \(here /);
+    });
+    it('refuses while a file of the checks has an uncommitted change', async () => {
+      const { dir, git } = tempRepo();
+      mkdirSync(join(dir, 'scripts'));
+      for (const name of ['record-check', 'effect-audit', 'reach-check'])
+        writeFileSync(join(dir, `scripts/${name}.ts`), "import './accepted';\n");
+      writeFileSync(join(dir, 'scripts/accepted.ts'), 'export {};\n');
+      git('add', '.');
+      git('commit', '-q', '-m', 'checks');
+      writeFileSync(join(dir, 'scripts/accepted.ts'), 'export const more = 1;\n');
+      const r = await run({ repoRoot: dir });
+      expect(await refused(r)).toMatch(/uncommitted[^]*scripts\/accepted\.ts/);
+      git('commit', '-q', '-a', '-m', 'accepted');
+      r.logs.length = 0;
+      expect(await refused(r)).toContain(`npm run pipeline -- checks ${LIVE}`);
     });
     it('--local and a fixture version need no pass', async () => {
       const { o } = await run({ local: true });

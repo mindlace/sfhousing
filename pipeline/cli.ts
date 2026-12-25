@@ -4,6 +4,7 @@ import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE, STAGING_ORIGIN } from
 import { localCacheNotice, sharedCache } from './lib/cache-root';
 import { dispatch, type Command } from './lib/command';
 import { versionCommand } from './lib/dataset-check';
+import { exitWhenWritten } from './lib/exit-when-written';
 import type { InvariantResult } from './lib/invariant-result';
 import { build, buildChoices, printResults, type BuildChoices } from './steps/build';
 import { CALIBRATION_CHECK_IDS, PROJECT_CHECK_IDS, checkDataset } from './steps/check';
@@ -278,7 +279,7 @@ const steps: Record<string, Command> = {
     }
   },
   checks: {
-    help: 'run the record check, the effect audit and the reach check together on out/<v>/ and record that they passed, which upload asks for; runs nothing when a pass is recorded for the same simulation and the same code; exit 1 when one does not pass, 2 when one could not run <v>',
+    help: 'run the record check, the effect audit and the reach check together on out/<v>/ and record that they passed, which upload asks for; runs nothing when a pass is recorded for the same files of the simulation and the same code; exit 1 when one does not pass, 2 when one could not run <v>',
     run: async (args) => {
       const [v, ...more] = args.positional;
       if (!v || more.length > 0 || Object.keys(args.flags).length > 0) {
@@ -450,10 +451,6 @@ function before(name: string): void {
   if (notice) console.log(notice);
 }
 
-dispatch(process.argv.slice(2), steps, { before, out: console.log, err: console.error }).then(
-  (code) => process.exit(code),
-  (e) => {
-    console.error(e instanceof Error ? (e.stack ?? e.message) : e);
-    process.exit(1);
-  }
+void exitWhenWritten(
+  dispatch(process.argv.slice(2), steps, { before, out: console.log, err: console.error })
 );

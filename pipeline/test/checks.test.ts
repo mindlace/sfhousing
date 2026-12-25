@@ -2,12 +2,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { GroupInput } from '../groups/part';
+import { CHECK_FILES_OF, saveGroup } from '../groups/saved';
+import { addressFiles, namesUnder } from '../lib/content-address';
 import type { RunResult } from '../lib/exec';
 import { groupKey } from '../lib/group-key';
 import { treeReader, type ReadFile } from '../lib/import-closure';
 import { readLock } from '../lib/lock';
-import { checksFiles, checksKey, checksPassed, passFile, runChecks } from '../steps/checks';
-import { newCache } from './helpers/fake-groups';
+import { checksFiles, checksKey, passFile, recordedPass, runChecks } from '../steps/checks';
+import { MADE_WITH, newCache, runShared, runSimulation, tmp } from './helpers/fake-groups';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const VERSION = '2026-12-24-0123abcd';
@@ -17,33 +20,73 @@ const SCRIPTS = ['scripts/record-check.ts', 'scripts/effect-audit.ts', 'scripts/
 
 const ownCache = process.env.SFH_CACHE_DIR;
 let outRoot = '';
+let derivedRoot = '';
 beforeEach(() => {
   newCache();
-  outRoot = mkdtempSync(join(tmpdir(), 'sfh-checks-'));
+  outRoot = tmp('checks-out');
+  derivedRoot = tmp('checks-derived');
 });
 afterEach(() => {
   process.env.SFH_CACHE_DIR = ownCache;
 });
 
-/** Puts a dataset's manifest under the test's `out/`, which is all the command itself reads. */
-function built(over: object = { groups: { simulation: SIMULATION, map: 'fedcba9876543210' } }) {
+/** Puts a dataset's manifest under the test's `out/`. */
+function manifest(over: object = { groups: { simulation: SIMULATION, map: 'fedcba9876543210' } }) {
   const golden = join(import.meta.dirname, 'fixtures/mini/golden/manifest.json');
   const text = readFileSync(golden, 'utf8').replaceAll('/data/fixture-0/', `/data/${VERSION}/`);
   mkdirSync(join(outRoot, VERSION), { recursive: true });
-  const manifest = { ...JSON.parse(text), datasetVersion: VERSION, ...over };
-  writeFileSync(join(outRoot, VERSION, 'manifest.json'), JSON.stringify(manifest));
+  const made = { ...JSON.parse(text), datasetVersion: VERSION, ...over };
+  writeFileSync(join(outRoot, VERSION, 'manifest.json'), JSON.stringify(made));
 }
+
+/** Keeps what is in the test's folders as the simulation, as `build --force` does. */
+async function kept() {
+  const from = { outDir: join(outRoot, VERSION), workingDir: join(derivedRoot, VERSION) };
+  const names = namesUnder(from.outDir).filter((name) => name !== 'manifest.json');
+  const input = { outDir: tmp('part'), workingDir: tmp('part') } as GroupInput;
+  await saveGroup(
+    {
+      schema: 1,
+      group: 'simulation',
+      key: SIMULATION,
+      files: await addressFiles(from.outDir, names),
+      checkFiles: await addressFiles(from.workingDir, [...CHECK_FILES_OF.simulation]),
+      part: await runSimulation(input, await runShared()),
+      packages: MADE_WITH
+    },
+    from
+  );
+}
+
+/** Builds a dataset into the test's folders: its manifest and its simulation, which is kept. */
+async function built() {
+  const input = { outDir: join(outRoot, VERSION), workingDir: join(derivedRoot, VERSION) };
+  await runSimulation(input as GroupInput, await runShared());
+  manifest();
+  await kept();
+}
+
+/** The record under `key` as it was written, or null. */
+const record = (key = KEY) =>
+  existsSync(passFile(key))
+    ? (JSON.parse(readFileSync(passFile(key), 'utf8')) as Record<string, unknown>)
+    : null;
 
 const PASS: RunResult = { stdout: 'fine\n', stderr: '', code: 0 };
 /** Runs the command on the built dataset, each script ending as `ends` says, else with a pass. */
-async function checked(ends: Partial<Record<string, RunResult | Error>> = {}) {
+async function checked(
+  ends: Partial<Record<string, RunResult | Error>> = {},
+  meanwhile: () => void = () => {}
+) {
   const ran: { cmd: string; args: string[]; cwd?: string }[] = [];
   const lines: string[] = [];
   const code = await runChecks({
     version: VERSION,
     outRoot,
+    derivedRoot,
     log: (line) => void lines.push(line),
     run: async (cmd, args, opts) => {
+      meanwhile();
       ran.push({ cmd, args, cwd: opts?.cwd });
       const end = ends[SCRIPTS.find((s) => args.includes(s))!] ?? PASS;
       if (end instanceof Error) throw end;
@@ -55,13 +98,14 @@ async function checked(ends: Partial<Record<string, RunResult | Error>> = {}) {
 
 describe('runChecks', () => {
   it('runs the three at once', async () => {
-    built();
+    await built();
     const releases = new Map<string, () => void>();
     const started = Promise.withResolvers<void>();
     const ended: string[] = [];
     const done = runChecks({
       version: VERSION,
       outRoot,
+      derivedRoot,
       log: () => {},
       run: async (_, args) => {
         const script = SCRIPTS.find((s) => args.includes(s))!;
@@ -81,7 +125,7 @@ describe('runChecks', () => {
   });
 
   it('runs each script on the built dataset, from the root of the repository', async () => {
-    built();
+    await built();
     const { ran } = await checked();
     expect(ran).toEqual(
       SCRIPTS.map((script) => ({
@@ -93,21 +137,21 @@ describe('runChecks', () => {
   });
 
   it('records a pass only when all three exit 0', async () => {
-    built();
+    await built();
     for (const script of SCRIPTS) {
       const { code, said } = await checked({ [script]: { stdout: 'a miss', stderr: '', code: 1 } });
       expect(code, script).toBe(1);
       expect(said).toContain('nothing is recorded');
-      expect(checksPassed(KEY)).toBe(false);
+      expect(record()).toBeNull();
     }
     const { code, said } = await checked();
     expect(code).toBe(0);
-    expect(checksPassed(KEY)).toBe(true);
+    expect(record()).not.toBeNull();
     expect(said).toContain(passFile(KEY));
   });
 
   it("prints each check's output whole, in the fixed order", async () => {
-    built();
+    await built();
     const long = Array.from({ length: 5000 }, (_, i) => `line ${i}`).join('\n');
     const { lines, code } = await checked({
       [SCRIPTS[2]]: { stdout: 'reached\n', stderr: 'a warning\n', code: 0 },
@@ -133,17 +177,17 @@ describe('runChecks', () => {
     ['stops with 1 before it prints its report', { stdout: '', stderr: 'SyntaxError', code: 1 }],
     ['cannot be started', new Error('refused')]
   ])('gives 2, not a miss, when a check %s', async (_, end) => {
-    built();
+    await built();
     const { code, said } = await checked({ [SCRIPTS[1]]: end });
     expect(code).toBe(2);
     expect(said).toContain('effect audit: could not run');
     expect(said).toContain(end instanceof Error ? end.message : end.stderr);
     expect(said).toContain('reach check: passed');
-    expect(checksPassed(KEY)).toBe(false);
+    expect(record()).toBeNull();
   });
 
   it('runs nothing when the pass is recorded', async () => {
-    built();
+    await built();
     await checked();
     const { code, ran, lines } = await checked();
     expect(code).toBe(0);
@@ -154,19 +198,103 @@ describe('runChecks', () => {
   });
 
   it.each([
-    ['is not whole', '{"schema":1'],
-    ['is of another key', JSON.stringify({ schema: 1, key: 'f'.repeat(16) })]
+    ['is not whole', () => '{"schema":1'],
+    ['is of another key', () => JSON.stringify({ ...record(), key: 'f'.repeat(16) })],
+    ['has no hash of the files', () => JSON.stringify({ ...record(), files: undefined })],
+    ['has no versions', () => JSON.stringify({ ...record(), packages: undefined })]
   ])('runs them again when the record %s', async (_, text) => {
-    built();
+    await built();
     await checked();
-    writeFileSync(passFile(KEY), text);
-    expect(checksPassed(KEY)).toBe(false);
+    const whole = record();
+    writeFileSync(passFile(KEY), text());
     expect((await checked()).ran).toHaveLength(3);
-    expect(checksPassed(KEY)).toBe(true);
+    expect(record()).toMatchObject({ key: KEY, files: whole!.files, packages: whole!.packages });
+  });
+
+  it.each([
+    ['published file', () => join(outRoot, VERSION, 'transit.json')],
+    ['file of the record check', () => join(derivedRoot, VERSION, 'record-targets.json')]
+  ])('a pass does not count for another %s under the same key', async (_, file) => {
+    await built();
+    await checked();
+    const before = record()!.files;
+    writeFileSync(file(), '{"other":1}');
+    await kept();
+    expect((await checked()).ran).toHaveLength(3);
+    expect(record()!.files).not.toBe(before);
+    expect((await checked()).ran).toEqual([]);
+  });
+
+  describe.each([
+    ['published file', () => join(outRoot, VERSION, 'more.json')],
+    ['file of the record check', () => join(derivedRoot, VERSION, 'project-histories.json')]
+  ])('a %s that is not the saved one', (_, file) => {
+    beforeEach(async () => {
+      await built();
+      writeFileSync(file(), '{"s":1}');
+      await kept();
+    });
+    it('starts nothing, with a pass recorded too', async () => {
+      const edits = [() => writeFileSync(file(), '{"s":2}'), () => rmSync(file())];
+      for (const edit of [...edits, ...edits]) {
+        writeFileSync(file(), '{"s":1}');
+        edit();
+        const { code, ran, said } = await checked();
+        expect(code).toBe(2);
+        expect(ran).toEqual([]);
+        expect(said).toContain(file());
+        expect(said).toMatch(/rebuild/);
+        writeFileSync(file(), '{"s":1}');
+        expect((await checked()).code).toBe(0);
+      }
+    });
+    it('records nothing when it changed while they ran', async () => {
+      const { code, ran, lines } = await checked({}, () => writeFileSync(file(), '{"s":2}'));
+      expect(code).toBe(2);
+      expect(ran).toHaveLength(3);
+      expect(lines.at(-1)).toContain(file());
+      expect(lines.at(-1)).toMatch(/nothing is recorded/);
+      expect(record()).toBeNull();
+    });
+  });
+
+  it('runs nothing when the simulation is not saved or is damaged', async () => {
+    manifest();
+    const none = await checked();
+    expect(none.code).toBe(2);
+    expect(none.said).toMatch(/not saved on this machine.*rebuild/);
+    await built();
+    const copy = join(process.env.SFH_CACHE_DIR!, 'products/simulation', SIMULATION);
+    writeFileSync(join(copy, 'files/transit.json'), 'x');
+    const damaged = await checked();
+    expect(damaged.code).toBe(2);
+    expect(damaged.said).toMatch(/is damaged: transit\.json/);
+    expect([...none.ran, ...damaged.ran]).toEqual([]);
+  });
+
+  it('records what ran the checks, and names what is another when the pass is used', async () => {
+    await built();
+    await checked();
+    const packages = record()!.packages as Record<string, string>;
+    expect(packages).toMatchObject({
+      node: process.versions.node,
+      platform: `${process.platform}-${process.arch}`
+    });
+    for (const name of ['clipper2-ts', 'fflate', 'kdbush', 'zod'])
+      expect(packages[name], name).toMatch(/^\d/);
+    const older = { ...packages, zod: '1.0.0', node: '20.0.0' };
+    writeFileSync(passFile(KEY), JSON.stringify({ ...record(), packages: older }));
+    const { code, ran, lines } = await checked();
+    expect(code).toBe(0);
+    expect(ran).toEqual([]);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain(
+      `node 20.0.0 (here ${process.versions.node}), zod 1.0.0 (here ${packages.zod})`
+    );
   });
 
   it('records nothing when their code changed while they ran', async () => {
-    built();
+    await built();
     const root = mkdtempSync(join(tmpdir(), 'sfh-checks-tree-'));
     mkdirSync(join(root, 'scripts'));
     for (const script of SCRIPTS) writeFileSync(join(root, script), 'export {};\n');
@@ -174,6 +302,7 @@ describe('runChecks', () => {
     const code = await runChecks({
       version: VERSION,
       outRoot,
+      derivedRoot,
       repoRoot: root,
       log: (line) => void lines.push(line),
       run: async () => {
@@ -183,14 +312,14 @@ describe('runChecks', () => {
     });
     expect(code).toBe(2);
     expect(lines.at(-1)).toMatch(/changed while they ran/);
-    expect(checksPassed(checksKey(root, SIMULATION))).toBe(false);
+    expect(record(checksKey(root, SIMULATION))).toBeNull();
   });
 
   it('runs nothing for a dataset that is not built or names no groups', async () => {
     const none = await checked();
     expect(none.code).toBe(2);
     expect(none.said).toContain(`no built dataset ${VERSION}`);
-    built({});
+    manifest({});
     const older = await checked();
     expect(older.code).toBe(2);
     expect(older.said).toMatch(/names no groups/);
@@ -256,8 +385,7 @@ describe('checksKey', () => {
 });
 
 it('a record lies beside the finished groups', () => {
-  built();
   expect(passFile(KEY)).toBe(join(process.env.SFH_CACHE_DIR!, 'products/checks', `${KEY}.json`));
   expect(existsSync(passFile(KEY))).toBe(false);
-  rmSync(outRoot, { recursive: true });
+  expect(recordedPass(KEY, 'a'.repeat(64))).toBeNull();
 });
