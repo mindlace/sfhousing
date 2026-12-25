@@ -415,9 +415,9 @@ describe('bridgeRuns', () => {
     ]);
   });
 
-  it('offers a gap whole though a bridge ends at a fork on it', () => {
+  it('offers a gap whole though a bridge or two end at a fork on it', () => {
     const cls = 'cycleway';
-    const runs = runsOf(
+    const through: Road[] = [
       {
         id: 's1',
         class: cls,
@@ -451,18 +451,18 @@ describe('bridgeRuns', () => {
           [300, 0]
         ],
         bridge: true
-      },
-      {
-        id: 's5',
-        class: cls,
-        points: [
-          [130, 60],
-          [160, 0]
-        ],
-        bridge: true
       }
-    );
-    expect(runs.filter((r) => !r.flagged).map((r) => r.id)).toEqual(['w2+w3']);
+    ];
+    const toFork = (id: string, from: Metres): Road => ({
+      ...{ id, class: cls, points: [from, [160, 0]], bridge: true }
+    });
+    const gapsWith = (...bridges: Road[]) =>
+      runsOf(...through, ...bridges)
+        .filter((r) => !r.flagged)
+        .map((r) => r.id);
+    expect(gapsWith(toFork('s5', [130, 60]))).toEqual(['w2+w3']);
+    // Both carry on into the same piece, the same way: neither found the gap from its far end.
+    expect(gapsWith(toFork('s5', [130, 60]), toFork('s6', [130, 40]))).toEqual(['w2+w3']);
   });
 
   it('offers a listed gap that ends at another paint, a bridge or a gap itself, and no other', () => {

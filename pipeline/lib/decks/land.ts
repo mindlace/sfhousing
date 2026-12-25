@@ -8,7 +8,7 @@ type Station = DeckLine['stations'][number];
 
 /** Whether a top is within DECKS.landedM of the ground, or under it. */
 function onGround(g: GroundGrid, lng: number, lat: number, topM: number): boolean {
-  // Both heights come in decimetres: a hair over, so that 0.3 m in floating point still counts.
+  // A hair over, so that a difference of just 0.3 m still counts in floating point.
   return topM - groundAt(g, lng, lat) <= DECKS.landedM + 1e-6;
 }
 

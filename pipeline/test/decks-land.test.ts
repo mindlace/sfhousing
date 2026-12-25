@@ -137,6 +137,20 @@ describe('landDecks', () => {
     expect(heightsOf(painted)).toEqual([10, 10]);
   });
 
+  it('closes a line with no slab by where it lies: landed on the ground, square elsewhere', () => {
+    const approaches: DeckLine['approaches'] = [
+      approach(0, -1, 5, () => 0),
+      approach(40, 1, 5, () => 0)
+    ];
+    // On the ground at its west end, 4 m over it at its east end.
+    const painted = land(
+      line({ approaches, slab: false }),
+      groundOf((m) => (m < 20 ? 9.7 : 6))
+    );
+    expect(painted.ends).toEqual(['landed', 'square']);
+    expect(metresOf(painted)).toEqual([0, 40]);
+  });
+
   it('stops where the deck would go under the ground', () => {
     const steep = (past: number) => 9.5 - past; // 1.5 m over the ground at 8 m past, under it at 10
     const d = land(

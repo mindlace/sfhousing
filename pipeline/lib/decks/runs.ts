@@ -150,14 +150,17 @@ function gapRoutes(flagged: readonly Route[]): Route[] {
       return [gapPast(route[0], route), gapPast([last, otherEnd(entered)], route)];
     })
     .filter((gap) => gap !== null);
-  /** A gap found from both its ends is the straight one: it comes before a branch of it. */
-  const isMutual = (gap: Gap) =>
-    found.some(
-      (other) =>
-        other !== gap &&
-        other.route[0][0] === gap.route.at(-1)![0] &&
-        other.route.at(-1)![0] === gap.route[0][0]
+  /**
+   * A gap found from both its ends is the straight one: it comes before a branch of it. Two
+   * bridges that end at one fork may find the same road too, but the same way.
+   */
+  const isMutual = (gap: Gap) => {
+    const [last, entered] = gap.route.at(-1)!;
+    return found.some(
+      ({ route }) =>
+        route[0][0] === last && route[0][1] !== entered && route.at(-1)![0] === gap.route[0][0]
     );
+  };
   // One that may end at another gap comes after them all.
   const rank = (gap: Gap) => (gap.meets.use !== 'bridge' ? 2 : isMutual(gap) ? 0 : 1);
   const gaps = found

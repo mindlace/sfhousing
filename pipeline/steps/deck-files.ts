@@ -27,13 +27,12 @@ export async function writeDeckFiles(a: {
   outDir: string;
   live: boolean;
 }): Promise<{ written: boolean; counts: Record<string, number>; warnings: string[] }> {
-  const missing = !a.decksFile ? DECKS_ID : !a.groundFile ? GROUND_ID : null;
-  if (!a.decksFile || !a.groundFile)
-    return {
-      written: false,
-      counts: {},
-      warnings: [`no ${missing} artifact: ${DECKS_BIN} not written`]
-    };
+  const without = (id: string) => {
+    const warnings = [`no ${id} artifact: ${DECKS_BIN} not written`];
+    return { written: false, counts: {}, warnings };
+  };
+  if (!a.decksFile) return without(DECKS_ID);
+  if (!a.groundFile) return without(GROUND_ID);
   const lines = parseDeckLines(JSON.parse(readFileSync(a.decksFile, 'utf8')));
   const decks = landDecks(lines, await readGroundBin(a.groundFile));
   const bytes = deflateRawSync(encodeDecks(decks), { level: 9 });
