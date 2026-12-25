@@ -1215,6 +1215,51 @@ describe('houseFront', () => {
     expect(got.retries).toEqual(['corner_windows']);
   });
 
+  it('keeps the rows of its record where one more would add too many triangles', () => {
+    // two floors of 4.1 m over the garage
+    const h = house([7.6], { heightM: 11.3 });
+    const seen: number[] = [];
+    const wary: FrontBuilder = (i) => {
+      seen.push(i.fronts[0].front.partedFloors);
+      return i.fronts[0].front.partedFloors
+        ? { fallback: 'triangles', why: 'the front adds 251 triangles' }
+        : build(i);
+    };
+    expect(houseFront(build, h)).toMatchObject({ retries: [] });
+    expect(houseFront(wary, h)).toMatchObject({ retries: ['tall_floors'] });
+    expect(seen).toEqual([3, 0]);
+  });
+
+  it('gives a corner side under the same roof edge the rows of the main one', () => {
+    const h = house([7.6], { heightM: 11.3 });
+    const main = h.sides[0];
+    const frame = sideFrame(main);
+    const corner = (upM: number): StreetSide => ({
+      ...main,
+      ordinal: 1,
+      role: 'corner',
+      a: frame.toCity(7.6, 0),
+      b: frame.toCity(7.6, -15),
+      lengthM: 15,
+      // uphill: its own floors are not tall
+      pavementM: Array.from({ length: 16 }, () => GROUND_M + upM)
+    });
+    const rows = (sides: StreetSide[]): number[] => {
+      let floors: number[] = [];
+      houseFront(
+        (i) => {
+          floors = i.fronts.map((f) => f.front.partedFloors);
+          return build(i);
+        },
+        { ...h, sides }
+      );
+      return floors;
+    };
+    expect(rows([main, corner(0)])).toEqual([3, 3]);
+    expect(rows([main, corner(0.3)])).toEqual([3, 3]);
+    expect(rows([main, corner(2)])).toEqual([3, 0]);
+  });
+
   it('takes the roof part off a front with nothing else to give up', () => {
     const h = { ...house(), record: record({ type: 'SS', bay: 'none', bays: 0, roof: 'gable' }) };
     const roofs: boolean[] = [];

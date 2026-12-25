@@ -85,6 +85,12 @@ export const FRONT_KIT = {
     /** The least floor where the wall ends at the eaves of a gable, under the roof edge. */
     underEavesM: 2,
     apartmentPlinthMaxM: 0.9,
+    /**
+     * Upper floors this high look like a missing row of windows, as where the record has few floors
+     * for its height: they are drawn as more of them, none under the second.
+     */
+    tallM: 4,
+    leastPartedM: 2.6,
     /** A floor may lie this far under the pavement and still have windows. */
     sunkFloorM: 0.3
   },

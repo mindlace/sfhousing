@@ -909,13 +909,102 @@ describe('levelsOf', () => {
     for (const edgeM of [4, 4.2, 4.4, 4.7])
       for (const eavesM of [0, 0.1, 0.3]) {
         const at = { roofM: edgeM - eavesM, edgeM, pavementM: 0, plinthMaxM: 1.2 };
-        const { firstM, floors } = levelsOf(r, { ...at, isRaised: true });
+        const { firstM, floors } = levelsOf(r, { ...at, isRaised: true, partsTall: true });
         const what = `${edgeM}, eaves ${eavesM} under it`;
         if (firstM >= 2.4) continue;
         expect(floors, what).toBe(1);
         expect(firstM, what).toBeGreaterThanOrEqual(1.6 - 1e-6);
         expect(edgeM - firstM, what).toBeGreaterThanOrEqual(2.4 - 1e-6);
       }
+  });
+});
+
+describe('a tall floor', () => {
+  /** On a level pavement, by its record and the height of its roof edge. */
+  const levels = (r: FrontRecord, roofM: number, o: Partial<Parameters<typeof levelsOf>[1]> = {}) =>
+    levelsOf(r, {
+      roofM,
+      edgeM: roofM,
+      pavementM: 0,
+      plinthMaxM: 1.7,
+      isRaised: false,
+      partsTall: true,
+      ...o
+    });
+
+  it('of 4 m or more is parted by one floor more, or by as many as it takes', () => {
+    const r = record('FCB', { floors: 3 });
+    // over a garage of 3.1 m
+    expect(levels(r, 11)).toMatchObject({ floors: 2, firstM: 3.1 });
+    const parted = levels(r, 11.2);
+    expect(parted).toMatchObject({ floors: 3, firstM: 3.1 });
+    expect(parted.floorM).toBeCloseTo(2.7);
+    expect(levels(r, 11.2, { partsTall: false })).toMatchObject({ floors: 2, firstM: 3.1 });
+    // two floors of 5.3 m, less what the garage took of them before
+    expect(levels(record('FCB', { floors: 2 }), 8.4)).toMatchObject({ floors: 2, firstM: 3.1 });
+    expect(levels(record('FCB', { floors: 1 }), 17.9)).toMatchObject({ floors: 4 });
+  });
+
+  it('leaves the lowest level the height it had', () => {
+    for (const over of [{}, { garage: 'none' as const }, { shop: true, garage: 'none' as const }])
+      for (const isRaised of [false, true])
+        for (let roofM = 7; roofM < 20; roofM += 0.1) {
+          const r = record('FCB', { floors: 3, ...over });
+          const [was, is] = [false, true].map((partsTall) =>
+            levels(r, roofM, { isRaised, partsTall })
+          );
+          if (was.floors === is.floors) expect(is).toEqual(was);
+          else if (was.floorM < 4.5 - 1e-6) expect(is.firstM).toBeCloseTo(was.firstM);
+          // it gives back what it took of floors over their most
+          else expect(is.firstM).toBeLessThanOrEqual(was.firstM + 1e-9);
+        }
+  });
+
+  it('stays where the floors would come out under 2.6 m', () => {
+    let kept = 0;
+    for (const type of ALL)
+      for (const garage of ['none', 'single'] as const)
+        for (let floors = 1; floors <= 5; floors++)
+          for (let roofM = 2.4; roofM < 22; roofM += 0.1) {
+            // a CO of one floor is left alone, below
+            if (type === 'CO' && floors === 1) continue;
+            const r = record(type, { ...USUAL[type], floors, garage });
+            const [was, is] = [false, true].map((partsTall) => levels(r, roofM, { partsTall }));
+            if (is.floors > was.floors) expect(is.floorM).toBeGreaterThanOrEqual(2.6 - 1e-6);
+            // two or more always have the room
+            else if (is.floors === 1 && is.floorM >= 4) kept++;
+            else if (is.floors > 1) expect(is.floorM).toBeLessThan(4);
+          }
+    expect(kept).toBeGreaterThan(20);
+  });
+
+  it('leaves a CO of one floor as it is', () => {
+    const r = record('CO', { ...USUAL.CO, floors: 1 });
+    for (let roofM = 3; roofM < 12; roofM += 0.1)
+      expect(levels(r, roofM)).toEqual(levels(r, roofM, { partsTall: false }));
+  });
+
+  it('is parted on a corner side as on the main one, where that has the room', () => {
+    const r = record('FCB', { floors: 3 });
+    // the pavement there is higher, and its own two floors would do
+    expect(levels(r, 10.9)).toMatchObject({ floors: 2 });
+    const beside = levels(r, 10.9, { leastFloors: 3 });
+    expect(beside).toMatchObject({ floors: 3, firstM: 3.1 });
+    expect(beside.floorM).toBeCloseTo(2.6);
+    expect(levels(r, 10.8, { leastFloors: 3 })).toEqual(levels(r, 10.8));
+  });
+
+  it('gives its rows to the wall, the bays and the balconies alike', () => {
+    for (const type of ['FCB', 'MR', 'AP', 'SS', 'MB', 'PB'] as const) {
+      const at = { roofM: 11.3, toLotLineM: 3 };
+      const over = { floors: 3, garage: 'single' } as const;
+      const [was, is] = [{ partsTall: false }, {}].map((o) => usual(type, over, at, o));
+      expect([was.partedFloors, is.partedFloors], type).toEqual([0, 3]);
+      expect(windowFloors(is).length, type).toBe(windowFloors(was).length + 1);
+      const heights = new Set(windowed(is).map(({ look }) => look.floorCm));
+      expect(heights.size, type).toBe(1);
+      expect([...heights][0], type).toBeLessThan(400);
+    }
   });
 });
 

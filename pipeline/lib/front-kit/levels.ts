@@ -32,6 +32,8 @@ export interface Levels {
   firstM: number;
   floors: number;
   floorM: number;
+  /** They are more than the record has, whose own would be too tall. */
+  isParted: boolean;
   roofM: number;
 }
 
@@ -60,11 +62,16 @@ export function levelsOf(
     plinthMaxM: number;
     /** Its door stands up a stair. */
     isRaised: boolean;
+    /** Upper floors of `levels.tallM` or more are drawn as more of them. */
+    partsTall: boolean;
+    /** Beside a front with so many upper floors: as many here, where they have the room. */
+    leastFloors?: number;
   }
 ): Levels {
   const { roofM, pavementM, isRaised } = o;
   const { roomsM, baseM, shopM, roomsOnPlinthM, plinthM, stairPlinthM, basementM, underEavesM } =
     FRONT_KIT.levels;
+  const { tallM, leastPartedM } = FRONT_KIT.levels;
   const mostFloorM = FRONT_KIT.floorM[1];
   const heightM = roofM - pavementM;
   const toEdgeM = Math.max(heightM, o.edgeM - pavementM);
@@ -91,13 +98,23 @@ export function levelsOf(
     toEdgeM >= basementM[0] + FRONT_KIT.floorM[0] - EPS &&
     heightM >= basementM[0] + leastFloorM - EPS;
   const [leastLowM, mostLowM] = ground === 'shop' ? shopM : baseM;
-  const floors = isRooms || hasBasement ? storeys : storeys - 1;
+  const ownFloors = isRooms || hasBasement ? storeys : storeys - 1;
+  let floors = ownFloors;
   let lowM = isRooms
     ? clamp(heightM - floors * roomsOnPlinthM, isRaised ? stairPlinthM : plinthM[0], o.plinthMaxM)
     : hasBasement
       ? // under eaves too the rooms have a floor's height up to the roof edge
         Math.min(basementM[1], toEdgeM - FRONT_KIT.floorM[0])
       : clamp(heightM - floors * roomsM, leastLowM, mostLowM);
+  // here and nowhere else a front gets more floors than its record: all that is drawn on it is
+  // counted from these. A CO of one floor is one storey by design
+  if (floors > 0 && o.partsTall && !(r.type === 'CO' && r.floors === 1)) {
+    const upperM = heightM - lowM;
+    const hasRoom = (n: number): boolean => upperM / n >= leastPartedM - EPS;
+    const { leastFloors = 0 } = o;
+    if (leastFloors > floors && hasRoom(leastFloors)) floors = leastFloors;
+    while (upperM / floors >= tallM - EPS && hasRoom(floors + 1)) floors++;
+  }
   // the lowest level takes what would make a floor too high and gives what makes one too low;
   // alone, it is the whole height
   lowM =
@@ -110,6 +127,7 @@ export function levelsOf(
     firstM: pavementM + lowM,
     floors,
     floorM: floors ? (heightM - lowM) / floors : 0,
+    isParted: floors > ownFloors,
     roofM
   };
 }

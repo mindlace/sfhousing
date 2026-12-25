@@ -166,7 +166,9 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
       edgeM: s.roofM,
       pavementM: pavementAt(layout.doorU),
       plinthMaxM: layout.plinthMaxM,
-      isRaised
+      isRaised,
+      partsTall: limits.partsTall,
+      leastFloors: limits.leastFloors
     });
   const entryFor = (levels: Levels): Entry =>
     entryOf(r, site, levels, { ...layout, wallV: wingM ? wingV : wallV, limits });
@@ -195,7 +197,8 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     garageZeroM: null,
     doorU: null,
     garageU: null,
-    hasCornerWindows: false
+    hasCornerWindows: false,
+    partedFloors: 0
   };
   const { blankUnderM } = FRONT_KIT;
   const { firstM, floors, isRooms } = levels;
@@ -215,6 +218,7 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     return { front, triangles: trianglesIn(add) };
   }
 
+  front.partedFloors = levels.isParted ? floors : 0;
   const garages = entry
     ? garagesOf(r, site, levels, { door: entry.opening, limits, pavementAt, fromU: wingM })
     : [];
@@ -417,6 +421,8 @@ export function frontOf(r: FrontRecord, s: FrontSite, without: Partial<Limits> =
     hasWing: true,
     stairInside: true,
     hasCornerWindows: true,
+    partsTall: true,
+    leastFloors: 0,
     hasPorchRoof: true,
     hasGroundWindows: true,
     ...without
