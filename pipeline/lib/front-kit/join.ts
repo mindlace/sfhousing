@@ -147,7 +147,7 @@ export function sideFallback(side: StreetSide, body: BodyAtSide, groundM: number
   if (openShare > mostOpenShare)
     return fallbackOf(
       'bent',
-      `no wall of the house stands within ${bentOverM} m behind the front line over ${Math.round(100 * openShare)}% of the front`
+      `no wall of the house stands within ${bentOverM} m behind the front line over ${Math.round(100 * openShare)}% of the front, more than ${100 * mostOpenShare}%`
     );
   return null;
 }

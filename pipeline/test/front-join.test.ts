@@ -469,6 +469,27 @@ describe('createFrontBuilder', () => {
       expect(backOf(only(built(h)).body)).toEqual(backOf(h.pieces[0].mesh));
     });
 
+    it('ends the fill with the house where a narrow part of the wall stands beside it', () => {
+      const h = house([7.6]);
+      // the last 0.15 m of the wall is near enough to need no fill, what is beside it is not
+      const plan: Pt[] = [
+        [0, -15],
+        [7.6, -15],
+        [7.6, 0],
+        [1.5, 0],
+        [1.5, -1.9],
+        [0.15, -1.9],
+        [0.15, -1.2],
+        [0, -1.2]
+      ];
+      const piece = only(built({ ...h, pieces: [pieceOn(h.sides[0], 'A', plan, 9)] }));
+      const frame = sideFrame(h.sides[0]);
+      const { body } = piece;
+      const outs = Array.from(body.x, (x, v) => frame.fromGrid(x, body.y[v])[1]);
+      expect(Math.max(...outs)).toBeLessThan(-0.7);
+      expect(solidEdgeUse(wholeOf(piece)).open).toBe(0);
+    });
+
     it('leaves out what would lie in a neighbour', () => {
       const h = notched(4.6, 7.6, 1.9);
       const beside = inCity(h.sides[0], rect(6.6, -1.8, 14, -1.45));
@@ -505,13 +526,14 @@ describe('createFrontBuilder', () => {
 
     it.each([
       ['a third of its width', 2.5, 5, 'bent'],
-      ['a fifth of its width', 3, 4.5, null]
+      ['22% of its width', 3, 4.7, 'bent'],
+      ['just under a fifth of its width', 3, 4.5, null]
     ])('keeps a house of two wings, open between them over %s', (_, from, to, fallback) => {
       const h = notched(from, to, 6);
       const got = houseFront(build, { ...h, sides: [{ ...h.sides[0], strayM: 0 }] });
       expect('fallback' in got ? got.fallback : null).toBe(fallback);
       if ('fallback' in got)
-        expect(got.why).toMatch(/no wall of the house .* over 3\d% of the front/);
+        expect(got.why).toMatch(/no wall of the house .* over [23]\d% of the front, more than 20%/);
     });
 
     it('shares the fill out by lot', () => {
@@ -706,6 +728,68 @@ describe('createFrontBuilder', () => {
     }
   });
 
+  describe('where the main front stands forward of a corner side', () => {
+    /** A block forward of the body by 2 m, the body `besideM` wider on the right, where a street is. */
+    const forward = (besideM: number, startsAt: number): House => {
+      const h = house([5]);
+      const [main] = h.sides;
+      const end = 5 + besideM;
+      const plan: Pt[] = [
+        [0, -15],
+        [end, -15],
+        [end, -2],
+        [5, -2],
+        [5, 0],
+        [0, 0]
+      ];
+      h.lots = new Map([['A', [onGrid(main, rect(-3, -20, 10, 3))]]]);
+      const [a, b] = inCity(main, [
+        [end, startsAt],
+        [end, -15]
+      ]);
+      const corner = {
+        ...sideOf(15 + startsAt),
+        role: 'corner' as const,
+        ordinal: 1,
+        a,
+        b,
+        strayM: besideM
+      };
+      return { ...h, sides: [main, corner], pieces: [pieceOn(main, 'A', plan, 9)] };
+    };
+    /** How far toward the main street the house stands beside the main front. */
+    const besideMain = (h: House): number => {
+      const got = built(h);
+      expect(got.retries).toEqual([]);
+      const piece = only(got);
+      const mesh = wholeOf(piece);
+      expect(solidEdgeUse(mesh).open).toBe(0);
+      expect(piece.front.faces.some((f) => f.kind === FRONT_KIND.side)).toBe(true);
+      const frame = sideFrame(h.sides[0]);
+      const places = Array.from(mesh.x, (x, v) => frame.fromGrid(x, mesh.y[v]));
+      return Math.max(...places.filter(([u]) => u > 5.35).map(([, v]) => v));
+    };
+
+    it.each([
+      ['reaches the main front line', 0],
+      ['ends short of it, where it would run on', -0.8]
+    ])('ends the corner wall with the house where its line %s', (_, startsAt) => {
+      expect(besideMain(forward(1.5, startsAt))).toBeLessThan(-1.85);
+    });
+
+    it('goes on to the end over a wall that is set back less than the front reaches', () => {
+      // the corner wall itself stands 0.75 m behind its line
+      expect(besideMain(forward(0.7 + 0.25, 0))).toBeGreaterThan(-0.2);
+    });
+
+    it('leaves out a corner side with no wall near its line', () => {
+      const h = forward(1.5, 0);
+      const plan = rect(0, -15, 5, 0);
+      const got = built({ ...h, pieces: [pieceOn(h.sides[0], 'A', plan, 9)] });
+      expect(got.retries).toEqual(['corner_left_out']);
+    });
+  });
+
   it('falls back without throwing', () => {
     const fallbackOf = (h: House) => {
       const got = houseFront(build, h);
@@ -836,13 +920,22 @@ describe('houseFront', () => {
     const h = house([7.6], { side: { toLotLineM: 4 } });
     h.record = record({ doorLevel: 'upper', stair: 'straight', garage: 'double' });
     const [main] = h.sides;
-    // the corner's line runs 2 m past the house, into the building behind
+    // the end of the corner's line stands before a wall 0.95 m back, with the building behind there
+    const plan: Pt[] = [
+      [0, -15],
+      [6.65, -15],
+      [6.65, -12],
+      [7.6, -12],
+      [7.6, 0],
+      [0, 0]
+    ];
+    h.pieces = [pieceOn(main, 'A', plan, 9)];
     const [a, b] = inCity(main, [
       [7.6, 0],
-      [7.6, -17]
+      [7.6, -15]
     ]);
-    const corner = { ...sideOf(17), role: 'corner' as const, ordinal: 1, a, b };
-    const behind = inCity(main, rect(4, -24, 9, -15.2));
+    const corner = { ...sideOf(15), role: 'corner' as const, ordinal: 1, a, b };
+    const behind = inCity(main, rect(6.67, -24, 9, -12.05));
     const got = houseFront(build, { ...h, sides: [main, corner], neighbours: [behind] });
     expect(got).toMatchObject({ retries: ['corner_left_out'] });
     const alone = built({ ...h, neighbours: [behind] });

@@ -163,6 +163,18 @@ function runOn(
 }
 
 /**
+ * A corner side without the ends where the house's own wall stands well back from it, as beside a main
+ * front that stands forward: filled, they would be fins. Null when no wall is near it at all. Not for
+ * the main side, where such an end is as often a notch that the front closes.
+ */
+function trimmed(side: StreetSide, body: BodyAtSide): StreetSide | null {
+  const { cornerBackM, pastEndM } = FRONT_KIT.join;
+  const [left, right] = body.setBack(cornerBackM).map((m) => (m > pastEndM ? m : 0));
+  if (left + right >= side.lengthM) return null;
+  return left || right ? partOf(side, left, side.lengthM - right) : side;
+}
+
+/**
  * The house with its fronts, or why it keeps today's shape. A front that enters a neighbour's building
  * is tried once more with its door at the pavement, since `siteOf` looks for neighbours only a metre
  * out and a stair may go three, then with the end shortened that stands in it. One with too many
@@ -187,8 +199,15 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
   };
   const whole = placeWhole(main);
   if (whole.unfit) return whole.unfit;
-  const besides = h.sides.filter((s) => s.role === 'corner').map(placeWhole);
-  let corners = besides.filter((p) => !p.unfit);
+  const besides = h.sides.filter((s) => s.role === 'corner');
+  // trimmed after it runs on, which it may do over a wall that is set back
+  let corners = besides
+    .map(placeWhole)
+    .flatMap((p) => {
+      const side = trimmed(p.side, p.body);
+      return side ? [side === p.side ? p : place(side)] : [];
+    })
+    .filter((p) => !p.unfit);
 
   let own = whole;
   let record = h.record;

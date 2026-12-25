@@ -105,6 +105,11 @@ export interface BodyAtSide {
   /** The share of the front with no wall of the body within `bentOverM` behind it. */
   openShare(): number;
   /**
+   * How far in from each end the body's wall first comes within `backM` of the front line: the whole
+   * length at both where it never does.
+   */
+  setBack(backM: number): [left: number, right: number];
+  /**
    * How far the body's own side lies past each end, up to `runOn.mostM`; 0 where it does not, or where
    * the wall there slants or steps and the end is at a street corner.
    */
@@ -187,9 +192,10 @@ function fillOf(
     const topM = low - fill.underRoofM;
     const past = (beside: Stretch | undefined): number =>
       beside && beside.roofM >= topM ? fill.inBodyM : 0;
+    // nor past the body's end, where the front's cut would leave a sheet of it
     const [u0, u1] = [
-      own[0].u0 - past(stretches[from - 1]),
-      own.at(-1)!.u1 + past(stretches[to + 1])
+      Math.max(ends[0], own[0].u0 - past(stretches[from - 1])),
+      Math.min(ends[1], own.at(-1)!.u1 + past(stretches[to + 1]))
     ];
     const within: Ring = [
       [u0, -edgeReachM - fill.inBodyM],
@@ -238,6 +244,23 @@ function runOnAt(
   const [near, deep] = [runOn.sideFromM, runOn.sideToM].map((depthM) => sideAt(-depthM));
   const isStraight = near !== null && deep !== null && Math.abs(near - deep) <= runOn.slantM;
   return isStraight && isNear(near) && wallAt(near - 0.1) !== null ? near : 0;
+}
+
+/** How far in from both ends a wall within `backM` first stands, by a place every few centimetres. */
+function setBackOf(
+  roofs: readonly (readonly [Corner, Corner, Corner])[],
+  lengthM: number,
+  backM: number
+): [left: number, right: number] {
+  const near = roofs.filter((r) => r.some(([, v]) => v > -backM));
+  const count = Math.max(1, Math.ceil(lengthM / 0.05));
+  const isNear = (k: number): boolean =>
+    (spansAt(near, 0, ((k + 0.5) * lengthM) / count).at(-1)?.[1] ?? -Infinity) >= -backM;
+  let [first, last] = [0, count - 1];
+  while (first < count && !isNear(first)) first++;
+  while (last > first && !isNear(last)) last--;
+  if (first === count) return [lengthM, lengthM];
+  return [(first * lengthM) / count, ((count - 1 - last) * lengthM) / count];
 }
 
 /** The share of the front, by a place every tenth of a metre, with no wall within reach. */
@@ -294,6 +317,7 @@ export function bodyAt(frame: SideFrame, meshes: readonly SolidMesh[]): BodyAtSi
     pastRightM: clear(past.right),
     endsAt,
     fill: (backM) => fillOf(roofs, endsAt(-backM), backM, edges.length ? median(edges) : 0),
+    setBack: (backM) => setBackOf(roofs, lengthM, backM),
     openShare: () => openShareOf(roofs, lengthM),
     runOn: ([left, right]) => [runOnAt(roofs, 0, -1, left), runOnAt(roofs, lengthM, 1, right)],
     plan: () => (roofs.length ? union(roofs.map((r) => r.map(([u, v]): Pt => [u, v]))) : [])

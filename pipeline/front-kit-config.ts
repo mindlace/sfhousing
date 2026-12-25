@@ -172,7 +172,7 @@ export const FRONT_KIT = {
      * A front with no wall of its house within `bentOverM` behind it, and a grid step for rounding,
      * over more than this share of its width is no front of one house.
      */
-    mostOpenShare: 0.25,
+    mostOpenShare: 0.2,
     gridStepM: 0.12,
     /**
      * How far a front runs on past its line's end to the house's own side. Where another street side
@@ -181,6 +181,12 @@ export const FRONT_KIT = {
      * cheek does, when the side behind it is straight within `slantM` from `sideFromM` to `sideToM`.
      */
     runOn: { mostM: 1, slantM: 0.2, cornerM: 3, sideFromM: 2, sideToM: 4 },
+    /**
+     * A corner side's front ends where the house's own wall does: an end over `pastEndM` long with no
+     * wall within this behind the line is taken off. The corner wall stands 0.5 to 0.85 m behind the
+     * line, so that what is nearer needs no block behind it.
+     */
+    cornerBackM: 1,
     /** The most a front is shortened at an end that would stand in a neighbour's building. */
     shortenM: 1.5,
     /** How far before the front line the cut goes on. */
