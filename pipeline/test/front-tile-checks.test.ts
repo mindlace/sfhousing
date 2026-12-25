@@ -18,7 +18,7 @@ import { StreetsByFace, streetSides } from '../lib/fronts/sides';
 import { groundFileOf } from '../lib/ground/artifact';
 import { readLock } from '../lib/lock';
 import { solidsFilesOf } from '../lib/solids/artifact';
-import { frontsReportCounts } from '../steps/build';
+import { frontsRecordCounts, frontsReportCounts } from '../steps/build';
 import { FrontChecks, type FrontFaults } from '../steps/front-tile-checks';
 import { readGroundBin } from '../steps/ground-files';
 import {
@@ -482,6 +482,14 @@ describe('FrontChecks', () => {
     expect(faults([...other, ...flat('nowhere')]).lotsMissing).toBe(1);
     expect(faults([...other, ...taken(null)]).lotsMissing).toBe(0);
     expect(faults([...other, ...taken('nowhere')]).lotsMissing).toBe(1);
+  });
+});
+
+describe('frontsRecordCounts', () => {
+  it('gives the houses with a record of the locked fronts, and none without the entry', () => {
+    const lock = readLock(join(MINI, 'sources.lock.json'));
+    expect(frontsRecordCounts(lock)).toEqual({ 'fronts.records': 7 });
+    expect(frontsRecordCounts({ sources: [] })).toEqual({});
   });
 });
 

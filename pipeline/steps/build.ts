@@ -188,6 +188,15 @@ export function frontsReportCounts(
   };
 }
 
+/**
+ * How many houses have a record in the locked fronts, to which V45 holds the houses of the solids.
+ * {} without a building-fronts entry.
+ */
+export function frontsRecordCounts(lock: Lock): Record<string, number> {
+  const entry = lock.sources.find((s) => s.id === FRONTS_ID);
+  return entry ? { 'fronts.records': entry.rowCount } : {};
+}
+
 /** SF housing stock (2023 Housing Inventory, Table 1); spec §4.9 V1. */
 const HOUSING_STOCK = { end2022: 413208, end2023: 415803 };
 const FIXTURE_RE = /^fixture-\d+$/;
@@ -606,6 +615,7 @@ export async function build(
           fixture: fixtureMode
         })
       );
+      if (solidsFiles) Object.assign(meshTiles.counts, frontsRecordCounts(lock));
       if (!fixtureMode && 'solids.fronts' in meshTiles.counts)
         Object.assign(meshTiles.counts, frontsReportCounts(lock, opts.rawDir, byName));
     } else if (solidsFiles) {

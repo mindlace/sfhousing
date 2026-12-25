@@ -1155,8 +1155,9 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
 }
 
 /**
- * V45 house fronts, from the counts. OK with `no house fronts` when the artifact has no house with
- * a record (no `solids.fronts`), and with `mesh tiles skipped` as V43. Otherwise it passes iff the
+ * V45 house fronts, from the counts. OK with `mesh tiles skipped` as V43. The houses the solids hold
+ * with a record, with a front or as today, must be as many as the locked fronts have records for
+ * (`fronts.records`); with none of either it is OK with `no house fronts`. Otherwise it passes iff the
  * zoom 15 tiles' fronts, as `FrontChecks` (front-tile-checks.ts) reads them back, have no fault
  * (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `over_limit`, `mismatched`,
  * `lots_missing`), the houses it saw (`.houses`) are all those with a front, and no house's front
@@ -1169,8 +1170,20 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
  */
 export function checkV45(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
   if (c['mesh_tiles.skipped'] === 1) return { id: 'V45', ok: true, detail: 'mesh tiles skipped' };
-  if (c['solids.fronts'] === undefined) return { id: 'V45', ok: true, detail: 'no house fronts' };
   const n = (k: string) => c[k] ?? 0;
+  const FALLBACK = 'solids.fronts.fallback.';
+  const fallbacks = Object.keys(c).filter((k) => k.startsWith(FALLBACK) && c[k] > 0);
+  const kept = fallbacks.reduce((sum, k) => sum + c[k], 0);
+  const drawn = n('solids.fronts');
+  const recorded = c['fronts.records'];
+  // rows that `solids` lost would otherwise pass as houses that never had a record
+  const lost =
+    recorded !== undefined && recorded !== drawn + kept
+      ? `houses in the solids ${drawn + kept} (${drawn} with a front, ${kept} as today), ` +
+        `not the ${recorded} with a record`
+      : null;
+  if (c['solids.fronts'] === undefined)
+    return { id: 'V45', ok: lost === null, detail: lost ?? 'no house fronts' };
   const { heldOutTypePct, mixPoints } = FRONTS.bars;
   const zero: [string, string][] = [
     ['mesh_tiles.fronts.open', 'house pieces that do not close'],
@@ -1183,22 +1196,21 @@ export function checkV45(c: Record<string, number>, tilesSkipped: boolean): Inva
   const [guessed, mix] = [c['fronts.held_out_type_pct'], c['fronts.worst_mix_points']];
   const isLive = guessed !== undefined || mix !== undefined;
   const needed = tilesSkipped ? [] : [...zero.map(([k]) => k), 'mesh_tiles.fronts.houses'];
+  needed.push('fronts.records');
   if (isLive) needed.push('fronts.held_out_type_pct', 'fronts.worst_mix_points');
   const problems = needed.filter((k) => c[k] === undefined).map((k) => `${k} not measured`);
   for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
   const seen = c['mesh_tiles.fronts.houses'];
   if (seen !== undefined && seen !== n('solids.fronts'))
     problems.push(`houses with a front in the zoom 15 tiles ${seen}, not ${n('solids.fronts')}`);
+  if (lost) problems.push(lost);
   const failed = n('solids.fronts.fallback.failed');
   if (failed !== 0) problems.push(`houses whose front failed ${failed}`);
   if (guessed !== undefined && guessed < heldOutTypePct)
     problems.push(`types guessed right ${guessed}%, under ${heldOutTypePct}%`);
   if (mix !== undefined && mix > mixPoints)
     problems.push(`a type's share ${mix} points off, over ${mixPoints}`);
-  const FALLBACK = 'solids.fronts.fallback.';
-  const asToday = Object.keys(c)
-    .filter((k) => k.startsWith(FALLBACK) && c[k] > 0)
-    .map((k) => `${k.slice(FALLBACK.length)} ${c[k]}`);
+  const asToday = fallbacks.map((k) => `${k.slice(FALLBACK.length)} ${c[k]}`);
   const summary =
     `houses with a front ${n('solids.fronts')} (read ${n('solids.fronts.read')}, ` +
     `guessed ${n('solids.fronts.guessed')}), in ${n('mesh_tiles.fronts.pieces')} pieces; ` +

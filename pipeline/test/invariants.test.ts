@@ -1690,6 +1690,7 @@ describe('V45 house fronts', () => {
     'mesh_tiles.fronts.bodies_emptied': 5,
     'mesh_tiles.fronts.not_polygons': 0,
     'mesh_tiles.fronts.triangles': 14000000,
+    'fronts.records': 91200,
     'fronts.held_out_type_pct': 57.2,
     'fronts.worst_mix_points': 1.6
   };
@@ -1733,13 +1734,33 @@ describe('V45 house fronts', () => {
       89999,
       'houses with a front in the zoom 15 tiles 89999, not 90000'
     ],
-    ['solids.fronts.fallback.failed', 1, 'houses whose front failed 1'],
+    [
+      'fronts.records',
+      91201,
+      'houses in the solids 91200 (90000 with a front, 1200 as today), not the 91201 with a record'
+    ],
     ['fronts.held_out_type_pct', 54.99, 'types guessed right 54.99%, under 55%'],
     ['fronts.worst_mix_points', 5.01, "a type's share 5.01 points off, over 5"]
   ])('V45 fails on %s %d', (key, value, problem) => {
     const r = checkV45({ ...passing, [key]: value }, false);
     expect(r).toMatchObject({ id: 'V45', ok: false });
     expect(r.detail.startsWith(`${problem}; houses with a front`), r.detail).toBe(true);
+  });
+
+  it('V45 fails on a failed front, which is still a house of the solids', () => {
+    const failed = { 'solids.fronts.fallback.failed': 1, 'fronts.records': 91201 };
+    const r = checkV45({ ...passing, ...failed }, false);
+    expect(r.ok).toBe(false);
+    expect(r.detail).toMatch(/^houses whose front failed 1; houses with a front/);
+  });
+
+  it('V45 fails when the solids lost every house with a record', () => {
+    expect(checkV45({ 'fronts.records': 7 }, false)).toEqual({
+      id: 'V45',
+      ok: false,
+      detail: 'houses in the solids 0 (0 with a front, 0 as today), not the 7 with a record'
+    });
+    expect(checkV45({ 'fronts.records': 0 }, false).ok).toBe(true);
   });
 
   it('V45 passes at each bound', () => {
@@ -1752,6 +1773,11 @@ describe('V45 house fronts', () => {
     expect(checkV45(half, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('fronts.worst_mix_points not measured')
+    });
+    const { 'fronts.records': _records, ...uncounted } = ofFixture;
+    expect(checkV45(uncounted, false)).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining('fronts.records not measured')
     });
     const { 'mesh_tiles.fronts.houses': _houses, ...unseen } = ofFixture;
     expect(checkV45(unseen, false)).toMatchObject({
