@@ -397,6 +397,18 @@ describe('createFrontBuilder', () => {
     for (const piece of got.pieces.values()) expect(solidEdgeUse(wholeOf(piece)).open).toBe(0);
   });
 
+  it('gives a piece with nothing to draw today no front, but the lot beside it', () => {
+    const whole = built(house([6.6, 1]));
+    expect(whole.pieces.get('B')!.front.indices.length).toBeGreaterThan(0);
+    const h = house([6.6, 1]);
+    const none = { fallback: 'collapsed' as const, mesh: { ...h.pieces[1].mesh, ...NO_TRIANGLES } };
+    h.pieces[1] = { ...h.pieces[1], ...none, mesh: { ...none.mesh, zDm: new Uint16Array() } };
+    const got = built(h);
+    expect(got.pieces.get('B')!.front.indices).toHaveLength(0);
+    const us = placesOf(h, got.pieces.get('A')!).map(([u]) => u);
+    expect(Math.max(...us)).toBeGreaterThan(7.4);
+  });
+
   describe('where the wall lies back from the front line', () => {
     /** The house with its street wall `depthM` back between two places along the front. */
     const notched = (from: number, to: number, depthM: number): House => {

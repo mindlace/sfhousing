@@ -650,7 +650,8 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         ];
         return { ring: inSteps(ring, frames[k]), depthM };
       });
-      const onLots = pieces.filter((p) => p.parcelId !== null);
+      // no tile draws a piece that has no shape today, so its lot's share goes to the next lot
+      const onLots = pieces.filter((p) => p.parcelId !== null && p.mesh.indices.length > 0);
       let regions: Map<string, Ring[]> | null = null;
       if (onLots.length > 1) {
         const missing = onLots.find((p) => !lots.has(p.parcelId!));
@@ -664,8 +665,9 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       /** The part of the fronts, or of what is behind them, that goes to a piece; null for none. */
       const shareOf = (p: ArtifactPiece, all: Manifold | null): Manifold | null => {
         if (!all) return null;
-        if (p.parcelId === null) return onLots.length || p !== pieces[0] ? null : all;
-        if (!regions) return all;
+        if (p.parcelId === null)
+          return onLots.length || p !== pieces.find((q) => q.mesh.indices.length) ? null : all;
+        if (!regions) return p === onLots[0] ? all : null;
         const rings = (regions.get(p.parcelId) ?? []).map((ring) =>
           ring.map(([x, y]): Pt => [x * l.stepM, y * l.stepM])
         );
@@ -677,27 +679,24 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       const built = new Map<string, PieceWithFront>();
       for (const p of pieces) {
         const [share, fill] = [allAdd, allFill].map((all) => shareOf(p, all));
-        if (p.mesh.indices.length === 0 && !share) {
+        if (p.mesh.indices.length === 0) {
           built.set(pieceKey(p), { body: p.mesh, front: EMPTY_FRONT() });
           continue;
         }
-        let whole = share;
-        if (p.mesh.indices.length) {
-          let body = solidFrom(todaySource(p.mesh, l));
-          // a piece drawn as its boxes is several solids in one another
-          if (p.fallback) body = keep(wasm.Manifold.union(body.decompose().map(keep)));
-          if (fill) body = keep(body.add(fill));
-          const less = keep(body.subtract(allOff));
-          const isApart = !share && !fill && Math.abs(less.volume() - body.volume()) < 1e-6;
-          if (isApart) {
-            built.set(pieceKey(p), { body: p.mesh, front: EMPTY_FRONT() });
-            continue;
-          }
-          whole = share ? keep(less.add(share)) : less;
+        let body = solidFrom(todaySource(p.mesh, l));
+        // a piece drawn as its boxes is several solids in one another
+        if (p.fallback) body = keep(wasm.Manifold.union(body.decompose().map(keep)));
+        if (fill) body = keep(body.add(fill));
+        const less = keep(body.subtract(allOff));
+        const isApart = !share && !fill && Math.abs(less.volume() - body.volume()) < 1e-6;
+        if (isApart) {
+          built.set(pieceKey(p), { body: p.mesh, front: EMPTY_FRONT() });
+          continue;
         }
-        if (whole!.status() !== 'NoError') return fallbackOf('cut', String(whole!.status()));
+        const whole = share ? keep(less.add(share)) : less;
+        if (whole.status() !== 'NoError') return fallbackOf('cut', String(whole.status()));
         const made = rounded(
-          keep(whole!.simplify(FRONT_KIT.join.simplifyM)).getMesh64(),
+          keep(whole.simplify(FRONT_KIT.join.simplifyM)).getMesh64(),
           sources,
           l,
           topM
