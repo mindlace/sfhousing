@@ -220,7 +220,7 @@ What `checks` and `upload` refuse is in [Finishing a branch](#finishing-a-branch
 
 - on a branch that changes the keys, the guards or the reuse code (`pipeline/groups/`, `pipeline/lib/{group-key,import-closure,declared-lock,file-reads,repository-paths}.ts`, `pipeline/steps/build.ts`);
 - after an upgrade of a package that shapes data, such as DuckDB, or of Node: neither is in a key, so no key moves and the old files would go on being used;
-- before each production release ([deploy.md](deploy.md), "Release flow").
+- before each production release, as `--compare <v>` with the version to be released ([deploy.md](deploy.md), "Release flow").
 
 `--fresh --compare <v>` compares with the published version `<v>`, by the addresses in its manifest. It is the form for a branch that moves a key and should not change a file, since nothing has the new key yet: give `main`'s version. A manifest has no counts, warnings or checks and does not name the record check's files, so those are not compared.
 
