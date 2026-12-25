@@ -91,10 +91,11 @@ export function isTowerOnNoLot(solidPieces: string): string {
  *   boxes work (same input bytes and tippecanoe arguments).
  * - With `split`: three tippecanoe runs joined by tile-join. buildings.geojsonseq holds
  *   low_export below the split, z12–13 (a parts building as its render boxes, every other
- *   building as buildings_export; tippecanoe minzoom/maxzoom per feature, today's four properties), less
- *   the towers' parts on no lot when `solidPieces`, the solids artifact's pieces.parquet, is
- *   given (`isTowerOnNoLot`; the solids need the boxes, so never without `split`),
- *   tiled twice: z12 under MAX_TILE_BYTES, z13 up to the split under SPLIT_MAX_TILE_BYTES.
+ *   building as buildings_export; tippecanoe minzoom/maxzoom per feature, today's four
+ *   properties), less the towers' parts on no lot when `solidPieces`, the solids artifact's
+ *   pieces.parquet, is given (`isTowerOnNoLot`; the solids need the boxes, so never without
+ *   `split`), tiled twice: z12 under MAX_TILE_BYTES, z13 up to the split under
+ *   SPLIT_MAX_TILE_BYTES.
  *   boxes.geojsonseq holds render_export from the split (`splitZoom`, default `BOXES.splitZoom`)
  *   to z15, which adds `src`, `groundM` and `groundMinM` (each left out when null), tiled under
  *   `maxTileBytes` (default SPLIT_MAX_TILE_BYTES). Returns how many z14+ tiles the runs reported
