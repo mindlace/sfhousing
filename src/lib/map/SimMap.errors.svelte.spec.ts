@@ -670,7 +670,7 @@ describe('SimMap goes flat when the ground fails', () => {
       return m;
     }
 
-    it('decks.bin fails after its retries: the bridge is on the ground, one warning, hills up', async () => {
+    it('decks.bin still fails when asked again: the bridge is on the ground, one warning, hills up', async () => {
       const warn = warnings();
       flags.decksWithheld = true;
       const { handle, map } = await ready(over());
