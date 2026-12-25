@@ -154,6 +154,7 @@ async function houseOnSlope(o: {
     addresses: new Map(),
     readCnn: null,
     inOtherLot: () => false,
+    inOtherBuilding: () => false,
     groundAt: (p) => groundAt(slope, ...lngLatOf(p))
   });
   const toGrid = (r: Ring): Ring => r.map((p) => lngLatToGrid(...lngLatOf(p)));

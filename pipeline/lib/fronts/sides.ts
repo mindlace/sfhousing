@@ -67,17 +67,20 @@ export class StreetsByFace {
     return this.nearest(mid, outward, maxM, minCos)?.street ?? null;
   }
 
-  /** That street and how far off its centreline is. */
+  /**
+   * That street, how far off its centreline is at its nearest, and how far straight out: as far as
+   * the nearest point is where that is the line's end.
+   */
   nearest(
     mid: Pt,
     outward: Pt,
     maxM: number,
     minCos: number
-  ): { street: Street; far: number } | null {
+  ): { street: Street; far: number; aheadM: number } | null {
     const [mx, my] = mid;
     const length = Math.hypot(outward[0], outward[1]);
     if (!(length > 0)) return null;
-    let best: { street: Street; far: number } | null = null;
+    let best: { street: Street; far: number; aheadM: number } | null = null;
     eachCell(mx - maxM, my - maxM, mx + maxM, my + maxM, (key) => {
       for (const { street, a, b } of this.cells.get(key) ?? []) {
         const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
@@ -91,7 +94,8 @@ export class StreetsByFace {
         // Two segments that share an end are equally near at it: the lower CNN, so runs repeat.
         const nearer =
           !best || far < best.far || (far === best.far && street.cnn < best.street.cnn);
-        if (nearer) best = { street, far };
+        const isEnd = t !== along || far < 1e-9;
+        if (nearer) best = { street, far, aheadM: isEnd ? ahead : far ** 2 / ahead };
       }
     });
     return best;
@@ -321,8 +325,8 @@ function openSides(outline: Ring, streets: StreetsByFace): OpenSide[] {
  * street can change its name in front of a building, so parallel sides are also on one street when
  * either faces the other's; at a sharp corner that says nothing, as each can see both streets.
  */
-function frontagesOf(sides: OpenSide[]): OpenSide[][] {
-  const out: OpenSide[][] = [];
+function frontagesOf<S extends OpenSide>(sides: S[]): S[][] {
+  const out: S[][] = [];
   for (const side of sides) {
     const same = (o: OpenSide): boolean => {
       const cos = dot(o.out, side.out);
@@ -343,11 +347,11 @@ const lengthOf = (s: OpenSide): number => s.u1 - s.u0;
  * The main side: on the street that was read, else the one with most addresses, else the shortest;
  * of several on that street, the longest.
  */
-function mainOf(
-  sides: OpenSide[],
+function mainOf<S extends OpenSide>(
+  sides: S[],
   isOn: (s: OpenSide, cnn: string) => boolean,
   read: string | null
-) {
+): S {
   let left = frontagesOf(sides);
   const readOnes = left.filter((f) => read !== null && f.some((s) => isOn(s, read)));
   if (readOnes.length > 0) left = readOnes;
@@ -357,6 +361,25 @@ function mainOf(
   const wide = (f: OpenSide[]): number => cm(f.reduce((sum, s) => sum + lengthOf(s), 0));
   const front = left.reduce((best, f) => (wide(f) < wide(best) ? f : best));
   return front.reduce((best, s) => (cm(lengthOf(s)) > cm(lengthOf(best)) ? s : best));
+}
+
+/** The main one of these sides, once each has its addresses. */
+function chosenOf<S extends OpenSide>(
+  sides: S[],
+  i: { streets: StreetsByFace; addresses: ReadonlyMap<string, number>; readCnn: string | null }
+): S {
+  // A street's number changes at each crossing, and an address or a photo near one can carry the
+  // next segment's: the same name counts as the same street.
+  const isOwn = (s: OpenSide, cnn: string): boolean =>
+    s.cnn === cnn || (s.street !== '' && i.streets.nameOf(cnn) === s.street);
+  // A street that is some side's own is that side's alone, whatever else a long line also faces.
+  const isOn = (s: OpenSide, cnn: string): boolean =>
+    sides.some((o) => isOwn(o, cnn)) ? isOwn(s, cnn) : s.faced.has(cnn);
+  for (const s of sides) {
+    s.addresses = 0;
+    for (const [cnn, n] of i.addresses) if (isOn(s, cnn)) s.addresses += n;
+  }
+  return mainOf(sides, isOn, i.readCnn);
 }
 
 /** Lots this close together have no land between them. */
@@ -380,37 +403,51 @@ function landAhead(lots: Ring[][], f: Frame, from: Pt): number | null {
   return end;
 }
 
-/**
- * A side's least distance to its lots' street line, and two points a step: `pavement`, 1 m past the
- * least, where the levels are read, and `beyond`, 1 m past the step's own line, which tells whose
- * land the side looks over. Where the lot runs on over its street, as one lot of a whole district
- * does, the land ends before the street: the points stay `streetHalfM` from its centreline, and
- * those of a wall less than 1 m further off than that lie 1 m from the wall. `isAllPrivate` holds
- * the land to that also where the lot ends between there and the centreline.
- */
-function pavementOf(
+/** Where a side's land ends: the least distance to that, and a point past it a step. */
+interface Land {
+  leastM: number;
+  /** 1 m past the end of the step's own land: whose ground the side looks over. */
+  beyond: Pt[];
+}
+interface SideOnLand extends OpenSide {
+  /** As the lots have it, whatever street they run over. */
+  whole: Land;
+  /**
+   * The same, but where the lot runs on over its street, as one lot of a whole district does, the
+   * land ends before it: a point 1 m past the end stays `streetHalfM` from the centreline, or lies
+   * 1 m from a wall that is nearer than that.
+   */
+  beforeStreet: Land;
+}
+
+/** @param isAllPrivate ends the land before the street also where the lot ends between the two */
+function onLand(
   s: OpenSide,
   lots: Ring[][],
   streets: StreetsByFace,
   isAllPrivate: boolean
-): { toLotLineM: number; pavement: Pt[]; beyond: Pt[] } {
+): SideOnLand {
   const lengthM = lengthOf(s);
   const steps = stepsOf(lengthM);
   // Just inside the ends, where the way out would run along the lot's own side line.
-  const land = steps.map((u) => {
-    const from = place(s, s.u0 + Math.min(Math.max(u, LOT_GAP_M), lengthM - LOT_GAP_M), s.v);
-    const ahead = landAhead(lots, s, from);
-    const far = streets.nearest(from, s.out, streetM, facingCos)?.far;
-    if (ahead === null || far === undefined || (!isAllPrivate && ahead <= far)) return ahead;
-    return Math.min(ahead, Math.max(0, far - second.streetHalfM - 1));
-  });
-  const known = land.filter((d) => d !== null);
-  const toLotLineM = known.length > 0 ? Math.max(0, Math.min(...known)) : 0;
-  return {
-    toLotLineM,
-    pavement: steps.map((u) => place(s, s.u0 + u, s.v + toLotLineM + 1)),
-    beyond: steps.map((u, k) => place(s, s.u0 + u, s.v + Math.max(0, land[k] ?? toLotLineM) + 1))
+  const froms = steps.map((u) =>
+    place(s, s.u0 + Math.min(Math.max(u, LOT_GAP_M), lengthM - LOT_GAP_M), s.v)
+  );
+  const ends = froms.map((from) => landAhead(lots, s, from));
+  const landOf = (endsM: (number | null)[]): Land => {
+    const known = endsM.filter((d) => d !== null);
+    const leastM = known.length > 0 ? Math.max(0, Math.min(...known)) : 0;
+    const beyond = steps.map((u, k) =>
+      place(s, s.u0 + u, s.v + Math.max(0, endsM[k] ?? leastM) + 1)
+    );
+    return { leastM, beyond };
   };
+  const capped = ends.map((endM, k) => {
+    const street = streets.nearest(froms[k], s.out, streetM, facingCos);
+    if (endM === null || !street || (!isAllPrivate && endM <= street.aheadM)) return endM;
+    return Math.min(endM, Math.max(0, street.far - second.streetHalfM - 1));
+  });
+  return { ...s, whole: landOf(ends), beforeStreet: landOf(capped) };
 }
 
 /**
@@ -419,12 +456,19 @@ function pavementOf(
  * (the party wall of the house next to a corner house) is no side: more than half of the points
  * 1 m past its lot line lie in that lot.
  *
+ * The sides are found and the main one chosen on the lots as they are, whatever street they run
+ * over. Only where the main side's lot line is out of reach of a street, as on the one lot of a
+ * district, are they chosen again on the land before the street, and there a side with another
+ * building before most of it is none, as long as one is left.
+ *
  * @param i.footprint the outer ring first, then any holes, which face no street
  * @param i.lots the lots the building stands on, each an outer ring and its holes
  * @param i.addresses its lots' addresses by street (CNN), as `addressesByLot` counts them
  * @param i.readCnn the street its reading is of
- * @param i.landEndsAtStreet the lot may run over the street it faces, as with a private one
+ * @param i.landEndsAtStreet the lot may run over the street it faces, as with a private one: the
+ *   sides are then chosen on the land before the street at once
  * @param i.inOtherLot whether a point is on a lot that is not the building's (`LotsByPlace`)
+ * @param i.inOtherBuilding the same of another building's footprint
  */
 export function streetSides(i: {
   bid: string;
@@ -435,22 +479,31 @@ export function streetSides(i: {
   readCnn: string | null;
   landEndsAtStreet?: boolean;
   inOtherLot(p: Pt): boolean;
+  inOtherBuilding(p: Pt): boolean;
   groundAt(p: Pt): number;
 }): StreetSide[] {
-  const sides = openSides(i.footprint[0] ?? [], i.streets)
-    .map((s) => ({ ...s, ...pavementOf(s, i.lots, i.streets, i.landEndsAtStreet === true) }))
-    .filter((s) => 2 * s.beyond.filter((p) => i.inOtherLot(p)).length <= s.beyond.length);
+  const isAllPrivate = i.landEndsAtStreet === true;
+  const all = openSides(i.footprint[0] ?? [], i.streets).map((s) =>
+    onLand(s, i.lots, i.streets, isAllPrivate)
+  );
+  const isFree = ({ beyond }: Land): boolean =>
+    2 * beyond.filter((p) => i.inOtherLot(p)).length <= beyond.length;
+  // Asked each metre from 1 m out, past a neighbour's eave, to the pavement.
+  const isBehind = (s: SideOnLand): boolean => {
+    const steps = stepsOf(lengthOf(s));
+    const outs = Array.from({ length: Math.floor(s.beforeStreet.leastM) + 1 }, (_, k) => k + 1);
+    const hidden = steps.filter((u) =>
+      outs.some((v) => i.inOtherBuilding(place(s, s.u0 + u, s.v + v)))
+    );
+    return 2 * hidden.length > steps.length;
+  };
+  let sides = all.filter((s) => isFree(isAllPrivate ? s.beforeStreet : s.whole));
   if (sides.length === 0) return [];
-  // A street's number changes at each crossing, and an address or a photo near one can carry the
-  // next segment's: the same name counts as the same street.
-  const isOwn = (s: OpenSide, cnn: string): boolean =>
-    s.cnn === cnn || (s.street !== '' && i.streets.nameOf(cnn) === s.street);
-  // A street that is some side's own is that side's alone, whatever else a long line also faces.
-  const isOn = (s: OpenSide, cnn: string): boolean =>
-    sides.some((o) => isOwn(o, cnn)) ? isOwn(s, cnn) : s.faced.has(cnn);
-  for (const s of sides) for (const [cnn, n] of i.addresses) if (isOn(s, cnn)) s.addresses += n;
-
-  const main = mainOf(sides, isOn, i.readCnn);
+  let main = chosenOf(sides, i);
+  if (!isAllPrivate && main.whole.leastM > streetM) {
+    const before = all.filter((s) => isFree(s.beforeStreet) && !isBehind(s));
+    if (before.length > 0) [sides, main] = [before, chosenOf(before, i)];
+  }
   const oppositeCos = Math.cos((oppositeDeg * Math.PI) / 180);
   const roleOf = (s: OpenSide): StreetSide['role'] =>
     s === main ? 'main' : dot(s.out, main.out) < oppositeCos ? 'other' : 'corner';
@@ -470,8 +523,10 @@ export function streetSides(i: {
       strayM: s.strayM,
       addresses: s.addresses,
       role,
-      toLotLineM: s.toLotLineM,
-      pavementM: s.pavement.map((p) => i.groundAt(p))
+      toLotLineM: s.beforeStreet.leastM,
+      pavementM: stepsOf(lengthOf(s)).map((u) =>
+        i.groundAt(place(s, s.u0 + u, s.v + s.beforeStreet.leastM + 1))
+      )
     }));
 }
 

@@ -130,6 +130,22 @@ describe('citySides, the second try', () => {
     expect(run({ buildings: [cottage, tower], lots, privateStreets: [LANE] }).faces).toEqual([]);
   });
 
+  it('leaves the houses of a private lane their fronts beside one whose lot runs over a street', () => {
+    // The lot of a new block holds the lane and runs over Front St, onto the lot of the other side.
+    // `back` looks at Front St over it, 24 m out: capped before the street its land would be free,
+    // and a front of the first try would take the whole lot from the lane's houses.
+    const lots = { h: box(-100, -20, 100, 300), across: box(-100, -60, 100, -20) };
+    const lane = building('lane', box(0, 21, 8, 32), 'h');
+    const back = building('back', box(20, 14, 28, 25), 'h');
+    const got = run({ buildings: [lane, back], lots, privateStreets: [LANE] });
+    expect(got.faces.filter(([, role]) => role === 'main')).toContainEqual([
+      'lane',
+      'main',
+      'PRIVATE LN'
+    ]);
+    expect([...got.second]).toEqual(['lane', 'back']);
+  });
+
   it('gives two buildings with no side on one lot a front each, in either order', () => {
     const lots = { s: strip.s, h: box(0, 6, 20, 40) };
     const second = building('second', box(10, 8, 18, 20), 'h');

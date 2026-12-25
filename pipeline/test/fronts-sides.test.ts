@@ -60,6 +60,7 @@ function sides(
     addresses: new Map(),
     readCnn: null,
     inOtherLot: () => false,
+    inOtherBuilding: () => false,
     groundAt: () => 0,
     ...rest
   });
@@ -312,6 +313,84 @@ describe('streetSides on a lot that runs on over its street', () => {
   it('leaves a lot that ends short of the centreline as it is', () => {
     const got = sides(box(0, 0, 8, 20), { lots: [[box(0, -9, 8, 30)]] });
     expect(got[0].toLotLineM).toBeCloseTo(9);
+  });
+});
+
+describe('streetSides on a lot that covers the streets of two rows', () => {
+  // One loop of a street before the house and behind it: Front St at y = -10 and, 25 m from its
+  // back wall, the far leg at y = 45. The back wall, 6 m, is the shorter.
+  const LOOP: Street[] = [
+    { ...FRONT, cnn: '400', name: 'LOOP ST' },
+    { ...BACK, cnn: '401', name: 'LOOP ST' }
+  ];
+  const HOUSE: Ring = [
+    [0, 0],
+    [8, 0],
+    [8, 14],
+    [7, 14],
+    [7, 20],
+    [1, 20],
+    [1, 14],
+    [0, 14]
+  ];
+  // Its lot ends 2 m before the front, and runs on past the far leg to another row's lot.
+  const row = {
+    on: LOOP,
+    lots: [[box(-50, -2, 50, 60)]],
+    inOtherLot: ([, y]: Pt) => y > 60
+  };
+
+  it('finds the sides and the front the lots give, whatever the street before them', () => {
+    const got = sides(HOUSE, row);
+    expect(got.map((s) => [s.role, s.cnn, s.toLotLineM])).toEqual([['main', '400', 2]]);
+  });
+
+  it('chooses again before the streets where the lot line is out of reach', () => {
+    // The lots of the district end 90 m before the front, where another lot is; 60 m behind the
+    // back is none. The addresses are on the street of the front.
+    const district = {
+      on: [FRONT, BACK],
+      lots: [[box(-500, -90, 500, 80)]],
+      addresses: new Map([['100', 2]]),
+      inOtherLot: ([, y]: Pt) => y < -90
+    };
+    const got = sides(HOUSE, district);
+    expect(got.map((s) => [s.role, s.street])).toEqual([
+      ['main', 'FRONT ST'],
+      ['other', 'BACK ST']
+    ]);
+    expect(got.map((s) => s.toLotLineM)).toEqual([6, 21]);
+  });
+
+  it('takes no side there with another building before it, unless it is the only one', () => {
+    const district = { on: [FRONT, BACK], lots: [[box(-500, -90, 500, 80)]] };
+    // the row behind stands 8 to 18 m from the back wall
+    const inOtherBuilding = ([, y]: Pt) => y > 28 && y < 38;
+    const over = { ...district, addresses: new Map([['300', 2]]), inOtherBuilding };
+    expect(sides(HOUSE, over).map((s) => [s.role, s.street])).toEqual([['main', 'FRONT ST']]);
+    const only = sides(HOUSE, { ...over, on: [BACK] });
+    expect(only.map((s) => [s.role, s.street])).toEqual([['main', 'BACK ST']]);
+    // within reach of the lot line it says nothing: only the lots do
+    const near = { ...over, lots: [[box(-500, -5, 500, 25)]] };
+    expect(sides(HOUSE, near).map((s) => s.street)).toEqual(['BACK ST', 'FRONT ST']);
+  });
+
+  it('holds a lot to a slanted street by the way straight out', () => {
+    // 45 degrees: 10 m straight out from the middle of the wall, 7.07 m to its nearest point
+    const slanted: Street = {
+      cnn: '100',
+      name: 'FRONT ST',
+      line: [
+        [-96, 90],
+        [104, -110]
+      ]
+    };
+    const wall = box(3.5, 0, 6.5, 20);
+    // at x = 6.5 the street is 12.5 m out, at 3.5 it is 9.5 m, and 6.7 m to the nearest point
+    const got = (endsM: number) =>
+      sides(wall, { on: [slanted], lots: [[box(0, -endsM, 8, 30)]] }).find((s) => s.a[1] === 0)!;
+    expect(got(9).toLotLineM).toBeCloseTo(9);
+    expect(got(20).toLotLineM).toBeLessThan(4);
   });
 });
 

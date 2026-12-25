@@ -16,6 +16,8 @@ Every house gets one small record of its street front: the type, the floors, the
 
 Centrelines are the ones the building boxes use: no freeways, private streets or park paths. A side is dropped when, at more than half of its steps, the point 1 m past the lot line there lies on another lot.
 
+The sides and the main one among them are chosen on the lots as they are mapped; the end before the street is only for `toLotLineM` and the levels. In a development whose one lot covers its streets, a back wall would otherwise look over free ground of its own lot and could become the front. The one exception is a main side whose lot line is over 30 m (`streetM`) away, as on Treasure Island: its sides are chosen again on the land that ends before the street, and there one with another building before more than half of it is dropped, as long as another is left. A building that has no side on the lots as mapped gets none this way.
+
 **The second try.** `citySides` (`city.ts`) runs `streetSides` for every building, then tries again for a building of at least 40 m² that has no side, when no other building on its lots has one or is a tower. This time:
 
 - private streets count (`src_streets` layer `PRIVATE`);
@@ -166,7 +168,7 @@ An error after which the library cannot be trusted (`isTrap`: a trap, or a stack
 
 ## Pictures
 
-`npx tsx scripts/front-views.ts <read version> <guessed version> --out <dir> [--only <street,…>]` takes the pictures from which the look of the fronts is judged, as `tower-views.ts` does for the towers. Both datasets must be in local R2; it builds the app with `VITE_E2E=1` and serves on port 4174. `--only` takes a street's name, or the block of a name that ends in one (`waller,0928`), and leaves the other streets' pictures as they are.
+`npx tsx scripts/front-views.ts <read version> <guessed version> --out <dir> [--only <street,…>]` takes the pictures from which the look of the fronts is judged, as `tower-views.ts` does for the towers. Both datasets must be in local R2; it builds the app with `VITE_E2E=1` and serves on port 4174. `--only` takes a street's name, or the block of a name that ends in one (`waller,0928`), and leaves the other streets' pictures as they are; the page leaves out what was never taken.
 
 - `FRONT_STREETS` are the twelve streets of the design's trial. The readings hold no house of eight of them, so there both pictures are guesses. `READ_BLOCKS` are four blocks of the same streets where most houses were read. Each part of the page says how many were.
 - Each street is seen at zoom 15.5, 17 and 18 in both themes, the dataset as it is beside the one with the readings hidden, and once more at zoom 14.4 and 15.1, on either side of the change from zoom 14's tiles to zoom 15's.

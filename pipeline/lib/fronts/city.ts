@@ -4,13 +4,7 @@ import { FRONTS } from '../../fronts-config.js';
 import { area, type Ring } from '../../geom.js';
 import type { Pt } from '../../../src/lib/solids/rings.js';
 import type { Reading } from './readings.js';
-import {
-  StreetsByFace,
-  streetSides,
-  type LotsByPlace,
-  type Street,
-  type StreetSide
-} from './sides.js';
+import { LotsByPlace, StreetsByFace, streetSides, type Street, type StreetSide } from './sides.js';
 
 export interface PlacedBuilding {
   bid: string;
@@ -45,6 +39,8 @@ export function citySides(i: {
   readings: ReadonlyMap<string, Pick<Reading, 'cnn'>>;
   groundAt(p: Pt): number;
 }): { sides: StreetSide[]; second: Set<string> } {
+  // by place as the lots are, each building its own
+  const buildings = new LotsByPlace(i.buildings.map((b) => ({ lot: b.bid, rings: b.footprint })));
   const sidesOf = (
     b: PlacedBuilding,
     streets: StreetsByFace,
@@ -64,6 +60,7 @@ export function citySides(i: {
       readCnn: b.lots.map((lot) => i.readings.get(lot)?.cnn).find((cnn) => cnn) ?? null,
       landEndsAtStreet: again,
       inOtherLot: land.inOtherLot(b.lots),
+      inOtherBuilding: buildings.inOtherLot([b.bid]),
       groundAt: (p) => i.groundAt(p)
     });
   };
