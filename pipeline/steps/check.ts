@@ -1211,8 +1211,8 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
  * for (`fronts.records`): fewer where `solids` lost rows, or where a tower added since the fronts
  * were read still has one. With none of either it is OK with `no house fronts`. Otherwise it
  * passes iff the zoom 15 tiles' fronts, as `FrontChecks` (front-tile-checks.ts) reads them back,
- * have no fault (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `over_limit`,
- * `mismatched`, `lots_missing`), the houses it saw (`.houses`) are all those with a front, and no
+ * have no fault (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `bare`,
+ * `over_limit`, `mismatched`, `lots_missing`), the houses it saw (`.houses`) are all those with a front, and no
  * house's front failed with an error (`solids.fronts.fallback.failed`). A house that keeps today's
  * shape for any other reason is quoted, never a failure. What the tiles drop for having no area is
  * quoted too. A live build must also have guessed at least FRONTS.bars' share of hidden types right
@@ -1241,6 +1241,7 @@ export function checkV46(c: Record<string, number>, tilesSkipped: boolean): Inva
     ['mesh_tiles.fronts.open', 'house pieces that do not close'],
     ['mesh_tiles.fronts.off_pavement', 'doors, garages and stairs off the pavement'],
     ['mesh_tiles.fronts.in_neighbour', "fronts in a neighbour's building"],
+    ['mesh_tiles.fronts.bare', 'fronts with no house behind them'],
     ['mesh_tiles.fronts.over_limit', `fronts over ${FRONT_KIT.join.mostTriangles} added triangles`],
     ['mesh_tiles.fronts.mismatched', 'fronts that differ from the artifact'],
     ['mesh_tiles.fronts.lots_missing', 'pieces whose lot no zoom 15 part holds']

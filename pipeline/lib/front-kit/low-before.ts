@@ -105,6 +105,8 @@ export function lowBefore(
   const isLow = (part: Ring[]): boolean => {
     const { heights, seenShare } = heightsOver(inCity(part), shift, mosaic);
     if (!heights.length || seenShare < sizes.seenShare) return false;
+    const [lower, middle, upper] = [0.25, 0.5, 0.75].map((share) => at(heights, share));
+    if (upper - lower <= sizes.room.flatM && middle > sizes.room.overM) return false;
     return at(heights, sizes.share) < Math.min(sizes.lowM, sizes.houseShare * houseM);
   };
   const low = before.filter(isLow);

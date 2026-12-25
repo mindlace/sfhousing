@@ -44,6 +44,8 @@ export interface FrontFaults {
   offPavement: number;
   /** Houses whose front stands in a neighbour's building. */
   inNeighbour: number;
+  /** Houses with a tall part of their front away from their body: a wall with no house behind it. */
+  bare: number;
   /** Houses whose front adds too many triangles. */
   overLimit: number;
   /**
@@ -332,6 +334,7 @@ export class FrontChecks {
     offPavement: 0,
     inNeighbour: 0,
     overLimit: 0,
+    bare: 0,
     mismatched: 0,
     lotsMissing: 0
   };
@@ -428,6 +431,8 @@ export class FrontChecks {
     const now = count(({ house }) => house.body.indices.length + house.front.indices.length);
     if ((now - count((p) => p.mesh.indices.length)) / 3 > join.mostTriangles) faults.overLimit++;
 
+    if (isBare(rows, stepM)) faults.bare++;
+
     const about = [rows[0].centreX, rows[0].centreY];
     const plan = planOf(
       rows.flatMap((p) => placesOf(p.house.front)),
@@ -445,6 +450,48 @@ export class FrontChecks {
     const clear = difference(outside, inflate(union(...theirs), -FRONT_KIT.join.roundingSteps));
     if ((area(outside) - area(clear)) * stepM ** 2 > join.inNeighbourM2) faults.inNeighbour++;
   }
+}
+
+/** The distance from a place to the segment between two others. */
+function toSegment([x, y]: Corner, [ax, ay]: Corner, [bx, by]: Corner): number {
+  const [east, south] = [bx - ax, by - ay];
+  const along = ((x - ax) * east + (y - ay) * south) / (east ** 2 + south ** 2 || 1);
+  const at = Math.min(1, Math.max(0, along));
+  return Math.hypot(x - ax - at * east, y - ay - at * south);
+}
+/** The same to a triangle on the ground; 0 over it. */
+function toTriangle(p: Corner, [a, b, c]: Corner[]): number {
+  const ways = [
+    [a, b],
+    [b, c],
+    [c, a]
+  ].map(([from, to]) => Math.sign(facingOf([from, to, p].map(([x, y]) => [x, y, 0]))[2]));
+  if (!ways.includes(1) || !ways.includes(-1)) return 0;
+  return Math.min(toSegment(p, a, b), toSegment(p, b, c), toSegment(p, c, a));
+}
+
+/**
+ * Whether what stands tall of a house's front, its stairs apart, has a corner or a middle too far from
+ * every triangle of its body. Not asked where the front took the whole body.
+ */
+function isBare(rows: readonly HouseRow[], stepM: number): boolean {
+  const { tallM, mostM } = FRONT_KIT.join.bare;
+  const body = rows.flatMap((p) => placesOf(p.house.body)).filter((t) => facingOf(t)[2] !== 0);
+  if (!body.length) return false;
+  const tall = rows.flatMap(({ house: { front } }) =>
+    placesOf(front).filter(
+      (corners, t) =>
+        front.faces[front.faceOf[front.indices[3 * t]]].kind !== FRONT_KIND.steps &&
+        corners.every(([, , up]) => up >= 10 * tallM) &&
+        facingOf(corners)[2] > 0
+    )
+  );
+  const centreOf = (corners: Corner[]): Corner => {
+    const [x, y, up] = [0, 1, 2].map((k) => corners.reduce((sum, c) => sum + c[k] / 3, 0));
+    return [x, y, up];
+  };
+  const places = tall.flatMap((corners) => [...corners, centreOf(corners)]);
+  return places.some((p) => body.every((t) => toTriangle(p, t) * stepM > mostM));
 }
 
 const stepMetres = ({ tileY }: ArtifactPieceRow): number =>

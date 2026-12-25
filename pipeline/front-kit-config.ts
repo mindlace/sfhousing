@@ -343,7 +343,8 @@ export const FRONT_KIT = {
    * further past the front's ends than `pastEndM`. It is a stair, a landing or a porch where
    * `share` of the LiDAR's cells there, `seenShare` of all at least, are under `lowM` and under
    * `houseShare` of the house's height behind the line. The body then gives its ground up, and
-   * `besideM` around it, to the kit's own stair and door.
+   * `besideM` around it, to the kit's own stair and door. Not where it is a room: the middle half
+   * of its cells within `room.flatM` of one height, and that over `room.overM`.
    */
   before: {
     fromM: 0.3,
@@ -351,10 +352,11 @@ export const FRONT_KIT = {
     leastM2: 1.5,
     pastEndM: 1,
     lowM: 3,
-    share: 0.75,
+    share: 0.5,
     houseShare: 0.5,
     seenShare: 0.4,
     besideM: 0.3,
+    room: { flatM: 0.5, overM: 2 },
     /** Where the house's height is read, behind the line. */
     houseM: [0.7, 3]
   },
@@ -368,6 +370,12 @@ export const FRONT_KIT = {
      * The most triangles the joined fronts may add to a house; the kit alone aims for `triangles`.
      */
     mostTriangles: 250,
+    /**
+     * What stands of a front over `tallM` above the base, its stairs apart, is within `mostM` of
+     * its house's body: the front is up to 1.25 m deep there and a bay about 1 m more. Further off
+     * it is a wall with no house behind it, as the builder and V46 both ask.
+     */
+    bare: { tallM: 3.5, mostM: 2.5 },
     /** The most square metres of a front, outside its own footprint, in a neighbour's building. */
     inNeighbourM2: 0.1,
     /**

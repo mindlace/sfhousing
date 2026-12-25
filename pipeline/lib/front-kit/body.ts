@@ -3,27 +3,51 @@
 import type { SolidMesh } from '../../../src/lib/solids/piece.js';
 import {
   area,
+  difference,
   inflate,
+  polygons,
   region,
   ringArea,
   union,
   type Pt,
   type Ring
 } from '../../../src/lib/solids/rings.js';
+import { earcutTriangles } from '../../../src/lib/solids/union-mesh.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
 import type { TodaysRoof } from './frame.js';
 import { overlap, type SideFrame } from './pavement.js';
 
 type Corner = readonly [u: number, v: number, z: number];
+type Roof = readonly [Corner, Corner, Corner];
 type Span = [from: number, to: number];
 
 const EPS = 1e-9;
 
+/** What is left of roofs beside some ground, in the side's (u, v). */
+function besideGround(roofs: readonly Roof[], ground: Ring[]): Roof[] {
+  const [us, vs] = [0, 1].map((k) => ground.flatMap((ring) => ring.map((p) => p[k])));
+  const isNear = (roof: Roof): boolean =>
+    [us, vs].every((of, k) => {
+      const own = roof.map((corner) => corner[k]);
+      return Math.min(...own) < Math.max(...of) && Math.max(...own) > Math.min(...of);
+    });
+  return roofs.flatMap((roof) => {
+    if (!isNear(roof)) return [roof];
+    const flat: Ring = roof.map(([u, v]) => [u, v]);
+    if (area(overlap([flat], ground)) < EPS) return [roof];
+    return polygons(difference([flat], ground)).flatMap((left) =>
+      earcutTriangles(left).flatMap((triangle): Roof[] => {
+        const turned = ringArea(triangle) < 0 ? [...triangle].reverse() : triangle;
+        if (ringArea(turned) <= EPS) return [];
+        const [a, b, c] = turned.map(([u, v]): Corner => [u, v, planeAt(roof, u, v)]);
+        return [[a, b, c]];
+      })
+    );
+  });
+}
+
 /** Every triangle of the pieces that faces up, metres. */
-function roofsOf(
-  frame: SideFrame,
-  meshes: readonly SolidMesh[]
-): (readonly [Corner, Corner, Corner])[] {
+function roofsOf(frame: SideFrame, meshes: readonly SolidMesh[]): Roof[] {
   return meshes.flatMap((m) => {
     const cornerOf = (at: number): Corner => {
       const i = m.indices[at];
@@ -36,18 +60,21 @@ function roofsOf(
   });
 }
 
-/** The height of a triangle over a place, or null beside it. */
-function heightAt(
-  [a, b, c]: readonly [Corner, Corner, Corner],
-  u: number,
-  v: number
-): number | null {
+/** Twice the areas of the triangles a place makes with each side of another, opposite a, b, c. */
+function weightsAt([a, b, c]: Roof, u: number, v: number): [number, number, number] {
   const turn = (p: Corner, q: Corner): number =>
     (q[0] - p[0]) * (v - p[1]) - (q[1] - p[1]) * (u - p[0]);
-  const [wc, wa, wb] = [turn(a, b), turn(b, c), turn(c, a)];
-  if (Math.min(wa, wb, wc) < -EPS) return null;
+  return [turn(b, c), turn(c, a), turn(a, b)];
+}
+/** The height of a triangle's plane at a place. */
+function planeAt(roof: Roof, u: number, v: number): number {
+  const [wa, wb, wc] = weightsAt(roof, u, v);
+  const [a, b, c] = roof;
   return (wa * a[2] + wb * b[2] + wc * c[2]) / (wa + wb + wc);
 }
+/** The height of a triangle over a place, or null beside it. */
+const heightAt = (roof: Roof, u: number, v: number): number | null =>
+  Math.min(...weightsAt(roof, u, v)) < -EPS ? null : planeAt(roof, u, v);
 
 /** Where the triangles lie on the line where axis `k` is `at`, along the other axis, joined. */
 function spansAt(roofs: readonly (readonly Corner[])[], k: 0 | 1, at: number): Span[] {
@@ -133,7 +160,7 @@ interface Stretch {
 }
 
 function stretchesOf(
-  roofs: readonly (readonly [Corner, Corner, Corner])[],
+  roofs: readonly Roof[],
   [left, right]: readonly [number, number],
   reachM: number,
   otherwiseM: number,
@@ -171,7 +198,7 @@ function stretchesOf(
 }
 
 function fillOf(
-  roofs: readonly (readonly [Corner, Corner, Corner])[],
+  roofs: readonly Roof[],
   ends: readonly [number, number],
   backM: number,
   otherwiseM: number,
@@ -226,12 +253,7 @@ function fillOf(
 /**
  * How far the body's side lies past an end at `end`, to the right for `way` 1, to the left for -1.
  */
-function runOnAt(
-  roofs: readonly (readonly [Corner, Corner, Corner])[],
-  end: number,
-  way: 1 | -1,
-  isCorner: boolean
-): number {
+function runOnAt(roofs: readonly Roof[], end: number, way: 1 | -1, isCorner: boolean): number {
   const { bentOverM, pastEndM, runOn } = FRONT_KIT.join;
   /** The foremost wall this far past the end; null for none within reach. */
   const wallAt = (far: number): number | null => {
@@ -267,7 +289,7 @@ function runOnAt(
  * How far in from both ends a wall within `backM` first stands, by a place every few centimetres.
  */
 function setBackOf(
-  roofs: readonly (readonly [Corner, Corner, Corner])[],
+  roofs: readonly Roof[],
   lengthM: number,
   backM: number
 ): [left: number, right: number] {
@@ -283,10 +305,7 @@ function setBackOf(
 }
 
 /** The share of the front, by a place every tenth of a metre, with no wall within reach. */
-function openShareOf(
-  roofs: readonly (readonly [Corner, Corner, Corner])[],
-  lengthM: number
-): number {
+function openShareOf(roofs: readonly Roof[], lengthM: number): number {
   const { bentOverM, gridStepM } = FRONT_KIT.join;
   const near = roofs.filter((r) => r.some(([, v]) => v > -bentOverM - gridStepM));
   const count = Math.max(1, Math.round(lengthM * 10));
@@ -296,8 +315,16 @@ function openShareOf(
   return open.length / count;
 }
 
-export function bodyAt(frame: SideFrame, meshes: readonly SolidMesh[]): BodyAtSide {
-  const roofs = roofsOf(frame, meshes);
+/** @param cleared ground that the body has given up, EPSG:7131 */
+export function bodyAt(
+  frame: SideFrame,
+  meshes: readonly SolidMesh[],
+  cleared: readonly Ring[] = []
+): BodyAtSide {
+  const all = roofsOf(frame, meshes);
+  const roofs = cleared.length
+    ? besideGround(all, region(cleared.map((ring) => ring.map(frame.fromCity))))
+    : all;
   const { lengthM } = frame;
   const { edgeReachM, edgeStepM, pastEndM } = FRONT_KIT.join;
   const count = Math.max(1, Math.floor(lengthM));

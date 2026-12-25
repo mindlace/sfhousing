@@ -53,6 +53,7 @@ export const FRONT_FALLBACKS = [
   'low',
   'bent',
   'neighbour',
+  'bare',
   'triangles',
   'open',
   'cut',
@@ -577,6 +578,53 @@ function tidied(whole: Manifold): Manifold | null {
 }
 
 /**
+ * The tall parts of the drawn fronts that no body is near, in steps about the house: each a triangle
+ * that faces up. A house whose fronts leave nothing of its body has none.
+ */
+function bareOf(pieces: readonly PieceWithFront[], l: Local): Ring[] {
+  const { tallM, mostM } = FRONT_KIT.join.bare;
+  const planOfTriangle = (m: SolidMesh | FrontMesh, t: number): Ring =>
+    [0, 1, 2].map((k): Pt => [m.x[m.indices[t + k]] - l.x0, m.y[m.indices[t + k]] - l.y0]);
+  const trianglesOf = (m: SolidMesh | FrontMesh): number[] =>
+    Array.from({ length: m.indices.length / 3 }, (_, t) => 3 * t);
+  const bodies = pieces.flatMap(({ body }) =>
+    trianglesOf(body)
+      .map((t) => planOfTriangle(body, t))
+      .filter((ring) => ringArea(ring) !== 0)
+  );
+  if (!bodies.length) return [];
+  const isBare = (p: Pt): boolean => bodies.every((ring) => stepsTo(ring, p) * l.stepM > mostM);
+  return pieces.flatMap(({ front }) =>
+    trianglesOf(front).flatMap((t) => {
+      const isStair = front.faces[front.faceOf[front.indices[t]]].kind === FRONT_KIND.steps;
+      const lowDm = Math.min(...[0, 1, 2].map((k) => front.zDm[front.indices[t + k]]));
+      const ring = planOfTriangle(front, t);
+      if (isStair || lowDm < 10 * tallM || ringArea(ring) <= 0) return [];
+      const centre: Pt = [0, 1].map((k) => (ring[0][k] + ring[1][k] + ring[2][k]) / 3) as Pt;
+      return [...ring, centre].some(isBare) ? [ring] : [];
+    })
+  );
+}
+
+/** How far a place is from a triangle; 0 in it. */
+function stepsTo(ring: Ring, [x, y]: Pt): number {
+  const turns = ring.map(([ax, ay], k) => {
+    const [bx, by] = ring[(k + 1) % 3];
+    return (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+  });
+  if (turns.every((turn) => turn >= 0) || turns.every((turn) => turn <= 0)) return 0;
+  return Math.min(
+    ...ring.map(([ax, ay], k) => {
+      const [bx, by] = ring[(k + 1) % 3];
+      const [dx, dy] = [bx - ax, by - ay];
+      const along = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1);
+      const share = Math.min(1, Math.max(0, along));
+      return Math.hypot(x - ax - share * dx, y - ay - share * dy);
+    })
+  );
+}
+
+/**
  * Loads the library and gives the builder. Each piece of today's shape is cut and joined by itself,
  * so that what the front does not reach stays as it is; the front's parts are cut by the ground of
  * each lot (`frontRegions`). The library's own error gives `cut`, any other thrown one `failed`
@@ -590,7 +638,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
   const build: FrontBuilder = ({ pieces, today, low, fronts, lots, neighbours, otherLots }) => {
     const frames = fronts.map(({ side }) => sideFrame(side));
     const meshes = pieces.map((p) => p.mesh);
-    const bodies = frames.map((frame) => bodyAt(frame, meshes));
+    const bodies = frames.map((frame) => bodyAt(frame, meshes, low));
     const baseM = baseOf(pieces, fronts[0].side);
     for (const [k, { side }] of fronts.entries()) {
       const unfit = sideFallback(side, bodies[k], baseM);
@@ -604,7 +652,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
     const fitted: SideFrame[] = [];
     for (const [k, plan] of plans.entries()) {
       const frame = frames[k];
-      const own = () => (today ? bodyAt(frame, shape).plan() : bodies[k].plan());
+      const own = () => (today || low ? bodyAt(frame, shape).plan() : bodies[k].plan());
       const inTheirsM2 = (at: SideFrame): number => {
         const drawn = laidOut(plan, ([u, v]) => frame.fromGrid(...at.toGrid(u, v)));
         return area(inNeighbours(drawn, own, around[k]));
@@ -798,6 +846,17 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         if (p.parcelId !== null && !made.body.indices.length && !made.front.indices.length)
           return fallbackOf('cut', `nothing is left on ${where(p)}`);
         built.set(pieceKey(p), made);
+      }
+      const bare = bareOf([...built.values()], l);
+      if (bare.length) {
+        const shares = planInSteps.map((plan) => area(overlap(bare, region(plan))));
+        return {
+          ...fallbackOf(
+            'bare',
+            `the front stands over ${FRONT_KIT.join.bare.mostM} m from the house`
+          ),
+          side: fronts[shares.indexOf(Math.max(...shares))].side
+        };
       }
       const added = [...addedTriangles({ pieces: built }, today ?? pieces).values()].reduce(
         (s, n) => s + n,

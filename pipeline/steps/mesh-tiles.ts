@@ -145,7 +145,7 @@ export interface HousePiece {
 // with, which no build needs.
 const FALLBACK_COUNTS: Readonly<Record<(typeof FRONT_FALLBACKS)[number], 0>> = {
   ...{ narrow: 0, low: 0, bent: 0, neighbour: 0 },
-  ...{ triangles: 0, open: 0, cut: 0, failed: 0 }
+  ...{ bare: 0, triangles: 0, open: 0, cut: 0, failed: 0 }
 };
 const MESH_COLUMNS: Readonly<Record<(typeof FRONT_BLOBS)[number], true>> = {
   body_vertices: true,
@@ -1151,6 +1151,7 @@ export async function writeMeshTiles(a: {
     counts['mesh_tiles.fronts.open'] = faults.open;
     counts['mesh_tiles.fronts.off_pavement'] = faults.offPavement;
     counts['mesh_tiles.fronts.in_neighbour'] = faults.inNeighbour;
+    counts['mesh_tiles.fronts.bare'] = faults.bare;
     counts['mesh_tiles.fronts.over_limit'] = faults.overLimit;
     counts['mesh_tiles.fronts.mismatched'] = faults.mismatched;
     counts['mesh_tiles.fronts.lots_missing'] = faults.lotsMissing;

@@ -1308,6 +1308,40 @@ describe('houseFront', () => {
   });
 });
 
+describe('a front that runs on past its house', () => {
+  /** The house's left side from 15 m back to so far before the front line. */
+  const sideTo = (h: House, outM: number): StreetSide => {
+    const [a, b] = inCity(h.sides[0], [
+      [0, -15],
+      [0, outM]
+    ]);
+    const lengthM = 15 + outM;
+    const pavementM = Array.from({ length: Math.ceil(lengthM) + 1 }, () => GROUND_M);
+    return { ...h.sides[0], a, b, lengthM, pavementM, ordinal: 1, role: 'corner' };
+  };
+  const withCorner = (h: House, outM: number) => {
+    const corner = sideTo(h, outM);
+    const front = frontOf(
+      h.record,
+      siteOf(corner, { groundM: GROUND_M, roofM: 9, depthM: 7, neighbours: [] })
+    );
+    const fronts = [
+      { front: kitFront(h), side: h.sides[0] },
+      { front, side: corner }
+    ];
+    // no block is put behind it on ground that is another's
+    const lots = new Map([['A', [onGrid(h.sides[0], rect(-1, -20, 7.6, 0.2))]]]);
+    const otherLots = [[inCity(h.sides[0], rect(-3, 0.2, 9, 6))]];
+    return { got: build({ ...h, lots, otherLots, fronts }), corner };
+  };
+
+  it('is told with its side where it stands over 2.5 m from the house', () => {
+    const { got, corner } = withCorner(house(), 3.6);
+    expect(got).toMatchObject({ fallback: 'bare', side: corner });
+    expect(withCorner(house(), 1.5).got).not.toHaveProperty('fallback');
+  });
+});
+
 describe('the pavement before the door and the garage of a front that was moved', () => {
   /** A hillside: 0.15 up a metre to the north, 0.1 to the east. */
   const groundAt = ([lng, lat]: Pt) =>

@@ -210,19 +210,14 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
   const groundM = baseOf(h.pieces, main);
   const meshes = h.pieces.map((p) => p.mesh);
   const place = (side: StreetSide) => {
-    const body = bodyAt(sideFrame(side), meshes);
+    // its walls are those left once the ground of a stair is cleared
+    const body = bodyAt(sideFrame(side), meshes, h.low);
     return { side, body, unfit: sideFallback(side, body, groundM) };
   };
   // a neighbour is held to today's shape of the house, whatever body it stands on
   const groundOf = ({ side, body }: { side: StreetSide; body: BodyAtSide }) => {
-    const { today } = h;
-    return today
-      ? () =>
-          bodyAt(
-            sideFrame(side),
-            today.map((p) => p.mesh)
-          ).plan()
-      : body.plan;
+    const shape = (h.today ?? h.pieces).map((p) => p.mesh);
+    return h.today || h.low ? () => bodyAt(sideFrame(side), shape).plan() : body.plan;
   };
   const placeWhole = (side: StreetSide) => {
     const placed = place(side);

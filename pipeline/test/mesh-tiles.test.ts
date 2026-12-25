@@ -1730,6 +1730,7 @@ describe('writeMeshTiles on the mini fixture', () => {
       'mesh_tiles.fronts.off_pavement': 0,
       'mesh_tiles.fronts.in_neighbour': 0,
       'mesh_tiles.fronts.over_limit': 0,
+      'mesh_tiles.fronts.bare': 0,
       'mesh_tiles.fronts.mismatched': 0,
       'mesh_tiles.fronts.lots_missing': 0,
       'mesh_tiles.lots.row_differs': 0

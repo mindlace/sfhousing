@@ -34,6 +34,7 @@ const CLEAN: FrontFaults = {
   offPavement: 0,
   inNeighbour: 0,
   overLimit: 0,
+  bare: 0,
   mismatched: 0,
   lotsMissing: 0
 };
@@ -338,6 +339,42 @@ describe('FrontChecks', () => {
     });
     const elsewhere = around(5).map(([x, y]): [number, number] => [x + 5000, y]);
     expect(faults(rows, rows, new Map([['b01', [elsewhere]]]))).toEqual(CLEAN);
+  });
+
+  it('finds a tall part of a front that stands away from the house', () => {
+    /** The front of b01 with a closed post beside it, this many steps past its east end. */
+    const withPost = (pastSteps: number, highM: number) =>
+      withHouse('b01', ({ front, body }) => {
+        const x0 = Math.max(...front.x, ...body.x) + pastSteps;
+        const y0 = front.y[0];
+        const ring: Ring = [
+          [x0, y0],
+          [x0 + 4, y0],
+          [x0 + 4, y0 + 4],
+          [x0, y0 + 4]
+        ];
+        const post = pieceSolid([{ rings: [ring], baseM: 0, heightM: highM }]);
+        const wall = front.faces.findIndex((f) => f.kind === FRONT_KIND.wall);
+        const [had, more] = [front.x.length, post.x.length];
+        const same = (value: number) => Array.from({ length: more }, () => value);
+        return {
+          front: {
+            ...front,
+            x: Int32Array.from([...front.x, ...post.x]),
+            y: Int32Array.from([...front.y, ...post.y]),
+            zDm: Int16Array.from([...front.zDm, ...post.zDm]),
+            normals: Int8Array.from([...front.normals, ...post.normals]),
+            gradient: Uint8Array.from([...front.gradient, ...post.gradient]),
+            alongCm: Uint16Array.from([...front.alongCm, ...same(0)]),
+            faceOf: Uint32Array.from([...front.faceOf, ...same(wall)]),
+            indices: Uint32Array.from([...front.indices, ...post.indices.map((v) => v + had)])
+          }
+        };
+      });
+    expect(faults(withPost(40, 6))).toEqual({ ...CLEAN, bare: 1 });
+    // near the house, as a bay is, and a low wall further off
+    expect(faults(withPost(5, 6))).toEqual(CLEAN);
+    expect(faults(withPost(40, 3))).toEqual(CLEAN);
   });
 
   it('finds a front that adds more triangles than the limit', () => {

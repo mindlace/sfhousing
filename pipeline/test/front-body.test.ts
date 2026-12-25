@@ -223,10 +223,19 @@ describe('lowBefore', () => {
     expect(Math.max(...vs)).toBeCloseTo(2.9, 1);
   });
 
+  it('is a flight though most of it is over 2 m, since it slopes', () => {
+    expect(withPart({ roofM: over((_, v) => 3.4 - v) })).not.toEqual([]);
+  });
+
+  it('is a stair with a roof over a third of it', () => {
+    expect(withPart({ roofM: over((_, v) => (v > 1.7 ? 6 : 1.2)) })).not.toEqual([]);
+  });
+
   it.each<[string, Parameters<typeof withPart>[0]]>([
     ['a part of the house as tall as it', { roofM: () => 9 }],
     ['an enclosed entry of one floor', { roofM: over(() => 3.4) }],
-    ['a stair with a room over a third of it', { roofM: over((_, v) => (v > 1.7 ? 6 : 1.2)) }],
+    ['a stair with a room over most of it', { roofM: over((_, v) => (v > 1 ? 6 : 1.2)) }],
+    ['a porch room of one low floor', { roofM: over(() => 2.6) }],
     ['a step out of half a metre', { outM: 0.5, roofM: over(() => 1) }],
     ['one under 1.5 square metres', { outM: 1.3, roofM: over(() => 1) }],
     ['a part over half as high as a low house', { roofM: (_, v) => (v > 0 ? 1.7 : 3) }]
@@ -678,6 +687,58 @@ describe('frontRows with the LiDAR', () => {
       const { rows, counts } = run(h, cityOf(h, roof));
       expect(beforeLine(h, rows[0])).toBe(90);
       expect(counts['solids.fronts.stair_cleared']).toBe(0);
+    });
+
+    describe('with a corner side on it', () => {
+      const wide: Pt[] = [
+        [0, -15],
+        [WIDE_M, -15],
+        [WIDE_M, 0],
+        [3.4, 0],
+        [3.4, 2.6],
+        [0, 2.6]
+      ];
+      /** The house with a stair 3.4 m wide at its left end, and a side from `a` to `b` in (u, v). */
+      const withCorner = (a: Pt, b: Pt) => {
+        const h = boxes('GB', [wide, 9]);
+        const [main] = h.sides;
+        const [from, to] = inCity(main, [a, b]);
+        const lengthM = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const pavementM = Array.from({ length: Math.ceil(lengthM) + 1 }, () => GROUND_M);
+        const at = { a: from, b: to, lengthM, pavementM };
+        h.sides = [main, { ...main, ...at, ordinal: 1, role: 'corner' }];
+        h.record = record({ type: 'FC', roof: 'plain', bay: 'none', bays: 0, ...upper });
+        const lots = [onGrid(main, rect(-3, -20, WIDE_M, 5))];
+        const roof = roofOver(main, wide, (_, v) => (v > 0 ? 2.6 - v : 9));
+        // with no cells of its roof the house stands on today's shape, as tall over the stair
+        const cells = { ...roof.cells, k: new Uint32Array(), heightM: new Float64Array() };
+        return run({ ...h, lots: new Map([['A', lots]]) }, cityOf(h, { ...roof, cells }));
+      };
+      /** How far out the front stands over 3.5 m high, along the main side's (u, v). */
+      const tallTo = (row: Record<string, unknown>): number => {
+        const { front } = drawn(row);
+        const { fromGrid } = sideFrame(sideOf(WIDE_M));
+        const vs = [...front.zDm].flatMap((z, i) =>
+          z > 35 ? [fromGrid(front.x[i], front.y[i])[1]] : []
+        );
+        return Math.max(...vs);
+      };
+
+      it("leaves out one on the stair's street face", () => {
+        const { rows, counts } = withCorner([0, 2.6], [3.4, 2.6]);
+        expect(rows[0].fallback).toBeNull();
+        expect(counts['solids.fronts.stair_cleared']).toBe(1);
+        expect(counts['solids.fronts.retry.corner_left_out']).toBe(1);
+        expect(tallTo(rows[0])).toBeLessThan(0.5);
+      });
+
+      it('ends one along the house and the stair where the house does', () => {
+        const { rows, counts } = withCorner([0, -10], [0, 2.6]);
+        expect(rows[0].fallback).toBeNull();
+        expect(counts['solids.fronts.stair_cleared']).toBe(1);
+        expect(counts['solids.fronts.retry.corner_left_out']).toBe(0);
+        expect(tallTo(rows[0])).toBeLessThan(0.5);
+      });
     });
 
     it('stays where no front can be built without it', () => {
