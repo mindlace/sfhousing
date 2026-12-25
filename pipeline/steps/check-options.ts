@@ -23,7 +23,7 @@ import {
   type Option
 } from '../../src/lib/sim/choice/types';
 import { OPTIONS_BIN } from '../lib/scenario-files';
-import type { InvariantResult } from './check';
+import type { InvariantResult } from '../lib/invariant-result';
 
 /** V36 regenerates every OPTIONS_CHECK_STRIDE-th row (every row of a table of at most 2000). */
 export const OPTIONS_CHECK_STRIDE = 251;

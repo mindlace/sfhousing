@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BBOX, FIXTURE_PROFILE, LIVE_PROFILE } from '../config';
+import { BBOX, LIVE_PROFILE } from '../config';
 import { which, run } from '../lib/exec';
 import { runSql } from '../lib/sql';
 import { VectorTile } from '@mapbox/vector-tile';
@@ -207,8 +207,7 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
       outRoot,
       derivedRoot: mkdtempSync(join(tmpdir(), 'sfh-tiles-nobox-derived-')),
       datasetVersion: 'fixture-0',
-      builtAt: '2026-10-10T00:00:00.000Z',
-      profile: FIXTURE_PROFILE
+      builtAt: '2026-10-10T00:00:00.000Z'
     });
     expect(
       readFileSync(join(outDir, 'buildings.pmtiles')).equals(

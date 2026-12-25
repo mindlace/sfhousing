@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { runSql } from '../lib/sql';
 import type { Duck } from '../lib/duck';
 import { readFileSync } from 'node:fs';
-import { KNOWN_LANDUSE, config } from '../config';
+import { config } from '../config';
 import { miniDuck } from './helpers';
 import { openDuck } from '../lib/duck';
 
@@ -131,9 +131,22 @@ describe('20_landuse', () => {
     expect(await db.all('SELECT * FROM landuse_unknown_values')).toEqual([]);
   });
 
-  it('hard-codes the same known codes as config.ts', () => {
+  it('knows the eleven classes of the land use source', () => {
     const sql = readFileSync(new URL('../sql/20_landuse.sql', import.meta.url), 'utf8');
-    for (const code of KNOWN_LANDUSE) expect(sql).toContain(`'${code}'`);
+    const known = /INSERT INTO lu_known VALUES([^;]*);/.exec(sql)?.[1] ?? '';
+    expect([...known.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([
+      'RESIDENT',
+      'MIXRES',
+      'VACANT',
+      'MIXED',
+      'MIPS',
+      'RETAIL/ENT',
+      'OPENSPACE',
+      'CIE',
+      'PDR',
+      'MED',
+      'VISITOR'
+    ]);
   });
 });
 

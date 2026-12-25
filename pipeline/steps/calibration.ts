@@ -44,7 +44,7 @@ import {
   type PermitRow
 } from '../lib/fzp-cal/types';
 import { recordQuality } from '../lib/quality';
-import type { InvariantResult } from './check';
+import type { InvariantResult } from '../lib/invariant-result';
 import { OPTIONS_BIN, readOptionsBin, readPanelOptions } from './options';
 import { HISTORIES_JSON, PERMITS_PARQUET, PROJECTS_JSON, readRows } from './projects';
 import { PARCELS_BIN, readParcelsBin } from './scenario';
@@ -359,8 +359,8 @@ export async function writeCalibration(o: {
   writeFileSync(jsonPath, a.json);
   mkdirSync(o.derivedDir, { recursive: true });
   writeFileSync(join(o.derivedDir, CALIBRATION_REPORT_MD), a.reportMd);
-  // The record check's targets (building-choice spec, Acceptance): `upload` publishes them under
-  // `checks/`, beside the dataset's own files.
+  // The record check's targets (building-choice spec, Acceptance): `upload` publishes them by
+  // their content, named by the simulation's list.
   writeFileSync(join(o.derivedDir, RECORD_TARGETS_JSON), JSON.stringify(a.targets, null, 2) + '\n');
 
   const v28: InvariantResult = o.cal.backcastGate

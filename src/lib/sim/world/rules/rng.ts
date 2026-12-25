@@ -1,4 +1,4 @@
-// Relative imports only: the pipeline's car back-cast imports this module (PATHS).
+// Relative imports only: the pipeline's car back-cast imports this module.
 import type { ParcelId } from '../../../data/parcel';
 import { fnv1a32 } from '../../../generator/seed';
 

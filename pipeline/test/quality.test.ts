@@ -11,7 +11,6 @@ import {
   QUALITY_DOC_END,
   QUALITY_RULES,
   checkQuality,
-  createQualityTables,
   defaultShares,
   kindDefaultDepartures,
   makeQuality,
@@ -23,6 +22,7 @@ import {
   writeQualityReport,
   type QualityRule
 } from '../lib/quality';
+import { createQualityTables } from '../lib/quality-tables';
 
 const PIPELINE_MD = 'docs/dev/pipeline.md';
 

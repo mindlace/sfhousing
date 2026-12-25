@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Duck } from '../lib/duck';
 import { createTableFromRows } from '../lib/duck';
-import { createQualityTables, recordSqlQuality } from '../lib/quality';
+import { recordSqlQuality } from '../lib/quality';
+import { createQualityTables } from '../lib/quality-tables';
 import { runSql } from '../lib/sql';
 import { readParcelRecords } from '../steps/chunks';
 import { runScenarioSql } from '../steps/scenario-sql';

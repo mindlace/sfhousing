@@ -39,7 +39,7 @@ SELECT x.bid, x.k,
        ST_CollectionExtract(ST_Difference(x.geom, u.geom), 3) AS geom
 FROM render_boxes x
 LEFT JOIN (
-  SELECT x2.bid, x2.k, ST_Union_Agg(p.geom) AS geom
+  SELECT x2.bid, x2.k, ST_Union_Agg(p.geom ORDER BY p.id) AS geom
   FROM render_boxes x2 JOIN parcels p ON ST_Intersects(x2.geom, p.geom)
   GROUP BY x2.bid, x2.k
 ) u USING (bid, k);

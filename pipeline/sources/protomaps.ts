@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BBOX, FONTS_COMMIT } from '../config';
+import { BBOX, FONTS_COMMIT } from '../config/map';
 import { run as defaultRun } from '../lib/exec';
 import type { Http } from '../lib/http';
 import type { LockEntry } from '../lib/lock';

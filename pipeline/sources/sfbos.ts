@@ -75,7 +75,8 @@ const q = (s: string) => `'${s.replaceAll("'", "''")}'`;
  * Path 2 normalise: checks that the raw originals (the lock's files) are exactly the ones the
  * transcription's header names, by sha256, then writes `src_sb79_exempt(apn, tbl)` from the CSV:
  * apn upper-cased and trimmed, rows kept as transcribed (repeats included), ordered by all
- * columns. Returns the row count.
+ * columns. DuckDB reads a copy of the transcription beside `outParquet`, never the repository's
+ * file. Returns the row count.
  */
 export async function normaliseSfbosExemptions(
   db: Duck,
@@ -92,12 +93,14 @@ export async function normaliseSfbosExemptions(
         `the lock's raw files are [${raw.join(', ')}]`
     );
   }
-  const skip = fs
-    .readFileSync(csvPath, 'utf8')
-    .split('\n')
-    .findIndex((l) => !l.startsWith('#'));
+  const text = fs.readFileSync(csvPath, 'utf8');
+  const skip = text.split('\n').findIndex((l) => !l.startsWith('#'));
+  const workDir = path.dirname(outParquet);
+  fs.mkdirSync(workDir, { recursive: true });
+  const copy = path.join(workDir, `${SFBOS_EXEMPTIONS_ID}.csv`);
+  fs.writeFileSync(copy, text);
   const rel = `SELECT upper(trim(apn)) AS apn, trim("table") AS tbl
-    FROM read_csv(${q(csvPath)}, skip = ${skip}, header = true, all_varchar = true,
+    FROM read_csv(${q(copy)}, skip = ${skip}, header = true, all_varchar = true,
       delim = ',', quote = '"', escape = '"')`;
   const bad = await db.all<{ tbl: string }>(
     `SELECT DISTINCT tbl FROM (${rel}) WHERE tbl IS NULL OR tbl NOT IN ('permanent', 'temporary')`
@@ -105,7 +108,6 @@ export async function normaliseSfbosExemptions(
   if (bad.length > 0) {
     throw new Error(`${csvPath}: table '${bad[0].tbl}' is not permanent or temporary`);
   }
-  fs.mkdirSync(path.dirname(outParquet), { recursive: true });
   await db.run(`COPY (SELECT * FROM (${rel}) ORDER BY ALL) TO ${q(outParquet)} (FORMAT parquet)`);
   const [r] = await db.all<{ n: number }>(`SELECT count(*) n FROM read_parquet(${q(outParquet)})`);
   return r.n;

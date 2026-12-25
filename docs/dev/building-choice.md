@@ -158,7 +158,8 @@ superseded ones out).
 
 **Record targets** (`recordTargets`, `pipeline/lib/building-records.ts`). The calibration step
 writes `pipeline/.cache/derived/<v>/record-targets.json` for the record check;
-`upload` publishes it under `data/<v>/checks/`.
+`upload` publishes it by its content, in the simulation's list
+([data-serving.md](data-serving.md), "The groups' lists").
 Its window is the latest ten record years to `asOf`, not before 2015. Each target holds
 `stat`, `n`, `se` and `tol`, and `checked` is false (report only) below n = 30:
 
@@ -394,14 +395,14 @@ statistic over the window of those 120 months as `recordTargets` computes it ove
 
 The in-limit report lines are `recordTargets` run on the histories whose proposed stories are at
 most their base stories at filing, read from `pipeline/.cache/derived/<v>/project-histories.json`
-(with `--version`, from the published version's `checks/`; `--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). The run
+(with `--version`, from the published version; `--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). The run
 is on the dataset's default outlook ([outlook.md](outlook.md)). A checked target that the
 simulation has no project for misses. A miss listed in `scripts/record-check-accepted.ts` (the
 owner-accepted lines below, by line key, with the ruling's date and dataset) prints as `accepted`
 and does not fail the check; any other miss exits 1, and a listed line that passes again is
 printed so it can be dropped. `checkLines(targets, sim, inLimit)`, `stageMonthTargets`,
-`acceptMisses` and `recordExit(lines)` are the pure parts its spec tests. The record check is the
-first of the three upload checks ([pipeline.md](pipeline.md)).
+`acceptMisses` and `recordExit(lines)` are the pure parts its spec tests. The record check is one
+of the three upload checks, which run together ([pipeline.md](pipeline.md)).
 
 `cap-measure` runs the same runner over the whole window (480 months) with the score series fed
 as the ensemble's plain loop feeds it, so `rows[i].completedNet` is the view's row for row (its spec

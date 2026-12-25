@@ -2,15 +2,14 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { dirname, join, resolve } from 'node:path';
 import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE, STAGING_ORIGIN } from './config';
 import { localCacheNotice, sharedCache } from './lib/cache-root';
+import { dispatch, type Command } from './lib/command';
 import { versionCommand } from './lib/dataset-check';
-import { build, printResults } from './steps/build';
-import {
-  CALIBRATION_CHECK_IDS,
-  PROJECT_CHECK_IDS,
-  checkDataset,
-  type InvariantResult
-} from './steps/check';
+import { exitWhenWritten } from './lib/exit-when-written';
+import type { InvariantResult } from './lib/invariant-result';
+import { build, buildChoices, printResults, type BuildChoices } from './steps/build';
+import { CALIBRATION_CHECK_IDS, PROJECT_CHECK_IDS, checkDataset } from './steps/check';
 import { boxesCommand } from './steps/boxes';
+import { runChecks } from './steps/checks';
 import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
 import { run as runProgram } from './lib/exec';
@@ -44,51 +43,37 @@ const raw = (): string => sharedCache().raw;
 const PIPELINE_MD = join(ROOT, 'docs/dev/pipeline.md');
 const MINI = join(ROOT, 'pipeline/test/fixtures/mini');
 
-export interface ParsedArgs {
-  cmd: string | undefined;
-  positional: string[];
-  flags: Record<string, string | true>;
-}
-
-/** Parse `<cmd> [positional] [--flag value|--flag]`. */
-export function parseArgs(argv: string[]): ParsedArgs {
-  const [cmd, ...rest] = argv;
-  const positional: string[] = [];
-  const flags: Record<string, string | true> = {};
-  for (let i = 0; i < rest.length; i++) {
-    const a = rest[i];
-    if (a.startsWith('--')) {
-      const next = rest[i + 1];
-      if (next !== undefined && !next.startsWith('--')) {
-        flags[a.slice(2)] = next;
-        i++;
-      } else flags[a.slice(2)] = true;
-    } else positional.push(a);
-  }
-  return { cmd, positional, flags };
-}
-
-type Step = (args: ParsedArgs) => Promise<number>;
-
 const str = (v: string | true | undefined): string | undefined =>
   typeof v === 'string' ? v : undefined;
 
-async function runBuild(args: ParsedArgs): Promise<number> {
-  const lock = str(args.flags.lock);
+/** The options of `build` or `all` on the command line, or null after saying what is wrong. */
+function chosen(command: 'build' | 'all'): BuildChoices | null {
+  try {
+    // From the whole line: `parseArgs` keeps one value a flag and takes any flag.
+    return buildChoices(process.argv.slice(3), command);
+  } catch (e) {
+    console.error((e as Error).message);
+    return null;
+  }
+}
+
+async function runBuild({ lock, force, fresh, compare, skipTiles }: BuildChoices): Promise<number> {
   const lockPath = lock ? resolve(lock) : LOCK;
   if (!existsSync(lockPath)) {
     console.error(`no ${lockPath}: run \`npm run pipeline -- fetch\` first`);
     return 1;
   }
   const { outDir, results } = await build({
+    force,
+    fresh,
+    compare,
+    skipTiles,
     lockPath,
     // Any other lock (a sample's scratch lock) builds a dataset only local R2 takes; a symlink to
     // the committed lock is the committed lock.
     scratch: !isCommittedLock(lockPath, ROOT),
     rawDir: raw(),
-    outRoot: OUT,
-    profile: LIVE_PROFILE,
-    skipTiles: args.flags['skip-tiles'] === true
+    outRoot: OUT
   });
   console.log(`wrote ${outDir}`);
   return printResults(results);
@@ -102,7 +87,7 @@ function latestOut(): string | undefined {
     .sort((a, b) => statSync(join(OUT, b)).mtimeMs - statSync(join(OUT, a)).mtimeMs)[0];
 }
 
-const steps: Record<string, { help: string; run: Step }> = {
+const steps: Record<string, Command> = {
   version: {
     help: 'print the datasetVersion this tree computes [--check [<origin>]: fail unless <origin> serves it]',
     run: (args) =>
@@ -254,8 +239,11 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   build: {
-    help: 'verify the lock, build out/<v>/ and run the invariants (offline) [--skip-tiles] [--lock <path>: a scratch lock; the manifest says scratch and only upload --local takes it]',
-    run: runBuild
+    help: 'verify the lock, build out/<v>/ and run the invariants; a group whose key did not move is taken from the shared cache or from staging, else run [--force <group>: run simulation or map again] [--fresh: run both] [--fresh --compare [<v>]: also fail on any file, count, warning or check that differs from the saved or published groups, or from the published version <v>] [--skip-tiles] [--lock <path>: a scratch lock; the manifest says scratch and only upload --local takes it]',
+    run: async () => {
+      const choices = chosen('build');
+      return choices ? runBuild(choices) : 2;
+    }
   },
   check: {
     help: 're-run the invariants on out/<v>/ (default: newest) [<v>]',
@@ -288,6 +276,17 @@ const steps: Record<string, { help: string; run: Step }> = {
         freewayLand: readFreewayLandSet(FREEWAY_LAND_JSON[fixtureV ? 'fixture' : 'live'])
       });
       return printResults(results);
+    }
+  },
+  checks: {
+    help: 'run the record check, the effect audit and the reach check together on out/<v>/ and record that they passed, which upload asks for; runs nothing when a pass is recorded for the same files of the simulation and the same code; exit 1 when one does not pass, 2 when one could not run <v>',
+    run: async (args) => {
+      const [v, ...more] = args.positional;
+      if (!v || more.length > 0 || Object.keys(args.flags).length > 0) {
+        console.error('usage: checks <datasetVersion>');
+        return 2;
+      }
+      return runChecks({ version: v, run: runProgram });
     }
   },
   'roofer-install': {
@@ -366,7 +365,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   upload: {
-    help: 'publish out/<v>/ to R2, only the files it does not hold, manifest last [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
+    help: 'publish out/<v>/ to R2, only the groups that are not published and of them only the files it does not hold, manifest last; refused for a live version whose checks are not recorded as passed, unless --local [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
     run: async (args) => {
       const v = args.positional[0];
       if (!v) {
@@ -403,7 +402,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   verify: {
-    help: 'check a published version through a running origin, sizes against out/<v>/ when it is there <v> --origin <url>',
+    help: "check a published version through a running origin, sizes against its groups' published lists (an older version's against out/<v>/ when it is there) <v> --origin <url>",
     run: async (args) => {
       const v = args.positional[0];
       const origin = str(args.flags.origin);
@@ -411,10 +410,7 @@ const steps: Record<string, { help: string; run: Step }> = {
         console.error('usage: verify <datasetVersion> --origin <url>');
         return 2;
       }
-      const outDir = join(OUT, v);
-      const built = existsSync(join(outDir, 'manifest.json'));
-      if (!built) console.log(`no built dataset ${v} under ${OUT}: sizes are not compared`);
-      const r = await verify({ datasetVersion: v, origin, outDir: built ? outDir : undefined });
+      const r = await verify({ datasetVersion: v, origin, outDir: join(OUT, v) });
       for (const f of r.failures) console.error(`FAIL ${f}`);
       console.log(
         r.ok ? `OK   ${v} verified against ${origin}` : `${r.failures.length} failure(s)`
@@ -433,43 +429,28 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   all: {
-    help: 'fetch (when the lock is missing) then build with the live profile; never uploads',
-    run: async (args) => {
+    help: 'fetch (when the lock is missing) then build with the live profile; never uploads [--release <rel>] [--basemap-date YYYYMMDD: for the fetch] and the options of build',
+    run: async () => {
+      const choices = chosen('all');
+      if (!choices) return 2;
       if (!existsSync(LOCK)) {
         const code = await fetchAll({
-          release: str(args.flags.release),
-          basemapDate: str(args.flags['basemap-date'])
+          release: choices.release,
+          basemapDate: choices.basemapDate
         });
         if (code !== 0) return code;
       }
-      return runBuild(args);
+      return runBuild(choices);
     }
   }
 };
 
-function usage(): string {
-  const lines = Object.entries(steps).map(([n, s]) => `  ${n.padEnd(12)} ${s.help}`);
-  return `Usage: npm run pipeline -- <command> [args] [--flag value]\n\nCommands:\n${lines.join('\n')}`;
+/** Says what is left of a cache folder in this checkout, for every command but the one that moves it. */
+function before(name: string): void {
+  const notice = name === 'cache' ? null : localCacheNotice();
+  if (notice) console.log(notice);
 }
 
-async function main(): Promise<number> {
-  const args = parseArgs(process.argv.slice(2));
-  const step = args.cmd ? steps[args.cmd] : undefined;
-  if (!step) {
-    console.error(usage());
-    return 2;
-  }
-  if (args.cmd !== 'cache') {
-    const notice = localCacheNotice();
-    if (notice) console.log(notice);
-  }
-  return step.run(args);
-}
-
-main().then(
-  (code) => process.exit(code),
-  (e) => {
-    console.error(e instanceof Error ? (e.stack ?? e.message) : e);
-    process.exit(1);
-  }
+void exitWhenWritten(
+  dispatch(process.argv.slice(2), steps, { before, out: console.log, err: console.error })
 );

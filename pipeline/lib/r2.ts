@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
-import { R2_BUCKET } from '../config';
+import { R2_BUCKET } from '../config/publish';
 import { run as defaultRun, type RunResult } from './exec';
 
 export interface R2Target {

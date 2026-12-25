@@ -1,203 +1,77 @@
-import { mkdirSync, readFileSync, readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
-import { TOOL_VERSIONS } from '../config';
+import { treeReader, type ReadFile } from '../lib/import-closure';
+import { readLock } from '../lib/lock';
 import {
   BOXES_CODE_PATHS,
   GROUND_CODE_PATHS,
   ROOF_FITS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
-  TRANSFER_PATHS,
   boxesCodeHash,
-  codePathsDirty,
-  codeTreeHash,
   computeDatasetVersion,
+  datasetVersion,
   groundCodeHash,
+  keyFilesDirty,
   solidsCodeHash,
-  treeDatasetVersion
+  treeDatasetVersion,
+  treeHash
 } from '../lib/version';
 import { runtimeModules } from './helpers/import-walk';
 import { lock, tempRepo, writeLock } from './helpers/temp-repo';
 
-const tools = { tippecanoe: '2.79.0', pmtiles: '1.31.2' };
+const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
 describe('computeDatasetVersion', () => {
-  it('is stable, dated by newest retrievedAt (UTC), and matches DATASET_VERSION_RE', () => {
-    const a = computeDatasetVersion({ lock: lock(), codeHash: 'c1', toolVersions: tools });
-    expect(a).toBe(
-      computeDatasetVersion({
-        lock: lock(),
-        codeHash: 'c1',
-        toolVersions: { pmtiles: '1.31.2', tippecanoe: '2.79.0' }
-      })
-    );
-    expect(a).toMatch(DATASET_VERSION_RE);
-    expect(a.startsWith('2026-10-10-')).toBe(true);
+  const parts = { simulation: 's'.repeat(16), map: 'm'.repeat(16), manifestCode: 'c1' };
+  const base = computeDatasetVersion({ ...parts, lock: lock() });
+
+  it('is dated by the newest retrievedAt (UTC) and matches DATASET_VERSION_RE', () => {
+    expect(base).toBe(computeDatasetVersion({ lock: lock(), ...parts }));
+    expect(base).toMatch(DATASET_VERSION_RE);
+    expect(base.startsWith('2026-10-10-')).toBe(true);
   });
-  it('changes when any sha, the code hash or a tool version changes', () => {
-    const base = computeDatasetVersion({ lock: lock(), codeHash: 'c1', toolVersions: tools });
+
+  it('moves with either key, the manifest code or a printed source', () => {
+    const relicensed = lock();
+    relicensed.sources[0].license = 'CC0-1.0';
+    const versions = [
+      base,
+      computeDatasetVersion({ ...parts, lock: lock(), simulation: 't'.repeat(16) }),
+      computeDatasetVersion({ ...parts, lock: lock(), map: 'n'.repeat(16) }),
+      computeDatasetVersion({ ...parts, lock: lock(), manifestCode: 'c2' }),
+      computeDatasetVersion({ ...parts, lock: relicensed })
+    ];
+    expect(new Set(versions).size).toBe(versions.length);
+  });
+
+  it('does not read what neither a key nor the manifest holds of a source', () => {
     const l = lock();
     l.sources[0].files[0].sha256 = 'c'.repeat(64);
-    expect(computeDatasetVersion({ lock: l, codeHash: 'c1', toolVersions: tools })).not.toBe(base);
-    expect(computeDatasetVersion({ lock: lock(), codeHash: 'c2', toolVersions: tools })).not.toBe(
-      base
-    );
-    expect(
-      computeDatasetVersion({
-        lock: lock(),
-        codeHash: 'c1',
-        toolVersions: { ...tools, tippecanoe: '2.80.0' }
-      })
-    ).not.toBe(base);
+    expect(computeDatasetVersion({ ...parts, lock: l })).toBe(base);
   });
 });
 
-describe('codeTreeHash', () => {
-  it('returns a non-empty stable string for the current repo', async () => {
-    const root = process.cwd();
-    const a = await codeTreeHash(root);
-    const b = await codeTreeHash(root);
-    expect(a.length).toBeGreaterThan(0);
-    expect(a).toBe(b);
-  });
-
-  it('is identical whether the lock is untracked or committed', async () => {
-    const { dir, git } = tempRepo();
-    const before = await codeTreeHash(dir);
-    writeFileSync(join(dir, 'pipeline/sources.lock.json'), '{"sources":[]}\n');
-    const untracked = await codeTreeHash(dir);
-    git('add', 'pipeline/sources.lock.json');
-    git('commit', '-q', '-m', 'lock');
-    const committed = await codeTreeHash(dir);
-    expect(untracked).toBe(before);
-    expect(committed).toBe(before);
-  });
-  it('changes with an uncommitted code change, and with a committed one', async () => {
-    const { dir, git } = tempRepo();
-    const clean = await codeTreeHash(dir);
-    writeFileSync(join(dir, 'pipeline/a.ts'), 'export const a = 3;\n');
-    const dirty = await codeTreeHash(dir);
-    expect(dirty).not.toBe(clean);
-    git('commit', '-q', '-am', 'change');
-    const committed = await codeTreeHash(dir);
-    expect(committed).not.toBe(clean);
-    expect(committed).not.toBe(dirty);
-  });
-  it('covers src/lib/plan/geometry.ts, the shared projection, but no other plan code', async () => {
-    const { dir, git } = tempRepo();
-    const clean = await codeTreeHash(dir);
-    writeFileSync(join(dir, 'src/lib/plan/other.ts'), 'export const o = 5;\n');
-    git('commit', '-q', '-am', 'other');
-    expect(await codeTreeHash(dir)).toBe(clean);
-    writeFileSync(join(dir, 'src/lib/plan/geometry.ts'), 'export const g = 6;\n');
-    git('commit', '-q', '-am', 'geometry');
-    expect(await codeTreeHash(dir)).not.toBe(clean);
-  });
-  it.each([
-    ['src/lib/generator', 'src/lib/generator/gen.ts'],
-    ['src/lib/timelapse', 'src/lib/timelapse/time.ts'],
-    ['src/lib/plan/types.ts', 'src/lib/plan/types.ts'],
-    ['src/lib/config.ts', 'src/lib/config.ts'],
-    ['src/lib/sim/finance', 'src/lib/sim/finance/prototypes.ts']
-  ])('codeTreeHash changes when a file under %s changes', async (_label, file) => {
-    const { dir, git } = tempRepo();
-    const clean = await codeTreeHash(dir);
-    writeFileSync(join(dir, file), 'export const changed = 1;\n');
-    const dirty = await codeTreeHash(dir);
-    expect(dirty).not.toBe(clean);
-    git('commit', '-q', '-am', 'change');
-    const committed = await codeTreeHash(dir);
-    expect(committed).not.toBe(clean);
-    expect(committed).not.toBe(dirty);
-  });
-  it.each(['src/lib/sim/world/rules/stages.ts', 'src/lib/sim/levers/apply.ts'])(
-    'codeTreeHash ignores a change to %s',
-    async (file) => {
-      const { dir, git } = tempRepo();
-      const clean = await codeTreeHash(dir);
-      writeFileSync(join(dir, file), 'export const changed = 1;\n');
-      git('commit', '-q', '-am', 'change');
-      expect(await codeTreeHash(dir)).toBe(clean);
-    }
-  );
-  it('codeTreeHash covers src/lib/scoreboard/index.ts', async () => {
-    const { dir, git } = tempRepo();
-    const clean = await codeTreeHash(dir);
-    writeFileSync(join(dir, 'src/lib/scoreboard/index.ts'), 'export const changed = 1;\n');
-    git('commit', '-q', '-am', 'change');
-    expect(await codeTreeHash(dir)).not.toBe(clean);
-  });
-  it('codeTreeHash covers src/lib/sim/world/rules/rng.ts', async () => {
-    const { dir, git } = tempRepo();
-    mkdirSync(join(dir, 'src/lib/sim/world/rules'), { recursive: true });
-    writeFileSync(join(dir, 'src/lib/sim/world/rules/rng.ts'), 'export const r = 1;\n');
-    git('add', '.');
-    git('commit', '-q', '-m', 'rng');
-    const before = await codeTreeHash(dir);
-    writeFileSync(join(dir, 'src/lib/sim/world/rules/rng.ts'), 'export const r = 2;\n');
-    git('commit', '-q', '-am', 'rng 2');
-    expect(await codeTreeHash(dir)).not.toBe(before);
-  });
-  it('codeTreeHash ignores pipeline/test, committed and uncommitted', async () => {
-    const { dir, git } = tempRepo();
-    const clean = await codeTreeHash(dir);
-    mkdirSync(join(dir, 'pipeline/test/helpers'), { recursive: true });
-    writeFileSync(join(dir, 'pipeline/test/helpers/t.ts'), 'export const t = 1;\n');
-    expect(await codeTreeHash(dir)).toBe(clean);
-    git('add', '.');
-    git('commit', '-q', '-m', 'test file');
-    expect(await codeTreeHash(dir)).toBe(clean);
-    writeFileSync(join(dir, 'pipeline/test/helpers/t.ts'), 'export const t = 2;\n');
-    expect(await codeTreeHash(dir)).toBe(clean);
-    git('commit', '-q', '-am', 'test file 2');
-    expect(await codeTreeHash(dir)).toBe(clean);
-    writeFileSync(join(dir, 'pipeline/a.ts'), 'export const a = 2;\n');
-    expect(await codeTreeHash(dir)).not.toBe(clean);
-  });
-  it.each(TRANSFER_PATHS)('codeTreeHash ignores %s, committed and uncommitted', async (file) => {
-    const { dir, git } = tempRepo();
-    const clean = await codeTreeHash(dir);
-    mkdirSync(dirname(join(dir, file)), { recursive: true });
-    writeFileSync(join(dir, file), 'export const t = 1;\n');
-    expect(await codeTreeHash(dir)).toBe(clean);
-    git('add', '.');
-    git('commit', '-q', '-m', 'transfer code');
-    expect(await codeTreeHash(dir)).toBe(clean);
-  });
-  it('codeTreeHash covers pipeline/lib', async () => {
-    const { dir, git } = tempRepo();
-    mkdirSync(join(dir, 'pipeline/lib'), { recursive: true });
-    writeFileSync(join(dir, 'pipeline/lib/x.ts'), 'export const x = 1;\n');
-    git('add', '.');
-    git('commit', '-q', '-m', 'lib');
-    const before = await codeTreeHash(dir);
-    writeFileSync(join(dir, 'pipeline/lib/x.ts'), 'export const x = 2;\n');
-    expect(await codeTreeHash(dir)).not.toBe(before);
-    git('commit', '-q', '-am', 'lib 2');
-    expect(await codeTreeHash(dir)).not.toBe(before);
-  });
-  it('does not cover other sim code', async () => {
-    const { dir, git } = tempRepo();
-    const clean = await codeTreeHash(dir);
-    writeFileSync(join(dir, 'src/lib/sim/other/x.ts'), 'export const x = 10;\n');
-    git('commit', '-q', '-am', 'other sim');
-    expect(await codeTreeHash(dir)).toBe(clean);
-  });
-});
-
-describe('treeHash refactor', () => {
-  it('codeTreeHash is unchanged by the refactor', async () => {
-    // Values computed with the pre-refactor codeTreeHash on this fixed temp repo state.
+describe('treeHash', () => {
+  // The artifacts record hashes of this form: a change of it would make every one of them stale.
+  it('keeps its form, committed and uncommitted', async () => {
     const { dir } = tempRepo();
-    expect(await codeTreeHash(dir)).toBe(
-      '48d810c38610124e9d2f05200a061c30cfd1fe114bfe566e71369a388c77cb13'
-    );
+    const hash = () => treeHash(dir, ['pipeline', 'src/lib/data/b.ts'], ['pipeline/steps']);
+    expect(await hash()).toBe('1e3078fba44393090990955a7d14fb285e2fc20f174544b5ec7a998028b9180e');
     writeFileSync(join(dir, 'pipeline/a.ts'), 'export const a = 2;\n');
     writeFileSync(join(dir, 'pipeline/new.ts'), 'export const n = 1;\n');
-    writeFileSync(join(dir, 'pipeline/sources.lock.json'), '{}\n');
-    expect(await codeTreeHash(dir)).toBe(
-      '48d810c38610124e9d2f05200a061c30cfd1fe114bfe566e71369a388c77cb13' +
+    writeFileSync(join(dir, 'pipeline/steps/new.ts'), 'export const n = 1;\n');
+    expect(await hash()).toBe(
+      '1e3078fba44393090990955a7d14fb285e2fc20f174544b5ec7a998028b9180e' +
         '33c7af423bbd34db2bd634dbdc009ffe7e642a922904ccaba46f44f58f2f53f2' +
         'e22445c7c5ef7b19b64996dfd7c78b39a0f9436fb265185ae056d4f7b93f51a2'
     );
@@ -214,6 +88,7 @@ describe('solidsCodeHash', () => {
       'pipeline/solids-config.ts',
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql',
+      'pipeline/config/map-sql-vars.ts',
       'src/lib/solids',
       'src/lib/data/mesh-grid.ts',
       'src/lib/generator/poly.ts',
@@ -241,7 +116,7 @@ describe('solidsCodeHash', () => {
     expect(outside).toEqual([]);
   });
 
-  it("covers the towers' shapes but not their README, which stays in the dataset version", async () => {
+  it("covers the towers' shapes but not their README", async () => {
     const { dir, git } = tempRepo();
     mkdirSync(join(dir, 'pipeline/towers'), { recursive: true });
     const readme = join(dir, 'pipeline/towers/README.md');
@@ -249,10 +124,9 @@ describe('solidsCodeHash', () => {
     writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{}\n');
     git('add', '.');
     git('commit', '-q', '-m', 'towers');
-    const [solids, tree] = [await solidsCodeHash(dir), await codeTreeHash(dir)];
+    const solids = await solidsCodeHash(dir);
     writeFileSync(readme, 'two\n');
     expect(await solidsCodeHash(dir)).toBe(solids);
-    expect(await codeTreeHash(dir)).not.toBe(tree);
     git('commit', '-qam', 'readme');
     expect(await solidsCodeHash(dir)).toBe(solids);
     writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{"a":1}\n');
@@ -423,46 +297,80 @@ describe('boxesCodeHash', () => {
 });
 
 describe('treeDatasetVersion', () => {
-  it('equals computeDatasetVersion over the repo lock, code hash and TOOL_VERSIONS', async () => {
+  it('is the version of the repo lock', async () => {
     const { dir } = tempRepo();
     writeLock(dir);
-    expect(await treeDatasetVersion(dir)).toBe(
-      computeDatasetVersion({
-        lock: lock(),
-        codeHash: await codeTreeHash(dir),
-        toolVersions: TOOL_VERSIONS
-      })
-    );
+    expect(await treeDatasetVersion(dir)).toBe(datasetVersion(dir, lock()));
     expect(await treeDatasetVersion(dir)).toMatch(/^2026-10-10-[0-9a-f]{8}$/);
   });
-  it('succeeds on a dirty tree and differs from the clean one', async () => {
-    const { dir } = tempRepo();
+
+  it('is the same in a clean checkout and a dirty tree with the same bytes', async () => {
+    const { dir, git } = tempRepo();
     writeLock(dir);
-    const clean = await treeDatasetVersion(dir);
+    const before = await treeDatasetVersion(dir);
     writeFileSync(join(dir, 'pipeline/a.ts'), 'export const a = 2;\n');
     const dirty = await treeDatasetVersion(dir);
-    expect(dirty).toMatch(DATASET_VERSION_RE);
-    expect(dirty).not.toBe(clean);
+    expect(dirty).not.toBe(before);
+    git('commit', '-q', '-am', 'change');
+    expect(await treeDatasetVersion(dir)).toBe(dirty);
   });
+
+  it.each(['pipeline/sim.ts', 'pipeline/map.ts', 'src/lib/data/b.ts'])(
+    'moves with %s',
+    async (file) => {
+      const { dir } = tempRepo();
+      writeLock(dir);
+      const before = await treeDatasetVersion(dir);
+      writeFileSync(join(dir, file), 'export const changed = 1;\n');
+      expect(await treeDatasetVersion(dir)).not.toBe(before);
+    }
+  );
+
+  it('does not move with upload code, the command line or the order of the build', () => {
+    const files = ['pipeline/steps/upload.ts', 'pipeline/cli.ts', 'pipeline/steps/build.ts'];
+    const tree = treeReader(REPO_ROOT);
+    const own = readLock(join(REPO_ROOT, 'pipeline/sources.lock.json'));
+    const edited: ReadFile = (path) => (files.includes(path) ? `${tree(path)}\n` : tree(path));
+    expect(datasetVersion(REPO_ROOT, own, edited)).toBe(datasetVersion(REPO_ROOT, own));
+  });
+
   it('throws naming the lock when it is missing', async () => {
     const { dir } = tempRepo();
     await expect(treeDatasetVersion(dir)).rejects.toThrow(/sources\.lock\.json/);
   });
 });
 
-describe('codePathsDirty', () => {
-  it('is empty for a clean tree, an untracked lock, and changes outside the code paths', async () => {
+describe('keyFilesDirty', () => {
+  it('is empty for a clean tree, an untracked lock, and changes to files in no key', async () => {
     const { dir } = tempRepo();
     writeLock(dir);
     writeFileSync(join(dir, 'README.md'), 'x\n');
-    expect(await codePathsDirty(dir)).toEqual([]);
+    writeFileSync(join(dir, 'pipeline/steps/upload.ts'), 'export const u = 2;\n');
+    writeFileSync(join(dir, 'src/lib/data/unused.ts'), 'export const n = 4;\n');
+    expect(await keyFilesDirty(dir)).toEqual([]);
   });
-  it('lists a modified code file and an untracked one', async () => {
+
+  it("lists a changed module of a group's and of the manifest's, and a new one", async () => {
     const { dir } = tempRepo();
-    writeFileSync(join(dir, 'pipeline/a.ts'), 'export const a = 2;\n');
-    writeFileSync(join(dir, 'src/lib/data/new.ts'), 'export {};\n');
-    const lines = await codePathsDirty(dir);
-    expect(lines.some((l) => l.endsWith('pipeline/a.ts'))).toBe(true);
-    expect(lines.some((l) => l.endsWith('src/lib/data/new.ts'))).toBe(true);
+    writeFileSync(join(dir, 'pipeline/map.ts'), "import './new';\n");
+    writeFileSync(join(dir, 'pipeline/new.ts'), 'export {};\n');
+    writeFileSync(join(dir, 'src/lib/data/b.ts'), 'export {};\n');
+    expect((await keyFilesDirty(dir)).sort()).toEqual([
+      ' M pipeline/map.ts',
+      ' M src/lib/data/b.ts',
+      '?? pipeline/new.ts'
+    ]);
+  });
+
+  it('lists a declared file that came or went', async () => {
+    const { dir, git } = tempRepo();
+    mkdirSync(join(dir, 'pipeline/sql'));
+    writeFileSync(join(dir, 'pipeline/sql/10_parcels.sql'), 'SELECT 1;\n');
+    expect(await keyFilesDirty(dir)).toEqual([expect.stringMatching(/^\?\? pipeline\/sql\//)]);
+    git('add', '.');
+    git('commit', '-q', '-m', 'sql');
+    expect(await keyFilesDirty(dir)).toEqual([]);
+    rmSync(join(dir, 'pipeline/sql/10_parcels.sql'));
+    expect(await keyFilesDirty(dir)).toEqual([' D pipeline/sql/10_parcels.sql']);
   });
 });

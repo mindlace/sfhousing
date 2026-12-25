@@ -1,7 +1,8 @@
-// The effect audit's answers on the current dataset: each flagged effect the model gives either
+// The effect audit's answers on the current simulation: each flagged effect the model gives either
 // takes a verdict (evidence outside the model, tier 3 or better) or is a stated limit (the
-// owner's ruling, tier 4). The list answers the dataset each entry names. Each group is written
-// once and expanded into one entry per key, every key spelled whole as the audit prints it.
+// owner's ruling, tier 4). An entry answers the simulation whose key it names, whatever dataset
+// versions have it: a change of the map alone leaves them as they are. Each group is written once
+// and expanded into one entry per key, every key spelled whole as the audit prints it.
 import type { Verdict } from './lib/effect-audit';
 
 /** One group: what its entries share, and the exact keys it answers. */
@@ -11,7 +12,8 @@ export interface VerdictGroup {
   tier: Verdict['tier'];
   limit?: true;
   ruled: string;
-  dataset: string;
+  /** The simulation's key (`Verdict.simulation`). */
+  simulation: string;
   keys: readonly string[];
 }
 
@@ -38,15 +40,20 @@ export function verdictList(list: readonly Verdict[]): readonly Verdict[] {
     if (v.limit === true && !/\bruling\b/.test(v.evidence)) {
       refuse("a stated limit's evidence names the owner's ruling");
     }
-    const id = `${v.dataset}\n${v.key}`;
-    if (seen.has(id)) refuse(`listed twice for ${v.dataset}`);
+    const id = `${v.simulation}\n${v.key}`;
+    if (seen.has(id)) refuse(`listed twice for ${v.simulation}`);
     seen.add(id);
   }
   return list;
 }
 
-// Traced on 2026-12-04-fd00b53d; each group names 2026-12-25-cccd0420, a build whose model did not
-// move (scenario files the same as 2026-12-22-8eef2d67's), where the audit gives the same 658 flags.
+/**
+ * The key of the simulation the groups answer (`npm run pipeline -- build` prints it). The flags
+ * were traced on 2026-12-04-fd00b53d, and the model has not moved since: 2026-12-25-cccd0420, whose
+ * scenario files are the ones of 2026-12-22-8eef2d67, gives the same 658.
+ */
+const SIMULATION = '599efb6371f0aeee';
+
 const GROUPS: readonly VerdictGroup[] = [
   // No discretionary review, below current law at 2030-12 by 8 homes: six rows start
   // construction before December 2030 instead of after it, demolishing 8 existing homes; no
@@ -65,7 +72,7 @@ const GROUPS: readonly VerdictGroup[] = [
       '(https://sfplanning.org/sites/default/files/resources/2026-04/2025_Housing_Inventory.pdf).',
     tier: 2,
     ruled: '2026-12-03',
-    dataset: '2026-12-25-cccd0420',
+    simulation: SIMULATION,
     keys: ['no-discretionary:below-comparison:2030-12']
   },
   // Rulings closing-30 and closing-33, the yearly call: 301 flags on 2026-12-04-fd00b53d (after
@@ -93,7 +100,7 @@ const GROUPS: readonly VerdictGroup[] = [
     tier: 4,
     limit: true,
     ruled: '2026-12-04',
-    dataset: '2026-12-25-cccd0420',
+    simulation: SIMULATION,
     keys: [
       'federal-support:below-comparison:2066-11',
       'money:>federal-support:money-drop:affordable-2045',
@@ -421,7 +428,7 @@ const GROUPS: readonly VerdictGroup[] = [
     tier: 4,
     limit: true,
     ruled: '2026-12-04',
-    dataset: '2026-12-25-cccd0420',
+    simulation: SIMULATION,
     keys: [
       'federal-support:below-comparison:2035-12',
       'federal-support:below-comparison:2060-12',
@@ -545,7 +552,7 @@ const GROUPS: readonly VerdictGroup[] = [
     tier: 4,
     limit: true,
     ruled: '2026-12-04',
-    dataset: '2026-12-25-cccd0420',
+    simulation: SIMULATION,
     keys: [
       'money:>state-bond-next:money-drop:affordable-2045',
       'money:>state-bond-next:money-drop:funded-2045',

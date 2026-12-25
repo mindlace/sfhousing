@@ -326,7 +326,7 @@ Decode of the codec alone at z15: p50 7.23 ms (3.26), p95 15.83 ms (7.74), longe
 2. Edit `SOLIDS` (`simplifySteps` among them) or the solids code. Commit it: the code hash of an uncommitted tree is not the committed one.
 3. `npm run pipeline -- solids`. The `building-solids` entry in `sources.lock.json` changes; read the fallback shares, `solids.triangles.pieces` against `solids.triangles.prisms`, and `solids.corners.after` against `solids.corners.before` with `solids.rings.simplify_kept`. A larger `simplifySteps` makes coarser walls and fewer triangles, and sends more pieces down the coverage ladder (`solids.pieces.simplify_rung.*`).
 4. Commit the lock.
-5. `npm run pipeline -- build`; every invariant must pass, V43 included. Review the tiles in the page against the before shots (`scripts/building-review.ts`).
-6. `npm run pipeline -- upload <v>`, then `npm run signoff`.
+5. `npm run pipeline -- build`; every invariant must pass, V43 included. The solids are in the map's key alone, so the simulation does not run unless the edit touched a file it reads too ([pipeline.md](pipeline.md), "What a change rebuilds"). Review the tiles in the page against the before shots (`scripts/building-review.ts`).
+6. Finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3).
 
 The mini fixture is regenerated in the order `make-fixture.ts` (only when raw files change), `boxes --fixture`, `roofs --fixture` (from the hand-made fits, [roof-fits.md](roof-fits.md)), `make-towers.ts` (the tower's shape file and its hashes), `solids --fixture`, `ground --fixture`, `fixture --update-golden` ([pipeline.md](pipeline.md) "Fixture"; `pipeline/test/fixtures/mini/README.md`).

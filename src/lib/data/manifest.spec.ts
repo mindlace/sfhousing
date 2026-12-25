@@ -59,6 +59,26 @@ describe('ManifestSchema', () => {
   });
 });
 
+describe('the keys of the groups', () => {
+  const parse = (groups: unknown) => ManifestSchema.safeParse({ ...validManifest, groups });
+  const [simulation, map] = ['0123456789abcdef', 'fedcba9876543210'];
+
+  it('names both keys, or neither', () => {
+    expect(parseManifest(validManifest)).not.toHaveProperty('groups');
+    expect(parse({ simulation, map }).data?.groups).toEqual({ simulation, map });
+    for (const groups of [{ simulation }, { map }, {}, null])
+      expect(parse(groups).success, JSON.stringify(groups)).toBe(false);
+  });
+
+  it.each(['0123456789abcde', '0123456789abcdef0', '0123456789ABCDEF', '../../../../../..'])(
+    'refuses the key %s',
+    (key) => {
+      expect(parse({ simulation: key, map }).success).toBe(false);
+      expect(parse({ simulation, map: key }).success).toBe(false);
+    }
+  );
+});
+
 describe('URL hardening', () => {
   const parse = (patch: object) => ManifestSchema.safeParse({ ...validManifest, ...patch });
 

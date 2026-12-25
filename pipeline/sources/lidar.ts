@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { BOXES } from '../boxes-config';
-import { BBOX } from '../config';
+import { BBOX } from '../config/map';
 import { tempSibling } from '../lib/atomic';
 import { sharedCache } from '../lib/cache-root';
 import { openDuck, type Duck } from '../lib/duck';
@@ -41,7 +41,7 @@ export function lidarUpstreamVersion(): string {
   return `${DATASET} sfhl/1 res=${BOXES.rasterResM} ground=${BOXES.groundResM} tile=${BOXES.tileSizeM} pad=${BOXES.tilePadM} veg=${BOXES.vegFracMin}`;
 }
 
-/** Tiles covering BBOX (pipeline/config.ts) in EPSG:7131. */
+/** Tiles covering BBOX (pipeline/config/map.ts) in EPSG:7131. */
 export async function cityTiles(db: Duck): Promise<[number, number][]> {
   const corners = [
     [BBOX.w, BBOX.s],

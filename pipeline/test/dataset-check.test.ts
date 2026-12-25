@@ -61,10 +61,11 @@ describe('datasetServed', () => {
     );
     expect(calls).toBe(2);
   });
-  it('missingDatasetHelp names build, upload <v> and verify <v> --origin <origin> in order', () => {
+  it('missingDatasetHelp names build, checks <v>, upload <v> and verify <v> --origin <origin> in order', () => {
     const t = missingDatasetHelp(V, O);
     expect(t.indexOf('pipeline -- build')).toBeGreaterThanOrEqual(0);
-    expect(t.indexOf('pipeline -- build')).toBeLessThan(t.indexOf(`upload ${V}`));
+    expect(t.indexOf('pipeline -- build')).toBeLessThan(t.indexOf(`checks ${V}`));
+    expect(t.indexOf(`checks ${V}`)).toBeLessThan(t.indexOf(`upload ${V}`));
     expect(t.indexOf(`upload ${V}`)).toBeLessThan(t.indexOf(`verify ${V} --origin ${O}`));
     expect(t).toContain('npm run signoff');
     expect(t).toContain('Finishing a branch that changes the dataset');
@@ -109,6 +110,14 @@ describe('versionCommand', () => {
     expect(await versionCommand({ repoRoot: dir, check: O, fetch: f, delayMs: 0, ...io })).toBe(1);
     expect(calls.length).toBe(0);
     expect(err.join('\n')).toContain('pipeline/a.ts');
+  });
+  it('--check asks for the version while only code outside the keys has changed', async () => {
+    const { dir, err, io } = setup();
+    writeFileSync(join(dir, 'pipeline/cli.ts'), 'export const c = 2;\n');
+    const { f, calls } = fakeFetch([200]);
+    expect(await versionCommand({ repoRoot: dir, check: O, fetch: f, delayMs: 0, ...io })).toBe(0);
+    expect(calls.length).toBe(1);
+    expect(err).toEqual([]);
   });
   it('--check reports unreachable without the recipe', async () => {
     const { dir, err, io } = setup();
