@@ -41,7 +41,7 @@ import { BuildError } from '../lib/build-error';
 import { BuildingRings } from '../lib/building-rings';
 import type { Duck } from '../lib/duck';
 import { frontFromBlobs } from '../lib/front-kit/blob';
-import { FRONT_BLOBS, FRONT_OUTCOMES } from '../lib/front-kit/city';
+import type { FRONT_BLOBS, FRONT_OUTCOMES } from '../lib/front-kit/city';
 import type { PavementPoint } from '../lib/front-kit/house';
 import type { FrontMesh } from '../lib/front-kit/join';
 import { NodeFileSource, archiveTiles } from '../lib/pmtiles-file';
@@ -139,6 +139,20 @@ export interface HousePiece {
   door: PavementPoint | null;
   garage: PavementPoint | null;
 }
+
+// The kit's own names, held to them by type alone: importing the kit would load the library it cuts
+// with, which no build needs.
+const FALLBACK_COUNTS: Readonly<Record<(typeof FRONT_OUTCOMES)[number], 0>> = {
+  ...{ narrow: 0, low: 0, bent: 0, neighbour: 0, triangles: 0, open: 0, cut: 0, failed: 0 },
+  no_kit: 0
+};
+const MESH_COLUMNS: Readonly<Record<(typeof FRONT_BLOBS)[number], true>> = {
+  body_vertices: true,
+  body_indices: true,
+  front_vertices: true,
+  front_indices: true,
+  front_faces: true
+};
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 const pieceName = (bid: string, parcelId: string | null): string => `${bid}|${parcelId ?? '~'}`;
@@ -632,7 +646,9 @@ export async function frontsContentProblem(
   db: Duck,
   files: Pick<SolidsFiles, 'pieces' | 'fronts'>
 ): Promise<string | null> {
-  const blobs = FRONT_BLOBS.map((name) => `${name} IS NULL`).join(' OR ');
+  const blobs = Object.keys(MESH_COLUMNS)
+    .map((name) => `${name} IS NULL`)
+    .join(' OR ');
   const [row] = await db.all<{
     bid: string;
     parcel_id: string | null;
@@ -922,7 +938,7 @@ async function houseCounts(db: Duck, fronts: string): Promise<Record<string, num
   );
   if (!rows.length) return {};
   const counts: Record<string, number> = { 'solids.fronts': 0 };
-  for (const f of FRONT_OUTCOMES) counts[`solids.fronts.fallback.${f}`] = 0;
+  for (const f of Object.keys(FALLBACK_COUNTS)) counts[`solids.fronts.fallback.${f}`] = 0;
   for (const { type, source, fallback, n } of rows)
     for (const key of fallback ? [`.fallback.${fallback}`] : ['', `.${source}`, `.type.${type}`])
       counts[`solids.fronts${key}`] = (counts[`solids.fronts${key}`] ?? 0) + n;
