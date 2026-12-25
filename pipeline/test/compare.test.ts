@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GroupList } from '../groups/saved';
 import { build } from '../steps/build';
-import { differingFiles } from '../steps/compare';
+import { differingFiles, differingResults } from '../steps/compare';
 import {
   fake,
   keptKey,
   liveBuild,
   newCache,
   publishedFrom,
+  resaved,
   resetFakes,
   site
 } from './helpers/fake-groups';
@@ -67,6 +68,41 @@ describe('differingFiles', () => {
   });
 });
 
+describe('differingResults', () => {
+  const list = (part: object) =>
+    ({
+      part: { counts: {}, warnings: [], checks: [], reencodeIdentical: true, ...part }
+    }) as unknown as GroupList;
+  const check = (id: string, ok: boolean) => ({ id, ok, detail: 'one' });
+
+  it('names each count, warning and check that differs, and no timing', () => {
+    const a = list({
+      counts: { same: 1, lots: 2, new: 3 },
+      warnings: ['twice', 'twice', 'here'],
+      checks: [check('V20', true), check('V21', true)],
+      timings: { sql: 1 }
+    });
+    const b = list({
+      counts: { same: 1, lots: 3, old: 3 },
+      warnings: ['twice', 'there'],
+      checks: [check('V20', true), check('V21', false)],
+      reencodeIdentical: false,
+      timings: { sql: 2 }
+    });
+    expect(differingResults(a, b)).toEqual([
+      'check V12 (the chunks encoded twice): true, not false',
+      'check V21: {"id":"V21","ok":true,"detail":"one"}, not {"id":"V21","ok":false,"detail":"one"}',
+      'count lots: 2, not 3',
+      'count new: 3 (only in this build)',
+      'count old: 3 (only in what it is compared with)',
+      'warning (only in this build): here',
+      'warning (only in this build): twice',
+      'warning (only in what it is compared with): there'
+    ]);
+    expect(differingResults(a, { ...a })).toEqual([]);
+  });
+});
+
 describe('build --fresh --compare', () => {
   it('builds both groups and passes when no file differs', async () => {
     await build(liveBuild());
@@ -75,7 +111,7 @@ describe('build --fresh --compare', () => {
     await build(opts);
     expect(fake.ran).toEqual(['shared', 'simulation', 'map']);
     expect(opts.lines.join('\n')).toMatch(
-      /no file differs from the saved simulation and the saved/
+      /no file, count, warning or check differs from the saved simulation and the saved/
     );
   });
 
@@ -99,6 +135,14 @@ describe('build --fresh --compare', () => {
     expect(built).toContain('extra.bin');
     expect(built).not.toContain('manifest.json');
     expect(built).not.toContain('report.json');
+  });
+
+  it('fails on a count alone, and leaves the saved copy alone', async () => {
+    await build(liveBuild());
+    resaved(kept('map'), ({ part }) => void (part.counts['tiles.buildings.bytes'] = 6));
+    const before = readFileSync(join(kept('map'), 'group.json'), 'utf8');
+    await expect(build(compared())).rejects.toThrow(/count tiles\.buildings\.bytes: 5, not 6/);
+    expect(readFileSync(join(kept('map'), 'group.json'), 'utf8')).toBe(before);
   });
 
   it('fails when there is nothing to compare with, before any part runs', async () => {

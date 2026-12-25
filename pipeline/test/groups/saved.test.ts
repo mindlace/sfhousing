@@ -2,9 +2,15 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { MapPart } from '../../groups/part';
-import { copyGroup, saveGroup, savedGroup, type GroupList } from '../../groups/saved';
+import {
+  parseGroupList,
+  saveGroup,
+  savedGroup,
+  takeGroup,
+  type GroupList
+} from '../../groups/saved';
 import { addressFiles, namesUnder } from '../../lib/content-address';
-import { newCache, tmp } from '../helpers/fake-groups';
+import { newCache, resaved, tmp } from '../helpers/fake-groups';
 
 const KEY = '0123456789abcdef';
 const part: MapPart = {
@@ -59,7 +65,8 @@ describe('saveGroup and savedGroup', () => {
     expect(await savedGroup('map', 'f'.repeat(16))).toBeNull();
     expect(await savedGroup('simulation', KEY)).toBeNull();
     const to = { outDir: tmp('to'), workingDir: tmp('to') };
-    copyGroup(saved, to);
+    expect(await takeGroup('map', KEY, to)).toEqual(saved);
+    expect(await takeGroup('map', 'f'.repeat(16), to)).toBeNull();
     expect(readdirSync(to.outDir)).toEqual(['buildings.pmtiles']);
     expect(readdirSync(to.workingDir)).toEqual(['render-pieces.parquet']);
   });
@@ -88,15 +95,36 @@ describe('saveGroup and savedGroup', () => {
   it("refuse another key's list under a key, and a name out of the folder", async () => {
     const { list, from } = await finished('tiles');
     const { dir } = await saveGroup(list, from);
-    const file = join(dir, 'group.json');
-    const record = JSON.parse(readFileSync(file, 'utf8')) as { list: GroupList };
     const edited = async (over: Partial<GroupList>) => {
-      writeFileSync(file, JSON.stringify({ ...record, list: { ...record.list, ...over } }));
+      resaved(dir, (saved) => Object.assign(saved, list, over));
       return savedGroup('map', KEY);
     };
     await expect(edited({ key: 'f'.repeat(16) })).rejects.toThrow(/damaged: .*key/);
     const outside = [{ ...list.files[0], name: '../working/render-pieces.parquet' }];
     await expect(edited({ files: outside })).rejects.toThrow(/damaged: .*files\.0\.name/);
     expect(existsSync(dir)).toBe(true);
+  });
+
+  it.each([
+    ['another count', '"a":1', '"a":2'],
+    ['another flag', '"hasWorkingFiles":true', '"hasWorkingFiles":false'],
+    ['no hash', /,"sha256":"[0-9a-f]{64}"}$/, '}']
+  ])('refuse a group.json with %s', async (_, was, now) => {
+    const { list, from } = await finished('tiles');
+    const file = join((await saveGroup(list, from)).dir, 'group.json');
+    const text = readFileSync(file, 'utf8');
+    expect(text).toMatch(was);
+    writeFileSync(file, text.replace(was, now));
+    await expect(savedGroup('map', KEY)).rejects.toThrow(/damaged: .*group\.json.*hash/);
+  });
+
+  it('refuse a list whose check files are not those of its group', async () => {
+    const { list } = await finished('tiles');
+    const parsed = (over: object) => () =>
+      parseGroupList(JSON.parse(JSON.stringify({ ...list, ...over })), 'map', KEY);
+    expect(parsed({})()).toEqual(list);
+    expect(parsed({ checkFiles: [{ ...list.files[0], name: 'record-targets.json' }] })).toThrow(
+      /check files/
+    );
   });
 });

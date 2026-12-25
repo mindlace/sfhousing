@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { GroupName } from '../../groups/declare';
 import type { GroupInput, MapPart, SharedPart, SimulationPart } from '../../groups/part';
-import type { GroupList } from '../../groups/saved';
+import { recordText, type GroupList, type SavedRecord } from '../../groups/saved';
 import type { InvariantResult } from '../../lib/invariant-result';
 import { readLock } from '../../lib/lock';
 import type { BuildOpts } from '../../steps/build';
@@ -180,7 +180,7 @@ export function liveBuild(over: Partial<BuildOpts> = {}): BuildOpts & { lines: s
   };
 }
 
-/** Every file under `dir` with its text, the report without its timings. */
+/** Every file under `dir` with its text, the report without its timings and what was reused. */
 export function contents(dir: string): Record<string, string> {
   const files: Record<string, string> = {};
   for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
@@ -188,11 +188,24 @@ export function contents(dir: string): Record<string, string> {
     const path = join(e.parentPath, e.name);
     const text = readFileSync(path, 'utf8');
     if (e.name === 'report.json') {
-      const { timings: _, ...report } = JSON.parse(text) as Record<string, unknown>;
+      const { timings: _, groupsFrom: __, ...report } = JSON.parse(text) as Record<string, unknown>;
       files[e.name] = JSON.stringify(report);
     } else files[path.slice(dir.length + 1)] = text;
   }
   return files;
+}
+
+/** Changes a kept group's `group.json` as if the group had been saved so. */
+export function resaved(dir: string, edit: (list: GroupList) => void): void {
+  const file = join(dir, 'group.json');
+  const { sha256: _, ...record } = JSON.parse(readFileSync(file, 'utf8')) as {
+    sha256: string;
+    list: GroupList;
+    hasWorkingFiles: boolean;
+    working: SavedRecord['working'];
+  };
+  edit(record.list);
+  writeFileSync(file, recordText(record));
 }
 
 /** The one key kept of a group in the cache folder `cache`. */

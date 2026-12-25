@@ -20,6 +20,7 @@ import {
   liveLock,
   newCache,
   publishedFrom,
+  resaved,
   resetFakes,
   site,
   tmp
@@ -41,6 +42,24 @@ vi.mock('../../steps/check', async () => {
   const { checkDataset } = await import('../helpers/fake-groups');
   return { checkDataset };
 });
+/** Runs once, just before or just after a group's files are copied. */
+const copying = vi.hoisted(() => ({
+  before: null as ((from: string) => void) | null,
+  after: null as ((to: string) => void) | null
+}));
+vi.mock('../../lib/copy-file', async (original) => {
+  const real = await original<typeof import('../../lib/copy-file')>();
+  return {
+    ...real,
+    copyFiles: (from: string, to: string, names: readonly string[]) => {
+      const { before, after } = copying;
+      copying.before = null;
+      before?.(from);
+      real.copyFiles(from, to, names);
+      if (after) after(to);
+    }
+  };
+});
 /** What the group keys read as once a part has run: a file edited while the build ran. */
 const moved = vi.hoisted(() => ({ map: false }));
 vi.mock('../../lib/group-key', async (original) => {
@@ -59,6 +78,7 @@ let cache = '';
 beforeEach(() => {
   resetFakes();
   moved.map = false;
+  copying.before = copying.after = null;
   cache = newCache();
 });
 afterEach(() => {
@@ -91,7 +111,11 @@ describe('a build with nothing saved', () => {
     const { list } = JSON.parse(readFileSync(join(kept('map'), 'group.json'), 'utf8')) as {
       list: { packages: Record<string, string> };
     };
-    expect(list.packages).toMatchObject({ tippecanoe: '2.79.0' });
+    expect(list.packages).toMatchObject({
+      tippecanoe: '2.79.0',
+      node: process.versions.node,
+      platform: `${process.platform}-${process.arch}`
+    });
     expect(Object.keys(list.packages)).toContain('@duckdb/node-api');
   });
 
@@ -236,6 +260,40 @@ describe('a build with groups saved', () => {
     expect(fake.ran).toEqual([]);
   });
 
+  it('takes the copy that replaced the one it was reading', async () => {
+    await first();
+    const dir = kept('simulation');
+    copying.before = (from) => {
+      expect(from).toBe(join(dir, 'files'));
+      rmSync(join(from, 'transit.json'));
+    };
+    // Its files come back once the first look has failed.
+    const opts = liveBuild({
+      log: (line) => {
+        opts.lines.push(line);
+        if (line.includes('damaged')) writeFileSync(join(dir, 'files/transit.json'), '{"t":1}');
+      }
+    });
+    await build(opts);
+    expect(opts.lines[0]).toContain(`the saved copy ${dir} is damaged`);
+    expect(opts.lines[0]).toContain('transit.json');
+    expect(opts.lines).toContain(`simulation ${keptKey(cache, 'simulation')}: saved`);
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('runs the group when a working file is not copied whole', async () => {
+    const outDir = await first();
+    copying.after = (to) => {
+      const file = join(to, 'permits.parquet');
+      if (to.includes('sfh-build-') && existsSync(file)) writeFileSync(file, 'permitz');
+    };
+    const opts = liveBuild();
+    const second = await build(opts);
+    expect(opts.lines[0]).toMatch(/simulation.*damaged: permits\.parquet/);
+    expect(fake.ran).toEqual(['shared', 'simulation']);
+    expect(contents(second.outDir)).toEqual(contents(outDir));
+  });
+
   it('a second build of the same key waits and reuses it', async () => {
     await first();
     const [dir, key] = [kept('simulation'), keptKey(cache, 'simulation')];
@@ -262,18 +320,19 @@ describe('a build with groups saved', () => {
 
   it('names the packages a saved group was built with that differ, and reuses it', async () => {
     await first();
-    const file = join(kept('map'), 'group.json');
-    const record = JSON.parse(readFileSync(file, 'utf8')) as {
-      list: { packages: Record<string, string> };
-    };
-    record.list.packages['@duckdb/node-api'] = '0.0.1';
-    writeFileSync(file, JSON.stringify(record));
+    resaved(kept('map'), ({ packages }) => {
+      packages['@duckdb/node-api'] = '0.0.1';
+      packages.node = '22.0.0';
+      packages.platform = 'linux-x64';
+    });
     const opts = liveBuild();
     await build(opts);
     expect(fake.ran).toEqual([]);
     const said = opts.lines.filter((line) => line.includes('@duckdb/node-api 0.0.1'));
     expect(said).toHaveLength(1);
     expect(said[0]).toMatch(/^map \w+: .*build --fresh --compare/);
+    expect(said[0]).toContain(`node 22.0.0 (here ${process.versions.node})`);
+    expect(said[0]).toContain(`platform linux-x64 (here ${process.platform}-${process.arch})`);
     expect(said[0]).not.toContain('sharp');
   });
 
@@ -342,19 +401,74 @@ describe('the groups put together', () => {
   });
 });
 
+describe('the report', () => {
+  const report = async (over: Parameters<typeof liveBuild>[0] = {}) => {
+    const { outDir } = await build(liveBuild(over));
+    return JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')) as {
+      groupsFrom?: object;
+      timings: Record<string, number>;
+    };
+  };
+
+  it('says where each group came from, and gives only the timings of what ran', async () => {
+    const made = await report();
+    expect(made.groupsFrom).toEqual({ simulation: 'ran', map: 'ran' });
+    expect(made.timings).toMatchObject({ sql: 1, scenario: 7, tiles: 9 });
+
+    const reused = await report();
+    expect(reused.groupsFrom).toEqual({ simulation: 'saved', map: 'saved' });
+    expect(Object.keys(reused.timings).sort()).toEqual(['address', 'check', 'verify']);
+
+    const { fetchImpl } = site(publishedFrom(cache));
+    cache = newCache();
+    const mixed = await report({ fetchImpl, force: ['map'] });
+    expect(mixed.groupsFrom).toEqual({ simulation: 'published', map: 'ran' });
+    expect(mixed.timings).toMatchObject({ sql: 1, tiles: 9 });
+    expect(mixed.timings).not.toHaveProperty('scenario');
+  });
+
+  it('says none of it for a fixture', async () => {
+    const made = await report({ datasetVersion: 'fixture-0' });
+    expect(made).not.toHaveProperty('groupsFrom');
+    expect(made).not.toHaveProperty('timings');
+  });
+});
+
 describe('buildChoices', () => {
+  const none = { force: [], fresh: false, skipTiles: false };
   it('reads what to run and what to compare with', () => {
-    expect(buildChoices([])).toEqual({ force: [], fresh: false });
-    expect(buildChoices(['--force', 'map'])).toEqual({ force: ['map'], fresh: false });
+    expect(buildChoices([])).toEqual(none);
+    expect(buildChoices(['--force', 'map'])).toEqual({ ...none, force: ['map'] });
     expect(buildChoices(['--force', 'map', '--force', 'simulation']).force).toHaveLength(2);
     expect(buildChoices(['--fresh', '--compare'])).toEqual({
-      force: [],
+      ...none,
       fresh: true,
       compare: true
     });
     expect(buildChoices(['--compare', '2026-12-24-534b9986', '--fresh']).compare).toBe(
       '2026-12-24-534b9986'
     );
+    expect(buildChoices(['--fresh', '--compare=2026-12-24-534b9986']).compare).toBe(
+      '2026-12-24-534b9986'
+    );
+    expect(buildChoices(['--force=map', '--force=simulation']).force).toHaveLength(2);
+    expect(buildChoices(['--skip-tiles', '--lock', 'a.json'])).toEqual({
+      ...none,
+      skipTiles: true,
+      lock: 'a.json'
+    });
+    expect(buildChoices(['--lock=a=b.json']).lock).toBe('a=b.json');
+  });
+
+  it('reads the options of `all`, which `build` does not take', () => {
+    const argv = ['--release', '2026-12-01.0', '--basemap-date=20261201', '--force', 'map'];
+    expect(buildChoices(argv, 'all')).toEqual({
+      ...none,
+      force: ['map'],
+      release: '2026-12-01.0',
+      basemapDate: '20261201'
+    });
+    expect(() => buildChoices(argv)).toThrow('--release');
   });
 
   it.each([
@@ -365,7 +479,25 @@ describe('buildChoices', () => {
     [['--fresh', '--compare', 'main'], 'main'],
     [['--fresh', '--compare', 'fixture-0'], 'fixture-0'],
     [['--fresh', 'map'], 'map'],
-    [['--fresh', '--compare', '--skip-tiles'], '--skip-tiles']
+    [['--fresh', '--compare', '--skip-tiles'], '--skip-tiles'],
+    [['--forse', 'map'], '--forse'],
+    [['--forse=map'], '--forse'],
+    [['--force='], '--force'],
+    [['--force=roofs'], 'roofs'],
+    [['--fresh='], '--fresh'],
+    [['--fresh=yes'], 'yes'],
+    [['--fresh', '--compare='], '--compare'],
+    [['--fresh', '--compare=main'], 'main'],
+    [['--compare=2026-12-24-534b9986'], '--fresh'],
+    [['--fresh', '--compare', '--compare=2026-12-24-534b9986'], 'twice'],
+    [['--skip-tiles', 'x'], 'x'],
+    [['--skip-tiles=no'], 'no'],
+    [['--lock'], '--lock'],
+    [['--lock='], '--lock'],
+    [['--lock', '--fresh'], '--lock'],
+    [['--lock', 'a', '--lock', 'b'], 'twice'],
+    [['map'], 'map'],
+    [['-f'], '-f']
   ])('refuses %j', (argv, named) => {
     expect(() => buildChoices(argv)).toThrow(named);
   });

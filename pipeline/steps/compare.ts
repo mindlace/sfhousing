@@ -50,6 +50,49 @@ export function differingFiles(a: GroupList, b: GroupList): string[] {
   return differing(byHash(a), byHash(b));
 }
 
+/** Each name that `a` and `b` give other values, or only one of them has, after `what`. */
+function otherValues(what: string, a: Record<string, unknown>, b: Record<string, unknown>) {
+  const text = (value: unknown) => JSON.stringify(value);
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].sort().flatMap((name) => {
+    if (text(a[name]) === text(b[name])) return [];
+    if (a[name] === undefined) return [`${what} ${name}: ${text(b[name])} ${ONLY_THERE}`];
+    if (b[name] === undefined) return [`${what} ${name}: ${text(a[name])} ${ONLY_HERE}`];
+    return [`${what} ${name}: ${text(a[name])}, not ${text(b[name])}`];
+  });
+}
+
+/** The items of `a` that are not in `b`, one that comes more often in `a` too; sorted. */
+function notIn(a: readonly string[], b: readonly string[]): string[] {
+  const left = [...b];
+  return a
+    .filter((item) => {
+      const at = left.indexOf(item);
+      if (at >= 0) left.splice(at, 1);
+      return at < 0;
+    })
+    .sort();
+}
+
+/**
+ * What the group `a` just built reports otherwise than the copy `b`: each count, warning and
+ * check, with what `b` has. What a group reads without its key covering it may show in no file.
+ */
+export function differingResults(a: GroupList, b: GroupList): string[] {
+  const checksOf = ({ part }: GroupList) =>
+    'checks' in part
+      ? {
+          'V12 (the chunks encoded twice)': part.reencodeIdentical,
+          ...Object.fromEntries(part.checks.map((check) => [check.id, check]))
+        }
+      : {};
+  return [
+    ...otherValues('check', checksOf(a), checksOf(b)),
+    ...otherValues('count', a.part.counts, b.part.counts),
+    ...notIn(a.part.warnings, b.part.warnings).map((w) => `warning ${ONLY_HERE}: ${w}`),
+    ...notIn(b.part.warnings, a.part.warnings).map((w) => `warning ${ONLY_THERE}: ${w}`)
+  ];
+}
+
 /** The same against the files a published version's manifest names, by their addresses. */
 export function differingFromVersion(lists: GroupLists, m: Manifest): string[] {
   // One range of each font stands for the folder, whose hash is in the address of all.
@@ -127,7 +170,8 @@ export async function comparedWith(
 }
 
 /**
- * Names every file of the build that differs from `other`, and what to do; null when none does.
+ * Names every file of the build that differs from `other`, and against a group's copy every count,
+ * warning and check too, and what to do; null when none does.
  * `where` is the folder that has the built ones.
  */
 export function differenceProblem(
@@ -138,10 +182,13 @@ export function differenceProblem(
   const names =
     other.kind === 'version'
       ? differingFromVersion(lists, other.manifest)
-      : NAMES.flatMap((group) => differingFiles(lists[group], other.lists[group]));
+      : [
+          ...NAMES.flatMap((group) => differingFiles(lists[group], other.lists[group])),
+          ...NAMES.flatMap((group) => differingResults(lists[group], other.lists[group]))
+        ];
   if (names.length === 0) return null;
   return (
-    `${names.length} file(s) differ from ${other.called}:\n  ${names.join('\n  ')}\n` +
+    `${names.length} difference(s) from ${other.called}:\n  ${names.join('\n  ')}\n` +
     `The built files are in ${where}, and nothing was saved. When an upgraded package made ` +
     "them differ and they are right, raise the group's revision, which gives it a new key: " +
     'SIMULATION_REVISION in pipeline/config/simulation.ts for the simulation, MAP_REVISION in ' +
@@ -151,3 +198,10 @@ export function differenceProblem(
       : '')
   );
 }
+
+/** What the build says when `differenceProblem` finds nothing: what was compared, and what not. */
+export const sameAs = (other: Compared): string =>
+  other.kind === 'groups'
+    ? `no file, count, warning or check differs from ${other.called}`
+    : `no file differs from ${other.called}, whose manifest does not tell its counts, warnings, ` +
+      "checks and the record check's files";

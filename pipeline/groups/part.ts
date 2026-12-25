@@ -66,16 +66,18 @@ export interface MapPart extends GroupPart {
  * part's once. A count the groups give two values is a `BuildError`: they did not see the same
  * data.
  */
-export function mergeParts(simulation: SimulationPart, map: MapPart): PartBase {
+export function mergeParts(simulation: SimulationPart, map: MapPart): Omit<PartBase, 'timings'> {
   for (const [name, value] of Object.entries(map.counts)) {
     const other = simulation.counts[name];
     if (other !== undefined && other !== value) {
-      throw new BuildError(`count ${name} is ${other} in the simulation and ${value} in the map`);
+      throw new BuildError(
+        `count ${name} is ${other} in the simulation and ${value} in the map. When a group was ` +
+          'reused, other packages may have made it: build --fresh runs both'
+      );
     }
   }
   return {
     counts: { ...simulation.counts, ...map.counts },
-    warnings: [...simulation.warnings, ...map.warnings.slice(map.sharedWarnings)],
-    timings: { ...simulation.timings, ...map.timings }
+    warnings: [...simulation.warnings, ...map.warnings.slice(map.sharedWarnings)]
   };
 }

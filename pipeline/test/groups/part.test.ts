@@ -34,8 +34,7 @@ describe('mergeParts', () => {
         'shared: one lot has no block',
         'projects: one stale row',
         'far-lot.json: the tower is not drawn'
-      ],
-      timings: { scenario: 7, tiles: 9 }
+      ]
     });
   });
 
@@ -52,6 +51,6 @@ describe('mergeParts', () => {
     const other = { ...map, counts: { ...map.counts, 'parcels.emitted': 24 } };
     const merge = () => mergeParts(simulation, other);
     expect(merge).toThrow(BuildError);
-    expect(merge).toThrow(/parcels\.emitted.*25.*24/);
+    expect(merge).toThrow(/parcels\.emitted.*25.*24.*--fresh/);
   });
 });

@@ -11,10 +11,10 @@ import { fetchPublished } from '../groups/published';
 import {
   CHECK_FILES_OF,
   DamagedGroupError,
-  copyGroup,
   groupLockFile,
   saveGroup,
   savedGroup,
+  takeGroup,
   type GroupFolders,
   type GroupList
 } from '../groups/saved';
@@ -64,7 +64,7 @@ import { asOfFromLock } from '../project-records/parse';
 import { LIDAR_LOCK, readLidarLock, readRasterLock } from '../sources/lidar';
 import { overtureReleaseProblem } from '../sources/overture';
 import { checkDataset } from './check';
-import { comparedWith, differenceProblem, type GroupLists } from './compare';
+import { comparedWith, differenceProblem, sameAs, type GroupLists } from './compare';
 import { GROUND_BIN, TERRAIN_PMTILES } from './ground-files';
 import { buildManifest, contentAddress, versionAddress, writeManifest } from './manifest';
 import { tippecanoeCheck, type ToolDeps } from './doctor';
@@ -97,7 +97,8 @@ export interface BuildOpts {
   fresh?: boolean;
   /**
    * With `fresh`: hold the built files to each group's saved copy, else its published one, or to a
-   * published version. A `BuildError` names each file that differs, and nothing is saved then.
+   * published version. A `BuildError` names each file that differs, and against a group's copy each
+   * count, warning and check too; nothing is saved then.
    */
   compare?: true | string;
   /** How the published groups are asked for (default: the network, from staging). */
@@ -190,16 +191,41 @@ const UNDECLARED = /Table with name .* does not exist|^a query or program names 
 
 const GROUP_NAMES: readonly GroupName[] = ['simulation', 'map'];
 
-/** What `build`'s options ask for; throws on one that is not known, with what is. */
+/** What the command line of `build` asks for. */
+export interface BuildChoices {
+  force: GroupName[];
+  fresh: boolean;
+  compare?: true | string;
+  skipTiles: boolean;
+  /** The path of a scratch lock. */
+  lock?: string;
+  /** Of `all`, for its fetch. */
+  release?: string;
+  basemapDate?: string;
+}
+
+const BUILD_OPTIONS = ['--force', '--fresh', '--compare', '--skip-tiles', '--lock'];
+const FETCH_OPTIONS = ['--release', '--basemap-date'];
+
+/**
+ * What the options `argv` of `build`, or of `all`, ask for, each as `--name value` or
+ * `--name=value`. Throws, with what is wrong, on anything that would otherwise be ignored: an
+ * option or a value the command does not take, one that is missing, and one given twice.
+ */
 export function buildChoices(
-  argv: readonly string[]
-): Required<Pick<BuildOpts, 'force' | 'fresh'>> & Pick<BuildOpts, 'compare'> {
+  argv: readonly string[],
+  command: 'build' | 'all' = 'build'
+): BuildChoices {
+  const known = command === 'all' ? [...BUILD_OPTIONS, ...FETCH_OPTIONS] : BUILD_OPTIONS;
   const force: GroupName[] = [];
-  let fresh = false;
-  let compare: true | string | undefined;
-  argv.forEach((option, i) => {
-    const next: string | undefined = argv[i + 1];
-    const value = next === undefined || next.startsWith('--') ? undefined : next;
+  /** The value of each option but --force, undefined for one without. */
+  const given = new Map<string, string | undefined>();
+  for (let i = 0; i < argv.length; i++) {
+    const [, option, inline] = /^(--[^=]*)(?:=([^]*))?$/.exec(argv[i]) ?? [];
+    if (option === undefined || !known.includes(option))
+      throw new Error(`${command} does not take ${argv[i]}: its options are ${known.join(', ')}`);
+    let value: string | undefined = inline;
+    if (value === undefined && argv[i + 1]?.startsWith('--') === false) value = argv[++i];
     if (option === '--force') {
       const group = GROUP_NAMES.find((name) => name === value);
       if (!group) {
@@ -208,20 +234,43 @@ export function buildChoices(
         );
       }
       force.push(group);
-    } else if (option === '--fresh') {
-      if (value !== undefined) throw new Error(`--fresh takes no value, not ${value}`);
-      fresh = true;
-    } else if (option === '--compare') {
-      if (value !== undefined && (!DATASET_VERSION_RE.test(value) || buildMode(value) !== 'live'))
-        throw new Error(`--compare takes a published dataset version, not ${value}`);
-      compare = value ?? true;
-    }
-  });
+    } else if (given.has(option)) throw new Error(`${option} is given twice`);
+    else given.set(option, value);
+  }
+  const flag = (option: string): boolean => {
+    const value = given.get(option);
+    if (value !== undefined) throw new Error(`${option} takes no value, not ${value || '='}`);
+    return given.has(option);
+  };
+  const valueOf = (option: string): string | undefined => {
+    const value = given.get(option);
+    if (given.has(option) && !value) throw new Error(`${option} needs a value`);
+    return value;
+  };
+  const fresh = flag('--fresh');
+  const skipTiles = flag('--skip-tiles');
+  const compare = given.has('--compare') ? (given.get('--compare') ?? true) : undefined;
+  if (
+    typeof compare === 'string' &&
+    (!DATASET_VERSION_RE.test(compare) || buildMode(compare) !== 'live')
+  )
+    throw new Error(`--compare takes a published dataset version, not ${compare || 'nothing'}`);
   if (compare !== undefined && !fresh)
     throw new Error('--compare needs --fresh: a build that reuses a group has nothing to compare');
-  if (compare !== undefined && argv.includes('--skip-tiles'))
+  if (compare !== undefined && skipTiles)
     throw new Error('--compare needs the tiles: leave out --skip-tiles');
-  return { force, fresh, ...(compare !== undefined ? { compare } : {}) };
+  const values = {
+    compare,
+    lock: valueOf('--lock'),
+    release: valueOf('--release'),
+    basemapDate: valueOf('--basemap-date')
+  };
+  return {
+    force,
+    fresh,
+    skipTiles,
+    ...Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined))
+  };
 }
 
 type PartName = 'shared' | GroupName;
@@ -434,10 +483,8 @@ export async function build(
   /** Puts the copy kept here in the group's folders at once: another build may replace it. */
   const takeSaved = async (group: GroupName): Promise<Taken | null> => {
     try {
-      const saved = await savedGroup(group, keys[group].key);
-      if (!saved) return null;
-      copyGroup(saved, folders[group]);
-      return { from: 'saved', list: saved.list, hasWorkingFiles: saved.hasWorkingFiles };
+      const saved = await takeGroup(group, keys[group].key, folders[group]);
+      return saved && { from: 'saved', list: saved.list, hasWorkingFiles: saved.hasWorkingFiles };
     } catch (e) {
       rmSync(folders[group].own, { recursive: true, force: true });
       if (!(e instanceof DamagedGroupError)) throw e;
@@ -489,6 +536,13 @@ export async function build(
     );
   };
 
+  /** What makes the group here that its key does not cover. */
+  const madeWith = (group: GroupName): Record<string, string> => ({
+    ...installedPackages(REPO_ROOT, keys[group].files, read),
+    node: process.versions.node,
+    platform: `${process.platform}-${process.arch}`
+  });
+
   /** Says what is taken and what will run, and what to know about a copy that is taken. */
   const announce = (taken: Record<GroupName, Taken | null>) => {
     for (const group of GROUP_NAMES)
@@ -497,14 +551,14 @@ export async function build(
     for (const group of GROUP_NAMES) {
       const copy = taken[group];
       if (!copy) continue;
-      const { key, files } = keys[group];
+      const { key } = keys[group];
       if (!copy.hasWorkingFiles)
         log(
           `${group} ${key}: a published copy has no working files but those of the record check: ` +
             `build --force ${group} makes them`
         );
       const { tippecanoe: _, ...packages } = copy.list.packages;
-      const others = otherVersions(packages, installedPackages(REPO_ROOT, files, read));
+      const others = otherVersions(packages, madeWith(group));
       if (others.length > 0)
         log(
           `${group} ${key}: built with ${others.join(', ')}: ` +
@@ -519,10 +573,10 @@ export async function build(
     part: SimulationPart | MapPart,
     from: GroupFolders
   ): Promise<GroupList> => {
-    const { key, files } = keys[group];
+    const { key } = keys[group];
     const moved = movedProblem(group, lock, keys[group]);
     if (moved) throw new BuildError(moved);
-    const packages = installedPackages(REPO_ROOT, files, read);
+    const packages = madeWith(group);
     // The build has refused any tippecanoe but the pinned one.
     if (group === 'map' && !skipTiles) packages.tippecanoe = TOOL_VERSIONS.tippecanoe;
     return {
@@ -615,7 +669,7 @@ export async function build(
 
       const problem = other && differenceProblem(lists as GroupLists, other, outDir);
       if (other && !problem) {
-        log(`no file differs from ${other.called}`);
+        log(sameAs(other));
         // The copies it was compared with stay as they are.
         for (const group of GROUP_NAMES)
           if (!(await isSaved(group, keys[group].key)))
@@ -637,7 +691,13 @@ export async function build(
       const merged = mergeParts(simulation, map);
       const { counts } = merged;
       report.warnings.push(...merged.warnings);
-      Object.assign(report.timings, shared?.timings, merged.timings);
+      // Only of what ran: a reused group's say how long another build took.
+      Object.assign(
+        report.timings,
+        shared?.timings,
+        taken.simulation ? {} : simulation.timings,
+        taken.map ? {} : map.timings
+      );
       const address = fixtureMode
         ? versionAddress(datasetVersion)
         : await report.time('address', () => contentAddress(outDir, datasetVersion));
@@ -681,8 +741,14 @@ export async function build(
         lockSha256: lockSha256(lock),
         tilesSkipped: skipTiles
       };
-      // Fixture reports stay byte-stable: no wall-clock timings.
-      if (!fixtureMode) body.timings = report.timings;
+      // Fixture reports stay byte-stable: no wall-clock timings. A fixture always runs both groups.
+      if (!fixtureMode) {
+        body.timings = report.timings;
+        body.groupsFrom = {
+          simulation: taken.simulation?.from ?? 'ran',
+          map: taken.map?.from ?? 'ran'
+        };
+      }
       writeFileSync(join(outDir, 'report.json'), JSON.stringify(sortKeys(body), null, 2) + '\n');
       return { outDir, datasetVersion, results };
     });

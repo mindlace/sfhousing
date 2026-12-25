@@ -1,5 +1,6 @@
 // The finished groups this machine keeps, each under its key in the shared cache, for every
 // worktree: `<cache root>/products/<group>/<key>/` with `group.json`, `files/` and `working/`.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
@@ -13,7 +14,7 @@ import {
   namesUnder,
   type AddressedFile
 } from '../lib/content-address';
-import { copyFile } from '../lib/copy-file';
+import { copyFiles } from '../lib/copy-file';
 import type { GroupName } from './declare';
 import type { MapPart, SimulationPart } from './part';
 
@@ -27,8 +28,8 @@ export interface GroupList {
   checkFiles: AddressedFile[];
   part: SimulationPart | MapPart;
   /**
-   * The installed version of each package the group's code imports, and of the tippecanoe it ran:
-   * its key does not cover them (docs/dev/pipeline.md).
+   * What made the group that its key does not cover (docs/dev/pipeline.md): the installed version
+   * of each package its code imports, `node`, `platform`, and the `tippecanoe` it ran.
    */
   packages: Record<string, string>;
 }
@@ -100,6 +101,13 @@ export function parseGroupList(json: unknown, group: GroupName, key: string): Gr
       `not the list of ${group} ${key}: ${issue.path.join('.') || 'the file'}: ${issue.message}`
     );
   }
+  const names = parsed.data.checkFiles.map((f) => f.name).sort();
+  const wanted = [...CHECK_FILES_OF[group]].sort();
+  if (names.join() !== wanted.join())
+    throw new Error(
+      `not the list of ${group} ${key}: its check files are ${names.join(', ') || 'none'}, ` +
+        `not ${wanted.join(', ') || 'none'}`
+    );
   // As it was read: a parsed copy has its fields in another order.
   return json as GroupList;
 }
@@ -137,43 +145,103 @@ const recordSchema = z.object({
   working: z.array(hashedSchema)
 });
 
-/**
- * The copy of `group` kept under `key`, every file of it checked against its hash; null when none
- * is kept. Throws a `DamagedGroupError`, which names the copy and what is wrong, when it is not
- * whole.
- */
-export async function savedGroup(group: GroupName, key: string): Promise<SavedGroup | null> {
+/** What `group.json` holds. */
+export interface SavedRecord {
+  list: GroupList;
+  hasWorkingFiles: boolean;
+  /** Every file under `working/`. */
+  working: z.infer<typeof hashedSchema>[];
+}
+
+const hashOf = (json: string): string => createHash('sha256').update(json).digest('hex');
+
+/** The text of `group.json`: the record, and last the sha256 of the record's own JSON. */
+export const recordText = (record: SavedRecord): string =>
+  JSON.stringify({ ...record, sha256: hashOf(JSON.stringify(record)) });
+
+/** The record in a copy's folder; throws unless it is the one that was saved. */
+function readRecord(dir: string, group: GroupName, key: string): SavedRecord {
+  const text = readFileSync(join(dir, 'group.json'), 'utf8');
+  const { sha256, ...content } = JSON.parse(text) as Record<string, unknown>;
+  if (sha256 !== hashOf(JSON.stringify(content)))
+    throw new Error('group.json does not have the hash it was saved with');
+  const record = recordSchema.parse(content);
+  const list = parseGroupList(record.list, group, key);
+  const missing = list.checkFiles.find((f) => !record.working.some((w) => w.name === f.name));
+  if (missing) throw new Error(`${missing.name} is not among its working files`);
+  return { ...record, list };
+}
+
+/** Throws unless the files in `at` are those of `record`. */
+async function holdTo(record: SavedRecord, at: GroupFolders): Promise<void> {
+  const names = record.list.files.map((f) => f.name);
+  const working: SavedRecord['working'] = [];
+  for (const { name } of record.working)
+    working.push({ name, ...(await hashFile(join(at.workingDir, name))) });
+  const changed =
+    changedFile(record.list.files, await addressFiles(at.outDir, names)) ??
+    changedFile(record.working, working);
+  if (changed !== null) throw new Error(`${changed} does not have the bytes that were saved`);
+}
+
+/** The copy of `group` under `key` once `check` has passed on its record; null when none is kept. */
+async function keptCopy(
+  group: GroupName,
+  key: string,
+  check: (record: SavedRecord, own: GroupFolders) => Promise<void>
+): Promise<SavedGroup | null> {
   const dir = groupDir(group, key);
   if (!existsSync(dir)) return null;
-  const { outDir, workingDir } = foldersIn(dir);
   try {
-    const record = recordSchema.parse(JSON.parse(readFileSync(join(dir, 'group.json'), 'utf8')));
-    const list = parseGroupList(record.list, group, key);
-    const names = list.files.map((f) => f.name);
-    const working: typeof record.working = [];
-    for (const { name } of record.working)
-      working.push({ name, ...(await hashFile(join(workingDir, name))) });
-    const changed =
-      changedFile(list.files, await addressFiles(outDir, names)) ??
-      changedFile(record.working, working);
-    if (changed !== null) throw new Error(`${changed} does not have the bytes that were saved`);
-    const workingFiles = record.working.map((f) => f.name);
-    const missing = list.checkFiles.find((f) => !workingFiles.includes(f.name));
-    if (missing) throw new Error(`${missing.name} is not among its working files`);
-    return { dir, list, hasWorkingFiles: record.hasWorkingFiles, workingFiles };
+    const record = readRecord(dir, group, key);
+    await check(record, foldersIn(dir));
+    const { list, hasWorkingFiles } = record;
+    return { dir, list, hasWorkingFiles, workingFiles: record.working.map((f) => f.name) };
   } catch (e) {
+    // A full disk says nothing about the copy.
+    if ((e as NodeJS.ErrnoException).code === 'ENOSPC') throw e;
     const why = e instanceof Error ? e.message : String(e);
     throw new DamagedGroupError(`the saved copy ${dir} is damaged: ${why}`, { cause: e });
   }
 }
 
-/** Copies a saved group's files to the folders `to`. */
-export function copyGroup(saved: SavedGroup, to: GroupFolders): void {
-  const from = foldersIn(saved.dir);
+/**
+ * The copy of `group` kept under `key`, every file of it checked against its hash; null when none
+ * is kept. Throws a `DamagedGroupError`, which names the copy and what is wrong, when it is not
+ * whole.
+ */
+export function savedGroup(group: GroupName, key: string): Promise<SavedGroup | null> {
+  return keptCopy(group, key, holdTo);
+}
+
+/**
+ * Copies the files of the saved group to the folders `to`, and checks what arrived there against
+ * its hashes: another build may replace the copy meanwhile. Otherwise as `savedGroup`.
+ */
+export function takeGroup(
+  group: GroupName,
+  key: string,
+  to: GroupFolders
+): Promise<SavedGroup | null> {
+  return keptCopy(group, key, async (record, from) => {
+    copyGroup(record, from, to);
+    await holdTo(record, to);
+  });
+}
+
+function copyGroup(
+  record: Pick<SavedRecord, 'list'> & { working: readonly { name: string }[] },
+  from: GroupFolders,
+  to: GroupFolders
+): void {
   for (const dir of [to.outDir, to.workingDir]) mkdirSync(dir, { recursive: true });
-  for (const { name } of saved.list.files) copyFile(join(from.outDir, name), join(to.outDir, name));
-  for (const name of saved.workingFiles)
-    copyFile(join(from.workingDir, name), join(to.workingDir, name));
+  const names = record.list.files.map((f) => f.name);
+  copyFiles(from.outDir, to.outDir, names);
+  copyFiles(
+    from.workingDir,
+    to.workingDir,
+    record.working.map((f) => f.name)
+  );
 }
 
 /**
@@ -190,15 +258,13 @@ export async function saveGroup(
   const [written, replaced] = [tempSibling(hidden), tempSibling(hidden)];
   try {
     const to = foldersIn(written);
-    for (const folder of [to.outDir, to.workingDir]) mkdirSync(folder, { recursive: true });
-    for (const { name } of list.files) copyFile(join(from.outDir, name), join(to.outDir, name));
-    const working: z.infer<typeof hashedSchema>[] = [];
-    for (const name of namesUnder(from.workingDir)) {
-      copyFile(join(from.workingDir, name), join(to.workingDir, name));
+    const names = namesUnder(from.workingDir);
+    copyGroup({ list, working: names.map((name) => ({ name })) }, from, to);
+    const working: SavedRecord['working'] = [];
+    for (const name of names)
       working.push({ name, ...(await hashFile(join(to.workingDir, name))) });
-    }
     const record = { list, hasWorkingFiles: from.hasWorkingFiles ?? true, working };
-    writeFileSync(join(written, 'group.json'), JSON.stringify(record));
+    writeFileSync(join(written, 'group.json'), recordText(record));
     if (existsSync(dir)) renameSync(dir, replaced);
     renameSync(written, dir);
   } finally {

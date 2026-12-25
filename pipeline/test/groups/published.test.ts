@@ -95,6 +95,8 @@ describe('fetchPublished', () => {
     ["another group's list", () => JSON.stringify({ ...list, group: 'map' })],
     ["another key's list", () => JSON.stringify({ ...list, key: 'f'.repeat(16) })],
     ['a name out of the folder', () => edited({ name: '../../x' })],
+    ['no check files', () => JSON.stringify({ ...list, checkFiles: [] })],
+    ['one check file', () => JSON.stringify({ ...list, checkFiles: [list.checkFiles[0]] })],
     ["another file's address", () => edited({ url: list.files[1].url })]
   ])('refuses %s', async (_, body) => {
     const text = typeof body === 'string' ? body : body();
