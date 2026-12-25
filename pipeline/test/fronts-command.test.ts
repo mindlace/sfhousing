@@ -23,7 +23,13 @@ import { canonicalJson, rawPath, readLock, writeLock } from '../lib/lock';
 import type { House } from '../lib/fronts/houses';
 import { SQL_BLOCK_OF } from '../lib/road-lots';
 import { frontsCodeHash } from '../lib/version';
-import { blockOf, frontsCommand, type FrontsCommandOpts, type FrontsModel } from '../steps/fronts';
+import {
+  blockOf,
+  frontsCommand,
+  streetsWhere,
+  type FrontsCommandOpts,
+  type FrontsModel
+} from '../steps/fronts';
 import { frontsReusing } from '../steps/fronts-reuse';
 import { MINI } from './helpers';
 
@@ -208,6 +214,20 @@ describe("fronts' copies of others' patterns", () => {
     expect(fronts).toEqual([expect.stringContaining("'PRIVATE'"), "'PARKS%'"]);
     expect(filterOf('pipeline/steps/boxes.ts')).toEqual(fronts);
     expect(filterOf('pipeline/sql/55_road_lots.sql')).toEqual(fronts);
+  });
+
+  it('takes no tunnel for a street, by the type in its name', async () => {
+    const db = await openDuck();
+    try {
+      await db.run(`CREATE TABLE src_streets AS
+        SELECT cnn, streetname, ST_GeomFromText('LINESTRING(0 0, 1 1)') AS geom
+        FROM (VALUES ('1', 'STOCKTON TUNL'), ('2', 'TOLL PLAZA TUNNEL'), ('3', 'TUNNEL AVE'),
+          ('4', 'STOCKTON ST'), ('5', NULL)) t(cnn, streetname)`);
+      const streets = await streetsWhere(db, 'true');
+      expect(streets.map((s) => s.cnn)).toEqual(['3', '4', '5']);
+    } finally {
+      db.close();
+    }
   });
 
   it("reads a lot's block as SQL_BLOCK_OF does", async () => {

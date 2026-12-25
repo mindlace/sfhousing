@@ -148,11 +148,14 @@ function fixtureModel(file: string): FrontsModel {
 const PUBLIC_STREETS = `coalesce(layer, '') NOT IN ('FREEWAYS', 'PRIVATE', 'PRIVATE_PARKING', 'PAPER_WATER')
   AND coalesce(layer, '') NOT LIKE 'PARKS%'`;
 const PRIVATE_STREETS = `layer = 'PRIVATE'`;
+/** The last word of a street's name is its type: no house fronts on a tunnel's centreline. */
+const TUNNELS = `regexp_matches(coalesce(streetname, ''), ' (TUNL|TUNNEL)$')`;
 
-async function streetsWhere(db: Duck, which: string): Promise<Street[]> {
+/** The centrelines that `which` picks, less the tunnels. */
+export async function streetsWhere(db: Duck, which: string): Promise<Street[]> {
   const rows = await db.all<{ cnn: string; name: string; g: string }>(`
     SELECT cnn, coalesce(streetname, '') AS name, ST_AsGeoJSON(geom) AS g FROM src_streets
-    WHERE geom IS NOT NULL AND cnn IS NOT NULL AND ${which}
+    WHERE geom IS NOT NULL AND cnn IS NOT NULL AND ${which} AND NOT ${TUNNELS}
     ORDER BY cnn, ST_AsHEXWKB(geom)`);
   return rows.flatMap(({ cnn, name, g }) => {
     const shape = JSON.parse(g) as { type: string; coordinates: number[][] | number[][][] };
