@@ -40,7 +40,8 @@ export const FRONT_COLORS: Record<Theme, Record<FrontColorName, Vec3>> = {
     roof: [0.84, 0.84, 0.84]
   },
   dark: {
-    trim: [1.16, 1.16, 1.16],
+    // a frame is half a pixel wide at zoom 18, and the walls are near black: more than in the light
+    trim: [1.5, 1.5, 1.5],
     shade: [0.68, 0.68, 0.68],
     glass: [0.5, 0.5, 0.5],
     garage: [0.82, 0.82, 0.82],

@@ -138,6 +138,24 @@ describe('house fronts on the GPU', () => {
     }
   );
 
+  it('draws window frames a little brighter than the wall, more so in the dark theme', async () => {
+    const over: Partial<Record<Theme, number>> = {};
+    for (const theme of THEMES) {
+      // near enough for a frame to fill a pixel
+      const m = await mount({}, { theme, camera: { ...STREET, zoom: 20 } });
+      const wall = mean(pixel(m, WALL));
+      // from the wall to the glass, across the frame's upright
+      const steps = Array.from({ length: 50 }, (_, k) => WALL[0] + (k / 50) * (GLASS[0] - WALL[0]));
+      const row = steps.map((along) => mean(pixel(m, [along, WALL[1], WALL[2]])));
+      over[theme] = Math.max(...row) / wall - 1;
+    }
+    expect(over.light).toBeGreaterThan(0.03);
+    expect(over.light).toBeLessThan(0.1);
+    // seen from zoom 18, where a frame is half a pixel wide, and yet no light of its own
+    expect(over.dark).toBeGreaterThan(0.25);
+    expect(over.dark).toBeLessThan(0.5);
+  });
+
   it('keeps its windows on a wall turned 35 degrees from the view', async () => {
     const m = await mount({}, { camera: { ...STREET, bearing: -35 } });
     const plain = await mount({ plain: true }, { camera: { ...STREET, bearing: -35 } });
