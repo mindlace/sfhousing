@@ -61,11 +61,12 @@ export function tileDropReports(stderr: string, minZoom: number): number {
 const MAX_TILE_BYTES = 400_000;
 
 /**
- * The limit of the z14+ render boxes run. The first live build (2026-11-14) put 13 of 52 z14
- * tiles over 400 KB (largest 680 KB, downtown; z15 at most 209 KB), so 400 KB dropped boxes there
- * (V37). z12 needs its own run at MAX_TILE_BYTES: main's z12 tiles already exceed 400 KB and drop
- * their smallest buildings, and at 1 MB the z12 bytes doubled (V11's first paint). A z14 tile over
- * this limit still fails V37: the next step is `BOXES.splitZoom` 15, not a higher limit.
+ * The limit of the z13 run and of the z14+ render boxes run. The first live build (2026-11-14) put
+ * 13 of 52 z14 tiles over 400 KB (largest 680 KB, downtown; z15 at most 209 KB), so 400 KB dropped
+ * boxes there (V37); at 400 KB z13 also lost most of the small houses (63,820 parcels of z14's
+ * 151,172). z12 needs its own run at MAX_TILE_BYTES: main's z12 tiles already exceed 400 KB and
+ * drop their smallest buildings, and at 1 MB the z12 bytes doubled (V11's first paint). A z14 tile
+ * over this limit still fails V37: the next step is `BOXES.splitZoom` 15, not a higher limit.
  */
 export const SPLIT_MAX_TILE_BYTES = 1_000_000;
 
@@ -87,15 +88,16 @@ export function isTowerOnNoLot(solidPieces: string): string {
  * layer at z12–15.
  * - Without `split` (no building-boxes artifact): buildings_export only, exactly as before the
  *   boxes work (same input bytes and tippecanoe arguments).
- * - With `split`: two tippecanoe runs joined by tile-join. buildings.geojsonseq holds
+ * - With `split`: three tippecanoe runs joined by tile-join. buildings.geojsonseq holds
  *   low_export at z12–13 (a parts building as its render boxes, every other building as
  *   buildings_export; tippecanoe minzoom/maxzoom per feature, today's four properties), less
  *   the towers' parts on no lot when `solidPieces`, the solids artifact's pieces.parquet, is
  *   given (`isTowerOnNoLot`; the solids need the boxes, so never without `split`),
- *   tiled under MAX_TILE_BYTES as before; boxes.geojsonseq holds render_export at z14–15
- *   (`BOXES.splitZoom`), which adds `src`, `groundM` and `groundMinM` (each left out when null),
- *   tiled under `maxTileBytes` (default SPLIT_MAX_TILE_BYTES). Returns how many z14+ tiles the
- *   second run reported over its limit (it then drops their smallest features); 0 without split.
+ *   tiled twice: z12 under MAX_TILE_BYTES, z13 under SPLIT_MAX_TILE_BYTES. boxes.geojsonseq
+ *   holds render_export at z14–15 (`BOXES.splitZoom`), which adds `src`, `groundM` and
+ *   `groundMinM` (each left out when null), tiled under `maxTileBytes` (default
+ *   SPLIT_MAX_TILE_BYTES). Returns how many z14+ tiles that run reported over its limit (it then
+ *   drops their smallest features); 0 without split.
  */
 export async function writeBuildingsTiles(
   db: Duck,
@@ -160,7 +162,12 @@ export async function writeBuildingsTiles(
   // tippecanoe records its output/input paths in the metadata (name, description,
   // generator_options): run it in workDir with relative names so the archive is reproducible.
   const fields = split ? [...TODAY_FIELDS, ...SPLIT_FIELDS] : TODAY_FIELDS;
-  const tile = async (output: string, input: string, maxBytes: number) => {
+  const tile = async (
+    output: string,
+    input: string,
+    maxBytes: number,
+    [minZoom, maxZoom]: [number, number] = [12, 15]
+  ) => {
     const r = await deps.run(
       'tippecanoe',
       [
@@ -169,9 +176,9 @@ export async function writeBuildingsTiles(
         '-l',
         'buildings',
         '-Z',
-        '12',
+        String(minZoom),
         '-z',
-        '15',
+        String(maxZoom),
         ...fields.flatMap(([name]) => ['-y', name]),
         ...fields.flatMap(([name, type]) => ['-T', `${name}:${type}`]),
         '--drop-smallest-as-needed',
@@ -190,22 +197,22 @@ export async function writeBuildingsTiles(
     await tile('buildings.pmtiles', 'buildings.geojsonseq', opts.maxTileBytes ?? MAX_TILE_BYTES);
   } else {
     writeFileSync(join(workDir, 'boxes.geojsonseq'), boxLines.join('\n') + '\n');
-    await tile('buildings-low.pmtiles', 'buildings.geojsonseq', MAX_TILE_BYTES);
-    const high = await tile(
-      'buildings-high.pmtiles',
-      'boxes.geojsonseq',
-      opts.maxTileBytes ?? SPLIT_MAX_TILE_BYTES
-    );
+    const parts = ['buildings-z12.pmtiles', 'buildings-z13.pmtiles', 'buildings-high.pmtiles'];
+    const [z12, z13, boxes] = parts;
+    await tile(z12, 'buildings.geojsonseq', MAX_TILE_BYTES, [12, 12]);
+    await tile(z13, 'buildings.geojsonseq', SPLIT_MAX_TILE_BYTES, [13, 13]);
+    const high = await tile(boxes, 'boxes.geojsonseq', opts.maxTileBytes ?? SPLIT_MAX_TILE_BYTES, [
+      BOXES.splitZoom,
+      15
+    ]);
     dropsAtSplit = tileDropReports(high.stderr, BOXES.splitZoom);
     // -pk: tile-join otherwise skips tiles over 500 KB.
-    const j = await deps.run(
-      'tile-join',
-      ['-pk', '-f', '-o', 'buildings.pmtiles', 'buildings-low.pmtiles', 'buildings-high.pmtiles'],
-      { cwd: workDir, input: '' }
-    );
+    const j = await deps.run('tile-join', ['-pk', '-f', '-o', 'buildings.pmtiles', ...parts], {
+      cwd: workDir,
+      input: ''
+    });
     if (j.code !== 0) throw new Error(`tile-join failed (${j.code}): ${j.stderr}`);
-    for (const f of ['buildings-low.pmtiles', 'buildings-high.pmtiles'])
-      rmSync(join(workDir, f), { force: true });
+    for (const f of parts) rmSync(join(workDir, f), { force: true });
   }
   if (resolve(workDir) !== resolve(outDir)) {
     const built = join(workDir, 'buildings.pmtiles');
