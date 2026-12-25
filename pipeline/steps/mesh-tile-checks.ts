@@ -283,7 +283,7 @@ export function piecesWithoutTile(tiles: MeshTile[], pieces: ArtifactPieceRow[])
 
 type Point = [number, number];
 
-/** A polygon, or a building's part on no lot, as `buildings.pmtiles` is given them. */
+/** A shape on no lot, as the buildings tiles are given it or draw it. */
 export interface OldBox {
   heightM: number;
   baseM: number;
@@ -330,33 +330,51 @@ function distanceOutside([x, y]: Point, rings: Point[][]): number {
 }
 
 /**
- * A line, naming the building, for each polygon with no parcel id in a z12 or z13 buildings tile
- * that is what is `old` there: the part on no lot of a tower or of a building one stands in for. A
- * reader leaves the old boxes out by lot, so this one would be drawn with the tower. The polygon
- * carries no building's id: it is the building's when it has the height and the base the building's
- * was given and every corner on it, or as near as the tile moves one; or when it is the small
- * square tippecanoe draws in place of a tiny shape, and reaches it. A neighbour of the same height
- * reaches off it, and one that lies on it has a height of its own.
+ * A line, naming the building, for each shape with no parcel id in the z12 and z13 buildings tiles
+ * or in their input that is what is `old` there: the part on no lot of a tower or of a building one
+ * stands in for. A reader leaves the old boxes out by lot, so this one would be drawn with the
+ * tower.
+ *
+ * `given` is every shape on no lot of the input, where an old box is told by its height, base and
+ * exact outline. That finds each one, also where a tile drops it.
+ *
+ * A polygon of a tile carries no building's id. It may be the building's when it has its height and
+ * base and every corner on its outline, or as near as the tile moves one; or when it is the small
+ * square tippecanoe draws in place of a tiny shape, and reaches it. Another building's strip that
+ * runs on from the old box as high as it can look the same, so a polygon that may as well be
+ * another shape of the input is not named.
  */
 export function keptNoLotPieces(
   polygons: (OldBox & { address: string })[],
-  old: (OldBox & { bid: string })[]
+  old: (OldBox & { bid: string })[],
+  given: OldBox[]
 ): string[] {
-  return polygons.flatMap(({ address, heightM, baseM, rings }) => {
+  const shapeOf = ({ heightM, baseM, rings }: OldBox): string =>
+    [heightM.toFixed(2), baseM.toFixed(2), JSON.stringify(rings)].join(' ');
+  const oldOf = new Map(old.map((o) => [shapeOf(o), o]));
+  const others: OldBox[] = [];
+  const inInput: string[] = [];
+  for (const shape of given) {
+    const own = oldOf.get(shapeOf(shape));
+    if (own)
+      inInput.push(`building ${own.bid}: its old box on no lot is in the buildings tiles' input`);
+    else others.push(shape);
+  }
+  const inTiles = polygons.flatMap(({ address, heightM, baseM, rings }) => {
     const across = 2 ** (MESH_TILE_MAX_Z - Number(address.split('/')[0])) * GRID_EXTENT;
     const unit = across / BUILDINGS_EXTENT;
     const square = smallSquare(rings, SQUARE_UNITS * unit);
     const isOn = (outline: Point[][]): boolean =>
       rings.flat().every((p) => distanceOutside(p, outline) <= CORNER_UNITS * unit) ||
       (square !== null && distanceOutside(square.middle, outline) <= square.half);
-    const own = old.find(
-      (o) =>
-        Math.abs(o.heightM - heightM) < 0.01 && Math.abs(o.baseM - baseM) < 0.01 && isOn(o.rings)
-    );
-    return own
+    const mayBe = (o: OldBox): boolean =>
+      Math.abs(o.heightM - heightM) < 0.01 && Math.abs(o.baseM - baseM) < 0.01 && isOn(o.rings);
+    const own = old.find(mayBe);
+    return own && !others.some(mayBe)
       ? [`building ${own.bid}: its old box on no lot is in the buildings tile ${address}`]
       : [];
   });
+  return [...inInput, ...inTiles];
 }
 
 /**

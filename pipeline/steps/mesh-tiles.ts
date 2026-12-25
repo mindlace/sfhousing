@@ -31,7 +31,7 @@ import {
   type MeshTilePart,
   type MeshTilePiece
 } from '../../src/lib/data/mesh-tile';
-import { lngLatToGrid, tileUnitMetres } from '../../src/lib/data/mesh-grid';
+import { tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { isGroundFloor, type SolidMesh } from '../../src/lib/solids/piece';
 import { BBOX, type MapProfile } from '../config/map';
 import { BuildError } from '../lib/build-error';
@@ -64,7 +64,14 @@ import {
   towersNotWhole,
   type OldBox
 } from './mesh-tile-checks';
-import { BUILDINGS_PMTILES, isTowerOnNoLot, noLotPolygons, parcelIdsByTile } from './tiles';
+import {
+  BUILDINGS_PMTILES,
+  gridRings,
+  isTowerOnNoLot,
+  noLotPolygons,
+  noLotShapes,
+  parcelIdsByTile
+} from './tiles';
 
 export const MESH_TILES_PMTILES = 'mesh-tiles.pmtiles';
 export const MESH_TILES_DUMP = 'mesh-tiles.decoded.json';
@@ -708,18 +715,12 @@ async function oldOnNoLot(db: Duck, solidPieces: string): Promise<(OldBox & { bi
     `SELECT bid, height_m::DOUBLE AS height_m, base_m::DOUBLE AS base_m, geojson4326 AS geometry
      FROM low_export WHERE ${isTowerOnNoLot(solidPieces)} ORDER BY bid, k`
   );
-  return rows.map((r) => {
-    const { type, coordinates } = JSON.parse(r.geometry) as
-      | { type: 'Polygon'; coordinates: [number, number][][] }
-      | { type: 'MultiPolygon'; coordinates: [number, number][][][] };
-    const rings = type === 'Polygon' ? coordinates : coordinates.flat();
-    return {
-      bid: r.bid,
-      heightM: r.height_m,
-      baseM: r.base_m,
-      rings: rings.map((ring) => ring.map(([lng, lat]) => lngLatToGrid(lng, lat)))
-    };
-  });
+  return rows.map((r) => ({
+    bid: r.bid,
+    heightM: r.height_m,
+    baseM: r.base_m,
+    rings: gridRings(r.geometry)
+  }));
 }
 
 /**
@@ -727,14 +728,17 @@ async function oldOnNoLot(db: Duck, solidPieces: string): Promise<(OldBox & { bi
  * its pieces into z14 and z15 tiles one z14 tile at a time and its towers' lots into z12 and z13
  * tiles, decode each tile again and hold it to the artifact (mesh-tile-checks.ts), gzip each and
  * write MESH_TILES_PMTILES into outDir. Returns the counts, a warning for each hand-made tower a
- * fault keeps off the map (`towersNotDrawn`), one naming each of the first mismatched pieces, one for each old box on no lot that the buildings tiles keep of a tower (read
- * from `low_export` and that archive, both made before) and one when the artifact has no piece to
- * draw (so the manifest has no meshTiles). Without the artifact nothing is written.
+ * fault keeps off the map (`towersNotDrawn`), one naming each of the first mismatched pieces, one
+ * for each old box on no lot that the buildings tiles or their input keep of a tower (read from
+ * `low_export`, that archive and `buildingsInput`, all made before) and one when the artifact has
+ * no piece to draw (so the manifest has no meshTiles). Without the artifact nothing is written.
  */
 export async function writeMeshTiles(a: {
   db: Duck;
   files: { buildings: string; pieces: string } | null;
   outDir: string;
+  /** BUILDINGS_INPUT, where `writeBuildingsTiles` wrote it. */
+  buildingsInput: string;
   profile: MapProfile;
   fixture: boolean;
 }): Promise<MeshTilesResult> {
@@ -842,8 +846,8 @@ export async function writeMeshTiles(a: {
         )
       ).flat()
     : [];
-  const noLotKept = polygons.length
-    ? keptNoLotPieces(polygons, await oldOnNoLot(db, files.pieces))
+  const noLotKept = farRows.length
+    ? keptNoLotPieces(polygons, await oldOnNoLot(db, files.pieces), noLotShapes(a.buildingsInput))
     : [];
   const farTiles = FAR_ZOOMS.flatMap((z) =>
     farTilesFromPieces(farRows, z, drawnLots).map((tile) => add(tile, farRows))

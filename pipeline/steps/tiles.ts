@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync
 } from 'node:fs';
@@ -12,7 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
-import { GRID_EXTENT } from '../../src/lib/data/mesh-grid';
+import { GRID_EXTENT, lngLatToGrid } from '../../src/lib/data/mesh-grid';
 import { BOXES } from '../boxes-config';
 import { FONT_STACKS, type BBOX } from '../config/map';
 import { BuildError } from '../lib/build-error';
@@ -22,6 +23,8 @@ import { rawPath, type Lock } from '../lib/lock';
 import { NodeFileSource } from '../lib/pmtiles-file';
 
 export const BUILDINGS_PMTILES = 'buildings.pmtiles';
+/** What tippecanoe is given for them (with `split`, for z12 and z13), in the work folder. */
+export const BUILDINGS_INPUT = 'buildings.geojsonseq';
 
 interface ExportRow {
   parcel_id: string | null;
@@ -86,7 +89,7 @@ export const SPLIT_MAX_TILE_BYTES = 1_000_000;
  * artifact draws from its shape file or of one such a building replaces, from the artifact's
  * pieces.parquet. A reader draws the tower at z12 and z13 and leaves its lots' old boxes out by
  * parcel id, which this part has not: `writeBuildingsTiles` leaves these rows out, and
- * mesh-tiles.ts looks for them in the archive.
+ * mesh-tiles.ts looks for them in that input and in the archive.
  */
 export function isTowerOnNoLot(solidPieces: string): string {
   const file = `'${solidPieces.replaceAll("'", "''")}'`;
@@ -176,7 +179,7 @@ export async function writeBuildingsTiles(
   }
   mkdirSync(outDir, { recursive: true });
   mkdirSync(workDir, { recursive: true });
-  writeFileSync(join(workDir, 'buildings.geojsonseq'), lines.join('\n') + '\n');
+  writeFileSync(join(workDir, BUILDINGS_INPUT), lines.join('\n') + '\n');
   // tippecanoe records its output/input paths in the metadata (name, description,
   // generator_options): run it in workDir with relative names so the archive is reproducible.
   const fields = split ? [...TODAY_FIELDS, ...SPLIT_FIELDS] : TODAY_FIELDS;
@@ -212,13 +215,13 @@ export async function writeBuildingsTiles(
   };
   let dropsAtSplit = 0;
   if (!split) {
-    await tile('buildings.pmtiles', 'buildings.geojsonseq', opts.maxTileBytes ?? MAX_TILE_BYTES);
+    await tile(BUILDINGS_PMTILES, BUILDINGS_INPUT, opts.maxTileBytes ?? MAX_TILE_BYTES);
   } else {
     writeFileSync(join(workDir, 'boxes.geojsonseq'), boxLines.join('\n') + '\n');
     const parts = ['buildings-z12.pmtiles', 'buildings-z13.pmtiles', 'buildings-high.pmtiles'];
     const [z12, z13, boxes] = parts;
-    await tile(z12, 'buildings.geojsonseq', MAX_TILE_BYTES, [12, 12]);
-    const low = await tile(z13, 'buildings.geojsonseq', SPLIT_MAX_TILE_BYTES, [13, splitZoom - 1]);
+    await tile(z12, BUILDINGS_INPUT, MAX_TILE_BYTES, [12, 12]);
+    const low = await tile(z13, BUILDINGS_INPUT, SPLIT_MAX_TILE_BYTES, [13, splitZoom - 1]);
     const high = await tile(boxes, 'boxes.geojsonseq', opts.maxTileBytes ?? SPLIT_MAX_TILE_BYTES, [
       splitZoom,
       15
@@ -376,14 +379,38 @@ export async function parcelIdsByTile(
   return tiles;
 }
 
-/** A polygon of the buildings tiles that has no parcel id. */
-export interface NoLotPolygon {
-  /** Its tile, `z/x/y`. */
-  address: string;
+/** A shape of the buildings tiles or their input that has no parcel id. */
+export interface NoLotShape {
   heightM: number;
   baseM: number;
   /** In z15 grid steps. */
   rings: [number, number][][];
+}
+
+export interface NoLotPolygon extends NoLotShape {
+  /** Its tile, `z/x/y`. */
+  address: string;
+}
+
+/** The rings of a GeoJSON polygon or multipolygon, in z15 grid steps. */
+export function gridRings(geojson: string): [number, number][][] {
+  const { type, coordinates } = JSON.parse(geojson) as
+    | { type: 'Polygon'; coordinates: [number, number][][] }
+    | { type: 'MultiPolygon'; coordinates: [number, number][][][] };
+  const rings = type === 'Polygon' ? coordinates : coordinates.flat();
+  return rings.map((ring) => ring.map(([lng, lat]) => lngLatToGrid(lng, lat)));
+}
+
+/** The shapes on no lot in BUILDINGS_INPUT, as `writeBuildingsTiles` left it in its work folder. */
+export function noLotShapes(inputFile: string): NoLotShape[] {
+  const shapes: NoLotShape[] = [];
+  for (const line of readFileSync(inputFile, 'utf8').trimEnd().split('\n')) {
+    const { properties, geometry } = JSON.parse(line);
+    if (hasParcel(properties.parcelId)) continue;
+    const { heightM, baseM } = properties;
+    shapes.push({ heightM, baseM, rings: gridRings(JSON.stringify(geometry)) });
+  }
+  return shapes;
 }
 
 /** The polygons on no lot in the z tiles over bbox, each tile's own copy where one is in two. */

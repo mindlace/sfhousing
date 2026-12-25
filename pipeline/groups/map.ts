@@ -1,5 +1,6 @@
 // The map group: what is only drawn. The render boxes, the building and mesh tiles, the ground
-// files, the bridge decks, the basemap and the fonts, from the shared tables and the locked artifacts.
+// files, the bridge decks, the basemap and the fonts, from the shared tables and the locked
+// artifacts.
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BBOX, MAP_PROFILE, MAP_SQL_VARS } from '../config/map';
@@ -18,6 +19,7 @@ import { readGroundBin, writeGroundFiles } from '../steps/ground-files';
 import { writeMeshTiles, type MeshTilesResult } from '../steps/mesh-tiles';
 import { writeRenderBoxes } from '../steps/render-boxes';
 import {
+  BUILDINGS_INPUT,
   installFonts,
   materialiseFonts,
   parcelIdsAtZoom,
@@ -80,6 +82,7 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
           db,
           files: solidsFiles,
           outDir,
+          buildingsInput: join(i.scratch, BUILDINGS_INPUT),
           profile: MAP_PROFILE[i.mode],
           fixture: !live
         })

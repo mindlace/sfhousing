@@ -1483,7 +1483,10 @@ describe('V43 solids and mesh tiles', () => {
     ['mesh_tiles.far.extra', 'far lots with no tower 1'],
     ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile 1'],
     ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name 1'],
-    ['mesh_tiles.far.no_lot_kept', 'old boxes of towers on no lot still in a buildings tile 1'],
+    [
+      'mesh_tiles.far.no_lot_kept',
+      'old boxes of towers on no lot in the buildings tiles or their input 1'
+    ],
     ['mesh_tiles.lots.row_differs', "lot rows that are not their buildings' 1"]
   ];
 

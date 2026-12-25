@@ -1129,9 +1129,9 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * each of its lots (`mesh_tiles.towers.not_whole`), and keep its lots and its height on the far
  * grids (`mesh_tiles.far.collapsed`); the z12 and z13 tiles hold every building of its lots
  * (`mesh_tiles.far.missing`), no other lot (`mesh_tiles.far.extra`), and name each of them wherever
- * the buildings tile has a polygon of it (`mesh_tiles.far.unnamed`), and that tile has no polygon
- * of a tower, or of a building it replaces, on no lot (`mesh_tiles.far.no_lot_kept`): a reader
- * could not leave it out. Every lot row must be its buildings', and every piece's ground the
+ * the buildings tile has a polygon of it (`mesh_tiles.far.unnamed`), and neither that tile nor its
+ * input has the old box of a tower, or of a building it replaces, on no lot
+ * (`mesh_tiles.far.no_lot_kept`): a reader could not leave it out. Every lot row must be its buildings', and every piece's ground the
  * artifact's (`mesh_tiles.lots.row_differs`). A building a tower replaces, and a tower's piece
  * where its model has no part, draw nothing and are no fault. The detail begins with the buildings
  * by method (`solids.buildings.prisms`, `.parts`, `.fitted`, `.modelled`, `.fit_fell_back`: fitted
@@ -1166,7 +1166,10 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     ['mesh_tiles.far.extra', 'far lots with no tower'],
     ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile'],
     ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name'],
-    ['mesh_tiles.far.no_lot_kept', 'old boxes of towers on no lot still in a buildings tile']
+    [
+      'mesh_tiles.far.no_lot_kept',
+      'old boxes of towers on no lot in the buildings tiles or their input'
+    ]
   ];
   for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
   const notDrawn = Object.keys(c)
