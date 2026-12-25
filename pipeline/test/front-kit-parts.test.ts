@@ -3,25 +3,38 @@ import { FRONT_FLAG, FRONT_KIND, writeWall } from '../../src/lib/data/front-face
 import { FRONT_KIT } from '../front-kit-config';
 import { siteOf } from '../lib/front-kit/frame';
 import {
+  awning,
   balcony,
   bay,
   faceLine,
   garageRecess,
   mainWall,
+  porch,
   projection,
   recess,
+  shopBase,
   stairWedge,
   tunnel,
+  verandah,
   wallLook,
   windowRow,
   type BaySpec,
   type KitSolid,
   type Opening
 } from '../lib/front-kit/parts';
-import { cornice } from '../lib/front-kit/roofs';
+import {
+  cornice,
+  dormer,
+  gable,
+  hip,
+  leanTo,
+  shapedParapet,
+  sideGable,
+  tileStrip
+} from '../lib/front-kit/roofs';
 import { lookOf, prism } from '../lib/front-kit/solid';
 import type { StreetSide } from '../lib/fronts/sides';
-import { leastGap, openEdges, trianglesOf, volumeOf } from './front-solids';
+import { extent, leastGap, openEdges, trianglesOf, volumeOf } from './front-solids';
 
 const WALL_V = -0.75;
 const FOOT = -FRONT_KIT.footM;
@@ -148,6 +161,57 @@ const added: [string, KitSolid][] = [
   ],
   ['balcony', balcony({ from: 3, to: 6, wallV: 0, floorM: 3, tone: 5 })]
 ];
+const place = { from: 0, to: 7.6, frontV: 0.15, topM: 9, tone: 5 };
+const roofParts: [string, KitSolid][] = [
+  ['gable', gable({ ...place, backV: -6, riseM: 3.2, windowM: 1.1 })],
+  ['gable over a front metre', gable({ ...place, backV: -1.1, riseM: 1, windowM: 1.1 })],
+  ['hip', hip({ ...place, backV: -4.5, riseM: 1.4 })],
+  ['hip of a deep house', hip({ ...place, to: 4, backV: -4.5, riseM: 1.4 })],
+  ['sideGable', sideGable({ ...place, ridgeV: -4, backV: -6.5, riseM: 2.5 })],
+  ['tileStrip', tileStrip(place)],
+  ['leanTo', leanTo({ ...place, backV: -1.1, riseM: 0.6 })],
+  ['shapedParapet', shapedParapet({ ...place, frontV: WALL_V })],
+  ['dormer', dormer({ ...place, from: 2.6, to: 5, frontV: -1.1, backV: -3.8 })]
+];
+added.push(
+  ...roofParts,
+  ['porch', porch({ from: 0.2, to: 1.9, wallV: WALL_V, lowM: 5.4, tone: 5 })],
+  ['awning', awning({ from: 1, to: 6, wallV: WALL_V, topM: 3 })],
+  ...verandah({
+    from: 1.8,
+    to: 7.6,
+    wallV: -1,
+    frontV: 0,
+    floorM: 1,
+    isOnGround: true,
+    roofM: 4,
+    tone: 5
+  }).map((solid, k): [string, KitSolid] => [`verandah ${k}`, solid]),
+  [
+    'verandah over a garage',
+    verandah({
+      from: 1.8,
+      to: 7.6,
+      wallV: -1,
+      frontV: 0,
+      floorM: 2.6,
+      isOnGround: false,
+      roofM: null,
+      tone: 5
+    })[0]
+  ],
+  [
+    'shopBase in a wall',
+    mainWall({
+      widthM: 12,
+      wallV: WALL_V,
+      topM: 3,
+      panels: shopBase({ from: 0, to: 12, highM: 3, pavementOf: () => 0, tone: 5 }),
+      openings: [],
+      tone: 5
+    })
+  ]
+);
 const cutAway: [string, KitSolid][] = [
   ['recess', recess(door, WALL_V, 5)],
   ['raised recess', recess({ ...door, lowM: 2.7, highM: 5.3, zeroM: 3 }, WALL_V, 5)],
@@ -187,6 +251,38 @@ describe('the parts of a front', () => {
       expect(Math.min(...along)).toBeCloseTo(0, 9);
       expect(Math.max(...along)).toBeCloseTo(line.lengthM, 9);
     });
+  });
+
+  it('stands each roof part on its edge, sunk in it, and runs it back as far as asked', () => {
+    for (const [name, solid] of roofParts) {
+      const [low, high] = extent(solid, 2);
+      expect(low, name).toBeLessThan(9);
+      expect(low, name).toBeGreaterThan(8.7);
+      expect(high, name).toBeGreaterThan(9.3);
+    }
+    const [, first] = roofParts[0];
+    expect(extent(first, 1)).toEqual([-6, 0.15]);
+    // its slopes as they are drawn on its wall, to the ridge
+    const [wall] = first.faces.filter((f) => f.kind === FRONT_KIND.gable);
+    expect([wall.rakeLeftCm, wall.rakeRightCm]).toEqual([320, 320]);
+    expect((wall.zeroCm + wall.topCm) / 100).toBeCloseTo(extent(first, 2)[1], 6);
+  });
+
+  it('parts a shop where it is long or the pavement climbs', () => {
+    const shopsOn = (to: number, slope: number) =>
+      shopBase({
+        from: 0,
+        to,
+        highM: 2.9,
+        pavementOf: (_: number, right: number) => slope * right,
+        tone: 5
+      });
+    expect(shopsOn(7, 0)).toHaveLength(1);
+    expect(shopsOn(16, 0)).toHaveLength(3);
+    expect(shopsOn(7, 0.15)).toHaveLength(2);
+    // too low over the pavement for a shop
+    expect(shopsOn(7, 0.15).map((p) => p.look.kind)).toEqual([FRONT_KIND.shop, FRONT_KIND.wall]);
+    for (const p of shopsOn(16, 0.05)) expect(p.look.zeroCm / 100).toBeCloseTo(0.05 * p.to, 1);
   });
 
   it('keeps a wall as big as its openings leave it', () => {

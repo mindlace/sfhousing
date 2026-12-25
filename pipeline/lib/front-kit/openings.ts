@@ -6,6 +6,7 @@ import {
   clamp,
   EPS,
   FOOT,
+  groundOf,
   hasRoomsBelow,
   lengthOf,
   middleOf,
@@ -22,6 +23,12 @@ export interface Limits {
   balconies: number;
   /** The cornice stands out; else it is only drawn. */
   isCorniceSolid: boolean;
+  /** A small roof over the door, a shop's awning, the piers of a porch. */
+  hasExtras: boolean;
+  /** A dormer, or a parapet's shape. */
+  hasOrnament: boolean;
+  /** The entry may stand in a low wing. */
+  hasWing: boolean;
   /** A stair may run on into the house, through the wall. */
   stairInside: boolean;
 }
@@ -89,7 +96,7 @@ export function entryOf(
     highM,
     depthM: depth,
     zeroM,
-    arch: r.entry === 'tunnel'
+    arch: r.entry === 'tunnel' || r.type === 'SS'
   });
   /** The entry's own depth, or the least that will do where the house is too shallow for it. */
   const depthFor = (leastDepthM: number): number => {
@@ -146,17 +153,18 @@ export function garagesOf(
   r: FrontRecord,
   s: FrontSite,
   levels: Levels,
-  o: { door: Opening; limits: Limits; pavementAt(u: number): number }
+  /** `fromU`: where the wall they stand in begins, for one that is not the door's. */
+  o: { door: Opening; limits: Limits; fromU?: number; pavementAt(u: number): number }
 ): Opening[] {
   const g = FRONT_KIT.garage;
   const { endM } = FRONT_KIT.bay;
-  if (r.garage === 'none' || levels.isRooms) return [];
+  if (levels.isRooms || groundOf(r) !== 'garage') return [];
   // none behind a neighbour's building
   const usable = usableOf(s);
   const free = (
     [
       [usable[0] + endM, o.door.from - endM],
-      [o.door.to + endM, usable[1] - endM]
+      [Math.max(o.door.to, o.fromU ?? 0) + endM, usable[1] - endM]
     ] as Span[]
   )
     .filter((span) => lengthOf(span) >= g.leastM)
@@ -169,7 +177,7 @@ export function garagesOf(
   const double = (span: Span): Span =>
     inMiddle(span, lengthOf(span) >= g.leastDoubleM ? g.doubleM : g.widthM);
   let spans: Span[];
-  if (r.garage === 'single') spans = [inMiddle(free[0], g.widthM)];
+  if (r.garage === 'single' || r.garage === 'none') spans = [inMiddle(free[0], g.widthM)];
   else if (r.garage === 'double')
     spans =
       lengthOf(free[0]) >= g.leastDoubleM

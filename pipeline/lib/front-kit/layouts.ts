@@ -1,13 +1,12 @@
 // How each type arranges a front along its width: the stretches of its wall, what stands forward of
 // them and where the door is, always laid out with the door on the left.
 import { FRONT_KIT } from '../../front-kit-config.js';
-import type { FrontRecord } from '../fronts/record.js';
+import type { FrontRecord, FrontType } from '../fronts/record.js';
 import type { FrontSite } from './frame.js';
 import { clamp, EPS, hasRoomsBelow, lengthOf, middleOf, usableOf, type Span } from './levels.js';
 import { doorPlace, stretchOf, wantsRaisedDoor, type Limits } from './openings.js';
 import type { BayForm } from './parts.js';
-
-export type KitType = keyof typeof FRONT_KIT.setbackM;
+import { isLevelTo } from './roof-plan.js';
 
 /** Bays side by side in a span, evenly spread, with room for the door in one of the gaps. */
 interface BayRow {
@@ -62,6 +61,8 @@ export interface Stretch {
   hasBalconies?: boolean;
   /** Has its full window or none. */
   isEven?: boolean;
+  /** Its window has uprights between its panes. */
+  isWide?: boolean;
 }
 
 /** What stands forward of the main wall. */
@@ -74,8 +75,17 @@ type Forward =
       windowM: number;
       isLow?: boolean;
       isSingle?: boolean;
+      /** On one floor alone, before a wall that has its own windows. */
+      isOriel?: boolean;
     }
-  | { part: 'projection'; span: Span; outM: number; windowM: number; hasBalconies?: boolean };
+  | {
+      part: 'projection';
+      span: Span;
+      outM: number;
+      windowM: number;
+      isWide?: boolean;
+      hasBalconies?: boolean;
+    };
 
 /** Where a type puts things, the door on the left, and what else is its own. */
 export interface Layout {
@@ -86,6 +96,19 @@ export interface Layout {
   plinthMaxM: number;
   stretches: Stretch[];
   forward: Forward[];
+  /** The entry stands in a low wing of its own at the left, up to here. */
+  wingToM?: number;
+  /** A porch across the front beside the stair. */
+  hasVerandah?: boolean;
+}
+
+/** How far the main wall stands behind the front line. */
+export function wallSetback(r: FrontRecord, isCorner: boolean): number {
+  if (isCorner) return FRONT_KIT.corner.setbackM;
+  const isFlat = r.bay === 'none' || r.bays === 0;
+  if (r.type === 'SH' && isFlat) return FRONT_KIT.SH.flatSetbackM;
+  if (r.type === 'MB' && isFlat && !r.overhang) return FRONT_KIT.MB.flatSetbackM;
+  return FRONT_KIT.setbackM[r.type];
 }
 
 /** The span a part forward across the whole front takes: with room for its cornice by a neighbour. */
@@ -127,6 +150,11 @@ interface BayedStyle {
   setbackM: number;
   bay: { leastM: number; mostM(widthM: number, bays: number): number; windowM: number };
   windowM: number;
+  /** That of a front with no bays, where it is another. */
+  flatWindowM?: number;
+  hasBalconies?: boolean;
+  /** With no bays, one that hangs over has its whole upper front out. */
+  mayHang?: boolean;
   /** Every window is one size, and a wall too short for it has none. */
   isEven: boolean;
   /** The door may stand up a stair. */
@@ -170,9 +198,51 @@ const APARTMENTS: BayedStyle = {
   plinthMaxM: FRONT_KIT.levels.apartmentPlinthMaxM
 };
 
+/** A house with a lone bay beside its door, or none. */
+const houses = (type: 'GB' | 'CT' | 'DH'): BayedStyle => ({
+  ...FLATS,
+  setbackM: FRONT_KIT.setbackM[type],
+  bay: {
+    ...FLATS.bay,
+    mostM: (widthM) => {
+      const { bayShare, narrowBayM, bayM } = FRONT_KIT[type];
+      return clamp(bayShare * widthM, narrowBayM, bayM);
+    }
+  },
+  windowM: FRONT_KIT[type].wallWindowM,
+  flatWindowM: FRONT_KIT[type].broadWindowM
+});
+const SHOPS: BayedStyle = {
+  ...APARTMENTS,
+  setbackM: FRONT_KIT.setbackM.SH,
+  bay: { ...FLATS.bay, mostM: () => FRONT_KIT.SH.bayM },
+  windowM: FRONT_KIT.SH.windowM,
+  isEven: false
+};
+const MODERN_BLOCKS: BayedStyle = {
+  ...APARTMENTS,
+  setbackM: FRONT_KIT.setbackM.MB,
+  bay: { ...FLATS.bay, mostM: () => FRONT_KIT.MB.bayM, windowM: FRONT_KIT.MB.windowM },
+  windowM: FRONT_KIT.MB.windowM,
+  isEven: false,
+  hasBalconies: true,
+  mayHang: true
+};
+const COMMERCIAL: BayedStyle = {
+  ...APARTMENTS,
+  setbackM: FRONT_KIT.setbackM.CO,
+  windowM: FRONT_KIT.CO.windowM,
+  isEven: false
+};
+const CRAFTSMAN: BayedStyle = {
+  ...FLATS,
+  setbackM: FRONT_KIT.setbackM.CR,
+  windowM: FRONT_KIT.CR.windowM
+};
+
 type LayoutOf = (r: FrontRecord, s: FrontSite, limits: Limits) => Layout;
 
-/** FCB and AP: bays side by side through the upper floors. */
+/** Most types: bays side by side through the upper floors. */
 const bayedLayout =
   (style: BayedStyle): LayoutOf =>
   (r, s, limits) => {
@@ -206,7 +276,8 @@ const bayedLayout =
           : middleOf(gap)
       };
     };
-    const isWhole = r.bay === 'full' && !needsGap && lengthOf(wholeSpan(s)) >= style.bay.leastM;
+    const isHung = r.bay === 'full' || (style.mayHang && r.overhang && count === 0);
+    const isWhole = isHung && !needsGap && lengthOf(wholeSpan(s)) >= style.bay.leastM;
     // bays low enough to stand in the door's way are left out when they do not fit beside it
     const side = hasRoomsBelow(r) ? null : bayRow(usable, { ...size, count, doorGap: null });
     const gapped = needsGap || (style.isBesideDoor && count > 0) ? withGap() : null;
@@ -231,10 +302,12 @@ const bayedLayout =
         ]
       };
 
+    const { isEven, hasBalconies } = style;
+    const wallWindowM = bays.length ? style.windowM : (style.flatWindowM ?? style.windowM);
     const stretches: Stretch[] = [];
     const open = (span: Span): void => {
       if (lengthOf(span) > EPS)
-        stretches.push({ span, windowM: style.windowM, isEven: style.isEven });
+        stretches.push({ span, windowM: wallWindowM, isEven, hasBalconies });
     };
     let from = 0;
     for (const [left, right] of [...bays, [widthM, widthM] as Span]) {
@@ -260,72 +333,223 @@ const bayedLayout =
     };
   };
 
-/** MR: the broad half with the big windows forward over the garage, the door under the other. */
-const marinaLayout: LayoutOf = (r, s) => {
+/** What differs between the types with the door on one side and the rooms on the other. */
+interface HalvesStyle {
+  setbackM: number;
+  /** The door's side, a share of the front. */
+  doorShare: number;
+  doorWindowM: number;
+  windowM: number;
+  isWide?: boolean;
+  bay: { outM: number; windowM: number; isOriel?: boolean } | null;
+  /** The rooms stand forward of the door's side. */
+  forward: 'never' | 'by record' | 'always';
+  hasBalconies: boolean;
+  mayRaise: boolean;
+  /** Its door is up a stair whatever way in lies behind it. */
+  isUpstairs?: boolean;
+}
+
+const MARINA: HalvesStyle = {
+  setbackM: FRONT_KIT.setbackM.MR,
+  doorShare: FRONT_KIT.MR.doorHalf,
+  doorWindowM: FRONT_KIT.MR.doorWindowM,
+  windowM: FRONT_KIT.MR.railWindowM,
+  bay: { outM: FRONT_KIT.MR.bayOutM, windowM: FRONT_KIT.FCB.bayWindowM },
+  forward: 'by record',
+  hasBalconies: true,
+  mayRaise: true
+};
+const SUNSET: HalvesStyle = {
+  setbackM: FRONT_KIT.setbackM.SS,
+  doorShare: FRONT_KIT.SS.doorShare,
+  doorWindowM: FRONT_KIT.SS.doorWindowM,
+  windowM: FRONT_KIT.SS.windowM,
+  isWide: true,
+  bay: { outM: FRONT_KIT.SS.bayOutM, windowM: FRONT_KIT.SS.bayWindowM },
+  forward: 'never',
+  hasBalconies: false,
+  mayRaise: true,
+  isUpstairs: true
+};
+const FLAT_CITY: HalvesStyle = {
+  setbackM: FRONT_KIT.setbackM.FC,
+  doorShare: FRONT_KIT.FC.doorShare,
+  doorWindowM: FRONT_KIT.FC.doorWindowM,
+  windowM: FRONT_KIT.FC.windowM,
+  isWide: true,
+  bay: { outM: FRONT_KIT.FC.oriel.outM, windowM: FRONT_KIT.FCB.bayWindowM, isOriel: true },
+  forward: 'never',
+  hasBalconies: false,
+  mayRaise: true
+};
+const PLAIN_BOX: HalvesStyle = {
+  setbackM: FRONT_KIT.setbackM.PB,
+  doorShare: FRONT_KIT.PB.doorShare,
+  doorWindowM: FRONT_KIT.PB.doorWindowM,
+  windowM: FRONT_KIT.PB.windowM,
+  bay: null,
+  forward: 'always',
+  hasBalconies: false,
+  mayRaise: false
+};
+const OVER_GARAGE: HalvesStyle = {
+  ...PLAIN_BOX,
+  setbackM: FRONT_KIT.setbackM.OG,
+  doorShare: FRONT_KIT.OG.doorShare,
+  doorWindowM: FRONT_KIT.OG.doorWindowM,
+  windowM: FRONT_KIT.OG.windowM,
+  isWide: true
+};
+
+/** The door and a narrow window on one side, the rooms over the garage on the other. */
+const halvesLayout =
+  (style: HalvesStyle): LayoutOf =>
+  (r, s) => {
+    const { widthM } = s;
+    const { doorWindowM, windowM, isWide, hasBalconies } = style;
+    const usable = usableOf(s);
+    const wantsUp =
+      style.mayRaise && (style.isUpstairs ? r.stair !== 'inside' : wantsRaisedDoor(r));
+    const stretchM = stretchOf(wantsUp);
+    const place = doorPlace(r, s, wantsUp);
+    const isRaised = wantsUp && place.hasRoom && widthM >= 2 * stretchM;
+    const inWall = isRaised || hasRoomsBelow(r);
+    // what is forward stands clear of a neighbour, and of a door that stands in the upper wall
+    const half = Math.max(
+      style.doorShare * widthM,
+      usable[0] > 0 ? usable[0] + stretchM : 0,
+      inWall ? Math.min(place.u + stretchM / 2, widthM) : 0
+    );
+    // its cornice goes round it: at the end of the front there is no side for one
+    const right = usable[1] < widthM ? usable[1] - FRONT_KIT.cornice.outM : widthM;
+    const forwardSpan: Span =
+      r.bay === 'full' && !inWall && style.forward === 'by record' ? wholeSpan(s) : [half, right];
+    const baySpan: Span = [half + FRONT_KIT.leastM, usable[1] - FRONT_KIT.bay.endM];
+    const { bay } = style;
+    const isBay =
+      bay !== null &&
+      (r.bay === 'angled' ||
+        r.bay === 'round' ||
+        (r.bay !== 'none' && style.forward === 'never')) &&
+      r.bays > 0 &&
+      lengthOf(baySpan) >= FRONT_KIT.bay.leastM;
+    const base = { doorU: place.u, isRaised, plinthMaxM: FRONT_KIT.levels.plinthM[1] };
+    const doorSide = (balconies: boolean): Stretch[] =>
+      (inWall ? besideDoor(place.u, [0, Math.min(half, widthM)]) : [[0, Math.min(half, widthM)]])
+        .map((span): Stretch => ({
+          span: span as Span,
+          windowM: doorWindowM,
+          hasBalconies: balconies
+        }))
+        .filter(({ span }) => lengthOf(span) > EPS);
+    const rest = (stretch: Omit<Stretch, 'span'>): Stretch[] =>
+      widthM - half > EPS ? [{ span: [half, widthM], ...stretch }] : [];
+    if (isBay) {
+      const mostM = FRONT_KIT.FCB.bayM;
+      const middle = middleOf(baySpan);
+      const wide = Math.min(lengthOf(baySpan), mostM);
+      return {
+        ...base,
+        stretches: [
+          ...doorSide(hasBalconies),
+          ...rest(bay.isOriel ? { windowM: FRONT_KIT.FC.doorWindowM + 0.4 } : { windowM: 0 })
+        ],
+        forward: [
+          {
+            part: 'bay',
+            span: style === MARINA ? baySpan : [middle - wide / 2, middle + wide / 2],
+            form: bayFormOf(r),
+            outM: bay.outM,
+            windowM: bay.windowM,
+            isLow: true,
+            isOriel: bay.isOriel
+          }
+        ]
+      };
+    }
+    const isForward =
+      style.forward === 'always' ||
+      (style.forward === 'by record' && (r.bay !== 'none' || r.overhang));
+    if (isForward && lengthOf(forwardSpan) >= FRONT_KIT.bay.leastM)
+      return {
+        ...base,
+        stretches: [...doorSide(false), ...rest({ windowM: 0 })],
+        forward: [
+          {
+            part: 'projection',
+            span: forwardSpan,
+            outM: style.setbackM,
+            windowM,
+            isWide,
+            hasBalconies
+          }
+        ]
+      };
+    return {
+      ...base,
+      stretches: [...doorSide(false), ...rest({ windowM, isWide, hasBalconies })],
+      forward: []
+    };
+  };
+
+/** OG: the whole upper floor forward of the garage, the entry in a low wing beside it. */
+const wingLayout: LayoutOf = (r, s, limits) => {
+  const { wing, leastDepthM, leastUpperM, windowM } = FRONT_KIT.OG;
   const { widthM } = s;
-  const { doorHalf, doorWindowM, railWindowM, bayOutM } = FRONT_KIT.MR;
-  const usable = usableOf(s);
-  const stretchM = stretchOf(wantsRaisedDoor(r));
-  const place = doorPlace(r, s, wantsRaisedDoor(r));
-  const isRaised = wantsRaisedDoor(r) && place.hasRoom && widthM >= 2 * stretchM;
-  const inWall = isRaised || hasRoomsBelow(r);
-  // what is forward stands clear of a neighbour, and of a door that stands in the upper wall
-  const half = Math.max(
-    doorHalf * widthM,
-    usable[0] > 0 ? usable[0] + stretchM : 0,
-    inWall ? Math.min(place.u + stretchM / 2, widthM) : 0
-  );
-  // its cornice goes round it: at the end of the front there is no side for one
-  const right = usable[1] < widthM ? usable[1] - FRONT_KIT.cornice.outM : widthM;
-  const forwardSpan: Span = r.bay === 'full' && !inWall ? wholeSpan(s) : [half, right];
-  const isBay = (r.bay === 'angled' || r.bay === 'round') && r.bays > 0;
-  const baySpan: Span = [half + FRONT_KIT.leastM, usable[1] - FRONT_KIT.bay.endM];
-  const base = { doorU: place.u, isRaised, plinthMaxM: FRONT_KIT.levels.plinthM[1] };
-  const doorSide = (hasBalconies: boolean): Stretch[] =>
-    (inWall ? besideDoor(place.u, [0, Math.min(half, widthM)]) : [[0, Math.min(half, widthM)]])
-      .map((span): Stretch => ({ span: span as Span, windowM: doorWindowM, hasBalconies }))
-      .filter(({ span }) => lengthOf(span) > EPS);
-  const rest = (stretch: Omit<Stretch, 'span'>): Stretch[] =>
-    widthM - half > EPS ? [{ span: [half, widthM], ...stretch }] : [];
-  if (isBay && lengthOf(baySpan) >= FRONT_KIT.bay.leastM)
-    return {
-      ...base,
-      stretches: [...doorSide(true), ...rest({ windowM: 0 })],
-      forward: [
-        {
-          part: 'bay',
-          span: baySpan,
-          form: bayFormOf(r),
-          outM: bayOutM,
-          windowM: FRONT_KIT.FCB.bayWindowM,
-          isLow: true
-        }
-      ]
-    };
-  const isForward = r.bay !== 'none' || r.overhang;
-  if (isForward && lengthOf(forwardSpan) >= FRONT_KIT.bay.leastM)
-    return {
-      ...base,
-      stretches: [...doorSide(false), ...rest({ windowM: 0 })],
-      forward: [
-        {
-          part: 'projection',
-          span: forwardSpan,
-          outM: FRONT_KIT.setbackM.MR,
-          windowM: railWindowM,
-          hasBalconies: true
-        }
-      ]
-    };
+  const to = clamp(wing.share * widthM, wing.widthM[0], wing.widthM[1]);
+  const [left, right] = usableOf(s);
+  const lowM = FRONT_KIT.setbackM.OG + wing.behindM + wing.deepM;
+  const hasRoom =
+    limits.hasWing &&
+    left <= 0 &&
+    right >= widthM &&
+    r.doorSide !== 'centre' &&
+    widthM - to >= leastUpperM &&
+    s.depthM >= leastDepthM &&
+    isLevelTo(s, lowM + 0.5);
+  if (!hasRoom) return halvesLayout(OVER_GARAGE)(r, s, limits);
   return {
-    ...base,
-    stretches: [...doorSide(false), ...rest({ windowM: railWindowM, hasBalconies: true })],
-    forward: []
+    doorU: to / 2,
+    isRaised: false,
+    plinthMaxM: FRONT_KIT.levels.plinthM[1],
+    stretches: [{ span: [to, widthM], windowM: 0 }],
+    forward: [
+      {
+        part: 'projection',
+        span: [to, widthM],
+        outM: FRONT_KIT.setbackM.OG,
+        windowM,
+        isWide: true
+      }
+    ],
+    wingToM: to
   };
 };
 
-export const LAYOUTS: Record<KitType, LayoutOf> = {
+/** CR: a porch across the front, always up a stair where there is room for one. */
+const porchLayout: LayoutOf = (r, s, limits) => ({
+  ...bayedLayout(CRAFTSMAN)(
+    { ...r, bay: 'none', bays: 0, stair: 'straight', entry: 'porch' },
+    s,
+    limits
+  ),
+  hasVerandah: true
+});
+
+export const LAYOUTS: Record<FrontType, LayoutOf> = {
+  GB: bayedLayout(houses('GB')),
+  CT: bayedLayout(houses('CT')),
+  FC: halvesLayout(FLAT_CITY),
   FCB: bayedLayout(FLATS),
+  SH: bayedLayout(SHOPS),
+  DH: bayedLayout(houses('DH')),
+  MR: halvesLayout(MARINA),
+  SS: halvesLayout(SUNSET),
+  OG: wingLayout,
+  PB: halvesLayout(PLAIN_BOX),
+  MB: bayedLayout(MODERN_BLOCKS),
   AP: bayedLayout(APARTMENTS),
-  MR: marinaLayout
+  CO: bayedLayout(COMMERCIAL),
+  CR: porchLayout
 };

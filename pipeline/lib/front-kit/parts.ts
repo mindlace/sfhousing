@@ -65,10 +65,10 @@ export interface WindowRow {
 export function windowRow(
   lengthM: number,
   wantM: number,
-  o: { onBay?: boolean; leastColumns?: number } = {}
+  o: { onBay?: boolean; leastColumns?: number; pitchM?: number } = {}
 ): WindowRow {
   const { leastM, mostM, betweenM, besideM, pitchM, pitchBesideM } = FRONT_KIT.windows;
-  const pitch = Math.max(pitchM, wantM + pitchBesideM);
+  const pitch = Math.max(o.pitchM ?? pitchM, wantM + pitchBesideM);
   const columns = o.onBay ? 1 : Math.max(o.leastColumns ?? 1, Math.round(lengthM / pitch));
   const clear = o.onBay ? 2 * besideM : betweenM;
   const windowM = Math.min(wantM, mostM, lengthM / columns - clear);
@@ -109,8 +109,6 @@ export interface Opening {
   arch?: boolean;
 }
 
-/** An opening that comes out at the back of the main wall. */
-const isThrough = (o: Opening): boolean => o.depthM > FRONT_KIT.wall.thickM;
 const meetsFoot = (o: Opening): boolean => o.lowM <= FOOT;
 
 /** The faces round the space of an opening, wound out of that space; the open front is not one. */
@@ -230,16 +228,22 @@ function notched(p: Omit<Panel, 'look'>, v: number, openings: readonly Opening[]
 
 /** The front's wall from the foot to the roof edge, with its openings in it. */
 export function mainWall(w: {
+  /** Its left end, where it is not the front's. */
+  fromM?: number;
   widthM: number;
   wallV: number;
   topM: number;
+  /** Its own thickness, for a wall that stands further from the body than the main one. */
+  thickM?: number;
   panels: readonly Panel[];
   openings: readonly Opening[];
   tone: number;
 }): KitSolid {
-  const { widthM, wallV, topM } = w;
-  const back = wallV - FRONT_KIT.wall.thickM;
-  const through = w.openings.filter(isThrough);
+  const { fromM = 0, wallV, topM } = w;
+  const toM = fromM + w.widthM;
+  const thickM = w.thickM ?? FRONT_KIT.wall.thickM;
+  const back = wallV - thickM;
+  const through = w.openings.filter((o) => o.depthM > thickM);
   // a hole in the back is cut in two, so that each half is a notch
   const raised = through.find((o) => !meetsFoot(o));
   const halves = raised ? [(raised.lowM + raised.highM) / 2] : [];
@@ -247,10 +251,10 @@ export function mainWall(w: {
   // the underside: a piece between each two openings that come through at the foot
   const cuts = through.filter(meetsFoot).sort((a, b) => a.from - b.from);
   const pockets = w.openings
-    .filter((o) => meetsFoot(o) && !isThrough(o))
+    .filter((o) => meetsFoot(o) && !through.includes(o))
     .sort((a, b) => a.from - b.from);
   const undersides = [...cuts, null].map((cut, k): Place[] => {
-    const [from, to] = [k === 0 ? 0 : cuts[k - 1].to, cut?.from ?? widthM];
+    const [from, to] = [k === 0 ? fromM : cuts[k - 1].to, cut?.from ?? toM];
     return [
       [from, back, FOOT],
       [from, wallV, FOOT],
@@ -281,18 +285,18 @@ export function mainWall(w: {
       }))
     ),
     ...backLevels.slice(1).map((highM, k): FlatFace => {
-      const half = { from: 0, to: widthM, lowM: backLevels[k], highM };
+      const half = { from: fromM, to: toM, lowM: backLevels[k], highM };
       return { ring: notched(half, back, through).reverse(), look: lookOf() };
     }),
     ...undersides.map((ring): FlatFace => ({ ring, look: lookOf() })),
-    { ring: end(0), look: lookOf() },
-    { ring: end(widthM).reverse(), look: lookOf() },
+    { ring: end(fromM), look: lookOf() },
+    { ring: end(toM).reverse(), look: lookOf() },
     {
       ring: [
-        [0, back, topM],
-        [widthM, back, topM],
-        [widthM, wallV, topM],
-        [0, wallV, topM]
+        [fromM, back, topM],
+        [toM, back, topM],
+        [toM, wallV, topM],
+        [fromM, wallV, topM]
       ],
       look: lookOf()
     }
@@ -348,6 +352,8 @@ export interface BaySpec {
   /** One window in its front, however wide that is. */
   isSingle?: boolean;
   tone: number;
+  /** What its walls are: a bay's, or a plain box's with neither belts nor rails. */
+  kind?: number;
   flags?: number;
   /** Its top is a small roof under the main one. */
   roofed?: boolean;
@@ -370,7 +376,10 @@ export function bay(b: BaySpec): KitSolid {
     // and a side square to the wall have none
     else if (b.form === 'angled')
       row = windowRow(lengthM, FRONT_KIT.windows.leastM, { onBay: true });
-    return { at, look: wallLook(FRONT_KIND.bay, b.floors, b.tone, { row, flags: b.flags }) };
+    return {
+      at,
+      look: wallLook(b.kind ?? FRONT_KIND.bay, b.floors, b.tone, { row, flags: b.flags })
+    };
   });
   return prism(plan, b.lowM, b.floors.topM, {
     top: lookOf(b.roofed ? { kind: FRONT_KIND.roof } : {}),
@@ -490,6 +499,160 @@ export function stairWedge(s: {
           [s.from, v1, z1]
         ],
         look: k === 2 ? steps : side
+      };
+    })
+  ]);
+}
+
+/** A small flat roof over a raised door. */
+export function porch(p: {
+  from: number;
+  to: number;
+  wallV: number;
+  lowM: number;
+  outM?: number;
+  tone: number;
+}): KitSolid {
+  const { outM = FRONT_KIT.porch.outM } = p;
+  const { thickM } = FRONT_KIT.porch;
+  const [back, front] = [p.wallV - FRONT_KIT.sunkM, p.wallV + outM];
+  const look = lookOf({ kind: FRONT_KIND.trim, tone: p.tone });
+  const under = lookOf({ tone: p.tone });
+  return prism(
+    [
+      { at: [p.from, back], look },
+      { at: [p.from, front], look },
+      { at: [p.to, front], look },
+      { at: [p.to, back] }
+    ],
+    p.lowM,
+    p.lowM + thickM,
+    { top: lookOf({ kind: FRONT_KIND.roof }), bottom: under }
+  );
+}
+
+/** A porch across the front: its floor, the low wall along the street, and piers up to the roof. */
+export function verandah(p: {
+  from: number;
+  to: number;
+  wallV: number;
+  frontV: number;
+  floorM: number;
+  /** It stands on the ground, not over a garage. */
+  isOnGround: boolean;
+  /** The roof over it; piers stand under that at both ends. Null for none. */
+  roofM: number | null;
+  tone: number;
+}): KitSolid[] {
+  const { thickM, railM, wallM, pierM } = FRONT_KIT.verandah;
+  const { frontV, floorM } = p;
+  const [back, topM] = [p.wallV - FRONT_KIT.sunkM, floorM + railM];
+  const look = lookOf({ tone: p.tone });
+  const lowM = p.isOnGround ? FOOT : floorM - thickM;
+  // over a garage a front has no triangles left for the hollow behind the low wall
+  const hollow: [v: number, z: number][] = p.isOnGround
+    ? [
+        [back, floorM],
+        [frontV - wallM, floorM],
+        [frontV - wallM, topM]
+      ]
+    : [[back, topM]];
+  const outline: [v: number, z: number][] = [
+    [back, lowM],
+    ...hollow,
+    [frontV, topM],
+    [frontV, lowM]
+  ];
+  const at = (u: number): Place[] => outline.map(([v, z]) => [u, v, z]);
+  const rail = solidOf([
+    { ring: at(p.from), look },
+    { ring: at(p.to).reverse(), look },
+    ...outline.map(([v0, z0], k): FlatFace => {
+      const [v1, z1] = outline[(k + 1) % outline.length];
+      return {
+        ring: [
+          [p.from, v0, z0],
+          [p.to, v0, z0],
+          [p.to, v1, z1],
+          [p.from, v1, z1]
+        ],
+        look
+      };
+    })
+  ]);
+  const { roofM } = p;
+  if (roofM === null || roofM - topM < FRONT_KIT.leastM) return [rail];
+  const [near, far] = [frontV - FRONT_KIT.sunkM, frontV - FRONT_KIT.sunkM - pierM];
+  const pier = (u: number): KitSolid =>
+    prism(
+      [
+        { at: [u, far], look },
+        { at: [u, near], look },
+        { at: [u + pierM, near], look },
+        { at: [u + pierM, far], look }
+      ],
+      topM - FRONT_KIT.sunkM,
+      roofM
+    );
+  return [rail, pier(p.from + FRONT_KIT.sunkM), pier(p.to - FRONT_KIT.sunkM - pierM)];
+}
+
+/** A shop's part of the lowest wall: glass, doorway and sign band, one a shopfront. */
+export function shopBase(p: {
+  from: number;
+  to: number;
+  highM: number;
+  /** The pavement at the middle of a shopfront. */
+  pavementOf(from: number, to: number): number;
+  tone: number;
+}): Panel[] {
+  const { mostM, leastM, mostTallM, leastTallM, splitClimbM } = FRONT_KIT.shop;
+  const climbM = Math.abs(p.pavementOf(p.from, p.from + 0.1) - p.pavementOf(p.to - 0.1, p.to));
+  const count = Math.max(
+    1,
+    Math.min(
+      Math.max(Math.ceil((p.to - p.from) / mostM - 1e-6), Math.ceil(climbM / splitClimbM - 1e-6)),
+      Math.floor((p.to - p.from) / leastM + 1e-6)
+    )
+  );
+  const width = (p.to - p.from) / count;
+  return Array.from({ length: count }, (_, k): Panel => {
+    const [from, to] = [p.from + k * width, p.from + (k + 1) * width];
+    const zeroM = p.pavementOf(from, to);
+    const topM = Math.min(p.highM, zeroM + mostTallM);
+    // one with too little of its height over the pavement is a wall
+    const kind = topM - zeroM < leastTallM ? FRONT_KIND.wall : FRONT_KIND.shop;
+    const look = wallLook(kind, { zeroM: Math.min(zeroM, topM), floorM: 0, topM }, p.tone);
+    return { from, to, lowM: FOOT, highM: p.highM, look };
+  });
+}
+
+/** A shop's awning: a slope out from the wall down to its lip. */
+export function awning(p: { from: number; to: number; wallV: number; topM: number }): KitSolid {
+  const { outM, dropM, lipM } = FRONT_KIT.awning;
+  const { from, to, topM } = p;
+  const [back, front] = [p.wallV - FRONT_KIT.sunkM, p.wallV + outM];
+  const look = lookOf({ kind: FRONT_KIND.awning });
+  const outline: [v: number, z: number][] = [
+    [back, topM - dropM - lipM],
+    [back, topM],
+    [front, topM - dropM],
+    [front, topM - dropM - lipM]
+  ];
+  const at = (u: number): Place[] => outline.map(([v, z]) => [u, v, z]);
+  return solidOf([
+    { ring: at(from), look },
+    { ring: at(to).reverse(), look },
+    ...outline.map(([v0, z0], k): FlatFace => {
+      const [v1, z1] = outline[(k + 1) % outline.length];
+      return {
+        ring: [
+          [from, v0, z0],
+          [to, v0, z0],
+          [to, v1, z1],
+          [from, v1, z1]
+        ],
+        look
       };
     })
   ]);

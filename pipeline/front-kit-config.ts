@@ -13,17 +13,48 @@ export const FRONT_KIT = {
   triangles: 150,
   /**
    * About the most that joining a front to a body adds to its parts' own triangles, fitted to
-   * 36,000 fronts joined to a box: for a stair (a tunnel with it is counted in), a solid cornice
-   * without one and with one, a tunnel without one, and each balcony. One with none of these loses
-   * some. Of 40,000 other fronts two came out at 152.
+   * 5,600 fronts of every type joined to a box: for a stair, one that runs on into the
+   * house (a tunnel is counted in), a    * solid cornice without one and with one, a tunnel without one, each balcony, what stands on the
+   * roof edge (less where a bay reaches that), an entry's low wing, a porch and the
+   * roof over it, a garage beyond the first, and windows beside a garage. One with none of
+   * these loses some.
    */
-  joiningTriangles: { stair: 20, cornice: 10, corniceWithStair: 2, tunnel: 8, balcony: 9 },
+  joiningTriangles: {
+    stair: 4,
+    stairInside: 20,
+    cornice: 10,
+    corniceWithStair: 2,
+    tunnel: 8,
+    balcony: 9,
+    roof: 14,
+    roofOverBay: 2,
+    wing: 18,
+    verandah: 2,
+    porchRoof: 8,
+    secondGarage: 2,
+    groundWindows: 2
+  },
   /** Narrower or lower than this there is no room for a door or a window: a blank wall. */
   blankUnderM: { width: 2.4, height: 2.4 },
   /** A floor's least and most height, as FRONTS.floorM: the records' floors were fitted to it. */
   floorM: [2.4, 4.5],
   /** How far the main wall stands behind the front line. */
-  setbackM: { FCB: 0.75, AP: 0.85, MR: 0.5 },
+  setbackM: {
+    GB: 0.9,
+    CT: 0.5,
+    FC: 0.45,
+    FCB: 0.75,
+    SH: 0.7,
+    DH: 0.5,
+    MR: 0.5,
+    SS: 0.45,
+    OG: 0.5,
+    PB: 0.5,
+    MB: 0.6,
+    AP: 0.85,
+    CO: 0.3,
+    CR: 1
+  },
   wall: {
     /** The main wall's own thickness, and how much of it lies inside the body. */
     thickM: 0.6,
@@ -36,6 +67,8 @@ export const FRONT_KIT = {
     roomsM: 3.05,
     /** The lowest level with a garage, an entry or a shop in it. */
     baseM: [2.4, 3.1],
+    /** One with a shop is higher. */
+    shopM: [3.1, 3.9],
     /**
      * With rooms on the lowest floor: the plinth under them, and an apartment house's. Under the
      * least where the floors would be too low otherwise.
@@ -88,7 +121,7 @@ export const FRONT_KIT = {
     slope: 0.8,
     /** The most it stands out from the wall, and runs into the house. */
     outM: 3,
-    inM: 3.2,
+    inM: 3.9,
     /** Wider than its opening by this at each side. */
     besideM: 0.15,
     /** Less of a climb than this is no stair. */
@@ -130,6 +163,56 @@ export const FRONT_KIT = {
     /** The most a front has, one a window: a wall with more windows than are left has none. */
     most: 2
   },
+  /** A small flat roof over a raised door: past the opening at each side, out from the wall. */
+  porch: { besideM: 0.2, outM: 0.9, thickM: 0.25, overDoorM: 0.05, underRoofM: 0.3 },
+  /** A porch across the front, on two piers: its floor and the low wall before it. */
+  verandah: { thickM: 0.3, railM: 0.8, wallM: 0.3, pierM: 0.4 },
+  /** Shop glass: the longest shopfront with one door, the least; its most and least height. */
+  shop: { mostM: 7.5, leastM: 2.2, mostTallM: 3.9, leastTallM: 2, splitClimbM: 0.6 },
+  /** Out from the wall, from under the next floor down to its lip, over a share of the shop. */
+  awning: { outM: 1, dropM: 0.5, lipM: 0.25, clearM: 2.05, overShopM: 3.15, share: 0.8, mostM: 9 },
+  roof: {
+    /** What stands on the roof edge: how far out over the wall, into the roof, and its own eave. */
+    outM: 0.25,
+    sunkM: 0.1,
+    eaveM: 0.15,
+    /** A gable's or a hip's least and most rise, and the least that is one over a flat roof. */
+    riseM: [1, 3.4],
+    /** The most a roof runs back. */
+    backM: 6,
+    /** Today's roof may fall this far under its edge below a part that stands on it. */
+    levelM: 0.4,
+    /** The body's sides may close in by this over that way. */
+    insetM: 0.5,
+    /** Today's roof this near a part's ridge, or over it, already is that roof. */
+    nearRidgeM: 0.5,
+    /** Today's roof is a gable to the street from this much of a rise at its middle. */
+    pitchedM: 0.8,
+    /** A slope from the wall to today's roof behind the cut is worth it between these. */
+    leanM: [0.25, 1.6],
+    /** A window under a ridge this high over the eaves and up. */
+    windowRiseM: 2.2,
+    /** A ridge along the front: how far back it stands, and its roof ends. */
+    slope: { riseM: 1.1, ridgeM: 1.7, backM: 2.9 },
+    hip: { riseM: 1.4, inset: 0.42, backM: 4.5 },
+    tile: { riseM: 0.4, ridgeM: 0.45, backM: 0.75 },
+    /** A shaped parapet's outline, shares of the front and of its rise. */
+    shaped: {
+      riseM: 0.9,
+      thickM: 0.45,
+      outM: 0.15,
+      outline: [
+        [0, 0.35],
+        [0.24, 0.35],
+        [0.36, 1],
+        [0.64, 1],
+        [0.76, 0.35],
+        [1, 0.35]
+      ]
+    }
+  },
+  /** A gable's rise as a share of its width, by type; the rest take `other`. */
+  gableRise: { GB: 0.42, CT: 0.32, DH: 0.34, MR: 0.32, OG: 0.28, SS: 0.2, other: 0.24 },
   /** Per cent of the wall's lightness. */
   tonePct: { light: 5, mid: -9, dark: -24 },
   /** A lone bay's most and least, and its share of the front between them. */
@@ -150,7 +233,49 @@ export const FRONT_KIT = {
     /** How far its angled or round bay stands out from the wall. */
     bayOutM: 0.75
   },
-  corner: { windowM: 1.1 },
+  GB: { bayM: 4, narrowBayM: 2.2, bayShare: 0.47, wallWindowM: 1.1, broadWindowM: 1.7 },
+  CT: { bayM: 3.6, narrowBayM: 2.2, bayShare: 0.45, wallWindowM: 1.1, broadWindowM: 1.8 },
+  DH: { bayM: 3.8, narrowBayM: 2.2, bayShare: 0.4, wallWindowM: 1.1, broadWindowM: 1.6 },
+  SH: { bayM: 3.4, windowM: 1.35, flatSetbackM: 0.3 },
+  FC: {
+    /** The door's side of the front, and its window; the other side's one wide window. */
+    doorShare: 0.3,
+    doorWindowM: 0.9,
+    windowM: 2.4,
+    /** A small bay on one floor. */
+    oriel: { outM: 0.45, overFloorM: 0.45, underM: 0.35, leastTallM: 1.4 }
+  },
+  SS: { doorShare: 0.36, doorWindowM: 0.9, windowM: 2.4, bayWindowM: 2, bayOutM: 0.45 },
+  OG: {
+    doorShare: 0.3,
+    doorWindowM: 0.9,
+    windowM: 2.4,
+    /**
+     * The entry's low wing: its share of the front and its width, how far it stands behind the
+     * garage, how far it is low behind its wall, and its top over the first floor.
+     */
+    wing: { share: 0.24, widthM: [1.9, 2.5], behindM: 0.25, deepM: 1.25, overFloorM: 0.6 },
+    /** None on a house shallower than this, nor where less would be left beside or over it. */
+    leastDepthM: 3.5,
+    leastUpperM: 2.8,
+    leastOverM: 1.2,
+    backWindowM: 0.9
+  },
+  PB: { doorShare: 0.46, doorWindowM: 1.5, windowM: 1.95 },
+  MB: { windowM: 2.4, bayM: 3.4, flatSetbackM: 0.45 },
+  CO: { windowM: 2 },
+  CR: {
+    windowM: 1.8,
+    /** Its roof, as `roof.slope`. */
+    slope: { riseM: 2.5, ridgeM: 4, backM: 6.5 },
+    dormer: { widthM: 2.4, wallM: 0.95, riseM: 0.5, windowM: 0.9, backM: 1.1, leastFrontM: 4.5 },
+    /** The least porch beside the stair, and how far its roof stands over the porch. */
+    leastPorchM: 1.5,
+    overPorchM: 0.1,
+    /** The most of it that the pavement may hide. */
+    mostSunkM: 0.3
+  },
+  corner: { setbackM: 0.5, windowM: 1.1, pitchM: 4.2, sameRoofM: 0.5 },
   /** How far around a front to look for a neighbour's building, and the step of the look. */
   room: { mostM: 10, stepM: 0.25, reachM: 1 },
   /** Joining a front to today's shape of its house (`join.ts`, `house.ts`). */

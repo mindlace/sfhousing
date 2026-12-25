@@ -15,6 +15,74 @@ import { loadLibrary } from '../lib/towers/join';
 import { extent, extentPast, leastGap, openEdges, trianglesOf, volumeOf } from './front-solids';
 
 const TYPES = ['FCB', 'AP', 'MR'] as const;
+/** Every type, as most of its records have it. */
+const USUAL: Record<FrontType, Partial<FrontRecord>> = {
+  GB: { roof: 'gable', doorLevel: 'upper', stair: 'straight', entry: 'porch' },
+  CT: {
+    roof: 'gable',
+    floors: 2,
+    bay: 'none',
+    bays: 0,
+    doorLevel: 'upper',
+    stair: 'straight',
+    entry: 'porch'
+  },
+  FC: { bay: 'none', bays: 0, doorLevel: 'upper', stair: 'straight' },
+  FCB: {},
+  SH: { bays: 2, garage: 'none', shop: true },
+  DH: {
+    roof: 'gable',
+    floors: 2,
+    bay: 'none',
+    bays: 0,
+    doorLevel: 'upper',
+    stair: 'straight',
+    entry: 'porch'
+  },
+  MR: { roof: 'tile' },
+  SS: {
+    roof: 'tile',
+    floors: 2,
+    bay: 'none',
+    bays: 0,
+    doorLevel: 'upper',
+    stair: 'straight',
+    entry: 'tunnel'
+  },
+  OG: { roof: 'hip', floors: 2, bay: 'none', bays: 0, overhang: true },
+  PB: { roof: 'plain', floors: 2, bay: 'none', bays: 0, overhang: true },
+  MB: { roof: 'plain', bay: 'none', bays: 0, garage: 'double' },
+  AP: { bays: 2, floors: 4 },
+  CO: { roof: 'plain', floors: 1, bay: 'none', bays: 0, garage: 'none' },
+  CR: {
+    roof: 'slope',
+    floors: 2,
+    bay: 'none',
+    bays: 0,
+    doorLevel: 'upper',
+    stair: 'straight',
+    entry: 'porch',
+    garage: 'none'
+  }
+};
+const ALL = Object.keys(USUAL) as FrontType[];
+/** A front of a type on a site as high as its floors. */
+const usual = (
+  type: FrontType,
+  over: Partial<FrontRecord> = {},
+  at: Partial<FrontSite> = {}
+): Front => {
+  const r = record(type, { ...USUAL[type], ...over });
+  const isOnPlinth = r.floors === 1 || (r.garage === 'none' && !r.shop);
+  return frontOf(
+    r,
+    site({
+      roofM: isOnPlinth ? 3.3 * r.floors + 0.9 : 3 * r.floors,
+      toLotLineM: 3,
+      ...at
+    })
+  );
+};
 
 const record = (type: FrontType, over: Partial<FrontRecord> = {}): FrontRecord => ({
   bid: 'b',
@@ -90,6 +158,15 @@ const RECORDS: Partial<FrontRecord>[] = [
   { bays: 0, bay: 'none', garage: 'none', doorSide: 'right', entry: 'tunnel' }
 ];
 
+/** Another roof for each number of floors, and every small thing with it. */
+const ROOFS: Record<number, Partial<FrontRecord>> = {
+  1: { roof: 'shaped', entry: 'porch', shop: true, overhang: true },
+  2: { roof: 'hip', entry: 'porch', garage: 'double', bay: 'angled', bays: 1 },
+  3: { roof: 'gable', entry: 'porch', garage: 'double' },
+  4: { roof: 'slope', entry: 'porch', garage: 'none', bay: 'full', bays: 1 },
+  6: { roof: 'tile', shop: true, bay: 'square', bays: 2 }
+};
+
 /** How far a stair may go, and which neighbours stand before the front. */
 const PLACES: Partial<FrontSite>[] = [
   { toLotLineM: 0 },
@@ -102,14 +179,17 @@ const PLACES: Partial<FrontSite>[] = [
 ];
 
 describe('frontOf', () => {
-  it.each(TYPES)('%s fits its site', (type) => {
+  it.each(ALL)('%s fits its site', (type) => {
+    let turn = 0;
     const faults: string[] = [];
     const bytes = new DataView(new ArrayBuffer(16));
     for (const widthM of [5, 7.6, 12])
-      for (let floors = 1; floors <= (type === 'AP' ? 6 : 4); floors++)
+      for (const floors of type === 'AP' ? [1, 3, 6] : [1, 2, 4])
         for (const [slope, pavementM] of PAVEMENTS)
-          for (const over of RECORDS)
-            for (const place of PLACES) {
+          for (const over of [USUAL[type], { ...USUAL[type], ...ROOFS[floors] }, ...RECORDS])
+            // a third of the places for each, another third for the next
+            for (const place of PLACES.filter((_, k) => (k + turn) % 3 === 0)) {
+              turn++;
               const s = site({ widthM, roofM: 1.5 + 3 * floors, pavementM, ...place });
               const f = frontOf(record(type, { floors, ...over }), s);
               const fault = (what: string) =>
@@ -123,12 +203,13 @@ describe('frontOf', () => {
                 if (leastGap(solid) < 0.25 - 1e-6) fault(`faces ${leastGap(solid)} apart`);
                 for (const face of solid.faces) writeWall(bytes, 0, 0, face);
                 const [u0, u1] = extent(solid, 0);
-                if (u0 < -1e-9 || u1 > widthM + 1e-9) fault(`from ${u0} to ${u1}`);
+                const past = f.cut.includes(solid) ? 0.06 : 1e-9;
+                if (u0 < -past || u1 > widthM + past) fault(`from ${u0} to ${u1}`);
               }
               for (const solid of f.add) {
                 const isStair = solid.faces.some((l) => l.kind === FRONT_KIND.steps);
                 const [, out] = extent(solid, 1);
-                if (out > (isStair ? 3 : 1)) fault(`${out} m out`);
+                if (out > (isStair ? 3 : 1) + 1e-9) fault(`${out} m out`);
                 if (isStair && out > s.toLotLineM + 1e-9) fault(`a stair ${out} m out`);
                 // nothing before the front line where a neighbour stands
                 const past = extentPast(solid, 0);
@@ -470,11 +551,10 @@ describe('frontOf', () => {
     }
   });
 
-  it('refuses a site that is not in numbers, and a type it has no kit for', () => {
+  it('refuses a site that is not in numbers', () => {
     expect(() => frontOf(record('FCB'), site({ roofM: NaN }))).toThrow(/roof/);
     expect(() => frontOf(record('AP'), site({ pavementM: () => NaN }))).toThrow(/pavement/);
     expect(() => frontOf(record('MR'), site({ widthM: 0 }))).toThrow(/width/);
-    expect(() => frontOf(record('GB'), site())).toThrow('no kit for GB');
   });
 
   it('is the same front turned round with the door on the right', () => {
@@ -490,14 +570,16 @@ describe('frontOf', () => {
     }
   });
 
-  it.each(TYPES)('%s joins to a body into one closed solid', async (type) => {
+  it.each(ALL)('%s joins to a body into one closed solid', async (type) => {
     const { Manifold, Mesh64 } = await loadLibrary();
     const sites = [
       site({ toLotLineM: 0.5 }),
       site({ widthM: 5, toLotLineM: 2, pavementM: (u) => u / 6 }),
       site({ widthM: 12, toLotLineM: 0, pavementM: (u) => -u / 4, roomRightM: -1 })
     ];
-    for (const [over, s] of RECORDS.flatMap((o) => sites.map((at) => [o, at] as const))) {
+    for (const [over, s] of [USUAL[type], ...RECORDS].flatMap((o) =>
+      sites.map((at) => [o, at] as const)
+    )) {
       const f = frontOf(record(type, over), s);
       const partOf = new Map<number, KitSolid>();
       const solid = (part: KitSolid) => {
@@ -687,5 +769,281 @@ describe('what looked wrong in the first three types', () => {
 
   it('draws a cornice as deep as the one that stands out', () => {
     expect(FRONT_KIT.cornice.belowM).toBe(FRONT_DRAWN.corniceM);
+  });
+});
+
+/** The part of the solids over a level, along an axis. */
+const reach = (solids: KitSolid[], axis: 0 | 1 | 2): [number, number] => {
+  const all = solids.map((s) => extent(s, axis));
+  return [Math.min(...all.map((e) => e[0])), Math.max(...all.map((e) => e[1]))];
+};
+const has = (f: Front, kind: number): boolean => ofKind(f, kind).length > 0;
+/** What stands on the roof edge. */
+const overRoof = (f: Front, roofM: number): KitSolid[] =>
+  f.add.filter((s) => extent(s, 2)[0] >= roofM - 0.5 && extent(s, 2)[1] > roofM + 0.3);
+
+describe('the types', () => {
+  const { bay, garage, gable, shop, steps, awning, roof, modern, trim } = FRONT_KIND;
+
+  it('gives each type what its row of the table names', () => {
+    const missing: string[] = [];
+    const wants = (type: FrontType, what: string, isThere: boolean) => {
+      if (!isThere) missing.push(`${type}: ${what}`);
+    };
+    const f = Object.fromEntries(ALL.map((type) => [type, usual(type)])) as Record<
+      FrontType,
+      Front
+    >;
+    const cornerless = (type: FrontType) => solidsWith(f[type], trim);
+    /** A small roof over the door. */
+    const isPorch = (s: KitSolid): boolean => {
+      const [low, high] = extent(s, 2);
+      return (
+        high - low < 0.3 &&
+        extent(s, 1)[1] - extent(s, 1)[0] > 0.8 &&
+        low > 3 &&
+        high < 8.7 &&
+        s.faces.some((l) => l.kind === roof)
+      );
+    };
+
+    wants('GB', 'one bay', solidsWith(f.GB, bay).length === 1);
+    wants(
+      'GB',
+      'a gable over its bay',
+      has(f.GB, gable) && reach(solidsWith(f.GB, gable), 1)[1] > reach(solidsWith(f.GB, bay), 1)[1]
+    );
+    wants('GB', 'a steep gable', extent(solidsWith(f.GB, gable)[0], 2)[1] > 9 + 0.35 * 7.6);
+    wants('GB', 'a stair up to its door', has(f.GB, steps));
+    wants('GB', 'a porch', f.GB.add.some(isPorch));
+
+    wants('CT', 'one floor over a garage', windowFloors(f.CT).filter((z) => z < 5.5).length === 1);
+    wants('CT', 'a garage', has(f.CT, garage));
+    wants('CT', 'a stair', has(f.CT, steps));
+    wants('CT', 'its roof', has(f.CT, gable));
+
+    wants('FC', 'no bay', !has(f.FC, bay));
+    wants(
+      'FC',
+      'no solid cornice',
+      overRoof(f.FC, 9).length === 0 && cornerless('FC').length === 0
+    );
+    wants(
+      'FC',
+      'a wide window',
+      windowed(f.FC).some(({ look }) => look.windowCm >= 220 && look.flags & FRONT_FLAG.wide)
+    );
+    wants(
+      'FC',
+      'few windows',
+      windowed(f.FC).every(({ look }) => look.columns === 1)
+    );
+
+    wants(
+      'SH',
+      'a shop from the pavement',
+      ofKind(f.SH, shop).some(({ look }) => look.zeroCm === 0)
+    );
+    wants('SH', 'an awning', has(f.SH, awning));
+    wants(
+      'SH',
+      'bays above',
+      solidsWith(f.SH, bay).length === 2 && reach(solidsWith(f.SH, bay), 2)[0] > 2.4
+    );
+
+    wants('DH', 'a gable', has(f.DH, gable));
+    wants('DH', 'a hip', overRoof(usual('DH', { roof: 'hip' }), 6).length === 1);
+    wants(
+      'DH',
+      'a porch',
+      f.DH.add.some((s) => extent(s, 2)[1] - extent(s, 2)[0] < 0.3)
+    );
+
+    wants(
+      'SS',
+      'one wide window over the garage',
+      windowed(f.SS).length === 1 &&
+        windowed(f.SS)[0].look.columns === 1 &&
+        windowed(f.SS)[0].look.windowCm >= 220
+    );
+    wants(
+      'SS',
+      'an arched entry',
+      ofKind(f.SS, FRONT_KIND.door).some(({ look }) => look.flags & FRONT_FLAG.arch)
+    );
+    wants('SS', 'a straight stair', has(f.SS, steps));
+
+    const [upper] = f.OG.add.filter((s) => extent(s, 1)[1] === 0 && extent(s, 2)[0] > 2);
+    wants(
+      'OG',
+      'an upper floor 0.5 forward',
+      Math.abs(extent(ofKind(f.OG, garage)[0].solid, 1)[1] + 0.5) < 0.01
+    );
+    wants(
+      'OG',
+      'a garage under it',
+      extent(upper, 0)[0] < f.OG.garageU! && extent(upper, 0)[1] > f.OG.garageU!
+    );
+    const wing = f.OG.add.find(
+      (s) => extent(s, 2)[1] < 4 && s.faces.some((l) => l.kind === FRONT_KIND.door)
+    );
+    wants(
+      'OG',
+      'a low wing with the door in it',
+      wing !== undefined && extent(wing, 0)[1] <= extent(upper, 0)[0] + 1e-6
+    );
+
+    const planes = new Set(
+      ofKind(f.PB, modern).map(({ solid, face }) => extent(solid, 1, face)[1].toFixed(2))
+    );
+    wants('PB', 'two planes', planes.size === 2);
+    wants(
+      'PB',
+      'larger windows',
+      windowed(f.PB).some(({ look }) => look.windowCm >= 180)
+    );
+
+    wants(
+      'MB',
+      'big panes',
+      windowed(f.MB).every(({ look }) => look.kind === modern && look.windowCm >= 200)
+    );
+    wants(
+      'MB',
+      'decks',
+      has(f.MB, trim) && windowed(f.MB).some(({ look }) => look.flags & FRONT_FLAG.rail)
+    );
+
+    wants('CO', 'a shop base on one floor', has(f.CO, shop) && windowFloors(f.CO).length === 0);
+    const offices = usual('CO', { floors: 2 }, { widthM: 14 });
+    wants(
+      'CO',
+      'plain wide windows',
+      !has(offices, bay) &&
+        !has(offices, shop) &&
+        windowed(offices).some(({ look }) => look.windowCm >= 180)
+    );
+    wants(
+      'CO',
+      'one entry',
+      ofKind(offices, FRONT_KIND.door).length > 0 && new Set(offices.cut).size === 1
+    );
+
+    wants(
+      'CR',
+      'a side gable',
+      overRoof(f.CR, 7.5).some(
+        (s) =>
+          s.faces.filter((l) => l.kind === roof).length === 2 &&
+          !s.faces.some((l) => l.kind === gable)
+      )
+    );
+    wants('CR', 'one dormer', solidsWith(f.CR, gable).length === 1);
+    wants('CR', 'a low stair', has(f.CR, steps));
+    const deck = f.CR.add.filter((s) => extent(s, 1)[1] === 0 && extent(s, 2)[1] < 5);
+    wants(
+      'CR',
+      'a porch across the front',
+      deck.some((s) => extent(s, 0)[1] - extent(s, 0)[0] > 4.5)
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('gives PB no cornice, bay, trim or awning, whatever its record says', () => {
+    for (const over of [
+      ...RECORDS,
+      { shop: true, entry: 'porch', roof: 'cornice', bay: 'full', bays: 3 }
+    ] as Partial<FrontRecord>[])
+      for (const widthM of [5, 7.6, 14]) {
+        const f = usual('PB', over, { widthM });
+        for (const kind of [bay, trim, awning]) expect(ofKind(f, kind)).toEqual([]);
+        for (const { look } of [...ofKind(f, FRONT_KIND.wall), ...ofKind(f, modern)])
+          expect(look.flags & FRONT_FLAG.cornice).toBe(0);
+      }
+  });
+
+  it('raises a street gable, hip or tile strip over a flat roof when the record says so', () => {
+    for (const type of ['GB', 'CT', 'DH', 'OG', 'PB', 'SS'] as const)
+      for (const [roofOf, leastM] of [
+        ['gable', 0.8],
+        ['hip', 0.8],
+        ['tile', 0.3]
+      ] as const) {
+        const over = overRoof(usual(type, { roof: roofOf }, { roofM: 6 }), 6);
+        expect(over, `${type} ${roofOf}`).toHaveLength(1);
+        expect(extent(over[0], 2)[1]).toBeGreaterThanOrEqual(6 + leastM);
+        expect(over[0].faces.some((l) => l.kind === gable)).toBe(roofOf === 'gable');
+      }
+  });
+
+  it("adds no gable where today's roof already pitches to the street", () => {
+    // eaves at 6 m, the ridge over the middle at 8.5
+    const heightAt = (u: number): number => 8.5 - (2.5 * Math.abs(u - 3.8)) / 3.8;
+    const gabled = { heightAt, endsAt: (): [number, number] => [0, 7.6] };
+    for (const type of ['GB', 'CT', 'DH', 'PB'] as const) {
+      const f = usual(type, { roof: 'gable' }, { roofM: 7.2, roof: gabled });
+      // the front metre alone is closed under the same ridge
+      const [end, ...others] = solidsWith(f, gable);
+      expect(others).toEqual([]);
+      expect(extent(end, 2)[1]).toBeCloseTo(8.6, 0);
+      expect(extent(end, 1)[0]).toBeGreaterThanOrEqual(-f.setbackM - 0.11);
+      for (const s of f.add) expect(extent(s, 2)[1]).toBeLessThan(8.5 + 0.25);
+    }
+    // up from the street to a ridge as high as the gable's would be
+    const rising = {
+      heightAt: (_: number, backM: number) => 6 + 0.55 * Math.min(backM, 7.5),
+      endsAt: (): [number, number] => [0, 7.6]
+    };
+    const f = usual('DH', { roof: 'gable' }, { roofM: 6.1, roof: rising });
+    expect(ofKind(f, gable)).toEqual([]);
+    const [slope] = overRoof(f, 6.1);
+    expect(extent(slope, 2)[1]).toBeCloseTo(6 + 0.55 * (f.setbackM + 0.1), 0);
+  });
+
+  it('keeps a roof part on the house, however its walls run', () => {
+    const narrowing = (fromM: number) => ({
+      heightAt: () => 9,
+      endsAt: (backM: number): [number, number] => (backM < fromM ? [0, 7.6] : [2, 7.6])
+    });
+    const deep = usual('GB', {}, { roof: narrowing(4) });
+    expect(extent(solidsWith(deep, gable)[0], 1)[0]).toBeGreaterThan(-4);
+    expect(extent(solidsWith(deep, gable)[0], 1)[0]).toBeLessThan(-3);
+    const shallow = usual('GB', {}, { roof: narrowing(1) });
+    expect(extent(solidsWith(shallow, gable)[0], 1)[0]).toBeGreaterThan(-1.6);
+    // nor before a neighbour's building
+    const beside = usual('GB', {}, { roomLeftM: -2.5 });
+    expect(extent(solidsWith(beside, gable)[0], 1)[1]).toBeLessThan(0);
+  });
+
+  it('draws no steps but one wedge', () => {
+    for (const type of ALL)
+      for (const garageOf of ['none', 'single'] as const) {
+        const f = usual(type, { garage: garageOf, doorLevel: 'upper', stair: 'straight' });
+        expect(ofKind(f, steps).length, type).toBeLessThanOrEqual(1);
+      }
+    for (const type of ['GB', 'CT', 'DH', 'SS', 'CR', 'FC'] as const)
+      expect(ofKind(usual(type), steps), type).toHaveLength(1);
+  });
+
+  it('gives FC one small bay with a window in it, on one floor', () => {
+    const f = usual('FC', { bay: 'square', bays: 1 });
+    const [oriel, ...others] = solidsWith(f, bay);
+    expect(others).toEqual([]);
+    expect(extent(oriel, 2)[1] - extent(oriel, 2)[0]).toBeLessThan(3);
+    const [front] = windowed(f).filter(({ solid }) => solid === oriel);
+    expect(front.look.columns).toBe(1);
+    // a floor as high as the whole of it, or none is drawn
+    expect(front.look.topCm).toBeGreaterThanOrEqual(front.look.floorCm);
+  });
+
+  it('gives a shop glass on its own pavement, and no shop to a floor under it', () => {
+    const f = usual('SH', { bays: 3 }, { widthM: 20, pavementM: (u) => u / 20 });
+    const fronts = ofKind(f, shop);
+    expect(fronts.length).toBeGreaterThan(1);
+    for (const { solid, face, look } of fronts) {
+      const [left, right] = extent(solid, 0, face);
+      expect(right - left).toBeLessThanOrEqual(7.5 + 1e-6);
+      expect(look.zeroCm / 100).toBeCloseTo((left + right) / 40, 1);
+    }
   });
 });

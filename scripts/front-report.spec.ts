@@ -53,7 +53,7 @@ describe('front-report', () => {
       // two pieces a building, eleven of them bent
       await db.run(
         `COPY (SELECT 'b' || lpad(i::VARCHAR, 2, '0') AS bid, 'FCB' AS type,
-                      CASE WHEN i < 11 THEN 'bent' WHEN i = 11 THEN 'no_kit' END AS fallback
+                      CASE WHEN i < 11 THEN 'bent' WHEN i = 11 THEN 'low' END AS fallback
                FROM range(13) t(i), range(2))
          TO '${join(dir, 'building-solids/fronts.parquet')}' (FORMAT parquet)`
       );
@@ -63,7 +63,7 @@ describe('front-report', () => {
         'fronts.drawn 1',
         'fronts.drawn.FCB 1',
         'fronts.fallback.bent.FCB 11: b00 b01 b02 b03 b04 b05 b06 b07 b08 b09',
-        'fronts.fallback.no_kit.FCB 1: b11'
+        'fronts.fallback.low.FCB 1: b11'
       ]);
     } finally {
       db.close();

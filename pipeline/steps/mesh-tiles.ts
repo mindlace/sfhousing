@@ -143,8 +143,8 @@ export interface HousePiece {
 // The kit's own names, held to them by type alone: importing the kit would load the library it cuts
 // with, which no build needs.
 const FALLBACK_COUNTS: Readonly<Record<(typeof FRONT_OUTCOMES)[number], 0>> = {
-  ...{ narrow: 0, low: 0, bent: 0, neighbour: 0, triangles: 0, open: 0, cut: 0, failed: 0 },
-  no_kit: 0
+  ...{ narrow: 0, low: 0, bent: 0, neighbour: 0 },
+  ...{ triangles: 0, open: 0, cut: 0, failed: 0 }
 };
 const MESH_COLUMNS: Readonly<Record<(typeof FRONT_BLOBS)[number], true>> = {
   body_vertices: true,

@@ -18,7 +18,7 @@ import {
 } from './join.js';
 import type { Front } from './parts.js';
 import { inNeighbours, pavementPlace, planOf, sideFrame } from './pavement.js';
-import { frontOf, NoKitError } from './types.js';
+import { frontOf } from './types.js';
 
 export { isTrap };
 
@@ -53,9 +53,8 @@ export interface HouseFront extends BuiltFront {
   garage: PavementPoint | null;
   retries: FrontRetry[];
 }
-/** `no_kit`: the kit has no such type yet. That is no fault of the house. */
 export interface NoHouseFront {
-  fallback: FrontFallback | 'no_kit';
+  fallback: FrontFallback;
   why: string;
 }
 
@@ -65,15 +64,20 @@ const NO_STAIR_DEPTH_M = 1;
 const isRaised = (front: Front): boolean =>
   front.add.some((s) => s.faces.some((f) => f.kind === FRONT_KIND.steps));
 
-/** The record with less on it: one garage, no cornice, else a bay fewer; null when nothing is left. */
+/**
+ * The record with less on it: one garage, no cornice or roof over the door, else a bay fewer, else
+ * nothing on its roof edge; null when nothing is left.
+ */
 function simpler(r: FrontRecord): FrontRecord | null {
   const less: FrontRecord = {
     ...r,
     garage: r.garage === 'none' ? 'none' : 'single',
-    roof: r.roof === 'cornice' ? 'plain' : r.roof
+    roof: r.roof === 'cornice' ? 'plain' : r.roof,
+    entry: r.entry === 'porch' ? 'recessed' : r.entry
   };
-  if (less.garage !== r.garage || less.roof !== r.roof) return less;
-  return r.bays > 0 ? { ...r, bays: r.bays - 1 } : null;
+  if (less.garage !== r.garage || less.roof !== r.roof || less.entry !== r.entry) return less;
+  if (r.bays > 0) return { ...r, bays: r.bays - 1 };
+  return r.roof === 'plain' ? null : { ...r, roof: 'plain' };
 }
 
 /** The side from `left` to `right` along it, or past its ends, its pavement measured anew. */
@@ -217,21 +221,22 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
     corners = corners.filter(isKept);
     [own, record, depthM, retries] = [whole, h.record, null, ['corner_left_out']];
   };
+  const isNearMain = (roofM: number): boolean =>
+    Math.abs(roofM - own.body.roofM!) <= FRONT_KIT.corner.sameRoofM;
   const siteAt = ({ side, body }: typeof whole): FrontSite =>
     siteOf(side, {
       groundM,
-      roofM: body.roofM!,
+      // one roof edge round the corner, where the two are as good as one
+      roofM: isNearMain(body.roofM!) ? own.body.roofM! : body.roofM!,
+      roof: body.roof,
       depthM: depthM ?? body.depthM,
       neighbours: h.neighbours
     });
   for (;;) {
-    let fronts: { front: Front; side: StreetSide }[];
-    try {
-      fronts = [own, ...corners].map((p) => ({ side: p.side, front: frontOf(record, siteAt(p)) }));
-    } catch (error) {
-      if (error instanceof NoKitError) return { fallback: 'no_kit', why: error.message };
-      throw error;
-    }
+    const fronts = [own, ...corners].map((p) => ({
+      side: p.side,
+      front: frontOf(record, siteAt(p))
+    }));
     const { pieces, lots, neighbours, otherLots } = h;
     const built = build({ pieces, fronts, lots, neighbours, otherLots });
     const [{ front }] = fronts;

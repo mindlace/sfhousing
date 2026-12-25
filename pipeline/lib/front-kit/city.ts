@@ -13,7 +13,7 @@ import { FRONT_RETRIES, houseFront, isTrap, type HouseFront } from './house.js';
 import { addedTriangles, FRONT_FALLBACKS, pieceKey, type FrontBuilder } from './join.js';
 
 /** What the kit had no type for, beside `FRONT_FALLBACKS`. */
-export const FRONT_OUTCOMES = [...FRONT_FALLBACKS, 'no_kit'] as const;
+export const FRONT_OUTCOMES = FRONT_FALLBACKS;
 
 export const FRONT_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER',
   type: 'VARCHAR', source: 'VARCHAR', fallback: 'VARCHAR', why: 'VARCHAR',

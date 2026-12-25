@@ -11,6 +11,7 @@ import {
   type Ring
 } from '../../../src/lib/solids/rings.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
+import type { TodaysRoof } from './frame.js';
 import { overlap, type SideFrame } from './pavement.js';
 
 type Corner = readonly [u: number, v: number, z: number];
@@ -114,6 +115,8 @@ export interface BodyAtSide {
    * the wall there slants or steps and the end is at a street corner.
    */
   runOn(isCorner: readonly [left: boolean, right: boolean]): [left: number, right: number];
+  /** The top of the body, for what the front puts on it. */
+  roof: TodaysRoof;
   /** Its ground, in the side's (u, v). */
   plan(): Ring[];
 }
@@ -320,6 +323,15 @@ export function bodyAt(frame: SideFrame, meshes: readonly SolidMesh[]): BodyAtSi
     setBack: (backM) => setBackOf(roofs, lengthM, backM),
     openShare: () => openShareOf(roofs, lengthM),
     runOn: ([left, right]) => [runOnAt(roofs, 0, -1, left), runOnAt(roofs, lengthM, 1, right)],
+    roof: {
+      heightAt(u, backM) {
+        const over = roofs.flatMap((r) => heightAt(r, u, -backM) ?? []);
+        return over.length ? Math.max(...over) : null;
+      },
+      endsAt: (backM) =>
+        spansAt(roofs, 1, -backM).find(([from, to]) => from < lengthM / 2 && to > lengthM / 2) ??
+        null
+    },
     plan: () => (roofs.length ? union(roofs.map((r) => r.map(([u, v]): Pt => [u, v]))) : [])
   };
 }

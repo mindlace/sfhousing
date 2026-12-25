@@ -4,6 +4,13 @@ import { FRONT_KIT } from '../../front-kit-config.js';
 import type { Ring } from '../../geom.js';
 import type { StreetSide } from '../fronts/sides.js';
 
+/** The roof of the house as it is, `backM` behind the front line; null where there is none. */
+export interface TodaysRoof {
+  heightAt(u: number, backM: number): number | null;
+  /** Where the house ends along the front, round its middle. */
+  endsAt(backM: number): [left: number, right: number] | null;
+}
+
 export interface FrontSite {
   widthM: number;
   /** The body's depth behind the line. */
@@ -20,6 +27,8 @@ export interface FrontSite {
   roomLeftM: number;
   roomRightM: number;
   corner: boolean;
+  /** Without one it is flat at `roofM`, over the whole of the site. */
+  roof?: TodaysRoof;
 }
 
 /** Where the line at depth `v` runs inside the ring, as pairs along u. */
@@ -57,7 +66,7 @@ function roomBeside(neighbours: Ring[], widthM: number): [left: number, right: n
  */
 export function siteOf(
   side: StreetSide,
-  o: { groundM: number; roofM: number; depthM: number; neighbours: Ring[] }
+  o: { groundM: number; roofM: number; depthM: number; neighbours: Ring[]; roof?: TodaysRoof }
 ): FrontSite {
   const { a, b, lengthM, pavementM } = side;
   const right = [(b[0] - a[0]) / lengthM, (b[1] - a[1]) / lengthM];
@@ -81,6 +90,7 @@ export function siteOf(
     toLotLineM: side.toLotLineM,
     roomLeftM,
     roomRightM,
-    corner: side.role === 'corner'
+    corner: side.role === 'corner',
+    roof: o.roof
   };
 }

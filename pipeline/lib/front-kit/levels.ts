@@ -31,7 +31,16 @@ export interface Levels {
   roofM: number;
 }
 
-export const hasRoomsBelow = (r: FrontRecord): boolean => r.garage === 'none' && !r.shop;
+/** These stand over a garage whatever their record says: it is what makes the type. */
+const OVER_GARAGE: ReadonlySet<FrontRecord['type']> = new Set(['SS', 'OG', 'PB']);
+
+/** What the lowest level holds. */
+export type Ground = 'rooms' | 'garage' | 'shop';
+export function groundOf(r: FrontRecord): Ground {
+  if (r.shop || r.type === 'SH' || (r.type === 'CO' && r.floors === 1)) return 'shop';
+  return r.garage !== 'none' || OVER_GARAGE.has(r.type) ? 'garage' : 'rooms';
+}
+export const hasRoomsBelow = (r: FrontRecord): boolean => groundOf(r) === 'rooms';
 
 export function levelsOf(
   r: FrontRecord,
@@ -39,7 +48,7 @@ export function levelsOf(
   pavementM: number,
   plinthMaxM: number
 ): Levels {
-  const { roomsM, baseM, roomsOnPlinthM, plinthM } = FRONT_KIT.levels;
+  const { roomsM, baseM, shopM, roomsOnPlinthM, plinthM } = FRONT_KIT.levels;
   const [leastFloorM, mostFloorM] = FRONT_KIT.floorM;
   const heightM = roofM - pavementM;
   const storeys = clamp(
@@ -47,15 +56,19 @@ export function levelsOf(
     Math.ceil(heightM / mostFloorM - EPS),
     Math.max(1, Math.floor(heightM / leastFloorM + EPS))
   );
-  const isRooms = hasRoomsBelow(r);
+  const ground = groundOf(r);
+  const isRooms = ground === 'rooms';
+  const [leastLowM, mostLowM] = ground === 'shop' ? shopM : baseM;
   const floors = isRooms ? storeys : storeys - 1;
   let lowM = isRooms
     ? clamp(heightM - floors * roomsOnPlinthM, plinthM[0], plinthMaxM)
-    : clamp(heightM - floors * roomsM, baseM[0], baseM[1]);
-  // the lowest level takes what would make a floor too high, and a plinth gives what makes one too
-  // low; alone, it is the whole height
-  lowM = floors === 0 ? heightM : Math.max(lowM, heightM - floors * mostFloorM);
-  if (isRooms) lowM = Math.max(0, Math.min(lowM, heightM - floors * leastFloorM));
+    : clamp(heightM - floors * roomsM, leastLowM, mostLowM);
+  // the lowest level takes what would make a floor too high and gives what makes one too low;
+  // alone, it is the whole height
+  lowM =
+    floors === 0
+      ? heightM
+      : clamp(lowM, heightM - floors * mostFloorM, heightM - floors * leastFloorM);
   return {
     pavementM,
     isRooms,

@@ -1676,7 +1676,7 @@ describe('V45 house fronts', () => {
     'solids.fronts.fallback.low': 700,
     'solids.fronts.fallback.triangles': 0,
     'solids.fronts.fallback.failed': 0,
-    'solids.fronts.fallback.no_kit': 50000,
+    'solids.fronts.fallback.bent': 500,
     'mesh_tiles.fronts.open': 0,
     'mesh_tiles.fronts.off_pavement': 0,
     'mesh_tiles.fronts.in_neighbour': 0,
@@ -1696,7 +1696,7 @@ describe('V45 house fronts', () => {
   const SUMMARY =
     'houses with a front 90000 (read 24000, guessed 66000), in 180000 pieces; ' +
     'triangles 14000000; with no area, fronts 12, bodies 34; bodies with nothing left 5; ' +
-    'neighbours with no polygon 0; as today: low 700, no_kit 50000; ' +
+    'neighbours with no polygon 0; as today: low 700, bent 500; ' +
     'types guessed right 57.2%, worst mix 1.6 points';
   const {
     'fronts.held_out_type_pct': _pct,
