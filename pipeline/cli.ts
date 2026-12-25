@@ -15,6 +15,7 @@ import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
 import { run as runProgram } from './lib/exec';
 import { ROOFER_PROBE_CWD, ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
+import { decksReusing } from './steps/decks-reuse';
 import { decksFixtureCommand } from './steps/decks';
 import { groundFixtureCommand } from './steps/ground';
 import { groundReusing } from './steps/ground-reuse';
@@ -192,16 +193,30 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   decks: {
-    help: 'lock the bridge-decks artifact: --fixture, the mini fixture from its hand-made lines, pipeline/test/fixtures/mini/decks.json (the only form so far)',
+    help: 'find the bridges of the map area in the locked roads and basemap, read their heights and widths from the LiDAR and lock the bridge-decks artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default 8] [--fixture: the mini fixture from its hand-made lines, pipeline/test/fixtures/mini/decks.json; runs no Python]',
     run: async (args) => {
-      if (args.flags.fixture !== true) {
-        console.error('usage: decks --fixture');
+      if (args.flags.fixture === true)
+        return decksFixtureCommand({
+          lockPath: join(MINI, 'sources.lock.json'),
+          rawDir: join(MINI, 'raw'),
+          linesFile: join(MINI, 'decks.json')
+        });
+      const jobs = args.flags.jobs ?? '8';
+      if (typeof jobs !== 'string' || !/^[1-9]\d*$/.test(jobs)) {
+        console.error('--jobs wants a positive integer');
         return 2;
       }
-      return decksFixtureCommand({
-        lockPath: join(MINI, 'sources.lock.json'),
-        rawDir: join(MINI, 'raw'),
-        linesFile: join(MINI, 'decks.json')
+      const cache = sharedCache();
+      return decksReusing({
+        lockPath: LOCK,
+        lidarLockPath: LIDAR_LOCK.live,
+        rawDir: cache.raw,
+        byName: false,
+        eptDir: cache.ept,
+        jobs: Number(jobs),
+        now: new Date().toISOString(),
+        indexDir: cache.decksIndex,
+        force: args.flags.force === true
       });
     }
   },

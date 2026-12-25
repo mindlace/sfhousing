@@ -1,14 +1,35 @@
-// The locked `bridge-decks` artifact: decks.json (a DeckLine a deck, its ends not yet landed) and
-// inputs.json, written by `npm run pipeline -- decks` and read by `build`.
+// The locked `bridge-decks` artifact: decks.json (a DeckLine a deck, its ends not yet landed),
+// measured.json (MeasuredTops, for V46; never served) and inputs.json, written by
+// `npm run pipeline -- decks` and read by `build`. The lock entry's upstreamVersion carries 12-hex
+// prefixes of every recorded input, so the stale checks need only the locks.
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { DECK_PAINTS, DECK_RULES, type Deck } from '../../../src/lib/data/decks-codec.js';
-import { rawPath, type Lock } from '../lock.js';
+import {
+  DECK_PAINTS,
+  DECK_RULES,
+  type Deck,
+  type DeckPaint
+} from '../../../src/lib/data/decks-codec.js';
+import { DECKS } from '../../decks-config.js';
+import { GROUND } from '../../ground-config.js';
+import { entryHash } from '../lidar/artifact.js';
+import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
 
 export const DECKS_ID = 'bridge-decks';
 export const DECKS_FILES = {
   decks: 'bridge-decks/decks.json',
+  measured: 'bridge-decks/measured.json',
   inputs: 'bridge-decks/inputs.json'
 } as const;
+/** Inputs the runs of bridge come from: a mismatch stops `build`. */
+export const DECKS_GATED = ['overture-roads', 'protomaps-basemap'] as const;
+const LIDAR_SOURCE = 'usgs-lidar-sf';
+/**
+ * Every recorded source; those not gated only warn. usgs-lidar-sf stands for the point cloud its
+ * tiles came from and is read from the LiDAR lock; usgs-3dep-13 is the ground where that cloud has
+ * no point. Never ground-surface, which is mended with these decks.
+ */
+const DECKS_RECORDED = [...DECKS_GATED, 'usgs-3dep-13', LIDAR_SOURCE] as const;
 /** The centrelines are OpenStreetMap's. */
 export const DECKS_LICENSE = 'ODbL-1.0';
 export const DECKS_LABEL = 'Bridge decks (USGS 3DEP LiDAR 2023 and OpenStreetMap)';
@@ -48,11 +69,145 @@ export function parseDeckLines(json: unknown): DeckLine[] {
   return DeckLines.parse(json);
 }
 
-/** The path of the locked decks.json (see rawPath), or null without a bridge-decks entry. */
-export function decksFileOf(lock: Lock, rawDir: string, byName: boolean): string | null {
-  const entry = lock.sources.find((s) => s.id === DECKS_ID);
+/**
+ * One run of measured.json: the highest class 17 surface within 1.5 m of its line, NAVD88 metres,
+ * at each station that shows one and lies under no other deck.
+ */
+export interface MeasuredTops {
+  paint: DeckPaint;
+  at: [lng: number, lat: number, topM: number][];
+}
+
+const SCHEMA = 'decks/1';
+const HINT = 'run npm run pipeline -- decks';
+
+/** Full sha256 hex of every recorded input; 'none' = the source is absent from its lock. */
+export interface DecksInputs {
+  code: string;
+  config: string;
+  sources: Record<string, string>;
+}
+
+const entryOf = (lock: Lock | null, id: string): LockEntry | undefined =>
+  lock?.sources.find((s) => s.id === id);
+
+const sourceHash = (lock: Lock | null, id: string): string =>
+  entryHash(entryOf(lock, id)) || 'none';
+
+/** The config is DECKS and the extent of the grid, which cuts the runs. */
+export function decksInputsOf(lock: Lock, lidarLock: Lock | null, code: string): DecksInputs {
+  const sources: Record<string, string> = {};
+  for (const id of DECKS_RECORDED)
+    sources[id] = sourceHash(id === LIDAR_SOURCE ? lidarLock : lock, id);
+  const config = createHash('sha256')
+    .update(canonicalJson({ ...DECKS, grid: GROUND.grid }))
+    .digest('hex');
+  return { code, config, sources };
+}
+
+const prefix = (h: string): string => h.slice(0, 12);
+
+/** 'decks/1 code=<12> config=<12> overture-roads=<12> …' in DECKS_RECORDED order. */
+export function decksUpstreamVersion(i: DecksInputs): string {
+  const parts = [`code=${prefix(i.code)}`, `config=${prefix(i.config)}`];
+  for (const id of DECKS_RECORDED) parts.push(`${id}=${prefix(i.sources[id])}`);
+  return `${SCHEMA} ${parts.join(' ')}`;
+}
+
+/** The prefixes of decksUpstreamVersion; throws on another format. */
+function parseDecksUpstreamVersion(s: string): DecksInputs {
+  const [schema, ...fields] = s.split(' ');
+  if (schema !== SCHEMA) throw new Error(`${DECKS_ID} upstreamVersion is not ${SCHEMA}: ${s}`);
+  const values = new Map<string, string>();
+  for (const f of fields) {
+    const m = /^([a-z0-9-]+)=([0-9a-f]{12}|none)$/.exec(f);
+    if (!m) throw new Error(`${DECKS_ID} upstreamVersion has a bad field '${f}'`);
+    values.set(m[1], m[2]);
+  }
+  const value = (key: string): string => {
+    const v = values.get(key);
+    if (v === undefined) throw new Error(`${DECKS_ID} upstreamVersion lacks '${key}'`);
+    return v;
+  };
+  return {
+    code: value('code'),
+    config: value('config'),
+    sources: Object.fromEntries(DECKS_RECORDED.map((id) => [id, value(id)]))
+  };
+}
+
+/**
+ * null without a bridge-decks entry or when every DECKS_GATED prefix matches the lock; else one
+ * clause per differing gated source, joined by '; ' and ending `: run npm run pipeline -- decks`.
+ * Lock-only: needs no raw files.
+ */
+export function decksLockProblem(lock: Lock): string | null {
+  const entry = entryOf(lock, DECKS_ID);
   if (!entry) return null;
-  const f = entry.files.find((x) => x.name === DECKS_FILES.decks);
-  if (!f) throw new Error(`the ${DECKS_ID} lock entry lists no ${DECKS_FILES.decks}`);
+  let recorded: DecksInputs;
+  try {
+    recorded = parseDecksUpstreamVersion(entry.upstreamVersion);
+  } catch (e) {
+    return `${(e as Error).message}: ${HINT}`;
+  }
+  const clauses: string[] = [];
+  for (const id of DECKS_GATED) {
+    const now = prefix(sourceHash(lock, id));
+    if (recorded.sources[id] !== now)
+      clauses.push(
+        `${DECKS_ID} was derived from ${id} ${recorded.sources[id]}, the lock has ${now}`
+      );
+  }
+  return clauses.length ? `${clauses.join('; ')}: ${HINT}` : null;
+}
+
+/**
+ * One warning each for another USGS elevation, LiDAR lock, code or config, ending `: run npm run
+ * pipeline -- decks to refresh`. [] without a bridge-decks entry; a malformed entry is
+ * decksLockProblem's to report.
+ */
+export function decksStaleWarnings(lock: Lock, lidarLock: Lock | null, code: string): string[] {
+  const entry = entryOf(lock, DECKS_ID);
+  if (!entry) return [];
+  let recorded: DecksInputs;
+  try {
+    recorded = parseDecksUpstreamVersion(entry.upstreamVersion);
+  } catch {
+    return [];
+  }
+  const now = decksInputsOf(lock, lidarLock, code);
+  const compared: [what: string, was: string, is: string, holder: string][] = [
+    ...DECKS_RECORDED.filter((id) => !(DECKS_GATED as readonly string[]).includes(id)).map(
+      (id): [string, string, string, string] => [
+        id,
+        recorded.sources[id],
+        now.sources[id],
+        id === LIDAR_SOURCE ? 'the LiDAR lock' : 'the lock'
+      ]
+    ),
+    ['decks code', recorded.code, now.code, 'this tree'],
+    ['DECKS config', recorded.config, now.config, 'this tree']
+  ];
+  return compared
+    .filter(([, was, is]) => was !== prefix(is))
+    .map(
+      ([what, was, is, holder]) =>
+        `${DECKS_ID} was derived from ${what} ${was}, ${holder} has ${prefix(is)}: ${HINT} to refresh`
+    );
+}
+
+function lockedFileOf(lock: Lock, rawDir: string, byName: boolean, name: string): string | null {
+  const entry = entryOf(lock, DECKS_ID);
+  if (!entry) return null;
+  const f = entry.files.find((x) => x.name === name);
+  if (!f) throw new Error(`the ${DECKS_ID} lock entry lists no ${name}`);
   return rawPath(rawDir, f, byName);
 }
+
+/** The path of the locked decks.json (see rawPath), or null without a bridge-decks entry. */
+export const decksFileOf = (lock: Lock, rawDir: string, byName: boolean): string | null =>
+  lockedFileOf(lock, rawDir, byName, DECKS_FILES.decks);
+
+/** The path of the locked measured.json, as decksFileOf. */
+export const decksMeasuredFileOf = (lock: Lock, rawDir: string, byName: boolean): string | null =>
+  lockedFileOf(lock, rawDir, byName, DECKS_FILES.measured);

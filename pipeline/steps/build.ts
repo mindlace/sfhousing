@@ -19,7 +19,7 @@ import { run } from '../lib/exec';
 import { openDuck, type Duck } from '../lib/duck';
 import { lockSha256, rawPath, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { landClipSection } from '../lib/land-report';
-import { decksFileOf } from '../lib/decks/artifact';
+import { decksFileOf, decksLockProblem, decksStaleWarnings } from '../lib/decks/artifact';
 import {
   GROUND_ID,
   groundFarFileOf,
@@ -56,6 +56,7 @@ import {
   boxesCodeHash,
   codeTreeHash,
   computeDatasetVersion,
+  decksCodeHash,
   groundCodeHash,
   roofFitsCodeHash,
   solidsCodeHash
@@ -115,7 +116,7 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
 /**
  * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
- * the boxes, the solids, the roof fits and the ground, against the raster lock at
+ * the boxes, the solids, the roof fits, the ground and the decks, against the raster lock at
  * `rasterLockPath`. The roof fits' roofer pin is left out: build may run on a machine with another
  * pin or none.
  */
@@ -131,7 +132,8 @@ export async function staleWarnings(
     ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
       rasterLock: readRasterLock(rasterLockPath)
     }),
-    ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot))
+    ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot)),
+    ...decksStaleWarnings(lock, lidarLock, await decksCodeHash(repoRoot))
   ];
 }
 
@@ -296,6 +298,9 @@ export async function build(
   // Ground made for another basemap would have its shores and lakes in the wrong places.
   const groundProblem = groundLockProblem(lock);
   if (groundProblem) throw new BuildError(groundProblem);
+  // Decks of other roads would leave bridges with none, or stand where the basemap has no bridge.
+  const decksProblem = decksLockProblem(lock);
+  if (decksProblem) throw new BuildError(decksProblem);
   const datasetVersion =
     opts.datasetVersion ??
     computeDatasetVersion({

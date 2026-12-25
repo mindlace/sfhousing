@@ -5,6 +5,7 @@ import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
 import { TOOL_VERSIONS } from '../config';
 import {
   BOXES_CODE_PATHS,
+  DECKS_CODE_PATHS,
   GROUND_CODE_PATHS,
   ROOF_FITS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
@@ -13,6 +14,7 @@ import {
   codePathsDirty,
   codeTreeHash,
   computeDatasetVersion,
+  decksCodeHash,
   groundCodeHash,
   solidsCodeHash,
   treeDatasetVersion
@@ -385,6 +387,63 @@ describe('groundCodeHash', () => {
     expect(await groundCodeHash(dir)).toBe(clean);
     write(composer, 'a = 2\n');
     expect(await groundCodeHash(dir)).not.toBe(clean);
+  });
+});
+
+describe('decksCodeHash', () => {
+  it('covers the decks step, its library, the roads read, the codec and the Python', () => {
+    expect(DECKS_CODE_PATHS).toEqual([
+      'pipeline/steps/decks.ts',
+      'pipeline/steps/decks-reuse.ts',
+      'pipeline/decks-config.ts',
+      'pipeline/lib/decks',
+      'pipeline/sources/overture-roads.ts',
+      'pipeline/sources/land.ts',
+      'pipeline/structures.ts',
+      'src/lib/data/decks-codec.ts',
+      'pipeline/lidar-raster/sfh_decks',
+      'pipeline/lidar-raster/sfh_lidar',
+      'pipeline/lidar-raster/pyproject.toml',
+      'pipeline/lidar-raster/uv.lock'
+    ]);
+  });
+
+  it('holds every module outside pipeline/ whose code the decks step runs', () => {
+    const root = join(__dirname, '../..');
+    const covers = (entry: string, mod: string) =>
+      /\.(ts|toml|lock)$/.test(entry) ? mod === entry : mod.startsWith(`${entry}/`);
+    const covered = (mod: string) => DECKS_CODE_PATHS.some((p) => covers(p, mod));
+    // As for the roofs: the step's own infrastructure under pipeline/ is not followed.
+    const reached = runtimeModules(
+      root,
+      ['pipeline/steps/decks.ts', 'pipeline/steps/decks-reuse.ts'],
+      covered
+    );
+    expect(reached).toContain('src/lib/data/decks-codec.ts');
+    expect(reached).toContain('pipeline/lib/decks/lines.ts');
+    expect(reached).toContain('pipeline/structures.ts');
+    const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
+    expect(outside).toEqual([]);
+  });
+
+  it('changes with the Python and the lines, not with a test or how build lands the ends', async () => {
+    const { dir, git } = tempRepo();
+    const write = (file: string, text: string) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), text);
+    };
+    write('pipeline/lidar-raster/sfh_decks/heights.py', 'a = 1\n');
+    write('pipeline/lib/decks/land.ts', 'export const a = 1;\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'decks');
+    const clean = await decksCodeHash(dir);
+    expect(clean).toMatch(/^[0-9a-f]{64}$/);
+    write('pipeline/lidar-raster/tests/test_decks.py', 'b = 1\n');
+    write('pipeline/lib/decks/land.ts', 'export const a = 2;\n');
+    write('pipeline/lidar-raster/sfh_ground/compose.py', 'c = 1\n');
+    expect(await decksCodeHash(dir)).toBe(clean);
+    write('pipeline/lidar-raster/sfh_decks/heights.py', 'a = 2\n');
+    expect(await decksCodeHash(dir)).not.toBe(clean);
   });
 });
 

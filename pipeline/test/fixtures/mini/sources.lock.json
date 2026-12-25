@@ -10,10 +10,17 @@
           "url": "derived:bridge-decks/decks.json"
         },
         {
-          "archiveKey": "sources/56577ec1444c3993e08fd8053132fec427e6751d0e18812f088dd9dfa38bb70e.json",
-          "bytes": 15,
+          "archiveKey": "sources/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.json",
+          "bytes": 3,
+          "name": "bridge-decks/measured.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "url": "derived:bridge-decks/measured.json"
+        },
+        {
+          "archiveKey": "sources/bad366e1ce33b065b2b94af164df9d6feadb0e9312f3a906eec3ee7ae7da2f1b.json",
+          "bytes": 380,
           "name": "bridge-decks/inputs.json",
-          "sha256": "56577ec1444c3993e08fd8053132fec427e6751d0e18812f088dd9dfa38bb70e",
+          "sha256": "bad366e1ce33b065b2b94af164df9d6feadb0e9312f3a906eec3ee7ae7da2f1b",
           "url": "derived:bridge-decks/inputs.json"
         }
       ],
@@ -23,7 +30,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 1,
-      "upstreamVersion": "decks/1 fixture"
+      "upstreamVersion": "decks/1 code=8a1c0644d13c config=1d4994247eca overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [

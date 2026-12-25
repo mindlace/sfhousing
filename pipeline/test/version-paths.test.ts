@@ -19,7 +19,7 @@ function tree(files: Record<string, string>): string {
 
 describe('PATHS and the pipeline imports', () => {
   it('no step that makes data runs the transfer code left out of the code hash', () => {
-    const steps = ['build', 'boxes', 'solids', 'roofs', 'ground', 'towers', 'fixture'].map(
+    const steps = ['build', 'boxes', 'solids', 'roofs', 'ground', 'decks', 'towers', 'fixture'].map(
       (s) => `pipeline/steps/${s}.ts`
     );
     const run = runtimeModules(REPO_ROOT, steps, () => true);

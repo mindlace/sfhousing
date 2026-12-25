@@ -58,9 +58,10 @@ const MEETS_M = 1;
 const STRUCTURE_M = 100;
 
 type Route = Step<Piece>[];
+type Measured = Pick<Piece, 'line' | 'lengthM'>;
 
-/** The way into a piece from one of its ends: metres east and north. */
-function direction([{ line, lengthM }, end]: Step<Piece>): [number, number] {
+/** The way into a line from one of its ends: metres east and north. */
+function direction([{ line, lengthM }, end]: Step<Measured>): [number, number] {
   const alongM = alongOf(line);
   const inM = Math.min(DIRECTION_M, lengthM);
   return end === 0
@@ -68,8 +69,8 @@ function direction([{ line, lengthM }, end]: Step<Piece>): [number, number] {
     : eastNorthM(line.at(-1)!, pointAt(line, alongM, lengthM - inM));
 }
 
-/** How far a road turns that leaves one piece by its end and enters the other by its own. */
-function turnDegrees(out: Step<Piece>, into: Step<Piece>): number {
+/** How far a road turns that leaves one line by its end and enters the other by its own. */
+export function turnDegrees(out: Step<Measured>, into: Step<Measured>): number {
   const [ax, ay] = direction(out);
   const [bx, by] = direction(into);
   return Math.abs(Math.atan2(ax * by - ay * bx, -ax * bx - ay * by)) * (180 / Math.PI);
@@ -214,15 +215,17 @@ const waysOf = (route: Route): string[] =>
     .flatMap(([piece, end]) => (end === 0 ? piece.ways : piece.ways.toReversed()))
     .filter((way, i, all) => way !== all[i - 1]);
 
-/** The route from its lesser end: by its ways' numbers, else by place, west before east. */
+/** Whether a line reads from its lesser end: by its ways' numbers, else by place, west first. */
+export function isFromLesserEnd(ways: readonly string[], line: readonly LngLat[]): boolean {
+  const numbers = ways.map((way) => Number(way.slice(1)));
+  const turned = numbers.toReversed();
+  const differ = numbers.findIndex((way, i) => way !== turned[i]);
+  return differ < 0 ? byPlace(line, line.toReversed()) <= 0 : numbers[differ] < turned[differ];
+}
+
 function fromLesserEnd(route: Route): Route {
-  const turned = route.map(([piece, end]): Step<Piece> => [piece, otherEnd(end)]).reverse();
-  const numbers = (r: Route) => waysOf(r).map((way) => Number(way.slice(1)));
-  const [ways, turnedWays] = [numbers(route), numbers(turned)];
-  const differ = ways.findIndex((way, i) => way !== turnedWays[i]);
-  const difference =
-    differ < 0 ? byPlace(lineOf(route), lineOf(turned)) : ways[differ] - turnedWays[differ];
-  return difference <= 0 ? route : turned;
+  if (isFromLesserEnd(waysOf(route), lineOf(route))) return route;
+  return route.map(([piece, end]): Step<Piece> => [piece, otherEnd(end)]).reverse();
 }
 
 /** Where a run crosses what is not a bridge, unless that joins it there or lies above it. */

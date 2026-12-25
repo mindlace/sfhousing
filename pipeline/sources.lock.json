@@ -3,6 +3,38 @@
     {
       "files": [
         {
+          "archiveKey": "sources/f1a9cd37c51864c9fa440dee9a619c5fe5cca51c9e921b9e5daa8c612c446cdf.json",
+          "bytes": 1416463,
+          "name": "bridge-decks/decks.json",
+          "sha256": "f1a9cd37c51864c9fa440dee9a619c5fe5cca51c9e921b9e5daa8c612c446cdf",
+          "url": "derived:bridge-decks/decks.json"
+        },
+        {
+          "archiveKey": "sources/d71da4e1975811e69201d8c48fd3ede67bf4954ddb9a4cc260599602bfd702d9.json",
+          "bytes": 1331933,
+          "name": "bridge-decks/measured.json",
+          "sha256": "d71da4e1975811e69201d8c48fd3ede67bf4954ddb9a4cc260599602bfd702d9",
+          "url": "derived:bridge-decks/measured.json"
+        },
+        {
+          "archiveKey": "sources/d212cf5b38a814f3287c05886dca0c825d41bd75a914b0eade23f702dae32295.json",
+          "bytes": 500,
+          "name": "bridge-decks/inputs.json",
+          "sha256": "d212cf5b38a814f3287c05886dca0c825d41bd75a914b0eade23f702dae32295",
+          "url": "derived:bridge-decks/inputs.json"
+        }
+      ],
+      "homepage": "https://www.usgs.gov/3d-elevation-program",
+      "id": "bridge-decks",
+      "label": "Bridge decks (USGS 3DEP LiDAR 2023 and OpenStreetMap)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-12-25T09:14:53.255Z",
+      "rowCount": 636,
+      "upstreamVersion": "decks/1 code=8a1c0644d13c config=1d4994247eca overture-roads=d38b501cd925 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/54389016df481615a7b6317b98ca7a325a8f2afea685bf3a2bfff232f8c650c5.parquet",
           "bytes": 12462888,
           "name": "building-boxes/boxes.parquet",
