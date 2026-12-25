@@ -550,6 +550,8 @@ describe('frontRows with the LiDAR', () => {
       expect(rows[0]).toMatchObject({ body: 'clean', fallback: null });
       expect(counts['solids.fronts.body.false_front']).toBe(1);
       expect(Math.max(...drawn(rows[0]).body.zDm)).toBe(60);
+      // on today's body the block goes up to today's edge, as the houses there were fitted
+      expect(Math.max(...drawn(run(h, cityOf(h, null)).rows[0]).body.zDm)).toBe(71);
     }
   );
 

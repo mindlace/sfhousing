@@ -664,7 +664,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       const fills = fronts.flatMap(({ front }, k) => {
         const onOthers = othersGround(frames[k], lots, otherLots);
         return bodies[k]
-          .fill(front.setbackM + FRONT_KIT.wall.inBodyM)
+          .fill(front.setbackM + FRONT_KIT.wall.inBodyM, today !== undefined)
           .flatMap(({ rings, topM: high }) => {
             const free = clearOf(rings, around[k], onOthers);
             const ground = laidOut(free, ([u, v]) => {

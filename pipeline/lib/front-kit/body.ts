@@ -100,9 +100,10 @@ export interface BodyAtSide {
   endsAt(v: number): [left: number, right: number];
   /**
    * What stands between the front line and the body's wall wherever that wall lies further back
-   * than `backM`: blocks up to the roof edge there, a little into the body.
+   * than `backM`: blocks up to the roof edge there, a little into the body. On a clean body, whose
+   * edge may be a false front, up to the roof behind it.
    */
-  fill(backM: number): Fill[];
+  fill(backM: number, isClean: boolean): Fill[];
   /** The share of the front with no wall of the body within `bentOverM` behind it. */
   openShare(): number;
   /**
@@ -135,7 +136,8 @@ function stretchesOf(
   roofs: readonly (readonly [Corner, Corner, Corner])[],
   [left, right]: readonly [number, number],
   reachM: number,
-  otherwiseM: number
+  otherwiseM: number,
+  isClean: boolean
 ): Stretch[] {
   const near = roofs.filter((r) => r.some(([, v]) => v > -reachM - 1));
   const corners = near.flatMap((r) => r.map(([u]) => u)).filter((u) => u > left && u < right);
@@ -150,8 +152,8 @@ function stretchesOf(
     const [v0, v1] = [wallAt(u0 + inside), wallAt(u1 - inside)];
     const heights = [0, 0.5, 1].flatMap((share) => {
       const u = u0 + inside + share * (u1 - u0 - 2 * inside);
-      // the roof behind a parapet, not its top; and that of a wall just out of reach
-      const over = [0.1, 0.6, 1.1].flatMap((backM) => {
+      // of a clean body the roof behind a parapet, and that of a wall just out of reach
+      const over = (isClean ? [0.1, 0.6, 1.1] : [0.1]).flatMap((backM) => {
         const tops = near.flatMap((r) => heightAt(r, u, v0 + share * (v1 - v0) - backM) ?? []);
         return tops.length ? [Math.max(...tops)] : [];
       });
@@ -160,6 +162,7 @@ function stretchesOf(
     out.push({ u0, u1, v0, v1, roofM: heights.length ? Math.min(...heights) : null });
     u0 = u1;
   }
+  if (!isClean) return out.map((s) => ({ ...s, roofM: s.roofM ?? otherwiseM }));
   // one with no roof behind it, as past the end of a body rounded inwards, is as low as any: its
   // neighbour may be the end of a parapet
   const edges = out.flatMap((s) => s.roofM ?? []);
@@ -171,10 +174,11 @@ function fillOf(
   roofs: readonly (readonly [Corner, Corner, Corner])[],
   ends: readonly [number, number],
   backM: number,
-  otherwiseM: number
+  otherwiseM: number,
+  isClean: boolean
 ): Fill[] {
   const { edgeReachM, fill } = FRONT_KIT.join;
-  const stretches = stretchesOf(roofs, ends, edgeReachM, otherwiseM);
+  const stretches = stretchesOf(roofs, ends, edgeReachM, otherwiseM, isClean);
   const isBack = (s: Stretch): boolean => Math.min(s.v0, s.v1) < -backM;
   const groups: { from: number; to: number; low: number; high: number }[] = [];
   stretches.forEach((s, k) => {
@@ -331,7 +335,8 @@ export function bodyAt(frame: SideFrame, meshes: readonly SolidMesh[]): BodyAtSi
     pastLeftM: clear(past.left),
     pastRightM: clear(past.right),
     endsAt,
-    fill: (backM) => fillOf(roofs, endsAt(-backM), backM, edges.length ? median(edges) : 0),
+    fill: (backM, isClean) =>
+      fillOf(roofs, endsAt(-backM), backM, edges.length ? median(edges) : 0, isClean),
     setBack: (backM) => setBackOf(roofs, lengthM, backM),
     openShare: () => openShareOf(roofs, lengthM),
     runOn: ([left, right]) => [runOnAt(roofs, 0, -1, left), runOnAt(roofs, lengthM, 1, right)],
