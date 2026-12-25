@@ -1536,7 +1536,7 @@ describe('V43 solids and mesh tiles', () => {
 describe('V44 ground', () => {
   /** A live build's counts. */
   const passing: Record<string, number> = {
-    'ground.tiles': 466,
+    'ground.tiles': 474,
     'ground.bytes': 4000000,
     'ground.terrain_bytes': 6300000,
     'ground.min_m': -2.1,
@@ -1549,7 +1549,7 @@ describe('V44 ground', () => {
     'ground.probes_off': 0
   };
   const SUMMARY =
-    'tiles 466, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
+    'tiles 474, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
     'buildings 150000, median difference 0.03 m, over 1 m 900';
   /** A fixture build's: no WebP size and nothing measured only live. */
   const fixtureCounts: Record<string, number> = {
@@ -1588,7 +1588,7 @@ describe('V44 ground', () => {
   });
 
   it.each([
-    ['ground.tiles', 465, 'terrain tiles 465, not 466'],
+    ['ground.tiles', 466, 'terrain tiles 466, not 474'],
     ['ground.min_m', -15.1, 'lowest ground -15.1 m, under -15'],
     ['ground.max_m', 420.1, 'highest ground 420.1 m, over 420'],
     ['ground.uncovered', 1, 'corners of the map area off the grid 1'],
@@ -1640,7 +1640,7 @@ describe('V44 ground', () => {
       id: 'V44',
       ok: true,
       detail:
-        'tiles 466, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
+        'tiles 474, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
         'no buildings compared'
     });
   });

@@ -5,6 +5,11 @@
 export const GROUND = {
   /** In z15 pixels: 18 by 18 tiles, from 5231, 12658. */
   grid: { x0: 5231 * 256, y0: 12658 * 256, width: 4608, height: 4608 },
+  /**
+   * The ground past the grid, in pixels of its own zoom, about 60 m each: the four z8 tiles the
+   * grid touches, 40 and 41 by 98 and 99. Its land is read from the basemap at `maskZoom`.
+   */
+  far: { zoom: 11, x0: 320 * 256, y0: 784 * 256, width: 4096, height: 4096, maskZoom: 10 },
   /** Ground beside a deck is its abutment when it is less than this below the deck. */
   abutmentM: 2,
   /** How far from a deck unmeasured ground counts as under it. */

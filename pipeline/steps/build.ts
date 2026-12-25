@@ -21,6 +21,7 @@ import { landClipSection } from '../lib/land-report';
 import { decksFileOf } from '../lib/decks/artifact';
 import {
   GROUND_ID,
+  groundFarFileOf,
   groundFileOf,
   groundLockProblem,
   groundStaleWarnings
@@ -579,6 +580,7 @@ export async function build(
           writeGroundFiles({
             db,
             groundFile,
+            farFile: groundFarFileOf(lock, opts.rawDir, byName),
             outDir,
             boxes: renderBoxes.written,
             live: !fixtureMode

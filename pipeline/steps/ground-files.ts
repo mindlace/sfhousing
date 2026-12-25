@@ -130,8 +130,8 @@ function medianOf(sorted: number[]): number {
 }
 
 /**
- * With the artifact's ground.bin: copy it into outDir, draw TERRAIN_PMTILES from the copy, read
- * its zoom 15 back and return V44's `ground.*` counts. `boxes`: bx_roofs is loaded, so buildings'
+ * With the artifact's ground.bin: copy it into outDir, draw TERRAIN_PMTILES from the copy and, past
+ * its edge, from far.bin (`farFile`; null: the edge is held), which is not served. Read its zoom 15 back and return V44's `ground.*` counts. `boxes`: bx_roofs is loaded, so buildings'
  * stored ground is compared. `live` adds the checks only the whole map area can pass
  * (`ground.uncovered`, `ground.probes_off`) and `ground.terrain_bytes`, which varies by platform
  * and would move the fixture report; its warnings name each probe that misses. Without the artifact
@@ -140,6 +140,7 @@ function medianOf(sorted: number[]): number {
 export async function writeGroundFiles(a: {
   db: Duck;
   groundFile: string | null;
+  farFile: string | null;
   outDir: string;
   boxes: boolean;
   live: boolean;
@@ -149,7 +150,8 @@ export async function writeGroundFiles(a: {
   const terrainOut = join(a.outDir, TERRAIN_PMTILES);
   copyFileSync(a.groundFile, groundOut);
   const grid = await readGroundBin(groundOut);
-  const terrain = await writeTerrain(grid, terrainOut);
+  const far = a.farFile ? await readGroundBin(a.farFile) : null;
+  const terrain = await writeTerrain(grid, far, terrainOut);
   const { minDm, maxDm } = extremes(grid.dm);
   const counts: Record<string, number> = {
     'ground.tiles': terrain.tiles,

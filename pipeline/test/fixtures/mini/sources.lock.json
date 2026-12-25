@@ -599,10 +599,10 @@
           "url": "derived:ground-surface/refills.json"
         },
         {
-          "archiveKey": "sources/8fcf371b914e3749b60ed3ecd26e81afdca15f4cbd32031edbc2fec9a9fffaf5.json",
+          "archiveKey": "sources/9139e9dabad31d5efb00c434b5fe69833348ca81448a50be306c91b9b074011c.json",
           "bytes": 356,
           "name": "ground-surface/inputs.json",
-          "sha256": "8fcf371b914e3749b60ed3ecd26e81afdca15f4cbd32031edbc2fec9a9fffaf5",
+          "sha256": "9139e9dabad31d5efb00c434b5fe69833348ca81448a50be306c91b9b074011c",
           "url": "derived:ground-surface/inputs.json"
         }
       ],
@@ -612,7 +612,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 589824,
-      "upstreamVersion": "ground/1 code=6ddd5f24cd41 config=822cbf12cfa5 protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "ground/1 code=9cac107ff54c config=ec5dd1274ec9 protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [

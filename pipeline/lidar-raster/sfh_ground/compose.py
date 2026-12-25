@@ -1,4 +1,4 @@
-"""Composes the ground grid of the map area.
+"""Composes the ground grid of the map area, and the coarse one of the ground past it.
 
   python -m sfh_ground.compose --request request.json [--las file ...]
 
@@ -7,13 +7,15 @@ request.json:
   tiles      [{tx, ty, path}], the city's sfhl/1 tiles
   usgs       path of the USGS GeoTIFF
   masks      path of the MaskTile list (pipeline/lib/ground/masks.ts)
+  far        {x0, y0, width, height} in pixels of its `zoom`, and its own `masks`, the MaskTile list
+             of zoom `maskZoom`
   ept        {url, cache}, the point cloud; --las files (EPSG:3857) stand in for it in tests
   jobs, out  processes, and the folder to write to
   abutmentM, shadowM, rimCells, lowShare, scanDepth, surveyGapM, blendM, seaM, lakeRimShare
 
-Writes grid.i16 (decimetres, little endian, row 0 = north), refills.json (one record a deck as
-refill gives it, its place as `lngLat`, the largest change first) and stats.json. The same request
-gives the same bytes for any `jobs`.
+Writes grid.i16 and far.i16 (decimetres, little endian, row 0 = north), refills.json (one record a
+deck as refill gives it, its place as `lngLat`, the largest change first) and stats.json. The same
+request gives the same bytes for any `jobs`.
 """
 
 import argparse
@@ -33,6 +35,7 @@ from sfh_ground.surface import (
   built_over_water,
   coverage,
   draw_mask,
+  far_ground,
   flatten_water,
   mosaic,
   read_sfhl_ground,
@@ -136,8 +139,17 @@ def _write(folder, name, data):
   os.replace(f'{path}.part', path)
 
 
+def _far_decimetres(r):
+  far = r['far']
+  grid = tuple(far[k] for k in ('x0', 'y0', 'width', 'height'))
+  with open(far['masks']) as f:
+    mask_tiles = json.load(f)
+  z = far_ground(r['usgs'], mask_tiles, grid, far['zoom'], far['maskZoom'], r['seaM'])
+  return to_decimetres(z, grid)
+
+
 def compose(r, source):
-  """Writes the three files of request `r` from the point cloud `source`."""
+  """Writes the four files of request `r` from the point cloud `source`."""
   grid = tuple(r['grid'][k] for k in ('x0', 'y0', 'width', 'height'))
   with open(r['masks']) as f:
     mask_tiles = json.load(f)
@@ -158,6 +170,7 @@ def compose(r, source):
   z = np.where(built | covered & piers, city, z)
   z = flatten_water(z, land, piers, lakes, r['seaM'], r['lakeRimShare'], covered)
   dm = to_decimetres(z, grid)
+  far = _far_decimetres(r)
 
   stats = {
     'tiles': len(tiles),
@@ -172,6 +185,7 @@ def compose(r, source):
   }
   os.makedirs(r['out'], exist_ok=True)
   _write(r['out'], 'grid.i16', dm.tobytes())
+  _write(r['out'], 'far.i16', far.tobytes())
   lines = ',\n'.join(json.dumps(d) for d in records)
   _write(r['out'], 'refills.json', f'[\n{lines}\n]\n'.encode())
   _write(r['out'], 'stats.json', f'{json.dumps(stats, indent=2)}\n'.encode())

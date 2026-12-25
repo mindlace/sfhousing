@@ -75,6 +75,19 @@ describe('ground masks', () => {
     expect(got.piers).toEqual([[square(5, 5, 1)]]);
   });
 
+  it('reads the tiles of another zoom', async () => {
+    const at = { x: 5240 >> 5, y: 12667 >> 5 };
+    const [got, ...rest] = await maskTiles(BASEMAP, [at], 10);
+    expect(rest).toEqual([]);
+    expect(got).toMatchObject(at);
+    const [w, s, e, n] = tileBounds(10, at.x, at.y);
+    const points = got.land.flat(2);
+    expect(points.length).toBeGreaterThan(0);
+    const [dx, dy] = [(e - w) * BUFFER, (n - s) * BUFFER];
+    expect(points.every(([lng]) => lng >= w - dx && lng <= e + dx)).toBe(true);
+    expect(points.every(([, lat]) => lat >= s - dy && lat <= n + dy)).toBe(true);
+  });
+
   it('leaves out a tile the basemap does not have', async () => {
     const got = await maskTiles(BASEMAP, [TILES[0], { x: 0, y: 0 }]);
     expect(got.map((t) => t.x)).toEqual([5240]);

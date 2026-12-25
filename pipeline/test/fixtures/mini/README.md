@@ -177,7 +177,7 @@ prints the commands that bring them back (the order under Building boxes).
 | `broad`                 | 25                           |
 
 `npm run pipeline -- ground --fixture` locks `ground.bin` in `raw/ground-surface/` (with no
-refills), the fixture's `ground-surface` artifact; it runs no Python. Rerun it whenever the LiDAR tile, the
+refills and no far grid), the fixture's `ground-surface` artifact; it runs no Python. Rerun it whenever the LiDAR tile, the
 ground code (`GROUND_CODE_PATHS` in `pipeline/lib/version.ts`) or `GROUND` changes. `ground-fixture.test.ts`
 checks that it is current, that it is `miniGround` and that each building's `ground_m` is the grid's.
 

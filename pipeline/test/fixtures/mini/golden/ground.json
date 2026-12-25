@@ -1,4 +1,6 @@
 {"x0":1341440,"y0":3242496,"width":768,"height":768,"minDm":10,"maxDm":822}
+{"z":8,"x":40,"y":98,"minDm":10,"maxDm":288,"sha256":"b0435cfb19175674ce7f4bf06ddec9f24641e01dbab8eea435e401343ca80149"}
+{"z":9,"x":81,"y":197,"minDm":10,"maxDm":323,"sha256":"7ce5a283a591ce371b6784a269900d93f421b59eb74a5f274c05d25ddcbafa6f"}
 {"z":10,"x":163,"y":395,"minDm":10,"maxDm":532,"sha256":"b76a202faeeee17741e778f9afb247d7301490ae55a8e4eb129ec13cdf31fde0"}
 {"z":11,"x":327,"y":791,"minDm":10,"maxDm":656,"sha256":"48fc8bfd920be1f4a360fc84dc8318f3a333587a2685e84d6929fc982082efd9"}
 {"z":12,"x":655,"y":1583,"minDm":10,"maxDm":761,"sha256":"fddce05709d28ecf68c1413bc67731d7245b58dcaba01b5577212def54566433"}

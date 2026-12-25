@@ -99,18 +99,29 @@ export async function groundSourcesProblem(
   return null;
 }
 
+/** The tiles, `side` pixels wide, that a grid touches. */
+function tilesUnder(
+  g: { x0: number; y0: number; width: number; height: number },
+  side: number
+): { x: number; y: number }[] {
+  const tiles: { x: number; y: number }[] = [];
+  for (let y = Math.floor(g.y0 / side); y * side < g.y0 + g.height; y++)
+    for (let x = Math.floor(g.x0 / side); x * side < g.x0 + g.width; x++) tiles.push({ x, y });
+  return tiles;
+}
+
 /** compose.py's request (its docstring names the fields), its masks written into `work`. */
 async function writeRequest(o: GroundCommandOpts, work: string): Promise<string> {
-  const { grid, ...numbers } = GROUND;
+  const { grid, far, ...numbers } = GROUND;
   const lock = readLock(o.lockPath);
   const file = (id: string): string =>
     rawPath(o.rawDir, lock.sources.find((s) => s.id === id)!.files[0], o.byName);
-  const places: { x: number; y: number }[] = [];
-  for (let y = grid.y0; y < grid.y0 + grid.height; y += TILE_PIXELS)
-    for (let x = grid.x0; x < grid.x0 + grid.width; x += TILE_PIXELS)
-      places.push({ x: x / TILE_PIXELS, y: y / TILE_PIXELS });
+  const basemap = file('protomaps-basemap');
   const masks = join(work, 'masks.json');
-  writeFileSync(masks, JSON.stringify(await maskTiles(file('protomaps-basemap'), places)));
+  writeFileSync(masks, JSON.stringify(await maskTiles(basemap, tilesUnder(grid, TILE_PIXELS))));
+  const farTiles = tilesUnder(far, TILE_PIXELS * 2 ** (far.zoom - far.maskZoom));
+  const farMasks = join(work, 'far-masks.json');
+  writeFileSync(farMasks, JSON.stringify(await maskTiles(basemap, farTiles, far.maskZoom)));
 
   const tiles = [...lidarTilesOf(readLidarLock(o.lidarLockPath), o.rawDir, o.byName)];
   const request = {
@@ -121,6 +132,7 @@ async function writeRequest(o: GroundCommandOpts, work: string): Promise<string>
     }),
     usgs: file('usgs-3dep-13'),
     masks,
+    far: { ...far, masks: farMasks },
     ept: { url: EPT_URL, cache: o.eptDir },
     jobs: o.jobs,
     out: join(work, 'out'),
@@ -138,24 +150,49 @@ function readSamples(file: string): Int16Array {
   return dm;
 }
 
-/** Store the artifact's three files, `refillsFile` moved, and replace the lock's entry. */
+/** A grid the composer wrote, or null, having said so, when it is not the size of `at`. */
+function readGrid(
+  file: string,
+  name: string,
+  { x0, y0, width, height }: { x0: number; y0: number; width: number; height: number }
+): GroundGrid | null {
+  const dm = readSamples(file);
+  if (dm.length === width * height) return { x0, y0, width, height, dm };
+  console.error(
+    `the composed ${name} has ${dm.length} samples, not ${width} x ${height}: ${GROUND_ID} not written`
+  );
+  return null;
+}
+
+/**
+ * Store the artifact's files, `refillsFile` moved and far.bin only with a far grid, and replace the
+ * lock's entry.
+ */
 async function lockGround(
   o: { lockPath: string; rawDir: string; byName: boolean; now: string },
   work: string,
   grid: GroundGrid,
+  far: GroundGrid | null,
   refillsFile: string,
   inputs: GroundInputs
 ): Promise<void> {
+  const packed = (name: string, g: GroundGrid): string => {
+    const path = join(work, name);
+    writeFileSync(path, deflateRawSync(encodeGround(g), { level: 9 }));
+    return path;
+  };
   const local = {
-    ground: join(work, 'ground.bin'),
+    ground: packed('ground.bin', grid),
+    far: far && packed('far.bin', far),
     refills: refillsFile,
     inputs: join(work, 'inputs.json')
   };
-  writeFileSync(local.ground, deflateRawSync(encodeGround(grid), { level: 9 }));
   writeFileSync(local.inputs, `${canonicalJson(inputs)}\n`);
   const files: LockFile[] = [];
-  for (const key of ['ground', 'refills', 'inputs'] as const)
-    files.push(await storeDerivedFile(o.rawDir, o.byName, GROUND_FILES[key], local[key]));
+  for (const key of ['ground', 'far', 'refills', 'inputs'] as const) {
+    const path = local[key];
+    if (path) files.push(await storeDerivedFile(o.rawDir, o.byName, GROUND_FILES[key], path));
+  }
   // Read again: the lock may have changed during the run, and its other entries stay.
   const others = readLock(o.lockPath).sources.filter((s) => s.id !== GROUND_ID);
   writeLock(o.lockPath, {
@@ -202,16 +239,10 @@ export async function groundCommand(o: GroundCommandOpts): Promise<number> {
       if (r.code === 127) console.error(lidarSyncHint());
       return 1;
     }
-    const dm = readSamples(join(work, 'out/grid.i16'));
-    const { x0, y0, width, height } = GROUND.grid;
-    if (dm.length !== width * height) {
-      console.error(
-        `the composed grid has ${dm.length} samples, not ${width} x ${height}: ${GROUND_ID} not written`
-      );
-      return 1;
-    }
-    const grid = { x0, y0, width, height, dm };
-    await lockGround(o, work, grid, join(work, 'out/refills.json'), inputs);
+    const grid = readGrid(join(work, 'out/grid.i16'), 'grid', GROUND.grid);
+    const far = readGrid(join(work, 'out/far.i16'), 'far grid', GROUND.far);
+    if (!grid || !far) return 1;
+    await lockGround(o, work, grid, far, join(work, 'out/refills.json'), inputs);
     console.log(`ground: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     return 0;
   } finally {
@@ -221,7 +252,7 @@ export async function groundCommand(o: GroundCommandOpts): Promise<number> {
 
 /**
  * Lock the mini fixture's ground, by name, from `gridFile` (encodeGround's bytes, raw-deflated),
- * with no refills. Runs no Python.
+ * with no refills and no far grid, so its terrain holds the edge. Runs no Python.
  */
 export async function groundFixtureCommand(o: {
   lockPath: string;
@@ -238,7 +269,7 @@ export async function groundFixtureCommand(o: {
     const refills = join(work, 'refills.json');
     writeFileSync(refills, '[]\n');
     const at = { lockPath: o.lockPath, rawDir: o.rawDir, byName: true, now: FIXTURE_RETRIEVED_AT };
-    await lockGround(at, work, grid, refills, inputs);
+    await lockGround(at, work, grid, null, refills, inputs);
     return 0;
   } finally {
     rmSync(work, { recursive: true, force: true });

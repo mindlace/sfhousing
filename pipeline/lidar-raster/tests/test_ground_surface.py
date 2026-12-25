@@ -120,20 +120,30 @@ def mask_tiles(grid, land=(), piers=(), lakes=()):
 
 
 EVERYWHERE = [box(-3000, -3000, 3000, 3000)]
+FAR = (*(v // 16 for v in pixel(-300, 300)), 9, 7)  # zoom 11 pixels; the masks' tiles are zoom 10
 
 
 class Scene:
   """What a run of the command wrote."""
 
-  def __init__(self, folder, grid, tiles, points, usgs, masks, jobs=1, **usgs_extent):
+  def __init__(
+    self, folder, grid, tiles, points, usgs, masks, jobs=1, far=FAR, far_masks=(), **usgs_extent
+  ):
     x0, y0, width, height = grid
     (folder / 'masks.json').write_text(json.dumps(masks))
+    (folder / 'far-masks.json').write_text(json.dumps(far_masks))
     self.out = folder / f'out-{jobs}'
     request = {
       'grid': {'x0': x0, 'y0': y0, 'width': width, 'height': height},
       'tiles': tiles,
       'usgs': write_usgs(folder / 'usgs.tif', usgs, **usgs_extent),
       'masks': str(folder / 'masks.json'),
+      'far': {
+        **dict(zip(('x0', 'y0', 'width', 'height'), far)),
+        'zoom': 11,
+        'maskZoom': 10,
+        'masks': str(folder / 'far-masks.json'),
+      },
       'ept': {'url': 'unused', 'cache': 'unused'},
       'jobs': jobs,
       'out': str(self.out),
@@ -143,6 +153,7 @@ class Scene:
     path = las(folder / 'points.las', points)
     assert compose.main(['--request', str(folder / 'request.json'), '--las', path]) == 0
     self.z = np.fromfile(self.out / 'grid.i16', '<i2').reshape(height, width) / 10
+    self.far = np.fromfile(self.out / 'far.i16', '<i2').reshape(far[3], far[2]) / 10
     self.refills = json.loads((self.out / 'refills.json').read_text())
     self.stats = json.loads((self.out / 'stats.json').read_text())
     self.x, self.y = centres(grid)
@@ -589,6 +600,39 @@ def test_a_grid_past_the_tiles_and_the_usgs_file_is_refused(tmp_path):
   assert not (tmp_path / 'out-1').exists()
 
 
+def test_far_ground_is_usgs_on_land_and_sea_level_off_it_and_past_the_file(tmp_path):
+  """Land west of -122.335 but in the zoom 10 tile 164/396, which the basemap lacks. USGS starts at
+  -122.45, a slope falling eastward."""
+  west, shore = -122.45, -122.335
+  corner = [v / 2**10 * WORLD for v in (164, 396)]
+  edge_lng, edge_lat = lnglat(*corner)
+  height = lambda lng, lat: 100 - 500 * (lng - west) + 500 * (lat - 37.7)
+  land = [[[-122.6, 37.6], [shore, 37.6], [shore, 37.9], [-122.6, 37.9], [-122.6, 37.6]]]
+  far = tuple(int(v) for v in (corner[0] / 16 - 190, corner[1] / 16 - 60, 220, 100))
+  s = Scene(
+    tmp_path,
+    grid_over(100, 100, 200, 200),
+    [write_sfhl(tmp_path / 'a.sfhl', TX, TY, np.full((500, 500), 5.0))],
+    lattice(100, 100, 200, 200, 3, 5),
+    height,
+    mask_tiles(grid_over(100, 100, 200, 200), land=[EVERYWHERE]),
+    far=far,
+    far_masks=[
+      {'x': x, 'y': y, 'land': [land], 'piers': [], 'lakes': []}
+      for x, y in ((163, 395), (164, 395), (163, 396))
+    ],
+    size=1500,
+  )
+  px, py = np.meshgrid(far[0] + np.arange(far[2]) + 0.5, far[1] + np.arange(far[3]) + 0.5)
+  lng, lat = lnglat(px * 16, py * 16)
+  lacking = (lng > edge_lng) & (lat < edge_lat)
+  past = lng < west
+  on_land = (lng < shore) & ~lacking & ~past
+  assert min(k.sum() for k in (on_land, lacking & (lng < shore), past, lng > shore)) > 100
+  assert np.all(s.far[~on_land] == 1.0)
+  assert np.abs(s.far - height(lng, lat))[on_land].max() <= 0.06  # half a decimetre, and float32
+
+
 def street(x):
   """A street falling 1 in 20 eastward; x in metres from the tile's corner."""
   return 47 - x / 20
@@ -640,7 +684,7 @@ def test_a_street_under_a_deck_at_a_tile_edge_has_no_step(tmp_path, west):
 
 def test_the_same_request_gives_the_same_bytes(tmp_path):
   runs = [overpass(tmp_path, 495, jobs) for jobs in (1, 4)]
-  names = ['grid.i16', 'refills.json', 'stats.json']
+  names = ['far.i16', 'grid.i16', 'refills.json', 'stats.json']
   for run in runs:
     assert sorted(p.name for p in run.out.iterdir()) == names  # no temporary file left
   for name in names:

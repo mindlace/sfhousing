@@ -2,7 +2,7 @@
 
 One grid of ground heights for the whole map area, locked as the `ground-surface` artifact and served as two files: `terrain.pmtiles`, elevation tiles for MapLibre, and `ground.bin`, the grid itself. The map draws its hills and their shading from the first (`buildStyle`); if either file fails, `SimMap` draws the flat map from then on, with one warning. A terrain request that fails before any heights have come is made again after 1, 3 and 9 s (`ground/terrain-retry.ts`), and only the last failure, or a 404, makes the map flat. The mesh worker asks for `ground.bin` again after 1 and 3 s in the same way (every building waits for it, so two tries, not three); a file that does not decode is not asked for again. Until the ground is drawn with heights at the view's centre (not at the first tile that loads: MapLibre may draw from another), or the map is idle with none in view and no retry waiting, the page's grid is held back (`MapGround.hold`): existing buildings are drawn flat, simulated ones, bars and limits wait, and all of them take the hills in one step. The mesh worker reads the second, stands every existing building and cleared lot on it, and gives the page its copy. `npm run pipeline -- ground` makes the artifact; `build` only reads it.
 
-The grid is the zoom 15 tiles over the pipeline's `BBOX`: 18 by 18 tiles from 5231, 12658, so 4,608 by 4,608 samples, each about 3.8 m across. Heights are decimetres, NAVD88.
+The grid is the zoom 15 tiles over the pipeline's `BBOX`: 18 by 18 tiles from 5231, 12658, so 4,608 by 4,608 samples, each about 3.8 m across. Heights are decimetres, NAVD88. A second, coarse grid holds the ground past it for the terrain tiles ([Past the edge](#past-the-edge)).
 
 ## What it is made of, in order
 
@@ -20,6 +20,15 @@ The grid is the zoom 15 tiles over the pipeline's `BBOX`: 18 by 18 tiles from 52
 ### Open water that the basemap draws as land
 
 At -122.3624, 37.7311 and -122.3632, 37.7317 (two piers at Hunters Point) and at -122.3579, 37.7293 (past a wharf's end) the basemap has land and aerial photos show water. They stay at sea level: USGS has the water there, no survey point covers them, and no pier closes the gap. The LiDAR tiles invent ground at 3 to 4 m there, so step 6 without its pier condition would raise them. It would also stand single samples of the Marin beach at 11 and 15.9 m.
+
+### Past the edge
+
+Zoom out and a terrain tile reaches past the grid: to Marin, the East Bay and down the Peninsula. `GROUND.far` is a second grid for that, zoom 11 pixels (about 60 m) over the four zoom 8 tiles the city's grid touches (40 and 41 by 98 and 99). `far_ground` (`surface.py`) reads USGS at each sample where the basemap has land at zoom 10, and has `seaM` elsewhere and past the USGS file. It is in the artifact as `far.bin`, read by `build` only: `ground.bin`, its bounds, the decks' ends and the bridge roads' filter stay the city's grid.
+
+- **The seam.** A tile's pixel on the city's grid is the mean of its samples; any other is `far.bin`, bilinear (`withFar`, `terrain.ts`). The grid ends between pixels at every zoom from 8. On the grid of 2026-12-22 the step across the edge was about as large as those between pixels beside it.
+- **Where it ends.** The basemap extract has four tiles at zoom 10: -122.70 to -121.99, 37.44 to 38.0. A tile it lacks is sea, so the hills stop there, up to 639 m high. From the city their far side is out of sight.
+- **Below the sea.** The land is not raised to `seaM` as the city's is: the quarry at -122.4533, 37.9867 is a hole 103 m deep.
+- **With no `far.bin`** (the mini fixture, and an artifact from before it) the grid's edge rows are drawn on, as combed land.
 
 ## The numbers
 
@@ -70,7 +79,7 @@ groundAt(grid, lng, lat); // metres, bilinear
 groundUnder(grid, rings); // { medianM, minM } of the samples in a footprint
 ```
 
-**`terrain.pmtiles`** is the same heights as Terrarium tiles in lossless WebP, zoom 10 to 15, 466 tiles (`pipeline/lib/ground/terrain.ts`). Zoom 15 is the grid exactly; each zoom out is a mean of 2 by 2.
+**`terrain.pmtiles`** is the same heights as Terrarium tiles in lossless WebP, zoom 8 to 15, 474 tiles (`pipeline/lib/ground/terrain.ts`). Zoom 15 is the grid exactly; each zoom out is a mean of 2 by 2, with the far grid past the edge. Its bounds are the city's grid, so MapLibre asks for no tile that is all outside. MapLibre draws a terrain tile from the level below its zoom, and one of zoom 7 or less at sea level.
 
 Both are optional manifest entries, `terrain` and `ground`, present when the lock has the artifact.
 
@@ -80,13 +89,13 @@ Both are optional manifest entries, `terrain` and `ground`, present when the loc
 
 `npm run pipeline -- ground [--force] [--jobs <n>] [--fixture]`. It needs uv, the three sources locked and in the raw cache, and the network for points not yet in `ept/`. `--jobs` is the number of processes, 12 unless given; the bytes do not depend on it. `--fixture` locks the mini fixture's ground from `pipeline/test/fixtures/mini/ground.bin` and runs no Python.
 
-**The artifact** is the lock entry `ground-surface`: `ground.bin`, `refills.json` and `inputs.json`. Its `upstreamVersion` (`ground/1 code=<12> config=<12> protomaps-basemap=<12> usgs-3dep-13=<12> usgs-lidar-sf=<12>`) has a hash prefix of each input. `code` covers `GROUND_CODE_PATHS` (`pipeline/lib/version.ts`), uncommitted changes included, so commit a change to those files before the run. The terrain tiles and the probes are outside it.
+**The artifact** is the lock entry `ground-surface`: `ground.bin`, `far.bin` (the same codec, in `GROUND.far`'s pixels), `refills.json` and `inputs.json`. Its `upstreamVersion` (`ground/1 code=<12> config=<12> protomaps-basemap=<12> usgs-3dep-13=<12> usgs-lidar-sf=<12>`) has a hash prefix of each input. `code` covers `GROUND_CODE_PATHS` (`pipeline/lib/version.ts`), uncommitted changes included, so commit a change to those files before the run. The terrain tiles and the probes are outside it.
 
-**The gate.** `build` stops when the basemap or the USGS file in the lock is not the one recorded. Another LiDAR lock, code or config only warns, on live builds. Each names `ground`.
+**The gate.** `build` stops when the basemap or the USGS file in the lock is not the one recorded. Another LiDAR lock, code or config only warns, on live builds. Each names `ground`. An artifact without `far.bin` builds, with the edge held; it has another code and config, so `build` warns and `ground` runs again, never reused.
 
 **Reuse.** An earlier run with the same code, config and inputs is restored from `ground-index/<key>.json` in the shared cache (`ground: reused <key>`). `--force` runs in full.
 
-**Time and size** (M5 Pro, 12 processes, points cached): 157 s, 6.0 GB at the peak over all processes. `ground.bin` is 4,216,102 B and `terrain.pmtiles` 7,821,904 B. 80.4% of the land samples are covered by the survey; heights run from -6.2 to 399.2 m.
+**Time and size** (M5 Pro, 12 processes, points cached): 157 s, 6.0 GB at the peak over all processes. `ground.bin` is 4,216,102 B and `terrain.pmtiles` 7,821,904 B. 80.4% of the land samples are covered by the survey; heights run from -6.2 to 399.2 m. That run had no far grid; trying one out on it, `far.bin` was 667,395 B, took about 11 s to make on a busy machine, and `terrain.pmtiles` became 8,345,173 B.
 
 ## V44
 
@@ -95,7 +104,7 @@ Both are optional manifest entries, `terrain` and `ground`, present when the loc
 - the lowest ground to -15 m or more and the highest to 420 m or less;
 - every zoom 15 sample of `terrain.pmtiles`, read back, to `ground.bin`'s;
 - the median difference from the buildings' stored ground to 0.1 m;
-- on a live build: 466 terrain tiles, the corners of `BBOX` on the grid, some buildings compared, and no probe off.
+- on a live build: 474 terrain tiles, the corners of `BBOX` on the grid, some buildings compared, and no probe off.
 
 The probes are in `pipeline/ground-probes.ts`; a warning names each that is off.
 

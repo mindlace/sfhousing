@@ -161,7 +161,7 @@
     "ground.max_m": 82.2,
     "ground.min_m": 1,
     "ground.terrain_differs": 0,
-    "ground.tiles": 18,
+    "ground.tiles": 20,
     "height.max_m": 60,
     "histories.droppedNoDates": 0,
     "histories.ppaLagDays": 75,
@@ -956,7 +956,7 @@
       "ok": true
     },
     {
-      "detail": "tiles 18, ground.bin 3292 B; 1 to 82.2 m; buildings 11, median difference 0 m, over 1 m 0",
+      "detail": "tiles 20, ground.bin 3292 B; 1 to 82.2 m; buildings 11, median difference 0 m, over 1 m 0",
       "id": "V44",
       "ok": true
     },
@@ -994,7 +994,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "45caae9253a9e01f4db5d4d5d13d8a2d511cdc854db9f619ed5eea052cdd7660",
+  "lockSha256": "ef8da62b99f20dd3c65d77fcd625839eb3f421b58bb84d22a840e17407737692",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",

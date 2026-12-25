@@ -329,7 +329,7 @@ const terrainSource = (terrainTiles: string): RasterDEMSourceSpecification => ({
   url: 'pmtiles://' + terrainTiles,
   encoding: 'terrarium',
   tileSize: 256,
-  minzoom: 10,
+  minzoom: 8,
   maxzoom: 15
 });
 

@@ -112,14 +112,14 @@ describe('buildStyle (U7)', () => {
 });
 
 describe('bridge decks', () => {
-  /** Taken before the style knew of decks. */
+  /** Taken before the style knew of decks, then again with the terrain's lowest zoom at 8. */
   const BEFORE = {
-    light: '14329ca053fd276daa54f0d92adb435831da0bf013b9668fac5a5223826a21b4',
-    dark: '40436b8cc035c252ee1acd19355b81a23203343d8d1042eea9a4d5907e39bf3d'
+    light: '14881079d5ea8dda3f02595bf64c87eb434e96ca54599b8516b657d18782a13c',
+    dark: '114d8cb91a019652bf22f5e0c24779abc33c34146f422522bc57890994c7606b'
   };
   const SPLIT_BEFORE = {
-    light: '08409efb22e7081be2d6201935cf6b29dc948906501d633dacef9eb04612ae65',
-    dark: '51aa0178f03a8fcf3cdbe01cd0ca8321036195b903cde6ef41805fc7a6c49c0e'
+    light: '811604ecf4cbf4c8ad5f4927081084716ec18505e83ff0f0033ce70be222f72a',
+    dark: 'c17bbfdcc714a057450e3f22b2b856e7e0fba0427278f7e947ce277c5ab7f32f'
   };
   const hash = (m: Manifest, theme: Theme) =>
     createHash('sha256')
@@ -362,7 +362,7 @@ describe('terrain and hillshade', () => {
         url: 'pmtiles:///data/fixture-0/terrain.pmtiles',
         encoding: 'terrarium',
         tileSize: 256,
-        minzoom: 10,
+        minzoom: 8,
         maxzoom: 15
       });
     expect(ids.indexOf('hillshade')).toBe(ids.indexOf('water') - 1);

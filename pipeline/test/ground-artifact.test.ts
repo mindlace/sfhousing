@@ -9,6 +9,7 @@ import {
   GROUND_FILES,
   GROUND_GATED,
   GROUND_ID,
+  groundFarFileOf,
   groundFileOf,
   groundInputsOf,
   groundLockProblem,
@@ -59,6 +60,7 @@ describe('ground-surface artifact', () => {
   it('covers 18 x 18 tiles with the numbers of the plan', () => {
     expect(GROUND).toEqual({
       grid: { x0: 5231 * 256, y0: 12658 * 256, width: 4608, height: 4608 },
+      far: { zoom: 11, x0: 320 * 256, y0: 784 * 256, width: 4096, height: 4096, maskZoom: 10 },
       abutmentM: 2,
       shadowM: 4,
       rimCells: 2,
@@ -135,6 +137,36 @@ describe('ground-surface artifact', () => {
     expect(() => groundFileOf({ sources: [entry(GROUND_ID, '')] }, '/raw', false)).toThrow(
       /lists no ground-surface\/ground\.bin/
     );
+  });
+});
+
+describe('the far grid of the artifact', () => {
+  it('is found by lock entry, and is null in an artifact locked before there was one', () => {
+    const ground = entry(GROUND_ID, '');
+    const files = [
+      { ...ground.files[0], name: GROUND_FILES.ground, sha256: 'abc' },
+      { ...ground.files[0], name: GROUND_FILES.far, sha256: 'def' }
+    ];
+    const lock = { sources: [{ ...ground, files }] };
+    expect(groundFarFileOf(lock, '/raw', false)).toBe('/raw/def');
+    expect(groundFarFileOf(lock, '/raw', true)).toBe('/raw/ground-surface/far.bin');
+    const before = { sources: [{ ...ground, files: files.slice(0, 1) }] };
+    expect(groundFileOf(before, '/raw', false)).toBe('/raw/abc');
+    expect(groundFarFileOf(before, '/raw', false)).toBeNull();
+    expect(groundFarFileOf(main(), '/raw', false)).toBeNull();
+  });
+
+  it('is no gate: an artifact without it builds, with a warning for the config', () => {
+    // GROUND as it was hashed before `far`
+    const { far: _far, ...before } = GROUND;
+    const older = { ...groundInputsOf(main(), lidar(), CODE), config: sha(canonicalJson(before)) };
+    const lock = withGround(main(), older);
+    expect(groundLockProblem(lock)).toBeNull();
+    expect(groundStaleWarnings(lock, lidar(), CODE)).toEqual([
+      expect.stringMatching(
+        /GROUND config \w{12}, this tree has \w{12}: run npm run pipeline -- ground/
+      )
+    ]);
   });
 });
 

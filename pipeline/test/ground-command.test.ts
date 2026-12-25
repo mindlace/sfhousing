@@ -15,29 +15,39 @@ import { deflateRawSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inflateRawBody } from '../../src/lib/data/column-file';
 import { decodeGround, encodeGround } from '../../src/lib/data/ground-codec';
+import { GROUND } from '../ground-config';
+import { writeArtifactIndex } from '../lib/boxes-index';
 import type { RunResult } from '../lib/exec';
 import {
   GROUND_FILES,
   GROUND_ID,
+  groundFarFileOf,
   groundFileOf,
   groundUpstreamVersion
 } from '../lib/ground/artifact';
 import type { MaskTile } from '../lib/ground/masks';
 import { canonicalJson, rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
 import { EPT_URL } from '../sources/lidar';
-import { groundCommand, groundFixtureCommand, type GroundCommandOpts } from '../steps/ground';
+import {
+  groundCommand,
+  groundFixtureCommand,
+  groundInputsNow,
+  type GroundCommandOpts
+} from '../steps/ground';
 import { groundReusing } from '../steps/ground-reuse';
 import { MINI } from './helpers';
 
-// One z15 tile the mini basemap has, not the 324 of the map area.
+// One z15 tile the mini basemap has, not the 324 of the map area, and the z11 tile round it.
 vi.mock('../ground-config', async (original) => {
   const { GROUND } = await original<typeof import('../ground-config')>();
   const grid = { x0: 5240 * 256, y0: 12667 * 256, width: 256, height: 256 };
-  return { GROUND: { ...GROUND, grid } };
+  const far = { ...GROUND.far, x0: 327 * 256, y0: 791 * 256, width: 256, height: 256 };
+  return { GROUND: { ...GROUND, grid, far } };
 });
 
 const SIDE = 256;
 const DM = Int16Array.from({ length: SIDE * SIDE }, (_, i) => ((i * 7) % 4100) - 108);
+const FAR_DM = Int16Array.from({ length: SIDE * SIDE }, (_, i) => (i * 11) % 7900);
 const REFILLS = '[\n{"lngLat": [-122.4, 37.7], "changeM": -5.1}\n]\n';
 const NOW = '2026-12-21T00:00:00.000Z';
 
@@ -98,19 +108,22 @@ type Setup = ReturnType<typeof setup>;
 interface Request extends Record<string, unknown> {
   masks: string;
   out: string;
+  far: { masks: string };
 }
 
-/** Stands in for `uvRun`: writes `dm` where the request says, or fails with `fail`. */
-function composer(a: { dm?: Int16Array; fail?: string } = {}) {
-  const calls: { args: string[]; request: Request; masks: MaskTile[] }[] = [];
+/** Stands in for `uvRun`: writes `dm` and `far` where the request says, or fails with `fail`. */
+function composer(a: { dm?: Int16Array; far?: Int16Array; fail?: string } = {}) {
+  const calls: { args: string[]; request: Request; masks: MaskTile[]; farMasks: MaskTile[] }[] = [];
   const run = async (args: string[]): Promise<RunResult> => {
     const request = JSON.parse(
       readFileSync(args[args.indexOf('--request') + 1], 'utf8')
     ) as Request;
-    calls.push({ args, request, masks: JSON.parse(readFileSync(request.masks, 'utf8')) });
+    const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as MaskTile[];
+    calls.push({ args, request, masks: read(request.masks), farMasks: read(request.far.masks) });
     if (a.fail) return { stdout: 'decks: 2 in 3 tiles\n', stderr: a.fail, code: 1 };
     mkdirSync(request.out, { recursive: true });
     writeFileSync(join(request.out, 'grid.i16'), new Uint8Array((a.dm ?? DM).slice().buffer));
+    writeFileSync(join(request.out, 'far.i16'), new Uint8Array((a.far ?? FAR_DM).slice().buffer));
     writeFileSync(join(request.out, 'refills.json'), REFILLS);
     writeFileSync(join(request.out, 'stats.json'), '{}\n');
     return { stdout: 'ground: {}\n', stderr: '', code: 0 };
@@ -136,7 +149,7 @@ const drop = (path: string, id: string) =>
   writeLock(path, { sources: readLock(path).sources.filter((e) => e.id !== id) });
 
 describe('ground', () => {
-  it('locks the grid, the refills and the inputs', async () => {
+  it('locks the grid, the far grid, the refills and the inputs', async () => {
     const s = setup();
     expect(await groundCommand(optsOf(s, composer().run))).toBe(0);
 
@@ -159,9 +172,13 @@ describe('ground', () => {
 
     const grid = decodeGround(await inflateRawBody(new Uint8Array(bytes[0])));
     expect(grid).toEqual({ x0: 5240 * 256, y0: 12667 * 256, width: SIDE, height: SIDE, dm: DM });
-    expect(bytes[1].toString()).toBe(REFILLS);
-    const inputs = JSON.parse(bytes[2].toString());
-    expect(bytes[2].toString()).toBe(`${canonicalJson(inputs)}\n`);
+    expect(groundFarFileOf(lock, s.rawDir, false)).toBe(rawPath(s.rawDir, entry.files[1]));
+    const far = decodeGround(await inflateRawBody(new Uint8Array(bytes[1])));
+    const farAt = { x0: 327 * 256, y0: 791 * 256, width: SIDE, height: SIDE };
+    expect(far).toEqual({ ...farAt, dm: FAR_DM });
+    expect(bytes[2].toString()).toBe(REFILLS);
+    const inputs = JSON.parse(bytes[3].toString());
+    expect(bytes[3].toString()).toBe(`${canonicalJson(inputs)}\n`);
     expect(entry.upstreamVersion).toBe(groundUpstreamVersion(inputs));
   });
 
@@ -169,7 +186,7 @@ describe('ground', () => {
     const s = setup();
     const python = composer();
     await groundCommand(optsOf(s, python.run));
-    const [{ args, request, masks }] = python.calls;
+    const [{ args, request, masks, farMasks }] = python.calls;
     expect(args.slice(0, 3)).toEqual(['python', '-m', 'sfh_ground.compose']);
     const files = [s.lockPath, s.lidarLockPath].flatMap((p) => readLock(p).sources);
     const file = (id: string) => rawPath(s.rawDir, files.find((e) => e.id === id)!.files[0]);
@@ -178,6 +195,10 @@ describe('ground', () => {
       tiles: [{ tx: 101, ty: -50, path: file('usgs-lidar-sf') }],
       usgs: file('usgs-3dep-13'),
       masks: request.masks,
+      far: {
+        ...{ zoom: 11, x0: 327 * 256, y0: 791 * 256, width: SIDE, height: SIDE, maskZoom: 10 },
+        masks: request.far.masks
+      },
       ept: { url: EPT_URL, cache: join(s.dir, 'ept') },
       jobs: 3,
       out: request.out,
@@ -193,6 +214,9 @@ describe('ground', () => {
     });
     expect(masks.map(({ x, y }) => [x, y])).toEqual([[5240, 12667]]);
     expect(masks[0].land.length).toBeGreaterThan(0);
+    // the zoom 10 tile over the far grid's zoom 11 one
+    expect(farMasks.map(({ x, y }) => [x, y])).toEqual([[163, 395]]);
+    expect(farMasks[0].land.length).toBeGreaterThan(0);
     expect(existsSync(dirname(request.masks))).toBe(false);
   });
 
@@ -215,6 +239,15 @@ describe('ground', () => {
     const python = composer({ dm: DM.slice(SIDE) });
     expect(await groundCommand(optsOf(s, python.run))).toBe(1);
     expect(lines.err.join('\n')).toMatch(/65280 samples.*256 x 256/);
+    expect(readFileSync(s.lockPath)).toEqual(before);
+  });
+
+  it('locks nothing when the far grid has the wrong size', async () => {
+    const s = setup();
+    const before = readFileSync(s.lockPath);
+    const python = composer({ far: FAR_DM.slice(SIDE) });
+    expect(await groundCommand(optsOf(s, python.run))).toBe(1);
+    expect(lines.err.join('\n')).toMatch(/far grid.*65280 samples.*256 x 256/);
     expect(readFileSync(s.lockPath)).toEqual(before);
   });
 
@@ -259,6 +292,34 @@ describe('ground', () => {
     expect(python.calls).toHaveLength(2);
   });
 
+  it('runs again over an artifact locked before there was a far grid', async () => {
+    const s = setup();
+    const python = composer();
+    const opts = { ...optsOf(s, python.run), indexDir: s.indexDir, force: false };
+    // its lock entry and its index record, under the key of GROUND without `far`
+    await groundReusing(opts);
+    const { far: _far, ...before } = GROUND;
+    const config = createHash('sha256').update(canonicalJson(before)).digest('hex');
+    const older = { ...(await groundInputsNow(opts)), config };
+    const inputs = `${canonicalJson(older)}\n`;
+    const key = createHash('sha256').update(inputs).digest('hex');
+    writeFileSync(join(s.rawDir, key), inputs);
+    const entry = groundEntry(s.lockPath)!;
+    const files = entry.files
+      .filter((f) => f.name !== GROUND_FILES.far)
+      .map((f) => (f.name === GROUND_FILES.inputs ? { ...f, sha256: key } : f));
+    const old = { ...entry, files, upstreamVersion: groundUpstreamVersion(older) };
+    writeLock(s.lockPath, {
+      sources: [...readLock(s.lockPath).sources.filter((e) => e.id !== GROUND_ID), old]
+    });
+    rmSync(s.indexDir, { recursive: true });
+    writeArtifactIndex(s.indexDir, key, old);
+
+    expect(await groundReusing(opts)).toBe(0);
+    expect(python.calls).toHaveLength(2);
+    expect(groundFarFileOf(readLock(s.lockPath), s.rawDir, false)).not.toBeNull();
+  });
+
   it('runs again when a source moved', async () => {
     const s = setup();
     const python = composer();
@@ -288,6 +349,7 @@ describe('ground', () => {
     const locked = readFileSync(join(dir, 'raw', GROUND_FILES.ground));
     expect(decodeGround(await inflateRawBody(new Uint8Array(locked)))).toEqual(grid);
     expect(readFileSync(join(dir, 'raw', GROUND_FILES.refills), 'utf8')).toBe('[]\n');
+    expect(groundFarFileOf(readLock(o.lockPath), join(dir, 'raw'), true)).toBeNull();
     expect(await groundFixtureCommand(o)).toBe(0);
     expect(readFileSync(o.lockPath)).toEqual(first);
   });

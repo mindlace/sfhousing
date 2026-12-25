@@ -120,8 +120,8 @@ const HOSTABLE_BASE_STEP_MAX = 0.05;
 /** V19 warns (still passes) when parcels.bin is larger (spec §4.10, tier 4). */
 const SCENARIO_WARN_BYTES = 3.0e6;
 
-/** V44: the tiles of terrain.pmtiles over the whole map area, zoom 10 to 15. */
-const GROUND_TILES = 466;
+/** V44: the tiles of terrain.pmtiles over the whole map area, zoom 8 to 15. */
+const GROUND_TILES = 474;
 /** V44: the heights the map area can hold, in metres. */
 const GROUND_RANGE_M = [-15, 420] as const;
 /** V44: how far buildings' stored ground may be off the grid, at the median. */
