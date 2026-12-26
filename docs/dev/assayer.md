@@ -172,7 +172,7 @@ cargo test --release -p sfh-evidence -p assay --test same_points --test same_clo
 
 and `npx tsx scripts/assay-load.ts worker --golden ~/.cache/sfhousing/assayer-golden/checks.json` for the checks, over 10 minutes. A shape file changed since then differs rightly.
 
-**Making them again** needs the old tools. They are gone; commit `a5f77993e` is the last that has them, with `pipeline/test/assayer-golden.ts`. It is on the pull request that brought the assayer, so fetch that (`git fetch origin pull/<number>/head`) when your clone lacks it. Then:
+**Making them again** needs the old tools. They are gone; commit `a5f77993e` is the last that has them, with `pipeline/test/assayer-golden.ts`. It is on the pull request that brought the assayer, so when your clone lacks it, ask for its number (`gh pr list --state merged --head worktree-model-assayer`) and fetch that (`git fetch origin pull/<its number>/head`). Then:
 
 1. Make a worktree at that commit, with `npm install` and `uv`.
 2. Move `assayer-golden/` away. The capture goes on from what it finds, so answers for older files or other points would stay in it.
