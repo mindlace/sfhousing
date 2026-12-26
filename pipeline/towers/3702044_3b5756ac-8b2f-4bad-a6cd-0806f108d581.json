@@ -42,6 +42,16 @@
       "bid": "2bd573cb-342d-454d-ae8b-fee7ed11c7eb"
     }
   ],
+  "outside": [
+    {
+      "part": "shop canopy",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "shop bay",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"rear","levels":[{"z":0,"rect":[-13.27,-35.95,10.75,-10.8]},{"z":54.15}]},

@@ -37,6 +37,16 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[52294.119,27760.093],"angle":44.9},
   "pastFootprintM": 7.8,
+  "outside": [
+    {
+      "part": "raised floor",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "Howard Street glass hall",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"ground floor","box":[-40.2,-24.5,0,40.7,24.7,8.4]},

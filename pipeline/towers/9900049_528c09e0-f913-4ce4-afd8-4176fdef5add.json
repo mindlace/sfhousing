@@ -30,6 +30,12 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[50967.505,30547.038],"angle":-2.6},
   "pastFootprintM": 3,
+  "outside": [
+    {
+      "part": "awning",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"main hall, tiled hip skirt","levels":[{"z":0,"outline":[[-36.4,-6.1],[26.4,-6.1],[26.4,11.1],[-36.4,11.1]],"holes":[[[-30.8,-0.5],[-10,-0.5],[-10,5.3],[-30.8,5.3]]]},{"z":7.4},{"z":9.35,"outline":[[-31.2,-0.9],[21.4,-0.9],[21.4,5.8],[-31.2,5.8]],"holes":[[[-30.8,-0.5],[-10,-0.5],[-10,5.3],[-30.8,5.3]]]}]},

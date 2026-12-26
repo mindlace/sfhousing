@@ -30,6 +30,12 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51956.481,27705.67],"angle":44.9},
   "pastFootprintM": 2.2,
+  "outside": [
+    {
+      "part": "corner awning",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"deck south-west","levels":[{"z":0,"outline":[[-123.3,-23],[-29,-23],[-29,23.4],[-123.3,23.4]]},{"z":15.44},{"z":16,"outline":[[-49.06,-23],[-29,-23],[-29,23.4],[-123.3,23.4]]},{"z":16.13,"outline":[[-29.1,-23],[-29,-23],[-29,23.4],[-105.91,23.4]]},{"z":16.6,"outline":[[-29.1,14.8],[-29,14.8],[-29,23.4],[-42.77,23.4]]}]},

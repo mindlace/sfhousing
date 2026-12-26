@@ -35,6 +35,24 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51983.626,27561.087],"angle":44.9},
   "pastFootprintM": 3.2,
+  "outside": [
+    {
+      "part": "canopy 3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "canopy 4",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "corner canopy 1",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "corner canopy 2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"slab","box":[-34.6,-18.95,19,8.3,0.8,97.5]},

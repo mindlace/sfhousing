@@ -37,6 +37,12 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51776.21,27527.553],"angle":44.8},
   "pastFootprintM": 6.2,
+  "outside": [
+    {
+      "part": "link on -x",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"foot","box":[-12.8,-25.1,0,13.95,23.5,5.5]},

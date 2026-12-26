@@ -51,6 +51,24 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[50797.338,26656.658],"angle":45},
   "pastFootprintM": 7.7,
+  "outside": [
+    {
+      "part": "canopy",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "canopy, slope",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "canopy, coffer",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "canopy, corner",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"tower, ground floors","levels":[{"z":0,"outline":[[-40.793,-23.7],[-10.425,-23.87],[-8.283,-23.588],[-6.301,-22.767],[-4.599,-21.461],[-3.293,-19.759],[-2.472,-17.777],[-2.19,-15.635],[-2.19,1.301],[-8.38,4.85],[-8.379,8.42],[-29.685,8.42],[-31.782,8.148],[-33.726,7.355],[-35.403,6.093],[-36.711,4.433],[-50.184,-18.091]]},{"z":9.05}],"curved":[[1,7],[11,15]]},

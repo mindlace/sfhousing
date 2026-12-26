@@ -45,6 +45,84 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[52239.404,28478.916],"angle":9.1},
   "pastFootprintM": 4.6,
+  "outside": [
+    {
+      "part": "fire escape landing 1",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 4",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 5",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 6",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 7",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 8",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 9",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 10",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 11",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 12",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "fire escape landing 13",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "belt, west",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "west pier",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north pier",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "parapet low, west",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "parapet low, north",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "canopy",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"base, open at the corner","levels":[{"z":0,"outline":[[-24.6,-4.5],[-17.5,-4.5],[-17.5,-16.2],[25.1,-16.2],[25.1,19.6],[-24.6,19.6]]},{"z":6}]},

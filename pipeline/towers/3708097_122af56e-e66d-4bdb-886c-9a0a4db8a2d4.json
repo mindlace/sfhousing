@@ -37,6 +37,16 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[52522.168,28404.205],"angle":44.9},
   "pastFootprintM": 4.5,
+  "outside": [
+    {
+      "part": "podium wall +y",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium beside the wing",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"hall","box":[-12.35,-9.65,0,8.75,10.45,14.6]},

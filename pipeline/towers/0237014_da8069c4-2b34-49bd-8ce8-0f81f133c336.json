@@ -38,6 +38,12 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[52425.15,28878.837],"angle":9.2},
   "pastFootprintM": 2.8,
+  "outside": [
+    {
+      "part": "bank cornice",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"tower","levels":[{"z":0,"outline":[[-2.7,-18.8],[6.85,-18.8],[7.75,-17.9],[7.75,19],[6.85,19.85],[-2.65,19.85],[-22,0.5]]},{"z":90.12}]},
