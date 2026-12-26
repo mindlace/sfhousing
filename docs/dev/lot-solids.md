@@ -306,6 +306,17 @@ The live build, 2026-12-21, on one machine (Apple M5 Pro): dataset `2026-12-21-c
 - Rings: 3,080 cleaned, 4,831 repaired, 76 crossed polygons kept, 352 repaired polygons whose repair added hole area, as on `ebbec61e`.
 - Triangles: 25,474,100 (12,319,422) in the pieces against 20,043,760 in their prisms; 21,668,874 of them in fitted pieces, where stage 1 drew 8,398,298 for the same pieces, and 12,203,524 for every piece. The largest piece has 20,848 (50,624).
 
+**With house fronts**, 2026-12-26 (schema `solids/3`, dataset `2026-12-26-dc0944c4`, with 2,370 modelled buildings, [house-fronts.md](house-fronts.md), "Live build"). `solids`: 148,029 houses have a front; 22,309 buildings of prisms, 77 of parts, 137,559 fitted; the artifact is 897,293,379 B, 400,288,686 of them `fronts.parquet`; 3,284 s. `build`: every invariant OK, far lots 3,005 in 23 tiles, 647 s. Zoom 15 alone holds the fronts: they are 15,577,583 of its triangles and 125,291,530 of its bytes. `meshTileMaxBytes` stays 12 MiB, since the largest tile is still zoom 14's.
+
+| zoom | tiles | triangles  | vertices   | stored bytes | largest tile |
+| ---- | ----- | ---------- | ---------- | ------------ | ------------ |
+| z12  | 6     | 3,799,929  | 5,349,026  | 19,390,676   | 9,589,794    |
+| z13  | 17    | 4,158,895  | 5,834,607  | 21,703,539   | 10,660,656   |
+| z14  | 52    | 24,410,372 | 18,819,031 | 102,129,359  | 10,879,074   |
+| z15  | 167   | 33,391,598 | 42,980,958 | 206,066,119  | 6,648,990    |
+
+Decode at z15, on a machine doing other work: p50 29.92 ms, p95 89.28 ms, longest 110.17 ms.
+
 **With 1,884 shape files**, 2026-12-24 (dataset `2026-12-25-e17ee59d`): the 280 towers and 1,604 buildings that are not houses ([towers.md](towers.md), "Known to be missing"). `solids`: 1,797 buildings modelled, 55 replaced, 87 not drawn on their score; 22,612 buildings of prisms, 92 of parts, 137,814 fitted; the artifact is 501,845,257 B; 1,252.6 s on a busy machine. `build`: every invariant OK, far lots 2,319 in 23 tiles, 24,488,889 triangles. The far zooms grow by about a quarter, since every building on a lot with a shape file is in them; the near ones hardly change.
 
 | zoom | tiles | triangles  | vertices   | stored bytes | largest tile |

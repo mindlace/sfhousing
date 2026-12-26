@@ -183,6 +183,16 @@ An error after which the library cannot be trusted (`isTrap`: a trap, or a stack
 - `mix_pct` and `worst_mix_points`: each type's share of the read houses as read, and as the rules draw it with the readings hidden. The two cover the same houses. The guessed records' own mix differs from the readings' because unread houses stand elsewhere;
 - from the locked solids, `fronts.drawn` by type, and `fronts.fallback.<reason>.<type>` with the first ten buildings of each.
 
+## Live build
+
+2026-12-26, dataset `2026-12-26-dc0944c4`.
+
+- **`fronts`** (101 s): 149,483 records, 24,673 read and 124,810 guessed. No record: 8,274 houses with no street side, 2,546 not residential, 2,430 with a shape file. The type is guessed right for 59.04% of the read houses with their block hidden, and the worst share is 1.34 points off (`GB`).
+- **`solids`**: 148,029 houses drawn, 24,493 read and 123,536 guessed. The other 1,454 keep today's walls: low 736, over the triangles 588, bent 73, neighbour 38, cut 11, bare 7, open 1; none failed.
+- **Triangles**: a front adds 74 to a house on average and 250 at most. The design hoped for 60; the owner accepts the cost until staging has been tried.
+- **Bodies**: 115,805 cleaned and 32,187 as today, 28,883 of them since the clean one is further from the LiDAR.
+- **Second tries**: 1,425 corner sides left out, 938 simpler fronts, 197 without corner windows, 159 shortened, 138 with the tall floors kept, 75 with the door lowered.
+
 ## Pictures
 
 `npx tsx scripts/front-views.ts <read version> <guessed version> --out <dir> [--only <street,…>]` takes the pictures from which the look of the fronts is judged, as `tower-views.ts` does for the towers. Both datasets must be in local R2; it builds the app with `VITE_E2E=1` and serves on port 4174. `--only` takes a street's name, or the block of a name that ends in one (`waller,0928`), and leaves the other streets' pictures as they are; the page leaves out what was never taken.
