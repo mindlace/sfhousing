@@ -28,11 +28,11 @@
     <ul>
       <li>200 agents at once, with half the machine free.</li>
       <li>No Python and no new Node process in a modeling round.</li>
-      <li>A model is drawn because it is sound and was looked at, not because it won a score.</li>
+      <li>A model is drawn because it is sound, not because it won a score. The review finds what to fix.</li>
       <li>Room for what the scope adds next, without building it now.</li>
     </ul>
     <p><strong>Left to later chunks:</strong> the new description and the geometry in Rust (2), requests and faster <code>solids</code> and tiles (3), homes (4), the simulation's buildings (5), developers' images (6), and boxes, ground and decks (7).</p>
-    <p><strong>It has failed if</strong> a model that lost a wall or a wing gets drawn because the tools excused it, or if an agent is ever given an answer from old code.</p>
+    <p><strong>It has failed if</strong> a model that lost a wall or a wing passes the review because the tools excused it, or if an agent is ever given an answer from old code.</p>
   </section>
 
   <section id="sec-approaches">
@@ -160,31 +160,53 @@
 
   <section id="sec-review">
     <h2>Part B: the review</h2>
-    <p>The mesh check stays a hard gate. The contest with today's shape goes. In its place, every place where the model and the survey disagree has to be explained.</p>
+    <p>The mesh check stays a hard gate, and a model that passes it is drawn. The contest with today's shape goes. In its place, every place where the model and the survey disagree has to be explained. The review finds what to fix. Today's shape stays only when the reviewer says that the hand-made one is clearly worse.</p>
     <ol>
       <li><strong>Code finds the differences.</strong> It compares the two height maps and marks each patch over 8 m² that is more than 1.5 m off. In the test this found 116 of 122 damaged copies.</li>
       <li><strong>Jev names each patch</strong> where the survey is higher than the model: tree, bridge or freeway, crane, ship or vehicle, open ground, or roof. All patches are asked about.</li>
       <li><strong>Code decides.</strong> Tree, bridge or freeway, and crane, ship or vehicle excuse a patch when Jev gives that answer 0.7 or more. Everything else is unexplained, and so is every patch where the model is higher than the survey.</li>
-      <li><strong>An agent that did not make the model</strong> looks at the sheet and each unexplained patch, and says <code>draw</code>, <code>fix</code> or <code>unsure</code>, with a reason. A model with nothing unexplained still gets one look at its sheet.</li>
-      <li><strong>Only <code>unsure</code> goes to the owner</strong>, as a page of pictures. Until then today's shape stays on the map.</li>
+      <li><strong>An agent that did not make the model</strong> looks at the sheet, the outline as seen from the street, today's shape beside it and each unexplained patch. It gives one of four verdicts, with a reason: <code>draw</code>, <code>fix</code>, <code>unsure</code> or <code>worse</code>. A model with nothing unexplained still gets one look at its sheet and its outline.</li>
+      <li><strong>Only <code>worse</code> keeps a model off the map.</strong> It means that the hand-made model is clearly worse than today's shape. A model with <code>fix</code> goes back to be modeled again, and one with <code>unsure</code> goes to the owner, as a page of pictures. Both are drawn meanwhile.</li>
     </ol>
     <aside data-kind="warning"><strong>Known limits</strong> Jev only names patches; it was poor at judging whole shapes. The comparison missed 3 of 32 removed parts and 2 of 10 flattened roofs, and it cannot see errors under 1.5 m. The per-side wall distances and the reviewer's look are there for those.</aside>
+    <p><strong>More that the tools do not see</strong>, and the reviewer has to:</p>
+    <ul>
+      <li>At a wall shared with a neighbour there are too few points for a wall distance. A shift along such a wall shows only on the map of differences, so the patches have to cover it.</li>
+      <li>No point under 4 m is scored. A building lower than that needs a review without scored points.</li>
+      <li>The outline is judged from the street, by eye. <code>427bb0ab</code> had the lower error and still looked wrong.</li>
+      <li>A part that lies across a neighbour's narrow lot, with its corners on its own ground, gives no fault from the 2 m rule. The reviewer has to look for it.</li>
+      <li>A thin wall past the building's end is excused by <code>try</code>. The reviewer has to look for that too.</li>
+    </ul>
+    <section id="sec-review-test">
+      <h3>The reviewer is tested first</h3>
+      <p>The last judge was mostly wrong, so this one may not decide before it has passed a test. It gets a shuffled mix and is not told which is which: damaged models, good ones, and models that the owner has judged, <code>427bb0ab</code> among them, which the owner rejected. The damaged ones include a thin wall past the building's end. Until it has passed, its verdicts are only written down, and none keeps a model off the map.</p>
+    </section>
     <section id="sec-review-commands">
       <h3>Running it</h3>
       <p><code>jev with-key -- scripts/assay review &lt;id&gt;…</code> does steps 1 to 3 and writes the sheet. Only this client process sees the key; the server never does. It sends our pictures and the City's public aerials to TypeSafe, with no names and no paths. If a request fails, its patches are unexplained. <code>assay verdict &lt;id&gt; draw|fix|unsure --why …</code> records step 4.</p>
     </section>
     <section id="sec-review-record">
       <h3>What the shape file keeps</h3>
-      <p><code>scores</code> and <code>accepted</code> are replaced by one key, <code>review</code>: the verdict, who gave it (<code>agent</code> or <code>owner</code>), the date, the reason, the excused and unexplained patches, and hashes of the shape and of the points. <code>solids</code> draws only <code>draw</code>. It stops on a file whose review is missing or whose hashes are old, as it does for scores now. A change to today's automatic shape no longer makes a review old.</p>
+      <p><code>scores</code> and <code>accepted</code> are replaced by one key, <code>review</code>: the verdict, who gave it (<code>agent</code> or <code>owner</code>), the date, the reason, the excused and unexplained patches, and hashes of the shape, of <code>outside</code> and of the points. <code>outside</code> names the parts that may stand past the boundary. The shape's hash does not cover it, and without its own a changed exception would leave an old review standing.</p>
+      <p><code>solids</code> draws every file that passes the mesh check, but for those with <code>worse</code>. A file whose review is missing or whose hashes are old counts as not reviewed: it is drawn, and <code>solids</code> says how many there are. It no longer stops on one, as it does for scores now. A change to today's automatic shape no longer makes a review old.</p>
       <p>Points by walls past the footprint (<code>support</code>) become one more thing the reviewer is shown.</p>
-      <p><strong>The 1,884 files there now</strong> are converted by a script from their committed scores, with no new review: those that won the contest get <code>draw</code> by <code>contest</code>, the accepted ones <code>draw</code> by <code>owner</code>, and the four that lose and are not accepted <code>unsure</code>. #14 of the 83 (<code>5ee5ef5d</code>) records that its two rooftop structures are left out on the owner's word.</p>
+      <p><strong>The files there now</strong> are converted by a script from their committed scores:</p>
+      <ul>
+        <li>Those carried over from the contest, some 1,800, stay drawn and are marked as not reviewed. Winning the contest is no review.</li>
+        <li>The ones the owner accepted get <code>draw</code> by <code>owner</code>.</li>
+        <li><code>427bb0ab</code>, which the owner rejected, gets <code>worse</code> by <code>owner</code>.</li>
+        <li>The other four that lose and are not accepted get <code>unsure</code>, and so they are drawn from then on.</li>
+      </ul>
+      <p><strong>A random 50 of those not reviewed are reviewed first</strong>, once the reviewer has passed its test. What is done with the rest depends on what they show.</p>
+      <p>#14 of the 83 (<code>5ee5ef5d</code>) records that its two rooftop structures are left out on the owner's word.</p>
     </section>
     <section id="sec-done-b">
       <h3>Done when</h3>
       <ul>
+        <li>The reviewing agent has passed its blind test, and the random 50 are reviewed.</li>
         <li>On the study's 40 good and 122 damaged models, at most 2 of the 117 damage patches asked about are excused.</li>
         <li>Sound models are not all sent back: at least 26 of the 40 good models and 60 of the 83 accepted ones have nothing unexplained.</li>
-        <li>A <code>solids</code> run after the conversion draws the same buildings with the same piece bytes.</li>
+        <li>A <code>solids</code> run after the conversion draws the same buildings with the same piece bytes, and besides them only the four that are now <code>unsure</code>.</li>
         <li>The modeling work order in <code>pipeline/towers/README.md</code> and <code>docs/dev/towers.md</code> describe the new round and review.</li>
       </ul>
     </section>
@@ -218,8 +240,9 @@
       <li>The old <code>towers</code> commands go at once; the two are not kept side by side.</li>
       <li>Servers are found by version, so a worktree that changes the tools runs its own.</li>
       <li>Even a model with nothing unexplained gets one look from a second agent.</li>
-      <li><code>unsure</code> leaves today's shape on the map.</li>
-      <li>Existing files are converted without a new review.</li>
+      <li>A model that passes the mesh check is drawn by default, <code>unsure</code> included. Today's shape stays only for <code>worse</code>: the hand-made one is clearly worse. (The owner's ruling, 26 December 2026.)</li>
+      <li>The reviewing agent decides nothing before it has passed a blind test. (The same ruling.)</li>
+      <li>Files from the contest stay drawn and are marked as not reviewed. A random 50 are reviewed first, and the rest depends on what they show. (The same ruling.)</li>
     </ul>
   </section>
 
