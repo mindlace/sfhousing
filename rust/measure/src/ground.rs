@@ -1,7 +1,7 @@
 use geo::algorithm::buffer::{Buffer, BufferStyle, LineJoin};
 use geo::{
     Area, BooleanOps, BoundingRect, Distance, Euclidean, Intersects, LineString, MultiPolygon,
-    Point, Polygon,
+    Orient, Point, Polygon, Simplify, orient::Direction, unary_union,
 };
 
 /// The longest step of a buffer's round corner, over its radius: a corner 12 m out is at most 4 mm
@@ -14,6 +14,11 @@ pub struct Ground(MultiPolygon<f64>);
 
 impl Ground {
     /// The rings may be closed or open, wound either way, and may cross themselves.
+    ///
+    /// Two odd rings are read otherwise than the Python read them. Where a ring runs back along its
+    /// own edges, what it goes round twice is no ground here, and was ground there. A flat ring is
+    /// left out here, and there it was a line, whose near points were read. No building measured in
+    /// both had either.
     pub fn from_rings(rings: &[Vec<[f64; 2]>]) -> Ground {
         let polygons = rings
             .iter()
@@ -22,6 +27,34 @@ impl Ground {
             .collect();
         // one ring a polygon, joined with nothing by the even-odd rule
         Ground(MultiPolygon(polygons).union(&nothing()))
+    }
+
+    /// The ground under any of the triangles, wound either way.
+    pub(crate) fn under(triangles: &[[[f64; 2]; 3]]) -> Ground {
+        let polygons: Vec<Polygon<f64>> = triangles
+            .iter()
+            .map(|corners| Polygon::new(LineString::from(corners.to_vec()), vec![]))
+            // the union counts turns, so all have to turn one way
+            .map(|triangle| triangle.orient(Direction::Default))
+            .collect();
+        Ground(unary_union(&polygons))
+    }
+
+    /// Every ring, outer ones and holes, each closed: its last place is its first.
+    pub fn rings(&self) -> Vec<Vec<[f64; 2]>> {
+        let places = |ring: &LineString<f64>| ring.coords().map(|at| [at.x, at.y]).collect();
+        self.0
+            .iter()
+            .flat_map(|polygon| std::iter::once(polygon.exterior()).chain(polygon.interiors()))
+            .map(places)
+            .collect()
+    }
+
+    /// The ground with fewer corners, its edges at most `tolerance_m` from where they were (Douglas
+    /// and Peucker).
+    pub fn simplified(&self, tolerance_m: f64) -> Ground {
+        // edges that cross once simplified are read even-odd again
+        Ground(self.0.simplify(tolerance_m).union(&nothing()))
     }
 
     /// Whether the place is on the ground or its edge.
@@ -42,6 +75,11 @@ impl Ground {
     pub fn buffer(&self, metres: f64) -> Ground {
         let style = BufferStyle::new(metres).line_join(LineJoin::Round(CORNER_STEP));
         Ground(self.0.buffer_with_style(style))
+    }
+
+    /// The ground with its gaps narrower than twice `metres` filled.
+    pub(crate) fn closed(&self, metres: f64) -> Ground {
+        self.buffer(metres).buffer(-metres)
     }
 
     pub fn union(&self, other: &Ground) -> Ground {
@@ -144,6 +182,30 @@ mod tests {
         assert!(ground.contains([1.0, 5.0]) && ground.contains([9.0, 5.0]));
         assert!(!ground.contains([5.0, 1.0]));
         assert!(!ground.buffer(1.0).is_empty());
+    }
+
+    #[test]
+    fn a_ground_gives_its_rings_closed_and_with_fewer_corners() {
+        let mut outer = square(0.0, 0.0, 10.0);
+        outer.insert(1, [5.0, 0.1]);
+        let ground = Ground::from_rings(&[outer, square(3.0, 3.0, 4.0)]);
+        let rings = ground.rings();
+        let sizes: Vec<usize> = rings.iter().map(Vec::len).collect();
+        assert_eq!(sizes, [6, 5]);
+        assert!(rings.iter().all(|ring| ring.first() == ring.last()));
+        let simple = ground.simplified(0.2);
+        let sizes: Vec<usize> = simple.rings().iter().map(Vec::len).collect();
+        assert_eq!(sizes, [5, 5]);
+        assert!((simple.area() - 84.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn triangles_wound_either_way_are_one_ground() {
+        let (a, b, c, d) = ([0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]);
+        // the two halves of a square, and one of them again, the other way round
+        let ground = Ground::under(&[[a, b, c], [a, d, c], [a, c, b]]);
+        assert!((ground.area() - 100.0).abs() < 1e-6);
+        assert!(Ground::under(&[]).is_empty());
     }
 
     #[test]

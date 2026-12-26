@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 geo.workspace = true
+kiddo.workspace = true
 serde.workspace = true
 
 [dev-dependencies]

@@ -174,6 +174,7 @@ function summary(bid: string, numbers: Numbers) {
     points: read,
     kept: read - noisy,
     noise: noisy,
+    scored: numbers.points,
     wallM: model.wallM,
     roofM: model.roofM,
     todayWallM: today.wallM,

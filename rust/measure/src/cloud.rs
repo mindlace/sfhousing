@@ -1,0 +1,239 @@
+//! A building's points and the ground that is the building's.
+
+use std::sync::Arc;
+
+use kiddo::{ImmutableKdTree, SquaredEuclidean};
+
+use crate::{Grid, Ground, Mask, Points, Site};
+
+/// Points this far past the footprint, or a model's outline, count.
+pub const OUTLINE_REACH_M: f64 = 1.0;
+/// Gaps in a plan narrower than twice this are closed.
+pub const CLOSE_M: f64 = 0.75;
+/// Spikes narrower than twice this are dropped.
+pub const OPEN_M: f64 = 1.0;
+/// A point this far under the tops about it stands on a wall.
+pub const WALL_BELOW_TOP_M: f64 = 1.0;
+/// The cells across that a point's tops are taken from.
+pub const WALL_WINDOW: usize = 7;
+
+// A point with fewer points about it (itself among them) is a stray: an echo off glass, a bird, a
+// rail. Heights count a third, as the beams leave a wall's rows farther apart than its columns.
+pub const STRAY_HEIGHT_SCALE: f64 = 0.33;
+pub const STRAY_RADIUS_M: f64 = 0.7;
+pub const STRAY_LEAST_POINTS: usize = 14;
+
+/// Each ground is kept to a few nanometres by itself, so two that share an edge can lie a hair
+/// apart, and that hair would be the building's. Gaps narrower than twice this are closed.
+const HAIR_M: f64 = 0.001;
+
+/// The share of the building's cells whose tops are at most `Cloud::top`, %.
+const TOP_SHARE: f64 = 99.8;
+
+/// A building's points, and which of them are the building's own.
+#[derive(Debug, Clone)]
+pub struct Cloud {
+    /// None of them noise.
+    pub points: Arc<Points>,
+    pub grid: Grid,
+    /// The ground that is the building's: the footprint and the outlines grown by
+    /// `OUTLINE_REACH_M`, less the neighbours' ground outside the footprint.
+    pub reach: Ground,
+    /// The cells on the reach.
+    pub mask: Mask,
+    /// The highest point in each cell that is no stray, as `Grid::heights` gives them.
+    pub heights: Vec<f64>,
+    /// Per point: whether it is over the reach.
+    pub inside: Vec<bool>,
+    /// Per point: whether it is on the grid and no stray.
+    pub kept: Vec<bool>,
+    /// Per point: whether the tops about it are over `WALL_BELOW_TOP_M` higher.
+    pub on_wall: Vec<bool>,
+    /// The building's height, but for the highest few cells: a mast is not its top.
+    pub top: f64,
+}
+
+impl Cloud {
+    /// The points less those the survey calls noise. `outlines` are the plans of the models that
+    /// are measured on them.
+    pub fn of(points: Arc<Points>, site: &Site, outlines: &[Ground]) -> Cloud {
+        let points = if points.noise.contains(&true) {
+            Arc::new(points.without_noise())
+        } else {
+            points
+        };
+        let own = outlines
+            .iter()
+            .fold(site.footprint.clone(), |own, outline| own.union(outline));
+        let others = site
+            .neighbours
+            .iter()
+            .map(|neighbour| neighbour.ground.less(&site.footprint))
+            .fold(Ground::from_rings(&[]), |all, ground| all.union(&ground))
+            .closed(HAIR_M);
+        let reach = own.buffer(OUTLINE_REACH_M).less(&others);
+        let grid = Grid::over(reach.bounds().unwrap_or_default());
+        let mask = grid.inside(&reach);
+
+        let plan = |at: &[f32; 3]| [f64::from(at[0]), f64::from(at[1])];
+        let cells: Vec<usize> = points.xyz.iter().map(|at| grid.index(plan(at))).collect();
+        let mut kept: Vec<bool> = points.xyz.iter().map(|at| grid.holds(plan(at))).collect();
+        let inside = cells
+            .iter()
+            .zip(&kept)
+            .map(|(cell, held)| *held && mask.cells[*cell])
+            .collect();
+        let held = chosen(&points.xyz, &kept);
+        let mut not_stray = not_stray(&held).into_iter();
+        for kept in kept.iter_mut().filter(|held| **held) {
+            *kept = not_stray.next().expect("an answer for every point held");
+        }
+
+        let heights = grid.heights(&chosen(&points.xyz, &kept));
+        let about = highest_about(&heights, grid.columns);
+        let on_wall = cells
+            .iter()
+            .zip(&points.xyz)
+            .map(|(cell, at)| about[*cell] - f64::from(at[2]) > WALL_BELOW_TOP_M)
+            .collect();
+        let tops = heights.iter().zip(&mask.cells).filter(|(_, own)| **own);
+        let top = percentile(tops.map(|(z, _)| *z).collect(), TOP_SHARE).unwrap_or(0.0);
+        Cloud {
+            points,
+            grid,
+            reach,
+            mask,
+            heights,
+            inside,
+            kept,
+            on_wall,
+            top,
+        }
+    }
+
+    /// Whether the point is the building's and no stray.
+    pub fn counted(&self, i: usize) -> bool {
+        self.inside[i] && self.kept[i]
+    }
+
+    /// How many points shapes are measured against.
+    pub fn scored(&self) -> usize {
+        (0..self.points.xyz.len())
+            .filter(|i| self.counted(*i))
+            .count()
+    }
+
+    /// The building's cells whose top reaches z, thin gaps closed and thin spikes dropped.
+    pub fn plan(&self, z: f64) -> Mask {
+        let reached = Mask {
+            cells: self.heights.iter().map(|top| *top >= z).collect(),
+            ..self.mask
+        };
+        reached
+            .and(&self.mask)
+            .closed(CLOSE_M)
+            .and(&self.mask)
+            .opened(OPEN_M)
+    }
+}
+
+fn chosen(points: &[[f32; 3]], chosen: &[bool]) -> Vec<[f32; 3]> {
+    let pairs = points.iter().zip(chosen);
+    pairs.filter(|(_, is)| **is).map(|(at, _)| *at).collect()
+}
+
+/// Per point: whether enough others stand about it.
+pub fn not_stray(points: &[[f32; 3]]) -> Vec<bool> {
+    let scaled: Vec<[f64; 3]> = points
+        .iter()
+        .map(|at| at.map(f64::from))
+        .map(|[x, y, z]| [x, y, z * STRAY_HEIGHT_SCALE])
+        .collect();
+    let tree: ImmutableKdTree<f64, 3> =
+        ImmutableKdTree::new_from_slice(&scaled).expect("fewer points than a u32 counts");
+    let enough = |at: &[f64; 3]| {
+        let about = tree
+            .query(at)
+            // the distance is squared, and one of just the radius counts
+            .within::<SquaredEuclidean<f64>>(STRAY_RADIUS_M * STRAY_RADIUS_M)
+            .unsorted()
+            .iter();
+        about.take(STRAY_LEAST_POINTS).count() == STRAY_LEAST_POINTS
+    };
+    scaled.iter().map(enough).collect()
+}
+
+/// The highest of the `WALL_WINDOW` by `WALL_WINDOW` cells about each.
+fn highest_about(heights: &[f64], columns: usize) -> Vec<f64> {
+    let highest = |values: &[f64]| values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let reach = WALL_WINDOW / 2;
+    let along: Vec<f64> = heights
+        .chunks_exact(columns)
+        .flat_map(|line| {
+            (0..columns).map(move |at| {
+                highest(&line[at.saturating_sub(reach)..columns.min(at + reach + 1)])
+            })
+        })
+        .collect();
+    let rows = heights.len() / columns;
+    (0..heights.len())
+        .map(|cell| {
+            let (row, column) = (cell / columns, cell % columns);
+            (row.saturating_sub(reach)..rows.min(row + reach + 1))
+                .map(|row| along[row * columns + column])
+                .fold(f64::NEG_INFINITY, f64::max)
+        })
+        .collect()
+}
+
+/// The value that `share` percent of the values are at most, between the two nearest as numpy takes
+/// it; none of no values.
+pub(crate) fn percentile(mut values: Vec<f64>, share: f64) -> Option<f64> {
+    values.sort_unstable_by(f64::total_cmp);
+    let at = share / 100.0 * values.len().checked_sub(1)? as f64;
+    let low = values[at.floor() as usize];
+    let high = values[at.ceil() as usize];
+    Some(low + (high - low) * at.fract())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_percentile_lies_between_the_two_nearest() {
+        // numpy's percentile gives the same
+        let values = vec![4.0, 1.0, 3.0, 2.0];
+        assert_eq!(percentile(values.clone(), 50.0), Some(2.5));
+        assert_eq!(percentile(values.clone(), 0.0), Some(1.0));
+        assert_eq!(percentile(values.clone(), 100.0), Some(4.0));
+        assert!((percentile(values, 99.8).unwrap() - 3.994).abs() < 1e-12);
+        assert_eq!(percentile(vec![7.0], 99.8), Some(7.0));
+        assert_eq!(percentile(vec![], 50.0), None);
+    }
+
+    #[test]
+    fn a_point_at_just_the_radius_counts() {
+        // thirteen in one place and one more, 0.5 m off: half the radius squared is exact in both
+        let mut points = vec![[0.0, 0.0, 0.0]; STRAY_LEAST_POINTS - 1];
+        assert!(not_stray(&points).iter().all(|kept| !kept));
+        points.push([0.5, 0.0, 0.0]);
+        assert!(not_stray(&points).iter().all(|kept| *kept));
+        points[STRAY_LEAST_POINTS - 1] = [0.71, 0.0, 0.0];
+        assert!(not_stray(&points).iter().all(|kept| !kept));
+        // a height counts a third
+        points[STRAY_LEAST_POINTS - 1] = [0.0, 0.0, 2.1];
+        assert!(not_stray(&points).iter().all(|kept| *kept));
+    }
+
+    #[test]
+    fn the_tops_about_a_cell_are_three_cells_off_at_most() {
+        let columns = 9;
+        let mut heights = vec![0.0; 9 * columns];
+        heights[4 * columns + 4] = 5.0;
+        let about = highest_about(&heights, columns);
+        let high = |row: usize, column: usize| about[row * columns + column] == 5.0;
+        assert!(high(1, 1) && high(7, 7) && high(4, 1));
+        assert!(!high(0, 4) && !high(4, 8));
+    }
+}

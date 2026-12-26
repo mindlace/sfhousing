@@ -14,6 +14,8 @@ sfh-evidence = { path = "evidence" }
 sfh-measure = { path = "measure" }
 # without its triangulators and threads, which the browser build has no use for
 geo = { version = "0.34.0", default-features = false }
+# without its threads and fixed-point numbers
+kiddo = { version = "6.4.0", default-features = false }
 las = { version = "0.11.3", features = ["laz"] }
 proj4rs = "0.3.1"
 rayon = "1.12.0"
@@ -27,4 +29,7 @@ ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 
 # The tests read millions of points; without this a run takes minutes.
 [profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev.package.sfh-measure]
 opt-level = 3

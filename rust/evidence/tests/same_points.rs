@@ -1,13 +1,15 @@
 //! The points read here are the Python's, whose answers pipeline/test/assayer-golden.ts kept.
 
+mod golden;
+
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::path::Path;
 use std::time::Instant;
 
+use golden::{committed, lines, request, survey};
 use serde::Deserialize;
-use sfh_evidence::{Ept, SURVEY_URL, Web, cache_root, survey_points};
-use sfh_measure::{Frame, Ground, NeighbourInMap, SiteInMap};
+use sfh_evidence::{Ept, cache_root, survey_points};
+use sfh_measure::Ground;
 
 const MOST_APART_M: f64 = 0.001;
 
@@ -16,23 +18,6 @@ const MOST_APART_M: f64 = 0.001;
 const REACH_M: f64 = 12.0;
 /// The Python may lack only points past this.
 const SURE_M: f64 = 11.95;
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Request {
-    bid: String,
-    ground_m: f64,
-    shift: [f64; 2],
-    frame: RequestFrame,
-    footprint: Vec<Vec<[f64; 2]>>,
-    neighbours: Vec<NeighbourInMap>,
-}
-
-#[derive(Deserialize)]
-struct RequestFrame {
-    origin: [f64; 2],
-    angle: f64,
-}
 
 /// A building's line of buildings.json.
 #[derive(Deserialize)]
@@ -122,42 +107,9 @@ fn matched(ours: &Read, theirs: &Read, footprint: &Ground) -> Result<Matched, St
     }
 }
 
-fn committed() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../golden")
-}
-
-/// The shared survey; none, and a line that says so, where it was never downloaded.
-fn survey() -> Option<Ept> {
-    let cache = cache_root().unwrap().join("ept");
-    if !cache.join("ept.json").exists() {
-        println!("not run: {} has no ept.json", cache.display());
-        return None;
-    }
-    Some(Ept::open(SURVEY_URL, &cache, Arc::new(Web)).unwrap())
-}
-
-fn buildings() -> Vec<Building> {
-    serde_json::from_slice(&fs::read(committed().join("buildings.json")).unwrap()).unwrap()
-}
-
 /// What is read here for the request in the folder.
 fn read(ept: &Ept, folder: &Path) -> (Read, Ground) {
-    let bytes = fs::read(folder.join("request.json")).unwrap();
-    let asked: Request = serde_json::from_slice(&bytes).unwrap();
-    let frame = Frame {
-        origin: asked.frame.origin,
-        angle_deg: asked.frame.angle,
-    };
-    let site = SiteInMap {
-        bid: asked.bid,
-        ground_m: asked.ground_m,
-        shift: asked.shift,
-        shift_doubted: false,
-        origin: asked.frame.origin,
-        footprint: asked.footprint,
-        neighbours: asked.neighbours,
-        lots: vec![],
-    };
+    let (site, frame) = request(folder);
     let points = survey_points(ept, &site, &frame).unwrap();
     let ours = Read {
         xyz: points.xyz.iter().map(|at| at.map(f64::from)).collect(),
@@ -192,7 +144,7 @@ fn plan_distance(footprint: &Ground, at: &[f64; 3]) -> f64 {
 #[test]
 fn twelve_small_buildings() {
     let Some(ept) = survey() else { return };
-    let small: Vec<Building> = buildings()
+    let small: Vec<Building> = lines::<Building>()
         .into_iter()
         .filter(|building| committed().join(&building.bid).exists())
         .collect();
@@ -231,7 +183,7 @@ fn twelve_small_buildings() {
 #[ignore = "reads 62 buildings, and the Python's answers from assayer-golden in the shared cache"]
 fn all_sixty() {
     let ept = survey().expect("the shared survey");
-    let all = buildings();
+    let all: Vec<Building> = lines();
     assert_eq!(all.len(), 62);
     let mut total = Matched::default();
     let mut differ = Vec::new();
