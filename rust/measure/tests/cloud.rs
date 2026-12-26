@@ -137,6 +137,21 @@ fn sections_and_heights_of_a_box() {
 }
 
 #[test]
+fn the_top_of_a_sloped_triangle_is_its_height_over_each_cell() {
+    let grid = Grid::over([0.0, 0.0, 8.0, 8.0]);
+    // z = 10 + x + 3 y: each corner has a height of its own
+    let height = |x: f64, y: f64| 10.0 + x + 3.0 * y;
+    let corners = [[0.0, 0.0], [8.0, 0.0], [0.0, 8.0]];
+    let slope: Triangle = corners.map(|[x, y]| [x, y, height(x, y)]);
+    let top = height_map(&grid, &[slope]);
+    for [x, y] in [[0.125, 0.125], [6.125, 0.625], [0.625, 6.125], [3.125, 2.375]] {
+        let found = top[grid.index([x, y])];
+        assert!(close(found, height(x, y), 1e-9), "{found} at {x}, {y}");
+    }
+    assert_eq!(top[grid.index([7.125, 7.125])], 0.0);
+}
+
+#[test]
 fn a_section_has_the_solid_on_its_left() {
     let cut = section(&triangles(BOX), 25.0);
     assert_eq!(cut.len(), 8);

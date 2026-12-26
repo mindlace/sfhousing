@@ -24,7 +24,9 @@ pub const STRAY_RADIUS_M: f64 = 0.7;
 pub const STRAY_LEAST_POINTS: usize = 14;
 
 /// Each ground is kept to a few nanometres by itself, so two that share an edge can lie a hair
-/// apart, and that hair would be the building's. Gaps narrower than twice this are closed.
+/// apart, and that hair would be the building's. Gaps narrower than twice this are closed. A true
+/// gap of the map that narrow is closed too: the Python left it open, and there the building's reach
+/// ran into it, which can move the grid by up to a metre.
 const HAIR_M: f64 = 0.001;
 
 /// The share of the building's cells whose tops are at most `Cloud::top`, %.
@@ -149,18 +151,23 @@ pub fn not_stray(points: &[[f32; 3]]) -> Vec<bool> {
         .map(|at| at.map(f64::from))
         .map(|[x, y, z]| [x, y, z * STRAY_HEIGHT_SCALE])
         .collect();
+    crowded(&scaled, STRAY_RADIUS_M)
+}
+
+/// Per place: whether `STRAY_LEAST_POINTS` of them, itself among them, are at most `radius` off.
+fn crowded(places: &[[f64; 3]], radius: f64) -> Vec<bool> {
     let tree: ImmutableKdTree<f64, 3> =
-        ImmutableKdTree::new_from_slice(&scaled).expect("fewer points than a u32 counts");
+        ImmutableKdTree::new_from_slice(places).expect("fewer points than a u32 counts");
     let enough = |at: &[f64; 3]| {
         let about = tree
             .query(at)
             // the distance is squared, and one of just the radius counts
-            .within::<SquaredEuclidean<f64>>(STRAY_RADIUS_M * STRAY_RADIUS_M)
+            .within::<SquaredEuclidean<f64>>(radius * radius)
             .unsorted()
             .iter();
         about.take(STRAY_LEAST_POINTS).count() == STRAY_LEAST_POINTS
     };
-    scaled.iter().map(enough).collect()
+    places.iter().map(enough).collect()
 }
 
 /// The highest of the `WALL_WINDOW` by `WALL_WINDOW` cells about each.
@@ -214,10 +221,19 @@ mod tests {
 
     #[test]
     fn a_point_at_just_the_radius_counts() {
-        // thirteen in one place and one more, 0.5 m off: half the radius squared is exact in both
+        // half a metre and its square are exact, so the last place is at just the radius
+        let mut places = vec![[0.0, 0.0, 0.0]; STRAY_LEAST_POINTS - 1];
+        assert!(crowded(&places, 0.5).iter().all(|is| !is));
+        places.push([0.5, 0.0, 0.0]);
+        assert!(crowded(&places, 0.5).iter().all(|is| *is));
+        places[STRAY_LEAST_POINTS - 1] = [0.5 + f64::EPSILON, 0.0, 0.0];
+        assert!(crowded(&places, 0.5).iter().all(|is| !is));
+    }
+
+    #[test]
+    fn a_point_past_the_strays_radius_does_not_count() {
         let mut points = vec![[0.0, 0.0, 0.0]; STRAY_LEAST_POINTS - 1];
-        assert!(not_stray(&points).iter().all(|kept| !kept));
-        points.push([0.5, 0.0, 0.0]);
+        points.push([0.69, 0.0, 0.0]);
         assert!(not_stray(&points).iter().all(|kept| *kept));
         points[STRAY_LEAST_POINTS - 1] = [0.71, 0.0, 0.0];
         assert!(not_stray(&points).iter().all(|kept| !kept));
