@@ -1,5 +1,9 @@
 //! The measuring library: everything here works on numbers it is given, in a building's own frame.
 
+// the made scenes of tests/ are of `sfh_measure`, here too
+#[cfg(test)]
+extern crate self as sfh_measure;
+
 mod chance;
 mod cloud;
 mod differences;

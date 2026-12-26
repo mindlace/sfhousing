@@ -146,14 +146,13 @@ fn a_roof_too_low_is_red_on_the_roof_and_the_sheet() {
     };
     assert!(on_roof(&low) > 0.95, "{}", on_roof(&low));
     assert_eq!(on_roof(&right), 0.0);
-    // the sheet's upper right quarter: the map alone, and its edge where the walls are
+    // and on the sheet, wherever its maps stand
     let on_sheet = |model: &[Triangle]| {
-        let scene = scene(&site, &cloud, model);
-        let found = differences(&cloud, model, 1.0, 4.0);
-        red(&sheet(&scene, &found), 780..1560, 0..400)
+        let picture = sheet(&scene(&site, &cloud, model), &[]);
+        red(&picture, 0..picture.width, 0..picture.height)
     };
     let (low, right) = (on_sheet(&low), on_sheet(&right));
-    assert!(low > 0.1 && low > 4.0 * right, "{low}, {right}");
+    assert!(low > 0.03 && low > 4.0 * right, "{low}, {right}");
 }
 
 /// How many black pixels a picture has: letters, frames and the points a model misses.

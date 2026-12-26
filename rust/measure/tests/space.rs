@@ -99,7 +99,6 @@ fn the_space_of_real_buildings_is_what_check_holds_them_to() {
     let bytes = std::fs::read(path).unwrap();
     let all: Vec<Real> = serde_json::from_slice(&bytes).unwrap();
     assert!(all.len() > 50);
-    let mut most: f64 = 0.0;
     for real in all {
         let frame = Frame {
             origin: real.frame.origin,
@@ -117,20 +116,26 @@ fn the_space_of_real_buildings_is_what_check_holds_them_to() {
         };
         let site = site.in_frame(&frame);
         let (ours, theirs) = (site.space(), Ground::from_rings(&real.space));
-        // how wide a strip all round would hold what only one of them has
-        let apart = ours.less(&theirs).area() + theirs.less(&ours).area();
-        let round: f64 = theirs
-            .rings()
-            .iter()
-            .flat_map(|ring| ring.array_windows::<2>())
-            .map(|[a, b]| (a[0] - b[0]).hypot(a[1] - b[1]))
-            .sum();
         assert!(
-            apart / round < 0.001,
-            "{}: {apart} m2 round {round} m",
+            are_within(&ours, &theirs, 0.03),
+            "{}: over 3 cm apart somewhere",
             site.bid
         );
-        most = most.max(apart / round);
     }
-    println!("at most {:.2} mm all round", most * 1000.0);
+}
+
+/// Whether neither has ground farther than so many metres from the other. A court, a corner or a
+/// lot that one of them misses is ground, however long the way round them is.
+fn are_within(one: &Ground, other: &Ground, metres: f64) -> bool {
+    let past = |a: &Ground, b: &Ground| a.less(&b.buffer(metres)).area();
+    past(one, other) + past(other, one) < 1e-6
+}
+
+#[test]
+fn a_court_missed_on_a_large_lot_is_seen() {
+    // 17 m2 is 1 mm all round this lot's 17 km
+    let lot = ground([0.0, 0.0, 4250.0, 4250.0]);
+    let without = lot.less(&ground([100.0, 100.0, 104.0, 104.25]));
+    assert!(!are_within(&lot, &without, 0.03));
+    assert!(are_within(&lot, &lot.buffer(0.02), 0.03));
 }

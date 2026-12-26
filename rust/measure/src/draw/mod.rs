@@ -5,9 +5,16 @@
 
 mod camera;
 mod canvas;
+mod layout;
 mod plan;
 mod sheet;
 mod views;
+
+#[cfg(test)]
+mod placed;
+#[cfg(test)]
+#[path = "../../tests/scenes/mod.rs"]
+mod scenes;
 
 use crate::report::rounded;
 use crate::{Cloud, Site, Triangle};
@@ -30,7 +37,11 @@ const WHITE: Colour = [255, 255, 255];
 const MODEL_TINT: Colour = [249, 222, 219];
 const POINTS: Colour = [74, 134, 207];
 const FAR_POINTS: Colour = [240, 190, 110];
-const OTHER_POINTS: Colour = [185, 185, 185];
+const NEIGHBOURS_POINTS: Colour = [185, 185, 185];
+/// Of points on nobody's ground, too far from the footprint to be the building's.
+const NOBODYS_POINTS: Colour = [110, 110, 110];
+/// Where a map has nothing to show: ground that is not the building's.
+const NOT_LOOKED_AT: Colour = [233, 230, 219];
 const FOOTPRINT: Colour = [42, 157, 58];
 const NEIGHBOUR: Colour = [142, 68, 173];
 
@@ -49,6 +60,9 @@ pub struct Scene<'a> {
     /// The frame's turn: how far +x is anticlockwise from east.
     pub angle_deg: f64,
     pub site: &'a Site,
+    /// Made with the model's outline (`plan_outline`), as a score's cloud is. Without it a part of the
+    /// model past the footprint is on no ground of the building's: it is drawn, purple in the map of
+    /// the differences, and is no difference with a number.
     pub cloud: &'a Cloud,
     /// Each shape and its name. The last is the model, which the plans and the sides show.
     pub shapes: Vec<(&'a str, &'a [Triangle])>,

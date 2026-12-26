@@ -1,23 +1,24 @@
 //! The pictures: slices, sides, the roof and the building from around, each panel drawn into a cell
 //! of the picture.
 
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
 use super::camera::{Camera, MISSED_M, Stands};
 use super::canvas::{Canvas, Colour, LETTER, Rect, between, wide};
 use super::plan::{
-    BOUNDARY_DASHES, Bounds, FOOTPRINT_DASHES, NEIGHBOUR_DASHES, Plan, STEPS, TITLE, panel_size,
-    scale_in, size,
+    BOUNDARY_DASHES, Bounds, FOOTPRINT_DASHES, NEIGHBOUR_DASHES, Plan, STEPS, TITLE, north,
+    panel_size, scale_in, size,
 };
 use super::{
     BOUNDARY_COLOUR, FAR_POINTS, FOOTPRINT, INK, MODEL_COLOUR, MODEL_TINT, MOST_PIXELS, NEIGHBOUR,
-    OTHER_POINTS, POINTS, Picture, Scene, WHITE,
+    NEIGHBOURS_POINTS, NOBODYS_POINTS, NOT_LOOKED_AT, POINTS, Picture, Scene, WHITE,
 };
 use crate::cloud::median;
 use crate::mesh::shadow;
 use crate::report::in_thousands;
 use crate::triangles::{length, normal};
-use crate::{Difference, Ground, Mask, Triangle, height_map, section, section_mask};
+use crate::{Difference, Grid, Ground, Mask, Triangle, height_map, section, section_mask};
 
 /// The mesh's edges are drawn where its surface turns by more.
 const SHARP_DEG: f64 = 12.0;
@@ -57,7 +58,7 @@ type Cut = [[f64; 2]; 2];
 /// A scene and what every picture of it needs.
 pub(super) struct Ready<'a> {
     pub scene: &'a Scene<'a>,
-    model: Option<&'a [Triangle]>,
+    pub model: Option<&'a [Triangle]>,
     boundary: Ground,
     /// Of the plans, metres past the building and its shapes.
     pub plan: Bounds,
@@ -65,6 +66,14 @@ pub(super) struct Ready<'a> {
     rise: [f64; 2],
     /// The model's edges.
     edges: Vec<[Place; 2]>,
+    /// Over all of the plans, which the cloud's grid may not reach to the ends of.
+    wide: Grid,
+    /// Whether the model stands past the cloud's grid somewhere.
+    is_past_grid: bool,
+    /// Where the model ends, when it goes on past the plans or the sides.
+    past_picture: Option<[f64; 6]>,
+    /// The cells of `wide` on a neighbour's ground, once they are asked for.
+    neighbours: OnceCell<Mask>,
 }
 
 /// What the maps show of each cell of the cloud's grid.
@@ -72,6 +81,8 @@ pub(super) struct Relief {
     survey: Vec<Top>,
     /// The model's tops, 0 where it has none.
     model: Option<Vec<f64>>,
+    /// Those on `Ready::wide`, of a model that stands past the cloud's grid.
+    past: Option<Vec<f64>>,
     /// The share of the building's cells with no point.
     pub empty: f64,
 }
@@ -148,6 +159,18 @@ impl<'a> Ready<'a> {
         }
         let rise = [rise[0] - 2.0, rise[1] + MARGIN_M.max(rise[1] * 0.04)];
         let model = scene.model();
+        let extent = model.and_then(extent);
+        let past_picture = extent.filter(|[x0, y0, z0, x1, y1, z1]| {
+            *x0 < plan[0]
+                || *y0 < plan[1]
+                || *x1 > plan[2]
+                || *y1 > plan[3]
+                || *z0 < rise[0]
+                || *z1 > rise[1]
+        });
+        let is_past_grid = extent.is_some_and(|[x0, y0, _, x1, y1, _]| {
+            !cloud.grid.holds([x0, y0]) || !cloud.grid.holds([x1, y1])
+        });
         Ready {
             scene,
             model,
@@ -155,6 +178,10 @@ impl<'a> Ready<'a> {
             plan,
             rise,
             edges: model.map(sharp_edges).unwrap_or_default(),
+            wide: Grid::over(plan),
+            is_past_grid,
+            past_picture,
+            neighbours: OnceCell::new(),
         }
     }
 
@@ -181,6 +208,10 @@ impl<'a> Ready<'a> {
         Relief {
             survey,
             model: self.model.map(|model| height_map(&cloud.grid, model)),
+            past: self
+                .model
+                .filter(|_| self.is_past_grid)
+                .map(|model| height_map(&self.wide, model)),
             empty,
         }
     }
@@ -201,20 +232,32 @@ impl<'a> Ready<'a> {
             .unwrap_or_default();
         canvas.within(plan.area, |canvas| {
             if let Some(model) = self.model {
-                let inside = section_mask(&cloud.grid, model, z);
+                let grid = if self.is_past_grid {
+                    &self.wide
+                } else {
+                    &cloud.grid
+                };
+                let inside = section_mask(grid, model, z);
                 plan.cells(canvas, |at, _| {
-                    let cell = self.cell(at)?;
-                    inside.cells[cell].then_some(MODEL_TINT)
+                    let is_in = grid.holds(at) && inside.cells[grid.index(at)];
+                    is_in.then_some(MODEL_TINT)
                 });
             }
             plan.rule(canvas);
             let large = if scale >= 6.0 { 3 } else { 2 };
-            for (own, size, colour) in [(false, large - 1, OTHER_POINTS), (true, large, POINTS)] {
-                for (at, inside) in cloud.points.xyz.iter().zip(&cloud.inside) {
-                    if *inside == own && (at[2] - z).abs() < half {
-                        canvas.dot(plan.spot([at[0], at[1]]), size, colour);
-                    }
-                }
+            let about = (0..cloud.points.xyz.len())
+                .filter(|i| (cloud.points.xyz[*i][2] - z).abs() < half)
+                .map(|i| (i, [cloud.points.xyz[i][0], cloud.points.xyz[i][1]]));
+            for (i, at) in about.clone().filter(|(i, _)| !cloud.inside[*i]) {
+                let colour = if self.is_on_neighbours(i) {
+                    NEIGHBOURS_POINTS
+                } else {
+                    NOBODYS_POINTS
+                };
+                canvas.dot(plan.spot(at), large - 1, colour);
+            }
+            for (_, at) in about.filter(|(i, _)| cloud.inside[*i]) {
+                canvas.dot(plan.spot(at), large, POINTS);
             }
             for neighbour in &site.neighbours {
                 plan.neighbour(canvas, &neighbour.ground);
@@ -227,23 +270,34 @@ impl<'a> Ready<'a> {
                 canvas.thin_line(plan.spot(*a), plan.spot(*b), MODEL_COLOUR);
             }
         });
-        let none = if self.model.is_some() && cut.is_empty() {
-            ": NO MODEL"
-        } else {
-            ""
-        };
-        plan.frame(canvas, &format!("z {z:.1} m{none}"), "x", "y");
+        let title = title_of_slice(z, self.model.is_some() && cut.is_empty());
+        plan.frame(canvas, &title, "x", "y");
     }
 
-    /// A cut in short pieces: those with a point of its height within `NEAR_CELLS`, and the rest.
+    /// Whether a point is over a neighbour's ground; the cloud tells it on its own grid alone.
+    fn is_on_neighbours(&self, i: usize) -> bool {
+        let Scene { cloud, site, .. } = self.scene;
+        let [x, y, _] = cloud.points.xyz[i];
+        if cloud.grid.holds([x, y]) {
+            return cloud.on_neighbours[i];
+        }
+        let cells = self.neighbours.get_or_init(|| {
+            let grounds = site.neighbours.iter().map(|neighbour| &neighbour.ground);
+            let all = grounds.fold(Ground::from_rings(&[]), |all, ground| all.union(ground));
+            self.wide.inside(&all)
+        });
+        self.wide.holds([x, y]) && cells.cells[self.wide.index([x, y])]
+    }
+
+    /// A cut in short pieces: those with one of the building's points of its height within `NEAR_CELLS`, and the rest.
     fn shared(&self, cut: &[Cut], z: f64, half: f64) -> (Vec<Cut>, Vec<Cut>) {
         let cloud = self.scene.cloud;
         let mut near = Mask {
             cells: vec![false; cloud.mask.cells.len()],
             ..cloud.mask
         };
-        for (at, kept) in cloud.points.xyz.iter().zip(&cloud.kept) {
-            if *kept && (at[2] - z).abs() < half {
+        for (i, at) in cloud.points.xyz.iter().enumerate() {
+            if cloud.counted(i) && (at[2] - z).abs() < half {
                 near.cells[cloud.grid.index([at[0], at[1]])] = true;
             }
         }
@@ -361,10 +415,13 @@ impl<'a> Ready<'a> {
         let low = above.unwrap_or(0.0);
         let high = (self.scene.cloud.top + 0.5).max(low + 1.0);
         let plan = Plan::new(without_bar(cell), scale, self.plan);
-        self.map(canvas, &plan, |cell, at| match relief.survey[cell] {
-            Top::Height(z) if z >= low && z > 0.0 => Some(height_colour((z - low) / (high - low))),
-            Top::NoPoints => Some(no_points(at)),
-            _ => None,
+        self.map(canvas, &plan, |place, at| {
+            match relief.survey[self.cell(place)?] {
+                Top::Height(z) if z >= low => Some(height_colour((z - low) / (high - low))),
+                Top::Height(_) => Some(WHITE),
+                Top::NoPoints => Some(no_points(at)),
+                Top::Elsewhere => None,
+            }
         });
         let title = match above {
             Some(low) => format!("survey's tops over {low:.0} m"),
@@ -385,10 +442,16 @@ impl<'a> Ready<'a> {
     ) -> Option<Plan> {
         let model = relief.model.as_ref()?;
         let plan = Plan::new(without_bar(cell), scale, self.plan);
-        self.map(canvas, &plan, |cell, at| match relief.survey[cell] {
-            Top::Height(z) => Some(apart_colour(z - model[cell], at)),
-            Top::NoPoints => Some(no_points(at)),
-            Top::Elsewhere => (model[cell] > 0.0).then(|| off_ground(at)),
+        self.map(canvas, &plan, |place, at| {
+            let Some(cell) = self.cell(place) else {
+                let is_model = relief.past.as_ref()?[self.wide.index(place)] > 0.0;
+                return is_model.then(|| off_ground(at));
+            };
+            match relief.survey[cell] {
+                Top::Height(z) => Some(apart_colour(z - model[cell], at)),
+                Top::NoPoints => Some(no_points(at)),
+                Top::Elsewhere => (model[cell] > 0.0).then(|| off_ground(at)),
+            }
         });
         plan.frame(canvas, "survey less model, m", "x", "y");
         let ends = [-MOST_APART_M, MOST_APART_M];
@@ -404,11 +467,12 @@ impl<'a> Ready<'a> {
         &self,
         canvas: &mut Canvas,
         plan: &Plan,
-        colour: impl Fn(usize, [i64; 2]) -> Option<Colour>,
+        colour: impl Fn([f64; 2], [i64; 2]) -> Option<Colour>,
     ) {
         canvas.within(plan.area, |canvas| {
+            canvas.fill(plan.area, NOT_LOOKED_AT);
             plan.rule(canvas);
-            plan.cells(canvas, |place, at| colour(self.cell(place)?, at));
+            plan.cells(canvas, colour);
             for ends in &self.edges {
                 let [a, b] = ends.map(|at| plan.spot([at[0], at[1]]));
                 if (a[0] - b[0]).hypot(a[1] - b[1]) > 0.05 * plan.scale {
@@ -435,6 +499,11 @@ impl<'a> Ready<'a> {
     fn scale_from(&self, width: i64, height: i64, tilt: f64) -> f64 {
         let across = width as f64 / self.across();
         across.min(height as f64 / self.needed(tilt)).max(1e-3)
+    }
+
+    /// The pixels a metre of the first view from around in a cell of this size.
+    pub fn scale_of_solid(&self, width: i64, height: i64) -> f64 {
+        self.scale_from(width, height - TITLE, VIEWS[0].1)
     }
 
     /// The building from around, by the view's number.
@@ -507,15 +576,13 @@ impl<'a> Ready<'a> {
         if let Some((name, model)) = self.scene.shapes.last() {
             told.push(format!("{name}: {} triangles", in_thousands(model.len())));
         }
+        if let Some([x0, y0, z0, x1, y1, z1]) = self.past_picture {
+            told.push(format!(
+                "MODEL GOES ON PAST THE PICTURE: \
+                 x {x0:.0} to {x1:.0}, y {y0:.0} to {y1:.0}, z {z0:.0} to {z1:.0}"
+            ));
+        }
         told
-    }
-
-    pub fn north(&self, canvas: &mut Canvas, plan: &Plan) {
-        let is_own = |at: [f64; 2]| {
-            let cell = self.cell(at);
-            cell.is_some_and(|cell| self.scene.cloud.mask.cells[cell])
-        };
-        plan.north(canvas, self.scene.angle_deg, is_own);
     }
 
     pub fn boundary_told(&self, plan: Bounds) -> String {
@@ -527,7 +594,18 @@ impl<'a> Ready<'a> {
         } else {
             ""
         };
-        format!("boundary: lots and footprint + 2 m{past}")
+        format!("lots and footprint + 2 m{past}")
+    }
+}
+
+/// A slice's title, short enough for the narrowest cell of a sheet.
+pub(super) fn title_of_slice(z: f64, is_without_model: bool) -> String {
+    if is_without_model && z >= 99.95 {
+        format!("z {z:.0} NO MODEL")
+    } else if is_without_model {
+        format!("z {z:.1} NO MODEL")
+    } else {
+        format!("z {z:.1} m")
     }
 }
 
@@ -637,6 +715,22 @@ fn off_ground([x, y]: [i64; 2]) -> Colour {
     }
 }
 
+/// The least and the most of the triangles' corners: x0, y0, z0, x1, y1, z1.
+fn extent(triangles: &[Triangle]) -> Option<[f64; 6]> {
+    triangles.iter().flatten().fold(None, |ends, corner| {
+        let ends: [f64; 6] = ends.unwrap_or([
+            corner[0], corner[1], corner[2], corner[0], corner[1], corner[2],
+        ]);
+        Some([0, 1, 2, 3, 4, 5].map(|k| {
+            if k < 3 {
+                ends[k].min(corner[k])
+            } else {
+                ends[k].max(corner[k - 3])
+            }
+        }))
+    })
+}
+
 /// The mesh's edges where its surface turns by more than `SHARP_DEG`, and those of one triangle
 /// alone. Corners at the same millimetre are one.
 fn sharp_edges(triangles: &[Triangle]) -> Vec<[Place; 2]> {
@@ -689,14 +783,28 @@ pub(super) fn legend_of_ground(ready: &Ready) -> Legend {
     vec![
         line(FOOTPRINT_DASHES, 2.0, FOOTPRINT, "green: footprint"),
         line(NEIGHBOUR_DASHES, 3.0, NEIGHBOUR, "purple: neighbours"),
-        legend_of_boundary(ready),
+        legend_of_boundary(ready, "boundary"),
     ]
 }
 
-pub(super) fn legend_of_boundary(ready: &Ready) -> (Mark, String) {
+pub(super) fn legend_of_others() -> Legend {
+    vec![
+        (
+            Mark::Dots(NEIGHBOURS_POINTS),
+            "light grey dots: a neighbour's".to_owned(),
+        ),
+        (
+            Mark::Dots(NOBODYS_POINTS),
+            "dark grey dots: on nobody's ground".to_owned(),
+        ),
+    ]
+}
+
+/// `name` says what of the boundary is drawn.
+fn legend_of_boundary(ready: &Ready, name: &str) -> (Mark, String) {
     (
         Mark::Dashes(BOUNDARY_DASHES, 2.0, BOUNDARY_COLOUR),
-        ready.boundary_told(ready.plan),
+        format!("{name}: {}", ready.boundary_told(ready.plan)),
     )
 }
 
@@ -708,10 +816,17 @@ pub(super) fn legend_of_maps(ready: &Ready, relief: &Relief) -> Legend {
             100.0 * relief.empty
         ),
     )];
+    legend.push((
+        Mark::Cells(|_| NOT_LOOKED_AT),
+        "beige: not the building's ground".to_owned(),
+    ));
     if ready.model.is_some() {
         let cells = |colour, text: &str| (Mark::Cells(colour), text.to_owned());
         legend.extend([
-            cells(|at| apart_colour(3.0, at), "red: model too low or missing"),
+            cells(
+                |at| apart_colour(3.0, at),
+                "red: model too low or missing; white: they agree",
+            ),
             cells(
                 |at| apart_colour(-3.0, at),
                 "blue, striped: model too high or extra",
@@ -736,7 +851,7 @@ pub(super) fn legend_of_model() -> (Mark, String) {
 pub(super) fn legend_of_unsure() -> (Mark, String) {
     (
         Mark::Thin(MODEL_COLOUR),
-        "thin dark red, in a slice: no point within 1 m".to_owned(),
+        "thin dark red, in a slice: none of its points within 1 m".to_owned(),
     )
 }
 
@@ -751,7 +866,14 @@ pub(super) fn legend_of_missed() -> (Mark, String) {
 pub(super) struct Foot {
     pub lines: Vec<String>,
     pub legend: Legend,
+    /// How far +x is anticlockwise from east, for the arrow to the north; none under a picture
+    /// without plans.
+    pub north: Option<f64>,
 }
+
+/// Pixels at the right of the foot's first lines for the arrow to the north.
+const NORTH_WIDE: i64 = 72;
+const NORTH_LINES: i64 = 3;
 
 impl Foot {
     /// Each entry's start and its line, in a picture so wide, and how many lines there are.
@@ -760,7 +882,9 @@ impl Foot {
         let mut places = Vec::new();
         for (_, text) in &self.legend {
             let long = SAMPLE + 8 + wide(text);
-            if x > 0 && x + long > width - 16 {
+            let is_by_north = self.north.is_some() && self.lines.len() as i64 + line < NORTH_LINES;
+            let room = if is_by_north { NORTH_WIDE } else { 16 };
+            if x > 0 && x + long > width - room {
                 (x, line) = (0, line + 1);
             }
             places.push([x, line]);
@@ -770,13 +894,18 @@ impl Foot {
     }
 
     pub fn height(&self, width: i64) -> i64 {
-        (self.lines.len() as i64 + self.places(width).1) * LINE + 16
+        let lines = self.lines.len() as i64 + self.places(width).1;
+        let least = if self.north.is_some() { NORTH_LINES } else { 0 };
+        lines.max(least) * LINE + 16
     }
 
     /// Draws it at the picture's lower edge, from `y` down.
     pub fn draw(&self, canvas: &mut Canvas, width: i64, y: i64) {
         for (k, line) in self.lines.iter().enumerate() {
             canvas.text(8, y + k as i64 * LINE, INK, line);
+        }
+        if let Some(angle_deg) = self.north {
+            north(canvas, [(width - 34) as f64, (y + 28) as f64], angle_deg);
         }
         let y = y + self.lines.len() as i64 * LINE;
         for ((mark, text), [x, line]) in self.legend.iter().zip(self.places(width).0) {
@@ -807,7 +936,7 @@ impl Foot {
 }
 
 /// The least a picture is wide: its foot has long lines.
-const LEAST_WIDE: i64 = 1300;
+const LEAST_WIDE: i64 = 1400;
 const MOST: i64 = MOST_PIXELS as i64;
 
 /// Panels of the same scale in rows, as large as a picture has room for, and the foot under them.
@@ -858,10 +987,7 @@ fn tiled(
 pub fn slices(scene: &Scene, heights: &[f64], half: f64) -> Picture {
     let ready = Ready::new(scene);
     let mut legend = legend_of_points(Some(half));
-    legend.push((
-        Mark::Dots(OTHER_POINTS),
-        "grey dots: not its points".to_owned(),
-    ));
+    legend.extend(legend_of_others());
     if ready.model.is_some() {
         let (mark, text) = legend_of_model();
         legend.push((mark, format!("{text} cut at z, pink inside it")));
@@ -871,13 +997,11 @@ pub fn slices(scene: &Scene, heights: &[f64], half: f64) -> Picture {
     let foot = Foot {
         lines: ready.told(),
         legend,
+        north: Some(scene.angle_deg),
     };
     let panels = vec![ready.plan; heights.len()];
     tiled(&panels, 0, &foot, |canvas, k, cell, scale| {
         ready.slice(canvas, cell, scale, heights[k], half);
-        if k == 0 {
-            ready.north(canvas, &Plan::new(cell, scale, ready.plan));
-        }
     })
 }
 
@@ -887,12 +1011,16 @@ pub fn sides(scene: &Scene) -> Picture {
     let foot = Foot {
         lines: ready.told(),
         legend: legend_of_sides(&ready),
+        north: None,
     };
     let panels = SIDES.map(|side| ready.side_bounds(side));
     tiled(&panels, 0, &foot, |canvas, k, cell, scale| {
         ready.side(canvas, cell, scale, SIDES[k]);
     })
 }
+
+/// A side has the boundary's ends alone, and a model over it in the plan can lie between them.
+const SIDES_BOUNDARY: &str = "boundary, its outermost";
 
 pub(super) fn legend_of_sides(ready: &Ready) -> Legend {
     let mut legend: Legend = vec![
@@ -907,7 +1035,7 @@ pub(super) fn legend_of_sides(ready: &Ready) -> Legend {
         legend.push((mark, format!("{text}, pink inside it")));
         legend.push(legend_of_missed());
     }
-    legend.push(legend_of_boundary(ready));
+    legend.push(legend_of_boundary(ready, SIDES_BOUNDARY));
     legend
 }
 
@@ -916,16 +1044,16 @@ pub fn roof(scene: &Scene, above: Option<f64>) -> Picture {
     let ready = Ready::new(scene);
     let relief = ready.relief();
     let mut legend = legend_of_maps(&ready, &relief);
-    legend.push(legend_of_boundary(&ready));
+    legend.push(legend_of_boundary(&ready, "boundary"));
     let foot = Foot {
         lines: ready.told(),
         legend,
+        north: Some(scene.angle_deg),
     };
     let panels = vec![ready.plan; if ready.model.is_some() { 2 } else { 1 }];
     tiled(&panels, BAR, &foot, |canvas, k, cell, scale| {
         if k == 0 {
-            let plan = ready.heights(canvas, cell, scale, &relief, above);
-            ready.north(canvas, &plan);
+            ready.heights(canvas, cell, scale, &relief, above);
         } else {
             ready.apart(canvas, cell, scale, &relief);
         }
@@ -951,6 +1079,7 @@ pub fn round_the_building(scene: &Scene) -> Picture {
     let foot = Foot {
         lines: ready.told(),
         legend,
+        north: None,
     };
     let width = MOST / (columns.len() as i64).max(3);
     let foot_height = foot.height(LEAST_WIDE);

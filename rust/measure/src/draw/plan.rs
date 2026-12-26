@@ -203,47 +203,58 @@ impl Plan {
             }
         }
     }
+}
 
-    /// An arrow to the north, in a frame turned by `angle_deg`, in the corner where it covers the
-    /// fewest places of the building.
-    pub fn north(&self, canvas: &mut Canvas, angle_deg: f64, is_own: impl Fn([f64; 2]) -> bool) {
-        const REACH: f64 = 26.0;
-        let (sin, cos) = (90.0 - angle_deg).to_radians().sin_cos();
-        let Rect { x0, y0, x1, y1 } = self.area;
-        let side = (2.0 * REACH) as i64 + 8;
-        let corners = [
-            (x1 - side, y0),
-            (x0, y0),
-            (x1 - side, y1 - side),
-            (x0, y1 - side),
-        ];
-        let covered = |(x, y): &(i64, i64)| {
-            let pixels = Rect::sized(*x, *y, side, side).pixels();
-            pixels.filter(|at| is_own(self.place(*at))).count()
-        };
-        let (x, y) = corners.into_iter().min_by_key(covered).unwrap_or((x0, y0));
-        let middle = [(x + side / 2) as f64, (y + side / 2) as f64];
-        let ahead = |by: f64, aside: f64| {
-            [
-                middle[0] + by * cos - aside * sin,
-                middle[1] - by * sin - aside * cos,
-            ]
-        };
-        canvas.disc(middle, REACH, INK);
-        canvas.disc(middle, REACH - 1.5, WHITE);
-        let tip = ahead(REACH - 3.0, 0.0);
-        canvas.line(middle, tip, 2.0, INK);
-        for aside in [-6.0, 6.0] {
-            canvas.line(tip, ahead(REACH - 13.0, aside), 2.0, INK);
-        }
-        let [x, y] = ahead(-10.0, 0.0).map(|along| along as i64 - LETTER / 2);
-        canvas.text(x, y, INK, "N");
+/// An arrow to the north, for plans whose +x is `angle_deg` anticlockwise from east.
+pub(super) fn north(canvas: &mut Canvas, middle: Spot, angle_deg: f64) {
+    const REACH: f64 = 26.0;
+    let (sin, cos) = (90.0 - angle_deg).to_radians().sin_cos();
+    let ahead = |by: f64, aside: f64| {
+        [
+            middle[0] + by * cos - aside * sin,
+            middle[1] - by * sin - aside * cos,
+        ]
+    };
+    canvas.disc(middle, REACH, INK);
+    canvas.disc(middle, REACH - 1.5, WHITE);
+    let tip = ahead(REACH - 3.0, 0.0);
+    canvas.line(middle, tip, 2.0, INK);
+    for aside in [-6.0, 6.0] {
+        canvas.line(tip, ahead(REACH - 13.0, aside), 2.0, INK);
     }
+    let [x, y] = ahead(-10.0, 0.0).map(|along| along as i64 - LETTER / 2);
+    canvas.text(x, y, INK, "N");
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn north_is_to_the_left_of_an_x_that_points_north_of_east() {
+        // +x at 0, 90, -90 and 30 degrees from east: north is up, right, left and 60 degrees up
+        let half = 3f64.sqrt() / 2.0;
+        for (angle, [x, y]) in [
+            (0.0, [0.0, 1.0]),
+            (90.0, [1.0, 0.0]),
+            (-90.0, [-1.0, 0.0]),
+            (30.0, [0.5, half]),
+        ] {
+            let mut canvas = Canvas::new(60, 60);
+            north(&mut canvas, [30.0, 30.0], angle);
+            let picture = canvas.picture();
+            let ink = |by: f64| {
+                let [x, y] = [30.0 + by * x, 30.0 - by * y].map(|along| along as usize);
+                (0..9).any(|k| {
+                    let [x, y] = [x + k % 3 - 1, y + k / 3 - 1];
+                    picture.rgb[3 * (y * 60 + x)] < 60
+                })
+            };
+            assert!((3..22).all(|by| ink(f64::from(by))), "{angle}");
+            // the letter is at the other end, and past it nothing
+            assert!(!ink(-21.0), "{angle}");
+        }
+    }
 
     #[test]
     fn a_place_is_at_its_pixel_and_back() {

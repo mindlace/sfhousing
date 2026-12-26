@@ -6,8 +6,8 @@ use serde::Serialize;
 
 use crate::errors::{BANDS, SIDES, STEP_M};
 use crate::{
-    CELL_M, Cloud, Difference, Errors, Mask, Points, Site, Support, Triangle, WallsAndRoofs,
-    differences, past_support, section_mask,
+    CELL_M, Cloud, Difference, Errors, Mask, Points, SideOffsets, Site, Support, Triangle,
+    WallsAndRoofs, differences, past_support, section_mask,
 };
 
 /// Tops nearer than this are no difference.
@@ -309,22 +309,8 @@ pub fn try_report(cloud: &Cloud, triangles: &[Triangle]) -> (String, Vec<Differe
             in_thousands(cloud.scored())
         ),
     );
-    let offsets = measured.side_offsets(triangles).sides;
-    let sides: Vec<String> = SIDES
-        .iter()
-        .zip(offsets)
-        .map(|(side, offset)| match offset {
-            Some(offset) => format!("{side} {offset:+.2}"),
-            None => format!("{side} none"),
-        })
-        .collect();
-    line(
-        &mut out,
-        format_args!(
-            "walls by side, m (+ the points stand outside): {}",
-            sides.join(", ")
-        ),
-    );
+    let sides = walls_by_side(&measured.side_offsets(triangles));
+    line(&mut out, format_args!("{sides}"));
     let found = differences(cloud, triangles, PATCH_OVER_M, LEAST_PATCH_M2);
     let kinds = [true, false].map(|missing| {
         let of_kind: Vec<&Difference> = found.iter().filter(|d| d.missing == missing).collect();
@@ -353,6 +339,20 @@ pub fn try_report(cloud: &Cloud, triangles: &[Triangle]) -> (String, Vec<Differe
         }
     }
     (out, found)
+}
+
+/// Each side's median offset in one line.
+pub(crate) fn walls_by_side(offsets: &SideOffsets) -> String {
+    let sides = SIDES.iter().zip(offsets.sides);
+    let told = sides.map(|(side, offset)| match offset {
+        Some(offset) => format!("{side} {offset:+.2}"),
+        None => format!("{side} none"),
+    });
+    let told: Vec<String> = told.collect();
+    format!(
+        "walls by side, m (+ the points stand outside): {}",
+        told.join(", ")
+    )
 }
 
 /// A count with a comma after each three digits.
