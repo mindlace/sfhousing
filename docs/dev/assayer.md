@@ -1,0 +1,146 @@
+# The assayer
+
+The tools that a person or an agent models a building with ([towers.md](towers.md)). `scripts/assay <command>` holds a building's shape file to the rules and to the LiDAR, draws pictures, answers questions to the points and writes the scores. How to model is in [pipeline/towers/README.md](../../pipeline/towers/README.md); `scripts/assay --help` and `scripts/assay ask --help` give every command and option. This page says how the tools work.
+
+- `scripts/assay` builds the program and runs it.
+- `rust/measure` reads nothing and writes nothing: the points' cloud, the errors, the differences, the profiles and the pictures. It builds for a browser too.
+- `rust/evidence` fetches and keeps the LiDAR's points and the City's photos.
+- `rust/assay` is the client, the server and the commands.
+- `pipeline/assayer` is what runs in Node: the shape files, the meshes and the city's tables, by the same code as `solids` (`pipeline/lib/towers`).
+
+Setup: Rust ([rustup](https://rustup.rs) reads the version from `rust/rust-toolchain.toml`; `npm run pipeline -- doctor` checks it) and the raw files (`npm run pipeline -- fetch --restore`). `rust/check.sh` runs the format, the lints, the tests and the browser build; signoff runs it when `rust/` or `scripts/assay` changes.
+
+## How a call finds its server
+
+1. `scripts/assay` hashes the files of `rust/`. When no program of that key is kept, it builds one, in about a minute.
+2. The client reads the words and refuses wrong ones at once, with exit code 2.
+3. It works out the **version** of this worktree's tools and connects to the server of that version. When there is none it copies the code into the version's folder, starts the server from there and waits for it. Clients that come at the same time wait for that one start.
+4. The server reads the shape file from the caller's worktree, does the work and answers. Pictures are written into the caller's worktree.
+
+So two worktrees with the same tools share a server, and each gets answers about its own files. An edit of the tools gives a new version: the next call starts a new server, and the old one ends by itself.
+
+A server ends after 15 minutes with no request. `scripts/assay status` prints a line for each server that runs, of any version; `scripts/assay stop` ends the one of this worktree's version. A server that dies under a call is started once more and asked again, but not for `new`, whose file may be there already.
+
+## What the version covers
+
+The version is the first 16 hex digits of a hash over every file that `pipeline/assayer/inputs.txt` names, the list itself, the Node that runs the workers and the program's target. It goes by the files on the disk, committed or not. The list holds the modules that the Node workers import, the code and sources that make the city's tables, the two lock files, `package.json`, its lock and `rust/`.
+
+It leaves out:
+
+- **the shape files.** They are read at each call, so an edit of one needs no new server;
+- `rust/golden` and `rust/target`;
+- the installed packages themselves: the lock stands for them.
+
+**After a new import** in the workers' code, or a file taken away, run `npx tsx pipeline/assayer/inputs.ts --write` and commit the list. `pipeline/test/assayer-inputs.test.ts` fails when it is not as the imports are.
+
+## The folders
+
+Under `assayer/` in the machine's shared cache ([pipeline.md](pipeline.md#shared-cache)):
+
+| folder            | holds                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `programs/<key>/` | the program built from one state of `rust/`                                          |
+| `<version>/`      | the program, a copy of the code, the socket, `server.log`                            |
+| `city/`           | the city's tables, a file for each state of the sources and the code that reads them |
+| `locks/`          | a file for each version, held by whoever starts or clears it. They stay              |
+| `slots/`          | the machine's slots, `gather` and `line/` ([below](#the-line)). They stay            |
+
+A version nobody has called for 14 days is cleared when another is made, and a city's tables that nobody has opened for 7 days. The points are kept beside them, in `ept/`, which the other LiDAR commands share. Pictures go to `pipeline/.cache/towers/<building id>/` in the worktree, or the folder of `--work`.
+
+**The first call after the sources change** reads the city: about a minute and 5 GB. Others wait for it and say so.
+
+**When a message names a lock file.** The city's tables are made by one process at a time, with a lock file beside them that names it. A process that waits prints the holder's number and machine, and the lock file. A lock whose process has died on this machine is taken away by the next that asks, so mostly there is nothing to do. Look whether that process runs (`ps -p <number>`, on the machine it names) and is making the city. If it is, wait. If it is not, remove the one file that the message names. Remove nothing else in the folder. The files in `locks/` and `slots/` are not of this kind: the system frees them when a process ends, and one that is removed makes two processes hold the same thing.
+
+## The limits
+
+| what                  | limit                                      | past it                                                    |
+| --------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| a worker's one answer | 60 s of processor time, 180 s by the clock | the worker is stopped, and the command says so with code 2 |
+| a worker's memory     | 1 GB while it works, 0.9 GB after it       | stopped, or replaced before the next answer                |
+| making the city       | 600 s                                      | stopped                                                    |
+| points kept in memory | 1 GB a server                              | the ones used longest ago go                               |
+| a shape file          | 16 MB                                      | refused                                                    |
+
+A server has three workers. The mesh check, the slowest thing they do, takes a median of 0.13 s, and 22 s for the slowest good file (`4d399567`, the transit centre). **Two limits**, because each stops another fault. A loop without an end uses up its 60 s of processor time however busy the machine is, and a sound check never does, since it is not charged for waiting: the same file takes 37 to 43 s by the clock when the machine is full. A check that waits for something that never comes uses no processor time, and the 180 s stop that one.
+
+Points are read within 12 m of the footprint. A shape is measured and drawn within 30 m of it; a part further off is left out, and the answer says so.
+
+## The line
+
+At most 6 jobs run at once on the machine, whatever server they ask. The slots are files in `slots/`, held by a lock, so those of a server that dies are free at once. `SFH_ASSAY_JOBS` changes the 6 for a server that it starts. Jobs go first come, first served, across servers too. A call that waits over 5 seconds says how many are before it.
+
+**Jobs are weighed by points.** A job takes one slot for each 1.5 million points about its building, so a large one takes several: the largest, of 5.5 million points, needs over 1.3 GB, and six of those at once would not fit. The points are counted before any is read, from the survey's own index, by the share of each of its boxes that lies under the building's. That gives more than there are, never fewer: 1.1 to 3.8 times on the 62 buildings of the goldens.
+
+`photo` fetches its tiles outside the line, 4 at a time for each server, and takes a slot only to draw.
+
+`score --all` and `score --stale` are one job a building, so that others get their turns between.
+
+## The answers
+
+Exit code 0 when the work is done, 1 on a fault of the shape or its file, 2 when a command is asked wrongly or cannot run.
+
+**`try`** checks the file first ([what a check covers](towers.md#what-a-check-covers)), with a fault for each part that leaves the building's space ([the boundary](towers.md#which-shape-is-drawn)). Then it measures the shape, by the same code as `score`, and names the places where the shape and the points are apart. `sheet.png` shows them.
+
+**The kinds of place.** Each says what the survey shows and what the model has:
+
+| kind             | when                                                                                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MISSING`        | the building's own points stand over the model                                                                                                            |
+| `EXTRA`          | the model stands over the building's own points                                                                                                           |
+| `NO POINTS`      | the model has a part, and no point is there                                                                                                               |
+| `ON A NEIGHBOUR` | the model stands on a neighbour's mapped ground, and the points there are over 1 m lower, or there are none                                               |
+| `WHOSE?`         | the model and the points agree on a neighbour's mapped ground; or the building's own ground has points, no model, and a neighbour as high across the line |
+
+`narrow` marks a place under 2 m wide. `WHOSE?` reaches at most 4 m from the line between the two buildings: a larger piece without a model is `MISSING`.
+
+**Why the words are careful.** An agent does what a line says. The survey does not know a tree from a wing, or whose wall stands on a crooked property line, and many finished models are right where it differs from them. So a line gives an order only where the survey bears it. Where it does not, it says what would settle the question, mostly a photo, and the text says that a right model may leave every line standing. The survey's true height is always given, never 0. A change that turns such a line into an order makes good models worse: try it on the finished ones first.
+
+A wall against a neighbour is seen from inside only, so its offset reads 0.1 to 0.6 m in. `try` excuses that much and no more, and no wall that stands over the line.
+
+**`ask`** answers one question in one line of JSON (`rust/measure/src/survey.rs`):
+
+| question  | answers                                                                    |
+| --------- | -------------------------------------------------------------------------- |
+| `near`    | how far the points beside a line are from it, how high and where along it  |
+| `box`     | the bounds and the heights of the points in a box                          |
+| `height`  | the highest point about a place, and the median                            |
+| `section` | the plan of all that is as high as a height or higher, as rings of corners |
+
+**The evidence.** `evidence` in an answer names what it rests on. There is one kind today, `lidar`: the 2023 survey, moved on to the mapped footprint. The City's photos are only drawn, never measured. Each answer has the `count` of points it rests on, and `null` where none tells it. A building that the survey does not cover is still checked: `try` says `no survey evidence (LiDAR)` in place of the measures.
+
+## The log
+
+`<version>/server.log` has a line when the server starts and one when it ends, what the making of the city said, and what went wrong with a client, a slot or a worker. It does not list the calls. An error that the server caused names the log.
+
+## Testing the tools
+
+- `sh rust/check.sh`: the Rust tests. Twelve small buildings of `rust/golden` are among them.
+- `npm run test:pipeline -- pipeline/test/assayer`: the workers, and the commands against a real server on the mini fixture (left out where there is no `cargo`).
+- `npx tsx scripts/assay-faults.ts` makes 13 faults on copies of good models, such as a wing gone, a wall moved out or a roof too low, and says whether `try` tells each. Exit 1 when one is not told. Run it after a change to what `try` tells. It works in a copy of the tree and needs the LiDAR.
+- `npx tsx scripts/assay-load.ts worker` drives one worker through a thousand checks and prints its memory and times: exit 1 when it grows past 1 GB or gets slower. `npx tsx scripts/assay-load.ts overhead` times a call with no work, 50 ms at most.
+
+**A change to a measure** changes scores: raise `SCORE_RULES` ([the scores](towers.md#the-scores)).
+
+## The goldens
+
+The measures were first written in Python, and the scores in the shape files come from it. What it answered is kept, and the Rust is held to it:
+
+- `rust/golden`, committed: twelve small buildings, a made survey, and the spaces and first drafts of 62.
+- `assayer-golden/` in the shared cache: the points, the noise, the measures and the texts of 62 buildings, and `checks.json`, the lines and exit code of the check of every file. It was read from the same cached points (`ept/`) that the assayer reads.
+
+Tests that read the second are left out of a normal run. To run them, from `rust/`:
+
+```bash
+cargo test --release -p sfh-evidence -p assay --test same_points --test same_clouds --test same_measures \
+  --test same_profiles --test counts --test golden_pictures -- --include-ignored --nocapture --test-threads=1
+```
+
+and `npx tsx scripts/assay-load.ts worker --golden ~/.cache/sfhousing/assayer-golden/checks.json` for the checks, over 10 minutes. A shape file changed since then differs rightly.
+
+**Making them again** needs the old tools. They are gone; commit `a5f77993e` is the last that has them, with `pipeline/test/assayer-golden.ts`. It is on the pull request that brought the assayer, so fetch that (`git fetch origin pull/<number>/head`) when your clone lacks it. Then:
+
+1. Make a worktree at that commit, with `npm install` and `uv`.
+2. Move `assayer-golden/` away. The capture goes on from what it finds, so answers for older files or other points would stay in it.
+3. Leave `SFH_CACHE_DIR` unset, so that it reads the same points as the assayer and writes where the tests look.
+4. Run `npx tsx pipeline/test/assayer-golden.ts` with `checks`, then `buildings`, then `spaces`.
+5. The last two write `rust/golden` in that worktree. Copy it over this one's.

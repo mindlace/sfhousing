@@ -4,42 +4,56 @@ The LiDAR boxes draw a tall building as a stack of flat slabs. They lose its tap
 
 - **The files** are `pipeline/towers/<first lot>_<building id>.json`, one a building. The mini fixture has its own in `pipeline/test/fixtures/mini/towers/`.
 - **The format**, the style, the work order for one tower and how to read a score are in [pipeline/towers/README.md](../../pipeline/towers/README.md). This page does not repeat them.
-- **The code** is `pipeline/lib/towers/` (files, solids, join, scores, cut), `pipeline/steps/towers.ts` (the command) and `pipeline/lidar-raster/towers/` (Python: the points, the measures, the pictures). The limits are `TOWERS` in `pipeline/solids-config.ts`.
+- **The code** is `pipeline/lib/towers/` (files, solids, join, scores, cut). The tools that read the points, measure and draw are the assayer, `rust/` and `pipeline/assayer/` ([assayer.md](assayer.md)). The limits are `TOWERS` in `pipeline/solids-config.ts`.
 - **The artifact and the tiles** are in [lot-solids.md](lot-solids.md) ("Hand-made towers", "Mesh tiles"), and how the page draws them in [mesh-lots.md](mesh-lots.md) ("Mesh tiles", "Stored normals", "Landmarks").
 - **Not only towers**: the files also hold the larger buildings that are not houses (museums, schools, piers, halls, warehouses), at less detail: the README, "Buildings that are not towers", and `docs/superpowers/specs/2026-12-24-other-buildings-design.html`.
 - **The design** is the addendum "Hand-made towers" of `docs/superpowers/specs/2026-12-19-realistic-lot-meshes-design.html`.
 
 ## The tools
 
-| command                                                                                    | use                                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run pipeline -- towers <command>`                                                     | Model and score a tower: `list`, `profile`, `walls`, `photo`, `new`, `check`, `score`, `look`. Needs uv and the raw files (`npm run pipeline -- fetch --restore`).  |
-| `npx tsx scripts/tower-report.ts <lockPath> [--json]`                                      | What the locked solids did with each file: errors, triangles, what is drawn and why, metres past the footprint, neighbours it stands in. Exit 2 when it cannot run. |
-| `npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>] [--zooms <zoom,…>]` | Pictures of the towers on the map, from above and tilted, light and dark, with an `index.html`. Builds the app; the dataset must be in local R2 and port 4174 free. |
+| command                                                                                    | use                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/assay <command>`                                                                  | Model and score a tower: `try`, `look`, `ask`, `profile`, `walls`, `photo`, `new`, `list`, `score` ([assayer.md](assayer.md)). Needs the raw files (`npm run pipeline -- fetch --restore`). |
+| `npx tsx scripts/tower-report.ts <lockPath> [--json]`                                      | What the locked solids did with each file: errors, triangles, what is drawn and why, metres past the footprint, neighbours it stands in. Exit 2 when it cannot run.                         |
+| `npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>] [--zooms <zoom,…>]` | Pictures of the towers on the map, from above and tilted, light and dark, with an `index.html`. Builds the app; the dataset must be in local R2 and port 4174 free.                         |
 
 `tower-report` reads the artifact, not the files alone: when the artifact is older than the tree it says so on stderr, and a file added since reads `the solids were made without this file`.
 
 ## Which shape is drawn
 
-`towers score` measures today's shape (the boxes or the roof fit, never a model) and the file's on the same LiDAR points. It writes the wall and the roof error of each into the file.
+`scripts/assay score` measures today's shape (the boxes or the roof fit, never a model) and the file's on the same LiDAR points. It writes the wall and the roof error of each into the file.
 
 The model is drawn when it is closer than today's shape on the walls and on the roofs; a tie is not closer (`drawnVersions`, `pipeline/lib/towers/scores.ts`). It also has to pass every other check of `modelBuilding` (`pipeline/lib/towers/pieces.ts`): the limits below, points standing by its walls past the footprint (`support`), a closed mesh, and pieces that add up to the whole. When one fails, today's shape stays on every lot of the building, and so do the buildings the file would replace. The reason is `model_reason` in the artifact.
 
 **A tower never drops out unseen.** The points may decide against a file: `score` or `support` leaves today's shape, and the build only counts it. Any other reason is a fault in the file or the code. V43 then fails the build and names each such file with its reason (`solids.modelled.not_drawn.<reason>.<file>` in the counts). A file that throws while it is modelled does not stop `solids`: its reason is `failed: <the message>`, the others are drawn, and V43 fails on it. A cancelled run and one out of memory still stop, and name the file that was being modelled.
 
-**The boundary** (`pipeline/lib/towers/boundary.ts`). A building stands in its own space: its lots and its mapped footprint as one region (`spaceOf`). The footprint's own courts are filled. A hole in the lots is not: a common lot can run round a row of houses, and their lots are not this building's. A part, which is every solid of one name, may pass it by 2 m, for bays, cornices and overhangs. One that has to stand further out, mostly because the map is wrong, is named in the file's `outside` with why, and may go up to 8 m. `check`, `score` and the build measure the 8 m alike, along edges too, and all allow 0.12 m over, since the build measures the shape rounded to the map's grid (`pastFallback`). `check` faults any other, by its name, and prints a note for each named one. `outside` is not in the file's hash, so adding an entry leaves the scores in date. The parts that already stood outside when the boundary came in (2026-12-25) were named by a script, and nobody has looked at them since.
+**The boundary** (`pipeline/lib/towers/boundary.ts`). A building stands in its own space: its lots and its mapped footprint as one region (`spaceOf`). The footprint's own courts are filled. A hole in the lots is not: a common lot can run round a row of houses, and their lots are not this building's. A part, which is every solid of one name, may pass it by 2 m, for bays, cornices and overhangs. One that has to stand further out, mostly because the map is wrong, is named in the file's `outside` with why, and may go up to 8 m. `try`, `score` and the build measure the 8 m alike, along edges too, and all allow 0.12 m over, since the build measures the shape rounded to the map's grid (`pastFallback`). `try` faults any other, by its name, and prints a note for each named one. `outside` is not in the file's hash, so adding an entry leaves the scores in date. The parts that already stood outside when the boundary came in (2026-12-25) were named by a script, and nobody has looked at them since.
 
-**Past the footprint** is measured too, from the footprint with its enclosed courts filled (`pastFootprint` and `filled`, `check.ts`), but limits nothing: `check` prints it as a note, and the file keeps it as `pastFootprintM`. A roof over a light court is inside the building, although the mapped outline leaves the court out. So is a court ringed by parts of the footprint that only touch. A yard that is open on one side is not filled. `support` is stricter: it still asks for points by a wall that stands in a court.
+**Past the footprint** is measured too, from the footprint with its enclosed courts filled (`pastFootprint` and `filled`, `check.ts`), but limits nothing: `try` prints it as a note, and the file keeps it as `pastFootprintM`. A roof over a light court is inside the building, although the mapped outline leaves the court out. So is a court ringed by parts of the footprint that only touch. A yard that is open on one side is not filled. `support` is stricter: it still asks for points by a wall that stands in a court.
 
-**Nothing refuses a roof over a court that is open to the sky.** The boundary does not see it, the errors leave out points under 4 m, and `support` looks only at walls. `check` prints a note for each court that the shape covers further than 0.5 m from its walls: the area, the furthest reach and where. Look at the points there (`look <lot> roof`) and draw the roof only when they show one.
-
-**Hashes.** The scores hold three: of the shape file without its scores, of today's meshes, and of what decides the points (the survey, the footprint, the ground, the neighbours and `SCORE_RULES`). When one differs, the scores are old and `solids` stops, naming the file and the command to run. `npm run pipeline -- towers score --stale` scores every such file again. The hashes do not see the code: raise `SCORE_RULES` when a change to it can change a score, and every file is then old.
+**Nothing refuses a roof over a court that is open to the sky.** The boundary does not see it, the errors leave out points under 4 m, and `support` looks only at walls. `try` prints a note for each court that the shape covers further than 0.5 m from its walls: the area, the furthest reach and where. Look at the points there (`look <id> roof`) and draw the roof only when they show one.
 
 **`accepted`** says who accepted a landmark and when. It is the owner's to give. Such a file skips the contest and the `support` check, and nothing else: it still needs scores in date and has to be within every limit. The key is part of the file's hash, so score again after adding it.
 
-## What `check` covers
+## The scores
 
-`towers check` exits 1 on a `FAULT` and names the place in the file's frame and the solids there. It asks what the tests ask of a committed file, by the same code (`solidFaults` in `pipeline/lib/towers/check.ts`, `cleaningFaults` and `pieceFaults` in `faults.ts`), so a new limit goes there and not into a test.
+`score` keeps in the file, all measured on the same points:
+
+- `today`, `model`: the wall and the roof error in metres, and the triangles. `points` is how many points there were.
+- `pastFootprintM`: the furthest the shape passes the mapped footprint, at a corner or anywhere along an edge (to 1 cm); a court the footprint encloses counts as inside it. Also written to the file's own key. When the shape passes its lots and footprint together by over 8 m, nothing is written.
+- `pastSupportM`: whether points stand by the walls that are over 1 m past the footprint and over 4 m up. Each metre of such a wall is taken at the 10 m of height where the points are nearest, or at its top edge when points draw an edge within 1 m of it, as on glass. The mean distance to a point is averaged over the walls, and an invented one near the tower's own height mostly reads over 1. Here every point counts, unlike in the errors: those on a neighbour's ground, and those the survey calls noise. But a point has to stand by a step in the heights, so a neighbour's flat roof bears out no wall drawn through its block. A blind wall against a taller neighbour has no such step. It is taken at its top edge when the neighbour's wall goes on up from there for 10 m, and points of a roof at the edge's height run from the footprint out to it without a gap over 0.35 m, over no more than 1.5 m, whoever that ground is mapped to: further out the roof may be a neighbour's. An invented wall beside real edges can still pass, and a low one, no higher than what stands there, often does: look at the pictures. Null when no wall stands so far out.
+- `pastSilentShare`: the share of those walls, 0 to 1, with no point within 1 m. It decides nothing. High with a low `pastSupportM`, the walls are right where they were seen, mostly near the top, and the LiDAR says nothing of the rest: look at the photos.
+- `hashes`: of the shape file, of today's meshes and of what decides the points (the survey, the building's ground and shift, the footprint, the neighbours and `SCORE_RULES`). When one no longer matches, the scores are old and `solids` stops, naming the file: `scripts/assay score --stale` finds and scores those files. The hashes do not see the code, so raise `SCORE_RULES` in `pipeline/lib/towers/scores.ts` when a change to it can change a score: the mesh a file makes (`solids.ts`, `join.ts`), the point set or a measure (`rust/measure`, `pastFootprint` in `check.ts`). `towers-scores.test.ts` and `rust/measure/tests/measures.rs` hold both on made shapes, and fail when it was forgotten.
+
+A building with eaves under 4 m has no wall error, since lower points are not counted: `wallM` is null for both shapes, and the roofs alone decide. A roof error that no point measures is not written, and neither are the scores of a file that changed while it was measured. Of several towers, each that fails is named, the rest go on, and the command exits 1.
+
+The filter that drops stray points also drops real points on a wall in a narrow court, where few beams reach. It drops them for every shape alike, so the contest is fair, but such a wall can be right and read as silent.
+
+**What the text of `score` says besides.** The errors are the mean distance in metres from the points to the shape, each point's capped at 5 m. `no points` means that nothing measured it: it is not a good score. `surface >1.5 m from points`, when it is high for a model, is a wall or roof made up, or a blind wall against a neighbour. `area err` is the cells where the LiDAR's plan and the shape's disagree, averaged over height. It never reaches zero, since the LiDAR's plan holds the points' scatter and the street's clutter, and it marks down a shape that shows open floors. It decides nothing: do not swell the walls to chase it. `outside` is the shape's mean plan area on a neighbour's ground, where points do not count.
+
+## What a check covers
+
+`scripts/assay try` checks the shape before it measures anything. It exits 1 on a `FAULT` and names the place in the file's frame and the solids there. It asks what the tests ask of a committed file, by the same code (`solidFaults` in `pipeline/lib/towers/check.ts`, `cleaningFaults` and `pieceFaults` in `faults.ts`), so a new limit goes there and not into a test.
 
 - **Each solid**: closed, outlines that do not cross themselves, no twisted slope, and over 0.01 m³. A smaller one is a sliver: make it part of the solid beside it. Until every solid passes, nothing is joined and the checks below do not run.
 - **The clean-up**: it may not move the surface, move a corner off it, turn a face or lay one face over another (`cleaning adds 2.17 m2 to the face at …`). This happens where two solids nearly meet, a millimetre apart or at a slight angle. Put both on the same number, or at least 0.1 m apart.
@@ -49,13 +63,17 @@ The model is drawn when it is closer than today's shape on the walls and on the 
 
 Of each kind it writes four faults and how many more there are; the number on the last line counts them all.
 
-Four things are left to the tests: the scores, how much of the outline the z12 and z13 grids keep, and a mesh over 1.25 times the fewest triangles its faces need, which `check` only notes from 1.05. `check` does not fault `pastFootprintM`: it prints what it measures beside what the file says, and `score` writes it. The tests hold the two to 0.05 m. `check` does not look at `support` either; the last line of `score` does. Most buildings take 2 to 3 seconds, the most detailed about 7.
+Four things are left to the tests: the scores, how much of the outline the z12 and z13 grids keep, and a mesh over 1.25 times the fewest triangles its faces need, which `try` only notes from 1.05. `try` does not fault `pastFootprintM`: it prints what it measures beside what the file says, and `score` writes it. The tests hold the two to 0.05 m. `try` does not look at `support` either; the last line of `score` does. The check of most files takes under 0.2 seconds, and of the slowest, the transit centre (`4d399567`), about 22.
 
 ## The clean-up and the cut
 
-`shapeMesh` joins the file's solids into one closed mesh, with no hidden faces inside. It then lays each flat face out anew, within 5 mm, so that the corners the join left on it are gone. How many triangles are left depends a little on the order of the solids: 0241018 has 24,978 in its file's order and 24,978 to 26,238 in twelve others. The file's order is fixed, so its mesh is the same each time; near the limit, moving a solid in the list can go over it, and `check` says so. A file with `"join": false` (only an accepted landmark on one lot) is drawn as its solids stand.
+`shapeMesh` joins the file's solids into one closed mesh, with no hidden faces inside. It then lays each flat face out anew, within 5 mm, so that the corners the join left on it are gone. How many triangles are left depends a little on the order of the solids: 0241018 has 24,978 in its file's order and 24,978 to 26,238 in twelve others. The file's order is fixed, so its mesh is the same each time; near the limit, moving a solid in the list can go over it, and `try` says so. A file with `"join": false` (only an accepted landmark on one lot) is drawn as its solids stand.
 
 The map colours, hides and picks by lot, so a shape on several lots is cut into one closed piece a lot, along the lines between them. Ground outside every lot goes to the nearest. Each piece is rounded to the z15 grid (about 0.12 m, heights to 0.1 m). Triangles that rounding flattens or turns over are taken into their neighbours. The normals are those of the shape before rounding, so a narrow wall keeps its light.
+
+`modelBuilding` checks first, and today's shape stays on every lot when one fails. The reasons, in order: `curved` (over 253 curved walls), `score`, `triangles`, `past` (over 8 m past its lots and footprint), `support` (`pastSupportM` over 1), `open`, `cut`, and `sum` (the pieces' volumes miss the whole's by over 0.1%; a part lost to rounding under that is in `leftOut`). An accepted landmark skips `score` and `support`. V43 fails the build on every reason but those two.
+
+A wall or band keeps the direction it was drawn with, and so its light, whatever rounding does to its corners. Relief shallower than a grid step may still lose its depth, and a strip under one wide may lie at a slant. A curved wall is blended piece by piece, so a cut through one would show as a crease; none of the files has that.
 
 ## One shape at every zoom
 
@@ -67,22 +85,22 @@ The same shape is in the tiles of zooms 12 to 15, and the z15 tile is drawn at e
 
 | limit                           | where                                        | past it                                                             |
 | ------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- |
-| 25,000 triangles a shape        | `TOWERS.triangles`, once cleaned             | `check` faults; today's shape is drawn                              |
-| 253 curved walls a shape        | `MOST_CURVED_WALLS`, `pieces.ts`             | `check` faults; today's shape is drawn                              |
-| 2 m past its lots and footprint | `TOWERS.boundaryM`                           | `check` faults, unless the file's `outside` names the part          |
-| 8 m past them for a named part  | `TOWERS.pastFootprintM`                      | `check` faults and `score` writes nothing, so `solids` stops        |
+| 25,000 triangles a shape        | `TOWERS.triangles`, once cleaned             | `try` faults; today's shape is drawn                                |
+| 253 curved walls a shape        | `MOST_CURVED_WALLS`, `pieces.ts`             | `try` faults; today's shape is drawn                                |
+| 2 m past its lots and footprint | `TOWERS.boundaryM`                           | `try` faults, unless the file's `outside` names the part            |
+| 8 m past them for a named part  | `TOWERS.pastFootprintM`                      | `try` faults and `score` writes nothing, so `solids` stops          |
 | 65,536 vertices a tile part     | `MAX_PART_VERTICES`, `mesh-tile.ts`          | the next lot starts a new part; a lot alone over it is still stored |
 | 12 MiB a stored tile            | `meshTileMaxBytes`, `pipeline/config/map.ts` | V43 fails the build                                                 |
 
-V43 also holds each piece to the 25,000, after the cut by lot has added faces. A shape near the limit on several lots can pass `check` and fail there.
+V43 also holds each piece to the 25,000, after the cut by lot has added faces. A shape near the limit on several lots can pass `try` and fail there.
 
 ## Adding or changing a tower
 
-1. `npm run pipeline -- towers list` gives the towers still to model, tallest first (60 m or more, or sliced by the boxes and 40 m or more), and `list <lot>` the buildings on a lot. Use the building id from here on, since a lot can hold two towers.
+1. `scripts/assay list` gives the towers still to model, tallest first (60 m or more, or sliced by the boxes and 40 m or more), and `list <lot>` the buildings on a lot. Use the building id from here on, since a lot can hold two towers.
 2. Read the building: `profile`, `photo`, `look`, then `walls` for the positions.
 3. `new <id>` writes a file to start from. To change a tower, edit its file. The format and the style are in [the README](../../pipeline/towers/README.md).
-4. Repeat `check`, `score <id> --dry-run` and `look` until the shape is right. Open the pictures.
-5. `score <id>`, last: any later edit makes the scores old. Its last line says `draws the model`, or `draws today's shape` and each reason the scores give.
+4. Repeat `try` until the shape is right. Open its `sheet.png`. The README says what each line asks for and what may be left standing.
+5. `score <id>`, last: any later edit makes the scores old. `--dry-run` prints the same and writes nothing. Its last line says `draws the model`, or `draws today's shape` and each reason the scores give.
 6. Run the tests: `npm run test:towers`, which checks every file here, and `npm run test:pipeline -- pipeline/test/towers`, the other tower tests.
 7. Commit the file, then run `npm run pipeline -- fronts`, then `npm run pipeline -- solids`. A building that a shape file draws or replaces has no house front, and `solids` stops while the locked fronts have a record of one. The shape files are in the solids code hash, and an uncommitted tree hashes differently ([lot-solids.md](lot-solids.md), "The gate, the content check and reuse"). `solids` prints a line for each file it does not draw.
 8. Commit `pipeline/sources.lock.json` with both entries. The mini fixture's fronts and solids name the shape files too: run `npm run pipeline -- fronts --fixture`, `npm run pipeline -- solids --fixture`, then `npm run pipeline -- fixture --update-golden`, and commit what changed (only hashes, unless the mini's own tower did). Run `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` and look on the map at each overlap marked `look`.
@@ -91,6 +109,11 @@ V43 also holds each piece to the 25,000, after the cut by lot has added faces. A
 11. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). The simulation has not, so `checks` runs nothing where its pass is recorded, and the verdicts stay as they are.
 
 Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their own (the README, "The landmarks"). `pipeline/test/towers-landmarks.test.ts` holds them.
+
+## The tests
+
+- `towers-files-1` to `towers-files-8` hold every committed file: its shape is clean, cuts by lot, and keeps its height and outline on the coarser grids of the z13 and z12 tiles. The eight share the files out so that they run side by side; the checks are in `tower-files.ts`. The first to start makes the city's tables in this worktree's `pipeline/.cache/towers/`, and the others wait at the lock beside them. `towers-scores` holds the scores to their hashes and triangles. `npm run test:towers` runs these.
+- `npm run test:pipeline` runs the rest: `towers-solids` (every solid of every file is closed and has size), `towers-far` (Sutro Tower's thin parts), `towers-landmarks`, `towers-join`, `towers-boundary`, `assayer-check` (the faults, one made shape each) and the other `assayer-*` tests of the tools.
 
 ## Known to be missing
 
@@ -127,4 +150,4 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 | 0269001 (`d0ab9cb6`) | 350 Bush Street    | walls           | its mapped ground takes in walls of the Russ Building                                                     |
 | 0204019              | One Maritime Plaza | walls and roofs | the trees on its podium count as building                                                                 |
 
-All 280 towers are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `towers list` still names.
+All 280 towers are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `scripts/assay list` still names.
