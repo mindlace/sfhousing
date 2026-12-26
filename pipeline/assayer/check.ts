@@ -17,9 +17,9 @@ import { endsTheRun } from '../lib/towers/draw.js';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
-import { toFrame, type ShapeFile } from '../lib/towers/shape.js';
+import { toFrame, type Point2, type ShapeFile } from '../lib/towers/shape.js';
 import type { TowerSite } from '../lib/towers/site.js';
-import { solidMeshes } from '../lib/towers/solids.js';
+import { solidMeshes, type LocalMesh, type NamedMesh } from '../lib/towers/solids.js';
 import { TOWERS } from '../solids-config.js';
 import { FAR_ZOOMS, higherOf, isCutShort, NO_TOPS, onFarGrid } from '../steps/mesh-tile-checks.js';
 import { gridCorners } from '../steps/towers-building.js';
@@ -30,6 +30,57 @@ const MOST_OVER_FEWEST = 1.05;
 /** Throws an error of the run on, a trap or memory running out: it is no fault of the shape. */
 function throwOfRun(error: unknown): void {
   if (endsTheRun(error)) throw error;
+}
+
+/** The least a frame is off by, in metres, to be told of. */
+const FRAME_OFF_M = 3;
+/** How much larger than the footprint a shape may be that is taken for one laid in the wrong place. */
+const LARGER_M = 4;
+
+/** x0, y0, x1, y1 of the places. */
+function boundsOf(places: Iterable<readonly number[]>): [number, number, number, number] {
+  const bounds: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of places) {
+    bounds[0] = Math.min(bounds[0], x);
+    bounds[1] = Math.min(bounds[1], y);
+    bounds[2] = Math.max(bounds[2], x);
+    bounds[3] = Math.max(bounds[3], y);
+  }
+  return bounds;
+}
+
+function* placesOf({ positions }: LocalMesh): Generator<number[]> {
+  for (let v = 0; v < positions.length; v += 3) yield [positions[v], positions[v + 1]];
+}
+
+/**
+ * Why the frame's origin is likely wrong: each part has half of its corners or more outside the
+ * space, and the whole shape would stand in it with its middle at the footprint's. Null otherwise.
+ */
+function originOff(
+  { frame }: ShapeFile,
+  mesh: LocalMesh,
+  solids: readonly NamedMesh[],
+  footprint: Point2[][],
+  space: Point2[][]
+): string | null {
+  const isOff = ({ mesh: part }: NamedMesh) =>
+    2 * pastRings(part, space).corners >= part.positions.length / 3;
+  if (!solids.every(isOff)) return null;
+  const [own, right] = [boundsOf(placesOf(mesh)), boundsOf(footprint.flat())];
+  if ([0, 1].some((k) => own[k + 2] - own[k] > right[k + 2] - right[k] + LARGER_M)) return null;
+  const [dx, dy] = [0, 1].map((k) => (right[k] + right[k + 2] - own[k] - own[k + 2]) / 2);
+  if (Math.hypot(dx, dy) < FRAME_OFF_M) return null;
+  const positions = mesh.positions.map((v, i) => v + [dx, dy, 0][i % 3]);
+  if (pastRings({ ...mesh, positions }, space).furthestM > 0.5) return null;
+  const turn = (frame.angle * Math.PI) / 180;
+  const east = frame.origin[0] + dx * Math.cos(turn) - dy * Math.sin(turn);
+  const north = frame.origin[1] + dx * Math.sin(turn) + dy * Math.cos(turn);
+  return (
+    `the frame's origin is likely wrong: every part is off by about ${Math.hypot(dx, dy).toFixed(1)} m ` +
+    `the same way. With the origin [${east.toFixed(2)}, ${north.toFixed(2)}] the shape would stand ` +
+    'at the middle of the footprint: change it before any part'
+  );
 }
 
 /**
@@ -110,6 +161,8 @@ export async function checkShape(
     }
     const space = spaceOf(site, file.frame);
     const past = boundaryFindings(file, solidMeshes(shape), space);
+    const off = past.faults.length && originOff(file, mesh, solidMeshes(shape), inFrame, space);
+    if (off) faults.unshift(oneFault(off));
     faults.push(...past.faults);
     // a wall may be past the 8 m between two corners that are not
     const beyond = past.faults.length ? null : pastFallback(mesh, space);

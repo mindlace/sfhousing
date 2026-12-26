@@ -156,6 +156,10 @@ fn a_try_of_a_corner_outside_tells_the_fault_first_and_draws_the_points() {
         &out,
         "nothing is measured: a fault left no finished pieces, and the sheet shows the points alone",
     );
+    line_of(
+        &out,
+        "to see the shape as the file has it: scripts/assay look made slices",
+    );
     picture(&place.at(WORK).join("sheet.png"));
 }
 
@@ -170,6 +174,14 @@ fn a_file_cut_off_in_the_middle_is_a_fault_and_the_whole_one_is_not() {
     assert!(out.contains("L1_made.json"), "{out}");
     fs::write(place.at(FILE), whole).unwrap();
     assert_eq!(server.done("try made").0, 0);
+    // and one with a frame that breaks the form: no picture can be made of it
+    let mut broken = shape(&[BOX]);
+    broken["isBroken"] = json!(true);
+    place.write_shape(NAME, broken);
+    let (code, out, _) = server.done("try made");
+    assert_eq!(code, 1, "{out}");
+    line_of(&out, "nothing is measured: ");
+    assert!(!out.contains("scripts/assay look"), "{out}");
 }
 
 #[test]
@@ -202,7 +214,7 @@ fn a_building_with_no_points_is_checked_all_the_same() {
         "score bare",
     ] {
         let (code, _, err) = server.done(words);
-        assert_eq!(code, 1, "{words}: {err}");
+        assert_eq!(code, 2, "{words}: {err}");
         assert!(err.contains("no survey evidence (LiDAR)"), "{words}: {err}");
     }
     place.write_shape("L1_bare", shape(&[BOX]));
@@ -361,6 +373,7 @@ fn a_score_is_written_and_a_dry_run_is_not() {
         "{out}"
     );
     assert_eq!(read(), before);
+    assert!(!out.contains("a LiDAR top of 0.0"), "{out}");
     // one line, as of several
     let (_, out, _) = server.done("score made --short");
     assert_eq!(out.lines().count(), 1, "{out}");
@@ -505,6 +518,8 @@ fn profile_and_walls_are_told_and_a_doubted_shift_with_them() {
         out.contains("x =   10.0") || out.contains("x =   -10.0"),
         "{out}"
     );
+    // nothing of the box is narrow or small
+    assert!(!out.contains("left out"), "{out}");
 }
 
 #[test]
@@ -516,12 +531,7 @@ fn a_photo_is_drawn_and_a_year_without_one_is_said() {
         server.done("photo made --year 2024"),
         (1, said.into(), String::new())
     );
-    let mut tile = Vec::new();
-    let mut encoder = png::Encoder::new(&mut tile, 2, 2);
-    encoder.set_color(png::ColorType::Rgb);
-    let mut writer = encoder.write_header().unwrap();
-    writer.write_image_data(&[200; 12]).unwrap();
-    writer.finish().unwrap();
+    let tile = grey_tile();
     place
         .web
         .files
@@ -563,8 +573,102 @@ fn a_photo_that_is_no_image_is_an_error() {
         .unwrap()
         .insert("tile.sf.gov".into(), page);
     let (code, _, err) = server.done("photo made");
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     assert!(err.contains("not an image: try again later"), "{err}");
+}
+
+/// A photo's tile of one colour, 2 pixels on a side.
+fn grey_tile() -> Vec<u8> {
+    let mut tile = Vec::new();
+    let mut encoder = png::Encoder::new(&mut tile, 2, 2);
+    encoder.set_color(png::ColorType::Rgb);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&[200; 12]).unwrap();
+    writer.finish().unwrap();
+    tile
+}
+
+#[test]
+fn a_photo_is_told_though_another_year_fails_and_so_is_what_it_lacks() {
+    let (place, server) = place();
+    place.write_shape(NAME, shape(&[BOX]));
+    let page = b"<html>try later</html>".to_vec();
+    let serve = |files: &[(&str, Vec<u8>)]| {
+        let files = files
+            .iter()
+            .map(|(at, file)| ((*at).to_owned(), file.clone()));
+        *place.web.files.lock().unwrap() = files.collect();
+    };
+    serve(&[("/p2023_rgb8cm/19/", grey_tile()), ("/p2025_rgb8cm/", page)]);
+    let (code, out, err) = server.done("photo made --year 2025 2023 --margin 60");
+    assert_eq!(code, 2, "{out}{err}");
+    assert!(out.starts_with("photo-2023: "), "{out}");
+    assert!(err.starts_with("no photo of 2025: "), "{err}");
+    // the City has one column of tiles and not the others
+    let first = place.web.asked.lock().unwrap()[0].clone();
+    let column = first.rsplit('/').nth(1).unwrap().to_owned();
+    serve(&[(&format!("/p2021_rgb8cm/19/{column}/"), grey_tile())]);
+    let (code, out, _) = server.done("photo made --year 2021 --margin 60");
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("  the City has no 2021 photo of "), "{out}");
+    assert!(out.contains("white in the picture"), "{out}");
+}
+
+#[test]
+fn a_photo_is_fetched_without_a_slot() {
+    let place = Place::new(1);
+    write_survey(&place);
+    let server = place.server("a");
+    let gate = Gate(place.at("gate"));
+    let marks = place.at("marks");
+    let mut held = shape(&[BOX]);
+    held["hold"] = gate.0.to_str().into();
+    held["mark"] = marks.to_str().into();
+    place.write_shape(NAME, held);
+    // the one slot there is
+    let mut held = server.asked("try made");
+    wait_until(|| lines(&marks).len() == 1);
+    let photo = [("/p2023_rgb8cm/19/".to_owned(), grey_tile())];
+    place.web.files.lock().unwrap().extend(photo);
+    let mut photo = server.asked("photo made");
+    wait_until(|| place.at(WORK).join("tiles").is_dir());
+    assert!(!place.at(WORK).join("photo-2023.png").exists());
+    gate.open();
+    assert_eq!(last(&mut held).0, 0);
+    assert_eq!(last(&mut photo).0, 0);
+}
+
+#[test]
+fn a_shape_file_that_is_no_regular_file_is_refused_by_its_name() {
+    let (place, server) = place();
+    let made = std::process::Command::new("mkfifo")
+        .arg(place.at(FILE))
+        .status();
+    assert!(made.unwrap().success());
+    for words in ["try made", "look made slices", "score made", "photo made"] {
+        let (code, _, err) = server.done(words);
+        assert_eq!(code, 2, "{words}: {err}");
+        assert!(
+            err.contains("L1_made.json: no shape file: it is no regular file"),
+            "{err}"
+        );
+    }
+}
+
+#[test]
+fn a_replaced_building_that_is_not_there_does_not_hide_the_other_faults() {
+    let (place, server) = place();
+    let mut wrong = shape(&[[-10.0, -10.0, 0.0, 15.0, 10.0, 50.0]]);
+    wrong["replaces"] = json!([{ "bid": "gone", "why": "one building" }]);
+    place.write_shape(NAME, wrong);
+    let (code, out, err) = server.done("try made");
+    assert_eq!((code, err.as_str()), (1, ""), "{out}");
+    line_of(&out, "  FAULT made replaces gone");
+    line_of(&out, "  FAULT a box stands 5.00 m past");
+    line_of(
+        &out,
+        "nothing is measured before `replaces` names buildings that are there",
+    );
 }
 
 #[test]

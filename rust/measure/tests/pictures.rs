@@ -8,7 +8,7 @@ use std::ops::Range;
 use scenes::{BOX, ground, points_on, site, surveyed, triangles};
 use sfh_measure::{
     BOUNDARY_COLOUR, Cloud, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, SideOffsets, Site, Triangle,
-    WallsAndRoofs, differences, picture_heights, roof, round_the_building, sheet, sides, slices,
+    WallsAndRoofs, patches, picture_heights, roof, round_the_building, sheet, sides, slices,
 };
 
 fn cloud(site: &Site) -> Cloud {
@@ -34,7 +34,7 @@ fn offsets(scene: &Scene) -> Option<SideOffsets> {
 /// Every picture there is, by its name.
 fn all(scene: &Scene) -> Vec<(&'static str, Picture)> {
     let found = match scene.shapes.last() {
-        Some((_, model)) => differences(scene.cloud, model, 1.0, 4.0),
+        Some((_, model)) => patches(scene.cloud, scene.site, model),
         None => vec![],
     };
     vec![

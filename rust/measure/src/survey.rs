@@ -53,6 +53,7 @@ pub enum Question {
 /// cells that hold a point themselves, and filled, where an empty cell has the height of a point
 /// within 1 m. `cutOffShare` is the share of the filled plan's outline that lies at the end of what is
 /// looked at with no point past it to show that the building ends there: such an edge is no wall.
+/// Neither plan has the parts under 2 m wide; `narrowLeftOut` is their square metres.
 pub fn answer(cloud: &Cloud, question: &Question) -> Result<Value, BadQuestion> {
     match question {
         Question::Near {
@@ -269,6 +270,7 @@ fn section(cloud: &Cloud, z: f64, half: f64) -> Result<Value, BadQuestion> {
         "onNeighbours": on_neighbours,
         "withPoints": plan_told(cloud, &seen),
         "filled": plan_told(cloud, &filled),
+        "narrowLeftOut": rounded(cloud.narrow_m2(z), 1),
         // both of the filled plan; of one with no cells they are no numbers, and null
         "shareWithPoints": rounded(share, 2),
         "cutOffShare": rounded(cloud.cut_off_share(&filled, &tops, z), 2),

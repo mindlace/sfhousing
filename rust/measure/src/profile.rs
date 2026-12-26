@@ -291,6 +291,26 @@ fn plans(out: &mut String, cloud: &Cloud, footprint_m2: f64, step_m: f64) {
     }
 }
 
+/// The parts under 2 m wide that no plan of a profile has, by the profile's heights: nothing where
+/// there are none.
+pub fn narrow_text(cloud: &Cloud, step_m: f64) -> String {
+    let heights = Bins::over(1.5, cloud.top + 2.0, step_m);
+    let heights = (0..heights.edges).map(|k| heights.edge(k));
+    let narrow = heights.map(|z| (z, cloud.narrow_m2(z)));
+    let told: Vec<String> = narrow
+        .filter(|(_, area)| *area > 0.0)
+        .map(|(z, area)| format!("{z:.1} m ({area:.0} m2)"))
+        .collect();
+    if told.is_empty() {
+        return String::new();
+    }
+    format!(
+        "  parts under 2 m wide, a wall, a fin or a rail, are in no area above; what reaches z of \
+         them: {}\n",
+        told.join(", ")
+    )
+}
+
 fn ground_m2(cells: usize) -> f64 {
     cells as f64 * CELL_M * CELL_M
 }
@@ -552,8 +572,7 @@ pub fn walls_text(cloud: &Cloud, asked: &WallsAsked) -> Result<String, BadQuesti
     has_points(cloud)?;
     let middle = (z0 + z1) / 2.0;
     let plan = cloud.plan(middle);
-    let (outer, inner) = (plan.grown(5), plan.shrunk(9));
-    let is_by_edge = |cell: usize| outer.cells[cell] && !inner.cells[cell];
+    let is_by_edge = by_edge(&plan);
     let frame = turned(turn_deg);
     let (across_x, across_y): (Vec<f64>, Vec<f64>) = cloud
         .points
@@ -561,9 +580,7 @@ pub fn walls_text(cloud: &Cloud, asked: &WallsAsked) -> Result<String, BadQuesti
         .iter()
         .enumerate()
         .filter(|(i, at)| {
-            cloud.counted(*i)
-                && cloud.on_wall[*i]
-                && (z0..=z1).contains(&at[2])
+            is_in_band(cloud, asked, *i, at)
                 && (all || is_by_edge(cloud.grid.index([at[0], at[1]])))
         })
         .map(|(_, [x, y, _])| frame.to_local([*x, *y]).into())
@@ -625,6 +642,76 @@ pub fn walls_text(cloud: &Cloud, asked: &WallsAsked) -> Result<String, BadQuesti
         }
     }
     Ok(out)
+}
+
+/// Whether a cell is by a plan's edge: 1.25 m out to 2.25 m in.
+fn by_edge(plan: &Mask) -> impl Fn(usize) -> bool {
+    let (outer, inner) = (plan.grown(5), plan.shrunk(9));
+    move |cell| outer.cells[cell] && !inner.cells[cell]
+}
+
+/// Whether the point is on a wall of the building between the two heights.
+fn is_in_band(cloud: &Cloud, asked: &WallsAsked, i: usize, at: &[f64; 3]) -> bool {
+    cloud.counted(i) && cloud.on_wall[i] && (asked.z0..=asked.z1).contains(&at[2])
+}
+
+/// What `walls_text` leaves out, a line each: nothing where it left out nothing.
+pub fn walls_left_out(cloud: &Cloud, asked: &WallsAsked) -> String {
+    let mut out = String::new();
+    let middle = (asked.z0 + asked.z1) / 2.0;
+    let plan = cloud.plan(middle);
+    let is_by_edge = by_edge(&plan);
+    let (mut in_band, mut by_plan) = (0, 0);
+    for (i, at) in cloud.points.xyz.iter().enumerate() {
+        if is_in_band(cloud, asked, i, at) {
+            in_band += 1;
+            by_plan += usize::from(is_by_edge(cloud.grid.index([at[0], at[1]])));
+        }
+    }
+    if !asked.all && by_plan == 0 && in_band > 0 {
+        line(
+            &mut out,
+            format_args!(
+                "no wall point is by the plan's edge, but {in_band} are between the two heights: \
+                 --all takes them"
+            ),
+        );
+    }
+    let at = general(middle);
+    let narrow = cloud.narrow_m2(middle);
+    if narrow > 0.0 {
+        let all = if asked.all {
+            ""
+        } else {
+            ": --all takes their points too"
+        };
+        line(
+            &mut out,
+            format_args!(
+                "left out of the plan: {narrow:.0} m2 of parts under 2 m wide that reach z {at}{all}"
+            ),
+        );
+    }
+    let outlines = cloud.grid.outline(&plan, asked.tolerance_m);
+    let areas = outlines.polygons().map(|one| one.area());
+    let small: Vec<f64> = areas.filter(|area| *area < LEAST_RING_M2).collect();
+    if !small.is_empty() {
+        line(
+            &mut out,
+            format_args!(
+                "not listed: {} under {LEAST_RING_M2:.0} m2, {:.0} m2 in all: ask section {at} \
+                 gives their corners",
+                counted(small.len(), "outline"),
+                small.iter().sum::<f64>()
+            ),
+        );
+    }
+    out
+}
+
+fn counted(count: usize, what: &str) -> String {
+    let more = if count == 1 { "" } else { "s" };
+    format!("{count} {what}{more}")
 }
 
 /// The ring's corners to 0.1 m, each once, from where it starts and the way round that is asked.

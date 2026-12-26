@@ -6,7 +6,10 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
+  truncateSync,
+  utimesSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,14 +19,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GRID_SIZE } from '../../src/lib/data/mesh-grid';
 import { startWorker, workerArgs, type Worker } from '../../scripts/assay-load';
 import { answer, type Ask, type Checked, type WorkerOptions } from '../assayer/asks';
-import { replacements } from '../assayer/buildings';
+import { readShape, replacements } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
 import type { Measured } from '../assayer/score-file';
 import { readFrames, writeFrame } from '../assayer/worker';
 import { openDuck, type Duck } from '../lib/duck';
 import { formatShapeFile, parseShapeFile, type Point2, type ShapeFile } from '../lib/towers/shape';
 import { siteOf, type TowerSite } from '../lib/towers/site';
-import { openCity } from '../steps/towers-building';
+import { openCity, smallFits } from '../steps/towers-building';
 import { MINI } from './helpers';
 
 /** Thrown in place of joining a shape, when set. */
@@ -404,6 +407,98 @@ describe('check', () => {
   });
 });
 
+describe('a shape file that is none', () => {
+  it('is refused by its name, and keeps nobody waiting', () => {
+    const towersDir = folder();
+    writeFileSync(join(towersDir, NAME), formatShapeFile(boxFile()));
+    execFileSync('mkfifo', [join(towersDir, '0000001_zz.json')]);
+    symlinkSync('/dev/zero', join(towersDir, '0000002_zero.json'));
+    writeFileSync(join(towersDir, '0000003_large.json'), '');
+    truncateSync(join(towersDir, '0000003_large.json'), 16_000_000);
+    const why = (name: string) => () => readShape(towersDir, name);
+    expect(why('0000001_zz.json')).toThrow('0000001_zz.json: no shape file: it is no regular file');
+    expect(why('0000002_zero.json')).toThrow('0000002_zero.json: no shape file: it is no regular');
+    expect(why('0000003_large.json')).toThrow('0000003_large.json: no shape file: it has 16 MB');
+    expect([...replacements(towersDir).keys()]).toEqual(['b14']);
+  });
+});
+
+describe('a shape that is off as a whole', () => {
+  const linesOf = async (file: ShapeFile): Promise<string[]> => {
+    const { answer: checked } = await answer(options, db, checkOf(folder(), file));
+    return (checked as Checked).lines;
+  };
+  const solids = [
+    { name: 'low', box: [-3, -3, 0, 3, 3, 10] as [number, number, number, number, number, number] },
+    {
+      name: 'high',
+      box: [-2, -2, 10, 2, 2, 20] as [number, number, number, number, number, number]
+    }
+  ];
+
+  it("is told that its frame's origin is likely wrong, and which would fit", async () => {
+    const [east, north] = site.origin;
+    const off = boxFile({
+      shape: { solids },
+      frame: { crs: 'EPSG:7131', origin: [east + 90, north - 40], angle: 12.3 }
+    });
+    const lines = await linesOf(off);
+    const [first] = lines.filter((line) => line.includes('FAULT'));
+    const said = /the frame's origin is likely wrong: .* origin \[([\d.]+), ([\d.]+)\]/.exec(first);
+    expect(said, lines.join('\n')).not.toBeNull();
+    const origin: Point2 = [Number(said![1]), Number(said![2])];
+    // it is the footprint's middle that the shape is laid on
+    expect(Math.hypot(origin[0] - east, origin[1] - north)).toBeLessThan(6);
+    const fits = await linesOf(boxFile({ shape: { solids }, frame: { ...off.frame, origin } }));
+    expect(fits.at(-1)).toBe('check: ok');
+  });
+
+  it('is not told so when one part is off, or none', async () => {
+    const [low, high] = solids;
+    const one = { ...high, box: [60, 60, 0, 64, 64, 20] as typeof high.box };
+    for (const parts of [solids, [low, one]])
+      expect((await linesOf(boxFile({ shape: { solids: parts } }))).join('\n')).not.toMatch(
+        /origin/
+      );
+  });
+});
+
+it('checks the rest of a shape that replaces a building which is not there', async () => {
+  const wide = boxFile({
+    replaces: [{ bid: 'gone' }],
+    shape: { solids: [{ name: 'box', box: [-3, -3, 0, 40, 3, 20] }] }
+  });
+  const { answer: given } = await answer(options, db, checkOf(folder(), wide));
+  const { ok, lines } = given as Checked;
+  expect(ok).toBe(false);
+  const faults = lines.filter((line) => line.includes('FAULT')).join('\n');
+  expect(faults).toMatch(/`replaces` names gone, and the data has no building of that id/);
+  expect(faults).toMatch(/box: \d+ corner\(s\) outside the building's space/);
+});
+
+it('keeps the roof fits it draws today from in use, and makes them again when they went', async () => {
+  const cityDir = folder();
+  const fits = (await smallFits(options, cityDir))!;
+  const ask: Ask = {
+    kind: 'meshes',
+    name: null,
+    text: null,
+    bid: 'b14',
+    frame: { crs: 'EPSG:7131', origin: site.origin, angle: 0 },
+    want: ['today']
+  };
+  const today = async () =>
+    (await answer({ ...options, cityDir, roofFitsFile: fits }, db, ask)).data;
+  const first = await today();
+  const old = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  utimesSync(fits, old, old);
+  expect(await today()).toEqual(first);
+  expect(statSync(fits).mtimeMs).toBeGreaterThan(old.getTime() + 1000);
+  rmSync(fits);
+  expect(await today()).toEqual(first);
+  expect(existsSync(fits)).toBe(true);
+});
+
 describe('what else replaces a building', () => {
   it('reads a file again only when its size or time moved, and keeps no shape', () => {
     const towersDir = folder();
@@ -453,7 +548,7 @@ describe('the other asks', () => {
         ...{ kind: 'meshes', name: null, text: null, bid: 'b14', frame },
         want: ['model']
       })
-    ).rejects.toMatchObject({ code: 2, message: 'b14 has no shape file: run towers new' });
+    ).rejects.toMatchObject({ code: 2, message: 'b14 has no shape file: run scripts/assay new' });
   });
 
   it('writes a new file from what the points say, and never over one', async () => {

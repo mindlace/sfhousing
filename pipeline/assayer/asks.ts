@@ -12,7 +12,7 @@ import {
   type RawFiles,
   type TowerSite
 } from '../lib/towers/site.js';
-import { buildingsAt, gridCorners } from '../steps/towers-building.js';
+import { buildingsAt, gridCorners, smallFits } from '../steps/towers-building.js';
 import {
   alsoDrawn,
   begunShapes,
@@ -43,6 +43,8 @@ export interface WorkerOptions extends RawFiles {
   /** The process that a worker ends with; without it, the one that started the worker. */
   startedBy?: number;
 }
+
+const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 
 type AskOf<Kind extends Ask['kind']> = Extract<Ask, { kind: Kind }>;
 
@@ -112,6 +114,16 @@ function unreadable({ message, cause }: Error): string[] {
   return [where, ...problems.map((problem) => `  FAULT ${problem.trim()}`)];
 }
 
+/** Those of the ids that the data has a building of. */
+async function buildingsOf(db: Duck, bids: readonly string[]): Promise<string[]> {
+  if (!bids.length) return [];
+  const rows = await db.all<{ bid: string }>(
+    `SELECT bid FROM buildings WHERE bid IN (${bids.map(q).join()})`
+  );
+  const known = new Set(rows.map((row) => row.bid));
+  return bids.filter((bid) => known.has(bid));
+}
+
 async function check(
   db: Duck,
   { towersDir, name, text }: AskOf<'check'>
@@ -126,8 +138,18 @@ async function check(
   const bid = bidOf(name);
   // as it is asked about, whatever the folder has
   const files = new Map(replacements(towersDir)).set(bid, file);
-  const place = await siteOf(db, bid, replacedBy(file));
-  const { ok, lines, pieces } = await checkShape(db, file, place, alsoDrawn(files, bid));
+  // one that is not there leaves the rest of the shape to be checked
+  const there = await buildingsOf(db, replacedBy(file));
+  const lost = replacedBy(file).filter((replaced) => !there.includes(replaced));
+  const place = await siteOf(db, bid, there);
+  const { ok, lines, pieces } = await checkShape(db, file, place, [
+    ...lost.map(
+      (replaced) =>
+        `\`replaces\` names ${replaced}, and the data has no building of that id: ` +
+        'scripts/assay list <lot> gives the ids on a lot'
+    ),
+    ...alsoDrawn(files, bid)
+  ]);
   const data = bytesOf(pieces ?? new Float64Array());
   const triangles = data.length / 8 / 9;
   return { answer: { ok, lines, frame: file.frame, replaces: replacedBy(file), triangles }, data };
@@ -146,7 +168,7 @@ async function meshes(
   const made: Float64Array[] = [];
   for (const which of want)
     if (which === 'model') {
-      if (!file) throw new Refused(`${bid} has no shape file: run towers new`, 2);
+      if (!file) throw new Refused(`${bid} has no shape file: run scripts/assay new`, 2);
       made.push(cornersOf(await shapeMesh(file)));
     } else {
       const replaced = replacedBy(file);
@@ -239,6 +261,14 @@ async function list(
   return { answer: { lines: await linesToModel(o, db, files, json), notes } };
 }
 
+/**
+ * The options with the kept roof fits as they are now: used again, so that they are not taken away
+ * as old while this worker lives, and made again when they were.
+ */
+async function withFits(o: WorkerOptions): Promise<WorkerOptions> {
+  return o.roofFitsFile ? { ...o, roofFitsFile: await smallFits(o, o.cityDir) } : o;
+}
+
 /** Answers one ask from the city's tables; throws `Refused` when it is asked wrongly. */
 export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answered<unknown>> {
   switch (ask.kind) {
@@ -249,14 +279,14 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
     case 'check':
       return check(db, ask);
     case 'meshes':
-      return meshes(o, db, ask);
+      return meshes(ask.want.includes('today') ? await withFits(o) : o, db, ask);
     case 'score-hold':
-      return scoreHold(o, db, ask);
+      return scoreHold(await withFits(o), db, ask);
     case 'score-write':
-      return scoreWrite(o, db, ask);
+      return scoreWrite(await withFits(o), db, ask);
     case 'new':
       return newShape(db, ask);
     case 'list':
-      return list(o, db, ask);
+      return list(await withFits(o), db, ask);
   }
 }

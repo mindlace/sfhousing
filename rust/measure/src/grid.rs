@@ -114,6 +114,15 @@ impl Mask {
         self.cells.iter().filter(|cell| **cell).count()
     }
 
+    /// Its cells that the other lacks.
+    pub fn without(&self, other: &Mask) -> Mask {
+        let pairs = self.cells.iter().zip(&other.cells);
+        Mask {
+            cells: pairs.map(|(own, other)| *own && !*other).collect(),
+            ..*self
+        }
+    }
+
     /// The cells that are in both.
     pub fn and(&self, other: &Mask) -> Mask {
         let pairs = self.cells.iter().zip(&other.cells);

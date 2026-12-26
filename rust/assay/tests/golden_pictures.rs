@@ -37,11 +37,11 @@ struct WithLots {
 /// The pictures of one model, each written under `name`, with the time and size of each.
 fn draw(folder: &Path, name: &str, scene: &Scene) {
     let (_, model) = scene.shapes.last().unwrap();
-    let tried = try_report(scene.cloud, model);
+    let tried = try_report(scene.cloud, scene.site, model, false);
     let heights = picture_heights(scene.cloud);
     let pictures: [(&str, &dyn Fn() -> Picture); 5] = [
         ("sheet", &|| {
-            sheet(scene, &tried.differences, Some(&tried.offsets))
+            sheet(scene, &tried.patches, Some(&tried.offsets))
         }),
         ("slices", &|| slices(scene, &heights, 1.0)),
         ("sides", &|| sides(scene)),

@@ -15,6 +15,7 @@ mod ground;
 mod mesh;
 mod nearest;
 mod outline;
+mod patches;
 mod points;
 mod profile;
 mod question;
@@ -28,7 +29,7 @@ pub use cloud::{
     CLOSE_M, Cloud, OPEN_M, OUTLINE_REACH_M, STRAY_HEIGHT_SCALE, STRAY_LEAST_POINTS,
     STRAY_RADIUS_M, WALL_BELOW_TOP_M, WALL_WINDOW, not_stray,
 };
-pub use differences::{Difference, OnNeighbour, differences, on_neighbours};
+pub use differences::{Difference, differences};
 pub use draw::{
     BOUNDARY_COLOUR, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, over_photo, picture_heights, roof,
     round_the_building, sheet, sides, slices,
@@ -46,16 +47,16 @@ pub use mesh::{
     MESH_REACH_M, MeshFault, SECTION_NUDGE_M, Triangle, cut_to, height_map, plan_outline,
     read_mesh, section, section_mask,
 };
+pub use patches::{AGREE_M, LEAST_PATCH_M2, NARROW_APART_M, Patch, PatchKind, patches};
 pub use points::Points;
 pub use profile::{
     ANGLE_BIN_M, ANGLE_POINTS, ANGLE_SEARCH_DEG, ANGLE_STEP_DEG, Draft, LEAST_RING_M2,
     LINE_APART_M, LINE_BIN_M, LINE_HALF_WIDTH_M, MOST_LINES, RUN_GAP_M, RUN_LEAST_M, WallLine,
-    WallsAsked, best_angle, draft, longest_side_angle, profile_text, wall_lines, walls_text,
+    WallsAsked, best_angle, draft, longest_side_angle, narrow_text, profile_text, wall_lines,
+    walls_left_out, walls_text,
 };
 pub use question::BadQuestion;
-pub use report::{
-    LEAST_PATCH_M2, MOST_PATCHES, Measured, Tried, Version, Versions, score_report, try_report,
-};
+pub use report::{MOST_PATCHES, Measured, Tried, Version, Versions, score_report, try_report};
 pub use site::{BOUNDARY_M, LotInMap, Neighbour, NeighbourInMap, Site, SiteInMap};
 pub use support::{
     BRINK_DROP_M, PAST_BAND_M, PAST_CELL_M, PAST_LEAST_M, PAST_LEAST_SAMPLES, RISE_STEP_M,

@@ -1,6 +1,16 @@
 // Which building is meant and which have a shape file, what is still to model, and a new file to
 // start from.
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { join } from 'node:path';
 import type { Duck } from '../lib/duck.js';
 import {
@@ -74,8 +84,28 @@ export async function towersToModel(
     .map((r) => ({ bid: r.bid, lots: r.lots ?? [], heightM: r.height_m, areaM2: r.m2 }));
 }
 
-export const readShape = (dir: string, name: string): ShapeFile =>
-  parseShapeFile(readFileSync(join(dir, name), 'utf8'), name);
+/**
+ * A shape file has to be under this; the largest there is has 0.31 MB. The server holds the files it
+ * reads to the same (`MOST_BYTES` in rust/assay/src/shape_file.rs).
+ */
+const MOST_SHAPE_BYTES = 16_000_000;
+
+/**
+ * Reads one shape file, and only a regular file: a pipe would keep the worker waiting, and a device
+ * may have no end. Opened so, neither does.
+ */
+export function readShape(dir: string, name: string): ShapeFile {
+  const file = openSync(join(dir, name), constants.O_RDONLY | constants.O_NONBLOCK);
+  try {
+    const is = fstatSync(file);
+    if (!is.isFile()) throw new Refused(`${name}: no shape file: it is no regular file`, 2);
+    if (is.size >= MOST_SHAPE_BYTES)
+      throw new Refused(`${name}: no shape file: it has ${MOST_SHAPE_BYTES / 1e6} MB or more`, 2);
+    return parseShapeFile(readFileSync(file, 'utf8'), name);
+  } finally {
+    closeSync(file);
+  }
+}
 
 /** The building a shape file's name gives. */
 export const bidOf = (name: string): string => name.slice(name.indexOf('_') + 1, -'.json'.length);

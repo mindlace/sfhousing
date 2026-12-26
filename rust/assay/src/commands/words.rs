@@ -8,19 +8,26 @@ use sfh_measure::{Question, WallsAsked};
 pub const USAGE: &str = "\
 usage: scripts/assay <command> <lot or building id> [--work <dir>]
 
-  try <id>       holds the building's shape file (pipeline/towers/) to the rules and to the LiDAR:
-                 its faults, how far its walls and roofs are off, and sheet.png. Exit 1 on a fault
+  try <id> [--all]
+                 holds the building's shape file (pipeline/towers/) to the rules and to the LiDAR:
+                 its faults, how far its walls and roofs are off, where the two are apart and what
+                 to do there, and sheet.png. Four places of a kind, with --all every one, but none
+                 under 1.2 m wide. Exit 1 on a fault
   look <id> slices|sides|roof|3d
                  one picture: slices [--z 5 40 90] [--half 1], roof [--above 100] (only what is
                  higher), 3d [--today] (with the shape that is drawn now)
   ask <id> near|box|height|section ...
                  a question to the LiDAR points, answered in one line of JSON: ask --help
   profile <id> [--step 6]
-                 plan area and extents by height, steps, roof heights
+                 plan area and extents by height, steps, roof heights. A plan leaves out what is
+                 under 2 m wide, and a line under the table says how much that is
   walls <id> <z0> <z1> [--turn deg] [--tol 0.5] [--all]
-                 the lines that the wall points gather on between two heights, and the outline
+                 the lines that the wall points gather on between two heights, and the outline. Only
+                 points by the outline count, with --all every one. The outline leaves out what is
+                 under 2 m wide and is not told under 15 m2; lines at the end say what was left out
   photo <id> [--year 2023 2025] [--margin 12]
-                 the City's aerial photo from above, with the footprint
+                 the City's aerial photo from above, with the footprint. A server fetches 4 tiles
+                 at once, whoever asks, and takes a slot only to draw. Exit 1 when the City has none
   new <id>       a shape file to start from: a box in the building's own frame
   list [--json]  the buildings still to model, the tallest first
   list <id>      the buildings on a lot, each with its shape file
@@ -33,8 +40,8 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
 
 Every place is in the shape file's own frame, in metres, heights over the building's ground; without
 a file, in the frame that new gives it. Pictures go to pipeline/.cache/towers/<building id>/, or to
-the folder of --work. Exit 0 when it is done, 1 on a fault, 2 when it is asked wrongly or cannot
-run.
+the folder of --work. Exit 0 when it is done, 1 on a fault of the shape or its file, 2 when it is
+asked wrongly or cannot run: a building with no LiDAR, a tile that does not come.
 
 At most 6 jobs run at once on the machine, whatever server they ask; the others wait in line.
 SFH_ASSAY_JOBS changes the 6 for a server that it starts. A server ends by itself after 15 minutes
@@ -53,8 +60,9 @@ usage: scripts/assay ask <lot or building id> <question>
   height x y [--radius 0.5]
           the points about a place: the highest and the median
   section z [--half 0.5] [--all]
-          the plan of all that reaches height z or more, as rings of corners. It is not a cut:
-          an overhang or a canopy counts in every section under it. count: the points within --half
+          the ground of all that is 2 m wide or more and whose top is at height z or over it, as
+          rings of corners. It is not a cut: an overhang or a canopy counts in every section
+          under it. count: the points within --half
           of z. The largest rings are given; --all gives every ring
 
 What an answer means:
@@ -67,6 +75,9 @@ What an answer means:
   withPoints, filled
           a section twice: only where there are points, and with the gaps up to 1 m filled. Read
           filled when shareWithPoints is under about 0.9
+  narrowLeftOut
+          the m2 of parts under 2 m wide that reach height z and are in neither plan: a wall, a
+          fin, a rail. walls with --all gives their lines, near and box their places
   cutOffShare
           the share of the section's edge that lies on the limit of what is looked at, unless points
           show it to be an edge. Such an edge is no wall: the filled plan may go on 1 m past the
@@ -93,6 +104,8 @@ pub struct Asked {
 pub enum Command {
     Try {
         building: String,
+        /// Every patch where the shape and the survey are apart.
+        all: bool,
     },
     Look {
         building: String,
@@ -207,7 +220,8 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
         }));
     }
     let flags: &[(&str, Takes)] = match name {
-        "try" | "new" => &[],
+        "try" => &[("--all", Nothing)],
+        "new" => &[],
         "look" => &[
             ("--z", Numbers),
             ("--half", Number),
@@ -375,7 +389,10 @@ fn number(word: &str) -> Option<f64> {
 
 fn of_building(name: &str, building: String, given: &mut Given) -> Parsed<Command> {
     Ok(match name {
-        "try" => Command::Try { building },
+        "try" => Command::Try {
+            building,
+            all: given.has("--all"),
+        },
         "new" => Command::New { building },
         "look" => look(building, given)?,
         "ask" => ask(building, given)?,

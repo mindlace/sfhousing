@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::process::{Resource, getrlimit, setrlimit};
 
+use sfh_evidence::photo::Fetches;
 use sfh_evidence::{EvidenceCache, Fetch};
 use sfh_measure::Points;
 
@@ -21,6 +22,7 @@ use crate::commands::words::{Words, parse};
 use crate::commands::{self, Answer, Job, Kept, Stop, Tools};
 use crate::log::log;
 use crate::process::taken;
+use crate::shape_file::Texts;
 use crate::until::Until;
 use crate::{
     City, Error, Home, Line, Reply, Request, Result, Slots, Version, WorkerLimits, Workers,
@@ -110,6 +112,8 @@ pub fn serve(options: ServerOptions) -> Result<()> {
             survey: options.survey.clone(),
             survey_fetch: options.survey_fetch.clone(),
             photo_fetch: options.photo_fetch.clone(),
+            photo_fetches: Fetches::default(),
+            texts: Texts::default(),
             ept: Kept::default(),
             sites: Kept::default(),
             today: Kept::default(),

@@ -24,7 +24,7 @@ pub fn run(job: &Job, building: &str) -> Result<Answer, Stop> {
     let site = job.site(&bid, &[])?;
     let turn = job.turn(job.weight(&site)?)?;
     let Some(draft) = job.draft(&site)? else {
-        return Err(Stop::cannot(format!("{bid}: {NO_EVIDENCE}")));
+        return Err(Stop::cannot_run(format!("{bid}: {NO_EVIDENCE}")));
     };
     let ask = Ask::New {
         towers_dir: job.towers_dir(),

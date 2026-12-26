@@ -30,7 +30,7 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
         let why = format!("{bid} has no shape file: run scripts/assay new {bid}");
         return Err(Stop::asked_wrongly(why));
     };
-    let (name, text) = (file.name.clone(), file.text.clone());
+    let (name, text) = (file.name.clone(), file.text.text.clone());
     let hold = Ask::ScoreHold {
         towers_dir: job.towers_dir(),
         name: name.clone(),
@@ -64,9 +64,23 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
     };
     let (Written { line }, _) = job.tools.workers.ask(&write)?;
     Ok(Answer::of(match part {
-        Part::Whole => format!("{}\n{line}\n", report.trim_end()),
+        Part::Whole => {
+            let note = zeros_told(&report, &placed.bid);
+            format!("{}\n{note}{line}\n", report.trim_end())
+        }
         _ => format!("{line}\n"),
     }))
+}
+
+/// What a LiDAR top of 0.0 is, when the report has one: the measure takes no point for the ground.
+fn zeros_told(report: &str, bid: &str) -> String {
+    if !report.contains("LiDAR top    0.0") {
+        return String::new();
+    }
+    format!(
+        "a LiDAR top of 0.0 is a place with no point, or with a top under 2.5 m: scripts/assay try \
+         {bid} tells which\n"
+    )
 }
 
 /// Of a building with no file, how what is drawn now stands against the points.
@@ -76,4 +90,21 @@ fn of_today(job: &Job, building: &str) -> Result<Answer, Stop> {
     let today = job.today(&placed)?;
     let (report, _) = score_report(&cloud, &all, &placed.site, &today, None);
     Ok(Answer::of(format!("{}\n", report.trim_end())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_top_of_nothing_is_no_height() {
+        // as `score_report` has it, whose lines the Python's hold in place
+        let line = |top: f64| format!("  EXTRA      49 m2,   2450 m3: LiDAR top {top:6.1}, model");
+        assert_eq!(zeros_told(&line(10.0), "made"), "");
+        let said = zeros_told(&line(0.0), "made");
+        assert!(
+            said.ends_with("scripts/assay try made tells which\n"),
+            "{said}"
+        );
+    }
 }

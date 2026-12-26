@@ -42,6 +42,8 @@ const NEAR_LEAST_Z_M: f64 = 2.0;
 /// A wall point under this is near.
 const NEAR_M: f64 = 1.0;
 /// Shorter pieces of a section face nowhere sure.
+/// The share of a model's height at which its sides are looked at for neighbours.
+const LOW_SHARE: f64 = 0.3;
 const LEAST_PIECE_M: f64 = 0.05;
 /// A wall point this far from a section's height is held to it.
 const OFFSET_BAND_M: f64 = 1.0;
@@ -74,6 +76,9 @@ pub struct SideOffsets {
     pub sides: [Option<f64>; 4],
     /// `BANDS` of them, the lowest first.
     pub bands: Vec<BandOffsets>,
+    /// Whether a side stands against a neighbour for a third of its length or more: the points show
+    /// such a wall from inside alone.
+    pub by_neighbours: [bool; 4],
 }
 
 /// The offsets of a part of a model's height.
@@ -261,7 +266,47 @@ impl<'a> WallsAndRoofs<'a> {
                     sides: sides.map(told),
                 })
                 .collect(),
+            by_neighbours: self.sides_by_neighbours(triangles, top),
         }
+    }
+
+    fn sides_by_neighbours(&self, triangles: &[Triangle], top: f64) -> [bool; 4] {
+        const PAST_M: [f64; 2] = [0.5, 1.0];
+        const LEAST_SHARE: f64 = 1.0 / 3.0;
+        let Cloud {
+            grid, neighbours, ..
+        } = self.cloud;
+        let (mut long, mut by) = ([0.0; 4], [0.0; 4]);
+        for [from, to] in section(triangles, (top * LOW_SHARE).max(self.heights[0])) {
+            let along = [to[0] - from[0], to[1] - from[1]];
+            let length = along[0].hypot(along[1]);
+            if length <= LEAST_PIECE_M {
+                continue;
+            }
+            // the solid is on the left
+            let out = [along[1] / length, -along[0] / length];
+            let side = side_of(out);
+            let steps = length.ceil() as usize;
+            for k in 0..steps {
+                let share = (k as f64 + 0.5) / steps as f64;
+                let is_by = PAST_M.iter().any(|past| {
+                    let at = [0, 1].map(|k| from[k] + share * along[k] + past * out[k]);
+                    grid.holds(at) && neighbours.cells[grid.index(at)]
+                });
+                long[side] += length / steps as f64;
+                by[side] += f64::from(is_by) * length / steps as f64;
+            }
+        }
+        [0, 1, 2, 3].map(|side| by[side] > 0.0 && by[side] >= LEAST_SHARE * long[side])
+    }
+}
+
+/// Which of `SIDES` a wall that faces so is on.
+fn side_of(out: [f64; 2]) -> usize {
+    if out[0].abs() >= out[1].abs() {
+        usize::from(out[0] <= 0.0)
+    } else {
+        2 + usize::from(out[1] <= 0.0)
     }
 }
 
@@ -289,12 +334,7 @@ fn offset(wall: &Line<[f64; 2]>, at: [f64; 2]) -> (f64, usize) {
     } else {
         outward.signum()
     };
-    let side = if out[0].abs() >= out[1].abs() {
-        usize::from(out[0] <= 0.0)
-    } else {
-        2 + usize::from(out[1] <= 0.0)
-    };
-    (away * sign, side)
+    (away * sign, side_of(out))
 }
 
 /// The first point in each cube of `THIN_M`, so that a wall flown over twice does not count twice.

@@ -1,6 +1,6 @@
 //! `profile`: the building's plan by height, as the points have it.
 
-use sfh_measure::profile_text;
+use sfh_measure::{narrow_text, profile_text};
 
 use super::{Answer, Job, Stop};
 
@@ -17,5 +17,6 @@ pub fn run(job: &Job, building: &str, step: f64) -> Result<Answer, Stop> {
     } else {
         ""
     };
-    Ok(Answer::of(format!("{note}{}\n", text.trim_end())))
+    let narrow = narrow_text(&cloud, step);
+    Ok(Answer::of(format!("{note}{}\n{narrow}", text.trim_end())))
 }

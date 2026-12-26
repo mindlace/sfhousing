@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use scenes::{BOX, ground, points_on, shaken, site, surveyed};
 use sfh_measure::{
-    Cloud, Points, Site, WallsAsked, best_angle, draft, longest_side_angle, profile_text,
-    wall_lines, walls_text,
+    Cloud, Points, Question, Site, WallsAsked, answer, best_angle, draft, longest_side_angle,
+    narrow_text, profile_text, wall_lines, walls_left_out, walls_text,
 };
 
 /// The places turned clockwise by the angle about the origin, as seen along axes turned
@@ -268,4 +268,75 @@ fn walls_asked_with_odd_numbers_are_refused() {
     let text = walls_text(&cloud, &asked(200.0, 210.0)).unwrap();
     assert!(text.starts_with("z 200 to 210: 0 wall points."), "{text}");
     assert_eq!(text.lines().count(), 2);
+}
+
+/// A roof at 8 m with a wall of 1.3 m to 22 m, and a turret of 9 m2 to 40 m.
+fn thin_wall() -> Cloud {
+    let points = [
+        points_on([-10.0, -10.0, 0.0, 10.0, 10.0, 8.0]),
+        points_on([-3.0, -10.0, 0.0, -1.75, 10.0, 22.0]),
+        points_on([3.0, 3.0, 0.0, 6.0, 6.0, 40.0]),
+    ];
+    Cloud::of(surveyed(points.concat()), &site(&[]), &[])
+}
+
+#[test]
+fn what_is_under_two_metres_wide_is_left_out_and_said() {
+    let cloud = thin_wall();
+    // 1.25 by 20 m, and up to a cell more on each side
+    let narrow = cloud.narrow_m2(15.0);
+    assert!((25.0..=36.0).contains(&narrow), "{narrow}");
+    assert_eq!(cloud.narrow_m2(25.0), 0.0);
+    let text = narrow_text(&cloud, 6.0);
+    assert!(text.contains("reaches z of them: 13.5 m ("), "{text}");
+    assert_eq!(text.lines().count(), 1, "{text}");
+    let left_out = walls_left_out(&cloud, &asked(12.0, 18.0));
+    assert!(
+        left_out.contains(" m2 of parts under 2 m wide that reach z 15: --all takes their points"),
+        "{left_out}"
+    );
+    assert!(
+        left_out.contains("not listed: 1 outline under 15 m2, 8 m2 in all: ask section 15 gives"),
+        "{left_out}"
+    );
+    let section = answer(&cloud, &Question::Section { z: 15.0, half: 0.5 }).unwrap();
+    assert_eq!(
+        section["narrowLeftOut"].as_f64(),
+        Some((narrow * 10.0).round() / 10.0)
+    );
+    // a plain box leaves out nothing
+    let whole = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
+    let said = [
+        narrow_text(&whole, 6.0),
+        walls_left_out(&whole, &asked(10.0, 20.0)),
+    ];
+    assert_eq!(said.concat(), "");
+}
+
+#[test]
+fn walls_that_the_plan_has_none_of_are_counted() {
+    // the wall alone, above the roof
+    let points = [
+        points_on([-10.0, -10.0, 0.0, 10.0, 10.0, 8.0]),
+        points_on([-3.0, -10.0, 0.0, -1.75, 10.0, 22.0]),
+    ];
+    let cloud = Cloud::of(surveyed(points.concat()), &site(&[]), &[]);
+    let text = walls_text(&cloud, &asked(12.0, 18.0)).unwrap();
+    assert!(text.contains(": 0 wall points."), "{text}");
+    let count = |text: &str, start: &str, end: &str| -> usize {
+        let from = text.split_once(start).unwrap().1;
+        from.split_once(end).unwrap().0.parse().unwrap()
+    };
+    let said = walls_left_out(&cloud, &asked(12.0, 18.0));
+    let in_band = count(
+        &said,
+        "plan's edge, but ",
+        " are between the two heights: --all",
+    );
+    let mut all = asked(12.0, 18.0);
+    all.all = true;
+    let text = walls_text(&cloud, &all).unwrap();
+    assert_eq!(count(&text, "18: ", " wall points"), in_band);
+    assert!(in_band > 500, "{in_band}");
+    assert!(!walls_left_out(&cloud, &all).contains("--all"));
 }

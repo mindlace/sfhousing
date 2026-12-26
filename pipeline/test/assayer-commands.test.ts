@@ -1,7 +1,8 @@
 // `scripts/assay` as a modeling agent runs it: the program that cargo builds, its server and the
 // real Node worker, in a copy of this tree whose locks are the mini fixture's. The survey is made
 // here, about two of the fixture's buildings.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import {
   chmodSync,
   cpSync,
@@ -15,7 +16,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { filesUnder, INPUTS_FILE } from '../assayer/inputs';
 import { copyFiles } from '../lib/copy-file';
 import type { Duck } from '../lib/duck';
@@ -210,7 +211,7 @@ cp target/debug/assay "$7/release/assay"
       SFH_CACHE_DIR: cache
     };
     const built = await assay(['status']);
-    expect(built).toMatchObject({ code: 0, out: 'no server is running\n' });
+    expect(built, built.err).toMatchObject({ code: 0, out: 'no server is running\n' });
   }, 600_000);
 
   afterAll(async () => {
@@ -334,6 +335,46 @@ cp target/debug/assay "$7/release/assay"
     const changed = await assay(['score', '--stale', 'b14']);
     expect(changed.out).toMatch(/its shape/);
     expect(changed.out).toMatch(/^1 to score$/m);
+  });
+
+  it('leaves a file alone that changed while it was scored', async () => {
+    write(fileOf([SOUND]));
+    expect((await assay(['try', 'b14'])).code).toBe(0);
+    // no job gets a slot while another holds this file: the score waits, with its file read
+    const gather = join(root, 'cache/assayer/slots/gather');
+    const hold = `open(my $f, '>>', $ARGV[0]) or die; flock($f, 2) or die;
+      $| = 1; print "held"; <STDIN>;`;
+    const holder = spawn('perl', ['-e', hold, gather], { stdio: ['pipe', 'pipe', 'inherit'] });
+    try {
+      await once(holder.stdout, 'data');
+      const scoring = assay(['score', 'b14']);
+      await vi.waitFor(async () => expect((await assay(['status'])).out).toMatch(/ 1 waiting /), {
+        timeout: 30_000
+      });
+      const edited = formatShapeFile(fileOf([SOUND], { guesses: [{ what: 'a', why: 'b' }] }));
+      writeFileSync(join(tree, TOWERS, NAME), edited);
+      holder.stdin.end();
+      const { code, err } = await scoring;
+      expect(code).toBe(1);
+      expect(err).toMatch(/3512014_b14\.json: changed while it was scored, so nothing is written/);
+      expect(read()).toBe(edited);
+    } finally {
+      holder.kill();
+    }
+  });
+
+  it('answers beside a pipe and a device in the folder of shape files', async () => {
+    write(fileOf([SOUND]));
+    const odd = ['0000001_zz.json', '0000002_zero.json'].map((name) => join(tree, TOWERS, name));
+    execFileSync('mkfifo', [odd[0]]);
+    symlinkSync('/dev/zero', odd[1]);
+    try {
+      const { code, out, err } = await assay(['try', 'b14']);
+      expect(code, err).toBe(0);
+      expect(out).toMatch(/^check: ok$/m);
+    } finally {
+      for (const path of odd) rmSync(path);
+    }
   });
 
   it('names a building that cannot be scored, and scores the rest', async () => {

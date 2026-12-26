@@ -9,8 +9,8 @@ use scenes::{
     BOX, Solid, grown, points_on, shaken, site, surveyed, triangles, uniform, with_strays,
 };
 use sfh_measure::{
-    Cloud, Errors, Measured, Points, Support, Triangle, Tried, WallsAndRoofs, differences,
-    past_support, plan_outline, score_report, try_report,
+    Cloud, Errors, Measured, PatchKind, Points, Support, Triangle, Tried, WallsAndRoofs,
+    differences, past_support, plan_outline, score_report, try_report,
 };
 
 /// How far a pinned number may be from the Python's.
@@ -106,7 +106,7 @@ fn nothing_to_measure_gives_no_error_and_no_panic() {
     for cloud in [&empty, &cloud] {
         let (text, _) = score_report(cloud, &cloud.points, &site(&[]), &[], Some(&[]));
         assert!(!text.contains("NaN") && !text.contains("inf"), "{text}");
-        let text = try_report(cloud, &[]).text;
+        let text = try_report(cloud, &site(&[]), &[], false).text;
         assert!(!text.contains("NaN"), "{text}");
     }
 }
@@ -596,14 +596,225 @@ fn what_a_model_misses_and_adds_is_told_by_its_volume() {
     assert!(least.iter().all(|d| d.missing));
 }
 
+/// What `try` prints of the building in the box with these buildings beside it.
+fn tried(points: Vec<[f64; 3]>, neighbours: &[[f64; 4]], model: &[Triangle]) -> String {
+    let site = site(neighbours);
+    let outline = plan_outline(model);
+    let cloud = Cloud::of(surveyed(points), &site, &[outline]);
+    try_report(&cloud, &site, model, false).text
+}
+
+/// The first line of the kind; the advice under the list is no such line.
+fn line_of<'a>(text: &'a str, kind: &str) -> Option<&'a str> {
+    text.lines().find(|line| line.starts_with(kind))
+}
+
+fn has_line(text: &str, start: &str, parts: &[&str]) {
+    let found = line_of(text, start).unwrap_or_else(|| panic!("no {start}: {text}"));
+    for part in parts {
+        assert!(found.contains(part), "{part}: {found}");
+    }
+}
+
+const KINDS: [&str; 5] = ["MISSING", "EXTRA", "NO POINTS", "ON A NEIGHBOUR", "WHOSE?"];
+
+/// That the text has patches of these kinds and of no others.
+fn has_kinds(text: &str, kinds: &[&str]) {
+    for kind in KINDS {
+        assert_eq!(
+            line_of(text, kind).is_some(),
+            kinds.contains(&kind),
+            "{kind}: {text}"
+        );
+    }
+}
+
+/// The building's points, without those in the ground from (x0, y0) to (x1, y1).
+fn without(points: Vec<[f64; 3]>, [x0, y0, x1, y1]: [f64; 4]) -> Vec<[f64; 3]> {
+    let is_in = |[x, y, _]: &[f64; 3]| *x > x0 && *x < x1 && *y > y0 && *y < y1;
+    points.into_iter().filter(|at| !is_in(at)).collect()
+}
+
+const TOUCHING: [f64; 4] = [10.0, -10.0, 20.0, 10.0];
+
+/// The box and a neighbour of the height beside it.
+fn with_neighbour(top: f64) -> Vec<[f64; 3]> {
+    let [x0, y0, x1, y1] = TOUCHING;
+    [points_on(BOX), points_on([x0, y0, 0.0, x1, y1, top])].concat()
+}
+
+fn to_east(x1: f64) -> Vec<Triangle> {
+    let [x0, y0, z0, _, y1, z1] = BOX;
+    triangles([x0, y0, z0, x1, y1, z1])
+}
+
+#[test]
+fn a_part_where_the_survey_has_no_point_is_not_called_extra() {
+    let hole = without(points_on(BOX), [-6.0, -6.0, 6.0, 6.0]);
+    let text = tried(hole, &[], &triangles(BOX));
+    has_kinds(&text, &["NO POINTS"]);
+    has_line(&text, "NO POINTS", &["no point there, model top 50.0"]);
+    assert!(
+        text.contains("  NO POINTS: the survey does not tell: settle it by a photo"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_low_top_is_told_as_it_is() {
+    // a terrace of 1.8 m that the model has right, and then one it has 4 m too high
+    let low = points_on([-10.0, -10.0, 0.0, 10.0, 0.0, 1.8]);
+    let points = [low, points_on([-10.0, 0.0, 0.0, 10.0, 10.0, 50.0])].concat();
+    let model = |top: f64| {
+        let terrace = block([-10.0, -10.0, 10.0, 0.0], top);
+        [terrace, block([-10.0, 0.0, 10.0, 10.0], 50.0)].concat()
+    };
+    has_kinds(&tried(points.clone(), &[], &model(1.9)), &[]);
+    let text = tried(points, &[], &model(6.0));
+    has_kinds(&text, &["EXTRA"]);
+    has_line(&text, "EXTRA", &["survey top 1.8, model top 6.0"]);
+}
+
+#[test]
+fn a_model_on_a_neighbours_ground_is_judged_by_the_points_there() {
+    let wide = to_east(BOX[3] + 3.0);
+    // the neighbour is lower than the model, or nothing stands there at all
+    let text = tried(with_neighbour(20.0), &[TOUCHING], &wide);
+    has_kinds(&text, &["ON A NEIGHBOUR"]);
+    has_line(
+        &text,
+        "ON A NEIGHBOUR",
+        &["survey top 20.0, model top 50.0; x 10.", "beside's"],
+    );
+    assert!(
+        text.contains("  ON A NEIGHBOUR: draw the model back from there"),
+        "{text}"
+    );
+    let text = tried(points_on(BOX), &[TOUCHING], &wide);
+    has_line(&text, "ON A NEIGHBOUR", &["no point there, model top 50.0"]);
+    // as tall as the model: the model may be right and the map off
+    let text = tried(with_neighbour(49.4), &[TOUCHING], &wide);
+    has_kinds(&text, &["WHOSE?"]);
+    has_line(
+        &text,
+        "WHOSE?",
+        &[
+            "survey top 49.4, model top 50.0",
+            "the ground to beside, the model",
+        ],
+    );
+    assert!(!text.contains("draw the model back"), "{text}");
+    // the model ends within the neighbour, which is as tall as it is drawn (50 m)
+    let mut low = BOX;
+    (low[3], low[5]) = (13.0, 30.0);
+    let points = [
+        points_on([-10.0, -10.0, 0.0, 10.0, 10.0, 30.0]),
+        with_neighbour(50.0)
+            .into_iter()
+            .filter(|at| at[0] > 10.0)
+            .collect(),
+    ]
+    .concat();
+    has_kinds(
+        &tried(points, &[TOUCHING], &triangles(low)),
+        &["ON A NEIGHBOUR"],
+    );
+    // and none of it when the model ends where it should, or a little over the line
+    for east in [BOX[3], BOX[3] + 0.5] {
+        has_kinds(
+            &tried(with_neighbour(20.0), &[TOUCHING], &to_east(east)),
+            &[],
+        );
+    }
+}
+
+#[test]
+fn a_neighbours_building_on_the_buildings_own_ground_is_not_told_to_be_added() {
+    // the map takes 4 m of the neighbour into the footprint: the building ends at x 6
+    let model = to_east(6.0);
+    let mut own = BOX;
+    own[3] = 6.0;
+    let points = |top: f64| {
+        [
+            points_on(own),
+            points_on([6.0, -10.0, 0.0, 20.0, 10.0, top]),
+        ]
+        .concat()
+    };
+    // by the height it is drawn at, 50 m, and by the points across the line
+    for top in [49.5, 30.0] {
+        let text = tried(points(top), &[TOUCHING], &model);
+        has_kinds(&text, &["WHOSE?"]);
+        let survey = format!("survey top {top:.1}, no model; x 6.");
+        has_line(&text, "WHOSE?", &[&survey, "but beside is as tall there"]);
+    }
+    // no neighbour there: it is the building's own and is missing
+    let alone = tried(points(30.0), &[], &model);
+    has_kinds(&alone, &["MISSING"]);
+    // nor is a part of the building that is lower than the neighbour it stands by
+    let wing = [
+        points_on(own),
+        points_on([6.0, -10.0, 0.0, 10.0, 10.0, 12.0]),
+        points_on([10.3, -10.0, 0.0, 20.0, 10.0, 30.0]),
+    ]
+    .concat();
+    has_kinds(&tried(wing, &[TOUCHING], &model), &["MISSING"]);
+}
+
+#[test]
+fn a_patch_of_two_kinds_is_told_as_two() {
+    // 8 m over the roof, and no point under a half of it
+    let half = without(points_on(BOX), [0.5, -9.0, 9.5, 9.0]);
+    let mut high = BOX;
+    high[5] += 8.0;
+    let text = tried(half, &[], &triangles(high));
+    has_kinds(&text, &["EXTRA", "NO POINTS"]);
+    has_line(&text, "EXTRA", &["survey top 50.0, model top 58.0"]);
+}
+
+#[test]
+fn a_narrow_part_of_its_own_is_told_and_a_wall_out_of_place_is_not() {
+    let roof = points_on([-10.0, -10.0, 0.0, 10.0, 10.0, 8.0]);
+    let low = block([-10.0, -10.0, 10.0, 10.0], 8.0);
+    let slab = [low.clone(), block([2.0, -9.0, 3.5, 9.0], 40.0)].concat();
+    let text = tried(roof.clone(), &[], &slab);
+    has_kinds(&text, &["EXTRA"]);
+    has_line(
+        &text,
+        "EXTRA narrow",
+        &["survey top 8.0, model top 40.0; x 2."],
+    );
+    assert!(text.contains("  narrow: under 2 m wide"), "{text}");
+    // a wall of 1.3 m that the model lacks
+    let wall = [roof, points_on([-10.0, -10.0, 0.0, -8.7, 10.0, 22.0])].concat();
+    let text = tried(wall, &[], &low);
+    has_kinds(&text, &["MISSING"]);
+    has_line(&text, "MISSING narrow", &["survey top 22.0, model top 8.0"]);
+    // walls half a metre and a metre and a half out, each way
+    for by in [0.5, 1.5, -0.5, -1.5] {
+        let text = tried(points_on(BOX), &[], &triangles(grown(BOX, by)));
+        assert!(!text.contains("narrow"), "{by}: {text}");
+    }
+}
+
+#[test]
+fn a_side_by_a_neighbour_is_said_to_show_its_inner_face() {
+    let text = tried(with_neighbour(20.0), &[TOUCHING], &triangles(BOX));
+    assert!(
+        text.contains("\n  +x: by a neighbour, so the points show the inner face: no reason to move the wall\n"),
+        "{text}"
+    );
+    assert!(!tried(points_on(BOX), &[], &triangles(BOX)).contains("inner face"));
+}
+
 #[test]
 fn a_try_is_told_in_a_few_lines() {
     let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
     let Tried {
         text,
-        differences: found,
+        patches: found,
         ..
-    } = try_report(&cloud, &triangles(grown(BOX, 0.5)));
+    } = try_report(&cloud, &site(&[]), &triangles(grown(BOX, 0.5)), false);
     let lines: Vec<&str> = text.lines().collect();
     assert!(lines[0].starts_with("wall 0.50 m (median 0.50), roof 0.0"));
     let count = points_on(BOX).len();
@@ -613,10 +824,10 @@ fn a_try_is_told_in_a_few_lines() {
         lines[1],
         "walls by side, m (+ the points stand outside): +x -0.50, -x -0.50, +y -0.50, -y -0.50"
     );
-    assert_eq!(found.len(), lines.len() - 2);
+    assert_eq!((found.len(), lines.len()), (0, 2), "{text}");
 
     let roof = Cloud::of(surveyed(roof_only()), &site(&[]), &[]);
-    let text = try_report(&roof, &triangles(BOX)).text;
+    let text = try_report(&roof, &site(&[]), &triangles(BOX), false).text;
     assert!(text.starts_with("wall no points, roof 0.00 m"), "{text}");
     assert!(text.contains("+x none, -x none, +y none, -y none"));
     // a wall that nothing was found by is not a right one
@@ -626,27 +837,6 @@ fn a_try_is_told_in_a_few_lines() {
             .unwrap()
             .ends_with("not that it is right")
     );
-}
-
-#[test]
-fn a_model_on_a_neighbours_ground_is_told_as_no_point_there_counts() {
-    let beside = site(&[[10.0, -10.0, 20.0, 10.0]]);
-    let tried = |east: f64| {
-        let mut model = BOX;
-        model[3] = east;
-        let model = triangles(model);
-        let outline = plan_outline(&model);
-        let cloud = Cloud::of(surveyed(points_on(BOX)), &beside, &[outline]);
-        try_report(&cloud, &model).text
-    };
-    let text = tried(BOX[3] + 3.0);
-    let told = text.lines().find(|line| line.starts_with("ON A NEIGHBOUR"));
-    let told = told.unwrap_or_else(|| panic!("{text}"));
-    assert!(told.contains("model top 50.0; x 10."), "{told}");
-    assert!(told.ends_with("draw the model back from there"), "{told}");
-    assert!(!tried(BOX[3]).contains("ON A NEIGHBOUR"));
-    // a wall a little over the line is none
-    assert!(!tried(BOX[3] + 0.5).contains("ON A NEIGHBOUR"));
 }
 
 #[test]
@@ -664,14 +854,29 @@ fn a_try_names_four_of_each_kind_and_counts_the_rest() {
     }
     let Tried {
         text,
-        differences: found,
+        patches: found,
         ..
-    } = try_report(&cloud, &model);
+    } = try_report(&cloud, &site(&[]), &model, false);
     assert_eq!(found.len(), 6, "{text}");
-    assert!(found.iter().all(|d| !d.missing));
-    let lines: Vec<&str> = text.lines().collect();
-    assert_eq!(lines.len(), 2 + 4 + 1, "{text}");
-    assert!(lines[2].starts_with("EXTRA "), "{text}");
-    assert!(lines[2].contains(" m2, ") && lines[2].contains(" m3: survey top 50.0, model top "));
-    assert_eq!(lines[6], "2 more EXTRA");
+    assert!(found.iter().all(|patch| patch.kind == PatchKind::Extra));
+    let named = |text: &str| {
+        text.lines()
+            .filter(|line| line.starts_with("EXTRA "))
+            .count()
+    };
+    assert_eq!(named(&text), 4, "{text}");
+    has_line(
+        &text,
+        "EXTRA ",
+        &[" m2, ", " m3: survey top 50.0, model top "],
+    );
+    has_line(
+        &text,
+        "2 more EXTRA",
+        &[": scripts/assay try made --all names them"],
+    );
+    assert_eq!(text.matches("  EXTRA: lower the part").count(), 1, "{text}");
+    let text = try_report(&cloud, &site(&[]), &model, true).text;
+    assert_eq!(named(&text), 6, "{text}");
+    assert!(!text.contains("more EXTRA"), "{text}");
 }

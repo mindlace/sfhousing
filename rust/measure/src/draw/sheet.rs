@@ -8,8 +8,8 @@ use super::views::{
     legend_of_missed, legend_of_model, legend_of_others, legend_of_unsure, number,
 };
 use super::{FAR_POINTS, POINTS, Picture, Scene};
-use crate::report::{NO_OFFSET, walls_by_side};
-use crate::{Difference, SideOffsets};
+use crate::report::{NO_OFFSET, by_neighbours, walls_by_side};
+use crate::{Patch, SideOffsets};
 
 /// Pixels on each side.
 const SIDE: i64 = 1560;
@@ -18,19 +18,19 @@ const SLICES: [f64; 3] = [0.15, 0.45, 0.8];
 const LEAST_SLICE_M: f64 = 1.5;
 /// The points a slice shows are this near its height, m.
 const HALF_M: f64 = 1.0;
-/// The differences that are numbered on the maps and told in the foot.
+/// The patches that are numbered on the maps and told in the foot.
 const MOST_NUMBERED: usize = 9;
 const TOLD_A_LINE: usize = 3;
 
 /// The survey's tops and those less the model's, three slices, the two sides and the points on the
 /// model, arranged so that the plans are as large as the building's shape lets them be.
-/// `differences` are numbered from 1 on both maps and told in the foot, the first nine of them, after
+/// `patches` are numbered from 1 on both maps and told in the foot, the first nine of them, after
 /// the `offsets` of the model's walls. `try_report` gives both.
-pub fn sheet(scene: &Scene, differences: &[Difference], offsets: Option<&SideOffsets>) -> Picture {
+pub fn sheet(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>) -> Picture {
     let ready = Ready::new(scene);
     let relief = ready.relief();
-    let numbered = &differences[..differences.len().min(MOST_NUMBERED)];
-    let foot = foot_of(&ready, &relief, differences, offsets);
+    let numbered = &patches[..patches.len().min(MOST_NUMBERED)];
+    let foot = foot_of(&ready, &relief, patches, offsets);
     let room = SIDE - foot.height(SIDE);
     let [maps, slices, sides, solid] = placed(&ready, room);
 
@@ -66,21 +66,22 @@ pub fn sheet(scene: &Scene, differences: &[Difference], offsets: Option<&SideOff
 fn foot_of(
     ready: &Ready,
     relief: &Relief,
-    differences: &[Difference],
+    patches: &[Patch],
     offsets: Option<&SideOffsets>,
 ) -> Foot {
-    let numbered = &differences[..differences.len().min(MOST_NUMBERED)];
+    let numbered = &patches[..patches.len().min(MOST_NUMBERED)];
     let mut lines = ready.told();
     if let Some(of_model) = lines.get_mut(1).filter(|_| !ready.scene.shapes.is_empty()) {
-        let count = match (numbered.len(), differences.len()) {
+        let count = match (numbered.len(), patches.len()) {
             (0, _) => "no patch large enough to number".to_owned(),
             (few, all) if few < all => format!("{few} of {all} numbered"),
             (few, _) => format!("{few} numbered"),
         };
-        of_model.push_str(&format!("; differences on the maps: {count}"));
+        of_model.push_str(&format!("; patches on the maps: {count}"));
     }
     if let Some(offsets) = offsets {
         lines.push(walls_by_side(offsets));
+        lines.extend(by_neighbours(offsets));
         if offsets.sides.contains(&None) {
             lines.extend(NO_OFFSET.map(str::to_owned));
         }
@@ -191,16 +192,16 @@ fn by_metres(bounds: [Bounds; 2], [width, height]: [i64; 2]) -> Vec<Rect> {
     ]
 }
 
-/// What the numbered differences are, a few words each.
-fn told(numbered: &[Difference]) -> Vec<String> {
-    let few_words = |(k, difference): (usize, &Difference)| {
-        let kind = if difference.missing {
-            "MISSING"
-        } else {
-            "EXTRA"
+/// What the numbered patches are, a few words each.
+fn told(numbered: &[Patch]) -> Vec<String> {
+    let few_words = |(k, patch): (usize, &Patch)| {
+        let by = match patch.survey_top {
+            Some(top) => format!("by {:.1} m", (top - patch.model_top).abs()),
+            None => format!("model top {:.1}", patch.model_top),
         };
-        let by = (difference.survey_top - difference.model_top).abs();
-        format!("{} {kind} {:.0} m2 by {by:.1} m", k + 1, difference.area_m2)
+        let narrow = if patch.narrow { " narrow" } else { "" };
+        let kind = patch.kind.name();
+        format!("{} {kind}{narrow} {:.0} m2 {by}", k + 1, patch.area_m2)
     };
     let told: Vec<String> = numbered.iter().enumerate().map(few_words).collect();
     told.chunks(TOLD_A_LINE).map(|few| few.join("; ")).collect()
@@ -208,9 +209,9 @@ fn told(numbered: &[Difference]) -> Vec<String> {
 
 /// The cells of the two maps of a sheet.
 #[cfg(test)]
-pub(super) fn maps_of_sheet(scene: &Scene, differences: &[Difference]) -> Vec<Rect> {
+pub(super) fn maps_of_sheet(scene: &Scene, patches: &[Patch]) -> Vec<Rect> {
     let ready = Ready::new(scene);
-    let room = SIDE - foot_of(&ready, &ready.relief(), differences, None).height(SIDE);
+    let room = SIDE - foot_of(&ready, &ready.relief(), patches, None).height(SIDE);
     let [maps, ..] = placed(&ready, room);
     maps.cells
 }

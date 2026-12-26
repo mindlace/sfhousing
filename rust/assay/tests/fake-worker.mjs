@@ -105,20 +105,32 @@ function checked({ name, text }) {
     const lines = [`  FAULT ${error.message}`];
     return [{ ok: false, lines, frame: null, replaces: [], triangles: 0 }];
   }
+  if (file.isBroken) {
+    const lines = [`${name}:`, '  FAULT a made fault of the form'];
+    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0 }];
+  }
   if (!file.boxes) return [{ ok: true, lines: [`${process.pid}`] }, Buffer.from([1, 2, 3])];
   const mesh = meshOf(file.boxes, file.frame, file.frame);
   const inOwn = meshOf(file.boxes, file.frame, OWN_FRAME);
   const past = Math.max(...inOwn.map((v, i) => (i % 3 === 2 ? 0 : Math.abs(v) - 10)));
   const isIn = past <= PAST_M + 0.005;
+  const gone = (file.replaces ?? []).filter((r) => r.bid === 'gone');
   const lines = [
     `closed, ${mesh.length / 9} triangles of at most 1600`,
     '  note  a made note',
     ...(isIn ? [] : [`  FAULT a box stands ${past.toFixed(2)} m past its lots and footprint`]),
+    ...gone.map((r) => `  FAULT made replaces ${r.bid}: no building of that id`),
     isIn ? 'check: ok' : 'check: 1 fault(s)'
   ];
   const pieces = isIn || file.isDrawnAnyway ? mesh : [];
   const replaces = (file.replaces ?? []).map((r) => r.bid);
-  const answer = { ok: isIn, lines, frame: file.frame, replaces, triangles: pieces.length / 9 };
+  const answer = {
+    ok: isIn && !gone.length,
+    lines,
+    frame: file.frame,
+    replaces,
+    triangles: pieces.length / 9
+  };
   return [answer, bytesOf(pieces)];
 }
 

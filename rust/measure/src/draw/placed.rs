@@ -6,7 +6,7 @@ use super::scenes::{BOX, ground, points_on, site, surveyed, triangles};
 use super::sheet::{maps_of_sheet, sheet};
 use super::views::{Legend, Ready, SIDES, legend_of_sides};
 use super::{FAR_POINTS, INK, MODEL_TINT, POINTS, Picture, Scene, WHITE};
-use crate::{Cloud, Difference, Site, Triangle, differences, plan_outline};
+use crate::{Cloud, Patch, Site, Triangle, patches, plan_outline};
 
 /// Low, and past the box at +x and at +y.
 const WING: [f64; 6] = [6.0, 6.0, 0.0, 18.0, 16.0, 12.0];
@@ -245,16 +245,16 @@ fn the_legend_of_the_sides_says_that_the_boundary_is_its_outermost() {
 }
 
 #[test]
-fn a_difference_has_its_number_on_both_maps() {
+fn a_patch_has_its_number_on_both_maps() {
     let site = site(&[]);
     let cloud = Cloud::of(surveyed(points_on(BOX)), &site, &[]);
     let [x0, y0, z0, x1, y1, z1] = BOX;
     let low = triangles([x0, y0, z0, x1, y1, z1 - 6.0]);
     let scene = scene(&site, &cloud, &low);
-    let found = differences(&cloud, &low, 1.0, 4.0);
+    let found = patches(&cloud, &site, &low);
     assert_eq!(found.len(), 1);
     // told in the foot alike, and with no cell to have its number in
-    let nowhere = Difference {
+    let nowhere = Patch {
         cells: vec![],
         ..found[0].clone()
     };

@@ -18,7 +18,7 @@ use crate::cloud::median;
 use crate::mesh::shadow;
 use crate::report::in_thousands;
 use crate::triangles::{length, normal};
-use crate::{Difference, Grid, Ground, Mask, Triangle, height_map, section, section_mask};
+use crate::{Grid, Ground, Mask, Patch, Triangle, height_map, section, section_mask};
 
 /// The mesh's edges are drawn where its surface turns by more.
 const SHARP_DEG: f64 = 12.0;
@@ -882,7 +882,7 @@ pub(super) struct Foot {
 }
 
 /// Pixels at the right of the foot's first lines for the arrow to the north.
-const NORTH_WIDE: i64 = 72;
+pub(super) const NORTH_WIDE: i64 = 72;
 const NORTH_LINES: i64 = 3;
 
 impl Foot {
@@ -946,7 +946,7 @@ impl Foot {
 }
 
 /// The least a picture is wide: its foot has long lines.
-const LEAST_WIDE: i64 = 1400;
+pub(super) const LEAST_WIDE: i64 = 1400;
 const MOST: i64 = MOST_PIXELS as i64;
 
 /// Panels of the same scale in rows, as large as a picture has room for, and the foot under them.
@@ -1129,15 +1129,15 @@ pub(super) fn legend_of_solid() -> Legend {
     ]
 }
 
-/// The differences' numbers, counted from 1, each in its own patch and none on another.
-pub(super) fn number(canvas: &mut Canvas, plan: &Plan, ready: &Ready, differences: &[Difference]) {
+/// The patches' numbers, counted from 1, each in its own patch and none on another.
+pub(super) fn number(canvas: &mut Canvas, plan: &Plan, ready: &Ready, patches: &[Patch]) {
     const HALF: f64 = 14.0;
     let grid = &ready.scene.cloud.grid;
     let mut taken: Vec<[f64; 2]> = Vec::new();
-    for (k, difference) in differences.iter().enumerate() {
-        let [x0, y0, x1, y1] = difference.bounds;
+    for (k, patch) in patches.iter().enumerate() {
+        let [x0, y0, x1, y1] = patch.bounds;
         let middle = plan.spot([(x0 + x1) / 2.0, (y0 + y1) / 2.0]);
-        let mut spots: Vec<[f64; 2]> = difference
+        let mut spots: Vec<[f64; 2]> = patch
             .cells
             .iter()
             .map(|(row, column)| {

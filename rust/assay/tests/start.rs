@@ -1,7 +1,8 @@
 //! `scripts/assay` on a small made tree: the program it builds, and the servers that start and end.
 //! Everything is as in use but two programs, which are short scripts here: `cargo`, which puts the
 //! program of this test run where a build would, and `node`, which copies the tree as prepare.ts
-//! does and runs the fake worker for the real one. Each test ends the servers it started, by the id in their lock files.
+//! does and runs the fake worker for the real one. Each test ends the servers it started, by the id
+//! in their lock files.
 
 mod common;
 

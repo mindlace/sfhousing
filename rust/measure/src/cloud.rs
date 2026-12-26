@@ -4,8 +4,10 @@ use std::sync::Arc;
 
 use kiddo::{ImmutableKdTree, SquaredEuclidean};
 
-use crate::{Grid, Ground, Mask, Points, Site};
+use crate::{CELL_M, Grid, Ground, LEAST_PATCH_M2, Mask, Points, Site};
 
+/// Of what a plan leaves out as narrow, a line of cells narrower than this twice is no part.
+const LINE_OPEN_M: f64 = 0.25;
 /// Points this far past the footprint, or a model's outline, count.
 pub const OUTLINE_REACH_M: f64 = 1.0;
 /// Gaps in a plan narrower than twice this are closed.
@@ -202,6 +204,17 @@ impl Cloud {
         cut as f64 / round as f64
     }
 
+    /// The square metres of parts under 2 m wide, `LEAST_PATCH_M2` or more each, that reach height z
+    /// and that `plan` leaves out.
+    pub fn narrow_m2(&self, z: f64) -> f64 {
+        let all = reaching(&self.mask, &self.heights, z);
+        let left = all.without(&all.opened(OPEN_M)).opened(LINE_OPEN_M);
+        let parts = left.patches().into_iter().map(|part| part.len());
+        let areas = parts.map(|cells| cells as f64 * CELL_M * CELL_M);
+        // the sum of none is -0
+        areas.filter(|area| *area >= LEAST_PATCH_M2).sum::<f64>() + 0.0
+    }
+
     /// What it takes in memory besides the points it was given.
     pub fn bytes(&self) -> usize {
         let points = if self.has_own_points {
@@ -223,13 +236,18 @@ impl Cloud {
     }
 }
 
-/// The mask's cells whose top reaches z, thin gaps closed and thin spikes dropped.
+/// The mask's cells whose top reaches z, thin gaps closed and what is under 2 m wide dropped.
 fn plan_on(mask: &Mask, tops: &[f64], z: f64) -> Mask {
+    reaching(mask, tops, z).opened(OPEN_M)
+}
+
+/// The mask's cells whose top reaches z, thin gaps closed.
+fn reaching(mask: &Mask, tops: &[f64], z: f64) -> Mask {
     let reached = Mask {
         cells: tops.iter().map(|top| *top >= z).collect(),
         ..*mask
     };
-    reached.and(mask).closed(CLOSE_M).and(mask).opened(OPEN_M)
+    reached.and(mask).closed(CLOSE_M).and(mask)
 }
 
 /// The points that are chosen. No list is made of them: a large building's takes 130 MB.

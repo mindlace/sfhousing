@@ -3,13 +3,17 @@
 use super::canvas::{Canvas, Colour};
 use super::plan::{BOUNDARY_DASHES, FOOTPRINT_DASHES, Plan};
 use super::views::{Foot, Mark, tiled};
+#[cfg(test)]
+use super::views::{LEAST_WIDE, NORTH_WIDE};
 use super::{BOUNDARY_COLOUR, Picture, WHITE};
 use crate::Site;
 
 /// Of the footprint, which on a photo has to be told from trees and roofs.
 const BRIGHT: Colour = [57, 255, 20];
-const LEAN: &str =
-    "Tall roofs lean away from the footprint in the photo: judge form here, not position.";
+const LEAN: [&str; 2] = [
+    "Tall roofs lean away from the footprint in the photo:",
+    "judge form here, not position.",
+];
 
 /// The ground from the footprint's bounds to `margin` metres past them, each place in the colour the
 /// photo has there, white where it has none. `title` says which photo it is.
@@ -24,7 +28,7 @@ pub fn over_photo(
     let bounds = [x0 - margin, y0 - margin, x1 + margin, y1 + margin];
     let boundary = site.boundary();
     let foot = Foot {
-        lines: vec![format!("{}  {title}", site.bid), LEAN.to_owned()],
+        lines: lines(&site.bid, title),
         legend: vec![
             (
                 Mark::Dashes(FOOTPRINT_DASHES, 2.0, BRIGHT),
@@ -56,6 +60,12 @@ pub fn over_photo(
     })
 }
 
+/// Each short enough for the narrowest picture, with the arrow to the north beside it.
+fn lines(bid: &str, title: &str) -> Vec<String> {
+    let [lean, so] = LEAN;
+    [bid, title, lean, so].map(str::to_owned).into()
+}
+
 /// Lines at the metres that are numbered, which let the photo through.
 fn grid(canvas: &mut Canvas, plan: &Plan) {
     const STRONG: f64 = 0.35;
@@ -76,8 +86,18 @@ fn grid(canvas: &mut Canvas, plan: &Plan) {
 #[cfg(test)]
 mod tests {
     use super::super::MOST_PIXELS;
+    use super::super::canvas::wide;
     use super::super::scenes::site;
     use super::*;
+
+    #[test]
+    fn no_line_runs_under_the_arrow_to_the_north() {
+        let bid = "9fb2661c-0000-0000-0000-000000000000";
+        let title = "City and County of San Francisco aerial, p2023_rgb8cm";
+        for line in lines(bid, title) {
+            assert!(8 + wide(&line) <= LEAST_WIDE - NORTH_WIDE, "{line}");
+        }
+    }
 
     #[test]
     fn each_place_has_the_photos_colour_and_the_footprint_is_on_it() {

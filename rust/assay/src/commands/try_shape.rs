@@ -13,9 +13,12 @@ use crate::Ask;
 struct Checked {
     ok: bool,
     lines: Vec<String>,
+    /// None of a file that could not be read.
+    #[serde(default)]
+    frame: Option<serde_json::Value>,
 }
 
-pub fn run(job: &Job, building: &str) -> Result<Answer, Stop> {
+pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
     let found = job.find(building)?;
     let Some(file) = job.file(&found)? else {
         let bid = &found.bid;
@@ -25,19 +28,21 @@ pub fn run(job: &Job, building: &str) -> Result<Answer, Stop> {
     let ask = Ask::Check {
         towers_dir: job.towers_dir(),
         name: file.name.clone(),
-        text: file.text.clone(),
+        text: file.text.text.clone(),
     };
     let Some(head) = file.head.clone() else {
         // no frame to read the evidence in: the check says what is wrong with the file
-        let _turn = job.turn(1)?;
-        let (Checked { ok, lines }, _) = job.tools.workers.ask(&ask)?;
-        return Ok(Answer {
-            code: i32::from(!ok),
-            out: told(&lines),
-            err: String::new(),
-        });
+        return checked_alone(job, &ask);
     };
-    let in_map = job.site(&found.bid, &head.replaces)?;
+    let in_map = match job.site(&found.bid, &head.replaces) {
+        // the check tells of a building that it replaces and that is not there, and of the rest
+        Err(Stop::Refused { .. }) if !head.replaces.is_empty() => {
+            let mut answer = checked_alone(job, &ask)?;
+            answer.out += "nothing is measured before `replaces` names buildings that are there\n";
+            return Ok(answer);
+        }
+        in_map => in_map?,
+    };
     if let Some(why) = frame_problem(&in_map, &head.frame) {
         // the check would tell of each part that it stands outside, and not why
         return Ok(Answer {
@@ -46,13 +51,7 @@ pub fn run(job: &Job, building: &str) -> Result<Answer, Stop> {
             err: String::new(),
         });
     }
-    let placed = Placed {
-        bid: found.bid,
-        file: Some(file),
-        site: in_map.in_frame(&head.frame),
-        in_map,
-        frame: head.frame,
-    };
+    let placed = Placed::of(found.bid, Some(file), in_map, head.frame);
     // a survey that cannot be read does not keep the check from its answer
     let weight = job.weight(&placed.in_map);
     let _turn = job.turn(*weight.as_ref().unwrap_or(&1))?;
@@ -64,7 +63,7 @@ pub fn run(job: &Job, building: &str) -> Result<Answer, Stop> {
         let checked = job.tools.workers.ask::<Checked>(&ask);
         (checked, read.join())
     });
-    let (Checked { ok, lines }, pieces) = checked?;
+    let (Checked { ok, lines, frame }, pieces) = checked?;
     let mut answer = Answer {
         code: i32::from(!ok),
         out: told(&lines),
@@ -72,7 +71,7 @@ pub fn run(job: &Job, building: &str) -> Result<Answer, Stop> {
     };
     let measured = points
         .unwrap_or_else(|_| Err(Stop::Failed("the reading of the points broke off".into())))
-        .and_then(|_| measure(job, &placed, &pieces));
+        .and_then(|_| measure(job, &placed, &pieces, frame.is_some(), all));
     match measured {
         Ok(text) => answer.out += &text,
         Err(Stop::Gone) => return Err(Stop::Gone),
@@ -86,6 +85,17 @@ pub fn run(job: &Job, building: &str) -> Result<Answer, Stop> {
         }
     }
     Ok(answer)
+}
+
+/// The check's answer about a file that nothing can be measured of.
+fn checked_alone(job: &Job, ask: &Ask) -> Result<Answer, Stop> {
+    let _turn = job.turn(1)?;
+    let (Checked { ok, lines, .. }, _) = job.tools.workers.ask(ask)?;
+    Ok(Answer {
+        code: i32::from(!ok),
+        out: told(&lines),
+        err: String::new(),
+    })
 }
 
 /// The check's lines with the faults first: they are what is to be done.
@@ -102,7 +112,13 @@ fn told(lines: &[String]) -> String {
 
 /// How the finished pieces stand against the points, and the sheet; of a shape that a fault left
 /// without pieces, the points alone.
-fn measure(job: &Job, placed: &Placed, pieces: &[u8]) -> Result<String, Stop> {
+fn measure(
+    job: &Job,
+    placed: &Placed,
+    pieces: &[u8],
+    is_read: bool,
+    all: bool,
+) -> Result<String, Stop> {
     let cut = within_reach(&placed.site, pieces);
     let (cut, unread) = match cut {
         Ok(cut) => (cut, None),
@@ -117,7 +133,7 @@ fn measure(job: &Job, placed: &Placed, pieces: &[u8]) -> Result<String, Stop> {
     let has_model = !cut.triangles.is_empty();
     let model = has_model.then_some(&cut.triangles[..]);
     let (cloud, _) = match job.cloud(placed, model) {
-        Err(Stop::Refused { why, code: 1 }) if why.ends_with(NO_EVIDENCE) => {
+        Err(Stop::Refused { why, .. }) if why.ends_with(NO_EVIDENCE) => {
             return Ok(format!("{NO_EVIDENCE}: nothing is measured or drawn\n"));
         }
         cloud => cloud?,
@@ -132,18 +148,22 @@ fn measure(job: &Job, placed: &Placed, pieces: &[u8]) -> Result<String, Stop> {
     let mut out = cut.told().unwrap_or_default();
     let picture = if let Some(model) = model {
         scene.shapes.push(("model", model));
-        let tried = try_report(&cloud, model);
+        let tried = try_report(&cloud, &placed.site, model, all);
         out += &tried.text;
-        sheet(&scene, &tried.differences, Some(&tried.offsets))
+        sheet(&scene, &tried.patches, Some(&tried.offsets))
     } else {
         if let Some(why) = unread {
             out += &format!("the shape cannot be drawn: {why}\n");
         }
-        out += &format!(
-            "nothing is measured: a fault left no finished pieces, and the sheet shows the points \
-             alone\nto see the shape as the file has it: scripts/assay look {} slices\n",
-            placed.bid
-        );
+        out += "nothing is measured: a fault left no finished pieces, and the sheet shows the \
+                points alone\n";
+        // `look` draws only what the worker can read
+        if is_read {
+            out += &format!(
+                "to see the shape as the file has it: scripts/assay look {} slices\n",
+                placed.bid
+            );
+        }
         sheet(&scene, &[], None)
     };
     out += &job.save(&placed.bid, "sheet", &picture)?;
@@ -162,9 +182,9 @@ pub fn sheet_of(job: &Job, placed: &Placed) -> Result<String, Stop> {
         cloud: &cloud,
         shapes: model.map(|model| ("model", model)).into_iter().collect(),
     };
-    let tried = model.map(|model| try_report(&cloud, model));
+    let tried = model.map(|model| try_report(&cloud, &placed.site, model, false));
     let picture = match &tried {
-        Some(tried) => sheet(&scene, &tried.differences, Some(&tried.offsets)),
+        Some(tried) => sheet(&scene, &tried.patches, Some(&tried.offsets)),
         None => sheet(&scene, &[], None),
     };
     job.save(&placed.bid, "sheet", &picture)

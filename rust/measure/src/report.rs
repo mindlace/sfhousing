@@ -6,15 +6,14 @@ use serde::Serialize;
 
 use crate::errors::{BANDS, SIDES, STEP_M};
 use crate::{
-    CELL_M, Cloud, Difference, Errors, Mask, Points, SideOffsets, Site, Support, Triangle,
-    WallsAndRoofs, differences, on_neighbours, past_support, section_mask,
+    CELL_M, Cloud, Errors, LEAST_PATCH_M2, Mask, Patch, PatchKind, Points, SideOffsets, Site,
+    Support, Triangle, WallsAndRoofs, differences, past_support, patches, section_mask,
 };
 
 /// Tops nearer than this are no difference.
 const PATCH_OVER_M: f64 = 1.0;
-pub const LEAST_PATCH_M2: f64 = 4.0;
 pub const MOST_PATCHES: usize = 10;
-/// The differences of each kind that `try_report` names.
+/// The patches of each kind that `try_report` names when not all are asked for.
 const MOST_NAMED: usize = 4;
 /// The lines the plan areas are told in, near enough.
 const AREA_LINES: f64 = 12.0;
@@ -122,7 +121,7 @@ pub fn score_report(
             plan_areas(&mut out, &measured, &areas, plans);
             wall_offsets(&mut out, &measured, model);
             let high = measured.heights.last().expect("a height at least") + STEP_M / 2.0;
-            patches(&mut out, cloud, model, mean_area * high);
+            biggest_patches(&mut out, cloud, model, mean_area * high);
         }
         _ => line(&mut out, format_args!("no shape file yet: run new")),
     }
@@ -256,7 +255,7 @@ fn wall_offsets(out: &mut String, measured: &WallsAndRoofs, triangles: &[Triangl
 
 /// The biggest places where the tops of the points and the model are over 1 m apart. `volume` is the
 /// building's, near enough.
-fn patches(out: &mut String, cloud: &Cloud, triangles: &[Triangle], volume: f64) {
+fn biggest_patches(out: &mut String, cloud: &Cloud, triangles: &[Triangle], volume: f64) {
     line(
         out,
         format_args!(
@@ -293,10 +292,10 @@ fn kind(missing: bool) -> &'static str {
 /// What `try_report` finds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tried {
-    /// The model's errors, its walls' offsets by side and where it differs, in a few lines.
+    /// The model's errors, its walls' offsets by side and where it is apart from the survey.
     pub text: String,
-    /// Every difference, those that the text does not name too.
-    pub differences: Vec<Difference>,
+    /// Every patch, those that the text does not name too.
+    pub patches: Vec<Patch>,
     pub offsets: SideOffsets,
 }
 
@@ -306,8 +305,9 @@ pub(crate) const NO_OFFSET: [&str; 2] = [
     "not that it is right",
 ];
 
-/// How a model stands against the points, and where it is wrong.
-pub fn try_report(cloud: &Cloud, triangles: &[Triangle]) -> Tried {
+/// How a model stands against the points, where the two are apart, and what to do about each kind.
+/// A few patches of each kind are named, or `all`.
+pub fn try_report(cloud: &Cloud, site: &Site, triangles: &[Triangle], all: bool) -> Tried {
     let mut out = String::new();
     let measured = WallsAndRoofs::of(cloud);
     let errors = measured.errors(triangles);
@@ -326,57 +326,117 @@ pub fn try_report(cloud: &Cloud, triangles: &[Triangle]) -> Tried {
     );
     let offsets = measured.side_offsets(triangles);
     line(&mut out, format_args!("{}", walls_by_side(&offsets)));
+    if let Some(told) = by_neighbours(&offsets) {
+        line(&mut out, format_args!("  {told}"));
+    }
     if offsets.sides.contains(&None) {
         line(&mut out, format_args!("  {}", NO_OFFSET.join(" ")));
     }
-    let found = differences(cloud, triangles, PATCH_OVER_M, LEAST_PATCH_M2);
-    let kinds = [true, false].map(|missing| {
-        let of_kind: Vec<&Difference> = found.iter().filter(|d| d.missing == missing).collect();
-        (kind(missing), of_kind)
-    });
-    for (kind, of_kind) in &kinds {
-        for difference in of_kind.iter().take(MOST_NAMED) {
-            let [x0, y0, x1, y1] = difference.bounds;
-            line(
-                &mut out,
-                format_args!(
-                    "{kind} {:.0} m2, {:.0} m3: survey top {:.1}, model top {:.1}; \
-                     x {x0:.1} to {x1:.1}, y {y0:.1} to {y1:.1}",
-                    difference.area_m2,
-                    difference.volume_m3,
-                    difference.survey_top,
-                    difference.model_top,
-                ),
-            );
-        }
-    }
-    for (kind, of_kind) in &kinds {
-        if of_kind.len() > MOST_NAMED {
-            let more = of_kind.len() - MOST_NAMED;
-            line(&mut out, format_args!("{more} more {kind}"));
-        }
-    }
-    let beside = on_neighbours(cloud, triangles, LEAST_PATCH_M2);
-    for patch in beside.iter().take(MOST_NAMED) {
-        let [x0, y0, x1, y1] = patch.bounds;
-        line(
-            &mut out,
-            format_args!(
-                "ON A NEIGHBOUR {:.0} m2: model top {:.1}; x {x0:.1} to {x1:.1}, y {y0:.1} to \
-                 {y1:.1}; the points there are the neighbour's: draw the model back from there",
-                patch.area_m2, patch.model_top,
-            ),
-        );
-    }
-    if beside.len() > MOST_NAMED {
-        let more = beside.len() - MOST_NAMED;
-        line(&mut out, format_args!("{more} more ON A NEIGHBOUR"));
-    }
+    let found = patches(cloud, site, triangles);
+    patches_told(&mut out, &site.bid, &found, all);
     Tried {
         text: out,
-        differences: found,
+        patches: found,
         offsets,
     }
+}
+
+/// The patches by kind, then once for each kind that was named what to do about it.
+fn patches_told(out: &mut String, bid: &str, found: &[Patch], all: bool) {
+    let most = if all { usize::MAX } else { MOST_NAMED };
+    let mut more = Vec::new();
+    let mut kinds = Vec::new();
+    for kind in PatchKind::ALL {
+        let of_kind: Vec<&Patch> = found.iter().filter(|patch| patch.kind == kind).collect();
+        for patch in of_kind.iter().take(most) {
+            line(out, format_args!("{}", patch_told(patch)));
+        }
+        if of_kind.len() > most {
+            more.push(format!("{} more {}", of_kind.len() - most, kind.name()));
+        }
+        if !of_kind.is_empty() {
+            kinds.push(kind);
+        }
+    }
+    if !more.is_empty() {
+        let more = more.join(", ");
+        line(
+            out,
+            format_args!("{more}: scripts/assay try {bid} --all names them"),
+        );
+    }
+    if kinds.is_empty() {
+        return;
+    }
+    line(
+        out,
+        format_args!("what to do; a right model may leave every one of these standing:"),
+    );
+    for kind in kinds {
+        line(out, format_args!("  {}: {}", kind.name(), advice(kind)));
+    }
+    if found.iter().any(|patch| patch.narrow) {
+        line(
+            out,
+            format_args!("  narrow: under 2 m wide, a wall, a fin or a screen: look at the slices"),
+        );
+    }
+}
+
+fn advice(kind: PatchKind) -> &'static str {
+    match kind {
+        PatchKind::Missing => {
+            "add the part if it is the building's. A tree, a car, a canopy, a crane or a tent gives \
+             this too: leave it out"
+        }
+        PatchKind::Extra => {
+            "lower the part or take it out. Leave it where the slices show its walls or a photo its \
+             roof: beams go through glass, and the survey may be older than the building"
+        }
+        PatchKind::NoPoints => {
+            "the survey does not tell: settle it by a photo, and leave the part if it is there"
+        }
+        PatchKind::OnNeighbour => "draw the model back from there",
+        PatchKind::Whose => {
+            "the map's outline or the model is off: settle it by a photo before you change either"
+        }
+    }
+}
+
+/// One patch in a line: its kind, its size, the two tops and its place.
+fn patch_told(patch: &Patch) -> String {
+    let [x0, y0, x1, y1] = patch.bounds;
+    let narrow = if patch.narrow { " narrow" } else { "" };
+    let size = match patch.kind {
+        PatchKind::Missing | PatchKind::Extra => {
+            format!("{:.0} m2, {:.0} m3", patch.area_m2, patch.volume_m3)
+        }
+        _ => format!("{:.0} m2", patch.area_m2),
+    };
+    let survey = match patch.survey_top {
+        Some(top) => format!("survey top {top:.1}"),
+        None => "no point there".to_owned(),
+    };
+    let model = if patch.model_top == 0.0 {
+        "no model".to_owned()
+    } else {
+        format!("model top {:.1}", patch.model_top)
+    };
+    let neighbour = patch.neighbour.as_deref().unwrap_or("a neighbour");
+    let whose = match (patch.kind, patch.on_neighbours_ground) {
+        (PatchKind::Whose, true) => {
+            format!("; the map gives the ground to {neighbour}, the model has it")
+        }
+        (PatchKind::Whose, false) => {
+            format!("; the map gives the ground to this building, but {neighbour} is as tall there")
+        }
+        (PatchKind::OnNeighbour, _) => format!("; the ground is {neighbour}'s"),
+        _ => String::new(),
+    };
+    format!(
+        "{}{narrow} {size}: {survey}, {model}; x {x0:.1} to {x1:.1}, y {y0:.1} to {y1:.1}{whose}",
+        patch.kind.name()
+    )
 }
 
 /// Each side's median offset in one line.
@@ -391,6 +451,18 @@ pub(crate) fn walls_by_side(offsets: &SideOffsets) -> String {
         "walls by side, m (+ the points stand outside): {}",
         told.join(", ")
     )
+}
+
+/// What the offset of a side against a neighbour is of, when there is such a side.
+pub(crate) fn by_neighbours(offsets: &SideOffsets) -> Option<String> {
+    let sides = SIDES.iter().zip(offsets.by_neighbours);
+    let by: Vec<&str> = sides.filter(|(_, by)| *by).map(|(side, _)| *side).collect();
+    (!by.is_empty()).then(|| {
+        format!(
+            "{}: by a neighbour, so the points show the inner face: no reason to move the wall",
+            by.join(", ")
+        )
+    })
 }
 
 /// A count with a comma after each three digits.

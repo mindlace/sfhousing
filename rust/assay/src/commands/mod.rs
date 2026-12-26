@@ -20,6 +20,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::Deserialize;
+use sfh_evidence::photo::Fetches;
 use sfh_evidence::{
     CloudKey, Ept, EvidenceCache, Fetch, PointsKey, SURVEY_URL, survey_count, survey_points,
 };
@@ -28,7 +29,7 @@ use sfh_measure::{
     draft, plan_outline, read_mesh,
 };
 
-use crate::shape_file::{self, Head};
+use crate::shape_file::{self, Head, Text, Texts};
 use crate::{
     Ask, City, Error, Line, Reply, Request, Turn, Which, WorkerError, Workers, weight_of, write_png,
 };
@@ -49,6 +50,9 @@ pub struct Tools {
     pub survey: PathBuf,
     pub survey_fetch: Arc<dyn Fetch>,
     pub photo_fetch: Arc<dyn Fetch>,
+    pub photo_fetches: Fetches,
+    /// The shape files that the jobs have read.
+    pub texts: Texts,
     /// Opened when it is first asked for.
     pub ept: Kept<(), Ept>,
     /// Where each building stands, by its id and those it replaces.
@@ -112,7 +116,7 @@ impl Answer {
 pub enum Stop {
     /// Whoever asked has left.
     Gone,
-    /// It was asked wrongly (code 2), or the building or its file does not allow it (code 1).
+    /// It was asked wrongly or cannot run (code 2), or the building's file has a fault (code 1).
     Refused { why: String, code: i32 },
     /// A failure of the server's own.
     Failed(String),
@@ -126,6 +130,12 @@ impl Stop {
         }
     }
 
+    /// What it needs is not to be had.
+    fn cannot_run(why: impl Display) -> Stop {
+        Stop::asked_wrongly(why)
+    }
+
+    /// The building or its file does not allow it.
     fn cannot(why: impl Display) -> Stop {
         Stop::Refused {
             why: why.to_string(),
@@ -181,17 +191,17 @@ struct Found {
 }
 
 /// A building's shape file as it was when the command began.
-struct File {
+struct File<'a> {
     name: String,
-    text: String,
+    text: Text<'a>,
     /// None when a worker cannot read it either.
     head: Option<Head>,
 }
 
 /// A building, where it stands and the frame it is worked on in.
-struct Placed {
+struct Placed<'a> {
     bid: String,
-    file: Option<File>,
+    file: Option<File<'a>>,
     in_map: Arc<SiteInMap>,
     frame: Frame,
     /// In the frame.
@@ -210,7 +220,7 @@ pub fn run(job: &Job) -> Result<Answer, Stop> {
     let made = job.tools.city.wait(job.gone, &mut |reply| (job.say)(reply));
     made.ok_or(Stop::Gone)??;
     match &job.asked.command {
-        Command::Try { building } => try_shape::run(job, building),
+        Command::Try { building, all } => try_shape::run(job, building, *all),
         Command::Look {
             building,
             view,
@@ -258,14 +268,16 @@ impl Job<'_> {
     }
 
     /// The building's shape file, when there is one.
-    fn file(&self, found: &Found) -> Result<Option<File>, Stop> {
+    fn file(&self, found: &Found) -> Result<Option<File<'_>>, Stop> {
         let Some(name) = &found.name else {
             return Ok(None);
         };
-        let text = shape_file::read(&self.request.worktree, name).map_err(Stop::asked_wrongly)?;
+        let texts = &self.tools.texts;
+        let text = texts.read(&self.request.worktree, name, self.gone);
+        let text = text.map_err(Stop::asked_wrongly)?.ok_or(Stop::Gone)?;
         Ok(Some(File {
             name: name.clone(),
-            head: shape_file::head(&text),
+            head: shape_file::head(&text.text),
             text,
         }))
     }
@@ -326,15 +338,44 @@ impl Job<'_> {
 
     /// The building ready to be worked on, with the slots of the job: in its file's frame, or in the
     /// one that `new` would give it.
-    fn placed(&self, building: &str) -> Result<(Placed, Turn<'_>), Stop> {
+    fn placed(&self, building: &str) -> Result<(Placed<'_>, Turn<'_>), Stop> {
         let found = self.find(building)?;
         let file = self.file(&found)?;
         self.place(found, file)
     }
 
-    fn place(&self, found: Found, file: Option<File>) -> Result<(Placed, Turn<'_>), Stop> {
+    fn place<'a>(
+        &'a self,
+        found: Found,
+        file: Option<File<'a>>,
+    ) -> Result<(Placed<'a>, Turn<'a>), Stop> {
         let Found { bid, .. } = found;
-        let head = file.as_ref().map(|file| {
+        let (head, in_map) = self.stand(&bid, file.as_ref())?;
+        let turn = self.turn(self.weight(&in_map)?)?;
+        let frame = self.frame(head, &in_map)?;
+        Ok((Placed::of(bid, file, in_map, frame), turn))
+    }
+
+    /// The building ready to be drawn over a photo, without slots: one with no shape file has them
+    /// while its first draft is made.
+    fn placed_in_no_turn(&self, building: &str) -> Result<Placed<'_>, Stop> {
+        let found = self.find(building)?;
+        let file = self.file(&found)?;
+        if file.is_none() {
+            return Ok(self.place(found, file)?.0);
+        }
+        let (head, in_map) = self.stand(&found.bid, file.as_ref())?;
+        let frame = self.frame(head, &in_map)?;
+        Ok(Placed::of(found.bid, file, in_map, frame))
+    }
+
+    /// What the file says of the building's place, and where the city has it.
+    fn stand(
+        &self,
+        bid: &str,
+        file: Option<&File>,
+    ) -> Result<(Option<Head>, Arc<SiteInMap>), Stop> {
+        let head = file.map(|file| {
             let unread = || {
                 let name = &file.name;
                 Stop::cannot(format!(
@@ -345,32 +386,28 @@ impl Job<'_> {
         });
         let head = head.transpose()?;
         let replaces = head.as_ref().map_or(&[][..], |head| &head.replaces);
-        let in_map = self.site(&bid, replaces)?;
+        let in_map = self.site(bid, replaces)?;
         if let Some(why) = head
             .as_ref()
             .and_then(|head| frame_problem(&in_map, &head.frame))
         {
             return Err(Stop::cannot(format!("{bid}: {why}")));
         }
-        let turn = self.turn(self.weight(&in_map)?)?;
-        let frame = match &head {
+        Ok((head, in_map))
+    }
+
+    /// The file's frame, or the one that `new` would give the building.
+    fn frame(&self, head: Option<Head>, in_map: &SiteInMap) -> Result<Frame, Stop> {
+        Ok(match head {
             Some(head) => head.frame,
-            None => match self.draft(&in_map)? {
+            None => match self.draft(in_map)? {
                 Some(draft) => Frame {
                     origin: in_map.origin,
                     angle_deg: draft.angle,
                 },
-                None => level(&in_map),
+                None => level(in_map),
             },
-        };
-        let placed = Placed {
-            site: in_map.in_frame(&frame),
-            bid,
-            file,
-            in_map,
-            frame,
-        };
-        Ok((placed, turn))
+        })
     }
 
     /// The points about the building and what is the building's of them, on the ground of its
@@ -393,7 +430,7 @@ impl Job<'_> {
             .get(CloudKey::new(&key, &outlines), of)?;
         points()?;
         if !cloud.has_points() {
-            return Err(Stop::cannot(format!("{}: {NO_EVIDENCE}", placed.bid)));
+            return Err(Stop::cannot_run(format!("{}: {NO_EVIDENCE}", placed.bid)));
         }
         Ok((cloud, all))
     }
@@ -405,7 +442,7 @@ impl Job<'_> {
         };
         let ask = Ask::Meshes {
             name: Some(file.name.clone()),
-            text: Some(file.text.clone()),
+            text: Some(file.text.text.clone()),
             bid: placed.bid.clone(),
             frame: placed.frame.into(),
             want: vec![Which::Model],
@@ -423,7 +460,7 @@ impl Job<'_> {
             let file = placed.file.as_ref();
             let ask = Ask::Meshes {
                 name: file.map(|file| file.name.clone()),
-                text: file.map(|file| file.text.clone()),
+                text: file.map(|file| file.text.text.clone()),
                 bid: placed.bid.clone(),
                 frame: fixed.into(),
                 want: vec![Which::Today],
@@ -463,7 +500,17 @@ impl Job<'_> {
 #[derive(Deserialize)]
 struct Corners {}
 
-impl Placed {
+impl<'a> Placed<'a> {
+    fn of(bid: String, file: Option<File<'a>>, in_map: Arc<SiteInMap>, frame: Frame) -> Placed<'a> {
+        Placed {
+            site: in_map.in_frame(&frame),
+            bid,
+            file,
+            in_map,
+            frame,
+        }
+    }
+
     fn replaces(&self) -> &[String] {
         let head = self.file.as_ref().and_then(|file| file.head.as_ref());
         head.map_or(&[], |head| &head.replaces)
