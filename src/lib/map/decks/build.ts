@@ -15,10 +15,11 @@ export const DECK_THICK_M = 1.5;
  * index in DECK_PAINTS, 37 the side (0 left, 1 right), 38 what it is of (DECK_PART), 39 on the body
  * the height of the face down to it, decimetres to 255: the slab's thickness, at a solid end's foot
  * the wall's; on the paint 0. float32 at 40: how much more height over the ground each metre farther
- * out to its side has.
+ * out to its side has; at 44 and 48, for each end, how much of the landing it has behind it
+ * (`landingsOf`).
  * The shader puts it at place + direction · width in metres · units in a metre.
  */
-export const DECK_STRIDE = 44;
+export const DECK_STRIDE = 52;
 /** `paintEdge`: the paint's room for a soft edge, on out from its slab's. */
 export const DECK_PART = { body: 0, paint: 1, paintEdge: 2 } as const;
 type Part = (typeof DECK_PART)[keyof typeof DECK_PART];
@@ -42,6 +43,20 @@ const ROAD_PAST_END_M = 1;
 const CROSS_SLOPE_M = 30;
 /** Two decks' ends no farther apart than this, along and up, are one place on a road. */
 const SAME_END_M = 1;
+/**
+ * How far in from a landed end its slab goes from the ground's colour over to its own: a slab cut
+ * off square on the ground is a line across the land beside the road. At most this share of a deck.
+ */
+const LANDING_FADE_M = 30;
+const LANDING_FADE_SHARE = 1 / 3;
+/**
+ * A landing is over sooner where the middle of the road stands this high over the ground, metres:
+ * from the first on for its height alone, whole at the second. The slab then hides the water or the
+ * street under it. The middle and not the edge: land that falls away beside the road would leave a
+ * corner of the slab hanging there.
+ */
+const LANDING_LOW_M = 0.5;
+const LANDING_HIGH_M = 2;
 const METRES_PER_DEGREE = EARTH_CIRCUMFERENCE_M / 360;
 
 const LEFT = 0;
@@ -189,6 +204,8 @@ function edgeAt(
 interface GroundUnder {
   /** Under the two real edges, metres: left and right a station. */
   atEdges: Float64Array;
+  /** Under the centreline, a station. */
+  atCentre: Float64Array;
   /** How much it rises each metre to the left, a station. */
   riseToLeft: Float64Array;
 }
@@ -196,8 +213,10 @@ interface GroundUnder {
 function groundUnder(deck: Deck, line: Line, g: GroundGrid): GroundUnder {
   const n = deck.lng.length;
   const atEdges = new Float64Array(2 * n);
+  const atCentre = new Float64Array(n);
   const riseToLeft = new Float64Array(n);
   for (let i = 0; i < n; i++) {
+    atCentre[i] = groundAt(g, deck.lng[i], deck.lat[i]);
     for (const side of [LEFT, RIGHT] as const)
       atEdges[2 * i + side] = groundAt(g, ...edgeAt(deck, line, i, side));
     const [left, right] = ([LEFT, RIGHT] as const).map((side) =>
@@ -205,7 +224,7 @@ function groundUnder(deck: Deck, line: Line, g: GroundGrid): GroundUnder {
     );
     riseToLeft[i] = (left - right) / (2 * CROSS_SLOPE_M);
   }
-  return { atEdges, riseToLeft };
+  return { atEdges, atCentre, riseToLeft };
 }
 
 class DeckWriter {
@@ -249,6 +268,9 @@ class DeckWriter {
     float(28, line.alongM[station] + pastM);
     float(32, line.unitsPerM[station]);
     float(40, -toward * ground.riseToLeft[station]);
+    const [start, finish] = landingsOf(deck, line, ground, station);
+    float(44, start);
+    float(48, finish);
     this.#view.setUint8(at + 36, DECK_PAINTS.indexOf(deck.paint));
     this.#view.setUint8(at + 37, side);
     this.#view.setUint8(at + 38, part);
@@ -275,6 +297,27 @@ class IndexWriter {
     this.triangle(a, b, c);
     this.triangle(a, c, d);
   }
+}
+
+/**
+ * How much of each end's landing a station has behind it, 0 at the end and past 1 beyond it; 1 for
+ * an end that does not land. Two numbers and not the lesser: a deck of two stations that lands at
+ * both would be 0 all along.
+ */
+function landingsOf(
+  deck: Deck,
+  { alongM }: Line,
+  { atCentre }: GroundUnder,
+  station: number
+): [number, number] {
+  const longM = alongM[alongM.length - 1];
+  const fadeM = Math.min(LANDING_FADE_M, LANDING_FADE_SHARE * longM);
+  const inM = [alongM[station], longM - alongM[station]];
+  const overM = deck.topM[station] - atCentre[station];
+  const byHeight = (overM - LANDING_LOW_M) / (LANDING_HIGH_M - LANDING_LOW_M);
+  const share = (end: 0 | 1) =>
+    deck.ends[end] === 'landed' && fadeM > 0 ? Math.max(inM[end] / fadeM, byHeight, 0) : 1;
+  return [share(0), share(1)];
 }
 
 const isSolid = (deck: Deck, end: 0 | 1) => deck.ends[end] === 'solid';
