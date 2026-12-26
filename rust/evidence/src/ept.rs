@@ -90,10 +90,17 @@ impl Ept {
         Ok(keys)
     }
 
-    /// How many points those nodes hold, near the building or not. No point is read for it.
+    /// About how many points those nodes have in the box: of each, the share of its square that the
+    /// box covers. No point is read for it.
     pub fn count_for(&self, bbox: [f64; 4]) -> Result<u64> {
-        let found = self.found_for(bbox)?;
-        Ok(found.iter().map(|(_, count)| count.unsigned_abs()).sum())
+        let within = |(node, count): (Node, i64)| {
+            let [x0, y0, x1, y1] = self.square_of(node);
+            let width = x1.min(bbox[2]) - x0.max(bbox[0]);
+            let depth = y1.min(bbox[3]) - y0.max(bbox[1]);
+            count as f64 * (width * depth) / ((x1 - x0) * (y1 - y0))
+        };
+        let count: f64 = self.found_for(bbox)?.into_iter().map(within).sum();
+        Ok(count.ceil() as u64)
     }
 
     /// The nodes with points whose squares meet the box, and how many each has.
@@ -403,11 +410,14 @@ mod tests {
     }
 
     #[test]
-    fn the_points_of_the_nodes_are_counted_and_none_is_read() {
+    fn a_node_counts_by_the_share_of_it_in_the_box_and_none_is_read() {
         let cache = tempdir().unwrap();
         let served = Arc::new(survey());
         let ept = Ept::open(URL, cache.path(), served.clone()).unwrap();
-        assert_eq!(ept.count_for([0.5, 0.5, 1.0, 1.0]).unwrap(), 5 + 3 + 4);
+        // a sixteenth of the first node's 5, a quarter of the next one's 3, and all 4 of the last;
+        // what lies outside the survey counts for nothing
+        assert_eq!(ept.count_for([0.0, 0.0, 2.0, 2.0]).unwrap(), 6);
+        assert_eq!(ept.count_for([-9.0, -9.0, 2.0, 2.0]).unwrap(), 6);
         assert!(served.asked().iter().all(|url| !url.contains("ept-data")));
     }
 

@@ -67,7 +67,7 @@ pub fn request(folder: &Path) -> (SiteInMap, Frame) {
     (site, frame)
 }
 
-#[allow(dead_code)] // same_points reads none
+#[allow(dead_code)] // same_points and counts read none
 pub fn mesh(path: &Path) -> Vec<Triangle> {
     read_mesh(&fs::read(path).unwrap()).unwrap()
 }

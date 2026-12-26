@@ -55,8 +55,9 @@ pub fn survey_points(ept: &Ept, site: &SiteInMap, frame: &Frame) -> Result<Point
     Ok(points)
 }
 
-/// How many points the survey's nodes about the footprint hold: what `survey_points` has to read,
-/// known from the hierarchy alone. More than it gives, since a node reaches past the building.
+/// About how many points `survey_points` gives, known from the hierarchy alone. It takes a node's
+/// points to be evenly spread. In every golden building it is more, by up to 4 times, since the box
+/// about a building holds ground that is not within reach of it.
 pub fn survey_count(ept: &Ept, site: &SiteInMap) -> Result<u64> {
     surveyed_box(site).map_or(Ok(0), |surveyed| ept.count_for(surveyed))
 }
@@ -235,21 +236,13 @@ mod tests {
         survey_points(&ept, &site, &frame).unwrap();
         assert_eq!(served.asked().len(), 3);
 
-        // the made survey is one node
-        let node = read_node_count(&read("h/0-0-0-0.json"));
-        assert_eq!(survey_count(&ept, &site).unwrap(), node);
-        assert!(node as usize >= points.xyz.len());
+        // the made survey is one node as large as the city, and the building next to nothing of it
+        assert_eq!(survey_count(&ept, &site).unwrap(), 1);
         let nowhere = SiteInMap {
             footprint: vec![],
             ..site
         };
         assert_eq!(survey_count(&ept, &nowhere).unwrap(), 0);
-    }
-
-    fn read_node_count(hierarchy: &[u8]) -> u64 {
-        let counts: std::collections::HashMap<String, u64> =
-            serde_json::from_slice(hierarchy).unwrap();
-        counts["0-0-0-0"]
     }
 
     #[test]
