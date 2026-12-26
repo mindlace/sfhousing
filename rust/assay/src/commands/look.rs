@@ -2,6 +2,7 @@
 
 use sfh_measure::{Scene, picture_heights, roof, round_the_building, sides, slices};
 
+use super::times::Stage;
 use super::words::View;
 use super::{Answer, Job, Stop};
 
@@ -23,11 +24,11 @@ pub fn run(job: &Job, building: &str, view: &View, with_today: bool) -> Result<A
             .chain(model.map(|model| ("model", model)))
             .collect(),
     };
-    let (name, picture) = match view {
+    if matches!(view, View::Slices { half, .. } if *half <= 0.0) {
+        return Err(Stop::asked_wrongly("--half has to be over 0"));
+    }
+    let (name, picture) = job.times.of(Stage::Drawing, || match view {
         View::Slices { heights, half } => {
-            if *half <= 0.0 {
-                return Err(Stop::asked_wrongly("--half has to be over 0"));
-            }
             let chosen;
             let heights = if heights.is_empty() {
                 chosen = picture_heights(&cloud);
@@ -40,7 +41,7 @@ pub fn run(job: &Job, building: &str, view: &View, with_today: bool) -> Result<A
         View::Sides => ("sides", sides(&scene)),
         View::Roof { above } => ("roof", roof(&scene, *above)),
         View::Solid => ("3d", round_the_building(&scene)),
-    };
+    });
     let mut out = cut.and_then(|cut| cut.told()).unwrap_or_default();
     out += &job.save(&placed.bid, name, &picture)?;
     Ok(Answer::of(out))

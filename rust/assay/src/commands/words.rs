@@ -36,7 +36,7 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  today's shape and the file's on the same points, written to the file. --stale:
                  only files changed since they were scored. --dry-run: writes nothing
   status         a line for each server that runs: version, pid, memory with its workers, jobs that
-                 run and wait, the longest wait, the evidence kept in memory, minutes idle
+                 run, wait and are done, the longest wait, the evidence kept in memory, minutes idle
   stop           ends the server of this worktree's tools
 
 Every place is in the shape file's own frame, in metres, heights over the building's ground; without

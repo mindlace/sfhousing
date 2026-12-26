@@ -109,8 +109,11 @@ fn a_job_ends_as_its_worker_says() {
     let (code, _, err) = server.done("try none");
     assert_eq!(code, 2);
     assert!(err.contains("none has no shape file"), "{err}");
+    // what had no answer counts too: the job is over
     let status = server.status();
-    assert!(status.contains("0 running  0 waiting"), "{status}");
+    assert!(status.contains("0 running  0 waiting  3 done"), "{status}");
+    server.done("try");
+    assert!(server.status().contains("  3 done"), "no job was asked");
 }
 
 /// A server that gives its answer a byte at a time holds up `status` no longer than a silent one.

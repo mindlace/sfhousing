@@ -5,6 +5,7 @@ use std::thread;
 use serde::Deserialize;
 use sfh_measure::{Scene, sheet, try_report};
 
+use super::times::Stage;
 use super::{Answer, Cut, Job, NO_EVIDENCE, Placed, Stop, frame_problem, within_reach};
 use crate::Ask;
 
@@ -60,7 +61,7 @@ pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
             weight?;
             job.points(&placed.in_map, placed.points_key(), &placed.frame)
         });
-        let checked = job.tools.workers.ask::<Checked>(&ask);
+        let checked = job.ask::<Checked>(&ask);
         (checked, read.join())
     });
     let (Checked { ok, lines, frame }, pieces) = checked?;
@@ -90,7 +91,7 @@ pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
 /// The check's answer about a file that nothing can be measured of.
 fn checked_alone(job: &Job, ask: &Ask) -> Result<Answer, Stop> {
     let _turn = job.turn(1)?;
-    let (Checked { ok, lines, .. }, _) = job.tools.workers.ask(ask)?;
+    let (Checked { ok, lines, .. }, _) = job.ask(ask)?;
     Ok(Answer {
         code: i32::from(!ok),
         out: told(&lines),
@@ -148,9 +149,13 @@ fn measure(
     let mut out = cut.told().unwrap_or_default();
     let picture = if let Some(model) = model {
         scene.shapes.push(("model", model));
-        let tried = try_report(&cloud, &placed.site, model, all);
+        let tried = job.times.of(Stage::Measuring, || {
+            try_report(&cloud, &placed.site, model, all)
+        });
         out += &tried.text;
-        sheet(&scene, &tried.patches, Some(&tried.offsets))
+        job.times.of(Stage::Drawing, || {
+            sheet(&scene, &tried.patches, Some(&tried.offsets))
+        })
     } else {
         if let Some(why) = unread {
             out += &format!("the shape cannot be drawn: {why}\n");
@@ -164,7 +169,7 @@ fn measure(
                 placed.bid
             );
         }
-        sheet(&scene, &[], None)
+        job.times.of(Stage::Drawing, || sheet(&scene, &[], None))
     };
     out += &job.save(&placed.bid, "sheet", &picture)?;
     Ok(out)
@@ -182,11 +187,13 @@ pub fn sheet_of(job: &Job, placed: &Placed) -> Result<String, Stop> {
         cloud: &cloud,
         shapes: model.map(|model| ("model", model)).into_iter().collect(),
     };
-    let tried = model.map(|model| try_report(&cloud, &placed.site, model, false));
-    let picture = match &tried {
+    let tried = job.times.of(Stage::Measuring, || {
+        model.map(|model| try_report(&cloud, &placed.site, model, false))
+    });
+    let picture = job.times.of(Stage::Drawing, || match &tried {
         Some(tried) => sheet(&scene, &tried.patches, Some(&tried.offsets)),
         None => sheet(&scene, &[], None),
-    };
+    });
     job.save(&placed.bid, "sheet", &picture)
 }
 

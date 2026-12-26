@@ -3,6 +3,7 @@
 use serde::Deserialize;
 use sfh_measure::score_report;
 
+use super::times::Stage;
 use super::words::Part;
 use super::{Answer, Job, Stop};
 use crate::Ask;
@@ -37,7 +38,7 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
         text: text.clone(),
         stale: part == Part::Why,
     };
-    let (Held { why }, _) = job.tools.workers.ask(&hold)?;
+    let (Held { why }, _) = job.ask(&hold)?;
     if part == Part::Why {
         let line = why.map(|why| format!("{name}: {why}\n"));
         return Ok(Answer::of(line.unwrap_or_default()));
@@ -54,7 +55,9 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
     let model = &cut.triangles[..];
     let (cloud, all) = job.cloud(&placed, Some(model))?;
     let today = job.today(&placed)?;
-    let (report, measured) = score_report(&cloud, &all, &placed.site, &today, Some(model));
+    let (report, measured) = job.times.of(Stage::Measuring, || {
+        score_report(&cloud, &all, &placed.site, &today, Some(model))
+    });
     let write = Ask::ScoreWrite {
         towers_dir: job.towers_dir(),
         name,
@@ -62,7 +65,7 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
         measured,
         dry_run,
     };
-    let (Written { line }, _) = job.tools.workers.ask(&write)?;
+    let (Written { line }, _) = job.ask(&write)?;
     Ok(Answer::of(match part {
         Part::Whole => {
             let note = zeros_told(&report, &placed.bid);
@@ -88,7 +91,9 @@ fn of_today(job: &Job, building: &str) -> Result<Answer, Stop> {
     let (placed, _turn) = job.placed(building)?;
     let (cloud, all) = job.cloud(&placed, None)?;
     let today = job.today(&placed)?;
-    let (report, _) = score_report(&cloud, &all, &placed.site, &today, None);
+    let (report, _) = job.times.of(Stage::Measuring, || {
+        score_report(&cloud, &all, &placed.site, &today, None)
+    });
     Ok(Answer::of(format!("{}\n", report.trim_end())))
 }
 

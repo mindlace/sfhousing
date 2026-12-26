@@ -19,7 +19,7 @@ pub fn run(job: &Job, building: Option<&str>, json: bool) -> Result<Answer, Stop
         json,
     };
     let _turn = job.turn(1)?;
-    let (Listed { lines, notes }, _) = job.tools.workers.ask(&ask)?;
+    let (Listed { lines, notes }, _) = job.ask(&ask)?;
     let text = |lines: &[String]| lines.iter().map(|line| format!("{line}\n")).collect();
     Ok(Answer {
         code: 0,

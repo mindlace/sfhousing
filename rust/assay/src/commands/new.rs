@@ -31,7 +31,7 @@ pub fn run(job: &Job, building: &str) -> Result<Answer, Stop> {
         bid: bid.clone(),
         draft,
     };
-    let (Written { path }, _) = job.tools.workers.ask(&ask)?;
+    let (Written { path }, _) = job.ask(&ask)?;
     drop(turn);
 
     // from here on the file is there, whatever becomes of its picture

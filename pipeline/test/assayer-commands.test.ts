@@ -297,6 +297,16 @@ cp target/debug/assay "$7/release/assay"
     expect(Math.abs(offset.median)).toBeLessThan(0.02);
     expect((await assay(['walls', 'b14', '2', '18'])).code).toBe(0);
     expect((await assay(['profile', 'b14'])).out).toMatch(/top 20\.0 m/);
+
+    // each job leaves a line in the log that says where its time went
+    const [version] = (await assay(['status'])).out.split(' ');
+    const log = readFileSync(join(root, 'cache/assayer', version, 'server.log'), 'utf8');
+    const stages = ['line', 'worker wait', 'worker', 'points', 'measuring', 'drawing'];
+    const spent = stages.map((stage) => `${stage} \\d+\\.\\d\\d`).join(', ');
+    for (const command of ['look', 'ask', 'walls', 'profile'])
+      expect(log).toMatch(
+        new RegExp(`^job ${command} b14: code 0, \\d+\\.\\d\\d s: ${spent}$`, 'm')
+      );
   });
 
   it('writes the scores with their hashes', async () => {

@@ -3,6 +3,7 @@
 use serde_json::{Value, json};
 use sfh_measure::{Question, answer};
 
+use super::times::Stage;
 use super::{Answer, Job, Stop};
 
 /// How long the rings of a section may be together, as they are printed, unless all are asked for. A
@@ -13,7 +14,8 @@ pub fn run(job: &Job, building: &str, question: &Question, all: bool) -> Result<
     let (placed, _turn) = job.placed(building)?;
     // the points alone: an answer does not turn on what the file has
     let (cloud, _) = job.cloud(&placed, None)?;
-    let mut found = answer(&cloud, question)?;
+    let measure = || answer(&cloud, question);
+    let mut found = job.times.of(Stage::Measuring, measure)?;
     if matches!(question, Question::Section { .. }) && !all {
         keep_the_largest(&mut found, RINGS_BYTES);
     }

@@ -8,6 +8,7 @@ mod new;
 mod photo;
 mod profile;
 mod score;
+pub mod times;
 mod try_shape;
 mod walls;
 pub mod words;
@@ -18,8 +19,10 @@ use std::fs;
 use std::hash::Hash;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use sfh_evidence::photo::Fetches;
 use sfh_evidence::{
     CloudKey, Ept, EvidenceCache, Fetch, PointsKey, SURVEY_URL, survey_count, survey_points,
@@ -33,6 +36,7 @@ use crate::shape_file::{self, Head, Text, Texts};
 use crate::{
     Ask, City, Error, Line, Reply, Request, Turn, Which, WorkerError, Workers, weight_of, write_png,
 };
+use times::{Stage, Times};
 use words::{Asked, Command, Score};
 
 pub const NO_EVIDENCE: &str = "no survey evidence (LiDAR)";
@@ -179,6 +183,8 @@ pub struct Job<'a> {
     /// Whether the client has left, and what tells it of a wait.
     pub gone: &'a (dyn Fn() -> bool + Sync),
     pub say: &'a (dyn Fn(Reply) + Sync),
+    /// What it spends on each stage.
+    pub times: Times,
 }
 
 /// What `find` answers.
@@ -259,12 +265,23 @@ impl Job<'_> {
         shape_file::folder(&self.request.worktree)
     }
 
+    /// A worker's answer, and the data beside it.
+    fn ask<T: DeserializeOwned>(&self, ask: &Ask) -> Result<(T, Vec<u8>), WorkerError> {
+        let started = Instant::now();
+        let mut waited = Duration::ZERO;
+        let given = self.tools.workers.ask_after(ask, &mut waited);
+        self.times.add(Stage::WorkerWait, waited);
+        let worked = started.elapsed().saturating_sub(waited);
+        self.times.add(Stage::Worker, worked);
+        given
+    }
+
     fn find(&self, building: &str) -> Result<Found, Stop> {
         let ask = Ask::Find {
             towers_dir: self.towers_dir(),
             building: building.to_owned(),
         };
-        Ok(self.tools.workers.ask(&ask)?.0)
+        Ok(self.ask(&ask)?.0)
     }
 
     /// The building's shape file, when there is one.
@@ -285,7 +302,9 @@ impl Job<'_> {
     /// Waits for `weight` slots. A job that has them waits for no more.
     fn turn(&self, weight: usize) -> Result<Turn<'_>, Stop> {
         let mut say = |reply| (self.say)(reply);
-        let turn = self.tools.line.wait(weight, self.gone, &mut say);
+        let turn = self.times.of(Stage::Line, || {
+            self.tools.line.wait(weight, self.gone, &mut say)
+        });
         turn.ok_or(Stop::Gone)
     }
 
@@ -296,7 +315,7 @@ impl Job<'_> {
                 bid: bid.to_owned(),
                 replaces: replaces.to_vec(),
             };
-            Ok(self.tools.workers.ask(&ask)?.0)
+            Ok(self.ask(&ask)?.0)
         })
     }
 
@@ -317,7 +336,8 @@ impl Job<'_> {
 
     fn points(&self, site: &SiteInMap, key: PointsKey, frame: &Frame) -> Result<Arc<Points>, Stop> {
         let read = || survey_points(&*self.ept()?, site, frame);
-        Ok(self.tools.evidence.get(key, read)?)
+        let evidence = &self.tools.evidence;
+        Ok(self.times.of(Stage::Points, || evidence.get(key, read))?)
     }
 
     /// The first draft of a building with no shape file; none when the survey has no point of it.
@@ -424,10 +444,10 @@ impl Job<'_> {
         // the points are never let go while a cloud that holds them stays.
         let all = points()?;
         let of = || Ok(Cloud::of(all.clone(), &placed.site, &outlines));
-        let cloud = self
-            .tools
-            .evidence
-            .get(CloudKey::new(&key, &outlines), of)?;
+        let evidence = &self.tools.evidence;
+        let cloud = self.times.of(Stage::Measuring, || {
+            evidence.get(CloudKey::new(&key, &outlines), of)
+        })?;
         points()?;
         if !cloud.has_points() {
             return Err(Stop::cannot_run(format!("{}: {NO_EVIDENCE}", placed.bid)));
@@ -447,7 +467,7 @@ impl Job<'_> {
             frame: placed.frame.into(),
             want: vec![Which::Model],
         };
-        let (Corners {}, bytes) = self.tools.workers.ask(&ask)?;
+        let (Corners {}, bytes) = self.ask(&ask)?;
         let model = within_reach(&placed.site, &bytes);
         model.map(Some).map_err(Stop::cannot)
     }
@@ -465,7 +485,7 @@ impl Job<'_> {
                 frame: fixed.into(),
                 want: vec![Which::Today],
             };
-            let (Corners {}, bytes) = self.tools.workers.ask(&ask)?;
+            let (Corners {}, bytes) = self.ask(&ask)?;
             read_mesh(&bytes).map_err(|why| Stop::Failed(why.to_string()))
         })?;
         let turned = |[x, y, z]: [f64; 3]| {
@@ -491,7 +511,8 @@ impl Job<'_> {
         let folder = self.work(bid);
         fs::create_dir_all(&folder).map_err(Error::at(&folder))?;
         let path = folder.join(format!("{name}.png"));
-        write_png(&path, picture)?;
+        self.times
+            .of(Stage::Drawing, || write_png(&path, picture))?;
         Ok(format!("{name}: {}\n", path.display()))
     }
 }

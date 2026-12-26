@@ -18,6 +18,7 @@ use sfh_evidence::photo::Fetches;
 use sfh_evidence::{EvidenceCache, Fetch};
 use sfh_measure::Points;
 
+use crate::commands::times::Times;
 use crate::commands::words::{Words, parse};
 use crate::commands::{self, Answer, Job, Kept, Stop, Tools};
 use crate::log::log;
@@ -72,6 +73,8 @@ struct State {
     in_use: usize,
     /// When the last request came or was answered; `status` is none.
     last_used: Instant,
+    /// The commands that ran to their end, whatever came of them.
+    done: u64,
     /// The clients that asked for the end. They are let go by it.
     stopped_by: Vec<UnixStream>,
 }
@@ -125,6 +128,7 @@ pub fn serve(options: ServerOptions) -> Result<()> {
             open: 0,
             in_use: 0,
             last_used: Instant::now(),
+            done: 0,
             stopped_by: Vec::new(),
         }),
     });
@@ -354,14 +358,31 @@ impl Server {
             asked: &asked,
             gone: &|| client.is_gone(),
             say: &|reply| client.say(&reply),
+            times: Times::default(),
         };
-        let (code, out, err) = match commands::run(&job) {
-            Ok(Answer { code, out, err }) => (code, out, err),
+        let began = Instant::now();
+        let reply = match commands::run(&job) {
+            Ok(Answer { code, out, err }) => Reply::Done { code, out, err },
             Err(Stop::Gone) => return None,
-            Err(Stop::Refused { why, code }) => (code, String::new(), format!("{why}\n")),
-            Err(Stop::Failed(why)) => return Some(self.failure(why)),
+            Err(Stop::Refused { why, code }) => Reply::Done {
+                code,
+                out: String::new(),
+                err: format!("{why}\n"),
+            },
+            Err(Stop::Failed(why)) => self.failure(why),
         };
-        Some(Reply::Done { code, out, err })
+        self.state().done += 1;
+        if let Reply::Done { code, .. } = &reply {
+            // the command and its building
+            let asked = request.words[..request.words.len().min(2)].join(" ");
+            log(format!(
+                "job {}: code {code}, {:.2} s: {}",
+                asked.escape_debug(),
+                began.elapsed().as_secs_f64(),
+                job.times
+            ));
+        }
+        Some(reply)
     }
 
     /// A failure of the server's own, which its log may tell more of.
@@ -391,12 +412,13 @@ impl Server {
             state.last_used.elapsed()
         };
         format!(
-            "{}  pid {}  {memory} MB with {workers}  {} running  {} waiting  \
+            "{}  pid {}  {memory} MB with {workers}  {} running  {} waiting  {} done  \
              longest wait {} s  {kept} buildings' evidence, {} MB  idle {} min\n",
             self.options.version,
             process::id(),
             line.running,
             line.waiting,
+            state.done,
             line.longest_wait.as_secs(),
             kept_bytes / 1_000_000,
             idle.as_secs() / 60

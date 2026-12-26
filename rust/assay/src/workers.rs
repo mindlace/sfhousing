@@ -147,8 +147,21 @@ impl Workers {
     /// A worker's answer to the ask and the data beside it. Waits for a free worker when all are
     /// busy. One that passes a limit is stopped, and only this ask fails by it.
     pub fn ask<T: DeserializeOwned>(&self, ask: &Ask) -> Result<(T, Vec<u8>), WorkerError> {
+        let mut waited = Duration::ZERO;
+        self.ask_after(ask, &mut waited)
+    }
+
+    /// The same, and adds to `waited` how long it was until a worker had the ask.
+    pub fn ask_after<T: DeserializeOwned>(
+        &self,
+        ask: &Ask,
+        waited: &mut Duration,
+    ) -> Result<(T, Vec<u8>), WorkerError> {
         loop {
-            let mut taken = self.take()?;
+            let came = Instant::now();
+            let taken = self.take();
+            *waited += came.elapsed();
+            let mut taken = taken?;
             let has_worked = taken.worker().asked > 0;
             let (stopped, given) = self.watched(taken.worker(), ask);
             let (answer, data) = match given {

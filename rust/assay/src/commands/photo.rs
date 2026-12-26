@@ -2,6 +2,7 @@
 
 use sfh_evidence::photo;
 
+use super::times::Stage;
 use super::{Answer, Job, Stop};
 
 /// The most metres past the footprint.
@@ -38,7 +39,8 @@ pub fn run(job: &Job, building: &str, years: &[u32], margin: f64) -> Result<Answ
             continue;
         }
         let _turn = job.turn(1)?;
-        let picture = photo::draw(site, frame, &fetched, &tiles);
+        let draw = || photo::draw(site, frame, &fetched, &tiles);
+        let picture = job.times.of(Stage::Drawing, draw);
         answer.out += &job.save(&placed.bid, &format!("photo-{year}"), &picture)?;
         if fetched.missing > 0 {
             answer.out += &format!(
