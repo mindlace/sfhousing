@@ -122,8 +122,9 @@ fn a_section_is_the_plan_at_a_height() {
     let cloud = cloud();
     let told = answer(&cloud, &Question::Section { z: 20.0, half: 0.5 }).unwrap();
     assert_eq!(told["evidence"], "lidar");
-    assert_close(&told["area"], 256.0, 8.0);
-    let outlines = told["outlines"].as_array().unwrap();
+    let with_points = &told["withPoints"];
+    assert_close(&with_points["area"], 256.0, 8.0);
+    let outlines = with_points["outlines"].as_array().unwrap();
     assert_eq!(outlines.len(), 1);
     for corner in outlines[0].as_array().unwrap() {
         let [x, y] = [number(&corner[0]), number(&corner[1])];
@@ -133,13 +134,17 @@ fn a_section_is_the_plan_at_a_height() {
     // 54 columns on each of four walls, at 19.5, 19.8, 20.1 and 20.4 m
     assert_eq!(told["count"], 4 * 4 * 54);
     let above = answer(&cloud, &Question::Section { z: 60.0, half: 0.5 }).unwrap();
-    assert_eq!((&above["count"], &above["area"]), (&json!(0), &json!(0.0)));
-    assert_eq!(above["outlines"], json!([]));
+    let nothing = json!({ "area": 0.0, "outlines": [], "holes": [] });
+    assert_eq!(above["count"], 0);
+    assert_eq!(
+        (&above["withPoints"], &above["filled"]),
+        (&nothing, &nothing)
+    );
     // under the ground every cell with a point counts, and none without
     let under = answer(&cloud, &Question::Section { z: -5.0, half: 0.5 }).unwrap();
     assert_eq!(
-        (&under["count"], &under["area"]),
-        (&json!(0), &told["area"])
+        (&under["count"], &under["withPoints"]["area"]),
+        (&json!(0), &with_points["area"])
     );
 }
 
@@ -153,9 +158,10 @@ fn a_court_is_a_hole_in_a_section() {
     points.extend(court.iter().filter(|at| at[2] < 50.0));
     let cloud = Cloud::of(surveyed(points), &site(&[]), &[]);
     let told = answer(&cloud, &Question::Section { z: 20.0, half: 0.5 }).unwrap();
-    assert_eq!(told["outlines"].as_array().unwrap().len(), 1);
-    assert_eq!(told["holes"].as_array().unwrap().len(), 1);
-    assert_close(&told["area"], 256.0 - 64.0, 14.0);
+    let with_points = &told["withPoints"];
+    assert_eq!(with_points["outlines"].as_array().unwrap().len(), 1);
+    assert_eq!(with_points["holes"].as_array().unwrap().len(), 1);
+    assert_close(&with_points["area"], 256.0 - 64.0, 14.0);
 }
 
 #[test]
@@ -248,9 +254,11 @@ fn a_cloud_of_no_points_answers_with_nothing() {
         (&Value::Null, &Value::Null)
     );
     let told = answer(&cloud, &Question::Section { z: 5.0, half: 0.5 }).unwrap();
+    let nothing = json!({ "area": 0.0, "outlines": [], "holes": [] });
+    assert_eq!(told["withPoints"], nothing);
     assert_eq!(
-        (&told["area"], &told["outlines"]),
-        (&json!(0.0), &json!([]))
+        (&told["shareWithPoints"], &told["cutOffShare"]),
+        (&Value::Null, &Value::Null)
     );
 }
 
@@ -294,6 +302,7 @@ fn a_taller_neighbours_points_are_told_apart() {
     assert_eq!(told["offset"]["p10"], 0.1);
     assert_eq!(told["offset"]["p90"], 0.1);
     assert_eq!(told["zRange"][1], 5.7);
+    assert_eq!(told["neighboursHighest"], 16.0);
     assert!(told["onNeighbours"].as_u64() > told["count"].as_u64());
 
     let boxed = Question::Box {
@@ -303,7 +312,18 @@ fn a_taller_neighbours_points_are_told_apart() {
     let told = answer(&cloud, &boxed).unwrap();
     assert_eq!(told["bounds"]["high"], json!([9.9, 5.0, 6.0]));
     assert_eq!(told["heights"]["p95"], 6.0);
+    assert_eq!(told["neighboursHighest"], 16.0);
     assert!(told["onNeighbours"].as_u64().unwrap() > 0);
+
+    // away from the neighbour there is none of it
+    let far = Question::Box {
+        low: [-11.0, -5.0, 0.0],
+        high: [-9.0, 5.0, 30.0],
+    };
+    for question in [far, near([-9.9, -6.0], [-9.9, 6.0])] {
+        let told = answer(&cloud, &question).unwrap();
+        assert_eq!(told["neighboursHighest"], Value::Null, "{told}");
+    }
 
     // the bay is on nobody's ground
     let bay = Question::Height {
@@ -321,7 +341,10 @@ fn a_taller_neighbours_points_are_told_apart() {
 fn a_section_counts_the_buildings_points_alone() {
     let cloud = beside_a_taller_one();
     let over = answer(&cloud, &Question::Section { z: 12.0, half: 0.5 }).unwrap();
-    assert_eq!((&over["count"], &over["area"]), (&json!(0), &json!(0.0)));
+    assert_eq!(
+        (&over["count"], &over["withPoints"]["area"]),
+        (&json!(0), &json!(0.0))
+    );
     assert!(over["onNeighbours"].as_u64().unwrap() > 0);
 }
 
@@ -336,26 +359,28 @@ fn a_sparse_section_shows_what_the_filled_plan_has() {
     });
     let cloud = Cloud::of(surveyed(points.collect()), &site(&[]), &[]);
     let told = answer(&cloud, &Question::Section { z: 30.0, half: 0.5 }).unwrap();
-    assert_eq!(
-        (&told["area"], &told["outlines"]),
-        (&json!(0.0), &json!([]))
-    );
+    let nothing = json!({ "area": 0.0, "outlines": [], "holes": [] });
+    assert_eq!(told["withPoints"], nothing);
     let filled = &told["filled"];
     assert_close(&filled["area"], 225.0, 30.0);
     assert_eq!(filled["outlines"].as_array().unwrap().len(), 1);
     assert_eq!(filled["holes"], json!([]));
-    assert!(number(&filled["shareWithPoints"]) < 0.1, "{told}");
+    assert!(number(&told["shareWithPoints"]) < 0.1, "{told}");
 
     // a survey of enough points: the two plans are one but for the cells by the walls
     let points = points_on(SMALL).into_iter();
     let ground = points_on([-14.0, -14.0, -1.0, 14.0, 14.0, 0.0]);
     let cloud = Cloud::of(surveyed(points.chain(ground).collect()), &site(&[]), &[]);
     let told = answer(&cloud, &Question::Section { z: 30.0, half: 0.5 }).unwrap();
-    assert_close(&told["filled"]["area"], number(&told["area"]), 40.0);
-    assert!(number(&told["filled"]["shareWithPoints"]) > 0.6, "{told}");
+    assert_close(
+        &told["filled"]["area"],
+        number(&told["withPoints"]["area"]),
+        40.0,
+    );
+    assert!(number(&told["shareWithPoints"]) > 0.6, "{told}");
     // where there is no plan there is no share
     let told = answer(&cloud, &Question::Section { z: 60.0, half: 0.5 }).unwrap();
-    assert_eq!(told["filled"]["shareWithPoints"], Value::Null);
+    assert_eq!(told["shareWithPoints"], Value::Null);
 }
 
 #[test]
@@ -392,21 +417,41 @@ fn a_question_past_what_was_looked_at_says_so() {
 }
 
 #[test]
-fn a_section_says_when_the_building_goes_on_past_where_it_is_cut() {
-    // a canopy at 20 m, 4 m past the footprint's edge at x 10
-    let mut points = points_on([-10.0, -10.0, 0.0, 9.9, 10.0, 50.0]);
+fn a_section_says_how_much_of_its_outline_is_cut_off() {
+    // a canopy at 20 m, 6 m wide and 4 m past the footprint's edge at x 10, and a street about it
+    let mut points = points_on([-9.9, -9.9, 0.0, 9.9, 9.9, 50.0]);
     points.extend(points_on([9.9, -3.0, 19.0, 14.0, 3.0, 20.0]));
+    let street = points_on([-15.0, -15.0, -1.0, 15.0, 15.0, 0.0]);
+    points.extend(
+        street
+            .iter()
+            .filter(|at| at[0].abs().max(at[1].abs()) > 10.0),
+    );
     let told = |neighbours: &[[f64; 4]], z: f64| {
         let cloud = Cloud::of(surveyed(points.clone()), &site(neighbours), &[]);
         answer(&cloud, &Question::Section { z, half: 0.5 }).unwrap()
     };
+    // the canopy's 6 m of the outline's 84
     let cut = told(&[], 15.0);
-    assert_eq!(cut["reachesPastLookedAt"], true);
-    assert_close(&cut["lookedAt"][2], 11.0, 0.01);
-    assert_eq!(told(&[], 30.0)["reachesPastLookedAt"], false);
+    assert_close(&cut["cutOffShare"], 6.0 / 84.0, 0.02);
+    // over the canopy the points show where every wall ends
+    assert_eq!(told(&[], 30.0)["cutOffShare"], 0.0);
     // on a neighbour's ground it is the neighbour's
     let beside = told(&[[10.0, -10.0, 16.0, 10.0]], 15.0);
-    assert_eq!(beside["reachesPastLookedAt"], false);
+    assert_eq!(beside["cutOffShare"], 0.0);
+    for gone in [
+        "area",
+        "outlines",
+        "holes",
+        "lookedAt",
+        "reachesPastLookedAt",
+    ] {
+        assert_eq!(cut.get(gone), None, "{gone}");
+    }
+    for plan in ["withPoints", "filled"] {
+        let fields = cut[plan].as_object().unwrap().keys();
+        assert_eq!(fields.collect::<Vec<_>>(), ["area", "holes", "outlines"]);
+    }
 }
 
 fn no_minus_zero(value: &Value) {
@@ -426,7 +471,7 @@ fn no_answer_holds_a_minus_zero() {
     let points = points_on([-8.0, -8.0, 0.0, -0.1, 8.0, 20.0]);
     let cloud = Cloud::of(surveyed(points), &site, &[]);
     let told = answer(&cloud, &Question::Section { z: 10.0, half: 0.5 }).unwrap();
-    let corners = told["outlines"][0].as_array().unwrap();
+    let corners = told["withPoints"]["outlines"][0].as_array().unwrap();
     assert!(corners.iter().any(|at| number(&at[0]) == 0.0), "{told}");
     no_minus_zero(&told);
 }

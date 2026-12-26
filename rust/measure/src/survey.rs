@@ -41,9 +41,15 @@ pub enum Question {
 ///
 /// The numbers rest on `count` points. Those over a neighbour's ground, as it is drawn, are left
 /// out, and `onNeighbours` says how many they are; a point past the footprint on nobody's ground is
-/// in. Strays and noise are in no number. Only points in `lookedAt` (x0, y0, x1, y1) are looked at,
-/// and `reachesPastLookedAt` says that the question asks for more. Places are to 1 cm, a section's
-/// corners to 0.1 m, and what no point tells is null.
+/// in. Strays and noise are in no number. `neighboursHighest` is the highest of those left out: where
+/// a height told comes near it, the point may be a neighbour's whose outline is drawn a little off.
+/// Only points in `lookedAt` (x0, y0, x1, y1) are looked at, and `reachesPastLookedAt` says that the
+/// question asks for more. Places are to 1 cm, a section's corners to 0.1 m, and what no point tells
+/// is null.
+///
+/// A section looks at the building's plan and a metre about it. It gives that plan twice: from the
+/// cells that hold a point themselves, and filled, where an empty cell has the height of a point
+/// within 1 m.
 pub fn answer(cloud: &Cloud, question: &Question) -> Result<Value, BadQuestion> {
     match question {
         Question::Near {
@@ -100,6 +106,11 @@ fn range(values: impl Iterator<Item = f64>) -> Value {
     json!(ends.map(|ends| ends.map(told)))
 }
 
+/// Null of nothing.
+fn highest(heights: impl Iterator<Item = f64>) -> Value {
+    json!(heights.reduce(f64::max).map(told))
+}
+
 /// The values so many percent are at most; null of nothing.
 fn at_shares<const N: usize>(values: Vec<f64>, shares: [f64; N]) -> [Value; N] {
     match percentiles(values, shares) {
@@ -144,6 +155,7 @@ fn near(
     let corners =
         [from, to].map(|[px, py]| [-within, within].map(|left| [px - left * y, py + left * x]));
     let (looked_at, is_past) = looked_at(cloud, corners.as_flattened());
+    let neighbours_highest = highest(others.iter().map(|at| at[2]));
     let left = by_line.iter().map(|at| at[1]).collect();
     let [p10, median, p90] = at_shares(left, [10.0, 50.0, 90.0]);
     let offset = (!by_line.is_empty()).then(|| json!({ "median": median, "p10": p10, "p90": p90 }));
@@ -151,6 +163,7 @@ fn near(
         "evidence": "lidar",
         "count": by_line.len(),
         "onNeighbours": others.len(),
+        "neighboursHighest": neighbours_highest,
         "lookedAt": looked_at,
         "reachesPastLookedAt": is_past,
         "offset": offset,
@@ -172,11 +185,13 @@ fn in_box(cloud: &Cloud, low: [f64; 3], high: [f64; 3]) -> Result<Value, BadQues
         is_in.then_some(at)
     });
     let (looked_at, is_past) = looked_at(cloud, &[[low[0], low[1]], [high[0], high[1]]]);
+    let neighbours_highest = highest(others.iter().map(|at| at[2]));
     let answer = |bounds: Value, heights: Value| {
         json!({
             "evidence": "lidar",
             "count": within.len(),
             "onNeighbours": others.len(),
+            "neighboursHighest": neighbours_highest,
             "lookedAt": looked_at,
             "reachesPastLookedAt": is_past,
             "bounds": bounds,
@@ -209,7 +224,7 @@ fn height(cloud: &Cloud, at: [f64; 2], radius: f64) -> Result<Value, BadQuestion
     let round = [-radius, radius].map(|by| at.map(|along| along + by));
     let (looked_at, is_past) = looked_at(cloud, &round);
     let (count, on_neighbours) = (heights.len(), others.len());
-    let [neighbours_highest] = at_shares(others, [100.0]);
+    let neighbours_highest = highest(others.into_iter());
     let [median, highest] = at_shares(heights, [50.0, 100.0]);
     Ok(json!({
         "evidence": "lidar",
@@ -233,8 +248,6 @@ fn section(cloud: &Cloud, z: f64, half: f64) -> Result<Value, BadQuestion> {
         ..filled
     };
     let share = filled.and(&with_points).count() as f64 / filled.count() as f64;
-    let (outlines, holes) = rings(cloud, &seen);
-    let (filled_outlines, filled_holes) = rings(cloud, &filled);
 
     let (mut count, mut on_neighbours) = (0, 0);
     for (i, at) in cloud.points.xyz.iter().enumerate() {
@@ -247,24 +260,21 @@ fn section(cloud: &Cloud, z: f64, half: f64) -> Result<Value, BadQuestion> {
             count += 1;
         }
     }
-    let bounds = cloud.reach.bounds();
     Ok(json!({
         "evidence": "lidar",
         "count": count,
         "onNeighbours": on_neighbours,
-        "lookedAt": bounds.map(|bounds| bounds.map(told)),
-        "reachesPastLookedAt": cloud.is_cut(&tops, z),
-        "area": ground_m2(&seen),
-        "outlines": outlines,
-        "holes": holes,
-        "filled": {
-            "area": ground_m2(&filled),
-            "outlines": filled_outlines,
-            "holes": filled_holes,
-            // of no cells it is no number, and null
-            "shareWithPoints": rounded(share, 2),
-        },
+        "withPoints": plan_told(cloud, &seen),
+        "filled": plan_told(cloud, &filled),
+        // both of the filled plan; of one with no cells they are no numbers, and null
+        "shareWithPoints": rounded(share, 2),
+        "cutOffShare": rounded(cloud.cut_off_share(&filled, &tops, z), 2),
     }))
+}
+
+fn plan_told(cloud: &Cloud, plan: &Mask) -> Value {
+    let (outlines, holes) = rings(cloud, plan);
+    json!({ "area": ground_m2(plan), "outlines": outlines, "holes": holes })
 }
 
 fn ground_m2(plan: &Mask) -> f64 {

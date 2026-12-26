@@ -91,6 +91,24 @@ impl Mask {
         patches
     }
 
+    /// For every side between a cell that is in and one that is out, the place in `cells` of the one
+    /// that is out.
+    pub(crate) fn beyond_edges(&self) -> impl Iterator<Item = usize> {
+        let (rows, columns) = (self.rows, self.columns);
+        let cells = (0..self.cells.len()).filter(|cell| self.cells[*cell]);
+        let sides = cells.flat_map(move |cell| {
+            let (row, column) = (cell / columns, cell % columns);
+            let beside = [
+                (row > 0).then(|| cell - columns),
+                (column > 0).then(|| cell - 1),
+                (column + 1 < columns).then(|| cell + 1),
+                (row + 1 < rows).then(|| cell + columns),
+            ];
+            beside.into_iter().flatten()
+        });
+        sides.filter(|beside| !self.cells[*beside])
+    }
+
     /// How many cells are in.
     pub fn count(&self) -> usize {
         self.cells.iter().filter(|cell| **cell).count()

@@ -167,21 +167,30 @@ impl Cloud {
         plan_on(&self.mask, tops, z)
     }
 
-    /// Whether what stands in the building's plan at z, from such tops, goes on past its reach over
-    /// nobody's ground: an overhang, a yard as high, or a tree against it.
-    pub(crate) fn is_cut(&self, seen_tops: &[f64], z: f64) -> bool {
-        let everywhere = Mask {
-            cells: vec![true; seen_tops.len()],
-            ..self.mask
-        };
+    /// The share, 0 to 1, of the length round a plan (its holes too) where the building's reach ends
+    /// and what stands goes on: past it, over nobody's ground, a point within two cells is as high as
+    /// z. There an overhang, a yard as high or a tree is cut off, and the plan's edge is no wall. It is
+    /// no number for a plan of no cells.
+    pub(crate) fn cut_off_share(&self, plan: &Mask, seen_tops: &[f64], z: f64) -> f64 {
         // a cell on a shared wall's line has points of both sides
         let by_neighbours = self.neighbours.grown(1);
-        let cell = |(row, column): &(usize, usize)| row * self.mask.columns + column;
-        let is_own = |at: &_| self.mask.cells[cell(at)];
-        let is_past = |at: &_| !is_own(at) && !by_neighbours.cells[cell(at)];
-        let patches = plan_on(&everywhere, seen_tops, z).patches();
-        let is_cut = |patch: &Vec<_>| patch.iter().any(is_own) && patch.iter().any(is_past);
-        patches.iter().any(is_cut)
+        let own = self.mask.cells.iter().zip(&by_neighbours.cells);
+        let past = own.map(|(own, by_neighbour)| !own && !by_neighbour);
+        let past = Mask {
+            cells: past.collect(),
+            ..self.mask
+        };
+        let goes_on = Mask {
+            cells: seen_tops.iter().map(|top| *top >= z).collect(),
+            ..self.mask
+        };
+        let goes_on = goes_on.and(&past).grown(1).and(&past);
+        let (mut round, mut cut) = (0, 0);
+        for beyond in plan.beyond_edges() {
+            round += 1;
+            cut += usize::from(goes_on.cells[beyond]);
+        }
+        cut as f64 / round as f64
     }
 
     /// Whether the survey has a point of the building.
