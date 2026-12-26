@@ -29,22 +29,11 @@ const srcLibForSrc: Plugin = {
   }
 };
 
-/** A data pipeline project: standalone (no SvelteKit config); imports src/lib by relative path. */
-const pipelineProject = (name: string, files: { include: string[]; exclude?: string[] }) => ({
-  extends: false as const,
-  plugins: [srcLibForSrc],
-  test: {
-    name,
-    ...files,
-    maxWorkers: workers(8),
-    sequence: { groupOrder: 2 },
-    environment: 'node' as const,
-    setupFiles: ['pipeline/test/setup-cache-root.ts'],
-    testTimeout: 120_000,
-    hookTimeout: 300_000,
-    expect: { requireAssertions: true }
-  }
-});
+/** The tower checks run apart from the other pipeline tests, only when a tower can change. */
+const PIPELINE_PROJECTS = [
+  { name: 'pipeline', include: ['pipeline/test/**/*.test.ts'], exclude: TOWER_TESTS },
+  { name: 'towers', include: TOWER_TESTS }
+];
 
 export default defineConfig({
   plugins: [datasetVersionPlugin(), tailwindcss(), sveltekit()],
@@ -100,12 +89,21 @@ export default defineConfig({
       // Standalone like the client project: an inline project inherits this file unless told not to,
       // which would load SvelteKit into it.
       { ...clientTestConfig({ perf: true }), extends: false },
-      // The tower checks run apart from the other pipeline tests, only when a tower can change.
-      pipelineProject('pipeline', {
-        include: ['pipeline/test/**/*.test.ts'],
-        exclude: TOWER_TESTS
-      }),
-      pipelineProject('towers', { include: TOWER_TESTS })
+      // Data pipeline: standalone (no SvelteKit config); imports src/lib/data by relative path.
+      ...PIPELINE_PROJECTS.map((files) => ({
+        extends: false as const,
+        plugins: [srcLibForSrc],
+        test: {
+          ...files,
+          maxWorkers: workers(8),
+          sequence: { groupOrder: 2 },
+          environment: 'node' as const,
+          setupFiles: ['pipeline/test/setup-cache-root.ts'],
+          testTimeout: 120_000,
+          hookTimeout: 300_000,
+          expect: { requireAssertions: true }
+        }
+      }))
     ]
   }
 });
