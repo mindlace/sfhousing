@@ -25,10 +25,10 @@ You model one building, whose id you are given. Someone else looks at the result
 
 **The steps**
 
-1. `profile`, `photo`, `look` at slices, sides and roof. Open every picture. The LiDAR is from 2023: compare it with the 2025 photo for scaffolding, a crane, a building half built then, an addition or a demolition since.
+1. `profile`, `photo`, `look` at slices, sides and roof. Open every picture. The LiDAR is from 2023: compare it with the 2025 photo for scaffolding, a crane, a building half built then, an addition or a demolition since. Model the finished building, and name in `guesses` what the points do not show.
 2. Decide what was designed: the masses, straight walls, setbacks, tapers and crown. Then `walls` in a band of heights inside each mass, away from its setbacks.
 3. `new`, then write the big forms.
-4. `try`. Read what it says and open `sheet.png`. Fix the biggest difference first, and `try` again. Add the relief when the big forms are right.
+4. `try`. Read what it says and open `sheet.png`. Fix the biggest difference first, and `try` again. Add the relief when the big forms are right. `try` does not look at whether points stand by the walls past the mapped footprint (`support`). When yours has such walls, run `score <id> --dry-run` now: it writes nothing, and its last line names `support` when it fails.
 5. Stop after about 6 rounds, or sooner when what is left may be left standing.
 6. `score`, last: a later edit makes the scores old. Its last line says `draws the model`, or `draws today's shape` and why.
 
@@ -38,6 +38,7 @@ You model one building, whose id you are given. Someone else looks at the result
 
 - `try` has no `FAULT`: closed solids, 25,000 triangles at most, nothing outside the space that `outside` does not name.
 - The shape beats today's on its walls and on its roofs (`score`). Aim for walls within 0.3 m on each side. Never add a corner only to win score.
+- Points stand by its walls past the footprint: the last line of `score` does not name `support`. `try` does not tell this.
 - Every guess is in `guesses`. `name` is given only with an open source.
 - When the shape cannot meet the bar, leave the file at its best and say so: today's shape then stays on the map.
 
