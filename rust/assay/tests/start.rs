@@ -703,6 +703,105 @@ fn versions_nobody_calls_are_cleared_and_nothing_else() {
     }
 }
 
+fn set_age(path: &Path, days: u64) {
+    let then = SystemTime::now() - Duration::from_secs(days * 24 * 60 * 60);
+    File::open(path).unwrap().set_modified(then).unwrap();
+}
+
+/// The id of a process that has ended.
+fn ended_pid() -> u32 {
+    let mut child = Command::new("true").spawn().unwrap();
+    child.wait().unwrap();
+    child.id()
+}
+
+#[test]
+fn programs_and_leftovers_that_nobody_uses_are_cleared() {
+    let place = Place::new();
+    place.run("start").ok();
+    let [used] = place.programs().try_into().unwrap();
+    let assayer = place.at("cache/assayer");
+    let program = |key: &str| assayer.join("programs").join(key);
+    // its version is called to this day, however old it is
+    set_age(&program(&used).join("assay"), 40);
+
+    let keys = ["a", "b", "c"].map(|digit| digit.repeat(64));
+    let [old, new, building] = keys.each_ref().map(|key| program(key));
+    for folder in [&old, &new, &building] {
+        fs::create_dir_all(folder).unwrap();
+        fs::write(folder.join("assay"), "").unwrap();
+        fs::write(folder.join("lock"), "").unwrap();
+    }
+    set_age(&old.join("assay"), 15);
+    set_age(&new.join("assay"), 13);
+    // what a killed build left, one that goes on with the lock and one that goes on without
+    let dead = new.join(format!("build.{}", ended_pid()));
+    let alone = new.join(format!("build.{}", std::process::id()));
+    let locked = building.join(format!("build.{}", ended_pid()));
+    for folder in [&dead, &alone, &locked] {
+        fs::create_dir_all(folder.join("target")).unwrap();
+    }
+    let lock = File::open(building.join("lock")).unwrap();
+    lock.lock().unwrap();
+
+    let partial = |digit: &str| assayer.join(format!("{}.partial", digit.repeat(16)));
+    for (digit, days) in [("d", 15), ("e", 13), ("f", 15)] {
+        fs::create_dir_all(partial(digit).join("code")).unwrap();
+        set_age(&partial(digit), days);
+    }
+    // another client makes this one now
+    let making = File::create(assayer.join("locks").join("f".repeat(16))).unwrap();
+    making.lock().unwrap();
+    let other = assayer.join("city.partial");
+    fs::create_dir_all(&other).unwrap();
+    set_age(&other, 15);
+
+    place.write(&format!("tree/{WORKER}"), "answer(1);\n");
+    place.run("start").ok();
+    assert!(program(&used).join("assay").exists());
+    // the lock stays: whoever waits for it would hold one that nobody else sees
+    assert!(!old.join("assay").exists() && old.join("lock").exists());
+    assert!(new.join("assay").exists());
+    assert!(!dead.exists() && alone.exists() && locked.exists());
+    assert!(!partial("d").exists() && partial("e").exists() && partial("f").exists());
+    assert!(other.exists());
+}
+
+#[test]
+fn a_client_whose_answer_was_cut_is_told_what_is_true() {
+    let place = Place::new();
+    place.run("start").ok();
+    place.run("stop").ok();
+    let version = place.version();
+    let home = Home {
+        root: place.at("cache/assayer"),
+    };
+    let socket = place.in_version(&version, "socket");
+    let listener = UnixListener::bind(&socket).unwrap();
+    // a server that lives, and lets each client go in the middle of its answer
+    thread::spawn(move || {
+        for client in listener.incoming() {
+            let mut client = client.unwrap();
+            if let Ok(Some(_)) = read_frame::<Request>(&mut client) {
+                client.write_all(b"\x40\0\0\0\0\0\0\0{\"Done").unwrap();
+            }
+        }
+    });
+    for may_repeat in [false, true] {
+        let request = Request {
+            version: version.clone(),
+            worktree: place.at("tree"),
+            cwd: place.at("tree"),
+            words: vec!["score".into()],
+            may_repeat,
+        };
+        let error = ask(&home, &Version(version.clone()), &request).unwrap_err();
+        let error = error.to_string();
+        assert!(error.contains("let this client go"), "{error}");
+        assert!(!error.contains("the server ended"), "{error}");
+    }
+}
+
 #[test]
 fn a_cache_too_deep_for_a_socket_is_an_error_that_says_so() {
     let place = Place::new();
@@ -778,6 +877,72 @@ fn an_edit_while_the_code_is_copied_for_the_build_stops_it() {
     );
     assert_eq!(place.lines("builds"), 0);
     assert_eq!(place.programs(), Vec::<String>::new());
+}
+
+/// The place's `bin/` with links to the system's programs but for those named: all the script has.
+fn system_without(place: &Place, left_out: &[&str]) -> PathBuf {
+    let folder = place.at("system");
+    fs::create_dir_all(&folder).unwrap();
+    for from in ["/usr/bin", "/bin", "/usr/sbin", "/sbin"] {
+        for entry in fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            let name = entry.file_name();
+            if !left_out.iter().any(|left| name == *left) {
+                let _ = symlink(entry.path(), folder.join(name));
+            }
+        }
+    }
+    folder
+}
+
+#[test]
+fn without_a_lock_clients_leave_each_others_builds_alone() {
+    let place = Place::new();
+    let system = system_without(&place, &["flock", "lockf"]);
+    // the first build goes on once the second has begun, and needs its own files still
+    let waits =
+        "while [ $(wc -l < \"$HOME/builds\") -lt 2 ]; do sleep 0.01; done\n[ -e Cargo.toml ]\n";
+    let after = "echo \"$@\" >> \"$HOME/builds\"\n";
+    place.write_program(
+        "bin/cargo",
+        &CARGO.replace(after, &format!("{after}{waits}")),
+    );
+    let path = format!("{}:{}", place.at("bin").display(), system.display());
+    let clients = [0, 1].map(|before| {
+        wait_until(|| place.lines("builds") == before);
+        let mut command = place.command("status");
+        command
+            .env("PATH", &path)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        command.spawn().unwrap()
+    });
+    for client in clients {
+        Said::of(client.wait_with_output().unwrap()).ok();
+    }
+    assert_eq!(place.lines("builds"), 2);
+}
+
+#[test]
+fn a_program_of_the_script_that_fails_stops_it() {
+    // each gives a part of what it should, and then fails
+    for (name, does) in [
+        ("find", "/usr/bin/find \"$@\" | head -c 20\nexit 1"),
+        ("sort", "/usr/bin/sort \"$@\"\nexit 1"),
+        ("xargs", "/usr/bin/xargs \"$@\"\nexit 123"),
+        ("sha256sum", "echo 0000  -\nexit 1"),
+        ("sha256sum", "exit 0"),
+    ] {
+        let place = Place::new();
+        place.write_program(&format!("bin/{name}"), &format!("#!/bin/sh\n{does}\n"));
+        let err = place.run("status").failed();
+        assert!(
+            err.contains("the assayer's code could not be read"),
+            "{name}: {err}"
+        );
+        assert_eq!(place.lines("builds"), 0, "{name}");
+        assert_eq!(place.programs(), Vec::<String>::new());
+    }
 }
 
 /// A `rust/` that cargo itself builds, whose program prints `word`.

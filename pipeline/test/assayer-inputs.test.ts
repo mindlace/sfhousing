@@ -15,7 +15,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Ask, WorkerOptions } from '../assayer/asks';
 import { assayerInputs, filesUnder, INPUTS_FILE } from '../assayer/inputs';
@@ -118,6 +118,18 @@ describe('the copy', () => {
     renameSync(folder, `${folder}-away`);
     expect(() => prepare(tree, join(work, 'fourth'))).toThrow(
       /no node_modules\/resolve-protobuf-schema.*npm ci/
+    );
+    renameSync(`${folder}-away`, folder);
+  });
+
+  it('is refused when a package that this platform needs is not installed', () => {
+    // optional, as the ones for other platforms are, which npm leaves out
+    const own = `@esbuild/${process.platform}-${process.arch}`;
+    const file = filesUnder(tree, ['node_modules']).find((f) => f.endsWith(`${own}/package.json`))!;
+    const folder = join(tree, dirname(file));
+    renameSync(folder, `${folder}-away`);
+    expect(() => prepare(tree, join(work, 'eighth'))).toThrow(
+      new RegExp(`no node_modules/.*${own} in .*npm ci`)
     );
     renameSync(`${folder}-away`, folder);
   });

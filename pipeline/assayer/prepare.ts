@@ -15,7 +15,18 @@ interface LockedPackage {
   version: string;
   dependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
+  /** The platforms it is made for; each may say `!name` for all but that one. */
+  os?: string[];
+  cpu?: string[];
 }
+
+/** Whether npm's list of platforms names this one; a package with no list is for all. */
+const names = (list: string[] | undefined, own: string): boolean =>
+  !list || list.includes(own) || (list[0].startsWith('!') && !list.includes(`!${own}`));
+
+/** Whether the package is made for some platforms, and this is one of them. */
+const isForThisPlatform = ({ os, cpu }: LockedPackage): boolean =>
+  Boolean(os ?? cpu) && names(os, process.platform) && names(cpu, process.arch);
 
 /** The folder a module in `from` gets the package `name` from, by Node's rule, or undefined. */
 function folderOf(
@@ -48,13 +59,13 @@ function packageFolders(worktree: string): string[] {
   const read = treeReader(worktree);
   const imported = importedPackages(importClosure(worktree, ASSAYER_MODULES, read), read);
   const folders = new Set<string>();
-  const add = (from: string, name: string, optional = false): void => {
+  const add = (from: string, name: string, isOptional = false): void => {
     const folder = folderOf(lock.packages, from, name);
     if (folder === undefined || folders.has(folder)) return;
     const { version, dependencies, optionalDependencies } = lock.packages[folder];
     const installed = installedVersion(join(worktree, folder));
     // npm leaves out an optional package made for another platform
-    if (installed === null && optional) return;
+    if (installed === null && isOptional) return;
     if (installed === null) throw new Error(`no ${folder} in ${worktree}: run npm ci there`);
     if (installed !== version)
       throw new Error(
@@ -63,7 +74,15 @@ function packageFolders(worktree: string): string[] {
       );
     folders.add(folder);
     for (const needed of Object.keys(dependencies ?? {})) add(folder, needed);
-    for (const needed of Object.keys(optionalDependencies ?? {})) add(folder, needed, true);
+    const optional = Object.keys(optionalDependencies ?? {});
+    for (const needed of optional) add(folder, needed, true);
+    // The part of a package that is made for this platform. There can be one for each C library,
+    // and which of them npm takes is not told by every package: one of them has to be there.
+    const parts = optional
+      .map((needed) => folderOf(lock.packages, folder, needed))
+      .filter((part): part is string => !!part && isForThisPlatform(lock.packages[part]));
+    if (parts.length && !parts.some((part) => folders.has(part)))
+      throw new Error(`no ${parts.join(' or ')} in ${worktree}: run npm ci there`);
   };
   for (const name of [...imported, 'tsx']) add('.', name);
   return [...folders].sort();

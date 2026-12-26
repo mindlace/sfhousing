@@ -75,14 +75,38 @@ impl Home {
 
     /// The versions that have a folder, sorted; whatever else is in `assayer/` is passed over.
     pub(crate) fn versions(&self) -> Vec<Version> {
-        let Ok(entries) = fs::read_dir(&self.root) else {
-            return Vec::new();
-        };
-        let mut versions: Vec<Version> = entries
-            .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-            .filter_map(Version::named)
-            .collect();
+        let mut versions: Vec<Version> = names_in(&self.root).filter_map(Version::named).collect();
         versions.sort();
         versions
     }
+
+    /// Where a version's folder is made before it has its name.
+    pub(crate) fn partial(&self, v: &Version) -> PathBuf {
+        self.root.join(format!("{v}{PARTIAL}"))
+    }
+
+    /// The versions that have one, and those folders.
+    pub(crate) fn partials(&self) -> Vec<(Version, PathBuf)> {
+        names_in(&self.root)
+            .filter_map(|name| Version::named(name.strip_suffix(PARTIAL)?.to_owned()))
+            .map(|version| (version.clone(), self.partial(&version)))
+            .collect()
+    }
+
+    /// The keys of the programs that scripts/assay built, and their folders.
+    pub(crate) fn programs(&self) -> Vec<(String, PathBuf)> {
+        let programs = self.root.join("programs");
+        names_in(&programs)
+            .map(|key| (key.clone(), programs.join(key)))
+            .collect()
+    }
+}
+
+const PARTIAL: &str = ".partial";
+
+fn names_in(folder: &Path) -> impl Iterator<Item = String> {
+    fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
 }

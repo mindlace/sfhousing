@@ -5,11 +5,14 @@ use std::io::{self, BufRead, BufReader, ErrorKind, Read, Write};
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::thread;
 use std::time::{Duration, SystemTime};
+
+use rustix::io::Errno;
+use rustix::process::{Pid, test_kill_process};
 
 use crate::server::SAYS_READY;
 use crate::{
@@ -19,7 +22,11 @@ use crate::{
 
 /// A wait longer than this is said.
 const SAY_AFTER: Duration = Duration::from_secs(5);
-/// A version nobody has called for this long is cleared.
+/// The same for the first word of a server, which itself tells of a wait after `SAY_AFTER`: this is
+/// for one that hangs or works for long.
+const SAY_SILENT_AFTER: Duration = Duration::from_secs(7);
+/// A version nobody has called for this long is cleared, with its program and what was left of its
+/// making.
 const KEEP_VERSIONS: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 /// `status` does not wait longer for a server that hangs.
 const STATUS_WAIT: Duration = Duration::from_secs(2);
@@ -41,22 +48,38 @@ const KEPT_ENV: [&str; 7] = [
 /// that may be sent again; another is an error, since its work may be done or half done.
 pub fn ask(home: &Home, version: &Version, request: &Request) -> Result<i32> {
     home.check_socket_path(version)?;
+    let mut why = String::new();
     for _ in 0..2 {
         let server = match (mark_used(home, version), connect(home, version)) {
             (true, Some(server)) => server,
             _ => start(home, version, &request.worktree)?,
         };
-        let why = match exchange(server, request, &waiting_for(home, version)) {
+        let lost = match exchange(server, request, &waiting_for(home, version)) {
             Ok(done) => return Ok(done.print()),
-            Err(Lost::Unsent) => continue,
-            Err(Lost::Ended) if request.may_repeat => continue,
-            Err(Lost::Ended) => "the server ended while it worked on this".to_owned(),
-            Err(Lost::Unreadable(why)) => format!("the server's answer cannot be read ({why})"),
+            Err(lost) => lost,
         };
-        return Err(with_log(why, home, version));
+        let may_repeat = match lost {
+            Lost::Unsent => true,
+            Lost::Ended | Lost::Cut => request.may_repeat,
+            Lost::Unreadable(_) => false,
+        };
+        why = match lost {
+            Lost::Unreadable(why) => format!("the server's answer cannot be read ({why})"),
+            // A server that goes on lets go of a client that was suspended in the middle of a long
+            // answer.
+            Lost::Cut if connect(home, version).is_some() => {
+                "the server let this client go before it had the whole answer: it was too slow, or \
+                 suspended"
+                    .to_owned()
+            }
+            _ if may_repeat => "the server ended twice before it answered".to_owned(),
+            _ => "the server ended while it worked on this".to_owned(),
+        };
+        if !may_repeat {
+            break;
+        }
     }
-    let twice = "the server ended twice before it answered";
-    Err(with_log(twice, home, version))
+    Err(with_log(why, home, version))
 }
 
 fn with_log(why: impl Display, home: &Home, version: &Version) -> Error {
@@ -126,7 +149,7 @@ pub fn stop(home: &Home, version: &Version, request: &Request) -> Result<i32> {
             return Err(with_log(why, home, version));
         }
         // it is gone, as was asked
-        Err(Lost::Unsent | Lost::Ended) => 0,
+        Err(Lost::Unsent | Lost::Ended | Lost::Cut) => 0,
     };
     // the server keeps this connection open until its end
     let _ = noticed(&format!("{waiting}. It finishes its jobs"), || {
@@ -160,6 +183,8 @@ enum Lost {
     Unsent,
     /// It had the request, and ended.
     Ended,
+    /// The answer broke off in the middle.
+    Cut,
     Unreadable(io::Error),
 }
 
@@ -172,9 +197,10 @@ fn exchange(
     let read = |server: &mut _| match read_frame(server) {
         Ok(Some((reply, _))) => Ok(reply),
         Err(why) if why.kind() == ErrorKind::InvalidData => Err(Lost::Unreadable(why)),
+        Err(why) if why.kind() == ErrorKind::UnexpectedEof => Err(Lost::Cut),
         Ok(None) | Err(_) => Err(Lost::Ended),
     };
-    let mut reply = noticed(waiting, || {
+    let mut reply = noticed_after(SAY_SILENT_AFTER, waiting, || {
         write_frame(&mut server, request, &[]).map_err(|_| Lost::Unsent)?;
         read(&mut server)
     })?;
@@ -206,10 +232,14 @@ fn mark_used(home: &Home, version: &Version) -> bool {
 
 /// Runs `work`, and says `why` when it takes longer than `SAY_AFTER`.
 fn noticed<T>(why: &str, work: impl FnOnce() -> T) -> T {
+    noticed_after(SAY_AFTER, why, work)
+}
+
+fn noticed_after<T>(say_after: Duration, why: &str, work: impl FnOnce() -> T) -> T {
     let (working, done) = channel::<()>();
     thread::scope(|scope| {
         scope.spawn(move || {
-            if done.recv_timeout(SAY_AFTER) == Err(RecvTimeoutError::Timeout) {
+            if done.recv_timeout(say_after) == Err(RecvTimeoutError::Timeout) {
                 eprintln!("{why}");
             }
         });
@@ -331,7 +361,7 @@ fn make_version(
     node: &Path,
     lock: &File,
 ) -> Result<()> {
-    let part = home.root.join(format!("{version}.partial"));
+    let part = home.partial(version);
     remove(&part)?;
     let made = fill_version(&part, version, worktree, node, lock);
     if made.is_err() {
@@ -385,33 +415,103 @@ fn fill_version(
     fs::write(&ready, "").map_err(Error::at(&ready))
 }
 
-/// Removes the folders of versions that have no server and that nobody has called for a while.
+/// Removes what nobody has used for a while: the folders of versions that have no server, what was
+/// left of making one, and the programs of no version that is kept.
+fn clear_old(home: &Home, kept: &Version) {
+    clear_versions(home, kept);
+    if let Err(why) = clear_programs(home) {
+        eprintln!("old programs could not be cleared: {why}");
+    }
+}
+
+fn is_old(time: io::Result<SystemTime>) -> bool {
+    time.is_ok_and(|time| time.elapsed().is_ok_and(|since| since > KEEP_VERSIONS))
+}
+
 /// Only what is named as a version is looked at: `assayer/` holds other folders too. Each is looked
 /// at and removed with its own start lock; one that somebody has is in use.
-fn clear_old(home: &Home, kept: &Version) {
+fn clear_versions(home: &Home, kept: &Version) {
     for version in home.versions() {
         if version == *kept {
             continue;
         }
-        let Ok(lock) = start_lock(home, &version) else {
+        let Some(_lock) = try_start_lock(home, &version) else {
             continue;
         };
-        if lock.try_lock().is_err() {
-            continue;
-        }
-        let used = fs::metadata(home.ready(&version)).and_then(|ready| ready.modified());
-        let is_old = used.map_or(true, |used| {
-            used.elapsed().is_ok_and(|since| since > KEEP_VERSIONS)
-        });
-        if !is_old || is_held(home, &version) {
+        let ready = home.ready(&version);
+        let is_used = ready.exists() && !is_old(modified(&ready));
+        if is_used || is_held(home, &version) {
             continue;
         }
         // `ready` first, so that a folder cleared halfway is not taken for a whole one
-        let _ = fs::remove_file(home.ready(&version));
+        let _ = fs::remove_file(ready);
         if let Err(why) = remove(&home.version_dir(&version)) {
             eprintln!("an old version could not be cleared: {why}");
         }
     }
+    for (version, partial) in home.partials() {
+        if !is_old(modified(&partial)) || try_start_lock(home, &version).is_none() {
+            continue;
+        }
+        if let Err(why) = remove(&partial) {
+            eprintln!("an old copy could not be cleared: {why}");
+        }
+    }
+}
+
+/// None when somebody has the version's start lock.
+fn try_start_lock(home: &Home, version: &Version) -> Option<File> {
+    let lock = start_lock(home, version).ok()?;
+    lock.try_lock().ok()?;
+    Some(lock)
+}
+
+fn modified(path: &Path) -> io::Result<SystemTime> {
+    fs::metadata(path)?.modified()
+}
+
+/// Removes the old programs that no version's folder was made with, and what killed builds left. The
+/// folders stay with their `lock`, for the reason that the start locks do.
+fn clear_programs(home: &Home) -> Result<()> {
+    let mut used = Vec::new();
+    for version in home.versions() {
+        used.push(program_key(&home.version_dir(&version).join("code/rust"))?);
+    }
+    for (key, folder) in home.programs() {
+        let lock = File::options().append(true).open(folder.join("lock"));
+        // a build has it; without a program that locks there is no such file
+        if lock.is_ok_and(|lock| lock.try_lock().is_err()) {
+            continue;
+        }
+        let program = folder.join("assay");
+        if !used.contains(&key) && is_old(modified(&program)) {
+            fs::remove_file(&program).map_err(Error::at(&program))?;
+        }
+        for (pid, build) in builds_in(&folder) {
+            if !lives(pid) {
+                remove(&build)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The folders `build.<pid>` that scripts/assay builds in.
+fn builds_in(folder: &Path) -> Vec<(i32, PathBuf)> {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return Vec::new();
+    };
+    entries
+        .filter_map(|entry| {
+            let path = entry.ok()?.path();
+            let pid = path.file_name()?.to_str()?.strip_prefix("build.")?;
+            Some((pid.parse().ok()?, path))
+        })
+        .collect()
+}
+
+fn lives(pid: i32) -> bool {
+    Pid::from_raw(pid).is_some_and(|pid| test_kill_process(pid) != Err(Errno::SRCH))
 }
 
 fn remove(dir: &Path) -> Result<()> {
