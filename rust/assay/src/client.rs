@@ -15,6 +15,7 @@ use rustix::io::Errno;
 use rustix::process::{Pid, test_kill_process};
 
 use crate::server::SAYS_READY;
+use crate::until::Until;
 use crate::{
     Error, Home, Reply, Request, Result, Version, find_node, program_key, read_frame, version_of,
     write_frame,
@@ -105,14 +106,12 @@ pub fn status(home: &Home, own: Option<&Version>, request: &Request) -> Result<i
         let Some(server) = connect(home, &version) else {
             continue;
         };
-        server
-            .set_read_timeout(Some(STATUS_WAIT))
-            .map_err(Error::new)?;
+        let server = Until::new(&server, STATUS_WAIT).map_err(Error::new)?;
         let request = Request {
             version: version.0.clone(),
             ..request.clone()
         };
-        // the read's limit ends the wait before it would be said
+        // its limit ends the wait before it would be said
         let line = match exchange(server, &request, "") {
             Ok(done) => done.out.trim_end().to_owned(),
             Err(_) => format!(
@@ -302,6 +301,9 @@ fn start(home: &Home, version: &Version, worktree: &Path) -> Result<UnixStream> 
     }
     let node = find_node(worktree)?;
     if !mark_used(home, version) {
+        // another client may be clearing old programs, and no version is made with this one yet
+        let program = env::current_exe().and_then(File::open);
+        let _ = program.and_then(|program| program.set_modified(SystemTime::now()));
         make_version(home, version, worktree, &node, &lock)?;
         clear_old(home, version);
     }
@@ -478,9 +480,10 @@ fn clear_programs(home: &Home) -> Result<()> {
         used.push(program_key(&home.version_dir(&version).join("code/rust"))?);
     }
     for (key, folder) in home.programs() {
-        let lock = File::options().append(true).open(folder.join("lock"));
-        // a build has it; without a program that locks there is no such file
-        if lock.is_ok_and(|lock| lock.try_lock().is_err()) {
+        // Held until this folder is done. Without a program that locks there is no such file.
+        let lock = File::options().append(true).open(folder.join("lock")).ok();
+        if lock.as_ref().is_some_and(|lock| lock.try_lock().is_err()) {
+            // a build has it
             continue;
         }
         let program = folder.join("assay");

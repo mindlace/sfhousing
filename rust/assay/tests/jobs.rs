@@ -3,10 +3,11 @@
 mod common;
 
 use std::fs;
-use std::os::unix::net::UnixStream;
+use std::io::Write;
+use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use assay::{
     Home, Reply, Request, Result, ServerOptions, Version, WorkerLimits, read_frame, serve,
@@ -236,6 +237,59 @@ fn a_job_ends_as_its_worker_says() {
     assert!(err.contains("pipeline/towers/none.json"), "{err}");
     let status = server.status();
     assert!(status.contains("0 running  0 waiting"), "{status}");
+}
+
+#[test]
+fn a_shape_file_is_named_and_not_pointed_at() {
+    let place = Place::new(1);
+    let server = place.server("a");
+    let text = json!({}).to_string();
+    fs::write(place.at("tree/x.json"), &text).unwrap();
+    place.write_shape(".hidden", json!({}));
+    for name in [
+        "",
+        "../../x",
+        place.at("tree/x").to_str().unwrap(),
+        ".hidden",
+        "a/../b",
+    ] {
+        let (code, _, err) = server.done(&format!("check {name}"));
+        assert_eq!(code, 2, "{name}");
+        assert!(err.contains("is no shape file's name"), "{name}: {err}");
+    }
+}
+
+/// A server that gives its answer a byte at a time holds up `status` no longer than a silent one.
+#[test]
+fn status_does_not_wait_for_an_answer_that_trickles() {
+    let folder = folder();
+    let home = Home {
+        root: folder.path().join("assayer"),
+    };
+    let version = Version("a".repeat(16));
+    let dir = home.version_dir(&version);
+    fs::create_dir_all(&dir).unwrap();
+    let listener = UnixListener::bind(dir.join("socket")).unwrap();
+    let started = Instant::now();
+    let trickles = thread::spawn(move || {
+        let (mut client, _) = listener.accept().unwrap();
+        read_frame::<Request>(&mut client).unwrap();
+        client.write_all(&[0, 0, 1, 0, 0, 0, 0, 0]).unwrap();
+        while started.elapsed() < PATIENCE && client.write_all(b" ").is_ok() {
+            thread::sleep(Duration::from_millis(20));
+        }
+    });
+    let request = Request {
+        version: version.0.clone(),
+        worktree: "/".into(),
+        cwd: "/".into(),
+        words: vec!["status".into()],
+        may_repeat: true,
+    };
+    assert_eq!(assay::status(&home, None, &request).unwrap(), 0);
+    let took = started.elapsed();
+    trickles.join().unwrap();
+    assert!(took < PATIENCE / 2, "{took:?}");
 }
 
 #[test]

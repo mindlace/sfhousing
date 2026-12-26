@@ -1,5 +1,6 @@
-// Makes the city's tables when they are missing, and prints their path; exit 1 when it cannot. Making them takes about a
-// minute and 5 GB, so the assayer runs this once, before its workers and in a process of its own.
+// Makes the city's tables when they are missing, and prints their path; exit 1 when it cannot.
+// Making them takes about a minute and 5 GB, so the assayer runs this once, before its workers and
+// in a process of its own. The server stops it after ten minutes and tells what it said till then.
 //
 //   tsx pipeline/assayer/city.ts --options <json>
 import { parseArgs } from 'node:util';

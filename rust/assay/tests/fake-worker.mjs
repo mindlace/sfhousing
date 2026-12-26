@@ -6,18 +6,24 @@
 //   spin    true: keep the processor busy until it is stopped
 //   hold    a file to wait for
 //   exit    the code to end with, with no answer
+//   garble  what to answer that cannot be read, and live on: 'json', 'cut' (JSON that breaks off),
+//           'id' (another ask's) or 'closed' (nothing, with the output closed)
 //   refuse  what to refuse the ask with
 //   trap    true: refuse, and end with 70 when the next ask comes, as after a trap of the mesh library
 //
 // It answers with { ok, lines: [its id] } and the bytes 1, 2, 3.
-import { appendFileSync, existsSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync } from 'node:fs';
 import { setTimeout as pause } from 'node:timers/promises';
 
 const filled = [];
 let isTrapped = false;
 
 function write(message, data = Buffer.alloc(0)) {
-  const json = Buffer.from(JSON.stringify(message));
+  writeJson(JSON.stringify(message), data);
+}
+
+function writeJson(text, data) {
+  const json = Buffer.from(text);
   const head = Buffer.alloc(8);
   head.writeUInt32LE(json.length, 0);
   head.writeUInt32LE(data.length, 4);
@@ -30,9 +36,14 @@ async function answer({ id, ask }) {
   if (does.mark) appendFileSync(does.mark, `${process.pid}\n`);
   if (does.growMb) filled.push(Buffer.alloc(does.growMb * 1e6, 1));
   // the end is for a test that is killed: nothing else would stop it
-  for (const started = Date.now(); does.spin && Date.now() - started < 60_000; );
+  for (const started = Date.now(); does.spin && Date.now() - started < 60_000;);
   while (does.hold && !existsSync(does.hold)) await pause(5);
   if (does.exit !== undefined) process.exit(does.exit);
+  const none = Buffer.alloc(0);
+  if (does.garble === 'json') return writeJson('out of memory', none);
+  if (does.garble === 'cut') return writeJson('{"id":', none);
+  if (does.garble === 'closed') return closeSync(1);
+  if (does.garble === 'id') id += 1;
   const rssBytes = process.memoryUsage.rss();
   isTrapped = Boolean(does.trap);
   const message = does.trap ? 'the mesh library stopped: unreachable' : does.refuse;

@@ -88,6 +88,14 @@ afterAll(() => {
   for (const dir of folders) rmSync(dir, { recursive: true, force: true });
 });
 
+const lives = (pid: number): boolean => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
+
 /** b14's file: a box at its middle, turned a little against the grid. */
 const boxFile = (over: Partial<ShapeFile> = {}): ShapeFile => ({
   format: 'sfh-shape/2',
@@ -225,11 +233,13 @@ describe('the process', () => {
       });
     });
     left.push(looping);
-    expect(looping).not.toBe(server.pid);
+    const worksOn = looping !== server.pid && lives(looping);
     server.kill('SIGKILL');
     await ended;
-    expect(() => process.kill(looping, 0)).toThrow(/ESRCH/);
+    // its files close a moment before it is gone
+    while (lives(looping)) await new Promise(setImmediate);
     left.pop();
+    expect(worksOn).toBe(true);
   });
 
   it('ends in the middle of an ask when its server was gone before it began', async () => {

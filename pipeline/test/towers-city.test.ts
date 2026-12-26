@@ -207,6 +207,10 @@ describe('putting a file in place', () => {
     const both = await Promise.all([openCity(o, dir), openCity(o, dir)]);
     // the second waits for the first's file: the live city takes 5 GB to read
     expect(said.filter((line) => /reading the city/.test(line))).toHaveLength(1);
+    // and says for whom, and by which file: a lock can be left with an id that is another's now
+    const lock = `${join(dir, await currentFile())}.lock`;
+    const waits = said.filter((line) => line.startsWith(`waiting for process ${process.pid} on `));
+    expect(waits).toEqual([expect.stringContaining(lock)]);
     for (const db of both) {
       const [{ n }] = await db.all<{ n: number }>('SELECT count(*)::INT AS n FROM render_pieces');
       expect(n).toBeGreaterThan(0);

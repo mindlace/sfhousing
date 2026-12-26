@@ -192,7 +192,14 @@ export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck>
         async () => {
           if (!existsSync(file)) await makeCity(o, dir, file);
         },
-        { pollMs: 500 }
+        {
+          pollMs: 500,
+          onWait: ({ pid, host }) =>
+            o.err?.(
+              `waiting for process ${pid} on ${host}, which makes the same city; ` +
+                `if there is no such process, remove ${file}.lock`
+            )
+        }
       );
     const db = await openDuck();
     try {

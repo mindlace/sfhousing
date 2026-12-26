@@ -725,6 +725,12 @@ fn programs_and_leftovers_that_nobody_uses_are_cleared() {
     // its version is called to this day, however old it is
     set_age(&program(&used).join("assay"), 40);
 
+    let is_new = || {
+        let program = fs::metadata(program(&used).join("assay")).unwrap();
+        program.modified().unwrap().elapsed().unwrap() < Duration::from_secs(24 * 60 * 60)
+    };
+    assert!(!is_new());
+
     let keys = ["a", "b", "c"].map(|digit| digit.repeat(64));
     let [old, new, building] = keys.each_ref().map(|key| program(key));
     for folder in [&old, &new, &building] {
@@ -758,7 +764,8 @@ fn programs_and_leftovers_that_nobody_uses_are_cleared() {
 
     place.write(&format!("tree/{WORKER}"), "answer(1);\n");
     place.run("start").ok();
-    assert!(program(&used).join("assay").exists());
+    // no other client clears it while a version is made with it
+    assert!(is_new());
     // the lock stays: whoever waits for it would hold one that nobody else sees
     assert!(!old.join("assay").exists() && old.join("lock").exists());
     assert!(new.join("assay").exists());

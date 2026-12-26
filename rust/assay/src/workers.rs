@@ -2,9 +2,9 @@ use std::ffi::OsString;
 use std::fmt;
 use std::io;
 use std::path::PathBuf;
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, Once, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -13,12 +13,15 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::log::log;
 use crate::process::{Taken, spawn, taken};
 use crate::{Ask, read_frame, write_frame};
 
 /// The code a worker ends with after a trap of the mesh library, once it has answered that ask: it
 /// has not begun another. pipeline/assayer/worker.ts has it.
 const TRAPPED: i32 = 70;
+/// How long a worker that has closed its output may take to end.
+const END_WAIT: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone)]
 pub struct WorkerLimits {
@@ -154,13 +157,22 @@ impl Workers {
                     if let Some(stopped) = stopped {
                         return Err(stopped);
                     }
+                    let work = ask.work();
+                    if !matches!(
+                        why.kind(),
+                        io::ErrorKind::UnexpectedEof | io::ErrorKind::BrokenPipe
+                    ) {
+                        // It lives, and would wait for its next ask: dropping it ends it.
+                        return Err(WorkerError::Died(format!(
+                            "the worker's answer to {work} cannot be read: {why}"
+                        )));
+                    }
                     let end = taken.end();
                     if has_worked && end.and_then(|end| end.code()) == Some(TRAPPED) {
                         // it ended because of the ask before, and did nothing for this one
                         continue;
                     }
                     let end = end.map_or(why.to_string(), |end| end.to_string());
-                    let work = ask.work();
                     return Err(WorkerError::Died(format!(
                         "the worker ended during {work} ({end})"
                     )));
@@ -335,13 +347,21 @@ impl WorkerLimits {
             }
             let passed = started.elapsed();
             let id = pid.as_raw_nonzero().get().unsigned_abs();
-            let now = taken(&[id]).and_then(|found| found.first().copied());
-            if let Some(now) = now {
+            let now = taken(&[id]);
+            if now.is_none() {
+                static TOLD: Once = Once::new();
+                TOLD.call_once(|| {
+                    log("`ps` does not tell what a worker takes: only the time by the clock is limited");
+                });
+            }
+            if let Some(now) = now.and_then(|found| found.first().copied()) {
                 // What it had used before the ask is not known: most asks end before the first look
                 // and cost no look at all. It can have used no more than the time since, on one
                 // processor, so the ask is charged a look's time at most that it did not use.
                 let before = *used_before.get_or_insert(now.processor_time.saturating_sub(passed));
-                if let Some(over) = self.passed(now, now.processor_time - before) {
+                // one that has just died may be told with less than before
+                let used = now.processor_time.saturating_sub(before);
+                if let Some(over) = self.passed(now, used) {
                     return Some(over);
                 }
             }
@@ -390,9 +410,18 @@ impl<'a> Lent<'a> {
         }
     }
 
-    /// How it ended, once it has. It has closed its output or is made to end.
-    fn end(&mut self) -> Option<std::process::ExitStatus> {
-        self.worker().child.wait().ok()
+    /// How it ended. It has closed its output, as one that ends does; one that lives on is killed.
+    fn end(&mut self) -> Option<ExitStatus> {
+        let child = &mut self.worker().child;
+        let closed = Instant::now();
+        while closed.elapsed() < END_WAIT {
+            match child.try_wait() {
+                Ok(None) => thread::sleep(Duration::from_millis(2)),
+                end => return end.ok().flatten(),
+            }
+        }
+        let _ = child.kill();
+        child.wait().ok()
     }
 }
 

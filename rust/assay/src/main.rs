@@ -2,6 +2,7 @@
 
 use std::env;
 use std::ffi::OsString;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
@@ -41,7 +42,8 @@ fn main() -> ExitCode {
     match code {
         Ok(code) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
         Err(why) => {
-            eprintln!("{why}");
+            // a server that fails has its log for this, which a full disk may refuse
+            let _ = writeln!(io::stderr(), "{why}");
             ExitCode::from(2)
         }
     }

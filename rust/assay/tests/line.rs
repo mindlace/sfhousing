@@ -7,10 +7,11 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use assay::{Line, Reply, Slots, weight_of};
 use common::{folder, wait_until};
+use rustix::process::{Resource, getrlimit, setrlimit};
 
 const NOT_SAID: Duration = Duration::from_secs(600);
 
@@ -132,6 +133,55 @@ fn a_killed_holder_frees_its_slot() {
         holder.0.kill().unwrap();
         wait_until(|| has_turn.load(Ordering::SeqCst));
     });
+}
+
+/// Not a test: two servers whose files may not grow any more, their log's neither, from the moment
+/// when the first has told of a job that waits. Prints which of the jobs after it had their turn.
+#[test]
+#[ignore = "a program that another test starts"]
+fn on_a_full_disk() {
+    let Some(folder) = std::env::var_os("FULL_DISK_SLOTS") else {
+        return;
+    };
+    let [first, second] =
+        [(); 2].map(|()| Line::new(Slots::open(folder.as_ref(), 1).unwrap(), NOT_SAID));
+    // on a thread of its own, as a job is, so that a panic is its own as well
+    let has_turn = |line: &Line| {
+        let since = Instant::now();
+        let gone = || since.elapsed() > Duration::from_secs(5);
+        let job = || line.wait(1, &gone, &mut |_| {}).is_some();
+        thread::scope(|scope| scope.spawn(job).join().unwrap_or(false))
+    };
+    let held = second.wait(1, &stays, &mut |_| {});
+    let waited = thread::scope(|scope| {
+        let job = scope.spawn(|| has_turn(&first));
+        wait_until(|| first.counts().waiting == 1);
+        let mut limit = getrlimit(Resource::Fsize);
+        limit.current = Some(0);
+        setrlimit(Resource::Fsize, limit).unwrap();
+        drop(held);
+        job.join().unwrap()
+    });
+    let turns = [&second, &first, &first, &second].map(has_turn);
+    let counts = [first.counts(), second.counts()].map(|counts| (counts.running, counts.waiting));
+    println!("\n{waited} {turns:?} {counts:?}");
+}
+
+#[test]
+fn a_full_disk_stops_no_line() {
+    let folder = folder();
+    // a file that would grow past the limit ends its program, unless that is ignored
+    let script = "trap '' XFSZ; exec \"$0\" --exact on_a_full_disk --ignored --nocapture";
+    let run = Command::new("/bin/sh")
+        .args(["-c", script])
+        .arg(std::env::current_exe().unwrap())
+        .env("FULL_DISK_SLOTS", folder.path().join("slots"))
+        .stderr(std::fs::File::create(folder.path().join("log")).unwrap())
+        .output()
+        .unwrap();
+    let said = String::from_utf8(run.stdout).unwrap();
+    let all = "true [true, true, true, true] [(0, 0), (0, 0)]";
+    assert!(said.contains(all), "{said}");
 }
 
 /// Fills the slots, lets the jobs come one after another, each with its server and weight, frees the

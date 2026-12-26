@@ -61,7 +61,10 @@ pub fn read_frame<T: DeserializeOwned>(from: &mut impl Read) -> io::Result<Optio
     };
     let json = read_whole(from, u32::from_le_bytes([a, b, c, d]))?;
     let data = read_whole(from, u32::from_le_bytes([e, f, g, h]))?;
-    Ok(Some((serde_json::from_slice(&json)?, data)))
+    // JSON that breaks off would else be told as an end of the stream
+    let message =
+        serde_json::from_slice(&json).map_err(|why| io::Error::new(ErrorKind::InvalidData, why))?;
+    Ok(Some((message, data)))
 }
 
 fn read_whole(from: &mut impl Read, wanted: u32) -> io::Result<Vec<u8>> {

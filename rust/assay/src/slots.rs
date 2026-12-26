@@ -6,6 +6,7 @@ use std::process;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, UNIX_EPOCH};
 
+use crate::log::log;
 use crate::{Error, Result};
 
 /// The most jobs at once on the machine, for all servers together: a file a slot, `0` and on, held
@@ -89,7 +90,10 @@ impl Slots {
             .told
             .write_all_at(format!("{since:0DIGITS$}").as_bytes(), 0)
         {
-            eprintln!("{}: {why}", self.place.display());
+            log(format!("{}: {why}", self.place.display()));
+            // A full disk still lets a file be cut. Without a time in it nobody waits for this
+            // server, where one that is left from before would hold up all the others.
+            let _ = self.told.set_len(0);
         }
     }
 

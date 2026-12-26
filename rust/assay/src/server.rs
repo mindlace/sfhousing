@@ -17,7 +17,9 @@ use rustix::process::{Resource, getrlimit, setrlimit};
 use serde::Deserialize;
 use sfh_evidence::EvidenceCache;
 
+use crate::log::log;
 use crate::process::taken;
+use crate::until::Until;
 use crate::{
     Ask, City, Error, Home, Line, Reply, Request, Result, Slots, Version, WorkerError,
     WorkerLimits, Workers, read_frame, write_frame,
@@ -31,6 +33,9 @@ const LOOK_EVERY: Duration = Duration::from_secs(5);
 const OPEN_FILES: u64 = 4096;
 /// The evidence kept in memory: some 75 buildings' points.
 const EVIDENCE_BYTES: usize = 1_000_000_000;
+/// How long the process that makes the city's tables may take. It takes 40 s alone and 59 s beside 14
+/// busy processes, and may first wait as long for another that makes the same.
+const CITY_LIMIT: Duration = Duration::from_secs(600);
 /// Where a worktree has its shape files.
 const TOWERS_DIR: &str = "pipeline/towers";
 
@@ -91,7 +96,12 @@ pub fn serve(options: ServerOptions) -> Result<()> {
     let code = dir.join("code");
     let slots = Slots::open(&home.slots(), options.jobs)?;
     let server = Arc::new(Server {
-        city: City::new(options.city.clone(), code.clone(), options.say_after),
+        city: City::new(
+            options.city.clone(),
+            code.clone(),
+            options.say_after,
+            CITY_LIMIT,
+        ),
         line: Line::new(slots, options.say_after),
         workers: Workers::new(options.worker.clone(), code, options.limits.clone()),
         evidence: EvidenceCache::new(EVIDENCE_BYTES),
@@ -111,7 +121,7 @@ pub fn serve(options: ServerOptions) -> Result<()> {
     if let Ok(input) = io::stdin().as_fd().try_clone_to_owned() {
         let _ = File::from(input).unlock();
     }
-    eprintln!("{version} listens, pid {}", process::id());
+    log(format!("{version} listens, pid {}", process::id()));
     // whoever reads it may have gone
     let _ = writeln!(io::stdout(), "{SAYS_READY}");
 
@@ -136,7 +146,7 @@ pub fn serve(options: ServerOptions) -> Result<()> {
     }
     // a thread may still hold `server`, whose end would come with the process's
     server.workers.end_idle();
-    eprintln!("{version} ends, pid {}", process::id());
+    log(format!("{version} ends, pid {}", process::id()));
     Ok(())
 }
 
@@ -206,7 +216,7 @@ fn allow_open_files() {
     if limit.current.is_some_and(|now| now < wanted) {
         limit.current = Some(wanted);
         if let Err(why) = setrlimit(Resource::Nofile, limit) {
-            eprintln!("the limit of open files stays as it is: {why}");
+            log(format!("the limit of open files stays as it is: {why}"));
         }
     }
 }
@@ -219,7 +229,7 @@ fn accept_all(server: &Arc<Server>, listener: &UnixListener) -> bool {
             Err(why) if why.kind() == ErrorKind::WouldBlock => return true,
             Err(why) if why.kind() == ErrorKind::Interrupted => {}
             Err(why) => {
-                eprintln!("a client could not be let in: {why}");
+                log(format!("a client could not be let in: {why}"));
                 return false;
             }
         }
@@ -270,19 +280,17 @@ impl Server {
             open.0.answer(stream);
         };
         if let Err(why) = thread::Builder::new().spawn(task) {
-            eprintln!("a client could not be answered: {why}");
+            log(format!("a client could not be answered: {why}"));
         }
     }
 
     fn answer(&self, stream: UnixStream) {
-        // an accepted socket has the listener's mode on macOS
-        let request = stream.set_nonblocking(false).and_then(|()| {
-            read_frame::<Request>(&mut Until::new(&stream, self.options.client_wait))
-        });
+        let request = Until::new(&stream, self.options.client_wait)
+            .and_then(|mut from| read_frame::<Request>(&mut from));
         let request = match request {
             Ok(Some((request, _))) => request,
             Ok(None) => return,
-            Err(why) => return eprintln!("a request could not be read: {why}"),
+            Err(why) => return log(format!("a request could not be read: {why}")),
         };
         let client = Client {
             stream: &stream,
@@ -329,6 +337,10 @@ impl Server {
         struct Checked {
             ok: bool,
             lines: Vec<String>,
+        }
+        // Joined to the folder, one with a slash would lead out of it.
+        if name.is_empty() || name.starts_with('.') || name.contains('/') {
+            return Some(refusal(format!("\"{name}\" is no shape file's name")));
         }
         let towers_dir = request.worktree.join(TOWERS_DIR);
         let name = format!("{name}.json");
@@ -426,9 +438,10 @@ struct Client<'a> {
 
 impl Client<'_> {
     fn say(&self, reply: &Reply) {
-        let mut to = Until::new(self.stream, self.wait);
-        if let Err(why) = write_frame(&mut to, reply, &[]) {
-            eprintln!("an answer could not be given: {why}");
+        let given =
+            Until::new(self.stream, self.wait).and_then(|mut to| write_frame(&mut to, reply, &[]));
+        if let Err(why) = given {
+            log(format!("an answer could not be given: {why}"));
         }
     }
 
@@ -441,48 +454,6 @@ impl Client<'_> {
             tv_nsec: 0,
         };
         poll(&mut stream, Some(&now)).is_ok_and(|ready| ready > 0)
-    }
-}
-
-/// A client's stream up to a moment, whatever the number of reads and writes: a limit on each would
-/// let a client that takes a byte now and then go on for ever.
-struct Until<'a> {
-    stream: &'a UnixStream,
-    end: Instant,
-}
-
-impl Until<'_> {
-    fn new(stream: &UnixStream, wait: Duration) -> Until<'_> {
-        Until {
-            stream,
-            end: Instant::now() + wait,
-        }
-    }
-
-    fn left(&self) -> io::Result<Option<Duration>> {
-        let left = self.end.saturating_duration_since(Instant::now());
-        if left.is_zero() {
-            return Err(ErrorKind::TimedOut.into());
-        }
-        Ok(Some(left))
-    }
-}
-
-impl Read for Until<'_> {
-    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
-        self.stream.set_read_timeout(self.left()?)?;
-        self.stream.read(bytes)
-    }
-}
-
-impl Write for Until<'_> {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.stream.set_write_timeout(self.left()?)?;
-        self.stream.write(bytes)
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
     }
 }
 
@@ -531,45 +502,5 @@ impl Drop for Use<'_> {
         let mut state = self.0.state();
         state.in_use -= 1;
         state.last_used = Instant::now();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_client_that_takes_nothing_is_let_go() {
-        let (stream, client) = UnixStream::pair().unwrap();
-        // the thread ends in any case: the client's side closes when the test gives up on it
-        let (tell, told) = std::sync::mpsc::channel();
-        thread::spawn(move || {
-            let answer = done("x".repeat(8_000_000));
-            let mut to = Until::new(&stream, Duration::from_millis(100));
-            tell.send(write_frame(&mut to, &answer, &[]))
-        });
-        let written = told.recv_timeout(Duration::from_secs(20)).expect("an end");
-        drop(client);
-        let kind = written.unwrap_err().kind();
-        assert!(
-            matches!(kind, ErrorKind::WouldBlock | ErrorKind::TimedOut),
-            "{kind}"
-        );
-    }
-
-    #[test]
-    fn a_client_that_takes_a_little_at_a_time_is_let_go_too() {
-        let (stream, mut client) = UnixStream::pair().unwrap();
-        let slow = thread::spawn(move || {
-            let mut bytes = [0; 512];
-            while matches!(client.read(&mut bytes), Ok(read) if read > 0) {
-                thread::sleep(Duration::from_millis(5));
-            }
-        });
-        let answer = done("x".repeat(8_000_000));
-        let mut to = Until::new(&stream, Duration::from_millis(100));
-        assert!(write_frame(&mut to, &answer, &[]).is_err());
-        drop(stream);
-        slow.join().unwrap();
     }
 }

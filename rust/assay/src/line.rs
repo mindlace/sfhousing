@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
+use crate::log::log;
 use crate::slots::Held;
 use crate::{Reply, Slots};
 
@@ -102,7 +103,7 @@ impl Line {
                         return Some(turn);
                     }
                     Err(why) if !is_failing => {
-                        eprintln!("the slots cannot be held, trying on: {why}");
+                        log(format!("the slots cannot be held, trying on: {why}"));
                         is_failing = true;
                     }
                     Err(_) => {}
@@ -180,15 +181,20 @@ impl Place<'_> {
             came,
             since,
         });
-        if jobs.waiting.len() == 1 {
-            line.slots.tell(Some(came));
-        }
-        Place {
+        drop(jobs);
+        // from here on whatever fails takes the job out of the line again
+        let place = Place {
             line,
             number,
             came,
             since,
+        };
+        let jobs = line.jobs();
+        if jobs.ahead_of(number) == 0 {
+            line.slots.tell(Some(came));
         }
+        drop(jobs);
+        place
     }
 
     fn ahead(&self) -> usize {

@@ -6,6 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::channel;
 use std::thread;
 use std::time::Duration;
 
@@ -182,12 +183,83 @@ fn a_worker_that_dies_fails_its_job_alone() {
     );
     // one that was killed while it had nothing to do is seen before it is given a job
     let idle = answered(&workers, json!({}));
-    let killed = std::process::Command::new("kill")
-        .args(["-KILL", &idle])
-        .status();
-    assert!(killed.unwrap().success());
+    kill(&idle);
     wait_until(|| !is_alive(&idle));
     assert_ne!(answered(&workers, json!({})), idle);
+}
+
+fn kill(pid: &str) {
+    let killed = std::process::Command::new("kill")
+        .args(["-KILL", pid])
+        .status();
+    assert!(killed.unwrap().success());
+}
+
+#[test]
+fn a_worker_whose_answer_cannot_be_read_is_ended_though_it_lives() {
+    let unreadable = "the worker's answer to the mesh check cannot be read";
+    let folder = folder();
+    let marks = folder.path().join("marks");
+    let workers = workers(limits());
+    for (garble, why) in [
+        ("json", unreadable),
+        ("cut", unreadable),
+        ("id", "it answered another ask"),
+        ("closed", "the worker ended during the mesh check"),
+    ] {
+        let does = json!({ "mark": marks, "garble": garble });
+        let (tell, told) = channel();
+        let given = thread::scope(|scope| {
+            scope.spawn(|| tell.send(workers.ask::<Checked>(&check(does))));
+            let given = told.recv_timeout(PATIENCE);
+            if given.is_err() {
+                // the ask would wait for ever
+                kill(lines(&marks).last().unwrap());
+            }
+            given
+        });
+        let error = given.expect(garble).unwrap_err().to_string();
+        assert!(error.contains(why), "{garble}: {error}");
+        assert!(!is_alive(lines(&marks).last().unwrap()), "{garble}");
+        // there is room for the next one
+        assert!(workers.pids().is_empty(), "{garble}");
+        answered(&workers, json!({}));
+    }
+}
+
+/// Not a test: two asks that wait for ever, where there is no `ps`.
+#[test]
+#[ignore = "a program that another test starts"]
+fn without_ps() {
+    let Ok(words) = std::env::var("WORKER_WORDS") else {
+        return;
+    };
+    let limits = WorkerLimits {
+        time: Duration::from_millis(500),
+        ..limits()
+    };
+    let workers = Workers::new(words.lines().map(Into::into).collect(), "/".into(), limits);
+    for _ in 0..2 {
+        let waits = check(json!({ "hold": "/none/such" }));
+        println!("\n{}", workers.ask::<Checked>(&waits).unwrap_err());
+    }
+}
+
+#[test]
+fn without_ps_the_clock_still_limits_and_the_log_says_so_once() {
+    let words: Vec<_> = fake_worker()
+        .into_iter()
+        .map(|word| word.into_string().unwrap())
+        .collect();
+    let run = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "without_ps", "--ignored", "--nocapture"])
+        .env("WORKER_WORDS", words.join("\n"))
+        .env("PATH", "/none")
+        .output()
+        .unwrap();
+    let count = |text: Vec<u8>, what: &str| String::from_utf8(text).unwrap().matches(what).count();
+    assert_eq!(count(run.stdout, "took over 0.5 s and was stopped"), 2);
+    assert_eq!(count(run.stderr, "`ps` does not tell"), 1);
 }
 
 #[test]
@@ -227,7 +299,7 @@ fn city_command(folder: &tempfile::TempDir) -> (Vec<std::ffi::OsString>, PathBuf
 fn the_city_is_made_once_and_everyone_waits() {
     let folder = folder();
     let (command, marks) = city_command(&folder);
-    let city = City::new(command, folder.path().to_owned(), Duration::ZERO);
+    let city = City::new(command, folder.path().to_owned(), Duration::ZERO, PATIENCE);
     let said = Mutex::new(Vec::new());
     let say = |reply| said.lock().unwrap().push(reply);
     let left = AtomicBool::new(false);
@@ -270,7 +342,7 @@ fn a_city_that_fails_is_told_and_tried_again() {
     let folder = folder();
     let gate = Gate(folder.path().join("gate"));
     let (command, marks) = city_command(&folder);
-    let city = City::new(command, folder.path().to_owned(), PATIENCE);
+    let city = City::new(command, folder.path().to_owned(), PATIENCE, PATIENCE);
     fs::write(folder.path().join("broken"), "").unwrap();
     gate.open();
     let error = city.wait(&|| false, &mut |_| {}).unwrap().unwrap_err();
@@ -278,4 +350,25 @@ fn a_city_that_fails_is_told_and_tried_again() {
     fs::remove_file(folder.path().join("broken")).unwrap();
     city.wait(&|| false, &mut |_| {}).unwrap().unwrap();
     assert_eq!(lines(&marks).len(), 2);
+}
+
+#[test]
+fn a_city_that_does_not_end_is_stopped_and_says_what_it_waited_for() {
+    let folder = folder();
+    let script = "echo $$ >> marks; echo 'waiting for city.duckdb.lock' >&2; exec sleep 600";
+    let city = City::new(
+        ["/bin/sh", "-c", script].map(Into::into).into(),
+        folder.path().to_owned(),
+        PATIENCE,
+        Duration::from_secs(1),
+    );
+    let error = city.wait(&|| false, &mut |_| {}).unwrap().unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "the city could not be read: waiting for city.duckdb.lock (it took over 1 s and was stopped)"
+    );
+    let [pid] = &lines(&folder.path().join("marks"))[..] else {
+        panic!("one process")
+    };
+    assert!(!is_alive(pid));
 }
