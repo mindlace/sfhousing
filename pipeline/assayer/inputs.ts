@@ -3,7 +3,7 @@
 // made ahead and committed.
 //
 //   npx tsx pipeline/assayer/inputs.ts --write
-import { readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { importClosure } from '../lib/import-closure.js';
@@ -32,15 +32,20 @@ export function assayerInputs(repoRoot: string): string[] {
   return [...new Set(paths)].filter((path) => !inAnother(path)).sort();
 }
 
-/** Every file under the paths, repo-relative; throws on a path that is not there. */
+/**
+ * Every file under the paths, repo-relative; throws on a path that is not there. A link counts as
+ * what it leads to, and is passed over in a folder when that is nothing: version.rs has the same.
+ */
 export function filesUnder(repoRoot: string, paths: readonly string[]): string[] {
   return paths.flatMap((path) => {
     if (LEFT_OUT.includes(path)) return [];
     if (!statSync(join(repoRoot, path)).isDirectory()) return [path];
-    const names = readdirSync(join(repoRoot, path));
+    const entries = readdirSync(join(repoRoot, path), { withFileTypes: true })
+      .map((entry) => ({ entry, inner: posix.join(path, entry.name) }))
+      .filter(({ entry, inner }) => !entry.isSymbolicLink() || existsSync(join(repoRoot, inner)));
     return filesUnder(
       repoRoot,
-      names.map((name) => posix.join(path, name))
+      entries.map(({ inner }) => inner)
     );
   });
 }

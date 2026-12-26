@@ -1,7 +1,8 @@
 use std::env;
-use std::fs::{self, DirBuilder, File, TryLockError};
-use std::io::{self, BufRead, BufReader, Read, Write};
-use std::os::unix::fs::DirBuilderExt;
+use std::fmt::Display;
+use std::fs::{self, DirBuilder, File, Permissions, TryLockError};
+use std::io::{self, BufRead, BufReader, ErrorKind, Read, Write};
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -36,7 +37,8 @@ const KEPT_ENV: [&str; 7] = [
 ];
 
 /// Asks the version's server, starting it when there is none, prints what it answers and gives the
-/// exit code. A server that ends before it has answered is started once more.
+/// exit code. When the server ends before it has answered, it is started once more for a request
+/// that may be sent again; another is an error, since its work may be done or half done.
 pub fn ask(home: &Home, version: &Version, request: &Request) -> Result<i32> {
     home.check_socket_path(version)?;
     for _ in 0..2 {
@@ -44,14 +46,33 @@ pub fn ask(home: &Home, version: &Version, request: &Request) -> Result<i32> {
             (true, Some(server)) => server,
             _ => start(home, version, &request.worktree)?,
         };
-        if let Some(done) = exchange(server, request) {
-            return Ok(done.print());
-        }
+        let why = match exchange(server, request, &waiting_for(home, version)) {
+            Ok(done) => return Ok(done.print()),
+            Err(Lost::Unsent) => continue,
+            Err(Lost::Ended) if request.may_repeat => continue,
+            Err(Lost::Ended) => "the server ended while it worked on this".to_owned(),
+            Err(Lost::Unreadable(why)) => format!("the server's answer cannot be read ({why})"),
+        };
+        return Err(with_log(why, home, version));
     }
-    Err(Error(format!(
-        "the server ended twice before it answered: its log is {}",
-        home.server_log(version).display()
-    )))
+    let twice = "the server ended twice before it answered";
+    Err(with_log(twice, home, version))
+}
+
+fn with_log(why: impl Display, home: &Home, version: &Version) -> Error {
+    let log = home.server_log(version);
+    Error(format!("{why}: its log is {}", log.display()))
+}
+
+/// What is said of a wait for an answer. A server that hangs cannot say it.
+fn waiting_for(home: &Home, version: &Version) -> String {
+    let pid = fs::read_to_string(home.server_lock(version)).unwrap_or_default();
+    let log = home.server_log(version);
+    format!(
+        "waiting for the server, pid {}: its log is {}",
+        pid.trim(),
+        log.display()
+    )
 }
 
 /// Prints a line for each server that runs, whatever its version. Starts none.
@@ -68,9 +89,10 @@ pub fn status(home: &Home, own: Option<&Version>, request: &Request) -> Result<i
             version: version.0.clone(),
             ..request.clone()
         };
-        let line = match exchange(server, &request) {
-            Some(done) => done.out.trim_end().to_owned(),
-            None => format!(
+        // the read's limit ends the wait before it would be said
+        let line = match exchange(server, &request, "") {
+            Ok(done) => done.out.trim_end().to_owned(),
+            Err(_) => format!(
                 "{version}  does not answer: its log is {}",
                 home.server_log(&version).display()
             ),
@@ -96,9 +118,18 @@ pub fn stop(home: &Home, version: &Version, request: &Request) -> Result<i32> {
         return Ok(0);
     };
     let ended = server.try_clone().map_err(Error::new)?;
-    let code = exchange(&mut server, request).map_or(0, Done::print);
+    let waiting = waiting_for(home, version);
+    let code = match exchange(&mut server, request, &waiting) {
+        Ok(done) => done.print(),
+        Err(Lost::Unreadable(why)) => {
+            let why = format!("the server's answer cannot be read ({why})");
+            return Err(with_log(why, home, version));
+        }
+        // it is gone, as was asked
+        Err(Lost::Unsent | Lost::Ended) => 0,
+    };
     // the server keeps this connection open until its end
-    let _ = noticed("waiting for the server to finish its jobs", || {
+    let _ = noticed(&format!("{waiting}. It finishes its jobs"), || {
         io::copy(&mut { ended }, &mut io::sink())
     });
     Ok(code)
@@ -123,18 +154,40 @@ fn print(mut to: impl Write, text: &str) {
     let _ = to.write_all(text.as_bytes()).and_then(|()| to.flush());
 }
 
-/// Says each `Waiting`. None when the server ends, or stops making sense, before it is done.
-fn exchange(mut server: impl Read + Write, request: &Request) -> Option<Done> {
-    write_frame(&mut server, request, &[]).ok()?;
+/// Why there is no answer.
+enum Lost {
+    /// The server never had the whole request, so it has done nothing.
+    Unsent,
+    /// It had the request, and ended.
+    Ended,
+    Unreadable(io::Error),
+}
+
+/// Sends the request, and says each `Waiting`; says `waiting` once when nothing comes for a while.
+fn exchange(
+    mut server: impl Read + Write,
+    request: &Request,
+    waiting: &str,
+) -> std::result::Result<Done, Lost> {
+    let read = |server: &mut _| match read_frame(server) {
+        Ok(Some((reply, _))) => Ok(reply),
+        Err(why) if why.kind() == ErrorKind::InvalidData => Err(Lost::Unreadable(why)),
+        Ok(None) | Err(_) => Err(Lost::Ended),
+    };
+    let mut reply = noticed(waiting, || {
+        write_frame(&mut server, request, &[]).map_err(|_| Lost::Unsent)?;
+        read(&mut server)
+    })?;
     loop {
-        match read_frame(&mut server).ok()??.0 {
-            Reply::Done { code, out, err } => return Some(Done { code, out, err }),
+        match reply {
+            Reply::Done { code, out, err } => return Ok(Done { code, out, err }),
             Reply::Waiting {
                 seconds,
                 ahead,
                 why,
             } => eprintln!("waiting for {seconds} s, {ahead} ahead: {why}"),
         }
+        reply = read(&mut server)?;
     }
 }
 
@@ -166,7 +219,22 @@ fn noticed<T>(why: &str, work: impl FnOnce() -> T) -> T {
     })
 }
 
-/// Whether a server of the version lives. Call it with the start lock held: for a moment it takes
+/// The version's start lock, not taken yet.
+fn start_lock(home: &Home, version: &Version) -> Result<File> {
+    let path = home.start_lock(version);
+    let locks = path.parent().unwrap_or(&home.root);
+    fs::create_dir_all(locks).map_err(Error::at(locks))?;
+    // Another user who could open a lock could hold it for ever. An older folder may be open.
+    fs::set_permissions(&home.root, Permissions::from_mode(0o700))
+        .map_err(Error::at(&home.root))?;
+    File::options()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .map_err(Error::at(&path))
+}
+
+/// Whether a server of the version lives. Call it with its start lock held: for a moment it takes
 /// the lock that a starting server needs.
 fn is_held(home: &Home, version: &Version) -> bool {
     let lock = File::options()
@@ -178,21 +246,16 @@ fn is_held(home: &Home, version: &Version) -> bool {
 
 /// Connects to the version's server after starting it, or finding that another client has.
 ///
-/// The start lock is held from here until the new server listens. The processes started below have
-/// it as their standard input, so it stays held when this client is killed meanwhile.
+/// The version's start lock is held from here until the new server listens. The processes started
+/// below have it as their standard input, so it stays held when this client is killed meanwhile.
+/// Starts of other versions go on beside it.
 fn start(home: &Home, version: &Version, worktree: &Path) -> Result<UnixStream> {
-    fs::create_dir_all(&home.root).map_err(Error::at(&home.root))?;
-    let path = home.start_lock();
-    let lock = File::options()
-        .create(true)
-        .append(true)
-        .open(&path)
-        .map_err(Error::at(&path))?;
+    let lock = start_lock(home, version)?;
     noticed(
         "waiting for another client that is starting a server",
         || lock.lock(),
     )
-    .map_err(Error::at(&path))?;
+    .map_err(Error::at(&home.start_lock(version)))?;
 
     // A server that lives answers soon, or is about to end: its line may be full for a moment.
     let found = noticed("waiting for a server that does not answer yet", || {
@@ -323,14 +386,24 @@ fn fill_version(
 }
 
 /// Removes the folders of versions that have no server and that nobody has called for a while.
-/// Only what is named as a version is looked at: `assayer/` holds other folders too.
+/// Only what is named as a version is looked at: `assayer/` holds other folders too. Each is looked
+/// at and removed with its own start lock; one that somebody has is in use.
 fn clear_old(home: &Home, kept: &Version) {
     for version in home.versions() {
+        if version == *kept {
+            continue;
+        }
+        let Ok(lock) = start_lock(home, &version) else {
+            continue;
+        };
+        if lock.try_lock().is_err() {
+            continue;
+        }
         let used = fs::metadata(home.ready(&version)).and_then(|ready| ready.modified());
         let is_old = used.map_or(true, |used| {
             used.elapsed().is_ok_and(|since| since > KEEP_VERSIONS)
         });
-        if version == *kept || !is_old || is_held(home, &version) {
+        if !is_old || is_held(home, &version) {
             continue;
         }
         // `ready` first, so that a folder cleared halfway is not taken for a whole one

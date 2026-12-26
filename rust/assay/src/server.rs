@@ -19,8 +19,6 @@ use crate::{Error, Home, Reply, Request, Result, Version, read_frame, write_fram
 pub(crate) const SAYS_READY: &str = "ready";
 /// How often a server with nothing to do looks whether its socket is still there.
 const LOOK_EVERY: Duration = Duration::from_secs(5);
-/// A client sends its request at once; one that does not is let go.
-const REQUEST_WAIT: Duration = Duration::from_secs(30);
 /// Enough for 200 clients at once with their files, where a shell allows 256.
 const OPEN_FILES: u64 = 4096;
 
@@ -29,6 +27,9 @@ pub struct ServerOptions {
     pub version: Version,
     /// With no request for this long the server ends.
     pub idle: Duration,
+    /// How long a client may take to send its whole request, and then to take its whole answer. One
+    /// that is suspended or slower is let go, so that it does not keep the server from ending.
+    pub client_wait: Duration,
     /// The command that starts a Node worker, and the one that makes the city's tables.
     pub worker: Vec<OsString>,
     pub city: Vec<OsString>,
@@ -247,19 +248,19 @@ impl Server {
         }
     }
 
-    fn answer(&self, mut stream: UnixStream) {
+    fn answer(&self, stream: UnixStream) {
         // an accepted socket has the listener's mode on macOS
-        let request = stream
-            .set_nonblocking(false)
-            .and_then(|()| stream.set_read_timeout(Some(REQUEST_WAIT)))
-            .and_then(|()| read_frame::<Request>(&mut stream));
+        let request = stream.set_nonblocking(false).and_then(|()| {
+            read_frame::<Request>(&mut Until::new(&stream, self.options.client_wait))
+        });
         let request = match request {
             Ok(Some((request, _))) => request,
             Ok(None) => return,
             Err(why) => return eprintln!("a request could not be read: {why}"),
         };
         let reply = self.reply_to(&request);
-        if let Err(why) = write_frame(&mut stream, &reply, &[]) {
+        let mut to = Until::new(&stream, self.options.client_wait);
+        if let Err(why) = write_frame(&mut to, &reply, &[]) {
             eprintln!("an answer could not be given: {why}");
         }
         let is_mine = request.version == self.options.version.0;
@@ -305,6 +306,48 @@ impl Server {
             state.longest_wait.as_secs(),
             idle.as_secs() / 60
         )
+    }
+}
+
+/// A client's stream up to a moment, whatever the number of reads and writes: a limit on each would
+/// let a client that takes a byte now and then go on for ever.
+struct Until<'a> {
+    stream: &'a UnixStream,
+    end: Instant,
+}
+
+impl Until<'_> {
+    fn new(stream: &UnixStream, wait: Duration) -> Until<'_> {
+        Until {
+            stream,
+            end: Instant::now() + wait,
+        }
+    }
+
+    fn left(&self) -> io::Result<Option<Duration>> {
+        let left = self.end.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(ErrorKind::TimedOut.into());
+        }
+        Ok(Some(left))
+    }
+}
+
+impl Read for Until<'_> {
+    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+        self.stream.set_read_timeout(self.left()?)?;
+        self.stream.read(bytes)
+    }
+}
+
+impl Write for Until<'_> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.stream.set_write_timeout(self.left()?)?;
+        self.stream.write(bytes)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
     }
 }
 
@@ -368,5 +411,45 @@ impl Drop for Job<'_> {
         let mut state = self.0.state();
         state.running -= 1;
         state.last_used = Instant::now();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_client_that_takes_nothing_is_let_go() {
+        let (stream, client) = UnixStream::pair().unwrap();
+        // the thread ends in any case: the client's side closes when the test gives up on it
+        let (tell, told) = std::sync::mpsc::channel();
+        thread::spawn(move || {
+            let answer = done("x".repeat(8_000_000));
+            let mut to = Until::new(&stream, Duration::from_millis(100));
+            tell.send(write_frame(&mut to, &answer, &[]))
+        });
+        let written = told.recv_timeout(Duration::from_secs(20)).expect("an end");
+        drop(client);
+        let kind = written.unwrap_err().kind();
+        assert!(
+            matches!(kind, ErrorKind::WouldBlock | ErrorKind::TimedOut),
+            "{kind}"
+        );
+    }
+
+    #[test]
+    fn a_client_that_takes_a_little_at_a_time_is_let_go_too() {
+        let (stream, mut client) = UnixStream::pair().unwrap();
+        let slow = thread::spawn(move || {
+            let mut bytes = [0; 512];
+            while matches!(client.read(&mut bytes), Ok(read) if read > 0) {
+                thread::sleep(Duration::from_millis(5));
+            }
+        });
+        let answer = done("x".repeat(8_000_000));
+        let mut to = Until::new(&stream, Duration::from_millis(100));
+        assert!(write_frame(&mut to, &answer, &[]).is_err());
+        drop(stream);
+        slow.join().unwrap();
     }
 }

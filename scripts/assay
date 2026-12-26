@@ -6,11 +6,22 @@
 # The program is kept in the machine's shared cache under a hash of its code, so that every worktree
 # with the same code runs the same one. Without a build this takes a few milliseconds.
 set -eu
+# with one, `cd` may go elsewhere and prints where
+unset CDPATH
 
+# This file, also when it is called through links.
 case $0 in
-  */*) tree=$(cd "${0%/*}/.." && pwd -P) ;;
-  *) tree=$(cd .. && pwd -P) ;;
+  */*) self=$0 ;;
+  *) self=./$0 ;;
 esac
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=${self%/*}/$link ;;
+  esac
+done
+tree=$(cd -P "${self%/*}/.." && pwd -P)
 
 # The folder that rust/assay/src/home.rs finds (pipeline/lib/cache-root.ts).
 if [ -n "${SFH_CACHE_DIR:-}" ]; then
@@ -27,41 +38,74 @@ fi
 
 if command -v sha256sum >/dev/null; then sum='sha256sum'; else sum='shasum -a 256'; fi
 
-# The names and bytes of the files under rust/, less what a build makes and the golden answers.
-# program_key in rust/assay/src/version.rs gives the same.
-key_of_rust() (
+# The files of the folder it is run in, less what a build makes and the golden answers. A link
+# counts as what it leads to, and not at all when that is nothing.
+files() {
+  find -L . \( -path ./target -o -path ./golden \) -prune -o -type f "$@"
+}
+
+# The names and bytes of the files under the folder: program_key in rust/assay/src/version.rs gives
+# the same.
+key_of() (
   export LC_ALL=C
-  cd "$tree/rust"
-  key=$(
-    find . \( -path ./target -o -path ./golden \) -prune -o -type f -print0 |
-      sort -z | xargs -0 $sum | $sum
-  )
+  cd "$1"
+  key=$(files -print0 | sort -z | xargs -0 $sum | $sum)
   echo "${key%% *}"
 )
 
-key=$(key_of_rust)
-programs=$cache/assayer/programs
-program=$programs/$key/assay
+# Builds the program of the key into its folder, unless another client has. Cargo goes by the files'
+# times, not their bytes, and the tree may be edited or built meanwhile: so it is given a copy of
+# its own with new times, whose key is checked, and an empty folder to build in.
+build() (
+  key=$1
+  place=$2
+  [ ! -x "$place/assay" ] || exit 0
+  # what a killed build left; one that still writes there does no harm
+  rm -rf "$place"/build.* 2>/dev/null || true
+  work=$place/build.$$
+  trap 'rm -rf "$work"' EXIT
+  trap 'exit 2' HUP INT TERM
+  mkdir -p "$work/rust"
+  cd "$tree/rust"
+  files -print | while IFS= read -r file; do
+    mkdir -p "$work/rust/${file%/*}"
+    cp "$file" "$work/rust/$file"
+  done
+  if [ "$(key_of "$work/rust")" != "$key" ]; then
+    echo 'the tools changed while they were copied: run it again' >&2
+    exit 2
+  fi
+  # from rust/, where rustup finds the compiler's pinned version
+  cd "$work/rust"
+  cargo build --release --locked -p assay --target-dir "$work/target" >&2 || exit 2
+  mv -f "$work/target/release/assay" "$place/assay"
+)
 
-if [ ! -x "$program" ]; then
+# Only from below, with the lock of the program's folder held.
+if [ "${1:-}" = --build-program ]; then
+  build "$2" "$3"
+  exit
+fi
+
+key=$(key_of "$tree/rust")
+place=$cache/assayer/programs/$key
+
+if [ ! -x "$place/assay" ]; then
   if ! command -v cargo >/dev/null; then
     echo 'assay needs Rust: npm run pipeline -- doctor' >&2
     exit 2
   fi
   echo 'building the assayer (about a minute, once for this code)' >&2
-  # from rust/, where rustup finds the compiler's pinned version
-  (cd "$tree/rust" && cargo build --release --locked -p assay --target-dir target) >&2 || exit 2
-  mkdir -p "$programs/$key"
-  part=$program.$$
-  trap 'rm -f "$part"' EXIT
-  cp "$tree/rust/target/release/assay" "$part"
-  # after the copy, since another build may have put its own program there
-  if [ "$(key_of_rust)" != "$key" ]; then
-    echo 'the tools changed while they were built: run it again' >&2
-    exit 2
+  mkdir -p "$place"
+  chmod 700 "$cache/assayer"
+  # The lock spares the others the same build. Without a program for it each builds its own.
+  if command -v flock >/dev/null; then
+    flock "$place/lock" /bin/sh "$self" --build-program "$key" "$place"
+  elif command -v lockf >/dev/null; then
+    lockf -k "$place/lock" /bin/sh "$self" --build-program "$key" "$place"
+  else
+    build "$key" "$place"
   fi
-  mv -f "$part" "$program"
-  trap - EXIT
 fi
 
-exec "$program" --worktree "$tree" "$@"
+exec "$place/assay" --worktree "$tree" "$@"

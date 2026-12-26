@@ -22,6 +22,7 @@ usage: scripts/assay <command>
 A server ends by itself after 15 minutes with no request.
 ";
 const IDLE_SECONDS: u64 = 15 * 60;
+const CLIENT_WAIT_SECONDS: u64 = 30;
 const JOBS: usize = 6;
 /// The worker's heap stays small, so that the rest of its memory fits in the limit.
 const WORKER_HEAP: &str = "--max-old-space-size=400";
@@ -58,6 +59,9 @@ fn run_client(words: &[OsString]) -> Result<i32> {
             worktree: worktree.clone(),
             cwd: env::current_dir().map_err(Error::new)?,
             words: words.clone(),
+            // The one command with work so far does the same however often. A command that writes
+            // leaves this out: the server may have died after its work.
+            may_repeat: words.first().is_some_and(|word| word == "start"),
         })
     };
     match words.first().map(String::as_str) {
@@ -78,10 +82,11 @@ fn run_client(words: &[OsString]) -> Result<i32> {
     }
 }
 
-/// `serve --version <version> --node <path> [--idle <seconds>]`: only the client starts this, from
-/// the version's folder.
+/// `serve --version <version> --node <path> [--idle <seconds>] [--client-wait <seconds>]`: only the
+/// client starts this, from the version's folder. The tests give the seconds.
 fn run_server(words: &[OsString]) -> Result<()> {
-    let (mut version, mut node, mut idle) = (None, None, IDLE_SECONDS);
+    let (mut version, mut node) = (None, None);
+    let (mut idle, mut client_wait) = (IDLE_SECONDS, CLIENT_WAIT_SECONDS);
     for pair in words.chunks(2) {
         match pair {
             [flag, value] if flag == "--version" => {
@@ -90,6 +95,9 @@ fn run_server(words: &[OsString]) -> Result<()> {
             [flag, value] if flag == "--node" => node = Some(value),
             [flag, value] if flag == "--idle" => {
                 idle = number(value, "--idle")?;
+            }
+            [flag, value] if flag == "--client-wait" => {
+                client_wait = number(value, "--client-wait")?;
             }
             _ => return Err(Error::new(USAGE)),
         }
@@ -117,6 +125,7 @@ fn run_server(words: &[OsString]) -> Result<()> {
         home,
         version,
         idle: Duration::from_secs(idle),
+        client_wait: Duration::from_secs(client_wait),
         jobs,
     })
 }

@@ -14,6 +14,10 @@ pub struct Request {
     pub worktree: PathBuf,
     pub cwd: PathBuf,
     pub words: Vec<String>,
+    /// Whether the client may send it again when the server dies before it has answered. Not when
+    /// doing the work twice differs from doing it once.
+    #[serde(default)]
+    pub may_repeat: bool,
 }
 
 /// Any number of `Waiting`, then one `Done`.

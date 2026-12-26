@@ -5,14 +5,17 @@
 
 use std::collections::BTreeSet;
 use std::fs::{self, File, Permissions, TryLockError};
-use std::io::{Read, Write};
-use std::os::unix::fs::PermissionsExt;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::fs::{PermissionsExt, symlink};
 use std::os::unix::net::{UnixListener, UnixStream};
+use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
-use std::time::{Duration, SystemTime};
+use std::process::{Child, Command, Output, Stdio};
+use std::sync::mpsc::channel;
+use std::thread;
+use std::time::{Duration, Instant, SystemTime};
 
-use assay::{Reply, Request, read_frame, write_frame};
+use assay::{Home, Reply, Request, Version, ask, read_frame, write_frame};
 use tempfile::TempDir;
 
 const WORKER: &str = "pipeline/assayer/worker.ts";
@@ -21,10 +24,11 @@ const CARGO: &str = r#"#!/bin/sh
 set -eu
 [ "$(basename "$PWD")" = rust ]
 echo "$@" >> "$HOME/builds"
-mkdir -p target/release
-rm -f target/release/assay
-cp "$HOME/program" target/release/assay
-[ ! -e "$HOME/edit-in-build" ] || echo '// more' >> assay/src/main.rs
+[ "$6" = --target-dir ]
+mkdir -p "$7/release"
+rm -f "$7/release/assay"
+cp "$HOME/program" "$7/release/assay"
+[ ! -e "$HOME/edit-in-build" ] || echo '// more' >> "$HOME/tree/rust/assay/src/main.rs"
 "#;
 
 // node --import tsx <prepare.ts> <worktree> <folder> <version>
@@ -40,6 +44,9 @@ for path in pipeline/assayer/inputs.txt $(cat pipeline/assayer/inputs.txt); do
 done
 rm -rf "$5/code/rust/target"
 "#;
+
+/// How long a test waits for what is about to happen before it fails.
+const PATIENCE: Duration = Duration::from_secs(20);
 
 struct Place {
     folder: TempDir,
@@ -112,6 +119,24 @@ impl Place {
         Said::of(self.command(word).output().unwrap())
     }
 
+    fn spawn(&self, word: &str) -> Child {
+        let mut command = self.command(word);
+        command.stdout(Stdio::piped()).stderr(Stdio::piped());
+        command.spawn().unwrap()
+    }
+
+    /// The keys that have a program.
+    fn programs(&self) -> Vec<String> {
+        let Ok(entries) = fs::read_dir(self.at("cache/assayer/programs")) else {
+            return Vec::new();
+        };
+        entries
+            .map(|entry| entry.unwrap())
+            .filter(|entry| entry.path().join("assay").exists())
+            .map(|entry| entry.file_name().into_string().unwrap())
+            .collect()
+    }
+
     /// The folders in `assayer/` that are named as versions are.
     fn versions(&self) -> Vec<String> {
         let Ok(entries) = fs::read_dir(self.at("cache/assayer")) else {
@@ -161,8 +186,24 @@ impl Drop for Place {
 }
 
 fn kill(pid: &str) {
+    signal("-KILL", pid);
+}
+
+fn signal(name: &str, pid: &str) {
     assert!(pid.parse::<u32>().is_ok_and(|pid| pid > 1), "{pid:?}");
-    let _ = Command::new("kill").args(["-9", pid]).status();
+    let _ = Command::new("kill").args([name, pid]).status();
+}
+
+fn is_held(lock: &Path) -> bool {
+    File::open(lock).is_ok_and(|lock| matches!(lock.try_lock(), Err(TryLockError::WouldBlock)))
+}
+
+fn wait_until(is_so: impl Fn() -> bool) {
+    let started = Instant::now();
+    while !is_so() {
+        assert!(started.elapsed() < PATIENCE, "it did not come to be");
+        thread::sleep(Duration::from_millis(5));
+    }
 }
 
 #[derive(Debug)]
@@ -205,13 +246,7 @@ fn pids(text: &str) -> BTreeSet<String> {
 fn eight_clients_at_once_make_one_server() {
     let place = Place::new();
     place.run("status").ok(); // builds the program
-    let clients: Vec<_> = (0..8)
-        .map(|_| {
-            let mut command = place.command("start");
-            command.stdout(Stdio::piped()).stderr(Stdio::piped());
-            command.spawn().unwrap()
-        })
-        .collect();
+    let clients: Vec<_> = (0..8).map(|_| place.spawn("start")).collect();
     let answers: String = clients
         .into_iter()
         .map(|client| Said::of(client.wait_with_output().unwrap()).ok())
@@ -268,6 +303,10 @@ fn dying_server() {
     let Some(socket) = std::env::var_os("DYING_SERVER_SOCKET") else {
         return;
     };
+    // as a server does, so that `Place` finds it when its client fails first
+    let mut lock = File::create(Path::new(&socket).with_file_name("server.lock")).unwrap();
+    lock.try_lock().unwrap();
+    writeln!(lock, "{}", std::process::id()).unwrap();
     let _ = fs::remove_file(&socket);
     let listener = UnixListener::bind(&socket).unwrap();
     println!("\nready");
@@ -277,8 +316,8 @@ fn dying_server() {
     std::process::exit(1);
 }
 
-#[test]
-fn a_server_that_dies_twice_is_an_error() {
+/// A place whose version has the program above for its server, and that version.
+fn place_of_dying_server() -> (Place, String) {
     let place = Place::new();
     place.run("start").ok();
     place.run("stop").ok();
@@ -289,6 +328,49 @@ fn a_server_that_dies_twice_is_an_error() {
         std::env::current_exe().unwrap().display()
     );
     place.write_program(&format!("cache/assayer/{version}/assay"), &program);
+    (place, version)
+}
+
+#[test]
+fn the_dying_server_ends_with_its_place_when_no_client_comes() {
+    let (place, version) = place_of_dying_server();
+    let mut server = Command::new(place.in_version(&version, "assay"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let said = BufReader::new(server.stdout.take().unwrap());
+    let listens = said.lines().any(|line| line.unwrap() == "ready");
+    assert!(listens);
+    drop(place);
+    assert_eq!(server.wait().unwrap().signal(), Some(9));
+}
+
+#[test]
+fn a_request_that_may_not_be_sent_again_is_sent_once() {
+    let (place, version) = place_of_dying_server();
+    let home = Home {
+        root: place.at("cache/assayer"),
+    };
+    let request = Request {
+        version: version.clone(),
+        worktree: place.at("tree"),
+        cwd: place.at("tree"),
+        words: vec!["score".into()],
+        may_repeat: false,
+    };
+    let error = ask(&home, &Version(version.clone()), &request).unwrap_err();
+    let log = place.in_version(&version, "server.log");
+    let error = error.to_string();
+    assert!(error.contains("ended while it worked"), "{error}");
+    assert!(error.contains(log.to_str().unwrap()), "{error}");
+    let said = fs::read_to_string(log).unwrap();
+    assert_eq!(said.matches("dying").count(), 1, "{said}");
+}
+
+#[test]
+fn a_server_that_dies_twice_is_an_error() {
+    let (place, version) = place_of_dying_server();
     let log = place.in_version(&version, "server.log");
     let err = place.run("start").failed();
     assert!(err.contains("ended twice"), "{err}");
@@ -380,6 +462,7 @@ fn a_server_refuses_another_versions_request() {
         worktree: place.at("tree"),
         cwd: place.at("tree"),
         words: vec!["stop".into()],
+        may_repeat: false,
     };
     write_frame(&mut server, &request, &[]).unwrap();
     let (reply, _) = read_frame::<Reply>(&mut server).unwrap().unwrap();
@@ -443,12 +526,8 @@ fn an_edit_while_the_code_is_copied_stops_it() {
 fn a_program_of_older_code_starts_no_server() {
     let place = Place::new();
     place.run("status").ok();
-    let programs = fs::read_dir(place.at("cache/assayer/programs")).unwrap();
-    let [program] = programs
-        .map(|entry| entry.unwrap().path().join("assay"))
-        .collect::<Vec<_>>()
-        .try_into()
-        .unwrap();
+    let [program] = place.programs().try_into().unwrap();
+    let program = place.at(&format!("cache/assayer/programs/{program}/assay"));
     // as when rust/ is edited between the script's look at it and the program's
     place.write("tree/rust/assay/src/more.rs", "");
     let mut client = Command::new(program);
@@ -457,6 +536,129 @@ fn a_program_of_older_code_starts_no_server() {
     let err = Said::of(client.output().unwrap()).failed();
     assert!(err.contains("the tools changed"), "{err}");
     assert_eq!(place.versions(), Vec::<String>::new());
+}
+
+#[test]
+fn a_server_that_hangs_is_said_and_waited_for() {
+    let place = Place::new();
+    let pid = pids(&place.run("start").ok());
+    let [pid] = Vec::from_iter(pid).try_into().unwrap();
+    signal("-STOP", &pid);
+    let clients = ["start", "stop"].map(|word| {
+        let mut client = place.spawn(word);
+        let err = BufReader::new(client.stderr.take().unwrap());
+        let (tell, told) = channel();
+        // the thread ends with the client
+        thread::spawn(move || tell.send(err.lines().next()));
+        (client, told)
+    });
+    let said = clients
+        .each_ref()
+        .map(|(_, told)| told.recv_timeout(PATIENCE));
+    signal("-CONT", &pid);
+    let log = place.in_version(&place.version(), "server.log");
+    for said in said {
+        let line = said.expect("a word about the wait").unwrap().unwrap();
+        assert!(
+            line.contains(&format!("waiting for the server, pid {pid}")),
+            "{line}"
+        );
+        assert!(line.contains(log.to_str().unwrap()), "{line}");
+    }
+    for (client, _) in clients {
+        Said::of(client.wait_with_output().unwrap()).ok();
+    }
+}
+
+#[test]
+fn an_ending_server_holds_up_no_other_version() {
+    let place = Place::new();
+    place.run("start").ok();
+    let first = place.version();
+    let pid = fs::read_to_string(place.in_version(&first, "server.lock")).unwrap();
+    let socket = place.in_version(&first, "socket");
+    let silent = UnixStream::connect(&socket).unwrap();
+    let stop = place.spawn("stop");
+    wait_until(|| !socket.exists());
+    // this one waits for the ending server, with its version's start lock
+    let same = place.spawn("start");
+    wait_until(|| is_held(&place.at(&format!("cache/assayer/locks/{first}"))));
+
+    place.write(&format!("tree/{WORKER}"), "answer(1);\n");
+    place.run("start").ok();
+    // still the first server's: the client that waits has started no other
+    let lock = place.in_version(&first, "server.lock");
+    assert!(is_held(&lock));
+    assert_eq!(fs::read_to_string(&lock).unwrap(), pid);
+
+    drop(silent);
+    for client in [stop, same] {
+        Said::of(client.wait_with_output().unwrap()).ok();
+    }
+    assert_eq!(place.run("status").ok().lines().count(), 2);
+}
+
+#[test]
+fn a_client_that_sends_byte_by_byte_does_not_keep_a_server() {
+    let place = Place::new();
+    place.run("start").ok();
+    place.run("stop").ok();
+    let version = place.version();
+    let mut server = Command::new(place.in_version(&version, "assay"));
+    place.set_env(&mut server);
+    let mut server = server
+        .args(["serve", "--version", &version, "--idle", "1"])
+        .args(["--client-wait", "1", "--node", "/bin/sh"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut ready = String::new();
+    let mut said = BufReader::new(server.stdout.take().unwrap());
+    said.read_line(&mut ready).unwrap();
+    assert_eq!(ready, "ready\n");
+    let mut slow = UnixStream::connect(place.in_version(&version, "socket")).unwrap();
+    // a frame of 4 GB, a byte at a time for as long as the server takes them
+    slow.write_all(&[0xff; 8]).unwrap();
+    thread::spawn(move || {
+        while slow.write_all(b" ").is_ok() {
+            thread::sleep(Duration::from_millis(20));
+        }
+    });
+    let (tell, told) = channel();
+    thread::spawn(move || tell.send(server.wait()));
+    let ended = told.recv_timeout(PATIENCE).expect("the server to end");
+    assert!(ended.unwrap().success());
+}
+
+#[test]
+fn the_folder_of_all_versions_is_this_users_alone() {
+    let place = Place::new();
+    let assayer = place.at("cache/assayer");
+    fs::create_dir_all(&assayer).unwrap();
+    fs::set_permissions(&assayer, Permissions::from_mode(0o777)).unwrap();
+    let mode = || fs::metadata(&assayer).unwrap().permissions().mode() & 0o777;
+    place.run("status").ok(); // builds the program
+    assert_eq!(mode(), 0o700);
+    fs::set_permissions(&assayer, Permissions::from_mode(0o755)).unwrap();
+    place.run("start").ok();
+    assert_eq!(mode(), 0o700);
+}
+
+#[test]
+fn a_version_that_another_client_is_starting_is_not_cleared() {
+    let place = Place::new();
+    place.write("cache/assayer/00000000000000aa/code/file", "");
+    let lock = place.at("cache/assayer/locks/00000000000000aa");
+    place.write("cache/assayer/locks/00000000000000aa", "");
+    let starting = File::open(lock).unwrap();
+    starting.lock().unwrap();
+    place.run("start").ok();
+    assert!(place.at("cache/assayer/00000000000000aa").exists());
+    drop(starting);
+    place.write(&format!("tree/{WORKER}"), "answer(1);\n");
+    place.run("start").ok();
+    assert!(!place.at("cache/assayer/00000000000000aa").exists());
 }
 
 #[test]
@@ -543,17 +745,169 @@ fn the_program_is_built_once_for_its_code() {
 }
 
 #[test]
-fn an_edit_while_the_program_is_built_stops_it() {
+fn eight_clients_at_once_build_one_program() {
+    let place = Place::new();
+    let clients: Vec<_> = (0..8).map(|_| place.spawn("status")).collect();
+    for client in clients {
+        Said::of(client.wait_with_output().unwrap()).ok();
+    }
+    assert_eq!(place.lines("builds"), 1);
+    assert_eq!(place.programs().len(), 1);
+}
+
+#[test]
+fn an_edit_while_the_program_is_built_starts_no_server() {
     let place = Place::new();
     place.write("edit-in-build", "");
+    let err = place.run("start").failed();
+    assert!(err.contains("the tools changed"), "{err}");
+    assert_eq!(place.versions(), Vec::<String>::new());
+}
+
+#[test]
+fn an_edit_while_the_code_is_copied_for_the_build_stops_it() {
+    let place = Place::new();
+    // the copy is the script's first use of `cp`
+    let cp =
+        "#!/bin/sh\necho '// more' >> \"$HOME/tree/rust/assay/src/main.rs\"\nexec /bin/cp \"$@\"\n";
+    place.write_program("bin/cp", cp);
     let err = place.run("status").failed();
     assert!(
-        err.contains("the tools changed while they were built: run it again"),
+        err.contains("the tools changed while they were copied: run it again"),
         "{err}"
     );
-    let programs = fs::read_dir(place.at("cache/assayer/programs")).unwrap();
-    let assays = programs.filter(|entry| entry.as_ref().unwrap().path().join("assay").exists());
-    assert_eq!(assays.count(), 0);
+    assert_eq!(place.lines("builds"), 0);
+    assert_eq!(place.programs(), Vec::<String>::new());
+}
+
+/// A `rust/` that cargo itself builds, whose program prints `word`.
+fn write_crate(place: &Place, word: &str) {
+    place.write(
+        "tree/rust/Cargo.toml",
+        "[workspace]\nresolver = \"3\"\nmembers = [\"assay\"]\n",
+    );
+    place.write(
+        "tree/rust/Cargo.lock",
+        "version = 4\n\n[[package]]\nname = \"assay\"\nversion = \"0.1.0\"\n",
+    );
+    place.write(
+        "tree/rust/assay/Cargo.toml",
+        "[package]\nname = \"assay\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    );
+    let main = format!("fn main() {{ println!(\"{word}\"); }}\n");
+    place.write("tree/rust/assay/src/main.rs", &main);
+}
+
+#[test]
+fn a_file_put_back_with_its_older_time_is_built_as_it_is() {
+    let place = Place::new();
+    let cargo = Path::new(env!("CARGO"));
+    let cargo_only = format!(
+        "#!/bin/sh\nPATH='{}':$PATH exec '{}' \"$@\"\n",
+        cargo.parent().unwrap().display(),
+        cargo.display()
+    );
+    place.write_program("bin/cargo", &cargo_only);
+    write_crate(&place, "ONE");
+    let main = place.at("tree/rust/assay/src/main.rs");
+    let kept = place.at("kept.rs");
+    // `rename` keeps the file's time, which is older than the build of the edit
+    fs::rename(&main, &kept).unwrap();
+    write_crate(&place, "TWO");
+    assert_eq!(place.run("status").ok(), "TWO\n");
+    fs::rename(&kept, &main).unwrap();
+    assert_eq!(place.run("status").ok(), "ONE\n");
+    assert_eq!(place.run("status").ok(), "ONE\n");
+}
+
+#[test]
+fn a_build_of_other_code_meanwhile_is_not_taken_for_this_one() {
+    let place = Place::new();
+    // The program is its source, a script. While the first is built, the tree is edited, built in
+    // whole and put back.
+    let cargo = r#"#!/bin/sh
+set -eu
+mkdir -p "$7/release"
+rm -f "$7/release/assay"
+cp assay/src/main.rs "$7/release/assay"
+chmod +x "$7/release/assay"
+main=$HOME/tree/rust/assay/src/main.rs
+if [ ! -e "$HOME/meanwhile" ]; then
+  mv "$main" "$HOME/meanwhile"
+  printf '#!/bin/sh
+echo TWO
+' > "$main"
+  "$HOME/tree/scripts/assay" status > "$HOME/other"
+  mv "$HOME/meanwhile" "$main"
+  touch "$HOME/meanwhile"
+fi
+"#;
+    place.write_program("bin/cargo", cargo);
+    place.write("tree/rust/assay/src/main.rs", "#!/bin/sh\necho ONE\n");
+    assert_eq!(place.run("status").ok(), "ONE\n");
+    assert_eq!(fs::read_to_string(place.at("other")).unwrap(), "TWO\n");
+}
+
+#[test]
+fn a_build_leaves_only_the_program() {
+    let place = Place::new();
+    place.run("status").ok();
+    let [program] = place.programs().try_into().unwrap();
+    let names = fs::read_dir(place.at(&format!("cache/assayer/programs/{program}"))).unwrap();
+    let mut names: Vec<_> = names.map(|entry| entry.unwrap().file_name()).collect();
+    names.sort();
+    assert_eq!(names, ["assay", "lock"]);
+    assert!(!place.at("tree/rust/target").exists());
+}
+
+#[test]
+fn it_runs_through_links_and_with_a_cdpath() {
+    let place = Place::new();
+    fs::create_dir_all(place.at("links/deep")).unwrap();
+    symlink("../tree/scripts/assay", place.at("links/relative")).unwrap();
+    symlink(place.at("links/relative"), place.at("links/deep/twice")).unwrap();
+    symlink(place.at("tree/scripts"), place.at("links/folder")).unwrap();
+    // a folder that `cd` finds first by CDPATH, and says so
+    fs::create_dir_all(place.at("other/tree/scripts")).unwrap();
+    place.run("status").ok();
+    for (from, script) in [
+        ("links", "./relative"),
+        ("links/deep", "./twice"),
+        ("links", "folder/assay"),
+        (".", "tree/scripts/assay"),
+        ("tree/scripts", "./assay"),
+    ] {
+        let mut command = Command::new("/bin/sh");
+        place.set_env(&mut command);
+        command
+            .current_dir(place.at(from))
+            .env("CDPATH", place.at("other"))
+            .args([script, "status"]);
+        let said = Said::of(command.output().unwrap());
+        assert_eq!(said.err, "", "{script}");
+        assert_eq!(said.ok(), "no server is running\n", "{script}");
+    }
+}
+
+#[test]
+fn links_in_the_code_count_as_what_they_lead_to() {
+    let place = Place::new();
+    place.write("outside/a.rs", "one\n");
+    symlink(
+        place.at("outside/a.rs"),
+        place.at("tree/rust/assay/src/a.rs"),
+    )
+    .unwrap();
+    symlink(place.at("outside"), place.at("tree/rust/assay/more")).unwrap();
+    // what an editor leaves beside an open file
+    symlink("me@here.123", place.at("tree/rust/assay/src/.#a.rs")).unwrap();
+    let first = pids(&place.run("start").ok());
+    assert_eq!(place.lines("builds"), 1);
+    fs::remove_file(place.at("tree/rust/assay/src/.#a.rs")).unwrap();
+    assert_eq!(pids(&place.run("start").ok()), first);
+    place.write("outside/a.rs", "two\n");
+    assert_ne!(pids(&place.run("start").ok()), first);
+    assert_eq!(place.lines("builds"), 2);
 }
 
 #[test]

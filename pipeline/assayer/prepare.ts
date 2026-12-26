@@ -3,12 +3,12 @@
 // then hashes the copy, so a file that changes meanwhile is found out.
 //
 //   tsx pipeline/assayer/prepare.ts <worktree> <folder> <version>
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { copyFiles } from '../lib/copy-file.js';
 import { importClosure, importedPackages, treeReader } from '../lib/import-closure.js';
-import { ASSAYER_MODULES, filesUnder, INPUTS_FILE } from './inputs.js';
+import { ASSAYER_MODULES, assayerInputs, filesUnder, INPUTS_FILE } from './inputs.js';
 
 /** What package-lock.json says of a package's folder. */
 interface LockedPackage {
@@ -69,11 +69,46 @@ function packageFolders(worktree: string): string[] {
   return [...folders].sort();
 }
 
-/** Makes `<folder>/code`: the paths of the worktree's inputs.txt, and the packages. */
-export function prepare(worktree: string, folder: string): void {
+/** npm writes this file when an install is done, and `npm ci` removes it before anything else. */
+const INSTALLED = 'node_modules/.package-lock.json';
+
+/** Which install the worktree has: throws when there is none, or one that is not done. */
+function installOf(worktree: string): string {
+  const found = statSync(join(worktree, INSTALLED), { throwIfNoEntry: false });
+  if (!found) throw new Error(`no ${INSTALLED} in ${worktree}: run npm ci there`);
+  return `${found.ino} ${found.mtimeMs}`;
+}
+
+/**
+ * Makes `<folder>/code`: the paths of the worktree's inputs.txt, and the packages. The client
+ * checks the listed files by their hash; the packages are not in the version, so they are checked
+ * here.
+ */
+export function prepare(worktree: string, folder: string, copy = copyFiles): void {
   const listed = readFileSync(join(worktree, INPUTS_FILE), 'utf8').split('\n').filter(Boolean);
+  if (listed.join('\n') !== assayerInputs(worktree).join('\n'))
+    throw new Error(
+      `${INPUTS_FILE} is not what the code runs: run npx tsx pipeline/assayer/inputs.ts --write`
+    );
+  const install = installOf(worktree);
   const files = filesUnder(worktree, [INPUTS_FILE, ...listed, ...packageFolders(worktree)]);
-  copyFiles(worktree, join(folder, 'code'), [...new Set(files)]);
+  const code = join(folder, 'code');
+  copy(worktree, code, [...new Set(files)]);
+  const problem = packageProblem(worktree, install, code);
+  if (problem)
+    throw new Error(
+      `the packages in ${worktree} changed while they were copied: run it again (${problem})`
+    );
+}
+
+/** What shows that the packages in `code` are not whole, or null. */
+function packageProblem(worktree: string, install: string, code: string): string | null {
+  try {
+    packageFolders(code);
+    return installOf(worktree) === install ? null : 'npm has installed there';
+  } catch (error) {
+    return (error as Error).message;
+  }
 }
 
 const [, startedBy, ...words] = process.argv;

@@ -67,7 +67,9 @@ pub fn program_key(rust: &Path) -> Result<String> {
     Ok(hex(&hash.finalize()))
 }
 
-/// Adds the file `path`, or every file under it. The error names what could not be read.
+/// Adds the file `path`, or every file under it. A link counts as what it leads to, and is passed
+/// over in a folder when that is nothing, as an editor's lock file is; so is what is no file, such
+/// as a socket. inputs.ts and scripts/assay do the same. The error names what could not be read.
 fn add_files(
     worktree: &Path,
     path: &str,
@@ -78,12 +80,19 @@ fn add_files(
     }
     let full = worktree.join(path);
     let failed = |why: std::io::Error| format!("{}: {why}", full.display());
-    if !fs::metadata(&full).map_err(failed)?.is_dir() {
+    let found = fs::metadata(&full).map_err(failed)?;
+    if found.is_file() {
         files.insert(path.to_owned());
+    }
+    if !found.is_dir() {
         return Ok(());
     }
     for entry in fs::read_dir(&full).map_err(failed)? {
-        let name = entry.map_err(failed)?.file_name();
+        let entry = entry.map_err(failed)?;
+        if entry.file_type().map_err(failed)?.is_symlink() && !entry.path().exists() {
+            continue;
+        }
+        let name = entry.file_name();
         let name = name
             .to_str()
             .ok_or_else(|| format!("{}: {name:?} is not UTF-8", full.display()))?;

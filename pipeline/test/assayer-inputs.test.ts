@@ -2,6 +2,7 @@
 // version's folder keeps, node_modules included.
 import { spawn } from 'node:child_process';
 import {
+  copyFileSync,
   existsSync,
   mkdtempSync,
   readFileSync,
@@ -9,6 +10,8 @@ import {
   renameSync,
   rmSync,
   statSync,
+  symlinkSync,
+  utimesSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,6 +21,7 @@ import type { Ask, WorkerOptions } from '../assayer/asks';
 import { assayerInputs, filesUnder, INPUTS_FILE } from '../assayer/inputs';
 import { prepare } from '../assayer/prepare';
 import { readFrames, writeFrame } from '../assayer/worker';
+import { copyFiles } from '../lib/copy-file';
 import { MINI } from './helpers';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -53,7 +57,12 @@ describe('the copy', () => {
   const work = realpathSync(mkdtempSync(join(tmpdir(), 'sfh-assayer-copy-')));
   /** A small tree with the tools alone, which a test may change and move away. */
   const tree = join(work, 'first/code');
-  beforeAll(() => prepare(ROOT, join(work, 'first')));
+  /** What npm writes last, and `npm ci` removes first. */
+  const INSTALLED = 'node_modules/.package-lock.json';
+  beforeAll(() => {
+    prepare(ROOT, join(work, 'first'));
+    copyFileSync(join(ROOT, INSTALLED), join(tree, INSTALLED));
+  });
   afterAll(() => rmSync(work, { recursive: true, force: true }));
 
   it('works when the tree it was made from is gone', async () => {
@@ -111,5 +120,57 @@ describe('the copy', () => {
       /no node_modules\/resolve-protobuf-schema.*npm ci/
     );
     renameSync(`${folder}-away`, folder);
+  });
+
+  it('is refused while npm installs, or when it did meanwhile', () => {
+    const file = join(tree, INSTALLED);
+    const bytes = readFileSync(file);
+    const during = (change: () => void) => () =>
+      prepare(tree, join(work, 'fifth'), (from, to, names) => {
+        copyFiles(from, to, names);
+        change();
+      });
+    const changed = /packages in .* changed while they were copied: run it again/;
+    expect(during(() => rmSync(file))).toThrow(changed);
+    expect(during(() => {})).toThrow(/no node_modules\/\.package-lock\.json.*npm ci/);
+    writeFileSync(file, bytes);
+    // the same bytes, by another install
+    const again = () => {
+      rmSync(file);
+      writeFileSync(file, bytes);
+      utimesSync(file, 1, 1);
+    };
+    expect(during(again)).toThrow(changed);
+  });
+
+  it('is refused when a package did not come whole', () => {
+    const copy = join(work, 'sixth');
+    const partly = () =>
+      prepare(tree, copy, (from, to, names) =>
+        copyFiles(
+          from,
+          to,
+          names.filter((name) => name !== 'node_modules/earcut/package.json')
+        )
+      );
+    expect(partly).toThrow(/changed while they were copied.*node_modules\/earcut/);
+  });
+
+  it('is refused when the list is not that of the code', () => {
+    const file = join(tree, INPUTS_FILE);
+    const text = readFileSync(file, 'utf8');
+    writeFileSync(file, text.replace('pipeline/assayer/corners.ts\n', ''));
+    expect(() => prepare(tree, join(work, 'seventh'))).toThrow(
+      'run npx tsx pipeline/assayer/inputs.ts --write'
+    );
+    writeFileSync(file, text);
+  });
+
+  it('passes over a link that leads nowhere', () => {
+    const link = join(tree, 'rust/.#open');
+    symlinkSync('me@here.123', link);
+    expect(filesUnder(tree, ['rust'])).not.toContain('rust/.#open');
+    rmSync(link);
+    expect(() => filesUnder(tree, ['rust/nowhere'])).toThrow(/nowhere/);
   });
 });

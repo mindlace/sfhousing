@@ -38,10 +38,11 @@ impl Home {
         self.root.join("city")
     }
 
-    /// Held by whoever makes, starts or clears a version. One for all of them, so that nobody
-    /// clears what another is about to start.
-    pub(crate) fn start_lock(&self) -> PathBuf {
-        self.root.join("start.lock")
+    /// Held by whoever makes, starts or clears the version. It is outside the version's folder,
+    /// which comes and goes, and stays: whoever waits for a lock file that was removed would get a
+    /// lock that nobody else sees.
+    pub(crate) fn start_lock(&self, v: &Version) -> PathBuf {
+        self.root.join("locks").join(&v.0)
     }
 
     pub(crate) fn socket(&self, v: &Version) -> PathBuf {
