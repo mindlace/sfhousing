@@ -468,9 +468,28 @@ describe('score', () => {
     const all = await towers(['score', '--all'], o);
     expect(all.code).toBe(1);
     expect(all.err).toMatch(
-      /3512010_b10\.json: [\d.]+ m past its lots and footprint, and 8 m is the most: no score/
+      /3512010_b10\.json: [\d.]+ m past its lots and footprint, 8 m at most: no score/
     );
     expect(o.read().scores).toBeDefined();
+  });
+
+  it('scores what passes the check a few centimetres over the 8 m, and refuses what does not', async () => {
+    const wing = async (length: number) => {
+      const part = box(0, 0, 0, 1, length, 5);
+      const o = await withFile((file) => ({
+        ...file,
+        shape: { solids: [box(-3, -3, 0, 3, 3, 20), part] },
+        outside: [{ part: part.name, why: 'the map is wrong' }]
+      }));
+      const check = await towers(['check', 'b14'], o);
+      const score = await towers(['score', 'b14', '--dry-run'], o);
+      return { check, score };
+    };
+    const far = await wing(40);
+    expect([far.check.code, far.score.code]).toEqual([1, 1]);
+    const at = await wing(23.38);
+    expect(at.check.out).toMatch(/stands 8\.0\d m past the building's space/);
+    expect([at.check.code, at.score.code]).toEqual([0, 0]);
   });
 
   it('leaves a file alone that changed while it was scored', async () => {

@@ -123,15 +123,6 @@ export const trianglesFallback = (triangles: number): Fallback | null =>
     ? { fallback: 'triangles', why: `${triangles} triangles, ${TOWERS.triangles} at most` }
     : null;
 
-/** `spareM`: how far over the limit is still at it, where the measure is not the file's own. */
-export const pastFallback = (pastSpaceM: number, spareM: number): Fallback | null =>
-  pastSpaceM > TOWERS.pastFootprintM + spareM
-    ? {
-        fallback: 'past',
-        why: `${pastSpaceM.toFixed(2)} m past its lots and footprint, ${TOWERS.pastFootprintM} m at most`
-      }
-    : null;
-
 /** Whether points stand by the walls past the footprint; an accepted landmark is not asked. */
 export function supportFallback({ accepted, scores }: ShapeFile): Fallback | null {
   const support = accepted === undefined ? (scores?.pastSupportM ?? null) : null;

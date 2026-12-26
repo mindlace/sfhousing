@@ -1,12 +1,13 @@
 // The space a building may stand in, its lots and its footprint, and the parts of a shape past it.
 import { describe, expect, it } from 'vitest';
-import { area } from '../../src/lib/solids/rings';
-import { boundaryFindings, partsOutside, spaceOf } from '../lib/towers/boundary';
+import { area, ringArea } from '../../src/lib/solids/rings';
+import { boundaryFindings, partsOutside, pastFallback, spaceOf } from '../lib/towers/boundary';
 import { pastFootprint, roofedCourts } from '../lib/towers/check';
 import type { Point2, ShapeFile, ShapeSolid } from '../lib/towers/shape';
 import type { TowerSite } from '../lib/towers/site';
 import { solidMeshes } from '../lib/towers/solids';
 
+const WHY = 'the mapped lot stops short of the wall';
 const FRAME: ShapeFile['frame'] = { crs: 'EPSG:7131', origin: [52_815.284, 28_415.071], angle: 30 };
 /** A rectangle in the frame. */
 const rect = (x0: number, y0: number, x1: number, y1: number): Point2[] => [
@@ -54,11 +55,11 @@ const fileWith = (solids: ShapeSolid[], outside?: ShapeFile['outside']): ShapeFi
   ...(outside ? { outside } : {}),
   shape: { solids }
 });
-const found = (solids: ShapeSolid[], outside?: ShapeFile['outside']) => {
+const found = (solids: ShapeSolid[], outside?: ShapeFile['outside'], space = SPACE) => {
   const { faults, notes } = boundaryFindings(
     fileWith(solids, outside),
     solidMeshes({ solids }),
-    SPACE
+    space
   );
   return {
     faults: faults.map((f) => f.line),
@@ -66,8 +67,6 @@ const found = (solids: ShapeSolid[], outside?: ShapeFile['outside']) => {
     notes
   };
 };
-const WHY = 'the mapped lot stops short of the wall';
-
 describe('the space', () => {
   it("is the lots and the footprint together, in the file's frame", () => {
     expect(SPACE).toHaveLength(1);
@@ -81,18 +80,80 @@ describe('the space', () => {
     expect(area(over)).toBeCloseTo(400 + 30 + 100, 1);
   });
 
-  it('has its courts filled, and those ringed by lots that only touch', () => {
+  it("has the footprint's own courts filled", () => {
     const whole = spaceOf(siteWith([rect(0, 0, 30, 30), rect(10, 10, 20, 20)]), FRAME);
     expect(area(whole)).toBeCloseTo(900, 1);
+  });
+
+  it('leaves the ground open that its lots run round, and that they enclose with the footprint', () => {
     const round = [
       rect(0, 0, 30, 10),
       rect(20, 10, 30, 30),
       rect(0, 20, 20, 30),
       rect(0, 10, 10, 20)
     ];
-    const ringed = spaceOf(siteWith([rect(0, 0, 30, 10)], ...round), FRAME);
-    expect(ringed).toHaveLength(1);
-    expect(area(ringed)).toBeCloseTo(900, 1);
+    for (const lots of [round, round.slice(1)]) {
+      const ringed = spaceOf(siteWith([rect(0, 0, 30, 10)], ...lots), FRAME);
+      expect(area(ringed)).toBeCloseTo(800, 1);
+      // the hole is a ring of its own, wound clockwise
+      expect(ringed.map((ring) => Math.sign(ringArea(ring))).sort()).toEqual([-1, 1]);
+    }
+  });
+});
+
+describe('a common lot that runs round a neighbour', () => {
+  // the neighbour's lot is 40 m square, a hole in the common lot
+  const common = [rect(0, 0, 60, 60), rect(10, 10, 50, 50)];
+  const space = spaceOf(
+    { footprint: world(rect(0, 0, 10, 10)), lots: [{ id: '0001', rings: world(...common) }] },
+    FRAME
+  );
+  const named = [{ part: 'wing', why: WHY }];
+  const [{ mesh: deep }] = solidMeshes({ solids: [block('wing', 28, 28, 32, 32)] });
+
+  it('lets a part 2 m on to its lot, and faults one further in', () => {
+    expect(found([block('wing', 5, 20, 11.9, 25)], undefined, space).faults).toEqual([]);
+    expect(found([block('wing', 5, 20, 12.5, 25)], undefined, space).faults).toEqual([
+      expect.stringMatching(/^wing: 4 corner.*the furthest 2\.50 m past its lots and footprint/)
+    ]);
+  });
+
+  it('faults a part in the middle of it, unnamed or named past 8 m', () => {
+    const wing = [block('wing', 28, 28, 32, 32)];
+    for (const outside of [undefined, named])
+      expect(found(wing, outside, space).faults).toEqual([
+        expect.stringMatching(/^wing: 8 corner.*the furthest 18\.00 m past/)
+      ]);
+    expect(found([block('wing', 5, 20, 17.9, 25)], named, space).faults).toEqual([]);
+  });
+
+  it('holds the whole shape to the 8 m there too', () => {
+    expect(pastFallback(deep, space)).toMatchObject({ fallback: 'past' });
+  });
+});
+
+describe('the 8 m limit', () => {
+  const pastBy = (metres: number) => [block('bay', 12, 5, 20 + metres, 8)];
+  const named = [{ part: 'bay', why: WHY }];
+
+  it('is one limit for check and for the score', () => {
+    for (const metres of [7.9, 8.003, 8.1, 8.13, 8.3]) {
+      const [{ mesh }] = solidMeshes({ solids: pastBy(metres) });
+      const beyond = pastFallback(mesh, SPACE);
+      expect(beyond === null).toBe(metres <= 8.12);
+      expect(found(pastBy(metres), named).faults.length === 0).toBe(beyond === null);
+    }
+  });
+
+  it('follows the edges, where no corner is past', () => {
+    // a wall across a yard 40 m wide and 10 m deep, its ends on the lot
+    const yard: Point2[] = [[0, 0], [60, 0], [60, 20], [50, 20], [50, 10], [10, 10], [10, 20], [0, 20]]; // prettier-ignore
+    const space = spaceOf(siteWith([rect(0, 0, 60, 10)], yard), FRAME);
+    const solids = [block('wall', 5, 19, 55, 20)];
+    expect(found(solids, undefined, space).faults).toEqual([]);
+    expect(pastFallback(solidMeshes({ solids })[0].mesh, space)?.why).toMatch(
+      /^(9\.99|10\.0\d) m past its lots and footprint, 8 m at most$/
+    );
   });
 });
 
@@ -194,9 +255,9 @@ describe('what check says of them', () => {
       count: 0,
       notes: [`bay stands 7.90 m past the building's space: ${WHY}`]
     });
-    const { faults, notes } = found([block('bay', 12, 5, 28.1, 8)], outside);
+    const { faults, notes } = found([block('bay', 12, 5, 28.3, 8)], outside);
     expect(faults).toEqual([
-      expect.stringMatching(/^bay: 4 corner.*the furthest 8\.10 m past.*\(8 m is the most/)
+      expect.stringMatching(/^bay: 4 corner.*the furthest 8\.30 m past.*\(8 m is the most/)
     ]);
     expect(notes).toEqual([]);
   });

@@ -26,16 +26,10 @@ import {
   type WallFace
 } from '../solids/fitted.js';
 import { REPAIR_WALL_NORMAL_Z as WALL_NORMAL_Z } from '../solids/repair.js';
-import { joinedSpace } from './boundary.js';
+import { joinedSpace, pastFallback } from './boundary.js';
 import { pastFootprint } from './check.js';
 import { openEdgeCount } from './join.js';
-import {
-  drawnVersions,
-  pastFallback,
-  supportFallback,
-  trianglesFallback,
-  type Fallback
-} from './scores.js';
+import { drawnVersions, supportFallback, trianglesFallback, type Fallback } from './scores.js';
 import type { Point2, ShapeFile } from './shape.js';
 import type { LocalMesh } from './solids.js';
 
@@ -776,9 +770,7 @@ export function modelBuilding(i: {
     footprint,
     [...i.lots.values()].map((rings) => moved(rings, x0, y0, unit))
   );
-  // `score` held the shape itself to the limit; the grid's metre is up to 0.3% off the file's and
-  // rounding is a step, so only past one step more is it another shape
-  const beyond = pastFallback(pastFootprint(whole, space).furthestM, unit) ?? supportFallback(file);
+  const beyond = pastFallback(whole, space) ?? supportFallback(file);
   if (beyond) return beyond;
   const openEdges = openEdgeCount(whole);
   if (openEdges) return fallbackOf('open', `${openEdges} open edges`);

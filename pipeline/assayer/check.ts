@@ -1,7 +1,7 @@
 // What stops a shape being drawn, in the lines `check` prints, and the pieces the map would draw.
 import type { SolidMesh } from '../../src/lib/solids/piece.js';
 import type { Duck } from '../lib/duck.js';
-import { boundaryFindings, spaceOf } from '../lib/towers/boundary.js';
+import { boundaryFindings, pastFallback, spaceOf } from '../lib/towers/boundary.js';
 import {
   countOf,
   fewOf,
@@ -106,8 +106,12 @@ export async function checkShape(
           `${furthestM.toFixed(1)} m at x ${x}, y ${y}, z ${z} (the file says ${file.pastFootprintM} m)`
       );
     }
-    const past = boundaryFindings(file, solidMeshes(shape), spaceOf(site, file.frame));
+    const space = spaceOf(site, file.frame);
+    const past = boundaryFindings(file, solidMeshes(shape), space);
     faults.push(...past.faults);
+    // a wall may be past the 8 m between two corners that are not
+    const beyond = past.faults.length ? null : pastFallback(mesh, space);
+    if (beyond) fault(beyond.why);
     notes.push(...past.notes);
     for (const { areaM2, furthestM: into, at: place } of roofedCourts(mesh, inFrame)) {
       const [x, y] = place.map((v) => v.toFixed(1));

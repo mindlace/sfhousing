@@ -281,7 +281,16 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
       ['that is no list', 'bay', /outside is not a list/],
       ['with no part', [{ why: 'mapped wrong' }], /outside 1: needs part and why/],
       ['with no why', [{ part: 'bay', why: ' ' }], /outside 1: needs part and why/],
-      ['with an unknown key', [{ part: 'bay', why: 'x', upTo: 3 }], /outside 1.*"upTo"/]
+      ['with an unknown key', [{ part: 'bay', why: 'x', upTo: 3 }], /outside 1.*"upTo"/],
+      [
+        'for a part named before',
+        [
+          { part: 'bay', why: 'x' },
+          { part: 'leg', why: 'x' },
+          { part: 'bay', why: 'y' }
+        ],
+        /outside 3: "bay" is named already/
+      ]
     ] as const
   ).map(([name, outside, message]): (typeof BAD)[number] => [
     `an outside entry ${name}`,

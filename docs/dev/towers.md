@@ -27,7 +27,7 @@ The model is drawn when it is closer than today's shape on the walls and on the 
 
 **A tower never drops out unseen.** The points may decide against a file: `score` or `support` leaves today's shape, and the build only counts it. Any other reason is a fault in the file or the code. V43 then fails the build and names each such file with its reason (`solids.modelled.not_drawn.<reason>.<file>` in the counts). A file that throws while it is modelled does not stop `solids`: its reason is `failed: <the message>`, the others are drawn, and V43 fails on it. A cancelled run and one out of memory still stop, and name the file that was being modelled.
 
-**The boundary** (`pipeline/lib/towers/boundary.ts`). A building stands in its own space: its lots and its mapped footprint as one region, with the courts they enclose filled (`spaceOf`). A part, which is every solid of one name, may pass it by 2 m, for bays, cornices and overhangs. One that has to stand further out, mostly because the map is wrong, is named in the file's `outside` with why, and may go up to 8 m. `check` faults any other, by its name, and prints a note for each named one. `outside` is not in the file's hash, so adding an entry leaves the scores in date. The parts that already stood outside when the boundary came in (2026-12-25) were named by a script, and nobody has looked at them since.
+**The boundary** (`pipeline/lib/towers/boundary.ts`). A building stands in its own space: its lots and its mapped footprint as one region (`spaceOf`). The footprint's own courts are filled. A hole in the lots is not: a common lot can run round a row of houses, and their lots are not this building's. A part, which is every solid of one name, may pass it by 2 m, for bays, cornices and overhangs. One that has to stand further out, mostly because the map is wrong, is named in the file's `outside` with why, and may go up to 8 m. `check`, `score` and the build measure the 8 m alike, along edges too, and all allow 0.12 m over, since the build measures the shape rounded to the map's grid (`pastFallback`). `check` faults any other, by its name, and prints a note for each named one. `outside` is not in the file's hash, so adding an entry leaves the scores in date. The parts that already stood outside when the boundary came in (2026-12-25) were named by a script, and nobody has looked at them since.
 
 **Past the footprint** is measured too, from the footprint with its enclosed courts filled (`pastFootprint` and `filled`, `check.ts`), but limits nothing: `check` prints it as a note, and the file keeps it as `pastFootprintM`. A roof over a light court is inside the building, although the mapped outline leaves the court out. So is a court ringed by parts of the footprint that only touch. A yard that is open on one side is not filled. `support` is stricter: it still asks for points by a wall that stands in a court.
 
@@ -65,14 +65,14 @@ The same shape is in the tiles of zooms 12 to 15, and the z15 tile is drawn at e
 
 ## The limits
 
-| limit                                          | where                                        | past it                                                             |
-| ---------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- |
-| 25,000 triangles a shape                       | `TOWERS.triangles`, once cleaned             | `check` faults; today's shape is drawn                              |
-| 253 curved walls a shape                       | `MOST_CURVED_WALLS`, `pieces.ts`             | `check` faults; today's shape is drawn                              |
-| 2 m past its lots and footprint, courts filled | `TOWERS.boundaryM`                           | `check` faults, unless the file's `outside` names the part          |
-| 8 m past them for a named part                 | `TOWERS.pastFootprintM`                      | `check` faults and `score` writes nothing, so `solids` stops        |
-| 65,536 vertices a tile part                    | `MAX_PART_VERTICES`, `mesh-tile.ts`          | the next lot starts a new part; a lot alone over it is still stored |
-| 12 MiB a stored tile                           | `meshTileMaxBytes`, `pipeline/config/map.ts` | V43 fails the build                                                 |
+| limit                           | where                                        | past it                                                             |
+| ------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- |
+| 25,000 triangles a shape        | `TOWERS.triangles`, once cleaned             | `check` faults; today's shape is drawn                              |
+| 253 curved walls a shape        | `MOST_CURVED_WALLS`, `pieces.ts`             | `check` faults; today's shape is drawn                              |
+| 2 m past its lots and footprint | `TOWERS.boundaryM`                           | `check` faults, unless the file's `outside` names the part          |
+| 8 m past them for a named part  | `TOWERS.pastFootprintM`                      | `check` faults and `score` writes nothing, so `solids` stops        |
+| 65,536 vertices a tile part     | `MAX_PART_VERTICES`, `mesh-tile.ts`          | the next lot starts a new part; a lot alone over it is still stored |
+| 12 MiB a stored tile            | `meshTileMaxBytes`, `pipeline/config/map.ts` | V43 fails the build                                                 |
 
 V43 also holds each piece to the 25,000, after the cut by lot has added faces. A shape near the limit on several lots can pass `check` and fail there.
 

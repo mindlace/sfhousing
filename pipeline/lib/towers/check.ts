@@ -58,7 +58,7 @@ export interface Findings {
   notes: string[];
 }
 
-/** How far a point lies outside the rings, none of them in another; below 0 inside one. */
+/** How far a point lies outside the rings, a ring in another being a hole in it; below 0 inside. */
 export function distancePast(rings: readonly Point2[][], point: Point2): number {
   let inside = false;
   let nearest = Infinity;
@@ -120,18 +120,20 @@ export interface PastFootprint {
 /** Metres by which an edge's furthest point may be missed. */
 const PAST_TOLERANCE_M = 0.01;
 
+/** How far the mesh passes the footprint, the courts it encloses counted as part of it (`filled`). */
+export const pastFootprint = (mesh: LocalMesh, footprint: readonly Point2[][]): PastFootprint =>
+  pastRings(mesh, filled(footprint));
+
 /**
- * How far the mesh passes the footprint, both in the file's frame; the courts the footprint encloses
- * count as part of it (`filled`). A wall across a notch is furthest out between its corners, so the
+ * How far the mesh passes the rings, both in the file's frame, their holes left open. A wall across a notch is furthest out between its corners, so the
  * edges are followed too: halved until no part can hold a point further out than the furthest found,
  * as a point's distance changes by no more than the point moves.
  */
-export function pastFootprint(mesh: LocalMesh, footprint: readonly Point2[][]): PastFootprint {
+export function pastRings(mesh: LocalMesh, rings: readonly Point2[][]): PastFootprint {
   const out: PastFootprint = { corners: 0, furthestM: 0, at: [0, 0, 0] };
-  const outlines = filled(footprint);
   for (let v = 0; v < mesh.positions.length; v += 3) {
     const [x, y, z] = mesh.positions.subarray(v, v + 3);
-    const past = distancePast(outlines, [x, y]);
+    const past = distancePast(rings, [x, y]);
     if (past > 0.5) out.corners++;
     if (past > out.furthestM) [out.furthestM, out.at] = [past, [x, y, z]];
   }
@@ -147,7 +149,7 @@ export function pastFootprint(mesh: LocalMesh, footprint: readonly Point2[][]): 
     const key = ends.map(([x, y]) => `${x},${y}`).sort();
     if (key[0] === key[1] || seen.has(key.join(' '))) continue;
     seen.add(key.join(' '));
-    const pastAt = ([x, y]: Point3) => distancePast(outlines, [x, y]);
+    const pastAt = ([x, y]: Point3) => distancePast(rings, [x, y]);
     const parts = [{ from: ends[0], to: ends[1], a: pastAt(ends[0]), b: pastAt(ends[1]) }];
     for (let part = parts.pop(); part; part = parts.pop()) {
       const { from, to, a, b } = part;

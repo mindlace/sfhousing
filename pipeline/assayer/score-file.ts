@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { writeFileAtomic } from '../lib/atomic.js';
 import { canonicalJson } from '../lib/lock.js';
-import { spaceOf } from '../lib/towers/boundary.js';
+import { pastFallback, spaceOf } from '../lib/towers/boundary.js';
 import { pastFootprint } from '../lib/towers/check.js';
 import {
   describeDrawn,
@@ -20,7 +20,6 @@ import {
 } from '../lib/towers/shape.js';
 import type { TowerSite } from '../lib/towers/site.js';
 import type { LocalMesh } from '../lib/towers/solids.js';
-import { TOWERS } from '../solids-config.js';
 import { readShape, Refused } from './buildings.js';
 
 /** What sfh_towers writes for `score --scores`; null for an error no point measured. */
@@ -59,12 +58,8 @@ export async function withScores(
   };
   const site = await tower.readSite();
   const mesh = (await tower.mesh())!;
-  const pastSpace = pastFootprint(mesh, spaceOf(site, file.frame)).furthestM;
-  if (pastSpace > TOWERS.pastFootprintM)
-    throw new Refused(
-      `${name}: ${pastSpace.toFixed(2)} m past its lots and footprint, and ${TOWERS.pastFootprintM} m is the most: no score`,
-      1
-    );
+  const beyond = pastFallback(mesh, spaceOf(site, file.frame));
+  if (beyond) throw new Refused(`${name}: ${beyond.why}: no score`, 1);
   const { furthestM } = pastFootprint(
     mesh,
     site.footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)))

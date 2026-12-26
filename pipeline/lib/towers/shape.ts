@@ -487,6 +487,7 @@ export function shapeProblems(value: unknown): string[] {
   }
 
   if (outside !== undefined) {
+    const named = new Set<string>();
     if (!Array.isArray(outside)) problems.add('outside is not a list');
     else
       outside.forEach((entry: unknown, i) => {
@@ -496,6 +497,8 @@ export function shapeProblems(value: unknown): string[] {
           return;
         }
         here.keys(entry, ['part', 'why']);
+        if (named.has(entry.part)) here.add(`"${entry.part}" is named already`);
+        named.add(entry.part);
       });
   }
 

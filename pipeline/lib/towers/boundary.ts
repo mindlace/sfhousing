@@ -3,21 +3,37 @@
 // out is named in the file's `outside`, with why.
 import { region, union } from '../../../src/lib/solids/rings.js';
 import { TOWERS } from '../../solids-config.js';
-import { distancePast, fewOf, filled, placeOf, type Findings } from './check.js';
+import { distancePast, fewOf, filled, pastRings, placeOf, type Findings } from './check.js';
+import type { Fallback } from './scores.js';
 import { toFrame, type Point2, type Point3, type ShapeFile } from './shape.js';
 import type { TowerSite } from './site.js';
-import type { NamedMesh } from './solids.js';
+import type { LocalMesh, NamedMesh } from './solids.js';
 
 type Ring = Point2[];
 
-/** Metres: a corner this little over a limit is at it, since the space's own are to 1 mm. */
+/** Metres: a corner this little over `TOWERS.boundaryM` is at it, as the space's own are to 1 mm. */
 const SPARE_M = 0.005;
 
-/** The footprint and the lots, each read even-odd, as one region with its courts filled. */
-export const joinedSpace = (footprint: Ring[], lots: readonly Ring[][]): Ring[] =>
-  filled(union(...[footprint, ...lots].map(region)));
+/**
+ * Metres: a shape this little over `TOWERS.pastFootprintM` is at it. The build measures the shape
+ * rounded to the map's grid, a step of about 0.118 m, and all who ask allow the same.
+ */
+const FURTHEST_SPARE_M = 0.12;
+const FURTHEST_M = TOWERS.pastFootprintM + FURTHEST_SPARE_M;
 
-/** The building's space in the file's frame, without the metres allowed past it. */
+/**
+ * The footprint and the lots, each read even-odd, as one region. The footprint's own courts are
+ * filled. Ground that the lots run round is not: a common lot runs round its neighbours' lots.
+ */
+export const joinedSpace = (footprint: Ring[], lots: readonly Ring[][]): Ring[] =>
+  union(region(filled(footprint)), ...lots.map(region));
+
+/**
+ * The building's space in the file's frame, without the metres allowed past it. It can be several
+ * rings, in no order: an outline runs counter-clockwise, and a hole, which is ground outside the
+ * space, is a ring of its own that runs clockwise inside an outline. Fill them even-odd or non-zero,
+ * together; `polygons` (`rings.ts`) gives each outline with its holes.
+ */
 export function spaceOf(
   { footprint, lots }: Pick<TowerSite, 'footprint' | 'lots'>,
   frame: ShapeFile['frame']
@@ -54,6 +70,17 @@ export function partsOutside(solids: readonly NamedMesh[], space: Ring[]): PartO
   return [...parts.values()].sort((a, b) => b.furthestM - a.furthestM);
 }
 
+/**
+ * Why a shape stands too far past its space to be drawn, named parts and all: null when it does not.
+ * `check`, `score` and the build all ask this, so what one lets through no other refuses.
+ */
+export function pastFallback(mesh: LocalMesh, space: Ring[]): Fallback | null {
+  const { furthestM } = pastRings(mesh, space);
+  if (furthestM <= FURTHEST_M) return null;
+  const why = `${furthestM.toFixed(2)} m past its lots and footprint, ${TOWERS.pastFootprintM} m at most`;
+  return { fallback: 'past', why };
+}
+
 /** What stands past the space and may not, what the file says may, and what it says for nothing. */
 export function boundaryFindings(
   { outside = [], shape }: Pick<ShapeFile, 'outside' | 'shape'>,
@@ -62,8 +89,7 @@ export function boundaryFindings(
 ): Findings {
   const why = new Map(outside.map((entry) => [entry.part, entry.why]));
   const past = partsOutside(solids, space);
-  const mayStand = ({ part, furthestM }: PartOutside) =>
-    why.has(part) && furthestM <= TOWERS.pastFootprintM + SPARE_M;
+  const mayStand = ({ part, furthestM }: PartOutside) => why.has(part) && furthestM <= FURTHEST_M;
   const faults = fewOf(
     past.filter((p) => !mayStand(p)),
     ({ part, corners, furthestM, at }) =>
