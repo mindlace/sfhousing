@@ -17,4 +17,5 @@ sfh-measure.workspace = true
 sha2.workspace = true
 
 [dev-dependencies]
+las.workspace = true
 tempfile.workspace = true

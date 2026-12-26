@@ -1,5 +1,6 @@
 //! Questions to the points: what agents wrote Python of their own for.
 
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::cloud::percentiles;
@@ -10,7 +11,8 @@ use crate::report::rounded;
 use crate::{BadQuestion, CELL_M, Cloud, Mask};
 
 /// All of it in the building's frame, in metres.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Question {
     /// The points at most `within` to either side of the line, and beside it, not past its ends.
     /// Without `z` the ground and the roof are among them.

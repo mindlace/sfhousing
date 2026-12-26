@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 las.workspace = true
+png.workspace = true
 proj4rs.workspace = true
 rayon.workspace = true
 serde.workspace = true

@@ -85,14 +85,14 @@ impl Plan {
     }
 
     /// Metres between two numbers along a side.
-    fn step(&self) -> f64 {
+    pub fn step(&self) -> f64 {
         let apart = 4.5 * LETTER as f64;
         let fits = |step: &&f64| **step * self.scale >= apart;
         *STEPS.iter().find(fits).unwrap_or(&STEPS[STEPS.len() - 1])
     }
 
     /// The whole steps along an axis, as a number and its pixel.
-    fn along(&self, axis: usize, step: f64) -> Vec<(f64, f64)> {
+    pub fn along(&self, axis: usize, step: f64) -> Vec<(f64, f64)> {
         let [from, to] = [self.bounds[axis], self.bounds[axis + 2]];
         let count = ((to - from) / step) as i64 + 1;
         let first = (from / step).ceil() as i64;

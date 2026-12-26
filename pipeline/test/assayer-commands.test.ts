@@ -1,0 +1,392 @@
+// `scripts/assay` as a modeling agent runs it: the program that cargo builds, its server and the
+// real Node worker, in a copy of this tree whose locks are the mini fixture's. The survey is made
+// here, about two of the fixture's buildings.
+import { spawn } from 'node:child_process';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { filesUnder, INPUTS_FILE } from '../assayer/inputs';
+import { copyFiles } from '../lib/copy-file';
+import type { Duck } from '../lib/duck';
+import { which } from '../lib/exec';
+import { readLock } from '../lib/lock';
+import {
+  formatShapeFile,
+  parseShapeFile,
+  type ShapeFile,
+  type ShapeSolid
+} from '../lib/towers/shape';
+import { siteOf, type TowerSite } from '../lib/towers/site';
+import { openCity } from '../steps/towers-building';
+import { MINI } from './helpers';
+
+const cargo = await which('cargo');
+if (!cargo) console.warn('skipped: the assayer needs Rust, and there is no cargo here');
+
+const GOLDEN = 'rust/golden/ept-box';
+const NAME = '3512014_b14.json';
+const TOWERS = 'pipeline/towers';
+const RUST = resolve('rust');
+/** The box about b14's middle that the survey has its points on. */
+const HALF_M = 3;
+const TOP_M = 20;
+
+interface Said {
+  code: number | null;
+  out: string;
+  err: string;
+}
+
+/** Points on a box's walls and roof, every 0.25 m, in the building's own metres. */
+function pointsOnBox(half: number, top: number): number[][] {
+  const steps = Array.from({ length: 8 * half + 1 }, (_, i) => i / 4 - half);
+  const points = steps.flatMap((x) => steps.map((y) => [x, y, top]));
+  for (let z = 0; z < top; z += 0.25)
+    for (const along of steps)
+      points.push([along, -half, z], [along, half, z], [-half, along, z], [half, along, z]);
+  return points;
+}
+
+/** The points as LAS 1.2: a header of 227 bytes and 20 bytes a point, in millimetres. */
+function las(points: number[][]): Buffer {
+  const offset = points[0].map(Math.floor);
+  const bytes = Buffer.alloc(227 + 20 * points.length);
+  bytes.write('LASF', 0, 'latin1');
+  bytes.writeUInt8(1, 24);
+  bytes.writeUInt8(2, 25);
+  bytes.writeUInt16LE(227, 94);
+  bytes.writeUInt32LE(227, 96);
+  bytes.writeUInt16LE(20, 105);
+  bytes.writeUInt32LE(points.length, 107);
+  bytes.writeUInt32LE(points.length, 111);
+  for (const k of [0, 1, 2]) {
+    bytes.writeDoubleLE(0.001, 131 + 8 * k);
+    bytes.writeDoubleLE(offset[k], 155 + 8 * k);
+    const along = points.map((point) => point[k]);
+    const ends = along.reduce(
+      ([low, high], v) => [Math.min(low, v), Math.max(high, v)],
+      [Infinity, -Infinity]
+    );
+    bytes.writeDoubleLE(ends[1], 179 + 16 * k);
+    bytes.writeDoubleLE(ends[0], 187 + 16 * k);
+  }
+  points.forEach((point, i) => {
+    const at = 227 + 20 * i;
+    point.forEach((v, k) => bytes.writeInt32LE(Math.round((v - offset[k]) * 1000), at + 4 * k));
+    // the first of one return, class 1
+    bytes.writeUInt8(0b1001, at + 14);
+    bytes.writeUInt8(1, at + 15);
+  });
+  return bytes;
+}
+
+/** Where the survey has points given in the building's metres. */
+async function surveyed(db: Duck, site: TowerSite, points: number[][]): Promise<number[][]> {
+  const { origin, shift, groundM } = site;
+  const list = points
+    .map(([x, y], i) => `(${i}, ${x + origin[0] + shift[0]}, ${y + origin[1] + shift[1]})`)
+    .join();
+  const rows = await db.all<{ x: number; y: number }>(`
+    SELECT ST_X(p) AS x, ST_Y(p) AS y FROM (
+      SELECT i, ST_Transform(ST_Point(x, y), 'EPSG:7131', 'EPSG:3857', always_xy := true) AS p
+      FROM (VALUES ${list}) v(i, x, y)) ORDER BY i`);
+  return rows.map(({ x, y }, i) => [x, y, points[i][2] + groundM]);
+}
+
+describe.skipIf(!cargo)('scripts/assay', () => {
+  // a socket's path has to be short
+  let root: string;
+  let tree: string;
+  let env: NodeJS.ProcessEnv;
+  let site: TowerSite;
+
+  /** A worktree of this code on the fixture's data. */
+  function copyTree(to: string): void {
+    const listed = readFileSync(INPUTS_FILE, 'utf8').split('\n').filter(Boolean);
+    const more = [INPUTS_FILE, 'pipeline/assayer/prepare.ts', 'pipeline/assayer/inputs.ts'];
+    const paths = [...listed, ...more, 'pipeline/lib', 'scripts/assay', '.nvmrc', 'tsconfig.json'];
+    const files = filesUnder('.', paths).filter((file) => !file.startsWith('rust/target/'));
+    copyFiles('.', to, [...new Set(files)]);
+    symlinkSync(resolve('node_modules'), join(to, 'node_modules'));
+    for (const lock of ['sources.lock.json', 'lidar.lock.json'])
+      cpSync(join(MINI, lock), join(to, 'pipeline', lock));
+    mkdirSync(join(to, TOWERS), { recursive: true });
+  }
+
+  const assay = (words: string[], from = tree): Promise<Said> =>
+    new Promise((done, failed) => {
+      const child = spawn(join(from, 'scripts/assay'), words, { cwd: from, env });
+      const said = { out: '', err: '' };
+      child.stdout.on('data', (part) => (said.out += part));
+      child.stderr.on('data', (part) => (said.err += part));
+      child.on('error', failed);
+      child.on('close', (code) => done({ code, ...said }));
+    });
+
+  /** b14's file, by default the box that the points are on. */
+  const fileOf = (solids: ShapeSolid[], over: Partial<ShapeFile> = {}): ShapeFile => ({
+    format: 'sfh-shape/2',
+    bid: 'b14',
+    lots: ['3512014'],
+    sources: ['LiDAR'],
+    guesses: [],
+    frame: { crs: 'EPSG:7131', origin: site.origin, angle: 0 },
+    pastFootprintM: 0,
+    shape: { solids },
+    ...over
+  });
+  const box = (name: string, sides: [number, number, number, number, number, number]) => ({
+    name,
+    box: sides
+  });
+  const SOUND = box('box', [-HALF_M, -HALF_M, 0, HALF_M, HALF_M, TOP_M]);
+  const write = (file: ShapeFile, name = NAME, in_ = tree): void =>
+    writeFileSync(join(in_, TOWERS, name), formatShapeFile(file));
+  const read = (): string => readFileSync(join(tree, TOWERS, NAME), 'utf8');
+
+  beforeAll(async () => {
+    root = realpathSync(mkdtempSync('/tmp/assay-'));
+    tree = join(root, 'tree');
+    copyTree(tree);
+    const cache = join(root, 'cache');
+
+    // the locks name each raw file by its hash
+    mkdirSync(join(cache, 'raw'), { recursive: true });
+    for (const lock of ['sources.lock.json', 'lidar.lock.json'])
+      for (const { files } of readLock(join(MINI, lock)).sources)
+        for (const { name, sha256 } of files)
+          if (existsSync(join(MINI, 'raw', name)))
+            cpSync(join(MINI, 'raw', name), join(cache, 'raw', sha256));
+
+    const mini = {
+      lockPath: join(MINI, 'sources.lock.json'),
+      rawDir: join(MINI, 'raw'),
+      byName: true,
+      repoRoot: process.cwd(),
+      fixture: true
+    };
+    const db = await openCity(mini, join(root, 'city'));
+    try {
+      site = await siteOf(db, 'b14');
+      const survey = join(cache, 'ept');
+      for (const folder of ['h', 'n']) mkdirSync(join(survey, folder), { recursive: true });
+      cpSync(join(GOLDEN, 'ept.json'), join(survey, 'ept.json'));
+      const points = await surveyed(db, site, pointsOnBox(HALF_M, TOP_M));
+      writeFileSync(join(survey, 'n/0-0-0-0.laz'), las(points));
+      writeFileSync(join(survey, 'h/0-0-0-0.json'), `{"0-0-0-0": ${points.length}}`);
+    } finally {
+      db.close();
+    }
+
+    // Builds in this tree's own target/, where most of it is built already, and leaves the program
+    // where scripts/assay looks for it. The code is the same: the copy has this tree's rust/.
+    const bin = join(root, 'bin');
+    mkdirSync(bin);
+    writeFileSync(
+      join(bin, 'cargo'),
+      `#!/bin/sh
+set -eu
+cd '${RUST}'
+'${cargo}' build --locked -p assay
+mkdir -p "$7/release"
+cp target/debug/assay "$7/release/assay"
+`
+    );
+    chmodSync(join(bin, 'cargo'), 0o755);
+    env = {
+      ...process.env,
+      PATH: [bin, dirname(cargo!), process.env.PATH].join(delimiter),
+      SFH_CACHE_DIR: cache
+    };
+    const built = await assay(['status']);
+    expect(built).toMatchObject({ code: 0, out: 'no server is running\n' });
+  }, 600_000);
+
+  afterAll(async () => {
+    if (!root) return;
+    if (env) await assay(['stop']);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('tries a sound shape and one with a wall outside', async () => {
+    write(fileOf([SOUND]));
+    const sound = await assay(['try', '3512014']);
+    // the first client has the server's code copied, and says so
+    expect(sound.err).toMatch(/^(copying the assayer's code.*\n)?$/);
+    expect(sound.code, sound.out).toBe(0);
+    const lines = sound.out.trimEnd().split('\n');
+    const sheet = join(tree, 'pipeline/.cache/towers/b14/sheet.png');
+    expect(lines.at(-1)).toBe(`sheet: ${sheet}`);
+    expect(lines.indexOf('check: ok')).toBeGreaterThan(-1);
+    expect(sound.out).toMatch(/^wall 0\.0\d m .*, roof 0\.0\d m/m);
+    expect(readFileSync(sheet).subarray(1, 4).toString()).toBe('PNG');
+
+    // far past b14's lot, whose sides are a few metres from the box
+    write(fileOf([SOUND, box('wing', [0, 0, 0, 40, 2, 9])]));
+    const wrong = await assay(['try', 'b14']);
+    expect(wrong.code).toBe(1);
+    expect(wrong.out).toMatch(/^ {2}FAULT /);
+    expect(wrong.out).toMatch(/nothing is measured/);
+    expect(wrong.out).toContain(sheet);
+  });
+
+  it('tells what is wrong with a file cut off in the middle', async () => {
+    const whole = formatShapeFile(fileOf([SOUND]));
+    writeFileSync(join(tree, TOWERS, NAME), whole.slice(0, whole.length / 2));
+    const cut = await assay(['try', 'b14']);
+    expect(cut.code).toBe(1);
+    expect(cut.out.match(/FAULT/g)).toHaveLength(1);
+    expect(cut.out).toContain(NAME);
+    writeFileSync(join(tree, TOWERS, NAME), whole);
+    expect((await assay(['try', 'b14'])).code).toBe(0);
+  });
+
+  it('answers two worktrees with the same tools from one server, each its own file', async () => {
+    const other = join(root, 'other');
+    copyTree(other);
+    write(fileOf([SOUND]));
+    write(fileOf([box('box', [-HALF_M, -HALF_M, 0, HALF_M, HALF_M, TOP_M - 6])]), NAME, other);
+    const [own, low] = await Promise.all([assay(['try', 'b14']), assay(['try', 'b14'], other)]);
+    expect(own.out).not.toMatch(/MISSING/);
+    expect(low.out).toMatch(/MISSING .*survey top 20\.0, model top 14\.0/);
+    expect(low.out).toContain(join(other, 'pipeline/.cache/towers/b14/sheet.png'));
+    const status = await assay(['status']);
+    expect(status.out.trimEnd().split('\n')).toHaveLength(1);
+  });
+
+  it('starts a file, and never writes over one', async () => {
+    rmSync(join(tree, TOWERS, NAME), { force: true });
+    const path = join(tree, TOWERS, NAME);
+    const made = await assay(['new', 'b14']);
+    expect(made.err).toBe('');
+    expect(made.code).toBe(0);
+    const [first, space] = made.out.split('\n');
+    expect(first).toBe(path);
+    expect(space).toMatch(
+      /^space: x -?[\d.]+ to [\d.]+, y -?[\d.]+ to [\d.]+ \(its lots and footprint plus 2 m\)$/
+    );
+    const before = read();
+    const file = parseShapeFile(before, NAME);
+    expect(file.frame.origin.map((v) => Math.round(v))).toEqual(site.origin.map(Math.round));
+    const again = await assay(['new', 'b14']);
+    expect(again).toMatchObject({ code: 2, err: `${path} exists\n` });
+    expect(read()).toBe(before);
+  });
+
+  it('looks at a shape beside what is drawn today, and answers questions', async () => {
+    write(fileOf([SOUND]));
+    const look = await assay(['look', 'b14', '3d', '--today', '--work', 'pictures']);
+    expect(look).toMatchObject({ code: 0, out: `3d: ${join(tree, 'pictures/3d.png')}\n` });
+    const words = ['ask', 'b14', 'near', '3', '-3', '3', '3', '--z', '2', '18'];
+    const near = await assay(words);
+    expect(near.code, near.err).toBe(0);
+    const { count, offset } = JSON.parse(near.out);
+    expect(count).toBeGreaterThan(1000);
+    expect(Math.abs(offset.median)).toBeLessThan(0.02);
+    expect((await assay(['walls', 'b14', '2', '18'])).code).toBe(0);
+    expect((await assay(['profile', 'b14'])).out).toMatch(/top 20\.0 m/);
+  });
+
+  it('writes the scores with their hashes', async () => {
+    write(fileOf([SOUND]));
+    const { code, out, err } = await assay(['score', 'b14']);
+    expect(code, err).toBe(0);
+    expect(out).toMatch(/draws the model: /);
+    const { scores } = parseShapeFile(read(), NAME);
+    expect(scores).toMatchObject({
+      hashes: {
+        shape: expect.stringMatching(/^[0-9a-f]{64}$/),
+        today: expect.stringMatching(/^[0-9a-f]{64}$/),
+        points: expect.stringMatching(/^[0-9a-f]{64}$/)
+      },
+      model: { triangles: 12 }
+    });
+    expect(scores!.model.roofM).toBeLessThan(0.1);
+    expect(scores!.points).toBeGreaterThan(5000);
+  });
+
+  it('--stale scores what changed and nothing else, and --dry-run writes nothing', async () => {
+    write(fileOf([SOUND]));
+    const before = read();
+    const dry = await assay(['score', '--all', '--dry-run']);
+    expect(dry.code, dry.err).toBe(0);
+    expect(dry.out).toMatch(/^1 to score$/m);
+    expect(dry.out).toMatch(/draws the model: /);
+    expect(read()).toBe(before);
+
+    const first = await assay(['score', '--stale']);
+    expect(first.out).toMatch(/^3512014_b14\.json: not scored$/m);
+    expect(first.out).toMatch(/^1 to score$/m);
+    expect(await assay(['score', '--stale'])).toEqual({ code: 0, out: '0 to score\n', err: '' });
+    const scored = parseShapeFile(read(), NAME);
+    write({ ...scored, guesses: [{ what: 'a', why: 'b' }] });
+    const changed = await assay(['score', '--stale', 'b14']);
+    expect(changed.out).toMatch(/its shape/);
+    expect(changed.out).toMatch(/^1 to score$/m);
+  });
+
+  it('names a building that cannot be scored, and scores the rest', async () => {
+    write(fileOf([SOUND]));
+    const others = {
+      '3512006_b06.json': { bid: 'b06', lots: ['3512006'], replaces: [{ bid: 'gone' }] },
+      '3512999_lost.json': { bid: 'lost', lots: ['3512999'] },
+      // at the frame of b14, far off its own building
+      '3512010_b10.json': { bid: 'b10', lots: ['3512010'] }
+    };
+    for (const [name, over] of Object.entries(others)) write(fileOf([SOUND], over), name);
+    writeFileSync(join(tree, TOWERS, '3512001_b01.json'), '{');
+    try {
+      for (const which of ['--stale', '--all']) {
+        const { code, err } = await assay(['score', which]);
+        expect(code).toBe(1);
+        expect(err).toMatch(/^3512001_b01\.json: /m);
+        expect(err).toMatch(/^3512006_b06\.json: .*replaces gone/m);
+        expect(err).toMatch(/^3512999_lost\.json: no building/m);
+        expect(err).toMatch(/^3512010_b10\.json: .*/m);
+        expect(parseShapeFile(read(), NAME).scores).toBeDefined();
+      }
+    } finally {
+      for (const name of [...Object.keys(others), '3512001_b01.json'])
+        rmSync(join(tree, TOWERS, name));
+    }
+  });
+
+  it('--stale says so of a building with no file', async () => {
+    const { code, out, err } = await assay(['score', '--stale', 'b10']);
+    expect(code).toBe(2);
+    expect(err).toMatch(/b10 has no shape file/);
+    expect(out).not.toMatch(/to score/);
+  });
+
+  it("refuses what it cannot take with the old command's words", async () => {
+    for (const [words, code, said] of [
+      [['try', '9999999'], 2, 'no building or lot 9999999'],
+      [['list', '9999999'], 2, 'no building or lot 9999999'],
+      [['try', 'b10'], 2, 'b10 has no shape file'],
+      [['carve', 'b14'], 2, 'usage: scripts/assay'],
+      [['score', 'b14', '--fix'], 2, 'score does not take --fix'],
+      [['profile', 'b14', '--work'], 2, '--work wants a folder']
+    ] as const) {
+      const refused = await assay([...words]);
+      expect(refused, words.join(' ')).toMatchObject({ code, out: '' });
+      expect(refused.err).toContain(said);
+    }
+  });
+
+  it('prints the help of ask as an answer, not an error', async () => {
+    const { code, out, err } = await assay(['ask', '--help']);
+    expect({ code, err }).toEqual({ code: 0, err: '' });
+    expect(out).toMatch(/neighboursHighest/);
+  });
+});

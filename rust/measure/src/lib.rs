@@ -28,9 +28,9 @@ pub use cloud::{
     CLOSE_M, Cloud, OPEN_M, OUTLINE_REACH_M, STRAY_HEIGHT_SCALE, STRAY_LEAST_POINTS,
     STRAY_RADIUS_M, WALL_BELOW_TOP_M, WALL_WINDOW, not_stray,
 };
-pub use differences::{Difference, differences};
+pub use differences::{Difference, OnNeighbour, differences, on_neighbours};
 pub use draw::{
-    BOUNDARY_COLOUR, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, picture_heights, roof,
+    BOUNDARY_COLOUR, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, over_photo, picture_heights, roof,
     round_the_building, sheet, sides, slices,
 };
 pub use errors::{
@@ -43,8 +43,8 @@ pub use frame::Frame;
 pub use grid::{CELL_M, EMPTY, GRID_MARGIN_M, Grid, HOLE_M, Mask};
 pub use ground::Ground;
 pub use mesh::{
-    MESH_REACH_M, MeshFault, SECTION_NUDGE_M, Triangle, height_map, plan_outline, read_mesh,
-    section, section_mask,
+    MESH_REACH_M, MeshFault, SECTION_NUDGE_M, Triangle, cut_to, height_map, plan_outline,
+    read_mesh, section, section_mask,
 };
 pub use points::Points;
 pub use profile::{
@@ -54,7 +54,7 @@ pub use profile::{
 };
 pub use question::BadQuestion;
 pub use report::{
-    LEAST_PATCH_M2, MOST_PATCHES, Measured, Version, Versions, score_report, try_report,
+    LEAST_PATCH_M2, MOST_PATCHES, Measured, Tried, Version, Versions, score_report, try_report,
 };
 pub use site::{BOUNDARY_M, LotInMap, Neighbour, NeighbourInMap, Site, SiteInMap};
 pub use support::{

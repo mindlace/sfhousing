@@ -1,0 +1,198 @@
+//! `try`: is the shape allowed, and is it the building?
+
+use std::thread;
+
+use serde::Deserialize;
+use sfh_measure::{Scene, sheet, try_report};
+
+use super::{Answer, Cut, Job, NO_EVIDENCE, Placed, Stop, frame_problem, within_reach};
+use crate::Ask;
+
+/// What `check` answers.
+#[derive(Deserialize)]
+struct Checked {
+    ok: bool,
+    lines: Vec<String>,
+}
+
+pub fn run(job: &Job, building: &str) -> Result<Answer, Stop> {
+    let found = job.find(building)?;
+    let Some(file) = job.file(&found)? else {
+        let bid = &found.bid;
+        let why = format!("{bid} has no shape file: run scripts/assay new {bid}");
+        return Err(Stop::asked_wrongly(why));
+    };
+    let ask = Ask::Check {
+        towers_dir: job.towers_dir(),
+        name: file.name.clone(),
+        text: file.text.clone(),
+    };
+    let Some(head) = file.head.clone() else {
+        // no frame to read the evidence in: the check says what is wrong with the file
+        let _turn = job.turn(1)?;
+        let (Checked { ok, lines }, _) = job.tools.workers.ask(&ask)?;
+        return Ok(Answer {
+            code: i32::from(!ok),
+            out: told(&lines),
+            err: String::new(),
+        });
+    };
+    let in_map = job.site(&found.bid, &head.replaces)?;
+    if let Some(why) = frame_problem(&in_map, &head.frame) {
+        // the check would tell of each part that it stands outside, and not why
+        return Ok(Answer {
+            code: 1,
+            out: format!("  FAULT {why}\n"),
+            err: String::new(),
+        });
+    }
+    let placed = Placed {
+        bid: found.bid,
+        file: Some(file),
+        site: in_map.in_frame(&head.frame),
+        in_map,
+        frame: head.frame,
+    };
+    // a survey that cannot be read does not keep the check from its answer
+    let weight = job.weight(&placed.in_map);
+    let _turn = job.turn(*weight.as_ref().unwrap_or(&1))?;
+    let (checked, points) = thread::scope(|scope| {
+        let read = scope.spawn(|| {
+            weight?;
+            job.points(&placed.in_map, placed.points_key(), &placed.frame)
+        });
+        let checked = job.tools.workers.ask::<Checked>(&ask);
+        (checked, read.join())
+    });
+    let (Checked { ok, lines }, pieces) = checked?;
+    let mut answer = Answer {
+        code: i32::from(!ok),
+        out: told(&lines),
+        err: String::new(),
+    };
+    let measured = points
+        .unwrap_or_else(|_| Err(Stop::Failed("the reading of the points broke off".into())))
+        .and_then(|_| measure(job, &placed, &pieces));
+    match measured {
+        Ok(text) => answer.out += &text,
+        Err(Stop::Gone) => return Err(Stop::Gone),
+        Err(Stop::Refused { why, code }) => {
+            answer.err = format!("{why}\n");
+            answer.code = answer.code.max(code);
+        }
+        Err(Stop::Failed(why)) => {
+            answer.err = format!("not measured: {why}\n");
+            answer.code = if ok { 2 } else { 1 };
+        }
+    }
+    Ok(answer)
+}
+
+/// The check's lines with the faults first: they are what is to be done.
+fn told(lines: &[String]) -> String {
+    let is_fault = |line: &&String| line.trim_start().starts_with("FAULT");
+    let heads_faults = |lines: &[String]| lines.first().is_some_and(|line| line.ends_with(':'));
+    // of a file that breaks the form, the first line names it for the faults under it
+    let (first, rest) = lines.split_at(usize::from(heads_faults(lines)));
+    let faults = rest.iter().filter(is_fault);
+    let others = rest.iter().filter(|line| !is_fault(line));
+    let in_order = first.iter().chain(faults).chain(others);
+    in_order.map(|line| format!("{line}\n")).collect()
+}
+
+/// How the finished pieces stand against the points, and the sheet; of a shape that a fault left
+/// without pieces, the points alone.
+fn measure(job: &Job, placed: &Placed, pieces: &[u8]) -> Result<String, Stop> {
+    let cut = within_reach(&placed.site, pieces);
+    let (cut, unread) = match cut {
+        Ok(cut) => (cut, None),
+        Err(why) => (
+            Cut {
+                triangles: Vec::new(),
+                goes_on_m: None,
+            },
+            Some(why),
+        ),
+    };
+    let has_model = !cut.triangles.is_empty();
+    let model = has_model.then_some(&cut.triangles[..]);
+    let (cloud, _) = match job.cloud(placed, model) {
+        Err(Stop::Refused { why, code: 1 }) if why.ends_with(NO_EVIDENCE) => {
+            return Ok(format!("{NO_EVIDENCE}: nothing is measured or drawn\n"));
+        }
+        cloud => cloud?,
+    };
+    let mut scene = Scene {
+        bid: &placed.bid,
+        angle_deg: placed.frame.angle_deg,
+        site: &placed.site,
+        cloud: &cloud,
+        shapes: vec![],
+    };
+    let mut out = cut.told().unwrap_or_default();
+    let picture = if let Some(model) = model {
+        scene.shapes.push(("model", model));
+        let tried = try_report(&cloud, model);
+        out += &tried.text;
+        sheet(&scene, &tried.differences, Some(&tried.offsets))
+    } else {
+        if let Some(why) = unread {
+            out += &format!("the shape cannot be drawn: {why}\n");
+        }
+        out += &format!(
+            "nothing is measured: a fault left no finished pieces, and the sheet shows the points \
+             alone\nto see the shape as the file has it: scripts/assay look {} slices\n",
+            placed.bid
+        );
+        sheet(&scene, &[], None)
+    };
+    out += &job.save(&placed.bid, "sheet", &picture)?;
+    Ok(out)
+}
+
+/// The sheet of a file that was just made.
+pub fn sheet_of(job: &Job, placed: &Placed) -> Result<String, Stop> {
+    let cut = job.model(placed)?;
+    let model = cut.as_ref().map(|cut| &cut.triangles[..]);
+    let (cloud, _) = job.cloud(placed, model)?;
+    let scene = Scene {
+        bid: &placed.bid,
+        angle_deg: placed.frame.angle_deg,
+        site: &placed.site,
+        cloud: &cloud,
+        shapes: model.map(|model| ("model", model)).into_iter().collect(),
+    };
+    let tried = model.map(|model| try_report(&cloud, model));
+    let picture = match &tried {
+        Some(tried) => sheet(&scene, &tried.differences, Some(&tried.offsets)),
+        None => sheet(&scene, &[], None),
+    };
+    job.save(&placed.bid, "sheet", &picture)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lines(lines: &[&str]) -> Vec<String> {
+        lines.iter().map(|line| (*line).to_owned()).collect()
+    }
+
+    #[test]
+    fn the_faults_come_first_but_after_the_name_of_a_broken_file() {
+        let sound = lines(&[
+            "closed, 12 triangles",
+            "  note  a",
+            "  FAULT b",
+            "check: 1 fault(s)",
+        ]);
+        let first = "  FAULT b\nclosed, 12 triangles\n  note  a\ncheck: 1 fault(s)\n";
+        assert_eq!(told(&sound), first);
+        let broken = lines(&[
+            "L1_b1.json:",
+            "  FAULT frame: expected",
+            "  FAULT shape: expected",
+        ]);
+        assert_eq!(told(&broken), broken.join("\n") + "\n");
+    }
+}

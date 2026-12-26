@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::errors::{BANDS, SIDES, STEP_M};
 use crate::{
     CELL_M, Cloud, Difference, Errors, Mask, Points, SideOffsets, Site, Support, Triangle,
-    WallsAndRoofs, differences, past_support, section_mask,
+    WallsAndRoofs, differences, on_neighbours, past_support, section_mask,
 };
 
 /// Tops nearer than this are no difference.
@@ -124,7 +124,7 @@ pub fn score_report(
             let high = measured.heights.last().expect("a height at least") + STEP_M / 2.0;
             patches(&mut out, cloud, model, mean_area * high);
         }
-        _ => line(&mut out, format_args!("no shape file yet: run towers new")),
+        _ => line(&mut out, format_args!("no shape file yet: run new")),
     }
 
     drop(measured); // its points and trees are not needed for the support, which takes the most
@@ -290,9 +290,24 @@ fn kind(missing: bool) -> &'static str {
     if missing { "MISSING" } else { "EXTRA" }
 }
 
-/// A model's errors, its walls' offsets by side and where it differs, in a few lines; and every
-/// difference, those not named too.
-pub fn try_report(cloud: &Cloud, triangles: &[Triangle]) -> (String, Vec<Difference>) {
+/// What `try_report` finds.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tried {
+    /// The model's errors, its walls' offsets by side and where it differs, in a few lines.
+    pub text: String,
+    /// Every difference, those that the text does not name too.
+    pub differences: Vec<Difference>,
+    pub offsets: SideOffsets,
+}
+
+/// A side that has no offset is not told as a right one: what `side_offsets` finds none for.
+pub(crate) const NO_OFFSET: [&str; 2] = [
+    "none: no offset found: the wall is over 3 m off or too low, or has too few points;",
+    "not that it is right",
+];
+
+/// How a model stands against the points, and where it is wrong.
+pub fn try_report(cloud: &Cloud, triangles: &[Triangle]) -> Tried {
     let mut out = String::new();
     let measured = WallsAndRoofs::of(cloud);
     let errors = measured.errors(triangles);
@@ -309,8 +324,11 @@ pub fn try_report(cloud: &Cloud, triangles: &[Triangle]) -> (String, Vec<Differe
             in_thousands(cloud.scored())
         ),
     );
-    let sides = walls_by_side(&measured.side_offsets(triangles));
-    line(&mut out, format_args!("{sides}"));
+    let offsets = measured.side_offsets(triangles);
+    line(&mut out, format_args!("{}", walls_by_side(&offsets)));
+    if offsets.sides.contains(&None) {
+        line(&mut out, format_args!("  {}", NO_OFFSET.join(" ")));
+    }
     let found = differences(cloud, triangles, PATCH_OVER_M, LEAST_PATCH_M2);
     let kinds = [true, false].map(|missing| {
         let of_kind: Vec<&Difference> = found.iter().filter(|d| d.missing == missing).collect();
@@ -338,7 +356,27 @@ pub fn try_report(cloud: &Cloud, triangles: &[Triangle]) -> (String, Vec<Differe
             line(&mut out, format_args!("{more} more {kind}"));
         }
     }
-    (out, found)
+    let beside = on_neighbours(cloud, triangles, LEAST_PATCH_M2);
+    for patch in beside.iter().take(MOST_NAMED) {
+        let [x0, y0, x1, y1] = patch.bounds;
+        line(
+            &mut out,
+            format_args!(
+                "ON A NEIGHBOUR {:.0} m2: model top {:.1}; x {x0:.1} to {x1:.1}, y {y0:.1} to \
+                 {y1:.1}; the points there are the neighbour's: draw the model back from there",
+                patch.area_m2, patch.model_top,
+            ),
+        );
+    }
+    if beside.len() > MOST_NAMED {
+        let more = beside.len() - MOST_NAMED;
+        line(&mut out, format_args!("{more} more ON A NEIGHBOUR"));
+    }
+    Tried {
+        text: out,
+        differences: found,
+        offsets,
+    }
 }
 
 /// Each side's median offset in one line.

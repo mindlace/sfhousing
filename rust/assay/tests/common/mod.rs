@@ -1,6 +1,8 @@
 //! What the tests of the line, the workers and their server share.
 #![allow(dead_code)] // each test file uses some of it
 
+pub mod server;
+
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};

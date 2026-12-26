@@ -3,6 +3,7 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use ureq::Agent;
+use ureq::config::AutoHeaderValue;
 
 const TIMEOUT: Duration = Duration::from_secs(120);
 const TRIES: usize = 4;
@@ -35,31 +36,50 @@ pub trait Fetch: Send + Sync {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Web;
 
-static AGENT: LazyLock<Agent> = LazyLock::new(|| {
+/// The same for the City's photos, whose server is told a name of a program that fetches tiles, and
+/// nothing of who asks.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PhotoWeb;
+
+static AGENT: LazyLock<Agent> = LazyLock::new(|| agent(AutoHeaderValue::Default));
+static PHOTO_AGENT: LazyLock<Agent> = LazyLock::new(|| agent("tile-fetch/1.0".into()));
+
+fn agent(name: AutoHeaderValue) -> Agent {
     Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
+        .user_agent(name)
         .build()
         .new_agent()
-});
+}
 
 impl Fetch for Web {
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
-        let mut tries = 1;
-        loop {
-            match get_once(url) {
-                Err(why) if why != FetchError::Status(404) && tries < TRIES => tries += 1,
-                done => return done,
-            }
+        tried(&AGENT, url)
+    }
+}
+
+impl Fetch for PhotoWeb {
+    fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+        tried(&PHOTO_AGENT, url)
+    }
+}
+
+fn tried(agent: &Agent, url: &str) -> Result<Vec<u8>, FetchError> {
+    let mut tries = 1;
+    loop {
+        match get_once(agent, url) {
+            Err(why) if why != FetchError::Status(404) && tries < TRIES => tries += 1,
+            done => return done,
         }
     }
 }
 
-fn get_once(url: &str) -> Result<Vec<u8>, FetchError> {
+fn get_once(agent: &Agent, url: &str) -> Result<Vec<u8>, FetchError> {
     let other = |error: ureq::Error| match error {
         ureq::Error::StatusCode(status) => FetchError::Status(status),
         error => FetchError::Other(error.to_string()),
     };
-    let mut answer = AGENT.get(url).call().map_err(other)?;
+    let mut answer = agent.get(url).call().map_err(other)?;
     // with_config lifts the 10 MB limit that read_to_vec has by itself
     answer.body_mut().with_config().read_to_vec().map_err(other)
 }
@@ -109,6 +129,18 @@ mod tests {
             asked[0].to_lowercase().contains("user-agent: ureq/"),
             "{asked:?}"
         );
+    }
+
+    #[test]
+    fn the_photos_server_is_told_a_generic_name_alone() {
+        let (url, serving) = server(vec![WHOLE]);
+        assert_eq!(PhotoWeb.get(&url).unwrap(), b"four");
+        let asked = serving.join().unwrap()[0].to_lowercase();
+        let headers: Vec<&str> = asked.lines().skip(1).collect();
+        assert!(headers.contains(&"user-agent: tile-fetch/1.0"), "{asked}");
+        let known = ["host", "user-agent", "accept", "accept-encoding"];
+        let names = headers.iter().filter_map(|line| line.split(':').next());
+        assert!(names.clone().all(|name| known.contains(&name)), "{asked}");
     }
 
     #[test]

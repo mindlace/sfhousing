@@ -8,8 +8,8 @@ use super::views::{
     legend_of_missed, legend_of_model, legend_of_others, legend_of_unsure, number,
 };
 use super::{FAR_POINTS, POINTS, Picture, Scene};
-use crate::report::walls_by_side;
-use crate::{Difference, WallsAndRoofs};
+use crate::report::{NO_OFFSET, walls_by_side};
+use crate::{Difference, SideOffsets};
 
 /// Pixels on each side.
 const SIDE: i64 = 1560;
@@ -23,12 +23,14 @@ const MOST_NUMBERED: usize = 9;
 const TOLD_A_LINE: usize = 3;
 
 /// The survey's tops and those less the model's, three slices, the two sides and the points on the
-/// model, arranged so that the plans are as large as the building's shape lets them be. `differences` are numbered from 1 on both maps and told in the foot, the first nine of them.
-pub fn sheet(scene: &Scene, differences: &[Difference]) -> Picture {
+/// model, arranged so that the plans are as large as the building's shape lets them be.
+/// `differences` are numbered from 1 on both maps and told in the foot, the first nine of them, after
+/// the `offsets` of the model's walls. `try_report` gives both.
+pub fn sheet(scene: &Scene, differences: &[Difference], offsets: Option<&SideOffsets>) -> Picture {
     let ready = Ready::new(scene);
     let relief = ready.relief();
     let numbered = &differences[..differences.len().min(MOST_NUMBERED)];
-    let foot = foot_of(&ready, &relief, differences);
+    let foot = foot_of(&ready, &relief, differences, offsets);
     let room = SIDE - foot.height(SIDE);
     let [maps, slices, sides, solid] = placed(&ready, room);
 
@@ -60,14 +62,13 @@ pub fn sheet(scene: &Scene, differences: &[Difference]) -> Picture {
     canvas.picture()
 }
 
-/// Under the walls' offsets, when a side has none: what `side_offsets` finds none for.
-const NO_OFFSET: [&str; 2] = [
-    "none: no offset found: the wall is over 3 m off or too low, or has too few points;",
-    "not that it is right",
-];
-
 /// The lines and the legend under the parts.
-fn foot_of(ready: &Ready, relief: &Relief, differences: &[Difference]) -> Foot {
+fn foot_of(
+    ready: &Ready,
+    relief: &Relief,
+    differences: &[Difference],
+    offsets: Option<&SideOffsets>,
+) -> Foot {
     let numbered = &differences[..differences.len().min(MOST_NUMBERED)];
     let mut lines = ready.told();
     if let Some(of_model) = lines.get_mut(1).filter(|_| !ready.scene.shapes.is_empty()) {
@@ -78,9 +79,8 @@ fn foot_of(ready: &Ready, relief: &Relief, differences: &[Difference]) -> Foot {
         };
         of_model.push_str(&format!("; differences on the maps: {count}"));
     }
-    if let Some(model) = ready.model {
-        let offsets = WallsAndRoofs::of(ready.scene.cloud).side_offsets(model);
-        lines.push(walls_by_side(&offsets));
+    if let Some(offsets) = offsets {
+        lines.push(walls_by_side(offsets));
         if offsets.sides.contains(&None) {
             lines.extend(NO_OFFSET.map(str::to_owned));
         }
@@ -210,7 +210,7 @@ fn told(numbered: &[Difference]) -> Vec<String> {
 #[cfg(test)]
 pub(super) fn maps_of_sheet(scene: &Scene, differences: &[Difference]) -> Vec<Rect> {
     let ready = Ready::new(scene);
-    let room = SIDE - foot_of(&ready, &ready.relief(), differences).height(SIDE);
+    let room = SIDE - foot_of(&ready, &ready.relief(), differences, None).height(SIDE);
     let [maps, ..] = placed(&ready, room);
     maps.cells
 }
@@ -222,7 +222,14 @@ mod tests {
     use super::super::scenes::{BOX, ground, points_on, site, surveyed, triangles};
     use super::super::views::{APART, title_of_slice};
     use super::*;
-    use crate::{Cloud, Site};
+    use crate::{Cloud, Site, WallsAndRoofs};
+
+    /// The lines of the foot, with the offsets of the model's walls and no difference.
+    fn foot_lines(ready: &Ready) -> Vec<String> {
+        let model = ready.model.unwrap();
+        let offsets = WallsAndRoofs::of(ready.scene.cloud).side_offsets(model);
+        foot_of(ready, &ready.relief(), &[], Some(&offsets)).lines
+    }
 
     /// Where the parts of a box's sheet stand.
     fn of_box(solid: [f64; 6]) -> [Placed; 4] {
@@ -273,7 +280,7 @@ mod tests {
             shapes: vec![("model", &model)],
         };
         let ready = Ready::new(&scene);
-        let lines = foot_of(&ready, &ready.relief(), &[]).lines;
+        let lines = foot_lines(&ready);
         assert!(
             lines[1].ends_with("no patch large enough to number"),
             "{lines:?}"
@@ -289,7 +296,7 @@ mod tests {
             ..scene
         };
         let ready = Ready::new(&scene);
-        let lines = foot_of(&ready, &ready.relief(), &[]).lines;
+        let lines = foot_lines(&ready);
         // the model is past the picture too: 50 m over a survey of 5 m
         assert!(
             lines[1].ends_with("no patch large enough to number"),
@@ -314,7 +321,7 @@ mod tests {
             shapes: vec![("model", &model)],
         };
         let ready = Ready::new(&scene);
-        let lines = foot_of(&ready, &ready.relief(), &[]).lines;
+        let lines = foot_lines(&ready);
         assert!(lines[2].contains("+x none"), "{lines:?}");
         assert_eq!(
             lines[3..5].join(" "),

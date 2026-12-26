@@ -1,5 +1,12 @@
-// A worker for the tests: it reads and writes the frames of pipeline/assayer/worker.ts, and does
-// what the text of a `check` says, a JSON object with any of these, in this order:
+// A worker for the tests: it reads and writes the frames of pipeline/assayer/worker.ts. Each ask's
+// kind is added to the file named by its first word, when there is one.
+//
+// A shape file for it has `frame` and `boxes`, each x0, y0, z0, x1, y1, z1 in that frame, and stands
+// on the building of rust/golden/ept-box; it answers every ask about such a file about as the real
+// one does. The building `bare` stands where the survey has no point, `two` is a lot with two towers
+// and whatever starts with 9 is not there.
+//
+// A text with any of these has it do so first, in this order, for a `check` or a `score-hold`:
 //
 //   mark    a file to add this process's id to
 //   growMb  how much memory to fill
@@ -11,12 +18,179 @@
 //   refuse  what to refuse the ask with
 //   trap    true: refuse, and end with 70 when the next ask comes, as after a trap of the mesh library
 //
-// It answers with { ok, lines: [its id] } and the bytes 1, 2, 3.
-import { appendFileSync, closeSync, existsSync } from 'node:fs';
+// A `check` of one without boxes is answered with { ok, lines: [its id] } and the bytes 1, 2, 3.
+import {
+  appendFileSync,
+  closeSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs';
+import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
+const [, , asksFile] = process.argv;
 const filled = [];
 let isTrapped = false;
+
+const { request } = JSON.parse(
+  readFileSync(join(import.meta.dirname, '../../golden/ept-box/expected.json'), 'utf8')
+);
+const OWN_FRAME = request.frame;
+const TODAY = [-10, -10, 0, 10, 10, 45];
+/** Metres past the building's walls that a corner may stand: its lot is its footprint. */
+const PAST_M = 2;
+
+class Refused extends Error {
+  constructor(message, code) {
+    super(message);
+    this.code = code;
+  }
+}
+
+const turn = (angle) => [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+function moved([x, y, z], from, to) {
+  const [c, s] = turn(from.angle);
+  const east = from.origin[0] + c * x - s * y - to.origin[0];
+  const north = from.origin[1] + s * x + c * y - to.origin[1];
+  const [co, si] = turn(to.angle);
+  return [co * east + si * north, co * north - si * east, z];
+}
+
+/** A box's corners, three a triangle, wound outward. */
+function cornersOf([x0, y0, z0, x1, y1, z1]) {
+  const [a, b, c, d] = [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1]
+  ];
+  const at = ([x, y], z) => [x, y, z];
+  const corners = [
+    [at(a, z0), at(c, z0), at(b, z0)],
+    [at(a, z0), at(d, z0), at(c, z0)],
+    [at(a, z1), at(b, z1), at(c, z1)],
+    [at(a, z1), at(c, z1), at(d, z1)]
+  ];
+  for (const [p, q] of [
+    [a, b],
+    [b, c],
+    [c, d],
+    [d, a]
+  ])
+    corners.push([at(p, z0), at(q, z0), at(q, z1)], [at(p, z0), at(q, z1), at(p, z1)]);
+  return corners.flat();
+}
+const meshOf = (boxes, from, to) =>
+  boxes.flatMap(cornersOf).flatMap((corner) => moved(corner, from, to));
+const bytesOf = (numbers) => Buffer.from(Float64Array.from(numbers).buffer);
+
+const nameOf = (towersDir, bid) =>
+  readdirSync(towersDir).find((n) => n === `${bid}.json` || n.endsWith(`_${bid}.json`)) ?? null;
+
+function parsed(name, text) {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Refused(`${name}: ${error.message}`, 1);
+  }
+}
+
+function checked({ name, text }) {
+  let file;
+  try {
+    file = parsed(name, text);
+  } catch (error) {
+    const lines = [`  FAULT ${error.message}`];
+    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0 }];
+  }
+  if (!file.boxes) return [{ ok: true, lines: [`${process.pid}`] }, Buffer.from([1, 2, 3])];
+  const mesh = meshOf(file.boxes, file.frame, file.frame);
+  const inOwn = meshOf(file.boxes, file.frame, OWN_FRAME);
+  const past = Math.max(...inOwn.map((v, i) => (i % 3 === 2 ? 0 : Math.abs(v) - 10)));
+  const isIn = past <= PAST_M + 0.005;
+  const lines = [
+    `closed, ${mesh.length / 9} triangles of at most 1600`,
+    '  note  a made note',
+    ...(isIn ? [] : [`  FAULT a box stands ${past.toFixed(2)} m past its lots and footprint`]),
+    isIn ? 'check: ok' : 'check: 1 fault(s)'
+  ];
+  const pieces = isIn || file.isDrawnAnyway ? mesh : [];
+  const replaces = (file.replaces ?? []).map((r) => r.bid);
+  const answer = { ok: isIn, lines, frame: file.frame, replaces, triangles: pieces.length / 9 };
+  return [answer, bytesOf(pieces)];
+}
+
+function siteOf({ bid, replaces }) {
+  if (replaces.includes('gone'))
+    throw new Refused(`${bid} replaces gone: no building of that id`, 1);
+  const by = bid === 'bare' ? 10000 : 0;
+  const footprint = request.footprint.map((ring) => ring.map(([x, y]) => [x + by, y]));
+  const { groundM, shift } = request;
+  const lots = [{ id: 'L1', rings: footprint }];
+  return {
+    bid,
+    groundM,
+    shift,
+    shiftDoubted: true,
+    origin: OWN_FRAME.origin,
+    footprint,
+    neighbours: [],
+    lots
+  };
+}
+
+const kinds = {
+  find({ towersDir, building }) {
+    if (building.startsWith('9')) throw new Refused(`no building or lot ${building}`, 2);
+    if (building === 'two')
+      throw new Refused(
+        `lot two has 2 towers; give the building's id:\n  a  60.0 m\n  b  50.0 m`,
+        2
+      );
+    const bid = building === 'L1' ? 'made' : building;
+    const lots = bid === 'nowhere' ? [] : ['L1'];
+    return [{ bid, lots, topM: 50, name: nameOf(towersDir, bid) }];
+  },
+  site: (ask) => [siteOf(ask)],
+  check: checked,
+  meshes({ name, text, frame, want }) {
+    const file = text === null ? undefined : parsed(name, text);
+    const made = want.map((which) =>
+      which === 'today' ? meshOf([TODAY], OWN_FRAME, frame) : meshOf(file.boxes, file.frame, frame)
+    );
+    return [{ corners: made.map((mesh) => mesh.length / 3) }, bytesOf(made.flat())];
+  },
+  'score-hold'({ name, text, stale }) {
+    const file = parsed(name, text);
+    return [{ why: stale && !file.scores ? 'not scored' : null }];
+  },
+  'score-write'({ towersDir, name, text, measured, dryRun }) {
+    if (readFileSync(join(towersDir, name), 'utf8') !== text)
+      throw new Refused(`${name}: changed while it was scored, so nothing is written`, 1);
+    const { points, versions } = measured;
+    const scores = { points, ...versions };
+    if (!dryRun)
+      writeFileSync(join(towersDir, name), JSON.stringify({ ...JSON.parse(text), scores }));
+    return [{ line: `${name}: on ${points} points; draws the model: made` }];
+  },
+  new({ towersDir, bid, draft }) {
+    const path = join(towersDir, `L1_${bid}.json`);
+    const { angle, topM, bounds } = draft;
+    const [x0, y0, x1, y1] = bounds;
+    const frame = { crs: 'EPSG:7131', origin: OWN_FRAME.origin, angle };
+    writeFileSync(path, JSON.stringify({ frame, boxes: [[x0, y0, 0, x1, y1, topM]] }), {
+      flag: 'wx'
+    });
+    return [{ path }];
+  },
+  list({ building, json }) {
+    if (building !== null) return [{ lines: [`${building}  50.0 m  lots L1  no file`], notes: [] }];
+    const lines = json ? ['[]'] : ['0 to model'];
+    return [{ lines, notes: ['not read: a made one'] }];
+  }
+};
 
 function write(message, data = Buffer.alloc(0)) {
   writeJson(JSON.stringify(message), data);
@@ -30,9 +204,20 @@ function writeJson(text, data) {
   process.stdout.write(Buffer.concat([head, json, data]));
 }
 
+/** What the ask's text has it do; none of a text that is no JSON. */
+function doesOf({ kind, text }) {
+  if (kind !== 'check' && kind !== 'score-hold') return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {};
+  }
+}
+
 async function answer({ id, ask }) {
   if (isTrapped) process.exit(70);
-  const does = JSON.parse(ask.text);
+  if (asksFile) appendFileSync(asksFile, `${ask.kind}\n`);
+  const does = doesOf(ask);
   if (does.mark) appendFileSync(does.mark, `${process.pid}\n`);
   if (does.growMb) filled.push(Buffer.alloc(does.growMb * 1e6, 1));
   // the end is for a test that is killed: nothing else would stop it
@@ -48,7 +233,12 @@ async function answer({ id, ask }) {
   isTrapped = Boolean(does.trap);
   const message = does.trap ? 'the mesh library stopped: unreachable' : does.refuse;
   if (message) return write({ id, refused: { message, code: 1 }, rssBytes });
-  write({ id, answer: { ok: true, lines: [`${process.pid}`] }, rssBytes }, Buffer.from([1, 2, 3]));
+  try {
+    const [given, data] = kinds[ask.kind](ask);
+    write({ id, answer: given, rssBytes }, data);
+  } catch (error) {
+    write({ id, refused: { message: error.message, code: error.code === 2 ? 2 : 1 }, rssBytes });
+  }
 }
 
 let held = Buffer.alloc(0);

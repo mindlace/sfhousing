@@ -1,7 +1,9 @@
 //! `scripts/assay` on a small made tree: the program it builds, and the servers that start and end.
 //! Everything is as in use but two programs, which are short scripts here: `cargo`, which puts the
 //! program of this test run where a build would, and `node`, which copies the tree as prepare.ts
-//! does. Each test ends the servers it started, by the id in their lock files.
+//! does and runs the fake worker for the real one. Each test ends the servers it started, by the id in their lock files.
+
+mod common;
 
 use std::collections::BTreeSet;
 use std::fs::{self, File, Permissions, TryLockError};
@@ -16,6 +18,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
 use assay::{Home, Reply, Request, Version, ask, read_frame, write_frame};
+use common::fake_worker;
 use tempfile::TempDir;
 
 const WORKER: &str = "pipeline/assayer/worker.ts";
@@ -34,6 +37,10 @@ cp "$HOME/program" "$7/release/assay"
 // node --import tsx <prepare.ts> <worktree> <folder> <version>
 const NODE: &str = r#"#!/bin/sh
 set -eu
+case "$*" in
+  *worker.ts*) exec "$(cat "$HOME/real-node")" "$HOME/fake-worker.mjs" ;;
+  *city.ts*) echo "$HOME/city"; exit ;;
+esac
 [ "$3" = "$4/pipeline/assayer/prepare.ts" ]
 echo "$6" >> "$HOME/copies"
 cd "$4"
@@ -74,7 +81,22 @@ impl Place {
         fs::copy(env!("CARGO_BIN_EXE_assay"), place.at("program")).unwrap();
         place.write_program("bin/cargo", CARGO);
         place.write_program("nvm/versions/node/v24.9.0/bin/node", NODE);
+        let [node, fake] = fake_worker().try_into().unwrap();
+        place.write("real-node", node.to_str().unwrap());
+        // it reads the golden box from where it lies
+        let fake = format!("import {:?};\n", fake.to_str().unwrap());
+        place.write("fake-worker.mjs", &fake);
         place
+    }
+
+    /// The id of the worktree's server, which is started for a command when there is none.
+    fn server(&self) -> BTreeSet<String> {
+        assert_eq!(self.run("list").ok(), "0 to model\n");
+        let status = self.run("status").ok();
+        let own = status
+            .lines()
+            .find(|line| line.ends_with("(this worktree's)"));
+        pids(own.unwrap_or_else(|| panic!("{status}")))
     }
 
     fn at(&self, path: &str) -> PathBuf {
@@ -246,16 +268,15 @@ fn pids(text: &str) -> BTreeSet<String> {
 fn eight_clients_at_once_make_one_server() {
     let place = Place::new();
     place.run("status").ok(); // builds the program
-    let clients: Vec<_> = (0..8).map(|_| place.spawn("start")).collect();
+    let clients: Vec<_> = (0..8).map(|_| place.spawn("list")).collect();
     let answers: String = clients
         .into_iter()
         .map(|client| Said::of(client.wait_with_output().unwrap()).ok())
         .collect();
-    assert_eq!(answers.lines().count(), 8);
-    assert_eq!(pids(&answers).len(), 1, "{answers}");
+    assert_eq!(answers, "0 to model\n".repeat(8));
     let status = place.run("status").ok();
     assert_eq!(status.lines().count(), 1, "{status}");
-    assert_eq!(pids(&status), pids(&answers));
+    assert_eq!(pids(&status).len(), 1, "{status}");
     assert!(status.contains("0 running  0 waiting"), "{status}");
     assert!(!status.contains("? MB"), "{status}");
     assert_eq!(place.lines("copies"), 1);
@@ -264,9 +285,9 @@ fn eight_clients_at_once_make_one_server() {
 #[test]
 fn an_uncommitted_edit_gets_another_server() {
     let place = Place::new();
-    let first = pids(&place.run("start").ok());
+    let first = place.server();
     place.write(&format!("tree/{WORKER}"), "answer(1);\n");
-    let second = pids(&place.run("start").ok());
+    let second = place.server();
     assert_ne!(first, second);
     let status = place.run("status").ok();
     assert_eq!(status.lines().count(), 2, "{status}");
@@ -280,16 +301,16 @@ fn an_uncommitted_edit_gets_another_server() {
 
     // the first code again finds the first server
     place.write(&format!("tree/{WORKER}"), "answer();\n");
-    assert_eq!(pids(&place.run("start").ok()), first);
+    assert_eq!(place.server(), first);
     assert_eq!(place.lines("copies"), 2);
 }
 
 #[test]
 fn a_killed_server_is_started_again_once() {
     let place = Place::new();
-    let first = pids(&place.run("start").ok());
+    let first = place.server();
     kill(first.first().unwrap());
-    let second = pids(&place.run("start").ok());
+    let second = place.server();
     assert_eq!(second.len(), 1);
     assert_ne!(first, second);
     assert_eq!(pids(&place.run("status").ok()), second);
@@ -319,7 +340,7 @@ fn dying_server() {
 /// A place whose version has the program above for its server, and that version.
 fn place_of_dying_server() -> (Place, String) {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     place.run("stop").ok();
     let version = place.version();
     let program = format!(
@@ -372,7 +393,7 @@ fn a_request_that_may_not_be_sent_again_is_sent_once() {
 fn a_server_that_dies_twice_is_an_error() {
     let (place, version) = place_of_dying_server();
     let log = place.in_version(&version, "server.log");
-    let err = place.run("start").failed();
+    let err = place.run("list").failed();
     assert!(err.contains("ended twice"), "{err}");
     assert!(err.contains(log.to_str().unwrap()), "{err}");
     let said = fs::read_to_string(log).unwrap();
@@ -382,14 +403,14 @@ fn a_server_that_dies_twice_is_an_error() {
 #[test]
 fn a_server_that_cannot_start_is_an_error_and_sees_no_key() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     place.run("stop").ok();
     let version = place.version();
     place.write_program(
         &format!("cache/assayer/{version}/assay"),
         "#!/bin/sh\nenv >&2\nexit 7\n",
     );
-    let mut command = place.command("start");
+    let mut command = place.command("list");
     command
         .env("SOME_API_KEY", "secret")
         .env("NODE_OPTIONS", "--no-warnings");
@@ -406,7 +427,7 @@ fn a_server_that_cannot_start_is_an_error_and_sees_no_key() {
 #[test]
 fn an_idle_server_ends_and_leaves_no_socket() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     place.run("stop").ok();
     let version = place.version();
     let mut server = Command::new(place.in_version(&version, "assay"));
@@ -426,7 +447,7 @@ fn an_idle_server_ends_and_leaves_no_socket() {
 #[test]
 fn stop_returns_once_the_server_is_gone() {
     let place = Place::new();
-    let pid = pids(&place.run("start").ok());
+    let pid = place.server();
     assert_eq!(pids(&place.run("stop").ok()), pid);
     let version = place.version();
     let lock = File::open(place.in_version(&version, "server.lock")).unwrap();
@@ -445,7 +466,7 @@ fn status_and_stop_start_no_server() {
 #[test]
 fn the_socket_is_this_users_alone() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     let version = place.version();
     assert_eq!(place.mode(&version, "socket"), 0o600);
     assert_eq!(place.mode(&version, ""), 0o700);
@@ -454,7 +475,7 @@ fn the_socket_is_this_users_alone() {
 #[test]
 fn a_server_refuses_another_versions_request() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     let version = place.version();
     let mut server = UnixStream::connect(place.in_version(&version, "socket")).unwrap();
     let request = Request {
@@ -478,7 +499,7 @@ fn a_server_refuses_another_versions_request() {
 #[test]
 fn a_client_that_says_nothing_or_nonsense_harms_nobody() {
     let place = Place::new();
-    let pid = pids(&place.run("start").ok());
+    let pid = place.server();
     let socket = place.in_version(&place.version(), "socket");
     drop(UnixStream::connect(&socket).unwrap());
     let mut nonsense = UnixStream::connect(&socket).unwrap();
@@ -486,19 +507,19 @@ fn a_client_that_says_nothing_or_nonsense_harms_nobody() {
     let mut answer = Vec::new();
     nonsense.read_to_end(&mut answer).unwrap();
     assert_eq!(answer, b"");
-    assert_eq!(pids(&place.run("start").ok()), pid);
+    assert_eq!(place.server(), pid);
 }
 
 #[test]
 fn a_folder_left_half_made_is_made_again() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     place.run("stop").ok();
     let version = place.version();
     fs::remove_file(place.in_version(&version, "ready")).unwrap();
     fs::remove_file(place.in_version(&version, "assay")).unwrap();
     place.write(&format!("cache/assayer/{version}.partial/code/junk"), "");
-    place.run("start").ok();
+    place.run("list").ok();
     assert_eq!(place.lines("copies"), 2);
     assert!(
         !place
@@ -512,14 +533,14 @@ fn a_folder_left_half_made_is_made_again() {
 fn an_edit_while_the_code_is_copied_stops_it() {
     let place = Place::new();
     place.write("edit-in-copy", "");
-    let err = place.run("start").failed();
+    let err = place.run("list").failed();
     assert!(
         err.contains("the tools changed while they were copied: run it again"),
         "{err}"
     );
     assert_eq!(place.versions(), Vec::<String>::new());
     fs::remove_file(place.at("edit-in-copy")).unwrap();
-    place.run("start").ok();
+    place.run("list").ok();
 }
 
 #[test]
@@ -532,7 +553,7 @@ fn a_program_of_older_code_starts_no_server() {
     place.write("tree/rust/assay/src/more.rs", "");
     let mut client = Command::new(program);
     place.set_env(&mut client);
-    client.arg("--worktree").arg(place.at("tree")).arg("start");
+    client.arg("--worktree").arg(place.at("tree")).arg("list");
     let err = Said::of(client.output().unwrap()).failed();
     assert!(err.contains("the tools changed"), "{err}");
     assert_eq!(place.versions(), Vec::<String>::new());
@@ -541,10 +562,10 @@ fn a_program_of_older_code_starts_no_server() {
 #[test]
 fn a_server_that_hangs_is_said_and_waited_for() {
     let place = Place::new();
-    let pid = pids(&place.run("start").ok());
+    let pid = place.server();
     let [pid] = Vec::from_iter(pid).try_into().unwrap();
     signal("-STOP", &pid);
-    let clients = ["start", "stop"].map(|word| {
+    let clients = ["list", "stop"].map(|word| {
         let mut client = place.spawn(word);
         let err = BufReader::new(client.stderr.take().unwrap());
         let (tell, told) = channel();
@@ -573,7 +594,7 @@ fn a_server_that_hangs_is_said_and_waited_for() {
 #[test]
 fn an_ending_server_holds_up_no_other_version() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     let first = place.version();
     let pid = fs::read_to_string(place.in_version(&first, "server.lock")).unwrap();
     let socket = place.in_version(&first, "socket");
@@ -581,11 +602,11 @@ fn an_ending_server_holds_up_no_other_version() {
     let stop = place.spawn("stop");
     wait_until(|| !socket.exists());
     // this one waits for the ending server, with its version's start lock
-    let same = place.spawn("start");
+    let same = place.spawn("list");
     wait_until(|| is_held(&place.at(&format!("cache/assayer/locks/{first}"))));
 
     place.write(&format!("tree/{WORKER}"), "answer(1);\n");
-    place.run("start").ok();
+    place.run("list").ok();
     // still the first server's: the client that waits has started no other
     let lock = place.in_version(&first, "server.lock");
     assert!(is_held(&lock));
@@ -601,7 +622,7 @@ fn an_ending_server_holds_up_no_other_version() {
 #[test]
 fn a_client_that_sends_byte_by_byte_does_not_keep_a_server() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     place.run("stop").ok();
     let version = place.version();
     let mut server = Command::new(place.in_version(&version, "assay"));
@@ -641,7 +662,7 @@ fn the_folder_of_all_versions_is_this_users_alone() {
     place.run("status").ok(); // builds the program
     assert_eq!(mode(), 0o700);
     fs::set_permissions(&assayer, Permissions::from_mode(0o755)).unwrap();
-    place.run("start").ok();
+    place.run("list").ok();
     assert_eq!(mode(), 0o700);
 }
 
@@ -653,18 +674,18 @@ fn a_version_that_another_client_is_starting_is_not_cleared() {
     place.write("cache/assayer/locks/00000000000000aa", "");
     let starting = File::open(lock).unwrap();
     starting.lock().unwrap();
-    place.run("start").ok();
+    place.run("list").ok();
     assert!(place.at("cache/assayer/00000000000000aa").exists());
     drop(starting);
     place.write(&format!("tree/{WORKER}"), "answer(1);\n");
-    place.run("start").ok();
+    place.run("list").ok();
     assert!(!place.at("cache/assayer/00000000000000aa").exists());
 }
 
 #[test]
 fn versions_nobody_calls_are_cleared_and_nothing_else() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     let used = place.version();
     let days = |days: u64| SystemTime::now() - Duration::from_secs(days * 24 * 60 * 60);
     let made = |name: &str, age: SystemTime| {
@@ -686,7 +707,7 @@ fn versions_nobody_calls_are_cleared_and_nothing_else() {
         made(other, days(15));
     }
     place.write(&format!("tree/{WORKER}"), "answer(1);\n");
-    place.run("start").ok();
+    place.run("list").ok();
     let left = place.versions();
     assert_eq!(left.len(), 3, "{left:?}");
     assert!(left.contains(&used) && left.contains(&"00000000000000bb".to_owned()));
@@ -718,7 +739,7 @@ fn ended_pid() -> u32 {
 #[test]
 fn programs_and_leftovers_that_nobody_uses_are_cleared() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     let [used] = place.programs().try_into().unwrap();
     let assayer = place.at("cache/assayer");
     let program = |key: &str| assayer.join("programs").join(key);
@@ -763,7 +784,7 @@ fn programs_and_leftovers_that_nobody_uses_are_cleared() {
     set_age(&other, 15);
 
     place.write(&format!("tree/{WORKER}"), "answer(1);\n");
-    place.run("start").ok();
+    place.run("list").ok();
     // no other client clears it while a version is made with it
     assert!(is_new());
     // the lock stays: whoever waits for it would hold one that nobody else sees
@@ -777,7 +798,7 @@ fn programs_and_leftovers_that_nobody_uses_are_cleared() {
 #[test]
 fn a_client_whose_answer_was_cut_is_told_what_is_true() {
     let place = Place::new();
-    place.run("start").ok();
+    place.run("list").ok();
     place.run("stop").ok();
     let version = place.version();
     let home = Home {
@@ -812,7 +833,7 @@ fn a_client_whose_answer_was_cut_is_told_what_is_true() {
 #[test]
 fn a_cache_too_deep_for_a_socket_is_an_error_that_says_so() {
     let place = Place::new();
-    let mut command = place.command("start");
+    let mut command = place.command("list");
     command.env("SFH_CACHE_DIR", place.at(&"deep/".repeat(20)));
     let err = Said::of(command.output().unwrap()).failed();
     assert!(err.contains("SFH_CACHE_DIR"), "{err}");
@@ -865,7 +886,7 @@ fn eight_clients_at_once_build_one_program() {
 fn an_edit_while_the_program_is_built_starts_no_server() {
     let place = Place::new();
     place.write("edit-in-build", "");
-    let err = place.run("start").failed();
+    let err = place.run("list").failed();
     assert!(err.contains("the tools changed"), "{err}");
     assert_eq!(place.versions(), Vec::<String>::new());
 }
@@ -1073,12 +1094,12 @@ fn links_in_the_code_count_as_what_they_lead_to() {
     symlink(place.at("outside"), place.at("tree/rust/assay/more")).unwrap();
     // what an editor leaves beside an open file
     symlink("me@here.123", place.at("tree/rust/assay/src/.#a.rs")).unwrap();
-    let first = pids(&place.run("start").ok());
+    let first = place.server();
     assert_eq!(place.lines("builds"), 1);
     fs::remove_file(place.at("tree/rust/assay/src/.#a.rs")).unwrap();
-    assert_eq!(pids(&place.run("start").ok()), first);
+    assert_eq!(place.server(), first);
     place.write("outside/a.rs", "two\n");
-    assert_ne!(pids(&place.run("start").ok()), first);
+    assert_ne!(place.server(), first);
     assert_eq!(place.lines("builds"), 2);
 }
 

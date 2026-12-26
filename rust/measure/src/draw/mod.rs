@@ -6,6 +6,7 @@
 mod camera;
 mod canvas;
 mod layout;
+mod photo;
 mod plan;
 mod sheet;
 mod views;
@@ -20,6 +21,7 @@ use crate::report::rounded;
 use crate::{Cloud, Site, Triangle};
 use canvas::Colour;
 
+pub use photo::over_photo;
 pub use sheet::sheet;
 pub use views::{roof, round_the_building, sides, slices};
 

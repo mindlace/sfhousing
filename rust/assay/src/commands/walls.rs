@@ -1,0 +1,12 @@
+//! `walls`: the lines that the wall points gather on.
+
+use sfh_measure::{WallsAsked, walls_text};
+
+use super::{Answer, Job, Stop};
+
+pub fn run(job: &Job, building: &str, asked: &WallsAsked) -> Result<Answer, Stop> {
+    let (placed, _turn) = job.placed(building)?;
+    let (cloud, _) = job.cloud(&placed, None)?;
+    let text = walls_text(&cloud, asked)?;
+    Ok(Answer::of(format!("{}\n", text.trim_end())))
+}

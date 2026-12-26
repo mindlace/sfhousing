@@ -950,7 +950,7 @@ const LEAST_WIDE: i64 = 1400;
 const MOST: i64 = MOST_PIXELS as i64;
 
 /// Panels of the same scale in rows, as large as a picture has room for, and the foot under them.
-fn tiled(
+pub(super) fn tiled(
     panels: &[Bounds],
     beside: i64,
     foot: &Foot,

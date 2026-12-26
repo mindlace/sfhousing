@@ -258,7 +258,7 @@ fn a_difference_has_its_number_on_both_maps() {
         cells: vec![],
         ..found[0].clone()
     };
-    let (with, without) = (sheet(&scene, &found), sheet(&scene, &[nowhere]));
+    let (with, without) = (sheet(&scene, &found, None), sheet(&scene, &[nowhere], None));
     let differ = |[x, y]: [i64; 2]| {
         let start = 3 * (y * with.width as i64 + x) as usize;
         with.rgb[start..start + 3] != without.rgb[start..start + 3]

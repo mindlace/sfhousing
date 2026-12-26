@@ -4,6 +4,7 @@
 mod asks;
 mod city;
 mod client;
+mod commands;
 mod error;
 mod home;
 mod line;
@@ -12,6 +13,7 @@ mod node;
 mod png;
 mod process;
 mod server;
+mod shape_file;
 mod slots;
 mod until;
 mod version;
@@ -20,7 +22,8 @@ mod workers;
 
 pub use asks::{Ask, AskedFrame, Which};
 pub use city::City;
-pub use client::{ask, status, stop};
+pub use client::{ask, score_each, status, stop};
+pub use commands::words;
 pub use error::{Error, Result};
 pub use home::Home;
 pub use line::{Counts, Line, Turn, weight_of};

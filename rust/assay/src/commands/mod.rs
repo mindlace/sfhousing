@@ -1,0 +1,565 @@
+//! The commands of an agent that models a building, one module each. The server runs them; the
+//! client reads the same words (`words`) and sends a score of several buildings one by one.
+
+mod ask;
+mod list;
+mod look;
+mod new;
+mod photo;
+mod profile;
+mod score;
+mod try_shape;
+mod walls;
+pub mod words;
+
+use std::collections::HashMap;
+use std::fmt::Display;
+use std::fs;
+use std::hash::Hash;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use serde::Deserialize;
+use sfh_evidence::{
+    CloudKey, Ept, EvidenceCache, Fetch, PointsKey, SURVEY_URL, survey_count, survey_points,
+};
+use sfh_measure::{
+    BadQuestion, Cloud, Draft, Frame, Ground, Picture, Points, Site, SiteInMap, Triangle, cut_to,
+    draft, plan_outline, read_mesh,
+};
+
+use crate::shape_file::{self, Head};
+use crate::{
+    Ask, City, Error, Line, Reply, Request, Turn, Which, WorkerError, Workers, weight_of, write_png,
+};
+use words::{Asked, Command, Score};
+
+pub const NO_EVIDENCE: &str = "no survey evidence (LiDAR)";
+/// How far past the footprint a shape is measured and drawn. A cloud's grid spans its model, which
+/// may have a corner anywhere; the boundary is 2 m, and an entrance or a canopy 8 m at most.
+const REACH_M: f64 = 30.0;
+
+/// What the server has for its jobs, and keeps from one to the next.
+pub struct Tools {
+    pub city: City,
+    pub line: Line,
+    pub workers: Workers,
+    pub evidence: EvidenceCache,
+    /// The folder of the survey's files, and where one that it lacks comes from.
+    pub survey: PathBuf,
+    pub survey_fetch: Arc<dyn Fetch>,
+    pub photo_fetch: Arc<dyn Fetch>,
+    /// Opened when it is first asked for.
+    pub ept: Kept<(), Ept>,
+    /// Where each building stands, by its id and those it replaces.
+    pub sites: Kept<Drawn, SiteInMap>,
+    /// What is drawn of them now, in the frame at their site that is turned 0 degrees.
+    pub today: Kept<Drawn, Vec<Triangle>>,
+    /// The first draft of a building; one without a shape file is asked about in its frame. None of
+    /// a building that the survey has no point of.
+    pub drafts: Kept<String, Option<Draft>>,
+}
+
+/// A building's id and those of the buildings that its file replaces.
+type Drawn = (String, Vec<String>);
+
+/// Things kept as long as the server lives: whoever comes first makes one, and the others wait for
+/// it. A failure is not kept.
+pub struct Kept<K, V>(Mutex<HashMap<K, Arc<Slot<V>>>>);
+type Slot<V> = Mutex<Option<Arc<V>>>;
+
+impl<K, V> Default for Kept<K, V> {
+    fn default() -> Kept<K, V> {
+        Kept(Mutex::default())
+    }
+}
+
+impl<K: Eq + Hash, V> Kept<K, V> {
+    fn get<E>(&self, key: K, make: impl FnOnce() -> Result<V, E>) -> Result<Arc<V>, E> {
+        // whole whatever panicked: an entry is put in by one line
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let slot = Arc::clone(all.entry(key).or_default());
+        drop(all);
+        let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(kept) = &*slot {
+            return Ok(Arc::clone(kept));
+        }
+        let made = Arc::new(make()?);
+        *slot = Some(Arc::clone(&made));
+        Ok(made)
+    }
+}
+
+/// What a command prints, and its exit code.
+#[derive(Debug, Default, PartialEq)]
+pub struct Answer {
+    pub code: i32,
+    pub out: String,
+    pub err: String,
+}
+
+impl Answer {
+    fn of(out: String) -> Answer {
+        Answer {
+            out,
+            ..Answer::default()
+        }
+    }
+}
+
+/// Why a command ends without its work done.
+#[derive(Debug)]
+pub enum Stop {
+    /// Whoever asked has left.
+    Gone,
+    /// It was asked wrongly (code 2), or the building or its file does not allow it (code 1).
+    Refused { why: String, code: i32 },
+    /// A failure of the server's own.
+    Failed(String),
+}
+
+impl Stop {
+    fn asked_wrongly(why: impl Display) -> Stop {
+        Stop::Refused {
+            why: why.to_string(),
+            code: 2,
+        }
+    }
+
+    fn cannot(why: impl Display) -> Stop {
+        Stop::Refused {
+            why: why.to_string(),
+            code: 1,
+        }
+    }
+}
+
+impl From<WorkerError> for Stop {
+    fn from(why: WorkerError) -> Stop {
+        match why {
+            WorkerError::Refused { message, code } => Stop::Refused { why: message, code },
+            why => Stop::Failed(why.to_string()),
+        }
+    }
+}
+
+impl From<BadQuestion> for Stop {
+    fn from(why: BadQuestion) -> Stop {
+        Stop::asked_wrongly(why)
+    }
+}
+
+impl From<sfh_evidence::Error> for Stop {
+    fn from(why: sfh_evidence::Error) -> Stop {
+        Stop::Failed(why.to_string())
+    }
+}
+
+impl From<Error> for Stop {
+    fn from(why: Error) -> Stop {
+        Stop::Failed(why.to_string())
+    }
+}
+
+/// One command, asked by one client.
+pub struct Job<'a> {
+    pub tools: &'a Tools,
+    pub request: &'a Request,
+    pub asked: &'a Asked,
+    /// Whether the client has left, and what tells it of a wait.
+    pub gone: &'a (dyn Fn() -> bool + Sync),
+    pub say: &'a (dyn Fn(Reply) + Sync),
+}
+
+/// What `find` answers.
+#[derive(Debug, Deserialize)]
+struct Found {
+    bid: String,
+    lots: Vec<String>,
+    /// Its shape file's name.
+    name: Option<String>,
+}
+
+/// A building's shape file as it was when the command began.
+struct File {
+    name: String,
+    text: String,
+    /// None when a worker cannot read it either.
+    head: Option<Head>,
+}
+
+/// A building, where it stands and the frame it is worked on in.
+struct Placed {
+    bid: String,
+    file: Option<File>,
+    in_map: Arc<SiteInMap>,
+    frame: Frame,
+    /// In the frame.
+    site: Site,
+}
+
+/// A shape without its part that is too far off to be drawn.
+struct Cut {
+    triangles: Vec<Triangle>,
+    /// How far past the footprint the shape goes, when some was left out.
+    goes_on_m: Option<f64>,
+}
+
+/// The command's answer.
+pub fn run(job: &Job) -> Result<Answer, Stop> {
+    let made = job.tools.city.wait(job.gone, &mut |reply| (job.say)(reply));
+    made.ok_or(Stop::Gone)??;
+    match &job.asked.command {
+        Command::Try { building } => try_shape::run(job, building),
+        Command::Look {
+            building,
+            view,
+            with_today,
+        } => look::run(job, building, view, *with_today),
+        Command::Ask {
+            building,
+            question,
+            all,
+        } => ask::run(job, building, question, *all),
+        Command::Profile { building, step } => profile::run(job, building, *step),
+        Command::Walls { building, walls } => walls::run(job, building, walls),
+        Command::Photo {
+            building,
+            years,
+            margin,
+        } => photo::run(job, building, years, *margin),
+        Command::New { building } => new::run(job, building),
+        Command::List { building, json } => list::run(job, building.as_deref(), *json),
+        Command::Score(Score {
+            buildings,
+            dry_run,
+            part,
+            ..
+        }) => match &buildings[..] {
+            [building] => score::run(job, building, *dry_run, *part),
+            _ => Err(Stop::asked_wrongly(
+                "a server scores one building a request",
+            )),
+        },
+    }
+}
+
+impl Job<'_> {
+    fn towers_dir(&self) -> PathBuf {
+        shape_file::folder(&self.request.worktree)
+    }
+
+    fn find(&self, building: &str) -> Result<Found, Stop> {
+        let ask = Ask::Find {
+            towers_dir: self.towers_dir(),
+            building: building.to_owned(),
+        };
+        Ok(self.tools.workers.ask(&ask)?.0)
+    }
+
+    /// The building's shape file, when there is one.
+    fn file(&self, found: &Found) -> Result<Option<File>, Stop> {
+        let Some(name) = &found.name else {
+            return Ok(None);
+        };
+        let text = shape_file::read(&self.request.worktree, name).map_err(Stop::asked_wrongly)?;
+        Ok(Some(File {
+            name: name.clone(),
+            head: shape_file::head(&text),
+            text,
+        }))
+    }
+
+    /// Waits for `weight` slots. A job that has them waits for no more.
+    fn turn(&self, weight: usize) -> Result<Turn<'_>, Stop> {
+        let mut say = |reply| (self.say)(reply);
+        let turn = self.tools.line.wait(weight, self.gone, &mut say);
+        turn.ok_or(Stop::Gone)
+    }
+
+    fn site(&self, bid: &str, replaces: &[String]) -> Result<Arc<SiteInMap>, Stop> {
+        let key = (bid.to_owned(), replaces.to_vec());
+        self.tools.sites.get(key, || {
+            let ask = Ask::Site {
+                bid: bid.to_owned(),
+                replaces: replaces.to_vec(),
+            };
+            Ok(self.tools.workers.ask(&ask)?.0)
+        })
+    }
+
+    fn ept(&self) -> sfh_evidence::Result<Arc<Ept>> {
+        let Tools {
+            survey,
+            survey_fetch,
+            ..
+        } = self.tools;
+        let open = || Ept::open(SURVEY_URL, survey, survey_fetch.clone());
+        self.tools.ept.get((), open)
+    }
+
+    /// How many slots the work on the building's points takes.
+    fn weight(&self, site: &SiteInMap) -> Result<usize, Stop> {
+        Ok(weight_of(survey_count(&*self.ept()?, site)?))
+    }
+
+    fn points(&self, site: &SiteInMap, key: PointsKey, frame: &Frame) -> Result<Arc<Points>, Stop> {
+        let read = || survey_points(&*self.ept()?, site, frame);
+        Ok(self.tools.evidence.get(key, read)?)
+    }
+
+    /// The first draft of a building with no shape file; none when the survey has no point of it.
+    /// Reads its points, so the job has its slots first.
+    fn draft(&self, site: &SiteInMap) -> Result<Option<Draft>, Stop> {
+        let made = self.tools.drafts.get(site.bid.clone(), || {
+            let frame = level(site);
+            let key = PointsKey::new(&site.bid, &[], &frame);
+            let points = self.points(site, key, &frame)?;
+            let in_frame = site.in_frame(&frame);
+            if !Cloud::of(points.clone(), &in_frame, &[]).has_points() {
+                return Ok(None);
+            }
+            Ok::<_, Stop>(Some(draft(points, &in_frame)?))
+        })?;
+        Ok(made.as_ref().clone())
+    }
+
+    /// The building ready to be worked on, with the slots of the job: in its file's frame, or in the
+    /// one that `new` would give it.
+    fn placed(&self, building: &str) -> Result<(Placed, Turn<'_>), Stop> {
+        let found = self.find(building)?;
+        let file = self.file(&found)?;
+        self.place(found, file)
+    }
+
+    fn place(&self, found: Found, file: Option<File>) -> Result<(Placed, Turn<'_>), Stop> {
+        let Found { bid, .. } = found;
+        let head = file.as_ref().map(|file| {
+            let unread = || {
+                let name = &file.name;
+                Stop::cannot(format!(
+                    "{name} cannot be read: scripts/assay try {bid} says why"
+                ))
+            };
+            file.head.clone().ok_or_else(unread)
+        });
+        let head = head.transpose()?;
+        let replaces = head.as_ref().map_or(&[][..], |head| &head.replaces);
+        let in_map = self.site(&bid, replaces)?;
+        if let Some(why) = head
+            .as_ref()
+            .and_then(|head| frame_problem(&in_map, &head.frame))
+        {
+            return Err(Stop::cannot(format!("{bid}: {why}")));
+        }
+        let turn = self.turn(self.weight(&in_map)?)?;
+        let frame = match &head {
+            Some(head) => head.frame,
+            None => match self.draft(&in_map)? {
+                Some(draft) => Frame {
+                    origin: in_map.origin,
+                    angle_deg: draft.angle,
+                },
+                None => level(&in_map),
+            },
+        };
+        let placed = Placed {
+            site: in_map.in_frame(&frame),
+            bid,
+            file,
+            in_map,
+            frame,
+        };
+        Ok((placed, turn))
+    }
+
+    /// The points about the building and what is the building's of them, on the ground of its
+    /// footprint and of the model's outline. Refused when the survey has no point of it.
+    fn cloud(
+        &self,
+        placed: &Placed,
+        model: Option<&[Triangle]>,
+    ) -> Result<(Arc<Cloud>, Arc<Points>), Stop> {
+        let outlines: Vec<Ground> = model.map(plan_outline).into_iter().collect();
+        let key = placed.points_key();
+        let points = || self.points(&placed.in_map, key.clone(), &placed.frame);
+        // Before the cloud is asked for: one without points is not kept. And again after it, so that
+        // the points are never let go while a cloud that holds them stays.
+        let all = points()?;
+        let of = || Ok(Cloud::of(all.clone(), &placed.site, &outlines));
+        let cloud = self
+            .tools
+            .evidence
+            .get(CloudKey::new(&key, &outlines), of)?;
+        points()?;
+        if !cloud.has_points() {
+            return Err(Stop::cannot(format!("{}: {NO_EVIDENCE}", placed.bid)));
+        }
+        Ok((cloud, all))
+    }
+
+    /// The shape as the file has it, joined and not cut yet, within reach.
+    fn model(&self, placed: &Placed) -> Result<Option<Cut>, Stop> {
+        let Some(file) = &placed.file else {
+            return Ok(None);
+        };
+        let ask = Ask::Meshes {
+            name: Some(file.name.clone()),
+            text: Some(file.text.clone()),
+            bid: placed.bid.clone(),
+            frame: placed.frame.into(),
+            want: vec![Which::Model],
+        };
+        let (Corners {}, bytes) = self.tools.workers.ask(&ask)?;
+        let model = within_reach(&placed.site, &bytes);
+        model.map(Some).map_err(Stop::cannot)
+    }
+
+    /// What is drawn there now, in the frame of the work.
+    fn today(&self, placed: &Placed) -> Result<Vec<Triangle>, Stop> {
+        let fixed = level(&placed.in_map);
+        let key = (placed.bid.clone(), placed.replaces().to_vec());
+        let today = self.tools.today.get(key, || {
+            let file = placed.file.as_ref();
+            let ask = Ask::Meshes {
+                name: file.map(|file| file.name.clone()),
+                text: file.map(|file| file.text.clone()),
+                bid: placed.bid.clone(),
+                frame: fixed.into(),
+                want: vec![Which::Today],
+            };
+            let (Corners {}, bytes) = self.tools.workers.ask(&ask)?;
+            read_mesh(&bytes).map_err(|why| Stop::Failed(why.to_string()))
+        })?;
+        let turned = |[x, y, z]: [f64; 3]| {
+            let [x, y] = placed.frame.to_local(fixed.to_map([x, y]));
+            [x, y, z]
+        };
+        Ok(today.iter().map(|corners| corners.map(turned)).collect())
+    }
+
+    /// The folder of the building's pictures.
+    fn work(&self, bid: &str) -> PathBuf {
+        match &self.asked.work {
+            Some(folder) => self.request.cwd.join(folder),
+            None => {
+                let own = self.request.worktree.join("pipeline/.cache/towers");
+                own.join(bid)
+            }
+        }
+    }
+
+    /// Writes the picture, and gives the line that says where it is.
+    fn save(&self, bid: &str, name: &str, picture: &Picture) -> Result<String, Stop> {
+        let folder = self.work(bid);
+        fs::create_dir_all(&folder).map_err(Error::at(&folder))?;
+        let path = folder.join(format!("{name}.png"));
+        write_png(&path, picture)?;
+        Ok(format!("{name}: {}\n", path.display()))
+    }
+}
+
+/// What `meshes` answers is known by the bytes: one mesh is asked for at a time.
+#[derive(Deserialize)]
+struct Corners {}
+
+impl Placed {
+    fn replaces(&self) -> &[String] {
+        let head = self.file.as_ref().and_then(|file| file.head.as_ref());
+        head.map_or(&[], |head| &head.replaces)
+    }
+
+    fn points_key(&self) -> PointsKey {
+        PointsKey::new(&self.bid, self.replaces(), &self.frame)
+    }
+}
+
+/// Metres from the building's middle that a frame may start: a landmark of many lots is 500 m long.
+const FRAME_WITHIN_M: f64 = 2_000.0;
+
+/// Why the frame is no frame of the building: read in it, the points would be out of all reach, and
+/// far enough out, no number the ground is kept in would hold them.
+fn frame_problem(site: &SiteInMap, frame: &Frame) -> Option<String> {
+    let [x, y] = site.origin;
+    let away = (frame.origin[0] - x).hypot(frame.origin[1] - y);
+    if away > FRAME_WITHIN_M {
+        return Some(format!(
+            "the frame starts over {FRAME_WITHIN_M:.0} m from the building: put its origin at the \
+             building's middle, [{x}, {y}]"
+        ));
+    }
+    let is_turned_over = frame.angle_deg.abs() > 360.0;
+    is_turned_over.then(|| "the frame is turned by over 360 degrees: turn it by less".to_owned())
+}
+
+/// The frame at a building's site that is not turned.
+fn level(site: &SiteInMap) -> Frame {
+    Frame {
+        origin: site.origin,
+        angle_deg: 0.0,
+    }
+}
+
+/// The mesh, without what is over `REACH_M` past the footprint.
+fn within_reach(site: &Site, bytes: &[u8]) -> Result<Cut, String> {
+    let triangles = read_mesh(bytes).map_err(|why| why.to_string())?;
+    let Some([x0, y0, x1, y1]) = site.footprint.bounds() else {
+        return Ok(Cut {
+            triangles,
+            goes_on_m: None,
+        });
+    };
+    let past = |[x, y, _]: &[f64; 3]| (x0 - x).max(x - x1).max(y0 - y).max(y - y1);
+    let far = triangles
+        .as_flattened()
+        .iter()
+        .map(past)
+        .fold(0.0, f64::max);
+    if far <= REACH_M {
+        return Ok(Cut {
+            triangles,
+            goes_on_m: None,
+        });
+    }
+    let reach = [x0 - REACH_M, y0 - REACH_M, x1 + REACH_M, y1 + REACH_M];
+    Ok(Cut {
+        triangles: cut_to(&triangles, reach),
+        goes_on_m: Some(far),
+    })
+}
+
+impl Cut {
+    /// A line that says what was left out, when some was.
+    fn told(&self) -> Option<String> {
+        let far = self.goes_on_m?;
+        Some(format!(
+            "the shape goes on to {far:.0} m past the footprint: the part over {REACH_M:.0} m past \
+             it is left out of the numbers and the picture\n"
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::thread;
+
+    use super::*;
+
+    #[test]
+    fn a_thing_is_made_once_and_a_failure_is_made_again() {
+        let kept: Kept<&str, usize> = Kept::default();
+        assert_eq!(kept.get("a", || Err("no")), Err("no"));
+        let made = AtomicUsize::new(0);
+        thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| {
+                    kept.get("a", || Ok::<_, ()>(made.fetch_add(1, Ordering::Relaxed)))
+                        .unwrap()
+                });
+            }
+        });
+        assert_eq!(made.into_inner(), 1);
+        assert_eq!(kept.get("b", || Ok::<_, ()>(7)), Ok(Arc::new(7)));
+    }
+}

@@ -61,6 +61,43 @@ pub fn read_mesh(bytes: &[u8]) -> Result<Vec<Triangle>, MeshFault> {
     triangles.iter().enumerate().map(read).collect()
 }
 
+/// The part of the triangles over the ground from (x0, y0) to (x1, y1): the far part of a model would
+/// make a cloud's grid larger than the memory there is.
+pub fn cut_to(triangles: &[Triangle], [x0, y0, x1, y1]: [f64; 4]) -> Vec<Triangle> {
+    // each side as the axis across it, where it stands, and the way that is within
+    let sides = [(0, x0, 1.0), (1, y0, 1.0), (0, x1, -1.0), (1, y1, -1.0)];
+    let mut kept = Vec::with_capacity(triangles.len());
+    for triangle in triangles {
+        let mut corners = triangle.to_vec();
+        for (axis, at, way) in sides {
+            corners = within_side(&corners, axis, at, way);
+        }
+        let fan = (2..corners.len()).map(|k| [corners[0], corners[k - 1], corners[k]]);
+        kept.extend(fan);
+    }
+    kept
+}
+
+/// A convex outline's part on one side of an upright plane (Sutherland and Hodgman).
+fn within_side(corners: &[[f64; 3]], axis: usize, at: f64, way: f64) -> Vec<[f64; 3]> {
+    let depth = |corner: &[f64; 3]| (corner[axis] - at) * way;
+    let mut kept = Vec::with_capacity(corners.len() + 1);
+    for (k, b) in corners.iter().enumerate() {
+        let a = &corners[(k + corners.len() - 1) % corners.len()];
+        let (from, to) = (depth(a), depth(b));
+        if (from < 0.0) != (to < 0.0) {
+            let share = from / (from - to);
+            let mut crossing = [0, 1, 2].map(|k| a[k] + share * (b[k] - a[k]));
+            crossing[axis] = at;
+            kept.push(crossing);
+        }
+        if to >= 0.0 {
+            kept.push(*b);
+        }
+    }
+    kept
+}
+
 /// Keeps a cut off the levels a shape is drawn at.
 pub const SECTION_NUDGE_M: f64 = 0.00137;
 
@@ -159,4 +196,35 @@ pub(crate) fn shadow(corners: &[[[f64; 2]; 3]]) -> Ground {
         .copied()
         .collect();
     Ground::under(&with_size).closed(0.02)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mesh_is_cut_at_the_sides_and_keeps_its_way_round() {
+        // a square of two triangles, 10 m on a side, that rises 1 m a metre along x
+        let square = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
+        let at = |k: usize| [square[k][0], square[k][1], square[k][0]];
+        let mesh = [[at(0), at(1), at(2)], [at(0), at(2), at(3)]];
+        let twice =
+            |[a, b, c]: &Triangle| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        let area = |mesh: &[Triangle]| mesh.iter().map(twice).sum::<f64>() / 2.0;
+        let cut = cut_to(&mesh, [2.0, -5.0, 6.0, 7.0]);
+        assert!((area(&cut) - 28.0).abs() < 1e-9);
+        assert!(cut.iter().all(|triangle| twice(triangle) >= 0.0));
+        for corner in cut.iter().flatten() {
+            assert!((2.0..=6.0).contains(&corner[0]) && (0.0..=7.0).contains(&corner[1]));
+            assert!((corner[2] - corner[0]).abs() < 1e-9);
+        }
+        // one within is as it was, and one outside is gone
+        assert_eq!(cut_to(&mesh, [-1.0, -1.0, 11.0, 11.0]), mesh);
+        assert!(cut_to(&mesh, [20.0, 0.0, 30.0, 10.0]).is_empty());
+        // a corner a thousand kilometres off
+        let far = [[0.0, 0.0, 0.0], [1e6, 0.0, 0.0], [0.0, 1.0, 0.0]];
+        let near = cut_to(&[far], [-30.0, -30.0, 30.0, 30.0]);
+        assert!(near.iter().flatten().all(|corner| corner[0] <= 30.0));
+        assert!((area(&near) - 30.0).abs() < 0.01);
+    }
 }

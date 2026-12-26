@@ -5,27 +5,17 @@ use std::ffi::OsString;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Duration;
 
+use assay::words::{Command, USAGE, Words, parse};
 use assay::{
-    Error, Home, Request, Result, ServerOptions, Version, WorkerLimits, ask, find_node, serve,
-    status, stop, version_of,
+    Error, Home, Request, Result, ServerOptions, Version, WorkerLimits, ask, find_node, score_each,
+    serve, status, stop, version_of,
 };
 use serde_json::json;
+use sfh_evidence::{PhotoWeb, Web};
 
-const USAGE: &str = "\
-usage: scripts/assay <command>
-
-  check <name>  holds pipeline/towers/<name>.json to the rules; exit 1 on a fault
-  start         starts the server of this worktree's tools, unless it runs
-  status        a line for each server that runs: version, pid, memory with its workers, jobs that
-                run and wait, the longest wait, the points kept in memory, minutes idle
-  stop          ends the server of this worktree's tools
-
-At most 6 jobs run at once on the machine, whatever server they ask; the others wait in line.
-SFH_ASSAY_JOBS changes the 6 for a server that it starts. A server ends by itself after 15 minutes
-with no request.
-";
 const IDLE_SECONDS: u64 = 15 * 60;
 const CLIENT_WAIT_SECONDS: u64 = 30;
 const SAY_AFTER_SECONDS: u64 = 5;
@@ -66,9 +56,7 @@ fn run_client(words: &[OsString]) -> Result<i32> {
             worktree: worktree.clone(),
             cwd: env::current_dir().map_err(Error::new)?,
             words: words.clone(),
-            // These do the same however often. A command that writes leaves this out: the server
-            // may have died after its work.
-            may_repeat: matches!(words.first().map(String::as_str), Some("start" | "check")),
+            may_repeat: false,
         })
     };
     match words.first().map(String::as_str) {
@@ -81,11 +69,26 @@ fn run_client(words: &[OsString]) -> Result<i32> {
             let own = version()?;
             stop(&home, &own, &request(own.0.clone())?)
         }
-        Some("start" | "check") => {
-            let own = version()?;
-            ask(&home, &own, &request(own.0.clone())?)
-        }
-        _ => Err(Error::new(USAGE)),
+        _ => match parse(&words).map_err(Error::new)? {
+            Words::Help(text) => {
+                // whoever reads it may have gone
+                let _ = write!(io::stdout(), "{text}");
+                Ok(0)
+            }
+            Words::Asked(asked) => {
+                let own = version()?;
+                let request = Request {
+                    may_repeat: asked.command.may_repeat(),
+                    ..request(own.0.clone())?
+                };
+                match &asked.command {
+                    Command::Score(score) if score.is_of_several() => {
+                        score_each(&home, &own, &request, score)
+                    }
+                    _ => ask(&home, &own, &request),
+                }
+            }
+        },
     }
 }
 
@@ -133,13 +136,16 @@ fn run_server(words: &[OsString]) -> Result<()> {
     serve(ServerOptions {
         worker: module(node, &code, "worker.ts", &options, Some(WORKER_HEAP)),
         city: module(node, &code, "city.ts", &options, None),
-        home,
         version,
         idle: Duration::from_secs(idle),
         client_wait: Duration::from_secs(client_wait),
         say_after: Duration::from_secs(SAY_AFTER_SECONDS),
         limits: WorkerLimits::default(),
         jobs,
+        survey: home.cache().join("ept"),
+        survey_fetch: Arc::new(Web),
+        photo_fetch: Arc::new(PhotoWeb),
+        home,
     })
 }
 

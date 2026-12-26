@@ -9,8 +9,8 @@ use scenes::{
     BOX, Solid, grown, points_on, shaken, site, surveyed, triangles, uniform, with_strays,
 };
 use sfh_measure::{
-    Cloud, Errors, Measured, Points, Support, Triangle, WallsAndRoofs, differences, past_support,
-    plan_outline, score_report, try_report,
+    Cloud, Errors, Measured, Points, Support, Triangle, Tried, WallsAndRoofs, differences,
+    past_support, plan_outline, score_report, try_report,
 };
 
 /// How far a pinned number may be from the Python's.
@@ -106,7 +106,7 @@ fn nothing_to_measure_gives_no_error_and_no_panic() {
     for cloud in [&empty, &cloud] {
         let (text, _) = score_report(cloud, &cloud.points, &site(&[]), &[], Some(&[]));
         assert!(!text.contains("NaN") && !text.contains("inf"), "{text}");
-        let (text, _) = try_report(cloud, &[]);
+        let text = try_report(cloud, &[]).text;
         assert!(!text.contains("NaN"), "{text}");
     }
 }
@@ -534,9 +534,9 @@ fn the_model_is_looked_into_when_there_is_one() {
     let (site, model) = (site(&[]), triangles(BOX));
     let cloud = Cloud::of(points.clone(), &site, &[]);
     let (text, _) = score_report(&cloud, &points, &site, &model, Some(&model));
-    assert!(text.contains("Where the model differs") && !text.contains("towers new"));
+    assert!(text.contains("Where the model differs") && !text.contains("run new"));
     let (text, _) = score_report(&cloud, &points, &site, &model, None);
-    assert!(!text.contains("Where") && text.contains("towers new"));
+    assert!(!text.contains("Where") && text.contains("run new"));
 }
 
 #[test]
@@ -599,7 +599,11 @@ fn what_a_model_misses_and_adds_is_told_by_its_volume() {
 #[test]
 fn a_try_is_told_in_a_few_lines() {
     let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
-    let (text, found) = try_report(&cloud, &triangles(grown(BOX, 0.5)));
+    let Tried {
+        text,
+        differences: found,
+        ..
+    } = try_report(&cloud, &triangles(grown(BOX, 0.5)));
     let lines: Vec<&str> = text.lines().collect();
     assert!(lines[0].starts_with("wall 0.50 m (median 0.50), roof 0.0"));
     let count = points_on(BOX).len();
@@ -612,9 +616,37 @@ fn a_try_is_told_in_a_few_lines() {
     assert_eq!(found.len(), lines.len() - 2);
 
     let roof = Cloud::of(surveyed(roof_only()), &site(&[]), &[]);
-    let (text, _) = try_report(&roof, &triangles(BOX));
+    let text = try_report(&roof, &triangles(BOX)).text;
     assert!(text.starts_with("wall no points, roof 0.00 m"), "{text}");
     assert!(text.contains("+x none, -x none, +y none, -y none"));
+    // a wall that nothing was found by is not a right one
+    assert!(
+        text.lines()
+            .nth(2)
+            .unwrap()
+            .ends_with("not that it is right")
+    );
+}
+
+#[test]
+fn a_model_on_a_neighbours_ground_is_told_as_no_point_there_counts() {
+    let beside = site(&[[10.0, -10.0, 20.0, 10.0]]);
+    let tried = |east: f64| {
+        let mut model = BOX;
+        model[3] = east;
+        let model = triangles(model);
+        let outline = plan_outline(&model);
+        let cloud = Cloud::of(surveyed(points_on(BOX)), &beside, &[outline]);
+        try_report(&cloud, &model).text
+    };
+    let text = tried(BOX[3] + 3.0);
+    let told = text.lines().find(|line| line.starts_with("ON A NEIGHBOUR"));
+    let told = told.unwrap_or_else(|| panic!("{text}"));
+    assert!(told.contains("model top 50.0; x 10."), "{told}");
+    assert!(told.ends_with("draw the model back from there"), "{told}");
+    assert!(!tried(BOX[3]).contains("ON A NEIGHBOUR"));
+    // a wall a little over the line is none
+    assert!(!tried(BOX[3] + 0.5).contains("ON A NEIGHBOUR"));
 }
 
 #[test]
@@ -630,7 +662,11 @@ fn a_try_names_four_of_each_kind_and_counts_the_rest() {
             55.0 + f64::from(k),
         ));
     }
-    let (text, found) = try_report(&cloud, &model);
+    let Tried {
+        text,
+        differences: found,
+        ..
+    } = try_report(&cloud, &model);
     assert_eq!(found.len(), 6, "{text}");
     assert!(found.iter().all(|d| !d.missing));
     let lines: Vec<&str> = text.lines().collect();

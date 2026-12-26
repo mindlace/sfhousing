@@ -9,9 +9,8 @@
 // once and holds each answer to the golden's lines and exit code instead of the growth, the
 // boundary's notes left out, which the golden is older than; exit 1 on a difference.
 //
-// `overhead` starts this worktree's server, unless it runs, and times `scripts/assay` from spawn to
-// exit: `status`, and `start`, which goes the way of a command with work and has none. Exit 1 when a
-// median is 50 ms or more.
+// `overhead` starts this worktree's server, unless it runs, and times `scripts/assay status` from
+// spawn to exit: a call with no work. Exit 1 when the median is 50 ms or more.
 //
 // Exit 2 when it is asked wrongly.
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -210,23 +209,21 @@ function assay(word: string): string {
 /** What a call costs besides its work; whether each median is under `MOST_CALL_MS`. */
 function measureOverhead(calls: number): boolean {
   const ran = assay('status').includes("(this worktree's)");
-  console.log(assay('start').trim());
-  let ok = true;
+  if (!ran) assay('list'); // `status` starts no server
+  let ok: boolean;
   try {
-    for (const word of ['status', 'start']) {
-      const took = Array.from({ length: calls }, () => {
-        const started = performance.now();
-        assay(word);
-        return performance.now() - started;
-      }).sort((a, b) => a - b);
-      const at = (share: number) => took[Math.ceil(share * calls) - 1];
-      console.log(
-        `${calls} calls of ${word}: median ${at(0.5).toFixed(1)} ms, ` +
-          `95th percentile ${at(0.95).toFixed(1)} ms, longest ${at(1).toFixed(1)} ms, ` +
-          `load ${loadavg()[0].toFixed(1)}`
-      );
-      ok &&= at(0.5) < MOST_CALL_MS;
-    }
+    const took = Array.from({ length: calls }, () => {
+      const started = performance.now();
+      assay('status');
+      return performance.now() - started;
+    }).sort((a, b) => a - b);
+    const at = (share: number) => took[Math.ceil(share * calls) - 1];
+    console.log(
+      `${calls} calls of status: median ${at(0.5).toFixed(1)} ms, ` +
+        `95th percentile ${at(0.95).toFixed(1)} ms, longest ${at(1).toFixed(1)} ms, ` +
+        `load ${loadavg()[0].toFixed(1)}`
+    );
+    ok = at(0.5) < MOST_CALL_MS;
   } finally {
     if (!ran) assay('stop');
   }

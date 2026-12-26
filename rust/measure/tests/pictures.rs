@@ -7,8 +7,8 @@ use std::ops::Range;
 
 use scenes::{BOX, ground, points_on, site, surveyed, triangles};
 use sfh_measure::{
-    BOUNDARY_COLOUR, Cloud, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, Site, Triangle, differences,
-    picture_heights, roof, round_the_building, sheet, sides, slices,
+    BOUNDARY_COLOUR, Cloud, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, SideOffsets, Site, Triangle,
+    WallsAndRoofs, differences, picture_heights, roof, round_the_building, sheet, sides, slices,
 };
 
 fn cloud(site: &Site) -> Cloud {
@@ -25,6 +25,12 @@ fn scene<'a>(site: &'a Site, cloud: &'a Cloud, model: &'a [Triangle]) -> Scene<'
     }
 }
 
+/// How the points stand off the model's walls.
+fn offsets(scene: &Scene) -> Option<SideOffsets> {
+    let (_, model) = scene.shapes.last()?;
+    Some(WallsAndRoofs::of(scene.cloud).side_offsets(model))
+}
+
 /// Every picture there is, by its name.
 fn all(scene: &Scene) -> Vec<(&'static str, Picture)> {
     let found = match scene.shapes.last() {
@@ -37,7 +43,7 @@ fn all(scene: &Scene) -> Vec<(&'static str, Picture)> {
         ("roof", roof(scene, None)),
         ("roof above 20", roof(scene, Some(20.0))),
         ("round", round_the_building(scene)),
-        ("sheet", sheet(scene, &found)),
+        ("sheet", sheet(scene, &found, offsets(scene).as_ref())),
     ]
 }
 
@@ -78,7 +84,7 @@ fn every_picture_is_small_enough_and_the_same_each_time() {
         );
         assert!(picture == again, "{name}");
     }
-    let sheet = sheet(&scene, &[]);
+    let sheet = sheet(&scene, &[], None);
     assert_eq!((sheet.width, sheet.height), (1560, 1560));
 }
 
@@ -148,7 +154,7 @@ fn a_roof_too_low_is_red_on_the_roof_and_the_sheet() {
     assert_eq!(on_roof(&right), 0.0);
     // and on the sheet, wherever its maps stand
     let on_sheet = |model: &[Triangle]| {
-        let picture = sheet(&scene(&site, &cloud, model), &[]);
+        let picture = sheet(&scene(&site, &cloud, model), &[], None);
         red(&picture, 0..picture.width, 0..picture.height)
     };
     let (low, right) = (on_sheet(&low), on_sheet(&right));

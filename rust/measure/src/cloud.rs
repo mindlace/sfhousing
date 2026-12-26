@@ -37,6 +37,8 @@ const TOP_SHARE: f64 = 99.8;
 pub struct Cloud {
     /// None of them noise.
     pub points: Arc<Points>,
+    /// Whether `points` are a copy, made without the noise of those it was given.
+    has_own_points: bool,
     pub grid: Grid,
     /// The ground that is the building's: the footprint and the outlines grown by
     /// `OUTLINE_REACH_M`, less the neighbours' ground outside the footprint.
@@ -64,7 +66,8 @@ impl Cloud {
     /// The points less those the survey calls noise. `outlines` are the plans of the models that
     /// are measured on them.
     pub fn of(points: Arc<Points>, site: &Site, outlines: &[Ground]) -> Cloud {
-        let points = if points.noise.contains(&true) {
+        let has_own_points = points.noise.contains(&true);
+        let points = if has_own_points {
             Arc::new(points.without_noise())
         } else {
             points
@@ -123,6 +126,7 @@ impl Cloud {
         let top = percentile(tops.map(|(z, _)| *z).collect(), TOP_SHARE).unwrap_or(0.0);
         Cloud {
             points,
+            has_own_points,
             grid,
             reach,
             mask,
@@ -198,8 +202,23 @@ impl Cloud {
         cut as f64 / round as f64
     }
 
+    /// What it takes in memory besides the points it was given.
+    pub fn bytes(&self) -> usize {
+        let points = if self.has_own_points {
+            self.points.bytes()
+        } else {
+            0
+        };
+        let ground: usize = self.reach.rings().iter().map(|ring| 16 * ring.len()).sum();
+        let by_cell = size_of_val(self.heights.as_slice())
+            + self.mask.cells.len()
+            + self.neighbours.cells.len();
+        let by_point = [&self.inside, &self.on_neighbours, &self.kept, &self.on_wall];
+        points + ground + by_cell + by_point.map(Vec::len).iter().sum::<usize>()
+    }
+
     /// Whether the survey has a point of the building.
-    pub(crate) fn has_points(&self) -> bool {
+    pub fn has_points(&self) -> bool {
         (0..self.points.xyz.len()).any(|i| self.counted(i))
     }
 }

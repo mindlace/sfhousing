@@ -302,3 +302,24 @@ fn an_outline_has_the_corners_the_python_leaves() {
         assert_eq!(ours.rings(), case.rings, "mask {k}");
     }
 }
+
+#[test]
+fn a_cloud_counts_the_points_it_shares_with_no_one() {
+    let points = surveyed(points_on(BOX));
+    let count = points.xyz.len();
+    let shares = Cloud::of(points.clone(), &site(&[]), &[]);
+    assert!(Arc::ptr_eq(&shares.points, &points));
+    let cells = shares.grid.columns * shares.grid.rows;
+    let least = 4 * count + 10 * cells;
+    let taken = shares.bytes();
+    assert!(
+        (least..least + 10_000).contains(&taken),
+        "{taken} of {least}"
+    );
+    // the noise is left out of a copy, which is the cloud's alone
+    let mut with_noise = Points::clone(&points);
+    with_noise.xyz.push([0.0, 0.0, 90.0]);
+    with_noise.noise.push(true);
+    let own = Cloud::of(Arc::new(with_noise), &site(&[]), &[]);
+    assert_eq!(own.bytes(), taken + points.bytes());
+}

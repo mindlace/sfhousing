@@ -228,7 +228,7 @@ impl Files {
 
 /// Writes beside the name and renames, so that the name never has part of a file. Other programs
 /// download into the same cache, hence the process in the temporary name.
-fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     static WRITTEN: AtomicU64 = AtomicU64::new(0);
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;

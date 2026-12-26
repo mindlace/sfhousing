@@ -14,15 +14,17 @@ use std::time::{Duration, Instant};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::process::{Resource, getrlimit, setrlimit};
 
-use serde::Deserialize;
-use sfh_evidence::EvidenceCache;
+use sfh_evidence::{EvidenceCache, Fetch};
+use sfh_measure::Points;
 
+use crate::commands::words::{Words, parse};
+use crate::commands::{self, Answer, Job, Kept, Stop, Tools};
 use crate::log::log;
 use crate::process::taken;
 use crate::until::Until;
 use crate::{
-    Ask, City, Error, Home, Line, Reply, Request, Result, Slots, Version, WorkerError,
-    WorkerLimits, Workers, read_frame, write_frame,
+    City, Error, Home, Line, Reply, Request, Result, Slots, Version, WorkerLimits, Workers,
+    read_frame, write_frame,
 };
 
 /// The line on standard output once the server listens. Nothing else is written there.
@@ -31,13 +33,11 @@ pub(crate) const SAYS_READY: &str = "ready";
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 /// Enough for 200 clients at once with their files, where a shell allows 256.
 const OPEN_FILES: u64 = 4096;
-/// The evidence kept in memory: some 75 buildings' points.
+/// The evidence kept in memory: some 60 buildings' points, with a cloud or two of each.
 const EVIDENCE_BYTES: usize = 1_000_000_000;
 /// How long the process that makes the city's tables may take. It takes 40 s alone and 59 s beside 14
 /// busy processes, and may first wait as long for another that makes the same.
 const CITY_LIMIT: Duration = Duration::from_secs(600);
-/// Where a worktree has its shape files.
-const TOWERS_DIR: &str = "pipeline/towers";
 
 pub struct ServerOptions {
     pub home: Home,
@@ -56,6 +56,11 @@ pub struct ServerOptions {
     pub limits: WorkerLimits,
     /// The most jobs at once on the machine.
     pub jobs: usize,
+    /// The folder of the LiDAR survey's files, and where one that it lacks comes from.
+    pub survey: PathBuf,
+    pub survey_fetch: Arc<dyn Fetch>,
+    /// Where the City's photos come from.
+    pub photo_fetch: Arc<dyn Fetch>,
 }
 
 struct State {
@@ -71,11 +76,7 @@ struct State {
 
 struct Server {
     options: ServerOptions,
-    city: City,
-    line: Line,
-    workers: Workers,
-    /// What the jobs read, for all of them.
-    evidence: EvidenceCache,
+    tools: Tools,
     state: Mutex<State>,
     /// A byte here wakes the loop that accepts.
     wake: UnixStream,
@@ -96,15 +97,24 @@ pub fn serve(options: ServerOptions) -> Result<()> {
     let code = dir.join("code");
     let slots = Slots::open(&home.slots(), options.jobs)?;
     let server = Arc::new(Server {
-        city: City::new(
-            options.city.clone(),
-            code.clone(),
-            options.say_after,
-            CITY_LIMIT,
-        ),
-        line: Line::new(slots, options.say_after),
-        workers: Workers::new(options.worker.clone(), code, options.limits.clone()),
-        evidence: EvidenceCache::new(EVIDENCE_BYTES),
+        tools: Tools {
+            city: City::new(
+                options.city.clone(),
+                code.clone(),
+                options.say_after,
+                CITY_LIMIT,
+            ),
+            line: Line::new(slots, options.say_after),
+            workers: Workers::new(options.worker.clone(), code, options.limits.clone()),
+            evidence: EvidenceCache::new(EVIDENCE_BYTES),
+            survey: options.survey.clone(),
+            survey_fetch: options.survey_fetch.clone(),
+            photo_fetch: options.photo_fetch.clone(),
+            ept: Kept::default(),
+            sites: Kept::default(),
+            today: Kept::default(),
+            drafts: Kept::default(),
+        },
         options,
         wake,
         state: Mutex::new(State {
@@ -145,7 +155,7 @@ pub fn serve(options: ServerOptions) -> Result<()> {
         wait(&woken, accepts.then_some(&socket.listener), timeout);
     }
     // a thread may still hold `server`, whose end would come with the process's
-    server.workers.end_idle();
+    server.tools.workers.end_idle();
     log(format!("{version} ends, pid {}", process::id()));
     Ok(())
 }
@@ -319,75 +329,35 @@ impl Server {
         match words[..] {
             ["status"] => Some(done(self.status_line())),
             ["stop"] => Some(done(format!("{version} ends, pid {}\n", process::id()))),
-            ["start"] => {
+            _ => {
                 let _use = Use::begin(self);
-                Some(done(format!("{version} runs, pid {}\n", process::id())))
+                self.work(request, client)
             }
-            ["check", name] => {
-                let _use = Use::begin(self);
-                self.check(request, name, client)
-            }
-            _ => Some(refusal(format!("unknown command: {}", words.join(" ")))),
         }
     }
 
-    /// Holds the worktree's shape file of that name to the rules.
-    fn check(&self, request: &Request, name: &str, client: &Client) -> Option<Reply> {
-        #[derive(Deserialize)]
-        struct Checked {
-            ok: bool,
-            lines: Vec<String>,
-        }
-        // Joined to the folder, one with a slash would lead out of it.
-        if name.is_empty() || name.starts_with('.') || name.contains('/') {
-            return Some(refusal(format!("\"{name}\" is no shape file's name")));
-        }
-        let towers_dir = request.worktree.join(TOWERS_DIR);
-        let name = format!("{name}.json");
-        let file = towers_dir.join(&name);
-        let text = match fs::read_to_string(&file) {
-            Ok(text) => text,
-            Err(why) => return Some(refusal(format!("{}: {why}", file.display()))),
+    /// Runs an agent's command. Once its work has begun it is done, whether the client is there or
+    /// not.
+    fn work(&self, request: &Request, client: &Client) -> Option<Reply> {
+        let asked = match parse(&request.words) {
+            Ok(Words::Asked(asked)) => asked,
+            Ok(Words::Help(text)) => return Some(done(text.to_owned())),
+            Err(why) => return Some(refusal(why)),
         };
-        let ask = Ask::Check {
-            towers_dir,
-            name,
-            text,
+        let job = Job {
+            tools: &self.tools,
+            request,
+            asked: &asked,
+            gone: &|| client.is_gone(),
+            say: &|reply| client.say(&reply),
         };
-        self.with_turn(1, client, || {
-            let (Checked { ok, lines }, _) = self.workers.ask(&ask)?;
-            let mut reply = lines.join("\n");
-            reply.push('\n');
-            Ok(Reply::Done {
-                code: if ok { 0 } else { 1 },
-                out: reply,
-                err: String::new(),
-            })
-        })
-    }
-
-    /// Does the work once the city is there and `weight` slots are the job's. None when the client
-    /// left before; once it is begun, the work is done whether the client is there or not.
-    fn with_turn(
-        &self,
-        weight: usize,
-        client: &Client,
-        work: impl FnOnce() -> std::result::Result<Reply, WorkerError>,
-    ) -> Option<Reply> {
-        let gone = || client.is_gone();
-        let mut say = |reply| client.say(&reply);
-        if let Err(why) = self.city.wait(&gone, &mut say)? {
-            return Some(self.failure(why));
-        }
-        let _turn = self.line.wait(weight, &gone, &mut say)?;
-        Some(work().unwrap_or_else(|why| match why {
-            WorkerError::Refused { message, code } => Reply::Done {
-                code,
-                out: String::new(),
-                err: format!("{message}\n"),
-            },
-            why => self.failure(why),
-        }))
+        let (code, out, err) = match commands::run(&job) {
+            Ok(Answer { code, out, err }) => (code, out, err),
+            Err(Stop::Gone) => return None,
+            Err(Stop::Refused { why, code }) => (code, String::new(), format!("{why}\n")),
+            Err(Stop::Failed(why)) => return Some(self.failure(why)),
+        };
+        Some(Reply::Done { code, out, err })
     }
 
     /// A failure of the server's own, which its log may tell more of.
@@ -397,7 +367,7 @@ impl Server {
     }
 
     fn status_line(&self) -> String {
-        let mut pids = self.workers.pids();
+        let mut pids = self.tools.workers.pids();
         let workers = match pids.len() {
             1 => "1 worker".to_owned(),
             count => format!("{count} workers"),
@@ -407,8 +377,9 @@ impl Server {
             let bytes: u64 = all.iter().map(|one| one.bytes).sum();
             (bytes / 1_000_000).to_string()
         });
-        let line = self.line.counts();
-        let (kept, kept_bytes) = self.evidence.held();
+        let line = self.tools.line.counts();
+        let kept = self.tools.evidence.count_of::<Points>();
+        let (_, kept_bytes) = self.tools.evidence.held();
         let state = self.state();
         let idle = if state.in_use > 0 {
             Duration::ZERO
@@ -417,7 +388,7 @@ impl Server {
         };
         format!(
             "{}  pid {}  {memory} MB with {workers}  {} running  {} waiting  \
-             longest wait {} s  {kept} buildings' points, {} MB  idle {} min\n",
+             longest wait {} s  {kept} buildings' evidence, {} MB  idle {} min\n",
             self.options.version,
             process::id(),
             line.running,

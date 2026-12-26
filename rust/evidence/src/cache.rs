@@ -4,14 +4,14 @@ use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
-use sfh_measure::{Frame, Points};
+use sfh_measure::{Cloud, Frame, Ground, Points};
 
 use crate::Result;
 
 /// A kind of thing that `EvidenceCache` keeps.
 pub trait Evidence: Send + Sync + 'static {
     /// What tells one of this kind from another.
-    type Key: PartialEq + Send + 'static;
+    type Key: Clone + PartialEq + Send + 'static;
 
     /// What it takes in memory.
     fn bytes(&self) -> usize;
@@ -42,6 +42,38 @@ impl Evidence for Points {
 
     fn bytes(&self) -> usize {
         Points::bytes(self)
+    }
+}
+
+/// Which cloud: of which points, made with which outlines of a model.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CloudKey {
+    pub points: PointsKey,
+    /// Each ring's length, then its corners as the bits of their numbers.
+    outlines: Vec<u64>,
+}
+
+impl CloudKey {
+    pub fn new(points: &PointsKey, outlines: &[Ground]) -> CloudKey {
+        let mut told = Vec::new();
+        for ground in outlines {
+            for ring in ground.rings() {
+                told.push(ring.len() as u64);
+                told.extend(ring.as_flattened().iter().map(|along| along.to_bits()));
+            }
+        }
+        CloudKey {
+            points: points.clone(),
+            outlines: told,
+        }
+    }
+}
+
+impl Evidence for Cloud {
+    type Key = CloudKey;
+
+    fn bytes(&self) -> usize {
+        Cloud::bytes(self)
     }
 }
 
@@ -79,14 +111,14 @@ impl EvidenceCache {
         key: E::Key,
         make: impl FnOnce() -> Result<E>,
     ) -> Result<Arc<E>> {
-        let making = self.making::<E>(key);
+        let making = self.making::<E>(key.clone());
         let made = making.get_or_init(|| {
             let made = catch_unwind(AssertUnwindSafe(make)).unwrap_or_else(|panic| {
-                self.settle(&making, None);
+                self.settle(&key, &making, None);
                 resume_unwind(panic)
             });
             let made = made.map(Arc::new);
-            self.settle(&making, made.as_ref().ok().map(|made| made.bytes()));
+            self.settle(&key, &making, made.as_ref().ok().map(|made| made.bytes()));
             made
         });
         made.clone()
@@ -97,6 +129,13 @@ impl EvidenceCache {
         let entries = self.entries();
         let bytes = entries.iter().filter_map(|entry| entry.bytes);
         (bytes.clone().count(), bytes.sum())
+    }
+
+    /// How many things of one kind are kept.
+    pub fn count_of<E: Evidence>(&self) -> usize {
+        let entries = self.entries();
+        let of_kind = |entry: &&Entry| entry.bytes.is_some() && entry.making.is::<Making<E>>();
+        entries.iter().filter(of_kind).count()
     }
 
     /// The entry of the key, there already or new, now the last one asked for.
@@ -122,13 +161,23 @@ impl EvidenceCache {
 
     /// Counts what was made and makes room for it; there is nothing to keep without
     /// bytes, nor of one that is over the limit alone.
-    fn settle<E: Evidence>(&self, making: &Arc<Making<E>>, bytes: Option<usize>) {
+    fn settle<E: Evidence>(&self, key: &E::Key, making: &Arc<Making<E>>, bytes: Option<usize>) {
         let mut entries = self.entries();
         let own =
             |entry: &Entry| std::ptr::addr_eq(Arc::as_ptr(&entry.making), Arc::as_ptr(making));
-        let Some(at) = entries.iter().position(own) else {
-            return;
-        };
+        let at = entries.iter().position(own).unwrap_or_else(|| {
+            // One that waited for a maker that panicked made it: the entry went with the panic.
+            // Whoever came since may have begun another, and the last one made is kept.
+            entries.retain(|entry| {
+                !entry.making.is::<Making<E>>() || entry.key.downcast_ref() != Some(key)
+            });
+            entries.push(Entry {
+                key: Box::new(key.clone()),
+                making: making.clone(),
+                bytes: None,
+            });
+            entries.len() - 1
+        });
         if bytes.is_none_or(|bytes| bytes > self.limit_bytes) {
             entries.remove(at);
             return;
@@ -156,6 +205,8 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::mpsc::channel;
     use std::thread;
+
+    use sfh_measure::Site;
 
     use super::*;
     use crate::Error;
@@ -270,6 +321,54 @@ mod tests {
         assert!(cache.entries().is_empty(), "nothing is left of it");
         cache.get(key("a"), || Ok(points(3))).unwrap();
         assert_eq!(cache.held(), (1, 75));
+    }
+
+    #[test]
+    fn what_a_waiter_makes_after_a_panic_is_kept() {
+        let cache = EvidenceCache::new(1_000_000);
+        // what one that waits for the first maker has in hand
+        let making = cache.making::<Points>(key("a"));
+        let panics = || cache.get::<Points>(key("a"), || panic!("in a test"));
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(panics)).is_err());
+        let made = Arc::new(points(3));
+        making.get_or_init(|| Ok(made.clone())).as_ref().unwrap();
+        cache.settle::<Points>(&key("a"), &making, Some(75));
+        assert_eq!(cache.held(), (1, 75));
+        let given = cache.get(key("a"), || panic!("it is kept")).unwrap();
+        assert!(Arc::ptr_eq(&given, &made));
+    }
+
+    #[test]
+    fn a_cloud_is_kept_by_its_points_and_the_models_outline() {
+        let cache = EvidenceCache::new(1_000_000_000);
+        let square = |side: f64| {
+            Ground::from_rings(&[vec![[0.0, 0.0], [side, 0.0], [side, side], [0.0, side]]])
+        };
+        let site = Site {
+            bid: "a".into(),
+            footprint: square(5.0),
+            neighbours: vec![],
+            lots: square(5.0),
+        };
+        let made = AtomicUsize::new(0);
+        let get = |outlines: &[Ground]| {
+            let make = || {
+                made.fetch_add(1, Ordering::Relaxed);
+                Ok(Cloud::of(Arc::new(points(10)), &site, outlines))
+            };
+            cache.get(CloudKey::new(&key("a"), outlines), make).unwrap()
+        };
+        let first = get(&[square(6.0)]);
+        assert!(Arc::ptr_eq(&first, &get(&[square(6.0)])));
+        get(&[square(7.0)]);
+        get(&[]);
+        assert_eq!(made.into_inner(), 3);
+        cache.get(key("a"), || Ok(points(10))).unwrap();
+        assert_eq!(
+            (cache.count_of::<Points>(), cache.count_of::<Cloud>()),
+            (1, 3)
+        );
+        assert!(cache.held().1 > first.bytes());
     }
 
     #[test]
