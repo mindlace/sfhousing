@@ -1,5 +1,5 @@
 // The assayer's Node worker on the mini fixture: the process and its frames, then each ask.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
@@ -14,7 +14,7 @@ import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GRID_SIZE } from '../../src/lib/data/mesh-grid';
-import { startWorker, type Worker } from '../../scripts/assay-load';
+import { startWorker, workerArgs, type Worker } from '../../scripts/assay-load';
 import { answer, type Ask, type Checked, type WorkerOptions } from '../assayer/asks';
 import { replacements } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
@@ -55,10 +55,12 @@ const options: WorkerOptions = {
   repoRoot: process.cwd()
 };
 const workers: Worker[] = [];
+/** Processes that a test's failure would leave. */
+const left: number[] = [];
 /** A worker on the mini fixture; `setup` is a module's text it runs first. */
-function start(setup?: string): Worker {
+function start(setup?: string, more: Partial<WorkerOptions> = {}): Worker {
   const nodeArgs = setup ? ['--import', `data:text/javascript,${encodeURIComponent(setup)}`] : [];
-  const worker = startWorker(options, { nodeArgs });
+  const worker = startWorker({ ...options, ...more }, { nodeArgs });
   workers.push(worker);
   return worker;
 }
@@ -81,7 +83,8 @@ beforeAll(async () => {
 });
 afterAll(() => {
   db.close();
-  for (const { child } of workers) child.kill();
+  for (const { child } of workers) child.kill('SIGKILL');
+  for (const pid of left) process.kill(pid, 'SIGKILL');
   for (const dir of folders) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -188,6 +191,53 @@ describe('the process', () => {
 
   it('ends when its input ends', async () => {
     expect(await start().end()).toBe(0);
+  });
+
+  it('ends in the middle of an ask when its server is killed', async () => {
+    // the worker says when its loop begins, and holds the server's standard error until it ends
+    const setup = inFind(`fs.writeSync(2, 'loops ' + process.pid + '\\n'); for (;;);`);
+    const nodeArgs = ['--import', `data:text/javascript,${encodeURIComponent(setup)}`];
+    const asked = new PassThrough();
+    await writeFrame(asked, {
+      id: 1,
+      ask: { kind: 'find', towersDir: folder(), building: 'b14' }
+    });
+    const server = spawn(
+      process.execPath,
+      [
+        '-e',
+        `const [frame, ...args] = process.argv.slice(1);
+        const { spawn } = require('node:child_process');
+        const stdio = ['pipe', 'ignore', 'inherit'];
+        spawn(process.execPath, args, { stdio }).stdin.write(Buffer.from(frame, 'base64'));`,
+        '--',
+        (asked.read() as Buffer).toString('base64'),
+        ...workerArgs(options, nodeArgs)
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe'] }
+    );
+    const ended = new Promise((done) => server.stderr.on('close', done));
+    const looping = await new Promise<number>((done) => {
+      let said = '';
+      server.stderr.setEncoding('utf8').on('data', (text: string) => {
+        const pid = /loops (\d+)\n/.exec((said += text))?.[1];
+        if (pid) done(Number(pid));
+      });
+    });
+    left.push(looping);
+    expect(looping).not.toBe(server.pid);
+    server.kill('SIGKILL');
+    await ended;
+    expect(() => process.kill(looping, 0)).toThrow(/ESRCH/);
+    left.pop();
+  });
+
+  it('ends in the middle of an ask when its server was gone before it began', async () => {
+    const gone = spawnSync(process.execPath, ['-e', '']).pid;
+    const worker = start(inFind(`for (;;);`), { startedBy: gone });
+    worker.ask({ kind: 'find', towersDir: folder(), building: 'b14' }).catch(() => {});
+    await worker.exited;
+    expect(worker.child.signalCode).toBe('SIGKILL');
   });
 
   it('answers after a trap of the mesh library, then ends with 70', async () => {

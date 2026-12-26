@@ -40,6 +40,8 @@ export interface WorkerOptions extends RawFiles {
   /** The folder of the city's tables. */
   cityDir: string;
   repoRoot: string;
+  /** The process that a worker ends with; without it, the one that started the worker. */
+  startedBy?: number;
 }
 
 type AskOf<Kind extends Ask['kind']> = Extract<Ask, { kind: Kind }>;

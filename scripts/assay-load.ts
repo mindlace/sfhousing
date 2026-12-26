@@ -58,8 +58,15 @@ const moduleArgs = (name: string, o: WorkerOptions): string[] => [
   ...['--options', JSON.stringify(o)]
 ];
 
+/** What this Node is given to run the worker. */
+export const workerArgs = (o: WorkerOptions, nodeArgs: readonly string[] = []): string[] => [
+  HEAP,
+  ...nodeArgs,
+  ...moduleArgs('worker.ts', o)
+];
+
 export function startWorker(o: WorkerOptions, { nodeArgs = [] }: { nodeArgs?: string[] } = {}) {
-  const child = spawn(process.execPath, [HEAP, ...nodeArgs, ...moduleArgs('worker.ts', o)], {
+  const child = spawn(process.execPath, workerArgs(o, nodeArgs), {
     cwd: ROOT,
     stdio: 'pipe'
   });

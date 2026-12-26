@@ -125,6 +125,7 @@ fn run_server(words: &[OsString]) -> Result<()> {
         "byName": false,
         "cityDir": home.city(),
         "repoRoot": code,
+        "startedBy": std::process::id(),
     })
     .to_string();
     serve(ServerOptions {

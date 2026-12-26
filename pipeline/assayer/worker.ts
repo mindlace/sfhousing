@@ -8,6 +8,7 @@
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { Worker } from 'node:worker_threads';
 import { openCity } from '../steps/towers-building.js';
 import { answer, type Ask, type WorkerOptions } from './asks.js';
 import { Refused } from './buildings.js';
@@ -15,6 +16,7 @@ import { Refused } from './buildings.js';
 const HEAD_BYTES = 8;
 /** The exit code after a trap of the mesh library, which does not work on after one. */
 const TRAPPED = 70;
+const LOOK_EVERY_MS = 1000;
 
 /** Every frame of the stream in turn; throws when it ends inside one. */
 export async function* readFrames(
@@ -65,10 +67,25 @@ function claimOutput(): Pick<NodeJS.WritableStream, 'write'> {
   return { write };
 }
 
+/**
+ * Kills this process soon after `parent` is gone. An idle worker sees its input end, but one that
+ * loops in an ask sees nothing, so a thread looks: a process whose parent ended gets another one.
+ */
+function endWith(parent: number): void {
+  const look = `
+    const { workerData: parent } = require('node:worker_threads');
+    setInterval(() => {
+      if (process.ppid !== parent) process.kill(process.pid, 'SIGKILL');
+    }, ${LOOK_EVERY_MS});`;
+  // without the arguments of this process, which would load tsx in the thread too
+  new Worker(look, { eval: true, execArgv: [], workerData: parent }).unref();
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { options: { type: 'string' } } });
   if (!values.options) throw new Error('usage: worker.ts --options <json>');
   const o = JSON.parse(values.options) as WorkerOptions;
+  endWith(o.startedBy ?? process.ppid);
   const out = claimOutput();
   const db = await openCity({ ...o, fixture: o.byName, err: console.error }, o.cityDir);
   await db.run("SET memory_limit = '256MB'");
