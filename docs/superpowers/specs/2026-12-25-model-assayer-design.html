@@ -1,0 +1,230 @@
+<article>
+  <header>
+    <h1>The assayer: one Rust server for building modeling</h1>
+    <p>Up to 200 modeling agents share one server that holds the LiDAR and measures their models. Chunk 1 of the building models scope (<code>2026-12-25-building-models-scope-design.html</code>).</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>Twenty modeling agents peg a 15-core, 24 GB machine. Each round of work starts three commands (<code>check</code>, <code>score</code>, <code>look</code>). Each command starts Node, two of them start Python as well, and each loads its own copy of the data.</p>
+    <table id="tbl-today">
+      <caption>What was measured, 24 and 25 December 2026</caption>
+      <thead><tr><th scope="col">Fact</th><th scope="col">Value</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">One round on a simple building</th><td>about 13 CPU seconds; each command holds 0.7 to 1.1 GB</td></tr>
+        <tr><th scope="row">An agent's wait on a tool call</th><td>90 s median</td></tr>
+        <tr><th scope="row">An agent's pause between tool calls</th><td>18 s median, 48 s mean</td></tr>
+        <tr><th scope="row">Agents' own Python runs that day</th><td>about 2,400</td></tr>
+        <tr><th scope="row">Reading 506,000 LiDAR points</th><td>Rust 0.09 s, Python 0.10 s, Node 0.21 s</td></tr>
+        <tr><th scope="row">Height maps and 3D views of 123 models</th><td>Rust 0.58 s, Node 1.13 s</td></tr>
+        <tr><th scope="row"><code>solids</code> in past full runs</th><td>581 to 786 s, one of 1,253 s on a busy machine; up to 8.9 GB</td></tr>
+      </tbody>
+    </table>
+    <p>The score is also a poor judge. It counts trees and freeway decks as building, so 83 sound models lost to the automatic shape and had to be accepted by hand. In a review from shuffled pictures, the hand-made model was the better building in 82 of those 83.</p>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals and limits</h2>
+    <ul>
+      <li>200 agents at once, with half the machine free.</li>
+      <li>No Python and no new Node process in a modeling round.</li>
+      <li>A model is drawn because it is sound and was looked at, not because it won a score.</li>
+      <li>Room for what the scope adds next, without building it now.</li>
+    </ul>
+    <p><strong>Left to later chunks:</strong> the new description and the geometry in Rust (2), requests and faster <code>solids</code> and tiles (3), homes (4), the simulation's buildings (5), developers' images (6), and boxes, ground and decks (7).</p>
+    <p><strong>It has failed if</strong> a model that lost a wall or a wing gets drawn because the tools excused it, or if an agent is ever given an answer from old code.</p>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <table id="tbl-approaches">
+      <caption>What was considered</caption>
+      <thead><tr><th scope="col">Approach</th><th scope="col">For</th><th scope="col">Against</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">One Node process a round</th><td>Least work</td><td>About 24 cores for 200 agents (estimate)</td></tr>
+        <tr><th scope="row">A shared server in Node</th><td>No second language</td><td>One thread of JavaScript a worker; the build gains nothing</td></tr>
+        <tr><th scope="row"><strong>A shared server in Rust (chosen)</strong></th><td>Real threads over one copy of the data; the start of the engine the later chunks need</td><td>Rust to install; the mesh check stays in Node until chunk 2</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-stages">
+    <h2>Two parts, each its own pull request</h2>
+    <ol>
+      <li><strong>A, the server.</strong> Fixes the load. The mesh check still runs the TypeScript code, in Node workers that stay up.</li>
+      <li><strong>B, the review.</strong> The score stops deciding what is drawn.</li>
+    </ol>
+    <figure id="fig-parts">
+      <svg class="diagram" viewBox="0 0 720 230" role="img" aria-labelledby="fig-parts-t">
+        <title id="fig-parts-t">Agents call a small client, which asks one server, which holds the evidence and a few Node workers</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node external" id="n-agents"><rect x="10" y="85" width="130" height="50"/><text x="75" y="110">200 agents</text></g>
+        <g class="node" id="n-client"><rect x="190" y="85" width="130" height="50"/><text x="255" y="110">assay client</text></g>
+        <g class="node" id="n-server"><rect x="380" y="85" width="140" height="50"/><text x="450" y="110">assay server</text></g>
+        <g class="node" id="n-evidence"><rect x="575" y="15" width="135" height="50"/><text x="642" y="40">points in memory</text></g>
+        <g class="node muted" id="n-node"><rect x="575" y="85" width="135" height="50"/><text x="642" y="110">3 Node workers</text></g>
+        <g class="node result" id="n-work"><rect x="575" y="160" width="135" height="50"/><text x="642" y="185">pictures</text></g>
+        <g class="edge" data-from="n-agents" data-to="n-client"><path d="M140 110H188"/></g>
+        <g class="edge" data-from="n-client" data-to="n-server"><path d="M320 110H378"/><text x="349" y="100">socket</text></g>
+        <g class="edge" data-from="n-server" data-to="n-evidence"><path d="M520 100 573 45"/></g>
+        <g class="edge" data-from="n-server" data-to="n-node"><path d="M520 110H573"/></g>
+        <g class="edge" data-from="n-server" data-to="n-work"><path d="M520 120 573 180"/></g>
+      </svg>
+      <figcaption>Figure 1. The Node workers go in chunk 2.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-server">
+    <h2>Part A: the server</h2>
+    <section id="sec-commands">
+      <h3>What an agent runs</h3>
+      <p>The commands are <code>scripts/assay &lt;command&gt; &lt;building id&gt;</code>. They replace <code>npm run pipeline -- towers …</code>, which is removed in the same pull request with its Python project (<code>pipeline/lidar-raster/towers</code>).</p>
+      <table id="tbl-commands">
+        <caption>Commands</caption>
+        <thead><tr><th scope="col">Command</th><th scope="col">Answer</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>try</code></th><td>One round: the check's faults and notes, the wall and roof distances, the places where model and survey differ, and one sheet of pictures. Exit 1 on a fault.</td></tr>
+          <tr><th scope="row"><code>look</code></th><td>One picture larger, at chosen heights; <code>--today</code> adds the automatic shape</td></tr>
+          <tr><th scope="row"><code>ask</code></th><td>Numbers from the points, as JSON: <code>near</code> a wall line, in a <code>box</code>, <code>height</code> at a place, <code>section</code> at a height. This is for what agents wrote their own Python for.</td></tr>
+          <tr><th scope="row"><code>profile</code>, <code>walls</code>, <code>photo</code>, <code>new</code>, <code>list</code></th><td>As today</td></tr>
+          <tr><th scope="row"><code>score</code></th><td>As today until part B, and then removed</td></tr>
+          <tr><th scope="row"><code>status</code>, <code>stop</code></th><td>The servers running, with memory, queue and waits; <code>stop</code> ends this version's one</td></tr>
+        </tbody>
+      </table>
+      <p>All answers use the shape file's own frame and metres. Text stays short, since agents pay to read it: at most four of each kind of fault, then a count, as now.</p>
+    </section>
+    <section id="sec-space">
+      <h3>The space an agent models in</h3>
+      <p>Today an agent models freely, and later steps cut the shape at lot lines and round it to the map's grid. The agent never sees that result. From now on the space is given at the start, and every answer is about the finished pieces.</p>
+      <ul>
+        <li><strong>A boundary.</strong> The building's own lots and its mapped footprint, plus 2 m for bay windows, cornices and other overhangs. <code>new</code> and every picture show it. A corner outside it is a fault, in place of today's 8 m past the footprint.</li>
+        <li><strong>A way out for bad maps.</strong> The file may name a part that has to stand outside, up to today's 8 m, and why. The reviewer sees it.</li>
+        <li><strong>The finished pieces in every round.</strong> <code>try</code> splits the shape by lot and rounds it as the map will, then checks, measures and draws that.</li>
+        <li><strong>Building metres, not grid steps.</strong> Agents still write along the building's own walls. The grid runs true north and most streets do not, so a straight wall is a plain number in one and a staircase of steps in the other.</li>
+        <li><strong>One shape for a building on several lots.</strong> The tool makes the split, so an agent never has to write one roof or wall twice.</li>
+      </ul>
+      <table id="tbl-space">
+        <caption>What the 1,884 files show</caption>
+        <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Files on one lot, never cut</th><td>970</td></tr>
+          <tr><th scope="row">Files on several lots</th><td>914; in 173 of them over a quarter of the ground is off the main lot</td></tr>
+          <tr><th scope="row">Files inside lots and footprint plus 1 m, 1.5 m, 2 m, 3 m</th><td>1,655, 1,740, 1,803, 1,857</td></tr>
+          <tr><th scope="row">Files over 0.5 m outside</th><td>423; at the furthest corner 395 are over street or other unmapped ground, 28 over another lot</td></tr>
+          <tr><th scope="row">Corners off the grid after joining, when every solid was put on the grid first (100 files)</th><td>49%, with 19% more triangles</td></tr>
+        </tbody>
+      </table>
+      <p>The last row is why rounding stays the final step: where two solids cross, the new corner falls between grid points. The 81 files past 2 m get an entry from a script, and none is modeled again.</p>
+    </section>
+    <section id="sec-evidence">
+      <h3>What it holds</h3>
+      <ul>
+        <li><strong>Points:</strong> each building's LiDAR points, read from the shared cache, moved into the file's frame and indexed once. The least recently used go first when the cache reaches 1 GB. A missing LiDAR node is downloaded as today, once even if several agents want it.</li>
+        <li><strong>The site</strong> (footprint, neighbours, ground, lots): asked of the Node workers once a building, and then kept.</li>
+        <li><strong>The model:</strong> read from the shape file at each request, never kept past it.</li>
+      </ul>
+      <p>The rules for which points count, and each measure, stay those of <code>points.py</code> and <code>measure.py</code>. Samples picked at random will differ, so the numbers may move a little.</p>
+    </section>
+    <section id="sec-version">
+      <h3>No answer from old code</h3>
+      <p>The version is a hash of everything an answer depends on besides the building: the Rust source, the TypeScript the workers run, the config and the source locks, uncommitted changes included. The shape files are not in it.</p>
+      <ul>
+        <li>Built programs are kept by version under <code>~/.cache/sfhousing/assayer/</code>, and so is each server's socket. The client works out its worktree's version, and builds or starts that server when it is missing.</li>
+        <li>Worktrees with the same tools share one server, which is the normal case, since modeling edits only shape files. A worktree that changes the tools gets its own.</li>
+        <li>A request names its worktree, so the server reads the right shape file. The workers run a copy of the code kept with the version, so removing a worktree breaks nobody else.</li>
+        <li>Two clients that start at once make one server. A server with no request for 15 minutes ends itself.</li>
+      </ul>
+    </section>
+    <section id="sec-load">
+      <h3>Load</h3>
+      <ul>
+        <li>At most <strong>6 jobs at once on the whole machine</strong>, across every server, held by lock files that free themselves if a process dies. <code>SFH_ASSAY_JOBS</code> changes it.</li>
+        <li>The rest wait in line, first come first served. The client says so when the wait passes 5 seconds.</li>
+        <li>At most 3 Node workers. One that passes 1 GB or 30 seconds on a job is replaced, and that job fails with a clear message. The others go on.</li>
+        <li>The city's tables are made again when their sources change (about a minute and 5 GB). The server does that once, in a process of its own, outside the workers' limits. Requests wait for it and say so.</li>
+        <li>If the server dies, the client starts it again and retries once. A second failure is an error with the log's path, never a silent pass.</li>
+        <li>The socket is a file only this user can open. There is no network port.</li>
+      </ul>
+    </section>
+    <section id="sec-done-a">
+      <h3>Done when</h3>
+      <ul>
+        <li><strong>Load:</strong> 200 simulated agents run for 10 minutes on files drawn evenly from all 1,884, pausing 48 s on average. <code>try</code> takes under 3 s at the median and under 10 s at the 95th percentile, at least half the cores are free on average, swap does not grow, and the server with its workers stays under 4.5 GB. If the mesh check is what misses, its TypeScript comparison gets a spatial index here, with the same faults. All of the time measured in that comparison was our own code testing corners against far too many triangles.</li>
+        <li><strong>Same evidence:</strong> on 60 buildings of all sizes, the same points are kept as the Python keeps, each within 1 mm.</li>
+        <li><strong>Same measures:</strong> on those 60, wall and roof distances are within 0.02 m of the Python's, or the difference is explained. No file is scored again and <code>SCORE_RULES</code> is not raised.</li>
+        <li><strong>Same check:</strong> the same faults and notes as today, apart from the new boundary, for every committed file and for a set of broken ones.</li>
+        <li><strong><code>fseventsd</code></strong> is recorded during the load run and during one signoff. That is a measurement, not a bar.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review">
+    <h2>Part B: the review</h2>
+    <p>The mesh check stays a hard gate. The contest with today's shape goes. In its place, every place where the model and the survey disagree has to be explained.</p>
+    <ol>
+      <li><strong>Code finds the differences.</strong> It compares the two height maps and marks each patch over 8 m² that is more than 1.5 m off. In the test this found 116 of 122 damaged copies.</li>
+      <li><strong>Jev names each patch</strong> where the survey is higher than the model: tree, bridge or freeway, crane, ship or vehicle, open ground, or roof. All patches are asked about.</li>
+      <li><strong>Code decides.</strong> Tree, bridge or freeway, and crane, ship or vehicle excuse a patch when Jev gives that answer 0.7 or more. Everything else is unexplained, and so is every patch where the model is higher than the survey.</li>
+      <li><strong>An agent that did not make the model</strong> looks at the sheet and each unexplained patch, and says <code>draw</code>, <code>fix</code> or <code>unsure</code>, with a reason. A model with nothing unexplained still gets one look at its sheet.</li>
+      <li><strong>Only <code>unsure</code> goes to the owner</strong>, as a page of pictures. Until then today's shape stays on the map.</li>
+    </ol>
+    <aside data-kind="warning"><strong>Known limits</strong> Jev only names patches; it was poor at judging whole shapes. The comparison missed 3 of 32 removed parts and 2 of 10 flattened roofs, and it cannot see errors under 1.5 m. The per-side wall distances and the reviewer's look are there for those.</aside>
+    <section id="sec-review-commands">
+      <h3>Running it</h3>
+      <p><code>jev with-key -- scripts/assay review &lt;id&gt;…</code> does steps 1 to 3 and writes the sheet. Only this client process sees the key; the server never does. It sends our pictures and the City's public aerials to TypeSafe, with no names and no paths. If a request fails, its patches are unexplained. <code>assay verdict &lt;id&gt; draw|fix|unsure --why …</code> records step 4.</p>
+    </section>
+    <section id="sec-review-record">
+      <h3>What the shape file keeps</h3>
+      <p><code>scores</code> and <code>accepted</code> are replaced by one key, <code>review</code>: the verdict, who gave it (<code>agent</code> or <code>owner</code>), the date, the reason, the excused and unexplained patches, and hashes of the shape and of the points. <code>solids</code> draws only <code>draw</code>. It stops on a file whose review is missing or whose hashes are old, as it does for scores now. A change to today's automatic shape no longer makes a review old.</p>
+      <p>Points by walls past the footprint (<code>support</code>) become one more thing the reviewer is shown.</p>
+      <p><strong>The 1,884 files there now</strong> are converted by a script from their committed scores, with no new review: those that won the contest get <code>draw</code> by <code>contest</code>, the accepted ones <code>draw</code> by <code>owner</code>, and the four that lose and are not accepted <code>unsure</code>. #14 of the 83 (<code>5ee5ef5d</code>) records that its two rooftop structures are left out on the owner's word.</p>
+    </section>
+    <section id="sec-done-b">
+      <h3>Done when</h3>
+      <ul>
+        <li>On the study's 40 good and 122 damaged models, at most 2 of the 117 damage patches asked about are excused.</li>
+        <li>Sound models are not all sent back: at least 26 of the 40 good models and 60 of the 83 accepted ones have nothing unexplained.</li>
+        <li>A <code>solids</code> run after the conversion draws the same buildings with the same piece bytes.</li>
+        <li>The modeling work order in <code>pipeline/towers/README.md</code> and <code>docs/dev/towers.md</code> describe the new round and review.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-room">
+    <h2>Room for what comes next</h2>
+    <ul>
+      <li><strong>Evidence has a kind.</strong> LiDAR is the only kind now. Commands, differences and reviews name the kind they used, so photos and drawings can be added. A building with no LiDAR gets a clear "no survey evidence", and its mesh check still runs.</li>
+      <li><strong>Rust makes files and numbers; the existing code draws the map.</strong> Nothing here touches the renderer.</li>
+      <li><strong>Measuring is apart from serving.</strong> The Rust code that measures and draws takes points and triangles and gives numbers and pixels. It touches no file, socket or clock, and a test builds it for WebAssembly, so a later chunk can use what it needs of it in the browser.</li>
+      <li><strong>The shape file is read in one place</strong> on each side, so chunk 2 can change the format there.</li>
+      <li><strong>A review does not assume a contest.</strong> It records who judged what, against which evidence.</li>
+    </ul>
+  </section>
+
+  <section id="sec-repo">
+    <h2>In the repository</h2>
+    <ul>
+      <li>One Rust workspace in <code>rust/</code>, with the compiler version pinned and <code>Cargo.lock</code> committed: a measuring library, an evidence library (LiDAR files, the cache, the frame), and the one program that is both client and server.</li>
+      <li>Rust is needed only to model buildings. The app, the dataset build and their tests do not need it yet. <code>npm run pipeline -- doctor</code> looks for it.</li>
+      <li>Signoff gains a Rust step (format, lint, tests) for changes under <code>rust/</code>, run through chreode's queue.</li>
+      <li>The Python tests of the measures move to Rust. Part B changes the shape files, so it rebuilds, checks and uploads the dataset before signoff.</li>
+    </ul>
+  </section>
+
+  <section id="sec-calls">
+    <h2>Calls made here, for the owner to check</h2>
+    <ul>
+      <li>The boundary is lots and footprint plus 2 m, with a stated reason to go past it.</li>
+      <li>The old <code>towers</code> commands go at once; the two are not kept side by side.</li>
+      <li>Servers are found by version, so a worktree that changes the tools runs its own.</li>
+      <li>Even a model with nothing unexplained gets one look from a second agent.</li>
+      <li><code>unsure</code> leaves today's shape on the map.</li>
+      <li>Existing files are converted without a new review.</li>
+    </ul>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <p>The message format on the socket, crate choices, how the points are indexed, the layout of the picture sheet, batch sizes, and how the version is computed, as long as a client call costs under 50 ms besides the work it asks for.</p>
+  </section>
+</article>
