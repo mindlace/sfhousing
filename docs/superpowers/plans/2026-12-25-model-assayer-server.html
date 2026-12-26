@@ -57,7 +57,7 @@
         <tr><th scope="row">The new key and the scores</th><td><code>shapeHash</code> covers the whole file less <code>scores</code> (<code>shape.ts</code>, <code>shapeHash</code>). It will leave out <code>outside</code> as well, since that key draws nothing. All 1,884 hashes stay as they are, and no score goes stale. <code>pointsHash</code> takes named fields only, so more fields in <code>TowerSite</code> do not move it.</td></tr>
         <tr><th scope="row">The 8 m limit is in four places besides <code>check</code></th><td><code>pieces.ts:765</code>, <code>scores.ts:152</code>, <code>shapeProblems</code> and <code>withScores</code>. Left alone, <code>try</code> would pass a wing on the building's own lot 9 m past a bad footprint, and <code>solids</code> would refuse it. Task 4 measures the limit from lots and footprint together. Every file there now is within 8 m of its footprint, so nothing drawn changes.</td></tr>
         <tr><th scope="row">The projection</th><td>EPSG:7131 is a transverse Mercator on GRS80 with no datum shift from EPSG:3857. proj4rs gave pyproj's answer to 0.001 mm at three places in the city.</td></tr>
-        <tr><th scope="row">Points at the 12 m edge</th><td>The Python's 12 m buffer is a polygon with 16 sides to a quarter circle, up to 14 mm short of the true distance. The Rust reads by true distance and so keeps a few more points there. They are 11 m from anything measured on the walls and roofs.</td></tr>
+        <tr><th scope="row">Points at the 12 m edge</th><td>The edge of the Python's 12 m buffer lies 11.97 to 12.07 m from the footprint, measured in Task 2. The Rust reads by true distance, so each side has a few points there that the other lacks. They are some 11 m from the walls and roofs measured. The comparison matches the points in order: a point only the Rust has lies over 11.95 m out, one only the Python has over 12.0 m.</td></tr>
         <tr><th scope="row">Workers do not grow</th><td>400 checks in one process: 0.7 to 0.85 GB resident, flat, 0.28 s wall and 0.37 s CPU each. A 256 MB DuckDB limit and one thread took it to about 0.7 GB. One sample of 61 files ended at 1.0 GB, so a worker is also replaced between jobs above 0.9 GB.</td></tr>
         <tr><th scope="row">The mesh check may already be fast enough</th><td>61 files, one in 31: median 60 ms, mean 0.32 s, 95th percentile 1.5 s, longest 4.7 s, a third of it in <code>cleaningFaults</code>. 200 agents ask about 4 times a second, which is under half of three workers. So the index is a task that runs only if the load run misses (Task 14).</td></tr>
         <tr><th scope="row">The version is cheap</th><td>Reading and hashing 408 files (4.5 MB) took 14 ms in Python.</td></tr>
@@ -122,7 +122,8 @@
         <tr><th scope="row">12 Compare, then remove the old tools</th><td>11</td><td>none</td></tr>
         <tr><th scope="row">13 The load run</th><td>12, conductor</td><td>none</td></tr>
         <tr><th scope="row">14 Index for the mesh check, only if 13 misses</th><td>13</td><td>none</td></tr>
-        <tr><th scope="row">15 Solids, dataset, signoff</th><td>12, 13 (14)</td><td>none</td></tr>
+        <tr><th scope="row">16 The map's version follows the shapes</th><td>12, 13 (14)</td><td>none</td></tr>
+        <tr><th scope="row">15 Solids, dataset, signoff</th><td>12, 13 (14), 16</td><td>none</td></tr>
       </tbody>
     </table>
     <p>Tasks that run side by side share this worktree. Each touches only its own files, but for a <code>mod</code> line in <code>rust/measure/src/lib.rs</code>. Task 6 writes those lines for 7, 8 and 9 with empty modules.</p>
@@ -715,6 +716,31 @@ git commit -m "docs(assayer): how to model with the server"</code></pre>
         <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/towers-faults.test.ts
 npx chreode run -- npx tsx scripts/assay-load.ts worker --golden ~/.cache/sfhousing/assayer-golden/checks.json</code></pre>
       </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-16">
+    <h2>Task 16: The map's version follows the shapes, not the code that made them</h2>
+    <p>Added on 25 December with the owner's yes. It runs after Task 14 and before Task 15, whose rebuild is the last one a change like this should need. A change to the modeling tools that leaves every shape as it was should ask for a <code>solids</code> run and nothing more: no new version, no map build, no upload.</p>
+    <p>Three things move the version today though the shapes stay: the map group imports <code>towers/scores.ts</code>, <code>towers/shape.ts</code> and <code>solids-config.ts</code> for a list, a file name and a number; its key takes the <code>building-solids</code> lock entry whole, so the code hash in <code>upstreamVersion</code> and <code>inputs.json</code> counts; and <code>solids</code> writes a new <code>retrievedAt</code>, from which the version takes its date.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/towers/drawn.ts</code></li>
+      <li>Modify: <code>pipeline/steps/mesh-tiles.ts</code>, <code>pipeline/lib/towers/{scores,shape}.ts</code>, <code>pipeline/solids-config.ts</code>, <code>pipeline/lib/group-key.ts</code>, <code>pipeline/steps/solids.ts</code>, <code>pipeline/lib/version.ts</code> (<code>SOLIDS_CODE_PATHS</code> already takes the folder), <code>docs/dev/{pipeline,lot-solids}.md</code></li>
+      <li>Test: <code>pipeline/test/version.test.ts</code> and the tests of the group key and of <code>solids</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces: <code>drawn.ts</code> with <code>POINTS_FALLBACKS</code>, <code>shapeFileName</code> and the triangle limit the map tiles read, and no import of <code>scores.ts</code>, <code>shape.ts</code> or <code>solids-config.ts</code>; those import from it.</li>
+      <li>Produces: a derived lock entry (its files have <code>derived:</code> URLs) counts in <code>groupKey</code> by its id and the name and sha256 of its product files; <code>inputs.json</code>, <code>upstreamVersion</code> and <code>retrievedAt</code> do not count. Entries that are fetched count whole, as now.</li>
+      <li>Produces: <code>solids</code> keeps the entry's <code>retrievedAt</code> when the new product files have the sha256s of the old ones.</li>
+    </ul>
+    <ol>
+      <li id="t16-s1"><input type="checkbox"> First find out what reads those three fields. For each derived entry (<code>building-boxes</code>, <code>building-roof-fits</code>, <code>building-solids</code>, <code>bridge-decks</code>, <code>ground-surface</code>), list every module in either group's or the manifest's closure that reads <code>upstreamVersion</code>, <code>retrievedAt</code>, <code>rowCount</code> or <code>inputs.json</code>, and whether <code>manifestSources</code> prints the entry. A field that reaches a file a group writes has to stay in the key: then keep it for that entry, and say so in the report and in the docs.</li>
+      <li id="t16-s2"><input type="checkbox"> Write the failing tests: an edit to <code>towers/check.ts</code>, <code>scores.ts</code> or <code>shape.ts</code> leaves both groups' keys; an entry with another <code>upstreamVersion</code>, <code>inputs.json</code> and date but the same products gives the same key; another sha256 of <code>pieces.parquet</code> or <code>buildings.parquet</code> gives another; a fetched entry with another upstream version still gives another; <code>solids</code> run after a code change with the same result keeps the date, and with another result takes the new one.</li>
+      <li id="t16-s3"><input type="checkbox"> Write the code. The gates in <code>build</code> stay as they are: they go on reading <code>upstreamVersion</code> and warn that the solids are older than the code. Raise the key's <code>form</code> to 2.</li>
+      <li id="t16-s4"><input type="checkbox"> Prove it on the real tree: note <code>npm run pipeline -- version</code>, make a harmless edit in <code>pipeline/lib/towers/check.ts</code>, commit it on a scratch commit, run <code>solids</code>, and hold the version equal; then take the scratch commit and the lock change away. The run is about 8 minutes.</li>
+      <li id="t16-s5"><input type="checkbox"> Update <code>docs/dev/pipeline.md</code> (the table of what a change rebuilds, "Lock and datasetVersion") and <code>docs/dev/lot-solids.md</code>. Commit: <code>fix(pipeline): the map's version follows the shapes, not the code that made them</code>.</li>
     </ol>
   </section>
 
