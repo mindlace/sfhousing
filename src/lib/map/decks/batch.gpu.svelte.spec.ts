@@ -293,7 +293,6 @@ describe('bridge decks on the GPU', () => {
     it('runs a landed end into the street: no buried face over the ground before it', async () => {
       const m = await northward(0.2, 'landed');
       expect(m.ground.view.nearerShare).toBeGreaterThan(0);
-      expectNear(m.pixelAt(place(0, 1), 0.2), lit('deck', UP), 'its top');
       for (const southM of [0.4, 0.8, 1.2, 1.6, 2])
         expectNear(m.pixelAt(place(0, -southM)), token('land'), `${southM} m before it`);
       expect(faceRows(m)).toBeLessThanOrEqual(Math.ceil(rowsTo(m, 0.2)));
@@ -308,6 +307,42 @@ describe('bridge decks on the GPU', () => {
         expectNear(side.pixelAt(place(0, -8 - southM)), token('land'), `${southM} m beside it`);
     });
 
+    it('fades a landed end into the ground, with no line where it stops', async () => {
+      const m = await northward(0.2, 'landed', { ...LOW, zoom: 17, pitch: 45 });
+      const [land, deck] = [token('land'), lit('deck', UP)];
+      // from the ground on to the deck's own colour, never a step
+      let before = 0;
+      for (let northM = -3; northM <= 25; northM += 0.5) {
+        const share = diff(m.pixelAt(place(0, northM), Math.max(0, 0.2 * Math.sign(northM))), land);
+        expect(share - before, `${northM} m in`).toBeGreaterThanOrEqual(-1);
+        expect(share - before, `${northM} m in`).toBeLessThanOrEqual(3);
+        before = share;
+      }
+      expectNear(m.pixelAt(place(0, 1), 0.2), land, 'the end');
+      expectNear(m.pixelAt(place(0, 22), 0.2), deck, 'the deck');
+      expect(faceRows(m)).toBe(0);
+    });
+
+    it('shows the deck under a landed end that lies over it, whichever is first', async () => {
+      const landing = deckThrough(
+        [
+          [0, 0],
+          [0, 60]
+        ],
+        { at: AT, topM: 0.3 },
+        { ends: ['landed', 'square'] }
+      );
+      const other = eastward({ topM: 0.2, halfM: 20 });
+      for (const decks of [
+        [landing, other],
+        [other, landing]
+      ]) {
+        const m = await mountDecks({ decks, terrain: LEVEL, camera: { ...TOP, zoom: 18 } });
+        for (const northM of [1, 5, 10])
+          expectNear(m.pixelAt(place(0, northM), 0.3), lit('deck', UP), `${northM} m in`);
+      }
+    });
+
     it('stops a solid end’s face at the ground', async () => {
       const m = await northward(6, 'solid');
       for (const heightM of [0.5, 3, 5.5])
@@ -318,7 +353,7 @@ describe('bridge decks on the GPU', () => {
     });
 
     it('shows the whole top of a deck lying a little under the ground, and none of its sides', async () => {
-      const m = await northward(-0.2, 'landed');
+      const m = await northward(-0.2, 'square');
       for (const [zoom, bearing] of [
         [15.5, 0],
         [17, 0],

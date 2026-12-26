@@ -43,7 +43,7 @@ describe('on the far grids', () => {
 
   // the whole tower's outline stays in one part when a brace breaks: its halves hang on the legs
   it.each(FAR)("none of Sutro's bars breaks at z%i", (_, steps) => {
-    expect(bars.size).toBe(49);
+    expect(bars.size).toBe(72);
     for (const bar of bars.values())
       for (const side of SIDES) {
         const far = rounded(bar, steps);

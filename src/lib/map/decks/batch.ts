@@ -1,5 +1,5 @@
-// The bridge decks on the graphics card: one mesh in three passes, slabs, casings and fills, each one
-// draw call unless some decks are left out. A pick draws the slabs alone.
+// The bridge decks on the graphics card: one mesh in four passes, slabs, their landings, casings and
+// fills, each one draw call unless some decks are left out. A pick draws the slabs alone.
 import { depthNudge } from '../ground/depth';
 import { metersPerPixel } from '../height/labels';
 import { linkProgram } from '../mesh/link-program';
@@ -122,6 +122,7 @@ export class DeckBatch {
     floats(DECK_ATTR.unitsPerM, 1, 32);
     floats(DECK_ATTR.alongM, 1, 28);
     floats(DECK_ATTR.risePerM, 1, 40);
+    floats(DECK_ATTR.landings, 2, 44);
     gl.enableVertexAttribArray(DECK_ATTR.kinds);
     gl.vertexAttribIPointer(DECK_ATTR.kinds, 4, gl.UNSIGNED_BYTE, DECK_STRIDE, 36);
     const indices = (data: Uint32Array) => {
@@ -185,6 +186,10 @@ export class DeckBatch {
     gl.uniform4fv(u.u_paint, frame.paint);
   }
 
+  /**
+   * The slabs, then the ends that fade into the ground: over whatever slab lies under them, and with
+   * no depth left, so that they hide nothing.
+   */
   #drawSlabs(frame: DeckFrame, replaced: ReadonlySet<string>): void {
     const gl = this.#gl;
     const u = this.#uniforms;
@@ -196,6 +201,12 @@ export class DeckBatch {
     gl.uniform1f(u.u_lightIntensity, frame.light.intensity);
     gl.uniform3fv(u.u_color, this.#color);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.#body);
+    gl.uniform1i(u.u_fading, 0);
+    this.#drawRanges(this.#bodyRanges, replaced);
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1i(u.u_fading, 1);
     this.#drawRanges(this.#bodyRanges, replaced);
   }
 

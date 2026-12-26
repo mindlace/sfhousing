@@ -785,7 +785,9 @@
         style,
         ...CONSTRAINTS,
         pixelRatio: pixelRatio(dpr),
-        canvasContextAttributes: { antialias: dpr < 2 },
+        // at every pixel ratio: a tower's ribs and ledges are under a pixel wide from afar, and flicker
+        // as the map moves without it (docs/dev/map-perf.md, "Hand-made towers: speed")
+        canvasContextAttributes: { antialias: true },
         attributionControl: false,
         locale: { 'AttributionControl.ToggleAttribution': 'Map credits' },
         hash: false,

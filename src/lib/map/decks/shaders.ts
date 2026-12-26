@@ -20,7 +20,9 @@ export const DECK_ATTR = {
   kinds: 5,
   alongM: 6,
   /** More height over the ground for each metre farther out. */
-  risePerM: 7
+  risePerM: 7,
+  /** How much of the landing is behind it, for each end. */
+  landings: 8
 } as const;
 
 export const DECK_UNIFORMS = [
@@ -30,7 +32,8 @@ export const DECK_UNIFORMS = [
   'u_paint',
   'u_lightDir',
   'u_lightIntensity',
-  'u_color'
+  'u_color',
+  'u_fading'
 ] as const;
 export const DECK_PAINT_UNIFORMS = [
   'u_matrix',
@@ -108,9 +111,11 @@ layout(location = ${DECK_ATTR.centre}) in vec2 a_centre;
 layout(location = ${DECK_ATTR.side}) in vec2 a_side;
 layout(location = ${DECK_ATTR.unitsPerM}) in float a_unitsPerM;
 layout(location = ${DECK_ATTR.kinds}) in uvec4 a_kinds;
+layout(location = ${DECK_ATTR.landings}) in vec2 a_landings;
 uniform mat4 u_matrix;
 ${PAINT_GLSL}
 ${OVER_GROUND_GLSL}
+out vec2 v_landings;
 out vec3 v_place;       // x east, y south, z up, all in tile units
 out float v_overGroundM;
 out float v_faceUnits;  // the height of the face, tile units
@@ -121,11 +126,14 @@ void main() {
   v_place = vec3(place, a_heights.x * a_unitsPerM);
   v_overGroundM = overGroundAt(halfM);
   v_faceUnits = 0.1 * float(a_kinds.w) * a_unitsPerM;
+  v_landings = a_landings;
 }`;
 
 export const DECK_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in float v_faceUnits;
+in vec2 v_landings;
+uniform bool u_fading; // draws what is part ground, and nothing else; or all but that
 uniform vec3 u_lightDir;
 uniform float u_lightIntensity;
 uniform vec3 u_color;
@@ -140,7 +148,10 @@ void main() {
   float facePixels = v_faceUnits / max(length(vec2(dFdx(v_place.z), dFdy(v_place.z))), 1e-9);
   float shadeShare = clamp((facePixels - ${NO_SHADE_PX}) / ${FULL_SHADE_PX - NO_SHADE_PX}, 0.0, 1.0);
   vec3 topColor = fillExtrusionLit(u_color, vec3(0.0, 0.0, 1.0), 0.0);
-  fragColor = vec4(mix(topColor, fillExtrusionLit(u_color, n, 0.0), shadeShare), 1.0);
+  vec3 color = mix(topColor, fillExtrusionLit(u_color, n, 0.0), shadeShare);
+  float slabShare = smoothstep(0.0, 1.0, min(v_landings.x, v_landings.y));
+  if ((slabShare < 1.0) != u_fading) discard;
+  fragColor = vec4(color * slabShare, slabShare);
 }`;
 
 /** The slab in a pick, over DECK_VERTEX_SHADER: as wide as it is drawn, `u_nudge` nearer. */

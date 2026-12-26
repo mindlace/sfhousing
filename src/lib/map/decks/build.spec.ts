@@ -54,7 +54,8 @@ function verticesOf(mesh: DeckMesh) {
       isPaint: dv.getUint8(o + 38) > 0,
       isSoftEdge: dv.getUint8(o + 38) === 2,
       faceM: dv.getUint8(o + 39) / 10,
-      risePerM: dv.getFloat32(o + 40, true)
+      risePerM: dv.getFloat32(o + 40, true),
+      landing: [44, 48].map((at) => dv.getFloat32(o + at, true))
     };
   });
 }
@@ -273,6 +274,46 @@ describe('buildDeckMesh', () => {
     const model = placeInstance([deck.lng[0], deck.lat[0]], {}, 0, { baseM: 0, footM: 0 });
     expect(origin.u).toBeCloseTo(model.u, 1);
     expect(origin.v).toBeCloseTo(model.v, 1);
+  });
+
+  it('says how much of the way in from each landed end a place is, and past it of any other', () => {
+    const landings = (lengthM: number, ends: Deck['ends'], grid = hillGrid(() => 30)) => {
+      const line: [number, number][] = [
+        [0, 0],
+        [lengthM, 0]
+      ];
+      const mesh = buildDeckMesh([deckOf(line, { ends })], grid);
+      const body = verticesOf(mesh).filter((x) => !x.isPaint);
+      return [0, lengthM].map((at) => {
+        const there = body.filter((x) => Math.abs(x.alongM - at) < 0.5);
+        const [first, ...rest] = there.map((x) => x.landing.map((v) => Math.round(v * 10) / 10));
+        for (const other of rest) expect(other).toEqual(first);
+        return first;
+      });
+    };
+    // 30 m of a long deck, a third of a short one: two landings never meet
+    expect(landings(120, ['landed', 'landed'])).toEqual([
+      [0, 4],
+      [4, 0]
+    ]);
+    expect(landings(30, ['landed', 'landed'])).toEqual([
+      [0, 3],
+      [3, 0]
+    ]);
+    expect(landings(120, ['square', 'landed'])).toEqual([
+      [1, 4],
+      [1, 0]
+    ]);
+    expect(landings(120, ['solid', 'square'])).toEqual([
+      [1, 1],
+      [1, 1]
+    ]);
+    // whole at once 2 m over the ground, but not where only the land beside the road is lower
+    const over = (overM: number) => hillGrid(() => 30 - overM);
+    expect(landings(120, ['landed', 'square'], over(2))[0]).toEqual([1, 1]);
+    expect(landings(120, ['landed', 'square'], over(0.5))[0]).toEqual([0, 1]);
+    const falling = hillGrid((_, n) => 30 + Math.min(0, n + 4));
+    expect(landings(120, ['landed', 'square'], falling)[0]).toEqual([0, 1]);
   });
 
   it('gives a deck with no slab a road and no body', () => {
