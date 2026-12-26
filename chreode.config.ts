@@ -417,6 +417,15 @@ export default defineConfig({
         rule: 'retries-raise',
         pattern: /\bretry: '(open|restart|chunks)'/,
         reason: "the session notice's `retry` field and `session.retry(...)`, not test retries"
+      },
+      // A house front's result has a field named `retries`: what it was drawn again without. The
+      // pattern takes only an empty list or one of its names, never a number.
+      {
+        path: 'pipeline/test/front-join.test.ts',
+        rule: 'retries-raise',
+        pattern:
+          /\bretries: \[(\]|'(corner_left_out|door_lowered|shortened|simpler|tall_floors)'\])/,
+        reason: "the front's `retries` field (pipeline/lib/front-kit), not test retries"
       }
     ]
   },
