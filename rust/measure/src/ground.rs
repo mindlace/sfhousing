@@ -22,7 +22,8 @@ const CORNER_STEP: f64 = PI / 32.0;
 /// mesh has numbers of 32 bits, whose steps are 0.015 mm from 128 m on. At 0.1 mm the outline takes
 /// in other points of a large building, and moves its roof error by a centimetre.
 const CORNER_M: f64 = 2e-5;
-/// A ring round less ground than this is no wider than `CORNER_M` for 5 m of its length.
+/// A ring round no more ground than this is dropped: 1 cm by 1 cm, or 5 m of a sliver as wide as
+/// `CORNER_M`.
 const LEAST_RING_M2: f64 = 1e-4;
 /// The union takes so many polygons at once. An edge that ends within another's length can still lie
 /// almost on it, and cuts then only what is in its own part.

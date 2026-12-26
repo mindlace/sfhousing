@@ -185,7 +185,9 @@ pub fn plan_outline(triangles: &[Triangle]) -> Ground {
     shadow(&plans)
 }
 
-/// The ground under triangles given by two of their coordinates, gaps under 4 cm closed.
+/// The ground under triangles given by two of their coordinates, gaps under 4 cm closed. A square
+/// hole of up to 5 cm goes too: of its width 4 cm are closed, and the 1 cm by 1 cm that is left is
+/// under the least ring of `Ground::tidy`.
 pub(crate) fn shadow(corners: &[[[f64; 2]; 3]]) -> Ground {
     let with_size: Vec<[[f64; 2]; 3]> = corners
         .iter()

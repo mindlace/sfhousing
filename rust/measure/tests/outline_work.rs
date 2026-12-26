@@ -118,3 +118,38 @@ fn corners_almost_on_an_edge_make_no_more_work_than_others() {
         outline.area()
     );
 }
+
+/// Two blocks of 6 by 10 m beside each other with a gap between them, at places on no round number.
+fn blocks(gap: f64) -> Vec<Triangle> {
+    const AT: [f64; 2] = [-3.123_456, 7.654_321];
+    let block = |x: f64| {
+        let at = |dx: f64, dy: f64| [AT[0] + x + dx, AT[1] + dy, 5.0];
+        let corners = [at(0.0, 0.0), at(6.0, 0.0), at(6.0, 10.0), at(0.0, 10.0)];
+        [
+            [corners[0], corners[1], corners[2]],
+            [corners[0], corners[2], corners[3]],
+        ]
+    };
+    [block(0.0), block(6.0 + gap)].concat()
+}
+
+#[test]
+fn a_gap_of_just_over_4_cm_stays_open_and_the_bounds_stay() {
+    for (gap, rings) in [(0.039, 1), (0.0401, 2), (0.041, 2)] {
+        let triangles = blocks(gap);
+        let outline = plan_outline(&triangles);
+        assert_eq!(outline.rings().len(), rings, "a gap of {gap} m");
+        let open = if rings == 2 { 0.0 } else { gap * 10.0 };
+        assert!((outline.area() - 120.0 - open).abs() < 0.002, "{gap} m");
+        let bounds = outline.bounds().unwrap();
+        for (k, bound) in bounds.into_iter().enumerate() {
+            let along = triangles.iter().flatten().map(|corner| corner[k % 2]);
+            let is = if k < 2 {
+                along.fold(f64::INFINITY, f64::min)
+            } else {
+                along.fold(f64::NEG_INFINITY, f64::max)
+            };
+            assert!((bound - is).abs() < 3e-5, "{bound} and {is}, {gap} m");
+        }
+    }
+}
