@@ -59,6 +59,8 @@ A version nobody has called for 14 days is cleared when another is made, and a c
 | a worker's memory     | 1 GB while it works, 0.9 GB after it       | stopped, or replaced before the next answer                |
 | making the city       | 600 s                                      | stopped                                                    |
 | points kept in memory | 1 GB a server                              | the ones used longest ago go                               |
+| meshes of today kept  | 50 buildings a server                      | the ones used longest ago go                               |
+| first drafts kept     | 1,000 buildings a server                   | the ones used longest ago go                               |
 | a shape file          | 16 MB                                      | refused                                                    |
 
 A server has three workers. The mesh check, the slowest thing they do, takes a median of 0.13 s, and 22 s for the slowest good file (`4d399567`, the transit centre). **Two limits**, because each stops another fault. A loop without an end uses up its 60 s of processor time however busy the machine is, and a sound check never does, since it is not charged for waiting: the same file takes 37 to 43 s by the clock when the machine is full. A check that waits for something that never comes uses no processor time, and the 180 s stop that one.

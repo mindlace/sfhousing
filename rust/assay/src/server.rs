@@ -38,6 +38,10 @@ const LOOK_EVERY: Duration = Duration::from_secs(5);
 const OPEN_FILES: u64 = 4096;
 /// The evidence kept in memory: some 60 buildings' points, with a cloud or two of each.
 const EVIDENCE_BYTES: usize = 1_000_000_000;
+/// Buildings whose mesh of today is kept: 1.8 MB for one of 25,000 triangles.
+const TODAY_KEPT: usize = 50;
+/// Buildings whose first draft is kept: six numbers each.
+const DRAFTS_KEPT: usize = 1000;
 /// How long the process that makes the city's tables may take. It takes 40 s alone and 59 s beside 14
 /// busy processes, and may first wait as long for another that makes the same.
 const CITY_LIMIT: Duration = Duration::from_secs(600);
@@ -119,8 +123,8 @@ pub fn serve(options: ServerOptions) -> Result<()> {
             texts: Texts::default(),
             ept: Kept::default(),
             sites: Kept::default(),
-            today: Kept::default(),
-            drafts: Kept::default(),
+            today: Kept::at_most(TODAY_KEPT),
+            drafts: Kept::at_most(DRAFTS_KEPT),
         },
         options,
         wake,

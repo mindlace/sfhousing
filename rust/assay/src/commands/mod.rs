@@ -71,23 +71,40 @@ pub struct Tools {
 /// A building's id and those of the buildings that its file replaces.
 type Drawn = (String, Vec<String>);
 
-/// Things kept as long as the server lives: whoever comes first makes one, and the others wait for
-/// it. A failure is not kept.
-pub struct Kept<K, V>(Mutex<HashMap<K, Arc<Slot<V>>>>);
+/// Things kept from one job to the next: whoever comes first makes one, and the others wait for it.
+/// A failure is not kept. Over the limit, the one asked for longest ago goes; a job that holds it
+/// still has it.
+pub struct Kept<K, V>(Mutex<Slots<K, V>>);
 type Slot<V> = Mutex<Option<Arc<V>>>;
 
+struct Slots<K, V> {
+    most: usize,
+    /// How often anything was asked for.
+    asked: u64,
+    /// Each with the time it was last asked for, by `asked`.
+    slots: HashMap<K, (u64, Arc<Slot<V>>)>,
+}
+
+/// Without a limit.
 impl<K, V> Default for Kept<K, V> {
     fn default() -> Kept<K, V> {
-        Kept(Mutex::default())
+        Kept::at_most(usize::MAX)
     }
 }
 
-impl<K: Eq + Hash, V> Kept<K, V> {
+impl<K, V> Kept<K, V> {
+    pub fn at_most(most: usize) -> Kept<K, V> {
+        Kept(Mutex::new(Slots {
+            most,
+            asked: 0,
+            slots: HashMap::new(),
+        }))
+    }
+}
+
+impl<K: Clone + Eq + Hash, V> Kept<K, V> {
     fn get<E>(&self, key: K, make: impl FnOnce() -> Result<V, E>) -> Result<Arc<V>, E> {
-        // whole whatever panicked: an entry is put in by one line
-        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let slot = Arc::clone(all.entry(key).or_default());
-        drop(all);
+        let slot = self.slot(key);
         let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(kept) = &*slot {
             return Ok(Arc::clone(kept));
@@ -95,6 +112,22 @@ impl<K: Eq + Hash, V> Kept<K, V> {
         let made = Arc::new(make()?);
         *slot = Some(Arc::clone(&made));
         Ok(made)
+    }
+
+    fn slot(&self, key: K) -> Arc<Slot<V>> {
+        // whole whatever panicked: nothing in here does
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let Slots { most, asked, slots } = &mut *all;
+        *asked += 1;
+        if !slots.contains_key(&key) && slots.len() >= *most {
+            let oldest = slots.iter().min_by_key(|(_, (at, _))| *at);
+            if let Some(oldest) = oldest.map(|(key, _)| key.clone()) {
+                slots.remove(&oldest);
+            }
+        }
+        let (at, slot) = slots.entry(key).or_default();
+        *at = *asked;
+        Arc::clone(slot)
     }
 }
 
@@ -640,5 +673,19 @@ mod tests {
         });
         assert_eq!(made.into_inner(), 1);
         assert_eq!(kept.get("b", || Ok::<_, ()>(7)), Ok(Arc::new(7)));
+    }
+
+    #[test]
+    fn what_was_asked_for_longest_ago_goes_first() {
+        let kept: Kept<&str, usize> = Kept::at_most(2);
+        let made = AtomicUsize::new(0);
+        let ask = |key| {
+            let make = || Ok::<_, ()>(made.fetch_add(1, Ordering::Relaxed));
+            *kept.get(key, make).unwrap()
+        };
+        assert_eq!(["a", "b", "a", "c"].map(ask), [0, 1, 0, 2]);
+        assert_eq!(kept.0.lock().unwrap().slots.len(), 2);
+        // b made room for c, and makes room for itself with a's
+        assert_eq!(["c", "b", "c", "a"].map(ask), [2, 3, 2, 4]);
     }
 }
