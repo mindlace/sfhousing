@@ -7,7 +7,7 @@ use std::sync::Arc;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use sfh_evidence::{Ept, SURVEY_URL, Web, cache_root};
-use sfh_measure::{Frame, NeighbourInMap, SiteInMap, Triangle};
+use sfh_measure::{Frame, NeighbourInMap, SiteInMap, Triangle, read_mesh};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -67,16 +67,7 @@ pub fn request(folder: &Path) -> (SiteInMap, Frame) {
     (site, frame)
 }
 
-/// A mesh as the pipeline writes one: float64 corners, nine numbers a triangle.
 #[allow(dead_code)] // same_points reads none
 pub fn mesh(path: &Path) -> Vec<Triangle> {
-    let bytes = fs::read(path).unwrap();
-    let (numbers, rest) = bytes.as_chunks::<8>();
-    assert!(rest.is_empty());
-    let numbers: Vec<f64> = numbers.iter().map(|b| f64::from_le_bytes(*b)).collect();
-    let (corners, rest) = numbers.as_chunks::<3>();
-    assert!(rest.is_empty());
-    let (triangles, rest) = corners.as_chunks::<3>();
-    assert!(rest.is_empty());
-    triangles.to_vec()
+    read_mesh(&fs::read(path).unwrap()).unwrap()
 }

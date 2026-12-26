@@ -1,9 +1,65 @@
 //! A model's mesh on the grid: its section at a height, its tops and its plan.
 
+use std::fmt;
+
 use crate::{CELL_M, Grid, Ground, Mask};
 
 /// Three corners in the building's frame, wound outward.
 pub type Triangle = [[f64; 3]; 3];
+
+/// No corner of a mesh is further than this from the frame's origin along any axis. Past it the
+/// digits of a product of three lengths begin to go, and a shape measures as another.
+pub const MESH_REACH_M: f64 = 1e6;
+
+/// Why bytes are no mesh.
+#[derive(Debug, Clone, PartialEq)]
+pub enum MeshFault {
+    /// The bytes are no whole number of triangles.
+    Size(usize),
+    /// A corner of the triangle, counted from 0, is no number or past `MESH_REACH_M`.
+    Corner { triangle: usize, at: [f64; 3] },
+}
+
+impl fmt::Display for MeshFault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            MeshFault::Size(bytes) => write!(
+                f,
+                "a mesh of {bytes} bytes, and a triangle has {TRIANGLE_BYTES}"
+            ),
+            MeshFault::Corner { triangle, at } => write!(
+                f,
+                "triangle {triangle} has a corner at {at:?}, over {} km off or no number",
+                MESH_REACH_M / 1000.0
+            ),
+        }
+    }
+}
+
+impl std::error::Error for MeshFault {}
+
+const TRIANGLE_BYTES: usize = 72;
+
+/// A mesh as the pipeline writes one: little-endian f64, nine a triangle. Every mesh from outside
+/// comes in here: what is measured takes its corners as they are.
+pub fn read_mesh(bytes: &[u8]) -> Result<Vec<Triangle>, MeshFault> {
+    let (triangles, rest) = bytes.as_chunks::<TRIANGLE_BYTES>();
+    if !rest.is_empty() {
+        return Err(MeshFault::Size(bytes.len()));
+    }
+    let read = |(triangle, bytes): (usize, &[u8; TRIANGLE_BYTES])| {
+        let (numbers, _) = bytes.as_chunks::<8>();
+        let corners: Triangle =
+            [0, 3, 6].map(|k| [0, 1, 2].map(|axis| f64::from_le_bytes(numbers[k + axis])));
+        // false of what is no number, too
+        let is_near = |at: &[f64; 3]| at.iter().all(|along| along.abs() <= MESH_REACH_M);
+        match corners.iter().find(|at| !is_near(at)) {
+            Some(at) => Err(MeshFault::Corner { triangle, at: *at }),
+            None => Ok(corners),
+        }
+    };
+    triangles.iter().enumerate().map(read).collect()
+}
 
 /// Keeps a cut off the levels a shape is drawn at.
 pub const SECTION_NUDGE_M: f64 = 0.00137;

@@ -32,7 +32,10 @@ pub use errors::{
 pub use frame::Frame;
 pub use grid::{CELL_M, EMPTY, GRID_MARGIN_M, Grid, HOLE_M, Mask};
 pub use ground::Ground;
-pub use mesh::{SECTION_NUDGE_M, Triangle, height_map, plan_outline, section, section_mask};
+pub use mesh::{
+    MESH_REACH_M, MeshFault, SECTION_NUDGE_M, Triangle, height_map, plan_outline, read_mesh,
+    section, section_mask,
+};
 pub use points::Points;
 pub use report::{
     LEAST_PATCH_M2, MOST_PATCHES, Measured, Version, Versions, score_report, try_report,

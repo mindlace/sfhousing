@@ -1,3 +1,5 @@
+use std::f64::consts::PI;
+
 use geo::algorithm::buffer::{Buffer, BufferStyle, LineJoin};
 use geo::{
     Area, BooleanOps, BoundingRect, Closest, ClosestPoint, Contains, Coord, Covers, Distance,
@@ -5,9 +7,11 @@ use geo::{
     Triangle, orient::Direction, unary_union,
 };
 
-/// The longest step of a buffer's round corner, over its radius: a corner 12 m out is at most 4 mm
-/// short of the true distance.
-const CORNER_STEP: f64 = 0.05;
+/// The step of a buffer's round corner, in radians: shapely's, 16 to a quarter turn, so that a
+/// building's reach and grid start where the Python's do. The middle of a step is 1.2 mm short of
+/// the true distance for each metre. At a shallow inner corner the two still lie up to 1 mm apart:
+/// shapely smooths such corners before it draws, and this does not.
+const CORNER_STEP: f64 = PI / 32.0;
 
 /// Ground as polygons, made from rings read even-odd: a ring inside another is a hole in it.
 #[derive(Debug, Clone, PartialEq)]
@@ -177,6 +181,14 @@ mod tests {
         assert_eq!(ground.distance(past_corner(1.99)), 0.0);
         assert!(ground.distance([12.01, 5.0]) > 0.0);
         assert!(ground.distance(past_corner(2.01)) > 0.0);
+    }
+
+    #[test]
+    fn a_round_corner_has_shapelys_sixteen_steps() {
+        let ground = Ground::from_rings(&[square(0.0, 0.0, 10.0)]).buffer(2.0);
+        // the square, its four sides' strips, and a circle of 64 sides
+        let circle = 32.0 * 4.0 * (PI / 32.0).sin();
+        assert!((ground.area() - (180.0 + circle)).abs() < 1e-6);
     }
 
     #[test]

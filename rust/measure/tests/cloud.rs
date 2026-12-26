@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use scenes::{BOX, grown, points_on, site, surveyed, triangles, with_strays};
 use sfh_measure::{
-    CELL_M, Cloud, Grid, Ground, Mask, Points, Triangle, height_map, not_stray, plan_outline,
-    section, section_mask,
+    CELL_M, Cloud, Grid, Ground, MESH_REACH_M, Mask, MeshFault, Points, Triangle, height_map,
+    not_stray, plan_outline, read_mesh, section, section_mask,
 };
 
 const CELL_AREA: f64 = CELL_M * CELL_M;
@@ -241,4 +241,35 @@ fn a_building_with_no_ground_or_no_points_has_an_empty_cloud() {
     let cloud = Cloud::of(surveyed(vec![]), &site(&[]), &[]);
     assert_eq!(cloud.scored(), 0);
     assert_eq!(cloud.plan(5.0).count(), 0);
+}
+
+fn bytes_of(mesh: &[Triangle]) -> Vec<u8> {
+    let numbers = mesh.iter().flatten().flatten();
+    numbers.flat_map(|along| along.to_le_bytes()).collect()
+}
+
+#[test]
+fn a_mesh_is_read_as_it_was_written() {
+    let mesh = triangles(BOX);
+    assert_eq!(read_mesh(&bytes_of(&mesh)), Ok(mesh.clone()));
+    assert_eq!(read_mesh(&[]), Ok(vec![]));
+    let cut = &bytes_of(&mesh)[1..];
+    assert_eq!(read_mesh(cut), Err(MeshFault::Size(cut.len())));
+}
+
+#[test]
+fn a_mesh_with_a_corner_that_is_nowhere_near_is_refused() {
+    let with = |along: f64| {
+        let mut mesh = triangles(BOX);
+        mesh[3][1][2] = along;
+        read_mesh(&bytes_of(&mesh))
+    };
+    assert!(with(MESH_REACH_M).is_ok() && with(-MESH_REACH_M).is_ok());
+    for along in [f64::NAN, f64::INFINITY, -f64::INFINITY, 1e200, -1.001e6] {
+        let fault = with(along).unwrap_err();
+        assert!(matches!(fault, MeshFault::Corner { triangle: 3, .. }));
+        let told = fault.to_string();
+        assert!(told.starts_with("triangle 3 has a corner at"), "{told}");
+        assert!(told.contains("over 1000 km off"), "{told}");
+    }
 }
