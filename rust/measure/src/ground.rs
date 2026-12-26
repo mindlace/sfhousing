@@ -9,8 +9,8 @@ use geo::{
 
 /// The step of a buffer's round corner, in radians: shapely's, 16 to a quarter turn, so that a
 /// building's reach and grid start where the Python's do. The middle of a step is 1.2 mm short of
-/// the true distance for each metre. At a shallow inner corner the two still lie up to 1 mm apart:
-/// shapely smooths such corners before it draws, and this does not.
+/// the true distance for each metre. At an outer corner whose turn is no whole number of steps this
+/// takes one step more than shapely, and the two lie up to 1.3 mm apart there.
 const CORNER_STEP: f64 = PI / 32.0;
 
 /// Ground as polygons, made from rings read even-odd: a ring inside another is a hole in it.
