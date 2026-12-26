@@ -1,0 +1,79 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "385aea3e-2e32-497b-9e71-793b4b92d3f4",
+  "lots": ["0650005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "belfry posts",
+      "value": "four posts 0.7 m wide",
+      "why": "the points show an open stage between the ledge and the roof, with few points on its supports"
+    },
+    {
+      "what": "walls under the eaves",
+      "value": "0.3 to 0.4 m behind the roof edge",
+      "why": "the eaves and trees hide most of them"
+    },
+    {
+      "what": "thickness of the eaves",
+      "value": "0.2 m",
+      "why": "the points show only their tops"
+    },
+    {
+      "what": "underside of the entry hood",
+      "value": "6.2 m, on no posts",
+      "why": "no points stand below its edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49988.244,28323.361],"angle":9.2},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"west block","box":[-13.6,-7.3,0,-5.1,7.8,12.4]},
+      {"name":"west block roof","levels":[{"z":12.3,"rect":[-13.4,-7.1,-5.25,7.6]},{"z":12.58},{"z":12.84,"rect":[-5.35,-7.1,-5.25,7.6]}]},
+      {"name":"west block parapet","levels":[{"z":12,"rect":[-13.6,-7.3,-5.1,7.8],"holes":[[[-13.25,-6.95],[-5.45,-6.95],[-5.45,7.45],[-13.25,7.45]]]},{"z":13.05}]},
+      {"name":"nave walls","box":[-5.3,-6.05,0,11.15,6.85,8.95]},
+      {"name":"nave roof","levels":[{"z":8.85,"rect":[-5.3,-6.35,11.1,7.15]},{"z":9.05},{"z":12.55,"rect":[-5.3,0.35,11.1,0.45]}]},
+      {"name":"front skirt roof","levels":[{"z":8.7,"rect":[10.9,-6.35,12.15,7.15]},{"z":8.88},{"z":9.7,"rect":[10.9,-5.1,11.15,5.9]}]},
+      {"name":"south aisle","box":[-5.3,-7.1,0,6.9,-6,5.7]},
+      {"name":"south aisle roof","levels":[{"z":5.45,"rect":[-5.3,-7.45,6.9,-6]},{"z":5.65},{"z":6.17,"rect":[-5.3,-6.1,6.9,-6]}]},
+      {"name":"north aisle","box":[-5.3,6.7,0,13.1,7.85,5.7]},
+      {"name":"north aisle roof","levels":[{"z":5.45,"rect":[-5.3,6.6,13.6,8.2]},{"z":5.65},{"z":6.3,"rect":[-5.3,6.6,12,6.7]}]},
+      {"name":"front corner room","box":[11,3.3,0,13.1,7.85,5.6]},
+      {"name":"front corner roof","levels":[{"z":5.45,"rect":[11,3,13.6,8.2]},{"z":5.65},{"z":6.4,"rect":[11,4.7,11.7,6.6]}]},
+      {"name":"entry hood","levels":[{"z":6.2,"rect":[11,-1.9,12.9,2.6]},{"z":6.42},{"z":7.65,"rect":[11,0.3,11.75,0.4]}]},
+      {"name":"entry stair","levels":[{"z":0,"rect":[11,-1.35,17.2,2.15]},{"z":0.88},{"z":0.88,"rect":[11,-1.35,15.5,2.15]},{"z":3,"rect":[11,-1.35,12.4,2.15]}]},
+      {"name":"tower","box":[7,-8.4,0,10.2,-5.3,10.4]},
+      {"name":"tower ledge","levels":[{"z":10.4,"rect":[6.8,-8.6,10.4,-5.1]},{"z":10.75}]},
+      {"name":"belfry post 1","box":[7,-8.4,10.5,7.7,-7.7,13.6]},
+      {"name":"belfry post 2","box":[9.5,-8.4,10.5,10.2,-7.7,13.6]},
+      {"name":"belfry post 3","box":[9.5,-6,10.5,10.2,-5.3,13.6]},
+      {"name":"belfry post 4","box":[7,-6,10.5,7.7,-5.3,13.6]},
+      {"name":"belfry roof","levels":[{"z":13.5,"rect":[6.7,-8.7,10.4,-5]},{"z":13.7},{"z":14.8,"rect":[8.55,-6.9,8.65,-6.8]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cc1a12cdc45ef1abcb1c8152567e5a07cb485c9a428ed1cc7b3d4631a18a6cf0",
+      "today": "6a0573189e890a7c2eb66aca849a5540d8e8c82784deb8a4e264160868d0a01d",
+      "points": "fd3e649bf8f153f236382d380061d3a197f0e86b84e6de454529e1b816d89f08"
+    },
+    "points": 42221,
+    "today": {
+      "wallM": 0.42,
+      "roofM": 0.125,
+      "triangles": 258
+    },
+    "model": {
+      "wallM": 0.225,
+      "roofM": 0.123,
+      "triangles": 388
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.121,
+    "pastSilentShare": 0
+  }
+}

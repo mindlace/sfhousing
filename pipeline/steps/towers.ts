@@ -574,6 +574,22 @@ function parse(args: readonly string[]): {
   return { command, lotOrBid, rest, work };
 }
 
+/** `towers`' answer to words it cannot take, before any work: the exit code, or null. */
+export function towersRefusal(
+  args: readonly string[],
+  err: (line: string) => void = (line) => console.error(line)
+): number | null {
+  try {
+    const { command, rest } = parse(args);
+    if (command === 'score') parseScore(rest);
+    return null;
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    err(error.message);
+    return error.code;
+  }
+}
+
 const readShape = (dir: string, name: string): ShapeFile =>
   parseShapeFile(readFileSync(join(dir, name), 'utf8'), name);
 

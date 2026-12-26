@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f1a75f93-d2f0-4452-a566-05d595db9a0c",
+  "lots": ["0246001"],
+  "name": {"text":"Chapel of Grace, Grace Cathedral","source":"Wikipedia, https://en.wikipedia.org/wiki/Grace_Cathedral,_San_Francisco"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls towards the cathedral",
+      "value": "straight down to the ground",
+      "why": "the gap is too narrow for the LiDAR to see into"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51183.447,28624.765],"angle":8.8},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"chapel","levels":[{"z":0,"outline":[[-15.5,-2.9],[-12.9,-6.2],[8.6,-6.2],[8.6,4],[-12.9,4],[-15.5,0.7]]},{"z":14.7},{"z":20.45,"outline":[[-10.6,-1.12],[-10.55,-1.15],[4.7,-1.15],[4.7,-1.05],[-10.55,-1.05],[-10.6,-1.08]]}]},
+      {"name":"cross gable","levels":[{"z":0,"outline":[[1.3,3.5],[8.3,3.5],[8.3,6.1],[1.3,6.1]]},{"z":15.2},{"z":17.3,"outline":[[4.9,1.7],[5,1.7],[5,6.1],[4.9,6.1]]}]},
+      {"name":"link to the transept","box":[8.4,-4.5,0,14.3,6.1,11.8]},
+      {"name":"link porch","box":[8.4,-6.9,0,13,-4.4,9.8]},
+      {"name":"ambulatory","levels":[{"z":0,"outline":[[-9.2,3.8],[1.5,3.8],[1.5,6.1],[-6,6.1],[-9.2,7.4]]},{"z":11.5}]},
+      {"name":"east buttress","box":[7.4,-6.7,0,8.9,-4.8,16.8]},
+      {"name":"south buttress","box":[-12.85,-7.2,0,-11.950000000000001,-6.1,11.8]},
+      {"name":"south buttress","box":[-9.25,-7.2,0,-8.350000000000001,-6.1,11.8]},
+      {"name":"south buttress","box":[-5.3500000000000005,-7.2,0,-4.45,-6.1,11.8]},
+      {"name":"south buttress","box":[-1.45,-7.2,0,-0.55,-6.1,11.8]},
+      {"name":"south buttress","box":[2.55,-7.2,0,3.45,-6.1,11.8]},
+      {"name":"south buttress","box":[6.45,-7.2,0,7.3500000000000005,-6.1,11.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6fa194fa79722972412ca63ce87e8ccb8d4cc2b7934286ab1f5d217c0b783fe9",
+      "today": "0ebd75644f8a6b7c7f1c21e517c8ef5fcf75f8002835b1be69e4f4971024528f",
+      "points": "4b165b82a3b7cad4ff347a56a1d3e51b15c8400920ef18b9d3c1577b9e009d4f"
+    },
+    "points": 31358,
+    "today": {
+      "wallM": 0.969,
+      "roofM": 0.95,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 0.691,
+      "roofM": 0.414,
+      "triangles": 236
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.401,
+    "pastSilentShare": 0.15
+  }
+}

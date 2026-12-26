@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "04996cfc-6647-47c6-b198-41f8c65885b5",
+  "lots": ["0690001","0690001A","0690012A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "awning underside",
+      "value": "1.9 m, flat",
+      "why": "only its curved top is in the points"
+    },
+    {
+      "what": "cornice underside",
+      "value": "slope from 9.2 m to 10.0 m",
+      "why": "the points show the wall below and the outer edge above, not the soffit"
+    },
+    {
+      "what": "west strip down to the ground",
+      "value": "solid",
+      "why": "its foot stands against the next building and has no points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50458.045,28125.85],"angle":9.1},
+  "pastFootprintM": 2.8,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-16.6,-9.4,17.1,9.7]},{"z":9.2}]},
+      {"name":"deck","levels":[{"z":9,"outline":[[-16.4,-9],[16.8,-9],[16.8,9.2],[-16.4,9.2]]},{"z":9.7},{"z":10.25,"outline":[[16.7,-9],[16.8,-9],[16.8,9.2],[16.7,9.2]]}]},
+      {"name":"cornice and parapet","levels":[{"z":9.2,"outline":[[-16.6,-9.4],[17.1,-9.4],[17.1,9.7],[-16.6,9.7]],"holes":[[[-16.2,-8.9],[16.6,-8.9],[16.6,8.7],[-16.2,8.7]]]},{"z":10,"outline":[[-16.6,-10.1],[17.85,-10.1],[17.85,9.7],[-16.6,9.7]],"holes":[[[-16.2,-8.9],[16.6,-8.9],[16.6,8.7],[-16.2,8.7]]]},{"z":11.05}]},
+      {"name":"west strip","box":[-17.9,-9.7,0,-16.6,9.7,11.7]},
+      {"name":"west wall slope","levels":[{"z":11.5,"outline":[[-17.9,-7],[-16.6,-7],[-16.6,-1.6],[-17.9,-1.6]]},{"z":11.7},{"z":13.65,"outline":[[-17.9,-4],[-16.6,-4],[-16.6,-1.6],[-17.9,-1.6]]}]},
+      {"name":"west stair head","box":[-17.9,-1.6,11.5,-16.6,1.6,15.3]},
+      {"name":"west parapet","box":[-17,1.6,11,-16.6,9.7,12.9]},
+      {"name":"roof plant","box":[-7.1,6.6,9,-5.1,7.9,12.55]},
+      {"name":"entrance awning","levels":[{"z":1.9,"outline":[[17,-5.5],[20.7,-5.5],[20.7,-3.1],[17,-3.1]]},{"z":2},{"z":2.4,"outline":[[17,-4.8],[20.7,-4.8],[20.7,-3.8],[17,-3.8]]}]},
+      {"name":"penthouse","box":[4.75,-8.9,9,7.5,-6.5,12.4]},
+      {"name":"roof louvre","box":[12.7,3.9,9,15.4,7.6,11.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "57808b311f181d35a43fd0c44fc08882d1c53ce2784ab58784f844bb3dedca1e",
+      "today": "be0ff3be01d5449d2fb5c800cc4214d789023bf90e5897c28dce5bef6f943b02",
+      "points": "4a95f143f55461aa25cd1f71d58d7331199dd594d29b67ac22ab0a6503a8049e"
+    },
+    "points": 81240,
+    "today": {
+      "wallM": 0.332,
+      "roofM": 0.164,
+      "triangles": 486
+    },
+    "model": {
+      "wallM": 0.331,
+      "roofM": 0.132,
+      "triangles": 166
+    },
+    "pastFootprintM": 2.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

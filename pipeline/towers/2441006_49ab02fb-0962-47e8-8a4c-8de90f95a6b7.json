@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "49ab02fb-0962-47e8-8a4c-8de90f95a6b7",
+  "lots": ["2441006","2441052"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "belfry eave thickness",
+      "value": "0.25 m",
+      "why": "the points give the top of the roof only"
+    },
+    {
+      "what": "south and north walls under the eaves",
+      "value": "at the eave line",
+      "why": "the eaves hide the upper walls from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43731.656,22823.564],"angle":3.2},
+  "pastFootprintM": 3.1,
+  "shape": {
+    "solids": [
+      {"name":"nave","levels":[{"z":0,"rect":[-12.1,-7.5,14.85,7.5]},{"z":7.75},{"z":10.75,"rect":[-12.1,-0.05,14.85,0.05]}]},
+      {"name":"entrance front","levels":[{"z":0,"rect":[14.7,-4.2,19.25,4.2]},{"z":9.08},{"z":10.75,"rect":[14.7,-0.05,19.25,0.05]}]},
+      {"name":"aisles","levels":[{"z":0,"rect":[-6.1,-12.15,14.85,12.15]},{"z":4.98},{"z":6.45,"rect":[-6.1,-7.4,14.85,7.4]}]},
+      {"name":"side chapels","levels":[{"z":0,"rect":[-6.1,-13.1,-2.4,13.1]},{"z":4.68},{"z":6.45,"rect":[-6.1,-7.4,-2.4,7.4]}]},
+      {"name":"transept","levels":[{"z":0,"rect":[-12.2,-15.5,-5.9,15.5]},{"z":6.25},{"z":7.3,"rect":[-9.1,-15.5,-9,15.5]}]},
+      {"name":"west rooms","levels":[{"z":0,"rect":[-16.1,-9.6,-12,9.6]},{"z":3.98},{"z":5.35,"rect":[-12.1,-9.6,-12,9.6]}]},
+      {"name":"west room corners","levels":[{"z":0,"rect":[-14.9,-12,-12,12]},{"z":4.4},{"z":5.35,"rect":[-12.1,-12,-12,12]}]},
+      {"name":"belfry","box":[14.8,3.3,0,18.5,7.05,12.2]},
+      {"name":"belfry roof","levels":[{"z":12,"rect":[14.5,2.95,18.85,7.45]},{"z":12.25},{"z":13.3,"rect":[16.65,5.15,16.75,5.25]}]},
+      {"name":"south-east bay","levels":[{"z":0,"outline":[[14.7,-7.1],[17.8,-7.1],[18.9,-6],[18.9,-4.1],[14.7,-4.1]]},{"z":4.95},{"z":6.05,"outline":[[14.7,-4.3],[16.2,-4.3],[16.4,-4.2],[16.4,-4.1],[14.7,-4.1]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "815586601b4c4ca3d220bb12c037edfd37b7469dfc9578b956608ee3e59f5316",
+      "today": "e1a2248577108fc0c3c032cbb39e351de7ef2158ba0f9b955ae88a0459bcb3ac",
+      "points": "62c9d5ccbe404c214a2f3235efac62c24584adb6423237bdc7aa188ad9ff7524"
+    },
+    "points": 66074,
+    "today": {
+      "wallM": 0.232,
+      "roofM": 0.066,
+      "triangles": 504
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.046,
+      "triangles": 236
+    },
+    "pastFootprintM": 3.1,
+    "pastSupportM": 0.162,
+    "pastSilentShare": 0.31
+  }
+}

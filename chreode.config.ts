@@ -1,4 +1,5 @@
 import { burnInStep, defineConfig, timingStep } from '@mindlace/chreode';
+import { TOWER_TESTS } from './vite.config.tower-tests';
 
 // The preview server's port, as playwright.config.ts reads it: steps that start it never overlap.
 const previewPort = `port:${process.env.SFH_E2E_PORT ?? '4173'}`;
@@ -14,6 +15,21 @@ export default defineConfig({
     // rule wins.
     { match: ['docs/dev/pipeline.md'], triggers: ['format', 'unit', 'pipeline'] },
     { match: ['CLAUDE.md', 'docs/dev/**'], triggers: ['format', 'unit'] },
+    // The tower tests (project `towers`, vite.config.tower-tests.ts) check every hand-made tower and
+    // take most of the pipeline's test time, so only what they read triggers them. This rule and the
+    // two marked "read by the tower tests" below name those files, each with the triggers of the
+    // rule it narrows; pipeline/test/version-paths.test.ts fails when one is missing.
+    {
+      match: [
+        'src/lib/data/dataset-version.ts',
+        'src/lib/data/mesh-grid.ts',
+        'src/lib/data/mesh-tile.ts',
+        'src/lib/generator/constants.ts',
+        'src/lib/generator/poly.ts',
+        'src/lib/solids/**'
+      ],
+      triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'towers', 'dataset']
+    },
     // The files under src/ that the dataset version covers (keyFiles, pipeline/lib/version.ts), and
     // some beside them: both deploy workflows refuse a commit whose dataset is unpublished, so a
     // change here also runs test:pipeline and the dataset check, which costs one request when the
@@ -35,7 +51,6 @@ export default defineConfig({
         'src/lib/sim/world/rules/funding.ts',
         'src/lib/sim/world/rules/rng.ts',
         'src/lib/sim/cars/**',
-        'src/lib/solids/**',
         'src/lib/transit/**'
       ],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'dataset']
@@ -61,6 +76,21 @@ export default defineConfig({
       ],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline']
     },
+    // Read by the tower tests, under pipeline/test/: the mini city's golden is not.
+    {
+      match: [
+        'pipeline/test/fixtures/mini/lidar.lock.json',
+        'pipeline/test/fixtures/mini/raw/**',
+        'pipeline/test/fixtures/mini/sources.lock.json',
+        'pipeline/test/helpers.ts',
+        'pipeline/test/setup-cache-root.ts',
+        'pipeline/test/tower-files.ts',
+        'pipeline/test/tower-meshes.ts',
+        'pipeline/test/tower-outlines.ts',
+        ...TOWER_TESTS
+      ],
+      triggers: ['lint', 'check', 'unit', 'pipeline', 'towers']
+    },
     // No file under pipeline/test/ is in a group's key, so a change there needs test:pipeline but
     // not the dataset step. Before the pipeline/** rule: the first matching rule wins.
     {
@@ -83,6 +113,62 @@ export default defineConfig({
         'pipeline/steps/verify.ts'
       ],
       triggers: ['lint', 'check', 'unit', 'pipeline']
+    },
+    // Read by the tower tests, under pipeline/. Before the pipeline/** rule: the first matching rule
+    // wins.
+    {
+      match: [
+        'pipeline/boxes-config.ts',
+        'pipeline/census-config.ts',
+        'pipeline/config.ts',
+        'pipeline/config/**',
+        'pipeline/enrichment/sb79-exemptions.csv',
+        'pipeline/groups/declare.ts',
+        'pipeline/groups/declare/**',
+        'pipeline/lib/atomic.ts',
+        'pipeline/lib/build-error.ts',
+        'pipeline/lib/cache-root.ts',
+        'pipeline/lib/duck.ts',
+        'pipeline/lib/exec.ts',
+        'pipeline/lib/file-reads.ts',
+        'pipeline/lib/freeway-land.ts',
+        'pipeline/lib/group-key.ts',
+        'pipeline/lib/http.ts',
+        'pipeline/lib/import-closure.ts',
+        'pipeline/lib/key-lock.ts',
+        'pipeline/lib/lidar/artifact.ts',
+        'pipeline/lib/lidar/python.ts',
+        'pipeline/lib/lidar/tile.ts',
+        'pipeline/lib/lock.ts',
+        'pipeline/lib/manifest-sources.ts',
+        'pipeline/lib/pmtiles-file.ts',
+        'pipeline/lib/quality-tables.ts',
+        'pipeline/lib/raw.ts',
+        'pipeline/lib/repository-paths.ts',
+        'pipeline/lib/road-lots.ts',
+        'pipeline/lib/roofs/artifact.ts',
+        'pipeline/lib/roofs/roofer.ts',
+        'pipeline/lib/solids/**',
+        'pipeline/lib/sql.ts',
+        'pipeline/lib/towers/**',
+        'pipeline/lib/version.ts',
+        'pipeline/lidar-raster/pyproject.toml',
+        'pipeline/lidar-raster/sfh_lidar/**',
+        'pipeline/lidar-raster/towers/**',
+        'pipeline/roof-fits-config.ts',
+        'pipeline/sb79-config.ts',
+        'pipeline/solids-config.ts',
+        'pipeline/sources.lock.json',
+        'pipeline/sources/**',
+        'pipeline/sql/**',
+        'pipeline/steps/doctor.ts',
+        'pipeline/steps/render-boxes.ts',
+        'pipeline/steps/solids.ts',
+        'pipeline/steps/towers-building.ts',
+        'pipeline/steps/towers.ts',
+        'pipeline/towers/*.json'
+      ],
+      triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'towers', 'dataset']
     },
     // The groups' code, their files and the lock feed the version, so a change needs its dataset
     // published on staging (docs/dev/pipeline.md). The rest of pipeline/ does not, and the dataset
@@ -145,8 +231,8 @@ export default defineConfig({
     // (unit) parses it and asserts PUBLIC_DATASET_VERSION is absent.
     // A binding change, or a config change that should prove itself on every step, uses `-- --full`.
     { match: ['wrangler.jsonc'], triggers: ['format', 'check', 'unit'] },
-    // This file: check type-checks it, and no test reads it.
-    { match: ['chreode.config.ts'], triggers: ['format', 'check'] },
+    // This file: pipeline/test/version-paths.test.ts (in test:pipeline) reads its rules.
+    { match: ['chreode.config.ts'], triggers: ['format', 'check', 'pipeline'] },
     // Read only by the release-please workflow and by uptodate.
     {
       match: ['.release-please-manifest.json', 'release-please-config.json', '.uptodate.json'],
@@ -174,9 +260,12 @@ export default defineConfig({
     // The adapter and the CSP, which only e2e proves; eslint.config.js imports it. The pipeline
     // runs outside SvelteKit.
     { match: ['svelte.config.js'], triggers: ['lint', 'check', 'unit', 'e2e'] },
-    // Builds the app and defines the vitest projects, pipeline included. Not in the dataset
-    // version, so no dataset step.
-    { match: ['vite.config.ts'], triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline'] }
+    // Builds the app and defines the vitest projects, pipeline and towers included. Not in the
+    // dataset version, so no dataset step.
+    {
+      match: ['vite.config.ts', 'vite.config.tower-tests.ts'],
+      triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'towers']
+    }
     // Everything else (migrations/, package*.json, .npmrc, .nvmrc) matches no rule and runs every
     // step, dataset included.
   ],
@@ -201,6 +290,13 @@ export default defineConfig({
       when: ['reference']
     },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },
+    // The ceiling allows for a small core allowance: fewer workers than the step can use.
+    {
+      label: 'test:towers',
+      run: 'npm run test:towers',
+      when: ['towers'],
+      timeoutMs: 20 * 60_000
+    },
     {
       label: 'test:unit',
       run: 'npm run test:unit',
@@ -217,10 +313,11 @@ export default defineConfig({
       holds: [previewPort]
     },
     // Each Playwright invocation rebuilds the app (webServer), hence the longer ceiling.
-    { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 20 * 60_000 }), holds: [previewPort] },
+    // The ceiling also allows for a small core allowance, as little as one Playwright worker.
+    { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 40 * 60_000 }), holds: [previewPort] },
     // Fails on timing crutches (fixed waits, raised timeouts/retries, unconditional skips) that the
     // branch adds to tests. Reads the diff only; runs no tests.
-    timingStep({ when: ['unit', 'e2e', 'pipeline'] }),
+    timingStep({ when: ['unit', 'e2e', 'pipeline', 'towers'] }),
     { label: 'lint:workflows', run: 'npm run lint:workflows', when: ['workflows'] }
   ],
   // Retried-then-passed tests become `flake` issues; the third occurrence fails signoff.

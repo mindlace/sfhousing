@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e533e81d-6ba1-4ed2-a542-35243d5bf462",
+  "lots": ["6575005"],
+  "name": {"text":"Monteagle Medical Office Building","source":"https://www.openstreetmap.org/way/271114478"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "pavilion sides",
+      "value": "solid to the ground",
+      "why": "Trees and the roof hide what stands under it."
+    },
+    {
+      "what": "parapet underside",
+      "value": "28.5 m",
+      "why": "The west wall's points stop there; the other sides are taken as the same."
+    },
+    {
+      "what": "link base",
+      "value": "solid to the ground",
+      "why": "Its side walls show in the points, its foot does not."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50591.362,23639.287],"angle":4.3},
+  "pastFootprintM": 5.7,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-18.55,-16.6,12.85,11.8]},{"z":29.2}]},
+      {"name":"projecting parapet","levels":[{"z":28.5,"outline":[[-19.15,-17.2],[13.6,-17.2],[13.6,12.4],[-19.15,12.4]],"holes":[[[-18.05,-16.2],[12.45,-16.2],[12.45,11.4],[-18.05,11.4]]]},{"z":30.6}]},
+      {"name":"penthouse","box":[-14.25,-6.15,29,0.95,3.4,33.35]},
+      {"name":"penthouse south-west","box":[-14.25,-10.35,29,-10.3,-6,34.2]},
+      {"name":"stack 1","box":[-13.6,0.3,33,-12.6,1.3,35.45]},
+      {"name":"stack 2","box":[-13.6,-1.2,33,-12.6,-0.2,35.45]},
+      {"name":"stack 3","box":[-13.6,-2.9,33,-12.6,-1.9,35.45]},
+      {"name":"plant south","box":[-2.5,-9.4,29,-1.3,-7.3,30.9]},
+      {"name":"plant south-east","box":[1.9,-8.9,29,5.8,-6.9,31.5]},
+      {"name":"plant east","box":[3.7,-3.4,29,4.8,1.1,31.3]},
+      {"name":"entrance pavilion with curved roof","levels":[{"z":0,"outline":[[4.4,7.5],[24.8,7.5],[24.8,18],[4.4,18]]},{"z":2.5},{"z":3.55,"outline":[[4.4,9.8],[24.8,9.8],[24.8,18],[4.4,18]]},{"z":4.3,"outline":[[4.4,13],[24.8,13],[24.8,18],[4.4,18]]},{"z":4.65,"outline":[[4.4,16],[24.8,16],[24.8,18],[4.4,18]]},{"z":4.75,"outline":[[4.4,17.9],[24.8,17.9],[24.8,18],[4.4,18]]}]},
+      {"name":"link west","levels":[{"z":0,"rect":[-12.2,11.7,-9.5,17.9]},{"z":15.6}]},
+      {"name":"link east","levels":[{"z":0,"rect":[-9.5,11.7,-5.7,17.9]},{"z":14.75}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6b997f2e7974859ad2a8e4b363c1bbdf6bfc82f8d20b6f6969eb3ca57a6bebca",
+      "today": "03c9a2265b886376cc84c53d3e2e99ebacf1ec13883b26c3baf14100a47df915",
+      "points": "c17e22b5c4c7b14434589f63f0c83c8c57bed7fe97bfaf059ef32a1397ac99f7"
+    },
+    "points": 99219,
+    "today": {
+      "wallM": 0.691,
+      "roofM": 0.25,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.399,
+      "roofM": 0.248,
+      "triangles": 232
+    },
+    "pastFootprintM": 5.7,
+    "pastSupportM": 0.493,
+    "pastSilentShare": 0.29
+  }
+}

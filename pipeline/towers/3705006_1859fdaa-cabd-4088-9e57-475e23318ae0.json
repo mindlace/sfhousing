@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1859fdaa-cabd-4088-9e57-475e23318ae0",
+  "lots": ["3705006"],
+  "name": {"text":"City College of San Francisco Downtown Campus","source":"https://www.openstreetmap.org/way/256029744"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap (name only), ODbL 1.0"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness of the penthouse and the curved roof",
+      "value": "0.4 m and 0.3 m",
+      "why": "the points show only the tops of the eaves"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 to 0.4 m",
+      "why": "the points show the tops as thin lines"
+    },
+    {
+      "what": "party walls to the north and west",
+      "value": "straight and full height",
+      "why": "the buildings beside them hide them from the scan"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51989.214,27835.142],"angle":44.8},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-7,-18.9],[8.1,-18.9],[11.6,-14.5],[11.6,15.3],[8.5,18.6],[-7,18.6]]},{"z":34.5}]},
+      {"name":"roof parapet","levels":[{"z":34,"outline":[[-6.5,-17.8],[7.64,-17.8],[10.6,-14.07],[10.6,14.83],[7.16,18.6],[-6.5,18.6],[-6.5,18.2],[6.99,18.2],[10.2,14.68],[10.2,-13.93],[7.44,-17.4],[-6.5,-17.4]]},{"z":35.6}]},
+      {"name":"service wing","levels":[{"z":0,"outline":[[-10.8,-18.5],[-6,-18.5],[-6,18.4],[-11.1,18.4]]},{"z":34.6}]},
+      {"name":"service wing south","levels":[{"z":34,"outline":[[-10.8,-18.5],[-6,-18.5],[-6,-6],[-10.9,-6]]},{"z":38.9}]},
+      {"name":"service wing middle","levels":[{"z":34,"outline":[[-10.95,-6.1],[-6,-6.1],[-6,7.2],[-11,7.2]]},{"z":38.9}]},
+      {"name":"service wing north","levels":[{"z":34,"outline":[[-11.1,14],[-6,14],[-6,18.4],[-11.1,18.4]]},{"z":38.9}]},
+      {"name":"wing parapet south","levels":[{"z":34,"outline":[[-10.8,-18.5],[-6,-18.5],[-6,-6],[-6.3,-6],[-6.3,-18.2],[-10.5,-18.2],[-10.6,-6],[-10.9,-6]]},{"z":40}]},
+      {"name":"wing parapet north","levels":[{"z":34,"outline":[[-11,6.8],[-10.7,6.8],[-10.8,18.1],[-6.3,18.1],[-6.3,6.8],[-6,6.8],[-6,18.4],[-11.1,18.4]]},{"z":40}]},
+      {"name":"cooling plant","box":[-10,7.9,34.4,-6.9,13.2,38.4]},
+      {"name":"penthouse","box":[-6.5,-10.9,34,2.4,11.6,38.7]},
+      {"name":"penthouse roof","box":[-6.5,-11.2,38.5,2.9,11.9,38.9]},
+      {"name":"penthouse parapet","levels":[{"z":38.7,"outline":[[-6.2,-10.7],[2.4,-10.7],[2.4,11.4],[-6.2,11.4],[-6.2,11.1],[2.1,11.1],[2.1,-10.4],[-6.2,-10.4]]},{"z":39.9}]},
+      {"name":"curved plant room","levels":[{"z":34,"rect":[-11,-6.2,-6,6.9]},{"z":41.5},{"z":42.4,"rect":[-10.5,-6.2,-6,6.9]},{"z":42.95,"rect":[-9.8,-6.2,-6,6.9]},{"z":43.4,"rect":[-8.9,-6.2,-6,6.9]}]},
+      {"name":"curved roof eave","box":[-6.5,-6.2,43.1,-5.6,6.9,43.4]},
+      {"name":"roof plant","box":[3.8,-9.6,34.3,8.2,-8,37.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "689758e2ec31d15de5899db2e727fe60d2c9725d5cc845419acc104bfc2a3595",
+      "today": "a6582d5734d48e726a79d6202b050892fd4ec33704559f1d614bced23ddeab6d",
+      "points": "e8b5cac5ffd767a02827cf9deb3556966c9b38c570a4eeab0edf09b771bce14f"
+    },
+    "points": 139640,
+    "today": {
+      "wallM": 0.444,
+      "roofM": 0.448,
+      "triangles": 512
+    },
+    "model": {
+      "wallM": 0.223,
+      "roofM": 0.156,
+      "triangles": 328
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

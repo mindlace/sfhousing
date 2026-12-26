@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9a14de2c-7acf-4a9d-841d-508f2fab8458",
+  "lots": ["0778013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south link drawn solid to the ground",
+      "value": "4.85 m tall",
+      "why": "the points show its roof and west wall only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49341.696,27092.33],"angle":9.2},
+  "pastFootprintM": 3.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-8.25,-20.2,8.25,20.25]},{"z":10.06},{"z":10.06,"rect":[-8.25,-16.4,8.25,20.25]},{"z":10.38}]},
+      {"name":"parapet","levels":[{"z":9,"outline":[[-8.25,-20.2],[8.25,-20.2],[8.25,20.25],[-8.25,20.25]],"holes":[[[-7.95,-19.9],[7.95,-19.9],[7.95,19.95],[-7.95,19.95]]]},{"z":10.95}]},
+      {"name":"hipped roof","levels":[{"z":10,"outline":[[-6.9,-16],[6.9,-16],[6.9,19.7],[-6.9,19.7]]},{"z":10.35},{"z":13.72,"outline":[[-0.05,-12.5],[0.05,-12.5],[0.05,16.2],[-0.05,16.2]]}]},
+      {"name":"south link","box":[-8.4,-23.2,0,1.6,-20,4.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "466d32bfc952e7f3cb51e06f7c233b41d2d12558337242e7f2fc35ab10afa13e",
+      "today": "c8799ebde009778c1389509b422fef060f11d5e9d5a88d402da775598471b1bb",
+      "points": "d2670a9d8839ea28fe9bc26a27322893e719f67b5777dc58fe95d36a7f4d4623"
+    },
+    "points": 80363,
+    "today": {
+      "wallM": 0.216,
+      "roofM": 0.217,
+      "triangles": 134
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.113,
+      "triangles": 72
+    },
+    "pastFootprintM": 3.1,
+    "pastSupportM": 0.286,
+    "pastSilentShare": 0
+  }
+}

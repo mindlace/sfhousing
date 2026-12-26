@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0302c7ef-a32e-4e36-9865-beb68d5ffb4e",
+  "lots": ["0468A001"],
+  "sources": [
+    "LiDAR, 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "stair landing thickness",
+      "value": "0.3 m",
+      "why": "The points show only the tops; the flights between the landings are left out."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49247.487,29681.351],"angle":9.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-23.9,-13.05,0,24.9,9.6,15.4]},
+      {"name":"link","box":[-21.9,9,0,-3.9,14.3,10.1]},
+      {"name":"link stair head","box":[-17.4,9,0,-10,14.3,14.5]},
+      {"name":"chimney","levels":[{"z":0,"rect":[18.7,8.8,21.7,11.4]},{"z":17.3},{"z":17.3,"rect":[18.9,9,21.5,11.2]},{"z":19.6}]},
+      {"name":"outside stair, top landing","box":[-1.7,9.5,9.5,2.8,12.7,9.8]},
+      {"name":"outside stair, upper turn","box":[2.8,9.5,7.1,5.3,12.7,7.4]},
+      {"name":"outside stair, middle landing","box":[-2.4,9.5,4.7,0.2,12.7,5]},
+      {"name":"outside stair, lower turn","box":[3.3,9.5,2.1,5.3,12.7,2.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "61ffd4941bdc50256f7322e74cb950f4ab6a19f05fbde0461299bbf63157aad2",
+      "today": "c39dfda9e9ca05d97877ab6b0f2194e60330ba56e20c3db3bed4790f1c8fe1b0",
+      "points": "35441f2f1d7cdd3839340aa51fa151647a333230c90ee9f52590b290380ea559"
+    },
+    "points": 114141,
+    "today": {
+      "wallM": 0.605,
+      "roofM": 0.229,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.179,
+      "roofM": 0.156,
+      "triangles": 150
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

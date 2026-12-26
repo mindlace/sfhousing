@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "67e074c3-3d06-4a2a-b4f3-c7506ee15cae",
+  "lots": ["5203058"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet and screen thickness",
+      "value": "0.3 m",
+      "why": "the points show them as single lines"
+    },
+    {
+      "what": "loading shed",
+      "value": "solid",
+      "why": "the points show its roof and a few of its sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53758.23,23096.338],"angle":-35.6},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-34.1,-31.3],[14.5,-31.3],[14.5,-30.6],[24.7,-30.6],[24.7,-23.9],[37.3,-23.9],[37.3,-10],[37.8,-10],[37.8,12.7],[33.2,12.7],[33.2,29.5],[-34.1,29.5]]},{"z":7.8}]},
+      {"name":"roof","levels":[{"z":7,"rect":[-33.8,-31,24.4,29.2]},{"z":7.8},{"z":8.9,"rect":[-8,3,20,3.1]}]},
+      {"name":"roof east","levels":[{"z":7,"rect":[8,-23.6,37,12.4]},{"z":7.8},{"z":8.9,"rect":[10,3,26,3.1]}]},
+      {"name":"roof north-east","levels":[{"z":7,"rect":[8,-20,32.9,29.2]},{"z":7.8},{"z":8.9,"rect":[10,3,24,3.1]}]},
+      {"name":"parapet west","box":[-34.1,-31.3,7,-33.8,29.5,8.7]},
+      {"name":"parapet north","box":[-34.1,29.2,7,33.2,29.5,8.7]},
+      {"name":"parapet north-east","box":[32.9,12.4,7,33.2,29.5,8.7]},
+      {"name":"parapet notch","box":[32.9,12.4,7,37.8,12.7,8.7]},
+      {"name":"parapet east","box":[37.5,-10,7,37.8,12.7,8.7]},
+      {"name":"parapet south","box":[-34.1,-31.3,7,14.5,-31,8.7]},
+      {"name":"screen south","box":[-28.6,-30.6,7,24.7,-30.3,9.8]},
+      {"name":"screen south-west","box":[-28.6,-30.6,7,-28.3,-19,9.8]},
+      {"name":"screen inner corner","box":[24.4,-30.6,7,24.7,-23.6,9.8]},
+      {"name":"screen wing south","box":[24.4,-23.9,7,37.3,-23.6,9.8]},
+      {"name":"screen east","box":[37,-23.9,7,37.3,10.4,9.8]},
+      {"name":"screen wing north","box":[24.7,10.1,7,37.3,10.4,9.8]},
+      {"name":"roof house north","box":[-22.8,26,7,-18.3,29.5,9.3]},
+      {"name":"loading shed","box":[-23,29.4,0,-17.3,35,2.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "eded59bb2f88f276ba09bd74af8b49d4e753026a5c8055f273e7acda73b074d6",
+      "today": "4012ada1775526ff42736fe1b81c15a1e0c6d2fa28e623bb89a06710a2d3cd00",
+      "points": "d9ad29b968c7343f47e4671354f16d6c9a3738ffeeb5b51b5b5b6354e6ec84ad"
+    },
+    "points": 307913,
+    "today": {
+      "wallM": 0.433,
+      "roofM": 0.445,
+      "triangles": 58
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.276,
+      "triangles": 206
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

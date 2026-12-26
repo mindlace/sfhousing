@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2bc4dcc5-893c-4f89-afdf-ca91b05388b3",
+  "lots": ["0085048"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "foot of the west wall",
+      "value": "straight down to the ground",
+      "why": "trees and the hillside hide it below about 3 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52106.824,29852.582],"angle":9.1},
+  "pastFootprintM": 3,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-9.6,-29.2],[12.5,-29.2],[12.5,28.1],[-15,28.1],[-15,-9.8],[-13.2,-9.8],[-13.2,-26.4],[-9.6,-26.4]]},{"z":13.4}]},
+      {"name":"penthouse north","box":[-5.9,4,13,3.3,27.7,16.6]},
+      {"name":"penthouse north, raised part","box":[-5.9,4,13,-1.1,13.8,17]},
+      {"name":"penthouse south","box":[-5.9,-9.5,13,3.3,1.7,17]},
+      {"name":"plant west","box":[-11.2,4,13,-9.5,13.1,15.4]},
+      {"name":"plant east","box":[4.1,-17.4,13,9.8,-10.2,14]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0daad864b2da46a32f109b3d8a58c2e1f965e611192e31eab32e01413afc5281",
+      "today": "7270dfdfcc5a8bf261557c06b305f266a63e230710b10061b47ca8b45e8dc4c8",
+      "points": "7cdb18e31f2f4427801e706b250d162532307c542519d1439994c86bb86b32b2"
+    },
+    "points": 174836,
+    "today": {
+      "wallM": 0.648,
+      "roofM": 0.253,
+      "triangles": 300
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.136,
+      "triangles": 104
+    },
+    "pastFootprintM": 3,
+    "pastSupportM": 0.185,
+    "pastSilentShare": 0.2
+  }
+}

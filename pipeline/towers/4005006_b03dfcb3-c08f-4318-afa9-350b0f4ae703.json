@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b03dfcb3-c08f-4318-afa9-350b0f4ae703",
+  "lots": ["4005006","4005007"],
+  "name": {"text":"Live Oak School","source":"https://sfmea.sfplanning.org/2014-000534ENV_CPE.pdf"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photography, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the ball-court fences on the roof",
+      "value": "left out",
+      "why": "open netting on posts up to 18 m; it reads as empty from across the street"
+    },
+    {
+      "what": "the west wall at y -4 to 3",
+      "value": "plain wall",
+      "why": "few points stand there below 9 m; the depth of the opening is not settled"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52483.341,25498.049],"angle":4.4},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"base","levels":[{"z":0,"rect":[-35.25,-14.8,35.1,15.7]},{"z":11.1}]},
+      {"name":"court floor","box":[-25.8,-14.8,0,-5.4,15.7,11.45]},
+      {"name":"west wing","box":[-35.25,-14.8,0,-25.8,15.7,15]},
+      {"name":"west block","box":[-35.25,-14.8,0,-25.8,-2.2,18.7]},
+      {"name":"west block parapet","levels":[{"z":18,"rect":[-35.25,-14.8,-25.8,-2.2],"holes":[[[-34.85,-14.4],[-34.85,-2.6],[-26.2,-2.6],[-26.2,-14.4]]]},{"z":19.65}]},
+      {"name":"west stair head","box":[-32,-2.2,0,-28.9,1.2,17.9]},
+      {"name":"main roof","levels":[{"z":0,"outline":[[-7.1,-14.8],[10.9,-14.8],[10.9,-13.1],[22.7,-13.1],[22.7,-14.8],[33.55,-14.8],[33.55,3],[35.1,3],[35.1,10],[-2.7,10],[-2.7,2],[-7.1,2]]},{"z":14.3}]},
+      {"name":"main roof, north slope","levels":[{"z":0,"rect":[3.3,5,35.1,15.7]},{"z":14.3},{"z":15.1,"rect":[3.3,15.2,35.1,15.7]}]},
+      {"name":"north-west roof","box":[-5.4,3.2,0,3.3,15.7,15.2]},
+      {"name":"court stair","box":[-10.7,-2,0,-2.7,2,15]},
+      {"name":"court south wall","box":[-13.6,-14.8,0,-7.1,-13.5,15]},
+      {"name":"court shade roof","box":[-19.6,-14.4,0,-16.25,-8.6,14.4]},
+      {"name":"court north parapet","box":[-25.8,15.3,0,-5.4,15.7,12.5]},
+      {"name":"court south parapet","box":[-25.8,-14.8,0,-13.6,-14.4,12.5]},
+      {"name":"roof plant room","levels":[{"z":14,"outline":[[-1.45,-8.8],[4.85,-8.8],[4.85,8.3],[2.6,8.3],[2.6,5.4],[-1.45,5.4]]},{"z":16.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3ec79650a51a5e5ca7fe201fb65f92d304a22690a8d8aa300f52beed4534ed7c",
+      "today": "8993b4d940f2ba6cf7b72ece1cd8bc3d32c8a1baef741495cb1b3ce74b3b5295",
+      "points": "56a61b3f93de2c5a8dfbc89a68c242685b6066c09a065af5732989c60e900a30"
+    },
+    "points": 180481,
+    "today": {
+      "wallM": 0.611,
+      "roofM": 1.017,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.477,
+      "triangles": 234
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

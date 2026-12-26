@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6c6366d4-7e0c-4cc5-a103-6c580caef29c",
+  "lots": ["3754018","3754063","3754064"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls behind the court walks",
+      "value": "under the inner parapet",
+      "why": "the walk roofs hide them"
+    },
+    {
+      "what": "thickness of the walks and eaves",
+      "value": "0.3 to 0.5 m",
+      "why": "only their tops give points"
+    },
+    {
+      "what": "east stair",
+      "value": "solid",
+      "why": "its walls give few points"
+    },
+    {
+      "what": "shelter against the south-west wall",
+      "value": "left out",
+      "why": "it runs on to the next building"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51818.174,26947.218],"angle":45},
+  "pastFootprintM": 5.2,
+  "shape": {
+    "solids": [
+      {"name":"rooms","levels":[{"z":0,"outline":[[-15.1,-31.7],[-3.7,-30.2],[-3.7,3.9],[29.1,3.9],[29.1,17.3],[-15.1,17.3]]},{"z":7.6}]},
+      {"name":"parapet","levels":[{"z":7.2,"outline":[[-15.1,-31.7],[-3.5,-30.2],[-3.5,3.7],[29.1,3.7],[29.1,17.3],[-15.1,17.3]],"holes":[[[-14.7,-31.2],[-3.9,-29.8],[-3.9,4.1],[28.7,4.1],[28.7,16.9],[-14.7,16.9]]]},{"z":8.45}]},
+      {"name":"walk roof","levels":[{"z":7.1,"outline":[[-4,-30.3],[-1.3,-30.3],[-1.3,2.3],[29.1,2.3],[29.1,4],[-4,4]]},{"z":7.6}]},
+      {"name":"walk eave","levels":[{"z":6.4,"outline":[[-4,-29.6],[-0.35,-29.6],[-0.35,0.6],[29.1,0.6],[29.1,4],[-4,4]]},{"z":6.7}]},
+      {"name":"upper walk","levels":[{"z":3.3,"outline":[[-4,-30.3],[-1,-30.3],[-1,1.2],[29.1,1.2],[29.1,4],[-4,4]]},{"z":3.6}]},
+      {"name":"east stair","box":[29,1.3,0,33.1,9.3,7.6]},
+      {"name":"entrance canopy","box":[-6.7,17,3.3,-3.5,19.3,3.6]},
+      {"name":"front bay 1","box":[-11.2,17,3.9,-7.199999999999999,17.85,7.6]},
+      {"name":"front bay 2","box":[-2.8,17,3.9,1.2000000000000002,17.85,7.6]},
+      {"name":"front bay 3","box":[6.2,17,3.9,10.2,17.85,7.6]},
+      {"name":"front bay 4","box":[15.1,17,3.9,19.1,17.85,7.6]},
+      {"name":"front bay 5","box":[24.1,17,3.9,28.1,17.85,7.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f97148de5df05ed88ffc16277822d229eb20e3859a73da4a5e7b9d4329fbee4b",
+      "today": "ae488afc285aff8fa355e4fa0b9b61ac13e39e3a7309a7104e1ebb9fa9d3d233",
+      "points": "74d4772e5ae0ed6c7398176a978b98b16a48398916e632c5a2594b2acc66952b"
+    },
+    "points": 96346,
+    "today": {
+      "wallM": 0.495,
+      "roofM": 0.428,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.079,
+      "roofM": 0.126,
+      "triangles": 266
+    },
+    "pastFootprintM": 5.2,
+    "pastSupportM": 0.158,
+    "pastSilentShare": 0.36
+  }
+}

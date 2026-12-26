@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b9101f46-b5ff-4d4e-b751-8c949e902a17",
+  "lots": ["3786027","3786028"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "space under the open stair",
+      "value": "solid",
+      "why": "no points reach it"
+    },
+    {
+      "what": "railing round the roof",
+      "value": "left out",
+      "why": "it is too thin to see"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52662.723,27055.511],"angle":44.9},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-7.1,-17.5],[3.5,-17.5],[3.5,-12.2],[8.3,-12.2],[8.3,1.7],[5.2,1.7],[5.2,6.1],[8.3,6.1],[8.3,12.45],[3.5,12.45],[3.5,17.8],[-7.1,17.8]]},{"z":15.1}]},
+      {"name":"stair well floor","box":[5,1.5,0,8.3,6.3,11.6]},
+      {"name":"stair landing","box":[5,1.5,0,8.3,2.9,13.4]},
+      {"name":"upper flight","levels":[{"z":11,"rect":[5,2.7,6.6,6.3]},{"z":13.4},{"z":15.1,"rect":[5,5,6.6,6.3]}]},
+      {"name":"lower flight","levels":[{"z":11,"rect":[6.5,2.7,8.3,5.1]},{"z":11.6},{"z":13.4,"rect":[6.5,2.7,8.3,2.9]}]},
+      {"name":"roof plant","box":[-2.7,-3,15,-0.7,-0.2,17.6]},
+      {"name":"low roof plant","box":[-2.7,-4.9,15,-0.7,-2.9,16.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "73d298a65aeeb78b45d55f9f9f324249f295825df4234c7352a165df05a21e10",
+      "today": "fd6b621d154ec75f51e267f700c4ce13a5edf6f94f5312d4de2686b59a0a153f",
+      "points": "5050d7d49e0ea5e6a35041ce5a807ef7f2d73fc4f7e9e855fd06a760ec0ac3de"
+    },
+    "points": 36927,
+    "today": {
+      "wallM": 0.269,
+      "roofM": 0.36,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.209,
+      "roofM": 0.291,
+      "triangles": 84
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

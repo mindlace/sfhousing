@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "67ce27f2-f662-40ee-b707-ba7e1101e5f1",
+  "lots": ["2484008","2484009","2540001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "entrance roof thickness",
+      "value": "0.3 m at the edge",
+      "why": "The points show its top; its underside is not seen."
+    },
+    {
+      "what": "base of the lean-to at the stair tower",
+      "value": "solid to the ground",
+      "why": "Planting hides the wall below its roof."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46107.317,22441.877],"angle":33.7},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-15.1,-11.1],[-4.2,-11.1],[-4.2,-9.3],[14.2,-9.3],[14.2,11.6],[-10.5,11.6],[-10.5,9.4],[-15.1,9.4]]},{"z":11.2},{"z":11.2,"outline":[[-15.1,-11.1],[-4.2,-11.1],[-4.2,-9.3],[14.2,-9.3],[14.2,11.6],[-10.5,11.6],[-10.5,9.4],[-15.1,9.4]],"holes":[[[-4.2,-8.9],[10.8,-8.9],[10.8,-5.4],[-4.2,-5.4]]]},{"z":12.75}]},
+      {"name":"sloped wing","levels":[{"z":0,"rect":[13.9,-9.3,20.3,9.4]},{"z":9.3,"rect":[13.9,-9.3,20.3,9.4]},{"z":12.75,"rect":[13.9,-9.3,14.2,9.4]}]},
+      {"name":"penthouse south","levels":[{"z":11,"rect":[-15.1,-11.1,-4.2,-3.7]},{"z":14,"rect":[-15.1,-11.1,-4.2,-3.7]},{"z":15.7,"rect":[-15.1,-7.8,-4.2,-3.7]}]},
+      {"name":"penthouse north","levels":[{"z":11,"rect":[-15.1,-4,-4.2,3.1]},{"z":14,"rect":[-15.1,-4,-4.2,3.1]},{"z":15.7,"rect":[-12.2,-4,-4.2,3.1]}]},
+      {"name":"stair tower","levels":[{"z":0,"rect":[10.8,-11.1,14.2,-5.1]},{"z":12.8,"rect":[10.8,-11.1,14.2,-5.1]},{"z":14.25,"rect":[10.8,-8.5,14.2,-5.1]}]},
+      {"name":"stair lean-to","levels":[{"z":0,"rect":[10.8,-12.2,14.2,-10.9]},{"z":5.9,"rect":[10.8,-12.2,14.2,-10.9]},{"z":6.6,"rect":[10.8,-11.1,14.2,-10.9]}]},
+      {"name":"west wing","box":[-18.4,-13.3,0,-14.9,4.5,11.7]},
+      {"name":"link","levels":[{"z":0,"rect":[-22.9,-6.4,-18.2,0.3]},{"z":7.8},{"z":7.8,"outline":[[-22.9,-6.4],[-18.2,-6.4],[-18.2,0.3],[-21.7,0.3],[-21.7,-2.9],[-22.9,-2.9]]},{"z":11.7}]},
+      {"name":"entrance roof","levels":[{"z":6.9,"rect":[-22.9,-8.3,-18.2,-6.2]},{"z":7.2,"rect":[-22.9,-8.3,-18.2,-6.2]},{"z":8.2,"rect":[-22.9,-6.4,-18.2,-6.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a1f34c63d2f70acf1b338420561cdf3c71bffd734e48994e4505093416f983f3",
+      "today": "e6d4fa58de3e2926b9d664e5c9c06013a53f773fe9ff9ba918eb94c80afa7d24",
+      "points": "d13f18636adcb3ed2f02b5d3cbee93b70d9703613c99dd0c13065a9746cc3df2"
+    },
+    "points": 109337,
+    "today": {
+      "wallM": 0.265,
+      "roofM": 0.17,
+      "triangles": 368
+    },
+    "model": {
+      "wallM": 0.154,
+      "roofM": 0.163,
+      "triangles": 174
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

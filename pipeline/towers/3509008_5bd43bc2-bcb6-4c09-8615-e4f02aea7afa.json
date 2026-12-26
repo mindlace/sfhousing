@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5bd43bc2-bcb6-4c09-8615-e4f02aea7afa",
+  "lots": ["3509008","3509008A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ducts drawn solid to the roof",
+      "value": "2 m",
+      "why": "The points show their tops, not the gap below"
+    },
+    {
+      "what": "lean-to drawn solid",
+      "value": "4.8 m",
+      "why": "Its roof and outer wall are in the points; whether it is closed inside is not"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51198.932,26780.94],"angle":-45},
+  "pastFootprintM": 4,
+  "shape": {
+    "solids": [
+      {"name":"main block","box":[-22.4,-15.1,0,22.6,15.2,12.05]},
+      {"name":"street parapet","levels":[{"z":12.05,"outline":[[-22.4,-15.1],[22.6,-15.1],[22.6,15.2],[-22.4,15.2],[-22.4,14.8],[22.1,14.8],[22.1,-14.7],[-22.4,-14.7]]},{"z":13.5}]},
+      {"name":"west stair house","box":[-22.4,-14.7,12.05,-19.5,-8.8,14.75]},
+      {"name":"south stair house","box":[9.1,-14.7,12.05,12.1,-9.8,14.2]},
+      {"name":"roof unit west","box":[-10,-3,12.05,-7.1,3.4,14.5]},
+      {"name":"roof unit middle","box":[-6.2,-3,12.05,-3.4,3.4,14.5]},
+      {"name":"roof unit east","box":[3.1,-3,12.05,5.9,3.4,14.5]},
+      {"name":"duct between units","box":[-3.4,0.8,12.05,3.1,3.4,14.3]},
+      {"name":"middle ducts","levels":[{"z":12.05,"outline":[[-6.2,-3],[-4.2,-6.2],[4.2,-6.2],[5.9,-3],[3.1,-3],[3.1,-4.9],[1.1,-4.9],[1.1,0.8],[-1.4,0.8],[-1.4,-4.9],[-3.4,-4.9],[-3.4,-3]]},{"z":13.8}]},
+      {"name":"west duct","levels":[{"z":12.05,"outline":[[-13.8,-8.4],[-6.6,-8.4],[-6.6,-4.3],[-11.3,-4.3],[-11.3,-1.5],[-12.7,-1.5],[-12.7,5.1],[-10,5.1],[-10,3.4],[-7.4,3.4],[-8.7,6.2],[-13.8,6.2]]},{"z":14}]},
+      {"name":"yard lean-to","box":[-20.5,-19.2,0,-12,-15.1,4.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4a8d29e8c98afd18a1a14b2b49ca9dbf80d3ade820587c9970131fe43dc8bffb",
+      "today": "7caa6e1ffc1b32335d4a9189e80adabacd7acc49ec6b6a220ac58acdf005fb9a",
+      "points": "ec20b139b8da9f9896373a7fcc738e221559563a7f46e17a642498ef64e39c72"
+    },
+    "points": 148598,
+    "today": {
+      "wallM": 0.292,
+      "roofM": 0.239,
+      "triangles": 368
+    },
+    "model": {
+      "wallM": 0.175,
+      "roofM": 0.115,
+      "triangles": 214
+    },
+    "pastFootprintM": 4,
+    "pastSupportM": 0.109,
+    "pastSilentShare": 0
+  }
+}

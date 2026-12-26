@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "338a51fb-2194-40f0-a2cd-d872ccc5633d",
+  "lots": ["0211007","0211010","0211014A","0211024"],
+  "name": {"text":"Gordon J. Lau Elementary School","source":"https://www.openstreetmap.org/way/162056249"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "gallery slab thickness",
+      "value": "0.3 m",
+      "why": "the points show only the top faces"
+    },
+    {
+      "what": "walls to the ground",
+      "value": "z 0",
+      "why": "the site slopes; the walls are carried to the lowest ground"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51621.449,28919.692],"angle":9.1},
+  "pastFootprintM": 6.7,
+  "shape": {
+    "solids": [
+      {"name":"west block","box":[-32.8,-17.8,0,-16.7,8.2,12.2]},
+      {"name":"south-west hall","levels":[{"z":0,"outline":[[-32.8,-33.6],[-13.6,-33.6],[-12.8,-30],[-12.6,-26.6],[-12.8,-23],[-13.4,-19.6],[-16.7,-19.6],[-16.7,-17.8],[-32.8,-17.8]]},{"z":11.7}]},
+      {"name":"south-west parapet","levels":[{"z":11,"outline":[[-32.8,-33.6],[-13.6,-33.6],[-12.8,-30],[-12.6,-26.6],[-12.8,-23],[-13.4,-19.6],[-16.7,-19.6],[-16.7,-20],[-13.7,-20],[-13.1,-23],[-12.9,-26.6],[-13.1,-30],[-13.9,-33.2],[-32.8,-33.2]]},{"z":13.6}]},
+      {"name":"south-west corner","box":[-32.8,-33.6,0,-30.1,-23.5,13.2]},
+      {"name":"west parapet","box":[-32.8,-23.5,11,-32.4,8.2,12.9]},
+      {"name":"west block east parapet","box":[-17.1,-19.6,11,-16.7,8.2,12.9]},
+      {"name":"low south hall","box":[-14,-33.6,0,-4.6,-19.4,8.1]},
+      {"name":"low court wing","box":[-16.8,-19.6,0,-6.9,-3.2,8]},
+      {"name":"north bar","box":[-16.8,-3.3,0,30.9,8.2,12.6]},
+      {"name":"bar south parapet","box":[-14.8,-3.3,12,30.9,-2.9,13.1]},
+      {"name":"bar north parapet","box":[-32.8,7.8,12,22,8.2,13.1]},
+      {"name":"bar east parapet","box":[30.5,-3.3,12,30.9,8,13.1]},
+      {"name":"gallery floor","box":[-7,-5.4,8.3,19.3,-3.2,8.6]},
+      {"name":"gallery roof","box":[-14.2,-5.4,11.6,22.7,-3.2,11.9]},
+      {"name":"east wing","box":[19.2,-33.7,0,30.9,-3.2,8.8]},
+      {"name":"street annex","box":[16.2,-33.4,0,19.3,-26.8,7.6]},
+      {"name":"lift tower","box":[-17.1,-3.6,0,-14.8,-0.8,16.3]},
+      {"name":"stair tower","box":[19.8,8,0,24.6,14.5,13.2]},
+      {"name":"north-east stair","box":[22,7.7,0,31.2,11.8,15.8]},
+      {"name":"link","box":[4.4,8,0,8.9,11.2,12]},
+      {"name":"north hall, south half","box":[-3.9,11,0,17.3,25,13.6]},
+      {"name":"north hall, north half","box":[-3.9,25,0,17.3,39.2,13.3]},
+      {"name":"north hall parapet","levels":[{"z":13,"outline":[[-3.9,11],[17.3,11],[17.3,39.2],[-3.9,39.2]],"holes":[[[-3.5,11.4],[16.9,11.4],[16.9,38.8],[-3.5,38.8]]]},{"z":14.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c5121edeb745febe572e83d6a44656b564480ded546b3726cf1435d6643faa79",
+      "today": "8e7d0fe5a973f27821e91b4f3bf3408cef64736b11e6d8362f9598b5bfc5e219",
+      "points": "224942539628f25016b3c18cbc50251cad5d24826adb2313f6b6e316d36b4920"
+    },
+    "points": 383778,
+    "today": {
+      "wallM": 0.812,
+      "roofM": 0.968,
+      "triangles": 220
+    },
+    "model": {
+      "wallM": 0.377,
+      "roofM": 0.263,
+      "triangles": 340
+    },
+    "pastFootprintM": 6.7,
+    "pastSupportM": 0.312,
+    "pastSilentShare": 0.3
+  }
+}

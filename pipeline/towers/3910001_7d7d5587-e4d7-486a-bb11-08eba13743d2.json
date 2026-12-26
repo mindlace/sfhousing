@@ -1,0 +1,73 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7d7d5587-e4d7-486a-bb11-08eba13743d2",
+  "lots": ["3910001","3910005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "The points show the coping but not the inner face to better than 0.2 m."
+    },
+    {
+      "what": "solid base under the rooftop tank house",
+      "value": "z 17.9 to 21.2 m",
+      "why": "The points show open framing and equipment there; it is drawn as one block."
+    },
+    {
+      "what": "tank house wall below 24 m",
+      "value": "straight down to the equipment",
+      "why": "Few points on the wall; the aerial shows a timber enclosure."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52013.61,26122.947],"angle":4.4},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-31.4,-51],[29.7,-51],[29.7,59],[15,59],[-31.4,38.35]]},{"z":17.3},{"z":17.3,"outline":[[-31.4,-51],[29.7,-51],[29.7,59],[15,59],[-31.4,38.35]],"holes":[[[-30.9,37.91],[15.34,58.5],[29.2,58.5],[29.2,-50.5],[-30.9,-50.5]]]},{"z":18.25}]},
+      {"name":"roof west","levels":[{"z":17,"outline":[[-30.9,-50.5],[-1.9,-50.5],[-1.9,50.82],[-30.9,37.91]]},{"z":17.3},{"z":18.15,"outline":[[-2,-50.5],[-1.9,-50.5],[-1.9,50.82],[-2,50.78]]}]},
+      {"name":"roof east","levels":[{"z":17,"outline":[[-2,-50.5],[29.2,-50.5],[29.2,50.78],[-2,50.78]]},{"z":17.25},{"z":18.15,"outline":[[-2,-50.5],[-1.9,-50.5],[-1.9,50.78],[-2,50.78]]}]},
+      {"name":"roof north-east","levels":[{"z":17,"outline":[[-2,50.78],[29.2,50.78],[29.2,58.5],[15.34,58.5]]},{"z":17.75}]},
+      {"name":"roof deck","levels":[{"z":17,"outline":[[-6,33],[15.3,33],[15.3,50.2],[-3.3,50.2],[-6,49]]},{"z":18.45}]},
+      {"name":"parapet slant","levels":[{"z":17,"outline":[[-31.4,38.35],[-30.9,37.91],[15.34,58.5],[15,59]]},{"z":18.74}]},
+      {"name":"parapet north","box":[15,58.5,17,29.7,59,19.2]},
+      {"name":"penthouse","box":[-5.9,23.3,17,8,32.8,21.55]},
+      {"name":"tank base","box":[-5.1,15,17,-0.8,23.3,21.15]},
+      {"name":"tank house","box":[-5.7,14.7,21,-0.6,19.7,25.95]},
+      {"name":"stair north-east","box":[16,23.2,17,19.9,28.9,23.7]},
+      {"name":"skylight north","box":[-22.8,19.1,17,-17.9,24.1,21.5]},
+      {"name":"skylight middle","box":[-27.3,-2.7,17,-22.2,2.4,21]},
+      {"name":"skylight south","box":[-27.4,-24.9,17,-22.2,-19.8,21.5]},
+      {"name":"house south","box":[-18,-50.5,17,-13.8,-45.5,21.75]},
+      {"name":"house east","box":[10.4,1.7,17,16.4,5.2,21.3]},
+      {"name":"house north","box":[16.2,53.6,17,25.4,56.8,21.1]},
+      {"name":"plant south","box":[-6.7,-22.1,17,-4.2,-18.8,22.2]},
+      {"name":"plant centre","box":[9.2,16.2,17,13.7,18.7,20.3]},
+      {"name":"plant centre 2","box":[3.1,8.8,17,5.4,13.9,20.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7f8f39c629d58d217e39458db378a51f9d18d3d9c17ab4c271a9e698e82a9167",
+      "today": "86c47aa304884cdd651098aa291cd780a37c73c876701d82b161baced9441c7a",
+      "points": "52e21bfa23fd92394ebbb8fb054e5bdaabf535559cc64ab2967e9598e4e4d88d"
+    },
+    "points": 448829,
+    "today": {
+      "wallM": 0.569,
+      "roofM": 0.599,
+      "triangles": 246
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.315,
+      "triangles": 346
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.229,
+    "pastSilentShare": 0.2
+  }
+}

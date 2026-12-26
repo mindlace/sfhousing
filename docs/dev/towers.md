@@ -79,9 +79,9 @@ V43 also holds each piece to the 25,000, after the cut by lot has added faces. A
 3. `new <id>` writes a file to start from. To change a tower, edit its file. The format and the style are in [the README](../../pipeline/towers/README.md).
 4. Repeat `check`, `score <id> --dry-run` and `look` until the shape is right. Open the pictures.
 5. `score <id>`, last: any later edit makes the scores old. Its last line says `draws the model`, or `draws today's shape` and each reason the scores give.
-6. Run the tests: `npm run test:pipeline -- pipeline/test/towers`. They read every file here.
+6. Run the tests: `npm run test:towers`, which checks every file here, and `npm run test:pipeline -- pipeline/test/towers`, the other tower tests.
 7. Commit the file, then run `npm run pipeline -- fronts`, then `npm run pipeline -- solids`. A building that a shape file draws or replaces has no house front, and `solids` stops while the locked fronts have a record of one. The shape files are in the solids code hash, and an uncommitted tree hashes differently ([lot-solids.md](lot-solids.md), "The gate, the content check and reuse"). `solids` prints a line for each file it does not draw.
-8. Commit `pipeline/sources.lock.json` with both entries. Run `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` and look on the map at each overlap marked `look`.
+8. Commit `pipeline/sources.lock.json` with both entries. The mini fixture's fronts and solids name the shape files too: run `npm run pipeline -- fronts --fixture`, `npm run pipeline -- solids --fixture`, then `npm run pipeline -- fixture --update-golden`, and commit what changed (only hashes, unless the mini's own tower did). Run `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` and look on the map at each overlap marked `look`.
 9. `npm run pipeline -- build`. Only the map runs: the artifact is in the map's key and not in the simulation's. Every invariant must pass, V43 included.
 10. `npm run pipeline -- upload <version> --local`, then `npx tsx scripts/tower-views.ts <version> --out <dir> --only <lot>`, and look at the pictures.
 11. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). The simulation has not, so `checks` runs nothing where its pass is recorded, and the verdicts stay as they are.
@@ -98,6 +98,14 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 - **Gone or not a building**: demolished or replaced since 2023, storage tanks, a tent, an open plaza under trees, the bridge tower. No file.
 - **`4112d5fc`** is mapped about 14 m off the building, past the 8 m limit. **Battery Chamberlin** (`adb6f2a1`) is 3.7 m tall, and no point under 4 m is scored, so it cannot have a score.
 - The 10,776 skipped buildings under 5,000 m³ keep the boxes' shape.
+
+**Buildings a house front was guessed for.** That list left out every building with a front record. 1,736 of those of 5,000 m³ or more stand only on lots with no homes in the City's land use (Mission High School is one): schools, hospitals, offices, shops. 500 were looked at on 2026-12-25: the 410 on lots with school, civic or medical use, the 86 largest of the others, and Mission High School, the Mission Dolores Basilica, the building beside it and the old mission chapel, which is under the size but a landmark. 491 have a file and 490 of them are drawn: 467 are closer to the LiDAR than today's shape, and the owner accepted 23 more. The rest:
+
+- **23 lose the contest and are drawn because the owner accepted them** (`accepted`, 2026-12-25): the form is right, and what costs them the contest is mostly trees over the roof, or eaves whose underside is not measured. Lick-Wilmerding High School and the Sunset Branch Library are among them.
+- **The Mission Neighborhood Health Center** (`427bb0ab`) keeps today's shape. The points show the roof rising 2.4 m to a ridge, but the file has no parapet across the south end, so the roof ends there in an open gable, which the owner found further from the building than a plain box.
+- **Seven are housing**, whatever the land use says, and keep their front. One is an open parking deck.
+- **St. Ignatius College Preparatory** (`d5c51b54`) has no file: its mapped footprint is several parts that touch round a court, `filled` (`check.ts`) does not see the court as enclosed, and the middle of the school is neither measured nor allowed.
+- The other 1,237 are still to do.
 
 **The mapped footprint is wrong by more than 8 m.** Part of these buildings stands further out than a shape may go, so that part is cut short or left out. The file's `guesses` say where.
 

@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8d557d86-95df-4e27-8ef8-5486f989b7d4",
+  "lots": ["1151025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west gable face",
+      "value": "at the eave line, 0.5 m before the wall",
+      "why": "one plane stands for the roof edge and the wall"
+    },
+    {
+      "what": "spire plan",
+      "value": "a square on its corner",
+      "why": "the points show four corners, not the mouldings"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48583.709,27209.592],"angle":8.9},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-16.45,-5.75,0,11.3,6.75,6.7]},
+      {"name":"nave roof","levels":[{"z":6.45,"outline":[[-17,-6.3],[11.05,-6.3],[11.05,7.25],[-17,7.25]]},{"z":6.6},{"z":11.75,"outline":[[-17,0.4],[11.05,0.4],[11.05,0.5],[-17,0.5]]}]},
+      {"name":"chancel west","levels":[{"z":0,"outline":[[10.8,-4.3],[13,-4.3],[13,5.35],[10.8,5.35]]},{"z":8.08},{"z":11.75,"outline":[[10.8,0.4],[13,0.4],[13,0.5],[10.8,0.5]]}]},
+      {"name":"chancel east","levels":[{"z":0,"outline":[[12.8,-3.1],[16,-3.1],[16,4.1],[12.8,4.1]]},{"z":9.02},{"z":11.75,"outline":[[12.8,0.4],[16,0.4],[16,0.5],[12.8,0.5]]}]},
+      {"name":"side rooms","box":[10.6,-7.1,0,16,7.1,6.18]},
+      {"name":"south rooms","box":[5.4,-8.7,0,10.8,-5,6.18]},
+      {"name":"south annex","box":[1.8,-8.7,0,5.5,-5,5.47]},
+      {"name":"tower","levels":[{"z":0,"outline":[[-16.45,2.45],[-12.5,2.45],[-12.5,6.55],[-16.45,6.55]]},{"z":13.6},{"z":13.6,"outline":[[-16.45,2.45],[-12.5,2.45],[-12.5,6.55],[-16.45,6.55]],"holes":[[[-16.1,2.8],[-12.85,2.8],[-12.85,6.2],[-16.1,6.2]]]},{"z":14.55}]},
+      {"name":"spire","levels":[{"z":13.4,"outline":[[-13.65,4.45],[-14.4,5.2],[-15.15,4.45],[-14.4,3.7]]},{"z":14.4},{"z":19.3,"outline":[[-14.25,4.45],[-14.4,4.6000000000000005],[-14.55,4.45],[-14.4,4.3]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6ef0d4d5342364b50665ba9875c7a347b5788a674dab29901e8f36978c247d28",
+      "today": "97a3c6e6e7802fc88d433a6fb62ac3f5d617c867ca1823e079e322acd3698148",
+      "points": "9296277dd809acd67034cdab60a69729f7bd442cdb5cf418335dfcd5ab57f2dc"
+    },
+    "points": 60019,
+    "today": {
+      "wallM": 0.342,
+      "roofM": 0.081,
+      "triangles": 288
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.048,
+      "triangles": 196
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4e565318-d587-49ea-bbec-1ca265ccb010",
+  "lots": ["3508001","3508055"],
+  "name": {"text":"Market Square","source":"https://en.wikipedia.org/wiki/Market_Square_(San_Francisco)"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.7 m",
+      "why": "the points show the tops and one face; the inner face is read to about 0.25 m"
+    },
+    {
+      "what": "pipe racks and duct on the roof",
+      "value": "solid down to the roof",
+      "why": "the points show their tops; what stands under them is not clear"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50958.2,26968.462],"angle":44.9},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-70.4,-15.95],[29.7,-15.95],[29.7,-66.2],[53.8,-66.2],[53.8,32.5],[-70.4,32.5]]},{"z":31}]},
+      {"name":"west parapet","box":[-70.4,-15.95,30,-69.8,32.5,32.5]},
+      {"name":"west wing south parapet","box":[-70.4,-15.95,30,-33,-15.45,32.3]},
+      {"name":"street parapet","box":[-70.4,31.8,30,53.8,32.5,32.5]},
+      {"name":"northwest corner parapet","box":[-70.4,31.8,30,-63,32.5,33.4]},
+      {"name":"upper block","levels":[{"z":30,"outline":[[-8.7,-15.95],[29.7,-15.95],[29.7,-66.2],[53.8,-66.2],[53.8,27],[29.7,27],[29.7,20.9],[-12.3,20.9],[-12.3,14],[-18,14],[-18,8.3],[-10.7,8.3],[-10.7,-4.2],[-8.7,-4.2]]},{"z":41.5}]},
+      {"name":"east parapet","box":[53.2,-66.2,41,53.8,27,42.7]},
+      {"name":"south parapet","box":[29.7,-66.2,41,53.8,-65.8,42.7]},
+      {"name":"leg west parapet","box":[29.7,-66.2,41,30.1,-15.95,42.7]},
+      {"name":"court parapet","box":[-8.7,-15.95,41,29.7,-15.55,42.7]},
+      {"name":"front parapet east","box":[29.7,26.5,41,53.8,27,42.1]},
+      {"name":"front parapet middle","box":[-5.3,20.4,41,30.099999999999998,20.9,42.1]},
+      {"name":"vaulted roof","levels":[{"z":30,"rect":[-33,-15.95,-8.7,11.4]},{"z":37.5},{"z":39,"rect":[-27.2,-15.95,-14.8,11.4]},{"z":39.2,"rect":[-20.1,-15.95,-20,11.4]}]},
+      {"name":"deck by the turret","box":[-33,11.4,30,-26.3,20.6,37.7]},
+      {"name":"turret shoulders","box":[-33,20.6,30,-8.6,32.5,38.7]},
+      {"name":"shoulder parapet west","box":[-33,31.8,38,-26.3,32.5,39.6]},
+      {"name":"shoulder parapet east","box":[-14.9,31.8,38,-8.6,32.5,39.6]},
+      {"name":"link behind the turret","box":[-26.3,11.4,30,-14.9,20.6,42.6]},
+      {"name":"turret","levels":[{"z":30,"rect":[-26.3,20.6,-14.9,32.5]},{"z":43.9},{"z":44.9,"rect":[-22.8,24,-18.3,29]},{"z":46.1,"rect":[-20.65,26.4,-20.55,26.5]}]},
+      {"name":"setback floor","box":[-5.3,20.9,30,29.7,31.1,35.5]},
+      {"name":"setback terrace","box":[29.7,27,30,53.1,31.1,34.6]},
+      {"name":"terrace parapet","box":[29.7,30.4,34,53.1,31.1,35.5]},
+      {"name":"cooling tower","box":[-3,3.7,41,4.5,12.4,46.3]},
+      {"name":"penthouse","box":[-2.9,-10.4,41,10.4,0.9,45.9]},
+      {"name":"stair house","box":[23,-15.55,41,29.9,-5,46.2]},
+      {"name":"low roof house","box":[19.5,11.7,41,29.5,20.4,43.5]},
+      {"name":"plant by the turret","box":[-12.3,14.3,41,-8.2,20.4,44.1]},
+      {"name":"gap by the turret","box":[-14.9,14,30,-12.3,20.6,38.7]},
+      {"name":"pipe racks","box":[10.4,-10.4,41,12.8,2.6,44.9]},
+      {"name":"duct","box":[21.9,-2.1,41,30.9,0.5,45.5]},
+      {"name":"garden shed","box":[-57.3,-15.95,30,-54.2,-9.4,35.5]},
+      {"name":"garden house","box":[-45,-15.95,30,-33,-9.4,35.4]},
+      {"name":"south stair","box":[-35.3,-15.95,30,-32.6,-13.4,40]},
+      {"name":"north stair","box":[-34.8,15.1,30,-31.9,20.3,40]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a88edef82f0900a4b61e5419514d36d2ce9858941f5df642096e1fb4b7df3d5a",
+      "today": "91604d9ef59f61dc690d632258a82eb068818ae4ff670012965c9d754d9e2809",
+      "points": "2637b5b814ea278d379669636abee07a2e2b8d1da50eacb8814b094bd99c365f"
+    },
+    "points": 625054,
+    "today": {
+      "wallM": 0.453,
+      "roofM": 0.733,
+      "triangles": 6766
+    },
+    "model": {
+      "wallM": 0.223,
+      "roofM": 0.225,
+      "triangles": 496
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.202,
+    "pastSilentShare": 0.22
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "85e7a193-fab1-453d-b6de-ef177579ec1b",
+  "lots": ["0246001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "depth of the cathedral parapets",
+      "value": "1 m",
+      "why": "their undersides are hidden from the points"
+    },
+    {
+      "what": "walls under the eaves",
+      "value": "straight down to the ground",
+      "why": "few points reach the walls in the narrow courts"
+    },
+    {
+      "what": "cathedral wall inside this footprint",
+      "value": "drawn here",
+      "why": "the mapped footprint runs under the wall, buttresses and turret of the cathedral next door"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51176.696,28656.454],"angle":9.3},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"north wing, hipped at its north end","levels":[{"z":0,"outline":[[-12.3,0.1],[-3.7,0.1],[-3.7,13.2],[-12.3,13.2]]},{"z":8.8},{"z":13.7,"outline":[[-8.05,0.1],[-7.95,0.1],[-7.95,9.2],[-8.05,9.2]]}]},
+      {"name":"street gable","levels":[{"z":0,"outline":[[-13.1,-4.2],[-3.5,-4.2],[-3.5,4.3],[-13.1,4.3]]},{"z":8.8},{"z":13.7,"outline":[[-13.1,0.05],[-3.5,0.05],[-3.5,0.15000000000000002],[-13.1,0.15000000000000002]]}]},
+      {"name":"chimney","box":[-8.6,-0.6,8,-7.4,0.8,16.5]},
+      {"name":"east range","levels":[{"z":0,"outline":[[-3.8,-4.4],[9.3,-4.4],[9.3,4.3],[-3.8,4.3]]},{"z":8.8},{"z":11.5,"outline":[[-3.8,0.05],[9.3,0.05],[9.3,0.15000000000000002],[-3.8,0.15000000000000002]]}]},
+      {"name":"south flat roof","box":[-3.9,-8.6,0,3.2,-4,8.05]},
+      {"name":"flat roof by the cathedral","box":[9.1,-8.6,0,16.6,5.4,9.8]},
+      {"name":"its west parapet","box":[9,-3.9,9,9.6,5.5,11.7]},
+      {"name":"its north parapet","box":[9,5,9,14.8,5.5,11.7]},
+      {"name":"gabled block against the cathedral","levels":[{"z":0,"outline":[[2.9,-8.6],[10,-8.6],[10,-3.9],[2.9,-3.9]]},{"z":13.3},{"z":15.3,"outline":[[6.4,-8.6],[6.5,-8.6],[6.5,-3.9],[6.4,-3.9]]}]},
+      {"name":"court terrace","box":[-7.1,-8,0,-3.7,-4,3.9]},
+      {"name":"cathedral transept wall","box":[15.7,-8.6,0,16.6,5.4,25.3]},
+      {"name":"transept parapet","box":[15,-8.6,24.3,16.6,5.4,25.3]},
+      {"name":"cathedral nave parapet","box":[-4.5,-8.6,24.3,16.6,-7.5,25.3]},
+      {"name":"cathedral apse parapet","levels":[{"z":24.3,"outline":[[-9.6,-11],[-4.4,-8.6],[-4.4,-7.5],[-5,-7.5],[-10.1,-10]]},{"z":25.3}]},
+      {"name":"buttress","box":[-3.8,-8.6,0,-2.7,-6.7,21]},
+      {"name":"buttress","box":[2.6500000000000004,-8.6,0,3.75,-6.7,21]},
+      {"name":"buttress","box":[9.1,-8.6,0,10.200000000000001,-6.7,21]},
+      {"name":"buttress head","box":[-3.6,-8.6,20,-2.9,-7.2,25.9]},
+      {"name":"buttress head","box":[2.85,-8.6,20,3.5500000000000003,-7.2,25.9]},
+      {"name":"buttress head","box":[9.3,-8.6,20,10,-7.2,25.9]},
+      {"name":"apse buttress","box":[-9.8,-10,0,-8.7,-8,21]},
+      {"name":"apse buttress head","box":[-9.6,-10,20,-8.8,-8.4,25.9]},
+      {"name":"transept buttress","box":[14.7,-3.5,0,16,-2.4,24]},
+      {"name":"corner turret","levels":[{"z":0,"outline":[[17.5,5.3],[17.33,5.95],[16.85,6.43],[16.2,6.6],[15.55,6.43],[15.07,5.95],[14.9,5.3],[15.07,4.65],[15.55,4.17],[16.2,4],[16.85,4.17],[17.33,4.65]]},{"z":29.3},{"z":31,"outline":[[16.3,5.3],[16.29,5.35],[16.25,5.39],[16.2,5.4],[16.15,5.39],[16.11,5.35],[16.1,5.3],[16.11,5.25],[16.15,5.21],[16.2,5.2],[16.25,5.21],[16.29,5.25]]}],"curved":true}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ff796f76f4ff07f693662b44760d9868bc4597fad96f1691c8bde297f9dcb7f0",
+      "today": "5c25eb0f712313dd647031b4fd14939f63a8ace2aeb4b13fdfcf1545f1b1c15e",
+      "points": "3d56f42ee30e29879df005dd582969170f3c74d6133f2d2aeb21f1a5e63290af"
+    },
+    "points": 44722,
+    "today": {
+      "wallM": 1.639,
+      "roofM": 1.043,
+      "triangles": 220
+    },
+    "model": {
+      "wallM": 0.248,
+      "roofM": 0.191,
+      "triangles": 518
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.132,
+    "pastSilentShare": 0
+  }
+}

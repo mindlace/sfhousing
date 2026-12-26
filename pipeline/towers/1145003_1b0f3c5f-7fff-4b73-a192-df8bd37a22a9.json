@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1b0f3c5f-7fff-4b73-a192-df8bd37a22a9",
+  "lots": ["1145003"],
+  "name": {"text":"Hayes-Healy Hall","source":"OpenStreetMap way 273590286"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap way 273590286 (name), ODbL"
+  ],
+  "guesses": [
+    {
+      "what": "space under the solar racks",
+      "value": "solid",
+      "why": "The points show the tilted panels and not what holds them up."
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points settle its height better than its thickness."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48119.151,26995.365],"angle":9},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-6.7,-27.9],[4.7,-27.9],[4.7,5.5],[-0.1,5.5],[-0.1,32.5],[-11.5,32.5],[-11.5,0.3],[-12.2,0.3],[-12.2,-6.4],[-6.7,-6.4]]},{"z":28}]},
+      {"name":"parapet","levels":[{"z":28,"outline":[[-6.7,-27.9],[4.7,-27.9],[4.7,5.5],[-0.1,5.5],[-0.1,32.5],[-11.5,32.5],[-11.5,0.3],[-12.2,0.3],[-12.2,-6.4],[-6.7,-6.4]],"holes":[[[-6.3,-27.5],[4.3,-27.5],[4.3,5.1],[-0.5,5.1],[-0.5,32.1],[-11.1,32.1],[-11.1,-0.1],[-11.8,-0.1],[-11.8,-6],[-6.3,-6]]]},{"z":29.2}]},
+      {"name":"penthouse","box":[-5.5,-0.5,28,0,5.4,32.7]},
+      {"name":"solar rack 1","levels":[{"z":28,"rect":[-5.7,-16.5,4,-13.4]},{"z":30.6,"rect":[-5.7,-13.5,4,-13.4]}]},
+      {"name":"solar rack 2","levels":[{"z":28,"rect":[-5.7,-8.4,4,-4]},{"z":31.4,"rect":[-5.7,-4.1,4,-4]}]},
+      {"name":"solar rack 3","levels":[{"z":28,"rect":[-10.5,10.9,-0.8,14.2]},{"z":30.6,"rect":[-10.5,14.1,-0.8,14.2]}]},
+      {"name":"solar rack 4","levels":[{"z":28,"rect":[-10.5,20,-0.8,23.3]},{"z":30.6,"rect":[-10.5,23.2,-0.8,23.3]}]},
+      {"name":"solar rack 5","levels":[{"z":28,"rect":[-10.5,29.2,-0.8,32]},{"z":31.1,"rect":[-10.5,31.9,-0.8,32]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "74c151fde3831709c55c1649d76d47e3c220d7eeac692b1e8fca5bb5062f762d",
+      "today": "107dd3e1ad2a935044715d07b5d42dfc323330a875357fc973c777a7bfdc5b69",
+      "points": "08cd389c384af98acc32708780af022b8ab7305c8c19c6bcf0badd708c567444"
+    },
+    "points": 175249,
+    "today": {
+      "wallM": 0.348,
+      "roofM": 0.827,
+      "triangles": 694
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.186,
+      "triangles": 176
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

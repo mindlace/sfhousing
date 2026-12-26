@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "713b46ce-b036-4e59-9cb2-ff1d09314eb7",
+  "lots": ["0285005A","0285006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall position",
+      "value": "x = -12",
+      "why": "hidden by the taller neighbour; taken from the mapped footprint"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51744.916,28394.784],"angle":9.1},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-12,-13.4,11.9,13.4]},{"z":9.4},{"z":10.2,"rect":[-12,-13.4,11.9,-11.5]}]},
+      {"name":"front parapet","levels":[{"z":9.5,"rect":[-12,-13.4,11.9,-11.4]},{"z":10.2},{"z":11.2,"rect":[-12,-13.4,11.9,-12.9]}]},
+      {"name":"plant north","box":[0.2,-2.3,9,3,1.6,12.8]},
+      {"name":"plant south","box":[0.5,-5.8,9,5.2,-2.4,12.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8fb1b9f224bd0a67f271034dee996a58bb3b69a9652c866aa251caedfb7f8c6c",
+      "today": "2eda7704c4b869c7b9155a003ab00b4ff9b2562a276935189784c38753602adc",
+      "points": "b07f9f20c367b96997b25728f664302a7fccce36c0a8f4ea2c1bb3ece4648b5e"
+    },
+    "points": 82260,
+    "today": {
+      "wallM": 0.419,
+      "roofM": 0.953,
+      "triangles": 50
+    },
+    "model": {
+      "wallM": 0.331,
+      "roofM": 0.697,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}
