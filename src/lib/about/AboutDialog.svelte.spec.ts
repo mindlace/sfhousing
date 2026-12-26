@@ -400,27 +400,18 @@ describe('focus on close', () => {
     expect(document.activeElement).toBe(menu.element());
   });
 
-  it('closed as its page goes, it leaves the focus on the next page alone', async () => {
+  it('closed and taken off the page at once, it leaves the focus where it is', async () => {
     const { view } = await setup();
     await openIt();
-    const d = dialog();
-    const next = document.createElement('div');
-    next.innerHTML = '<button data-header-menu>Next Menu</button><button>Next page</button>';
-    document.body.appendChild(next);
-    try {
-      // The browser sends `close` after the call, here once the dialog is out of the document.
-      const closed = new Promise((done) => d.addEventListener('close', done, { once: true }));
-      d.close();
-      const gone = view.unmount();
-      expect(d.isConnected).toBe(false);
-      const here = next.lastElementChild as HTMLElement;
-      here.focus();
-      await closed;
-      expect(document.activeElement).toBe(here);
-      await gone;
-    } finally {
-      next.remove();
-    }
+    const gone = dialog();
+    gone.close();
+    await view.unmount();
+    await setup();
+    const a = linkNamed('Data link');
+    a.focus();
+    // The browser sends the close event later, when the dialog may be off the page.
+    gone.dispatchEvent(new Event('close'));
+    expect(document.activeElement).toBe(a);
   });
 });
 

@@ -25,6 +25,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[47981.281,21473.986],"angle":-2.3},
   "pastFootprintM": 0.4,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"hall, roof falling north","levels":[{"z":0,"outline":[[-31.43,8.43],[-7.16,9.57],[-8.2,31.7],[-32.48,30.55]]},{"z":6.7},{"z":7.5,"outline":[[-31.43,8.43],[-7.16,9.57],[-7.16,9.67],[-31.44,8.53]]}]},
@@ -44,7 +45,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "73d8d3448edb9bab5f73328577ab7448677c6a971a85377e30626e7470be15c6",
+      "shape": "2378d040f8bdbe888ea7a0c92bf7e2e25a3ce01b18954977d7f483df15a4bb15",
       "today": "b5a102741cf684184aec3f3721ad0ed32f80690da9131403b01e0a3b8922b182",
       "points": "f6b22ba3fcebddda01b46c556c8c9566d2f60d8f4e6393b50c03d9ec1658bc5a"
     },

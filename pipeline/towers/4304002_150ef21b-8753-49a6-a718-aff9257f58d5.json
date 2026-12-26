@@ -15,6 +15,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[53925.816,24005.386],"angle":4.4},
   "pastFootprintM": 1.5,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-15.65,-30.7,15.45,30.9]},{"z":8.4},{"z":8.95,"rect":[-9,-6,9,30.9]}]},
@@ -24,7 +25,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "5b6b24121259da2d46d69ee4f2f17ce12106f5070a5a81f8d2fca32ccbdbee42",
+      "shape": "188d930a47ef3bf25c75103a706ef3d5f4810d791ec0e00e4a216ae97489eab7",
       "today": "b3db606286f668d9af755473f770663fea4cbdb9597421e4fe0ead4c206ed2ef",
       "points": "7e02eafe050cfb6a29a7db8cca39a751eee642fc9d85c7cc55dcd287e2ed0481"
     },

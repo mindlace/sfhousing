@@ -15,6 +15,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51307.473,26237.349],"angle":44.9},
   "pastFootprintM": 1.2,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west gable","levels":[{"z":0,"outline":[[-22.65,-12],[-21.3,-21.2],[-7.3,-21.2],[-7.3,25],[-22.65,25]]},{"z":4.38},{"z":6.87,"outline":[[-14.95,-12],[-14.95,-21.2],[-14.85,-21.2],[-14.85,25],[-14.95,25]]}]},
@@ -26,7 +27,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "5da4990bfc23baba799397802e32ac423ab05c92d8e9790502dff4e29c7ccda5",
+      "shape": "eb4c5df5a439a7de5dc8a3115aa0a00ef36e3ee80ae464fc259d29f5f655d4c2",
       "today": "d94547a9fc16182761bd9dfb8f25b02abda95755b042a192f3f99ed153366032",
       "points": "39c0f6ab7f8909605eb7dc68fbcf2f3f66f846617daa8dff17a12780f056709b"
     },

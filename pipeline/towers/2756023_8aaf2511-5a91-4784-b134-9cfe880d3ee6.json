@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[48567.484,24538.462],"angle":9.3},
   "pastFootprintM": 0.8,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"classroom wing","levels":[{"z":0,"outline":[[-0.79,-16.55],[11.18,-15.67],[7.38,36.04],[-3.94,35.21],[-2.88,20.75],[-8.01,20.37],[-6.04,-6.46],[-1.56,-6.13]]},{"z":5.87}]},
@@ -30,7 +31,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "01b080a2e5ded737136947515df6ea0cce56df57f0df3251db6abbfbb443da2e",
+      "shape": "33ba087ccde77d8b258c2fa59f7ffb4564d1d61779e3612cdc3067db1e763656",
       "today": "18827ba1ab2eb8d75796d18b5980c0adbdcc736c5086e148c01082c086d0e7ab",
       "points": "7e80710cba129079b14ebf198151ce2776163ce1c3ddf3e33d5dd3361857f88f"
     },

@@ -163,8 +163,8 @@
   }
 
   // Back to the opener while it is rendered; one in the phone's Menu is hidden once the Menu
-  // closed, so the Menu button; the body only when neither exists. The event comes after the close:
-  // when the page went with it, the focus is the next page's.
+  // closed, so the Menu button; the body only when neither exists. The browser sends the event a
+  // little after the close: once the dialog is off the page, the focus is no longer its to move.
   function onclose(e: Event) {
     const o = opener;
     opener = null;

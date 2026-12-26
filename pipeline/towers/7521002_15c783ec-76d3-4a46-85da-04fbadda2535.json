@@ -25,6 +25,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[48886.518,23301.591],"angle":-3.3},
   "pastFootprintM": 0.4,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"hall and pyramid roof","levels":[{"z":0,"outline":[[-15.35,-15.1],[14.05,-15.7],[14.65,15.45],[-14.75,16]]},{"z":5.1},{"z":7.25,"outline":[[-7.37,-7.04],[6.44,-7.33],[6.73,7.31],[-7.09,7.57]]},{"z":8.97,"outline":[[-0.36,0.04],[-0.24,0.04],[-0.24,0.16],[-0.36,0.16]]}]},
@@ -33,7 +34,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "1c9f3cd9d662194b2defe65a68bc88bdd34268c8d37157900739f022d935e75b",
+      "shape": "7ec8355655ce401ce019c3c2c5010ffaf1d8197aa7366989e6377a756e0212ab",
       "today": "b75b52263174d8bb99528e2f6a65f0dcb5a621f520964616e470d9e97bac3689",
       "points": "f6782fbed5315d1e25725a26ea1f8d2cf3fa7bfd1603102b72480f19fa726b0b"
     },

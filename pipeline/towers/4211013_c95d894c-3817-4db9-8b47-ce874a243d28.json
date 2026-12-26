@@ -15,6 +15,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51813.02,24375.591],"angle":4.4},
   "pastFootprintM": 0.4,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"main roof","levels":[{"z":0,"rect":[-15.2,-11.2,15.2,3.2]},{"z":5.35,"rect":[-15.2,-11.2,15.2,3.2]},{"z":7.3,"rect":[-15.2,-3.95,15.2,-3.85]}]},
@@ -25,7 +26,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "9bca9fe0859fcaa5d54b3463316d61e065563e25c9e9c478fc4a9261ceadd8dc",
+      "shape": "f63ef40ce779c6e35cc52ff122a5326c753ed1003e6e3713a163524b7ed6e4d0",
       "today": "dcc1a272f3e4a0c7a8eab53a3147543f91d3804663935cc56c997ea99d27ebe7",
       "points": "d73168bbd58dfa46e82713ca8f70d3ad8c62108da08a8f8ee9b1b9b55e58a262"
     },
