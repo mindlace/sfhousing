@@ -3,11 +3,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +19,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { readLock } from '../lib/lock';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 import type { SolidsCommandOpts } from '../steps/solids';
-import { CITY_CODE_PATHS, cityKey, openCity } from '../steps/towers-building';
+import { CITY_CODE_PATHS, cityKey, KEEP_CITY_DAYS, openCity } from '../steps/towers-building';
 import { MINI } from './helpers';
 import { runtimeModules } from './helpers/import-walk';
 
@@ -68,7 +71,29 @@ const mini: SolidsCommandOpts = {
 };
 const OLD = 'city-0123456789abcdef.duckdb';
 const cityFiles = (dir: string): string[] => readdirSync(dir).sort();
+/** Puts another city file in `dir` that was last opened so many days ago. */
+function putOld(dir: string, days: number, name = OLD): void {
+  writeFileSync(join(dir, name), 'old');
+  const opened = Date.now() / 1000 - days * 24 * 60 * 60;
+  utimesSync(join(dir, name), opened, opened);
+}
 const currentFile = async (): Promise<string> => `city-${await cityKey(mini)}.duckdb`;
+
+/** A git repository with one committed file, and ways to change and to commit it. */
+function treeWith(path: string, text: string) {
+  const repoRoot = folder();
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repoRoot });
+  const write = (changed: string) => writeFileSync(join(repoRoot, path), changed);
+  const commit = () => {
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'a change');
+  };
+  mkdirSync(dirname(join(repoRoot, path)), { recursive: true });
+  write(text);
+  git('init', '-q');
+  commit();
+  return { repoRoot, write, commit };
+}
 
 describe('what the file is named for', () => {
   it('covers every module that makes the tables', () => {
@@ -90,16 +115,25 @@ describe('what the file is named for', () => {
     'pipeline/lib/sql.ts',
     'pipeline/sql/50_clip.sql'
   ])('a change to %s names another file', async (path) => {
-    const repoRoot = folder();
-    const git = (...args: string[]) => execFileSync('git', args, { cwd: repoRoot });
-    mkdirSync(dirname(join(repoRoot, path)), { recursive: true });
-    writeFileSync(join(repoRoot, path), 'before\n');
-    git('init', '-q');
-    git('add', '.');
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'before');
+    const { repoRoot, write } = treeWith(path, 'before\n');
     const before = await cityKey({ ...mini, repoRoot });
-    writeFileSync(join(repoRoot, path), 'after\n');
+    write('after\n');
     expect(await cityKey({ ...mini, repoRoot })).not.toBe(before);
+  });
+
+  it('is the same for a tree and a plain copy of it that git does not know', async () => {
+    const { repoRoot } = treeWith('pipeline/sql/50_clip.sql', 'SELECT 1;\n');
+    const copy = folder();
+    cpSync(join(repoRoot, 'pipeline'), join(copy, 'pipeline'), { recursive: true });
+    expect(await cityKey({ ...mini, repoRoot: copy })).toBe(await cityKey({ ...mini, repoRoot }));
+  });
+
+  it('is the same for a file edited and then committed', async () => {
+    const { repoRoot, write, commit } = treeWith('pipeline/sql/50_clip.sql', 'SELECT 1;\n');
+    write('SELECT 2;\n');
+    const edited = await cityKey({ ...mini, repoRoot });
+    commit();
+    expect(await cityKey({ ...mini, repoRoot })).toBe(edited);
   });
 
   it('moves with the sources, but not with the solids made from them', async () => {
@@ -119,7 +153,7 @@ describe('putting a file in place', () => {
   it('has the new file there before it takes an old one away, and never takes its own', async () => {
     const dir = folder();
     const current = await currentFile();
-    writeFileSync(join(dir, OLD), 'old');
+    putOld(dir, KEEP_CITY_DAYS + 1);
     const taken: string[] = [];
     hooks.rm = (path) => {
       if (dirname(path) !== dir || !/\.duckdb$/.test(path)) return;
@@ -135,9 +169,29 @@ describe('putting a file in place', () => {
     expect(cityFiles(dir)).toEqual([current]);
   });
 
+  it('leaves another that was opened within seven days, and takes an older one away', async () => {
+    const dir = folder();
+    const older = 'city-fedcba9876543210.duckdb';
+    putOld(dir, 6);
+    putOld(dir, 8, older);
+    (await openCity(mini, dir)).close();
+    expect(cityFiles(dir)).toEqual([OLD, await currentFile()].sort());
+  });
+
+  it('counts the days from when a file was last opened, not from when it was made', async () => {
+    const dir = folder();
+    (await openCity(mini, dir)).close();
+    const file = join(dir, await currentFile());
+    const made = Date.now() / 1000 - 30 * 24 * 60 * 60;
+    utimesSync(file, made, made);
+    const before = Date.now();
+    (await openCity(mini, dir)).close();
+    expect(statSync(file).mtimeMs).toBeGreaterThan(before - 1000);
+  });
+
   it('two at once both read what one of them makes', async () => {
     const dir = folder();
-    writeFileSync(join(dir, OLD), 'old');
+    putOld(dir, KEEP_CITY_DAYS + 1);
     const said: string[] = [];
     const o = { ...mini, err: (line: string) => said.push(line) };
     const both = await Promise.all([openCity(o, dir), openCity(o, dir)]);

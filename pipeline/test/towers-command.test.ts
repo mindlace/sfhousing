@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ringArea } from '../../src/lib/solids/rings';
+import { NOT_TOWERS, towersToModel } from '../assayer/buildings';
 import { openDuck } from '../lib/duck';
 import { which, type RunResult } from '../lib/exec';
 import { LIDAR_PROJECT } from '../lib/lidar/python';
@@ -21,7 +22,7 @@ import {
 } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import { openEdges, volume } from '../lib/towers/surface';
-import { NOT_TOWERS, towersCommand, towersToModel, type TowerRequest } from '../steps/towers';
+import { towersCommand, type TowerRequest } from '../steps/towers';
 import { MINI } from './helpers';
 import { drums } from './tower-meshes';
 

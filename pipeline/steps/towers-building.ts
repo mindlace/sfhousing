@@ -1,8 +1,17 @@
 // The city's tables as `towers` keeps them, made by the load `solids` runs, and what it finds in
 // them; a building's site and today's shape are read by lib/towers/site.ts.
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  utimesSync
+} from 'node:fs';
+import { basename, join, posix } from 'node:path';
 import { GRID_SIZE } from '../../src/lib/data/mesh-grid.js';
 import type { SolidMesh } from '../../src/lib/solids/piece.js';
 import { openDuck, type Duck } from '../lib/duck.js';
@@ -11,13 +20,14 @@ import { boxesLockProblem } from '../lib/lidar/artifact.js';
 import { canonicalJson, readLock, verifyRaw } from '../lib/lock.js';
 import { SOLIDS_ID } from '../lib/solids/artifact.js';
 import type { Point2, ShapeFile } from '../lib/towers/shape.js';
-import { treeHash } from '../lib/version.js';
 import { loadSolidsDb, roofFitsProblem, type SolidsCommandOpts } from './solids.js';
 
 /** A building drawn this tall is a tower: the rise the boxes slice into slabs (BOXES). */
 export const TOWER_M = 40;
 /** Half the width of the EPSG:3857 square, in its metres. */
 const HALF_WORLD_M = 20037508.342789244;
+/** Days a city file nobody opens is kept: other worktrees' code may have made it, and use it. */
+export const KEEP_CITY_DAYS = 7;
 
 /** The tables a building is read from, and the columns kept of each. */
 const CITY_TABLES = {
@@ -71,10 +81,31 @@ async function cityProblem(o: SolidsCommandOpts): Promise<string | null> {
   return `raw files do not match the lock (npm run pipeline -- fetch --restore):\n  ${bad.join('\n  ')}`;
 }
 
-/** What the city's tables are made of, as 16 hex digits: the lock's files and the code. */
+/** Every file under the paths, repo-relative; a path that is not there has none. */
+function filesUnder(repoRoot: string, paths: readonly string[]): string[] {
+  return paths.flatMap((path) => {
+    const found = statSync(join(repoRoot, path), { throwIfNoEntry: false });
+    if (!found?.isDirectory()) return found ? [path] : [];
+    const names = readdirSync(join(repoRoot, path));
+    return filesUnder(
+      repoRoot,
+      names.map((name) => posix.join(path, name))
+    );
+  });
+}
+
+/**
+ * What the city's tables are made of, as 16 hex digits: the lock's files and the code. The code is
+ * read as it is, committed or not, so a plain copy of a tree has the tree's key.
+ */
 export async function cityKey(o: SolidsCommandOpts): Promise<string> {
   const sources = readLock(o.lockPath).sources.filter((s) => s.id !== SOLIDS_ID);
-  const code = await treeHash(o.repoRoot, CITY_CODE_PATHS, []);
+  const code = filesUnder(o.repoRoot, CITY_CODE_PATHS)
+    .sort()
+    .map((path) => {
+      const bytes = readFileSync(join(o.repoRoot, path));
+      return [path, createHash('sha256').update(bytes).digest('hex')];
+    });
   const key = createHash('sha256').update(canonicalJson({ sources, code })).digest('hex');
   return key.slice(0, 16);
 }
@@ -101,7 +132,17 @@ function clearDeadParts(dir: string): void {
   }
 }
 
-/** Makes the city's tables and puts them at `file`; the other city files go once it is there. */
+/** Takes away the city files besides `kept` that nobody has opened for `KEEP_CITY_DAYS`. */
+function clearOldCities(dir: string, kept: string): void {
+  const oldest = Date.now() - KEEP_CITY_DAYS * 24 * 60 * 60 * 1000;
+  for (const name of readdirSync(dir)) {
+    if (!CITY_FILE.test(name) || name === kept) continue;
+    const opened = statSync(join(dir, name), { throwIfNoEntry: false })?.mtimeMs;
+    if (opened !== undefined && opened < oldest) rmSync(join(dir, name), { force: true });
+  }
+}
+
+/** Makes the city's tables and puts them at `file`; old city files go once it is there. */
 async function makeCity(o: SolidsCommandOpts, dir: string, file: string): Promise<void> {
   const problem = await cityProblem(o);
   if (problem) throw new Error(problem);
@@ -124,19 +165,22 @@ async function makeCity(o: SolidsCommandOpts, dir: string, file: string): Promis
   } finally {
     for (const left of [part, `${part}.wal`]) rmSync(left, { force: true });
   }
-  for (const name of readdirSync(dir))
-    if (CITY_FILE.test(name) && name !== basename(file)) rmSync(join(dir, name), { force: true });
+  clearOldCities(dir, basename(file));
 }
+
+/** Where `openCity` keeps the tables for these sources and this code. */
+export const cityFile = async (o: SolidsCommandOpts, dir: string): Promise<string> =>
+  join(dir, `city-${await cityKey(o)}.duckdb`);
 
 /**
  * A database with the city's buildings, lots and render pieces. Making them from the sources takes
- * about a minute, so they are kept in `dir`, one file for the lock and code they came from; an
- * earlier one is taken away. Several commands may ask at once: one makes it, and a file taken away
- * under a reader stays whole for that reader.
+ * about a minute, so they are kept in `dir`, one file for the lock and code they came from; making
+ * one takes away those not opened for `KEEP_CITY_DAYS`. Several commands may ask at once: one makes
+ * it, and a file taken away under a reader stays whole for that reader.
  */
 export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck> {
   if (!existsSync(o.lockPath)) throw new Error((await cityProblem(o))!);
-  const file = join(dir, `city-${await cityKey(o)}.duckdb`);
+  const file = await cityFile(o, dir);
   for (let tries = 1; ; tries++) {
     // one process makes it and the others wait for it: the live city takes about 5 GB to read
     if (!existsSync(file))
@@ -149,6 +193,8 @@ export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck>
       );
     const db = await openDuck();
     try {
+      const now = new Date();
+      utimesSync(file, now, now); // still in use: `clearOldCities` goes by it
       await db.run(`ATTACH ${q(file)} AS city (READ_ONLY)`);
       await db.run('USE city');
       return db;
@@ -195,6 +241,29 @@ export function toFrame({ origin, angle }: ShapeFile['frame'], [x, y]: Point2): 
   ];
 }
 
+/**
+ * Points one query projects. Their numbers are in its text, and DuckDB's parser takes about 16 KB
+ * for each: 57,000 at once left a process a gigabyte larger.
+ */
+const POINTS_A_QUERY = 1000;
+
+/** Points of EPSG:3857 in EPSG:7131, in their order. */
+async function toSurveyMetres(db: Duck, points: readonly Point2[]): Promise<Point2[]> {
+  const projected: Point2[] = [];
+  for (let first = 0; first < points.length; first += POINTS_A_QUERY) {
+    const asked = points.slice(first, first + POINTS_A_QUERY);
+    const list = (k: 0 | 1) => `[${asked.map((p) => p[k]).join()}]::DOUBLE[]`;
+    const places = await db.all<{ x: number; y: number }>(`
+      SELECT ST_X(p) AS x, ST_Y(p) AS y FROM (
+        SELECT i, ST_Transform(ST_Point(x, y), 'EPSG:3857', 'EPSG:7131', always_xy := true) AS p
+        FROM (SELECT unnest(${list(0)}) AS x, unnest(${list(1)}) AS y,
+                     unnest(range(${asked.length})) AS i)
+      ) ORDER BY i`);
+    for (const { x, y } of places) projected.push([x, y]);
+  }
+  return projected;
+}
+
 /** Meshes on the z15 grid as triangle corners in the file's frame, nine numbers each, wound outward. */
 export async function gridCorners(
   db: Duck,
@@ -204,22 +273,17 @@ export async function gridCorners(
   const drawn = meshes.filter((m) => m.indices.length);
   if (!drawn.length) return new Float64Array();
   const metres = (steps: number) => (steps / GRID_SIZE) * 2 * HALF_WORLD_M;
-  const xs = drawn.flatMap((m) => Array.from(m.x, (x) => metres(x) - HALF_WORLD_M));
-  const ys = drawn.flatMap((m) => Array.from(m.y, (y) => HALF_WORLD_M - metres(y)));
-  const places = await db.all<{ x: number; y: number }>(`
-    SELECT ST_X(p) AS x, ST_Y(p) AS y FROM (
-      SELECT i, ST_Transform(ST_Point(x, y), 'EPSG:3857', 'EPSG:7131', always_xy := true) AS p
-      FROM (SELECT unnest([${xs.join()}]::DOUBLE[]) AS x, unnest([${ys.join()}]::DOUBLE[]) AS y,
-                   unnest(range(${xs.length})) AS i)
-    ) ORDER BY i`);
+  const points = drawn.flatMap((m) =>
+    Array.from(m.x, (x, v): Point2 => [metres(x) - HALF_WORLD_M, HALF_WORLD_M - metres(m.y[v])])
+  );
+  const places = await toSurveyMetres(db, points);
   const corners: number[] = [];
   let first = 0;
   for (const mesh of drawn) {
     for (let t = 0; t < mesh.indices.length; t += 3)
       // the grid's y runs south: turned north, a triangle is wound outward the other way round
       for (const v of [mesh.indices[t], mesh.indices[t + 2], mesh.indices[t + 1]]) {
-        const { x, y } = places[first + v];
-        corners.push(...toFrame(frame, [x, y]), mesh.zDm[v] / 10);
+        corners.push(...toFrame(frame, places[first + v]), mesh.zDm[v] / 10);
       }
     first += mesh.x.length;
   }

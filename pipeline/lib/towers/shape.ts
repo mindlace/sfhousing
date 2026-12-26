@@ -546,14 +546,17 @@ export function formatShapeFile(file: ShapeFile): string {
   return `{\n${lines.join(',\n')}\n}\n`;
 }
 
+/** What tells which buildings a file draws. */
+export type DrawnBy = Pick<ShapeFile, 'bid' | 'lots' | 'replaces'>;
+
 /**
  * A problem for each building two files would draw: one that has a file and is replaced in another,
  * or that two files replace. `bids` are the two files' own buildings, the one at fault first.
  */
 export function drawnTwice(
-  files: ReadonlyMap<string, ShapeFile>
+  files: ReadonlyMap<string, DrawnBy>
 ): { bids: [string, string]; problem: string }[] {
-  const replacedIn = new Map<string, ShapeFile>();
+  const replacedIn = new Map<string, DrawnBy>();
   return [...files.values()].flatMap((file) =>
     (file.replaces ?? []).flatMap(({ bid }) => {
       const name = shapeFileName(file);

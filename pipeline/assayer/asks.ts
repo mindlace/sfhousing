@@ -1,0 +1,260 @@
+// What the assayer's server asks a Node worker, and the answers: one function an ask.
+import { join } from 'node:path';
+import type { Duck } from '../lib/duck.js';
+import { shapeMesh } from '../lib/towers/join.js';
+import { staleScores } from '../lib/towers/scores.js';
+import { parseShapeFile, type ShapeFile } from '../lib/towers/shape.js';
+import {
+  replacedBy,
+  scoreHashes,
+  siteOf,
+  todayPieces,
+  type RawFiles,
+  type TowerSite
+} from '../lib/towers/site.js';
+import { buildingsAt, gridCorners } from '../steps/towers-building.js';
+import {
+  alsoDrawn,
+  begunShapes,
+  bidOf,
+  describeBuilding,
+  findBuilding,
+  linesToModel,
+  newFile,
+  Refused,
+  replacements,
+  shapeFileNames,
+  type Draft
+} from './buildings.js';
+import { checkShape } from './check.js';
+import { bytesOf, cornersOf } from './corners.js';
+import {
+  describeScores,
+  withScores,
+  writeScored,
+  type Measured,
+  type ScoredTower
+} from './score-file.js';
+
+export interface WorkerOptions extends RawFiles {
+  /** The folder of the city's tables. */
+  cityDir: string;
+  repoRoot: string;
+}
+
+type AskOf<Kind extends Ask['kind']> = Extract<Ask, { kind: Kind }>;
+
+/** `name` is a shape file's name and `text` what is in it; `towersDir` holds the others. */
+export type Ask =
+  | { kind: 'find'; towersDir: string; building: string }
+  | { kind: 'site'; bid: string; replaces: string[] }
+  | { kind: 'check'; towersDir: string; name: string; text: string }
+  | {
+      kind: 'meshes';
+      name: string | null;
+      text: string | null;
+      bid: string;
+      frame: ShapeFile['frame'];
+      want: ('today' | 'model')[];
+    }
+  | { kind: 'score-hold'; towersDir: string; name: string; text: string; stale: boolean }
+  | {
+      kind: 'score-write';
+      towersDir: string;
+      name: string;
+      text: string;
+      measured: Measured;
+      dryRun: boolean;
+    }
+  | { kind: 'new'; towersDir: string; bid: string; draft: Draft }
+  | { kind: 'list'; towersDir: string; building: string | null; json: boolean };
+
+export interface Found {
+  bid: string;
+  lots: string[];
+  topM: number;
+  /** Its shape file's name. */
+  name: string | null;
+}
+
+export interface Checked {
+  ok: boolean;
+  lines: string[];
+  /** Null when the file cannot be read. */
+  frame: ShapeFile['frame'] | null;
+  replaces: string[];
+  /** Of the finished pieces; 0 when a fault left none. */
+  triangles: number;
+}
+
+/** An answer, and triangle corners beside it: little-endian float64, nine a triangle. */
+interface Answered<T> {
+  answer: T;
+  data?: Buffer;
+}
+
+async function find(db: Duck, { towersDir, building }: AskOf<'find'>): Promise<Answered<Found>> {
+  const names = shapeFileNames(towersDir);
+  const { bid, lots, topM } = await findBuilding(db, building, names);
+  return { answer: { bid, lots, topM, name: names.get(bid) ?? null } };
+}
+
+async function site(db: Duck, { bid, replaces }: AskOf<'site'>): Promise<Answered<TowerSite>> {
+  return { answer: await siteOf(db, bid, replaces) };
+}
+
+/** What stops the file being read, as `check` says a fault; every problem, or why it is no JSON. */
+function unreadable({ message, cause }: Error): string[] {
+  if (cause) return [`  FAULT ${message.replace(/\s+/g, ' ')}`];
+  const [where, ...problems] = message.split('\n');
+  return [where, ...problems.map((problem) => `  FAULT ${problem.trim()}`)];
+}
+
+async function check(
+  db: Duck,
+  { towersDir, name, text }: AskOf<'check'>
+): Promise<Answered<Checked>> {
+  let file: ShapeFile;
+  try {
+    file = parseShapeFile(text, name);
+  } catch (error) {
+    const lines = unreadable(error as Error);
+    return { answer: { ok: false, lines, frame: null, replaces: [], triangles: 0 } };
+  }
+  const bid = bidOf(name);
+  // as it is asked about, whatever the folder has
+  const files = new Map(replacements(towersDir)).set(bid, file);
+  const place = await siteOf(db, bid, replacedBy(file));
+  const { ok, lines, pieces } = await checkShape(db, file, place, alsoDrawn(files, bid));
+  const data = bytesOf(pieces ?? new Float64Array());
+  const triangles = data.length / 8 / 9;
+  return { answer: { ok, lines, frame: file.frame, replaces: replacedBy(file), triangles }, data };
+}
+
+/**
+ * The meshes asked for, one after another, and how many corners each has, three a triangle: what is
+ * drawn there today, turned into `frame`, and the file's shape joined and cleaned, before it is cut.
+ */
+async function meshes(
+  o: WorkerOptions,
+  db: Duck,
+  { name, text, bid, frame, want }: AskOf<'meshes'>
+): Promise<Answered<{ corners: number[] }>> {
+  const file = name !== null && text !== null ? parseShapeFile(text, name) : undefined;
+  const made: Float64Array[] = [];
+  for (const which of want)
+    if (which === 'model') {
+      if (!file) throw new Refused(`${bid} has no shape file: run towers new`, 2);
+      made.push(cornersOf(await shapeMesh(file)));
+    } else {
+      const replaced = replacedBy(file);
+      if (replaced.length) await siteOf(db, bid, replaced); // names one the data does not have
+      const pieces = await todayPieces(db, o, [bid, ...replaced]);
+      made.push(
+        await gridCorners(
+          db,
+          pieces.map((p) => p.mesh),
+          frame
+        )
+      );
+    }
+  return {
+    answer: { corners: made.map((corners) => corners.length / 3) },
+    data: Buffer.concat(made.map(bytesOf))
+  };
+}
+
+/** What a file's scores take, read once an ask. */
+function towerOf(o: WorkerOptions, db: Duck, file: ShapeFile): ScoredTower {
+  let site: Promise<TowerSite> | undefined;
+  const readSite = () => (site ??= siteOf(db, file.bid, replacedBy(file)));
+  return {
+    readSite,
+    mesh: () => shapeMesh(file),
+    async hashes() {
+      const place = await readSite();
+      return scoreHashes(o, place, await todayPieces(db, o, [file.bid, ...replacedBy(file)]));
+    }
+  };
+}
+
+/**
+ * Refuses a file whose building another draws too. With `stale`, `why` is what makes its scores out
+ * of date, or null when there is nothing to do; without, it is null and the file is to be scored.
+ */
+async function scoreHold(
+  o: WorkerOptions,
+  db: Duck,
+  { towersDir, name, text, stale }: AskOf<'score-hold'>
+): Promise<Answered<{ why: string | null }>> {
+  const file = parseShapeFile(text, name);
+  const files = new Map(replacements(towersDir)).set(file.bid, file);
+  const twice = alsoDrawn(files, file.bid);
+  if (twice.length) throw new Refused(`${twice.join('\n')}: no score`, 1);
+  const why = stale ? staleScores(file, await towerOf(o, db, file).hashes()) : null;
+  return { answer: { why } };
+}
+
+async function scoreWrite(
+  o: WorkerOptions,
+  db: Duck,
+  { towersDir, name, text, measured, dryRun }: AskOf<'score-write'>
+): Promise<Answered<{ line: string }>> {
+  const file = parseShapeFile(text, name);
+  const scored = await withScores(towerOf(o, db, file), file, measured);
+  if (!dryRun) writeScored(towersDir, file, scored);
+  return { answer: { line: describeScores(scored) } };
+}
+
+async function newShape(
+  db: Duck,
+  { towersDir, bid, draft }: AskOf<'new'>
+): Promise<Answered<{ path: string }>> {
+  const names = shapeFileNames(towersDir);
+  const building = await findBuilding(db, bid, names);
+  const name = names.get(building.bid);
+  if (name) throw new Refused(`${join(towersDir, name)} exists`, 2);
+  const { origin } = await siteOf(db, building.bid);
+  return { answer: { path: newFile(towersDir, building, origin, draft) } };
+}
+
+/** The buildings on a lot, or without one every tower still to model; a note a file not read. */
+async function list(
+  o: WorkerOptions,
+  db: Duck,
+  { towersDir, building, json }: AskOf<'list'>
+): Promise<Answered<{ lines: string[]; notes: string[] }>> {
+  if (building !== null) {
+    const names = shapeFileNames(towersDir);
+    const found = await buildingsAt(db, building);
+    if (!found.length) throw new Refused(`no building or lot ${building}`, 2);
+    return {
+      answer: { lines: found.map((b) => describeBuilding(b, names.get(b.bid))), notes: [] }
+    };
+  }
+  const notes: string[] = [];
+  const files = begunShapes(towersDir, (error) => notes.push(`not read: ${error.message}`));
+  return { answer: { lines: await linesToModel(o, db, files, json), notes } };
+}
+
+/** Answers one ask from the city's tables; throws `Refused` when it is asked wrongly. */
+export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answered<unknown>> {
+  switch (ask.kind) {
+    case 'find':
+      return find(db, ask);
+    case 'site':
+      return site(db, ask);
+    case 'check':
+      return check(db, ask);
+    case 'meshes':
+      return meshes(o, db, ask);
+    case 'score-hold':
+      return scoreHold(o, db, ask);
+    case 'score-write':
+      return scoreWrite(o, db, ask);
+    case 'new':
+      return newShape(db, ask);
+    case 'list':
+      return list(o, db, ask);
+  }
+}

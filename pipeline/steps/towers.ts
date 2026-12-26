@@ -3,41 +3,33 @@
 // mesh and the shape file's, and checks the file; the Python one (pipeline/lidar-raster/towers)
 // reads the LiDAR and the City's photo, measures and draws. Nothing here is part of a build.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import {
+  alsoDrawn,
+  begunShapes,
+  describeBuilding,
+  findBuilding,
+  linesToModel,
+  newFile,
+  readableShapes,
+  readShape,
+  refuseNoLot,
+  Refused,
+  shapeFileNames,
+  type Draft
+} from '../assayer/buildings.js';
+import { checkShape } from '../assayer/check.js';
+import { bytesOf, cornersOf } from '../assayer/corners.js';
+import { describeScores, withScores, writeScored, type Measured } from '../assayer/score-file.js';
 import { writeFileAtomic } from '../lib/atomic.js';
 import type { Duck } from '../lib/duck.js';
 import { canonicalJson } from '../lib/lock.js';
 import type { ArtifactPiece } from '../lib/solids/assemble.js';
-import {
-  countOf,
-  oneFault,
-  pastFootprint,
-  roofedCourts,
-  solidFindings
-} from '../lib/towers/check.js';
-import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
-import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
-import { curvedFallback } from '../lib/towers/pieces.js';
+import { shapeMesh } from '../lib/towers/join.js';
 import { towersRun } from '../lib/towers/python.js';
-import {
-  describeDrawn,
-  describeError,
-  drawnVersions,
-  scoreFallbacks,
-  staleScores
-} from '../lib/towers/scores.js';
-import {
-  drawnTwice,
-  formatShapeFile,
-  parseShapeFile,
-  SHAPE_FORMAT,
-  shapeFileName,
-  shapeHash,
-  TOWERS_DIR,
-  type ShapeFile,
-  type VersionScore
-} from '../lib/towers/shape.js';
+import { staleScores } from '../lib/towers/scores.js';
+import { TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
 import {
   replacedBy,
   scoreHashes,
@@ -45,18 +37,10 @@ import {
   todayPieces,
   type TowerSite
 } from '../lib/towers/site.js';
-import { solidMeshes, type LocalMesh } from '../lib/towers/solids.js';
+import type { LocalMesh } from '../lib/towers/solids.js';
 import { treeHash } from '../lib/version.js';
-import { TOWERS } from '../solids-config.js';
 import type { SolidsCommandOpts } from './solids.js';
-import {
-  buildingsAt,
-  gridCorners,
-  openCity,
-  toFrame,
-  TOWER_M,
-  type CityBuilding
-} from './towers-building.js';
+import { buildingsAt, gridCorners, openCity, type CityBuilding } from './towers-building.js';
 
 export interface TowersCommandOpts extends Omit<
   SolidsCommandOpts,
@@ -111,133 +95,9 @@ const USAGE = `Usage: npm run pipeline -- towers <command> <lot or building id> 
   look <lot> [slices|sides|roof|3d] [--z 5 40 90] [--above 100]
                                     pictures`;
 
-/** A refusal: the message, and the exit code it ends with. */
-class Refused extends Error {
-  constructor(
-    message: string,
-    readonly code: 1 | 2
-  ) {
-    super(message);
-  }
-}
-
-const CRANE = 'a leg of the gantry crane at Hunters Point, no building';
-
-/** A building this tall is a tower to model whether the boxes slice it or not. */
-const TALL_M = 60;
-
-/** Buildings `list` leaves out that are as tall as a tower, and why; the lot beside. */
-export const NOT_TOWERS: ReadonlyMap<string, string> = new Map([
-  ['81e1d92b-4985-4694-a4b4-8a1877952edd', CRANE], // 4591A090
-  ['61b52cea-c6a2-4203-9fa3-40598292d0df', CRANE], // 4591A090
-  ['65c7dc4d-c02b-41a2-bf11-8bd785acd792', CRANE], // 4591A090
-  ['b5374acb-643d-49a8-a4cb-00793f2ec81f', CRANE] // 4591A090
-]);
-
-/** A building `list` gives; its triangles are read apart. */
-interface TowerToModel {
-  bid: string;
-  /** Every lot it stands on, sorted. */
-  lots: string[];
-  /** The height the map draws it to today. */
-  heightM: number;
-  areaM2: number;
-}
-
-/**
- * The buildings of `TALL_M` or more, and those of `TOWER_M` that the boxes slice into slabs, that no
- * file draws or replaces and `NOT_TOWERS` does not name: the tallest first. Null is a file that
- * cannot be read.
- */
-export async function towersToModel(
-  db: Duck,
-  files: ReadonlyMap<string, ShapeFile | null>
-): Promise<TowerToModel[]> {
-  const rows = await db.all<{ bid: string; lots: string[] | null; height_m: number; m2: number }>(`
-    SELECT bid, list_sort(list_distinct(list(parcel_id) FILTER (parcel_id IS NOT NULL))) AS lots,
-           max(height_m)::DOUBLE AS height_m, round(any_value(ST_Area(b.geom)))::DOUBLE AS m2
-    FROM render_pieces LEFT JOIN bx_roofs USING (bid) JOIN buildings b USING (bid)
-    GROUP BY bid
-    HAVING max(height_m) >= CASE WHEN any_value(sliced) THEN ${TOWER_M} ELSE ${TALL_M} END
-    ORDER BY height_m DESC, bid`);
-  const done = new Set([
-    ...files.keys(),
-    ...[...files.values()].flatMap((file) => (file ? replacedBy(file) : []))
-  ]);
-  return rows
-    .filter(({ bid }) => !done.has(bid) && !NOT_TOWERS.has(bid))
-    .map((r) => ({ bid: r.bid, lots: r.lots ?? [], heightM: r.height_m, areaM2: r.m2 }));
-}
-
-/** The shape files' names by building id. */
-function shapeFileNames(dir: string): Map<string, string> {
-  const names = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')) : [];
-  return new Map(names.sort().map((n) => [n.slice(n.indexOf('_') + 1, -'.json'.length), n]));
-}
-
-/** The shape files that can be read; `unread` is told of each other. */
-function readableShapes(
-  dir: string,
-  names: ReadonlyMap<string, string>,
-  unread?: (bid: string, error: Error) => void
-): Map<string, ShapeFile> {
-  const files = new Map<string, ShapeFile>();
-  for (const [bid, name] of names)
-    try {
-      files.set(bid, readShape(dir, name));
-    } catch (error) {
-      unread?.(bid, error as Error);
-    }
-  return files;
-}
-
-/** What else draws a building that this one's file does, or has it replaced. */
-const alsoDrawn = (files: ReadonlyMap<string, ShapeFile>, bid: string): string[] =>
-  drawnTwice(files)
-    .filter(({ bids }) => bids.includes(bid))
-    .map(({ problem }) => problem);
-
-const describeBuilding = (b: CityBuilding, name: string | undefined): string =>
-  `${b.bid}  ${b.topM.toFixed(1)} m  lots ${b.lots.join(', ') || 'none'}  ${name ?? 'no file'}`;
-
-/** The one building meant: by its id, or the only one, or the only tower, on a lot. */
-async function findBuilding(
-  db: Duck,
-  lotOrBid: string,
-  names: ReadonlyMap<string, string>
-): Promise<CityBuilding> {
-  const found = await buildingsAt(db, lotOrBid);
-  if (!found.length) throw new Refused(`no building or lot ${lotOrBid}`, 2);
-  if (found.length === 1) return found[0];
-  const towers = found.filter((b) => b.topM >= TOWER_M || names.has(b.bid));
-  if (towers.length === 1) return towers[0];
-  const [what, listed] = towers.length ? ['towers', towers] : ['buildings, none a tower', found];
-  const lines = listed.map((b) => `  ${describeBuilding(b, names.get(b.bid))}`);
-  throw new Refused(
-    `lot ${lotOrBid} has ${listed.length} ${what}; give the building's id:\n${lines.join('\n')}`,
-    2
-  );
-}
-
-const cornersOf = (mesh: LocalMesh): Float64Array =>
-  Float64Array.from(
-    [...mesh.indices].flatMap((v) => [...mesh.positions.subarray(3 * v, 3 * v + 3)])
-  );
-
 /** Written whole or not at all, as another command on the building may be reading it. */
-function writeCorners(path: string, corners: Float64Array): void {
-  const bytes = Buffer.alloc(corners.length * 8);
-  corners.forEach((v, i) => bytes.writeDoubleLE(v, i * 8));
-  writeFileAtomic(path, bytes);
-}
-
-/** What the points say of a building with no file: the frame's turn, its top and its plan. */
-interface Draft {
-  angle: number;
-  topM: number;
-  /** x0, y0, x1, y1 in the frame. */
-  bounds: [number, number, number, number];
-}
+const writeCorners = (path: string, corners: Float64Array): void =>
+  writeFileAtomic(path, bytesOf(corners));
 
 class Tower {
   private site?: TowerSite;
@@ -343,165 +203,6 @@ class Tower {
   }
 }
 
-async function newFile(tower: Tower, dir: string, out: (line: string) => void): Promise<void> {
-  const { bid, lots } = tower.building;
-  if (!lots.length) throw new Refused(`${bid} stands on no lot`, 1);
-  const { bounds, topM } = await tower.draft();
-  const file: ShapeFile = {
-    format: SHAPE_FORMAT,
-    bid,
-    lots,
-    sources: ['LiDAR'],
-    guesses: [],
-    frame: await tower.frame(),
-    pastFootprintM: 0,
-    shape: { solids: [{ name: 'tower', levels: [{ z: 0, rect: bounds }, { z: topM }] }] }
-  };
-  const path = join(dir, shapeFileName(file));
-  writeFileSync(path, formatShapeFile(file), { flag: 'wx' });
-  out(path);
-}
-
-/** A cleaned mesh is expected within this many times the fewest triangles its faces need. */
-const MOST_OVER_FEWEST = 1.05;
-
-/** Prints what is wrong with the building's shape; whether nothing stops it being drawn. */
-async function check(
-  db: Duck,
-  tower: Tower,
-  file: ShapeFile,
-  twice: readonly string[],
-  out: (line: string) => void
-): Promise<boolean> {
-  const { shape } = file;
-  const site = await tower.readSite();
-  const { faults, notes } = solidFindings(shape);
-  const fault = (line: string) => faults.push(oneFault(line));
-  const mesh = faults.length ? null : await tower.mesh().catch((e: Error) => e);
-  if (mesh instanceof Error) fault(mesh.message);
-  else if (mesh) {
-    const open = openEdgeCount(mesh);
-    if (open) fault(`the joined mesh has ${open} open edges`);
-    const count = mesh.indices.length / 3;
-    out(`${open ? 'OPEN' : 'closed'}, ${count} triangles of at most ${TOWERS.triangles}`);
-    if (count > TOWERS.triangles) fault(`${count - TOWERS.triangles} triangles over the limit`);
-    const tooCurved = curvedFallback(mesh);
-    if (tooCurved) fault(tooCurved.why);
-    if (!open && file.join !== false) {
-      const solids = solidMeshes(shape);
-      const joined = await joinSolids(solids.map((s) => s.mesh));
-      faults.push(...(await cleaningFaults(solids, joined, mesh)));
-      // cleaning can part what was one face, and the cleaned mesh then counts what it parted
-      const fewest = Math.min(fewestTriangles(mesh), fewestTriangles(joined));
-      const over = Math.round((count / fewest - 1) * 100);
-      if (count > MOST_OVER_FEWEST * fewest)
-        notes.push(`${over}% over the fewest triangles its faces need, ${fewest}`);
-    }
-    const lowest = mesh.positions.reduce((z, v, i) => (i % 3 === 2 ? Math.min(z, v) : z), 1e9);
-    if (lowest > 0.01) notes.push(`nothing touches the ground, the lowest z is ${lowest}`);
-    const inFrame = site.footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)));
-    const { corners, furthestM, at } = pastFootprint(mesh, inFrame);
-    if (corners || furthestM > 0.5) {
-      const [x, y, z] = at.map((v) => v.toFixed(1));
-      const past =
-        `${corners} corner(s) over 0.5 m past the footprint, the furthest ` +
-        `${furthestM.toFixed(1)} m at x ${x}, y ${y}, z ${z} (the file says ${file.pastFootprintM} m)`;
-      if (furthestM > TOWERS.pastFootprintM)
-        fault(`${past}; ${TOWERS.pastFootprintM} m is the most`);
-      else notes.push(past);
-    }
-    for (const { areaM2, furthestM: into, at: place } of roofedCourts(mesh, inFrame)) {
-      const [x, y] = place.map((v) => v.toFixed(1));
-      notes.push(
-        `the shape covers ${areaM2.toFixed(1)} m2 of a court in the footprint, up to ` +
-          `${into.toFixed(1)} m from its walls at x ${x}, y ${y}: look at the points there, ` +
-          'nothing else tells a roof over an open court'
-      );
-    }
-    if (!faults.length)
-      try {
-        faults.push(
-          ...pieceFaults(file.lots, solidMeshes(shape), mesh, await onLots(db, file, mesh, site))
-        );
-      } catch (error) {
-        fault((error as Error).message);
-      }
-  } else out('not joined');
-  faults.push(...twice.map(oneFault));
-  for (const note of notes) out(`  note  ${note}`);
-  for (const { line } of faults) out(`  FAULT ${line}`);
-  out(faults.length ? `check: ${countOf(faults)} fault(s)` : 'check: ok');
-  return faults.length === 0;
-}
-
-/** What sfh_towers writes for `score --scores`; null for an error no point measured. */
-interface Measured {
-  points: number;
-  pastSupportM: number | null;
-  pastSilentShare: number | null;
-  versions: Record<
-    'today' | 'model',
-    { wallM: number | null; roofM: number | null; triangles: number }
-  >;
-}
-
-/** The file with what was measured, its hashes and its distance past the footprint. */
-async function withScores(tower: Tower, file: ShapeFile, measured: Measured): Promise<ShapeFile> {
-  const name = shapeFileName(file);
-  const known = (version: 'today' | 'model'): VersionScore => {
-    const { wallM, roofM, triangles } = measured.versions[version];
-    if (roofM === null) {
-      const whose = version === 'today' ? "today's" : "the model's";
-      throw new Refused(`${name}: no point measures ${whose} roofs: no score`, 1);
-    }
-    return { wallM, roofM, triangles };
-  };
-  const { footprint } = await tower.readSite();
-  const { furthestM } = pastFootprint(
-    (await tower.mesh())!,
-    footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)))
-  );
-  if (furthestM > TOWERS.pastFootprintM)
-    throw new Refused(
-      `${name}: ${furthestM.toFixed(2)} m past the footprint, and ${TOWERS.pastFootprintM} m is the most: no score`,
-      1
-    );
-  const pastFootprintM = Math.round(furthestM * 10) / 10;
-  const measuredFile: ShapeFile = { ...file, pastFootprintM };
-  return {
-    ...measuredFile,
-    scores: {
-      hashes: { shape: shapeHash(measuredFile), ...(await tower.hashes()) },
-      points: measured.points,
-      today: known('today'),
-      model: known('model'),
-      pastFootprintM,
-      pastSupportM: measured.pastSupportM,
-      pastSilentShare: measured.pastSilentShare
-    }
-  };
-}
-
-/** A tower's errors and what is drawn, with every reason the scores give against it: one line. */
-function describeScores(file: ShapeFile): string {
-  const { points, today, model, pastFootprintM, pastSupportM } = file.scores!;
-  const silent = Math.round((file.scores!.pastSilentShare ?? 0) * 100);
-  const errors = Object.entries({ today, model }).map(
-    ([version, { wallM, roofM }]) => `${version} ${describeError(wallM)} / ${describeError(roofM)}`
-  );
-  const support =
-    pastSupportM === null
-      ? ''
-      : `, its walls there ${pastSupportM} m from a point, ${silent}% of them with none within 1 m`;
-  const against = scoreFallbacks(file).map((f) => `${f.fallback}: ${f.why}`);
-  const drawn = against.length ? 'today' : 'model';
-  const why = against.join('; ') || drawnVersions(file).why;
-  return (
-    `${shapeFileName(file)}: wall / roof error in metres on ${points} points: ${errors.join(', ')}; ` +
-    `${pastFootprintM} m past the footprint${support}; draws ${describeDrawn(drawn)}: ${why}`
-  );
-}
-
 interface ScoreOptions {
   dryRun: boolean;
   /** Print where the shape is wrong too. */
@@ -525,10 +226,7 @@ async function score(
   const scored = await withScores(tower, file, measured);
   out(describeScores(scored));
   if (dryRun) return;
-  const name = shapeFileName(file);
-  if (canonicalJson(readShape(dir, name)) !== canonicalJson(file))
-    throw new Refused(`${name}: changed while it was scored, so nothing is written`, 1);
-  writeFileAtomic(join(dir, name), formatShapeFile(scored));
+  writeScored(dir, file, scored);
 }
 
 /** The words after `score`. */
@@ -573,9 +271,6 @@ function parse(args: readonly string[]): {
     throw new Refused(`${command} does not take ${rest.join(' ')}`, 2);
   return { command, lotOrBid, rest, work };
 }
-
-const readShape = (dir: string, name: string): ShapeFile =>
-  parseShapeFile(readFileSync(join(dir, name), 'utf8'), name);
 
 /** The tower with its work folder made: the one `--work` names, or its own. */
 function towerAt(
@@ -647,47 +342,16 @@ async function scoreCommand(
   }
 }
 
-/** Prints the towers still to model with their triangles today: a line each, or as JSON. */
-async function listToModel(
-  o: TowersCommandOpts,
-  db: Duck,
-  files: ReadonlyMap<string, ShapeFile | null>,
-  { json, out }: { json: boolean; out: (line: string) => void }
-): Promise<void> {
-  const towers: (TowerToModel & { triangles: number })[] = [];
-  for (const tower of await towersToModel(db, files)) {
-    const pieces = await todayPieces(db, o, [tower.bid]);
-    const corners = pieces.reduce((sum, { mesh }) => sum + mesh.indices.length, 0);
-    towers.push({ ...tower, triangles: corners / 3 });
-  }
-  if (json) {
-    out(JSON.stringify(towers));
-    return;
-  }
-  for (const { bid, lots, heightM, areaM2, triangles } of towers)
-    out(
-      `${bid}  ${heightM.toFixed(1)} m  ${areaM2} m2  ${triangles} triangles  ` +
-        `lots ${lots.join(', ') || 'none'}`
-    );
-  out(`${towers.length} to model`);
-}
-
 async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Promise<number> {
   const { command, lotOrBid, rest, work } = parse(o.args);
   if (command === 'score') return scoreCommand(o, parseScore(rest), work, out);
   const dir = o.towersDir ?? TOWERS_DIR;
   const names = shapeFileNames(dir);
-  const read = (name: string): ShapeFile => readShape(dir, name);
   const db = await openCity(o, o.workDir);
   try {
     if (lotOrBid === undefined) {
-      const unread = new Map<string, null>();
-      const read = readableShapes(dir, names, (bid, error) => {
-        unread.set(bid, null);
-        o.err?.(`not read: ${error.message}`);
-      });
-      const files = new Map<string, ShapeFile | null>([...read, ...unread]);
-      await listToModel(o, db, files, { json: rest.includes('--json'), out });
+      const files = begunShapes(dir, (error) => o.err?.(`not read: ${error.message}`));
+      for (const line of await linesToModel(o, db, files, rest.includes('--json'))) out(line);
       return 0;
     }
     if (command === 'list') {
@@ -703,7 +367,7 @@ async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Pr
       throw new Refused(`${building.bid} has no shape file: run towers new`, 2);
     let file: ShapeFile | undefined;
     try {
-      file = name ? read(name) : undefined;
+      file = name ? readShape(dir, name) : undefined;
     } catch (error) {
       if (command !== 'check') throw error;
       const [where, ...problems] = (error as Error).message.split('\n');
@@ -713,12 +377,16 @@ async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Pr
     }
     const tower = towerAt(o, db, building, file, work);
     if (command === 'new') {
-      await newFile(tower, dir, out);
+      refuseNoLot(building);
+      const draft = await tower.draft();
+      out(newFile(dir, building, (await tower.readSite()).origin, draft));
       return 0;
     }
     if (command === 'check') {
       const twice = alsoDrawn(readableShapes(dir, names), building.bid);
-      return (await check(db, tower, file!, twice, out)) ? 0 : 1;
+      const { ok, lines } = await checkShape(db, file!, await tower.readSite(), twice);
+      for (const line of lines) out(line);
+      return ok ? 0 : 1;
     }
     const request = await tower.writeRequest();
     if (command === 'profile' && (await tower.readSite()).shiftDoubted)

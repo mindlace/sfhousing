@@ -48,6 +48,8 @@ export interface TowerSite {
   /** Every ring of the footprint, replaced buildings' too, in EPSG:7131, read even-odd. */
   footprint: Ring[];
   neighbours: { bid: string; rings: Ring[]; topM: number }[];
+  /** The lots the building's render pieces name, in EPSG:7131, sorted by id. */
+  lots: { id: string; rings: Ring[] }[];
 }
 
 /** The rings of a GeoJSON polygon or multipolygon, each without its closing repeat. */
@@ -63,9 +65,9 @@ function ringsOf(geojson: string): Ring[] {
 const toMillimetre = (m: number): number => Math.round(m * 1000) / 1000;
 
 /**
- * The building's ground, footprint and neighbours; throws when the boxes gave it no ground. The
- * ground of the buildings in `replaced`, which the model stands in for, is part of the footprint,
- * and none of them is a neighbour.
+ * The building's ground, footprint, neighbours and lots; throws when the boxes gave it no ground.
+ * The ground of the buildings in `replaced`, which the model stands in for, is part of the
+ * footprint, and none of them is a neighbour.
  */
 export async function siteOf(
   db: Duck,
@@ -105,6 +107,10 @@ export async function siteOf(
     JOIN (SELECT bid, max(height_m)::DOUBLE AS top_m FROM render_pieces GROUP BY bid) t USING (bid)
     WHERE NOT b.${own} AND ST_DWithin(b.geom, ${ground}, ${NEIGHBOUR_M})
     ORDER BY b.bid`);
+  const lots = await db.all<{ id: string; g: string }>(`
+    SELECT id, ST_AsGeoJSON(geom) AS g FROM parcels
+    WHERE id IN (SELECT parcel_id FROM render_pieces WHERE bid = ${q(bid)})
+    ORDER BY id`);
   return {
     bid,
     groundM: building.ground_m,
@@ -112,7 +118,8 @@ export async function siteOf(
     shiftDoubted: building.reg_flagged === true,
     origin: [toMillimetre(building.x), toMillimetre(building.y)],
     footprint: ringsOf(building.g),
-    neighbours: near.map((n) => ({ bid: n.bid, rings: ringsOf(n.g), topM: n.top_m }))
+    neighbours: near.map((n) => ({ bid: n.bid, rings: ringsOf(n.g), topM: n.top_m })),
+    lots: lots.map((lot) => ({ id: lot.id, rings: ringsOf(lot.g) }))
   };
 }
 
