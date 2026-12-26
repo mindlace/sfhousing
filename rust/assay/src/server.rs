@@ -348,8 +348,8 @@ impl Server {
         }
     }
 
-    /// Runs an agent's command. Once its work has begun it is done, whether the client is there or
-    /// not.
+    /// Runs an agent's command. A client that leaves stops it only while it waits: a large `try` may
+    /// have had its mesh checked by then, and leaves no line in the log.
     fn work(&self, request: &Request, client: &Client) -> Option<Reply> {
         let asked = match parse(&request.words) {
             Ok(Words::Asked(asked)) => asked,
