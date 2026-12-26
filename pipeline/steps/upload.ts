@@ -286,19 +286,23 @@ async function copyChecked(f: SourceFile, copy: string): Promise<void> {
 }
 
 /**
- * Puts what the private archive lacks of the lock's files and of the LiDAR lock's, never over a
- * file that is there, and gives the number of the lock's it put; null when it refused or failed,
- * and has said why. `check` holds the lock's files to their sha256s first, all of them before any
- * is put: for an upload with no build, which would have done so.
+ * Puts the lock's files that the private archive lacks, none over one that is there, and gives how
+ * many; null when it refused or failed, and has said why. Of the LiDAR lock it puts every tile that
+ * is in the raw cache, archived or not, until the lock's marker says that all are there.
+ *
+ * `published` is for a version that is published, whose upload may have no build. The build would
+ * have held the lock's files to their sha256s, so that is done here, for all of them before any is
+ * put. The LiDAR lock is left out, since nothing here holds its tiles to theirs: they go with the
+ * upload of a new version.
  */
 async function archiveSources(
   a: UploadArgs,
-  o: { log: (s: string) => void; putWithRetry: R2Target['put']; check?: boolean }
+  o: { log: (s: string) => void; putWithRetry: R2Target['put']; published?: boolean }
 ): Promise<number | null> {
-  const { log, putWithRetry, check } = o;
+  const { log, putWithRetry, published } = o;
   // LiDAR tiles: no per-tile probe. Without the marker, a tile absent from the raw cache is
   // probed (it must already be archived); anything else refuses with nothing sent.
-  const lidar = a.lidarLock ?? null;
+  const lidar = published ? null : (a.lidarLock ?? null);
   const marker = lidar ? lidarMarkerKey(lidar) : null;
   const lidarMarked = marker !== null && (await a.target.exists(marker));
   const lidarTodo: { id: string; name: string; archiveKey: string; src: string }[] = [];
@@ -323,7 +327,7 @@ async function archiveSources(
   for (const entry of a.lock.sources)
     for (const file of entry.files)
       if (!(await a.target.exists(file.archiveKey))) todo.push({ entry, file });
-  if (check) {
+  if (published) {
     const missing = todo.map(({ entry, file }) => ({ ...entry, files: [file] }));
     const problems = [
       ...todo
@@ -377,7 +381,7 @@ async function archiveSources(
  *
  * A version that is published stays as it is, but the lock may have moved since without moving it
  * (`solids` with the same products records its new code): its files are archived all the same,
- * with no build in `outDir` or an older one.
+ * with no build in `outDir` or an older one. The LiDAR lock's are not.
  */
 export async function upload(a: UploadArgs): Promise<number> {
   const log = a.log ?? ((s: string) => console.log(s));
@@ -423,7 +427,7 @@ export async function upload(a: UploadArgs): Promise<number> {
   const isThere = async (): Promise<boolean> => {
     if (!(await a.target.exists(versionKey(MANIFEST)))) return false;
     if (!a.local) {
-      const archived = await archiveSources(a, { log, putWithRetry, check: true });
+      const archived = await archiveSources(a, { log, putWithRetry, published: true });
       if (archived === null) return true;
       log(`archived ${archived} file(s) of the lock`);
     }

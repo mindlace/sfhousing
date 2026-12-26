@@ -1175,6 +1175,25 @@ describe('upload', () => {
         'usgs-lidar-sf: usgs-lidar-sf/1_0.sfhl is neither archived nor in the raw cache'
       );
     });
+    it.each([
+      ['with every tile in the raw cache', ['t0', 't1']],
+      ['with a tile in neither place', ['t0']]
+    ])('of a published version is left alone though its marker is missing, %s', async (_, raw) => {
+      const l = lidarLock(['t0', 't1']);
+      const { t, calls } = fakeTarget([`data/${LIVE}/manifest.json`]);
+      const logs: string[] = [];
+      const o = opts(t, {
+        datasetVersion: LIVE,
+        outDir: join(rawWith(), LIVE),
+        lidarLock: l,
+        rawDir: rawWith(...raw),
+        log: (s: string) => logs.push(s)
+      });
+      expect(await upload(o)).toBe(1);
+      expect(puts(calls)).toEqual([]);
+      expect(calls.filter((c) => c.includes('.sfhl') || c.includes('lidar-lock-'))).toEqual([]);
+      expect(logs).toEqual(['archived 0 file(s) of the lock', `version ${LIVE} already published`]);
+    });
     it('archives a raster lock with two entries under one marker', async () => {
       const l = lidarLock(['t0']);
       l.sources.push({
