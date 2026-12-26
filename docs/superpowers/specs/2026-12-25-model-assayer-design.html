@@ -179,11 +179,11 @@
     </ul>
     <section id="sec-review-test">
       <h3>The reviewer is tested first</h3>
-      <p>The last judge was mostly wrong, so this one may not decide before it has passed a test. It gets a shuffled mix and is not told which is which: damaged models, good ones, and models that the owner has judged, <code>427bb0ab</code> among them, which the owner rejected. The damaged ones include a thin wall past the building's end. Until it has passed, its verdicts are only written down, and none keeps a model off the map.</p>
+      <p>The last judge was mostly wrong, so this one may not decide before it has passed a test. It gets a shuffled mix and is not told which is which: damaged models, good ones, and models that the owner has judged, <code>427bb0ab</code> among them, which the owner rejected. The damaged ones include a thin wall past the building's end. Until it has passed, its verdicts go to a file of the test and not into the shape files, so none keeps a model off the map. The owner's verdicts go into the shape files at once.</p>
     </section>
     <section id="sec-review-commands">
       <h3>Running it</h3>
-      <p><code>jev with-key -- scripts/assay review &lt;id&gt;…</code> does steps 1 to 3 and writes the sheet. Only this client process sees the key; the server never does. It sends our pictures and the City's public aerials to TypeSafe, with no names and no paths. If a request fails, its patches are unexplained. <code>assay verdict &lt;id&gt; draw|fix|unsure --why …</code> records step 4.</p>
+      <p><code>jev with-key -- scripts/assay review &lt;id&gt;…</code> does steps 1 to 3 and writes the sheet. Only this client process sees the key; the server never does. It sends our pictures and the City's public aerials to TypeSafe, with no names and no paths. If a request fails, its patches are unexplained. <code>assay verdict &lt;id&gt; draw|fix|unsure|worse --why …</code> records step 4.</p>
     </section>
     <section id="sec-review-record">
       <h3>What the shape file keeps</h3>
