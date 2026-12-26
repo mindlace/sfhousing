@@ -38,8 +38,8 @@
     },
     {
       "what": "cross thickness",
-      "value": "0.3 m",
-      "why": "The points give its height and the span of its arms, not its section."
+      "value": "post 0.5 m, arms 0.3 m",
+      "why": "The points give its height and the span of its arms, not its section. The post is thick enough to stay whole on the coarsest map grid."
     },
     {
       "what": "walls of the side room",
@@ -84,7 +84,7 @@
       {"name":"upper column","levels":[{"z":5,"outline":[[20.6,3.5],[20.512,3.712],[20.3,3.8],[20.088,3.712],[20,3.5],[20.088,3.288],[20.3,3.2],[20.512,3.288]]},{"z":7.5}],"curved":true},
       {"name":"upper column","levels":[{"z":5,"outline":[[20.6,4.9],[20.512,5.112],[20.3,5.2],[20.088,5.112],[20,4.9],[20.088,4.688],[20.3,4.6],[20.512,4.688]]},{"z":6.6}],"curved":true},
       {"name":"balcony","box":[19.9,-4,4.7,21.45,5.75,5.1]},
-      {"name":"cross, post","box":[21.1,0.75,9.4,21.4,1.05,11.8]},
+      {"name":"cross, post","box":[21,0.65,9.4,21.5,1.15,11.8]},
       {"name":"cross, arms","box":[21.1,0.15,11.2,21.4,1.6,11.5]},
       {"name":"side room","levels":[{"z":0,"rect":[9.9,-10.3,17.8,-3.8]},{"z":2.35},{"z":4.65,"rect":[9.9,-3.9,17.8,-3.8]}]},
       {"name":"side room","levels":[{"z":0,"rect":[17.8,-8.4,19.9,-3.8]},{"z":3.03},{"z":4.65,"rect":[17.8,-3.9,19.9,-3.8]}]}
@@ -92,7 +92,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "66ce0a60c842c0082b5573a176e44e6357bfa3fcf43d01fdb728c1c7d184691c",
+      "shape": "1133b1a986fc46fc3ff1f4ff21809bc998f3cc01c33daa3cad35d684a57611ba",
       "today": "2dae1c704f353d30c7a4876d10228885a55b92ac0ddd49d252b628538c123a6b",
       "points": "841de6323da92f2a5c9c2309872de81022904af5e83bef7d971dbd7c90922e22"
     },
@@ -105,7 +105,7 @@
     "model": {
       "wallM": 0.215,
       "roofM": 0.042,
-      "triangles": 842
+      "triangles": 840
     },
     "pastFootprintM": 0.4,
     "pastSupportM": null,
