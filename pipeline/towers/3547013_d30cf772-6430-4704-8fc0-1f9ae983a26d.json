@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d30cf772-6430-4704-8fc0-1f9ae983a26d",
+  "lots": ["3547013","3547016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only the tops"
+    },
+    {
+      "what": "side walls",
+      "value": "straight lines between their ends",
+      "why": "the neighbours stand against both long sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50483.427,25920.195],"angle":4.3},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.2,-10.9],[15.4,-10.75],[15.4,10.5],[-15.2,11.1]]},{"z":8.7}]},
+      {"name":"parapet","levels":[{"z":8,"outline":[[-15.2,-10.9],[15.4,-10.75],[15.4,10.5],[-15.2,11.1]],"holes":[[[-14.8,-10.5],[15,-10.35],[15,10.1],[-14.8,10.7]]]},{"z":9.5}]},
+      {"name":"west parapet arch","levels":[{"z":8,"rect":[-15.2,-6.6,-14.8,6.2]},{"z":9.9},{"z":10.1,"rect":[-15.2,-3.9,-14.8,3.5]},{"z":10.25,"rect":[-15.2,-1.5,-14.8,1.1]}]},
+      {"name":"roof skirt","levels":[{"z":8.5,"rect":[-14.8,-10.1,15,10]},{"z":8.7},{"z":10,"rect":[-10.3,-6,10.4,5.9]}]},
+      {"name":"gable roof","levels":[{"z":9.5,"rect":[-10.3,-6,10.4,5.9]},{"z":10},{"z":11.8,"rect":[-10.3,-0.1,10.4,0]}]},
+      {"name":"entrance hood","box":[-16.2,2,4.6,-15.2,10,4.9]},
+      {"name":"east porch","box":[15.4,4.4,3.3,16.4,10.3,3.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4787e86dfcf50b72c52b7bb0ac40f12f7c6ade811920368666523daade8a925d",
+      "today": "2c0d6bfd4c2c5e3d791e1bfed468cd6e401e86f1b37a53d9267bf5572cc043e3",
+      "points": "38cf07a4d07130ff2160bc607b705f1ddeb94fa111f29146998433f4f998bb01"
+    },
+    "points": 68691,
+    "today": {
+      "wallM": 0.189,
+      "roofM": 0.231,
+      "triangles": 258
+    },
+    "model": {
+      "wallM": 0.178,
+      "roofM": 0.146,
+      "triangles": 118
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

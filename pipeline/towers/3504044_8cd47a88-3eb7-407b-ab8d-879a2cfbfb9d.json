@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8cd47a88-3eb7-407b-ab8d-879a2cfbfb9d",
+  "lots": ["3504044"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth",
+      "value": "0.6 m",
+      "why": "its underside is hidden from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50514.995,26549.412],"angle":-45},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall with a mansard-like roof","levels":[{"z":0,"outline":[[-18.8,-12.5],[18.6,-12.5],[18.6,12.6],[-18.8,12.6]]},{"z":11.55},{"z":11.55,"outline":[[-18.7,-12.1],[18.5,-12.1],[18.5,12.6],[-18.7,12.6]]},{"z":13,"outline":[[-18.7,-10.7],[18.5,-10.7],[18.5,11.3],[-18.7,11.3]]},{"z":13.9,"outline":[[-18.7,0.25],[18.5,0.25],[18.5,0.35],[-18.7,0.35]]}]},
+      {"name":"south parapet","box":[-18.8,-12.5,11,18.6,-12.2,12.9]},
+      {"name":"west parapet","box":[-18.8,-12.5,11,-18.2,12.6,14.1]},
+      {"name":"west cornice","box":[-19.5,-12.6,12.3,-18.5,12.7,12.9]},
+      {"name":"raking east parapet","levels":[{"z":11,"outline":[[18.3,-10.5],[18.6,-10.5],[18.6,11],[18.3,11]]},{"z":13.3},{"z":14.9,"outline":[[18.3,0.25],[18.6,0.25],[18.6,0.35],[18.3,0.35]]}]},
+      {"name":"stair head","box":[10.9,-10.5,12,13.4,-7.1,15.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "439efd4eff0b7434077b709cef7932a9bfc218f5d8e23d79d4f240478492ba66",
+      "today": "c96fdc9792da5c15e20b080dadadec3ba676169989322c4a172883abaa200403",
+      "points": "bd7302442fc2938d28f60611e1358de6e49dd2571bbcb42097bf0c2a4f5da5d1"
+    },
+    "points": 80884,
+    "today": {
+      "wallM": 0.229,
+      "roofM": 0.171,
+      "triangles": 416
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.162,
+      "triangles": 130
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

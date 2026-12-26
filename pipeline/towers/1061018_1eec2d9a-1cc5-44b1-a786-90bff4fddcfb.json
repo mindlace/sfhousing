@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1eec2d9a-1cc5-44b1-a786-90bff4fddcfb",
+  "lots": ["1061018","1061023","1061049"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.6 m",
+      "why": "The points see the top and not what is under it"
+    },
+    {
+      "what": "sign wall",
+      "value": "solid",
+      "why": "The points show both faces, not the frame between"
+    },
+    {
+      "what": "sign fin foot",
+      "value": "on the canopy",
+      "why": "No points on it under the canopy"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47282.583,27508.273],"angle":3.3},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"west strip","box":[-22.2,-14.6,0,-15.5,16.1,4.3]},
+      {"name":"middle hall","levels":[{"z":0,"outline":[[-16.2,-3],[-3.5,-3],[-3.5,16.1],[-16.2,16.1]]},{"z":4.45,"outline":[[-16.2,-3],[-3.5,-3],[-3.5,16.1],[-16.2,16.1]]},{"z":4.9,"outline":[[-16.2,-3],[-3.5,-3],[-3.5,-2.9],[-16.2,-2.9]]}]},
+      {"name":"east hall","box":[-4,-6,0,20.5,9,5]},
+      {"name":"southwest block","levels":[{"z":0,"outline":[[-16.3,-14.6],[-3.9,-14.6],[-3.9,-2.7],[-16.3,-2.7]]},{"z":8},{"z":8,"outline":[[-16.3,-14.6],[-3.9,-14.6],[-3.9,-2.7],[-16.3,-2.7]],"holes":[[[-15.9,-3.1],[-4.3,-3.1],[-4.3,-14.2],[-15.9,-14.2]]]},{"z":8.8}]},
+      {"name":"southeast block","levels":[{"z":0,"outline":[[-4,-14.6],[20.5,-14.6],[20.5,-5.2],[-4,-5.2]]},{"z":8.4},{"z":8.4,"outline":[[-4,-14.6],[20.5,-14.6],[20.5,-5.2],[-4,-5.2]],"holes":[[[-3.6,-5.6],[20.1,-5.6],[20.1,-14.2],[-3.6,-14.2]]]},{"z":8.8}]},
+      {"name":"north block","box":[-4,8.1,0,20.5,16.1,7.75]},
+      {"name":"north block bay","box":[5.5,5.9,0,9.9,9,7.9]},
+      {"name":"hipped roof","levels":[{"z":4.5,"outline":[[11.3,-5.2],[19.3,-5.2],[19.3,8],[11.3,8]]},{"z":5,"outline":[[11.3,-5.2],[19.3,-5.2],[19.3,8],[11.3,8]]},{"z":6.55,"outline":[[15.25,-5.2],[15.35,-5.2],[15.35,4.6],[15.25,4.6]]}]},
+      {"name":"east parapet","box":[20.1,-5.5,0,20.5,8.5,7]},
+      {"name":"south screen","box":[12.8,-5.3,4,20.5,-4.1,7.15]},
+      {"name":"west sign wall","box":[-22.6,-14.7,4,-21.6,0.2,8.75]},
+      {"name":"west sign face","box":[-23,-14.7,5.5,-22.5,0.2,9.75]},
+      {"name":"canopy","levels":[{"z":3.9,"outline":[[-4,-16.8],[22.8,-16.8],[22.8,-5.2],[20,-5.2],[20,-14],[-4,-14]]},{"z":4.5}]},
+      {"name":"sign fin","box":[-4.1,-16.8,3.9,-3.4,-9.6,11.6]},
+      {"name":"west plant","box":[-17.7,-10.3,4,-16,-5.3,7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fdb4a916fa473a3113d5eead4cb1ed7ad0ecc73befe2a06528bb5b4113676db7",
+      "today": "44dadf37ed070d670cc6055cfc7aa4cde82f72dc668db7a9de57e959f43b70ee",
+      "points": "a652b6cdd17af08b749251775cc25575f34e1634dc7c165200785a640aee846d"
+    },
+    "points": 154292,
+    "today": {
+      "wallM": 0.347,
+      "roofM": 0.261,
+      "triangles": 758
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.217,
+      "triangles": 250
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

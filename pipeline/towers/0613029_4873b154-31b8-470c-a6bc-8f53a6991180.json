@@ -1,0 +1,124 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4873b154-31b8-470c-a6bc-8f53a6991180",
+  "lots": ["0613029","0628013","0628014"],
+  "name": {"text":"Stanford Building, California Pacific Medical Center","source":"https://www.openstreetmap.org/way/262754641"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "height where the neck widens",
+      "value": "23 m",
+      "why": "walls stand at the narrow line at 22 m and at the wide line at 28 m"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "too thin to measure"
+    },
+    {
+      "what": "rooftop ducts drawn down to the roof",
+      "value": "solid boxes",
+      "why": "their undersides are not in the points"
+    },
+    {
+      "what": "escape stair landing and flight thickness",
+      "value": "0.3 m",
+      "why": "the points give their tops only; the stairs are drawn as open landings and flights, not a solid bay, because the points show slabs and slopes with nothing between them"
+    },
+    {
+      "what": "escape stair landings drawn whole, without rails",
+      "value": "0.75 m rails left out",
+      "why": "the rails are open and thin, and the openings over the flights are too small to matter"
+    },
+    {
+      "what": "lowest landing and flight of the east escape stair",
+      "value": "4.3 m and up",
+      "why": "few points reach it; it repeats the west stair and the floors above, and 4.3 m is also the yard's level there"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49612.669,28515.163],"angle":9.1},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"north block","levels":[{"z":0,"rect":[-17.5,9.5,21.1,26.5]},{"z":28.36,"rect":[-17.5,9.5,21.1,26.5]},{"z":30.85,"rect":[-13.3,14,16.6,22.1]}]},
+      {"name":"north block west bay","box":[-11.9,24,0,-8.1,30.5,29.9]},
+      {"name":"north block east bay","box":[11.6,24,0,15.4,30.5,29.9]},
+      {"name":"west link","box":[-19.8,12.3,0,-17.3,20.8,28.35]},
+      {"name":"west tower","box":[-24.2,12.3,0,-19.6,20.8,31.6]},
+      {"name":"west tower lantern","box":[-23.6,13.4,31,-20.6,19.8,33]},
+      {"name":"west stair","box":[-19.5,20.6,0,-17,24.6,32.55]},
+      {"name":"penthouse","box":[-2.9,9.4,28,6.5,15.6,34.95]},
+      {"name":"penthouse west part","box":[-2.9,9.4,28,0.3,14.9,35.5]},
+      {"name":"penthouse neck","box":[0.2,5.7,28,3.6,9.6,34.95]},
+      {"name":"penthouse lean-to","box":[-2.7,15.4,30,6.2,17.9,32.4]},
+      {"name":"neck","box":[-1.4,6.2,0,5.2,9.7,24]},
+      {"name":"neck upper floors","box":[-2.8,6.2,23,6.4,9.7,31.35]},
+      {"name":"middle block","levels":[{"z":0,"outline":[[-5.1,-18.6],[8.6,-18.6],[8.6,6.4],[-5.1,6.4]]},{"z":31.4}]},
+      {"name":"middle block parapet","levels":[{"z":0,"outline":[[-5.1,-18.6],[8.6,-18.6],[8.6,6.4],[-5.1,6.4]],"holes":[[[-4.8,-18.3],[8.3,-18.3],[8.3,6.1],[-4.8,6.1]]]},{"z":32.5}]},
+      {"name":"south stair","levels":[{"z":0,"outline":[[8.3,-18.6],[15.2,-18.6],[15.2,-14.2],[8.3,-14.2]]},{"z":31.6}]},
+      {"name":"south stair parapet","levels":[{"z":0,"outline":[[8.3,-18.6],[15.2,-18.6],[15.2,-14.2],[8.3,-14.2]],"holes":[[[8.6,-18.3],[14.9,-18.3],[14.9,-14.5],[8.6,-14.5]]]},{"z":32.7}]},
+      {"name":"east lift tower","box":[8.4,-1.1,0,13.9,3.2,32.75]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-2.4,-42.1],[5.9,-42.1],[8.1,-39.9],[8.1,-36.6],[8.6,-36.6],[8.6,-22],[10.9,-22],[10.9,-6.6],[8.3,-6.6],[8.3,-7.2],[-4.8,-7.2],[-4.8,-6.9],[-7.4,-6.9],[-7.4,-22],[-5.1,-22],[-5.1,-36.6],[-4.6,-36.6],[-4.6,-39.9]]},{"z":23}]},
+      {"name":"south wing parapet","levels":[{"z":0,"outline":[[-2.4,-42.1],[5.9,-42.1],[8.1,-39.9],[8.1,-36.6],[8.6,-36.6],[8.6,-22],[10.9,-22],[10.9,-6.6],[8.3,-6.6],[8.3,-7.2],[-4.8,-7.2],[-4.8,-6.9],[-7.4,-6.9],[-7.4,-22],[-5.1,-22],[-5.1,-36.6],[-4.6,-36.6],[-4.6,-39.9]],"holes":[[[-2.28,-41.8],[5.78,-41.8],[7.8,-39.78],[7.8,-36.3],[8.3,-36.3],[8.3,-21.7],[10.6,-21.7],[10.6,-6.9],[8.6,-6.9],[8.6,-7.5],[-5.1,-7.5],[-5.1,-7.2],[-7.1,-7.2],[-7.1,-21.7],[-4.8,-21.7],[-4.8,-36.3],[-4.3,-36.3],[-4.3,-39.78]]]},{"z":24.2}]},
+      {"name":"south west stair","box":[-9,-38.7,0,-5,-31.6,26.22]},
+      {"name":"duct long","box":[0.9,-35,22,3.7,-26.5,25.25]},
+      {"name":"duct cross","box":[-0.4,-36.3,22,6,-34.6,26.14]},
+      {"name":"duct side","box":[4.3,-34.8,22,6,-32,25.6]},
+      {"name":"duct diagonal","levels":[{"z":22,"outline":[[1.5,-26.7],[3.7,-26.7],[10.6,-20],[8.6,-19.2]]},{"z":24.5}]},
+      {"name":"duct riser","box":[0.9,-20.6,22,4.5,-18.4,28]},
+      {"name":"roof plant north","box":[0.1,-1,31,4.7,1.8,34.25]},
+      {"name":"roof plant middle","box":[-1.3,-6,31,5.1,-3.9,33.75]},
+      {"name":"roof plant middle south","box":[-1.8,-8,31,7,-6.9,32.8]},
+      {"name":"roof plant east","box":[5.9,-7,31,8.6,-2.6,33.6]},
+      {"name":"low wing west","box":[-17.1,-7.4,0,-5,1.1,4.5]},
+      {"name":"low wing north","box":[-12.1,1,0,-5,6.4,3.55]},
+      {"name":"low wing south","box":[-12.1,-11.6,0,-7.2,-7.3,4.1]},
+      {"name":"west escape stair landing 1","box":[-14.3,7.6,4,-6.3,9.7,4.3]},
+      {"name":"west escape stair landing 2","box":[-14.3,7.6,8.5,-6.3,9.7,8.8]},
+      {"name":"west escape stair landing 3","box":[-14.3,7.6,13,-6.3,9.7,13.3]},
+      {"name":"west escape stair landing 4","box":[-14.3,7.6,17.5,-6.3,9.7,17.8]},
+      {"name":"west escape stair landing 5","box":[-14.3,7.6,22,-6.3,9.7,22.3]},
+      {"name":"west escape stair landing 6","box":[-11.6,7.6,25.1,-6.3,9.7,25.4]},
+      {"name":"west escape stair flight 1","levels":[{"z":4.15,"outline":[[-13.15,7.6],[-12.7,7.6],[-12.7,8.8],[-13.15,8.8]]},{"z":8.65,"outline":[[-8.65,7.6],[-8.2,7.6],[-8.2,8.8],[-8.65,8.8]]}]},
+      {"name":"west escape stair flight 2","levels":[{"z":8.65,"outline":[[-13.15,7.6],[-12.7,7.6],[-12.7,8.8],[-13.15,8.8]]},{"z":13.15,"outline":[[-8.65,7.6],[-8.2,7.6],[-8.2,8.8],[-8.65,8.8]]}]},
+      {"name":"west escape stair flight 3","levels":[{"z":13.15,"outline":[[-13.15,7.6],[-12.7,7.6],[-12.7,8.8],[-13.15,8.8]]},{"z":17.65,"outline":[[-8.65,7.6],[-8.2,7.6],[-8.2,8.8],[-8.65,8.8]]}]},
+      {"name":"west escape stair flight 4","levels":[{"z":17.65,"outline":[[-13.15,7.6],[-12.7,7.6],[-12.7,8.8],[-13.15,8.8]]},{"z":22.15,"outline":[[-8.65,7.6],[-8.2,7.6],[-8.2,8.8],[-8.65,8.8]]}]},
+      {"name":"west escape stair flight 5","levels":[{"z":22.15,"outline":[[-11.65,7.6],[-11.2,7.6],[-11.2,8.8],[-11.65,8.8]]},{"z":25.25,"outline":[[-8.65,7.6],[-8.2,7.6],[-8.2,8.8],[-8.65,8.8]]}]},
+      {"name":"east escape stair landing 1","box":[9.8,7.6,4,17.7,9.7,4.3]},
+      {"name":"east escape stair landing 2","box":[9.8,7.6,8.5,17.7,9.7,8.8]},
+      {"name":"east escape stair landing 3","box":[9.8,7.6,13,17.7,9.7,13.3]},
+      {"name":"east escape stair landing 4","box":[9.8,7.6,17.5,17.7,9.7,17.8]},
+      {"name":"east escape stair landing 5","box":[9.8,7.6,22,17.7,9.7,22.3]},
+      {"name":"east escape stair landing 6","box":[9.8,7.6,25.1,15.1,9.7,25.4]},
+      {"name":"east escape stair flight 1","levels":[{"z":4.15,"outline":[[16.2,7.6],[16.65,7.6],[16.65,8.8],[16.2,8.8]]},{"z":8.65,"outline":[[11.8,7.6],[12.25,7.6],[12.25,8.8],[11.8,8.8]]}]},
+      {"name":"east escape stair flight 2","levels":[{"z":8.65,"outline":[[16.2,7.6],[16.65,7.6],[16.65,8.8],[16.2,8.8]]},{"z":13.15,"outline":[[11.8,7.6],[12.25,7.6],[12.25,8.8],[11.8,8.8]]}]},
+      {"name":"east escape stair flight 3","levels":[{"z":13.15,"outline":[[16.2,7.6],[16.65,7.6],[16.65,8.8],[16.2,8.8]]},{"z":17.65,"outline":[[11.8,7.6],[12.25,7.6],[12.25,8.8],[11.8,8.8]]}]},
+      {"name":"east escape stair flight 4","levels":[{"z":17.65,"outline":[[16.2,7.6],[16.65,7.6],[16.65,8.8],[16.2,8.8]]},{"z":22.15,"outline":[[11.8,7.6],[12.25,7.6],[12.25,8.8],[11.8,8.8]]}]},
+      {"name":"east escape stair flight 5","levels":[{"z":22.15,"outline":[[14.9,7.6],[15.35,7.6],[15.35,8.8],[14.9,8.8]]},{"z":25.25,"outline":[[11.8,7.6],[12.25,7.6],[12.25,8.8],[11.8,8.8]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ef576eeff75fc355c6ab96f7331570a0a2e38eca247be39d2c23057f6bd4d10e",
+      "today": "f5fc225594a1b60a876b10a756bbfa6aa8fd6dde2f51f6987f0ecca6c8ee583a",
+      "points": "9ca4992d6b950a551c95e304bd789529e098bcbaa3a8427dea5273ef6dd1a99e"
+    },
+    "points": 251000,
+    "today": {
+      "wallM": 0.57,
+      "roofM": 1.002,
+      "triangles": 1118
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.305,
+      "triangles": 1110
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.168,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "236da4ba-f13a-4dcc-8030-8530b7c23db9",
+  "lots": ["4713005"],
+  "name": {"text":"Bayview Hunters Point Adult Day Health Center","source":"https://www.openstreetmap.org/node/4152362124"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53942.697,22037.459],"angle":-26.2},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-30.6,-9.45],[31,-9.45],[31,9.75],[-30.6,9.75]]},{"z":10.97}]},
+      {"name":"parapet","levels":[{"z":10.5,"outline":[[-30.6,-9.45],[31,-9.45],[31,9.75],[-30.6,9.75]],"holes":[[[-30.1,9.25],[30.5,9.25],[30.5,-8.95],[-30.1,-8.95]]]},{"z":11.75}]},
+      {"name":"stair head","levels":[{"z":10.5,"rect":[26.7,1.1,29.1,7.2]},{"z":10.97},{"z":13.7,"rect":[26.7,1.1,29.1,3]}]},
+      {"name":"entrance canopy","levels":[{"z":2.2,"outline":[[-23,-11.4],[-17.4,-11.4],[-17.4,-9.3],[-23,-9.3]]},{"z":2.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7af965fd6f0d862d469d8d92ed578e6523cd50f1b7f93b06d5a673a302cfb769",
+      "today": "ba20c766495bc50023b78e2334d3b1b7501b5013effd3678537754c250dabc40",
+      "points": "1a12c9f23d9b7fd120ecdb42d81d4f3c5b4c5b9c2bf7cc4fa5f4fac2240ca646"
+    },
+    "points": 98505,
+    "today": {
+      "wallM": 0.255,
+      "roofM": 0.17,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.093,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

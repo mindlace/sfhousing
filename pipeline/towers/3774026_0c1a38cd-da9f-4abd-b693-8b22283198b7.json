@@ -1,0 +1,74 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0c1a38cd-da9f-4abd-b693-8b22283198b7",
+  "lots": ["3774026","3774073","3774074"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "court canopy drawn as a flat slab",
+      "value": "0.3 m thick at 7 m",
+      "why": "The points show an open lattice that sags from 7.5 m at the walls to 6.3 m; a flat slab stands for it."
+    },
+    {
+      "what": "balcony slab thickness",
+      "value": "0.3 m",
+      "why": "The points show only the tops."
+    },
+    {
+      "what": "north terrace base",
+      "value": "solid to the ground",
+      "why": "The points show only the deck at 3.9 m."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53146.041,27658.215],"angle":44.9},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"north wing","levels":[{"z":0,"outline":[[-20.5,-10.2],[-6.65,-10.2],[-6.65,6.2],[20.75,6.2],[20.75,15.9],[18.05,15.9],[18.05,28.2],[20.75,28.2],[20.75,38],[-20.5,38]]},{"z":26.5}]},
+      {"name":"north parapet","levels":[{"z":26.5,"outline":[[-20.5,38],[-20.5,-10.2],[-6.65,-10.2],[-6.65,6.2],[20.75,6.2],[20.75,15.9],[18.05,15.9],[18.05,28.2],[20.75,28.2],[20.75,38]],"holes":[[[-7.35,-9.5],[-19.8,-9.5],[-19.8,37.3],[20.05,37.3],[20.05,28.9],[17.35,28.9],[17.35,15.2],[20.05,15.2],[20.05,6.9],[-7.35,6.9]]]},{"z":27.7}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-20.5,-40.6],[-9.7,-40.6],[-9.7,-41.6],[20.75,-41.6],[20.75,-32.4],[18.05,-32.4],[18.05,-20.2],[20.75,-20.2],[20.75,-8.2],[-20.5,-8.2]]},{"z":19.35}]},
+      {"name":"south parapet","levels":[{"z":19.35,"outline":[[-19.8,-8.2],[-20.5,-8.2],[-20.5,-40.6],[-9.7,-40.6],[-9.7,-41.6],[20.75,-41.6],[20.75,-32.4],[18.05,-32.4],[18.05,-20.2],[20.75,-20.2],[20.75,-8.2],[-6.65,-8.2],[-6.65,-8.9],[20.05,-8.9],[20.05,-19.5],[17.35,-19.5],[17.35,-33.1],[20.05,-33.1],[20.05,-40.9],[-9,-40.9],[-9,-39.9],[-19.8,-39.9]]},{"z":20.6}]},
+      {"name":"north light well base","box":[17,15.9,0,20.75,28.2,11.4]},
+      {"name":"south light well base","box":[17,-32.4,0,20.75,-20.2,11.4]},
+      {"name":"north balcony 1","box":[17.5,19.7,14.899999999999999,20.1,24.4,15.2]},
+      {"name":"north balcony 2","box":[17.5,19.7,18.7,20.1,24.4,19]},
+      {"name":"north balcony 3","box":[17.5,19.7,22.3,20.1,24.4,22.6]},
+      {"name":"south balcony","box":[17.5,-28.6,14.9,20.1,-24,15.2]},
+      {"name":"court canopy","box":[-7,-8.6,6.7,20.4,4.2,7]},
+      {"name":"north terrace","box":[-20.5,37,0,20.75,41,3.9]},
+      {"name":"roof deck","box":[-1,-18.6,19,17.9,-13,19.8]},
+      {"name":"raised roof","box":[-20.5,-32.3,19,-13.5,-24.3,20.15]},
+      {"name":"stair head","box":[-20.5,-32.3,19,-12,-29.8,22.65]},
+      {"name":"north stair head","box":[-15.1,33.4,26,-8.1,38,28.95]},
+      {"name":"plant 1","box":[-11.9,13.8,26,-8.3,19.4,29.3]},
+      {"name":"plant 2","box":[-7.1,13.8,26,-3.6,19.4,29.3]},
+      {"name":"plant 3","box":[-15.9,-2,26,-8.8,8.4,28.3]},
+      {"name":"plant 4","box":[-13.3,-7.4,26,-8.8,-1,28.3]},
+      {"name":"ducts","box":[-10.6,8.2,26,-3.9,13.9,28.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f5763a1e2c7f3a24c1c1907ef4d10064604f0216817662ddc3809df20bc823bd",
+      "today": "642ebf5617a52ca41766a323168017c3f8ca2c540a72bd9f0c5e58a5a2f5d555",
+      "points": "6c8c90fb888542c263ef8daabdc1e811e0b71864dd19de39a99d579595368e36"
+    },
+    "points": 379567,
+    "today": {
+      "wallM": 1.342,
+      "roofM": 0.853,
+      "triangles": 1608
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.246,
+      "triangles": 408
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

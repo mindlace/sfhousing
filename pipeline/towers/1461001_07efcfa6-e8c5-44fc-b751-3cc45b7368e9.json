@@ -1,0 +1,81 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "07efcfa6-e8c5-44fc-b751-3cc45b7368e9",
+  "lots": ["1461001"],
+  "name": {"text":"Presidio Middle School","source":"OpenStreetMap, way 39335828 (ODbL)"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap, way 39335828 (ODbL)"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 to 0.4 m",
+      "why": "the points show the top of the eaves and the walls below, not the underside"
+    },
+    {
+      "what": "hall parapet thickness",
+      "value": "0.5 m",
+      "why": "read from the aerial; the points give the height and the line"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44504.284,27469.294],"angle":3.3},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"outline":[[-31.8,-69.3],[-24.9,-69.3],[-24.9,-73.3],[-11.6,-73.3],[-11.6,24.2],[-24.9,24.2],[-24.9,15.8],[-31.8,15.8]]},{"z":16.6}]},
+      {"name":"west hip","levels":[{"z":16.5,"rect":[-32.5,-70,-11,16.5]},{"z":16.93},{"z":20.14,"rect":[-21.8,-59.3,-21.7,5.8]}]},
+      {"name":"west cross hip","levels":[{"z":16.5,"rect":[-25.1,-74,-11,24.7]},{"z":16.93},{"z":19.03,"rect":[-18.1,-67,-18,17.7]}]},
+      {"name":"west wing bay","box":[-12,-30.6,0,-10.6,-22.4,16.8]},
+      {"name":"stair in the corner","box":[-12,13.3,0,-7.8,19.2,12.2]},
+      {"name":"north wing","levels":[{"z":0,"rect":[-24.9,19.5,10.2,45.5]},{"z":11.1}]},
+      {"name":"north wing roof","levels":[{"z":11,"rect":[-25.1,23,10.2,46.4]},{"z":11.29},{"z":14.636,"rect":[-25.1,34.35,10.2,34.45]}]},
+      {"name":"north wing bay","levels":[{"z":0,"rect":[-23.6,44,-15.5,48.7]},{"z":10.4}]},
+      {"name":"north wing bay roof","levels":[{"z":10.2,"rect":[-23.8,40,-15.3,49.2]},{"z":10.506},{"z":13.054,"rect":[-23.8,40,-15.3,40.1]}]},
+      {"name":"connector","levels":[{"z":0,"rect":[-12,19,16,24]},{"z":13.5}]},
+      {"name":"connector roof","levels":[{"z":13.4,"rect":[-12,18.6,16,24.4]},{"z":13.7},{"z":14.85,"rect":[-12,21.45,16,21.55]}]},
+      {"name":"hall","levels":[{"z":0,"rect":[9.9,19.5,36.8,45.9]},{"z":13.68}]},
+      {"name":"hall parapet n","box":[9.9,45.4,13,36.8,45.9,15.4]},
+      {"name":"hall parapet w","box":[9.9,25.5,13,10.4,45.9,15.4]},
+      {"name":"hall parapet e","box":[36.3,23.1,13,36.8,45.9,15.4]},
+      {"name":"hall parapet s","box":[31.4,23.1,13,36.8,23.6,15.4]},
+      {"name":"hall roof box","box":[10.2,40.9,13,12.5,45,15.2]},
+      {"name":"street front porch","box":[9.9,45,0,36.8,48.3,4.9]},
+      {"name":"turret","box":[10.1,23.2,12,13.8,26.2,18.95]},
+      {"name":"turret top","box":[10.4,24.2,18,12.3,25.8,20.7]},
+      {"name":"turret foot","box":[8.3,23.3,12,10.4,25.2,17.1]},
+      {"name":"east entry","levels":[{"z":0,"rect":[32,19.2,38.3,23.4]},{"z":11.7}]},
+      {"name":"east entry roof","levels":[{"z":11.5,"rect":[32.3,18.9,38.7,23.6]},{"z":11.85},{"z":13.75,"rect":[32.3,18.9,32.4,23.6]}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[15.7,-32.7,36.8,20]},{"z":11.7}]},
+      {"name":"east wing roof","levels":[{"z":11.5,"rect":[15.1,-33,37.5,14]},{"z":11.82},{"z":14.95,"rect":[26.25,-33,26.35,14]}]},
+      {"name":"cross roof base","levels":[{"z":0,"rect":[15.7,11.3,36.8,20.2]},{"z":15.42}]},
+      {"name":"cross roof west end","levels":[{"z":15.1,"rect":[14.9,10.9,20.4,20.5]},{"z":16.2},{"z":17.6,"rect":[19.9,15.65,20.4,15.75]}]},
+      {"name":"cross roof east end","levels":[{"z":15.1,"rect":[32.4,10.9,37.5,20.5]},{"z":16.2},{"z":17.6,"rect":[32.4,15.65,32.5,15.75]}]},
+      {"name":"cross roof middle","levels":[{"z":15,"rect":[20,13.7,33,17.7]},{"z":17.05},{"z":17.6,"rect":[20,15.65,33,15.75]}]},
+      {"name":"cross roof north rim","levels":[{"z":15.1,"rect":[20,19.4,33,20.5]},{"z":16.2},{"z":16.5,"rect":[20,19.4,33,19.5]}]},
+      {"name":"cross roof south rim","levels":[{"z":15.1,"rect":[20,10.9,33,12.4]},{"z":16.2},{"z":16.6,"rect":[20,12.3,33,12.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "28a2453ed8b6577a5e7b56e3165e0b8c7b0dbe37d96f236823d6d8da6927ca90",
+      "today": "6bbfc7dc6e369d4e362d5fed893469b7cb482a07bd64daf26d169a7c7a4d91a8",
+      "points": "46a74c385fd9afd9832a47daff88027d7a3d5a18197c9c72e82e1dae0a174bb3"
+    },
+    "points": 430227,
+    "today": {
+      "wallM": 0.676,
+      "roofM": 0.643,
+      "triangles": 434
+    },
+    "model": {
+      "wallM": 0.286,
+      "roofM": 0.096,
+      "triangles": 598
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

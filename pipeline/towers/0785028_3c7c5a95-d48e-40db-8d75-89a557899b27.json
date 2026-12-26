@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3c7c5a95-d48e-40db-8d75-89a557899b27",
+  "lots": ["0785028","0785030","0785035"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.8 m",
+      "why": "the points show its top and not its underside"
+    },
+    {
+      "what": "north and south walls",
+      "value": "1.2 m behind the roof's edge",
+      "why": "the few wall points on the east and west stand that far back; none show the north and south"
+    },
+    {
+      "what": "link walls",
+      "value": "solid to the ground",
+      "why": "its roof hides what stands below"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50455.804,27284.733],"angle":9.5},
+  "pastFootprintM": 1.1,
+  "accepted": "owner, 2026-12-25",
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-10.4,-14.7,11,17.4]},{"z":7.2},{"z":7.2,"rect":[-11.6,-15.9,12.3,18.6]},{"z":8}]},
+      {"name":"raised roof","box":[-9.6,-13.8,7.5,10.3,16.6,8.65]},
+      {"name":"link","box":[-8.1,-22.8,0,2.1,-14.9,4.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "add8afc6e3b27fa3aabc58c0553fa192243742a8d893acc0938fb47897b8b9ae",
+      "today": "bbaf9e7f0b36fa0491addcabb63966aa7f7a0a088b672b9c5726ec25a1bb1a0f",
+      "points": "d0b92493defdd35b7a4d573a59c21e6abdd417f018b3f9c5e3ec0fa6a7aa24ab"
+    },
+    "points": 76947,
+    "today": {
+      "wallM": 1.288,
+      "roofM": 0.559,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 1.396,
+      "roofM": 0.46,
+      "triangles": 56
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.218,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c1d692f7-7d26-4d32-a901-cd9864e74d59",
+  "lots": ["0192006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof canopy thickness",
+      "value": "0.35 m",
+      "why": "the points give its top only"
+    },
+    {
+      "what": "south-east eave thickness",
+      "value": "0.2 m",
+      "why": "the points give its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51599.311,29002.903],"angle":9},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"rect":[-6.25,-19.5,5.95,9.1]},{"z":12.15}]},
+      {"name":"north block","levels":[{"z":0,"outline":[[-6.25,9],[5.95,9],[5.95,19.4],[-1.75,19.4],[-1.75,22.4],[-6.25,22.4]]},{"z":15.65},{"z":15.65,"outline":[[-6.25,9],[5.95,9],[5.95,19.4],[-1.75,19.4],[-1.75,22.4],[-6.25,22.4]],"holes":[[[-5.9,9.35],[5.6,9.35],[5.6,19.05],[-2.1,19.05],[-2.1,22.05],[-5.9,22.05]]]},{"z":16.35}]},
+      {"name":"west roof wall","box":[-6.25,-8.2,12,-5.6,9.1,14.45]},
+      {"name":"east roof wall","box":[5.3,-12.3,12,5.95,9.1,14.45]},
+      {"name":"roof terrace canopy","box":[3.4,-4.9,14.65,5.95,9.1,15]},
+      {"name":"east wing","box":[5.8,-5.95,0,9.25,0.1,16.55]},
+      {"name":"south-west roof, south slope","levels":[{"z":11.9,"rect":[-6.35,-19.5,-2,-11]},{"z":12},{"z":15.75,"rect":[-6.35,-11.1,-2,-11]}]},
+      {"name":"south-west roof, north slope","levels":[{"z":11.9,"rect":[-6.35,-11.1,-1.7,-8.1]},{"z":14.5},{"z":15.75,"rect":[-6.35,-11.1,-1.7,-11]}]},
+      {"name":"south-east block","box":[-2.3,-19.5,0,5.95,-12.4,15.2]},
+      {"name":"south-east roof, south slope","levels":[{"z":14.95,"rect":[-2.4,-20.2,6.1,-15.8]},{"z":15.15},{"z":17.05,"rect":[-2.4,-15.9,6.1,-15.8]}]},
+      {"name":"south-east roof, north slope","levels":[{"z":14.95,"rect":[-2.4,-15.9,6.1,-12.2]},{"z":15.55},{"z":17.05,"rect":[-2.4,-15.9,6.1,-15.8]}]},
+      {"name":"south chimney","box":[-2.3,-19.5,12,-0.8,-18,20]},
+      {"name":"west chimney","box":[-6.25,-9.2,12,-5,-7.9,17.6]},
+      {"name":"north-west chimney","box":[-6.25,8.2,12,-5,9.5,18.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9c29c215e6588f1523f4e1db26e18ef99ab4587f45d1269142fc875d8d3d232b",
+      "today": "bca52c5e3052de0f09d96744af2abe2a56925cedcd6294a03d243c2b116f328b",
+      "points": "e69030b49e7c92f1ea677d9a09d826f10dec909399ada721f105c2061f5e6055"
+    },
+    "points": 77951,
+    "today": {
+      "wallM": 0.32,
+      "roofM": 0.641,
+      "triangles": 284
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.162,
+      "triangles": 266
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.063,
+    "pastSilentShare": 0.39
+  }
+}

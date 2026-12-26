@@ -1,0 +1,85 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "26676de8-5933-4961-b004-26a9573384f7",
+  "lots": ["7295036"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ledge and canopy thickness",
+      "value": "0.3 m to 0.4 m",
+      "why": "the points show only their tops"
+    },
+    {
+      "what": "north stair",
+      "value": "solid, with no open landings",
+      "why": "the landings at its east end are small and partly hidden"
+    },
+    {
+      "what": "terrace and planter",
+      "value": "solid underneath",
+      "why": "only their tops are measured"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m to 0.5 m",
+      "why": "read off the roof heights, not surveyed"
+    },
+    {
+      "what": "walls below 5 m on the parking side",
+      "value": "straight down to the ground level of the street",
+      "why": "the parking lot is higher and hides them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45676.762,21823.198],"angle":-2.5},
+  "pastFootprintM": 5.3,
+  "shape": {
+    "solids": [
+      {"name":"wings","levels":[{"z":0,"outline":[[-30.6,-14.9],[13.9,-14.9],[13.9,-7.6],[23.2,-7.6],[23.2,29.7],[16.3,29.7],[16.3,32.2],[8.7,32.2],[8.7,29.7],[6.3,29.7],[6.3,3.7],[1.9,3.7],[1.9,2],[-30.6,2]]},{"z":17.75},{"z":17.75,"outline":[[-30.6,-14.9],[13.9,-14.9],[13.9,-7.6],[23.2,-7.6],[23.2,29.7],[16.3,29.7],[16.3,32.2],[8.7,32.2],[8.7,29.7],[6.3,29.7],[6.3,3.7],[1.9,3.7],[1.9,2],[-30.6,2]],"holes":[[[-30.2,-14.5],[13.5,-14.5],[13.5,-7.2],[22.8,-7.2],[22.8,29.3],[15.9,29.3],[15.9,31.8],[9.1,31.8],[9.1,29.3],[6.7,29.3],[6.7,3.3],[2.3,3.3],[2.3,1.6],[-30.2,1.6]]]},{"z":18.65}]},
+      {"name":"west stair","box":[-33.3,-8.1,0,-30.2,-0.2,18.65]},
+      {"name":"north stair","box":[8.7,29.3,17,16.3,32.2,18.65]},
+      {"name":"penthouse","levels":[{"z":0,"rect":[1.1,-7.6,13.9,2.1]},{"z":22.1},{"z":22.1,"rect":[1.1,-7.6,13.9,2.1],"holes":[[[1.6,-7.1],[13.4,-7.1],[13.4,1.6],[1.6,1.6]]]},{"z":22.65}]},
+      {"name":"entrance screen wall","box":[13.5,-7.6,0,24.4,-6.6,22.65]},
+      {"name":"north link","box":[1.9,1.8,17,10.9,3.7,20.6]},
+      {"name":"stair head","box":[12.2,3.6,17,17.4,9.2,21.5]},
+      {"name":"roof plant","box":[14.8,-2.5,17,16.1,1.1,21.2]},
+      {"name":"south west end pier","box":[-30.6,-16.1,0,-30.2,-14.5,16.9]},
+      {"name":"entrance canopy","box":[13.5,-10.7,4.4,24.4,-7.2,4.8]},
+      {"name":"street canopy","levels":[{"z":2.7,"outline":[[-5.9,-18.5],[15.2,-18.5],[15.2,-10.9],[13.5,-10.9],[13.5,-14.5],[-5.9,-14.5]]},{"z":3.1}]},
+      {"name":"terrace","box":[-30.6,-19.5,0,-5.7,-16.6,1.3]},
+      {"name":"planter","box":[-30.6,-16.6,0,-0.5,-14.5,3.6]},
+      {"name":"planter wall","box":[-30.6,-17,0,-0.5,-16.5,4.5]},
+      {"name":"south ledge 6.4","box":[-30.4,-16.1,6.1,13.9,-14.5,6.4]},
+      {"name":"south ledge 9.9","box":[-30.4,-16.1,9.6,13.9,-14.5,9.9]},
+      {"name":"south ledge 13.4","box":[-30.4,-16.1,13.1,13.9,-14.5,13.4]},
+      {"name":"south ledge 16.9","box":[-30.4,-16.1,16.6,13.9,-14.5,16.9]},
+      {"name":"east ledge 4.9","box":[22.8,-7,4.6,24.4,29.7,4.9]},
+      {"name":"east ledge 9.9","box":[22.8,-7,9.6,24.4,29.7,9.9]},
+      {"name":"east ledge 13.4","box":[22.8,-7,13.1,24.4,29.7,13.4]},
+      {"name":"east ledge 16.9","box":[22.8,-7,16.6,24.4,29.7,16.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2246747966aaac88c72a86e9549b45ee47333b1e2642c09ab76585c18885aa9a",
+      "today": "4d5824ec93d22b2a6a03ebc6bc4a7783ca2209972ea34f3ee186e600d5715482",
+      "points": "9c3073224d5dac382e9c7a52c0bb2d5e03ddc1e69efb7dbf4c4aa615c4554bf8"
+    },
+    "points": 199281,
+    "today": {
+      "wallM": 1.093,
+      "roofM": 0.42,
+      "triangles": 288
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.109,
+      "triangles": 418
+    },
+    "pastFootprintM": 5.3,
+    "pastSupportM": 0.267,
+    "pastSilentShare": 0.09
+  }
+}

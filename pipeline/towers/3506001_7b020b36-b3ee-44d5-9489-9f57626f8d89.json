@@ -1,0 +1,76 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7b020b36-b3ee-44d5-9489-9f57626f8d89",
+  "lots": ["3506001"],
+  "name": {"text":"One South Van Ness","source":"https://www.openstreetmap.org/way/32945894"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm",
+    "OpenStreetMap way 32945894 (ODbL): the address"
+  ],
+  "guesses": [
+    {
+      "what": "parapet and roof screen thickness",
+      "value": "0.5 to 0.7 m",
+      "why": "the points show their tops, blurred"
+    },
+    {
+      "what": "the frame at the north corner of the penthouse, drawn solid",
+      "value": "3.2 by 4.0 m",
+      "why": "an open steel frame, too fine to draw"
+    },
+    {
+      "what": "cooling towers and fans, drawn solid to the roof",
+      "value": "6 m",
+      "why": "their undersides are not seen from the air"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50767.409,26760.184],"angle":44.9},
+  "pastFootprintM": 2.8,
+  "shape": {
+    "solids": [
+      {"name":"offices","levels":[{"z":0,"outline":[[-60.4,-35.8],[36.9,-35.8],[36.9,42.6],[31.9,48.1],[-9,48.1]]},{"z":37.9}]},
+      {"name":"parapet","levels":[{"z":37.9,"outline":[[-58.2,-35.4],[35,-35.4],[35,41.5],[33.5,44.7],[30.5,46.2],[-7.9,46.2]],"holes":[[[-57.3,-34.9],[-7.6,45.7],[30.4,45.7],[33.1,44.3],[34.5,41.4],[34.5,-34.9]]]},{"z":39.1}]},
+      {"name":"north penthouse","levels":[{"z":37.9,"outline":[[-6.6,10.4],[5.5,10.4],[5.5,15.6],[21.3,15.6],[21.3,36.4],[-6.6,36.4]]},{"z":44.8}]},
+      {"name":"north penthouse, low part","box":[-6.6,-5,37.9,5.5,10.4,43.1]},
+      {"name":"ladder frame at the north corner","box":[18.1,32.4,44.8,21.3,36.4,47]},
+      {"name":"south penthouse","levels":[{"z":37.9,"outline":[[-27.8,-35.8],[14.6,-35.8],[14.6,-15.1],[-12.8,-15.1],[-12.8,-29.2],[-27.8,-29.2]]},{"z":44.8}]},
+      {"name":"south penthouse step","box":[-12.8,-15.1,37.9,-6,-11.2,42]},
+      {"name":"lift machine room","levels":[{"z":37.9,"outline":[[-29,1.1],[-21.8,-3.3],[-11.4,13.8],[-18.6,18.1]]},{"z":47.2}]},
+      {"name":"screen on the lift machine room","levels":[{"z":47.2,"outline":[[-28.1,1.3],[-22,-2.4],[-12.3,13.5],[-18.4,17.2]],"holes":[[[-27.4,1.5],[-18.2,16.5],[-13,13.3],[-22.2,-1.7]]]},{"z":49.5}]},
+      {"name":"lower part of the lift machine room","levels":[{"z":37.9,"outline":[[-21.8,-3.3],[-17.8,-5.7],[-7.4,11.4],[-11.4,13.8]]},{"z":42.8}]},
+      {"name":"cooling tower west","box":[-28.8,-26.5,37.9,-23,-18,44.2]},
+      {"name":"cooling tower east","box":[-21,-26.5,37.9,-15,-18,44.2]},
+      {"name":"cooling tower link","box":[-23,-23.5,37.9,-21,-20.6,43.6]},
+      {"name":"fans south","box":[-36.2,-27.8,37.9,-33.2,-19.2,43.4]},
+      {"name":"fans north","box":[-36.2,-15.9,37.9,-33.2,-11.6,43.4]},
+      {"name":"stair at the east corner","box":[21,-35.8,37.9,29,-29.1,46.1]},
+      {"name":"stair at the east corner, low part","box":[29,-35.8,37.9,35,-29.1,42]},
+      {"name":"room at the south corner","levels":[{"z":37.9,"outline":[[-57.9,-35.4],[-49.7,-35.4],[-49.7,-31.2],[-55.6,-31.2]]},{"z":42.1}]},
+      {"name":"square skylight","levels":[{"z":37.9,"rect":[7.7,-10,18,0.4]},{"z":38.5},{"z":40.3,"rect":[12.8,-4.9,12.9,-4.8]}]},
+      {"name":"three-sided skylight","levels":[{"z":37.9,"outline":[[7.7,0.8],[18,0.8],[7.7,10.8]]},{"z":38.5},{"z":40.3,"outline":[[11.5,4.4],[11.65,4.4],[11.5,4.55]]}]},
+      {"name":"tank","levels":[{"z":37.9,"outline":[[25.7,21],[25.1,22.4],[23.7,23],[22.3,22.4],[21.7,21],[22.3,19.6],[23.7,19],[25.1,19.6]]},{"z":40.6},{"z":41.4,"outline":[[23.8,21],[23.77,21.07],[23.7,21.1],[23.63,21.07],[23.6,21],[23.63,20.93],[23.7,20.9],[23.77,20.93]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e901da6755057c4f1fc42c2582e448e3c1aec67dc3e2995783acb35eb109e89c",
+      "today": "afa5b81158b6ef6aabe520682fba77c34cff8590e1eefa518f13e98a5da200b8",
+      "points": "15f0a8dd584c993f33954d3f8f44aa8d69ef01687f97d42715b3f2b9eb1f761d"
+    },
+    "points": 660284,
+    "today": {
+      "wallM": 1.142,
+      "roofM": 0.659,
+      "triangles": 1766
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.292,
+      "triangles": 438
+    },
+    "pastFootprintM": 2.8,
+    "pastSupportM": 0.123,
+    "pastSilentShare": 0.03
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1160214a-adfa-4830-8c4b-785cb186e6d8",
+  "lots": ["3786027","3786036","3786037"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls against the neighbours",
+      "value": "straight on the roof's edge",
+      "why": "no points reach the party walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52664.914,27033.033],"angle":44.8},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-8.1,-36.8],[7.3,-36.8],[7.3,0],[7,36.6],[-8.1,36.6],[-8.1,7],[-3,7],[-3,-12.1],[-8.1,-12.1]]},{"z":11.8}]},
+      {"name":"parapet","levels":[{"z":11,"outline":[[-8.1,-36.8],[7.3,-36.8],[7.3,0],[7,36.6],[-8.1,36.6],[-8.1,7],[-3,7],[-3,-12.1],[-8.1,-12.1]],"holes":[[[-7.2,-35.9],[6.4,-35.9],[6.4,0],[6.1,35.7],[-7.2,35.7],[-7.2,7.9],[-2.1,7.9],[-2.1,-13],[-7.2,-13]]]},{"z":12.7}]},
+      {"name":"north penthouse","levels":[{"z":11,"outline":[[-4.3,10.7],[3.5,10.7],[3.5,18.8],[6.9,18.8],[6.9,27.1],[3.5,27.1],[3.5,33],[-4.3,33]]},{"z":15.1}]},
+      {"name":"south penthouse","levels":[{"z":11,"outline":[[-4.3,-34],[3.5,-34],[3.5,-15.7],[-4.3,-15.7],[-4.3,-25.5],[-7.8,-25.5],[-7.8,-31.1],[-4.3,-31.1]]},{"z":15.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7ba1f80cbf6c7cd6bb82c0adc714fc865bf953635677a89fd1c05d528b863b67",
+      "today": "cb5121a91f5dcc5a0ba6df3ac396b42909856eddedd263b5fdf23ba4c389e953",
+      "points": "5abcceaa29e16a96d4614b13047771f274f530d4e4233c91b3313e707bcf267b"
+    },
+    "points": 76398,
+    "today": {
+      "wallM": 0.228,
+      "roofM": 0.402,
+      "triangles": 672
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.266,
+      "triangles": 148
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

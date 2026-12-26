@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "891da368-2520-49ec-bbe2-26a34e717ec2",
+  "lots": ["5333039"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52199.59,22767.266],"angle":-35.3},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"south slope","levels":[{"z":0,"outline":[[-19.9,-15.5],[20,-15.5],[20,2.6],[-19.9,2.6]]},{"z":7.3},{"z":7.55,"outline":[[-19.9,2.4],[20,2.4],[20,2.6],[-19.9,2.6]]}]},
+      {"name":"north slope","levels":[{"z":0,"outline":[[-19.9,2.4],[20,2.4],[20,15],[-19.9,15]]},{"z":7.4},{"z":7.55,"outline":[[-19.9,2.4],[20,2.4],[20,2.6],[-19.9,2.6]]}]},
+      {"name":"parapet","levels":[{"z":7,"outline":[[-19.9,-15.5],[20,-15.5],[20,15],[-19.9,15]],"holes":[[[-19.5,-15.1],[19.6,-15.1],[19.6,14.6],[-19.5,14.6]]]},{"z":7.75}]},
+      {"name":"entrance canopy","box":[-21.2,7.7,2.1,-19.8,13,2.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e7993a8e3814f70664028f8e010be7a0d7e5bbb3170bd6da26bd1761c2f55f86",
+      "today": "5d3b696b44dcfa90253dcb5d59ea7bc55dbc2dd74e3684f5ee9c804d0fe3a723",
+      "points": "a763cc505d62ff746d1d3f1c9f8a4f9697a5ec23a18346a5cf2523d1402ba336"
+    },
+    "points": 122570,
+    "today": {
+      "wallM": 0.176,
+      "roofM": 0.096,
+      "triangles": 102
+    },
+    "model": {
+      "wallM": 0.086,
+      "roofM": 0.058,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

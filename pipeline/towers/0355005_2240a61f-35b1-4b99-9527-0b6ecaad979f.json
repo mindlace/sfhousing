@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2240a61f-35b1-4b99-9527-0b6ecaad979f",
+  "lots": ["0355005","0355006","0355007","0355012"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[51014.003,27160.609],"angle":44.9},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"low building","levels":[{"z":0,"outline":[[-8.1,3.7],[-7.3,3.7],[-7.3,-25.6],[8,-25.6],[7.7,21],[-8.1,31.6]]},{"z":6.9}]},
+      {"name":"east parapet","levels":[{"z":6.8,"outline":[[7.1,-25.6],[8,-25.6],[7.7,21],[7.1,21.4]]},{"z":8.7}]},
+      {"name":"tall part south","box":[-7.3,-25.6,0,-0.3,-11,20.4]},
+      {"name":"tall part north","box":[-7.3,-11,0,-0.3,3.7,19.8]},
+      {"name":"tall part north-west corner","box":[-8.1,2.1,0,-7.3,3.7,20.6]},
+      {"name":"south parapet","box":[-7.3,-25.6,20.4,-0.3,-25.2,21.2]},
+      {"name":"east wall parapet","box":[-0.8,-25.6,19.7,-0.3,3.7,21.1]},
+      {"name":"north parapet","box":[-8.1,3.3,19.7,-0.3,3.7,20.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2af4c0783f88c026ed9578c08500db4a42a22bea55d324c5a5dad80498fa804c",
+      "today": "7ac8a3872a18f3eeb8219202a2d30b4b9f8757b68efcecfb066974deba191b7e",
+      "points": "931a28102b26752065cdef278062059ccc7bde606720b806cde55286a2b15498"
+    },
+    "points": 75444,
+    "today": {
+      "wallM": 0.32,
+      "roofM": 0.588,
+      "triangles": 348
+    },
+    "model": {
+      "wallM": 0.262,
+      "roofM": 0.41,
+      "triangles": 80
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

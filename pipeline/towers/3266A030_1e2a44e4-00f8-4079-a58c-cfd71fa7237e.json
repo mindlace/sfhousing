@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1e2a44e4-00f8-4079-a58c-cfd71fa7237e",
+  "lots": ["3266A030","3266A031"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "The points show the top of the eaves, not their underside."
+    },
+    {
+      "what": "base of the east wing",
+      "value": "level 0",
+      "why": "The ground rises toward the east wing; the walls run down to the common base."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46607.659,21755.177],"angle":-13.9},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"rect":[-28.3,-42.3,-7.95,37.4]},{"z":15.45},{"z":18.75,"rect":[-18.15,-32.4,-18.05,27.6]}]},
+      {"name":"west arm","levels":[{"z":0,"rect":[-50.1,-22.7,-18.1,0.2]},{"z":15.45},{"z":18.75,"rect":[-39.7,-11.3,-18.1,-11.2]}]},
+      {"name":"south block","levels":[{"z":0,"outline":[[-28.2,-60.6],[-8.1,-60.6],[-8.1,-41],[-28.2,-41]]},{"z":13.4}]},
+      {"name":"south block parapet","levels":[{"z":13.4,"outline":[[-8.1,-41],[-8.9,-41],[-8.9,-59.8],[-27.4,-59.8],[-27.4,-41],[-28.2,-41],[-28.2,-60.6],[-8.1,-60.6]]},{"z":14.7}]},
+      {"name":"north bay","levels":[{"z":0,"rect":[-21,34.7,-15.2,42.2]},{"z":17.6},{"z":19.3,"rect":[-19.3,37,-16.9,40]}]},
+      {"name":"centre block","levels":[{"z":0,"outline":[[-9,6.7],[32.5,6.7],[32.5,27.8],[16.8,27.8],[16.8,41.1],[3.1,41.1],[3.1,27.8],[-9,27.8]]},{"z":13.75}]},
+      {"name":"centre parapet south","levels":[{"z":13.75,"outline":[[28.2,6.7],[28.2,7.4],[-9,7.4],[-9,6.7]]},{"z":14.7}]},
+      {"name":"centre parapet north","levels":[{"z":13.75,"outline":[[3.1,41.1],[3.1,27.8],[-9,27.8],[-9,27.05],[-8.3,27.05],[-8.3,27.1],[3.8,27.1],[3.8,40.4],[16.1,40.4],[16.1,27.1],[28.2,27.1],[28.2,27.8],[16.8,27.8],[16.8,41.1]]},{"z":14.7}]},
+      {"name":"east link","box":[28.2,1,0,32.5,7.5,13.75]},
+      {"name":"east link north","box":[28.2,27,0,32.5,32,13.75]},
+      {"name":"east wing","box":[31.7,-7.9,0,53.1,41.3,16.6]},
+      {"name":"east wing southwest arm","box":[28.2,-7.9,0,33,2,16.6]},
+      {"name":"east wing northwest arm","box":[28.2,31.4,0,33,41.3,16.6]},
+      {"name":"east roof","levels":[{"z":16.6,"rect":[31.4,-8.1,53.4,41.5]},{"z":16.8},{"z":20.55,"rect":[42.25,1.7,42.35,32.4]}]},
+      {"name":"southwest arm roof","levels":[{"z":16.6,"rect":[27.95,-8.1,37,2.2]},{"z":16.8},{"z":18.45,"rect":[32.3,-3.1,37,-3]}]},
+      {"name":"northwest arm roof","levels":[{"z":16.6,"rect":[27.95,31.2,37,41.5]},{"z":16.8},{"z":18.45,"rect":[32.3,36.5,37,36.6]}]},
+      {"name":"south annex","levels":[{"z":0,"outline":[[53.1,-13],[53.1,-7],[31.7,-7],[31.7,-13]]},{"z":9}]},
+      {"name":"south annex parapet","levels":[{"z":9,"outline":[[53.1,-7],[52.5,-7],[52.5,-12.4],[32.3,-12.4],[32.3,-7],[31.7,-7],[31.7,-13],[53.1,-13]]},{"z":9.6}]},
+      {"name":"south annex stair","box":[31.7,-11,0,35.9,-7,13.6]},
+      {"name":"southwest hall","levels":[{"z":0,"rect":[-48.4,-34.1,-35.7,-22]},{"z":5.1},{"z":6.85,"rect":[-42.1,-28.4,-42,-22]}]},
+      {"name":"southwest link","box":[-36.5,-28.6,0,-27.5,-22,4.8]},
+      {"name":"east gallery","box":[-9,-42.1,0,-0.35,-1.5,4.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3dd751d0ac4f2ff67e3b49e2493b3943a9f7ee663a5e0e1146f41bdabf85de05",
+      "today": "e7b2b53a37fe07331a9089b2797915c116d5847fc243e595f8771067e743b0d5",
+      "points": "ba1ed4cf6d08fb8a2b9c77cb257c3b69cb6181339de96509807ba292db80963a"
+    },
+    "points": 625102,
+    "today": {
+      "wallM": 0.662,
+      "roofM": 0.769,
+      "triangles": 1296
+    },
+    "model": {
+      "wallM": 0.287,
+      "roofM": 0.117,
+      "triangles": 360
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}
