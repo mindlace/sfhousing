@@ -125,6 +125,7 @@ export default defineConfig({
         'pipeline/enrichment/sb79-exemptions.csv',
         'pipeline/groups/declare.ts',
         'pipeline/groups/declare/**',
+        'pipeline/assayer/**',
         'pipeline/lib/atomic.ts',
         'pipeline/lib/build-error.ts',
         'pipeline/lib/cache-root.ts',
