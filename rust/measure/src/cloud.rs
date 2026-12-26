@@ -167,10 +167,11 @@ impl Cloud {
         plan_on(&self.mask, tops, z)
     }
 
-    /// The share, 0 to 1, of the length round a plan (its holes too) where the building's reach ends
-    /// and what stands goes on: past it, over nobody's ground, a point within two cells is as high as
-    /// z. There an overhang, a yard as high or a tree is cut off, and the plan's edge is no wall. It is
-    /// no number for a plan of no cells.
+    /// The share, 0 to 1, of the length round a plan (its holes too) that lies where the building's
+    /// reach ends and is no edge the points show. They show one where a point within two cells past
+    /// the plan is under z and none is as high: where one is as high, an overhang, a yard or a tree goes on,
+    /// and where there is none nothing says that the building ends. An edge towards a neighbour's
+    /// ground is the map's, and not counted as cut off. It is no number for a plan of no cells.
     pub(crate) fn cut_off_share(&self, plan: &Mask, seen_tops: &[f64], z: f64) -> f64 {
         // a cell on a shared wall's line has points of both sides
         let by_neighbours = self.neighbours.grown(1);
@@ -180,15 +181,19 @@ impl Cloud {
             cells: past.collect(),
             ..self.mask
         };
-        let goes_on = Mask {
-            cells: seen_tops.iter().map(|top| *top >= z).collect(),
-            ..self.mask
-        };
-        let goes_on = goes_on.and(&past).grown(1).and(&past);
+        let near = |cells: Vec<bool>| Mask { cells, ..self.mask }.grown(1);
+        let goes_on = seen_tops.iter().zip(&past.cells);
+        let goes_on = near(goes_on.map(|(top, past)| *past && *top >= z).collect());
+        let ends = seen_tops.iter().zip(&plan.cells);
+        let ends = ends.map(|(top, own)| !own && top.is_finite() && *top < z);
+        let ends = near(ends.collect());
+        // the heights that empty cells take run out up to a cell before the reach does
+        let limit = past.grown(1);
         let (mut round, mut cut) = (0, 0);
         for beyond in plan.beyond_edges() {
             round += 1;
-            cut += usize::from(goes_on.cells[beyond]);
+            let is_shown = ends.cells[beyond] && !goes_on.cells[beyond];
+            cut += usize::from(limit.cells[beyond] && !is_shown);
         }
         cut as f64 / round as f64
     }

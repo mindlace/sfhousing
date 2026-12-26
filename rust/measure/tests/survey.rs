@@ -3,7 +3,7 @@
 
 mod scenes;
 
-use scenes::{Solid, points_on, site, surveyed, with_strays};
+use scenes::{BOX, Solid, points_on, site, surveyed, with_strays};
 use serde_json::{Value, json};
 use sfh_measure::{Cloud, Points, Question, answer};
 
@@ -414,6 +414,25 @@ fn a_question_past_what_was_looked_at_says_so() {
     assert!(!past(boxed(-14.0, 14.0)));
     assert!(past(boxed(0.0, 20.0)));
     assert!(past(boxed(-30.0, 30.0)));
+}
+
+#[test]
+fn an_outline_on_the_limit_that_no_point_shows_is_cut_off() {
+    // no street about the box: the filled plan runs a metre past the walls, to the reach's end
+    let told = |points: Vec<[f64; 3]>, neighbours: &[[f64; 4]]| {
+        let cloud = Cloud::of(surveyed(points), &site(neighbours), &[]);
+        answer(&cloud, &Question::Section { z: 20.0, half: 0.5 }).unwrap()
+    };
+    let alone = told(points_on(BOX), &[]);
+    assert_eq!(alone["cutOffShare"], 1.0);
+    // a street on the side of -y alone shows that side's edge and no other
+    let mut points = points_on(BOX);
+    let street = points_on([-15.0, -15.0, -1.0, 15.0, 15.0, 0.0]);
+    points.extend(street.iter().filter(|at| at[1] < -10.5 && at[2] == 0.0));
+    assert_close(&told(points, &[])["cutOffShare"], 0.75, 0.03);
+    // the edge towards a neighbour is the map's
+    let beside = told(points_on(BOX), &[[10.0, -12.0, 16.0, 12.0]]);
+    assert_close(&beside["cutOffShare"], 0.75, 0.03);
 }
 
 #[test]

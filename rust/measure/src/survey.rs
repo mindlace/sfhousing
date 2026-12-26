@@ -49,7 +49,8 @@ pub enum Question {
 ///
 /// A section looks at the building's plan and a metre about it. It gives that plan twice: from the
 /// cells that hold a point themselves, and filled, where an empty cell has the height of a point
-/// within 1 m.
+/// within 1 m. `cutOffShare` is the share of the filled plan's outline that lies at the end of what is
+/// looked at with no point past it to show that the building ends there: such an edge is no wall.
 pub fn answer(cloud: &Cloud, question: &Question) -> Result<Value, BadQuestion> {
     match question {
         Question::Near {
