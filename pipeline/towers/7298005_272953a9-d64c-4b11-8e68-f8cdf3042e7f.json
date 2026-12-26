@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[44823.954,21792.188],"angle":-21.3},
   "pastFootprintM": 0.4,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"north block walls","levels":[{"z":0,"outline":[[-13.83,19.6],[7.07,14.55],[12.7,37.82],[-8.2,42.88]]},{"z":8.95}]},
@@ -48,7 +49,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "fdcc2456cb4bfd667e332dd51ee939a6aa0b88a954c81b98d7039bd92eda1ed3",
+      "shape": "3f3dc7fb28b5faf18d2f380d49ebe448def8394fed0f350f5400fa087bab31bd",
       "today": "df6ef13a5e8c31a83452f608536ccfc78730ea25189bdd5a6ed477578be245ca",
       "points": "8b1a5de854fbc3a174ebdbead233ed0eea348f3183615445f7ffe89650b1b5a4"
     },

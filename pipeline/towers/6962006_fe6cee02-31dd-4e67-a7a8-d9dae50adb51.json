@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[48418.462,20876.595],"angle":-30},
   "pastFootprintM": 0.6,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"two-storey wing","levels":[{"z":0,"outline":[[-12.8,-29.8],[2.1,-28.8],[0.3,-0.4],[-14.5,-1.4]]},{"z":6.8},{"z":6.8,"outline":[[-13.9,-29.9],[2.1,-28.8],[0.3,-0.4],[-15.6,-1.5]]},{"z":7.2}]},
@@ -29,7 +30,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "8afcd94926e4fd7750ed5050a4e22f8161c55f0cf7704647ec3ff51051ecdb4b",
+      "shape": "f91a6cdb79b11b5a75cd927965bec357711e4e7e3cf333cf699cf262353d80f7",
       "today": "8989a7c24d0454b2463a21127e99474efcf496c5bd096990d5bf2c44edcc82c2",
       "points": "fc12420dee27c8b033eb7a4923a99cee1d34bc9783493e29b33decf8e747bf47"
     },

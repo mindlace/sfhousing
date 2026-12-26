@@ -30,6 +30,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[46985.979,25145.1],"angle":7.1},
   "pastFootprintM": 3.7,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west wing walls","levels":[{"z":0,"outline":[[-14.05,-16.06],[-6.07,-16.62],[-4.27,9.22],[-12.25,9.78]]},{"z":6.1}]},
@@ -46,7 +47,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "b5a7267707eb58189b214cc72e7650336a5071312dde63214a0843cde7a22e2b",
+      "shape": "c8dda6b8b08093a97b5e4df910c7493da7b78d86db555f42b15dccad423911a5",
       "today": "eb0d1b5e2f92697f7e8a054ccb1bb370110f8bfcfdc6895048087b975a63709b",
       "points": "b4e02cfd78661e3f32ebe71cb726c32ac2eb6cf46410a7afbe0645360df6d002"
     },

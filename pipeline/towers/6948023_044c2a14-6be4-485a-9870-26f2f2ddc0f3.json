@@ -37,6 +37,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[48088.652,20960.88],"angle":-1.5},
   "pastFootprintM": 3.5,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west hall walls","levels":[{"z":0,"outline":[[-58.73,-5.48],[-25.32,-21.13],[-15.37,-0.02],[-48.78,15.63]]},{"z":8.9}]},
@@ -66,7 +67,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "16312390e32650ceb8749fc1e316da1c7bae019bb3e487287b36c8c9fd4a1d04",
+      "shape": "9b8a0ca44ff0ae9f100e8ce8f9078dde19772bf8986bd364c5ee8b282a0d08e5",
       "today": "864f1f4aa13ce6210af2b1a342e64e71e61efa2e95a53bf5cc7513302b3f7098",
       "points": "8e980cfb0a246922556cd2925db2a8f88bf2a191e8f7659bb9b2e2b72dfa6437"
     },

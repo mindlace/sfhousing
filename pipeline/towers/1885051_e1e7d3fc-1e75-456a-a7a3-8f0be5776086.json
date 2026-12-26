@@ -15,6 +15,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[43725.184,24866.755],"angle":3.2},
   "pastFootprintM": 0.9,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"yard deck","box":[-12.4,-14.6,0,0.4,3.6,0.65]},
@@ -39,7 +40,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "769ffedaa015311f56a2191a04e25b00891ccbbc7fc47b19623031f8297b16a4",
+      "shape": "06f400def97d10340fe83430881dc93ab3175f4949b969737bd639e6cf6d0900",
       "today": "94d30b946a3a6db640c5e4bbbe3b2753c5db9a54570f4884afe009ad5fd91454",
       "points": "d95fa27aa972a518c4b62f1719d95ad8d1886cb912f310488e87e31b83b39ef9"
     },

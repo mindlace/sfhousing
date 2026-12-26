@@ -25,6 +25,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[44403.459,22918.53],"angle":3.2},
   "pastFootprintM": 0.2,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"nave walls","box":[0.6,-13.1,0,12,10.9,5.2]},
@@ -50,7 +51,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "45406da0ad976b3950cba5d3bbb3036050e7b23b99d5a5df8a1aadc12f29cab7",
+      "shape": "c051baf43d4b8dae2b97e88f746bc8c300395065c24adf5ba0e0eab1bf3cc5b2",
       "today": "a0b2251cdba573979b24cfb8fa4bfff7a35a0d8c9da724f87aad33720caa50b3",
       "points": "17ee0d6e88eedd7fbb935612110ad391825d2d50dfdad8fb73358652f3b8e715"
     },

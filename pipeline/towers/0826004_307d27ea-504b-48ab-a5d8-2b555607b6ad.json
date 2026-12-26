@@ -9,6 +9,7 @@
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[49517.289,26657.221],"angle":9.3},
   "pastFootprintM": 0.7,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-11.45,-11.2],[12.3,-11.2],[12.3,10.48],[-11.45,10.48]]},{"z":4.5},{"z":9.85,"outline":[[-11.45,-0.4],[12.3,-0.4],[12.3,-0.3],[-11.45,-0.3]]}]},
@@ -18,7 +19,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "8212331ce8c79416bfba71ec1dc6ecd3ffd822e941a3cf7a58e405b852849c83",
+      "shape": "cd3f597d836516d6b272848bc0f4446d3d5d2a341148c3277fd39e0ab870471e",
       "today": "c773f4f801b37646cd5cac238bc2e4e4375ce804040e770f0ed7c980de4e8618",
       "points": "1e876f0873617c84f5a480c16bb7cb3234e1bda6b03158117fc6594241e109cd"
     },
