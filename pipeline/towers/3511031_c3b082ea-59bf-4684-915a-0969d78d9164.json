@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c3b082ea-59bf-4684-915a-0969d78d9164",
+  "lots": ["3511031","3511093"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[50810.766,26559.228],"angle":-34.7},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"building","box":[-15.1,-15.2,0,15.2,14.95,18.6]},
+      {"name":"parapet","levels":[{"z":18.4,"rect":[-15.1,-15.2,15.2,14.95],"holes":[[[-14.75,-14.85],[14.85,-14.85],[14.85,14.6],[-14.75,14.6]]]},{"z":19.8}]},
+      {"name":"penthouse","box":[-12.9,-0.1,18.4,-6.05,13.8,21.8]},
+      {"name":"penthouse top","box":[-9.05,-0.1,21.6,-6.05,3.3,23.9]},
+      {"name":"planter west","box":[-13.1,-12.4,18.4,-6.2,-5.9,19.4]},
+      {"name":"planter east","box":[-3.8,-12.7,18.4,-0.9,-7.9,19.5]},
+      {"name":"unit east","box":[2.6,-0.6,18.4,5.85,10.5,21.4]},
+      {"name":"unit south","box":[2.6,-6.1,18.4,6,-0.6,21.5]},
+      {"name":"duct east","box":[0.2,-2.9,18.4,1.9,7.3,21.1]},
+      {"name":"unit west","box":[-3,0,18.4,-0.5,9.3,20.7]},
+      {"name":"duct west","box":[-4.9,0,18.4,-3,1.6,20.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3fef1b4274b443358c2cb6eb856e2fc528bda7d103a69bcb40ad5ca86a43da6a",
+      "today": "ce834500bb257a699d33b6867a6769cbe2e5536d045b9bde94ec2f5bce448361",
+      "points": "dbb752ae9d8708d08e1cd5dcaa726bd93d8452cbf43e17b657c7b1ae429e7755"
+    },
+    "points": 98897,
+    "today": {
+      "wallM": 0.185,
+      "roofM": 0.456,
+      "triangles": 558
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.179,
+      "triangles": 160
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e33fabc7-54b5-404c-8976-f26b328a855b",
+  "lots": ["1535016","1535049"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "stair and low room",
+      "value": "solid to the ground",
+      "why": "seen from above only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46443.046,27275],"angle":3.2},
+  "pastFootprintM": 2.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-13.6,-8.45],[12.15,-8.45],[12.15,10.85],[-13.6,10.85]]},{"z":11.5},{"z":14,"outline":[[-13.6,1.15],[12.15,1.15],[12.15,1.25],[-13.6,1.25]]}]},
+      {"name":"east front","box":[12,-8.45,0,13.05,10.85,7.3]},
+      {"name":"north bay","box":[-8.05,10.7,0,4.1,12.7,10.25]},
+      {"name":"south wing","box":[-2.75,-14,0,7.85,-8.3,10.3]},
+      {"name":"low room","box":[7.7,-14,0,9.5,-8.3,3.1]},
+      {"name":"stair","levels":[{"z":0,"outline":[[-4.4,-14],[-2.65,-14],[-2.65,-8.3],[-4.4,-8.3]]},{"z":4.3},{"z":8,"outline":[[-4.4,-8.4],[-2.65,-8.4],[-2.65,-8.3],[-4.4,-8.3]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d18aedebcd7b776763c01868a802aa3cd38432105db72b80d7f3ce300aedc102",
+      "today": "a61d41ef2167a53bc9bc3a294cb6e7f37607cd15f41f55beda546d2b5f60b4c2",
+      "points": "c75cc187995c4df46998f46f0115d8d8db302312b8f470f5d82045baca704c50"
+    },
+    "points": 54816,
+    "today": {
+      "wallM": 0.335,
+      "roofM": 0.149,
+      "triangles": 154
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.098,
+      "triangles": 76
+    },
+    "pastFootprintM": 2.6,
+    "pastSupportM": 0.19,
+    "pastSilentShare": 0.25
+  }
+}

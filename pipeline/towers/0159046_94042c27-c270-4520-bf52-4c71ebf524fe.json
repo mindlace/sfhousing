@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "94042c27-c270-4520-bf52-4c71ebf524fe",
+  "lots": ["0159046"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.5 m",
+      "why": "The points show the slab's top and a short edge, not its underside"
+    },
+    {
+      "what": "solar array drawn solid to the roof",
+      "value": "1.2 m",
+      "why": "The points show only the top of the panels"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51387.506,29239.366],"angle":9},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-21.5,-11.1,0,21.3,9.5,15.2]},
+      {"name":"roof slab","box":[-22.9,-11.9,15.2,22.7,10.9,15.7]},
+      {"name":"roof parapet","levels":[{"z":15.7,"outline":[[-21.3,-10.8],[21,-10.8],[21,9.2],[-21.3,9.2]],"holes":[[[-20.8,-10.3],[-20.8,8.7],[20.5,8.7],[20.5,-10.3]]]},{"z":16.6}]},
+      {"name":"corner stair tower","box":[-23.1,-11.2,0,-13.6,-5.5,19.6]},
+      {"name":"penthouse","box":[-15.2,-8.6,15.7,0,4.9,19.6]},
+      {"name":"southeast corner wall","box":[15,-12.1,0,22.5,-8.7,15.2]},
+      {"name":"solar array","box":[5.4,-6,15.7,17.8,6.1,16.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "92fca37839d57e6ec6dcb3a6bdd47878c7e546aa7075b4f43fd560be2af694c3",
+      "today": "98ad557064ca2ae93bb951b6ecb4f3ea7db18eaa3e8b0064324671aae6b86836",
+      "points": "46074350614bdb45284b4c3804c7492e493339fc8336ebe3b869fa19df26293d"
+    },
+    "points": 129269,
+    "today": {
+      "wallM": 0.342,
+      "roofM": 0.41,
+      "triangles": 188
+    },
+    "model": {
+      "wallM": 0.074,
+      "roofM": 0.11,
+      "triangles": 152
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.188,
+    "pastSilentShare": 0
+  }
+}

@@ -73,7 +73,7 @@ The lock entry `bridge-decks`, licensed ODbL as its roads are:
 
 `STRUCTURES` (`pipeline/structures.ts`) names the decks of a great bridge by place, not by id: `golden-gate-bridge` and `bay-bridge-west`.
 
-**The command.** `npm run pipeline -- decks [--force] [--jobs <n>] [--fixture]`. It needs uv, the roads, the basemap and the USGS elevation locked and in the raw cache, and the network for points not yet in `ept/`. It never reads the ground surface. A run that fails locks nothing. 136 to 156 s and 6 to 8 GB over 8 processes; `--jobs 5` takes 260 s and 4.7 GB for the same bytes. `--fixture` locks the mini's one overpass from `pipeline/test/fixtures/mini/decks.json`, with no Python.
+**The command.** `npm run pipeline -- decks [--force] [--jobs <n>] [--fixture]`. It needs uv, the roads, the basemap and the USGS elevation locked and in the raw cache, and the network for points not yet in `ept/`. It never reads the ground surface. A run that fails locks nothing. 136 to 156 s and 6 to 8 GB over 8 processes; `--jobs 5` takes 260 s and 4.7 GB for the same bytes. Without `--jobs` it starts up to 8 (fewer under a smaller chreode core allowance). `--fixture` locks the mini's one overpass from `pipeline/test/fixtures/mini/decks.json`, with no Python.
 
 **The gate.** `build` stops when the roads or the basemap in the lock are not those recorded, and says to run `decks`. Another USGS file, LiDAR lock, code or config only warns, on live builds. The code hash covers `DECKS_CODE_PATHS` (`pipeline/lib/version.ts`) with uncommitted changes, so commit before a run; `land.ts` and `sides.ts`, which only `build` runs, are not in it.
 

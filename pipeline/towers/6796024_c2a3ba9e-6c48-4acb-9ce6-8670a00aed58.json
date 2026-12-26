@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c2a3ba9e-6c48-4acb-9ce6-8670a00aed58",
+  "lots": ["6796024","6796052"],
+  "sources": [
+    "LiDAR, San Francisco 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "low roof thickness",
+      "value": "0.4 m",
+      "why": "the points show the roof edge but not its underside"
+    },
+    {
+      "what": "walls under the tall roof's eaves on the upper floor",
+      "value": "0.3 m behind the edge",
+      "why": "the roof hides them from above"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49273.218,21418.438],"angle":-30.9},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"low hall","levels":[{"z":0,"outline":[[-19.9,-12.7],[12,-12.7],[12,10.3],[-1.6,10.3],[-1.6,6.9],[-19.9,6.9]]},{"z":2.7}]},
+      {"name":"low roof","levels":[{"z":2.7,"outline":[[-20.2,-13],[12,-13],[12,10.7],[-1.1,10.7],[-1.1,7.4],[-20.2,7.4]]},{"z":3.1}]},
+      {"name":"tall wing","levels":[{"z":0,"outline":[[4.7,-13.6],[12,-13.6],[12,-11.7],[15.4,-11.7],[15.4,23.8],[10.7,23.8],[10.7,11.2],[3.4,11.2],[3.4,3],[9.8,3],[9.8,-5.7],[4.7,-5.7]]},{"z":5.7}]},
+      {"name":"tall roof","levels":[{"z":5.7,"outline":[[4.4,-13.9],[12.2,-13.9],[12.2,-11.9],[15.4,-11.9],[15.4,24.2],[9.5,24.2],[9.5,11.5],[3.1,11.5],[3.1,2.8],[9.5,2.8],[9.5,-5.4],[4.4,-5.4]]},{"z":6.5}]},
+      {"name":"front parapet","box":[-2.4,-12.7,0,4.7,-12.3,4.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "857122be33dfe9606c349f4e35122673f8fe6e43fcc9929d9ba4708d6ba6c2a2",
+      "today": "ba7b90bf4eb079aed65f55b1cc00cec35b4c5f5e34e3ccec1adfbbbe412a29ac",
+      "points": "25623809aa1c095bfc013a1e6ebb77b8dd12063c23e71026b3b17798adcb5740"
+    },
+    "points": 97817,
+    "today": {
+      "wallM": 3.522,
+      "roofM": 1.09,
+      "triangles": 454
+    },
+    "model": {
+      "wallM": 3.484,
+      "roofM": 1.068,
+      "triangles": 160
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

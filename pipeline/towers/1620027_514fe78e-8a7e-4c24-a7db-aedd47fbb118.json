@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "514fe78e-8a7e-4c24-a7db-aedd47fbb118",
+  "lots": ["1620027"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof unit bases",
+      "value": "as wide as their tops",
+      "why": "The points show a narrower neck under each unit; the box is drawn straight down."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45015.845,26847.708],"angle":3.5},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-35.4,-15.15],[-3.4,-15.15],[-3.4,-10.3],[35.15,-10.3],[35.15,15.15],[3,15.15],[3,10.3],[-35.4,10.3]]},{"z":8}]},
+      {"name":"roof unit 1","box":[-23.8,-0.1,7.5,-21.8,3.3,9.85]},
+      {"name":"roof unit 2","box":[-16.6,0,7.5,-14.6,3.4,9.85]},
+      {"name":"roof unit 3","box":[-24.2,-8,7.5,-22.2,-4.6,9.85]},
+      {"name":"roof unit 4","box":[-17,-8.1,7.5,-15,-4.7,9.85]},
+      {"name":"roof unit 5","box":[-1,-1.9,7.5,1,1.5,9.85]},
+      {"name":"roof unit 6","box":[14.7,4.6,7.5,16.7,8,9.85]},
+      {"name":"roof unit 7","box":[21.8,4.6,7.5,23.8,8,9.85]},
+      {"name":"roof unit 8","box":[14.1,-3.2,7.5,16.1,0.2,9.85]},
+      {"name":"roof unit 9","box":[21.4,-3.2,7.5,23.4,0.2,9.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c58e0a79f4bbaa546634530902f3a239529dd10b84e50e5babab84d56f9b6912",
+      "today": "4f80a68fb027f9faed5f5a19145ba529700fc34d48d5a2da0cbbbc5602e4710c",
+      "points": "2866e6f1ba610184894ced4669ad00fbb04db0fa453f3ffa7955a6830bbebd5b"
+    },
+    "points": 185144,
+    "today": {
+      "wallM": 0.584,
+      "roofM": 0.152,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.556,
+      "roofM": 0.084,
+      "triangles": 174
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

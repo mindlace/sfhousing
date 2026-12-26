@@ -1,4 +1,4 @@
-import { gate } from '@mindlace/chreode/gate';
+import { gate, workers } from '@mindlace/chreode/gate';
 import { defineConfig, devices } from '@playwright/test';
 import { HISTORY_FIXTURE_DIR, historyFixture } from './e2e/helpers/history-fixture';
 
@@ -39,7 +39,7 @@ export default defineConfig({
     ? 1
     : process.env.SFH_E2E_WORKERS
       ? Number(process.env.SFH_E2E_WORKERS)
-      : undefined,
+      : workers(7),
   forbidOnly: !!process.env.CI,
   // One retry everywhere: a retried pass still passes, but chreode's reporter records it, and
   // from the third occurrence on, a signoff run that sees the same flake fails.

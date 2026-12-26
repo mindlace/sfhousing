@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3890b45a-194d-4cd7-a7de-d0758f249cfa",
+  "lots": ["3121019"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.55 m at the north eave",
+      "why": "the points show its top and not its underside"
+    },
+    {
+      "what": "south wall",
+      "value": "under the roof's edge",
+      "why": "only the two piers of the raised bay show in the points"
+    },
+    {
+      "what": "west wall",
+      "value": "2.1 m behind the roof's edge",
+      "why": "points show it only below 4 m; the roof hides the rest"
+    },
+    {
+      "what": "strip on the west edge",
+      "value": "0.3 m wide, solid from the ground to 14.4 m",
+      "why": "it is the edge of the taller school building next door, inside this mapped footprint; points show its top and its face above the roof, and its lower part is assumed solid"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48152.923,21792.926],"angle":0.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-13,-10.45],[17.5,-10.45],[17.5,7.4],[-13,10.2]]},{"z":7.9},{"z":7.9,"outline":[[-15.1,-10.45],[18.45,-10.45],[18.45,7.6],[-15.1,10.72]]},{"z":8.45},{"z":8.71,"outline":[[-15.1,-10.45],[18.45,-10.45],[18.45,7.6],[-15.1,7.6]]},{"z":10.25,"outline":[[-15.1,-10.45],[18.45,-10.45],[18.45,-10.35],[-15.1,-10.35]]}]},
+      {"name":"link","levels":[{"z":0,"outline":[[-20.4,2.5],[-13,2.5],[-13,10.4],[-20.4,11.1]]},{"z":7.9},{"z":7.9,"outline":[[-20.4,2.5],[-15.1,2.5],[-15.1,10.72],[-20.4,11.2]]},{"z":8.42},{"z":9.15,"outline":[[-20.4,2.5],[-15.1,2.5],[-15.1,2.6],[-20.4,2.6]]}]},
+      {"name":"raised bay","levels":[{"z":0,"rect":[-10.7,-10.8,-5.1,-3.3]},{"z":8.9},{"z":8.9,"rect":[-11.5,-11.2,-4.3,-3.3]},{"z":9.65},{"z":11.3,"outline":[[-11.5,-11.2],[-4.3,-11.2],[-4.3,-11.1],[-11.5,-11.1]]}]},
+      {"name":"neighbour's edge","levels":[{"z":0,"outline":[[-20.4,2.5],[-20.1,2.5],[-20.1,11.17],[-20.4,11.2]]},{"z":14.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "27a68b139dd576a795851607a88a9f4936d3aa0850283583f4182dd7903b38b8",
+      "today": "b42f2b517506f8e7995deb8ab4d5bf5b392976c9324a75a1704f36c757c7d6b9",
+      "points": "985ac7075f7178dd3977bded089d736cb67e20d6a44ed3fe8c4d465e782bf6b8"
+    },
+    "points": 86973,
+    "today": {
+      "wallM": 0.582,
+      "roofM": 0.052,
+      "triangles": 106
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.027,
+      "triangles": 136
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.065,
+    "pastSilentShare": 0.5
+  }
+}

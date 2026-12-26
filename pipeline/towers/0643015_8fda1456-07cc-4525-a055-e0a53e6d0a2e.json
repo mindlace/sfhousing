@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8fda1456-07cc-4525-a055-e0a53e6d0a2e",
+  "lots": ["0643015"],
+  "name": {"text":"Old First Presbyterian Church","source":"OpenStreetMap (ODbL), https://www.openstreetmap.org/node/358803750"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "0.4 m behind the eaves",
+      "why": "few points reach the walls under the eaves"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50460.062,28570.962],"angle":9.1},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"nave","levels":[{"z":0,"outline":[[-18.6,-5.3],[15.6,-5.3],[15.6,9.5],[-18.6,9.5]]},{"z":15.3},{"z":15.3,"outline":[[-18.6,-5.7],[15.6,-5.7],[15.6,9.9],[-18.6,9.9]]},{"z":19.2,"outline":[[-18.6,2.05],[15.6,2.05],[15.6,2.15],[-18.6,2.15]]}]},
+      {"name":"west gable wall","levels":[{"z":0,"outline":[[-19,-5.6],[-18.2,-5.6],[-18.2,9.7],[-19,9.7]]},{"z":17.1},{"z":17.1,"outline":[[-19,-3.1],[-18.2,-3.1],[-18.2,7.3],[-19,7.3]]},{"z":17.7},{"z":17.7,"outline":[[-19,-1.8],[-18.2,-1.8],[-18.2,6],[-19,6]]},{"z":19.7,"outline":[[-19,2.05],[-18.2,2.05],[-18.2,2.15],[-19,2.15]]}]},
+      {"name":"east gable wall","levels":[{"z":0,"outline":[[15.2,-5.6],[15.9,-5.6],[15.9,9.7],[15.2,9.7]]},{"z":17.1},{"z":17.1,"outline":[[15.2,-3.1],[15.9,-3.1],[15.9,7.3],[15.2,7.3]]},{"z":17.7},{"z":17.7,"outline":[[15.2,-1.8],[15.9,-1.8],[15.9,6],[15.2,6]]},{"z":19.7,"outline":[[15.2,2.05],[15.9,2.05],[15.9,2.15],[15.2,2.15]]}]},
+      {"name":"chancel","levels":[{"z":0,"outline":[[15.5,-1.5],[17.9,-1.5],[17.9,5.7],[15.5,5.7]]},{"z":13.7},{"z":13.7,"outline":[[15.5,-1.8],[17.9,-1.8],[17.9,6],[15.5,6]]},{"z":15.3,"outline":[[15.5,2.05],[17.9,2.05],[17.9,2.15],[15.5,2.15]]}]},
+      {"name":"east rooms","box":[15.5,-8.9,0,21.1,9.5,8.9]},
+      {"name":"north-east room","box":[15.5,6.1,0,18.6,9.5,9.8]},
+      {"name":"south rooms, east","box":[10.8,-8.9,0,16,-5,8.9]},
+      {"name":"south rooms, middle","box":[-2.6,-8.9,0,10.8,-5,7.9]},
+      {"name":"south rooms, low","box":[-10.6,-8.9,0,-3.6,-5,5.8]},
+      {"name":"south rooms, west","box":[-19,-8.9,0,-10.6,-5,7.9]},
+      {"name":"tiled roof at the street","levels":[{"z":7.8,"outline":[[-19,-8.9],[-16.2,-8.9],[-16.2,-5],[-19,-5]]},{"z":9.3,"outline":[[-16.3,-8.9],[-16.2,-8.9],[-16.2,-5],[-16.3,-5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cbf50f2fedc4505ee488fbccc14d60b75fc70d75cb030e368ad7d33763d89a0a",
+      "today": "d5d19d775e206fe5290c1ba15c8829a5d6415e5148028522c7db5c293fe90976",
+      "points": "5747236c24cc1b3b992e7f281448b9b75a0dc024ea25049abe040cf63a2ba59c"
+    },
+    "points": 92394,
+    "today": {
+      "wallM": 0.567,
+      "roofM": 0.144,
+      "triangles": 310
+    },
+    "model": {
+      "wallM": 0.138,
+      "roofM": 0.09,
+      "triangles": 272
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

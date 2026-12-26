@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "30b61c56-f7af-43e9-8541-771da2f06dd9",
+  "lots": ["2522010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "flush with the roof edge",
+      "why": "The eaves hide the wall from the survey."
+    },
+    {
+      "what": "walk roof thickness",
+      "value": "0.3 m",
+      "why": "Only the top is seen."
+    },
+    {
+      "what": "walls of the east walk and entry",
+      "value": "at the roof edge",
+      "why": "Few points reach below the low roof."
+    },
+    {
+      "what": "tower cap and posts",
+      "value": "0.3 m and 0.4 m thick",
+      "why": "The points show the open top but not the thickness."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44305.425,22262.188],"angle":0.3},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"outline":[[-19.32,-13.71],[-5.93,-13.12],[-7.1,13.65],[-20.49,13.07]]},{"z":7.9,"outline":[[-19.32,-13.71],[-5.93,-13.12],[-7.1,13.65],[-20.49,13.07]]},{"z":8.5,"outline":[[-12.68,-13.42],[-12.58,-13.41],[-13.46,6.77],[-13.56,6.77]]}]},
+      {"name":"north wing","levels":[{"z":0,"outline":[[-19.92,-0.07],[3.26,0.94],[2.69,14.08],[-20.49,13.07]]},{"z":7.9,"outline":[[-19.92,-0.07],[3.26,0.94],[2.69,14.08],[-20.49,13.07]]},{"z":8.5,"outline":[[-13.51,6.75],[2.98,7.47],[2.97,7.57],[-13.51,6.85]]}]},
+      {"name":"link","levels":[{"z":0,"outline":[[3.16,0.94],[7.96,1.15],[7.38,14.29],[2.59,14.08]]},{"z":6.85,"outline":[[3.16,0.94],[7.96,1.15],[7.38,14.29],[2.59,14.08]]},{"z":7.45,"outline":[[2.88,7.46],[7.67,7.67],[7.67,7.77],[2.87,7.56]]}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[6.69,-15.72],[20.68,-15.11],[19.49,12.16],[5.5,11.55]]},{"z":8,"outline":[[6.69,-15.72],[20.68,-15.11],[19.49,12.16],[5.5,11.55]]},{"z":8.55,"outline":[[13.64,-15.42],[13.74,-15.42],[12.54,11.86],[12.44,11.85]]}]},
+      {"name":"west walk roof","levels":[{"z":3,"outline":[[-6.06,-12.58],[-3.86,-12.48],[-4.44,0.71],[-6.63,0.61]]},{"z":3.3}]},
+      {"name":"north walk roof","levels":[{"z":3,"outline":[[-4.41,-2.09],[6.18,-1.63],[6.05,1.17],[-4.53,0.7]]},{"z":3.3}]},
+      {"name":"east walk","levels":[{"z":0,"outline":[[2.07,-10.72],[6.57,-10.52],[6.17,-1.53],[1.68,-1.73]]},{"z":3.4}]},
+      {"name":"entry","levels":[{"z":0,"outline":[[3.2,-15.88],[6.79,-15.72],[6.56,-10.42],[2.96,-10.58]]},{"z":3.4}]},
+      {"name":"tower shaft","levels":[{"z":0,"outline":[[1.91,-14.03],[3.21,-13.97],[3.09,-11.28],[1.8,-11.33]]},{"z":20.7}]},
+      {"name":"tower post south","levels":[{"z":20.6,"outline":[[1.91,-14.03],[3.21,-13.97],[3.2,-13.57],[1.9,-13.63]]},{"z":22.9}]},
+      {"name":"tower post north","levels":[{"z":20.6,"outline":[[1.81,-11.73],[3.11,-11.68],[3.09,-11.28],[1.8,-11.33]]},{"z":22.9}]},
+      {"name":"tower cap","levels":[{"z":22.8,"outline":[[1.91,-14.03],[3.21,-13.97],[3.09,-11.28],[1.8,-11.33]]},{"z":23.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3554add9b3441c63c6f063ec915477a5b3e8000983454c9428d51db20183963c",
+      "today": "3df79b02e395c762a83d1e3dab54c8053db3ab6761f800c3a995d1146abc2708",
+      "points": "23e1488f662a30e0ed262eea028c9585ba84221dd2fb56afb31bcae682940aef"
+    },
+    "points": 118922,
+    "today": {
+      "wallM": 1.103,
+      "roofM": 0.248,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.275,
+      "roofM": 0.059,
+      "triangles": 248
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

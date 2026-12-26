@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9cb26c4c-8689-480a-b2d3-817a0cbd869c",
+  "lots": ["0297014"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "rear low part",
+      "value": "solid to the ground",
+      "why": "The points show only its top"
+    },
+    {
+      "what": "pent roof underside",
+      "value": "19.2 m",
+      "why": "The points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51464.024,28302.241],"angle":9},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-11,-10.6],[10,-10.6],[10,12.4],[-10.3,12.4],[-10.3,-0.2],[-11,-0.2]]},{"z":21.1}]},
+      {"name":"rear low part","box":[-4.6,-13.9,0,4.5,-10.4,6.1]},
+      {"name":"rear parapet","box":[-11,-10.6,20.9,10,-10.2,21.8]},
+      {"name":"front pent roof","levels":[{"z":19.2,"rect":[-5.6,11.2,10,13.6]},{"z":19.4},{"z":21.8,"rect":[-5.6,11.2,10,11.4]}]},
+      {"name":"front gable","levels":[{"z":20.9,"rect":[-10.3,11.9,-5.4,12.6]},{"z":21.7},{"z":22.7,"rect":[-9.2,11.9,-6.6,12.6]},{"z":23.1,"rect":[-8.3,11.9,-7.5,12.6]}]},
+      {"name":"penthouse","box":[-5.9,-4.3,20.9,-2.3,0.8,24.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c0ef7bcc5c66225d887c0d0ffaeaaf0e2538bbf045f1a98246b97aa2c8352096",
+      "today": "c067fddb849bdf1f647b949980dd8c45fe7a42cba9b54ccadd95a3cc9b34e2b3",
+      "points": "34139728941eba8da7aa80822854133a23554e01bac3d40d9f99557facc6f67e"
+    },
+    "points": 55675,
+    "today": {
+      "wallM": 0.489,
+      "roofM": 0.807,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.27,
+      "roofM": 0.639,
+      "triangles": 132
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

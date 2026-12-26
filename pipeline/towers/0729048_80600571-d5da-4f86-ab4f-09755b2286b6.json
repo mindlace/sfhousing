@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "80600571-d5da-4f86-ab4f-09755b2286b6",
+  "lots": ["0729048"],
+  "name": {"text":"Jewish Community High School of the Bay","source":"OpenStreetMap, way 545423056"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "The points show the parapet's top but not its inner face."
+    },
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show the canopy's top but not its underside."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49184.226,27492.342],"angle":9.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"wings","levels":[{"z":0,"outline":[[-41,10.1],[-0.7,10.1],[-0.7,-50.2],[20.6,-50.2],[20.6,31.3],[-41,31.3]]},{"z":7.4}]},
+      {"name":"wing parapet","levels":[{"z":7,"outline":[[-41,10.1],[-0.7,10.1],[-0.7,-50.2],[20.6,-50.2],[20.6,31.3],[-41,31.3]],"holes":[[[-40.7,10.4],[-0.4,10.4],[-0.4,-49.9],[20.3,-49.9],[20.3,31],[-40.7,31]]]},{"z":8.2}]},
+      {"name":"hall","levels":[{"z":0,"outline":[[-6.3,4.2],[9.3,4.2],[10.4,5.4],[10.4,17.6],[9.3,18.8],[-6.3,18.8],[-7.5,17.6],[-7.5,5.4]]},{"z":12}]},
+      {"name":"court bay","levels":[{"z":0,"outline":[[-5.5,-32.9],[-4.2,-34.3],[-0.4,-34.3],[-0.4,-22.2],[-4.2,-22.2],[-5.5,-23.6]]},{"z":7.4}]},
+      {"name":"court bay parapet","levels":[{"z":7,"outline":[[-5.5,-32.9],[-4.2,-34.3],[-0.4,-34.3],[-0.4,-22.2],[-4.2,-22.2],[-5.5,-23.6]],"holes":[[[-5.2,-32.78],[-4.07,-34],[-0.7,-34],[-0.7,-22.5],[-4.07,-22.5],[-5.2,-23.72]]]},{"z":8.8}]},
+      {"name":"south stair","levels":[{"z":0,"outline":[[20.3,-50],[21.6,-51.2],[23.2,-51.2],[24.3,-50],[24.3,-45.9],[23.2,-44.7],[20.3,-44.7]]},{"z":7.4}]},
+      {"name":"south stair parapet","levels":[{"z":7,"outline":[[20.3,-50],[21.6,-51.2],[23.2,-51.2],[24.3,-50],[24.3,-45.9],[23.2,-44.7],[20.3,-44.7]],"holes":[[[20.6,-49.87],[21.72,-50.9],[23.07,-50.9],[24,-49.88],[24,-46.02],[23.07,-45],[20.6,-45]]]},{"z":8.8}]},
+      {"name":"north stair","levels":[{"z":0,"outline":[[20.3,25.8],[23.2,25.8],[24.3,27],[24.3,31.3],[23.2,32.5],[21.6,32.5],[20.3,31.3]]},{"z":7.4}]},
+      {"name":"north stair parapet","levels":[{"z":7,"outline":[[20.3,25.8],[23.2,25.8],[24.3,27],[24.3,31.3],[23.2,32.5],[21.6,32.5],[20.3,31.3]],"holes":[[[20.6,26.1],[23.07,26.1],[24,27.12],[24,31.18],[23.07,32.2],[21.72,32.2],[20.6,31.17]]]},{"z":8.8}]},
+      {"name":"north entrance canopy","levels":[{"z":3.4,"outline":[[20.4,10.600000000000001],[22.6,12.200000000000001],[22.6,15.4],[20.4,17]]},{"z":3.7}]},
+      {"name":"south entrance canopy","levels":[{"z":3.4,"outline":[[20.4,-35.7],[22.6,-34.1],[22.6,-30.9],[20.4,-29.3]]},{"z":3.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "072304dfb4a19c4fa8b15d785cac19dae9ed9de4a8184e1a92fcff6b111cefa2",
+      "today": "f18352a75416abb59d7660a26d7d4fc6923efc9caff155f01918d374a2416945",
+      "points": "a0081ce6e4a6c4c56c5a53b8c20c365237357cf0cb5982829434e77f61b654eb"
+    },
+    "points": 223358,
+    "today": {
+      "wallM": 1.419,
+      "roofM": 0.537,
+      "triangles": 264
+    },
+    "model": {
+      "wallM": 1.116,
+      "roofM": 0.442,
+      "triangles": 292
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

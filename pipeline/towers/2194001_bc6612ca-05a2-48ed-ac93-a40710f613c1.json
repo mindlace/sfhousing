@@ -1,0 +1,94 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bc6612ca-05a2-48ed-ac93-a40710f613c1",
+  "lots": ["2194001"],
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the cornices",
+      "value": "0.9 to 1.1 m under their top",
+      "why": "few points show it"
+    },
+    {
+      "what": "thickness of the eaves and canopies",
+      "value": "0.3 to 0.4 m",
+      "why": "few points show their undersides"
+    },
+    {
+      "what": "walls of the auditorium's ground floor at the south end",
+      "value": "down to the drawn ground",
+      "why": "the street falls away there and the roof hides most of the wall"
+    },
+    {
+      "what": "terrace and link canopy with no posts",
+      "value": "open below",
+      "why": "the ground shows under them; the posts are too thin to draw"
+    },
+    {
+      "what": "entrance steps",
+      "value": "two flat levels",
+      "why": "each stands for one flight and its landing"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45271.099,23662.299],"angle":3.1},
+  "pastFootprintM": 4.4,
+  "shape": {
+    "solids": [
+      {"name":"south classroom block","box":[-10.5,-21.6,0,10.4,26,18.8]},
+      {"name":"north classroom block","box":[-10.5,46,0,10.4,94.1,18.8]},
+      {"name":"south cornice","levels":[{"z":18.7,"outline":[[-11.4,-22.4],[-5.5,-22.4],[-5.5,-23.9],[5.5,-23.9],[5.5,-22.4],[11.2,-22.4],[11.2,25.8],[-11.4,25.8]],"holes":[[[-10.2,-21.2],[10,-21.2],[10,25.6],[-10.2,25.6]]]},{"z":19.8}]},
+      {"name":"north cornice","levels":[{"z":18.7,"outline":[[-11.4,46.3],[11.2,46.3],[11.2,94.2],[-11.4,94.2]],"holes":[[[-10.2,46.5],[10,46.5],[10,93.2],[-10.2,93.2]]]},{"z":19.8}]},
+      {"name":"south pier","box":[-4.3,-23.1,0,-1.8,-21.2,21.8]},
+      {"name":"south pier","box":[1.8,-23.1,0,4.4,-21.2,21.8]},
+      {"name":"middle block","levels":[{"z":0,"rect":[-11.7,25.5,11.2,46.6]},{"z":21.1},{"z":21.8,"rect":[-5.2,25.5,2.8,46.6]}]},
+      {"name":"middle cornice","levels":[{"z":21,"outline":[[-12.8,24.4],[12.5,24.4],[12.5,47.6],[-12.8,47.6]],"holes":[[[-11.4,25.8],[10.9,25.8],[10.9,46.3],[-11.4,46.3]]]},{"z":21.9}]},
+      {"name":"south ground floor west","box":[-15.1,-15.6,0,-10,26,4.6]},
+      {"name":"south ground floor east","box":[10,-15.6,0,15.1,26,4.6]},
+      {"name":"south ground floor west roof","levels":[{"z":4.4,"outline":[[-16.2,-16.2],[-10.3,-16.2],[-10.3,26.6],[-16.2,26.6]]},{"z":4.65},{"z":5,"outline":[[-10.4,-16.2],[-10.3,-16.2],[-10.3,26.6],[-10.4,26.6]]}]},
+      {"name":"south ground floor east roof","levels":[{"z":4.4,"outline":[[10.2,-16.2],[16.2,-16.2],[16.2,26.6],[10.2,26.6]]},{"z":4.65},{"z":5,"outline":[[10.2,-16.2],[10.299999999999999,-16.2],[10.299999999999999,26.6],[10.2,26.6]]}]},
+      {"name":"north ground floor west","box":[-15.1,46,0,-10,88.30000000000001,4.6]},
+      {"name":"north ground floor east","box":[10,46,0,15.1,88.30000000000001,4.6]},
+      {"name":"north ground floor west roof","levels":[{"z":4.4,"outline":[[-16.2,45.4],[-10.3,45.4],[-10.3,88.9],[-16.2,88.9]]},{"z":4.65},{"z":5,"outline":[[-10.4,45.4],[-10.3,45.4],[-10.3,88.9],[-10.4,88.9]]}]},
+      {"name":"north ground floor east roof","levels":[{"z":4.4,"outline":[[10.2,45.4],[16.2,45.4],[16.2,88.9],[10.2,88.9]]},{"z":4.65},{"z":5,"outline":[[10.2,45.4],[10.299999999999999,45.4],[10.299999999999999,88.9],[10.2,88.9]]}]},
+      {"name":"terrace","box":[11,26,4.6,13.9,46,5.1]},
+      {"name":"terrace parapet","box":[13.6,26,4.6,14,46,6.2]},
+      {"name":"east canopy","box":[11,26,8.8,12.2,46.3,9.1]},
+      {"name":"entrance canopy","box":[-13.5,29.5,5.9,-11.5,43,6.25]},
+      {"name":"entrance steps, upper","box":[-13.3,31,0,-11.5,43,2.75]},
+      {"name":"entrance steps, lower","box":[-16.8,31,0,-13.1,43,1.6]},
+      {"name":"link","box":[-5.1,-35.5,0,5.1,-21.4,5.3]},
+      {"name":"link parapet west","box":[-5.3,-33.4,0,-4.8,-23,6.4]},
+      {"name":"link parapet east","box":[4.7,-33.4,0,5.2,-23,6.4]},
+      {"name":"link canopy","box":[5,-33.4,4.1,16.7,-28.6,4.46]},
+      {"name":"auditorium","box":[-10.4,-90,0,10.8,-35,10.2]},
+      {"name":"auditorium roof","levels":[{"z":10.1,"rect":[-12.6,-92.1,12.6,-32.9]},{"z":10.45},{"z":10.45,"rect":[-10.5,-87.5,10.5,-37.5]},{"z":10.9,"rect":[-0.05,-80,0.05,-45]}]},
+      {"name":"auditorium ground floor","box":[-14.9,-89.9,0,14.9,-35.4,3.45]},
+      {"name":"auditorium aisles","box":[-15.2,-82.4,0,15.2,-41,6.1]},
+      {"name":"auditorium aisle roofs","box":[-16.9,-83.1,6,16.9,-40.1,6.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0ac4231621ca060881b7cec59346a3a7209df0161a611ba61e5a362be7892635",
+      "today": "9fcb006c91aee45c7b153f94bb7efac196df7b8a4705667beabccbaf1f38110b",
+      "points": "aea5b3b073ac957596a5cfe400a2b7ac2ed271da627d96475c9778f2992c80b3"
+    },
+    "points": 714220,
+    "today": {
+      "wallM": 1.343,
+      "roofM": 0.585,
+      "triangles": 1344
+    },
+    "model": {
+      "wallM": 0.565,
+      "roofM": 0.261,
+      "triangles": 690
+    },
+    "pastFootprintM": 4.4,
+    "pastSupportM": 0.2,
+    "pastSilentShare": 0.01
+  }
+}

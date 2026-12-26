@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7a64dc6f-115f-4e50-92c0-43c32e70fe68",
+  "lots": ["1421006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "covered walk slab thickness",
+      "value": "0.35 to 0.4 m",
+      "why": "the underside is seen in few points"
+    },
+    {
+      "what": "stairs drawn solid under their roofs",
+      "value": "solid to the ground",
+      "why": "the open sides and flights are too fine for the map"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46122.863,27740.742],"angle":3.3},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"main","box":[-20.2,-7.4,0,21.15,10.95,7.3]},
+      {"name":"front strip","box":[-13,-9.6,0,16.75,-7,7.3]},
+      {"name":"west stair","levels":[{"z":0,"outline":[[-13,-13.3],[-9,-13.3],[-9,-9],[-13,-9]]},{"z":5.7},{"z":5.7,"outline":[[-13,-11.4],[-9,-11.4],[-9,-9],[-13,-9]]},{"z":7.2,"outline":[[-13,-9.7],[-9,-9.7],[-9,-9],[-13,-9]]}]},
+      {"name":"east stair","levels":[{"z":0,"outline":[[10,-13.3],[14,-13.3],[14,-9],[10,-9]]},{"z":5.7},{"z":5.7,"outline":[[10,-11.4],[14,-11.4],[14,-9],[10,-9]]},{"z":7.2,"outline":[[10,-9.7],[14,-9.7],[14,-9],[10,-9]]}]},
+      {"name":"east block","box":[13.8,-11.6,0,16.75,-7,7.65]},
+      {"name":"walk high","box":[-1.3,-14.1,3.3,2.2,-9.3,3.7]},
+      {"name":"walk low","box":[-1.3,-17.7,2.9,2.2,-13.8,3.25]},
+      {"name":"plant south","box":[-0.7,-3.6,7,1.7,0.7,9.55]},
+      {"name":"plant north","box":[-0.7,2.6,7,1.7,6.9,9.55]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "68e38548ae5ddd3cd0184f1150098e0350fef0a480f86884f6d8388ad8490b8d",
+      "today": "5ce348fe11bd6a9c5ee3bb2e9645cbe1e62f5d4a33116d67f551d2aa3cbd5d25",
+      "points": "0df80db81763fb8dea1fec45e17a4c13dc81510e5abdbb0916950eb7611748f2"
+    },
+    "points": 109213,
+    "today": {
+      "wallM": 0.378,
+      "roofM": 0.098,
+      "triangles": 196
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.069,
+      "triangles": 150
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

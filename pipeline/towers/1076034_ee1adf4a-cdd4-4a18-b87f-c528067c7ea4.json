@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ee1adf4a-cdd4-4a18-b87f-c528067c7ea4",
+  "lots": ["1076034"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "open lattice of the south half of the plant roof and of the pergolas",
+      "value": "drawn as closed roofs",
+      "why": "slats too thin for this map"
+    },
+    {
+      "what": "posts of the plant roof",
+      "value": "one at each south corner",
+      "why": "the points show the roof edge, not every post"
+    },
+    {
+      "what": "pergola thickness",
+      "value": "0.3 m at the edge",
+      "why": "the underside is not in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48877.368,27840.355],"angle":9.1},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"lower floors and terraces","levels":[{"z":0,"rect":[-12.8,-25.1,12.95,25.2]},{"z":13.3},{"z":13.3,"rect":[-12.8,-25.1,12.95,25.2],"holes":[[[-12.2,-24.5],[12.35,-24.5],[12.35,24.6],[-12.2,24.6]]]},{"z":14.5}]},
+      {"name":"upper floors","levels":[{"z":13,"rect":[-12.8,-15.3,12.95,15.4]},{"z":20},{"z":20,"rect":[-12.8,-15.3,12.95,15.4],"holes":[[[-12,-14.5],[12.15,-14.5],[12.15,14.6],[-12,14.6]]]},{"z":21.2}]},
+      {"name":"north pergola","levels":[{"z":15.4,"rect":[-4.3,15.2,4.4,19.1]},{"z":15.7},{"z":16.6,"rect":[-4.3,15.2,4.4,15.4]}]},
+      {"name":"south pergola","levels":[{"z":15.4,"rect":[-4.3,-19.1,4.4,-15.1]},{"z":15.7},{"z":16.6,"rect":[-4.3,-15.3,4.4,-15.1]}]},
+      {"name":"plant room","box":[-5.6,6.7,19.8,4.6,15.2,23.7]},
+      {"name":"plant room roof","levels":[{"z":23.4,"rect":[-6.1,-1,5,15.4]},{"z":23.6},{"z":25.6,"rect":[-0.6,-1,-0.5,15.4]}]},
+      {"name":"plant under the open roof","box":[-5.2,-0.9,19.8,4.1,6.8,22.3]},
+      {"name":"south plant","box":[-1.6,-4.2,19.8,4.8,-0.8,22.5]},
+      {"name":"west roof post","box":[-6.1,-1,19.8,-5.6,-0.5,23.5]},
+      {"name":"east roof post","box":[4.5,-1,19.8,5,-0.5,23.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "79e15cd107d2e3717a108893672b4b1e65d95f261b15f7b40d1ae7d1d6ca0b68",
+      "today": "8d719e1406e5cd440a7b26b9706be5db381bb6ede34115f47923eb859596e2a3",
+      "points": "ae15408d9e8b757f37af93faa7ef343f90cc80eebb467f83b0608d94d1d2bf41"
+    },
+    "points": 166266,
+    "today": {
+      "wallM": 0.356,
+      "roofM": 0.614,
+      "triangles": 744
+    },
+    "model": {
+      "wallM": 0.227,
+      "roofM": 0.171,
+      "triangles": 234
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "874ece7f-b653-4781-b10b-367b109a254a",
+  "lots": ["0313018"],
+  "name": {"text":"Neiman Marcus","source":"https://en.wikipedia.org/wiki/City_of_Paris_Dry_Goods_Co."},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "glazed corner at Geary and Stockton, and the glazed east bay on Geary",
+      "value": "flush with the two street walls",
+      "why": "The laser passes through the glass, so few points settle where it stands."
+    },
+    {
+      "what": "slab in the north recess",
+      "value": "0.3 m thick",
+      "why": "Only its top and front edge are in the points."
+    },
+    {
+      "what": "plant on the roofs",
+      "value": "solid boxes down to the roof",
+      "why": "The points show the tops and little under them."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51882.689,28148.895],"angle":9.1},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"store","levels":[{"z":0,"rect":[-45.3,-21.2,46.6,20.7]},{"z":18.4},{"z":18.4,"outline":[[-45.3,-21.2],[46.6,-21.2],[46.6,18.3],[31.2,18.3],[31.2,20.7],[-45.3,20.7]]},{"z":19.3},{"z":19.3,"outline":[[-45.3,-21.2],[46.6,-21.2],[46.6,18.3],[31.2,18.3],[31.2,20.7],[20,20.7],[20,18.9],[8,18.9],[8,20.7],[-45.3,20.7]]},{"z":23.6},{"z":23.6,"outline":[[-45.3,-21.2],[-44.3,-21.2],[-44.3,19.7],[-18.4,19.7],[-18.4,-4],[-12.7,-4],[-12.7,-21.2],[46.6,-21.2],[46.6,18.3],[31.2,18.3],[31.2,20.7],[20,20.7],[20,18.9],[8,18.9],[8,20.7],[-45.3,20.7]]},{"z":28}]},
+      {"name":"upper floor","levels":[{"z":27,"outline":[[-12.7,-21.2],[46.6,-21.2],[46.6,10.5],[31.2,10.5],[31.2,7.9],[-12.7,7.9],[-12.7,-2.7],[2.5,-2.7],[2.5,-10.2],[-12.7,-10.2]]},{"z":32.2},{"z":32.2,"outline":[[-12.7,-21.2],[46.6,-21.2],[46.6,-1.4],[22.5,-1.4],[14.5,-3.3],[2.5,-3.3],[2.5,-10.2],[-12.7,-10.2]]},{"z":33.4}]},
+      {"name":"parapet at the step","levels":[{"z":32.5,"outline":[[2.5,-3.7],[14.5,-3.7],[22.5,-1.8],[46.6,-1.8],[46.6,-1.4],[22.5,-1.4],[14.5,-3.3],[2.5,-3.3]]},{"z":34.7}]},
+      {"name":"rotunda skylight","levels":[{"z":23,"outline":[[-37,18.9],[-43.2,12.8],[-41.5,9],[-38.5,5.5],[-33.5,3.1],[-27.7,9],[-29.3,13],[-32,16.2]]},{"z":23.9},{"z":28,"outline":[[-36.9,12.7],[-37.4,12.5],[-37.3,12],[-35.9,10.4],[-34.1,8.4],[-33.7,8.7],[-33.8,9.2],[-35.2,11]]}]},
+      {"name":"recess slab","box":[7.5,18.4,22.5,20.5,20.4,22.8]},
+      {"name":"east penthouse","levels":[{"z":33,"outline":[[39.2,-21.2],[46.6,-21.2],[46.6,-5],[42.4,-5],[42.4,-7.3],[34.7,-7.3],[34.7,-16.7],[39.2,-16.7]]},{"z":36.4}]},
+      {"name":"south penthouse","box":[10.7,-21.2,33,16.8,-14,36.5]},
+      {"name":"plant, top west","box":[-11.1,-16.8,33,1,-11.9,35.7]},
+      {"name":"plant, top 1","box":[4.7,-19,33,8.5,-7.5,35.7]},
+      {"name":"plant, top 2","box":[18.9,-19,33,22.7,-7.5,35.7]},
+      {"name":"plant, top 3","box":[27.2,-19,33,31,-7.5,35.7]},
+      {"name":"plant, court 1","box":[-36.2,-15.5,23,-33.3,-6.2,25.9]},
+      {"name":"plant, court 2","box":[-29.4,-18,23,-26.7,-4.4,26.3]},
+      {"name":"plant, court 3","box":[-23.7,-18,23,-21,-4.4,26.3]},
+      {"name":"plant, court 4","box":[-17.9,-18,23,-15.2,-4.4,26.3]},
+      {"name":"duct, court","box":[-28.5,-20,23,-15.4,-17.5,25.3]},
+      {"name":"curved plant west","box":[-42.6,-2.4,23,-33.6,-0.4,25.6]},
+      {"name":"curved plant east","box":[-33,-3,23,-25,-1,25.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "23f509cdbcbe712b7e8d62799be4aa225d976d6863ac4024af85fdd72066b0a6",
+      "today": "9a7adda52859c4beb7c1b5602a0fd68de2bec9e0736a86a44ff7da2338680520",
+      "points": "bf2e23ae33a7dbf4dad2cc8c88a68f4a115af7aea669597f14300cc923c81fc0"
+    },
+    "points": 701237,
+    "today": {
+      "wallM": 0.625,
+      "roofM": 1.311,
+      "triangles": 846
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.186,
+      "triangles": 430
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

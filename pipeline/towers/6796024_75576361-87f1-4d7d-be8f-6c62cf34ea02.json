@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "75576361-87f1-4d7d-be8f-6c62cf34ea02",
+  "lots": ["6796024"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.35 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "base of the east entrance",
+      "value": "solid to the ground",
+      "why": "the points show its roof, few of its walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49303.682,21416.9],"angle":-31},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"south roof edge","box":[-11.2,-28.4,9.7,10.7,-27.9,10.05]},
+      {"name":"hall","box":[-11.2,-28.05,0,10.7,27.7,10.05]},
+      {"name":"north base","box":[-11.2,27.5,0,10.7,28.9,1.8]},
+      {"name":"north roof edge","box":[-11.2,27.5,9.7,10.7,28.9,10.05]},
+      {"name":"north west fin","box":[-11.2,27.5,0,-10.8,28.9,10.05]},
+      {"name":"north east fin","box":[10.3,27.5,0,10.7,28.9,10.05]},
+      {"name":"west skylight","box":[-9.8,-18.5,9.5,-8,23.3,10.4]},
+      {"name":"east skylight","box":[7.6,-18.5,9.5,9.2,23.3,10.4]},
+      {"name":"east entrance","box":[10.5,-26,0,12.8,-18.4,4.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "397cb0c358aeaccda8f4b7ba8877b83aa5200268e8a165d4dfd1ecff49de08c3",
+      "today": "c7ff70d45e255638ae19f150216c1beeb2a13b069e14470909d422e007eaed13",
+      "points": "b49c1e6040b87f5f0516227ea05b4bb0a0482d3b9101bff34cbb6a58118e422e"
+    },
+    "points": 143300,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.086,
+      "triangles": 106
+    },
+    "model": {
+      "wallM": 0.109,
+      "roofM": 0.071,
+      "triangles": 86
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

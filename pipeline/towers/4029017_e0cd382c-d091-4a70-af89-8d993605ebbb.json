@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e0cd382c-d091-4a70-af89-8d993605ebbb",
+  "lots": ["4029017","4029022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points give the parapet's outer face and top, its thickness only roughly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52065.24,25276.369],"angle":4.5},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"classroom wing","levels":[{"z":0,"outline":[[-16.7,-52.5],[3.5,-52.5],[3.5,10.3],[-4.8,10.3],[-4.8,24.9],[-16.7,24.9]]},{"z":10.15}]},
+      {"name":"classroom parapet","levels":[{"z":9.5,"outline":[[-16.7,-52.5],[3.5,-52.5],[3.5,10.3],[-4.8,10.3],[-4.8,24.9],[-16.7,24.9]],"holes":[[[-16.3,-52.1],[3.1,-52.1],[3.1,9.9],[-5.2,9.9],[-5.2,24.5],[-16.3,24.5]]]},{"z":11.25}]},
+      {"name":"low wing","levels":[{"z":0,"outline":[[-16.7,10.3],[3.5,10.3],[3.5,18.1],[37.1,18.1],[37.1,35.9],[-16.7,35.9]]},{"z":5.6}]},
+      {"name":"low wing parapet","levels":[{"z":5,"outline":[[-16.7,10.3],[3.5,10.3],[3.5,18.1],[37.1,18.1],[37.1,35.9],[-16.7,35.9]],"holes":[[[-16.3,10.7],[3.1,10.7],[3.1,18.5],[36.7,18.5],[36.7,35.5],[-16.3,35.5]]]},{"z":6.3}]},
+      {"name":"stair block","box":[-4.8,18.1,0,6.9,22,9.95]},
+      {"name":"cross block","box":[-17.3,-19,0,4.1,-11.7,11.65]},
+      {"name":"cross block parapet","levels":[{"z":11,"outline":[[-17.3,-19],[4.1,-19],[4.1,-11.7],[-17.3,-11.7]],"holes":[[[-16.9,-18.6],[3.7,-18.6],[3.7,-12.1],[-16.9,-12.1]]]},{"z":13.25}]},
+      {"name":"round bay","levels":[{"z":0,"outline":[[-3.7,-52.5],[-3.7,-53.3],[-3.46,-54.49],[-2.79,-55.49],[-1.79,-56.16],[-0.6,-56.4],[0.59,-56.16],[1.59,-55.49],[2.26,-54.49],[2.5,-53.3],[2.5,-52.5]]},{"z":9.95}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "be88b56352f2c294616f590686e3d5a755075f258888a29526b87555796b70ec",
+      "today": "b03e615441f7c59cfd10d4805acd52ff8bb2f1fbd04bdceb3704760bf744bce4",
+      "points": "6772b2a50cfb644a4409d14fb5cb3ea5c0326cafbcf975b2c2e667006cf9cbff"
+    },
+    "points": 190444,
+    "today": {
+      "wallM": 0.296,
+      "roofM": 0.259,
+      "triangles": 564
+    },
+    "model": {
+      "wallM": 0.18,
+      "roofM": 0.108,
+      "triangles": 216
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

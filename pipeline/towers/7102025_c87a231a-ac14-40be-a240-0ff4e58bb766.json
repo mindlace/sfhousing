@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c87a231a-ac14-40be-a240-0ff4e58bb766",
+  "lots": ["7102025","7102026"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "porch bodies",
+      "value": "solid",
+      "why": "the points under the porch roofs are too few to settle how open they are"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47819.506,19855.739],"angle":-44.6},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"store","levels":[{"z":0,"outline":[[-17.8,-32],[16.8,-32],[16.8,32.2],[-17.8,32.2]]},{"z":4.6,"outline":[[-17.8,-32],[16.8,-32],[16.8,32.2],[-17.8,32.2]]},{"z":7,"outline":[[-13.5,-26],[12.9,-26],[12.9,26.4],[-13.5,26.4]]},{"z":7.25,"outline":[[-13.05,-25.6],[3.5,-25.6],[3.5,26],[-13.05,26]]},{"z":7.5,"outline":[[-6.05,-25.3],[-5.95,-25.3],[-5.95,25.7],[-6.05,25.7]]}]},
+      {"name":"north porch","levels":[{"z":0,"outline":[[16,6.7],[21.7,6.7],[21.7,14.1],[16,14.1]]},{"z":3.7,"outline":[[16,6.7],[21.7,6.7],[21.7,14.1],[16,14.1]]},{"z":5.05,"outline":[[16,6.7],[16.1,6.7],[16.1,14.1],[16,14.1]]}]},
+      {"name":"south porch","levels":[{"z":0,"outline":[[16,-7.3],[21.7,-7.3],[21.7,1.5],[16,1.5]]},{"z":3.7,"outline":[[16,-7.3],[21.7,-7.3],[21.7,1.5],[16,1.5]]},{"z":5.05,"outline":[[16,-7.3],[16.1,-7.3],[16.1,1.5],[16,1.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c43e3511c00340bbafb5b1048d4db4118a380801f64f05cb8a0232b655604ad2",
+      "today": "d1e174aa0b2a4ef70a47f55a1699f81029759eb36ed9b341c8f5fb9cd103eb9f",
+      "points": "4051df3a4f7ab38d3e25a9c8a73a1036dcb38dc1a6206ae191b95398ba187388"
+    },
+    "points": 222736,
+    "today": {
+      "wallM": 0.252,
+      "roofM": 0.532,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.101,
+      "roofM": 0.149,
+      "triangles": 84
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

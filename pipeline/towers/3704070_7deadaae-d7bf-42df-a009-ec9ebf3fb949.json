@@ -1,0 +1,86 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7deadaae-d7bf-42df-a009-ec9ebf3fb949",
+  "lots": ["3704070","3704240"],
+  "name": {"text":"945 Market Street","source":"OpenStreetMap node 11142559406 (address of the shop in it), ODbL"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "base under the roof ducts and air handlers",
+      "value": "solid down to the roof",
+      "why": "the points show their tops and sides, not whether they stand on legs"
+    },
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.5 m",
+      "why": "the points show its top; the underside is thinly covered"
+    },
+    {
+      "what": "front wall below 4.6 m",
+      "value": "flush with the wall above",
+      "why": "few points show how far the shop fronts are set back"
+    },
+    {
+      "what": "skylight top",
+      "value": "flat at 29.0 m",
+      "why": "it slopes by about 0.4 m, drawn at its middle height"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51624.978,27646.079],"angle":44.9},
+  "pastFootprintM": 3.4,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-41.8,-26.1],[0.2,-26.1],[0.2,-24.6],[41.9,-24.6],[41.9,25.9],[-41.8,25.9]]},{"z":27.4}]},
+      {"name":"parapet","levels":[{"z":27.4,"outline":[[-41.8,-26.1],[0.2,-26.1],[0.2,-24.6],[41.9,-24.6],[41.9,25.9],[-41.8,25.9]],"holes":[[[-41.1,-25.1],[-0.4,-25.1],[-0.4,-24],[41.2,-24],[41.2,24.4],[-41.1,24.4]]]},{"z":28.4}]},
+      {"name":"entrance canopy","box":[-9,25.9,6.6,9.6,28.9,7.1]},
+      {"name":"roof screen","levels":[{"z":27.4,"outline":[[-39.5,-19.6],[39.7,-19.6],[39.7,12.75],[-39.5,12.75]],"holes":[[[-39,-19.05],[39.2,-19.05],[39.2,12.2],[-39,12.2]]]},{"z":32.05}]},
+      {"name":"skylight","box":[-11,14.9,27.4,11,22.5,29]},
+      {"name":"plant room","levels":[{"z":27.4,"outline":[[-13.6,4.2],[13.9,4.2],[13.9,12.75],[-15.9,12.75],[-15.9,7],[-13.6,7]]},{"z":32}]},
+      {"name":"plant room stem","box":[-6.4,-9.8,27.4,6.5,4.2,31.7]},
+      {"name":"cooling tower","box":[-3.7,-17.5,27.4,3.8,-10.8,32.7]},
+      {"name":"air handler","box":[-26,-12,27.4,-18.6,-2.2,31.5]},
+      {"name":"air handler","box":[-17.4,-12,27.4,-10,-2.2,31.5]},
+      {"name":"air handler","box":[10.1,-12,27.4,17.5,-2.2,31.5]},
+      {"name":"air handler","box":[18.7,-12,27.4,26.1,-2.2,31.5]},
+      {"name":"air handler duct","box":[-23.8,-2.2,27.4,-20.2,1.4,31.4]},
+      {"name":"air handler duct","box":[-15.2,-2.2,27.4,-11.8,1.4,31.4]},
+      {"name":"air handler duct","box":[12,-2.2,27.4,15.4,1.4,31.4]},
+      {"name":"air handler duct","box":[20.4,-2.2,27.4,24,1.4,31.4]},
+      {"name":"supply duct west","levels":[{"z":27.4,"outline":[[-39,1.3],[-11.5,1.3],[-11.5,2.6],[-14.5,2.7],[-20,4.2],[-29.5,4.5],[-39,4.5]]},{"z":31.2}]},
+      {"name":"supply duct east","levels":[{"z":27.4,"outline":[[11.9,1.3],[39.2,1.3],[39.2,4.3],[20.2,4.2],[15,2.7],[11.9,2.4]]},{"z":31.1}]},
+      {"name":"return duct west","levels":[{"z":27.4,"outline":[[-39,-1.8],[-34.5,-1.8],[-33.2,-2.6],[-32.8,-4],[-32.8,-6.2],[-29.6,-6.2],[-29.6,-2.5],[-30.7,0],[-33,1.3],[-39,1.3]]},{"z":30.7}]},
+      {"name":"return duct west bend","levels":[{"z":27.4,"outline":[[-32.8,-6.2],[-32.8,-12],[-31.5,-14.8],[-28.7,-16.1],[-10.6,-16.1],[-10.6,-12.9],[-26.6,-12.9],[-28.6,-12.4],[-29.6,-10.8],[-29.6,-6.2]]},{"z":31.1}]},
+      {"name":"return duct east","levels":[{"z":27.4,"outline":[[29.4,-6.2],[32.6,-6.2],[32.6,-4.5],[33.5,-2.9],[39.2,-2.9],[39.2,1.3],[33.7,0.7],[30.8,-0.8],[29.4,-3.5]]},{"z":30.4}]},
+      {"name":"return duct east bend","levels":[{"z":27.4,"outline":[[32.6,-6.2],[29.4,-6.2],[29.4,-10.5],[28.4,-12.3],[26.6,-12.8],[10.8,-12.8],[10.8,-16.1],[28.5,-16.1],[31.4,-14.7],[32.6,-12]]},{"z":31.05}]},
+      {"name":"roof unit","box":[-28.6,8,27.4,-20.4,10.7,30.6]},
+      {"name":"roof box","box":[-39,4.8,27.4,-36.2,12.2,29.2]},
+      {"name":"roof box","box":[36.2,4.8,27.4,39.2,12.2,29.2]},
+      {"name":"roof box","box":[-39,-14.4,27.4,-36.2,-10.4,29.2]},
+      {"name":"roof box","box":[36.2,-14.2,27.4,39.2,-10.2,29.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "503894ff05d2d9ddc0ed18390da9c1438dba1b3f0fe6feaa8ba7ff76a23d6f41",
+      "today": "8a70386e095bfff65d8e6cc5beaff16198e3aec2631e3cdebbdb92733b42e809",
+      "points": "21fe4d3741f8258715d60a65123e86dfdcc5c30d9aa60130bbba879df7258fc1"
+    },
+    "points": 465138,
+    "today": {
+      "wallM": 0.414,
+      "roofM": 0.643,
+      "triangles": 3770
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.159,
+      "triangles": 586
+    },
+    "pastFootprintM": 3.4,
+    "pastSupportM": 0.225,
+    "pastSilentShare": 0
+  }
+}

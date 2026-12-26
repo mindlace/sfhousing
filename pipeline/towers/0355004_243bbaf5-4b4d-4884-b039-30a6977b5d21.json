@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "243bbaf5-4b4d-4884-b039-30a6977b5d21",
+  "lots": ["0355004","0355005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "street canopy thickness",
+      "value": "0.4 m",
+      "why": "The points show the top and little of the edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51028.55,27167.506],"angle":45},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-7.3,-20.2],[7.9,-20.2],[7.9,14.4],[-7.3,25.4]]},{"z":8.55}]},
+      {"name":"sloping roof","levels":[{"z":8.25,"rect":[-7.3,-20.2,7.9,8]},{"z":8.55},{"z":9.05,"rect":[-7.3,-20.2,7.9,-20.1]}]},
+      {"name":"south parapet","box":[-7.3,-20.2,8.4,7.9,-19.7,10.1]},
+      {"name":"north parapet","levels":[{"z":8.4,"outline":[[-7.3,24.9],[7.9,13.9],[7.9,14.4],[-7.3,25.4]]},{"z":9.5}]},
+      {"name":"street canopy","levels":[{"z":4,"outline":[[-7.3,25.2],[7.9,14.2],[7.9,15.3],[-7.3,26.3]]},{"z":4.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1fc1d324c3276f50512133e89b4615fd17d09f6610f3250c3dcbbeb5c0361515",
+      "today": "a70e57b3f7cb89f07d343dcca6b79f32e663ef5fa90ed31a5faa15efbe0eaa78",
+      "points": "f5e683322ae1749047b6b4205223058b2215f13c1d9ddb72eacab807895f1148"
+    },
+    "points": 60434,
+    "today": {
+      "wallM": 0.356,
+      "roofM": 0.799,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.302,
+      "roofM": 0.716,
+      "triangles": 48
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9d19bbfb-46e0-45ea-8ee1-cee7d87bde92",
+  "lots": ["3952001","3952001C"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lantern wall behind its eave",
+      "value": "0.4 m in from the eave",
+      "why": "the wall under the roof has no points"
+    },
+    {
+      "what": "lantern eave thickness",
+      "value": "0.25 m",
+      "why": "the underside of the eave has no points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52568.805,25788.997],"angle":4.4},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-13.3,-14.7],[13.4,-14.7],[13.4,16],[-13.3,16]]},{"z":6.35},{"z":6.78,"outline":[[-13.3,-14.7],[13.4,-14.7],[13.4,-14.6],[-13.3,-14.6]]}]},
+      {"name":"skylight","box":[-8.2,5.2,5,-5.8,8.3,7.15]},
+      {"name":"west plant","box":[-12.6,2.8,5,-9.1,6.7,7.65]},
+      {"name":"lantern wall","levels":[{"z":0,"outline":[[4.87,-1.07],[2.13,1.67],[-1.73,1.67],[-4.47,-1.07],[-4.47,-4.93],[-1.73,-7.67],[2.13,-7.67],[4.87,-4.93]]},{"z":8.3}]},
+      {"name":"lantern roof","levels":[{"z":8.15,"outline":[[5.25,-0.91],[2.29,2.05],[-1.89,2.05],[-4.85,-0.91],[-4.85,-5.09],[-1.89,-8.05],[2.29,-8.05],[5.25,-5.09]]},{"z":8.4},{"z":10.5,"outline":[[0.85,-2.73],[0.47,-2.35],[-0.07,-2.35],[-0.45,-2.73],[-0.45,-3.27],[-0.07,-3.65],[0.47,-3.65],[0.85,-3.27]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "15811c1685facbd717947974e927f2f25bd5c4d9c3d5840d38699a987361ac09",
+      "today": "ff891e13f42db26247747287ab32660c94ab3decf5951bfa9f984277e86d59d1",
+      "points": "84b11b6603a6ff29899da9d2465a34df614a2039364f9ed2192a05180564e50d"
+    },
+    "points": 73781,
+    "today": {
+      "wallM": 0.403,
+      "roofM": 0.231,
+      "triangles": 298
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.22,
+      "triangles": 128
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.173,
+    "pastSilentShare": 0.05
+  }
+}

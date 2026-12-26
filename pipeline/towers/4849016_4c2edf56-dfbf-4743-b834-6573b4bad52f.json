@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4c2edf56-dfbf-4743-b834-6573b4bad52f",
+  "lots": ["4849016"],
+  "name": {"text":"Southeast Family Health Center","source":"OpenStreetMap way 1147800704, ODbL"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only the tops"
+    },
+    {
+      "what": "sunshade thickness",
+      "value": "0.3 m",
+      "why": "the points show only the tops"
+    },
+    {
+      "what": "foot of the west overhang",
+      "value": "7.2 m",
+      "why": "the points show the wall set back below and forward near the roof, not the soffit"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53085.548,21298.837],"angle":-35.5},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"upper floor","levels":[{"z":0,"outline":[[-17.6,-17.4],[18.4,-17.4],[18.4,12.8],[-17.6,12.8],[-17.6,12],[-16.9,12],[-16.9,-16.4],[-17.6,-16.4]]},{"z":7.2},{"z":7.2,"outline":[[-17.6,-17.4],[18.4,-17.4],[18.4,12.8],[-17.6,12.8]]},{"z":8.2}]},
+      {"name":"roof fall","levels":[{"z":7.5,"outline":[[-17,-16.8],[17.8,-16.8],[17.8,12.2],[-17,12.2]]},{"z":8.2},{"z":8.55,"outline":[[-17,-2.4],[17.8,-2.4],[17.8,-2.2],[-17,-2.2]]}]},
+      {"name":"parapet","levels":[{"z":7.5,"outline":[[-17.6,-17.4],[18.4,-17.4],[18.4,12.8],[-17.6,12.8]],"holes":[[[-17,-16.8],[17.8,-16.8],[17.8,12.2],[-17,12.2]]]},{"z":8.75}]},
+      {"name":"west canopy","box":[-18.7,-2.4,2.75,-16.8,6.6,3.05]},
+      {"name":"north canopy","box":[-10.2,12.7,2.75,-6.6,16.5,3.05]},
+      {"name":"air handler","box":[-4.3,-4.8,8,4.6,-2.1,10]},
+      {"name":"plant north","box":[1.5,2,8,4.9,5.5,10.3]},
+      {"name":"plant middle","box":[-5.2,-1.1,8,4.8,1.1,10.1]},
+      {"name":"duct","box":[4.5,-4,8,6.4,1,9.6]},
+      {"name":"sunshade","box":[-9.9,-18.3,2.9000000000000004,-4.3,-17.3,3.2]},
+      {"name":"sunshade","box":[-9.9,-18.3,6.3,-4.3,-17.3,6.6]},
+      {"name":"sunshade","box":[5.9,-18.3,2.9000000000000004,11.4,-17.3,3.2]},
+      {"name":"sunshade","box":[5.9,-18.3,6.3,11.4,-17.3,6.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "990ed39b84f1e32096c812b8dc05f7b56aa13900d7f94c1da9db003632a43e3a",
+      "today": "d7a8e74a1962400aab737d70408446f9953d706fc9acec601fd4ee4929f2b921",
+      "points": "aeebdb0936a18fce7613a546acc7066e2fd3a3e6c85324dc9f4e718f74fc9247"
+    },
+    "points": 103411,
+    "today": {
+      "wallM": 0.375,
+      "roofM": 0.284,
+      "triangles": 232
+    },
+    "model": {
+      "wallM": 0.095,
+      "roofM": 0.204,
+      "triangles": 230
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.065,
+    "pastSilentShare": 0
+  }
+}

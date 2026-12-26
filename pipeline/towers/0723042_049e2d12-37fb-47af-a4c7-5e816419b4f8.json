@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "049e2d12-37fb-47af-a4c7-5e816419b4f8",
+  "lots": ["0723042"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "hall eave thickness",
+      "value": "0.2 m",
+      "why": "the points show the eave edge but not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49775.348,27706.234],"angle":9.1},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"main wing","box":[-22.8,-28.9,0,-2.4,18.3,14.35]},
+      {"name":"west parapet","box":[-22.8,-28.9,14,-22.3,18.3,15]},
+      {"name":"east parapet","box":[-2.9,-28.9,14,-2.4,18.3,15]},
+      {"name":"north parapet","box":[-22.8,17.7,14,-2.4,18.3,15]},
+      {"name":"link","levels":[{"z":0,"outline":[[-2.6,0],[17,0],[17,18.3],[3.3,18.3],[3.3,11.6],[-2.6,11.6]]},{"z":5.4}]},
+      {"name":"link south parapet","box":[-2.6,0,5,17,0.5,6.25]},
+      {"name":"link north parapet","box":[3.3,17.3,5,17,18.3,6.1]},
+      {"name":"link court parapet","box":[3.3,11.6,5,4.1,18.3,6.3]},
+      {"name":"hall","levels":[{"z":0,"rect":[16.8,-4.4,30.3,18.3]},{"z":8.5},{"z":8.5,"rect":[16.4,-4.7,30.6,18.7]},{"z":8.7},{"z":11.4,"rect":[23.45,2.3,23.55,12.1]}]},
+      {"name":"south annex","box":[16.9,-9.1,0,30.2,-4,7.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "260c237fa1828a1d21c0af2c2e43e948cc29d207c314828a9890ef8390d41f5e",
+      "today": "65acd3ddbe71888218c6dcf64cf19c5df701f982aee899e1f89501a9b25e4052",
+      "points": "2b93cffa32b224e7468efadee4ade90fb2692a563976fe862c9fd0b40064ae5b"
+    },
+    "points": 199239,
+    "today": {
+      "wallM": 0.958,
+      "roofM": 1.431,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.321,
+      "roofM": 0.213,
+      "triangles": 134
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

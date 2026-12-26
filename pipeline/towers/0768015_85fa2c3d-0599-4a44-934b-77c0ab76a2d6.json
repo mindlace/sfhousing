@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "85fa2c3d-0599-4a44-934b-77c0ab76a2d6",
+  "lots": ["0768015"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "raised roof drawn solid",
+      "value": "1.8 m",
+      "why": "The points show its top and front, not what is under it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50392.009,27375.364],"angle":9.3},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-15.7,-24.8],[14.8,-24.8],[14.8,-9.6],[11.8,-9.6],[11.8,13.7],[-12.6,13.7],[-12.6,-9.4],[-15.7,-9.4]]},{"z":13.3}]},
+      {"name":"main parapet","levels":[{"z":13.3,"outline":[[-15.7,-24.8],[14.8,-24.8],[14.8,-9.6],[11.8,-9.6],[11.8,13.7],[-12.6,13.7],[-12.6,-9.4],[-15.7,-9.4]],"holes":[[[-15.2,-9.9],[-12.1,-9.9],[-12.1,13.2],[11.3,13.2],[11.3,-10.1],[14.3,-10.1],[14.3,-24.3],[-15.2,-24.3]]]},{"z":14.3}]},
+      {"name":"west stair","box":[-16.8,-9.2,0,-12.6,-6.3,12.7]},
+      {"name":"north wing","box":[-18.3,13,0,17.7,24.8,6.9]},
+      {"name":"raised roof at the north wing","box":[-4.5,13.7,6.9,2.6,15.3,8.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0bb5482593cc3b6424e867dafb8619555b00c3f44d4a79561a634f00c8f8f81d",
+      "today": "f2abbc529c9ce40ff660ad36ffd34e012869f5aef6a15b6891b57e775c945f55",
+      "points": "4cd669a98c3a1c736ee069570fbc0e2ce05cda07fa8c2154e98f0fe768b09850"
+    },
+    "points": 131852,
+    "today": {
+      "wallM": 0.634,
+      "roofM": 0.414,
+      "triangles": 206
+    },
+    "model": {
+      "wallM": 0.368,
+      "roofM": 0.302,
+      "triangles": 116
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

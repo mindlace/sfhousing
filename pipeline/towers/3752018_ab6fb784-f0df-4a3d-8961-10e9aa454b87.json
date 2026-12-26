@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ab6fb784-f0df-4a3d-8961-10e9aa454b87",
+  "lots": ["3752018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52290.617,27325.13],"angle":43.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-9.3,-24.45],[9.1,-24.45],[8.3,24.2],[-9.4,24.2]]},{"z":5.25},{"z":6.6,"outline":[[-7,-19.8],[6.1,-19.8],[5,18.6],[-7,18.6]]},{"z":6.98,"outline":[[-0.4,-19],[0.4,-19],[0.2,18],[-0.6,18]]}]},
+      {"name":"roof unit 1","box":[-6.6,12.5,6,-3.6,13.5,8.2]},
+      {"name":"roof unit 2","box":[-6.6,10.5,6,-3.5,11.5,8.1]},
+      {"name":"roof unit 3","box":[-6.6,6,6,-3.4,7.2,8.2]},
+      {"name":"roof unit 4","box":[-5.6,3.9,6,-3.4,5.1,8.1]},
+      {"name":"roof unit 5","box":[-6.6,0.4,6,-3.4,1.4,8.3]},
+      {"name":"roof unit 6","box":[-0.7,2.5,6,0.7,5.3,8.35]},
+      {"name":"roof unit 7","box":[-0.7,7,6,0.7,9.5,8.3]},
+      {"name":"roof unit 8","box":[-3.1,9.7,6,-1.6,11.2,7.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c5b88023d88d9aac3b950f4a2907653818372b7f401e25fe34798705a775094e",
+      "today": "639627ca216b77100fc88f0bdc8a41071b307929572629408cacdf2505902d4f",
+      "points": "73ef754b30d380097a93cbcb236e4a52739a756aff5a4be67827d2cba9cdd96f"
+    },
+    "points": 64196,
+    "today": {
+      "wallM": 0.347,
+      "roofM": 0.331,
+      "triangles": 244
+    },
+    "model": {
+      "wallM": 0.183,
+      "roofM": 0.323,
+      "triangles": 178
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.39,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "427bb0ab-ebb1-47ef-a757-fbf107ca7415",
+  "lots": ["3571014","3571015","3571017"],
+  "name": {"text":"Mission Neighborhood Health Center","source":"https://www.openstreetmap.org/way/261102266"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north roof house and roof units",
+      "value": "solid down to the roof",
+      "why": "only their tops are measured"
+    },
+    {
+      "what": "east parapet thickness",
+      "value": "0.7 m",
+      "why": "its inner face is only roughly measured"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50947.044,25620.822],"angle":6.1},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-12,-30.5],[10.4,-30.5],[11.9,30.1],[-10.7,30.4]]},{"z":5.9},{"z":5.9,"outline":[[-11.6,-30.5],[9.4,-30.5],[10.6,28.8],[-10.4,28.8]]},{"z":6.7,"outline":[[-9.6,-30.5],[6.2,-30.5],[7.3,27.2],[-8.4,27.2]]},{"z":8.35,"outline":[[-1.2,-30.5],[-1.1,-30.5],[0,23.5],[-0.1,23.5]]}]},
+      {"name":"east parapet","levels":[{"z":0,"outline":[[9.7,-30.5],[10.4,-30.5],[11.9,30.1],[11.2,30.1]]},{"z":6.5}]},
+      {"name":"north roof house","box":[-4.5,26,5,0.7,30,8.3]},
+      {"name":"roof unit 1","box":[1,21.5,6,3,23.8,9.4]},
+      {"name":"roof unit 2","box":[0.5,13.1,6,2.4,16,9.7]},
+      {"name":"roof unit 3","box":[1.2,7.3,6,3.6,11.6,9.5]},
+      {"name":"roof unit 4","box":[-0.4,-24.3,6,1.3,-21.6,9.8]},
+      {"name":"roof unit 5","box":[5.5,2.2,6,7.4,4.4,8.3]},
+      {"name":"roof unit 6","box":[5.4,-4.3,6,7,-2,8.3]},
+      {"name":"roof unit 7","box":[6,-9.1,6,8,-6.9,8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ff49f701dbab62aaca6fd6fbcf98e6617516853053b1fa778420050b2f4a66f8",
+      "today": "c4aab4fe017b7a3b5a7a053e48669e26fc90016188a451ad64eabb03d9ec7169",
+      "points": "9b0f846c17c3a9640b2d5446cb77a729980ddc736a637ff8b3a55c29e7d84a62"
+    },
+    "points": 143444,
+    "today": {
+      "wallM": 2.063,
+      "roofM": 0.871,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 2.092,
+      "roofM": 0.491,
+      "triangles": 198
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

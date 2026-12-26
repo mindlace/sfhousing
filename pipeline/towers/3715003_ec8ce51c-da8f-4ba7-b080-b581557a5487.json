@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ec8ce51c-da8f-4ba7-b080-b581557a5487",
+  "lots": ["3715003","3715025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "party walls",
+      "value": "straight between the two street fronts",
+      "why": "the neighbours stand against them, so no points show them"
+    },
+    {
+      "what": "plant as solid boxes",
+      "value": "7 boxes",
+      "why": "machines and ducts stand too close together to draw apart"
+    },
+    {
+      "what": "dark square in the south plant",
+      "value": "closed",
+      "why": "a few low points and a dark square in the aerial do not settle how deep it is"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53069.963,28780.571],"angle":-44.9},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-7.2,-21.4],[7.1,-21.4],[7.1,20.9],[-7.2,20.9]]},{"z":20.7}]},
+      {"name":"raised front","levels":[{"z":20,"outline":[[-7.2,11],[7.1,11],[7.1,20.9],[-7.2,20.9]]},{"z":25.1}]},
+      {"name":"west units north","box":[-4,1.1,20,-1.1,7.7,22.9]},
+      {"name":"west units south","box":[-3.8,-17,20,-0.9,-10,22.9]},
+      {"name":"east plant","box":[1,-3,20,6.6,10,23.2]},
+      {"name":"ducts","box":[3,-1,20,5,9.8,24.6]},
+      {"name":"plant room","box":[2.7,-11.2,20,6.8,-2,25.2]},
+      {"name":"south plant","box":[0.1,-17,20,6.8,-11.2,23.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0833936df44e9e653a57fab4499d8d67e1d778f04d35ebdb358d80b85166b983",
+      "today": "cd194d84883a1914e4d305847a6baf5ee26d04556cddf633e85fee84ea924c92",
+      "points": "88f9bd5325162d2ed314a9d67a9aa3cb97860987079ecce5c3c8bcac93bd800e"
+    },
+    "points": 103479,
+    "today": {
+      "wallM": 0.351,
+      "roofM": 0.929,
+      "triangles": 352
+    },
+    "model": {
+      "wallM": 0.29,
+      "roofM": 0.556,
+      "triangles": 118
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

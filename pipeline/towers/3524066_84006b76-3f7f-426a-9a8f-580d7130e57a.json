@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "84006b76-3f7f-426a-9a8f-580d7130e57a",
+  "lots": ["3524066"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "The points on its top spread about 0.5 m; its inner face is barely seen."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51448.356,26252.066],"angle":44.9},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-62.1,-50.2,62.5,49.6]},{"z":11.92}]},
+      {"name":"roof camber","levels":[{"z":11,"rect":[-58,-46,58,46]},{"z":11.92},{"z":12.05,"rect":[-52,-40,52,40]},{"z":12.18,"rect":[-45,-33,45,33]},{"z":12.37,"rect":[-35,-24,35,24]},{"z":12.55,"rect":[-26,-16,26,16]},{"z":12.71,"rect":[-20,-8,20,8]},{"z":12.89,"rect":[-8,-1,8,1]}]},
+      {"name":"parapet","levels":[{"z":11,"rect":[-62.1,-50.2,62.5,49.6],"holes":[[[-61.6,-49.7],[-61.6,49.1],[62,49.1],[62,-49.7]]]},{"z":13.3}]},
+      {"name":"west raised parapet, south corner","box":[-62.1,-50.2,11,-61.6,-44,13.72]},
+      {"name":"west raised parapet, north end","box":[-62.1,30,11,-61.6,49.6,13.72]},
+      {"name":"west arched parapet","levels":[{"z":13,"rect":[-62.1,33.5,-61.6,46.1]},{"z":13.72,"rect":[-62.1,33.5,-61.6,46.1]},{"z":14.05,"rect":[-62.1,34.9,-61.6,44.7]},{"z":14.35,"rect":[-62.1,36.9,-61.6,42.7]},{"z":14.55,"rect":[-62.1,39,-61.6,40.6]}]},
+      {"name":"east raised parapet, south corner","box":[62,-50.2,11,62.5,-44,13.72]},
+      {"name":"east raised parapet, north end","box":[62,30,11,62.5,49.6,13.72]},
+      {"name":"east arched parapet","levels":[{"z":13,"rect":[62,33.5,62.5,46.1]},{"z":13.72,"rect":[62,33.5,62.5,46.1]},{"z":14.05,"rect":[62,34.9,62.5,44.7]},{"z":14.35,"rect":[62,36.9,62.5,42.7]},{"z":14.55,"rect":[62,39,62.5,40.6]}]},
+      {"name":"south raised parapet, west corner","box":[-62.1,-50.2,11,-55.9,-49.7,13.72]},
+      {"name":"south raised parapet, east corner","box":[56.3,-50.2,11,62.5,-49.7,13.72]},
+      {"name":"north raised parapet, west corner","box":[-62.1,49.1,11,-55.9,49.6,13.72]},
+      {"name":"north raised parapet, east corner","box":[56.3,49.1,11,62.5,49.6,13.72]},
+      {"name":"roof unit 1","box":[-51.4,-9.9,11.5,-48,-7.3,14]},
+      {"name":"roof unit 2","box":[-51.3,18.8,11.5,-47.8,21.3,14]},
+      {"name":"roof unit 3","box":[-12.9,-38.3,11.5,-9.5,-35.7,14]},
+      {"name":"roof unit 4","box":[-12.8,38.1,11.5,-9.3,40.6,14]},
+      {"name":"roof unit 5","box":[15.2,38.1,11.5,18.7,40.6,14]},
+      {"name":"roof unit 6","box":[20.8,4.9,11.5,24.4,7.4,14.45]},
+      {"name":"roof unit 7","box":[25.3,-38.3,11.5,28.7,-35.8,14]},
+      {"name":"roof unit 8","box":[44.7,-20.3,11.5,48.2,-17.7,14]},
+      {"name":"roof unit 9","box":[47,21.8,11.5,50.5,24.4,14]},
+      {"name":"roof unit 10","box":[48.2,-0.6,11.5,51.7,1.9,14]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "677520e997f5de423d00c0892b6f5374d44e33d094647b3bd85467b595fc1b27",
+      "today": "b9063413be8a0ddcb5d9e2f821518d5d43d072f54200d3b3df8de410ac20c333",
+      "points": "94ca1c2e7dca42c5e840bcbe2515ae516ac9baf5add699d170e25221d33ad822"
+    },
+    "points": 884784,
+    "today": {
+      "wallM": 0.218,
+      "roofM": 0.299,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.168,
+      "roofM": 0.091,
+      "triangles": 382
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "235cd141-81e6-46a0-b845-251d5068a1a9",
+  "lots": ["0663054"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the canopies and the north eave",
+      "value": "0.3 to 0.35 m",
+      "why": "the points give their tops only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49989.625,28277.247],"angle":9.5},
+  "pastFootprintM": 3,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"outline":[[-17.8,-21.95],[-10.3,-21.95],[-10.3,-1.05],[-17.8,-1.05],[-17.8,-12.8],[-18.5,-12.8],[-18.5,-18.7],[-17.8,-18.7]]},{"z":9}]},
+      {"name":"west wing parapet south","box":[-17.8,-21.95,8.5,-11.35,-21.45,10.04]},
+      {"name":"west wing parapet north","box":[-17.8,-1.55,8.5,-10.2,-1.05,10.04]},
+      {"name":"west wing parapet west","box":[-17.8,-12.8,8.5,-17.3,-1.05,10.04]},
+      {"name":"west wing parapet south-west","box":[-17.8,-21.95,8.5,-17.3,-18.7,10.04]},
+      {"name":"west bay parapet","box":[-18.5,-18.7,8.5,-18,-12.8,10.04]},
+      {"name":"spine","box":[-10.2,-21.95,0,-7.55,5.7,11.65]},
+      {"name":"spine south end","box":[-11.35,-21.95,0,-7.55,-15,11.75]},
+      {"name":"stair house","box":[-13.85,-13.35,0,-9.75,-8,13.05]},
+      {"name":"stair wing","box":[-8,-15,0,-2.9,-12.6,12.22]},
+      {"name":"low link","box":[-8,-13,0,-2.9,-7.9,5.18]},
+      {"name":"link along the terrace","box":[-10.2,2.6,0,13,5.6,11.65]},
+      {"name":"north wing","box":[-7.65,5.15,0,13,13.35,12.03]},
+      {"name":"north eave","box":[-7.65,13,11.8,14.6,13.85,12.15]},
+      {"name":"north-west parapet","levels":[{"z":11.5,"outline":[[-7.65,5.15],[-0.3,5.15],[-0.3,12.9],[-7.65,12.9]],"holes":[[[-7.15,12.4],[-0.8,12.4],[-0.8,5.65],[-7.15,5.65]]]},{"z":12.77}]},
+      {"name":"corner block","box":[12,1.9,0,23.55,12.85,12.9]},
+      {"name":"corner parapet","levels":[{"z":12.5,"outline":[[11.95,1.9],[23.75,1.9],[23.75,12.85],[11.95,12.85]],"holes":[[[12.75,12.05],[22.95,12.05],[22.95,2.7],[12.75,2.7]]]},{"z":13.49}]},
+      {"name":"south bay","box":[15.95,-1.05,0,23.2,2.5,12.15]},
+      {"name":"east bay","box":[23,2.7,3.85,24.5,5.1,11.23]},
+      {"name":"east canopy","box":[23,-1.4,3.85,24.6,12.3,4.2]},
+      {"name":"terrace canopy","box":[12.7,-1.2,3.3,16.5,2.5,3.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "265b2346cb7e2de1dc9013a6028ec249102cb1e46216c75e6e5d92ceb0432ac2",
+      "today": "bda9fc786ae2b4fde492b404f2a2c157b748d33ffb7e820fe3cdd619db0dd5be",
+      "points": "7ff36170d1e7f55fa37bb384b710699358e3edb29add6ebcf66b53723536646a"
+    },
+    "points": 71765,
+    "today": {
+      "wallM": 0.258,
+      "roofM": 0.209,
+      "triangles": 504
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.109,
+      "triangles": 386
+    },
+    "pastFootprintM": 3,
+    "pastSupportM": 0.133,
+    "pastSilentShare": 0.14
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c617a33a-e5d8-4edc-8170-e5a9e7264c5c",
+  "lots": ["4700071"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall of the north wing",
+      "value": "1.4 m behind the eave",
+      "why": "set back as far as the north wall is; the wall itself is not in the points"
+    },
+    {
+      "what": "roof slab thickness",
+      "value": "0.5 m",
+      "why": "only the top is in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54097.4,22286.507],"angle":-35.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"north wing walls","levels":[{"z":0,"rect":[-47.9,26,1.7,38.6]},{"z":9.5}]},
+      {"name":"north wing roof","levels":[{"z":9.4,"rect":[-49.3,24.7,3,40]},{"z":9.9}]},
+      {"name":"north wing roof monitor","levels":[{"z":9.9,"outline":[[-45.3,28.4],[-2,28.4],[-2,40],[-45.3,40]]},{"z":11.8,"outline":[[-45.3,28.4],[-2,28.4],[-2,28.5],[-45.3,28.5]]}]},
+      {"name":"stair link","levels":[{"z":0,"rect":[1.7,25.6,11.6,28.5]},{"z":10.2}]},
+      {"name":"stair landing","levels":[{"z":0,"rect":[8.7,28.3,13.4,33.1]},{"z":10.2}]},
+      {"name":"shaft","levels":[{"z":10,"rect":[10.9,28.6,13.4,33.1]},{"z":11.7}]},
+      {"name":"long wing walls west","levels":[{"z":0,"rect":[-3.8,-38.9,8.1,25.6]},{"z":5.45}]},
+      {"name":"long wing west roof slope","levels":[{"z":5.45,"outline":[[-1.2,-38.9],[8,-38.9],[8,25.6],[-1.2,25.6]]},{"z":7,"outline":[[7.9,-38.9],[8,-38.9],[8,25.6],[7.9,25.6]]}]},
+      {"name":"long wing walls east","levels":[{"z":0,"rect":[1.8,-37,18.3,37.8]},{"z":4.8}]},
+      {"name":"long wing east roof","levels":[{"z":4.6,"outline":[[7.8,-38.9],[10.5,-38.9],[10.5,-28],[19.6,-28],[19.6,39.2],[1.7,39.2],[1.7,25.4],[7.8,25.4]]},{"z":5.1}]},
+      {"name":"east roof slope","levels":[{"z":5.1,"outline":[[12,-28],[19.6,-28],[19.6,39.2],[12,31.6]]},{"z":5.95,"outline":[[19.5,-28],[19.6,-28],[19.6,39.2],[19.5,39.1]]}]},
+      {"name":"north-east roof slope","levels":[{"z":5.1,"outline":[[1.7,31.6],[12,31.6],[19.6,39.2],[1.7,39.2]]},{"z":5.95,"outline":[[1.7,39.1],[19.5,39.1],[19.6,39.2],[1.7,39.2]]}]},
+      {"name":"south block","levels":[{"z":0,"rect":[-10.7,-52.2,10.5,-37.3]},{"z":5.4}]},
+      {"name":"south-east hall","levels":[{"z":0,"rect":[10.4,-53.1,23.3,-28]},{"z":6}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d11dd1ed605eded226891f4bbdd902bff822fe6f81826a8e99a2aef9874ccee3",
+      "today": "b1d318c5685d7af9b89d24eae192fd4f7f9e4c4a6a2595ea54104ef30b44fe87",
+      "points": "d96b02e0865151138eec1b31892809015f5dc82349ae563ba140a5cfa01bead3"
+    },
+    "points": 260604,
+    "today": {
+      "wallM": 0.596,
+      "roofM": 0.439,
+      "triangles": 284
+    },
+    "model": {
+      "wallM": 0.394,
+      "roofM": 0.071,
+      "triangles": 246
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

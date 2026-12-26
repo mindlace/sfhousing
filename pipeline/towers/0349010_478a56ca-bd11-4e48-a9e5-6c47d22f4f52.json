@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "478a56ca-bd11-4e48-a9e5-6c47d22f4f52",
+  "lots": ["0349010","0349010A","0349011"],
+  "name": {"text":"DeMarillac Academy","source":"OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/way/35536668"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/way/35536668"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51226.186,27518.782],"angle":9.1},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-5.4,-18.4],[4.2,-18.4],[4.5,2.1],[7.15,4.2],[7.15,15.7],[-5.4,15.7]]},{"z":17.2}]},
+      {"name":"roof","levels":[{"z":17.1,"outline":[[-5.6,-18.8],[4.3,-18.8],[4.6,1.9],[7.6,4],[7.6,16.2],[-5.6,16.2]]},{"z":17.42},{"z":17.85,"outline":[[-0.3,-15.8],[0.3,-15.8],[0.4,1.9],[1.6,4],[1.6,15.6],[-0.3,15.6]]}]},
+      {"name":"front gable","levels":[{"z":17.3,"rect":[-1.8,12.5,4.2,15.7]},{"z":17.6},{"z":18.6,"rect":[1.1,15.5,1.3,15.7]}]},
+      {"name":"skylight north","levels":[{"z":17.4,"rect":[-0.6,9,2.2,11.6]},{"z":17.8},{"z":18.8,"rect":[0.65,10.15,0.9500000000000001,10.450000000000001]}]},
+      {"name":"skylight middle","levels":[{"z":17.4,"rect":[-4.4,1.2,-1.8,3.9]},{"z":17.8},{"z":18.7,"rect":[-3.25,2.4,-2.95,2.6999999999999997]}]},
+      {"name":"skylight south","levels":[{"z":17.4,"rect":[-1.9,-12,0.8,-9.3]},{"z":17.8},{"z":18.7,"rect":[-0.7,-10.8,-0.3999999999999999,-10.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "31367775adb57247843b47bae090b9f0a5145dbb57baebc86d58bf6e345e341c",
+      "today": "c18b91a97201dd1ab9d52b50d9a984d828a44bf6badfb38207a4dcd131cbc48d",
+      "points": "273c0c63b6a156f60492215d0beaa0362b8734e6fcc9878797f0c4853364f2fc"
+    },
+    "points": 33663,
+    "today": {
+      "wallM": 0.26,
+      "roofM": 0.184,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 0.187,
+      "roofM": 0.149,
+      "triangles": 156
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

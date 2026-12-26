@@ -1,0 +1,80 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9dcbd85f-27b4-44d3-864f-469c52f7912f",
+  "lots": ["3539001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "recess under the tower",
+      "value": "2.5 m",
+      "why": "the points show the end columns and an open strip under the lowest floor, not the wall behind"
+    },
+    {
+      "what": "column depth",
+      "value": "1.2 m",
+      "why": "only the outer faces of the end columns are in the points"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.4 m",
+      "why": "the points show the top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49359.423,26072.783],"angle":4.4},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"podium","levels":[{"z":0,"outline":[[-38.9,-20.4],[1.2,-20.4],[1.2,-43.9],[25.1,-43.9],[25.1,-20.4],[33.8,-20.4],[33.8,32.2],[-38.9,32.2]]},{"z":6.9}]},
+      {"name":"podium parapet","levels":[{"z":6.5,"outline":[[-38.9,-20.4],[1.2,-20.4],[1.2,-43.9],[25.1,-43.9],[25.1,-20.4],[33.8,-20.4],[33.8,32.2],[-38.9,32.2]],"holes":[[[-38.3,-19.8],[1.8,-19.8],[1.8,-43.3],[24.5,-43.3],[24.5,-19.8],[33.2,-19.8],[33.2,31.6],[-38.3,31.6]]]},{"z":8}]},
+      {"name":"recessed floor","box":[-34.3,-10,6.5,23.5,12.6,11.9]},
+      {"name":"column","box":[-36.4,-12,6.5,-35.2,-11,11.9]},
+      {"name":"column","box":[-36.4,-2.8,6.5,-35.2,-1.7999999999999998,11.9]},
+      {"name":"column","box":[-36.4,4.5,6.5,-35.2,5.5,11.9]},
+      {"name":"column","box":[-36.4,13.7,6.5,-35.2,14.7,11.9]},
+      {"name":"column","box":[24.4,-12,6.5,25.6,-11,11.9]},
+      {"name":"column","box":[24.4,-2.8,6.5,25.6,-1.7999999999999998,11.9]},
+      {"name":"column","box":[24.4,4.5,6.5,25.6,5.5,11.9]},
+      {"name":"column","box":[24.4,13.7,6.5,25.6,14.7,11.9]},
+      {"name":"tower","levels":[{"z":11.7,"rect":[-36.8,-12.5,26,15.1]},{"z":26.5},{"z":26.5,"rect":[-36.2,-11.9,25.5,14.6]},{"z":27.3}]},
+      {"name":"brace","levels":[{"z":8.6,"rect":[31.6,-11.85,34,-11.15]},{"z":11.9,"rect":[25.5,-11.85,26,-11.15]}]},
+      {"name":"brace pier","box":[33.3,-12,0,34.5,-11,9.7]},
+      {"name":"brace","levels":[{"z":8.6,"rect":[31.6,13.85,34,14.549999999999999]},{"z":11.9,"rect":[25.5,13.85,26,14.549999999999999]}]},
+      {"name":"brace pier","box":[33.3,13.7,0,34.5,14.7,9.7]},
+      {"name":"penthouse","box":[-19.9,-3,27,11.7,5.6,32.8]},
+      {"name":"west plant","box":[-30.3,-10.3,27,-20.8,-2,31.2]},
+      {"name":"stair","box":[-25.6,-2.3,27,-19.6,5.4,30.8]},
+      {"name":"ducts east","box":[11.4,-2,27,19,3.5,30.3]},
+      {"name":"ducts north","box":[8.7,5.3,27,14.8,8,30.3]},
+      {"name":"ducts south","box":[5.5,-7.3,27,20,-4.2,29.6]},
+      {"name":"coolers","box":[-6.2,-7.2,27,3.3,-4.3,29.6]},
+      {"name":"south pavilion","box":[4.7,-46.6,0,22.5,-25,11.8]},
+      {"name":"skylight","box":[11.4,-38.3,11.5,15.8,-32.7,13.7]},
+      {"name":"entrance canopy","box":[-16.6,-25.8,4.9,-5.8,-20,5.3]},
+      {"name":"west canopy","box":[-4.1,-40.9,4.9,1.6,-30.4,5.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4c4a13a61bdd5f05a5da1f099b7dfb5e4dc2edcb94ec030e5d9be83220707acf",
+      "today": "1ddc00242435a40b45704dcb9b9fedbdf7a0ff3c92779e90c7e61f7aae943e44",
+      "points": "46aeb5a37c794d0b9ddc70007299c3e9edf124d72c42daf6652c44a74758b4e9"
+    },
+    "points": 381484,
+    "today": {
+      "wallM": 0.803,
+      "roofM": 0.542,
+      "triangles": 2172
+    },
+    "model": {
+      "wallM": 0.685,
+      "roofM": 0.345,
+      "triangles": 580
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.314,
+    "pastSilentShare": 0.11
+  }
+}

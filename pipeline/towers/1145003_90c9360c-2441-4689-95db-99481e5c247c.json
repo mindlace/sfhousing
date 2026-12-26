@@ -1,0 +1,89 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "90c9360c-2441-4689-95db-99481e5c247c",
+  "lots": ["1145003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid under the solar racks",
+      "value": "solid wedge from the roof",
+      "why": "the racks are open beneath; the points show only the tilted panels"
+    },
+    {
+      "what": "thickness of the eaves and ledges",
+      "value": "0.3 to 0.4 m",
+      "why": "the points show their tops, not their undersides"
+    },
+    {
+      "what": "depth of the crossing's roof edge",
+      "value": "2.4 m, down to the ledges of the wings",
+      "why": "the points show the roof past the wall, not where the edge ends below"
+    },
+    {
+      "what": "outside stair",
+      "value": "solid block, 6.5 m high",
+      "why": "the points show open flights; their sides are not drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48009.018,26876.88],"angle":9.1},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"outline":[[-32.4,-38.2],[-28.2,-38.2],[-28.2,-40.9],[-20,-40.9],[-20,-29.2],[-20.6,-29.2],[-20.6,15.6],[-20,15.6],[-20,23.2],[-32.4,23.2]]},{"z":13.9}]},
+      {"name":"west wing eaves","levels":[{"z":13.5,"outline":[[-33.7,-38.8],[-28.2,-38.8],[-28.2,-41.1],[-20,-41.1],[-20,-29.2],[-19.3,-29.2],[-19.3,15.6],[-20,15.6],[-20,24.1],[-33.7,24.1]]},{"z":13.9}]},
+      {"name":"south block","box":[-20,-46.2,0,15.5,-29.2,12.8]},
+      {"name":"south plant screen 1","box":[-8,-41,12.8,10.2,-40.5,14.6]},
+      {"name":"south plant screen 2","box":[-8,-33.5,12.8,10.2,-33,14.6]},
+      {"name":"south plant screen 3","box":[-8,-41,12.8,-7.5,-33,14.6]},
+      {"name":"south plant screen 4","box":[5.5,-41,12.8,10.2,-33,14.6]},
+      {"name":"south stair head","box":[-19.6,-38.3,12.8,-16.3,-32.2,15.5]},
+      {"name":"outside stair","box":[8.2,-29.2,0,15.2,-26.6,6.5]},
+      {"name":"hall between the wings","box":[-20.6,-6.9,0,22.2,15.6,8.8]},
+      {"name":"north wing","box":[-20.1,15.9,0,10.4,27.9,21.8]},
+      {"name":"north wing ledge","box":[-21.2,14.9,19.6,10.4,29.2,19.9]},
+      {"name":"north wing end","box":[-23.6,16,0,-20.1,23.8,22.8]},
+      {"name":"crossing","box":[10.4,15.3,0,22.2,31.5,22]},
+      {"name":"crossing roof edge","box":[9.4,14.8,19.6,22.2,32.5,22]},
+      {"name":"penthouse","box":[18.1,15.4,21.8,27.3,23.9,26.8]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[22.2,-7.4],[26.6,-7.4],[26.6,-10.7],[33.8,-10.7],[33.8,57.9],[26.6,57.9],[26.6,54.5],[22.2,54.5]]},{"z":21.8}]},
+      {"name":"east wing ledge","box":[20.7,-7.9,19.6,35.2,55.5,19.9]},
+      {"name":"south stair head","box":[30.2,-9.5,21.8,33.8,-6.8,22.8]},
+      {"name":"south parapet west","box":[26.6,-10.7,21.8,26.9,-7.4,22.8]},
+      {"name":"south parapet east","box":[33.5,-10.7,21.8,33.8,-7.4,22.8]},
+      {"name":"south parapet end","box":[26.6,-10.7,21.8,33.8,-10.399999999999999,22.8]},
+      {"name":"north stair head","box":[30.2,54,21.8,33.8,56.7,22.8]},
+      {"name":"north parapet west","box":[26.6,54.5,21.8,26.9,57.9,22.8]},
+      {"name":"north parapet east","box":[33.5,54.5,21.8,33.8,57.9,22.8]},
+      {"name":"north parapet end","box":[26.6,57.6,21.8,33.8,57.9,22.8]},
+      {"name":"solar rack 1","levels":[{"z":21.8,"rect":[22.8,-3.9,32.6,0.5]},{"z":25.3,"rect":[22.8,0.4,32.6,0.5]}]},
+      {"name":"solar rack 2","levels":[{"z":21.8,"rect":[22.8,8.1,32.6,12.4]},{"z":25.3,"rect":[22.8,12.3,32.6,12.4]}]},
+      {"name":"solar rack 3","levels":[{"z":21.8,"rect":[22.8,34.8,32.6,39.2]},{"z":25.3,"rect":[22.8,39.1,32.6,39.2]}]},
+      {"name":"solar rack 4","levels":[{"z":21.8,"rect":[22.8,46.2,32.6,50.6]},{"z":25.3,"rect":[22.8,50.5,32.6,50.6]}]},
+      {"name":"solar rack north wing","levels":[{"z":21.8,"rect":[-19.3,23,9.2,27.2]},{"z":25.3,"rect":[-19.3,27.099999999999998,9.2,27.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6a5527174a3d93bfd88611e4d68a6b2027b8e3819ef241ea5b63d57a57d31120",
+      "today": "af637076f512a7805af3e0470963485bc31f7382caaf871de5fcffe15a68d2e1",
+      "points": "abed0272538b790acc783d3192bfde2d3422f9859e07dfcace3ef7ffbfe7b870"
+    },
+    "points": 537522,
+    "today": {
+      "wallM": 1.514,
+      "roofM": 1.44,
+      "triangles": 2514
+    },
+    "model": {
+      "wallM": 0.375,
+      "roofM": 0.232,
+      "triangles": 554
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

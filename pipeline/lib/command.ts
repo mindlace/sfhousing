@@ -26,8 +26,52 @@ export function parseArgs(argv: string[]): ParsedArgs {
 
 export interface Command {
   help: string;
+  /** Waits for a turn in chreode's queue before it runs. */
+  heavy?: boolean | ((args: ParsedArgs) => boolean);
+  /**
+   * Looks at the line before any turn: for one that `run` cannot take, says why and gives the exit
+   * code, else null.
+   */
+  refuse?: (args: ParsedArgs) => number | null;
   run: (args: ParsedArgs) => Promise<number>;
 }
+
+/**
+ * The commands that load the machine, so that many agents at once would overload it. Every command
+ * is here or in `LIGHT` (pipeline/test/cli.test.ts).
+ */
+export const HEAVY: Readonly<Record<string, NonNullable<Command['heavy']>>> = {
+  boxes: true,
+  solids: true,
+  roofs: true,
+  decks: true,
+  ground: true,
+  build: true,
+  all: true,
+  check: true,
+  checks: true,
+  fixture: true,
+  towers: ({ positional: [command] }) => command !== undefined && command !== 'list',
+  // The two sources it computes, in parallel; the rest of a fetch waits for the network. Only the
+  // LiDAR has a dry run.
+  fetch: ({ flags }) =>
+    typeof flags.only === 'string' &&
+    flags.only
+      .split(',')
+      .some((id) => id === 'sf-irg-2023' || (id === 'usgs-lidar-sf' && flags['dry-run'] !== true))
+};
+
+/** The rest, which mostly wait for the network or read a file. */
+export const LIGHT: readonly string[] = [
+  'version',
+  'doctor',
+  'refiles',
+  'roofer-install',
+  'cache',
+  'upload',
+  'verify',
+  'quality-doc'
+];
 
 const HELP = /^(-h|--help(=.*)?)$/;
 
@@ -47,6 +91,8 @@ export async function dispatch(
   a: {
     /** Runs before a command that runs. */
     before: (name: string) => void;
+    /** Blocks until a heavy command may run. */
+    turn: (label: string) => void;
     out: (text: string) => void;
     err: (text: string) => void;
   }
@@ -65,5 +111,10 @@ export async function dispatch(
     return 0;
   }
   a.before(name);
-  return commands[name].run(parseArgs(argv));
+  const args = parseArgs(argv);
+  const { heavy, refuse, run } = commands[name];
+  const code = refuse?.(args) ?? null;
+  if (code !== null) return code;
+  if (typeof heavy === 'function' ? heavy(args) : heavy) a.turn(`pipeline:${name}`);
+  return run(args);
 }

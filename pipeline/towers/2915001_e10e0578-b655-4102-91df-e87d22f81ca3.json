@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e10e0578-b655-4102-91df-e87d22f81ca3",
+  "lots": ["2915001"],
+  "name": {"text":"Saint Brendan's School","source":"OpenStreetMap way 528000360, the school grounds the building stands in"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap (ODbL): the building's name"
+  ],
+  "guesses": [
+    {
+      "what": "parapet band depth",
+      "value": "1.5 m",
+      "why": "the points show the band starting near 9.7 m but not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47462.785,23212.569],"angle":-23.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"body","box":[-5.35,-23.7,0,5.3,24.35,10.2]},
+      {"name":"parapet","levels":[{"z":9.7,"outline":[[-5.5,-23.8],[5.5,-23.8],[5.5,24.4],[-5.5,24.4]],"holes":[[[-4.95,-23.3],[4.95,-23.3],[4.95,23.95],[-4.95,23.95]]]},{"z":11.25}]},
+      {"name":"roof chimney","box":[-2.4,-0.5,10,-0.9,0.7,12.65]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d4cbc8f34d0a5054017f7b7a0b4b0c8dafde851747aada701c068728202dd23f",
+      "today": "458f1010dfe2339af4093baed32aff890ca349e2ac2f8ccf04a3dfbb352809d7",
+      "points": "95bb346d5862fe3909611c7f08257d1de7a3f15ac49be1c05986a89f08415c4c"
+    },
+    "points": 52407,
+    "today": {
+      "wallM": 0.189,
+      "roofM": 0.215,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.121,
+      "roofM": 0.072,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "26866ec3-5c14-4a74-82df-2f97fc2cf939",
+  "lots": ["5524056","5524077","5524078","5524080"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "only the tops give points"
+    },
+    {
+      "what": "outside stairs",
+      "value": "solid below",
+      "why": "no points reach under them"
+    },
+    {
+      "what": "stair on the west wall",
+      "value": "a stair in two flights",
+      "why": "read from the slopes in the points; the aerial shows only its landings"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51286.49,23517.461],"angle":4.6},
+  "pastFootprintM": 1.2,
+  "accepted": "owner, 2026-12-25",
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-16.5,-13.5],[15.1,-13.5],[15.1,-9.5],[12.7,-9.5],[12.7,-0.3],[15.1,-0.3],[15.1,15.6],[3.3,15.6],[3.3,7.7],[-16.5,7.7]]},{"z":8.3}]},
+      {"name":"parapet","levels":[{"z":8,"outline":[[-16.5,-13.5],[15.1,-13.5],[15.1,-9.5],[12.7,-9.5],[12.7,-0.3],[15.1,-0.3],[15.1,15.6],[3.3,15.6],[3.3,7.7],[-16.5,7.7]],"holes":[[[-16.1,-13.1],[14.7,-13.1],[14.7,-9.9],[12.3,-9.9],[12.3,0.1],[14.7,0.1],[14.7,15.2],[3.7,15.2],[3.7,7.3],[-16.1,7.3]]]},{"z":8.95}]},
+      {"name":"rear canopy","box":[-12.4,15.4,2.8,-7.3,18,3.1]},
+      {"name":"side canopy","box":[-12.4,10.5,2.8,-11.2,18,3.1]},
+      {"name":"low wing","box":[-10,7.5,0,3.5,15.6,4.8]},
+      {"name":"north stair top","box":[-11.4,13.2,0,-9.8,15.6,4.8]},
+      {"name":"north stair upper flight","levels":[{"z":0,"rect":[-11.4,10.7,-9.8,13.3]},{"z":2.5},{"z":4.8,"rect":[-11.4,13.200000000000001,-9.8,13.3]}]},
+      {"name":"north stair landing","box":[-11.4,9.7,0,-9.8,10.8,2.5]},
+      {"name":"north stair lower flight","levels":[{"z":0,"rect":[-11.4,7.5,-9.8,9.8]},{"z":0.2},{"z":2.5,"rect":[-11.4,9.700000000000001,-9.8,9.8]}]},
+      {"name":"west stair top","box":[-17.7,-4.9,0,-16.3,-1.9,4.7]},
+      {"name":"west stair upper flight","levels":[{"z":0,"rect":[-17.7,-2,-16.3,0.5]},{"z":2.4},{"z":4.7,"rect":[-17.7,-2,-16.3,-1.9]}]},
+      {"name":"west stair landing","box":[-17.7,0.4,0,-16.3,2.8,2.4]},
+      {"name":"west stair lower flight","levels":[{"z":0,"rect":[-17.7,2.7,-16.3,5]},{"z":0.2},{"z":2.4,"rect":[-17.7,2.7,-16.3,2.8000000000000003]}]},
+      {"name":"entrance canopy","levels":[{"z":3.1,"rect":[12.5,-9.8,15.8,-8]},{"z":3.75},{"z":4.1,"rect":[12.5,-8.1,15.8,-8]}]},
+      {"name":"entrance canopy","levels":[{"z":3.1,"rect":[12.5,-8,15.8,-4.6]},{"z":3.4},{"z":4.1,"rect":[12.5,-8,15.8,-7.9]}]},
+      {"name":"entrance canopy","levels":[{"z":3.1,"rect":[12.5,-4.6,15.8,-1.6]},{"z":3.4},{"z":4.1,"rect":[12.5,-1.7000000000000002,15.8,-1.6]}]},
+      {"name":"entrance canopy","levels":[{"z":3.1,"rect":[12.5,-1.6,15.8,0]},{"z":3.75},{"z":4.1,"rect":[12.5,-1.6,15.8,-1.5]}]},
+      {"name":"skylights","box":[-15,-1.9,8,-8.9,-0.3,8.7]},
+      {"name":"skylights","box":[-6.6,-1.9,8,-0.4,-0.3,8.7]},
+      {"name":"skylights","box":[-15,-6.6,8,-8.9,-5,8.7]},
+      {"name":"skylights","box":[-6.6,-6.6,8,-0.4,-5,8.7]},
+      {"name":"skylights","box":[2.5,-6.6,8,7.5,-5,8.7]},
+      {"name":"skylights","box":[5.8,2,8,7.4,8.1,8.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "10f228af3600e57fa34a22d7845fbc814ca1d90153f5c020c345d7433f5d9635",
+      "today": "af12dd7e1ea8c0f0e5e739d5ae1f5515322fb2519c1ea002a482ad222a209daa",
+      "points": "fb123cf9ef55567e775ef767fc40cceddad58c7c394d1b8ca19f013f58d98bcf"
+    },
+    "points": 74243,
+    "today": {
+      "wallM": 0.475,
+      "roofM": 0.187,
+      "triangles": 288
+    },
+    "model": {
+      "wallM": 0.546,
+      "roofM": 0.182,
+      "triangles": 310
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.181,
+    "pastSilentShare": 0
+  }
+}

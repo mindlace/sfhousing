@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fb5104fd-4137-4cee-b983-f8704626d27e",
+  "lots": ["0240001","0240002","0240014"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "y -11.65 m",
+      "why": "The points past the mapped footprint show a wall there; the footprint is drawn about 1.4 m north of it."
+    },
+    {
+      "what": "low roof's west and south edges",
+      "value": "x -22.2 m, y -11.65 m",
+      "why": "The points used stop 1 m past the footprint with the low roof still going on; the next building's wall stands at x -22.3."
+    },
+    {
+      "what": "roof plant as boxes",
+      "value": "two solid boxes",
+      "why": "The points show frames and ducts on legs, drawn closed."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52119.936,28818.716],"angle":9.1},
+  "pastFootprintM": 4.6,
+  "shape": {
+    "solids": [
+      {"name":"shaft","box":[-16.8,-11.65,0,19.5,9.5,40.5]},
+      {"name":"stair tower","box":[-20.5,6.9,0,-16.5,9.5,43.3]},
+      {"name":"low roof behind","box":[-22.2,-11.65,0,-16.8,9.5,6.2]},
+      {"name":"penthouse","box":[7,-11.65,40,16,-6.2,47.2]},
+      {"name":"parapet west","box":[-16.8,-11.65,40,-16.5,6.9,41.5]},
+      {"name":"parapet north","box":[-16.5,9.2,40,19.2,9.5,41.5]},
+      {"name":"parapet east","box":[19.2,-11.65,40,19.5,9.5,42.2]},
+      {"name":"plant, middle","box":[-7.3,-6.6,40,-4.7,1.2,42.8]},
+      {"name":"plant, north west","box":[-14.2,4,40,-9.5,6.7,42.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2c78d684ee49790f5a2a9b6d747960c31f5523cd84d7c91b59aecd44a761907b",
+      "today": "8d8188392dcc654ccd80b425696dd6c1fac0cc485523d3311d60aa49122aa55b",
+      "points": "7c7cad499be7f0103903fb953ca865ae5ec9d872ea6c33a7c587a94f55e69dfd"
+    },
+    "points": 146089,
+    "today": {
+      "wallM": 0.538,
+      "roofM": 0.461,
+      "triangles": 314
+    },
+    "model": {
+      "wallM": 0.15,
+      "roofM": 0.333,
+      "triangles": 110
+    },
+    "pastFootprintM": 4.6,
+    "pastSupportM": 0.171,
+    "pastSilentShare": 0.39
+  }
+}

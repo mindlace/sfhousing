@@ -1,0 +1,107 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "12120462-ef4b-4e8d-ad75-5c25fde7417c",
+  "lots": ["2336028"],
+  "name": {"text":"Herbert Hoover Middle School","source":"https://www.openstreetmap.org/way/358399266"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "covered way and links drawn solid",
+      "value": "full height",
+      "why": "open passages under the roof are not settled by the points"
+    },
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.3 m",
+      "why": "only its top is in the points"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "too thin to measure"
+    },
+    {
+      "what": "rooftop units drawn as one box a group",
+      "value": "3 groups",
+      "why": "each is three small units side by side"
+    },
+    {
+      "what": "gym stair flights and landings drawn solid to the ground",
+      "value": "solid",
+      "why": "the space under the upper landing is not settled by the points"
+    },
+    {
+      "what": "gym stair steps drawn as slopes",
+      "value": "1.95 m rise in 3.8 m",
+      "why": "single steps are too small to draw"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46307.353,23494.726],"angle":-4.9},
+  "pastFootprintM": 2.8,
+  "shape": {
+    "solids": [
+      {"name":"west classrooms","levels":[{"z":0,"outline":[[-84,-14.9],[-24,-14.9],[-24,-1.4],[-84,-1.4]]},{"z":9.4}]},
+      {"name":"west classrooms parapet","levels":[{"z":0,"outline":[[-84,-14.9],[-24,-14.9],[-24,-1.4],[-84,-1.4]],"holes":[[[-83.7,-14.6],[-24.3,-14.6],[-24.3,-1.7],[-83.7,-1.7]]]},{"z":10.13}]},
+      {"name":"west roof","levels":[{"z":9,"rect":[-83.8,-14.7,-24.2,-1.6]},{"z":9.4,"rect":[-83.8,-14.7,-24.2,-1.6]},{"z":9.7,"outline":[[-83.8,-8.2],[-24.2,-8.2],[-24.2,-8.1],[-83.8,-8.1]]}]},
+      {"name":"middle classrooms","levels":[{"z":0,"outline":[[-16,-14.9],[44.5,-14.9],[44.5,-1.4],[-16,-1.4]]},{"z":9.4}]},
+      {"name":"middle classrooms parapet","levels":[{"z":0,"outline":[[-16,-14.9],[44.5,-14.9],[44.5,-1.4],[-16,-1.4]],"holes":[[[-15.7,-14.6],[44.2,-14.6],[44.2,-1.7],[-15.7,-1.7]]]},{"z":10.13}]},
+      {"name":"middle roof","levels":[{"z":9,"rect":[-15.8,-14.7,44.3,-1.6]},{"z":9.4,"rect":[-15.8,-14.7,44.3,-1.6]},{"z":9.7,"outline":[[-15.8,-8.2],[44.3,-8.2],[44.3,-8.1],[-15.8,-8.1]]}]},
+      {"name":"east classrooms","levels":[{"z":0,"outline":[[52.3,-14.9],[110.7,-14.9],[110.7,-1.4],[52.3,-1.4]]},{"z":9.4}]},
+      {"name":"east classrooms parapet","levels":[{"z":0,"outline":[[52.3,-14.9],[110.7,-14.9],[110.7,-1.4],[52.3,-1.4]],"holes":[[[52.6,-14.6],[110.4,-14.6],[110.4,-1.7],[52.6,-1.7]]]},{"z":10.13}]},
+      {"name":"east roof","levels":[{"z":9,"rect":[52.5,-14.7,110.5,-1.6]},{"z":9.4,"rect":[52.5,-14.7,110.5,-1.6]},{"z":9.7,"outline":[[52.5,-8.2],[110.5,-8.2],[110.5,-8.1],[52.5,-8.1]]}]},
+      {"name":"west link","box":[-24.2,-11.2,0,-15.8,1,8.54]},
+      {"name":"west link entrance canopy","box":[-24.2,-13.1,7.2,-15.8,-11.2,7.5]},
+      {"name":"west link entrance","box":[-24.2,-12.8,0,-15.8,-11,7.3]},
+      {"name":"east link","box":[44.3,-11.2,0,52.5,1,8.54]},
+      {"name":"east link entrance canopy","box":[44.3,-13.1,7.2,52.5,-11.2,7.5]},
+      {"name":"east link entrance","box":[44.3,-12.8,0,52.5,-11,7.3]},
+      {"name":"covered way","box":[-22.9,0.8,0,-17.4,49.9,8.52]},
+      {"name":"gym south foyer","box":[-30,10.3,0,-17.4,14,8.52]},
+      {"name":"gym north foyer","box":[-30,44.8,0,-17.4,48.9,8.52]},
+      {"name":"gym","box":[-46.8,13.8,0,-22.1,45,13.55]},
+      {"name":"gym stair south flight","levels":[{"z":0,"rect":[-54.5,25.8,-46.6,27.6]},{"z":3.55},{"z":3.55,"rect":[-53,25.8,-46.6,27.6]},{"z":5.5,"rect":[-49.2,25.8,-46.6,27.6]}]},
+      {"name":"gym stair north flight","levels":[{"z":0,"rect":[-54.5,31.2,-46.6,33.1]},{"z":3.55},{"z":3.55,"rect":[-53,31.2,-46.6,33.1]},{"z":5.5,"rect":[-49.2,31.2,-46.6,33.1]}]},
+      {"name":"gym stair lower flights","levels":[{"z":0,"rect":[-54.5,27.6,-49,31.2]},{"z":1.6},{"z":3.55,"rect":[-54.5,27.6,-53,31.2]}]},
+      {"name":"gym stair upper landing","box":[-49,27.5,0,-46.6,31.3,5.5]},
+      {"name":"gym stair west wall","box":[-54.8,25.65,0,-54.4,33.25,5.05]},
+      {"name":"gym stair south wall","levels":[{"z":0,"rect":[-54.6,25.65,-46.6,26.05]},{"z":5.05},{"z":5.05,"rect":[-53,25.65,-46.6,26.05]},{"z":7,"rect":[-49.2,25.65,-46.6,26.05]}]},
+      {"name":"gym stair north wall","levels":[{"z":0,"rect":[-54.6,32.85,-46.6,33.25]},{"z":5.05},{"z":5.05,"rect":[-53,32.85,-46.6,33.25]},{"z":7,"rect":[-49.2,32.85,-46.6,33.25]}]},
+      {"name":"gym stair inner wall 1","levels":[{"z":0,"rect":[-53.4,27.45,-49,27.85]},{"z":5.05},{"z":5.05,"rect":[-53,27.45,-49,27.85]},{"z":7,"rect":[-49.2,27.45,-49,27.85]}]},
+      {"name":"gym stair middle wall","levels":[{"z":0,"rect":[-54.6,29.25,-49,29.65]},{"z":5.05},{"z":5.05,"rect":[-53,29.25,-49,29.65]},{"z":7,"rect":[-49.2,29.25,-49,29.65]}]},
+      {"name":"gym stair inner wall 2","levels":[{"z":0,"rect":[-53.4,31,-49,31.4]},{"z":5.05},{"z":5.05,"rect":[-53,31,-49,31.4]},{"z":7,"rect":[-49.2,31,-49,31.4]}]},
+      {"name":"gym stair cross wall","box":[-49.2,27.45,0,-48.8,31.4,7]},
+      {"name":"north bay","box":[6.3,-1.6,0,19.7,1.8,9.5]},
+      {"name":"north bay stack","box":[6.3,-1.6,9,9.3,1.5,11.2]},
+      {"name":"west stair","box":[-87.3,-5.3,0,-83.8,-1.4,7.48]},
+      {"name":"west link shoulder","box":[-28.4,-1.6,0,-24,1.7,10.1]},
+      {"name":"east stair tower","box":[106.7,-5.8,0,112.6,-1.2,11.92]},
+      {"name":"roof units 1","box":[-34,-9.3,9,-29,-6.6,11.8]},
+      {"name":"roof units 2","box":[34.7,-9.3,9,39.9,-6.6,11.8]},
+      {"name":"roof units 3","box":[57.3,-9.3,9,62.2,-6.6,11.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ac19d7b3687e685813bf5f318417024687775519338753bb2c34fbd86dbb142d",
+      "today": "2e0c40e72f39c0e71c597784a3f2be0ba4371142d5c3909a48d0426ad063655f",
+      "points": "02d7af12244de5d3d4b9ae4a8cfec4b0288f2fa9b6ffab8f42dd5c4f1ff6a62b"
+    },
+    "points": 489851,
+    "today": {
+      "wallM": 1.322,
+      "roofM": 0.317,
+      "triangles": 328
+    },
+    "model": {
+      "wallM": 0.239,
+      "roofM": 0.092,
+      "triangles": 542
+    },
+    "pastFootprintM": 2.8,
+    "pastSupportM": 0.3,
+    "pastSilentShare": 0.16
+  }
+}

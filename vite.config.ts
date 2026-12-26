@@ -1,11 +1,13 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
+import { workers } from '@mindlace/chreode/gate';
 import VitestFlakeReporter from '@mindlace/chreode/reporters/vitest';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { datasetVersionPlugin } from './scripts/lib/dataset-version-plugin.js';
 import { clientTestConfig } from './vite.config.client-test.js';
+import { TOWER_TESTS } from './vite.config.tower-tests.js';
 
 /** Server specs whose assertions are wall-clock budgets: project perf, not server. */
 const SERVER_PERF_SPECS = ['src/**/*.bench.spec.ts', 'src/**/*.perf.spec.ts'];
@@ -13,7 +15,7 @@ const SERVER_PERF_SPECS = ['src/**/*.bench.spec.ts', 'src/**/*.perf.spec.ts'];
 const SRC_LIB = fileURLToPath(new URL('./src/lib', import.meta.url));
 
 /**
- * The pipeline project imports src by relative path and has no `$lib` alias. This resolves the
+ * The pipeline projects import src by relative path and have no `$lib` alias. This resolves the
  * `$lib` imports of src modules only (pipeline/test/fixture-funding.test.ts runs the step engine), so
  * pipeline code itself still cannot import `$lib`: the pipeline runs outside SvelteKit.
  */
@@ -26,6 +28,12 @@ const srcLibForSrc: Plugin = {
     return this.resolve(SRC_LIB + id.slice('$lib'.length), importer, { skipSelf: true });
   }
 };
+
+/** The tower checks run apart from the other pipeline tests, only when a tower can change. */
+const PIPELINE_PROJECTS = [
+  { name: 'pipeline', include: ['pipeline/test/**/*.test.ts'], exclude: TOWER_TESTS },
+  { name: 'towers', include: TOWER_TESTS }
+];
 
 export default defineConfig({
   plugins: [datasetVersionPlugin(), tailwindcss(), sveltekit()],
@@ -46,7 +54,7 @@ export default defineConfig({
   test: {
     expect: { requireAssertions: true },
     // Root-level only (vitest ignores project reporters). Records client retried-passes;
-    // server and pipeline run with no retries, so they never record.
+    // server, pipeline and towers run with no retries, so they never record.
     reporters: ['default', new VitestFlakeReporter()],
     projects: [
       // Browser/client tests live in a standalone config that omits sveltekit() + tailwindcss().
@@ -55,6 +63,8 @@ export default defineConfig({
         extends: './vite.config.ts',
         test: {
           name: 'server',
+          maxWorkers: workers(8),
+          sequence: { groupOrder: 1 },
           environment: 'node',
           include: [
             'src/**/*.{test,spec}.ts',
@@ -80,19 +90,20 @@ export default defineConfig({
       // which would load SvelteKit into it.
       { ...clientTestConfig({ perf: true }), extends: false },
       // Data pipeline: standalone (no SvelteKit config); imports src/lib/data by relative path.
-      {
-        extends: false,
+      ...PIPELINE_PROJECTS.map((files) => ({
+        extends: false as const,
         plugins: [srcLibForSrc],
         test: {
-          name: 'pipeline',
-          environment: 'node',
-          include: ['pipeline/test/**/*.test.ts'],
+          ...files,
+          maxWorkers: workers(8),
+          sequence: { groupOrder: 2 },
+          environment: 'node' as const,
           setupFiles: ['pipeline/test/setup-cache-root.ts'],
           testTimeout: 120_000,
           hookTimeout: 300_000,
           expect: { requireAssertions: true }
         }
-      }
+      }))
     ]
   }
 });

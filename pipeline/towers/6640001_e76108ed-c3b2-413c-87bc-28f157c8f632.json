@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e76108ed-c3b2-413c-87bc-28f157c8f632",
+  "lots": ["6640001"],
+  "name": {"text":"Kate Kennedy School","source":"OpenStreetMap (ODbL), https://www.openstreetmap.org/way/270883499"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid base under the entrance steps",
+      "value": "3.0 m",
+      "why": "the points show steps between 2 and 4 m, not what is under them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49641.134,23134.944],"angle":4.4},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"main block","box":[-11.7,-13.4,0,11.9,15.1,16.4]},
+      {"name":"north wing","box":[-7.5,15,0,7.7,19.3,13.3]},
+      {"name":"south wing","box":[-7.5,-17.5,0,7.7,-13.3,13.3]},
+      {"name":"south bay","levels":[{"z":0,"outline":[[-5.2,-21.9],[0.2,-21.9],[2.3,-20.2],[2.3,-17],[-5.2,-17]]},{"z":13.3}]},
+      {"name":"entrance steps","box":[-7.5,-21.9,0,-5,-17.4,3]},
+      {"name":"middle skylight","box":[-2.1,-1.1,16,2.2,3,17.8]},
+      {"name":"north skylight","box":[-1.3,8,16,1.3,10.7,17.8]},
+      {"name":"south skylight","box":[-1.3,-8.9,16,1.5,-6.2,17.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3a4e614ded0e6d854e172eac2b7da51ac5c2c0590efc211abe988495667b5796",
+      "today": "88dbc4b9b834137f59f7b250336176e3db516513014c56491a1ea4d07ed23312",
+      "points": "670420e86a2c59e8108a574a05a513b5b3396fac0d3aaebb669d829543ad9806"
+    },
+    "points": 112760,
+    "today": {
+      "wallM": 0.487,
+      "roofM": 0.515,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.159,
+      "triangles": 118
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.094,
+    "pastSilentShare": 0.1
+  }
+}

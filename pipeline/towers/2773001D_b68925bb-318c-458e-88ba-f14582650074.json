@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b68925bb-318c-458e-88ba-f14582650074",
+  "lots": ["2773001D"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the tops, not both faces"
+    },
+    {
+      "what": "porches on the yard",
+      "value": "solid to the ground",
+      "why": "their tops are measured, what is under them is not"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49016.305,24421.494],"angle":4.4},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"classrooms","box":[-15.5,-52.3,0,4.5,39.8,11.9]},
+      {"name":"parapet","levels":[{"z":11.5,"outline":[[-15.5,-52.3],[4.5,-52.3],[4.5,39.8],[-15.5,39.8]],"holes":[[[-15.1,-51.9],[-15.1,39.4],[4.1,39.4],[4.1,-51.9]]]},{"z":12.8}]},
+      {"name":"south bays","levels":[{"z":0,"outline":[[-15.5,-54.7],[-14.7,-54.7],[-13.5,-56.6],[-9.8,-56.6],[-8.5,-54.7],[-2.7,-54.7],[-1.5,-56.6],[2.2,-56.6],[3.5,-54.7],[4.5,-54.7],[4.5,-52],[-15.5,-52]]},{"z":7.6}]},
+      {"name":"wing","box":[4.3,25,0,31.8,39.8,6.1]},
+      {"name":"wing roof","levels":[{"z":6,"outline":[[4.3,25.2],[31.5,25.2],[31.5,39.5],[4.3,39.5]]},{"z":6.2},{"z":8.1,"outline":[[4.3,32.3],[22,32.3],[22,32.4],[4.3,32.4]]}]},
+      {"name":"wing parapet","levels":[{"z":5.8,"outline":[[4.3,25],[31.8,25],[31.8,39.8],[4.3,39.8]],"holes":[[[4.4,25.4],[4.4,39.4],[31.4,39.4],[31.4,25.4]]]},{"z":7.7}]},
+      {"name":"south aisle","box":[4.3,20.3,0,31.8,25.2,5.3]},
+      {"name":"aisle parapet","levels":[{"z":5,"outline":[[4.3,20.3],[31.8,20.3],[31.8,25.3],[4.3,25.3]],"holes":[[[4.4,20.7],[4.4,25.2],[31.4,25.2],[31.4,20.7]]]},{"z":6.4}]},
+      {"name":"stair","box":[4.3,17.7,0,7.2,20.6,10.8]},
+      {"name":"north porch","box":[4.3,14,0,12,20.5,3.2]},
+      {"name":"middle porch","box":[4.3,-12,0,10.1,-0.6,3.2]},
+      {"name":"south porch","box":[4.3,-36.4,0,10.1,-30.3,3.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f6b28d54c0acfce0694a1e0b4fe1643e6096df301ca7ff4e5238bc1048773838",
+      "today": "b06acec021249a0e662d187d6c052da8c403e5e7b5db325993811fac47de6db3",
+      "points": "f7980150967397b53af9dc2b7f2ebb82326c4e0f4b2d05b06cbac40df5b44d9f"
+    },
+    "points": 325635,
+    "today": {
+      "wallM": 0.333,
+      "roofM": 0.32,
+      "triangles": 352
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.18,
+      "triangles": 188
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

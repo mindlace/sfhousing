@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3e5cfb39-e5ef-490e-ab2c-b84f32ac7949",
+  "lots": ["0737014","0737015"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "depth of the eaves",
+      "value": "0.25 m",
+      "why": "the points show only their top"
+    },
+    {
+      "what": "wall of the low north front",
+      "value": "y 11.7 m",
+      "why": "trees hide most of it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50306.173,27691.491],"angle":8.6},
+  "pastFootprintM": 5.3,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-7.1,-15.6],[4.45,-15.6],[4.45,-2.7],[14.3,-2.7],[14.3,4.6],[10.4,4.6],[10.4,9.1],[-9.1,9.1],[-9.1,0.1],[-7.1,0.1]]},{"z":13.7}]},
+      {"name":"south parapet","box":[-7.1,-15.6,13,4.45,-15.2,14.4]},
+      {"name":"west parapet","box":[-7.1,-15.6,13,-6.7,0.1,14.4]},
+      {"name":"court parapet west","box":[4.1,-15.6,13,4.45,-2.4,14.4]},
+      {"name":"court parapet south","box":[4.1,-2.7,13,14.3,-2.35,14.4]},
+      {"name":"west parapet north","box":[-9.1,0.1,13,-8.7,6.7,14.4]},
+      {"name":"north tile roof","levels":[{"z":12.55,"outline":[[-9.2,6.6],[10.4,6.6],[10.4,10.15],[-9.2,10.15]]},{"z":12.8},{"z":14.7,"outline":[[-9.2,6.6],[10.4,6.6],[10.4,6.7],[-9.2,6.7]]}]},
+      {"name":"east tile roof","levels":[{"z":12.55,"outline":[[7.7,1.55],[14.3,1.55],[14.3,5.05],[7.7,5.05]]},{"z":12.8},{"z":14.65,"outline":[[7.7,1.55],[14.3,1.55],[14.3,1.65],[7.7,1.65]]}]},
+      {"name":"corner tile roof","levels":[{"z":12.9,"outline":[[7.65,1.55],[10.4,1.55],[10.4,6.7],[7.65,6.7]]},{"z":13.35},{"z":14.65,"outline":[[7.65,1.55],[7.75,1.55],[7.75,6.7],[7.65,6.7]]}]},
+      {"name":"stair house","box":[-5.5,-1.2,13,-1.4,2.7,16.25]},
+      {"name":"roof screen","box":[-5.5,-10.3,13,-5.2,-1.2,15.9]},
+      {"name":"roof screen south","box":[-5.5,-10.3,13,-0.3,-10,15.9]},
+      {"name":"roof plant","box":[-2.6,-10.3,13,-0.3,-8.7,15.9]},
+      {"name":"north east low wing","box":[10.4,4.6,0,14.3,9.9,6.6]},
+      {"name":"north front range","levels":[{"z":0,"outline":[[-0.9,9],[14.3,9],[14.3,11.7],[-0.9,11.7]]},{"z":6.2}]},
+      {"name":"north front tile roof","levels":[{"z":6.1,"outline":[[-0.9,9],[14.3,9],[14.3,12.1],[-0.9,12.1]]},{"z":6.35},{"z":7.3,"outline":[[-0.9,9.7],[14.3,9.7],[14.3,9.8],[-0.9,9.8]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ae8319a40ad4c5f8c04050775c6cd8c41ecb6f3435b3cf20d76901f8a911d64a",
+      "today": "baeef74075cbe0fdf0d83a5f041f1f1735fd92d42984fb198fae865330117d76",
+      "points": "ef8a9c4d77099ab1eac144fd4bba8d1f2beab3662a36c3d8671ac9ff990aea81"
+    },
+    "points": 65567,
+    "today": {
+      "wallM": 0.965,
+      "roofM": 0.544,
+      "triangles": 182
+    },
+    "model": {
+      "wallM": 0.27,
+      "roofM": 0.243,
+      "triangles": 220
+    },
+    "pastFootprintM": 5.3,
+    "pastSupportM": 0.364,
+    "pastSilentShare": 0.19
+  }
+}

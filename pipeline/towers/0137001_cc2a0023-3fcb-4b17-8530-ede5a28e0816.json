@@ -1,0 +1,82 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cc2a0023-3fcb-4b17-8530-ede5a28e0816",
+  "lots": ["0137001","0138003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "court floors",
+      "value": "4.6 m, flat",
+      "why": "the points show planted floors between 4.4 m and 5 m; the open trellis along the south court's south side is left out"
+    },
+    {
+      "what": "cooling tower screen thickness",
+      "value": "0.4 m",
+      "why": "the points show only its line"
+    },
+    {
+      "what": "ducts and air handlers drawn solid to the roof",
+      "value": "no gap below",
+      "why": "the points do not show the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52439.668,29574.205],"angle":9.1},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"lower storeys and terrace","levels":[{"z":0,"outline":[[-39.3,-40.7],[18.2,-40.7],[18.2,-38.1],[24.2,-38.1],[24.2,-40.7],[44.5,-40.7],[44.4,-20.7],[43.7,-10.5],[42.1,-2],[39.9,6],[36.9,15.7],[34.4,15.7],[32.8,20.9],[34.3,21.3],[25,43.4],[-13,43.4],[-13,40.9],[-19,40.9],[-19,43.4],[-39.3,43.4],[-39.3,-13],[-35.8,-13],[-35.8,-18.4],[-39.3,-18.4]],"holes":[[[-19.3,-16.8],[-5.2,-16.8],[-5.2,-4],[-19.3,-4]],[[-19.3,15],[-5.4,15],[-5.4,20.5],[-19.3,20.5]]]},{"z":8.3}]},
+      {"name":"upper storey","levels":[{"z":0,"outline":[[-35.8,-38.1],[40.9,-38.1],[40.9,-14.9],[39.9,-5],[37.9,5.8],[34.4,15.7],[32.8,20.9],[24,40.9],[-35.8,40.9]],"holes":[[[-19.3,-16.8],[-5.2,-16.8],[-5.2,-4],[-19.3,-4]],[[-19.3,15],[-5.4,15],[-5.4,20.5],[-19.3,20.5]]]},{"z":12.1}]},
+      {"name":"south court floor","box":[-19.3,-16.8,0,-5.2,-4,4.6]},
+      {"name":"south court terrace, east","box":[-11,-16.8,0,-5.2,-4,8.3]},
+      {"name":"south court terrace, north","box":[-19.3,-6,0,-5.2,-4,8.3]},
+      {"name":"north court floor","box":[-19.3,15,0,-5.4,20.5,4.6]},
+      {"name":"north court terrace","box":[-12.8,15,0,-5.4,20.5,8.3]},
+      {"name":"west penthouse, north","box":[-32.8,4.3,12.1,-22,20.6,15.1]},
+      {"name":"west penthouse, south","box":[-32.8,-18.4,12.1,-22,-2,15.1]},
+      {"name":"north penthouse","box":[-22,22.1,12.1,-3.1,30.1,15.1]},
+      {"name":"south penthouse, west","box":[-20.4,-27.1,12.1,-1.5,-19.1,15.1]},
+      {"name":"south penthouse, east","box":[6.7,-27.1,12.1,25.8,-19.1,15.1]},
+      {"name":"east penthouse","box":[16.4,-0.6,12.1,26.6,33.4,15.1]},
+      {"name":"east penthouse, west wing","box":[10.3,4,12.1,13.5,16.3,15.1]},
+      {"name":"east penthouse, link","box":[13.5,13.3,12.1,16.4,16.3,15.1]},
+      {"name":"cooling tower screen","levels":[{"z":12.1,"outline":[[-2.1,-34.1],[7,-34.1],[7,-19.8],[-2.1,-19.8]],"holes":[[[-1.7,-33.7],[6.6,-33.7],[6.6,-20.2],[-1.7,-20.2]]]},{"z":15}]},
+      {"name":"cooling towers","box":[0,-33,12.1,4.8,-21,15.6]},
+      {"name":"stair block","box":[-24.5,-2,12.1,-20.7,4.3,14.5]},
+      {"name":"south-west plant","box":[-27,-23.6,12.1,-22,-18.4,14.4]},
+      {"name":"north-west plant","box":[-27,20.6,12.1,-22,26.8,14.1]},
+      {"name":"main duct","box":[5.6,-8.1,12.1,8.1,31.7,14]},
+      {"name":"south duct","box":[8.1,-8.1,12.1,20,-6.4,14]},
+      {"name":"west duct","box":[-20.7,-1.8,12.1,-5,1,13.6]},
+      {"name":"west duct, north leg","box":[-8,1,12.1,-5,11.9,13.6]},
+      {"name":"air handler 1","box":[13.2,28.3,12.1,16.4,32.3,14.5]},
+      {"name":"air handler 2","box":[13.2,24,12.1,16.4,27.7,14.5]},
+      {"name":"air handler 3","box":[13.2,1.3,12.1,16.4,5,14.5]},
+      {"name":"north-east annex","levels":[{"z":0,"outline":[[30.9,28.8],[34.6,29.6],[30.7,39.2],[27.4,38.2]]},{"z":3.5}]},
+      {"name":"north-east plant yard","levels":[{"z":0,"outline":[[32.6,25.4],[36,27.1],[34.9,29.7],[31.3,28.9]]},{"z":4.3}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f436486c82220135a77d7751e04292cf9515d84bbb74e093c0d8f72ed4740ace",
+      "today": "a7c9ac26f6cada19ca3d401c599abc166d32a89563dcba3f961a2ae116c750e8",
+      "points": "9d8260fe6fa4e7edb3092d6da097cd2bd30d3fb9b5878916751005c9e3ec4d78"
+    },
+    "points": 701713,
+    "today": {
+      "wallM": 0.657,
+      "roofM": 0.605,
+      "triangles": 1534
+    },
+    "model": {
+      "wallM": 0.382,
+      "roofM": 0.324,
+      "triangles": 544
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "aac70e8d-2d11-4db8-a07a-e999bb55f195",
+  "lots": ["0564070"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "The points show the top of the roof only"
+    },
+    {
+      "what": "south wall",
+      "value": "1 m behind the eave",
+      "why": "Planting hides it; the few points in front of it end there"
+    },
+    {
+      "what": "underside of the entrance canopy",
+      "value": "0.3 m below its top",
+      "why": "The points show the top only"
+    },
+    {
+      "what": "wall under the round garden roof",
+      "value": "radius 3.6 m",
+      "why": "The points show the roof and the terrace, not the wall between them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49409.183,28974.052],"angle":9.1},
+  "pastFootprintM": 4.7,
+  "accepted": "owner, 2026-12-25",
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-16.5,-12.5],[-15.9,-12.5],[-15.9,-22.4],[12.4,-22.4],[12.4,-10.8],[2.7,-10.8],[2.7,4.4],[22.8,4.4],[22.8,17.4],[-4,17.4],[-4,18.5],[-15.9,18.5],[-15.9,6.2],[-16.5,6.2]]},{"z":16}]},
+      {"name":"hipped roof","levels":[{"z":15.85,"outline":[[-17.7,-23.4],[14.3,-23.4],[14.3,-9.7],[4.6,-9.7],[4.6,3.7],[24.6,3.7],[24.6,19],[-3.5,19],[-3.5,20.2],[-17.7,20.2]]},{"z":16.1},{"z":19.62,"outline":[[-11,-16.7],[7.6,-16.7],[7.6,-16.6],[-2.2,-16.6],[-2.2,11.3],[17.4,11.3],[17.4,11.4],[-10.4,11.4],[-10.4,13.3],[-11,13.3]]}]},
+      {"name":"west bay roof","levels":[{"z":15.85,"rect":[-18.2,-14.1,-10.5,8]},{"z":16.1},{"z":19.62,"rect":[-11.5,-7.4,-10.5,1.3]}]},
+      {"name":"court balcony","box":[2.7,-6,8.6,4.2,-0.1,9.6]},
+      {"name":"court north balcony","box":[9,3,11.2,15.6,5.1,12.3]},
+      {"name":"entrance canopy","box":[-4.1,-23.9,8.6,0.9,-21.8,8.9]},
+      {"name":"roof plant 1","box":[-10.2,3,19,-6.3,5.4,20.95]},
+      {"name":"roof plant 2","box":[-9.1,5.8,19,-7.1,9.8,20.7]},
+      {"name":"roof plant 3","box":[-9.1,-3.1,19,-7.1,-0.7,20.75]},
+      {"name":"roof plant 4","box":[-9.1,-12.1,19,-7.1,-8.6,20.75]},
+      {"name":"garden terrace","levels":[{"z":0,"outline":[[4.1,17],[4.1,18.3],[3.67,20.48],[2.43,22.33],[0.58,23.57],[-1.6,24],[-3.78,23.57],[-5.63,22.33],[-6.87,20.48],[-7.3,18.3],[-7.300000000000001,17]]},{"z":2.5}]},
+      {"name":"garden bay","levels":[{"z":0,"outline":[[2,17],[2,18.3],[1.73,19.68],[0.95,20.85],[-0.22,21.63],[-1.6,21.9],[-2.98,21.63],[-4.15,20.85],[-4.93,19.68],[-5.2,18.3],[-5.2,17]]},{"z":10.6}]},
+      {"name":"garden bay roof","levels":[{"z":10.3,"outline":[[3.4999999999999996,17],[3.5,18.3],[3.11,20.25],[2.01,21.91],[0.35,23.01],[-1.6,23.4],[-3.55,23.01],[-5.21,21.91],[-6.31,20.25],[-6.7,18.3],[-6.699999999999999,17]]},{"z":10.5},{"z":12,"outline":[[-1.5,17],[-1.5,18.3],[-1.51,18.34],[-1.53,18.37],[-1.56,18.39],[-1.6,18.4],[-1.64,18.39],[-1.67,18.37],[-1.69,18.34],[-1.7,18.3],[-1.7000000000000002,17]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b3f37b54f67d04e359ce5dd2cf768224bee85ddb485050bb76314fd981475b2c",
+      "today": "1ced7fb68b17966a632ac268d1c59655f0689cd65df128f06e2ffb7a5c6a7426",
+      "points": "3767be8f245ea5ab65f6934c708877d0d47465049d55c068a095587020c21361"
+    },
+    "points": 123115,
+    "today": {
+      "wallM": 0.484,
+      "roofM": 0.113,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 1.025,
+      "roofM": 0.076,
+      "triangles": 392
+    },
+    "pastFootprintM": 4.7,
+    "pastSupportM": 0.593,
+    "pastSilentShare": 0.83
+  }
+}

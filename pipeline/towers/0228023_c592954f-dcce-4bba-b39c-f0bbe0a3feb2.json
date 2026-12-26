@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c592954f-dcce-4bba-b39c-f0bbe0a3feb2",
+  "lots": ["0228023","0228030","0228031"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth",
+      "value": "0.55 to 0.75 m",
+      "why": "The points show the top and the front edge, not the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52180.149,28942.654],"angle":8.8},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-3.75,-19],[4.3,-19],[4.3,17.5],[-4.95,17.5],[-4.95,-0.9],[-3.75,-0.9]]},{"z":16.05}]},
+      {"name":"east parapet","box":[3.9,-19,15.5,4.3,17.5,16.95]},
+      {"name":"west parapet","box":[-4.95,-0.9,15.5,-4.5,17.5,16.95]},
+      {"name":"north cornice","box":[-4.95,16.9,16.2,4.3,18.3,16.95]},
+      {"name":"south cornice","box":[-3.95,-19.8,16.2,4.3,-18.6,16.75]},
+      {"name":"stair house","levels":[{"z":15.5,"outline":[[1.4,-19],[4.3,-19],[4.3,-13.1],[1.4,-13.1]]},{"z":17.1},{"z":19.45,"outline":[[1.4,-13.2],[4.3,-13.2],[4.3,-13.1],[1.4,-13.1]]}]},
+      {"name":"lift house","levels":[{"z":15.5,"outline":[[-3.75,-18.3],[-0.8,-18.3],[-0.8,-15.2],[-3.75,-15.2]]},{"z":18},{"z":18.6,"outline":[[-2.75,-17.3],[-1.8,-17.3],[-1.8,-16.2],[-2.75,-16.2]]}]},
+      {"name":"plant","box":[-3.2,4.9,15.5,-1.5,7.8,18.85]},
+      {"name":"duct","box":[-3.3,-4.5,15.5,0.8,-3.3,17.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3762cba212153e9bec0fcbb0b2d6c7eaa179c4db3327da4acfa93e4044b962ba",
+      "today": "3b4267aa3e6176e71b78dabda984a73fdcea2410741c0725b003809112a601a7",
+      "points": "97d54a29d13b0d4f5713560686252c0638a9349e45e5add705a119d55ba29fb9"
+    },
+    "points": 52385,
+    "today": {
+      "wallM": 0.358,
+      "roofM": 0.198,
+      "triangles": 502
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.147,
+      "triangles": 156
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

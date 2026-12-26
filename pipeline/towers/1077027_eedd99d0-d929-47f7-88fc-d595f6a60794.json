@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "eedd99d0-d929-47f7-88fc-d595f6a60794",
+  "lots": ["1077027"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.4 m",
+      "why": "the points show only its top; the open side is seen in the aerial"
+    },
+    {
+      "what": "solid base under the glass entrance roof",
+      "value": "solid to the ground",
+      "why": "the points do not show the glass walls clearly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48951.053,27860.049],"angle":9.1},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"south wing","box":[-38.1,-28.9,0,50.1,-13,25.3]},
+      {"name":"north wing","box":[-4.9,-14,0,17,50.5,24.9]},
+      {"name":"lift tower","box":[-2.5,-19.4,20,10,-10.4,31.5]},
+      {"name":"lift tower, low part","box":[9,-19.4,20,16,-10.4,28.2]},
+      {"name":"west stair head","box":[-38.1,-19.4,20,-34.1,-13,28.2]},
+      {"name":"east stair head","box":[46.2,-19.8,20,50.1,-13,28.2]},
+      {"name":"penthouse","box":[2.3,18.4,20,8.6,39,28.8]},
+      {"name":"cooling units","box":[10.2,14.8,20,14.7,32.8,27.5]},
+      {"name":"duct run","box":[5,-1.5,20,7.2,16.4,27.3]},
+      {"name":"south plant, west","box":[-28,-24.6,20,-12,-18.2,26.4]},
+      {"name":"south plant, east","box":[18,-24.6,20,40,-17.4,26.5]},
+      {"name":"south air handler, west","box":[-24.6,-24.6,20,-14.6,-21.8,27.5]},
+      {"name":"south air handler, east","box":[26.6,-24.6,20,36.6,-21.8,27.5]},
+      {"name":"north plant","box":[-3.9,33.5,20,-0.6,49.2,26.4]},
+      {"name":"low block","box":[-29.8,-14,0,-4,7.5,8.4]},
+      {"name":"low block, north part","box":[-27,7.4,0,-4,15.6,8.8]},
+      {"name":"low block air duct","levels":[{"z":7,"outline":[[-24,0.6],[-8.2,-5.6],[-8.2,-2.2],[-23.4,3.6]]},{"z":10.8}]},
+      {"name":"low block air unit","box":[-23.5,-9.8,7,-20.5,-1.8,10.5]},
+      {"name":"glass entrance","box":[-34.3,8.2,0,-26,15.6,5.1]},
+      {"name":"entrance canopy","box":[-33.1,-13.5,4.2,-29,8.6,4.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a59319c848c5f52ff3bfe0e4243834b6e5dff6ff717c50ec1a1e665fc0d2e7e6",
+      "today": "9175a9391825b2393450855746f1c051e2a841e84b3df6e6ec4850d8df78a0a8",
+      "points": "66ab4093f9e69443f1782247bd9da6fdaca28a2cb50aabc169f1420a9262560b"
+    },
+    "points": 445615,
+    "today": {
+      "wallM": 0.99,
+      "roofM": 1.53,
+      "triangles": 502
+    },
+    "model": {
+      "wallM": 0.219,
+      "roofM": 0.617,
+      "triangles": 316
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

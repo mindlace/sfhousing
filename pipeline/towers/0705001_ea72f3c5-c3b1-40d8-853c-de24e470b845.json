@@ -1,0 +1,82 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ea72f3c5-c3b1-40d8-853c-de24e470b845",
+  "lots": ["0705001"],
+  "name": {"text":"KIPP San Francisco Bay Academy","source":"OpenStreetMap node 5271396020 (openstreetmap.org), OpenStreetMap contributors, ODbL 1.0"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap node 5271396020 (openstreetmap.org), OpenStreetMap contributors, ODbL 1.0"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the bridge",
+      "value": "8.5 m",
+      "why": "The points show an edge there on the north side; its sides between 9 and 12.5 m gave no points, so they are drawn closed, as glass would be."
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.5 to 0.7 m",
+      "why": "Read from the half-metre roof heights only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49126.901,27677.975],"angle":9.2},
+  "pastFootprintM": 7.8,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"rect":[-33.2,-33.1,-17.9,47.8]},{"z":14.35}]},
+      {"name":"north wing","levels":[{"z":0,"rect":[-33.2,24.2,11.9,47.8]},{"z":14.15},{"z":14.8,"rect":[-33.2,47.7,11.9,47.8]}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-33.2,-33.1],[51.4,-33.1],[51.4,-31.6],[53.4,-29.5],[55.5,-29.5],[55.5,-10.1],[-33.2,-10.1]]},{"z":14.35}]},
+      {"name":"east part of the south wing","box":[48.8,-29.5,0,55.5,-10.1,15.3]},
+      {"name":"east part, south strip","box":[48.8,-33.1,0,51.4,-29.5,15.4]},
+      {"name":"raised roof","levels":[{"z":14.2,"rect":[16.5,-32.6,48.8,-10.6]},{"z":14.4},{"z":15.35,"rect":[23,-32.6,48.8,-10.6]},{"z":16.45,"rect":[32,-22,48.8,-21.9]}]},
+      {"name":"parapet west","box":[-33.2,-33.1,14,-32.5,47.8,16.1]},
+      {"name":"parapet north","box":[-33.2,47.2,14,11.9,47.8,16.1]},
+      {"name":"parapet north wing east","box":[11.2,24.2,14,11.9,47.8,16.1]},
+      {"name":"parapet south","box":[-33.2,-33.1,14,51.4,-32.6,16.1]},
+      {"name":"parapet south, court side east","box":[21,-10.6,14,55.5,-10.1,16.1]},
+      {"name":"parapet south, court side","box":[-17.9,-10.6,14,21,-10.1,15.1]},
+      {"name":"parapet north wing, court side","box":[-17.9,24.2,14,11.2,24.8,15.1]},
+      {"name":"parapet west wing, court side","box":[-18.4,-10.6,14,-17.9,24.8,15.1]},
+      {"name":"front projection north","box":[-25,47,0,4,48.4,16.1]},
+      {"name":"front projection south","box":[-25,-33.7,0,43,-32.6,16.1]},
+      {"name":"west pier","box":[-33.9,-24.7,0,-32.5,-20.7,16.1]},
+      {"name":"west pier","box":[-33.9,-16,0,-32.5,-12.5,16.1]},
+      {"name":"west pier","box":[-33.9,-8,0,-32.5,-4.7,16.1]},
+      {"name":"west pier","box":[-33.9,20,0,-32.5,23.3,16.1]},
+      {"name":"west pier","box":[-33.9,27.8,0,-32.5,31.2,16.1]},
+      {"name":"west pier","box":[-33.9,36,0,-32.5,40,16.1]},
+      {"name":"west centre","box":[-33.9,0.5,0,-32.5,14.4,16.1]},
+      {"name":"west centre, raised","box":[-34.6,1.8,0,-33.3,13.1,17.5]},
+      {"name":"court wing","box":[-17.9,-1.9,0,-12.2,16.9,8.45]},
+      {"name":"court stair head","box":[-17.9,-4.9,0,-15.4,-1.9,12.8]},
+      {"name":"east end","levels":[{"z":0,"rect":[55.5,-29.3,61.1,-10.1]},{"z":10},{"z":10,"rect":[55.5,-29.3,61.1,-10.1],"holes":[[[55.9,-28.8],[55.9,-10.6],[60.5,-10.6],[60.5,-28.8]]]},{"z":11}]},
+      {"name":"low south-east entrance","box":[51.4,-32,0,61,-29.3,7.3]},
+      {"name":"roof plant","box":[16.8,-21.7,14,21.3,-19.5,16.6]},
+      {"name":"chimney","box":[18,-19,14,19.6,-17,19.3]},
+      {"name":"bridge to the next building","box":[11.9,33.1,8.5,20.6,38.6,12.85]},
+      {"name":"lift","box":[14.7,29,0,18.6,33.1,10.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2004da20cc246f9bb6be7d7116852d1de250c8093feb7b4f3f2ea9978a7906ba",
+      "today": "4b7cbc3b1fc7c9e4a92a6932c494677262e5b956a76c9dc76b428fb7a8ce8d00",
+      "points": "b189f67a412c4771c5548ff5e0300fac4c09e9d4ec73e075804759b8380f5115"
+    },
+    "points": 343846,
+    "today": {
+      "wallM": 0.724,
+      "roofM": 0.627,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.25,
+      "roofM": 0.138,
+      "triangles": 456
+    },
+    "pastFootprintM": 7.8,
+    "pastSupportM": 0.289,
+    "pastSilentShare": 0.46
+  }
+}

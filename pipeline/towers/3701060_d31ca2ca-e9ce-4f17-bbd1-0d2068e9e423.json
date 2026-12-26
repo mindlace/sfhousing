@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d31ca2ca-e9ce-4f17-bbd1-0d2068e9e423",
+  "lots": ["3701060"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "tower long walls",
+      "value": "one plane at y -5.2 and 14.6",
+      "why": "The points show floor edges about 0.8 m proud of recessed glass on every storey; the wall is drawn flat near the floor edges."
+    },
+    {
+      "what": "lift shaft below 10 m",
+      "value": "runs to the ground",
+      "why": "A lower roof hides its foot from the survey."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51150.862,27064.901],"angle":44.9},
+  "pastFootprintM": 4.3,
+  "shape": {
+    "solids": [
+      {"name":"podium","levels":[{"z":0,"rect":[-42.1,-16.5,41.8,18.9]},{"z":10}]},
+      {"name":"terrace edge, south-east","box":[-42.1,-16.5,9,41.8,-15.2,11.5]},
+      {"name":"terrace edge, street","box":[39.8,-16.5,9,41.8,-5,11.5]},
+      {"name":"terrace edge, back","box":[-42.1,-16.5,9,-40.9,-5,11.5]},
+      {"name":"terrace edge, north-west","box":[-42.1,18.4,9,41.8,18.9,11.1]},
+      {"name":"tower","levels":[{"z":0,"rect":[-42.1,-5.2,41.4,14.6]},{"z":36.4}]},
+      {"name":"lift shaft","box":[-44.6,-1,0,-41.5,3.6,38.8]},
+      {"name":"lift shaft, lower part","box":[-44.6,3.6,0,-41.5,5.7,36.4]},
+      {"name":"penthouse","levels":[{"z":36,"outline":[[-1.2,-4.8],[12,-4.8],[12,0],[11.3,0],[11.3,4.4],[-0.5,4.4],[-0.5,0],[-1.2,0]]},{"z":42.1}]},
+      {"name":"street-side roof box","box":[38.8,5.5,36,41.4,10,39]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "04febc872e95507b6d3cb12f0ed47cb31fca0d48973491261e9ac40f67716eb8",
+      "today": "2752b7311b365aeb369df7dbc1399242bed4bcc05e90fbd3dc50200d96fde752",
+      "points": "9b120b7d5cb7c34c2792e7b62283aef9d723b6459cc3d6180ab39a8255b9bbe6"
+    },
+    "points": 292413,
+    "today": {
+      "wallM": 0.673,
+      "roofM": 0.508,
+      "triangles": 1280
+    },
+    "model": {
+      "wallM": 0.325,
+      "roofM": 0.181,
+      "triangles": 138
+    },
+    "pastFootprintM": 4.3,
+    "pastSupportM": 0.255,
+    "pastSilentShare": 0.58
+  }
+}

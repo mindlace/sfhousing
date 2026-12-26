@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "55a57f41-2189-4ac0-9d9e-23f77e7b3103",
+  "lots": ["3613001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "space under the tiled roofs along the court",
+      "value": "drawn solid to the eaves",
+      "why": "The points show the roofs and lines below their eaves, not how far back the walls stand."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51294.225,24718.367],"angle":4.4},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"school","levels":[{"z":0,"outline":[[-18.1,-9.5],[-13.1,-9.5],[-13.1,-14],[13.5,-14],[13.5,-5.5],[17.05,-5.5],[17.05,31.8],[-18.1,31.8]],"holes":[[[-8.3,-9.1],[7.4,-9.1],[7.4,21.8],[-8.3,21.8]]]},{"z":7.6}]},
+      {"name":"parapet","levels":[{"z":7.5,"outline":[[-18.1,-9.5],[-13.1,-9.5],[-13.1,-14],[13.5,-14],[13.5,-5.5],[17.05,-5.5],[17.05,31.8],[-18.1,31.8]],"holes":[[[-17.7,-9.1],[-12.7,-9.1],[-12.7,-13.6],[13.1,-13.6],[13.1,-5.1],[16.65,-5.1],[16.65,31.4],[-17.7,31.4]]]},{"z":8.15}]},
+      {"name":"court parapet","levels":[{"z":7.5,"rect":[-8.7,-9.5,7.8,22.2],"holes":[[[-8.3,-9.1],[7.4,-9.1],[7.4,21.8],[-8.3,21.8]]]},{"z":8.15}]},
+      {"name":"west court roof","levels":[{"z":0,"rect":[-8.4,-9.2,-5.4,21.9]},{"z":6.4},{"z":8,"rect":[-8.4,-9.2,-8.3,21.9]}]},
+      {"name":"east court roof","levels":[{"z":0,"rect":[4.7,-9.2,7.5,21.9]},{"z":6.4},{"z":8,"rect":[7.4,-9.2,7.5,21.9]}]},
+      {"name":"south court gable","levels":[{"z":7.5,"rect":[-8.7,-9.5,7.8,-8.9]},{"z":8.15},{"z":9.6,"rect":[-0.5,-9.5,-0.4,-8.9]}]},
+      {"name":"north court gable","levels":[{"z":7.5,"rect":[-8.7,21.6,7.8,22.2]},{"z":8.15},{"z":9.6,"rect":[-0.5,21.6,-0.4,22.2]}]},
+      {"name":"north pavilion","levels":[{"z":7,"rect":[7.8,22.5,16.6,31.4]},{"z":8.9},{"z":11,"rect":[12.15,26.9,12.25,27]}]},
+      {"name":"south pavilion","levels":[{"z":7,"rect":[7.8,-5,16.6,4]},{"z":8.9},{"z":11,"rect":[12.15,-0.55,12.25,-0.45]}]},
+      {"name":"auditorium","levels":[{"z":0,"rect":[-14,-32.2,13,-13.9]},{"z":10.1},{"z":10.35,"rect":[-14,-23.1,13,-23]}]},
+      {"name":"auditorium parapet","levels":[{"z":10,"rect":[-14,-32.2,13,-13.9],"holes":[[[-13.65,-31.85],[12.65,-31.85],[12.65,-14.25],[-13.65,-14.25]]]},{"z":10.95}]},
+      {"name":"roof beam","box":[-7.5,-32.8,9.8,-6.800000000000001,-13.3,11.25]},
+      {"name":"roof beam","box":[-0.8,-32.8,9.8,-0.10000000000000003,-13.3,11.25]},
+      {"name":"roof beam","box":[5.9,-32.8,9.8,6.6,-13.3,11.25]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[11.9,-34],[17.8,-34],[17.8,-12.1],[12.5,-12.1],[12.5,-32],[11.9,-32]]},{"z":7.35}]},
+      {"name":"north link","levels":[{"z":0,"rect":[-2.7,31.5,1.6,40.5]},{"z":6.35},{"z":7.05,"rect":[-0.6,31.5,-0.5,40.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3dd885e648c333205f930b345062300caea665cb87c8e4414650935b55b6410c",
+      "today": "19256a7790554fe30418dd82ead2e83b5ea79340b2434fcceb1c35fdb7e69fa1",
+      "points": "63fd49c85c9a30e0b6aa7d30a8684fd174834b5e89c90e713b3a270e19ef2e90"
+    },
+    "points": 150263,
+    "today": {
+      "wallM": 0.391,
+      "roofM": 0.538,
+      "triangles": 1054
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.102,
+      "triangles": 472
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": 0.063,
+    "pastSilentShare": 0
+  }
+}

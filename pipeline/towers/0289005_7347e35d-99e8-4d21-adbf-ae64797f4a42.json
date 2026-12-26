@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7347e35d-99e8-4d21-adbf-ae64797f4a42",
+  "lots": ["0289005","0289006","0289009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north wall",
+      "value": "at the mapped line, y 5.5",
+      "why": "The points put the wall near y 9.4, inside the mapped outline of the neighbour, which is drawn there"
+    },
+    {
+      "what": "solid under the roof plant",
+      "value": "down to the roof",
+      "why": "The points show only the tops"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52223.686,28499.124],"angle":9.6},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"narrow block","levels":[{"z":0,"rect":[-13.1,-2.4,8.5,5.5]},{"z":31}]},
+      {"name":"rear bay","levels":[{"z":0,"rect":[8.5,-2.4,9.6,3]},{"z":31}]},
+      {"name":"street parapet","box":[-13.1,-2.4,0,-12.5,5.5,33.6]},
+      {"name":"front roof room","box":[-13.1,-2.4,0,-5.7,1.8,33.4]},
+      {"name":"roof room","box":[1.3,-1.4,0,3.8,4.8,33.5]},
+      {"name":"roof room east","box":[3.8,0.8,0,6,4.6,33.8]},
+      {"name":"rear roof plant","box":[6,-1.4,0,9.6,3.7,32.8]},
+      {"name":"rear stair","box":[8.3,-2.4,0,10.4,-0.6,34.4]},
+      {"name":"rear court","levels":[{"z":0,"rect":[8.5,-0.6,10.4,5.5]},{"z":7.9}]},
+      {"name":"rear low roof","levels":[{"z":0,"rect":[10.4,-2.4,13.5,5.5]},{"z":4.9}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0dee281b3f64ba0c24f60441e1af668d36aeae8a1cb7ee12d159e4c26b753f7c",
+      "today": "41deb98da49c40ffcd094a9d869b8bd034bc7387ffbf7bb22e445d6cdab81e86",
+      "points": "09a3235aaefb57091dc99f952c31a0bc1ea68ddef448faaddbd64440ad6010b0"
+    },
+    "points": 30629,
+    "today": {
+      "wallM": 2.137,
+      "roofM": 2.507,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 1.753,
+      "roofM": 1.772,
+      "triangles": 122
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

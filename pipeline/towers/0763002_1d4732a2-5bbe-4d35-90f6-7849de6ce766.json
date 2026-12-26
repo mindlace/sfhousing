@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1d4732a2-5bbe-4d35-90f6-7849de6ce766",
+  "lots": ["0763002","0763016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ledge thickness",
+      "value": "0.35 m",
+      "why": "the points show its top and edge only"
+    },
+    {
+      "what": "west wall",
+      "value": "on the footprint line",
+      "why": "it stands against the neighbour"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50720.535,27492.93],"angle":9.2},
+  "pastFootprintM": 2.1,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-12.7,-19],[11.8,-19],[11.8,17.75],[-12.7,17.75]]},{"z":14.5}]},
+      {"name":"roof fall","levels":[{"z":14.45,"outline":[[-12.7,-19],[11.8,-19],[11.8,17.75],[-12.7,17.75]]},{"z":15,"outline":[[-12.7,-19],[-12.4,-19],[-12.4,17.75],[-12.7,17.75]]}]},
+      {"name":"parapet","levels":[{"z":14.2,"outline":[[-12.7,-19],[11.8,-19],[11.8,17.75],[-12.7,17.75],[-12.7,17.25],[11.3,17.25],[11.3,-18.55],[-12.7,-18.55]]},{"z":15.8}]},
+      {"name":"north penthouse","box":[2,11.5,14.2,5.3,15.3,17.65]},
+      {"name":"south penthouse","box":[4.2,4.1,14.2,10.7,7.5,17.3]},
+      {"name":"plant","box":[9.2,8.5,14.2,10.8,11.5,16.7]},
+      {"name":"east ledge","box":[11.6,-20,6,12.9,18.9,6.35]},
+      {"name":"north ledge","box":[4,17.6,6,12.9,18.9,6.35]},
+      {"name":"south ledge","box":[-12.7,-20,6,12.9,-18.8,6.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bfa25036ac19898e8fd5bd27ead03c81e4c76264dc2e9fdc5b2093c1669f71a5",
+      "today": "4942d094411f918fc12c4c91c9d8f661c856610567b0940ca947ba391a95d896",
+      "points": "fab84769fc4e8598ca0cc054a5fd52c5a2031a2eb0957758aea8bf4886a98d5d"
+    },
+    "points": 106902,
+    "today": {
+      "wallM": 0.492,
+      "roofM": 0.246,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 0.139,
+      "roofM": 0.178,
+      "triangles": 128
+    },
+    "pastFootprintM": 2.1,
+    "pastSupportM": 0.169,
+    "pastSilentShare": 0.26
+  }
+}

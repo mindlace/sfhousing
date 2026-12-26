@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "954c4f55-f32d-4004-ac97-9df4dabee432",
+  "lots": ["0024012","0024025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the court bays",
+      "value": "1 m above the ground",
+      "why": "The points show their tops and faces, not their base"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50662.277,30260.417],"angle":9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-11.9,-12.6],[10.7,-12.6],[10.7,13.7],[-3.8,13.7],[-3.8,11.6],[-5.3,11],[-5.3,8.6],[-7.5,8.6],[-11.9,6.1]]},{"z":10.2}]},
+      {"name":"parapet","levels":[{"z":10,"outline":[[-11.9,-12.6],[10.7,-12.6],[10.7,13.7],[-3.8,13.7],[-3.8,11.6],[-5.3,11],[-5.3,9.5],[-2.5,12.6],[10.35,12.6],[10.35,-12.2],[-11.5,-12.2],[-11.5,0],[-11.9,0]]},{"z":11.3}]},
+      {"name":"west roof box","levels":[{"z":10,"outline":[[-11.9,0],[-9.7,0],[-9.7,7.35],[-11.9,6.1]]},{"z":11.25}]},
+      {"name":"southwest roof box","box":[-9.2,-12.6,10,-5.8,-7.7,11.2]},
+      {"name":"southwest corner box","box":[-11.9,-12.6,10,-10.1,-7.7,10.9]},
+      {"name":"court bay 1","box":[-2.4,13.5,1,0.30000000000000027,14.3,10.3]},
+      {"name":"court bay 2","box":[1.9,13.5,1,4.6,14.3,10.3]},
+      {"name":"court bay 3","box":[6,13.5,1,8.7,14.3,10.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ffdf714b0cbba29c59b29069d6a7c9f95f5672f03e25aa42fa058fb8838b7016",
+      "today": "e98d6352329e43f395895c375c67cf87ac4451f5aa7f5586cfc8330b6005350e",
+      "points": "93790d39955e26051cd53a9cf7b9dde3302395f7c1ac2a5a5997f62961b20018"
+    },
+    "points": 61834,
+    "today": {
+      "wallM": 0.288,
+      "roofM": 0.267,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 0.166,
+      "roofM": 0.166,
+      "triangles": 146
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

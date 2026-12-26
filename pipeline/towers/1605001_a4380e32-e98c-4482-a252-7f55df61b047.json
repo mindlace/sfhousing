@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a4380e32-e98c-4482-a252-7f55df61b047",
+  "lots": ["1605001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "The points show only the top of the roof."
+    },
+    {
+      "what": "south wall",
+      "value": "0.6 m behind the eave",
+      "why": "Few points on that wall; set by the ends of the side walls."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43623.691,26810.506],"angle":3.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-9.6,-19.3,9.7,18.4]},{"z":11},{"z":11,"rect":[-7.9,-17.4,8.1,16.7]},{"z":12.4}]},
+      {"name":"roof","levels":[{"z":10.9,"outline":[[-10.3,-19.9],[10.5,-19.9],[10.5,19.1],[-10.3,19.1]],"holes":[[[-7.8,-17.3],[-7.8,16.6],[8,16.6],[8,-17.3]]]},{"z":11.1},{"z":13.2,"outline":[[-8.1,-17.6],[8.3,-17.6],[8.3,16.9],[-8.1,16.9]],"holes":[[[-7.8,-17.3],[-7.8,16.6],[8,16.6],[8,-17.3]]]}]},
+      {"name":"entrance bay","levels":[{"z":0,"rect":[-3.2,16.65,3.2,19.2]},{"z":10.4},{"z":13.4,"rect":[-0.15,16.65,0.15,19.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "31d01643525057a66ab98a0dc50b6e543f1b9d3b7c6a79f3b1cdbfb56e849218",
+      "today": "282fb409bdd2cd66e573456de9d0f1367b0e813c90b614e86b9769f665bc7c99",
+      "points": "f57632e3fe7afd71f9df77b3b37e494982894032be9de548d7c58a40612ab853"
+    },
+    "points": 102224,
+    "today": {
+      "wallM": 0.497,
+      "roofM": 0.246,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.346,
+      "roofM": 0.134,
+      "triangles": 96
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

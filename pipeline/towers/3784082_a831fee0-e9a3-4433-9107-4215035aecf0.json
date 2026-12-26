@@ -1,0 +1,83 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a831fee0-e9a3-4433-9107-4215035aecf0",
+  "lots": ["3784082","3784182"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "shed roof thickness",
+      "value": "about 0.4 m",
+      "why": "The points show the top of the roof only; the underside is taken to follow it."
+    },
+    {
+      "what": "top storey side walls",
+      "value": "0.8 m behind the walls below",
+      "why": "The points show a ledge about 0.8 m wide at 20.5 m on both sides and no wall above it, as with glass."
+    },
+    {
+      "what": "pavilion canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show only its top, at 22.5 m."
+    },
+    {
+      "what": "plant yard floor",
+      "value": "the sloped roof carried through",
+      "why": "The points put a level floor near 26.5 m, within about 0.9 m of the slope."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52370.451,26609.525],"angle":45},
+  "pastFootprintM": 2.8,
+  "shape": {
+    "solids": [
+      {"name":"front block","box":[-30.7,-37.5,0,26.7,4.8,20.5]},
+      {"name":"top storey","levels":[{"z":20.5,"outline":[[-29.9,-37.5],[25.9,-37.5],[25.9,4.8],[-29.9,4.8]]},{"z":24.2},{"z":27.6,"outline":[[-29.9,4.4],[25.9,4.4],[25.9,4.8],[-29.9,4.8]]}]},
+      {"name":"shed roof","levels":[{"z":24.1,"outline":[[-30.9,-38.7],[13,-38.7],[13,-38.6],[-30.9,-38.6]]},{"z":24.5,"outline":[[-30.9,-38.7],[13,-38.7],[13,-33.8],[-30.9,-33.8]]},{"z":27.7,"outline":[[-30.9,0.5],[13,0.5],[13,5.4],[-30.9,5.4]]},{"z":28.1,"outline":[[-30.9,5.300000000000001],[13,5.300000000000001],[13,5.4],[-30.9,5.4]]}]},
+      {"name":"shed roof behind the stair tower","levels":[{"z":24.4837,"outline":[[13,-34],[26.9,-34],[26.9,-33.9],[13,-33.9]]},{"z":24.8837,"outline":[[13,-34],[26.9,-34],[26.9,-29.1],[13,-29.1]]},{"z":27.7,"outline":[[13,0.5],[26.9,0.5],[26.9,5.4],[13,5.4]]},{"z":28.1,"outline":[[13,5.300000000000001],[26.9,5.300000000000001],[26.9,5.4],[13,5.4]]}]},
+      {"name":"stair tower","box":[12.5,-37.7,0,27.6,-32.7,29.4]},
+      {"name":"roof penthouse","levels":[{"z":24.6,"outline":[[-24.6,-23.7],[2,-23.7],[2,-3.9],[-19.8,-3.9],[-19.8,-9.7],[-24.6,-9.7]]},{"z":31.2}]},
+      {"name":"screen front","box":[1.5,-23.7,24.6,18.1,-23.3,31.2]},
+      {"name":"screen back","box":[1.5,-4.3,24.6,18.1,-3.9,31.2]},
+      {"name":"screen side","box":[17.7,-23.7,24.6,18.1,-3.9,31.2]},
+      {"name":"screen corner back","box":[-24.6,-4.3,24.6,-19.5,-3.9,31.2]},
+      {"name":"screen corner side","box":[-24.6,-10,24.6,-24.2,-3.9,31.2]},
+      {"name":"plant large","box":[9.5,-21.8,25,15.2,-16.2,30.4]},
+      {"name":"plant west","box":[2.6,-21.4,25,6.8,-14.9,29.3]},
+      {"name":"plant east","box":[10.8,-13,25,14.4,-10.3,29.2]},
+      {"name":"plant north","box":[6.4,-11.6,25,9.1,-8.3,29.2]},
+      {"name":"rear block","levels":[{"z":0,"outline":[[-24.6,4.5],[26.7,4.5],[26.7,45.9],[2.5,45.9],[2.5,38.5],[-5.5,38.5],[-5.5,40.1],[-24.6,40.1]]},{"z":4.7},{"z":4.7,"outline":[[-24.6,4.5],[24.7,4.5],[24.7,10.2],[26.7,10.2],[26.7,45.9],[2.5,45.9],[2.5,38.5],[-5.5,38.5],[-5.5,40.1],[-24.6,40.1]]},{"z":8.4},{"z":8.4,"outline":[[-23.5,4.5],[24.7,4.5],[24.7,10.2],[26.7,10.2],[26.7,45.9],[2.5,45.9],[2.5,38.5],[-5.5,38.5],[-5.5,40.1],[-23.5,40.1]]},{"z":12},{"z":12,"outline":[[-23.5,4.5],[24.7,4.5],[24.7,10.2],[26.7,10.2],[26.7,45.9],[21.1,45.9],[21.1,44.6],[12,44.6],[12,45.9],[2.5,45.9],[2.5,38.5],[-5.5,38.5],[-5.5,40.1],[-23.5,40.1]]},{"z":19.7}]},
+      {"name":"east bay","box":[26.5,34.6,4.2,28.8,43,20.4]},
+      {"name":"west stair","box":[-29.2,4.5,0,-24.9,8.6,19.7]},
+      {"name":"west stair link","box":[-25.1,4.5,0,-23.3,6.7,19.7]},
+      {"name":"terrace pavilion","box":[-11.9,24.2,19.5,9,37.8,23.1]},
+      {"name":"pavilion canopy","box":[-10,19.5,22.2,7.2,24.4,22.5]},
+      {"name":"planter south","box":[-14,6.8,19.5,10,13.4,20.6]},
+      {"name":"planter east","box":[14.5,20.5,19.5,19.1,35,20.7]},
+      {"name":"planter edge","box":[21.8,11,19.5,24.2,35,20.5]},
+      {"name":"planter north","box":[9,39.8,19.5,21.4,42.3,20.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "434c78bfec67928b36082cce7e5d7c320d5a708e06df58e21e9b8f083b3b7de5",
+      "today": "ebc579c2cf4dd78aa07db3c817bdad730995caa4f2b05f8233fd62b05a77b649",
+      "points": "a6b605d1aaa87f7c835287fe6a206e4194e4cf174a0a0c0fc440a3317b34a311"
+    },
+    "points": 320228,
+    "today": {
+      "wallM": 0.682,
+      "roofM": 0.906,
+      "triangles": 2466
+    },
+    "model": {
+      "wallM": 0.32,
+      "roofM": 0.241,
+      "triangles": 554
+    },
+    "pastFootprintM": 2.8,
+    "pastSupportM": 0.192,
+    "pastSilentShare": 0.41
+  }
+}

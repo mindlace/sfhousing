@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4f74ea8e-8f5b-40ef-bfca-d3848718491f",
+  "lots": ["1773001"],
+  "name": {"text":"Sunset Branch Library","source":"OpenStreetMap way 267733991"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap (ODbL): the building's name"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.25 m",
+      "why": "the underside of the eave is not in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45681.914,25484.489],"angle":3.2},
+  "pastFootprintM": 1,
+  "accepted": "owner, 2026-12-25",
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-5.9,-12.7,8.5,12.6]},{"z":7.5},{"z":7.5,"outline":[[-5.9,-12.7],[8.5,-12.7],[8.5,12.6],[-5.9,12.6],[-5.9,4],[-4.8,4],[-4.8,-4],[-5.9,-4]]},{"z":9.8}]},
+      {"name":"tile roof","levels":[{"z":9.75,"outline":[[-7,-13.6],[9.7,-13.6],[9.7,13.6],[-7,13.6],[-7,4],[-4.9,4],[-4.9,-4],[-7,-4]]},{"z":10},{"z":10.8,"outline":[[-5.05,-11.75],[7.75,-11.75],[7.75,11.7],[-5.05,11.7],[-5.05,4],[-4.9,4],[-4.9,-4],[-5.05,-4]]},{"z":10.8,"rect":[-5.05,-11.75,7.75,11.7]},{"z":11.1,"rect":[-3.8,-11.05,7.05,11]},{"z":11.1,"outline":[[-3.8,-11.05],[7.05,-11.05],[7.05,11],[-3.8,11]],"holes":[[[-1.8,-8.6],[4.6,-8.6],[4.6,8.5],[-1.8,8.5]]]},{"z":12,"outline":[[-2.2,-9],[4.9,-9],[4.9,8.9],[-2.2,8.9]],"holes":[[[-1.8,-8.6],[4.6,-8.6],[4.6,8.5],[-1.8,8.5]]]}]},
+      {"name":"rear wing","levels":[{"z":0,"outline":[[-11.8,-5.5],[-10.3,-5.5],[-10.3,-7.6],[-4.8,-7.6],[-4.8,5.3],[-11.8,5.3]]},{"z":7.55}]},
+      {"name":"rear parapet west","box":[-11.8,-5.5,7.4,-11.4,5.3,8.1]},
+      {"name":"rear parapet north","box":[-11.8,4.9,7.4,-5.9,5.3,8.1]},
+      {"name":"rear parapet south","box":[-10.3,-7.6,7.4,-5.9,-7.2,8.1]},
+      {"name":"skylight","levels":[{"z":7.4,"rect":[-9.8,-2.4,-5.9,2.4]},{"z":7.65},{"z":8,"rect":[-9,-1.6,-6.7,1.6]},{"z":8.8,"rect":[-7.95,-0.7,-7.6,0.7]}]},
+      {"name":"chimney","box":[-5.8,-5.4,0,-4.5,-3.3,12.8]},
+      {"name":"entrance steps","levels":[{"z":0,"rect":[8.4,-5,10.5,5.2]},{"z":1.4},{"z":2.6,"rect":[8.4,-5,8.9,5.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "40df4cc5c6b13bcf5d66ffcc3b8ce9b4f302891ccefbf602ca26c60e81c68af9",
+      "today": "a43497b268c36a3c3f625a408d8999c5e4402de03840c68e67828abe224917b5",
+      "points": "833cf373d875ad149fd589b8ac0e96ce7ceecdf10fb17aaa7d0616431d044c19"
+    },
+    "points": 68600,
+    "today": {
+      "wallM": 0.727,
+      "roofM": 0.09,
+      "triangles": 306
+    },
+    "model": {
+      "wallM": 0.376,
+      "roofM": 0.119,
+      "triangles": 222
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

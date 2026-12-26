@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1fddc64c-9b6a-40e9-a1b2-0d2adac499bc",
+  "lots": ["0344003","0344004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "x -10.4 m",
+      "why": "It stands against the next building; only its parapet is in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51259.614,27581.946],"angle":9.8},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-10.4,-20.1],[10.6,-20.1],[10.6,20.1],[-10.4,20.1]]},{"z":11.05},{"z":11.35,"outline":[[-0.05,-12],[0.05,-12],[0.05,3],[-0.05,3]]}]},
+      {"name":"roof plant north-east","box":[2,14.7,11,3.6,16.3,13.1]},
+      {"name":"roof plant west","box":[-9.3,-4.6,11,-7.7,-1,12.5]},
+      {"name":"roof plant link","box":[-7.7,-4.6,11,-5.8,-3.2,12.5]},
+      {"name":"stair head south-east","box":[7.6,-17.9,11,9.1,-13.2,12.7]},
+      {"name":"street parapet","box":[-10.4,-20.1,11,10.6,-19.6,13.2]},
+      {"name":"rear parapet","box":[-10.4,19.7,11,10.6,20.1,12.3]},
+      {"name":"west parapet","box":[-10.4,-20.1,11,-10,20.1,12.4]},
+      {"name":"east parapet","box":[10.2,-20.1,11,10.6,20.1,12.3]},
+      {"name":"roof plant north","box":[-6.7,5.2,11,-2.3,6.4,13.1]},
+      {"name":"roof plant middle","box":[-5.8,-4.6,11,-2,-2.9,13]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3c03bd3bd1e8f9f48972969096f1bd72a84b9d596e0b932c40245af44a49d269",
+      "today": "6994a61e5834b74849dd2ef342f7aebbe550c9ccfd7bd708a43dd422dfe328a8",
+      "points": "ea21c4e1e3404535f1761636583d54b6f33d427fbc512ad59ddefba9547ec6f9"
+    },
+    "points": 61591,
+    "today": {
+      "wallM": 0.238,
+      "roofM": 0.344,
+      "triangles": 442
+    },
+    "model": {
+      "wallM": 0.19,
+      "roofM": 0.292,
+      "triangles": 144
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

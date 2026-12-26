@@ -90,7 +90,7 @@ Both are optional manifest entries, `terrain` and `ground`, present when the loc
 
 ## The command
 
-`npm run pipeline -- ground [--force] [--jobs <n>] [--fixture]`. It needs uv, the three sources and the bridge decks locked and in the raw cache (without the decks, or with decks of another roads file or basemap, it says to run `decks`), and the network for points not yet in `ept/`. `--jobs` is the number of processes, 12 unless given; the bytes do not depend on it. `--fixture` locks the mini fixture's ground from `pipeline/test/fixtures/mini/ground.bin` and runs no Python.
+`npm run pipeline -- ground [--force] [--jobs <n>] [--fixture]`. It needs uv, the three sources and the bridge decks locked and in the raw cache (without the decks, or with decks of another roads file or basemap, it says to run `decks`), and the network for points not yet in `ept/`. `--jobs` is the number of processes, up to 12 unless given (fewer under a smaller chreode core allowance); the bytes do not depend on it. `--fixture` locks the mini fixture's ground from `pipeline/test/fixtures/mini/ground.bin` and runs no Python.
 
 **The artifact** is the lock entry `ground-surface`: `ground.bin`, `far.bin` (the same codec, in `GROUND.far`'s pixels), `refills.json` and `inputs.json`. Its `upstreamVersion` (`ground/1 code=<12> config=<12> protomaps-basemap=<12> usgs-3dep-13=<12> bridge-decks=<12> usgs-lidar-sf=<12>`) has a hash prefix of each input, the decks' of `decks.json` alone. `code` covers `GROUND_CODE_PATHS` (`pipeline/lib/version.ts`), uncommitted changes included, so commit a change to those files before the run. The terrain tiles and the probes are outside it.
 

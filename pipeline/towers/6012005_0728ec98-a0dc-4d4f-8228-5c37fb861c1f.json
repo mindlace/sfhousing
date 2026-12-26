@@ -1,0 +1,77 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0728ec98-a0dc-4d4f-8228-5c37fb861c1f",
+  "lots": ["6012005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.5 m",
+      "why": "the points draw its top only"
+    },
+    {
+      "what": "east walls",
+      "value": "straight down from the roof edge",
+      "why": "few points stand on the yard side"
+    },
+    {
+      "what": "curved canopy thickness",
+      "value": "0.4 m",
+      "why": "the points draw its top only"
+    },
+    {
+      "what": "vault eave",
+      "value": "0.45 m thick",
+      "why": "the points draw the roof and the wall behind it, not the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49568.528,21377.554],"angle":-31.4},
+  "pastFootprintM": 4.8,
+  "shape": {
+    "solids": [
+      {"name":"hall walls","box":[-8.7,-5,0,14.4,22.3,8.7]},
+      {"name":"hall walls north","box":[0.3,22,0,14.4,24.1,8.7]},
+      {"name":"west bay south","box":[-10.3,-5,0,-8.6,1.5,7.2]},
+      {"name":"west bay middle","box":[-10.3,7.5,0,-8.6,11,7.2]},
+      {"name":"west bay north","box":[-10.3,16.8,0,-8.6,22.3,7.2]},
+      {"name":"great vault","levels":[{"z":9.2,"rect":[-10.4,-2.4,16.1,20.9]},{"z":9.6,"rect":[-10.4,-2.4,16.1,20.9]},{"z":11,"rect":[-7,-2.4,12.8,20.9]},{"z":11.9,"rect":[-3.6,-2.4,9.4,20.9]},{"z":12.44,"rect":[-0.2,-2.4,6.2,20.9]},{"z":12.6,"rect":[2.95,-2.4,3.05,20.9]}]},
+      {"name":"hall walls upper","levels":[{"z":0,"rect":[-8.7,-2.4,15.2,20.9]},{"z":9.4}]},
+      {"name":"curved east canopy","levels":[{"z":3.7,"outline":[[15,1.2],[16.9,2.7],[18,5],[18.4,8.4],[18,11.7],[16.9,14],[15,15.6]]},{"z":4.1}]},
+      {"name":"north low vault west","levels":[{"z":8.4,"rect":[-9.2,20.8,0.5,22.3]},{"z":8.8,"rect":[-9.2,20.8,0.5,22.3]},{"z":9.6,"rect":[-7.2,20.8,0.5,22.3]},{"z":10.4,"rect":[-4.2,20.8,0.5,22.3]},{"z":11,"rect":[-0.5,20.8,0.5,22.3]}]},
+      {"name":"north low vault east","levels":[{"z":8.4,"rect":[0.3,20.8,14.4,24.1]},{"z":8.8,"rect":[0.3,20.8,14.4,24.1]},{"z":9.6,"rect":[0.3,20.8,12.3,24.1]},{"z":10.4,"rect":[0.3,20.8,9.2,24.1]},{"z":11,"rect":[0.3,20.8,5.9,24.1]},{"z":11.2,"rect":[2.45,20.8,2.55,24.1]}]},
+      {"name":"south low vault west","levels":[{"z":8.4,"rect":[-9.2,-5.1,-0.7,-2.3]},{"z":8.8,"rect":[-9.2,-5.1,-0.7,-2.3]},{"z":9.6,"rect":[-7.2,-5.1,-0.7,-2.3]},{"z":10.4,"rect":[-4.2,-5.1,-0.7,-2.3]},{"z":11,"rect":[-0.8,-5.1,-0.7,-2.3]}]},
+      {"name":"south low vault east","levels":[{"z":8.4,"rect":[7.5,-5.1,14.4,-2.3]},{"z":8.8,"rect":[7.5,-5.1,14.4,-2.3]},{"z":9.6,"rect":[7.5,-5.1,12.3,-2.3]},{"z":10.4,"rect":[7.5,-5.1,9.2,-2.3]},{"z":10.75,"rect":[7.5,-5.1,7.6,-2.3]}]},
+      {"name":"south wing","levels":[{"z":0,"rect":[-10.5,-19.1,20.9,-10.6]},{"z":11.2},{"z":11.8,"rect":[-10.5,-18,20.9,-11.8]},{"z":12.2,"rect":[-10.5,-16.7,20.9,-13.2]},{"z":12.42,"rect":[-10.5,-15,20.9,-14.9]}]},
+      {"name":"middle block","box":[-10.5,-10.8,0,17,-5,11.15]},
+      {"name":"west stair block","box":[-11.4,-10.9,0,-4.3,-5,11.6]},
+      {"name":"east stair block","box":[16.6,-10.9,0,23.7,-6.4,11.5]},
+      {"name":"middle parapet","box":[-4.4,-5.4,8,13.9,-5,11.85]},
+      {"name":"roof room","box":[1.6,-7.9,10,5,-5,12.75]},
+      {"name":"south canopy","box":[-5.1,-20.8,3.3,8.9,-19,3.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5321dd035b0a6da65fb9534a9c24a7a63fa063681d8b5cb02c46b7793cb9ba61",
+      "today": "fe295ae5021b9ea90acf0347aa96f626da33b839575c55af0efb9aa72ee6abd8",
+      "points": "845f99047658f843324d8484825f26df92df580b973c8a57e2a89f41655f0dfc"
+    },
+    "points": 140519,
+    "today": {
+      "wallM": 1.266,
+      "roofM": 0.539,
+      "triangles": 644
+    },
+    "model": {
+      "wallM": 0.227,
+      "roofM": 0.212,
+      "triangles": 406
+    },
+    "pastFootprintM": 4.8,
+    "pastSupportM": 0.4,
+    "pastSilentShare": 0.17
+  }
+}

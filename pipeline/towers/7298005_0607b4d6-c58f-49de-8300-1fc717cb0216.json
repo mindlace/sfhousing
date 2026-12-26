@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0607b4d6-c58f-49de-8300-1fc717cb0216",
+  "lots": ["7298005"],
+  "sources": [
+    "LiDAR, San Francisco 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44849.747,21853.767],"angle":5.9},
+  "pastFootprintM": 1.5,
+  "shape": {
+    "solids": [
+      {"name":"low wing","box":[-19.9,-1.1,0,15.3,10.9,4.05]},
+      {"name":"raised bay","levels":[{"z":0,"outline":[[-4.9,3.5],[10.5,3.5],[10.5,12.4],[-4.9,12.4]]},{"z":4.05},{"z":4.5,"outline":[[-4.9,12.3],[10.5,12.3],[10.5,12.4],[-4.9,12.4]]}]},
+      {"name":"hall","box":[-9.9,-13.8,0,15.3,-0.5,7.1]},
+      {"name":"chimney","box":[-8.8,-1.2,0,-5.6,1,10.8]},
+      {"name":"canopy","levels":[{"z":3,"outline":[[-11.1,-14.5],[-3.5,-14.5],[-3.5,-13.5],[-9.5,-13.5],[-9.5,-0.9],[-16.8,-0.9],[-16.8,-1.9],[-11.1,-1.9]]},{"z":3.3}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "34dba7125c041903c3e8172246bbde26fa0dfb1fcf2d29be30fbac47d6f4bc6e",
+      "today": "e36b30ee85b084ec89c8d622de66576ec9063b3f8768f7e4a21d9b192c8c4f59",
+      "points": "7ce1517aab5f723b12533e1c9ab981ce54d09dd2615f29efd9d922777781382d"
+    },
+    "points": 92696,
+    "today": {
+      "wallM": 0.295,
+      "roofM": 0.151,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.217,
+      "roofM": 0.126,
+      "triangles": 108
+    },
+    "pastFootprintM": 1.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f027c946-ffac-420b-8799-60d76377695c",
+  "lots": ["0468A001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points give the top and outer face only"
+    },
+    {
+      "what": "east entry",
+      "value": "solid to the ground",
+      "why": "its lower walls are partly hidden"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49256.133,29814.685],"angle":9.3},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"west block","levels":[{"z":0,"outline":[[-49,-11.9],[-8.1,-11.9],[-8.1,13.3],[-49,13.3],[-49,8.6],[-49.6,8.6],[-49.6,-7],[-49,-7]]},{"z":12.9}]},
+      {"name":"west parapet","levels":[{"z":12.7,"outline":[[-49,-11.9],[-8.1,-11.9],[-8.1,13.3],[-49,13.3],[-49,8.6],[-49.6,8.6],[-49.6,-7],[-49,-7]],"holes":[[[-48.6,-11.5],[-8.5,-11.5],[-8.5,12.9],[-48.6,12.9]]]},{"z":13.6}]},
+      {"name":"link","levels":[{"z":0,"rect":[-8.2,-12,-3.5,8.9]},{"z":5.4}]},
+      {"name":"east block","levels":[{"z":0,"outline":[[-3.6,-11.9],[36,-11.9],[36,0.8],[53.7,0.8],[53.7,19.1],[0.8,19.1],[0.8,8.9],[-3.6,8.9]]},{"z":10.4}]},
+      {"name":"east parapet","levels":[{"z":10.2,"outline":[[-3.6,-11.9],[36,-11.9],[36,0.8],[53.7,0.8],[53.7,19.1],[0.8,19.1],[0.8,8.9],[-3.6,8.9]],"holes":[[[-3.2,-11.5],[35.6,-11.5],[35.6,1.2],[53.3,1.2],[53.3,18.7],[1.2,18.7],[1.2,8.5],[-3.2,8.5]]]},{"z":11.8}]},
+      {"name":"south monitor","levels":[{"z":10,"rect":[5,-11,31.8,1.6]},{"z":10.6},{"z":13.1,"rect":[5,1.5,31.8,1.6]}]},
+      {"name":"north monitor","levels":[{"z":10,"rect":[18.1,6.2,36.3,14.6]},{"z":10.5},{"z":12.9,"rect":[18.1,14.5,36.3,14.6]}]},
+      {"name":"south low wing","levels":[{"z":0,"rect":[0.8,-18.2,35.9,-11.8]},{"z":5.5}]},
+      {"name":"south low parapet","box":[0.8,-18.2,5.3,35.9,-17.8,7]},
+      {"name":"south low end parapet","box":[35.5,-18.2,5.3,35.9,-11.8,7]},
+      {"name":"corridor","levels":[{"z":0,"rect":[-43,-16.6,0.9,-11.8]},{"z":8.7}]},
+      {"name":"corridor end","levels":[{"z":0,"rect":[-3.8,-18.4,0.9,-11.8]},{"z":8.7}]},
+      {"name":"south-west wing","levels":[{"z":0,"rect":[-47.1,-19.6,-42.8,-11.8]},{"z":9.8}]},
+      {"name":"south-west wing east","levels":[{"z":0,"rect":[-47.1,-19.6,-35.1,-15.4]},{"z":9.8}]},
+      {"name":"south-west parapet","box":[-42.9,-15.8,9.6,-35.1,-15.4,10.6]},
+      {"name":"south-west end parapet","box":[-35.5,-19.6,9.6,-35.1,-15.4,10.6]},
+      {"name":"stair tower","box":[-50.9,-19.6,0,-47,-11.8,15.1]},
+      {"name":"east entry","box":[40.5,-1.2,0,43.6,1,11.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1131a40e6892a2e025b0bfde7fe849a95024ab27b9944586a9440e97fb1edbf3",
+      "today": "a3f9f80fae672f003772805b4e9902cf47975bfdcd532788b4fe442fd6fe55d6",
+      "points": "4d1230beaff0a3b9806417ddb7c5041d6d9987c771959e51a0769b204f71bfc8"
+    },
+    "points": 253309,
+    "today": {
+      "wallM": 0.607,
+      "roofM": 1.38,
+      "triangles": 182
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.137,
+      "triangles": 272
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.162,
+    "pastSilentShare": 0.04
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "885eca34-730f-4670-a3ae-144ca98a6c8b",
+  "lots": ["0297005","0297007","0297011"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "floor of the east light well",
+      "value": "5 m",
+      "why": "Few points reach the bottom of the well."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51393.52,28245.522],"angle":9.2},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-15.8,-26.3],[16.1,-26.3],[16.1,-8.2],[-0.9,-8.2],[-0.9,29.4],[-15.8,29.4]]},{"z":28.3}]},
+      {"name":"cornice and parapet","levels":[{"z":28,"outline":[[-16.4,-26.9],[16.4,-26.9],[16.4,-8.2],[15.7,-8.2],[15.7,-25.9],[-15.4,-25.9],[-15.4,29.4],[-16.4,29.4]]},{"z":29.35}]},
+      {"name":"north block","levels":[{"z":0,"rect":[-1.3,14.9,11.9,29.4]},{"z":32.7},{"z":32.7,"rect":[-1.3,14.9,11.9,29.4],"holes":[[[-0.9,15.3],[11.5,15.3],[11.5,29],[-0.9,29]]]},{"z":33.5}]},
+      {"name":"low wing","box":[-0.9,-8.2,0,14.1,14.9,17.9]},
+      {"name":"low wing, north-east part","box":[14.1,9,0,16.1,14.9,18.4]},
+      {"name":"low wing, step","box":[-0.9,-8.2,17,0.7,14.9,20.4]},
+      {"name":"light well floor","box":[14.1,-8.2,0,16.1,9,5]},
+      {"name":"lift house","levels":[{"z":28,"outline":[[-10,-15.8],[1.5,-15.8],[1.5,-8.2],[-0.9,-8.2],[-0.9,-6.2],[-10,-6.2]]},{"z":32.7}]},
+      {"name":"lift house, south arm","box":[-2.4,-21.9,28,0.2,-15.8,31.75]},
+      {"name":"east roof house","box":[8,-14.6,28,13.1,-10.1,31.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9f7f70371d704fadf0766d615d91756261c7e0dd11d2c78ffcbeae7e41815951",
+      "today": "9e8cb1b80eb14ea3ca502105ba08e41fb868b61f455f49f7cf5a7c99a4132465",
+      "points": "9136135d7af51603e1d2f68a9958e0ee9c724fe9fc102ff1c9d777d1be2b0478"
+    },
+    "points": 201217,
+    "today": {
+      "wallM": 0.868,
+      "roofM": 1.105,
+      "triangles": 422
+    },
+    "model": {
+      "wallM": 0.23,
+      "roofM": 0.302,
+      "triangles": 170
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

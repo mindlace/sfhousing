@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f398ce5e-421c-4758-8a35-d5cbd8e6de7e",
+  "lots": ["2892004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "The LiDAR shows the roofs from above only."
+    },
+    {
+      "what": "entrance canopy",
+      "value": "one slab 0.3 m thick",
+      "why": "The points give its top; the aerial shows a row of light panels."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47713.364,23458.444],"angle":4.4},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"nave walls","levels":[{"z":0,"outline":[[-10.8,-19.6],[-1.6,-19.6],[-1.6,15],[-10.8,15]]},{"z":12.6}]},
+      {"name":"nave roof","levels":[{"z":12.3,"outline":[[-12.05,-20.2],[-0.5,-20.2],[-0.5,15.95],[-12.05,15.95]]},{"z":12.65},{"z":13.6,"outline":[[-6.35,-20.2],[-6.25,-20.2],[-6.25,15.95],[-6.35,15.95]]}]},
+      {"name":"bay walls","levels":[{"z":0,"outline":[[-1.8,8.8],[1.4,8.8],[1.4,14.4],[-1.8,14.4]]},{"z":12}]},
+      {"name":"bay roof","levels":[{"z":11.75,"outline":[[-0.9,8.1],[2.5,8.1],[2.5,15],[-0.9,15]]},{"z":12.05},{"z":12.7,"outline":[[-0.9,8.1],[-0.8,8.1],[-0.8,15],[-0.9,15]]}]},
+      {"name":"west aisle walls","levels":[{"z":0,"outline":[[-14.1,-17],[-10.6,-17],[-10.6,14],[-14.1,14]]},{"z":5.8}]},
+      {"name":"west aisle roof","levels":[{"z":5.6,"outline":[[-15.1,-17.5],[-10.7,-17.5],[-10.7,14.6],[-15.1,14.6]]},{"z":5.9},{"z":6.65,"outline":[[-10.8,-17.5],[-10.7,-17.5],[-10.7,14.6],[-10.8,14.6]]}]},
+      {"name":"east aisle walls","levels":[{"z":0,"outline":[[-1.7,-17],[3.2,-17],[3.2,-12.8],[2,-12.8],[2,3],[-1.7,3]]},{"z":5.6}]},
+      {"name":"east aisle roof","levels":[{"z":5.5,"outline":[[-1.7,-17.5],[2.5,-17.5],[2.5,8.2],[-1.7,8.2]]},{"z":5.9},{"z":6.7,"outline":[[-1.7,-17.5],[-1.6,-17.5],[-1.6,8.2],[-1.7,8.2]]}]},
+      {"name":"aisle bump roof","levels":[{"z":5.4,"outline":[[2,-17.5],[3.9,-17.5],[3.9,-12.4],[2,-12.4]]},{"z":5.75}]},
+      {"name":"east wing walls","levels":[{"z":0,"outline":[[-1.7,2.1],[19.1,2.1],[19.1,14],[-1.7,14]]},{"z":5.8}]},
+      {"name":"east wing roof","levels":[{"z":5.6,"outline":[[-1.7,1.4],[20,1.4],[20,14.7],[-1.7,14.7]]},{"z":5.9},{"z":7,"outline":[[-1.7,7.95],[20,7.95],[20,8.05],[-1.7,8.05]]}]},
+      {"name":"south arm walls","levels":[{"z":0,"outline":[[13,-8.9],[19.1,-8.9],[19.1,3],[13,3]]},{"z":6.2}]},
+      {"name":"south arm roof","levels":[{"z":6.1,"outline":[[12.2,-9.6],[20,-9.6],[20,3],[12.2,3]]},{"z":6.45},{"z":7.15,"outline":[[16.05,-9.6],[16.150000000000002,-9.6],[16.150000000000002,3],[16.05,3]]}]},
+      {"name":"tower","levels":[{"z":0,"outline":[[-0.05,-21.8],[2.25,-21.8],[2.25,-16.4],[-0.05,-16.4]]},{"z":21.8}]},
+      {"name":"tower base","levels":[{"z":0,"outline":[[-1.7,-21.2],[0.2,-21.2],[0.2,-16.4],[-1.7,-16.4]]},{"z":8}]},
+      {"name":"entrance canopy","box":[-9.9,-21.2,4.7,-2,-19.5,5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fefcb7dde42b772ff4ca8b5b8a988f8534550e6253d4b7737057b37e7694eeea",
+      "today": "c982fdf2887c547ccb111f5ee8f00e9b9790ac2a7faab05a9af687ee95bd6edb",
+      "points": "c6941867cf9d330a1ed3d87f7fbd06526c29fa8176060100fb269601167c7843"
+    },
+    "points": 121338,
+    "today": {
+      "wallM": 0.649,
+      "roofM": 1.512,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.142,
+      "roofM": 0.09,
+      "triangles": 318
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.061,
+    "pastSilentShare": 0
+  }
+}

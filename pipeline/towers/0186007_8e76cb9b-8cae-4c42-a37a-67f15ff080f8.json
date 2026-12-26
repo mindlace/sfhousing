@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8e76cb9b-8cae-4c42-a37a-67f15ff080f8",
+  "lots": ["0186007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "skirt roof thickness",
+      "value": "0.25 m at the edge",
+      "why": "the points show its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50744.659,28870.403],"angle":9},
+  "pastFootprintM": 2.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-10.1,-12.1,10.55,11.9]},{"z":14}]},
+      {"name":"south roof slope","levels":[{"z":13.5,"rect":[-9.6,-11.3,10,11.9]},{"z":14},{"z":15,"rect":[-9.6,-8.7,10,11.9]},{"z":15.85,"rect":[0.2,-6.5,0.3,11.9]}]},
+      {"name":"south parapet","box":[-10.1,-12.1,13.5,10.55,-11.5,14.65]},
+      {"name":"north parapet","box":[-10.1,11.5,13.5,10.55,11.9,16.3]},
+      {"name":"west parapet","levels":[{"z":13.5,"rect":[-10.1,-12.1,-9.5,11.9]},{"z":14.65},{"z":14.65,"rect":[-10.1,-11.5,-9.5,11.9]},{"z":15.1},{"z":15.1,"rect":[-10.1,-10.2,-9.5,11.9]},{"z":16.3,"rect":[-10.1,-7.9,-9.5,11.9]}]},
+      {"name":"east parapet","levels":[{"z":13.5,"rect":[9.95,-12.1,10.55,11.9]},{"z":14.65},{"z":14.65,"rect":[9.95,-11.5,10.55,11.9]},{"z":15.1},{"z":15.1,"rect":[9.95,-10.2,10.55,11.9]},{"z":16.3,"rect":[9.95,-7.9,10.55,11.9]}]},
+      {"name":"skirt roof","levels":[{"z":4.4,"rect":[-12.2,-13.9,12.5,11.9]},{"z":4.65},{"z":5.6,"rect":[-10.1,-12.1,10.55,11.9]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a45dfb51e3599767262fccbc495c8b4daaa3e65e2f98518ad99aa9039b478326",
+      "today": "80be4737c0524a0f31dbeb521829556c10714c238cc99bef01ab194c36154441",
+      "points": "d808e0404db7501e9eccdb5d881f40eed04348d8ac8d34f90f06cec8d44c439c"
+    },
+    "points": 54516,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.312,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.113,
+      "triangles": 104
+    },
+    "pastFootprintM": 2.8,
+    "pastSupportM": 0.401,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "415d4bb3-f4e0-45b8-94a5-6cbed91e1eab",
+  "lots": ["4066006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "sunshade and canopy thickness",
+      "value": "0.2 to 0.3 m",
+      "why": "the points show only their tops"
+    },
+    {
+      "what": "entrance landing",
+      "value": "solid to the ground",
+      "why": "the points show its floor, not what is under it"
+    },
+    {
+      "what": "canopy posts",
+      "value": "two, 0.3 m square",
+      "why": "the points show thin uprights near the front corners, not their size"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52773.212,25175.076],"angle":4.4},
+  "pastFootprintM": 2.2,
+  "shape": {
+    "solids": [
+      {"name":"main block","box":[-26.8,-9,0,28.9,9.6,8]},
+      {"name":"west bay","levels":[{"z":0,"rect":[-17.7,-11.1,-7.9,-8.5]},{"z":8},{"z":8.5,"rect":[-17.7,-11.1,-7.9,-11]}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[10.3,-11.1,20,-8.5]},{"z":8},{"z":8.5,"rect":[10.3,-11.1,20,-11]}]},
+      {"name":"entrance landing","box":[-3,-12.4,0,3.7,-8.5,1.45]},
+      {"name":"entrance canopy","box":[-2.5,-12.4,4.3,3.3,-8.5,4.6]},
+      {"name":"canopy post west","box":[-2.3,-12.2,1.2,-2,-11.9,4.4]},
+      {"name":"canopy post east","box":[2.8,-12.2,1.2,3.1,-11.9,4.4]},
+      {"name":"sunshade, west end, lower storey","box":[-26.8,-10,4,-17.5,-8.8,4.2]},
+      {"name":"sunshade, west end, upper storey","box":[-26.8,-10,7.2,-17.5,-8.8,7.4]},
+      {"name":"sunshade, west bay, lower storey","box":[-15.9,-12.2,4.25,-9.8,-10.9,4.45]},
+      {"name":"sunshade, west bay, upper storey","box":[-15.9,-12.2,7.45,-9.8,-10.9,7.65]},
+      {"name":"sunshade, east bay, lower storey","box":[11.9,-12.4,4.25,18.2,-10.9,4.45]},
+      {"name":"sunshade, east bay, upper storey","box":[11.9,-12.4,7.45,18.2,-10.9,7.65]},
+      {"name":"sunshade, east end, lower storey","box":[19.8,-10,4,28.9,-8.8,4.2]},
+      {"name":"sunshade, east end, upper storey","box":[19.8,-10,7.2,28.9,-8.8,7.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4a57edfe5c639352af9bb35b890ca31da6a8b41910de22a176c39788d1ef45bd",
+      "today": "ae1eebada764ef1ec1b2da9e158f7fac7bf68ef688c8b4a6f4935164a0773f2b",
+      "points": "654077269762c9549c6ac19494d80b798e4de4612c31a8c5f1e9dbb931213d0c"
+    },
+    "points": 124349,
+    "today": {
+      "wallM": 0.55,
+      "roofM": 0.196,
+      "triangles": 132
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.135,
+      "triangles": 264
+    },
+    "pastFootprintM": 2.2,
+    "pastSupportM": 0.068,
+    "pastSilentShare": 0
+  }
+}

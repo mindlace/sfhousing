@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c0ea68b1-750e-4303-8bfc-9cf70bf407dc",
+  "lots": ["0828022","0828022A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "depth of the cornice's face",
+      "value": "0.6 m",
+      "why": "The points show its top and its reach, not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49748.659,26757.837],"angle":9.3},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-10.6,-9.9],[12.4,-9.9],[12.4,8.9],[-10.6,8.9]]},{"z":13.7},{"z":13.7,"outline":[[-10.6,-9.9],[12.4,-9.9],[12.4,8.9],[-10.6,8.9]],"holes":[[[-10.1,8.4],[12,8.4],[12,-9.4],[-10.1,-9.4]]]},{"z":14.6}]},
+      {"name":"cornice","box":[-10.6,8.4,14,12.4,9.5,14.6]},
+      {"name":"stair head","levels":[{"z":13,"rect":[0.7,-7.2,2.6,-2.3]},{"z":13.7},{"z":16.6,"outline":[[0.7,-2.4],[2.6,-2.4],[2.6,-2.3],[0.7,-2.3]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b143ae5bae5a728ef58f69fc4d59417cce4af35abb197603df1f75ef6a65d38f",
+      "today": "cc3fb2f784e7c7b47b03bb95abfba8dfcd8a0d52fb12de2c00a98c82c977f6ff",
+      "points": "60b3ec995839bd431aa9c8db5af52a58580eb515d4bfcaa1d66e532e459bb274"
+    },
+    "points": 48204,
+    "today": {
+      "wallM": 0.769,
+      "roofM": 0.622,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.332,
+      "triangles": 52
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.067,
+    "pastSilentShare": 0.16
+  }
+}

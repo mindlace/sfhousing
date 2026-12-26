@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "84f6b1cf-ed82-4034-8b94-221f1c7a4562",
+  "lots": ["3566054","3566055"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wing parapet thickness",
+      "value": "0.5 m",
+      "why": "read from the width of the high cells at the roof edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49945.317,25587.872],"angle":4.4},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-17.1,-23.7],[-10.3,-23.7],[-10.3,-25.8],[-4.6,-25.8],[-4.6,-23.7],[2.3,-23.7],[2.3,16.5],[-17.1,16.5]]},{"z":10.7},{"z":10.7,"outline":[[-17.1,-23.7],[-10.3,-23.7],[-10.3,-25.8],[-4.6,-25.8],[-4.6,-23.7],[2.3,-23.7],[2.3,16.5],[-17.1,16.5]],"holes":[[[-16.3,-22.9],[-9.6,-22.9],[-9.6,-25.1],[-5.3,-25.1],[-5.3,-22.9],[1.5,-22.9],[1.5,15.7],[-16.3,15.7]]]},{"z":11.8}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[1.8,-4.6],[23.1,-4.6],[23.1,16.5],[1.8,16.5]]},{"z":6.2},{"z":6.2,"outline":[[1.8,-4.6],[23.1,-4.6],[23.1,16.5],[1.8,16.5]],"holes":[[[2.3,-4.1],[22.6,-4.1],[22.6,16],[2.3,16]]]},{"z":7.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6ae2d2e8f9a96dcb60061a98ae511586a188fc69b1523233aedb5f7090ec5caf",
+      "today": "885c8bb3b9c66f1c62b045f741c7eb90ab930dd6f97bf078589a05e779c02497",
+      "points": "d2b517ed9a3f7e4288d141381d0840beef88bb75adc683cf7d76fbba3ce95a94"
+    },
+    "points": 142811,
+    "today": {
+      "wallM": 0.596,
+      "roofM": 1.47,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.118,
+      "triangles": 88
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.213,
+    "pastSilentShare": 0.09
+  }
+}

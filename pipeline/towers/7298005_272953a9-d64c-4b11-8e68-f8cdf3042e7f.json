@@ -1,0 +1,71 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "272953a9-d64c-4b11-8e68-f8cdf3042e7f",
+  "lots": ["7298005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge depth",
+      "value": "0.5 m, standing 0.15 m past the walls",
+      "why": "The LiDAR shows the roof edge past the walls but not its underside."
+    },
+    {
+      "what": "north porch",
+      "value": "solid to the ground",
+      "why": "The points show its roof; the space under it is not clear."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44823.954,21792.188],"angle":-21.3},
+  "pastFootprintM": 0.4,
+  "accepted": "owner, 2026-12-25",
+  "shape": {
+    "solids": [
+      {"name":"north block walls","levels":[{"z":0,"outline":[[-13.83,19.6],[7.07,14.55],[12.7,37.82],[-8.2,42.88]]},{"z":8.95}]},
+      {"name":"north block roof west","levels":[{"z":8.75,"outline":[[-14.01,19.49],[-3.22,16.88],[2.48,40.45],[-8.31,43.06]]},{"z":9.25},{"z":9.7,"outline":[[-14.01,19.49],[-13.91,19.47],[-8.21,43.04],[-8.31,43.06]]}]},
+      {"name":"north block roof east","levels":[{"z":8.75,"outline":[[-3.61,16.97],[7.18,14.36],[12.88,37.93],[2.09,40.54]]},{"z":9.25},{"z":9.7,"outline":[[7.08,14.39],[7.18,14.36],[12.88,37.93],[12.78,37.96]]}]},
+      {"name":"middle block walls","levels":[{"z":0,"outline":[[-13.63,-9.15],[6.68,-14.07],[12.36,9.41],[-7.96,14.32]]},{"z":7.25}]},
+      {"name":"middle block roof west","levels":[{"z":7.05,"outline":[[-13.82,-9.26],[-3.32,-11.8],[2.43,11.96],[-8.07,14.5]]},{"z":7.55},{"z":8,"outline":[[-13.82,-9.26],[-13.72,-9.28],[-7.97,14.48],[-8.07,14.5]]}]},
+      {"name":"middle block roof east","levels":[{"z":7.05,"outline":[[-3.71,-11.71],[6.79,-14.25],[12.54,9.52],[2.04,12.06]]},{"z":7.55},{"z":8,"outline":[[6.69,-14.22],[6.79,-14.25],[12.54,9.52],[12.44,9.54]]}]},
+      {"name":"south block walls","levels":[{"z":0,"outline":[[-13.84,-38.27],[6.82,-43.27],[12.59,-19.4],[-8.06,-14.41]]},{"z":5.6000000000000005}]},
+      {"name":"south block roof west","levels":[{"z":5.4,"outline":[[-14.02,-38.38],[-3.35,-40.96],[2.49,-16.81],[-8.17,-14.23]]},{"z":5.9},{"z":6.3,"outline":[[-14.02,-38.38],[-13.92,-38.4],[-8.08,-14.25],[-8.17,-14.23]]}]},
+      {"name":"south block roof east","levels":[{"z":5.4,"outline":[[-3.74,-40.87],[6.93,-43.45],[12.77,-19.29],[2.1,-16.71]]},{"z":5.9},{"z":6.3,"outline":[[6.83,-43.42],[6.93,-43.45],[12.77,-19.29],[12.67,-19.27]]}]},
+      {"name":"north entrance","levels":[{"z":0,"outline":[[-3.46,40.96],[4.12,39.13],[5.48,44.77],[-2.1,46.6]]},{"z":8.7}]},
+      {"name":"south entrance","levels":[{"z":0,"outline":[[-6.31,-43.54],[3.5,-45.91],[4.4,-42.22],[-5.42,-39.84]]},{"z":5.4}]},
+      {"name":"north link","levels":[{"z":0,"outline":[[-6.68,13.86],[4.16,11.24],[5.24,15.71],[-5.6,18.33]]},{"z":8.7}]},
+      {"name":"north link east","levels":[{"z":0,"outline":[[3.77,11.33],[12.23,9.29],[13.12,12.98],[4.66,15.02]]},{"z":7.6}]},
+      {"name":"north stair side","levels":[{"z":0,"outline":[[10.1,11.96],[12.72,11.33],[13.98,16.53],[11.35,17.16]]},{"z":7.7}]},
+      {"name":"north stair","levels":[{"z":0,"outline":[[7.81,14.01],[11.6,13.09],[12.53,16.93],[8.74,17.84]]},{"z":10.25}]},
+      {"name":"north stair gap","levels":[{"z":0,"outline":[[6.55,14.31],[8.01,13.96],[8.89,17.6],[7.43,17.96]]},{"z":8.9}]},
+      {"name":"north porch","levels":[{"z":0,"outline":[[8.84,17.41],[12,16.64],[12.8,19.95],[9.64,20.71]]},{"z":6}]},
+      {"name":"south link","levels":[{"z":0,"outline":[[-6.57,-14.82],[4.51,-17.5],[5.44,-13.66],[-5.64,-10.98]]},{"z":7.05}]},
+      {"name":"south link east","levels":[{"z":0,"outline":[[3.92,-17.82],[12.47,-19.89],[13.44,-15.91],[4.88,-13.84]]},{"z":5.9}]},
+      {"name":"south stair side","levels":[{"z":0,"outline":[[11.45,-15.63],[13.1,-16.03],[14.06,-12.04],[12.41,-11.64]]},{"z":6.1}]},
+      {"name":"south stair link","levels":[{"z":0,"outline":[[6.49,-14.43],[7.95,-14.78],[8.91,-10.8],[7.45,-10.45]]},{"z":7.2}]},
+      {"name":"south stair","levels":[{"z":0,"outline":[[7.55,-14.94],[11.48,-15.9],[12.51,-11.67],[8.57,-10.72]]},{"z":8.55}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3f3dc7fb28b5faf18d2f380d49ebe448def8394fed0f350f5400fa087bab31bd",
+      "today": "df6ef13a5e8c31a83452f608536ccfc78730ea25189bdd5a6ed477578be245ca",
+      "points": "8b1a5de854fbc3a174ebdbead233ed0eea348f3183615445f7ffe89650b1b5a4"
+    },
+    "points": 214037,
+    "today": {
+      "wallM": 0.921,
+      "roofM": 0.682,
+      "triangles": 404
+    },
+    "model": {
+      "wallM": 1.029,
+      "roofM": 0.196,
+      "triangles": 458
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "03026358-abcb-4eea-9296-631b098ff47d",
+  "lots": ["0575011","0575013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth",
+      "value": "0.65 m",
+      "why": "only its top and front edge are seen"
+    },
+    {
+      "what": "open stair on the east wall",
+      "value": "left out",
+      "why": "light flights and railings, not a wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50228.832,29030.798],"angle":9.1},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-17.9,-7.5],[-6.6,-7.5],[-6.6,-3],[27.2,-3],[27.2,8.8],[-0.2,8.8],[-0.2,14.3],[-5.2,14.3],[-5.2,15.2],[-17.9,15.2]]},{"z":15.7}]},
+      {"name":"parapet and cornice","levels":[{"z":15,"outline":[[-17.5,-7.5],[-17.5,14.8],[-5.6,14.8],[-5.6,13.9],[-0.6,13.9],[-0.6,8.4],[27.2,8.4],[27.2,8.8],[-0.2,8.8],[-0.2,14.3],[-5.2,14.3],[-5.2,15.2],[-17.9,15.2],[-17.9,-7.5]]},{"z":17},{"z":17,"outline":[[-17.5,-7.5],[-17.5,14.8],[-5.6,14.8],[-5.6,13.9],[-0.6,13.9],[-0.6,8.4],[27.2,8.4],[27.2,9.6],[0.6,9.6],[0.6,15.1],[-4.4,15.1],[-4.4,16],[-18.7,16],[-18.7,-7.5]]},{"z":17.65}]},
+      {"name":"south parapet","box":[-6.6,-3.5,15,27.6,-2.7,16.5]},
+      {"name":"east parapet","box":[26.8,-3,15,27.4,8.8,17.4]},
+      {"name":"chimney","box":[27,-3.1,0,28.5,-1.2,18.3]},
+      {"name":"link","levels":[{"z":0,"outline":[[-17.9,-7.5],[-13.3,-7.5],[-13.3,-10.6],[-6.6,-10.6],[-6.6,0],[-17.9,0]]},{"z":18.1}]},
+      {"name":"link roof, raised","box":[-9,-10.6,18,-6.6,0,18.8]},
+      {"name":"link recess","box":[-16.1,-10.6,0,-13.3,-7.5,12.8]},
+      {"name":"north range","box":[-0.2,8.8,0,27.3,12.6,3.2]},
+      {"name":"north range parapet","box":[-0.2,12.1,0,27.3,12.9,4.2]},
+      {"name":"south bay","box":[5.8,-4.8,0,15.5,-3,7]},
+      {"name":"south bay parapet","box":[5.6,-5.1,6.9,15.7,-4.5,8]},
+      {"name":"south block","box":[-17.3,-26.5,0,-4.7,-10.5,21.5]},
+      {"name":"south block parapet","levels":[{"z":21,"rect":[-17.3,-26.5,-4.7,-10.5],"holes":[[[-16.9,-26.1],[-5.1,-26.1],[-5.1,-10.9],[-16.9,-10.9]]]},{"z":22.4}]},
+      {"name":"south block west cornice","box":[-17.9,-26.5,22.5,-16.9,-10.2,23.1]},
+      {"name":"south block west parapet","box":[-17.3,-26.5,21,-16.9,-10.5,22.8]},
+      {"name":"lift house","box":[-12.6,-26.5,21,-9.3,-22.4,24.6]},
+      {"name":"stair head","levels":[{"z":21,"rect":[-12.2,-16.9,-9.5,-13]},{"z":22},{"z":23.9,"rect":[-12.2,-16.9,-9.5,-15.1]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9866d3ff8029b710387c7d9e4102307238087393c3d64fd51ea3305f2bde265e",
+      "today": "08875824a7848268d336245334b164dd187ac950686bf1ec5c6959cf2fd42477",
+      "points": "59a910a1f3aba6feae765a93a5060c544b79a194dae22ffd0fca688fe3574b1a"
+    },
+    "points": 110559,
+    "today": {
+      "wallM": 0.415,
+      "roofM": 0.242,
+      "triangles": 748
+    },
+    "model": {
+      "wallM": 0.295,
+      "roofM": 0.184,
+      "triangles": 356
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.057,
+    "pastSilentShare": 0
+  }
+}

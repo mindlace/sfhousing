@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9f9901f9-3686-400e-99cd-a6e319ffa2b0",
+  "lots": ["3539001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the open sides between the decks",
+      "value": "drawn as solid walls",
+      "why": "the City aerial shows only the roof deck, and the points through the openings are too few to place them"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points give its face and top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49303.02,25984.599],"angle":4.5},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"west deck","levels":[{"z":0,"outline":[[-21.1,-40],[-0.2,-40],[-0.2,-35.3],[-6,-35.3],[-6,-27.2],[-2,-27.2],[-2,28],[-3.7,28],[-3.7,35.3],[-0.2,35.3],[-0.2,40.5],[-21.1,40.5]]},{"z":6.7}]},
+      {"name":"east deck","levels":[{"z":0,"outline":[[-0.2,-40],[21,-40],[21,40.5],[-0.2,40.5],[-0.2,35.3],[5,35.3],[5,28],[1.3,28],[1.3,-26.3],[-2,-26.3],[-2,-27.2],[5.2,-27.2],[5.2,-35.3],[-0.2,-35.3]]},{"z":5.25}]},
+      {"name":"south ramp","levels":[{"z":0,"outline":[[-6,-35.3],[5.2,-35.3],[5.2,-27.2],[-6,-27.2]]},{"z":5.25},{"z":6.7,"outline":[[-6,-35.3],[-5.9,-35.3],[-5.9,-27.2],[-6,-27.2]]}]},
+      {"name":"north ramp","levels":[{"z":0,"outline":[[-3.7,28],[5,28],[5,35.3],[-3.7,35.3]]},{"z":4.2},{"z":5.25,"outline":[[4.9,28],[5,28],[5,35.3],[4.9,35.3]]}]},
+      {"name":"west parapet","box":[-21.1,-40,6,-20.8,40.5,7.75]},
+      {"name":"west deck south parapet","box":[-21.1,-40,6,-0.2,-39.7,7.75]},
+      {"name":"west deck north parapet","box":[-21.1,40.2,6,-0.2,40.5,7.75]},
+      {"name":"west slot parapet","box":[-2.3,-27.2,6,-2,28,7.75]},
+      {"name":"east parapet","box":[20.7,-40,5,21,40.5,6.3]},
+      {"name":"east deck south parapet","box":[-0.2,-40,5,21,-39.7,6.3]},
+      {"name":"east deck north parapet","box":[-0.2,40.2,5,21,40.5,6.3]},
+      {"name":"east slot parapet","box":[1.3,-26.3,5,1.6,28,6.3]},
+      {"name":"north stair","box":[-2.3,35.4,0,1.5,38.2,10.85]},
+      {"name":"south stair","box":[-2.5,-38.2,0,1.5,-35.7,8.75]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f2814c2c5546b941e9d0488a14f03d0e5eba696ec3f109d05f2578326165b29c",
+      "today": "aed23b9e2b9c6811eba1505f90749ed49dee5d3d48e0dd4b23059db97f60552d",
+      "points": "c5cd71e3f0623009133e60ceffdabed8e93804ae9700df434d82e2bde80eb368"
+    },
+    "points": 313726,
+    "today": {
+      "wallM": 1.161,
+      "roofM": 1.061,
+      "triangles": 50
+    },
+    "model": {
+      "wallM": 0.897,
+      "roofM": 0.5,
+      "triangles": 180
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.472,
+    "pastSilentShare": 0
+  }
+}

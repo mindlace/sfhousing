@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b93be6b0-627c-4a4d-bdcf-6a9c01a99480",
+  "lots": ["0724033"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "gable overhang",
+      "value": "solid under the eaves for about 0.5 m",
+      "why": "the points show the roof edge, not its underside"
+    },
+    {
+      "what": "mansard and turret eave thickness",
+      "value": "none, the slope starts at the eave",
+      "why": "the points do not show the soffit"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49721.411,27648.316],"angle":9.2},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall walls","levels":[{"z":0,"outline":[[-17.5,-14.6],[-2.6,-14.6],[-2.6,20.2],[-17.5,20.2]]},{"z":5.3}]},
+      {"name":"hall roof","levels":[{"z":5.2,"outline":[[-18.1,-14.9],[-2.3,-14.9],[-2.3,20.4],[-18.1,20.4]]},{"z":9.7,"outline":[[-10.25,-15.4],[-10.15,-15.4],[-10.15,20.9],[-10.25,20.9]]}]},
+      {"name":"steeple","levels":[{"z":8.5,"outline":[[-11,-13.9],[-9.4,-13.9],[-9.4,-12.3],[-11,-12.3]]},{"z":11.65},{"z":11.65,"outline":[[-10.6,-13.5],[-9.8,-13.5],[-9.8,-12.7],[-10.6,-12.7]]},{"z":16,"outline":[[-10.25,-13.15],[-10.15,-13.15],[-10.15,-13.05],[-10.25,-13.05]]}]},
+      {"name":"link","levels":[{"z":0,"outline":[[-2.7,-14.6],[1,-14.6],[1,20],[-2.7,20]]},{"z":3.75}]},
+      {"name":"link east mansard","levels":[{"z":3.75,"outline":[[0.5,5.2],[2.2,5.2],[2.2,20],[0.5,20]]},{"z":5.15,"outline":[[0.5,5.2],[0.9,5.2],[0.9,18.7],[0.5,18.7]]}]},
+      {"name":"link north mansard","levels":[{"z":3.75,"outline":[[-2.7,18.4],[2.2,18.4],[2.2,20],[-2.7,20]]},{"z":5.15,"outline":[[-2.7,18.4],[0.9,18.4],[0.9,18.7],[-2.7,18.7]]}]},
+      {"name":"block","levels":[{"z":0,"outline":[[0.8,-14.55],[23.5,-14.55],[23.5,4.6],[20.6,4.6],[20.6,5.3],[0.8,5.3]]},{"z":11.15}]},
+      {"name":"mansard","levels":[{"z":11,"outline":[[0.4,-14.9],[23.9,-14.9],[23.9,4.9],[20.9,4.9],[20.9,5.6],[0.4,5.6]],"holes":[[[2.25,-13.15],[22.05,-13.15],[22.05,3.05],[19.15,3.05],[19.15,3.75],[2.25,3.75]]]},{"z":13.85,"outline":[[1.9,-13.5],[22.4,-13.5],[22.4,3.4],[19.5,3.4],[19.5,4.1],[1.9,4.1]],"holes":[[[2.25,-13.15],[22.05,-13.15],[22.05,3.05],[19.15,3.05],[19.15,3.75],[2.25,3.75]]]}]},
+      {"name":"south-west turret","box":[0.8,-14.55,11,6.7,-11.1,14.4]},
+      {"name":"south-west turret roof","levels":[{"z":14.35,"outline":[[0.4,-14.9],[7,-14.9],[7,-10.7],[0.4,-10.7]]},{"z":15.95,"outline":[[3.65,-12.85],[3.75,-12.85],[3.75,-12.75],[3.65,-12.75]]}]},
+      {"name":"north-east turret","box":[17.7,-0.6,11,23.5,2.3,14.4]},
+      {"name":"north-east turret roof","levels":[{"z":14.35,"outline":[[17.3,-1],[23.9,-1],[23.9,2.7],[17.3,2.7]]},{"z":15.65,"outline":[[20.55,0.8],[20.65,0.8],[20.65,0.9],[20.55,0.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8896e44ceb4f00fafc76b68273a5ca6d882c048e7704a0dc139a3413dadee695",
+      "today": "76c63cd7ec4738cda8e46380d0771f05d9b4d7e80339c1c6bfd879b23eb2ce12",
+      "points": "5a3a6df75ab9853b3c0f423b0ad51b8e7bbf22644a616f137c991b60498a0aa1"
+    },
+    "points": 131347,
+    "today": {
+      "wallM": 0.363,
+      "roofM": 0.186,
+      "triangles": 432
+    },
+    "model": {
+      "wallM": 0.274,
+      "roofM": 0.174,
+      "triangles": 270
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

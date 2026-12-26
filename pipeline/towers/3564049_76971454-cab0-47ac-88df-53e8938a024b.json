@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "76971454-cab0-47ac-88df-53e8938a024b",
+  "lots": ["3564049"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall of the west part",
+      "value": "y -7.8 m",
+      "why": "A tree hides it; the mapped footprint gives the line"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49597.469,25440.076],"angle":4.3},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-15.9,-7.8],[0.5,-7.8],[0.5,-17.5],[14.4,-17.5],[14.4,9.8],[-2.3,9.8],[-2.3,15.5],[-15.9,15.5]]},{"z":8.45}]},
+      {"name":"plant screen","levels":[{"z":8.3,"outline":[[-4.8,1.3],[3.3,1.3],[3.3,8.4],[-4.8,8.4]],"holes":[[[-4.4,1.7],[2.9,1.7],[2.9,8],[-4.4,8]]]},{"z":11.8}]},
+      {"name":"cooling unit","box":[-2.8,3.6,8.3,0.8,6.2,10.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "210e3b01efcd3a9366ebf080f6e4f9f1e09d5e1449f193ec63c056c23694aca1",
+      "today": "7638e45b8ee45376d8d789b99eb0721499e9bbcae99aa6d5ae6c052534adca12",
+      "points": "6aa08e4c173524e5512a29958c02bef1bbe524abb5b44444a404cd39b809143a"
+    },
+    "points": 89839,
+    "today": {
+      "wallM": 0.514,
+      "roofM": 0.357,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.394,
+      "roofM": 0.247,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

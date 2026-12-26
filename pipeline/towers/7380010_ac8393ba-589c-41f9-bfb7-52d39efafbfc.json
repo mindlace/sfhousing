@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ac8393ba-589c-41f9-bfb7-52d39efafbfc",
+  "lots": ["7380010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east hall eave thickness",
+      "value": "0.3 m",
+      "why": "The LiDAR shows the eave from above only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45910.352,19827.442],"angle":-19.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"west hall","levels":[{"z":0,"outline":[[-39.8,-13.45],[-9.5,-13.45],[-9.5,16.65],[-39.8,16.65]]},{"z":9.6},{"z":9.92,"outline":[[-39.8,1.5],[-9.5,1.5],[-9.5,1.6],[-39.8,1.6]]}]},
+      {"name":"middle","levels":[{"z":0,"outline":[[-9.6,-13.45],[12.4,-13.45],[12.4,3.1],[-9.6,3.1]]},{"z":8.5},{"z":8.85,"outline":[[-9.6,3],[12.4,3],[12.4,3.1],[-9.6,3.1]]}]},
+      {"name":"middle north","levels":[{"z":0,"outline":[[-9.6,2.9],[5.4,2.9],[-2,7.7],[-9.6,7.7]]},{"z":8.9}]},
+      {"name":"middle parapet","box":[-9.6,2.8,8,12.4,3.1,9.6]},
+      {"name":"north annex","levels":[{"z":0,"outline":[[-9.6,7.5],[-2.1,7.5],[-2.1,15.5],[-9.6,15.5]]},{"z":4.2}]},
+      {"name":"north porch","levels":[{"z":0,"outline":[[7.8,3],[12.4,3],[12.4,7.9],[7.8,7.9]]},{"z":3.9}]},
+      {"name":"east hall walls","levels":[{"z":0,"outline":[[12.35,-10.3],[48.3,-10.3],[48.3,8.55],[12.35,8.55]]},{"z":8.8}]},
+      {"name":"east hall roof","levels":[{"z":8.7,"outline":[[12.3,-11],[48.95,-11],[48.95,9.25],[12.3,9.25]]},{"z":9},{"z":10.4,"outline":[[14.8,-8.2],[46.3,-8.2],[46.3,6.5],[14.8,6.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "96af5fb4f9bdc7af54a131be3470aab34dd243c62d9b750660101ac18007a6fd",
+      "today": "692714d0541989e749ff34d6259177f7117b7197f40bc8d93a98633fa8669c93",
+      "points": "8c0735342216558a0fef7dc418e6eb83f62bfaedbfd9b163bd30dc2a586ba3af"
+    },
+    "points": 193132,
+    "today": {
+      "wallM": 0.715,
+      "roofM": 0.487,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.149,
+      "triangles": 136
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ca333188-a651-405c-ad12-4f929f8cad88",
+  "lots": ["3777047","3777048"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof planes",
+      "value": "one even fall to the street end",
+      "why": "The points show each bay also falling about 0.3 m to the middle wall; that is left out."
+    },
+    {
+      "what": "small rooftop units",
+      "value": "left out",
+      "why": "They stand about 1 m tall."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52438.976,27098.281],"angle":45},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.5,-24.75],[15.2,-24.75],[15.2,24.5],[-15.5,24.5]]},{"z":7.5}]},
+      {"name":"west roof","levels":[{"z":7,"rect":[-15.3,-24.4,-0.4,23.9]},{"z":8},{"z":8.58,"rect":[-15.3,-24.4,-0.4,-24.3]}]},
+      {"name":"east roof","levels":[{"z":7,"rect":[-0.4,-24.4,14.8,23.9]},{"z":8},{"z":8.58,"rect":[-0.4,-24.4,14.8,-24.3]}]},
+      {"name":"parapets and fire walls","levels":[{"z":7,"outline":[[-15.5,-24.75],[15.2,-24.75],[15.2,24.5],[-15.5,24.5]],"holes":[[[-15.1,-0.45],[-0.65,-0.45],[-0.65,-24.2],[-15.1,-24.2]],[[-0.2,-0.45],[14.6,-0.45],[14.6,-24.2],[-0.2,-24.2]],[[-15.1,23.7],[-0.65,23.7],[-0.65,0],[-15.1,0]],[[-0.2,23.7],[14.6,23.7],[14.6,0],[-0.2,0]]]},{"z":9.25}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a07188180c62493fb6a69415ddc93587562002569d70b08cf872006375912703",
+      "today": "313e2877d79322da1606668c48e1db0ccd811d2f39e27bc4643d333089315a95",
+      "points": "f943b95fd70687a34a2e73e237e876132970b5dc315639570c8959fda28319eb"
+    },
+    "points": 144466,
+    "today": {
+      "wallM": 0.25,
+      "roofM": 0.336,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.193,
+      "roofM": 0.158,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

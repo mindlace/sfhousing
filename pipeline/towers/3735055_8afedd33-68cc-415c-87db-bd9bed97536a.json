@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8afedd33-68cc-415c-87db-bd9bed97536a",
+  "lots": ["3735055"],
+  "name": {"text":"Marine Firemen's Union","source":"https://www.openstreetmap.org/way/113096847"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.45 m",
+      "why": "the points show its top and inner face only roughly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52606.762,28001.107],"angle":-44.9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-19.1,-13.5],[-3.7,-13.5],[-3.7,-9.9],[21.2,-9.9],[21.2,11.55],[-19.1,11.55]]},{"z":10.3}]},
+      {"name":"parapet","levels":[{"z":0,"outline":[[-19.1,-13.5],[-3.7,-13.5],[-3.7,-9.9],[21.2,-9.9],[21.2,11.55],[-19.1,11.55]],"holes":[[[-18.65,-13.05],[-4.15,-13.05],[-4.15,-9.45],[20.75,-9.45],[20.75,11.1],[-18.65,11.1]]]},{"z":11.2}]},
+      {"name":"stair","box":[-18.5,-16.2,0,-13.2,-13,8.9]},
+      {"name":"stair parapet","levels":[{"z":8,"outline":[[-18.5,-16.2],[-13.2,-16.2],[-13.2,-13.5],[-18.5,-13.5]],"holes":[[[-18.1,-15.8],[-13.6,-15.8],[-13.6,-13.9],[-18.1,-13.9]]]},{"z":9.4}]},
+      {"name":"roof plant 1","box":[0.8,-3.5,10,5,1.4,11.3]},
+      {"name":"roof plant 2","box":[9.1,-6.2,10,11.2,-4.1,11.4]},
+      {"name":"roof plant 3","box":[9,-9,10,12.7,-7.1,11.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "48911f3371ae606f3a187f060533fc65003d28e0ed66bba66a4fb08add98663b",
+      "today": "3dc927ec9bf7f927a1f8510a09beaebf334b8aca686b66973d0a2b1f31496264",
+      "points": "859cb597ee775fc36ec911382de2e80f2f5b8ce0c81607e386a33093cac3422a"
+    },
+    "points": 137853,
+    "today": {
+      "wallM": 0.155,
+      "roofM": 0.181,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.145,
+      "roofM": 0.057,
+      "triangles": 124
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

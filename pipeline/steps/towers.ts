@@ -272,6 +272,22 @@ function parse(args: readonly string[]): {
   return { command, lotOrBid, rest, work };
 }
 
+/** `towers`' answer to words it cannot take, before any work: the exit code, or null. */
+export function towersRefusal(
+  args: readonly string[],
+  err: (line: string) => void = (line) => console.error(line)
+): number | null {
+  try {
+    const { command, rest } = parse(args);
+    if (command === 'score') parseScore(rest);
+    return null;
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    err(error.message);
+    return error.code;
+  }
+}
+
 /** The tower with its work folder made: the one `--work` names, or its own. */
 function towerAt(
   o: TowersCommandOpts,

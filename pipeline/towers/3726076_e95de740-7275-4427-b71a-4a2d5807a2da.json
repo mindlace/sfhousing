@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e95de740-7275-4427-b71a-4a2d5807a2da",
+  "lots": ["3726076","3726077","3726078","3726079","3726080","3726114","3726117"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ground floor",
+      "value": "solid under the upper floors and the decks",
+      "why": "the points hardly reach under them"
+    },
+    {
+      "what": "height of the pool deck wall",
+      "value": "1.2 m above the deck",
+      "why": "the points on its top are few and scattered"
+    },
+    {
+      "what": "underside of the two street bays",
+      "value": "3.7 m",
+      "why": "taken from the lowest shelf of points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51538.688,27206.971],"angle":44.9},
+  "pastFootprintM": 2.6,
+  "shape": {
+    "solids": [
+      {"name":"north block","levels":[{"z":0,"outline":[[-14.4,-1.1],[28.75,-1.1],[28.75,23.1],[-14.4,23.1]],"holes":[[[-11.1,8],[20,8],[20,13.8],[-11.1,13.8]]]},{"z":12.45}]},
+      {"name":"north court floor","box":[-11.5,7.6,0,20.4,14.2,4]},
+      {"name":"west wing","box":[-31.4,-1.2,0,-14,7.7,12.6]},
+      {"name":"west wing north parapet","box":[-31.4,7.3,12,-14.6,7.7,13.3]},
+      {"name":"west wing south parapet","box":[-26,-1.6,12,-14.6,-1.2,13.3]},
+      {"name":"west wing east parapet","box":[-15,-1.6,12,-14.6,7.7,13.3]},
+      {"name":"south block","levels":[{"z":0,"outline":[[-29.4,-24.1],[-14,-24.1],[-14,-23.3],[1.5,-23.3],[1.5,-24.1],[21.8,-24.1],[21.8,-4.3],[19.7,-4.3],[19.7,-0.9],[-29.4,-0.9]],"holes":[[[-16.2,-14.6],[-2.1,-14.6],[-2.1,-8.4],[-16.2,-8.4]],[[12,-15.8],[16.2,-15.8],[16.2,-10.6],[12,-10.6]],[[6.6,-4.6],[8.5,-4.6],[8.5,-1.3],[6.6,-1.3]]]},{"z":12.35}]},
+      {"name":"south court floor","box":[-16.6,-15,0,-1.7,-8,3.9]},
+      {"name":"small court floor","box":[11.6,-16.2,0,16.6,-10.2,4]},
+      {"name":"light well floor","box":[6.2,-5,0,8.9,-1.2,4.6]},
+      {"name":"south block west parapet","box":[-29.4,-24.1,12,-29,-8.9,13.3]},
+      {"name":"west rooftop rooms","levels":[{"z":3.9,"outline":[[-31.4,-8.9],[-29.2,-8.9],[-29.2,-6.7],[-27.6,-6.7],[-27.6,-4.5],[-25.9,-4.5],[-25.9,3.2],[-31.4,3.2]]},{"z":15.2}]},
+      {"name":"street front","box":[-31.4,-24.1,0,-29,-1,3.9]},
+      {"name":"street front, upper part","box":[-31.4,-24.1,0,-29.2,-15.7,7.6]},
+      {"name":"pool deck","box":[-31.2,13.8,0,-14,23.1,5.85]},
+      {"name":"pool deck wall","levels":[{"z":5,"outline":[[-31.2,13.8],[-14,13.8],[-14,23.1],[-31.2,23.1]],"holes":[[[-30.8,14.2],[-14.2,14.2],[-14.2,22.7],[-30.8,22.7]]]},{"z":7}]},
+      {"name":"deck by the parking court","box":[-18.7,7.5,0,-14,14,7]},
+      {"name":"east wing","box":[19,-24.1,0,29.45,-1.1,4.95]},
+      {"name":"lift room","box":[11.9,-3.9,12,16.3,-0.8,15]},
+      {"name":"stair room","box":[-15.3,1.2,12,-12.2,5,14.4]},
+      {"name":"north bay","box":[20.2,23,3.7,24.1,24.2,10.4]},
+      {"name":"south bay","box":[18.5,-25.2,3.7,21.8,-24,11.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "98d5964a214946af646e13e5342d1fb19335a08bc8697cd06e9e748a1ded45d4",
+      "today": "ec71cd8741b8ffc2ffb4805b6e8e04babe03010d5b3ef5689ae7b6cd2f9c3eaf",
+      "points": "e75b966de240c1f22861e90cd43ec4ff636fdd49b385390fdd3144d3e850b176"
+    },
+    "points": 287369,
+    "today": {
+      "wallM": 1.542,
+      "roofM": 0.515,
+      "triangles": 244
+    },
+    "model": {
+      "wallM": 0.216,
+      "roofM": 0.159,
+      "triangles": 362
+    },
+    "pastFootprintM": 2.6,
+    "pastSupportM": 0.16,
+    "pastSilentShare": 0.02
+  }
+}

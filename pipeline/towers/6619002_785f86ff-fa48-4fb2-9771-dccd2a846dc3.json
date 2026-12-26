@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "785f86ff-fa48-4fb2-9771-dccd2a846dc3",
+  "lots": ["6619002","6619003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "upper hall walls",
+      "value": "at the eave line",
+      "why": "the walls stand about 0.5 m behind the eaves, behind the parapet"
+    },
+    {
+      "what": "west canopy thickness",
+      "value": "0.3 m",
+      "why": "its underside is not in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49985.157,23321.61],"angle":4.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-6.7,-14.9],[5.6,-14.9],[5.6,15.5],[-6.7,15.5],[-6.7,8.8],[-5.3,8.8],[-5.3,-4.9],[-6.7,-4.9]]},{"z":14.1}]},
+      {"name":"parapet west south","box":[-6.7,-14.9,14,-6.3,-4.9,15.3]},
+      {"name":"parapet west north","box":[-6.7,8.8,14,-6.3,15.5,15.3]},
+      {"name":"parapet recess","box":[-5.3,-5.3,14,-4.9,9.2,15.3]},
+      {"name":"parapet recess south","box":[-6.7,-5.3,14,-4.9,-4.9,15.3]},
+      {"name":"parapet recess north","box":[-6.7,8.8,14,-4.9,9.2,15.3]},
+      {"name":"parapet east","box":[5.2,-14.9,14,5.6,15.5,15.3]},
+      {"name":"parapet south","box":[-6.7,-14.9,14,5.6,-14.5,15.3]},
+      {"name":"parapet north","box":[-6.7,15.1,14,5.6,15.5,15.3]},
+      {"name":"south crest 1","box":[-4.7,-14.9,15,3.7,-14.5,15.7]},
+      {"name":"south crest 2","box":[-1.5,-14.9,15,0.5,-14.5,16.1]},
+      {"name":"west south crest 1","box":[-6.7,-12.899999999999999,15,-6.3,-6.3,15.7]},
+      {"name":"west south crest 2","box":[-6.7,-10.6,15,-6.3,-8.6,16.1]},
+      {"name":"west north crest 1","box":[-6.7,9,15,-6.3,15,15.7]},
+      {"name":"west north crest 2","box":[-6.7,11,15,-6.3,13,16.1]},
+      {"name":"east south crest 1","box":[5.2,-12.700000000000001,15,5.6000000000000005,-4.9,15.7]},
+      {"name":"east south crest 2","box":[5.2,-9.8,15,5.6000000000000005,-7.800000000000001,16.1]},
+      {"name":"east north crest 1","box":[5.2,7,15,5.6000000000000005,14.8,15.7]},
+      {"name":"east north crest 2","box":[5.2,9.9,15,5.6000000000000005,11.9,16.1]},
+      {"name":"upper hall","levels":[{"z":14,"outline":[[-4.9,-4.9],[-0.9,-4.9],[-0.9,-6.2],[5.2,-6.2],[5.2,15.1],[-4.9,15.1]]},{"z":16.7}]},
+      {"name":"hip south","levels":[{"z":16.6,"rect":[-4.9,-4.9,5.2,9.3]},{"z":16.7},{"z":17.15,"rect":[-0.2,-1,0.8,5.6]}]},
+      {"name":"hip north","levels":[{"z":16.6,"rect":[-4.9,9.3,5.2,15.1]},{"z":16.7},{"z":17.1,"rect":[-0.6,11.9,2.4,12.1]}]},
+      {"name":"chimney","box":[-4.9,15.1,0,-3.1,16,17.2]},
+      {"name":"west canopy","levels":[{"z":4,"rect":[-6.3,-4.9,-5.2,8.8]},{"z":4.3},{"z":5.9,"rect":[-5.4,-4.9,-5.2,8.8]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "92bea229cd3b8ba82b3506c99e9ca4ef41cc076ececb4f1f478347d4815d5b89",
+      "today": "6093bf04b1adc9e86b72c2bc47a851b71e9a1cc76011233698b6377a120c25f6",
+      "points": "500d914fc164447bf090b7003fde836586a5ef71973063f4b90d5cbbd32ceb3f"
+    },
+    "points": 61261,
+    "today": {
+      "wallM": 0.344,
+      "roofM": 0.297,
+      "triangles": 328
+    },
+    "model": {
+      "wallM": 0.173,
+      "roofM": 0.111,
+      "triangles": 314
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.081,
+    "pastSilentShare": 0
+  }
+}

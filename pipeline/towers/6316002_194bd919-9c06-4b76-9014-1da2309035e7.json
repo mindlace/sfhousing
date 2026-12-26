@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "194bd919-9c06-4b76-9014-1da2309035e7",
+  "lots": ["6316002"],
+  "sources": [
+    "LiDAR, 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show only the tops of the court canopy and the south canopy."
+    },
+    {
+      "what": "south wall of the south room",
+      "value": "y -71.0",
+      "why": "It stands under the canopy; the edge of the roof above is used."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50337.556,19947.793],"angle":-19.2},
+  "pastFootprintM": 3,
+  "shape": {
+    "solids": [
+      {"name":"main wing","levels":[{"z":0,"outline":[[3.8,-57.2],[6.5,-57.2],[6.5,-65.3],[14.9,-65.3],[14.9,23.6],[2.6,23.6],[2.6,14.1],[0.4,14.1],[0.4,2.4],[3.8,2.4],[3.8,-35.5],[0.3,-35.5],[0.3,-43.1],[3.8,-43.1]]},{"z":7.95}]},
+      {"name":"north wing","box":[-20.8,14.1,0,7.9,30.6,6.8]},
+      {"name":"west room","box":[-22.3,-8.6,0,-11.8,14.6,5.15]},
+      {"name":"west aisle","levels":[{"z":0,"outline":[[-29.4,-8.6],[-20,-8.6],[-20,35.7],[-28.1,35.7],[-28.1,14.5],[-29.4,14.5]]},{"z":3.5}]},
+      {"name":"north-east room","levels":[{"z":0,"rect":[-0.8,23.1,24.6,38.5]},{"z":2.4}]},
+      {"name":"court canopy","box":[-12,11,2.8,0.6,14.3,3.1]},
+      {"name":"south room","box":[6.5,-71,0,14.9,-65,4]},
+      {"name":"south canopy","levels":[{"z":2.3,"outline":[[4.5,-72.7],[14.6,-72.7],[14.6,-70],[6.7,-70],[6.7,-58],[5.6,-58],[5.6,-64.4],[4.5,-64.4]]},{"z":2.6}]},
+      {"name":"chimney","box":[-20.9,14.1,0,-19.8,15.3,10.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "144dd1ec28d63dc199a164924e5f2ab2cb98a37718d5ce13c52bb8a0abcedbfe",
+      "today": "000c29c21bd35feeba50ed12436bdd479f486157884b2a60bb95354c2259a101",
+      "points": "7749ee63754559b75254029e3e4b3490523b06b568ba9d36b9ecf0c9cd5812e5"
+    },
+    "points": 300791,
+    "today": {
+      "wallM": 0.608,
+      "roofM": 0.442,
+      "triangles": 1356
+    },
+    "model": {
+      "wallM": 0.596,
+      "roofM": 0.127,
+      "triangles": 206
+    },
+    "pastFootprintM": 3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

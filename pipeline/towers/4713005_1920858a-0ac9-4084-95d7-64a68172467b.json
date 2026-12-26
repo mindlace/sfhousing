@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1920858a-0ac9-4084-95d7-64a68172467b",
+  "lots": ["4713005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only the tops"
+    },
+    {
+      "what": "canopy posts",
+      "value": "not drawn",
+      "why": "the points show open ground under the roofs, but do not place the posts"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53992.988,22019.736],"angle":-25.9},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-9.1,-14.4,9,16.2]},{"z":8.4}]},
+      {"name":"parapet","levels":[{"z":8,"outline":[[-9.1,-14.4],[9,-14.4],[9,16.2],[-9.1,16.2]],"holes":[[[-8.7,-14],[8.6,-14],[8.6,15.8],[-8.7,15.8]]]},{"z":9.4}]},
+      {"name":"gable roof","levels":[{"z":8,"rect":[-8.7,-14,8.6,15.8]},{"z":8.4},{"z":8.9,"rect":[-0.05,-14,0.05,15.8]}]},
+      {"name":"west covered way","levels":[{"z":3.15,"rect":[-21.7,-9,-9.1,-3.2]},{"z":3.45}]},
+      {"name":"west covered way, south","levels":[{"z":3.15,"rect":[-13.5,-15.3,-9.1,-9]},{"z":3.45}]},
+      {"name":"east canopy, south","levels":[{"z":3.15,"rect":[9,-15.4,13.4,-8.5]},{"z":3.5}]},
+      {"name":"east canopy, north","levels":[{"z":3.15,"rect":[9,10.9,13.4,17]},{"z":3.5}]},
+      {"name":"east shelter","levels":[{"z":2.6,"rect":[9,-8.5,13.1,10.9]},{"z":2.85},{"z":3.45,"rect":[9,-8.5,9.1,10.9]}]},
+      {"name":"door hood west","box":[-6.7,16.2,2.35,-2.9,17.5,2.65]},
+      {"name":"door hood east","box":[2.9,16.2,2.35,6.8,17.5,2.65]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "59cae441b7711b2afa31ed09ae73aa31bac637a39a12a1cd08100299f7672b71",
+      "today": "d5a6fc0a8ec144fa750b976e79af40346401646c2c4d6b33d5ed9ba77a445224",
+      "points": "51929e87bc87868d7934298ce5e94fa68da1e122fc0d4646bf27784af90d8c4b"
+    },
+    "points": 62386,
+    "today": {
+      "wallM": 0.195,
+      "roofM": 0.261,
+      "triangles": 424
+    },
+    "model": {
+      "wallM": 0.09,
+      "roofM": 0.068,
+      "triangles": 162
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

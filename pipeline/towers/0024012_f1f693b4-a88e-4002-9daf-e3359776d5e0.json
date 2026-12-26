@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f1f693b4-a88e-4002-9daf-e3359776d5e0",
+  "lots": ["0024012"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall west of x 1.2",
+      "value": "in line with the footprint, y -6.4",
+      "why": "A neighbour hides it from the points."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50630.777,30237.889],"angle":8.8},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-19.2,-6.4],[1.2,-6.4],[1.2,-6.9],[19.75,-6.9],[19.75,6.3],[-19.2,6.3]]},{"z":12.55}]},
+      {"name":"north bay","levels":[{"z":5.2,"outline":[[-19.3,-0.1],[-19.3,3.3],[-20.1,2.5],[-20.1,0.7000000000000001]]},{"z":12.8}]},
+      {"name":"south bay","levels":[{"z":5.2,"outline":[[-19.3,-5.3],[-19.3,-1.7],[-20.1,-2.5],[-20.1,-4.5]]},{"z":12.8}]},
+      {"name":"front parapet south","box":[-19.6,-6.4,12,-18.5,-5.7,13.65]},
+      {"name":"front parapet middle","box":[-19.6,-1.6,12,-18.5,-0.8,13.65]},
+      {"name":"front parapet north","box":[-19.6,3.2,12,-18.5,4.6,13.55]},
+      {"name":"roof duct","box":[-17.3,3.5,12,-12.7,4.6,13.6]},
+      {"name":"roof house","box":[-15.7,0.3,12,-12.2,2.9,14.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4eb674e0afff26d4e6bd51262b8844cbe6262f42ba7a6ea7b3e813eaceee7e06",
+      "today": "cdd30d4482d1d71f879fcb33f0ed52927c03aa70fbdd9d26e96a05ce3086c661",
+      "points": "6ab9a483599237544c65278598cfee401a4960cb5dd9a1b04f6743ea86061112"
+    },
+    "points": 52673,
+    "today": {
+      "wallM": 0.34,
+      "roofM": 0.104,
+      "triangles": 186
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.081,
+      "triangles": 156
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

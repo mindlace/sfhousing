@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ae853bab-b757-4875-aeda-00c4affb45e2",
+  "lots": ["1440011"],
+  "name": {"text":"Star of the Sea School","source":"OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/way/274858128"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/way/274858128"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points give its top and outer face, not its inner face"
+    },
+    {
+      "what": "cornice depth of 0.4 m in height",
+      "value": "0.4 m",
+      "why": "only its top is in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46476.405,27494.022],"angle":3.3},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-11.5,-15.2],[10.75,-15.2],[10.75,15.4],[1.3,15.4],[1.3,14.6],[-1.7,14.6],[-1.7,15.4],[-11.5,15.4]]},{"z":13.35}]},
+      {"name":"roof falling east","levels":[{"z":13,"outline":[[-11.4,-15.1],[10.65,-15.1],[10.65,14.5],[-11.4,14.5]]},{"z":13.36},{"z":13.82,"outline":[[-11.4,-15.1],[-11.3,-15.1],[-11.3,14.5],[-11.4,14.5]]}]},
+      {"name":"parapet","levels":[{"z":13,"outline":[[-11.5,-15.2],[10.75,-15.2],[10.75,15.4],[1.3,15.4],[1.3,14.6],[-1.7,14.6],[-1.7,15.4],[-11.5,15.4]],"holes":[[[10.35,-14.8],[10.35,15],[1.7,15],[1.7,14.2],[-2.1,14.2],[-2.1,15],[-11.1,15],[-11.1,-14.8]]]},{"z":14.7}]},
+      {"name":"street cornice","box":[-12.4,-15.5,13.1,-11.4,15.5,13.5]},
+      {"name":"rear wing","levels":[{"z":0,"outline":[[10.5,-8.2],[12.85,-8.2],[12.85,8.1],[10.5,8.1]]},{"z":4.7}]},
+      {"name":"rear wing parapet","levels":[{"z":4.4,"outline":[[10.5,-8.2],[12.85,-8.2],[12.85,8.1],[10.5,8.1]],"holes":[[[10.8,-7.9],[12.55,-7.9],[12.55,7.8],[10.8,7.8]]]},{"z":5.55}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4725a5cb3b4ed4b6ec636575cf7157a548d2d0c7cf2d499ca20e91bbea42db59",
+      "today": "ef304aec47012303cbaf955f0e64491d8daa9588cdc62543856d17bdef59acea",
+      "points": "3bc68806a89a26c08318404567057e1ecf5ae790acac58fd41b94de58b3f2a50"
+    },
+    "points": 78398,
+    "today": {
+      "wallM": 0.307,
+      "roofM": 0.199,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.219,
+      "roofM": 0.062,
+      "triangles": 140
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

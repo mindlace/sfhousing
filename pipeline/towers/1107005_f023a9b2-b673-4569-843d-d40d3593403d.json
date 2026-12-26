@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f023a9b2-b673-4569-843d-d40d3593403d",
+  "lots": ["1107005","1107006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points give the parapet's outer face and top, its thickness only roughly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48180.924,27218.111],"angle":9.1},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-13.4,-25.9],[-3.7,-25.9],[-3.7,0.4],[10.9,0.4],[10.9,-25.9],[20.8,-25.9],[20.8,16],[-13.4,16]]},{"z":8.75}]},
+      {"name":"main parapet","levels":[{"z":8,"outline":[[-13.4,-25.9],[-3.7,-25.9],[-3.7,0.4],[10.9,0.4],[10.9,-25.9],[20.8,-25.9],[20.8,16],[-13.4,16]],"holes":[[[-13,-25.5],[-4.1,-25.5],[-4.1,0.8],[11.3,0.8],[11.3,-25.5],[20.4,-25.5],[20.4,15.6],[-13,15.6]]]},{"z":9.75}]},
+      {"name":"link parapet north","box":[-3.7,5.9,8,10.9,6.3,9.75]},
+      {"name":"link parapet west","box":[-3.7,0.4,8,-3.3,6.3,9.75]},
+      {"name":"link parapet east","box":[10.5,0.4,8,10.9,6.3,9.75]},
+      {"name":"north roof house","box":[-3.1,11.6,8,9.8,16,11.7]},
+      {"name":"west roof house","box":[-13.4,-24.6,8,-10.4,-19.7,11.7]},
+      {"name":"east roof house","box":[17.8,-24.6,8,20.8,-19.7,11.7]},
+      {"name":"west low wing","levels":[{"z":0,"outline":[[-27.6,2.7],[-13.4,2.7],[-13.4,16],[-3,16],[-3,28.8],[-27.6,28.8]]},{"z":3.85}]},
+      {"name":"north low wing","box":[-3,16,0,20.8,28.8,3.05]},
+      {"name":"south low wing","box":[-13.4,-34.8,0,20.8,-25.9,3.65]},
+      {"name":"hall base","box":[-3.7,-26.4,0,10.9,-8.5,3.65]},
+      {"name":"hall","levels":[{"z":0,"outline":[[-3.7,-26.4],[10.9,-26.4],[10.9,-9.4],[-3.7,-9.4]]},{"z":3.65},{"z":7.3,"outline":[[3.55,-17.95],[3.65,-17.95],[3.65,-17.85],[3.55,-17.85]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1a7c99215e685023f8e96a908db06637e366382957d6b8b6f6fb24c1302a3044",
+      "today": "7e09547e185f5e7a761e78eef62edb9556b0993746a8c81527121e8dc99bbc44",
+      "points": "c17411ebc2267e26b136e24e3a1579fb2431027b3c2dfbcfd5b35862facd07af"
+    },
+    "points": 294281,
+    "today": {
+      "wallM": 0.33,
+      "roofM": 0.507,
+      "triangles": 592
+    },
+    "model": {
+      "wallM": 0.072,
+      "roofM": 0.137,
+      "triangles": 228
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

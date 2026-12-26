@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "698879f4-c0e8-4d7d-9461-96949ae24097",
+  "lots": ["5702007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall line behind the eave",
+      "value": "0.6 to 1.2 m in",
+      "why": "the points on the walls are few and trees stand before the west side"
+    },
+    {
+      "what": "roof slab thickness",
+      "value": "0.7 m",
+      "why": "the points on the roof's edge reach 8.8 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51248.059,22595.093],"angle":-4.1},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-19.6,-20,0,20.1,21.4,8.9]},
+      {"name":"roof slab","box":[-20.6,-20.6,8.8,21.3,21.4,9.5]},
+      {"name":"skylight","levels":[{"z":9.4,"rect":[4,1,6.9,5.7]},{"z":10.4},{"z":11.2,"rect":[6.8,1,6.9,5.7]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "70e1e00ef8cea59b94d4d790dc67058a2d36a4d1e93ba4ce7c7b825f8d97624b",
+      "today": "d3eed83641c97f6b31d5493942c3dc16b2109c336fc55bcc11faf34e6f5422c5",
+      "points": "e6e600706145038896ca35fe17ad974c2813631f97ef755dfb33b2074a1744c6"
+    },
+    "points": 181780,
+    "today": {
+      "wallM": 0.684,
+      "roofM": 0.167,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.571,
+      "roofM": 0.134,
+      "triangles": 48
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.309,
+    "pastSilentShare": 0
+  }
+}

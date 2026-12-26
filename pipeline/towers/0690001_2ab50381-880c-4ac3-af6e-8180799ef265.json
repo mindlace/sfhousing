@@ -1,0 +1,74 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2ab50381-880c-4ac3-af6e-8180799ef265",
+  "lots": ["0690001","0690012A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only the tops"
+    },
+    {
+      "what": "roof units",
+      "value": "solid to the roof",
+      "why": "the points show mostly their tops"
+    },
+    {
+      "what": "the strip west of x -16.5",
+      "value": "solid from the ground",
+      "why": "it is the edge of the building next door, inside this footprint; only its roof is measured"
+    },
+    {
+      "what": "cornice depth",
+      "value": "0.7 m",
+      "why": "from the points on the east wall; its underside is seen in few points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50454.987,28144.479],"angle":9.5},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-14.7,-9.3],[17.2,-9.3],[17.2,8.7],[-16.5,8.7],[-16.5,-4],[-14.7,-4]]},{"z":9.5}]},
+      {"name":"south edge","levels":[{"z":0,"rect":[-16.5,-9.3,-14.7,-8.8]},{"z":10.1}]},
+      {"name":"roof","levels":[{"z":9,"rect":[-14.7,-9.3,16.7,8.2]},{"z":9.5,"rect":[-14.7,-9.3,16.7,8.2]},{"z":9.8,"rect":[-14.7,-9.2,16.2,3.5]},{"z":10,"rect":[-14.7,-8.7,15.4,1.3]},{"z":10.3,"rect":[-14.7,-6.9,14.5,-0.5]},{"z":10.75,"rect":[-14.7,-3.75,13.5,-3.65]}]},
+      {"name":"roof, west end","levels":[{"z":9,"rect":[-16.1,-4,-14.7,8.2]},{"z":9.5,"rect":[-16.1,-4,-14.7,8.2]},{"z":9.8,"rect":[-16.1,-4,-14.7,3.5]},{"z":10,"rect":[-16.1,-4,-14.7,1.3]},{"z":10.3,"rect":[-16.1,-4,-14.7,-0.5]},{"z":10.75,"rect":[-16.1,-3.75,-14.7,-3.65]}]},
+      {"name":"cornice north","levels":[{"z":8.5,"rect":[-16.5,8.2,17.9,9.4]},{"z":10.1}]},
+      {"name":"cornice east","levels":[{"z":8.5,"rect":[16.7,-9.3,17.9,8.2]},{"z":10.1}]},
+      {"name":"west parapet","levels":[{"z":9,"rect":[-16.5,-4,-16.1,8.2]},{"z":11}]},
+      {"name":"strip to the west","levels":[{"z":0,"rect":[-17.8,-9.3,-16.5,7.7]},{"z":9.9}]},
+      {"name":"stair house in the strip","box":[-17.8,-4.2,9,-16.5,4.1,12.7]},
+      {"name":"air unit","box":[9.7,-6.7,9.5,11.6,-4.7,12.1]},
+      {"name":"air unit duct","box":[9.8,-4.7,9.5,11.3,0.5,11.35]},
+      {"name":"roof units west","box":[-11.3,-4.1,9.5,-7.3,-2.9,11.9]},
+      {"name":"roof unit north","box":[5.9,2.6,9.5,7.3,5.6,11.7]},
+      {"name":"long duct","box":[0,-4.5,9.5,0.8,3.9,10.95]},
+      {"name":"sign hood west","box":[0.5,8.7,3.3,6.3,10,3.6]},
+      {"name":"sign hood east","box":[6.3,8.7,4.4,9.3,10,4.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2a17fedfc6545a078b09c69cebd92fb0a849667a6ace55e64e4459c2f2205691",
+      "today": "73ecf7d99b8c35e33456d66d498b3570c0430a6f1be463c5eb98d67573fc8f8a",
+      "points": "ffdb626c21516c9a5dae3e91a8f67a8c8692a661662e44a79e6d4dcefd38daf0"
+    },
+    "points": 79294,
+    "today": {
+      "wallM": 0.259,
+      "roofM": 0.215,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.187,
+      "roofM": 0.172,
+      "triangles": 294
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

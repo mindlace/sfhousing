@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1ebef1b4-c9f6-45ce-b038-5426f737fdc0",
+  "lots": ["6940001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "floor cornices",
+      "value": "left out",
+      "why": "they are under 0.6 m deep"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46987.219,21043.813],"angle":0.3},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-10.4,-14.6,9.6,21.4]},{"z":14.55},{"z":14.55,"outline":[[-10.6,-14.8],[9.9,-14.8],[9.9,21.6],[-10.6,21.6]],"holes":[[[-10,-14.2],[9.2,-14.2],[9.2,20.8],[-10,20.8]]]},{"z":15.25}]},
+      {"name":"north pediment","levels":[{"z":14.5,"rect":[-5,20.8,4.4,21.6]},{"z":15.85},{"z":17.35,"rect":[-0.35,20.8,-0.25,21.6]}]},
+      {"name":"annex","levels":[{"z":0,"outline":[[0.9,-25.6],[8.6,-25.6],[8.6,-14.5],[-2.4,-14.5],[-2.4,-24.7],[0.9,-24.7]]},{"z":5.65}]},
+      {"name":"annex canopy","box":[-2.4,-25.9,3.5,0.9,-24.6,3.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "aef49748e07a6c40aaeeb0be1df659722b5786b5f5eba802e4786e7748689e94",
+      "today": "916f4b56a0d4dfde29f3ab0163ee3f596fc7f0760e1cee7579a726531bd2766f",
+      "points": "80c9a7321e65c2ee334cab738095abb290a9c7025b3d3b32c3006152e47ecdc4"
+    },
+    "points": 84144,
+    "today": {
+      "wallM": 0.33,
+      "roofM": 0.168,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.059,
+      "triangles": 128
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

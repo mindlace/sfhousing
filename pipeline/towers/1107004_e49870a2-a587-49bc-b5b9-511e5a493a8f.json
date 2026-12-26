@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e49870a2-a587-49bc-b5b9-511e5a493a8f",
+  "lots": ["1107004","1107005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth below its top",
+      "value": "0.35 m",
+      "why": "The points see the top and not what is under it"
+    },
+    {
+      "what": "portico entablature depth",
+      "value": "0.75 m",
+      "why": "The points see the top and not what is under it"
+    },
+    {
+      "what": "portico piers",
+      "value": "square, 0.8 m",
+      "why": "The points show four clusters on the front face and a cap above each, not the piers' section"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48218.938,27210.356],"angle":9},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"north wing","levels":[{"z":0,"outline":[[-12,9.6],[12.6,9.6],[12.6,18.3],[-12,18.3]]},{"z":11.5}]},
+      {"name":"north wing roof","levels":[{"z":11,"outline":[[-12.4,9.6],[12.7,9.6],[12.7,18.4],[-12.4,18.4]]},{"z":11.5,"outline":[[-12.4,9.6],[12.7,9.6],[12.7,18.4],[-12.4,18.4]]},{"z":12.4,"outline":[[-12.4,13.95],[8.6,13.95],[8.6,14.05],[-12.4,14.05]]}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-12.3,-18.9],[12.6,-18.9],[12.6,-10.2],[-12.3,-10.2]]},{"z":11.1}]},
+      {"name":"south wing roof","levels":[{"z":11,"outline":[[-12.5,-19],[12.7,-19],[12.7,-10.2],[-12.5,-10.2]]},{"z":11.5,"outline":[[-12.5,-19],[12.7,-19],[12.7,-10.2],[-12.5,-10.2]]},{"z":12.4,"outline":[[-12.5,-14.6],[8.6,-14.6],[8.6,-14.5],[-12.5,-14.5]]}]},
+      {"name":"middle","levels":[{"z":0,"outline":[[-11.4,-10.4],[10.9,-10.4],[10.9,9.8],[-11.4,9.8]]},{"z":8.4}]},
+      {"name":"middle upper","levels":[{"z":8,"outline":[[-8.5,-14.5],[11.1,-14.5],[11.1,14],[-8.5,14]]},{"z":11.5,"outline":[[-8.5,-14.5],[11.1,-14.5],[11.1,14],[-8.5,14]]},{"z":12.47,"outline":[[1.15,-14.5],[1.25,-14.5],[1.25,14],[1.15,14]]}]},
+      {"name":"west parapet","levels":[{"z":9,"outline":[[-12.7,-10.4],[-11.5,-10.4],[-11.5,9.8],[-12.7,9.8]]},{"z":9.5}]},
+      {"name":"west gutter","levels":[{"z":8,"outline":[[-11.8,-10.4],[-11.4,-10.4],[-11.4,9.8],[-11.8,9.8]]},{"z":9.2}]},
+      {"name":"cornice","levels":[{"z":8.8,"outline":[[-12.8,-19.5],[13.2,-19.5],[13.2,-9.8],[11.5,-9.8],[11.5,-4.15],[11,-4.15],[11,3.4],[11.5,3.4],[11.5,9.2],[13.2,9.2],[13.2,19],[-12.8,19]],"holes":[[[-10,-12],[-10,12],[9,12],[9,-12]]]},{"z":9.15}]},
+      {"name":"portico roof","box":[10.5,-5.1,8.4,13.4,4.7,8.8]},
+      {"name":"portico entablature","levels":[{"z":8.4,"outline":[[11,-5.1],[13.4,-5.1],[13.4,4.7],[11,4.7],[11,3.4],[12.15,3.4],[12.15,-4.15],[11,-4.15]]},{"z":9.15}]},
+      {"name":"portico parapet","levels":[{"z":9,"outline":[[11,-4.75],[12.8,-4.75],[12.8,4.25],[11,4.25],[11,3.4],[12.15,3.4],[12.15,-4.15],[11,-4.15]]},{"z":10.2}]},
+      {"name":"roof curb","box":[-2.9,-7,12,-0.1,-3.6,12.9]},
+      {"name":"south entrance","levels":[{"z":0,"outline":[[-0.3,-20],[2.9,-20],[2.9,-18],[-0.3,-18]]},{"z":10.3}]},
+      {"name":"portico pier 1","box":[11.9,-4.6,0,12.7,-3.8,8.6]},
+      {"name":"parapet cap 1","box":[11.9,-4.6,10,12.7,-3.8,10.85]},
+      {"name":"portico pier 2","box":[11.9,-2.3,0,12.7,-1.5,8.6]},
+      {"name":"parapet cap 2","box":[11.9,-2.3,10,12.7,-1.5,10.85]},
+      {"name":"portico pier 3","box":[11.9,1,0,12.7,1.8,8.6]},
+      {"name":"parapet cap 3","box":[11.9,1,10,12.7,1.8,10.85]},
+      {"name":"portico pier 4","box":[11.9,3.3,0,12.7,4.1,8.6]},
+      {"name":"parapet cap 4","box":[11.9,3.3,10,12.7,4.1,10.85]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "709a98108f4b7657f1af9e7fa22e2e6619906d47361cd717c3beeca608878207",
+      "today": "945eb3df896148f8b9998866f4e3d2d5aca46678bcb6de5a7481173d9694c663",
+      "points": "9c68f55d0769bd39c367754cec5c11a4a32f6f0f084e797b51957190e0a5f239"
+    },
+    "points": 125604,
+    "today": {
+      "wallM": 0.611,
+      "roofM": 0.106,
+      "triangles": 406
+    },
+    "model": {
+      "wallM": 0.238,
+      "roofM": 0.065,
+      "triangles": 522
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

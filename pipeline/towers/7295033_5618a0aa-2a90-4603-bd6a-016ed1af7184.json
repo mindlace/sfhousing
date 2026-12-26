@@ -1,0 +1,92 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5618a0aa-2a90-4603-bd6a-016ed1af7184",
+  "lots": ["7295033","7298005","7298006"],
+  "name": {"text":"Lowell High School","source":"Wikipedia, Lowell High School (San Francisco), whose coordinates lie on this building; https://en.wikipedia.org/wiki/Lowell_High_School_(San_Francisco)"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet width",
+      "value": "0.6 m",
+      "why": "The points show the parapets' tops but not their inner faces."
+    },
+    {
+      "what": "low roofs about the court and south terrace",
+      "value": "solid to the ground",
+      "why": "Some may be open covered walks; the points settle the roofs and not all of the walls under them."
+    },
+    {
+      "what": "low blocks beside the gymnasium's south end",
+      "value": "solid, 2.3 m tall",
+      "why": "The points show their tops and outer edges only."
+    },
+    {
+      "what": "room names",
+      "value": "auditorium, gymnasium, library, science block",
+      "why": "Read from the form of the roofs; no plan was found."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45081.767,21834.176],"angle":19.3},
+  "pastFootprintM": 4.8,
+  "shape": {
+    "solids": [
+      {"name":"north-west rooms","levels":[{"z":0,"outline":[[-108,16.9],[-94.2,16.9],[-94.2,33],[-85,33],[-85,48],[-108,48]]},{"z":7.2}]},
+      {"name":"north-west corridor block","levels":[{"z":0,"rect":[-95,16.9,-35.4,33]},{"z":5.1}]},
+      {"name":"stage tower","levels":[{"z":0,"rect":[-85,33,-75.2,62]},{"z":17.6}]},
+      {"name":"stage tower parapet","levels":[{"z":16.6,"rect":[-85,33,-75.2,62],"holes":[[[-84.4,33.6],[-84.4,61.4],[-75.8,61.4],[-75.8,33.6]]]},{"z":18.3}]},
+      {"name":"auditorium","levels":[{"z":0,"rect":[-76,32.9,-42.3,60.9]},{"z":9.9}]},
+      {"name":"auditorium side","levels":[{"z":0,"rect":[-43,16.9,-35.4,55]},{"z":5.3}]},
+      {"name":"plant by the auditorium","box":[-40.3,18.8,4,-37.5,28.6,8.1]},
+      {"name":"north block","levels":[{"z":0,"rect":[-37,11.7,-2.1,30.3]},{"z":5.7}]},
+      {"name":"north front","levels":[{"z":0,"rect":[-35.4,30,-2.7,37.3]},{"z":4.3}]},
+      {"name":"entrance block","levels":[{"z":0,"rect":[-2.7,17.3,6.9,37.6]},{"z":5.5}]},
+      {"name":"west wing","levels":[{"z":0,"outline":[[-58.3,-14.9],[-46.9,-14.9],[-46.9,7.3],[-36.9,7.3],[-36.9,17.2],[-58.3,17.2]]},{"z":4.4}]},
+      {"name":"low roofs by the court","levels":[{"z":0,"outline":[[-47.5,-21.6],[-7,-21.6],[-7,-10.1],[-35.8,-10.1],[-35.8,7.5],[-47.5,7.5]]},{"z":2.7}]},
+      {"name":"south-west corridor","levels":[{"z":0,"outline":[[-79.9,-21.6],[-46.9,-21.6],[-46.9,-14.7],[-68.4,-14.7],[-68.4,-12.5],[-79.9,-12.5]]},{"z":3.1}]},
+      {"name":"south-west entry","levels":[{"z":0,"rect":[-68.4,-15,-64,-11.5]},{"z":3.8}]},
+      {"name":"gymnasium","levels":[{"z":0,"rect":[-75.2,-51.8,-40.4,-21.3]},{"z":6.6}]},
+      {"name":"gymnasium parapet","levels":[{"z":5.6,"rect":[-75.2,-51.8,-40.4,-21.3],"holes":[[[-74.60000000000001,-51.199999999999996],[-74.60000000000001,-21.900000000000002],[-41,-21.900000000000002],[-41,-51.199999999999996]]]},{"z":7.2}]},
+      {"name":"gymnasium south end","levels":[{"z":0,"rect":[-67,-64.4,-48.5,-51]},{"z":4.7}]},
+      {"name":"gymnasium west stair","levels":[{"z":0,"rect":[-71.7,-60.7,-66,-51]},{"z":2.3}]},
+      {"name":"gymnasium east stair","levels":[{"z":0,"rect":[-49,-60.7,-44.2,-51]},{"z":2.3}]},
+      {"name":"south terrace roof","levels":[{"z":0,"rect":[-36.8,-28.2,17.7,-21.5]},{"z":4.2}]},
+      {"name":"south low front","levels":[{"z":0,"rect":[-7.1,-33.4,17.7,-27]},{"z":3}]},
+      {"name":"east side of the court","levels":[{"z":0,"rect":[-7.3,-22,3,-10.1]},{"z":4.3}]},
+      {"name":"court corridor","levels":[{"z":0,"rect":[-4.6,-11,3,17.5]},{"z":4.3}]},
+      {"name":"library wing","levels":[{"z":0,"rect":[2.4,-22,26,33]},{"z":8.4}]},
+      {"name":"classroom hall","levels":[{"z":0,"rect":[12.2,-25.5,81.2,-1.5]},{"z":12.1}]},
+      {"name":"west roof plant","box":[15.7,-16.7,11,19.2,-9.3,14.7]},
+      {"name":"east roof plant","box":[75.6,-20,11,78.9,-14.7,14.6]},
+      {"name":"link","levels":[{"z":0,"rect":[81,-25.1,92.1,-5.4]},{"z":8.25}]},
+      {"name":"science block","levels":[{"z":0,"outline":[[88.6,-36.8],[129.9,-36.8],[129.9,-32.3],[125.6,-32.3],[125.6,-25.1],[130.4,-25.1],[130.4,-5.2],[125.4,-5.2],[125.4,0.9],[91.3,0.9],[91.3,-15],[88.6,-15]]},{"z":9.05}]},
+      {"name":"east end","levels":[{"z":0,"outline":[[130,-28.8],[159.9,-28.8],[159.9,-9.8],[155,-9.8],[155,-5.2],[130,-5.2]]},{"z":8.45}]},
+      {"name":"east end north parapet","box":[130.4,-5.8,8,155,-5.2,9.4]},
+      {"name":"east end south parapet","box":[130.4,-28.8,8,159.9,-28.2,9.4]},
+      {"name":"east stair","levels":[{"z":0,"rect":[154.4,-19.1,159.9,-9.8]},{"z":10.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "27a59ce37a877d25e50cd40b140e1a795aeac508b982401eff56c2c396aa71dd",
+      "today": "4e55f87759993a3d2ceeb2f0b7bea634a4bc8cb30c8457ae002db376afae11d7",
+      "points": "6619745f8ac39e5971b1624a21f1dbb8f545143e417b25a77311e3860ad6df00"
+    },
+    "points": 1522937,
+    "today": {
+      "wallM": 1.525,
+      "roofM": 0.751,
+      "triangles": 1218
+    },
+    "model": {
+      "wallM": 0.538,
+      "roofM": 0.175,
+      "triangles": 564
+    },
+    "pastFootprintM": 4.8,
+    "pastSupportM": 0.191,
+    "pastSilentShare": 0.05
+  }
+}

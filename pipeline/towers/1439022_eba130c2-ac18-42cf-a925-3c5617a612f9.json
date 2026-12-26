@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "eba130c2-ac18-42cf-a925-3c5617a612f9",
+  "lots": ["1439022","1439023"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth from top to bottom",
+      "value": "0.5 m",
+      "why": "its underside is not seen from the air"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46567.677,27466.241],"angle":3.3},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-7.15,-12.9],[7.5,-12.9],[7.5,-8.5],[5.5,-8.5],[5.5,13.7],[-7.15,13.7]]},{"z":12.5}]},
+      {"name":"parapet","levels":[{"z":12.3,"outline":[[-7.15,-12.9],[7.5,-12.9],[7.5,-8.5],[5.5,-8.5],[5.5,13.7],[5.1,13.7],[5.1,-8.9],[7.1,-8.9],[7.1,-12.5],[-6.75,-12.5],[-6.75,13.7],[-7.15,13.7]]},{"z":14.4}]},
+      {"name":"cornice","levels":[{"z":13.9,"outline":[[-7.6,-13.3],[7.9,-13.3],[7.9,-8.5],[7.2,-8.5],[7.2,-12.6],[-6.85,-12.6],[-6.85,13.7],[-7.6,13.7]]},{"z":14.4}]},
+      {"name":"stair house","box":[0.1,11.5,12.3,2.6,13.7,14.9]},
+      {"name":"stair house slope","levels":[{"z":12.3,"outline":[[2.5,11.5],[5.3,11.5],[5.3,13.7],[2.5,13.7]]},{"z":13.1},{"z":14.85,"outline":[[2.5,11.5],[2.6,11.5],[2.6,13.7],[2.5,13.7]]}]},
+      {"name":"chimney","box":[5.1,1.5,0,6.1,2.6,15.7]},
+      {"name":"rear annex","box":[5.3,-4.4,0,10.9,2.8,5.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "54a3f5bec3b29cc0de90dbaccaf3f57042aec08746612a9387d8103d0520289f",
+      "today": "66b5434e508cb4d8d74b4db3c5778d18152b12447b5066c7ed9436c9de555b4e",
+      "points": "d0d389a3b82d6fddf13bbb14512a6a246c25c663c9e3adf2aa4e0fd970f5d742"
+    },
+    "points": 58269,
+    "today": {
+      "wallM": 0.383,
+      "roofM": 0.294,
+      "triangles": 290
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.144,
+      "triangles": 122
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

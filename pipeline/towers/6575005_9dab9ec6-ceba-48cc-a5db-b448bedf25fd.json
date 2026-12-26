@@ -1,0 +1,80 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9dab9ec6-ceba-48cc-a5db-b448bedf25fd",
+  "lots": ["6575005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the two small stair roofs",
+      "value": "solid",
+      "why": "the points show the roofs and only scattered sides"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.3 to 0.4 m",
+      "why": "not settled by the points"
+    },
+    {
+      "what": "garage sides",
+      "value": "solid",
+      "why": "open sides below the decks are not drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50544.571,23639.926],"angle":4.4},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"west deck","levels":[{"z":0,"outline":[[-26.7,-14.7],[-21.4,-14.7],[-21.4,-20.9],[-11.5,-20.9],[-11.5,20.2],[-21,20.2],[-21,14.6],[-26.7,14.6]]},{"z":6.4}]},
+      {"name":"west deck slope","levels":[{"z":6,"rect":[-26.7,-14.7,-11.5,4]},{"z":6.4},{"z":6.9,"rect":[-26.7,-14.7,-11.5,-4]}]},
+      {"name":"west deck south","box":[-21.4,-20.9,6,-11.5,-14.7,6.9]},
+      {"name":"north deck","box":[-11.5,-0.3,0,25.1,20.2,4.9]},
+      {"name":"north ramp","levels":[{"z":4.5,"rect":[-11.5,-0.3,11,20.2]},{"z":5.4},{"z":6.4,"rect":[-11.5,-0.3,-11.4,20.2]}]},
+      {"name":"north-east deck","box":[11,4,4.5,25.1,20.2,5.4]},
+      {"name":"east deck slope","levels":[{"z":4.5,"rect":[10.5,-4,25.1,4]},{"z":4.9},{"z":5.4,"rect":[10.5,3.9,25.1,4]}]},
+      {"name":"east deck","levels":[{"z":0,"outline":[[10.5,-20.9],[20.3,-20.9],[20.3,-14.6],[25.1,-14.6],[25.1,-0.3],[10.5,-0.3]]},{"z":4.9}]},
+      {"name":"south ramp","levels":[{"z":0,"rect":[-11.5,-20.9,10.5,-0.3]},{"z":3.9},{"z":4.9,"rect":[10.4,-20.9,10.5,-0.3]}]},
+      {"name":"west parapet","box":[-26.7,-14.7,6,-26.3,14.6,7.9]},
+      {"name":"west parapet south","box":[-21.4,-20.9,6,-11.5,-20.5,8]},
+      {"name":"ramp wall","box":[-11.9,-20.9,6,-11.5,-0.3,8]},
+      {"name":"north-west parapet","box":[-26.7,14.2,6,-21,14.6,7.6]},
+      {"name":"north-west parapet, side","box":[-21,14.2,6,-20.6,20.2,7.6]},
+      {"name":"north-west parapet, north","box":[-21,19.8,6,-11.5,20.2,7.6]},
+      {"name":"north parapet","levels":[{"z":5,"rect":[-11.5,19.8,18.6,20.2]},{"z":6.4},{"z":7.6,"rect":[-11.5,19.8,-11.4,20.2]}]},
+      {"name":"middle parapet","levels":[{"z":3.5,"rect":[-11.5,-0.6,10.5,-0.2]},{"z":6.6},{"z":7.6,"rect":[-11.5,-0.6,-11.4,-0.2]}]},
+      {"name":"south parapet","levels":[{"z":3.5,"rect":[-11.5,-20.9,10.5,-20.5]},{"z":5},{"z":6,"rect":[10.4,-20.9,10.5,-20.5]}]},
+      {"name":"south parapet east","box":[10.5,-20.9,4.5,20.3,-20.5,6]},
+      {"name":"east parapet","box":[24.7,-14.6,4.5,25.1,10.8,6.2]},
+      {"name":"stair, south-west","box":[-24.6,-20.9,0,-21.4,-15.6,10.1]},
+      {"name":"stair parapet, south-west","levels":[{"z":10,"rect":[-24.6,-20.9,-21.4,-15.6],"holes":[[[-24.3,-20.6],[-21.7,-20.6],[-21.7,-15.9],[-24.3,-15.9]]]},{"z":11.1}]},
+      {"name":"stair, north-east","box":[18.6,10.8,0,25.2,20.2,8.5]},
+      {"name":"stair head, north-east","box":[18.6,10.8,8,25.2,13.9,10.1]},
+      {"name":"stair parapet, north-east","levels":[{"z":8.2,"rect":[18.6,10.8,25.2,20.2],"holes":[[[18.9,11.1],[24.9,11.1],[24.9,19.9],[18.9,19.9]]]},{"z":10.6}]},
+      {"name":"stair roof, west","levels":[{"z":3.5,"rect":[-11.7,-1.7,-9,1]},{"z":9.8},{"z":10.3,"rect":[-10.4,-0.4,-10.3,-0.3]}]},
+      {"name":"stair roof, east","levels":[{"z":3.5,"rect":[7.35,-1.7,10.05,1]},{"z":8.6},{"z":9.1,"rect":[8.65,-0.4,8.75,-0.3]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "04659caafea64dd453faeca5fa2d41b652ccefb538d56216945ceed5ea379e09",
+      "today": "d2935121d9d3efa59b1162b16a3395d1cf80c7a779513db3a9d07628aa5b0c40",
+      "points": "e875b513e020963d3d5ad0680652825cfcf6b9f1be104f8244883a47ca863fcc"
+    },
+    "points": 158899,
+    "today": {
+      "wallM": 1.023,
+      "roofM": 1.045,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.77,
+      "roofM": 0.228,
+      "triangles": 306
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.271,
+    "pastSilentShare": 0
+  }
+}

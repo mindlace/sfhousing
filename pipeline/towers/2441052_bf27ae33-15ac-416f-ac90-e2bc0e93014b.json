@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bf27ae33-15ac-416f-ac90-e2bc0e93014b",
+  "lots": ["2441052"],
+  "name": {"text":"Saint Gabriel School","source":"OpenStreetMap, way 173642167, https://www.openstreetmap.org/way/173642167, OpenStreetMap contributors, ODbL"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "street entrance, walls",
+      "value": "solid to the ground",
+      "why": "no wall points stand below its roof; trees hide it"
+    },
+    {
+      "what": "canopies, thickness",
+      "value": "0.5 m and 0.3 m",
+      "why": "only their tops are seen from the air"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43697.168,22821.15],"angle":3.2},
+  "pastFootprintM": 2.3,
+  "shape": {
+    "solids": [
+      {"name":"ground floor","levels":[{"z":0,"rect":[-9.6,-31.7,9.4,31]},{"z":5.4}]},
+      {"name":"upper floors","levels":[{"z":5,"outline":[[-9.6,-31.7],[9.4,-31.7],[9.4,31],[-9.6,31],[-9.6,26.9],[-8.9,26.9],[-8.9,6.8],[-9.6,6.8],[-9.6,-7.5],[-8.9,-7.5],[-8.9,-27.7],[-9.6,-27.7]]},{"z":9.8}]},
+      {"name":"roof edge","levels":[{"z":9.5,"outline":[[-9.6,-31.7],[9.4,-31.7],[9.4,31],[-9.6,31],[-9.6,26.9],[-8.9,26.9],[-8.9,6.8],[-9.6,6.8],[-9.6,-7.5],[-8.9,-7.5],[-8.9,-27.7],[-9.6,-27.7]],"holes":[[[-9.2,-31.3],[9,-31.3],[9,30.6],[-9.2,30.6],[-9.2,27.3],[-8.5,27.3],[-8.5,6.4],[-9.2,6.4],[-9.2,-7.1],[-8.5,-7.1],[-8.5,-28.1],[-9.2,-28.1]]]},{"z":10.3}]},
+      {"name":"street entrance","box":[-12.7,-5.7,0,-9.3,4.9,5.5]},
+      {"name":"yard canopy","box":[9.1,16.2,5,12.4,24.4,5.5]},
+      {"name":"north canopy","box":[-1.2,30.7,4.1,1.9,33.3,4.4]},
+      {"name":"chimney","box":[-3.6,-7.5,9.5,-2.5,-5.7,12.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "353b85c2e93bd9e67d68bf2f1b7dcb557da08b3d8a21c677dddaafe9748f0ec5",
+      "today": "bc8ca9afcc1473926d1ce03c222a3cbdc3cf6d14232d4c4d8f8a5f6430bd07cd",
+      "points": "80e1a93d99f658e97479c79618afd2b2e2245551fc76d694d66653f56f0fc25d"
+    },
+    "points": 97807,
+    "today": {
+      "wallM": 0.219,
+      "roofM": 0.1,
+      "triangles": 166
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.054,
+      "triangles": 158
+    },
+    "pastFootprintM": 2.3,
+    "pastSupportM": 0.089,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "17af45bd-c3a6-4b84-b4c0-c93a04fb7dec",
+  "lots": ["3705005","3705006","3705007","3705008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof plant drawn as solid boxes down to the roof",
+      "value": "solid",
+      "why": "The points show the tops and some sides only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51965.457,27818.659],"angle":44.9},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"low wing","box":[-17.3,-23.8,0,-5.9,25.1,19.9]},
+      {"name":"main block","box":[-5.9,-23.8,0,17,25.1,26.2]},
+      {"name":"south parapet","box":[-5.9,-23.8,26,17,-23,28.1]},
+      {"name":"west parapet","box":[-5.9,-23.8,26,-5.1,-16.3,28.1]},
+      {"name":"north parapet","box":[-5.9,24.3,26,17,25.1,27.2]},
+      {"name":"south penthouse","box":[-5.9,-16.3,26,-3,-4.7,29.8]},
+      {"name":"south penthouse, wide part","box":[-5.9,-12.8,26,-1,-4.7,29.8]},
+      {"name":"north penthouse","box":[-5.9,12.3,26,-1.9,18.8,29]},
+      {"name":"north stair","box":[-5.9,18.8,26,-2.9,25.1,29]},
+      {"name":"chillers","box":[4.2,6.4,26,7,12.3,28.8]},
+      {"name":"chillers south","box":[4.2,-8.6,26,7,-2.7,28.8]},
+      {"name":"cooling units","box":[1.8,15.4,26,9.8,18.4,28.4]},
+      {"name":"roof shed","box":[-5.3,-3.5,26,2.6,-0.8,28.5]},
+      {"name":"low wing stair south","box":[-17.3,-19,19.7,-13.3,-13.6,23.4]},
+      {"name":"low wing stair north","box":[-17.3,19.7,19.7,-13.3,25.1,23.6]},
+      {"name":"low wing plant","box":[-16.3,-1.8,19.7,-14.2,10.3,22.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e423693d5056de9921317cd7360a7ff04cdd2d3030830d28f96c35b423064d73",
+      "today": "71f4404052029d0ff2a1594277e354678b9cb6469c67ecba299ccdfcec99625a",
+      "points": "cef9de6b05ebe0f6dcac8c5cc95daa250af64d973820a729c3ce6e4324b14fc6"
+    },
+    "points": 264589,
+    "today": {
+      "wallM": 0.389,
+      "roofM": 0.681,
+      "triangles": 1738
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.397,
+      "triangles": 196
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

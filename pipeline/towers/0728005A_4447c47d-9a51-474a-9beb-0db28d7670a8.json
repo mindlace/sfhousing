@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4447c47d-9a51-474a-9beb-0db28d7670a8",
+  "lots": ["0728005A","0728006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "depth of the roof edge",
+      "value": "0.5 m",
+      "why": "The points show the roof's top and reach, not its underside"
+    },
+    {
+      "what": "thickness of the canopies",
+      "value": "0.3 m",
+      "why": "Only their tops are in the points"
+    },
+    {
+      "what": "roof under the trees",
+      "value": "flat at 8.0 m",
+      "why": "Trees hide the west edges of both wings"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49220.712,27581.115],"angle":9.2},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-2.8,-23],[10.6,-23],[10.6,15.4],[-18.8,15.4],[-18.8,3.4],[-2.8,3.4]]},{"z":7.6}]},
+      {"name":"roof","levels":[{"z":7.5,"outline":[[-3.1,-23.2],[10.9,-23.2],[10.9,15.7],[-19.1,15.7],[-19.1,3.1],[-3.1,3.1]]},{"z":8}]},
+      {"name":"skylight","box":[-1,-0.3,7.8,1.6,3.8,9]},
+      {"name":"canopy west","box":[-13.3,15.3,2.2,-10.3,16.7,2.5]},
+      {"name":"canopy east","box":[-2.3,15.3,2.2,0.9,16.7,2.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2d9ab8e9bed5fb6d22586ee59ec68cf169aafe9eb2116d5bb0f5fb5be38edcd5",
+      "today": "2444f99f3a612bb69de6a7b864663c8990cc951dc5d8620b64c40136cd156d63",
+      "points": "946d32c6221a2f604bdcf044abddc95b100913259ac8b4ef5f0db229ba7018ac"
+    },
+    "points": 90583,
+    "today": {
+      "wallM": 2.632,
+      "roofM": 0.501,
+      "triangles": 122
+    },
+    "model": {
+      "wallM": 2.566,
+      "roofM": 0.493,
+      "triangles": 94
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

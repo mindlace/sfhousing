@@ -1,0 +1,83 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c1d5912b-dbef-4061-9d2a-a67c612d3d5f",
+  "lots": ["0236008","0236017","0236018","0236019"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "line of the lobby glass behind the columns",
+      "value": "about 2 m in from the east wall and 3 m in from the end walls",
+      "why": "the ground points under the overhang stop there; the glass itself returns few points"
+    },
+    {
+      "what": "plant roof drawn solid to the main roof",
+      "value": "3.5 m high",
+      "why": "the points show its top; its sides return few points and may be open"
+    },
+    {
+      "what": "garden terrace drawn solid to the ground",
+      "value": "5.1 m",
+      "why": "the points show the terrace floor, not what is under it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52573.653,28881.373],"angle":9.1},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"lobby","box":[-6.7,-32.4,0,16.6,32,8.5]},
+      {"name":"slab","levels":[{"z":8.5,"rect":[-6.7,-35.45,18.55,35]},{"z":59},{"z":59,"rect":[-6.7,-35.45,18.55,35],"holes":[[[-6.2,-34.95],[18.05,-34.95],[18.05,34.5],[-6.2,34.5]]]},{"z":59.45}]},
+      {"name":"east column 1","box":[18.4,-32.6,0,19.7,-31.9,59.45]},
+      {"name":"west column 1","box":[-7.85,-32.6,0,-6.5,-31.9,59.45]},
+      {"name":"east column 2","box":[18.4,-23.45,0,19.7,-22.75,59.45]},
+      {"name":"west column 2","box":[-7.85,-23.45,0,-6.5,-22.75,59.45]},
+      {"name":"east column 3","box":[18.4,-14.35,0,19.7,-13.65,59.45]},
+      {"name":"west column 3","box":[-7.85,-14.35,0,-6.5,-13.65,59.45]},
+      {"name":"east column 4","box":[18.4,-5.15,0,19.7,-4.45,59.45]},
+      {"name":"west column 4","box":[-7.85,-5.15,0,-6.5,-4.45,59.45]},
+      {"name":"east column 5","box":[18.4,3.95,0,19.7,4.65,59.45]},
+      {"name":"west column 5","box":[-7.85,3.95,0,-6.5,4.65,59.45]},
+      {"name":"east column 6","box":[18.4,13.15,0,19.7,13.85,59.45]},
+      {"name":"west column 6","box":[-7.85,13.15,0,-6.5,13.85,59.45]},
+      {"name":"east column 7","box":[18.4,22.25,0,19.7,22.95,59.45]},
+      {"name":"west column 7","box":[-7.85,22.25,0,-6.5,22.95,59.45]},
+      {"name":"east column 8","box":[18.4,31.45,0,19.7,32.15,59.45]},
+      {"name":"west column 8","box":[-7.85,31.45,0,-6.5,32.15,59.45]},
+      {"name":"plant roof","box":[-1,-15.7,59,12.8,15.1,62.5]},
+      {"name":"lift house","levels":[{"z":59,"rect":[1.2,15,5.3,19.9]},{"z":63.3},{"z":64,"rect":[1.2,15,5.3,15.1]}]},
+      {"name":"stair","box":[1.6,19.8,59,5.3,22.9,62.1]},
+      {"name":"cooling screen","levels":[{"z":59,"rect":[0.3,-29.8,11.7,-16.9],"holes":[[[0.9,-29.2],[11.1,-29.2],[11.1,-17.5],[0.9,-17.5]]]},{"z":63.8}]},
+      {"name":"cooling tower","box":[2.9,-27.8,59,9.1,-21.9,63.25]},
+      {"name":"cooling plant","box":[3.2,-20.8,59,9.2,-18.3,62]},
+      {"name":"south podium","levels":[{"z":0,"rect":[-20.9,-29.4,-6.6,-2.9]},{"z":8.6},{"z":8.6,"outline":[[-20.9,-29.4],[-6.6,-29.4],[-6.6,-28.9],[-20.4,-28.9],[-20.4,-3.4],[-6.6,-3.4],[-6.6,-2.9],[-20.9,-2.9]]},{"z":9.6}]},
+      {"name":"north podium","levels":[{"z":0,"rect":[-20.9,19.2,-6.6,29.1]},{"z":8.6},{"z":8.6,"outline":[[-20.9,19.2],[-6.6,19.2],[-6.6,19.7],[-20.4,19.7],[-20.4,28.6],[-6.6,28.6],[-6.6,29.1],[-20.9,29.1]]},{"z":9.6}]},
+      {"name":"garden terrace","box":[-20.9,-3,0,-6.6,19.3,5.1]},
+      {"name":"garden west roof","box":[-20.9,5.3,0,-14.2,19.3,8.2]},
+      {"name":"garden west wall","box":[-20.9,-3,0,-20.4,19.3,8.7]},
+      {"name":"garden walk","box":[-9.4,-3,0,-6.6,19.3,8.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5e1a03ffedcde804931e83c9a86910796e01f3982971dd0034cfc7255185576c",
+      "today": "d289efddd2b3218a264fab6784b47c159a815f9b4c3400fe713b7b614e69d0b5",
+      "points": "7e2fad988522fd7e8c42960958572a838a34b2b0c04964a9540f2024c6f3cd5e"
+    },
+    "points": 457111,
+    "today": {
+      "wallM": 0.731,
+      "roofM": 1.394,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.122,
+      "roofM": 0.337,
+      "triangles": 594
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.105,
+    "pastSilentShare": 0.01
+  }
+}

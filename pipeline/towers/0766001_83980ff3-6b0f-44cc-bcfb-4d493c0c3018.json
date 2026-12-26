@@ -1,0 +1,90 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "83980ff3-6b0f-44cc-bcfb-4d493c0c3018",
+  "lots": ["0766001","0766014"],
+  "name": {"text":"San Francisco Public Utilities Commission headquarters, 525 Golden Gate Avenue","source":"https://en.wikipedia.org/wiki/San_Francisco_Public_Utilities_Commission"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photography, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north and south walls between floors",
+      "value": "one flat glass face through the slab edges",
+      "why": "the laser passes through the glass and meets only the slab edges"
+    },
+    {
+      "what": "ground floor",
+      "value": "drawn to the wall line above",
+      "why": "the glazed lobby lets the laser through; its depth is not settled"
+    },
+    {
+      "what": "west wall below 34 m",
+      "value": "straight down from the wall above",
+      "why": "the neighbour hides it"
+    },
+    {
+      "what": "turbine bay",
+      "value": "open behind the screen from 20.9 m, its recess into the block left out",
+      "why": "the decks run on behind the wall line, but the back wall is not settled"
+    },
+    {
+      "what": "turbine screen and deck thickness",
+      "value": "0.3 m and 0.4 m",
+      "why": "few points meet the screen; only the deck tops are seen"
+    },
+    {
+      "what": "under the solar roofs",
+      "value": "solid",
+      "why": "the panels stand on frames over a lower deck"
+    },
+    {
+      "what": "floor of the roof well",
+      "value": "53 m",
+      "why": "pipes and plant fill it at 51 to 56 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50715.097,27434.304],"angle":8.6},
+  "pastFootprintM": 1.5,
+  "shape": {
+    "solids": [
+      {"name":"office block","levels":[{"z":0,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-3.6],[27.4,-3.6],[27.4,0.8],[28.9,0.8],[28.9,17],[-25.2,17.4],[-26.4,6.4],[-26.9,6.4]]},{"z":6,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-5],[27.4,-5],[27.4,0.8],[28.7,0.8],[28.7,16.4],[-25.2,17.4],[-26.4,6.4],[-26.9,6.4]]},{"z":13.2,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-7],[27.4,-7],[27.4,0.8],[28.35,0.8],[28.35,14.4],[-25.2,17.4],[-26.4,6.4],[-26.9,6.4]]},{"z":20.7,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-8.4],[27.4,-8.4],[27.4,0.8],[27.95,0.8],[27.95,12.9],[-25.2,17.4],[-26.4,6.4],[-26.9,6.4]]},{"z":28.2,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-9.4],[27.4,-9.4],[27.4,0.8],[27.7,0.8],[27.7,11.7],[-25.2,17.4],[-26.4,6.4],[-26.9,6.4]]},{"z":36,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-10.3],[27.4,-10.3],[27.4,0.8],[27.5,0.8],[27.5,10.8],[-25.2,17.4],[-26.4,6.4],[-26.9,6.4]]},{"z":48}]},
+      {"name":"office block, glass slope and roof","levels":[{"z":48,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-10.3],[27.4,-10.3],[27.4,0.8],[27.5,0.8],[27.5,10.8],[-25,17.38],[-25.2,17.4],[-26.4,6.4],[-26.9,6.4]]},{"z":53,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-10.3],[27.4,-10.3],[27.4,0.8],[27.5,0.8],[27.5,10.8],[-1.23,14.4],[-25.56,14.31],[-26.4,6.4],[-26.9,6.4]]},{"z":53,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-10.3],[27.4,-10.3],[27.4,0.8],[27.5,0.8],[27.5,10.8],[-1.23,14.4],[-25.56,14.31],[-26.4,6.4],[-26.9,6.4]],"holes":[[[-23,-2.4],[-23,2.4],[4.9,2.4],[4.9,-2.4]]]},{"z":57.9,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-10.3],[27.4,-10.3],[27.4,0.8],[27.5,0.8],[27.5,10.8],[22.07,11.48],[-25.92,11.28],[-26.4,6.4],[-26.9,6.4]],"holes":[[[-23,-2.4],[-23,2.4],[4.9,2.4],[4.9,-2.4]]]},{"z":57.9,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-10.3],[27.4,-10.3],[27.4,0.8],[27.5,0.8],[27.5,10.8],[22.07,11.48],[-25.92,11.28],[-26.4,6.4],[-26.9,6.4]],"holes":[[[-25.5,-9.6],[-25.5,9.8],[11,9.8],[24.3,7.9],[24.3,-9.6]]]},{"z":59,"outline":[[-26.9,-10.9],[26.5,-10.9],[26.5,-10.3],[27.4,-10.3],[27.4,0.8],[27.5,0.8],[27.5,10.8],[27.3,10.83],[-26,10.6],[-26.4,6.4],[-26.9,6.4]],"holes":[[[-25.5,-9.6],[-25.5,9.8],[11,9.8],[24.3,7.9],[24.3,-9.6]]]}]},
+      {"name":"south block","levels":[{"z":0,"outline":[[-26.3,-18.1],[26.5,-17.75],[26.5,-10],[-26.3,-10]]},{"z":43.3},{"z":50.9,"outline":[[-26.3,-17],[26.5,-16.7],[26.5,-10],[-26.3,-10]]},{"z":51.3}]},
+      {"name":"south solar roof","levels":[{"z":51,"rect":[-25.7,-16.1,19.7,-10.5]},{"z":52.5},{"z":53.8,"rect":[-25.7,-11.3,19.7,-10.5]}]},
+      {"name":"south bay","levels":[{"z":0,"outline":[[-23.5,-19.9],[18,-19.5],[18,-17],[-23.5,-17]]},{"z":44.2}]},
+      {"name":"west link","box":[-27.7,-18.2,0,-26,17.2,8.7]},
+      {"name":"pipes in the roof well","box":[-22.2,-0.6,52,4.3,0.6,58.8]},
+      {"name":"cooling tower, west","box":[5.5,-8.5,57,12.3,-4.4,59]},
+      {"name":"cooling tower, east","box":[15.2,-8.5,57,22.2,-4.4,59]},
+      {"name":"turbine bay base","box":[10.5,10,0,17.9,18.2,20.9]},
+      {"name":"turbine screen","box":[10.5,17.9,20,17.9,18.2,58.5]},
+      {"name":"turbine bay cap","levels":[{"z":58.2,"outline":[[9.7,17.3],[11.5,16.3],[17,16.3],[18.8,17.3],[18.8,18.4],[9.7,18.4]]},{"z":58.8}]},
+      {"name":"turbine deck at 28.3 m","box":[10.8,10.3,27.9,17.6,18,28.3]},
+      {"name":"turbine deck at 35.8 m","box":[10.8,10.3,35.4,17.6,18,35.8]},
+      {"name":"turbine deck at 43.3 m","box":[10.8,10.3,42.9,17.6,18,43.3]},
+      {"name":"turbine deck at 50.8 m","box":[10.8,10.8,50.4,17.6,18,50.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c5b90761b9878d1f55c5856761181486225a7dd816f2a0ff97bef36d9aed02dd",
+      "today": "f1e880bd9fcf01205dcfd6b2cfb47f4679b1a4c58474203df4975ab76c1b0a52",
+      "points": "f3daa173dcee6eb39a9eb9c62c1496a2e77d590c7856c461bc490144fbb4d1aa"
+    },
+    "points": 281337,
+    "today": {
+      "wallM": 1.163,
+      "roofM": 0.608,
+      "triangles": 1182
+    },
+    "model": {
+      "wallM": 0.397,
+      "roofM": 0.145,
+      "triangles": 436
+    },
+    "pastFootprintM": 1.5,
+    "pastSupportM": 0.151,
+    "pastSilentShare": 0.69
+  }
+}
