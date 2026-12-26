@@ -5,6 +5,7 @@
 // Standard input and output carry frames: the length of the JSON and of the data (two little-endian
 // u32), the JSON, the data. A request is { id, ask }; its answer is { id, answer, rssBytes } or
 // { id, refused: { message, code }, rssBytes }. Whatever anything prints goes to standard error.
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { openCity } from '../steps/towers-building.js';
@@ -91,4 +92,6 @@ async function main(): Promise<void> {
   db.close();
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+// a module's address has no links in it, and the path it was started by may
+const [, startedBy] = process.argv;
+if (startedBy && import.meta.url === pathToFileURL(realpathSync(startedBy)).href) await main();

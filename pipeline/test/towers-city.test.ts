@@ -128,6 +128,16 @@ describe('what the file is named for', () => {
     expect(await cityKey({ ...mini, repoRoot: copy })).toBe(await cityKey({ ...mini, repoRoot }));
   });
 
+  it('is the same with a file whose name starts with a dot', async () => {
+    const { repoRoot, write } = treeWith('pipeline/sql/50_clip.sql', 'SELECT 1;\n');
+    const before = await cityKey({ ...mini, repoRoot });
+    for (const name of ['.DS_Store', '.50_clip.sql.swp'])
+      writeFileSync(join(repoRoot, 'pipeline/sql', name), 'left here');
+    expect(await cityKey({ ...mini, repoRoot })).toBe(before);
+    write('SELECT 2;\n');
+    expect(await cityKey({ ...mini, repoRoot })).not.toBe(before);
+  });
+
   it('is the same for a file edited and then committed', async () => {
     const { repoRoot, write, commit } = treeWith('pipeline/sql/50_clip.sql', 'SELECT 1;\n');
     write('SELECT 2;\n');

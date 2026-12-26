@@ -1,6 +1,14 @@
 // The assayer's Node worker on the mini fixture: the process and its frames, then each ask.
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -122,10 +130,10 @@ describe('frames', () => {
 
 describe('the process', () => {
   it('answers in order, on one process', async () => {
-    const worker = start();
+    // `find` and `check` each read the names once, and say which process does
+    const worker = start(inFind(`console.log('read by', process.pid);`));
     const towersDir = folder();
     writeFileSync(join(towersDir, NAME), formatShapeFile(boxFile()));
-    const { pid } = worker.child;
     const replies = await Promise.all([
       worker.ask({ kind: 'find', towersDir, building: '3512014' }),
       worker.ask({ kind: 'site', bid: 'b14', replaces: [] }),
@@ -139,7 +147,21 @@ describe('the process', () => {
     expect((checked as Checked).lines.at(-1)).toBe('check: ok');
     expect(replies[2].data).toHaveLength(12 * 9 * 8);
     for (const { rssBytes } of replies) expect(rssBytes).toBeGreaterThan(50e6);
-    expect([worker.child.pid, worker.child.exitCode]).toEqual([pid, null]);
+    expect(worker.child.exitCode).toBeNull();
+    expect(await worker.end()).toBe(0);
+    const readers = [...worker.said().matchAll(/read by (\d+)/g)].map(([, pid]) => Number(pid));
+    expect(readers).toEqual([worker.child.pid, worker.child.pid]);
+  });
+
+  it('runs when it is started through a link', () => {
+    const linked = join(folder(), 'code');
+    symlinkSync(process.cwd(), linked);
+    const script = join(linked, 'pipeline/assayer/worker.ts');
+    const { status, stderr } = spawnSync(process.execPath, ['--import', 'tsx', script], {
+      encoding: 'utf8'
+    });
+    expect(stderr).toMatch(/usage: worker\.ts/);
+    expect(status).toBe(1);
   });
 
   it('refuses in words and goes on', async () => {
@@ -288,10 +310,28 @@ describe('check', () => {
     );
   });
 
-  it('throws a trap of the mesh library on, and takes no other error for one', async () => {
+  it.each([
+    new WebAssembly.RuntimeError('unreachable'),
+    new RangeError('Invalid typed array length: 9'),
+    new Error('std::bad_alloc'),
+    new Error('Out of Memory Error: could not allocate block of size 256.0 KiB')
+  ])('throws on what is no fault of the shape: %s', async (error) => {
     try {
-      broken.by = new WebAssembly.RuntimeError('unreachable');
-      await expect(checkShape(db, boxFile(), site, [])).rejects.toBe(broken.by);
+      broken.by = error;
+      await expect(checkShape(db, boxFile(), site, [])).rejects.toBe(error);
+    } finally {
+      broken.by = undefined;
+    }
+  });
+
+  it('throws a database out of memory on while it cuts the shape by lot', async () => {
+    const error = new Error('Out of Memory Error: failed to allocate data of size 16.0 KiB');
+    const full = { ...db, all: () => Promise.reject(error) } as unknown as Duck;
+    await expect(checkShape(full, boxFile(), site, [])).rejects.toBe(error);
+  });
+
+  it('takes any other error for a fault', async () => {
+    try {
       broken.by = new Error('the solids do not join: NotManifold');
       expect(await checkShape(db, boxFile(), site, [])).toEqual({
         ok: false,

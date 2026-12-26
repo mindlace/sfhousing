@@ -8,6 +8,7 @@ import {
   roofedCourts,
   solidFindings
 } from '../lib/towers/check.js';
+import { endsTheRun } from '../lib/towers/draw.js';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
@@ -20,9 +21,9 @@ import { gridCorners, toFrame } from '../steps/towers-building.js';
 /** A cleaned mesh is expected within this many times the fewest triangles its faces need. */
 const MOST_OVER_FEWEST = 1.05;
 
-/** Throws a trap of the mesh library on: it is no fault of the shape, and the library is broken. */
-function throwTrap(error: unknown): void {
-  if (error instanceof WebAssembly.RuntimeError) throw error;
+/** Throws an error of the run on, a trap or memory running out: it is no fault of the shape. */
+function throwOfRun(error: unknown): void {
+  if (endsTheRun(error)) throw error;
 }
 
 /**
@@ -44,7 +45,7 @@ export async function checkShape(
   const mesh = faults.length
     ? null
     : await shapeMesh(file).catch((e: Error) => {
-        throwTrap(e);
+        throwOfRun(e);
         return e;
       });
   if (mesh instanceof Error) fault(mesh.message);
@@ -93,7 +94,7 @@ export async function checkShape(
         if (!('fallback' in cut.built)) drawn = [...cut.built.pieces.values()];
         faults.push(...pieceFaults(file.lots, solidMeshes(shape), mesh, cut));
       } catch (error) {
-        throwTrap(error);
+        throwOfRun(error);
         fault((error as Error).message);
       }
   } else lines.push('not joined');

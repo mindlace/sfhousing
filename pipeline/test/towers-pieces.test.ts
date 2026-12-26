@@ -664,6 +664,50 @@ describe('a model on the map', () => {
     }
   });
 
+  it.each([1000, 1001, 2000])('turns %i corners into the frame in their order', async (count) => {
+    const db = await openDuck();
+    try {
+      const frame = { crs: 'EPSG:7131' as const, origin: [48_000, 27_000] as Point2, angle: 30 };
+      /** Corners `first` to `last` of the many, each in a place of its own. */
+      const part = (first: number, last: number): SolidMesh => {
+        const of = <T>(at: (v: number) => T) =>
+          Array.from({ length: last - first }, (_, k) => at(first + k));
+        const n = last - first;
+        // each corner in a triangle, the last three again where the count is no multiple of three
+        const triangles = Array.from({ length: Math.ceil(n / 3) }, (_, t) =>
+          Math.min(3 * t, n - 3)
+        );
+        return {
+          x: Int32Array.from(of((v) => X0 + 7 * v)),
+          y: Int32Array.from(of((v) => Y0 + (v % 13))),
+          zDm: Uint16Array.from(of((v) => v)),
+          normals: new Int8Array(3 * n),
+          gradient: new Uint8Array(n),
+          indices: Uint32Array.from(triangles.flatMap((v) => [v, v + 1, v + 2]))
+        };
+      };
+      const placeOf = (corners: Float64Array) =>
+        new Map(
+          Array.from({ length: corners.length / 3 }, (_, k) => {
+            const [x, y, z] = corners.subarray(3 * k, 3 * k + 3);
+            return [Math.round(10 * z), [x, y]];
+          })
+        );
+      const together = placeOf(await gridCorners(db, [part(0, count)], frame));
+      const apart = new Map<number, number[]>();
+      for (let first = 0; first < count; first += 300) {
+        const last = count - first < 303 ? count : first + 300;
+        const own = placeOf(await gridCorners(db, [part(first, last)], frame));
+        for (const [corner, place] of own) apart.set(corner, place);
+        if (last === count) break;
+      }
+      expect(together.size).toBe(count);
+      expect(together).toEqual(apart);
+    } finally {
+      db.close();
+    }
+  });
+
   it('numbers each curved wall from 3, and refuses more than a byte holds', () => {
     const m = drum(10, 8);
     const at = new Float64Array(2 * (m.positions.length / 3));

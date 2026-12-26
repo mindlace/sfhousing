@@ -94,7 +94,7 @@ const toHundredth = (v: number): number => Math.round(v * 100) / 100;
  * Whether an error is the run's and not one file's: it was cancelled, or memory ran out. Every file
  * after it would fail too, so it ends the run.
  */
-function endsTheRun(error: unknown): boolean {
+export function endsTheRun(error: unknown): boolean {
   if (!(error instanceof Error)) return true;
   // the join's library does not work on after a trap
   if (error instanceof RangeError || error instanceof WebAssembly.RuntimeError) return true;

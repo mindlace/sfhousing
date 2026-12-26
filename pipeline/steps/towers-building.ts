@@ -81,12 +81,15 @@ async function cityProblem(o: SolidsCommandOpts): Promise<string | null> {
   return `raw files do not match the lock (npm run pipeline -- fetch --restore):\n  ${bad.join('\n  ')}`;
 }
 
-/** Every file under the paths, repo-relative; a path that is not there has none. */
+/**
+ * Every file under the paths, repo-relative; a path that is not there has none. A name that starts
+ * with a dot is passed over: the system's and the editors' own files.
+ */
 function filesUnder(repoRoot: string, paths: readonly string[]): string[] {
   return paths.flatMap((path) => {
     const found = statSync(join(repoRoot, path), { throwIfNoEntry: false });
     if (!found?.isDirectory()) return found ? [path] : [];
-    const names = readdirSync(join(repoRoot, path));
+    const names = readdirSync(join(repoRoot, path)).filter((name) => !name.startsWith('.'));
     return filesUnder(
       repoRoot,
       names.map((name) => posix.join(path, name))
