@@ -102,7 +102,7 @@ pub(super) struct Side {
     across: usize,
     away: usize,
     bearing: f64,
-    title: &'static str,
+    pub title: &'static str,
 }
 
 pub(super) const SIDES: [Side; 2] = [
@@ -403,6 +403,13 @@ impl<'a> Ready<'a> {
         (self.own_points(-1.0).count() / MOST_DOTS).max(1)
     }
 
+    /// The plan of a map in a cell, with room for its colour bar.
+    pub fn map_in(&self, cell: Rect, scale: f64) -> Plan {
+        let mut plan = Plan::new(without_bar(cell), scale, self.plan);
+        plan.cell = cell;
+        plan
+    }
+
     /// The survey's heights from above.
     pub fn heights(
         &self,
@@ -414,7 +421,7 @@ impl<'a> Ready<'a> {
     ) -> Plan {
         let low = above.unwrap_or(0.0);
         let high = (self.scene.cloud.top + 0.5).max(low + 1.0);
-        let plan = Plan::new(without_bar(cell), scale, self.plan);
+        let plan = self.map_in(cell, scale);
         self.map(canvas, &plan, |place, at| {
             match relief.survey[self.cell(place)?] {
                 Top::Height(z) if z >= low => Some(height_colour((z - low) / (high - low))),
@@ -441,7 +448,7 @@ impl<'a> Ready<'a> {
         relief: &Relief,
     ) -> Option<Plan> {
         let model = relief.model.as_ref()?;
-        let plan = Plan::new(without_bar(cell), scale, self.plan);
+        let plan = self.map_in(cell, scale);
         self.map(canvas, &plan, |place, at| {
             let Some(cell) = self.cell(place) else {
                 let is_model = relief.past.as_ref()?[self.wide.index(place)] > 0.0;
@@ -453,7 +460,7 @@ impl<'a> Ready<'a> {
                 Top::Elsewhere => (model[cell] > 0.0).then(|| off_ground(at)),
             }
         });
-        plan.frame(canvas, "survey less model, m", "x", "y");
+        plan.frame(canvas, APART, "x", "y");
         let ends = [-MOST_APART_M, MOST_APART_M];
         bar(canvas, &plan, ends, true, |share| {
             let metres = ends[0] + share * (ends[1] - ends[0]);
@@ -608,6 +615,9 @@ pub(super) fn title_of_slice(z: f64, is_without_model: bool) -> String {
         format!("z {z:.1} m")
     }
 }
+
+/// The title of the map of the differences.
+pub(super) const APART: &str = "survey less model, m";
 
 fn without_bar(cell: Rect) -> Rect {
     Rect {

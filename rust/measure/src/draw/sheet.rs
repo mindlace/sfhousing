@@ -60,6 +60,12 @@ pub fn sheet(scene: &Scene, differences: &[Difference]) -> Picture {
     canvas.picture()
 }
 
+/// Under the walls' offsets, when a side has none: what `side_offsets` finds none for.
+const NO_OFFSET: [&str; 2] = [
+    "none: no offset found: the wall is over 3 m off or too low, or has too few points;",
+    "not that it is right",
+];
+
 /// The lines and the legend under the parts.
 fn foot_of(ready: &Ready, relief: &Relief, differences: &[Difference]) -> Foot {
     let numbered = &differences[..differences.len().min(MOST_NUMBERED)];
@@ -76,9 +82,7 @@ fn foot_of(ready: &Ready, relief: &Relief, differences: &[Difference]) -> Foot {
         let offsets = WallsAndRoofs::of(ready.scene.cloud).side_offsets(model);
         lines.push(walls_by_side(&offsets));
         if offsets.sides.contains(&None) {
-            lines.push(
-                "none: too few points near that wall to tell, not that it is right".to_owned(),
-            );
+            lines.extend(NO_OFFSET.map(str::to_owned));
         }
     }
     lines.extend(told(numbered));
@@ -214,13 +218,18 @@ pub(super) fn maps_of_sheet(scene: &Scene, differences: &[Difference]) -> Vec<Re
 #[cfg(test)]
 mod tests {
     use super::super::canvas::wide;
+    use super::super::plan::Plan;
     use super::super::scenes::{BOX, ground, points_on, site, surveyed, triangles};
-    use super::super::views::title_of_slice;
+    use super::super::views::{APART, title_of_slice};
     use super::*;
     use crate::{Cloud, Site};
 
     /// Where the parts of a box's sheet stand.
     fn of_box(solid: [f64; 6]) -> [Placed; 4] {
+        with_box(solid, |ready| placed(ready, 1300))
+    }
+
+    fn with_box<T>(solid: [f64; 6], ask: impl FnOnce(&Ready) -> T) -> T {
         let site = Site {
             footprint: ground([solid[0], solid[1], solid[3], solid[4]]),
             ..site(&[])
@@ -234,7 +243,7 @@ mod tests {
             cloud: &cloud,
             shapes: vec![("model", &model)],
         };
-        placed(&Ready::new(&scene), 1300)
+        ask(&Ready::new(&scene))
     }
 
     #[test]
@@ -288,7 +297,62 @@ mod tests {
         );
         assert!(lines[2].starts_with("MODEL GOES ON"), "{lines:?}");
         assert!(lines[3].contains("+x none"), "{lines:?}");
-        assert!(lines[4].starts_with("none: too few points"), "{lines:?}");
+        assert!(lines[4].starts_with("none: no offset found"), "{lines:?}");
+    }
+
+    #[test]
+    fn a_wall_far_off_is_not_said_to_have_too_few_points() {
+        let site = site(&[]);
+        let cloud = Cloud::of(surveyed(points_on(BOX)), &site, &[]);
+        // the +x wall has thousands of points, 5 m from the model's
+        let model = triangles([-5.0, -10.0, 0.0, 15.0, 10.0, 50.0]);
+        let scene = Scene {
+            bid: "made",
+            angle_deg: 0.0,
+            site: &site,
+            cloud: &cloud,
+            shapes: vec![("model", &model)],
+        };
+        let ready = Ready::new(&scene);
+        let lines = foot_of(&ready, &ready.relief(), &[]).lines;
+        assert!(lines[2].contains("+x none"), "{lines:?}");
+        assert_eq!(
+            lines[3..5].join(" "),
+            "none: no offset found: the wall is over 3 m off or too low, or has too few points; \
+             not that it is right"
+        );
+        assert!(lines.iter().all(|line| wide(line) < SIDE - 80), "{lines:?}");
+    }
+
+    #[test]
+    fn a_title_stays_in_its_cell() {
+        // panels much narrower than their cells, and one that is not
+        for solid in [
+            [-4.0, -4.0, 0.0, 4.0, 4.0, 400.0],
+            [-1.0, -20.0, 0.0, 1.0, 20.0, 300.0],
+            BOX,
+        ] {
+            with_box(solid, |ready| {
+                let [maps, slices, sides, _] = placed(ready, 1300);
+                let mut titles = vec![
+                    (ready.map_in(maps.cells[1], maps.scale), APART.to_owned()),
+                    (
+                        Plan::new(slices.cells[0], slices.scale, ready.plan),
+                        title_of_slice(99.9, true),
+                    ),
+                ];
+                for (side, cell) in SIDES.into_iter().zip(sides.cells) {
+                    let plan = Plan::new(cell, sides.scale, ready.side_bounds(side));
+                    titles.push((plan, side.title.to_owned()));
+                }
+                for (plan, title) in titles {
+                    let (from, cell) = (plan.title_from(&title), plan.cell);
+                    let to = from + wide(&title);
+                    let is_in = from >= cell.x0 && to <= cell.x1;
+                    assert!(is_in, "{solid:?} {title}: {from} to {to} in {cell:?}");
+                }
+            });
+        }
     }
 
     #[test]

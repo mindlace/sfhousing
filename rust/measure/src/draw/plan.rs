@@ -49,6 +49,8 @@ pub(super) fn panel_size(scale: f64, bounds: Bounds) -> [i64; 2] {
 pub(super) struct Plan {
     /// The pixels the metres are drawn on.
     pub area: Rect,
+    /// The title stays in it: more than the panel, and with its colour bar.
+    pub cell: Rect,
     bounds: Bounds,
     pub scale: f64,
 }
@@ -61,6 +63,7 @@ impl Plan {
         let left = cell.x0 + beside(bounds) + ((cell.width() - width) / 2).max(0);
         Plan {
             area: Rect::sized(left, cell.y0 + TITLE, across, up),
+            cell,
             bounds,
             scale,
         }
@@ -120,11 +123,17 @@ impl Plan {
         }
     }
 
+    /// Where the title starts, across: over its panel, and inside its cell.
+    pub fn title_from(&self, title: &str) -> i64 {
+        let Rect { x0, x1, .. } = self.area;
+        let by_panel = x0.min(x1 - wide(title)).max(x0 - beside(self.bounds));
+        by_panel.min(self.cell.x1 - wide(title)).max(self.cell.x0)
+    }
+
     /// The panel's title, its frame and the metres along it.
     pub fn frame(&self, canvas: &mut Canvas, title: &str, across: &str, up: &str) {
         let Rect { x0, y0, x1, y1 } = self.area;
-        let left = x0.min(x1 - wide(title)).max(x0 - beside(self.bounds));
-        canvas.text(left, y0 - LETTER - GAP, INK, title);
+        canvas.text(self.title_from(title), y0 - LETTER - GAP, INK, title);
         for side in [
             Rect::sized(x0 - 1, y0 - 1, x1 - x0 + 2, 1),
             Rect::sized(x0 - 1, y1, x1 - x0 + 2, 1),
