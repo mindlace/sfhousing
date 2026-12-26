@@ -1,4 +1,4 @@
-// The city's tables as `towers` keeps them: what their file is named for, and how one takes
+// The city's tables as `scripts/assay` keeps them: what their file is named for, and how one takes
 // another's place while other processes read.
 import { execFileSync, spawnSync } from 'node:child_process';
 import {

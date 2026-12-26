@@ -1,4 +1,4 @@
-//! The ground a shape may stand on is the one `towers check` holds it to: `spaceOf` in
+//! The ground a shape may stand on is the one a check holds it to: `spaceOf` in
 //! pipeline/lib/towers/boundary.ts.
 
 mod scenes;
@@ -76,7 +76,7 @@ fn ground_shut_in_by_parts_that_meet_in_corners_is_the_buildings() {
     assert_area(&two, 100.0, 1e-6);
 }
 
-/// A line of rust/golden/spaces.json, which `assayer-golden.ts spaces` wrote.
+/// A line of rust/golden/spaces.json, what `spaceOf` gave.
 #[derive(Deserialize)]
 struct Real {
     bid: String,

@@ -22,7 +22,7 @@ import type { TowerSite } from '../lib/towers/site.js';
 import type { LocalMesh } from '../lib/towers/solids.js';
 import { readShape, Refused } from './buildings.js';
 
-/** What sfh_towers writes for `score --scores`; null for an error no point measured. */
+/** The measures of today's shape and the file's; null for an error no point measured. */
 export interface Measured {
   points: number;
   pastSupportM: number | null;

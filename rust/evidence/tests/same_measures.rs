@@ -1,5 +1,5 @@
-//! The errors, the support and the printed score are the Python's, whose answers
-//! pipeline/test/assayer-golden.ts kept.
+//! The errors, the support and the printed score are those of the Python before this, whose answers
+//! the goldens keep (docs/dev/assayer.md).
 
 mod golden;
 

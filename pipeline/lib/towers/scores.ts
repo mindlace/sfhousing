@@ -1,4 +1,4 @@
-// The scores a shape file keeps (`towers score` writes them): the hashes that say what was scored,
+// The scores a shape file keeps (`scripts/assay score` writes them): the hashes that say what was scored,
 // when a score is old, and whether the file's shape is drawn. Nothing here reads the LiDAR.
 import { createHash } from 'node:crypto';
 import { TOWERS } from '../../solids-config.js';
@@ -22,8 +22,8 @@ type Ring = Point2[];
 /**
  * In the points hash. The other hashes see a file's text and today's mesh, not the code, so raise
  * this when a change to the code can change a score: the mesh a file makes (solids.ts, join.ts), or
- * the point set or a measure (sfh_towers, `pastFootprint` in check.ts). A test here and one in
- * sfh_towers' suite pin both on made shapes.
+ * the point set or a measure (rust/measure, `pastFootprint` in check.ts). towers-scores.test.ts and
+ * rust/measure/tests/measures.rs pin both on made shapes.
  */
 export const SCORE_RULES = 4;
 

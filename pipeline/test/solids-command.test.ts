@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { answer, type Ask } from '../assayer/asks';
 import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../lib/boxes-index';
@@ -53,7 +54,7 @@ import {
   type SolidsCommandOpts
 } from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
-import { towersCommand } from '../steps/towers';
+import { openCity } from '../steps/towers-building';
 import { drums } from './tower-meshes';
 import { MINI, openMiniDuck } from './helpers';
 
@@ -954,7 +955,7 @@ describe('hand-made towers', () => {
     file.shape = { solids: [box(-3, -10, 0, 3, 10, 57)] };
     const { c, code, err } = await solidsWith([file]);
     expect(code).toBe(1);
-    expect(err).toMatch(/3512014.*towers score/s);
+    expect(err).toMatch(/3512014.*scripts\/assay score b14$/m);
     expect(solidsEntry(c)).toBeUndefined();
   });
 
@@ -1010,20 +1011,18 @@ describe('hand-made towers', () => {
     expect([await solidsCommand(again), said]).toEqual([0, []]);
     expect(shas(first.c)).toEqual(drawn);
 
-    const lines: string[] = [];
-    const scored = await towersCommand({
-      args: ['score', '--stale', '--dry-run'],
-      ...first.c,
-      fixture: true,
-      towersDir: first.opts.shapesDir,
-      workDir: join(first.c.dir, 'work'),
-      eptDir: '/ept',
-      python: () => Promise.reject(new Error('nothing is scored')),
-      out: (l) => lines.push(l),
-      err: (l) => said.push(l)
-    });
-    expect([scored, lines]).toEqual([0, ['0 to score']]);
-    expect(said).toEqual([expect.stringMatching(/^reading the city/)]);
+    const cityDir = join(first.c.dir, 'city');
+    const city = await openCity({ ...first.c, fixture: true }, cityDir);
+    const stale: Ask = {
+      ...{ kind: 'score-hold', towersDir: first.opts.shapesDir!, stale: true },
+      ...{ name: shapeFileName(file), text: formatShapeFile(file) }
+    };
+    try {
+      const { answer: held } = await answer({ ...first.c, cityDir }, city, stale);
+      expect(held).toEqual({ why: null });
+    } finally {
+      city.close();
+    }
 
     // the same pieces the artifact holds when the tower has no file
     const was = ['b14', 'b13'].flatMap((bid) =>

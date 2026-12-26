@@ -248,7 +248,7 @@ describe('the mesh that is scored', () => {
     expect(
       now,
       'a shape file no longer makes the mesh it was scored on (solids.ts, join.ts): raise ' +
-        'SCORE_RULES, score every tower again (towers score --all), then pin the new values here'
+        'SCORE_RULES, score every tower again (scripts/assay score --all), then pin the new values here'
     ).toEqual({
       rules: 4,
       joined: {
@@ -367,7 +367,7 @@ describe('the committed scores', () => {
     expect(
       (await shapeMesh(file)).indices.length / 3,
       'the code no longer makes the mesh that was scored (solids.ts, join.ts): raise SCORE_RULES ' +
-        'and score every tower again (towers score --all)'
+        'and score every tower again (scripts/assay score --all)'
     ).toBe(file.scores!.model.triangles);
   });
 });

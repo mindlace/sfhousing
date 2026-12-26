@@ -68,7 +68,7 @@ export async function towerProblems(
       else {
         const today = await todayPieces(db, o, [bid, ...replacedBy(file)]);
         const why = staleScores(file, scoreHashes(o, site, today));
-        if (why) own.push(`${name}: ${why}: run npm run pipeline -- towers score ${bid}`);
+        if (why) own.push(`${name}: ${why}: run scripts/assay score ${bid}`);
       }
     }
     problems.push(...own);

@@ -149,10 +149,6 @@ describe('which commands are heavy', () => {
   };
 
   it.each([
-    'towers new 3735063',
-    'towers check 3735063',
-    'towers score --all',
-    'towers --work dir look 3735063',
     'boxes --probe a',
     'ground --fixture',
     'fetch --only usgs-lidar-sf',
@@ -164,10 +160,6 @@ describe('which commands are heavy', () => {
   });
 
   it.each([
-    'towers list',
-    'towers list --json',
-    'towers list 3735063',
-    'towers',
     'version',
     'fetch',
     'fetch --only datasf-streets',

@@ -53,10 +53,7 @@ describe('pipeline cli', () => {
     ['checks v --json', 2, 'usage: checks <datasetVersion>'],
     ['boxes --probe', 1, '--probe needs building ids: --probe <bid,bid,…> or --probe @file'],
     ['ground --jobs 0', 2, '--jobs wants a positive integer'],
-    ['decks --jobs x', 2, '--jobs wants a positive integer'],
-    ['towers chek 123', 2, 'Usage: npm run pipeline -- towers'],
-    ['towers check', 2, 'Usage: npm run pipeline -- towers'],
-    ['towers score --forse', 2, 'score does not take --forse']
+    ['decks --jobs x', 2, '--jobs wants a positive integer']
   ])('%s is refused with its own words and code %i', (line, code, words) => {
     const r = cli(line);
     expect(r.status).toBe(code);

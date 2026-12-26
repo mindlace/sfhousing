@@ -48,7 +48,7 @@ export interface VersionScore {
   triangles: number;
 }
 
-/** Written by `towers score`: today's shape and the file's, on the same points. */
+/** Written by `scripts/assay score`: today's shape and the file's, on the same points. */
 export interface ShapeScores {
   /** What was scored: `shapeHash`, and `todayHash` and `pointsHash` (scores.ts). */
   hashes: { shape: string; today: string; points: string };

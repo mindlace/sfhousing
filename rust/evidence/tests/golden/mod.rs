@@ -1,4 +1,5 @@
-//! The Python's answers, which pipeline/test/assayer-golden.ts kept, and what they were asked.
+//! What the tools in Python before these answered, and what they were asked: the goldens
+//! (docs/dev/assayer.md).
 
 use std::fs;
 use std::io::{self, Write};

@@ -1,5 +1,5 @@
-//! The profiles, the walls and the first drafts are the Python's, whose texts
-//! pipeline/test/assayer-golden.ts kept.
+//! The profiles, the walls and the first drafts are those of the Python before this, whose texts the
+//! goldens keep (docs/dev/assayer.md).
 
 mod golden;
 
@@ -23,7 +23,7 @@ const TOLERANCE_M: f64 = 0.5;
 /// not in the other (the grids start a fraction of a millimetre apart), and then an outline may turn
 /// at another of its corners. Those are as far from an edge as simplifying allows, and few.
 const EDGE_LIMIT_M: f64 = TOLERANCE_M + PLACE_LIMIT_M;
-/// As golden.py asked.
+/// As the goldens were asked.
 const PROFILE_STEP_M: f64 = 6.0;
 const WALLS_FROM: f64 = 0.3;
 const WALLS_TO: f64 = 0.6;

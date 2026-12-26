@@ -1,4 +1,5 @@
-//! As many points count here as in the Python, whose numbers pipeline/test/assayer-golden.ts kept.
+//! As many points count here as in the Python before it, whose numbers the goldens keep
+//! (docs/dev/assayer.md).
 
 mod golden;
 

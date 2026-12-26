@@ -17,6 +17,7 @@ import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GRID_SIZE } from '../../src/lib/data/mesh-grid';
+import { ringArea } from '../../src/lib/solids/rings';
 import { startWorker, workerArgs, type Worker } from '../../scripts/assay-load';
 import { answer, type Ask, type Checked, type WorkerOptions } from '../assayer/asks';
 import { readShape, replacements } from '../assayer/buildings';
@@ -24,8 +25,15 @@ import { checkShape } from '../assayer/check';
 import type { Measured } from '../assayer/score-file';
 import { readFrames, writeFrame } from '../assayer/worker';
 import { openDuck, type Duck } from '../lib/duck';
-import { formatShapeFile, parseShapeFile, type Point2, type ShapeFile } from '../lib/towers/shape';
+import {
+  formatShapeFile,
+  parseShapeFile,
+  shapeHash,
+  type Point2,
+  type ShapeFile
+} from '../lib/towers/shape';
 import { siteOf, type TowerSite } from '../lib/towers/site';
+import { volume } from '../lib/towers/surface';
 import { openCity, smallFits } from '../steps/towers-building';
 import { MINI } from './helpers';
 
@@ -526,6 +534,51 @@ describe('the other asks', () => {
       expect(rings.flat().length > 2 && rings.flat().every(near)).toBe(true);
   });
 
+  it('gives where the building stands and what stands about it', async () => {
+    const at = await ask<TowerSite>({ kind: 'site', bid: 'b14', replaces: [] });
+    expect(at.groundM).toBe(29.59);
+    expect(at.shift[0]).toBe(0.899);
+    expect(at.neighbours.length).toBeGreaterThan(0);
+    expect(at.neighbours.map((n) => n.bid)).not.toContain('b14');
+    expect(at.neighbours.every((n) => n.topM > 0 && n.rings.length > 0)).toBe(true);
+  });
+
+  it('counts the ground of a building the file replaces as its own, not as a neighbour', async () => {
+    const before = await ask<TowerSite>({ kind: 'site', bid: 'b14', replaces: [] });
+    const [{ bid, rings }, ...others] = before.neighbours;
+    const after = await ask<TowerSite>({ kind: 'site', bid: 'b14', replaces: [bid] });
+    expect(after.neighbours.map((n) => n.bid)).toEqual(others.map((n) => n.bid));
+    const area = (of: Point2[][]) =>
+      Math.abs(of.reduce((sum, ring) => sum + ringArea(ring as [number, number][]), 0));
+    expect(area(after.footprint)).toBeCloseTo(area(before.footprint) + area(rings), 0);
+
+    // a post at a corner of the neighbour
+    const frame = { crs: 'EPSG:7131', origin: rings[0][0], angle: 0 } as const;
+    const post = boxFile({
+      frame,
+      shape: { solids: [{ name: 'post', box: [-0.2, -0.2, 0, 0.2, 0.2, 5] }] }
+    });
+    const linesOf = async (file: ShapeFile) =>
+      ((await answer(options, db, checkOf(folder(), file))).answer as Checked).lines.join('\n');
+    expect(await linesOf(post)).toMatch(/past the footprint/);
+    expect(await linesOf({ ...post, replaces: [{ bid }] })).not.toMatch(/past the footprint/);
+  });
+
+  it("gives today's mesh in the frame it is asked in, wound outward", async () => {
+    const { data } = await answer(options, db, {
+      ...{ kind: 'meshes', name: null, text: null, bid: 'b14', frame: boxFile().frame },
+      want: ['today']
+    });
+    const positions = Float64Array.from(cornersIn(data!));
+    const heights = positions.filter((_, i) => i % 3 === 2);
+    // about the frame's origin, from the ground to today's height
+    expect([Math.min(...heights), Math.max(...heights)]).toEqual([0, 60]);
+    const off = positions.map((v, i) => (i % 3 === 2 ? 0 : Math.abs(v)));
+    expect(Math.max(...off)).toBeLessThan(20);
+    const indices = Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);
+    expect(volume({ positions, indices, groups: new Uint32Array() })).toBeGreaterThan(1000);
+  });
+
   it("gives today's mesh and the file's, one after another", async () => {
     const [towersDir, text] = [folder(), formatShapeFile(boxFile())];
     const { frame } = boxFile();
@@ -594,10 +647,15 @@ describe('the other asks', () => {
     const b13 = { ...boxFile(), bid: 'b13', lots: ['3512013'] };
     const replaces = [{ bid: 'b14', alsoOn: ['3512014'] }];
     writeFileSync(join(towersDir, '3512013_b13.json'), formatShapeFile({ ...b13, replaces }));
-    await expect(hold(false)).rejects.toMatchObject({
+    const refusal = {
       code: 1,
       message: `3512013_b13.json: it replaces b14, which ${NAME} draws: no score`
-    });
+    };
+    await expect(hold(false)).rejects.toMatchObject(refusal);
+    const other = formatShapeFile({ ...b13, replaces });
+    await expect(
+      ask({ kind: 'score-hold', towersDir, name: '3512013_b13.json', text: other, stale: false })
+    ).rejects.toMatchObject(refusal);
   });
 
   it('writes what was measured, unless it is a dry run or the file has changed', async () => {
@@ -629,6 +687,131 @@ describe('the other asks', () => {
       message: `${NAME}: changed while it was scored, so nothing is written`
     });
     expect(readFileSync(path, 'utf8')).toBe(scored);
+  });
+});
+
+describe('the scores', () => {
+  const MEASURED: Measured = {
+    points: 5000,
+    pastSupportM: null,
+    pastSilentShare: null,
+    versions: {
+      today: { wallM: 1, roofM: 1, triangles: 12 },
+      model: { wallM: 0.3, roofM: 0.3, triangles: 12 }
+    }
+  };
+  /** The line that is said of a file with those measures, and the file as it is written. */
+  async function scored(over: Partial<ShapeFile> = {}, measured: Partial<Measured> = {}) {
+    const [towersDir, text] = [folder(), formatShapeFile(boxFile(over))];
+    writeFileSync(join(towersDir, NAME), text);
+    const ask: Ask = {
+      ...{ kind: 'score-write', towersDir, name: NAME, text, dryRun: false },
+      measured: { ...MEASURED, ...measured }
+    };
+    const read = () => readFileSync(join(towersDir, NAME), 'utf8');
+    try {
+      const { line } = (await answer(options, db, ask)).answer as { line: string };
+      return { line, file: parseShapeFile(read(), NAME) };
+    } catch (error) {
+      expect(read()).toBe(text);
+      throw error;
+    }
+  }
+  const box = (sides: [number, number, number, number, number, number], name = 'box') => ({
+    name,
+    box: sides
+  });
+
+  it('are written with their hashes and the measured distance past the footprint', async () => {
+    const canopy = box([0, 0, 0, 1, 13, 9], 'canopy');
+    const { line, file } = await scored(
+      { shape: { solids: [box([-3, -3, 0, 3, 3, 20]), canopy] } },
+      { pastSupportM: 0.4, pastSilentShare: 0.25 }
+    );
+    const { scores, pastFootprintM, ...rest } = file;
+    expect(pastFootprintM).toBeGreaterThan(1);
+    expect(Math.round(pastFootprintM * 10) / 10).toBe(pastFootprintM);
+    expect(scores).toEqual({
+      hashes: {
+        shape: shapeHash({ ...rest, pastFootprintM }),
+        today: expect.stringMatching(/^[0-9a-f]{64}$/),
+        points: expect.stringMatching(/^[0-9a-f]{64}$/)
+      },
+      points: 5000,
+      ...MEASURED.versions,
+      pastFootprintM,
+      pastSupportM: 0.4,
+      pastSilentShare: 0.25
+    });
+    expect(line).toMatch(/0\.4 m from a point, 25% of them with none within 1 m/);
+    expect(line).toMatch(/draws the model: /);
+  });
+
+  it('do not say that a shape is drawn whose walls no point supports', async () => {
+    const measured = { pastSupportM: 1.4, pastSilentShare: 0.9 };
+    const { line } = await scored({}, measured);
+    expect(line).not.toMatch(/draws the model/);
+    expect(line).toMatch(
+      /draws today's shape: support: its walls past the footprint are 1\.4 m from a point, 1 m at most$/
+    );
+    const landmark = await scored({ accepted: 'owner, 2026-12-22' }, measured);
+    expect(landmark.line).toMatch(/draws the model: a landmark accepted/);
+  });
+
+  it('of a building too low for a wall error go by its roofs', async () => {
+    const { today, model } = MEASURED.versions;
+    const versions = { today: { ...today, wallM: null }, model: { ...model, wallM: null } };
+    const { line, file } = await scored({}, { versions });
+    expect(line).toMatch(/today none \/ 1\.000, model none \/ 0\.300.*draws the model/);
+    expect(file.scores!.model.wallM).toBeNull();
+  });
+
+  it('are none where no point measured a roof, and the file stays as it was', async () => {
+    const today = { ...MEASURED.versions.today, roofM: null };
+    const versions = { ...MEASURED.versions, today };
+    await expect(scored({}, { versions })).rejects.toMatchObject({
+      code: 1,
+      message: `${NAME}: no point measures today's roofs: no score`
+    });
+  });
+
+  it('are given to a part a few centimetres over the 8 m, as the check does, and to none further', async () => {
+    const wing = (length: number): Partial<ShapeFile> => {
+      const part = box([0, 0, 0, 1, length, 5], 'wing');
+      return {
+        shape: { solids: [box([-3, -3, 0, 3, 3, 20]), part] },
+        outside: [{ part: part.name, why: 'the map is wrong' }]
+      };
+    };
+    const check = async (over: Partial<ShapeFile>) =>
+      (await answer(options, db, checkOf(folder(), boxFile(over)))).answer as Checked;
+    expect((await check(wing(40))).ok).toBe(false);
+    await expect(scored(wing(40))).rejects.toMatchObject({
+      code: 1,
+      message: expect.stringMatching(
+        /^3512014_b14\.json: [\d.]+ m past its lots and footprint, 8 m at most: no score$/
+      )
+    });
+    const at = await check(wing(23.38));
+    expect(at.lines.join('\n')).toMatch(/stands 8\.0\d m past the building's space/);
+    expect(at.ok).toBe(true);
+    expect((await scored(wing(23.38))).line).toMatch(/draws the model/);
+  });
+
+  it("count a replaced building's pieces in today's shape and its hash", async () => {
+    const [{ bid }] = site.neighbours;
+    const todayWith = async (replaces: ShapeFile['replaces']) => {
+      const file = boxFile({ replaces });
+      const { data } = await answer(options, db, {
+        ...{ kind: 'meshes', name: NAME, text: formatShapeFile(file), bid: 'b14' },
+        ...{ frame: file.frame, want: ['today'] }
+      });
+      return { data: data!, hash: (await scored({ replaces })).file.scores!.hashes.today };
+    };
+    const [alone, both] = [await todayWith(undefined), await todayWith([{ bid }])];
+    expect(both.data.length).toBeGreaterThan(alone.data.length);
+    expect(both.data.subarray(0, alone.data.length)).toEqual(alone.data);
+    expect(both.hash).not.toBe(alone.hash);
   });
 });
 

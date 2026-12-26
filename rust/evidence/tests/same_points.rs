@@ -1,4 +1,5 @@
-//! The points read here are the Python's, whose answers pipeline/test/assayer-golden.ts kept.
+//! The points read here are those of the Python before this, whose answers the goldens keep
+//! (docs/dev/assayer.md).
 
 mod golden;
 

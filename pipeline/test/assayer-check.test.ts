@@ -1,0 +1,373 @@
+// What `scripts/assay try` holds a shape to before it measures: made shapes with one fault each, on
+// the mini fixture's buildings, and the lines that tell of them.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { answer, type Checked, type WorkerOptions } from '../assayer/asks';
+import { alsoDrawn } from '../assayer/buildings';
+import { checkShape } from '../assayer/check';
+import type { Duck } from '../lib/duck';
+import {
+  formatShapeFile,
+  shapeFileName,
+  type Point2,
+  type Shape,
+  type ShapeFile,
+  type ShapeSolid
+} from '../lib/towers/shape';
+import { siteOf } from '../lib/towers/site';
+import { openCity } from '../steps/towers-building';
+import { MINI } from './helpers';
+import { drums } from './tower-meshes';
+
+let cityDir: string;
+let options: WorkerOptions;
+let db: Duck;
+beforeAll(async () => {
+  cityDir = mkdtempSync(join(tmpdir(), 'sfh-check-'));
+  const mini = {
+    lockPath: join(MINI, 'sources.lock.json'),
+    rawDir: join(MINI, 'raw'),
+    byName: true,
+    repoRoot: process.cwd(),
+    fixture: true
+  };
+  options = { ...mini, cityDir };
+  db = await openCity(mini, cityDir);
+});
+afterAll(() => {
+  db?.close();
+  rmSync(cityDir, { recursive: true, force: true });
+});
+
+const box = (...sides: [number, number, number, number, number, number]): ShapeSolid => ({
+  name: `box ${sides.join(' ')}`,
+  box: sides
+});
+
+/** A file of the building, its frame about the building's middle. */
+const fileOf = async (bid: string, lots: string[], shape: Shape): Promise<ShapeFile> => ({
+  format: 'sfh-shape/2',
+  bid,
+  lots,
+  sources: ['LiDAR'],
+  guesses: [],
+  frame: { crs: 'EPSG:7131', origin: (await siteOf(db, bid)).origin, angle: 12.3 },
+  pastFootprintM: 0,
+  shape
+});
+
+describe('check', () => {
+  const checkOf = async (file: ShapeFile, twice: string[] = []) => {
+    const { ok, lines } = await checkShape(db, file, await siteOf(db, file.bid), twice);
+    return { ok, out: lines.join('\n') };
+  };
+  /** The same from the file's text: what the reader refuses is a fault of the shape too. */
+  const readAndChecked = async (solids: ShapeSolid[]) => {
+    const file = await fileOf('b14', ['3512014'], { solids });
+    const [name, text] = [shapeFileName(file), formatShapeFile(file)];
+    const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+    const { ok, lines } = asked.answer as Checked;
+    return { ok, out: lines.join('\n') };
+  };
+  /** `checkShape` on b14 with the solids, in a frame along its walls. */
+  const checked = async (solids: ShapeSolid[], over: Partial<ShapeFile> = {}) =>
+    checkOf({ ...(await fileOf('b14', ['3512014'], { solids })), ...over });
+
+  it('passes a sound shape and counts its triangles', async () => {
+    const { ok, out } = await checked([box(-3, -3, 0, 3, 3, 20)]);
+    expect(ok).toBe(true);
+    expect(out).toMatch(/^closed, 12 triangles of at most 25000$/m);
+    expect(out).toMatch(/check: ok/);
+  });
+
+  it('holds a landmark to the limit as it is, with no word on cleaning', async () => {
+    const boxes = Array.from({ length: 2100 }, (_, i) => box(-3, -3, 0, 3, 3, 3 + 0.01 * i));
+    const landmark = { join: false, accepted: 'owner, 2026-12-22' } as const;
+    const { ok, out } = await checked(boxes, landmark);
+    expect(ok).toBe(false);
+    expect(out).toMatch(/^closed, 25200 triangles of at most 25000$/m);
+    expect(out).toMatch(/FAULT 200 triangles over the limit/);
+    expect(out).toMatch(/check: 1 fault/);
+    expect(out).not.toMatch(/the fewest/);
+  });
+
+  it('fails a shape with more curved walls than a mesh keeps', async () => {
+    expect((await checked(drums(253))).out).not.toMatch(/curved walls/);
+    const { ok, out } = await checked(drums(254));
+    expect(ok).toBe(false);
+    expect(out).toMatch(/FAULT 254 curved walls, 253 at most/);
+  });
+
+  it('fails a file that replaces a building with a file of its own, and that file too', async () => {
+    const solids = [box(-3, -3, 0, 3, 3, 20)];
+    const b13 = await fileOf('b13', ['3512013'], { solids });
+    const b14 = await fileOf('b14', ['3512014'], { solids });
+    const replaces = [{ bid: 'b13', alsoOn: ['3512013'] }];
+    const files = new Map([
+      ['b13', b13],
+      ['b14', { ...b14, replaces }]
+    ]);
+    for (const file of files.values()) {
+      const { ok, out } = await checkOf(file, alsoDrawn(files, file.bid));
+      expect(ok).toBe(false);
+      expect(out).toMatch(
+        /FAULT 3512014_b14\.json: it replaces b13, which 3512013_b13\.json draws$/m
+      );
+    }
+  });
+
+  it('notes a mesh well over the fewest triangles its faces need', async () => {
+    // a wall that bulges 10 cm in 20 steps: neighbouring facets are nearly in one plane
+    const levels = Array.from({ length: 21 }, (_, i) => {
+      const radius = 2.6 + 0.1 * Math.sin((Math.PI * i) / 20);
+      const outline = Array.from({ length: 40 }, (_, k): [number, number] => [
+        radius * Math.cos((k * Math.PI) / 20),
+        radius * Math.sin((k * Math.PI) / 20)
+      ]);
+      return { z: i, outline };
+    });
+    expect((await checked([box(-3, -3, 0, 3, 3, 20)])).out).not.toMatch(/the fewest/);
+    const { out } = await checked([{ name: 'barrel', levels }]);
+    expect(out).toMatch(/note {2}\d+% over the fewest triangles its faces need, \d+/);
+  });
+
+  it('notes the furthest corner past the footprint, and fails a part outside the space', async () => {
+    const past = await checked([box(-3, -3, 0, 3, 3, 20), box(0, 0, 0, 1, 40, 5)]);
+    expect(past.ok).toBe(false);
+    expect(past.out).toMatch(
+      /note.*past the footprint, the furthest [\d.]+ m at x 1\.0, y 40\.0, z [05]\.0 \(the file says 0 m\)$/m
+    );
+    expect(past.out).toMatch(
+      /FAULT box 0 0 0 1 40 5: 4 corner\(s\) outside the building's space, the furthest [\d.]+ m past its lots and footprint at x 1\.00, y 40\.00/
+    );
+    expect(past.out).toMatch(/check: 1 fault/);
+  });
+
+  it('fails a top the far zooms lose, and names the zoom', async () => {
+    const plain = [box(-3, -3, 0, 3, 3, 20)];
+    expect((await checked(plain)).out).not.toMatch(/at zoom/);
+    const post = box(0.6, 0.6, 19, 0.9, 0.9, 26);
+    const { ok, out } = await checked([...plain, post]);
+    expect(ok).toBe(false);
+    expect(out).toMatch(
+      /^ {2}FAULT the top at 26 m is lost at zoom 12: the map would draw the shape 20 m high there \(make the part wider, or leave it out\)$/m
+    );
+  });
+
+  it('asks for a look at a roof over a court, and not at an open one', async () => {
+    // b06 is 8 by 20 m round a court of 2 by 6, 12 degrees off its frame
+    const outline = [
+      [-6.04, -8.92],
+      [1.78, -10.62],
+      [6.03, 8.92],
+      [-1.77, 10.62]
+    ];
+    const b06 = async (holes: Point2[][]) => {
+      const levels = [{ z: 0, outline, holes }, { z: 9 }];
+      const solids = [{ name: 'house', levels }] as unknown as ShapeSolid[];
+      return checkOf(await fileOf('b06', ['3512006'], { solids }));
+    };
+    const roofed = await b06([]);
+    expect(roofed.ok).toBe(true);
+    expect(roofed.out).toMatch(
+      /^ {2}note {2}the shape covers 1[12]\.\d m2 of a court in the footprint, up to 1\.0 m from its walls at x -?\d\.\d, y -?\d\.\d: look at the points there, nothing else tells a roof over an open court$/m
+    );
+    const court: Point2[] = [
+      [-1.61, -2.71],
+      [-0.34, 3.14],
+      [1.62, 2.72],
+      [0.34, -3.15]
+    ];
+    const open = await b06([court]);
+    expect(open.ok).toBe(true);
+    expect(open.out).not.toMatch(/court/);
+  });
+
+  it('names a solid thinner than 0.3 m, but not a ridge', async () => {
+    const { ok, out } = await checked([
+      box(-3, -3, 0, 3, 3, 20),
+      { name: 'sheet', box: [0, 0, 19, 3, 0.2, 22] },
+      { name: 'plate', box: [0, 0, 20, 3, 3, 20.1] },
+      {
+        name: 'gable',
+        levels: [
+          { z: 19, rect: [-3, -3, 3, 3] },
+          { z: 24, rect: [-0.05, -3, 0.05, 3] }
+        ]
+      }
+    ]);
+    expect(ok).toBe(true);
+    expect(out).toMatch(/note {2}2 solid\(s\) thinner than 0\.3 m: sheet, plate$/m);
+    expect(out).not.toMatch(/gable/);
+  });
+
+  it('names a solid with next to no volume', async () => {
+    const { ok, out } = await checked([
+      box(-3, -3, 0, 3, 3, 20),
+      { name: 'arch top', box: [0, 0, 20, 0.5, 0.2, 20.05] }
+    ]);
+    expect(ok).toBe(false);
+    expect(out).toMatch(
+      /FAULT arch top: holds 0\.0050 m3, not over 0\.01, at x 0\.25, y 0\.10, z 20\.0/
+    );
+  });
+
+  it('counts every fault, those it does not write too', async () => {
+    const slivers = Array.from({ length: 16 }, (_, i): ShapeSolid => ({
+      name: `sliver ${i}`,
+      box: [i / 8, 0, 20, i / 8 + 0.1, 0.1, 20.5]
+    }));
+    const { ok, out } = await checked([box(-3, -3, 0, 3, 3, 20), ...slivers]);
+    expect(ok).toBe(false);
+    expect(out.match(/FAULT/g)).toHaveLength(5);
+    expect(out).toMatch(/FAULT 12 more like the last/);
+    expect(out).toMatch(/^check: 16 fault\(s\)$/m);
+  });
+
+  it("fails a file whose lots are not the building's", async () => {
+    const { ok, out } = await checked([box(-3, -3, 0, 3, 3, 20)], {
+      lots: ['3512014', '3512099']
+    });
+    expect(ok).toBe(false);
+    expect(out).toMatch(/FAULT the building is on lots 3512014, the file says 3512014, 3512099$/m);
+  });
+
+  it('names the solids where cleaning lays one face over another', async () => {
+    // the divider ends in the plane of the slabs' fronts to 0.02 mm, with a corner of theirs on it
+    const slab = (name: string, z: number): ShapeSolid => {
+      const outline: Point2[] = [
+        [-4, -3],
+        [4, -3],
+        [4.316, 2.533],
+        [-0.018, 2.934],
+        [-4.365, 3.149]
+      ];
+      return { name, levels: [{ z, outline }, { z: z + 0.3 }] };
+    };
+    const divider = (back: number): ShapeSolid => ({
+      name: 'divider',
+      levels: [
+        {
+          z: 0,
+          outline: [
+            [-0.306, 1.1],
+            [0.007, 1.077],
+            [0.141, 2.923 - back],
+            [-0.178, 2.945 - back]
+          ]
+        },
+        { z: 27.46 }
+      ]
+    });
+    const slabs = [slab('floor slab', 18.08), slab('roof slab', 27.26)];
+    const { ok, out } = await checked([...slabs, divider(0)]);
+    expect(ok).toBe(false);
+    expect(out).toMatch(
+      /FAULT cleaning adds 2\.17 m2 to the face at x -0\.02, y 2\.93, z 18\.\d+ \(floor slab \| divider\)/
+    );
+    expect((await checked([...slabs, divider(0.1)])).ok).toBe(true);
+  });
+
+  it('names the solids where cleaning moves a corner', async () => {
+    // the pier's side and the end of the recess it stands in are 1 to 2 mm apart, at a slight angle
+    const recess: Point2[] = [
+      [-0.15, -0.221],
+      [5.858, 1.975],
+      [1.281, 1.978],
+      [1.281, 1.848],
+      [-0.791, 1.94]
+    ];
+    const whole: Point2[] = [
+      [-0.15, -0.221],
+      [5.858, 1.975],
+      [-7.118, 1.907]
+    ];
+    const pier = (side: [number, number]): ShapeSolid => ({
+      name: 'pier',
+      levels: [
+        {
+          z: 3.71,
+          outline: [
+            [0.583, 1.444],
+            [side[0], 1.448],
+            [side[1], 2.198],
+            [0.58, 2.194]
+          ]
+        },
+        { z: 16.82 }
+      ]
+    });
+    const tower: ShapeSolid = {
+      name: 'tower',
+      levels: [
+        { z: 0, outline: whole },
+        { z: 5.72 },
+        { z: 5.72, outline: recess },
+        { z: 11.98 },
+        { z: 16.82 },
+        { z: 16.82, outline: whole },
+        { z: 21.82 }
+      ]
+    };
+    // the wedge is longer than the lot, which is not what this asks about
+    const outside = [{ part: 'tower', why: 'a made shape' }];
+    const { ok, out } = await checked([tower, pier([1.2828, 1.2799])], { outside });
+    expect(ok).toBe(false);
+    expect(out).toMatch(
+      /FAULT cleaning moves a corner 0\.0\d+ m off the surface, 0\.02 at most, at x 1\.28, y 1\.\d+, z \d+\.\d+ \(pier \| tower\)/
+    );
+    // the only fault, so it alone fails the shape
+    expect(out).toMatch(/^check: 1 fault\(s\)$/m);
+    // flush, on the same number
+    expect((await checked([tower, pier([1.281, 1.281])], { outside })).ok).toBe(true);
+  });
+
+  it('fails a shape that its lots cannot draw', async () => {
+    // rounded to 0.1 m, the slab is flat
+    const { ok, out } = await checked([box(-3, -3, 0, 3, 3, 0.04)]);
+    expect(ok).toBe(false);
+    expect(out).toMatch(/FAULT sum: the pieces add up to -100\.00% off the whole/);
+  });
+
+  it('names an outline that crosses itself and a twisted slope', async () => {
+    const bow: ShapeSolid = {
+      name: 'bow',
+      levels: [
+        {
+          z: 0,
+          outline: [
+            [0, 0],
+            [3, 3],
+            [3, 0],
+            [0, 3]
+          ]
+        },
+        { z: 5 }
+      ]
+    };
+    const crossed = await readAndChecked([bow]);
+    expect(crossed.ok).toBe(false);
+    expect(crossed.out).toMatch(/FAULT.*bow.*crosses itself/);
+    const twisted = await readAndChecked([
+      {
+        name: 'spire',
+        levels: [
+          { z: 0, rect: [-3, -3, 3, 3] },
+          {
+            z: 9,
+            outline: [
+              [2, -2],
+              [2, 2],
+              [-2, 2],
+              [-2, -2]
+            ]
+          }
+        ]
+      }
+    ]);
+    expect(twisted.ok).toBe(false);
+    expect(twisted.out).toMatch(/FAULT.*spire.*twisted/);
+  });
+});

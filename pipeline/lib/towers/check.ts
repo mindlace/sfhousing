@@ -1,5 +1,5 @@
-// What `towers check` finds in a shape before it is scored: faults that stop it being drawn, and
-// notes on what is likely a slip.
+// What `scripts/assay try` finds in a shape before it is measured: faults that stop it being drawn,
+// and notes on what is likely a slip.
 import {
   area,
   difference,

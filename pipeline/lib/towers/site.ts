@@ -1,5 +1,5 @@
 // Where a hand-made tower stands and what is drawn there without it: the one reading of both that
-// `towers score` hashes and `solids` holds the hashes to. Neither the locked building-solids
+// `scripts/assay score` hashes and `solids` holds the hashes to. Neither the locked building-solids
 // artifact nor a shape file is read, so a tower the last run drew by hand changes nothing here.
 import type { Duck } from '../duck.js';
 import { entryHash } from '../lidar/artifact.js';

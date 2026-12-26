@@ -77,12 +77,9 @@ export default defineConfig({
       ],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline']
     },
-    // Read by the tower tests, under pipeline/test/: the mini city's golden is not.
+    // Read by the tower tests, under pipeline/test/.
     {
       match: [
-        'pipeline/test/fixtures/mini/lidar.lock.json',
-        'pipeline/test/fixtures/mini/raw/**',
-        'pipeline/test/fixtures/mini/sources.lock.json',
         'pipeline/test/helpers.ts',
         'pipeline/test/setup-cache-root.ts',
         'pipeline/test/tower-files.ts',
@@ -169,7 +166,6 @@ export default defineConfig({
         'pipeline/lib/version.ts',
         'pipeline/lidar-raster/pyproject.toml',
         'pipeline/lidar-raster/sfh_lidar/**',
-        'pipeline/lidar-raster/towers/**',
         'pipeline/roof-fits-config.ts',
         'pipeline/sb79-config.ts',
         'pipeline/solids-config.ts',
@@ -181,7 +177,6 @@ export default defineConfig({
         'pipeline/steps/render-boxes.ts',
         'pipeline/steps/solids.ts',
         'pipeline/steps/towers-building.ts',
-        'pipeline/steps/towers.ts',
         'pipeline/towers/*.json'
       ],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'towers', 'dataset']

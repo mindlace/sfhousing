@@ -138,10 +138,8 @@ describe('solidsCodeHash', () => {
       'pipeline/fronts-config.ts',
       'pipeline/geom.ts',
       'pipeline/lib/duck.ts',
-      'pipeline/lib/exec.ts',
       'pipeline/lib/fronts/artifact.ts',
       'pipeline/lib/lidar/artifact.ts',
-      'pipeline/lib/lidar/python.ts',
       'pipeline/lib/lock.ts',
       'pipeline/lib/raw.ts',
       'pipeline/lib/roofs/artifact.ts',
@@ -169,7 +167,7 @@ describe('solidsCodeHash', () => {
     expect(await solidsCodeHash(dir)).not.toBe(solids);
   });
 
-  // twenty `towers` commands hash the tree while a person commits in it
+  // many commands hash the tree while a person commits in it
   it("never writes git's index, which a commit running beside it locks", async () => {
     const { dir, git } = tempRepo();
     mkdirSync(join(dir, 'pipeline/towers'), { recursive: true });

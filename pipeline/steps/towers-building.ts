@@ -1,4 +1,4 @@
-// The city's tables as `towers` keeps them, made by the load `solids` runs, and what it finds in
+// The city's tables as `scripts/assay` keeps them, made by the load `solids` runs, and what it finds in
 // them; a building's site and today's shape are read by lib/towers/site.ts.
 import { createHash, randomBytes } from 'node:crypto';
 import {

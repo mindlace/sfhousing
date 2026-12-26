@@ -291,3 +291,57 @@ it('a file comes out the same each time', async () => {
   const file = [...readShapeFiles(TOWERS_DIR).values()].find((f) => f.lots[0] === '0233035')!;
   expect(await shapeMesh(file)).toEqual(await shapeMesh(file));
 });
+
+describe('joining', () => {
+  it('joins two overlapping boxes into one closed mesh', async () => {
+    const joined = await joinSolids(meshesOf([box(0, 0, 0, 10, 10, 10), box(5, 0, 0, 15, 10, 10)]));
+    expect(openEdges(joined)).toBe(0);
+    expect(volume(joined)).toBeCloseTo(1500, 6); // two 10 by 10 by 10 boxes sharing half
+  });
+
+  const drum = (name: string, x: number): ShapeSolid => ({
+    name,
+    levels: [
+      {
+        z: 0,
+        outline: Array.from({ length: 16 }, (_, k): [number, number] => [
+          x + 4 * Math.cos((k * Math.PI) / 8),
+          4 * Math.sin((k * Math.PI) / 8)
+        ])
+      },
+      { z: 20 }
+    ],
+    curved: true
+  });
+
+  it('keeps curved groups through the join', async () => {
+    const joined = await joinSolids(meshesOf([box(-2, -9, 0, 2, 9, 10), drum('drum', 0)]));
+    expect(openEdges(joined)).toBe(0);
+    expect(Math.max(...joined.groups)).toBe(1);
+    expect(joined.groups).toHaveLength(joined.indices.length / 3);
+    // a curved triangle stands on the drum's wall
+    joined.groups.forEach((group, t) => {
+      if (!group) return;
+      for (let k = 0; k < 3; k++) {
+        const v = joined.indices[3 * t + k];
+        const [x, y] = [joined.positions[3 * v], joined.positions[3 * v + 1]];
+        expect(Math.abs(Math.hypot(x, y) - 3.96)).toBeLessThan(0.05);
+      }
+    });
+  });
+
+  it.each([
+    ['joined', joinSolids],
+    ['set side by side', concatSolids]
+  ])('%s, two solids keep their curved walls apart', async (_, put) => {
+    const mesh = await put(meshesOf([drum('one', 0), drum('other', 5)]));
+    expect([...new Set(mesh.groups)].sort()).toEqual([0, 1, 2]);
+    expect(openEdges(mesh)).toBe(0);
+  });
+
+  it('leaves what stands apart in two pieces', async () => {
+    const parts = meshesOf([box(0, 0, 0, 10, 10, 10), box(20, 0, 0, 30, 10, 10)]);
+    expect(volume(await joinSolids(parts))).toBeCloseTo(2000, 6);
+    expect(concatSolids(parts).indices).toHaveLength(72);
+  });
+});

@@ -20,7 +20,7 @@ export const SOLIDS = {
   holeFillMaxAreaM2: 1
 } as const;
 
-/** Limits of the hand-made towers (`pipeline/towers/`), for `towers` and for their pieces alike. */
+/** Limits of the hand-made towers (`pipeline/towers/`), for the tools and their pieces alike. */
 export const TOWERS = {
   /** The most triangles a shape may have once it is cleaned. */
   triangles: 25_000,
