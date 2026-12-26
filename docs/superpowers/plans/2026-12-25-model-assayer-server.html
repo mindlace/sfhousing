@@ -23,7 +23,7 @@
       <li>No full suite before signoff. Timing runs need a quiet machine and the conductor's go-ahead (Tasks 13 and 14).</li>
       <li>No shape file is scored again. <code>SCORE_RULES</code> stays 4. The pieces drawn on the map stay the same bytes.</li>
       <li>A building's points: at most 1 mm from the Python's. Wall and roof distances: within 0.02 m of the Python's, or the difference is explained.</li>
-      <li>At most 6 jobs at once on the machine, across every server; <code>SFH_ASSAY_JOBS</code> changes it. At most 3 Node workers a server; one that passes 1 GB or 30 seconds on a job is replaced and that job fails with a clear message.</li>
+      <li>At most 6 jobs at once on the machine, across every server; <code>SFH_ASSAY_JOBS</code> changes it. At most 3 Node workers a server; one that passes 1 GB, 60 seconds of its own processor time or 180 seconds by the clock on a job is replaced and that job fails with a clear message (a busy machine makes the same work use more processor time (the slowest sound file takes 24 s alone and 37 s at a load of 13), so 30 s would refuse it).</li>
       <li>The points cache holds 1 GB, least recently used out first. A server with no request for 15 minutes ends itself. The client says it is waiting once the wait passes 5 seconds.</li>
       <li>A client call costs under 50 ms besides the work it asks for, the version included.</li>
       <li>The socket is a file only this user can open. There is no network port.</li>
@@ -597,7 +597,7 @@ pub struct PointsKey { pub bid: String, pub replaces: Vec&lt;String&gt;, pub fra
 #[test] fn first_come_first_served()
 #[test] fn a_client_that_leaves_gives_up_its_place()        // while waiting, and its slot after a running job ends
 #[test] fn a_client_is_told_after_five_seconds()            // with the limit set to 0: a Waiting reply, with how many are ahead
-#[test] fn a_slow_worker_is_replaced_and_only_its_job_fails()   // "the mesh check took over 30 s and was stopped"
+#[test] fn a_slow_worker_is_replaced_and_only_its_job_fails()   // "the mesh check took over 60 s of processor time and was stopped"
 #[test] fn a_large_worker_is_replaced_and_only_its_job_fails()  // "… passed 1 GB and was stopped"
 #[test] fn a_worker_above_the_soft_limit_is_replaced_between_jobs()  // no job fails
 #[test] fn the_city_is_made_once_and_everyone_waits()       // "reading the city, once for these sources (about a minute)"
@@ -605,7 +605,7 @@ pub struct PointsKey { pub bid: String, pub replaces: Vec&lt;String&gt;, pub fra
 #[test] fn the_least_recently_used_points_go_first()
 #[test] fn a_failed_read_is_not_kept()</code></pre>
       </li>
-      <li id="t10-s2"><input type="checkbox"> Write them. The head of the line tries the slots every 20 ms; the others do not. A worker's memory is read with <code>ps -o rss= -p</code> each second while it is busy; limits 1 GB and 30 s, soft limit 0.9 GB on the <code>rssBytes</code> of its last answer. The city's process runs before the first worker starts, outside slots and limits, with <code>cityDir</code> at <code>assayer/city</code>; <code>withKeyLock</code> in <code>openCity</code> keeps two servers from making it at once. Points held by a job stay alive past eviction, since they are an <code>Arc</code>.</li>
+      <li id="t10-s2"><input type="checkbox"> Write them. The head of the line tries the slots every 20 ms; the others do not. A worker's memory is read with <code>ps -o rss= -p</code> each second while it is busy; limits 1 GB, 60 s of its processor time and 180 s by the clock, soft limit 0.9 GB on the <code>rssBytes</code> of its last answer. The city's process runs before the first worker starts, outside slots and limits, with <code>cityDir</code> at <code>assayer/city</code>; <code>withKeyLock</code> in <code>openCity</code> keeps two servers from making it at once. Points held by a job stay alive past eviction, since they are an <code>Arc</code>.</li>
       <li id="t10-s3"><input type="checkbox"> Run and commit.
         <pre><code data-lang="sh">npx chreode run -- sh rust/check.sh
 git add rust &amp;&amp; git commit -m "feat(assayer): share six slots, three workers and one gigabyte of points"</code></pre>

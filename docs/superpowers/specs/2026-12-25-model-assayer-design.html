@@ -140,7 +140,7 @@
       <ul>
         <li>At most <strong>6 jobs at once on the whole machine</strong>, across every server, held by lock files that free themselves if a process dies. <code>SFH_ASSAY_JOBS</code> changes it.</li>
         <li>The rest wait in line, first come first served. The client says so when the wait passes 5 seconds.</li>
-        <li>At most 3 Node workers. One that passes 1 GB or 30 seconds on a job is replaced, and that job fails with a clear message. The others go on.</li>
+        <li>At most 3 Node workers. One that passes 1 GB, 60 seconds of its own processor time or 180 seconds by the clock on a job is replaced, and that job fails with a message that names the limit (a busy machine makes the same work use more processor time (the slowest sound file takes 24 s alone and 37 s at a load of 13), so 30 s would refuse it). The others go on.</li>
         <li>The city's tables are made again when their sources change (about a minute and 5 GB). The server does that once, in a process of its own, outside the workers' limits. Requests wait for it and say so.</li>
         <li>If the server dies, the client starts it again and retries once. A second failure is an error with the log's path, never a silent pass.</li>
         <li>The socket is a file only this user can open. There is no network port.</li>

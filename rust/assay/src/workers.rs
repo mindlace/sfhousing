@@ -24,8 +24,8 @@ const TRAPPED: i32 = 70;
 pub struct WorkerLimits {
     /// The most workers at once.
     pub workers: usize,
-    /// How much processor time an ask may take. Time by the clock would refuse a sound file on a
-    /// busy machine; a loop without an end uses the processor all the same.
+    /// How much processor time an ask may take. The slowest sound file takes 24 s of it alone and
+    /// 37 s on a busy machine; a loop without an end uses it up wherever it runs.
     pub processor_time: Duration,
     /// How long an ask may take by the clock, for one that waits without an end.
     pub time: Duration,
@@ -41,8 +41,8 @@ impl Default for WorkerLimits {
     fn default() -> WorkerLimits {
         WorkerLimits {
             workers: 3,
-            processor_time: Duration::from_secs(30),
-            time: Duration::from_secs(120),
+            processor_time: Duration::from_secs(60),
+            time: Duration::from_secs(180),
             bytes: 1_000_000_000,
             soft_bytes: 900_000_000,
             look_every: Duration::from_secs(1),
@@ -426,8 +426,8 @@ mod tests {
             };
             limits.passed(now, used)
         };
-        assert_eq!(took(30, 1_000_000_000), None);
-        assert_eq!(took(31, 0), Some(Over::ProcessorTime));
+        assert_eq!(took(60, 1_000_000_000), None);
+        assert_eq!(took(61, 0), Some(Over::ProcessorTime));
         assert_eq!(took(0, 1_000_000_001), Some(Over::Memory));
     }
 
@@ -438,8 +438,8 @@ mod tests {
         assert_eq!(
             [Over::ProcessorTime, Over::Time, Over::Memory].map(told),
             [
-                "the mesh check took over 30 s of processor time and was stopped",
-                "the mesh check took over 120 s and was stopped",
+                "the mesh check took over 60 s of processor time and was stopped",
+                "the mesh check took over 180 s and was stopped",
                 "the mesh check passed 1 GB and was stopped"
             ]
         );

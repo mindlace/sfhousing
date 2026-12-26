@@ -41,8 +41,8 @@ fn answered(workers: &Workers, does: serde_json::Value) -> String {
 fn the_limits_are_the_specs() {
     let limits = WorkerLimits::default();
     assert_eq!(limits.workers, 3);
-    assert_eq!(limits.processor_time, Duration::from_secs(30));
-    assert_eq!(limits.time, Duration::from_secs(120));
+    assert_eq!(limits.processor_time, Duration::from_secs(60));
+    assert_eq!(limits.time, Duration::from_secs(180));
     assert_eq!(
         (limits.bytes, limits.soft_bytes),
         (1_000_000_000, 900_000_000)
