@@ -1,14 +1,20 @@
 // What the assayer's parts take under load, measured on the live shape files (pipeline/towers).
 //
 //   npx tsx scripts/assay-load.ts worker [--checks 1000] [--golden <checks.json>]
+//   npx tsx scripts/assay-load.ts overhead [--calls 50]
 //
 // `worker` drives one real Node worker, a check after another, and prints its resident memory and
 // the time a check takes. Exit 1 when memory passes 1 GB, when the last fifth's mean is over 1.1
 // times the second fifth's, or when a check is refused. With `--golden` it goes through every file
 // once and holds each answer to the golden's lines and exit code instead of the growth, the
-// boundary's notes left out, which the golden is older than; exit 1 on a difference. Exit 2 when it
-// is asked wrongly.
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+// boundary's notes left out, which the golden is older than; exit 1 on a difference.
+//
+// `overhead` starts this worktree's server, unless it runs, and times `scripts/assay` from spawn to
+// exit: `status`, and `start`, which goes the way of a command with work and has none. Exit 1 when a
+// median is 50 ms or more.
+//
+// Exit 2 when it is asked wrongly.
+import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -183,19 +189,64 @@ async function measureWorker(checks: number, goldenPath: string | undefined): Pr
   return !problems.length;
 }
 
+const MOST_CALL_MS = 50;
+
+/** Runs `scripts/assay <word>` and gives what it printed; throws when it fails. */
+function assay(word: string): string {
+  const { status, stdout, stderr } = spawnSync(join(ROOT, 'scripts/assay'), [word], {
+    encoding: 'utf8'
+  });
+  if (status !== 0) throw new Error(`scripts/assay ${word} ended with ${status}: ${stderr}`);
+  return stdout;
+}
+
+/** What a call costs besides its work; whether each median is under `MOST_CALL_MS`. */
+function measureOverhead(calls: number): boolean {
+  const ran = assay('status').includes("(this worktree's)");
+  console.log(assay('start').trim());
+  let ok = true;
+  try {
+    for (const word of ['status', 'start']) {
+      const took = Array.from({ length: calls }, () => {
+        const started = performance.now();
+        assay(word);
+        return performance.now() - started;
+      }).sort((a, b) => a - b);
+      const at = (share: number) => took[Math.ceil(share * calls) - 1];
+      console.log(
+        `${calls} calls of ${word}: median ${at(0.5).toFixed(1)} ms, ` +
+          `95th percentile ${at(0.95).toFixed(1)} ms, longest ${at(1).toFixed(1)} ms, ` +
+          `load ${loadavg()[0].toFixed(1)}`
+      );
+      ok &&= at(0.5) < MOST_CALL_MS;
+    }
+  } finally {
+    if (!ran) assay('stop');
+  }
+  if (!ok) console.error(`a call takes ${MOST_CALL_MS} ms or more`);
+  return ok;
+}
+
 async function main(): Promise<number> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { checks: { type: 'string', default: '1000' }, golden: { type: 'string' } }
+    options: {
+      checks: { type: 'string', default: '1000' },
+      golden: { type: 'string' },
+      calls: { type: 'string', default: '50' }
+    }
   });
-  const checks = Number(values.checks);
-  if (positionals.join() !== 'worker' || !(Number.isInteger(checks) && checks >= 5)) {
-    console.error(
-      'usage: assay-load.ts worker [--checks <n, at least 5>] [--golden <checks.json>]'
-    );
-    return 2;
-  }
-  return (await measureWorker(checks, values.golden)) ? 0 : 1;
+  const [checks, calls] = [Number(values.checks), Number(values.calls)];
+  const mode = positionals.join();
+  if (mode === 'worker' && Number.isInteger(checks) && checks >= 5)
+    return (await measureWorker(checks, values.golden)) ? 0 : 1;
+  if (mode === 'overhead' && Number.isInteger(calls) && calls >= 1)
+    return measureOverhead(calls) ? 0 : 1;
+  console.error(
+    'usage: assay-load.ts worker [--checks <n, at least 5>] [--golden <checks.json>]\n' +
+      '       assay-load.ts overhead [--calls <n>]'
+  );
+  return 2;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

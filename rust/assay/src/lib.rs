@@ -1,0 +1,18 @@
+//! The assayer: a server that answers for one version of the tools, and the client that finds it or
+//! starts it. The program is both (main.rs); scripts/assay builds it and runs it.
+
+mod client;
+mod error;
+mod home;
+mod node;
+mod server;
+mod version;
+mod wire;
+
+pub use client::{ask, status, stop};
+pub use error::{Error, Result};
+pub use home::Home;
+pub use node::{choose_node, find_node};
+pub use server::{ServerOptions, serve};
+pub use version::{Version, program_key, version_of};
+pub use wire::{Reply, Request, read_frame, write_frame};

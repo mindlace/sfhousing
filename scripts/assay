@@ -1,0 +1,67 @@
+#!/bin/sh
+# Runs the assayer, building its program first when this tree's rust/ has none yet:
+#
+#   scripts/assay <command>
+#
+# The program is kept in the machine's shared cache under a hash of its code, so that every worktree
+# with the same code runs the same one. Without a build this takes a few milliseconds.
+set -eu
+
+case $0 in
+  */*) tree=$(cd "${0%/*}/.." && pwd -P) ;;
+  *) tree=$(cd .. && pwd -P) ;;
+esac
+
+# The folder that rust/assay/src/home.rs finds (pipeline/lib/cache-root.ts).
+if [ -n "${SFH_CACHE_DIR:-}" ]; then
+  case $SFH_CACHE_DIR in
+    /*) cache=$SFH_CACHE_DIR ;;
+    *) cache=$PWD/$SFH_CACHE_DIR ;;
+  esac
+else
+  case ${XDG_CACHE_HOME:-} in
+    /*) cache=$XDG_CACHE_HOME/sfhousing ;;
+    *) cache=${HOME:?}/.cache/sfhousing ;;
+  esac
+fi
+
+if command -v sha256sum >/dev/null; then sum='sha256sum'; else sum='shasum -a 256'; fi
+
+# The names and bytes of the files under rust/, less what a build makes and the golden answers.
+# program_key in rust/assay/src/version.rs gives the same.
+key_of_rust() (
+  export LC_ALL=C
+  cd "$tree/rust"
+  key=$(
+    find . \( -path ./target -o -path ./golden \) -prune -o -type f -print0 |
+      sort -z | xargs -0 $sum | $sum
+  )
+  echo "${key%% *}"
+)
+
+key=$(key_of_rust)
+programs=$cache/assayer/programs
+program=$programs/$key/assay
+
+if [ ! -x "$program" ]; then
+  if ! command -v cargo >/dev/null; then
+    echo 'assay needs Rust: npm run pipeline -- doctor' >&2
+    exit 2
+  fi
+  echo 'building the assayer (about a minute, once for this code)' >&2
+  # from rust/, where rustup finds the compiler's pinned version
+  (cd "$tree/rust" && cargo build --release --locked -p assay --target-dir target) >&2 || exit 2
+  mkdir -p "$programs/$key"
+  part=$program.$$
+  trap 'rm -f "$part"' EXIT
+  cp "$tree/rust/target/release/assay" "$part"
+  # after the copy, since another build may have put its own program there
+  if [ "$(key_of_rust)" != "$key" ]; then
+    echo 'the tools changed while they were built: run it again' >&2
+    exit 2
+  fi
+  mv -f "$part" "$program"
+  trap - EXIT
+fi
+
+exec "$program" --worktree "$tree" "$@"

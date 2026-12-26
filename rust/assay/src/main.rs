@@ -1,1 +1,146 @@
-fn main() {}
+//! `assay`, run by scripts/assay: the client of every command, and `serve`, the server it starts.
+
+use std::env;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::time::Duration;
+
+use assay::{
+    Error, Home, Request, Result, ServerOptions, Version, ask, find_node, serve, status, stop,
+    version_of,
+};
+use serde_json::json;
+
+const USAGE: &str = "\
+usage: scripts/assay <command>
+
+  start    starts the server of this worktree's tools, unless it runs
+  status   a line for each server that runs: version, pid, memory, jobs, minutes idle
+  stop     ends the server of this worktree's tools
+
+A server ends by itself after 15 minutes with no request.
+";
+const IDLE_SECONDS: u64 = 15 * 60;
+const JOBS: usize = 6;
+/// The worker's heap stays small, so that the rest of its memory fits in the limit.
+const WORKER_HEAP: &str = "--max-old-space-size=400";
+
+fn main() -> ExitCode {
+    let words: Vec<OsString> = env::args_os().skip(1).collect();
+    let code = match words.first() {
+        Some(first) if first == "serve" => run_server(&words[1..]).map(|()| 0),
+        _ => run_client(&words),
+    };
+    match code {
+        Ok(code) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
+        Err(why) => {
+            eprintln!("{why}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run_client(words: &[OsString]) -> Result<i32> {
+    let (worktree, words) = match words {
+        [flag, worktree, words @ ..] if flag == "--worktree" => (PathBuf::from(worktree), words),
+        _ => return Err(Error::new(USAGE)),
+    };
+    let words: Vec<String> = words
+        .iter()
+        .map(|word| word.to_string_lossy().into_owned())
+        .collect();
+    let home = Home::find()?;
+    let version = || version_of(&worktree, &find_node(&worktree)?);
+    let request = |version: String| -> Result<Request> {
+        Ok(Request {
+            version,
+            worktree: worktree.clone(),
+            cwd: env::current_dir().map_err(Error::new)?,
+            words: words.clone(),
+        })
+    };
+    match words.first().map(String::as_str) {
+        Some("status") => {
+            // the servers are worth seeing even when this worktree has no version
+            let own = version().inspect_err(|why| eprintln!("{why}")).ok();
+            status(&home, own.as_ref(), &request(String::new())?)
+        }
+        Some("stop") => {
+            let own = version()?;
+            stop(&home, &own, &request(own.0.clone())?)
+        }
+        Some("start") => {
+            let own = version()?;
+            ask(&home, &own, &request(own.0.clone())?)
+        }
+        _ => Err(Error::new(USAGE)),
+    }
+}
+
+/// `serve --version <version> --node <path> [--idle <seconds>]`: only the client starts this, from
+/// the version's folder.
+fn run_server(words: &[OsString]) -> Result<()> {
+    let (mut version, mut node, mut idle) = (None, None, IDLE_SECONDS);
+    for pair in words.chunks(2) {
+        match pair {
+            [flag, value] if flag == "--version" => {
+                version = Some(Version(value.to_string_lossy().into_owned()));
+            }
+            [flag, value] if flag == "--node" => node = Some(value),
+            [flag, value] if flag == "--idle" => {
+                idle = number(value, "--idle")?;
+            }
+            _ => return Err(Error::new(USAGE)),
+        }
+    }
+    let (Some(version), Some(node)) = (version, node) else {
+        return Err(Error::new(USAGE));
+    };
+    let home = Home::find()?;
+    let jobs = match env::var_os("SFH_ASSAY_JOBS") {
+        Some(value) => number(&value, "SFH_ASSAY_JOBS")?,
+        None => JOBS,
+    };
+    let code = home.version_dir(&version).join("code");
+    let options = json!({
+        "lockPath": code.join("pipeline/sources.lock.json"),
+        "rawDir": home.cache().join("raw"),
+        "byName": false,
+        "cityDir": home.city(),
+        "repoRoot": code,
+    })
+    .to_string();
+    serve(ServerOptions {
+        worker: module(node, &code, "worker.ts", &options, Some(WORKER_HEAP)),
+        city: module(node, &code, "city.ts", &options, None),
+        home,
+        version,
+        idle: Duration::from_secs(idle),
+        jobs,
+    })
+}
+
+/// The command that runs a module of the version's code, in one process: the `tsx` command is two.
+/// It is started in the code's folder, where Node finds tsx.
+fn module(
+    node: &OsString,
+    code: &Path,
+    name: &str,
+    options: &str,
+    heap: Option<&str>,
+) -> Vec<OsString> {
+    let mut words = vec![node.clone()];
+    words.extend(heap.map(OsString::from));
+    words.extend(["--import", "tsx"].map(OsString::from));
+    words.push(code.join("pipeline/assayer").join(name).into());
+    words.extend(["--options", options].map(OsString::from));
+    words
+}
+
+fn number<T: std::str::FromStr>(value: &OsString, name: &str) -> Result<T> {
+    value
+        .to_str()
+        .and_then(|text| text.parse().ok())
+        .ok_or_else(|| Error::new(format!("{name} is not a number: {}", value.display())))
+}
