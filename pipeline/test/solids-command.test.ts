@@ -483,6 +483,51 @@ describe('solids command on a copy of the mini fixture', () => {
     expect(shas(c)).toEqual(first);
   });
 
+  const FIRST = new Date('2026-12-01T00:00:00.000Z');
+  const LATER = new Date('2026-12-20T00:00:00.000Z');
+  /** As if the entry were made by other code: its record of it, and its inputs.json, are others. */
+  function recode(d: Copy): void {
+    const lock = readLock(d.lockPath);
+    const e = lock.sources.find((s) => s.id === SOLIDS_ID)!;
+    e.upstreamVersion = e.upstreamVersion.replace(/code=\w+/, 'code=000000000000');
+    e.files.find((f) => f.name === SOLIDS_FILES.inputs)!.sha256 = 'e'.repeat(64);
+    writeLock(d.lockPath, lock);
+  }
+
+  it('keeps its day when other code gives the same products, and takes the new one else', async () => {
+    const d = miniCopy();
+    const run = (now: Date, shapesDir?: string) =>
+      solidsCommand({ ...d, fixture: true, now, shapesDir, out: () => {}, err });
+    expect(await run(FIRST)).toBe(0);
+    const first = solidsEntry(d);
+    expect(first.retrievedAt).toBe(FIRST.toISOString());
+    recode(d);
+    expect(await run(LATER)).toBe(0);
+    // the record of the code is of the new run; only the day is the old one's
+    expect(solidsEntry(d)).toEqual(first);
+    // b14 as its parts: other pieces
+    expect(await run(LATER, join(d.dir, 'no-towers'))).toBe(0);
+    expect(shas(d)).not.toEqual(first.files.map((f) => f.sha256));
+    expect(solidsEntry(d).retrievedAt).toBe(LATER.toISOString());
+  });
+
+  it("keeps the lock's day when it reuses a run of another day with the same products", async () => {
+    const d = miniCopy();
+    const seen: string[] = [];
+    const indexDir = join(d.dir, 'index');
+    const opts = { ...d, indexDir, fixture: true, out: (l: string) => seen.push(l), err };
+    expect(await solidsReusing({ ...opts, now: LATER })).toBe(0);
+    const lock = readLock(d.lockPath);
+    lock.sources.find((s) => s.id === SOLIDS_ID)!.retrievedAt = FIRST.toISOString();
+    writeLock(d.lockPath, lock);
+    recode(d);
+    seen.length = 0;
+    expect(await solidsReusing(opts)).toBe(0);
+    expect(seen).toEqual([expect.stringMatching(/^solids: reused /)]);
+    expect(solidsEntry(d).upstreamVersion).not.toContain('code=000000000000');
+    expect(solidsEntry(d).retrievedAt).toBe(FIRST.toISOString());
+  });
+
   it('refuses without building-boxes', async () => {
     const seen: string[] = [];
     expect(

@@ -70,7 +70,7 @@ A house read as OT has no matching front and gets the likeliest type its year al
 - It prints the report, then checks two bars: the hidden type is guessed right for at least 55% of read houses, and no type's share differs from the readings' by more than 5 points. A run that misses one exits 1 and locks nothing; with `--refit` it leaves the model file as it was.
 - `--refit` fits the model anew ([Refitting](#refitting)). It is never reused, and goes with neither `--hide` nor `--fixture`.
 - `--hide` takes the readings of those assessor's blocks as unread, to compare guesses with photos. It needs a scratch lock (`--lock`). It guesses from a model fitted for that run without those readings, and never writes the file.
-- An earlier run with the same code, config, inputs and hidden blocks is restored from `fronts-index/` in the shared cache (`fronts: reused <key>`). `--force` runs in full.
+- An earlier run with the same code, config, inputs and hidden blocks is restored from `fronts-index/` in the shared cache (`fronts: reused <key>`). `--force` runs in full. A run or a reuse with the records, sides and report the lock already has keeps the entry's `retrievedAt`.
 - `--fixture` makes the mini fixture's records from its own readings and `guesses.json`, with no Python and no bars.
 
 Buildings that a tower file draws or replaces (`pipeline/towers/`) have no side and no record.

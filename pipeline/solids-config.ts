@@ -1,3 +1,5 @@
+import { TOWER_TRIANGLES } from './lib/towers/drawn.js';
+
 /**
  * Thresholds of the `building-solids` artifact. Their canonical JSON and `TOWERS`' are hashed into
  * the artifact's inputs, so a change here makes the recorded solids stale.
@@ -23,7 +25,7 @@ export const SOLIDS = {
 /** Limits of the hand-made towers (`pipeline/towers/`), for the tools and their pieces alike. */
 export const TOWERS = {
   /** The most triangles a shape may have once it is cleaned. */
-  triangles: 25_000,
+  triangles: TOWER_TRIANGLES,
   /** Metres a shape may pass its lots and its mapped footprint at all, named or not. */
   pastFootprintM: 8,
   /** Metres a part may pass them without being named in the file's `outside`. */

@@ -130,6 +130,7 @@ export default defineConfig({
         'pipeline/lib/atomic.ts',
         'pipeline/lib/build-error.ts',
         'pipeline/lib/cache-root.ts',
+        'pipeline/lib/derived-entry.ts',
         'pipeline/lib/duck.ts',
         'pipeline/lib/exec.ts',
         'pipeline/lib/file-reads.ts',

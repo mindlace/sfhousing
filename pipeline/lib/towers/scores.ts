@@ -5,9 +5,9 @@ import { TOWERS } from '../../solids-config.js';
 import { canonicalJson } from '../lock.js';
 import type { ArtifactPiece } from '../solids/assemble.js';
 import { solidToBlobs } from '../solids/blob.js';
+import { shapeFileName } from './drawn.js';
 import type { ModelFallback } from './pieces.js';
 import {
-  shapeFileName,
   shapeHash,
   type Point2,
   type ShapeFile,
@@ -110,12 +110,6 @@ export interface Fallback {
   fallback: ModelFallback;
   why: string;
 }
-
-/**
- * The two reasons that the LiDAR's points decide: today's shape is then the better one, and the
- * dataset may be published with it. Any other is a fault in the file or the code: V43 fails on it.
- */
-export const POINTS_FALLBACKS: readonly ModelFallback[] = ['score', 'support'];
 
 /** The checks that need no more than a number: null for a model that passes. */
 export const trianglesFallback = (triangles: number): Fallback | null =>

@@ -7,6 +7,7 @@ import {
   reusableEntry,
   writeArtifactIndex
 } from '../lib/boxes-index.js';
+import { withKeptDay } from '../lib/derived-entry.js';
 import { frontsLockProblem } from '../lib/fronts/artifact.js';
 import { withKeyLock, type KeyLockDeps } from '../lib/key-lock.js';
 import { readLock, verifyRaw, writeLock } from '../lib/lock.js';
@@ -56,7 +57,7 @@ export async function solidsReusing(
           // The lock may have changed while waiting; keep its other entries.
           const now = readLock(o.lockPath);
           writeLock(o.lockPath, {
-            sources: [...now.sources.filter((s) => s.id !== SOLIDS_ID), entry]
+            sources: [...now.sources.filter((s) => s.id !== SOLIDS_ID), withKeptDay(now, entry)]
           });
           out(`solids: reused ${key}`);
           return 0;

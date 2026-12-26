@@ -5,6 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pointInRing, ringArea } from '../../../src/lib/solids/rings.js';
 import { canonicalJson } from '../lock.js';
+import { shapeFileName } from './drawn.js';
+
+export { shapeFileName };
 
 export type Point2 = [number, number];
 export type Point3 = [number, number, number];
@@ -525,10 +528,6 @@ export function parseShapeFile(text: string, fileName: string): ShapeFile {
   if (problems.length) throw new Error(`${fileName}:\n  ${problems.join('\n  ')}`);
   return value as ShapeFile;
 }
-
-/** The first of its lots and its id, so two towers on one lot have two files. */
-export const shapeFileName = (f: Pick<ShapeFile, 'lots' | 'bid'>): string =>
-  `${f.lots[0]}_${f.bid}.json`;
 
 /** Every shape file in the folder by its building's id, in the order of the file names. */
 export function readShapeFiles(dir: string): Map<string, ShapeFile> {

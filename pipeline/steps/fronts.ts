@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { decodeGround, groundAt, type GroundGrid } from '../../src/lib/data/ground-codec';
 import { area, fromGeoJson, type Poly } from '../geom.js';
+import { withKeptDay } from '../lib/derived-entry.js';
 import type { Duck } from '../lib/duck.js';
 import {
   FRONTS_FILES,
@@ -113,7 +114,10 @@ export interface FrontsCommandOpts {
   hide?: readonly string[];
   /** Fit the guess model anew and write its file, unless it misses a bar. */
   refit?: boolean;
-  /** The lock entry's retrievedAt (default now; with `fixture`, the mini fixture's date). */
+  /**
+   * The lock entry's retrievedAt (default now; with `fixture`, the mini fixture's date), unless the
+   * products are the locked ones (`withKeptDay`).
+   */
   now?: Date;
   out?: (line: string) => void;
   err?: (line: string) => void;
@@ -452,12 +456,13 @@ export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
     for (const key of ['records', 'sides', 'report', 'inputs'] as const)
       files.push(await storeDerivedFile(o.rawDir, o.byName, FRONTS_FILES[key], local[key]));
     // Read again: the lock may have changed during the run, and its other entries stay.
-    const others = readLock(o.lockPath).sources.filter((s) => s.id !== FRONTS_ID);
+    const now = readLock(o.lockPath);
+    const others = now.sources.filter((s) => s.id !== FRONTS_ID);
     const retrievedAt = o.now ?? new Date(o.fixture ? FIXTURE_RETRIEVED_AT : Date.now());
     writeLock(o.lockPath, {
       sources: [
         ...others,
-        {
+        withKeptDay(now, {
           id: FRONTS_ID,
           files,
           retrievedAt: retrievedAt.toISOString(),
@@ -466,7 +471,7 @@ export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
           license: FRONTS_LICENSE,
           label: FRONTS_LABEL,
           homepage: FRONTS_HOMEPAGE
-        }
+        })
       ]
     });
     out(`${FRONTS_ID} ${files.map((f) => `${f.name} ${f.bytes} B`).join(', ')}`);
