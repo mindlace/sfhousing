@@ -2,6 +2,8 @@
 //
 //   npx tsx scripts/assay-load.ts worker [--checks 1000] [--golden <checks.json>]
 //   npx tsx scripts/assay-load.ts overhead [--calls 50]
+//   npx tsx scripts/assay-load.ts agents [--count 200] [--minutes 10] [--pause 48] [--seed 1]
+//     [--out scratch/assay-load/agents.json]
 //
 // `worker` drives one real Node worker, a check after another, and prints its resident memory and
 // the time a check takes. Exit 1 when memory passes 1 GB, when the last fifth's mean is over 1.1
@@ -12,7 +14,14 @@
 // `overhead` starts this worktree's server, unless it runs, and times `scripts/assay status` from
 // spawn to exit: a call with no work. Exit 1 when the median is 50 ms or more.
 //
-// Exit 2 when it is asked wrongly.
+// `agents` simulates so many modeling agents at once (assay-agents.ts): it needs macOS, a machine
+// with nothing else to do and no server of this worktree. It prints a line a minute, then the times,
+// the free cores and the memory of the server and its workers, also after two minutes without
+// load, and writes every round to `--out`. Exit 1 when `try` takes 3 s or more at the median or 10 s
+// at the 95th percentile, under half the cores are free, swap grows, the server and its workers
+// reach 4.5 GB, or a round has no answer.
+//
+// Exit 2 when it is asked wrongly or cannot run.
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadavg } from 'node:os';
@@ -23,6 +32,7 @@ import type { Ask, Checked, WorkerOptions } from '../pipeline/assayer/asks.js';
 import { readFrames, writeFrame } from '../pipeline/assayer/worker.js';
 import { sharedCache } from '../pipeline/lib/cache-root.js';
 import { TOWERS_DIR } from '../pipeline/lib/towers/shape.js';
+import { simulateAgents } from './assay-agents.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const MOST_BYTES = 1e9;
@@ -113,8 +123,8 @@ interface Golden {
   lines: string[];
 }
 
-/** One worker over the files in turn; whether it kept to its limits. */
-async function measureWorker(checks: number, goldenPath: string | undefined): Promise<boolean> {
+/** Makes the city's tables when they are not there, and gives what a worker is told. */
+function withCity(): WorkerOptions {
   const cache = sharedCache();
   const o: WorkerOptions = {
     lockPath: join(ROOT, 'pipeline/sources.lock.json'),
@@ -129,6 +139,12 @@ async function measureWorker(checks: number, goldenPath: string | undefined): Pr
     stdio: ['ignore', 'pipe', 'inherit']
   });
   console.log(`the city: ${city.trim()}`);
+  return o;
+}
+
+/** One worker over the files in turn; whether it kept to its limits. */
+async function measureWorker(checks: number, goldenPath: string | undefined): Promise<boolean> {
+  const o = withCity();
   const files = readdirSync(TOWERS_DIR)
     .filter((name) => name.endsWith('.json'))
     .sort();
@@ -237,7 +253,12 @@ async function main(): Promise<number> {
     options: {
       checks: { type: 'string', default: '1000' },
       golden: { type: 'string' },
-      calls: { type: 'string', default: '50' }
+      calls: { type: 'string', default: '50' },
+      count: { type: 'string', default: '200' },
+      minutes: { type: 'string', default: '10' },
+      pause: { type: 'string', default: '48' },
+      seed: { type: 'string', default: '1' },
+      out: { type: 'string', default: join(ROOT, 'scratch/assay-load/agents.json') }
     }
   });
   const [checks, calls] = [Number(values.checks), Number(values.calls)];
@@ -246,9 +267,31 @@ async function main(): Promise<number> {
     return (await measureWorker(checks, values.golden)) ? 0 : 1;
   if (mode === 'overhead' && Number.isInteger(calls) && calls >= 1)
     return measureOverhead(calls) ? 0 : 1;
+  const [count, minutes, pauseS, seed] = [
+    values.count,
+    values.minutes,
+    values.pause,
+    values.seed
+  ].map(Number);
+  const isAsked = Number.isInteger(count) && count >= 1 && minutes > 0 && pauseS > 0;
+  if (mode === 'agents' && isAsked && Number.isInteger(seed)) {
+    if (process.platform !== 'darwin') {
+      console.error('agents reads the memory with the tools of macOS');
+      return 2;
+    }
+    withCity();
+    try {
+      return (await simulateAgents({ count, minutes, pauseS, seed, out: values.out })) ? 0 : 1;
+    } catch (why) {
+      console.error(why instanceof Error ? why.message : why);
+      return 2;
+    }
+  }
   console.error(
     'usage: assay-load.ts worker [--checks <n, at least 5>] [--golden <checks.json>]\n' +
-      '       assay-load.ts overhead [--calls <n>]'
+      '       assay-load.ts overhead [--calls <n>]\n' +
+      '       assay-load.ts agents [--count <n>] [--minutes <n>] [--pause <seconds>] [--seed <n>]\n' +
+      '         [--out <file.json>]'
   );
   return 2;
 }

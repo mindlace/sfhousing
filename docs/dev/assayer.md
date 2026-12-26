@@ -110,7 +110,15 @@ A wall against a neighbour is seen from inside only, so its offset reads 0.1 to 
 
 ## The log
 
-`<version>/server.log` has a line when the server starts and one when it ends, what the making of the city said, and what went wrong with a client, a slot or a worker. It does not list the calls. An error that the server caused names the log.
+`<version>/server.log` has a line when the server starts and one when it ends, what the making of the city said, and what went wrong with a client, a slot or a worker. An error that the server caused names the log.
+
+Each job leaves a line with its exit code, how long it took and the seconds of each stage:
+
+```
+job try 4d399567-…: code 0, 24.10 s: line 0.50, worker wait 0.25, worker 23.00, points 1.20, measuring 0.10, drawing 0.05
+```
+
+`line` is the wait for slots and `worker wait` the wait for one of the three workers. The stages do not add up to the whole: `try` reads the points while a worker checks the mesh, and some of a job is in no stage. A job whose client left before its turn has no line.
 
 ## Testing the tools
 
@@ -118,6 +126,27 @@ A wall against a neighbour is seen from inside only, so its offset reads 0.1 to 
 - `npm run test:pipeline -- pipeline/test/assayer`: the workers, and the commands against a real server on the mini fixture (left out where there is no `cargo`).
 - `npx tsx scripts/assay-faults.ts` makes 13 faults on copies of good models, such as a wing gone, a wall moved out or a roof too low, and says whether `try` tells each. Exit 1 when one is not told. Run it after a change to what `try` tells. It works in a copy of the tree and needs the LiDAR.
 - `npx tsx scripts/assay-load.ts worker` drives one worker through a thousand checks and prints its memory and times: exit 1 when it grows past 1 GB or gets slower. `npx tsx scripts/assay-load.ts overhead` times a call with no work, 50 ms at most.
+- `npx tsx scripts/assay-load.ts agents` simulates 200 modeling agents for 10 minutes ([below](#many-agents-at-once)).
+
+### Many agents at once
+
+`npx tsx scripts/assay-load.ts agents [--count 200] [--minutes 10] [--pause 48] [--seed 1]` runs the real `scripts/assay` as so many agents would. It needs macOS, a machine with nothing else to do, and no server of this worktree. It takes about 3 minutes longer than `--minutes`.
+
+In each round an agent draws one of all the shape files, runs `try`, and in 40% of the rounds then `look`, in 25% `ask` and in 10% `profile` of the same building. Then it pauses, 48 s on average. The seed settles what is drawn. The agents write no shape file and no score; their pictures go to a temporary folder.
+
+It passes when `try` takes under 3 s at the median and under 10 s at the 95th percentile, at least half the cores are free on average, swap does not grow, the server with its workers stays under 4.5 GB, and every round has an answer. A fault of the model is an answer.
+
+**Reading the memory.** Once a minute, at the end of the load and after two minutes without any, it prints:
+
+| figure            | what it is                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| the first number  | resident memory (`ps`), of which the 4.5 GB are counted, every second                                                                       |
+| `footprint`       | what the system charges the process with, swapped memory too                                                                                |
+| `in use`          | the server's blocks of memory that it holds                                                                                                 |
+| `evidence`        | the server's own count of the points and clouds that it keeps, at most 1 GB. The rest in use is the jobs' own and what the count leaves out |
+| `let go but kept` | memory that the server has freed and the system's allocator keeps for its next blocks                                                       |
+
+What the simulator itself takes is told apart. Every call, second and job is in `scratch/assay-load/agents.json`, or the file of `--out`.
 
 **A change to a measure** changes scores: raise `SCORE_RULES` ([the scores](towers.md#the-scores)).
 
