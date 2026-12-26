@@ -3,9 +3,11 @@ use std::f64::consts::PI;
 use geo::algorithm::buffer::{Buffer, BufferStyle, LineJoin};
 use geo::{
     Area, BooleanOps, BoundingRect, Closest, ClosestPoint, Contains, Coord, Covers, Distance,
-    Euclidean, Intersects, Line, LineString, MultiPolygon, Orient, Point, Polygon, Simplify,
-    Triangle, orient::Direction, unary_union,
+    Euclidean, Intersects, Line, LineString, MapCoords, MinimumRotatedRect, MultiPolygon, Orient,
+    Point, Polygon, Triangle, orient::Direction, unary_union,
 };
+
+use crate::Frame;
 
 /// The step of a buffer's round corner, in radians: shapely's, 16 to a quarter turn, so that a
 /// building's reach and grid start where the Python's do. The middle of a step is 1.2 mm short of
@@ -34,6 +36,17 @@ impl Ground {
         Ground(MultiPolygon(polygons).union(&nothing()))
     }
 
+    /// Polygons that are apart, each a ring round ground and then those round its holes. Every ring
+    /// is closed and crosses none. They are kept as they are: `from_rings` starts them elsewhere.
+    pub(crate) fn from_polygons(polygons: impl Iterator<Item = Vec<Vec<[f64; 2]>>>) -> Ground {
+        let polygon = |rings: Vec<Vec<[f64; 2]>>| {
+            let mut rings = rings.into_iter().map(LineString::from);
+            let round = rings.next().unwrap_or_else(LineString::empty);
+            Polygon::new(round, rings.collect())
+        };
+        Ground(MultiPolygon(polygons.map(polygon).collect()))
+    }
+
     /// The ground under any of the triangles, wound either way.
     pub(crate) fn under(triangles: &[[[f64; 2]; 3]]) -> Ground {
         let polygons: Vec<Polygon<f64>> = triangles
@@ -55,13 +68,6 @@ impl Ground {
             .collect()
     }
 
-    /// The ground with fewer corners, its edges at most `tolerance_m` from where they were (Douglas
-    /// and Peucker).
-    pub fn simplified(&self, tolerance_m: f64) -> Ground {
-        // edges that cross once simplified are read even-odd again
-        Ground(self.0.simplify(tolerance_m).union(&nothing()))
-    }
-
     /// Whether the place is on the ground or its edge.
     pub fn contains(&self, at: [f64; 2]) -> bool {
         self.0.intersects(&Point::from(at))
@@ -74,6 +80,51 @@ impl Ground {
             .iter()
             .map(|polygon| Euclidean.distance(&at, polygon))
             .fold(f64::INFINITY, f64::min)
+    }
+
+    /// Metres from the place to the ground's edge, on it or off it; infinite when there is none.
+    pub(crate) fn edge_distance(&self, at: [f64; 2]) -> f64 {
+        let at = Point::from(at);
+        let polygons = self.0.iter();
+        polygons
+            .flat_map(|polygon| std::iter::once(polygon.exterior()).chain(polygon.interiors()))
+            .map(|ring| Euclidean.distance(&at, ring))
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    /// Metres between two grounds: 0 where they meet, infinite when one is none.
+    pub(crate) fn away(&self, other: &Ground) -> f64 {
+        let pairs = self
+            .0
+            .iter()
+            .flat_map(|one| other.0.iter().map(move |another| (one, another)));
+        pairs
+            .map(|(one, another)| Euclidean.distance(one, another))
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    /// The corners of the least rectangle about the ground, the first once more at the end; none
+    /// when there is no ground.
+    pub(crate) fn least_rectangle(&self) -> Vec<[f64; 2]> {
+        let rectangle = self.0.minimum_rotated_rect();
+        rectangle.map_or(vec![], |rectangle| {
+            rectangle
+                .exterior()
+                .coords()
+                .map(|at| [at.x, at.y])
+                .collect()
+        })
+    }
+
+    /// The ground as it lies in the frame, corner by corner.
+    pub(crate) fn in_frame(&self, frame: &Frame) -> Ground {
+        Ground(self.0.map_coords(|at| frame.to_local(at.into()).into()))
+    }
+
+    /// Each polygon as a ground of its own: its first ring is round it, and the others are holes.
+    pub(crate) fn polygons(&self) -> impl Iterator<Item = Ground> {
+        let one = |polygon: &Polygon<f64>| Ground(MultiPolygon(vec![polygon.clone()]));
+        self.0.iter().map(one)
     }
 
     /// The ground's nearest place, the place itself on it; none when there is no ground.
@@ -222,18 +273,15 @@ mod tests {
     }
 
     #[test]
-    fn a_ground_gives_its_rings_closed_and_with_fewer_corners() {
-        let mut outer = square(0.0, 0.0, 10.0);
-        outer.insert(1, [5.0, 0.1]);
-        let ground = Ground::from_rings(&[outer, square(3.0, 3.0, 4.0)]);
+    fn a_ground_gives_its_rings_closed() {
+        let ground = Ground::from_rings(&[square(0.0, 0.0, 10.0), square(3.0, 3.0, 4.0)]);
         let rings = ground.rings();
         let sizes: Vec<usize> = rings.iter().map(Vec::len).collect();
-        assert_eq!(sizes, [6, 5]);
-        assert!(rings.iter().all(|ring| ring.first() == ring.last()));
-        let simple = ground.simplified(0.2);
-        let sizes: Vec<usize> = simple.rings().iter().map(Vec::len).collect();
         assert_eq!(sizes, [5, 5]);
-        assert!((simple.area() - 84.0).abs() < 1e-6);
+        assert!(rings.iter().all(|ring| ring.first() == ring.last()));
+        let same = Ground::from_polygons(std::iter::once(rings.clone()));
+        assert_eq!(same.rings(), rings);
+        assert!((same.area() - 84.0).abs() < 1e-6);
     }
 
     #[test]

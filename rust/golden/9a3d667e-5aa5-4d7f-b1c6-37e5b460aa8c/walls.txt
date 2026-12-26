@@ -1,0 +1,2 @@
+z 9.11693 to 18.2339: 0 wall points. Lines they gather on (position, share of the band's points, extent along the wall):
+LiDAR plan at z 13.6754, simplified to 0.5 m, in the frame:

@@ -126,8 +126,19 @@ impl Cloud {
 
     /// The building's cells whose top reaches z, thin gaps closed and thin spikes dropped.
     pub fn plan(&self, z: f64) -> Mask {
+        self.plan_of(&self.heights, z)
+    }
+
+    /// The same plan from the cells that hold a point themselves. A cell beside a tall wall often
+    /// holds none, and in `plan` it has the roof's height: there the plan is up to a metre wider.
+    pub(crate) fn seen_plan(&self, z: f64) -> Mask {
+        let tops = self.grid.tops_of(chosen(&self.points.xyz, &self.kept));
+        self.plan_of(&tops, z)
+    }
+
+    fn plan_of(&self, tops: &[f64], z: f64) -> Mask {
         let reached = Mask {
-            cells: self.heights.iter().map(|top| *top >= z).collect(),
+            cells: tops.iter().map(|top| *top >= z).collect(),
             ..self.mask
         };
         reached
@@ -202,12 +213,23 @@ pub(crate) fn about(
 
 /// The value that `share` percent of the values are at most, between the two nearest as numpy takes
 /// it; none of no values.
-pub(crate) fn percentile(mut values: Vec<f64>, share: f64) -> Option<f64> {
+pub(crate) fn percentile(values: Vec<f64>, share: f64) -> Option<f64> {
+    percentiles(values, [share]).map(|[value]| value)
+}
+
+/// The values at several shares, for one sorting.
+pub(crate) fn percentiles<const N: usize>(
+    mut values: Vec<f64>,
+    shares: [f64; N],
+) -> Option<[f64; N]> {
     values.sort_unstable_by(f64::total_cmp);
-    let at = share / 100.0 * values.len().checked_sub(1)? as f64;
-    let low = values[at.floor() as usize];
-    let high = values[at.ceil() as usize];
-    Some(low + (high - low) * at.fract())
+    let last = values.len().checked_sub(1)?;
+    Some(shares.map(|share| {
+        let at = share / 100.0 * last as f64;
+        let low = values[at.floor() as usize];
+        let high = values[at.ceil() as usize];
+        low + (high - low) * at.fract()
+    }))
 }
 
 pub(crate) fn median(values: Vec<f64>) -> Option<f64> {

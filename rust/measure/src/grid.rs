@@ -1,9 +1,7 @@
 //! A building's points on a grid of 0.25 m cells: the height of each cell, the ground that is the
 //! building's, and masks of cells grown, shrunk and drawn round.
 
-use std::collections::BTreeMap;
-
-use crate::Ground;
+use crate::{Ground, outline};
 
 pub const CELL_M: f64 = 0.25;
 pub const GRID_MARGIN_M: f64 = 4.0;
@@ -168,7 +166,7 @@ impl Mask {
     }
 
     /// The mask with so many cells that are out on every side.
-    fn padded(&self, by: usize) -> Mask {
+    pub(crate) fn padded(&self, by: usize) -> Mask {
         let columns = self.columns + 2 * by;
         let rows = self.rows + 2 * by;
         let mut cells = vec![false; rows * columns];
@@ -251,11 +249,7 @@ impl Grid {
     }
 
     pub(crate) fn heights_of(&self, points: impl Iterator<Item = [f64; 3]>) -> Vec<f64> {
-        let mut top = vec![f64::NEG_INFINITY; self.rows * self.columns];
-        for [x, y, z] in points {
-            let cell = &mut top[self.index([x, y])];
-            *cell = cell.max(z);
-        }
+        let top = self.tops_of(points);
         let about = near_first(HOLE_M);
         let full = |z: &f64| z.is_finite();
         let height = |cell: usize| {
@@ -275,19 +269,29 @@ impl Grid {
         (0..top.len()).map(height).collect()
     }
 
+    /// The highest point in each cell, row by row; minus infinity in one with none.
+    pub(crate) fn tops_of(&self, points: impl Iterator<Item = [f64; 3]>) -> Vec<f64> {
+        let mut top = vec![f64::NEG_INFINITY; self.rows * self.columns];
+        for [x, y, z] in points {
+            let cell = &mut top[self.index([x, y])];
+            *cell = cell.max(z);
+        }
+        top
+    }
+
     /// The mask's ground, its edges half way between the centres of cells in and out, then
-    /// simplified. Two cells that touch only at a corner are apart.
+    /// simplified (Douglas and Peucker). Two cells that touch only at a corner are apart. The
+    /// corners left are the Python's, and the rings are in its order and start where its do.
     pub fn outline(&self, mask: &Mask, tolerance_m: f64) -> Ground {
-        let place = |(row, column): (usize, usize)| {
-            // twice the steps from the centre of a cell outside the grid's first
-            let metres = |steps: usize| (steps as f64 / 2.0 - 0.5) * CELL_M;
-            [self.x0 + metres(column), self.y0 + metres(row)]
-        };
-        let rings: Vec<Vec<[f64; 2]>> = edges_round(&mask.padded(1))
-            .into_iter()
-            .map(|ring| ring.into_iter().map(place).collect())
-            .collect();
-        Ground::from_rings(&rings).simplified(tolerance_m)
+        let half = CELL_M / 2.0;
+        let polygons = outline::outline(mask, tolerance_m / half);
+        let place = |[x, y]: [f64; 2]| [self.x0 + (x + 1.0) * half, self.y0 + (y + 1.0) * half];
+        let ring = |ring: Vec<[f64; 2]>| ring.into_iter().map(place).collect();
+        Ground::from_polygons(
+            polygons
+                .into_iter()
+                .map(|rings| rings.into_iter().map(ring).collect()),
+        )
     }
 
     /// The cells for whose centres `is_in` holds of the turns the edges make round them,
@@ -341,43 +345,6 @@ fn near_first(within_m: f64) -> Vec<(isize, isize)> {
         .collect();
     steps.sort_by_key(|(up, along)| (away(&(*up, *along)), *along, *up));
     steps
-}
-
-/// The rings between the cells in and out, each corner half way between the centres of two cells,
-/// as twice its row and column. No cell on the mask's edge may be in.
-fn edges_round(mask: &Mask) -> Vec<Vec<(usize, usize)>> {
-    // from each corner the ring goes on to one other, with the cells that are in on its left
-    let mut onward = BTreeMap::new();
-    for row in 0..mask.rows.saturating_sub(1) {
-        for column in 0..mask.columns.saturating_sub(1) {
-            // the four cells anticlockwise, and the middle of the side after each
-            let is_in = [(0, 0), (0, 1), (1, 1), (1, 0)]
-                .map(|(up, along)| mask.cells[(row + up) * mask.columns + column + along]);
-            let sides = [(0, 1), (1, 2), (2, 1), (1, 0)]
-                .map(|(up, along)| (2 * row + up, 2 * column + along));
-            for k in 0..4 {
-                if !is_in[k] || is_in[(k + 1) % 4] {
-                    continue;
-                }
-                // back over the cells that are in, to the side where they begin
-                let mut first = k;
-                while is_in[(first + 3) % 4] {
-                    first = (first + 3) % 4;
-                }
-                onward.insert(sides[k], sides[(first + 3) % 4]);
-            }
-        }
-    }
-    let mut rings = Vec::new();
-    while let Some((start, mut next)) = onward.pop_first() {
-        let mut ring = vec![start];
-        while next != start {
-            ring.push(next);
-            next = onward.remove(&next).expect("a ring round cells closes");
-        }
-        rings.push(ring);
-    }
-    rings
 }
 
 #[cfg(test)]

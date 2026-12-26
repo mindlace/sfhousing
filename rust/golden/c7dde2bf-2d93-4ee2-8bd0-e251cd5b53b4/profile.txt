@@ -1,0 +1,6 @@
+c7dde2bf-2d93-4ee2-8bd0-e251cd5b53b4  frame angle -9.7 deg, footprint 547 m2, x -13.6 to 13.6, y -10.6 to 10.6, top 10.0 m (99.8% of cells)
+   z    area   x range          y range        (plan of the cells whose top is above z)
+   1.5    596    -14.1   13.2    -11.9   14.6
+   7.5    131    -11.6   -0.1     -9.6    2.4  <- step
+  note: 123900% as many points above 12 m stand up to 5 m past the outline as inside it, and in no neighbour: x 11.9 to 19.0, y -15.8 to -11.9, z 19.0 to 34.8. Trees and cranes, or the footprint is wrong: look at the slices
+  roof heights holding the most area: 4.2 m (10 m2), 4.8 m (8 m2), 5.2 m (72 m2), 5.8 m (15 m2), 6.2 m (221 m2), 6.8 m (45 m2), 7.2 m (56 m2), 7.8 m (42 m2), 8.2 m (34 m2), 8.8 m (28 m2), 9.2 m (28 m2)

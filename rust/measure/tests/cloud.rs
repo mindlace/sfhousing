@@ -273,3 +273,32 @@ fn a_mesh_with_a_corner_that_is_nowhere_near_is_refused() {
         assert!(told.contains("over 1000 km off"), "{told}");
     }
 }
+
+/// A mask, and the rings the Python's `Grid.outline` gives of it on a grid that starts at 1/8.
+#[derive(serde::Deserialize)]
+struct Outlined {
+    tolerance: f64,
+    mask: Vec<String>,
+    rings: Vec<Vec<[f64; 2]>>,
+}
+
+#[test]
+fn an_outline_has_the_corners_the_python_leaves() {
+    let all: Vec<Outlined> = serde_json::from_str(include_str!("scenes/outlines.json")).unwrap();
+    for (k, case) in all.iter().enumerate() {
+        let (rows, columns) = (case.mask.len(), case.mask[0].len());
+        let grid = Grid {
+            x0: 0.125,
+            y0: 0.125,
+            rows,
+            columns,
+        };
+        let mask = Mask {
+            rows,
+            columns,
+            cells: case.mask.concat().chars().map(|cell| cell == '#').collect(),
+        };
+        let ours = grid.outline(&mask, case.tolerance);
+        assert_eq!(ours.rings(), case.rings, "mask {k}");
+    }
+}

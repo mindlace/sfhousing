@@ -10,8 +10,10 @@ mod grid;
 mod ground;
 mod mesh;
 mod nearest;
+mod outline;
 mod points;
 mod profile;
+mod question;
 mod report;
 mod site;
 mod support;
@@ -37,6 +39,12 @@ pub use mesh::{
     section, section_mask,
 };
 pub use points::Points;
+pub use profile::{
+    ANGLE_BIN_M, ANGLE_POINTS, ANGLE_SEARCH_DEG, ANGLE_STEP_DEG, Draft, LEAST_RING_M2,
+    LINE_APART_M, LINE_BIN_M, LINE_HALF_WIDTH_M, MOST_LINES, RUN_GAP_M, RUN_LEAST_M, WallLine,
+    WallsAsked, best_angle, draft, longest_side_angle, profile_text, wall_lines, walls_text,
+};
+pub use question::BadQuestion;
 pub use report::{
     LEAST_PATCH_M2, MOST_PATCHES, Measured, Version, Versions, score_report, try_report,
 };
@@ -46,3 +54,4 @@ pub use support::{
     ROOF_CLEAR_M, ROOF_GAP_M, ROOF_LEVEL_M, ROOF_PAST_M, SILENT_M, STEP_WINDOW, Support, WALL_LEAN,
     past_support,
 };
+pub use survey::{Question, answer};

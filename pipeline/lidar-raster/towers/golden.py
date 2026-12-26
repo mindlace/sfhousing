@@ -3,6 +3,8 @@ Goes when they do.
 
   python golden.py <request.json> <out dir>   the points, noise flags, numbers and printed texts
   python golden.py --ept-box <out dir>        a made survey of one node and what was read of it
+  python golden.py --drafts <out file> <dir>...  the first drafts, from the points such runs kept
+  python golden.py --outlines <out file>      made masks and their outlines
 """
 
 import io
@@ -13,12 +15,21 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 import numpy as np
+import shapely
+from scipy import ndimage
 
 from sfh_lidar.rasterize import EPT_URL
 from sfh_towers import score
 from sfh_towers.cli import cloud_from
 from sfh_towers.points import Request, survey_points
-from sfh_towers.profile import print_profile, print_walls
+from sfh_towers.profile import (
+  best_angle,
+  longest_side_angle,
+  print_profile,
+  print_walls,
+  turned,
+)
+from sfh_towers.raster import GRID_MARGIN_M, Cloud, Grid
 
 PROFILE_STEP_M = 6.0
 WALLS_FROM, WALLS_TO = 0.3, 0.6  # of the cloud's top
@@ -57,6 +68,54 @@ def building(request_path, out):
   (out / 'numbers.json').write_text(json.dumps(numbers, allow_nan=False) + '\n')
   # written last: a folder that has it is whole
   (out / 'score.txt').write_text(table)
+
+
+def draft(folder):
+  """What cli.py's `angle` prints, from the points kept in the file's frame."""
+  request = Request.load(folder / 'request.json')
+  points = np.fromfile(folder / 'points.f64', '<f8').reshape(-1, 3)
+  points = points[np.fromfile(folder / 'noise.u8', 'u1') == 0]
+  grounds = [request.footprint, *(n.footprint for n in request.neighbours)]
+
+  def turn(points, grounds, degrees):
+    points = np.column_stack([turned(points[:, :2], degrees), points[:, 2]])
+    return points, [shapely.transform(g, lambda xy: turned(xy, degrees)) for g in grounds]
+
+  points, (own, *others) = turn(points, grounds, -request.frame.angle)
+  best = best_angle(points, longest_side_angle(own), own, others)
+  points, (own, *others) = turn(points, [own, *others], best)
+  cloud = Cloud(points, own, others)
+  plan = cloud.grid.outline(cloud.plan(min(10, cloud.top / 2)), 0.35)
+  ground = own if plan.is_empty else plan
+  bounds = [round(float(v), 1) for v in ground.bounds]
+  return {'angle': best, 'topM': round(cloud.top, 1), 'bounds': bounds}
+
+
+def drafts(out, folders):
+  lines = [f' "{folder.name}": {json.dumps(draft(folder))}' for folder in folders]
+  out.write_text('{\n' + ',\n'.join(lines) + '\n}\n')
+
+
+def outlines(out, count=6, seed=11):
+  """Blots with holes, on a grid whose places are whole eighths: there no sum is rounded."""
+  random = np.random.default_rng(seed)
+  start = 0.125 + GRID_MARGIN_M
+  grid = Grid((start, start, start, start))
+  lines = []
+  for k in range(count):
+    shape = random.integers(12, 44), random.integers(12, 60)
+    noise = ndimage.gaussian_filter(random.normal(size=shape), random.choice([1.0, 1.6, 3.0]))
+    mask = noise > random.choice([-0.05, 0, 0.05])
+    tolerance = [0.5, 0.35, 0.5, 1.5, 0.5, 0.0][k % 6]
+    polygons = shapely.get_parts(grid.outline(mask, tolerance))
+    rings = [ring for p in polygons for ring in (p.exterior, *p.interiors)]
+    case = {
+      'tolerance': tolerance,
+      'mask': [''.join('#' if cell else '.' for cell in row) for row in mask],
+      'rings': [shapely.get_coordinates(ring).tolist() for ring in rings],
+    }
+    lines.append(json.dumps(case, separators=(',', ':')))
+  out.write_text('[\n' + ',\n'.join(lines) + '\n]\n')
 
 
 def ept_box(out):
@@ -118,8 +177,12 @@ def ept_box(out):
 
 
 def main(args):
-  first, out = args
+  first, out, *folders = args
   out = Path(out)
+  if first == '--drafts':
+    return drafts(out, [Path(folder) for folder in folders])
+  if first == '--outlines':
+    return outlines(out)
   out.mkdir(parents=True, exist_ok=True)
   if first == '--ept-box':
     ept_box(out)

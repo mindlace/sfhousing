@@ -28,6 +28,7 @@ const GOLDEN_PY = join(ROOT, 'pipeline/lidar-raster/towers/golden.py');
 const BUILDINGS = 60;
 const SMALL = 12;
 const SMALL_TRIANGLES = 300;
+const COPIED = ['request.json', 'today.bin', 'model.bin', 'score.txt', 'profile.txt', 'walls.txt'];
 const SAMPLE = 100;
 const CHECKS_PER_WRITE = 50;
 const MOST_DIFFERENCE = 0.001;
@@ -224,11 +225,19 @@ async function buildings(): Promise<void> {
   if (small.length < SMALL) throw new Error(`only ${small.length} small buildings`);
   for (const { bid, scores } of small) {
     mkdirSync(join(COMMITTED, bid), { recursive: true });
-    for (const name of ['request.json', 'today.bin', 'model.bin', 'score.txt'])
-      copyFileSync(join(GOLDEN, bid, name), join(COMMITTED, bid, name));
+    for (const name of COPIED) copyFileSync(join(GOLDEN, bid, name), join(COMMITTED, bid, name));
     const bytes = statSync(join(COMMITTED, bid, 'model.bin')).size;
     console.log(`small: ${bid}, ${bytes / 72} triangles (scored ${scores!.model.triangles})`);
   }
+
+  const drafts = await towersRun([
+    'python',
+    GOLDEN_PY,
+    '--drafts',
+    join(COMMITTED, 'drafts.json'),
+    ...files.map(({ bid }) => join(GOLDEN, bid))
+  ]);
+  if (drafts.code !== 0) throw new Error(`drafts: ${drafts.stdout}${drafts.stderr}`);
 
   const box = await towersRun(['python', GOLDEN_PY, '--ept-box', join(COMMITTED, 'ept-box')]);
   if (box.code !== 0) throw new Error(`ept-box: ${box.stdout}${box.stderr}`);

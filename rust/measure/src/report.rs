@@ -59,7 +59,7 @@ impl Version {
 }
 
 /// The number to so many digits, as it is written: the nearest to what it is, as Python rounds.
-fn rounded(number: f64, digits: usize) -> f64 {
+pub(crate) fn rounded(number: f64, digits: usize) -> f64 {
     let written = format!("{number:.digits$}");
     written.parse().expect("a number as it was written")
 }
@@ -141,7 +141,7 @@ pub fn score_report(
     (out, numbers)
 }
 
-fn line(out: &mut String, text: std::fmt::Arguments) {
+pub(crate) fn line(out: &mut String, text: std::fmt::Arguments) {
     writeln!(out, "{text}").expect("a string takes all");
 }
 
