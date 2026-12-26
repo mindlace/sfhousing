@@ -22,7 +22,7 @@ fn close(a: f64, b: f64, within: f64) -> bool {
 }
 
 /// The box's points, and a wall 15 m from the middle, 5 m past the footprint.
-fn points() -> (Vec<[f32; 3]>, usize) {
+fn points() -> (Vec<[f64; 3]>, usize) {
     let mut points = points_on(BOX);
     let far_wall = points_on(grown(BOX, 5.0))
         .into_iter()
@@ -144,7 +144,12 @@ fn the_top_of_a_sloped_triangle_is_its_height_over_each_cell() {
     let corners = [[0.0, 0.0], [8.0, 0.0], [0.0, 8.0]];
     let slope: Triangle = corners.map(|[x, y]| [x, y, height(x, y)]);
     let top = height_map(&grid, &[slope]);
-    for [x, y] in [[0.125, 0.125], [6.125, 0.625], [0.625, 6.125], [3.125, 2.375]] {
+    for [x, y] in [
+        [0.125, 0.125],
+        [6.125, 0.625],
+        [0.625, 6.125],
+        [3.125, 2.375],
+    ] {
         let found = top[grid.index([x, y])];
         assert!(close(found, height(x, y), 1e-9), "{found} at {x}, {y}");
     }

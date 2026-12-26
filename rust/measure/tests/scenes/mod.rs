@@ -1,5 +1,8 @@
 //! Made scenes: a box in a building's frame, its triangles and points on its walls and roof.
 
+// each test file has this module as its own, and none uses all of it
+#![allow(dead_code)]
+
 use std::sync::Arc;
 
 use sfh_measure::{Ground, Neighbour, Points, Site, Triangle};
@@ -39,11 +42,11 @@ fn steps(from: f64, to: f64) -> Vec<f64> {
 }
 
 /// Points on the box's four walls and its roof, every `STEP` metres.
-pub fn points_on([x0, y0, z0, x1, y1, z1]: Solid) -> Vec<[f32; 3]> {
+pub fn points_on([x0, y0, z0, x1, y1, z1]: Solid) -> Vec<[f64; 3]> {
     let (xs, ys) = (steps(x0, x1 + 1e-6), steps(y0, y1 + 1e-6));
     let zs = steps(z0, z1);
     let mut out = Vec::new();
-    let mut put = |x: f64, y: f64, z: f64| out.push([x as f32, y as f32, z as f32]);
+    let mut put = |x: f64, y: f64, z: f64| out.push([x, y, z]);
     for x in &xs {
         for y in &ys {
             put(*x, *y, z1);
@@ -63,8 +66,8 @@ pub fn points_on([x0, y0, z0, x1, y1, z1]: Solid) -> Vec<[f32; 3]> {
 }
 
 /// The points and `count` lone ones, each metres from everything.
-pub fn with_strays(points: &[[f32; 3]], count: usize) -> Vec<[f32; 3]> {
-    let lone = (0..count).map(|k| [15.0 + 3.0 * k as f32, 15.0, 5.0 * k as f32]);
+pub fn with_strays(points: &[[f64; 3]], count: usize) -> Vec<[f64; 3]> {
+    let lone = (0..count).map(|k| [15.0 + 3.0 * k as f64, 15.0, 5.0 * k as f64]);
     points.iter().copied().chain(lone).collect()
 }
 
@@ -91,7 +94,34 @@ pub fn site(neighbours: &[[f64; 4]]) -> Site {
 }
 
 /// The points as the survey gives them, none of them noise.
-pub fn surveyed(xyz: Vec<[f32; 3]>) -> Arc<Points> {
+pub fn surveyed(xyz: Vec<[f64; 3]>) -> Arc<Points> {
     let noise = vec![false; xyz.len()];
     Arc::new(Points { xyz, noise })
+}
+
+/// Numbers from 0 up to 1 as if by chance, the same every time.
+pub fn uniform() -> impl FnMut() -> f64 {
+    let mut state = 7u64;
+    move || {
+        // splitmix64
+        state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        ((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// The points moved along each axis by as much as a normal spread of `by` metres gives.
+pub fn shaken(points: &[[f64; 3]], by: f64) -> Vec<[f64; 3]> {
+    let mut chance = uniform();
+    // Box and Muller
+    let mut normal = || {
+        let away = (-2.0 * (1.0 - chance()).ln()).sqrt();
+        away * (std::f64::consts::TAU * chance()).cos()
+    };
+    points
+        .iter()
+        .map(|at| at.map(|along| along + by * normal()))
+        .collect()
 }

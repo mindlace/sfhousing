@@ -77,26 +77,25 @@ impl Cloud {
         let grid = Grid::over(reach.bounds().unwrap_or_default());
         let mask = grid.inside(&reach);
 
-        let plan = |at: &[f32; 3]| [f64::from(at[0]), f64::from(at[1])];
-        let cells: Vec<usize> = points.xyz.iter().map(|at| grid.index(plan(at))).collect();
+        let plan = |at: &[f64; 3]| [at[0], at[1]];
         let mut kept: Vec<bool> = points.xyz.iter().map(|at| grid.holds(plan(at))).collect();
-        let inside = cells
+        let inside = points
+            .xyz
             .iter()
             .zip(&kept)
-            .map(|(cell, held)| *held && mask.cells[*cell])
+            .map(|(at, held)| *held && mask.cells[grid.index(plan(at))])
             .collect();
-        let held = chosen(&points.xyz, &kept);
-        let mut not_stray = not_stray(&held).into_iter();
+        let mut not_stray = crowded(scaled(chosen(&points.xyz, &kept)), STRAY_RADIUS_M).into_iter();
         for kept in kept.iter_mut().filter(|held| **held) {
             *kept = not_stray.next().expect("an answer for every point held");
         }
 
-        let heights = grid.heights(&chosen(&points.xyz, &kept));
-        let about = highest_about(&heights, grid.columns);
-        let on_wall = cells
+        let heights = grid.heights_of(chosen(&points.xyz, &kept));
+        let about = about(&heights, grid.columns, WALL_WINDOW, f64::max);
+        let on_wall = points
+            .xyz
             .iter()
-            .zip(&points.xyz)
-            .map(|(cell, at)| about[*cell] - f64::from(at[2]) > WALL_BELOW_TOP_M)
+            .map(|at| about[grid.index(plan(at))] - at[2] > WALL_BELOW_TOP_M)
             .collect();
         let tops = heights.iter().zip(&mask.cells).filter(|(_, own)| **own);
         let top = percentile(tops.map(|(z, _)| *z).collect(), TOP_SHARE).unwrap_or(0.0);
@@ -139,25 +138,28 @@ impl Cloud {
     }
 }
 
-fn chosen(points: &[[f32; 3]], chosen: &[bool]) -> Vec<[f32; 3]> {
+/// The points that are chosen. No list is made of them: a large building's takes 130 MB.
+pub(crate) fn chosen(points: &[[f64; 3]], chosen: &[bool]) -> impl Iterator<Item = [f64; 3]> {
     let pairs = points.iter().zip(chosen);
-    pairs.filter(|(_, is)| **is).map(|(at, _)| *at).collect()
+    pairs.filter(|(_, is)| **is).map(|(at, _)| *at)
 }
 
 /// Per point: whether enough others stand about it.
-pub fn not_stray(points: &[[f32; 3]]) -> Vec<bool> {
-    let scaled: Vec<[f64; 3]> = points
-        .iter()
-        .map(|at| at.map(f64::from))
+pub fn not_stray(points: &[[f64; 3]]) -> Vec<bool> {
+    crowded(scaled(points.iter().copied()), STRAY_RADIUS_M)
+}
+
+/// The points with their heights as strays are told by.
+fn scaled(points: impl Iterator<Item = [f64; 3]>) -> Vec<[f64; 3]> {
+    points
         .map(|[x, y, z]| [x, y, z * STRAY_HEIGHT_SCALE])
-        .collect();
-    crowded(&scaled, STRAY_RADIUS_M)
+        .collect()
 }
 
 /// Per place: whether `STRAY_LEAST_POINTS` of them, itself among them, are at most `radius` off.
-fn crowded(places: &[[f64; 3]], radius: f64) -> Vec<bool> {
+fn crowded(places: Vec<[f64; 3]>, radius: f64) -> Vec<bool> {
     let tree: ImmutableKdTree<f64, 3> =
-        ImmutableKdTree::new_from_slice(places).expect("fewer points than a u32 counts");
+        ImmutableKdTree::new_from_slice(&places).expect("fewer points than a u32 counts");
     let enough = |at: &[f64; 3]| {
         let about = tree
             .query(at)
@@ -170,15 +172,20 @@ fn crowded(places: &[[f64; 3]], radius: f64) -> Vec<bool> {
     places.iter().map(enough).collect()
 }
 
-/// The highest of the `WALL_WINDOW` by `WALL_WINDOW` cells about each.
-fn highest_about(heights: &[f64], columns: usize) -> Vec<f64> {
-    let highest = |values: &[f64]| values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let reach = WALL_WINDOW / 2;
+/// What `of` makes (the most, the least) of the `window` by `window` cells about each.
+pub(crate) fn about(
+    heights: &[f64],
+    columns: usize,
+    window: usize,
+    of: fn(f64, f64) -> f64,
+) -> Vec<f64> {
+    let reach = window / 2;
     let along: Vec<f64> = heights
         .chunks_exact(columns)
         .flat_map(|line| {
             (0..columns).map(move |at| {
-                highest(&line[at.saturating_sub(reach)..columns.min(at + reach + 1)])
+                let near = &line[at.saturating_sub(reach)..columns.min(at + reach + 1)];
+                near.iter().copied().fold(line[at], of)
             })
         })
         .collect();
@@ -188,7 +195,7 @@ fn highest_about(heights: &[f64], columns: usize) -> Vec<f64> {
             let (row, column) = (cell / columns, cell % columns);
             (row.saturating_sub(reach)..rows.min(row + reach + 1))
                 .map(|row| along[row * columns + column])
-                .fold(f64::NEG_INFINITY, f64::max)
+                .fold(along[cell], of)
         })
         .collect()
 }
@@ -201,6 +208,10 @@ pub(crate) fn percentile(mut values: Vec<f64>, share: f64) -> Option<f64> {
     let low = values[at.floor() as usize];
     let high = values[at.ceil() as usize];
     Some(low + (high - low) * at.fract())
+}
+
+pub(crate) fn median(values: Vec<f64>) -> Option<f64> {
+    percentile(values, 50.0)
 }
 
 #[cfg(test)]
@@ -223,11 +234,11 @@ mod tests {
     fn a_point_at_just_the_radius_counts() {
         // half a metre and its square are exact, so the last place is at just the radius
         let mut places = vec![[0.0, 0.0, 0.0]; STRAY_LEAST_POINTS - 1];
-        assert!(crowded(&places, 0.5).iter().all(|is| !is));
+        assert!(crowded(places.clone(), 0.5).iter().all(|is| !is));
         places.push([0.5, 0.0, 0.0]);
-        assert!(crowded(&places, 0.5).iter().all(|is| *is));
+        assert!(crowded(places.clone(), 0.5).iter().all(|is| *is));
         places[STRAY_LEAST_POINTS - 1] = [0.5 + f64::EPSILON, 0.0, 0.0];
-        assert!(crowded(&places, 0.5).iter().all(|is| !is));
+        assert!(crowded(places.clone(), 0.5).iter().all(|is| !is));
     }
 
     #[test]
@@ -247,9 +258,12 @@ mod tests {
         let columns = 9;
         let mut heights = vec![0.0; 9 * columns];
         heights[4 * columns + 4] = 5.0;
-        let about = highest_about(&heights, columns);
+        let about = about(&heights, columns, WALL_WINDOW, f64::max);
         let high = |row: usize, column: usize| about[row * columns + column] == 5.0;
         assert!(high(1, 1) && high(7, 7) && high(4, 1));
         assert!(!high(0, 4) && !high(4, 8));
+        heights[4 * columns + 4] = -5.0;
+        let least = super::about(&heights, columns, 3, f64::min);
+        assert_eq!(least.iter().filter(|z| **z == -5.0).count(), 9);
     }
 }

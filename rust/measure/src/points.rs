@@ -1,7 +1,7 @@
 /// A building's points in its frame: metres from its origin and above its ground.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Points {
-    pub xyz: Vec<[f32; 3]>,
+    pub xyz: Vec<[f64; 3]>,
     /// Whether the survey calls the point noise, one a point.
     pub noise: Vec<bool>,
 }
@@ -13,7 +13,7 @@ impl Points {
     }
 
     pub fn without_noise(&self) -> Points {
-        let xyz: Vec<[f32; 3]> = self
+        let xyz: Vec<[f64; 3]> = self
             .xyz
             .iter()
             .zip(&self.noise)
@@ -35,7 +35,7 @@ mod tests {
             xyz: vec![[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]],
             noise: vec![false, true, false],
         };
-        assert_eq!(points.bytes(), 3 * 12 + 3);
+        assert_eq!(points.bytes(), 3 * 24 + 3);
         let kept = points.without_noise();
         assert_eq!(kept.xyz, [[1.0, 0.0, 0.0], [3.0, 0.0, 0.0]]);
         assert_eq!(kept.noise, [false, false]);

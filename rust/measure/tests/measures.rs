@@ -1,0 +1,641 @@
+//! How far a model lies from a building's points, what stands by its walls, and where it differs:
+//! the Python tools' tests, by their names and with their numbers.
+
+mod scenes;
+
+use std::sync::Arc;
+
+use scenes::{
+    BOX, Solid, grown, points_on, shaken, site, surveyed, triangles, uniform, with_strays,
+};
+use sfh_measure::{
+    Cloud, Errors, Measured, Points, Support, Triangle, WallsAndRoofs, differences, past_support,
+    plan_outline, score_report, try_report,
+};
+
+/// How far a pinned number may be from the Python's.
+const OF_THE_PYTHON: f64 = 0.02;
+const RAISE_THE_RULES: &str =
+    "a measure changed: raise SCORE_RULES in pipeline/lib/towers/scores.ts";
+
+fn close(a: f64, b: f64, within: f64) -> bool {
+    (a - b).abs() <= within
+}
+
+fn bounds_of(points: &[[f64; 3]]) -> [f64; 4] {
+    let mut bounds = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+    for &[x, y, _] in points {
+        bounds = [
+            bounds[0].min(x),
+            bounds[1].min(y),
+            bounds[2].max(x),
+            bounds[3].max(y),
+        ];
+    }
+    bounds
+}
+
+/// The errors with every point taken as the building's.
+fn errors_of_all(points: Vec<[f64; 3]>, model: &[Triangle]) -> Errors {
+    let mut everywhere = site(&[]);
+    everywhere.footprint = scenes::ground(bounds_of(&points));
+    let cloud = Cloud::of(surveyed(points), &everywhere, &[]);
+    WallsAndRoofs::of(&cloud).errors(model)
+}
+
+fn box_errors(model: Solid) -> Errors {
+    errors_of_all(points_on(BOX), &triangles(model))
+}
+
+#[test]
+fn a_perfect_model_scores_zero() {
+    let e = box_errors(BOX);
+    assert!(e.wall.unwrap() < 0.02 && e.roof.unwrap() < 0.02);
+    assert_eq!((e.wall_near, e.roof_near), (Some(100.0), Some(100.0)));
+}
+
+#[test]
+fn a_wall_half_a_metre_out_shows_in_wall_error_only() {
+    let e = box_errors(grown(BOX, 0.5));
+    assert!(close(e.wall.unwrap(), 0.5, 0.05) && e.roof.unwrap() < 0.05);
+    assert!(close(e.wall_median.unwrap(), 0.5, 0.05));
+}
+
+#[test]
+fn a_roof_too_low_shows_in_roof_error() {
+    let mut low = BOX;
+    low[5] -= 2.0;
+    let e = box_errors(low);
+    assert!(close(e.roof.unwrap(), 2.0, 0.1) && e.wall.unwrap() < 0.1);
+    assert_eq!(e.roof_near, Some(0.0));
+}
+
+#[test]
+fn errors_are_capped_at_five_metres() {
+    let e = box_errors([-50.0, -50.0, -40.0, 50.0, 50.0, 90.0]);
+    assert!(close(e.wall.unwrap(), 5.0, 1e-9) && close(e.roof.unwrap(), 5.0, 1e-9));
+    assert!(e.wall_median.unwrap() > 30.0); // a median is not
+}
+
+fn roof_only() -> Vec<[f64; 3]> {
+    let mut points = points_on(BOX);
+    points.retain(|at| at[2] == 50.0);
+    points
+}
+
+#[test]
+fn no_points_is_not_a_perfect_score() {
+    let cloud = Cloud::of(surveyed(roof_only()), &site(&[]), &[]);
+    let e = WallsAndRoofs::of(&cloud).errors(&triangles(grown(BOX, 3.0)));
+    assert_eq!((e.wall, e.wall_median, e.wall_near), (None, None, None));
+    assert!(e.roof.unwrap() < 0.02);
+    assert_eq!(e.roof_near, Some(100.0));
+}
+
+#[test]
+fn nothing_to_measure_gives_no_error_and_no_panic() {
+    let empty = Cloud::of(surveyed(vec![]), &site(&[]), &[]);
+    let measured = WallsAndRoofs::of(&empty);
+    let e = measured.errors(&triangles(BOX));
+    assert_eq!((e.wall, e.roof), (None, None));
+    assert_eq!(e.surface_far, Some(100.0)); // all of the surface is far from any point
+    let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
+    let e = WallsAndRoofs::of(&cloud).errors(&[]);
+    assert_eq!((e.wall, e.roof, e.surface_far), (None, None, None));
+    assert!(differences(&empty, &[], 1.0, 4.0).is_empty());
+    for cloud in [&empty, &cloud] {
+        let (text, _) = score_report(cloud, &cloud.points, &site(&[]), &[], Some(&[]));
+        assert!(!text.contains("NaN") && !text.contains("inf"), "{text}");
+        let (text, _) = try_report(cloud, &[]);
+        assert!(!text.contains("NaN"), "{text}");
+    }
+}
+
+#[test]
+fn a_wall_no_point_stands_by_is_far() {
+    assert!(box_errors(BOX).surface_far.unwrap() < 1.0);
+    let far = triangles([30.0, 30.0, 0.0, 50.0, 50.0, 50.0]);
+    let both = [triangles(BOX), far].concat();
+    let e = errors_of_all(points_on(BOX), &both);
+    assert!(e.surface_far.unwrap() > 40.0);
+}
+
+#[test]
+fn points_outside_the_reach_do_not_count() {
+    let shed = points_on([14.0, -10.0, 0.0, 18.0, 10.0, 8.0]);
+    let all = [points_on(BOX), shed].concat();
+    let cloud = Cloud::of(surveyed(all.clone()), &site(&[]), &[]);
+    let e = WallsAndRoofs::of(&cloud).errors(&triangles(BOX));
+    assert!(e.roof.unwrap() < 0.02);
+    assert!(errors_of_all(all, &triangles(BOX)).roof.unwrap() > 0.2);
+}
+
+const FAR: Solid = [-15.0, -15.0, 0.0, 15.0, 15.0, 50.0];
+
+fn support(points: Vec<[f64; 3]>, model: Solid, neighbours: &[[f64; 4]]) -> Option<Support> {
+    past_support(&surveyed(points), &site(neighbours), &triangles(model))
+}
+
+fn topped([x0, y0, z0, x1, y1, _]: Solid, top: f64) -> Solid {
+    [x0, y0, z0, x1, y1, top]
+}
+
+#[test]
+fn past_support_is_near_when_the_points_stand_by_the_wall() {
+    let past = support(points_on(FAR), FAR, &[]).unwrap();
+    assert!(past.away_m < 0.3 && past.silent == 0.0, "{past:?}");
+}
+
+#[test]
+fn past_support_is_far_when_no_point_stands_by_the_wall() {
+    let past = support(points_on(BOX), FAR, &[]).unwrap();
+    assert!(past.away_m > 1.0 && past.silent > 0.9, "{past:?}");
+}
+
+#[test]
+fn a_wall_seen_only_at_its_top_is_supported_and_mostly_silent() {
+    let mut points = points_on(FAR);
+    points.retain(|at| at[2] > 38.0);
+    let past = support(points, FAR, &[]).unwrap();
+    assert!(past.away_m < 0.3, "{past:?}");
+    assert!(close(past.silent, 33.0 / 46.0, 0.03), "{past:?}");
+}
+
+#[test]
+fn a_wall_seen_on_one_side_does_not_stand_for_the_others() {
+    let mut points = points_on(FAR);
+    points.retain(|at| at[0] == 15.0);
+    assert!(support(points, FAR, &[]).unwrap().away_m > 1.0);
+}
+
+#[test]
+fn past_support_is_unknown_when_no_wall_is_a_metre_past() {
+    // 0.99 m at the corners
+    assert_eq!(support(points_on(BOX), grown(BOX, 0.7), &[]), None);
+}
+
+#[test]
+fn past_support_with_no_point_at_all_is_far() {
+    let past = support(vec![], FAR, &[]).unwrap();
+    assert!(past.away_m > 1.0 && past.silent == 1.0);
+}
+
+/// From `from` to at most `to`.
+fn every(from: f64, to: f64, step: f64) -> Vec<f64> {
+    let count = ((to - from) / step + 1e-9) as usize + 1;
+    (0..count).map(|i| from + i as f64 * step).collect()
+}
+
+/// A point at each x and y, all of one height.
+fn flat(xs: &[f64], ys: &[f64], z: f64) -> Vec<[f64; 3]> {
+    let line = |x: &f64| {
+        let x = *x;
+        ys.iter().map(move |y| [x, (*y), z])
+    };
+    xs.iter().flat_map(line).collect()
+}
+
+/// A point at each y and z of an upright plane.
+fn upright(x: f64, ys: &[f64], zs: &[f64]) -> Vec<[f64; 3]> {
+    zs.iter().flat_map(|z| flat(&[x], ys, *z)).collect()
+}
+
+/// A neighbour's flat roof under the whole of the ring 5 m about the box, and past it.
+fn roof_at(z: f64) -> Vec<[f64; 3]> {
+    let along = every(-20.0, 20.0, 0.3);
+    let mut roof = flat(&along, &along, z);
+    roof.retain(|at| at[0].abs().max(at[1].abs()) > 10.5);
+    roof
+}
+
+/// What is kept of a score, read as the pipeline reads it.
+fn scored(points: &Arc<Points>, today: Solid, model: Solid, beside: &[[f64; 4]]) -> Measured {
+    let (site, model) = (site(beside), triangles(model));
+    let cloud = Cloud::of(points.clone(), &site, &[plan_outline(&model)]);
+    score_report(&cloud, points, &site, &triangles(today), Some(&model)).1
+}
+
+#[test]
+fn past_support_takes_the_points_on_a_neighbours_ground() {
+    let wide = [-10.0, -10.0, 0.0, 15.0, 10.0, 50.0];
+    let points = surveyed(points_on(wide));
+    let measured = scored(&points, BOX, wide, &[[10.5, -20.0, 30.0, 20.0]]);
+    assert!(measured.past_support_m.unwrap() < 0.3);
+    // the errors keep their points: the wall on the neighbour's ground is none of them
+    assert!(measured.points < points.xyz.len());
+}
+
+#[test]
+fn past_support_takes_what_the_survey_calls_noise() {
+    let xyz = points_on(FAR);
+    let noise = xyz.iter().map(|at| at[0].abs() == 15.0).collect();
+    let past = past_support(&Points { xyz, noise }, &site(&[]), &triangles(FAR));
+    assert!(past.unwrap().away_m < 0.3);
+}
+
+#[test]
+fn walls_past_the_footprint_with_no_points_at_all_are_not_borne_out() {
+    let past = support(vec![], FAR, &[]).unwrap();
+    assert_eq!((past.away_m, past.silent), (12.0, 1.0));
+}
+
+#[test]
+fn a_wall_through_a_neighbours_block_is_not_borne_out_by_its_roof() {
+    // the block's roof is at 50 m: the walls end under it, at it and over it
+    for top in [30.0, 50.0, 80.0] {
+        let points = [points_on(BOX), roof_at(50.0)].concat();
+        let past = support(points.clone(), topped(FAR, top), &[]).unwrap();
+        assert!(past.away_m > 1.0, "{top}: {past:?}");
+        // nor when its ground is known
+        let past = support(points, topped(FAR, top), &[[-20.0, -20.0, 20.0, 20.0]]).unwrap();
+        assert!(past.away_m > 1.0, "{top}: {past:?}");
+    }
+}
+
+#[test]
+fn a_glass_wall_seen_only_along_its_top_edge_is_supported() {
+    let mut points = points_on(FAR);
+    points.retain(|at| at[2] >= 49.5);
+    assert!(support(points.clone(), FAR, &[]).unwrap().away_m < 0.3);
+    // a wall that goes on up past the edge the points draw is not
+    assert!(support(points, topped(FAR, 58.0), &[]).unwrap().away_m > 1.0);
+}
+
+const BESIDE: [f64; 4] = [10.5, -20.0, 30.0, 20.0];
+/// Its wall at x 11.3 stands against the neighbour's.
+const BLIND: Solid = [-10.0, -10.0, 0.0, 11.3, 10.0, 50.0];
+
+/// The box with its roof at 50 m out to `roof_to`, less the `gap`, and the neighbour's wall at
+/// x 12.2, seen from a metre over the roof: the blind wall between them is hidden from above.
+fn beside_a_taller_wall(roof_to: f64, gap: (f64, f64), wall_to: f64) -> Vec<[f64; 3]> {
+    let ys = every(-10.0, 10.0, 0.25);
+    let mut xs = every(-9.9, roof_to, 0.2);
+    xs.retain(|x| *x < gap.0 || *x > gap.1);
+    let zs = every(51.0, wall_to - 0.5, 0.5);
+    [
+        points_on(BOX),
+        flat(&xs, &ys, 50.0),
+        upright(12.2, &ys, &zs),
+    ]
+    .concat()
+}
+
+const NO_GAP: (f64, f64) = (0.0, 0.0);
+
+fn blind_support(points: &[[f64; 3]], top: f64, neighbours: &[[f64; 4]]) -> f64 {
+    let past = support(points.to_vec(), topped(BLIND, top), neighbours);
+    past.unwrap().away_m
+}
+
+#[test]
+fn a_blind_wall_is_borne_out_by_the_roof_that_runs_to_the_neighbours_wall() {
+    let points = beside_a_taller_wall(11.3, NO_GAP, 100.0);
+    assert!(blind_support(&points, 50.0, &[]) > 1.0);
+    assert!(blind_support(&points, 50.0, &[BESIDE]) < 0.5);
+    let measured = scored(&surveyed(points), BOX, BLIND, &[BESIDE]);
+    assert!(measured.past_support_m.unwrap() < 0.5);
+    assert!(measured.past_silent_share.unwrap() > 0.7); // no point of the wall itself
+}
+
+#[test]
+fn the_neighbours_wall_bears_out_no_wall_made_up_beside_it() {
+    let whole = beside_a_taller_wall(11.3, NO_GAP, 100.0);
+    for (why, points, top) in [
+        (
+            "the roof ends at the footprint",
+            beside_a_taller_wall(10.0, NO_GAP, 100.0),
+            50.0,
+        ),
+        (
+            "the roof has a gap",
+            beside_a_taller_wall(11.3, (10.1, 11.0), 100.0),
+            50.0,
+        ),
+        (
+            "the neighbour ends just above",
+            beside_a_taller_wall(11.3, NO_GAP, 53.0),
+            50.0,
+        ),
+        ("the wall ends under the roof", whole.clone(), 35.0),
+        ("the wall goes on over the roof", whole, 65.0),
+    ] {
+        let with = blind_support(&points, top, &[BESIDE]);
+        assert_eq!(with, blind_support(&points, top, &[]), "{why}");
+        // over the roof the neighbour's own wall is less than a metre off
+        assert!(top > 50.0 || with > 1.0, "{why}: {with}");
+    }
+}
+
+/// The support of a wall `out` m past the footprint, without the neighbours' grounds and with them.
+/// The box's roof at 50 m runs on, level, on the neighbour's ground from x 10, and a taller wall
+/// stands 0.8 m behind the wall drawn.
+fn supports(out: f64, neighbours: &[[f64; 4]]) -> [f64; 2] {
+    let ys = every(-20.0, 20.0, 0.25);
+    let points = [
+        points_on(BOX),
+        flat(&every(10.0, 10.4 + out, 0.2), &ys, 50.0),
+        upright(10.8 + out, &ys, &every(51.0, 99.5, 0.5)),
+    ]
+    .concat();
+    let model = [-10.0, -10.0, 0.0, 10.0 + out, 10.0, 50.0];
+    [&[], neighbours].map(|near| support(points.clone(), model, near).unwrap().away_m)
+}
+
+#[test]
+fn a_wall_across_a_neighbours_own_roof_is_not_borne_out() {
+    for out in [2.0, 3.0, 4.0, 5.0] {
+        // its terrace with its tower behind, and one as tall with a taller behind
+        let two = [
+            [10.0, -20.0, 10.5 + out, 20.0],
+            [10.5 + out, -20.0, 40.0, 20.0],
+        ];
+        for grounds in [&[[10.0, -20.0, 40.0, 20.0]][..], &two] {
+            let [before, now] = supports(out, grounds);
+            assert!(now == before && now > 1.0, "{out}: {before} and {now}");
+        }
+    }
+}
+
+#[test]
+fn a_wall_across_a_roof_no_one_is_mapped_under_is_not_borne_out() {
+    // the terrace is missing from the map, and the tower behind it is not
+    for out in [1.6, 2.0, 3.0, 4.0, 5.0] {
+        let [before, now] = supports(out, &[[10.5 + out, -20.0, 40.0, 20.0]]);
+        assert!(now == before && now > 1.0, "{out}: {before} and {now}");
+    }
+}
+
+#[test]
+fn the_roof_may_run_a_metre_and_a_half_past_the_footprint() {
+    let ground = [[10.0, -20.0, 40.0, 20.0]];
+    let [before, now] = supports(1.4, &ground);
+    assert!(before > 1.0 && now < 1.0, "{before} and {now}");
+    let [before, now] = supports(1.6, &ground);
+    assert!(now == before && now > 1.0, "{before} and {now}");
+    // whoever the ground is mapped to
+    let [before, now] = supports(1.4, &[[11.9, -20.0, 40.0, 20.0]]);
+    assert!(before > 1.0 && now < 1.0, "{before} and {now}");
+}
+
+#[test]
+fn every_shape_is_written_with_its_errors() {
+    let measured = scored(&surveyed(points_on(BOX)), grown(BOX, 0.5), BOX, &[]);
+    assert_eq!(measured.points, points_on(BOX).len());
+    let written = serde_json::to_value(&measured).unwrap();
+    assert!(written["pastSupportM"].is_null() && written["pastSilentShare"].is_null());
+    let versions = &written["versions"];
+    assert!(close(
+        versions["today"]["wallM"].as_f64().unwrap(),
+        0.5,
+        0.05
+    ));
+    let model = serde_json::json!({ "wallM": 0.0, "roofM": 0.0, "triangles": 12 });
+    assert_eq!(versions["model"], model);
+}
+
+#[test]
+fn an_error_of_no_points_is_written_as_nothing() {
+    let points = surveyed(roof_only());
+    let cloud = Cloud::of(points.clone(), &site(&[]), &[]);
+    let (_, measured) = score_report(&cloud, &points, &site(&[]), &triangles(BOX), None);
+    let written = serde_json::to_value(&measured).unwrap();
+    assert!(written["versions"]["today"]["wallM"].is_null());
+    assert_eq!(written["versions"]["today"]["roofM"], 0.0);
+    // no model, no line for one
+    assert!(written["versions"].get("model").is_none());
+}
+
+#[test]
+fn past_support_is_that_of_the_file_and_not_of_today() {
+    let measured = scored(&surveyed(points_on(BOX)), grown(BOX, 9.0), FAR, &[]);
+    assert!(measured.past_support_m.unwrap() > 1.0);
+    assert!(measured.past_silent_share.unwrap() > 0.9);
+}
+
+/// Each number within `OF_THE_PYTHON` of the Python's, and within 0.002 of what this code gave.
+fn held(measured: &[f64], python: &[f64], own: &[f64], within: f64) {
+    println!("{measured:?}");
+    for ((found, theirs), ours) in measured.iter().zip(python).zip(own) {
+        assert!(
+            close(*found, *theirs, OF_THE_PYTHON),
+            "{found} here, {theirs} there"
+        );
+        assert!(
+            close(*found, *ours, within),
+            "{found}, not {ours}: {RAISE_THE_RULES}"
+        );
+    }
+}
+
+#[test]
+fn the_measure_is_the_one_score_rules_names() {
+    // a shed past the footprint seen from 8 m up, a crown, strays and a neighbour; a rough model
+    let shed = [10.0, -4.0, 0.0, 14.0, 4.0, 12.0];
+    let mut seen = points_on(shed);
+    seen.retain(|at| at[2] > 8.0);
+    let crown = points_on([-6.0, -6.0, 50.0, 6.0, 6.0, 58.0]);
+    let points = shaken(&[points_on(BOX), seen, crown].concat(), 0.05);
+    let near = site(&[[-30.0, -30.0, -10.0, -9.0]]);
+    let outline = plan_outline(&triangles(shed));
+    let cloud = Cloud::of(surveyed(with_strays(&points, 9)), &near, &[outline]);
+    let kept: Vec<[f64; 3]> = (0..cloud.points.xyz.len())
+        .filter(|i| cloud.counted(*i))
+        .map(|i| cloud.points.xyz[i])
+        .collect();
+    assert_eq!(kept.len(), KEPT, "{RAISE_THE_RULES}");
+    let model = [
+        triangles(grown(BOX, 0.4)),
+        triangles([10.0, -4.0, 0.0, 13.5, 4.0, 11.0]),
+    ]
+    .concat();
+    let errors = errors_of_all(kept.clone(), &model);
+    let past = past_support(&surveyed(kept), &site(&[]), &model).unwrap();
+    let measured = [
+        errors.wall.unwrap(),
+        errors.roof.unwrap(),
+        past.away_m,
+        past.silent,
+    ];
+    held(&measured, &PYTHONS, &PINNED, 0.002);
+}
+
+/// What the Python gives for this very scene, whose noise is not the one of its own test.
+const KEPT: usize = 56414;
+const PYTHONS: [f64; 4] = [0.6511, 2.0121, 0.3323, 0.4484];
+const PYTHONS_STRIPS: [f64; 2] = [0.0177, 0.0297];
+
+/// This code's own numbers, at SCORE_RULES 4.
+const PINNED: [f64; 4] = [0.6511, 2.0121, 0.3323, 0.4484];
+const PINNED_STRIPS: [f64; 2] = [0.0177, 0.0297];
+
+/// A wall 8 m long and 10 m high past the footprint, the upward part of its normal `up`.
+fn leaning(x: f64, up: f64) -> Vec<Triangle> {
+    let run = 10.0 * up / (1.0 - up * up).sqrt();
+    let [a, b] = [-4.0, 4.0].map(|y| [x + run, y, 8.0]);
+    let [c, d] = [4.0, -4.0].map(|y| [x, y, 18.0]);
+    vec![[a, b, c], [a, c, d]]
+}
+
+#[test]
+fn a_surface_up_to_45_degrees_off_upright_is_a_wall_as_score_rules_names() {
+    let (wall, roof) = (leaning(12.0, 0.68), leaning(30.0, 0.72));
+    let mut chance = uniform();
+    let mut points = Vec::new();
+    for [a, b, c] in &wall {
+        for _ in 0..4000 {
+            let (mut s, mut t) = (chance(), chance());
+            if s + t > 1.0 {
+                (s, t) = (1.0 - s, 1.0 - t);
+            }
+            points.push([0, 1, 2].map(|k| a[k] + s * (b[k] - a[k]) + t * (c[k] - a[k])));
+        }
+    }
+    // the points stand by the wall alone: were the roof one too, most of it would be silent
+    let past = past_support(&surveyed(points), &site(&[]), &[wall, roof].concat());
+    assert_eq!(
+        past.expect(RAISE_THE_RULES).silent,
+        0.0,
+        "{RAISE_THE_RULES}"
+    );
+}
+
+#[test]
+fn a_point_is_held_to_the_triangles_score_rules_names() {
+    // A shape cut into upright strips of 5 cm. The strip a point stands on often has its samples
+    // further off than its neighbours' are, so the error rests on how many triangles are tried.
+    let solid = [-2.0, -2.0, 0.0, 2.0, 2.0, 12.0];
+    let edge = |i: i32| -2.0 + 4.0 * f64::from(i) / 80.0;
+    let mut strips: Vec<Triangle> = (0..80)
+        .flat_map(|i| triangles([edge(i), -2.0, 0.0, edge(i + 1), 2.0, 12.0]))
+        .collect();
+    // the strips' own walls against each other are inside the shape
+    strips.retain(|[a, b, c]| !(a[0] == b[0] && b[0] == c[0] && a[0].abs() < 2.0));
+    let errors = errors_of_all(points_on(solid), &strips);
+    let measured = [errors.wall.unwrap(), errors.roof.unwrap()];
+    held(&measured, &PYTHONS_STRIPS, &PINNED_STRIPS, 0.0005);
+}
+
+#[test]
+fn an_error_no_point_measures_is_shown_as_unknown() {
+    let points = surveyed(roof_only());
+    let cloud = Cloud::of(points.clone(), &site(&[]), &[]);
+    let today = triangles(grown(BOX, 3.0));
+    let (text, _) = score_report(&cloud, &points, &site(&[]), &today, None);
+    let row = text.lines().find(|line| line.starts_with("  today"));
+    // the walls are 3 m out with nothing to say so; the roof is measured, and right
+    let words: Vec<&str> = row.unwrap().split_whitespace().collect();
+    assert_eq!(words[1..4], ["no", "points", "0.00"]);
+    assert!(!text.contains("NaN"), "{text}");
+}
+
+#[test]
+fn the_model_is_looked_into_when_there_is_one() {
+    let points = surveyed(points_on(BOX));
+    let (site, model) = (site(&[]), triangles(BOX));
+    let cloud = Cloud::of(points.clone(), &site, &[]);
+    let (text, _) = score_report(&cloud, &points, &site, &model, Some(&model));
+    assert!(text.contains("Where the model differs") && !text.contains("towers new"));
+    let (text, _) = score_report(&cloud, &points, &site, &model, None);
+    assert!(!text.contains("Where") && text.contains("towers new"));
+}
+
+#[test]
+fn a_wall_out_of_place_shows_on_its_side() {
+    // the points' +x wall is 0.4 m outside the model's, their +y wall 0.2 m inside
+    let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
+    let model = triangles([-10.0, -10.0, 0.0, 9.6, 10.2, 50.0]);
+    let offsets = WallsAndRoofs::of(&cloud).side_offsets(&model);
+    for (found, side) in offsets.sides.iter().zip([0.4, 0.0, -0.2, 0.0]) {
+        assert!(close(found.unwrap(), side, 0.01), "{offsets:?}");
+    }
+    assert_eq!(offsets.bands.len(), 6);
+    assert_eq!((offsets.bands[0].from, offsets.bands[5].to), (4.5, 50.0));
+    let roof = Cloud::of(surveyed(roof_only()), &site(&[]), &[]);
+    let offsets = WallsAndRoofs::of(&roof).side_offsets(&model);
+    assert_eq!(offsets.sides, [None; 4]);
+}
+
+/// A block of the box's plan from `[x0, y0, x1, y1]`, at height z.
+fn block([x0, y0, x1, y1]: [f64; 4], top: f64) -> Vec<Triangle> {
+    triangles([x0, y0, 0.0, x1, y1, top])
+}
+
+#[test]
+fn what_a_model_misses_and_adds_is_told_by_its_volume() {
+    let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
+    // the left third 10 m too low, 5 m at the right end 4 m too high
+    let model = [
+        block([-10.0, -10.0, -4.0, 10.0], 40.0),
+        block([-4.0, -10.0, 5.0, 10.0], 50.0),
+        block([5.0, -10.0, 10.0, 10.0], 54.0),
+    ]
+    .concat();
+    let found = differences(&cloud, &model, 1.0, 4.0);
+    // the rim a metre about the footprint has the points' height and no model
+    let inner = |d: &&sfh_measure::Difference| (d.model_top - 40.0).abs() < 1e-6;
+    let low = found.iter().find(inner).unwrap();
+    assert!(low.missing);
+    assert!(close(low.survey_top, 50.0, 1e-4));
+    let high = found.iter().find(|d| !d.missing).unwrap();
+    assert!(close(high.area_m2, 100.0, 6.0), "{}", high.area_m2);
+    assert!(close(high.volume_m3, 400.0, 24.0), "{}", high.volume_m3);
+    assert!(close(high.model_top, 54.0, 1e-6));
+    let [x0, y0, x1, y1] = high.bounds;
+    assert!(close(x0, 5.0, 0.5) && close(x1, 10.0, 0.5));
+    assert!(close(y0, -10.0, 1.0) && close(y1, 10.0, 1.0));
+    assert_eq!(high.cells.len() as f64 * 0.0625, high.area_m2);
+    assert!(
+        found
+            .windows(2)
+            .all(|two| two[0].volume_m3 >= two[1].volume_m3)
+    );
+    // a limit over what is wrong finds nothing there
+    let over = differences(&cloud, &model, 5.0, 4.0);
+    assert!(over.iter().all(|d| d.missing));
+    let least = differences(&cloud, &model, 1.0, 110.0);
+    assert!(least.iter().all(|d| d.missing));
+}
+
+#[test]
+fn a_try_is_told_in_a_few_lines() {
+    let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
+    let (text, found) = try_report(&cloud, &triangles(grown(BOX, 0.5)));
+    let lines: Vec<&str> = text.lines().collect();
+    assert!(lines[0].starts_with("wall 0.50 m (median 0.50), roof 0.0"));
+    let count = points_on(BOX).len();
+    let count = format!("on {},{:03} points", count / 1000, count % 1000);
+    assert!(lines[0].ends_with(&count), "{text}");
+    assert_eq!(
+        lines[1],
+        "walls by side, m (+ the points stand outside): +x -0.50, -x -0.50, +y -0.50, -y -0.50"
+    );
+    assert_eq!(found.len(), lines.len() - 2);
+
+    let roof = Cloud::of(surveyed(roof_only()), &site(&[]), &[]);
+    let (text, _) = try_report(&roof, &triangles(BOX));
+    assert!(text.starts_with("wall no points, roof 0.00 m"), "{text}");
+    assert!(text.contains("+x none, -x none, +y none, -y none"));
+}
+
+#[test]
+fn a_try_names_four_of_each_kind_and_counts_the_rest() {
+    let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
+    // 21 m of plan, so that the metre about the footprint is no difference of its own
+    let wide = [-11.5, -11.5, 11.5, 11.5];
+    let mut model = block(wide, 50.0);
+    for k in 0..6 {
+        let x = -9.0 + 3.0 * f64::from(k);
+        model.extend(block(
+            [x, -8.0, x + 2.7 - 0.05 * f64::from(k), -4.0],
+            55.0 + f64::from(k),
+        ));
+    }
+    let (text, found) = try_report(&cloud, &model);
+    assert_eq!(found.len(), 6, "{text}");
+    assert!(found.iter().all(|d| !d.missing));
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 2 + 4 + 1, "{text}");
+    assert!(lines[2].starts_with("EXTRA "), "{text}");
+    assert!(lines[2].contains(" m2, ") && lines[2].contains(" m3: survey top 50.0, model top "));
+    assert_eq!(lines[6], "2 more EXTRA");
+}

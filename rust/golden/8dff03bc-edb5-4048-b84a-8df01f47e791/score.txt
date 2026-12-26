@@ -1,0 +1,21 @@
+791 wall and 3451 roof points; mean plan area 372 m2
+            wall mean/median  <1 m    roof mean/median  <1 m   surface >1.5 m from points   area err   outside   triangles
+  today      0.32 / 0.12 m    93%    0.19 / 0.08 m    95%              0%                 3.2%       0 m2       264
+  model      0.23 / 0.11 m    95%    0.12 / 0.07 m    98%              0%                 4.1%       0 m2       238
+
+Where the model differs from the points
+Plan area by height, m2 (LiDAR, model, difference; error = cells that disagree, % of mean plan area)
+  z     3 to   6:     743    718    -25   err  8.2%
+  z     6 to   9:       0      0     +0   err  0.0%
+
+Walls: median offset of the points from the model by side, m (+ = points outside, model too small there; - = model too big; . = few points)
+  z range            +x      -x      +y      -y
+     7 to    7        .       .       .       .
+     6 to    7        .       .       .       .
+     6 to    6        .       .       .       .
+     5 to    6        .       .       .       .
+     5 to    5        .       .       .       .
+     4 to    5    -0.15   +0.11   +0.03       .
+
+Biggest patches where the tops disagree by over 1 m (100 m3 = 2.99% of the area error)
+  none

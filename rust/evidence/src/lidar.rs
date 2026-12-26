@@ -96,7 +96,7 @@ fn node_points(
             continue;
         }
         let above = z - site.ground_m;
-        points.xyz.push([at[0] as f32, at[1] as f32, above as f32]);
+        points.xyz.push([at[0], at[1], above]);
         points.noise.push(NOISE.contains(&class));
     }
     Ok(points)
@@ -217,7 +217,7 @@ mod tests {
         assert_eq!(points.xyz.len(), expected.points.len());
         for (ours, theirs) in points.xyz.iter().zip(&expected.points) {
             let apart = (0..3)
-                .map(|i| (f64::from(ours[i]) - theirs[i]).powi(2))
+                .map(|i| (ours[i] - theirs[i]).powi(2))
                 .sum::<f64>()
                 .sqrt();
             assert!(apart < 0.001, "{ours:?} and {theirs:?}");

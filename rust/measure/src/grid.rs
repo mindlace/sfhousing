@@ -246,9 +246,13 @@ impl Grid {
 
     /// The highest point in each cell, row by row; a cell with none takes the height of the nearest
     /// one within `HOLE_M`, and is `EMPTY` where there is none.
-    pub fn heights(&self, points: &[[f32; 3]]) -> Vec<f64> {
+    pub fn heights(&self, points: &[[f64; 3]]) -> Vec<f64> {
+        self.heights_of(points.iter().copied())
+    }
+
+    pub(crate) fn heights_of(&self, points: impl Iterator<Item = [f64; 3]>) -> Vec<f64> {
         let mut top = vec![f64::NEG_INFINITY; self.rows * self.columns];
-        for [x, y, z] in points.iter().map(|at| at.map(f64::from)) {
+        for [x, y, z] in points {
             let cell = &mut top[self.index([x, y])];
             *cell = cell.max(z);
         }
@@ -325,7 +329,9 @@ impl Grid {
     }
 }
 
-/// The steps up and along to the cells at most so far away, the nearest first.
+/// The steps up and along to the cells at most so far away, the nearest first. Of two as near the
+/// one further left comes first, then the lower: scipy's `distance_transform_edt` chooses so, and
+/// another choice makes buildings larger on the whole.
 fn near_first(within_m: f64) -> Vec<(isize, isize)> {
     let most = (within_m / CELL_M) as isize;
     let away = |(up, along): &(isize, isize)| up * up + along * along;
@@ -333,7 +339,7 @@ fn near_first(within_m: f64) -> Vec<(isize, isize)> {
         .flat_map(|up| (-most..=most).map(move |along| (up, along)))
         .filter(|step| away(step) as f64 * CELL_M * CELL_M <= within_m * within_m)
         .collect();
-    steps.sort_by_key(away);
+    steps.sort_by_key(|(up, along)| (away(&(*up, *along)), *along, *up));
     steps
 }
 
@@ -497,6 +503,26 @@ mod tests {
         assert_eq!((at(0.1, 1.1), at(0.1, 1.3)), (5.0, EMPTY));
         assert_eq!(at(-0.9, -0.1), EMPTY);
         assert!(grid.heights(&[]).iter().all(|z| *z == EMPTY));
+    }
+
+    #[test]
+    fn of_two_as_near_a_hole_takes_the_one_scipy_takes() {
+        // a full cell a step to each side of an empty one, and which of them is taken
+        let taken = |steps: &[(f64, f64, f64)]| {
+            let grid = Grid::over([0.0, 0.0, 1.0, 1.0]);
+            let points = steps
+                .iter()
+                .map(|(x, y, z)| [0.1 + 0.25 * x, 0.1 + 0.25 * y, *z]);
+            grid.heights(&points.collect::<Vec<_>>())[grid.index([0.1, 0.1])]
+        };
+        let (left, right) = ((-1.0, 0.0, 1.0), (1.0, 0.0, 2.0));
+        let (below, above) = ((0.0, -1.0, 3.0), (0.0, 1.0, 4.0));
+        assert_eq!(taken(&[above, below, right, left]), 1.0);
+        assert_eq!(taken(&[above, below, right]), 3.0);
+        assert_eq!(taken(&[above, right]), 4.0);
+        assert_eq!(taken(&[(-1.0, 1.0, 5.0), (1.0, -1.0, 6.0)]), 5.0);
+        // the nearer first, wherever it is
+        assert_eq!(taken(&[(-1.0, -1.0, 5.0), right]), 2.0);
     }
 
     #[test]

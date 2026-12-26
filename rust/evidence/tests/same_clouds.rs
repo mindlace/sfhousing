@@ -2,15 +2,14 @@
 
 mod golden;
 
-use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
-use golden::{committed, lines, request, survey};
+use golden::{committed, lines, mesh, request, survey};
 use serde::Deserialize;
 use sfh_evidence::{Ept, cache_root, survey_points};
-use sfh_measure::{Cloud, Triangle, plan_outline};
+use sfh_measure::{Cloud, plan_outline};
 
 /// The share of the scored points two counts may differ by.
 const MOST_DIFFERENCE: f64 = 0.001;
@@ -21,18 +20,6 @@ struct Building {
     bid: String,
     /// How many points the Python scored the model on.
     scored: usize,
-}
-
-fn mesh(path: &Path) -> Vec<Triangle> {
-    let bytes = fs::read(path).unwrap();
-    let (numbers, rest) = bytes.as_chunks::<8>();
-    assert!(rest.is_empty());
-    let numbers: Vec<f64> = numbers.iter().map(|b| f64::from_le_bytes(*b)).collect();
-    let (corners, rest) = numbers.as_chunks::<3>();
-    assert!(rest.is_empty());
-    let (triangles, rest) = corners.as_chunks::<3>();
-    assert!(rest.is_empty());
-    triangles.to_vec()
 }
 
 /// The share by which our count differs from the Python's.

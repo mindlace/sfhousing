@@ -1,7 +1,8 @@
 use geo::algorithm::buffer::{Buffer, BufferStyle, LineJoin};
 use geo::{
-    Area, BooleanOps, BoundingRect, Distance, Euclidean, Intersects, LineString, MultiPolygon,
-    Orient, Point, Polygon, Simplify, orient::Direction, unary_union,
+    Area, BooleanOps, BoundingRect, Closest, ClosestPoint, Contains, Coord, Covers, Distance,
+    Euclidean, Intersects, Line, LineString, MultiPolygon, Orient, Point, Polygon, Simplify,
+    Triangle, orient::Direction, unary_union,
 };
 
 /// The longest step of a buffer's round corner, over its radius: a corner 12 m out is at most 4 mm
@@ -69,6 +70,30 @@ impl Ground {
             .iter()
             .map(|polygon| Euclidean.distance(&at, polygon))
             .fold(f64::INFINITY, f64::min)
+    }
+
+    /// The ground's nearest place, the place itself on it; none when there is no ground.
+    pub(crate) fn nearest(&self, at: [f64; 2]) -> Option<[f64; 2]> {
+        match self.0.closest_point(&Point::from(at)) {
+            Closest::Intersection(place) | Closest::SinglePoint(place) => Some(place.into()),
+            Closest::Indeterminate => None,
+        }
+    }
+
+    /// Whether all of the triangle is on the ground. It may be flat: a line or a place.
+    pub(crate) fn covers(&self, corners: [[f64; 2]; 3]) -> bool {
+        if !corners.iter().all(|corner| self.contains(*corner)) {
+            return false;
+        }
+        let [a, b, c] = corners.map(Coord::from);
+        let edges = [Line::new(a, b), Line::new(b, c), Line::new(c, a)];
+        if !edges.iter().all(|edge| self.0.covers(edge)) {
+            return false;
+        }
+        // a hole within the triangle touches none of its edges
+        let triangle = Triangle::new(a, b, c);
+        let mut holes = self.0.iter().flat_map(|polygon| polygon.interiors());
+        !holes.any(|hole| triangle.contains(&hole.0[0]))
     }
 
     /// The ground and all within `metres` of it, its corners round.
@@ -206,6 +231,21 @@ mod tests {
         let ground = Ground::under(&[[a, b, c], [a, d, c], [a, c, b]]);
         assert!((ground.area() - 100.0).abs() < 1e-6);
         assert!(Ground::under(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_triangle_is_covered_when_none_of_it_is_off_the_ground() {
+        let ground = Ground::from_rings(&[square(0.0, 0.0, 10.0), square(4.0, 4.0, 1.0)]);
+        assert!(ground.covers([[1.0, 1.0], [3.0, 1.0], [1.0, 3.0]]));
+        assert!(!ground.covers([[1.0, 1.0], [11.0, 1.0], [1.0, 3.0]]));
+        // round the hole, and across it as a line
+        assert!(!ground.covers([[1.0, 1.0], [9.0, 1.0], [5.0, 9.0]]));
+        assert!(!ground.covers([[1.0, 4.5], [9.0, 4.5], [5.0, 4.5]]));
+        assert!(ground.covers([[1.0, 1.0], [9.0, 1.0], [5.0, 1.0]]));
+        assert!(ground.covers([[1.0, 1.0]; 3]));
+        assert_eq!(ground.nearest([12.0, 5.0]), Some([10.0, 5.0]));
+        assert_eq!(ground.nearest([2.0, 5.0]), Some([2.0, 5.0]));
+        assert_eq!(Ground::from_rings(&[]).nearest([2.0, 5.0]), None);
     }
 
     #[test]

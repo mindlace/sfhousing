@@ -1,5 +1,6 @@
 //! The measuring library: everything here works on numbers it is given, in a building's own frame.
 
+mod chance;
 mod cloud;
 mod differences;
 mod draw;
@@ -8,20 +9,37 @@ mod frame;
 mod grid;
 mod ground;
 mod mesh;
+mod nearest;
 mod points;
 mod profile;
 mod report;
 mod site;
 mod support;
 mod survey;
+mod triangles;
 
 pub use cloud::{
     CLOSE_M, Cloud, OPEN_M, OUTLINE_REACH_M, STRAY_HEIGHT_SCALE, STRAY_LEAST_POINTS,
     STRAY_RADIUS_M, WALL_BELOW_TOP_M, WALL_WINDOW, not_stray,
+};
+pub use differences::{Difference, differences};
+pub use errors::{
+    BANDS, BandOffsets, ERROR_CAP_M, Errors, LEAST_Z_M, MOST_NEAR_POINTS, MOST_POINTS,
+    MOST_SAMPLES, MOST_SURFACE_SAMPLES, NEAREST_SAMPLES, ROOF_BELOW_TOP_M, SAMPLES_PER_M2, SIDES,
+    STEP_M, SURFACE_FAR_M, SURFACE_LEAST_Z_M, SideOffsets, THIN_M, WALL_IN_CELLS, WALL_OUT_CELLS,
+    WallsAndRoofs,
 };
 pub use frame::Frame;
 pub use grid::{CELL_M, EMPTY, GRID_MARGIN_M, Grid, HOLE_M, Mask};
 pub use ground::Ground;
 pub use mesh::{SECTION_NUDGE_M, Triangle, height_map, plan_outline, section, section_mask};
 pub use points::Points;
+pub use report::{
+    LEAST_PATCH_M2, MOST_PATCHES, Measured, Version, Versions, score_report, try_report,
+};
 pub use site::{LotInMap, Neighbour, NeighbourInMap, Site, SiteInMap};
+pub use support::{
+    BRINK_DROP_M, PAST_BAND_M, PAST_CELL_M, PAST_LEAST_M, PAST_LEAST_SAMPLES, RISE_STEP_M,
+    ROOF_CLEAR_M, ROOF_GAP_M, ROOF_LEVEL_M, ROOF_PAST_M, SILENT_M, STEP_WINDOW, Support, WALL_LEAN,
+    past_support,
+};

@@ -224,7 +224,7 @@ async function buildings(): Promise<void> {
   if (small.length < SMALL) throw new Error(`only ${small.length} small buildings`);
   for (const { bid, scores } of small) {
     mkdirSync(join(COMMITTED, bid), { recursive: true });
-    for (const name of ['request.json', 'today.bin', 'model.bin'])
+    for (const name of ['request.json', 'today.bin', 'model.bin', 'score.txt'])
       copyFileSync(join(GOLDEN, bid, name), join(COMMITTED, bid, name));
     const bytes = statSync(join(COMMITTED, bid, 'model.bin')).size;
     console.log(`small: ${bid}, ${bytes / 72} triangles (scored ${scores!.model.triangles})`);

@@ -112,7 +112,7 @@ fn read(ept: &Ept, folder: &Path) -> (Read, Ground) {
     let (site, frame) = request(folder);
     let points = survey_points(ept, &site, &frame).unwrap();
     let ours = Read {
-        xyz: points.xyz.iter().map(|at| at.map(f64::from)).collect(),
+        xyz: points.xyz,
         noise: points.noise,
     };
     (ours, site.in_frame(&frame).footprint)

@@ -72,7 +72,7 @@
       <li><strong>The boundary is tested on each solid's own corners</strong>, before joining. That is how the spec's 1,803 files were counted, and it names the part at fault. Rounding then moves a corner by 0.1 m at most.</li>
       <li><strong>The key is <code>outside: [{ part, why }]</code></strong>, <code>part</code> being a solid's name. A name used twice covers both solids.</li>
       <li><strong><code>try</code> measures the finished pieces; <code>score</code> goes on measuring the joined mesh</strong>, so that new scores compare with the committed ones until part B.</li>
-      <li><strong>Points are kept as three <code>f32</code> and two flags</strong> in the frame (15 micrometres at 200 m), about 14 bytes each: 1 GB holds about 140 buildings of the mean size.</li>
+      <li><strong>Points are kept as three <code>f64</code> and a flag</strong> in the frame, 25 bytes each: 1 GB holds about 75 buildings of the mean size. The survey's heights are whole centimetres, so many lie at just a limit the measures compare with (a plan's height, a drop of 1 m), and the last digits of the <code>f64</code> settle them. As <code>f32</code> they fell the other way, and two buildings' errors came out over 0.02 m from the Python's.</li>
       <li><strong>Messages are frames</strong>: JSON length and data length (two little-endian <code>u32</code>), the JSON, then raw data. Client, server and workers use the same form. JSON is easy to read in a log, and meshes go as raw <code>f64</code>.</li>
       <li><strong>Lines are first come first served within a server.</strong> Between servers the slot goes to whichever asks first; more than one server is the rare case.</li>
       <li><strong>Each job runs on one thread.</strong> Reading LAZ nodes uses a rayon pool of 6. Six jobs then cannot take the whole machine.</li>
@@ -198,7 +198,7 @@ pub struct Site { pub bid: String, pub footprint: Ground, pub neighbours: Vec&lt
 impl SiteInMap { pub fn in_frame(&amp;self, frame: &amp;Frame) -&gt; Site; }
 
 /// A building's points in its frame.
-pub struct Points { pub xyz: Vec&lt;[f32; 3]&gt;, pub noise: Vec&lt;bool&gt; }
+pub struct Points { pub xyz: Vec&lt;[f64; 3]&gt;, pub noise: Vec&lt;bool&gt; }
 impl Points { pub fn bytes(&amp;self) -&gt; usize; pub fn without_noise(&amp;self) -&gt; Points; }</code></pre>
       </li>
       <li>Produces, in <code>sfh_evidence</code>:
@@ -449,12 +449,12 @@ impl Mask { pub fn opened(&amp;self, radius_m: f64) -&gt; Mask; pub fn closed(&a
   pub fn grown(&amp;self, cells: usize) -&gt; Mask; pub fn shrunk(&amp;self, cells: usize) -&gt; Mask; pub fn patches(&amp;self) -&gt; Vec&lt;Vec&lt;(usize, usize)&gt;&gt;; }
 pub struct Grid { pub x0: f64, pub y0: f64, pub rows: usize, pub columns: usize }   // CELL_M = 0.25, row 0 the least y
 impl Grid { pub fn over(bounds: [f64; 4]) -&gt; Grid; pub fn cell(&amp;self, at: [f64; 2]) -&gt; (usize, usize);
-  pub fn inside(&amp;self, ground: &amp;Ground) -&gt; Mask; pub fn heights(&amp;self, points: &amp;[[f32; 3]]) -&gt; Vec&lt;f64&gt;; pub fn outline(&amp;self, mask: &amp;Mask, tolerance_m: f64) -&gt; Ground; }
+  pub fn inside(&amp;self, ground: &amp;Ground) -&gt; Mask; pub fn heights(&amp;self, points: &amp;[[f64; 3]]) -&gt; Vec&lt;f64&gt;; pub fn outline(&amp;self, mask: &amp;Mask, tolerance_m: f64) -&gt; Ground; }
 pub struct Cloud { pub points: Arc&lt;Points&gt;, pub grid: Grid, pub reach: Ground, pub mask: Mask, pub heights: Vec&lt;f64&gt;,
   pub inside: Vec&lt;bool&gt;, pub kept: Vec&lt;bool&gt;, pub on_wall: Vec&lt;bool&gt;, pub top: f64 }
 impl Cloud { pub fn of(points: Arc&lt;Points&gt;, site: &amp;Site, outlines: &amp;[Ground]) -&gt; Cloud;   // the points without noise
   pub fn counted(&amp;self, i: usize) -&gt; bool; pub fn scored(&amp;self) -&gt; usize; pub fn plan(&amp;self, z: f64) -&gt; Mask; }
-pub fn not_stray(points: &amp;[[f32; 3]]) -&gt; Vec&lt;bool&gt;;
+pub fn not_stray(points: &amp;[[f64; 3]]) -&gt; Vec&lt;bool&gt;;
 pub fn section(triangles: &amp;[Triangle], z: f64) -&gt; Vec&lt;[[f64; 2]; 2]&gt;;
 pub fn section_mask(grid: &amp;Grid, triangles: &amp;[Triangle], z: f64) -&gt; Mask;
 pub fn height_map(grid: &amp;Grid, triangles: &amp;[Triangle]) -&gt; Vec&lt;f64&gt;;
