@@ -18,7 +18,7 @@
     "lint:workflows": "actionlint -color .github/workflows/*.yml",
     "format": "prettier --write .",
     "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "chreode run --label test:unit -- vitest --run --project server --project client --no-file-parallelism --maxWorkers=1",
+    "test:unit": "chreode run --label test:unit -- vitest --run --project server --project client",
     "test:pipeline": "chreode run --label test:pipeline -- vitest --run --project pipeline",
     "test:perf": "vitest --run --project perf --project client-perf --no-file-parallelism --maxWorkers=1 && SFH_E2E_PERF=1 playwright test",
     "pipeline": "tsx pipeline/cli.ts",

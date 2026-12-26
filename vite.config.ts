@@ -1,5 +1,6 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
+import { workers } from '@mindlace/chreode/gate';
 import VitestFlakeReporter from '@mindlace/chreode/reporters/vitest';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
@@ -55,6 +56,8 @@ export default defineConfig({
         extends: './vite.config.ts',
         test: {
           name: 'server',
+          maxWorkers: workers(8),
+          sequence: { groupOrder: 1 },
           environment: 'node',
           include: [
             'src/**/*.{test,spec}.ts',
@@ -85,6 +88,8 @@ export default defineConfig({
         plugins: [srcLibForSrc],
         test: {
           name: 'pipeline',
+          maxWorkers: workers(8),
+          sequence: { groupOrder: 2 },
           environment: 'node',
           include: ['pipeline/test/**/*.test.ts'],
           setupFiles: ['pipeline/test/setup-cache-root.ts'],

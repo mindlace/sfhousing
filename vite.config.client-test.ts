@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { workers } from '@mindlace/chreode/gate';
 import tailwindcss from '@tailwindcss/vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { playwright } from '@vitest/browser-playwright';
@@ -76,9 +77,11 @@ export function clientTestConfig({ perf }: { perf: boolean }) {
         locators: { exact: false }
       },
       include: perf ? [CLIENT_PERF_SPECS] : ['src/**/*.svelte.{test,spec}.ts'],
-      // Browser test files share one renderer main thread. Run them one at a time so the
-      // GL-heavy SimMap specs cannot stall the frame-budget test (C5) in another file.
-      fileParallelism: false,
+      // Browser test files share one renderer. Only the frame budgets need it to themselves, so
+      // client-perf runs one file at a time.
+      ...(perf ? { fileParallelism: false } : { maxWorkers: workers(4) }),
+      // Projects with different `maxWorkers` need a group each.
+      sequence: { groupOrder: perf ? 0 : 3 },
       exclude: perf ? [] : ['src/lib/server/**', CLIENT_PERF_SPECS]
     }
   });
