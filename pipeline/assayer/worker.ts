@@ -9,7 +9,7 @@ import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
-import { openCity } from '../steps/towers-building.js';
+import { openCity, smallFits } from '../steps/towers-building.js';
 import { answer, type Ask, type WorkerOptions } from './asks.js';
 import { Refused } from './buildings.js';
 
@@ -84,7 +84,8 @@ function endWith(parent: number): void {
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { options: { type: 'string' } } });
   if (!values.options) throw new Error('usage: worker.ts --options <json>');
-  const o = JSON.parse(values.options) as WorkerOptions;
+  const given = JSON.parse(values.options) as WorkerOptions;
+  const o: WorkerOptions = { ...given, roofFitsFile: await smallFits(given, given.cityDir) };
   endWith(o.startedBy ?? process.ppid);
   const out = claimOutput();
   const db = await openCity({ ...o, fixture: o.byName, err: console.error }, o.cityDir);

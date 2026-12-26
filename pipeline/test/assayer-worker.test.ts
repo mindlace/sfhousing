@@ -552,6 +552,9 @@ describe('the city', () => {
     expect(path).toMatch(/city-[0-9a-f]{16}\.duckdb\n$/);
     expect(existsSync(path.trim())).toBe(true);
     expect(run()).toBe(path);
-    expect(readdirSync(cityDir)).toHaveLength(1);
+    expect(readdirSync(cityDir).sort()).toEqual([
+      expect.stringMatching(/^city-[0-9a-f]{16}\.duckdb$/),
+      expect.stringMatching(/^fits-[0-9a-f]{16}\.parquet$/)
+    ]);
   });
 });

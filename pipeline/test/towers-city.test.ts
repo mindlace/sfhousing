@@ -16,10 +16,18 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { openDuck } from '../lib/duck';
 import { readLock } from '../lib/lock';
+import { roofFitsFileOf } from '../lib/roofs/artifact';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 import type { SolidsCommandOpts } from '../steps/solids';
-import { CITY_CODE_PATHS, cityKey, KEEP_CITY_DAYS, openCity } from '../steps/towers-building';
+import {
+  CITY_CODE_PATHS,
+  cityKey,
+  KEEP_CITY_DAYS,
+  openCity,
+  smallFits
+} from '../steps/towers-building';
 import { MINI } from './helpers';
 import { runtimeModules } from './helpers/import-walk';
 
@@ -210,7 +218,10 @@ describe('putting a file in place', () => {
     // and says for whom, and by which file: a lock can be left with an id that is another's now
     const lock = `${join(dir, await currentFile())}.lock`;
     const waits = said.filter((line) => line.startsWith(`waiting for process ${process.pid} on `));
-    expect(waits).toEqual([expect.stringContaining(lock)]);
+    expect(waits).toEqual([
+      expect.stringMatching(/if that process is not making the city, remove the file /)
+    ]);
+    expect(waits[0]).toContain(lock);
     for (const db of both) {
       const [{ n }] = await db.all<{ n: number }>('SELECT count(*)::INT AS n FROM render_pieces');
       expect(n).toBeGreaterThan(0);
@@ -243,6 +254,28 @@ describe('putting a file in place', () => {
   });
 });
 
+describe('the roof fits in small groups', () => {
+  it('are the locked ones, made once, and go when nobody has used them', async () => {
+    const dir = folder();
+    const file = (await smallFits(mini, dir))!;
+    const db = await openDuck();
+    try {
+      const rows = (path: string) => db.all(`SELECT * FROM read_parquet('${path}') ORDER BY bid`);
+      const locked = roofFitsFileOf(readLock(mini.lockPath), mini.rawDir, true)!;
+      expect(await rows(file)).toEqual(await rows(locked));
+    } finally {
+      db.close();
+    }
+    const made = statSync(file).ino;
+    expect(await smallFits(mini, dir)).toBe(file);
+    expect(statSync(file).ino).toBe(made);
+    putOld(dir, KEEP_CITY_DAYS + 1, 'fits-0123456789abcdef.parquet');
+    writeFileSync(join(dir, `${basename(file)}.tmp-${spawnSync('true').pid}-ab12`), 'a part');
+    (await openCity(mini, dir)).close();
+    expect(cityFiles(dir)).toEqual([await currentFile(), basename(file)].sort());
+  });
+});
+
 describe('part files', () => {
   it('leaves none when it fails', async () => {
     const dir = folder();
@@ -259,10 +292,14 @@ describe('part files', () => {
     const dead = spawnSync('true').pid;
     const alive = `${OLD}.${process.ppid}-ab12`;
     // an earlier process with this one's id left the third
-    for (const name of [`${current}.${dead}`, `${OLD}.${dead}-ab12.wal`, alive])
+    // a lock is written beside its name, then linked there
+    const lockPart = (pid: number) => `${OLD}.lock.tmp-${pid}-ab12`;
+    const parts = [`${current}.${dead}`, `${OLD}.${dead}-ab12.wal`, lockPart(dead)];
+    for (const name of [...parts, alive, lockPart(process.ppid)])
       writeFileSync(join(dir, name), 'not a database');
     writeFileSync(join(dir, `${current}.${process.pid}`), 'not a database');
     (await openCity(mini, dir)).close();
-    expect(cityFiles(dir)).toEqual([alive, current, `${current}.${process.pid}`].sort());
+    const living = [alive, current, `${current}.${process.pid}`, lockPart(process.ppid)];
+    expect(cityFiles(dir)).toEqual(living.sort());
   });
 });

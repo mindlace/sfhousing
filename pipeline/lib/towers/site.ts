@@ -23,6 +23,8 @@ export interface RawFiles {
   byName: boolean;
   /** The lock that names the survey (default the live one; the mini's with `byName`). */
   lidarLockPath?: string;
+  /** The locked roof fits in a file that is quicker to read one building of. */
+  roofFitsFile?: string;
 }
 
 const surveyLockPath = (o: Pick<RawFiles, 'byName' | 'lidarLockPath'>): string =>
@@ -137,7 +139,7 @@ export async function todayPieces(
 async function piecesOfOne(db: Duck, o: RawFiles, bid: string): Promise<ArtifactPiece[]> {
   const rows = await renderRows(db, bid, bid);
   const lots = await lotsOf(db, bid, bid);
-  const fitsParquet = roofFitsFileOf(readLock(o.lockPath), o.rawDir, o.byName);
+  const fitsParquet = o.roofFitsFile ?? roofFitsFileOf(readLock(o.lockPath), o.rawDir, o.byName);
   const fits = fitsParquet
     ? (await fitsOf(db, fitsParquet, bid, bid)).fits
     : new Map<string, FitRow>();

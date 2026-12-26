@@ -7,6 +7,8 @@ import {
   fewOf,
   oneFault,
   pastFootprint,
+  pastRings,
+  placeOf,
   roofedCourts,
   solidFindings,
   type Fault
@@ -111,7 +113,11 @@ export async function checkShape(
     faults.push(...past.faults);
     // a wall may be past the 8 m between two corners that are not
     const beyond = past.faults.length ? null : pastFallback(mesh, space);
-    if (beyond) fault(beyond.why);
+    if (beyond)
+      fault(
+        `a wall stands ${beyond.why}, furthest at ${placeOf(pastRings(mesh, space).at)}: ` +
+          'move the wall in there'
+      );
     notes.push(...past.notes);
     for (const { areaM2, furthestM: into, at: place } of roofedCourts(mesh, inFrame)) {
       const [x, y] = place.map((v) => v.toFixed(1));

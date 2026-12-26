@@ -4,7 +4,7 @@
 //
 //   tsx pipeline/assayer/city.ts --options <json>
 import { parseArgs } from 'node:util';
-import { cityFile, openCity } from '../steps/towers-building.js';
+import { cityFile, openCity, smallFits } from '../steps/towers-building.js';
 import type { WorkerOptions } from './asks.js';
 
 const { values } = parseArgs({ options: { options: { type: 'string' } } });
@@ -13,6 +13,7 @@ const options = JSON.parse(values.options) as WorkerOptions;
 const o = { ...options, fixture: options.byName, err: console.error };
 try {
   (await openCity(o, options.cityDir)).close();
+  await smallFits(o, options.cityDir);
   console.log(await cityFile(o, options.cityDir));
 } catch (error) {
   // the server tells its clients what is said here

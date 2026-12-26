@@ -14,12 +14,14 @@ import {
 import { basename, join, posix } from 'node:path';
 import { GRID_SIZE } from '../../src/lib/data/mesh-grid.js';
 import type { SolidMesh } from '../../src/lib/solids/piece.js';
+import { tempSibling } from '../lib/atomic.js';
 import { openDuck, type Duck } from '../lib/duck.js';
 import { withKeyLock } from '../lib/key-lock.js';
 import { boxesLockProblem } from '../lib/lidar/artifact.js';
-import { canonicalJson, readLock, verifyRaw } from '../lib/lock.js';
+import { canonicalJson, rawPath, readLock, verifyRaw } from '../lib/lock.js';
 import { SOLIDS_ID } from '../lib/solids/artifact.js';
 import { toFrame, type Point2, type ShapeFile } from '../lib/towers/shape.js';
+import { roofFitsFileOf } from '../lib/roofs/artifact.js';
 import { loadSolidsDb, roofFitsProblem, type SolidsCommandOpts } from './solids.js';
 
 /** A building drawn this tall is a tower: the rise the boxes slice into slabs (BOXES). */
@@ -113,9 +115,14 @@ export async function cityKey(o: SolidsCommandOpts): Promise<string> {
   return key.slice(0, 16);
 }
 
-const CITY_FILE = /^city-[0-9a-f]{16}\.duckdb$/;
-/** A file still being made, or its write-ahead log: the city file's name, then the process's id. */
-const PART_FILE = /^city-[0-9a-f]{16}\.duckdb\.(\d+)(-[0-9a-f]+)?(\.wal)?$/;
+/** What is kept in the folder: the city's tables and the roof fits (`smallFits`). */
+const KEPT_FILE = /^(city-[0-9a-f]{16}\.duckdb|fits-[0-9a-f]{16}\.parquet)$/;
+/**
+ * A file still being made, its write-ahead log or its lock's text before it is the lock: the city
+ * file's name, then the process's id.
+ */
+const PART_FILE =
+  /^(?:city-[0-9a-f]{16}\.duckdb\.(?:(\d+)(-[0-9a-f]+)?(\.wal)?|lock\.tmp-(\d+)-[0-9a-f]+)|fits-[0-9a-f]{16}\.parquet\.tmp-(\d+)-[0-9a-f]+)$/;
 
 function isRunning(pid: number): boolean {
   try {
@@ -130,16 +137,17 @@ function isRunning(pid: number): boolean {
 /** Takes away the parts that processes no longer running left in `dir`. */
 function clearDeadParts(dir: string): void {
   for (const name of readdirSync(dir)) {
-    const pid = PART_FILE.exec(name)?.[1];
+    const part = PART_FILE.exec(name);
+    const pid = part?.[1] ?? part?.[4] ?? part?.[5];
     if (pid && !isRunning(Number(pid))) rmSync(join(dir, name), { force: true });
   }
 }
 
-/** Takes away the city files besides `kept` that nobody has opened for `KEEP_CITY_DAYS`. */
+/** Takes away the kept files besides `kept` that nobody has opened for `KEEP_CITY_DAYS`. */
 function clearOldCities(dir: string, kept: string): void {
   const oldest = Date.now() - KEEP_CITY_DAYS * 24 * 60 * 60 * 1000;
   for (const name of readdirSync(dir)) {
-    if (!CITY_FILE.test(name) || name === kept) continue;
+    if (!KEPT_FILE.test(name) || name === kept) continue;
     const opened = statSync(join(dir, name), { throwIfNoEntry: false })?.mtimeMs;
     if (opened !== undefined && opened < oldest) rmSync(join(dir, name), { force: true });
   }
@@ -171,6 +179,44 @@ async function makeCity(o: SolidsCommandOpts, dir: string, file: string): Promis
   clearOldCities(dir, basename(file));
 }
 
+/** Rows a group: a reader has the whole group of its row in memory, and a roof's blobs are large. */
+const FITS_PER_GROUP = 2048;
+
+/**
+ * The locked roof fits written again in small groups, in `dir`, made when it is missing; undefined
+ * when the lock has none. Reading one building of the locked file takes 300 MB, of this one 12.
+ */
+export async function smallFits(
+  o: Pick<SolidsCommandOpts, 'lockPath' | 'rawDir' | 'byName'>,
+  dir: string
+): Promise<string | undefined> {
+  const lock = readLock(o.lockPath);
+  const locked = roofFitsFileOf(lock, o.rawDir, o.byName);
+  if (!locked) return undefined;
+  const { sha256 } = lock.sources
+    .flatMap((source) => source.files)
+    .find((f) => rawPath(o.rawDir, f, o.byName) === locked)!;
+  const file = join(dir, `fits-${sha256.slice(0, 16)}.parquet`);
+  if (existsSync(file)) {
+    const now = new Date();
+    utimesSync(file, now, now); // still in use, as in `openCity`
+    return file;
+  }
+  mkdirSync(dir, { recursive: true });
+  const part = tempSibling(file);
+  const db = await openDuck();
+  try {
+    await db.run(`
+      COPY (SELECT * FROM read_parquet(${q(locked)}) ORDER BY bid)
+      TO ${q(part)} (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE ${FITS_PER_GROUP})`);
+    renameSync(part, file);
+  } finally {
+    db.close();
+    rmSync(part, { force: true });
+  }
+  return file;
+}
+
 /** Where `openCity` keeps the tables for these sources and this code. */
 export const cityFile = async (o: SolidsCommandOpts, dir: string): Promise<string> =>
   join(dir, `city-${await cityKey(o)}.duckdb`);
@@ -197,7 +243,7 @@ export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck>
           onWait: ({ pid, host }) =>
             o.err?.(
               `waiting for process ${pid} on ${host}, which makes the same city; ` +
-                `if there is no such process, remove ${file}.lock`
+                `if that process is not making the city, remove the file ${file}.lock`
             )
         }
       );

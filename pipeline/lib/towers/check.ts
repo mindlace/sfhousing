@@ -125,9 +125,10 @@ export const pastFootprint = (mesh: LocalMesh, footprint: readonly Point2[][]): 
   pastRings(mesh, filled(footprint));
 
 /**
- * How far the mesh passes the rings, both in the file's frame, their holes left open. A wall across a notch is furthest out between its corners, so the
- * edges are followed too: halved until no part can hold a point further out than the furthest found,
- * as a point's distance changes by no more than the point moves.
+ * How far the mesh passes the rings, both in the file's frame, their holes left open. A wall across a
+ * notch is furthest out between its corners, so the edges are followed too: halved until no part can
+ * hold a point further out than the furthest found, as a point's distance changes by no more than the
+ * point moves.
  */
 export function pastRings(mesh: LocalMesh, rings: readonly Point2[][]): PastFootprint {
   const out: PastFootprint = { corners: 0, furthestM: 0, at: [0, 0, 0] };

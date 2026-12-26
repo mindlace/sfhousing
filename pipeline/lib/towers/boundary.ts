@@ -72,7 +72,9 @@ export function partsOutside(solids: readonly NamedMesh[], space: Ring[]): PartO
 
 /**
  * Why a shape stands too far past its space to be drawn, named parts and all: null when it does not.
- * `check`, `score` and the build all ask this, so what one lets through no other refuses.
+ * `check`, `score` and the build all ask this. `check` measures the finished pieces as the build does,
+ * so what it lets through neither refuses; a shape scored without it can be let through here and be
+ * rounded past the limit in the build.
  */
 export function pastFallback(mesh: LocalMesh, space: Ring[]): Fallback | null {
   const { furthestM } = pastRings(mesh, space);
