@@ -356,7 +356,7 @@ pub fn try_report(cloud: &Cloud, triangles: &[Triangle]) -> (String, Vec<Differe
 }
 
 /// A count with a comma after each three digits.
-fn in_thousands(count: usize) -> String {
+pub(crate) fn in_thousands(count: usize) -> String {
     let digits = count.to_string();
     let mut out = String::new();
     for (k, digit) in digits.chars().enumerate() {

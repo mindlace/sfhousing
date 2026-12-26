@@ -12,11 +12,14 @@ publish = false
 [workspace.dependencies]
 sfh-evidence = { path = "evidence" }
 sfh-measure = { path = "measure" }
+# an 8 by 8 font, without its other alphabets
+font8x8 = { version = "0.3.1", default-features = false }
 # without its triangulators and threads, which the browser build has no use for
 geo = { version = "0.34.0", default-features = false }
 # without its threads and fixed-point numbers
 kiddo = { version = "6.4.0", default-features = false }
 las = { version = "0.11.3", features = ["laz"] }
+png = "0.18.1"
 proj4rs = "0.3.1"
 rayon = "1.12.0"
 rstar = "0.14.0"

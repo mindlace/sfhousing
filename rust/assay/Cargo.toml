@@ -8,10 +8,12 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+png.workspace = true
 rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sfh-evidence.workspace = true
+sfh-measure.workspace = true
 sha2.workspace = true
 
 [dev-dependencies]

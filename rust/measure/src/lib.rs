@@ -25,6 +25,10 @@ pub use cloud::{
     STRAY_RADIUS_M, WALL_BELOW_TOP_M, WALL_WINDOW, not_stray,
 };
 pub use differences::{Difference, differences};
+pub use draw::{
+    BOUNDARY_COLOUR, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, picture_heights, roof,
+    round_the_building, sheet, sides, slices,
+};
 pub use errors::{
     BANDS, BandOffsets, ERROR_CAP_M, Errors, LEAST_Z_M, MOST_NEAR_POINTS, MOST_POINTS,
     MOST_SAMPLES, MOST_SURFACE_SAMPLES, NEAREST_SAMPLES, ROOF_BELOW_TOP_M, SAMPLES_PER_M2, SIDES,
