@@ -86,9 +86,11 @@ def ept_box(out):
   fake = scenes.FakeSurvey(scenes.laz(made, points, classes))
 
   base = EPT_URL.rsplit('/', 1)[0]
+  hierarchy = f'{base}/ept-hierarchy/0-0-0-0.json'
+  fake.files[hierarchy] = json.dumps({'0-0-0-0': len(points)}).encode()
   for name, url in (
     ('ept.json', EPT_URL),
-    ('h/0-0-0-0.json', f'{base}/ept-hierarchy/0-0-0-0.json'),
+    ('h/0-0-0-0.json', hierarchy),
     ('n/0-0-0-0.laz', f'{base}/ept-data/0-0-0-0.laz'),
   ):
     (out / name).parent.mkdir(parents=True, exist_ok=True)

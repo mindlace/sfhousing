@@ -1,6 +1,6 @@
 // The old tower tools' answers, kept before their replacement: `checks` runs `towers check` on every
-// shape file, `buildings` keeps what the Python measures of sixty of them and copies a few into
-// rust/golden. Both go on from what is there. Goes when the Python does.
+// shape file, `buildings` keeps what the Python measures of sixty of them and of two that replace
+// other buildings, and copies a few into rust/golden. Both go on from what is there. Goes when the Python does.
 //
 //   npx tsx pipeline/test/assayer-golden.ts <checks|buildings>
 import {
@@ -86,18 +86,26 @@ async function checks(): Promise<void> {
     console.log(`${code} ${name}: ${lines.join(' | ')}`);
 }
 
-/** The sixty: spread evenly over the files by how many points their scores were measured on. */
-function sixty(): ShapeFile[] {
+/**
+ * Sixty spread evenly over the files by how many points their scores were measured on, then the
+ * first and the last of the others that replace buildings, whose footprints are joined from several.
+ */
+function chosenFiles(): { spread: ShapeFile[]; replacing: ShapeFile[] } {
   const files = fileNames().map((name) => ({
     name,
     file: parseShapeFile(readFileSync(join(TOWERS_DIR, name), 'utf8'), name)
   }));
   files.sort((a, b) => a.file.scores!.points - b.file.scores!.points || (a.name < b.name ? -1 : 1));
   const last = files.length - 1;
-  return Array.from(
+  const spread = Array.from(
     { length: BUILDINGS },
     (_, i) => files[Math.round((i * last) / (BUILDINGS - 1))].file
   );
+  const others = files
+    .map(({ file }) => file)
+    .filter((file) => file.replaces?.length && !spread.includes(file));
+  if (others.length < 2) throw new Error(`only ${others.length} others replace buildings`);
+  return { spread, replacing: [others[0], others[others.length - 1]] };
 }
 
 /** Writes the request as `towers` does, then runs golden.py on it where the tools would run. */
@@ -180,7 +188,8 @@ function summary(bid: string, numbers: Numbers) {
 }
 
 async function buildings(): Promise<void> {
-  const files = sixty();
+  const { spread, replacing } = chosenFiles();
+  const files = [...spread, ...replacing];
   for (const [i, { bid }] of files.entries()) {
     await capture(bid);
     console.log(`${i + 1} of ${files.length}: ${bid}`);
@@ -208,7 +217,7 @@ async function buildings(): Promise<void> {
   const lines = measured.map(({ file, numbers }) => JSON.stringify(summary(file.bid, numbers)));
   writeFileSync(join(COMMITTED, 'buildings.json'), `[\n${lines.join(',\n')}\n]\n`);
 
-  const small = files
+  const small = spread
     .filter((file) => file.scores!.model.triangles <= SMALL_TRIANGLES)
     .slice(0, SMALL);
   if (small.length < SMALL) throw new Error(`only ${small.length} small buildings`);
