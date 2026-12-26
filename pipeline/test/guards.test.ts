@@ -221,6 +221,56 @@ describe('declaredLock', () => {
     }).toThrow(refusal);
   });
 
+  describe('of an entry that a command made', () => {
+    const made = (id: string): Lock['sources'][number] => ({
+      ...entry(id),
+      files: ['inputs.json', 'made.parquet'].map((name) => ({
+        url: `derived:${id}/${name}`,
+        sha256: name,
+        bytes: 1,
+        archiveKey: `sources/${name}`,
+        name: `${id}/${name}`
+      }))
+    });
+    const from: Lock = { sources: [made('building-boxes'), made('building-fronts')] };
+    const [boxes, fronts] = declaredLock(
+      from,
+      'map',
+      from.sources.map((s) => s.id)
+    ).sources;
+
+    it('gives its id and its products', () => {
+      expect(boxes.id).toBe('building-boxes');
+      const product = boxes.files.find((f) => f.name === 'building-boxes/made.parquet');
+      expect(product).toBe(from.sources[0].files[1]);
+    });
+
+    it.each(['upstreamVersion', 'retrievedAt', 'rowCount', 'license'] as const)(
+      'refuses its %s, which no key counts, and names readOf',
+      (field) => {
+        expect(() => boxes[field]).toThrow(
+          `map reads ${field} of building-boxes, which its key leaves out: ` +
+            'add it to readOf in pipeline/lib/group-key.ts'
+        );
+      }
+    );
+
+    it('refuses its inputs.json, and to be copied whole', () => {
+      const inputs = boxes.files.find((f) => f.name === 'building-boxes/inputs.json')!;
+      expect(() => inputs.sha256).toThrow(
+        'map reads inputs.json (sha256) of building-boxes, which its key leaves out'
+      );
+      expect(() => ({ ...boxes })).toThrow(/of building-boxes, .* readOf/);
+      expect(() => JSON.stringify(boxes)).toThrow(/of building-boxes, .* readOf/);
+      expect(() => structuredClone(boxes)).toThrow(/of building-boxes, .* readOf/);
+    });
+
+    it("gives the fronts' row count, which the map's key counts", () => {
+      expect(fronts.rowCount).toBe(1);
+      expect(() => fronts.upstreamVersion).toThrow(/upstreamVersion of building-fronts/);
+    });
+  });
+
   it('names the part and the source when an undeclared one is cloned or posted', () => {
     expect(() => structuredClone(lock)).toThrow(refusal);
     const { port1, port2 } = new MessageChannel();

@@ -38,9 +38,12 @@ const ROWS_READ = 'building-fronts';
 /**
  * What a group reads of a lock entry: a fetched one whole, a derived one's id and products. The
  * code, the inputs and the day a derived one was made of and on reach no file of a group; only the
- * gates and warnings of `build` and the manifest read them.
+ * gates and warnings of `build` and the manifest read them. `declaredLock` lets a group read no more
+ * of a derived entry than this gives.
  */
-function readOf(entry: LockEntry): object {
+export function readOf(
+  entry: LockEntry
+): LockEntry | (Partial<LockEntry> & { products: [string, string][] }) {
   if (!isDerived(entry)) return entry;
   const { id, rowCount } = entry;
   return { id, products: productsOf(entry), ...(id === ROWS_READ ? { rowCount } : {}) };
@@ -49,7 +52,8 @@ function readOf(entry: LockEntry): object {
 /**
  * The key of a group on this tree and `lock`: 16 hex over the lock entries, files and pinned tools
  * the group and the shared part read, with the files. A fetched entry counts whole, since steps
- * read its upstream version and fetch day too, and a derived one by its products (`readOf`). Installed packages are not in it (docs/dev/pipeline.md).
+ * read its upstream version and fetch day too, and a derived one by its products (`readOf`).
+ * Installed packages are not in it (docs/dev/pipeline.md).
  */
 export function groupKey(
   repoRoot: string,

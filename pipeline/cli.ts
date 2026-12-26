@@ -407,7 +407,7 @@ const steps: Record<string, Command> = {
     }
   },
   upload: {
-    help: 'publish out/<v>/ to R2, only the groups that are not published and of them only the files it does not hold, manifest last; refused for a live version whose checks are not recorded as passed, unless --local [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
+    help: "publish out/<v>/ to R2, only the groups that are not published and of them only the files it does not hold, manifest last; of a version that is published only the lock's files the archive lacks, which needs no build; refused for a live version whose checks are not recorded as passed, unless --local [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]",
     run: async (args) => {
       const v = args.positional[0];
       if (!v) {
@@ -415,11 +415,13 @@ const steps: Record<string, Command> = {
         return 2;
       }
       const outDir = join(OUT, v);
-      if (!existsSync(join(outDir, 'manifest.json'))) {
+      const scratchLock = str(args.flags.lock);
+      // With no build a published version's lock is still archived: the committed lock's only.
+      const needsBuild = args.flags.local === true || scratchLock || v.startsWith('fixture-');
+      if (needsBuild && !existsSync(join(outDir, 'manifest.json'))) {
         console.error(`no built dataset ${v} under ${OUT}`);
         return 1;
       }
-      const scratchLock = str(args.flags.lock);
       const lockPath = v.startsWith('fixture-')
         ? undefined
         : scratchLock

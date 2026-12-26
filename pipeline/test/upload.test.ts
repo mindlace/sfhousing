@@ -264,6 +264,94 @@ describe('upload', () => {
     expect(await upload(opts(t))).toBe(1);
     expect(calls).toEqual(['exists data/fixture-7/manifest.json']);
   });
+  describe('of a version that is published, when the lock has moved', () => {
+    const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+    /** A lock of two files, both in the raw cache. */
+    function lockOf(...texts: string[]) {
+      const rawDir = mkdtempSync(join(tmpdir(), 'sfh-raw-'));
+      const files = texts.map((text) => {
+        const sha = sha256(text);
+        writeFileSync(join(rawDir, sha), text);
+        const archiveKey = `sources/${sha}.json`;
+        return { url: 'derived:x', sha256: sha, bytes: text.length, archiveKey, name: text };
+      });
+      const entry = {
+        retrievedAt: '',
+        upstreamVersion: '',
+        rowCount: 0,
+        license: '',
+        homepage: ''
+      };
+      return { rawDir, lock: { sources: [{ id: 's', files, ...entry }] }, files };
+    }
+    const manifest = `data/${LIVE}/manifest.json`;
+    const none = () => join(mkdtempSync(join(tmpdir(), 'sfh-none-')), LIVE);
+    const run = async (existing: string[], extra: object) => {
+      const { t, calls, store } = fakeTarget([manifest, ...existing]);
+      const logs: string[] = [];
+      const o = opts(t, { datasetVersion: LIVE, log: (l: string) => logs.push(l), ...extra });
+      const code = await upload(o);
+      return { code, logs, store, puts: calls.filter((c) => c.startsWith('put')) };
+    };
+
+    it.each([
+      ['with no build', none],
+      // its report names the lock from before
+      ['with the build of the old lock', () => outDir(LIVE)]
+    ])('archives what the archive lacks, %s', async (_, dir) => {
+      const { files, ...l } = lockOf('products', 'inputs');
+      const [products, inputs] = files.map((f) => f.archiveKey);
+      const { code, logs, puts } = await run([products], { ...l, outDir: dir() });
+      expect(puts).toEqual([`put ${inputs}`]);
+      expect(logs).toEqual([
+        `archive ${inputs}`,
+        'archived 1 file(s) of the lock',
+        `version ${LIVE} already published`
+      ]);
+      expect(code).toBe(1);
+    });
+
+    it('sends nothing when nothing is missing', async () => {
+      const { files, ...l } = lockOf('products', 'inputs');
+      const { code, logs, puts } = await run(
+        files.map((f) => f.archiveKey),
+        { ...l, outDir: none() }
+      );
+      expect(puts).toEqual([]);
+      expect(logs).toEqual(['archived 0 file(s) of the lock', `version ${LIVE} already published`]);
+      expect(code).toBe(1);
+    });
+
+    it('names a file that is not in the raw cache, or not as locked, and sends none', async () => {
+      const { files, ...l } = lockOf('products', 'inputs', 'other');
+      writeFileSync(join(l.rawDir, files[1].sha256), 'changed');
+      rmSync(join(l.rawDir, files[2].sha256));
+      const { code, logs, puts } = await run([], { ...l, outDir: none() });
+      expect(puts).toEqual([]);
+      expect(logs.join('\n')).toMatch(
+        /s: sha256 mismatch for inputs [^]*s: missing raw file other /
+      );
+      expect(code).toBe(1);
+    });
+
+    it('--local archives nothing for it', async () => {
+      const { files, ...l } = lockOf('inputs');
+      expect(files).toHaveLength(1);
+      const { code, puts } = await run([], { ...l, outDir: outDir(LIVE), local: true });
+      expect([code, puts]).toEqual([1, []]);
+    });
+
+    it('with no build, a version that is not published is refused with nothing sent', async () => {
+      const { files, ...l } = lockOf('inputs');
+      expect(files).toHaveLength(1);
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const o = { ...l, datasetVersion: LIVE, outDir: none(), log: (s: string) => logs.push(s) };
+      expect(await upload(opts(t, o))).toBe(1);
+      expect(calls).toEqual([`exists ${manifest}`]);
+      expect(logs).toEqual([expect.stringMatching(/^refusing to upload: cannot read .*manifest/)]);
+    });
+  });
   it('puts the manifest last and retries a flaky object', async () => {
     const { t, calls } = fakeTarget([], { 'data/fixture-7/parcels/50_25.json': 2 });
     expect(await upload(opts(t))).toBe(0);
@@ -354,11 +442,11 @@ describe('upload', () => {
     expect(datasetProblems(d, 'fixture-7', raw, lock)).toEqual([]);
   });
   describe('refuses an unpublishable dataset with zero puts and no V13 probe', () => {
-    const refuses = async (o: ReturnType<typeof opts>) => {
+    const refuses = async (o: ReturnType<typeof opts>, asked: string[] = []) => {
       const { t, calls } = fakeTarget();
       const logs: string[] = [];
       expect(await upload({ ...o, target: t, log: (s: string) => logs.push(s) })).toBe(1);
-      expect(calls).toEqual([]);
+      expect(calls).toEqual(asked);
       return logs.join('\n');
     };
     it('a failed invariant', async () => {
@@ -398,6 +486,7 @@ describe('upload', () => {
       rmSync(join(o.outDir, rel));
       expect(await refuses(o)).toContain(`${rel} is missing`);
     });
+    // asked only whether it is published: the lock's files are archived then
     it('a live version whose current lock is not the lock that built it', async () => {
       const other: Lock = {
         sources: [
@@ -417,7 +506,9 @@ describe('upload', () => {
         datasetVersion: LIVE,
         lock: other
       });
-      expect(await refuses(o)).toContain('is not the lock that built');
+      expect(await refuses(o, [`exists data/${LIVE}/manifest.json`])).toContain(
+        'is not the lock that built'
+      );
     });
   });
   it('uploads a live version built from the current lock', async () => {
