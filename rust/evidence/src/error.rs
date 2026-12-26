@@ -6,7 +6,7 @@ use crate::FetchError;
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// Why evidence could not be read.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Error {
     /// A download failed.
     Fetch { url: String, why: FetchError },

@@ -77,14 +77,29 @@ impl Ept {
             bounds: meta.bounds,
             hierarchy: Mutex::default(),
         };
-        ept.load(&mut locked(&ept.hierarchy), ROOT)?;
+        ept.load(ROOT)?;
         Ok(ept)
     }
 
     /// The nodes with points whose squares meet the box (x0, y0, x1, y1 in EPSG:3857), their keys
     /// sorted as text.
     pub fn nodes_for(&self, bbox: [f64; 4]) -> Result<Vec<String>> {
-        let mut hierarchy = locked(&self.hierarchy);
+        let found = self.found_for(bbox)?;
+        let mut keys: Vec<String> = found.iter().map(|(node, _)| node.key()).collect();
+        keys.sort();
+        Ok(keys)
+    }
+
+    /// How many points those nodes hold, near the building or not. No point is read for it.
+    pub fn count_for(&self, bbox: [f64; 4]) -> Result<u64> {
+        let found = self.found_for(bbox)?;
+        Ok(found.iter().map(|(_, count)| count.unsigned_abs()).sum())
+    }
+
+    /// The nodes with points whose squares meet the box, and how many each has.
+    fn found_for(&self, bbox: [f64; 4]) -> Result<Vec<(Node, i64)>> {
+        // the lock is held only to look and to put in: a part that is downloaded holds up nobody else
+        let count_of = |node: &Node| locked(&self.hierarchy).get(node).copied();
         let mut found = Vec::new();
         let mut left = vec![Node {
             depth: 0,
@@ -93,7 +108,7 @@ impl Ept {
             z: 0,
         }];
         while let Some(node) = left.pop() {
-            let Some(&count) = hierarchy.get(&node) else {
+            let Some(count) = count_of(&node) else {
                 continue;
             };
             let [x0, y0, x1, y1] = self.square_of(node);
@@ -101,17 +116,16 @@ impl Ept {
                 continue;
             }
             let count = if count == ELSEWHERE {
-                self.load(&mut hierarchy, &node.key())?;
-                hierarchy.get(&node).copied().unwrap_or(0)
+                self.load(&node.key())?;
+                count_of(&node).unwrap_or(0)
             } else {
                 count
             };
             if count > 0 {
-                found.push(node.key());
+                found.push((node, count));
             }
             left.extend(node.children());
         }
-        found.sort();
         Ok(found)
     }
 
@@ -129,13 +143,24 @@ impl Ept {
     }
 
     /// Adds what the hierarchy file of `key` holds.
-    fn load(&self, hierarchy: &mut Hierarchy, key: &str) -> Result<()> {
+    fn load(&self, key: &str) -> Result<()> {
         let url = format!("{}/ept-hierarchy/{key}.json", self.base);
         let path = self.files.path_of(&url, &format!("h/{key}.json"))?;
-        for (key, count) in read_json::<HashMap<String, i64>>(&path)? {
-            let node = Node::from_key(&key)
-                .ok_or_else(|| Error::file(&path, format!("{key} is no node's key")))?;
-            hierarchy.insert(node, count);
+        let counts = read_json::<HashMap<String, i64>>(&path)?
+            .into_iter()
+            .map(|(key, count)| {
+                let node = Node::from_key(&key)
+                    .ok_or_else(|| Error::file(&path, format!("{key} is no node's key")))?;
+                Ok((node, count))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let mut hierarchy = locked(&self.hierarchy);
+        for (node, count) in counts {
+            let known = hierarchy.entry(node).or_insert(count);
+            // another reader may have loaded the node's own file already
+            if count != ELSEWHERE {
+                *known = count;
+            }
         }
         Ok(())
     }
@@ -225,11 +250,14 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use std::sync::Barrier;
+    use std::sync::mpsc::{Receiver, Sender, channel};
     use std::thread;
+    use std::time::Duration;
 
     use tempfile::tempdir;
 
     use super::*;
+    use crate::FetchError;
     use crate::testing::Served;
 
     const URL: &str = "https://survey.test/city/ept.json";
@@ -305,6 +333,82 @@ mod tests {
         assert_eq!(served.asked().len(), before + 1);
         let names = fs::read_dir(cache.path().join("n")).unwrap();
         assert_eq!(names.count(), 1);
+    }
+
+    /// Holds back one address until the test lets it go, and says when it is asked for.
+    struct Held {
+        served: Served,
+        url: &'static str,
+        asked: Mutex<Sender<()>>,
+        go: Mutex<Receiver<()>>,
+    }
+
+    impl Fetch for Held {
+        fn get(&self, url: &str) -> std::result::Result<Vec<u8>, FetchError> {
+            if url == self.url {
+                let _ = self.asked.lock().unwrap().send(());
+                let _ = self.go.lock().unwrap().recv();
+            }
+            self.served.get(url)
+        }
+    }
+
+    #[test]
+    fn a_slow_part_of_the_hierarchy_holds_up_nobody_else() {
+        let cache = tempdir().unwrap();
+        let (asked, was_asked) = channel();
+        let (let_go, go) = channel();
+        let ept = Ept::open(
+            URL,
+            cache.path(),
+            Arc::new(Held {
+                served: survey(),
+                url: "https://survey.test/city/ept-hierarchy/1-0-0-0.json",
+                asked: Mutex::new(asked),
+                go: Mutex::new(go),
+            }),
+        )
+        .unwrap();
+        thread::scope(|scope| {
+            // two at once, so that the part is asked for once by both
+            let slow = [(); 2].map(|()| scope.spawn(|| ept.nodes_for([0.5, 0.5, 1.0, 1.0])));
+            was_asked.recv().unwrap();
+            let (tell, told) = channel();
+            scope.spawn(|| {
+                let tell = tell;
+                tell.send(ept.nodes_for([0.5, 4.5, 1.0, 5.0]))
+            });
+            let other = told.recv_timeout(Duration::from_secs(20));
+            // before the check, so that a failure does not leave the slow ones waiting
+            drop(let_go);
+            let other = other.expect("the other reader is not held up").unwrap();
+            assert_eq!(other, ["0-0-0-0", "2-0-2-0"]);
+            for slow in slow {
+                let keys = slow.join().unwrap().unwrap();
+                assert_eq!(keys, ["0-0-0-0", "1-0-0-0", "2-0-0-0"]);
+            }
+        });
+        assert!(was_asked.try_recv().is_err(), "it was asked for twice");
+    }
+
+    #[test]
+    fn a_part_read_twice_does_not_hide_what_is_known_below_it() {
+        let cache = tempdir().unwrap();
+        let ept = Ept::open(URL, cache.path(), Arc::new(survey())).unwrap();
+        ept.nodes_for([0.5, 0.5, 1.0, 1.0]).unwrap();
+        // as when another reader was at the same file: it says of 1-0-0-0 only that it is elsewhere
+        ept.load(ROOT).unwrap();
+        let node = Node::from_key("1-0-0-0").unwrap();
+        assert_eq!(locked(&ept.hierarchy)[&node], 3);
+    }
+
+    #[test]
+    fn the_points_of_the_nodes_are_counted_and_none_is_read() {
+        let cache = tempdir().unwrap();
+        let served = Arc::new(survey());
+        let ept = Ept::open(URL, cache.path(), served.clone()).unwrap();
+        assert_eq!(ept.count_for([0.5, 0.5, 1.0, 1.0]).unwrap(), 5 + 3 + 4);
+        assert!(served.asked().iter().all(|url| !url.contains("ept-data")));
     }
 
     #[test]

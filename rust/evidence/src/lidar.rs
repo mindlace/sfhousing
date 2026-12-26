@@ -29,18 +29,13 @@ pub enum EvidenceKind {
 /// footprint as it is drawn. Nodes the cache lacks are downloaded into it.
 pub fn survey_points(ept: &Ept, site: &SiteInMap, frame: &Frame) -> Result<Points> {
     let footprint = site.in_frame(frame).footprint;
-    let (Some(bounds), Some(in_map)) = (
-        footprint.bounds(),
-        Ground::from_rings(&site.footprint).bounds(),
-    ) else {
+    let (Some(bounds), Some(surveyed)) = (footprint.bounds(), surveyed_box(site)) else {
         return Ok(Points::default());
     };
-    let [dx, dy] = site.shift;
-    let [x0, y0, x1, y1] = widened(in_map, REACH_M);
     let reach = Reach {
         footprint,
         bounds: widened(bounds, REACH_M),
-        surveyed: box_in_3857([x0 + dx, y0 + dy, x1 + dx, y1 + dy]),
+        surveyed,
     };
     let nodes: Vec<Points> = ept
         .nodes_for(reach.surveyed)?
@@ -58,6 +53,19 @@ pub fn survey_points(ept: &Ept, site: &SiteInMap, frame: &Frame) -> Result<Point
         points.noise.extend(node.noise);
     }
     Ok(points)
+}
+
+/// How many points the survey's nodes about the footprint hold: what `survey_points` has to read,
+/// known from the hierarchy alone. More than it gives, since a node reaches past the building.
+pub fn survey_count(ept: &Ept, site: &SiteInMap) -> Result<u64> {
+    surveyed_box(site).map_or(Ok(0), |surveyed| ept.count_for(surveyed))
+}
+
+/// The box about what is within `REACH_M` of the footprint, where the survey has it, in EPSG:3857.
+fn surveyed_box(site: &SiteInMap) -> Option<[f64; 4]> {
+    let [x0, y0, x1, y1] = widened(Ground::from_rings(&site.footprint).bounds()?, REACH_M);
+    let [dx, dy] = site.shift;
+    Some(box_in_3857([x0 + dx, y0 + dy, x1 + dx, y1 + dy]))
 }
 
 /// What a point must lie in to be a building's.
@@ -226,6 +234,22 @@ mod tests {
 
         survey_points(&ept, &site, &frame).unwrap();
         assert_eq!(served.asked().len(), 3);
+
+        // the made survey is one node
+        let node = read_node_count(&read("h/0-0-0-0.json"));
+        assert_eq!(survey_count(&ept, &site).unwrap(), node);
+        assert!(node as usize >= points.xyz.len());
+        let nowhere = SiteInMap {
+            footprint: vec![],
+            ..site
+        };
+        assert_eq!(survey_count(&ept, &nowhere).unwrap(), 0);
+    }
+
+    fn read_node_count(hierarchy: &[u8]) -> u64 {
+        let counts: std::collections::HashMap<String, u64> =
+            serde_json::from_slice(hierarchy).unwrap();
+        counts["0-0-0-0"]
     }
 
     #[test]
