@@ -1,0 +1,8 @@
+[package]
+name = "assay"
+description = "The assayer: one server that measures and draws building models, and its client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true

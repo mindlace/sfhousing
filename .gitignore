@@ -22,3 +22,5 @@ pipeline/lidar-raster/**/__pycache__/
 pipeline/lidar-raster/.pytest_cache/
 pipeline/lidar-raster/**/*.egg-info/
 /static/massing-models/
+# Cargo builds
+rust/target/

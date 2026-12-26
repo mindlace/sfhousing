@@ -30,3 +30,4 @@ CHANGELOG.md
 .release-please-manifest.json
 src/lib/sim-page/fixtures/schema2
 rust/golden
+rust/target

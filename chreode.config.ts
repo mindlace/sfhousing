@@ -116,6 +116,9 @@ export default defineConfig({
     { match: ['reference/**'], triggers: ['lint', 'check', 'unit', 'reference'] },
     // massing/ is outside the dataset version too; its specs run in the server project.
     { match: ['massing/**'], triggers: ['lint', 'check', 'unit'] },
+    // The assayer (rust/check.sh). rust/golden is prettier-ignored. Before the **/*.md rule: the
+    // first matching rule wins.
+    { match: ['rust/**'], triggers: ['rust'] },
     // Any other markdown is format-only. After the pipeline and src rules above, which take their
     // own markdown: the first matching rule wins.
     { match: ['**/*.md'], triggers: ['format'] },
@@ -200,6 +203,7 @@ export default defineConfig({
       run: 'npx tsx reference/cli.ts history --check',
       when: ['reference']
     },
+    { label: 'rust', run: 'sh rust/check.sh', when: ['rust'], timeoutMs: 20 * 60_000 },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },
     {
       label: 'test:unit',

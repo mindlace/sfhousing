@@ -1,0 +1,15 @@
+[package]
+name = "sfh-measure"
+description = "Measures building models: no file, socket or clock, so that it runs in a browser too"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+geo.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
