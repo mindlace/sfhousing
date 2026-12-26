@@ -1,0 +1,88 @@
+<article>
+  <header>
+    <h1>Signoff within the CPU budget: Implementation Plan</h1>
+    <p>Test steps follow chreode's worker allowance, tower checks run only when they can change, and the data pipeline waits its turn.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> signoff finishes sooner, and the machine stays near 80% of its cores (12 of 15) while it runs.</p>
+    <p><strong>Architecture:</strong> chreode 0.5.0 gives each unit an allowance (<code>CHREODE_CORES</code>). <code>workers(max)</code> from <code>@mindlace/chreode/gate</code> turns it into a worker count: the smaller of <code>max</code> and the allowance, or <code>max</code> with none. Test configs use it. The tests that recheck every committed tower become a Vitest project and a signoff step of their own. <code>pipeline/cli.ts</code> asks chreode for its turn with <code>gate()</code> before a heavy command.</p>
+    <p><strong>Tech stack:</strong> Vitest 5.1.2, Playwright, chreode 0.5.0, TypeScript.</p>
+    <p><strong>Spec:</strong> none; the measurements below are the argument.</p>
+    <table id="tbl-measured">
+      <caption>Measured 2026-12-25 on 15 cores, 24 GB; no test failed in any run</caption>
+      <thead><tr><th scope="col">Tests</th><th scope="col">Files at once</th><th scope="col">Seconds</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">server</th><td>8 / 4</td><td>82 / 129</td></tr>
+        <tr><th scope="row">client</th><td>4 / 2 / 1</td><td>127 / 223 / 423</td></tr>
+        <tr><th scope="row">pipeline</th><td>8</td><td>236; the tower checks are 77% of the test time</td></tr>
+        <tr><th scope="row">test:unit before</th><td>1</td><td>about 520</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>No test is dropped, skipped, or given a longer timeout, more retries or a fixed wait. Every test calls <code>expect</code>.</li>
+      <li><code>test:perf</code> and the project <code>client-perf</code> stay at one file at a time.</li>
+      <li>No change to the dataset version: no file in a group's key changes (<code>npx tsx scripts/dataset-version.ts</code> prints the same before and after).</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Conventional Commits. No attribution to Claude anywhere.</li>
+      <li>Docs are short and state what is true now.</li>
+    </ul>
+  </section>
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>A file the tower tests depend on changes, and no rule triggers them: they must run (Task 2's guard test).</li>
+      <li>A small allowance, such as 2: every config must give at least 1 worker and Vitest must not refuse the projects' settings (Task 1).</li>
+      <li>A script reads the output of <code>npm run pipeline -- version</code>: nothing may be added to stdout, and quick commands never wait (Task 3).</li>
+      <li>A pipeline command run inside a chreode unit, as tests and <code>checks</code> do, must not wait for a second turn (Task 3).</li>
+      <li><code>--help</code>, an unknown command and wrong options answer at once, without a turn (Task 3).</li>
+    </ul>
+  </section>
+  <section id="sec-task-1">
+    <h2>Task 1: Test configs follow the allowance</h2>
+    <p><strong>Files:</strong> <code>package.json</code>, <code>package-lock.json</code> (chreode ^0.5.0, already installed, uncommitted), <code>vite.config.ts</code>, <code>vite.config.client-test.ts</code>, <code>playwright.config.ts</code>, <code>docs/dev/testing.md</code>.</p>
+    <p><strong>Interfaces:</strong> consumes <code>workers(max: number): number</code> from <code>@mindlace/chreode/gate</code>. Produces: projects <code>server</code> and <code>client</code> run together in <code>npm run test:unit</code> with their own worker counts.</p>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Commit the chreode upgrade alone: <code>build: upgrade chreode to 0.5.0</code>.</li>
+      <li id="t1-s2"><input type="checkbox"> <code>server</code>: <code>maxWorkers: workers(8)</code>. <code>pipeline</code>: <code>maxWorkers: workers(8)</code>. <code>client</code>: <code>maxWorkers: workers(4)</code> in place of <code>fileParallelism: false</code>; <code>client-perf</code> keeps <code>fileParallelism: false</code>. Vitest refuses projects with different <code>maxWorkers</code> in one group, so give each a <code>sequence.groupOrder</code> of its own. The comment on <code>fileParallelism</code> says why now: only the frame budgets need the renderer to themselves.</li>
+      <li id="t1-s3"><input type="checkbox"> <code>test:unit</code> drops <code>--no-file-parallelism --maxWorkers=1</code>. <code>test:perf</code> is unchanged.</li>
+      <li id="t1-s4"><input type="checkbox"> <code>playwright.config.ts</code>: <code>workers(7)</code> where it gave <code>undefined</code> (7 is the default on this machine). <code>SFH_E2E_WORKERS</code> and the perf run still win.</li>
+      <li id="t1-s5"><input type="checkbox"> Check: <code>npm run test:unit</code> passes in under 260 s on a machine with room; then <code>CHREODE_CORES=2 npx vitest list --filesOnly --project server --project client</code> starts without an error, and so does <code>--project perf --project client-perf --no-file-parallelism --maxWorkers=1</code>.</li>
+      <li id="t1-s6"><input type="checkbox"> <code>docs/dev/testing.md</code>: how many files run at once, and that <code>CHREODE_CORES</code> lowers it. Commit <code>perf(test): run test files side by side within chreode's allowance</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-2">
+    <h2>Task 2: Tower checks as their own step</h2>
+    <p><strong>Files:</strong> <code>vite.config.ts</code>, <code>package.json</code>, <code>chreode.config.ts</code>, <code>pipeline/test/version-paths.test.ts</code>, <code>docs/dev/testing.md</code>, <code>docs/dev/towers.md</code>, <code>docs/dev/pipeline.md</code>, <code>pipeline/towers/README.md</code>, the command table in <code>CLAUDE.md</code>.</p>
+    <p><strong>Interfaces:</strong> produces the Vitest project <code>towers</code>, <code>npm run test:towers</code>, and the chreode trigger and step <code>towers</code> / <code>test:towers</code>.</p>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Failing tests in <code>version-paths.test.ts</code>, with the file's own <code>triggersOf</code>:
+        <ul>
+          <li>"every file the tower tests read runs test:towers": every module <code>runtimeModules</code> reaches from the tower test files, every file of <code>CITY_CODE_PATHS</code> (folders walked), <code>pipeline/sources.lock.json</code>, one file of <code>pipeline/towers/</code>, and what the tests read without importing (the Python under <code>pipeline/lib/</code> they start, the mini fixture if <code>towers-command</code> reads it) trigger <code>towers</code>. The tower test files come from one exported list, which <code>vite.config.ts</code> uses too, so the guard and the project cannot differ.</li>
+          <li>"a change the towers cannot see leaves them out": <code>src/lib/sim/world/world.ts</code> (or another real file of that folder), <code>pipeline/steps/check.ts</code>, <code>pipeline/steps/build.ts</code> and <code>pipeline/cli.ts</code> trigger <code>pipeline</code> and not <code>towers</code>.</li>
+          <li>every <code>pipeline/test/**/*.test.ts</code> file is in exactly one of the projects <code>pipeline</code> and <code>towers</code>.</li>
+        </ul>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> The project <code>towers</code> takes <code>towers-files-*.test.ts</code>, <code>towers-scores.test.ts</code> and <code>towers-command.test.ts</code>; <code>pipeline</code> excludes them. The two share every other setting (one function or object), with <code>maxWorkers: workers(8)</code>.</li>
+      <li id="t2-s3"><input type="checkbox"> <code>"test:towers": "chreode run --label test:towers -- vitest --run --project towers"</code>, and a step beside <code>test:pipeline</code> with <code>when: ['towers']</code>.</li>
+      <li id="t2-s4"><input type="checkbox"> Rules: a changed file keeps every trigger it has today; the files of step 1 gain <code>towers</code>. First match wins, so new rules go before the rules they narrow. <code>vite.config.ts</code> gains <code>towers</code>; a path no rule matches runs every step already. The timing step's <code>when</code> gains <code>towers</code>.</li>
+      <li id="t2-s5"><input type="checkbox"> Check: <code>npm run test:pipeline</code> and <code>npm run test:towers</code> pass, and their test counts add up to 16,499 plus the new tests. <code>npm run signoff -- --dry-run</code> lists both.</li>
+      <li id="t2-s6"><input type="checkbox"> Docs: where a doc says to run the tower tests with <code>test:pipeline</code>, name both commands. Commit <code>perf(test): check every tower only when a tower can change</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-3">
+    <h2>Task 3: Heavy pipeline commands wait their turn</h2>
+    <p><strong>Files:</strong> <code>pipeline/lib/command.ts</code>, its test <code>pipeline/test/command.test.ts</code>, <code>pipeline/cli.ts</code>, <code>docs/dev/pipeline.md</code>.</p>
+    <p><strong>Interfaces:</strong> <code>Command</code> gains <code>heavy?: boolean | ((args: ParsedArgs) =&gt; boolean)</code>; the third argument of <code>dispatch</code> gains <code>turn: (label: string) =&gt; void</code>, called with <code>pipeline:&lt;name&gt;</code> after <code>before</code> and just before <code>run</code>, for a heavy command only.</p>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Failing tests in <code>command.test.ts</code>: a heavy command takes one turn, before it runs; a light one none; a function decides by the arguments; <code>--help</code> and an unknown command take none.</li>
+      <li id="t3-s2"><input type="checkbox"> Implement. In <code>cli.ts</code>, <code>turn</code> is <code>gate({ label })</code> from <code>@mindlace/chreode/gate</code>: it blocks until chreode grants the turn, writes only to stderr, and returns at once inside a chreode unit.</li>
+      <li id="t3-s3"><input type="checkbox"> Heavy: <code>boxes</code>, <code>solids</code>, <code>roofs</code>, <code>decks</code>, <code>ground</code>, <code>build</code>, <code>all</code>, <code>check</code>, <code>checks</code>, <code>fixture</code>, and <code>towers</code> except <code>towers list</code>. Not heavy: the rest, which mostly wait for the network or read a file. A test holds the two lists to the command table, so a new command has to choose.</li>
+      <li id="t3-s4"><input type="checkbox"> Check: <code>npm run --silent pipeline -- version</code> prints the version alone and takes no turn; <code>npm run pipeline -- fixture --out &lt;scratch dir&gt; --version fixture-9</code> takes one (chreode's log or <code>npx chreode status</code>) and gives its exit code.</li>
+      <li id="t3-s5"><input type="checkbox"> One sentence in <code>docs/dev/pipeline.md</code>. Commit <code>feat(pipeline): heavy commands wait their turn in chreode's queue</code>.</li>
+    </ol>
+  </section>
+</article>

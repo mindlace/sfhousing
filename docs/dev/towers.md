@@ -79,7 +79,7 @@ V43 also holds each piece to the 25,000, after the cut by lot has added faces. A
 3. `new <id>` writes a file to start from. To change a tower, edit its file. The format and the style are in [the README](../../pipeline/towers/README.md).
 4. Repeat `check`, `score <id> --dry-run` and `look` until the shape is right. Open the pictures.
 5. `score <id>`, last: any later edit makes the scores old. Its last line says `draws the model`, or `draws today's shape` and each reason the scores give.
-6. Run the tests: `npm run test:pipeline -- pipeline/test/towers`. They read every file here.
+6. Run the tests: `npm run test:towers`, which checks every file here, and `npm run test:pipeline -- pipeline/test/towers`, the other tower tests.
 7. Commit the file, then run `npm run pipeline -- solids`. The shape files are in the solids code hash, and an uncommitted tree hashes differently ([lot-solids.md](lot-solids.md), "The gate, the content check and reuse"). `solids` prints a line for each file it does not draw.
 8. Commit `pipeline/sources.lock.json`. The mini fixture's solids name the same code hash: run `npm run pipeline -- solids --fixture`, then `npm run pipeline -- fixture --update-golden`, and commit what changed (only hashes, unless the mini's own tower did). Run `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` and look on the map at each overlap marked `look`.
 9. `npm run pipeline -- build`. Only the map runs: the artifact is in the map's key and not in the simulation's. Every invariant must pass, V43 included.
