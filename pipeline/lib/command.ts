@@ -26,8 +26,41 @@ export function parseArgs(argv: string[]): ParsedArgs {
 
 export interface Command {
   help: string;
+  /** Waits for a turn in chreode's queue before it runs. */
+  heavy?: boolean | ((args: ParsedArgs) => boolean);
   run: (args: ParsedArgs) => Promise<number>;
 }
+
+/**
+ * The commands that load the machine, so that many agents at once would overload it. Every command
+ * is here or in `LIGHT` (pipeline/test/cli.test.ts).
+ */
+export const HEAVY: Readonly<Record<string, NonNullable<Command['heavy']>>> = {
+  boxes: true,
+  solids: true,
+  roofs: true,
+  decks: true,
+  ground: true,
+  build: true,
+  all: true,
+  check: true,
+  checks: true,
+  fixture: true,
+  towers: ({ positional: [command] }) => command !== undefined && command !== 'list'
+};
+
+/** The rest, which mostly wait for the network or read a file. */
+export const LIGHT: readonly string[] = [
+  'version',
+  'doctor',
+  'refiles',
+  'roofer-install',
+  'cache',
+  'fetch',
+  'upload',
+  'verify',
+  'quality-doc'
+];
 
 const HELP = /^(-h|--help(=.*)?)$/;
 
@@ -47,6 +80,8 @@ export async function dispatch(
   a: {
     /** Runs before a command that runs. */
     before: (name: string) => void;
+    /** Blocks until a heavy command may run. */
+    turn: (label: string) => void;
     out: (text: string) => void;
     err: (text: string) => void;
   }
@@ -65,5 +100,8 @@ export async function dispatch(
     return 0;
   }
   a.before(name);
-  return commands[name].run(parseArgs(argv));
+  const args = parseArgs(argv);
+  const { heavy, run } = commands[name];
+  if (typeof heavy === 'function' ? heavy(args) : heavy) a.turn(`pipeline:${name}`);
+  return run(args);
 }

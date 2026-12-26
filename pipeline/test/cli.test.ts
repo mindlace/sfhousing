@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { HEAVY, LIGHT } from '../lib/command';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
@@ -25,5 +26,15 @@ describe('pipeline cli', () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain('[--check [<origin>]');
     expect(r.stdout).not.toMatch(/^\d{4}-\d{2}-\d{2}-/m);
+  });
+  it('every command is listed as heavy or as light, and only the commands', () => {
+    const r = spawnSync(
+      process.execPath,
+      ['--import', 'tsx', join(REPO_ROOT, 'pipeline/cli.ts'), '--help'],
+      { encoding: 'utf8', cwd: REPO_ROOT }
+    );
+    const names = [...r.stdout.matchAll(/^ {2}(\S+)/gm)].map((m) => m[1]);
+    expect(names).toContain('version');
+    expect([...Object.keys(HEAVY), ...LIGHT].sort()).toEqual(names.sort());
   });
 });

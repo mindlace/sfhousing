@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { gate } from '@mindlace/chreode/gate';
 import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE, STAGING_ORIGIN } from './config';
 import { localCacheNotice, sharedCache } from './lib/cache-root';
-import { dispatch, type Command } from './lib/command';
+import { dispatch, HEAVY, type Command } from './lib/command';
 import { versionCommand } from './lib/dataset-check';
 import { exitWhenWritten } from './lib/exit-when-written';
 import type { InvariantResult } from './lib/invariant-result';
@@ -481,6 +482,15 @@ function before(name: string): void {
   if (notice) console.log(notice);
 }
 
+const weighed = Object.fromEntries(
+  Object.entries(steps).map(([name, c]) => [name, { ...c, heavy: HEAVY[name] }])
+);
+
 void exitWhenWritten(
-  dispatch(process.argv.slice(2), steps, { before, out: console.log, err: console.error })
+  dispatch(process.argv.slice(2), weighed, {
+    before,
+    turn: (label) => gate({ label }),
+    out: console.log,
+    err: console.error
+  })
 );
