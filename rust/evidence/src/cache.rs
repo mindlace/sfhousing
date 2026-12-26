@@ -1,6 +1,7 @@
 //! What was read of the buildings, kept in memory for whoever asks next.
 
 use std::any::Any;
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use sfh_measure::{Frame, Points};
@@ -80,7 +81,11 @@ impl EvidenceCache {
     ) -> Result<Arc<E>> {
         let making = self.making::<E>(key);
         let made = making.get_or_init(|| {
-            let made = make().map(Arc::new);
+            let made = catch_unwind(AssertUnwindSafe(make)).unwrap_or_else(|panic| {
+                self.settle(&making, None);
+                resume_unwind(panic)
+            });
+            let made = made.map(Arc::new);
             self.settle(&making, made.as_ref().ok().map(|made| made.bytes()));
             made
         });
@@ -115,7 +120,8 @@ impl EvidenceCache {
         making
     }
 
-    /// Counts what was made and makes room for it; without bytes there is nothing to keep.
+    /// Counts what was made and makes room for it; there is nothing to keep without
+    /// bytes, nor of one that is over the limit alone.
     fn settle<E: Evidence>(&self, making: &Arc<Making<E>>, bytes: Option<usize>) {
         let mut entries = self.entries();
         let own =
@@ -123,7 +129,7 @@ impl EvidenceCache {
         let Some(at) = entries.iter().position(own) else {
             return;
         };
-        if bytes.is_none() {
+        if bytes.is_none_or(|bytes| bytes > self.limit_bytes) {
             entries.remove(at);
             return;
         }
@@ -242,9 +248,9 @@ mod tests {
         was_made("d", 90);
         assert_eq!(cache.held(), (1, 90 * 25));
         assert_eq!(a.xyz.len(), 40, "whoever holds it still has it");
-        // one over the limit is given and not kept
+        // one over the limit is given and not kept, and sends out no other
         assert_eq!(was_made("e", 101).0.xyz.len(), 101);
-        assert_eq!(cache.held(), (0, 0));
+        assert_eq!(cache.held(), (1, 90 * 25));
     }
 
     #[test]
@@ -261,6 +267,7 @@ mod tests {
         let cache = EvidenceCache::new(1_000_000);
         let panics = || cache.get::<Points>(key("a"), || panic!("in a test"));
         assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(panics)).is_err());
+        assert!(cache.entries().is_empty(), "nothing is left of it");
         cache.get(key("a"), || Ok(points(3))).unwrap();
         assert_eq!(cache.held(), (1, 75));
     }

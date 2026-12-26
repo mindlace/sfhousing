@@ -1,6 +1,7 @@
 //! The Python's answers, which pipeline/test/assayer-golden.ts kept, and what they were asked.
 
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -40,7 +41,8 @@ pub fn lines<T: DeserializeOwned>() -> Vec<T> {
 pub fn survey() -> Option<Ept> {
     let cache = cache_root().unwrap().join("ept");
     if !cache.join("ept.json").exists() {
-        println!("not run: {} has no ept.json", cache.display());
+        // past the test's own output, which is not shown of a test that passes
+        let _ = writeln!(io::stderr(), "not run: {} has no ept.json", cache.display());
         return None;
     }
     Some(Ept::open(SURVEY_URL, &cache, Arc::new(Web)).unwrap())
