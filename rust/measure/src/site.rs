@@ -4,6 +4,13 @@ use crate::{Frame, Ground};
 
 type Ring = Vec<[f64; 2]>;
 
+/// Metres round its space that a building may stand on: `TOWERS.boundaryM` in
+/// pipeline/solids-config.ts.
+pub const BOUNDARY_M: f64 = 2.0;
+/// The footprint's parts are widened by this to be joined: two that touch may meet in one corner
+/// alone.
+const TOUCH_M: f64 = 0.01;
+
 /// Where a building stands, as the Node worker gives it: EPSG:7131, the field names of `TowerSite`
 /// (pipeline/lib/towers/site.ts).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -55,6 +62,30 @@ pub struct Neighbour {
     pub bid: String,
     pub ground: Ground,
     pub top_m: f64,
+}
+
+impl Site {
+    /// The footprint and the lots together: `spaceOf` in pipeline/lib/towers/boundary.ts. The
+    /// footprint's own courts are filled, those that its parts shut in where they touch too. Ground
+    /// that the lots run round is not: a common lot runs round its neighbours' lots.
+    pub fn space(&self) -> Ground {
+        let whole = self.footprint.filled();
+        let joined = whole.buffer(TOUCH_M);
+        let without_courts = joined.filled();
+        // joining rounds the corners, so the footprint stays as it is where that shuts no court in
+        let shuts_in = without_courts.area() - joined.area() > TOUCH_M * TOUCH_M;
+        let own = if shuts_in {
+            without_courts.buffer(-TOUCH_M)
+        } else {
+            whole
+        };
+        own.union(&self.lots)
+    }
+
+    /// The ground `check` lets the building stand on: its space and `BOUNDARY_M` round it.
+    pub fn boundary(&self) -> Ground {
+        self.space().buffer(BOUNDARY_M)
+    }
 }
 
 impl SiteInMap {

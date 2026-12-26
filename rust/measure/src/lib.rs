@@ -48,7 +48,7 @@ pub use question::BadQuestion;
 pub use report::{
     LEAST_PATCH_M2, MOST_PATCHES, Measured, Version, Versions, score_report, try_report,
 };
-pub use site::{LotInMap, Neighbour, NeighbourInMap, Site, SiteInMap};
+pub use site::{BOUNDARY_M, LotInMap, Neighbour, NeighbourInMap, Site, SiteInMap};
 pub use support::{
     BRINK_DROP_M, PAST_BAND_M, PAST_CELL_M, PAST_LEAST_M, PAST_LEAST_SAMPLES, RISE_STEP_M,
     ROOF_CLEAR_M, ROOF_GAP_M, ROOF_LEVEL_M, ROOF_PAST_M, SILENT_M, STEP_WINDOW, Support, WALL_LEAN,

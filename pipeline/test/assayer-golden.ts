@@ -1,8 +1,11 @@
 // The old tower tools' answers, kept before their replacement: `checks` runs `towers check` on every
 // shape file, `buildings` keeps what the Python measures of sixty of them and of two that replace
-// other buildings, and copies a few into rust/golden. Both go on from what is there. Goes when the Python does.
+// other buildings, and copies a few into rust/golden. Both go on from what is there. `spaces` writes
+// the footprint, the lots and the space (`spaceOf`) of each of those, one for the same lots, into
+// rust/golden/spaces.json.
+// Goes when the Python does.
 //
-//   npx tsx pipeline/test/assayer-golden.ts <checks|buildings>
+//   npx tsx pipeline/test/assayer-golden.ts <checks|buildings|spaces>
 import {
   copyFileSync,
   existsSync,
@@ -15,8 +18,10 @@ import {
 import { join, resolve } from 'node:path';
 import { writeFileAtomic } from '../lib/atomic.js';
 import { sharedCache } from '../lib/cache-root.js';
+import { spaceOf } from '../lib/towers/boundary.js';
 import { towersRun } from '../lib/towers/python.js';
 import { parseShapeFile, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
+import { replacedBy, siteOf } from '../lib/towers/site.js';
 import { openCity } from '../steps/towers-building.js';
 import { towersCommand, type TowersCommandOpts } from '../steps/towers.js';
 
@@ -244,9 +249,35 @@ async function buildings(): Promise<void> {
   console.log(box.stdout.trimEnd());
 }
 
-const MODES: Record<string, () => Promise<void>> = { checks, buildings };
+/** To 0.1 mm, or the file is twice as large. */
+const shorter = (_: string, value: unknown): unknown =>
+  typeof value === 'number' ? Math.round(value * 1e4) / 1e4 : value;
+
+/** What `check` holds a shape to, for the measuring library to be compared with. */
+async function spaces(): Promise<void> {
+  const db = await openCity({ ...OPTS, err: (line) => console.error(line) }, OPTS.workDir);
+  const nameOf = new Map(fileNames().map((name) => [bidOf(name), name]));
+  const lines: string[] = [];
+  const seen = new Set<string>();
+  for (const { bid } of readJson<{ bid: string }[]>(join(COMMITTED, 'buildings.json'))) {
+    const name = nameOf.get(bid)!;
+    const file = parseShapeFile(readFileSync(join(TOWERS_DIR, name), 'utf8'), name);
+    const site = await siteOf(db, bid, replacedBy(file));
+    const { footprint, lots } = site;
+    const ids = lots.map((lot) => lot.id).join();
+    // the Presidio is one lot of 2,860 corners, and four of the buildings stand on it
+    if (seen.has(ids)) continue;
+    seen.add(ids);
+    const space = spaceOf(site, file.frame);
+    lines.push(JSON.stringify({ bid, frame: file.frame, footprint, lots, space }, shorter));
+  }
+  db.close();
+  writeFileSync(join(COMMITTED, 'spaces.json'), `[\n${lines.join(',\n')}\n]\n`);
+}
+
+const MODES: Record<string, () => Promise<void>> = { checks, buildings, spaces };
 const mode = MODES[process.argv[2]];
-if (!mode) throw new Error('usage: assayer-golden.ts <checks|buildings>');
+if (!mode) throw new Error('usage: assayer-golden.ts <checks|buildings|spaces>');
 mkdirSync(GOLDEN, { recursive: true });
 await makeCity();
 await mode();

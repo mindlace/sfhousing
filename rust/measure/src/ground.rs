@@ -157,6 +157,13 @@ impl Ground {
         Ground(self.0.buffer_with_style(style))
     }
 
+    /// The ground with every hole in it filled, and what stands in one a part of it.
+    pub(crate) fn filled(&self) -> Ground {
+        let outlines = self.0.iter().map(|polygon| polygon.exterior().clone());
+        let whole: Vec<_> = outlines.map(|ring| Polygon::new(ring, vec![])).collect();
+        Ground(unary_union(&whole))
+    }
+
     /// The ground with its gaps narrower than twice `metres` filled.
     pub(crate) fn closed(&self, metres: f64) -> Ground {
         self.buffer(metres).buffer(-metres)
