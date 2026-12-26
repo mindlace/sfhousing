@@ -326,7 +326,7 @@ pub fn try_report(cloud: &Cloud, site: &Site, triangles: &[Triangle], all: bool)
     );
     let offsets = measured.side_offsets(triangles);
     line(&mut out, format_args!("{}", walls_by_side(&offsets)));
-    if let Some(told) = by_neighbours(&offsets) {
+    for told in by_neighbours(&offsets) {
         line(&mut out, format_args!("  {told}"));
     }
     if offsets.sides.contains(&None) {
@@ -386,8 +386,8 @@ fn patches_told(out: &mut String, bid: &str, found: &[Patch], all: bool) {
 fn advice(kind: PatchKind) -> &'static str {
     match kind {
         PatchKind::Missing => {
-            "add the part if it is the building's. A tree, a car, a canopy, a crane or a tent gives \
-             this too: leave it out"
+            "add the part if it is the building's. A neighbour's wall, a tree, a car, a canopy, a crane \
+             or a tent gives this too: leave it out"
         }
         PatchKind::Extra => {
             "lower the part or take it out. Leave it where the slices show its walls or a photo its \
@@ -398,7 +398,8 @@ fn advice(kind: PatchKind) -> &'static str {
         }
         PatchKind::OnNeighbour => "draw the model back from there",
         PatchKind::Whose => {
-            "the map's outline or the model is off: settle it by a photo before you change either"
+            "the map's outline or the model is off: settle it by a photo before you change either. Add \
+             it if a photo shows that it is this building's"
         }
     }
 }
@@ -428,7 +429,9 @@ fn patch_told(patch: &Patch) -> String {
             format!("; the map gives the ground to {neighbour}, the model has it")
         }
         (PatchKind::Whose, false) => {
-            format!("; the map gives the ground to this building, but {neighbour} is as tall there")
+            format!(
+                "; the map gives the ground to this building, but {neighbour} is as high or higher by it"
+            )
         }
         (PatchKind::OnNeighbour, _) => format!("; the ground is {neighbour}'s"),
         _ => String::new(),
@@ -453,16 +456,30 @@ pub(crate) fn walls_by_side(offsets: &SideOffsets) -> String {
     )
 }
 
-/// What the offset of a side against a neighbour is of, when there is such a side.
-pub(crate) fn by_neighbours(offsets: &SideOffsets) -> Option<String> {
-    let sides = SIDES.iter().zip(offsets.by_neighbours);
-    let by: Vec<&str> = sides.filter(|(_, by)| *by).map(|(side, _)| *side).collect();
-    (!by.is_empty()).then(|| {
-        format!(
-            "{}: by a neighbour, so the points show the inner face: no reason to move the wall",
-            by.join(", ")
-        )
-    })
+/// What the offsets of the sides against a neighbour say, one line for each answer: the points show
+/// such a wall from inside, which excuses the thickness of a wall and no more, and no wall that
+/// stands on the neighbour's ground.
+pub(crate) fn by_neighbours(offsets: &SideOffsets) -> Vec<String> {
+    let inner = "by a neighbour, so the points show the inner face: no reason to move the wall";
+    let look = "by a neighbour: the wall may be off, or the points may be the neighbour's: settle it \
+                by a photo";
+    let told = |side: usize| {
+        // as it is printed
+        let offset = (offsets.sides[side]? * 100.0).round();
+        let told = match offset {
+            -60.0..=-10.0 if !offsets.over_line[side] => inner,
+            -9.0..=30.0 => return None,
+            _ => look,
+        };
+        Some((SIDES[side], told))
+    };
+    let by = (0..SIDES.len()).filter(|side| offsets.by_neighbours[*side]);
+    let sides: Vec<(&str, &str)> = by.filter_map(told).collect();
+    let line = |told: &str| {
+        let of: Vec<&str> = sides.iter().filter(|s| s.1 == told).map(|s| s.0).collect();
+        (!of.is_empty()).then(|| format!("{}: {told}", of.join(", ")))
+    };
+    [inner, look].into_iter().filter_map(line).collect()
 }
 
 /// A count with a comma after each three digits.

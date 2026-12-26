@@ -89,7 +89,13 @@ build() (
   fi
   # from rust/, where rustup finds the compiler's pinned version
   cd "$work/rust"
-  cargo build --release --locked -p assay --target-dir "$work/target" >&2 || exit 2
+  # The compiler's lines are hundreds, and who calls wants the command's: they come only when it
+  # fails, and then the last of them, which say why.
+  if ! cargo build --release --locked -p assay --target-dir "$work/target" >"$work/said" 2>&1; then
+    tail -n 40 "$work/said" >&2
+    echo 'the assayer could not be built' >&2
+    exit 2
+  fi
   mv -f "$work/target/release/assay" "$place/assay"
 )
 

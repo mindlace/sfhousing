@@ -48,6 +48,11 @@ impl Mask {
             .inner(margin)
     }
 
+    /// The cells and those at most this far from them.
+    pub fn widened(&self, radius_m: f64) -> Mask {
+        self.dilated(&disk(radius_m))
+    }
+
     /// The cells and those at most so many steps from them, a step being to one of the four beside.
     pub fn grown(&self, cells: usize) -> Mask {
         (0..cells).fold(self.clone(), |mask, _| mask.dilated(&CROSS))

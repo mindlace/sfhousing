@@ -3,8 +3,6 @@
 //! `differences` is the measure that a score's text rests on. This tells the same places apart by
 //! what an agent may do about them, and it tells narrow parts, which that measure leaves out.
 
-use std::collections::VecDeque;
-
 use serde::Serialize;
 
 use crate::cloud::{about, chosen, median};
@@ -26,8 +24,15 @@ const PART_OPEN_M: f64 = 0.5;
 const WALL_CELLS: usize = 17;
 /// Ground with no point is told as such where it is wider than twice this.
 const UNSEEN_OPEN_M: f64 = 0.5;
-/// A neighbour's building may start this many cells past its ground: a map's line is off by as much.
-const ACROSS_CELLS: usize = 4;
+/// How far a neighbour's building may reach over the line onto this building's ground. What goes
+/// deeper is the building's own, however tall the neighbour is.
+const ACROSS_M: f64 = 4.0;
+/// The cells across that are looked at for the neighbour's height: `ACROSS_M` to each side.
+const ACROSS_CELLS: usize = 33;
+/// A neighbour's part on this building's ground starts this near the line or nearer.
+const FROM_LINE_M: f64 = 1.0;
+/// A neighbour may be drawn this much higher than the wall that is seen of it.
+const DRAWN_OVER_M: f64 = 2.0;
 /// The cells of a neighbour's ground by the line that are not asked for its surveyed height.
 const LINE_CELLS: usize = 2;
 /// The places of a patch that are asked which neighbour is nearest.
@@ -104,14 +109,23 @@ struct Cells<'a> {
     kinds: Vec<Option<PatchKind>>,
 }
 
+/// The ground by the neighbours' that their buildings may reach over.
+struct Reached {
+    by_line: Mask,
+    within: Mask,
+    /// Where a neighbour near by is about as high as the points or higher.
+    as_high: Mask,
+}
+
 /// The patches where the model and the survey are apart, or do not agree on whose the ground is, the
 /// largest volume first.
 pub fn patches(cloud: &Cloud, site: &Site, triangles: &[Triangle]) -> Vec<Patch> {
-    let cells = Cells::of(cloud, site, triangles);
+    let mut cells = Cells::of(cloud, site, triangles);
+    let reached = cells.reached_over();
     let mut found = Vec::new();
     // what is over the model and what is under it, and what is on other ground
     let sets: [&[PatchKind]; 3] = [
-        &[PatchKind::Missing, PatchKind::Whose],
+        &[PatchKind::Missing],
         &[PatchKind::Extra, PatchKind::NoPoints],
         &[PatchKind::OnNeighbour, PatchKind::Whose],
     ];
@@ -132,6 +146,9 @@ pub fn patches(cloud: &Cloud, site: &Site, triangles: &[Triangle]) -> Vec<Patch>
             .opened(NARROW_OPEN_M);
         for (mask, narrow) in [(wide, false), (narrow, true)] {
             for patch in mask.patches() {
+                if !on_neighbours_ground {
+                    cells.give_over(&patch, &reached);
+                }
                 for (kind, patch) in cells.split(patch) {
                     found.push(cells.told(kind, narrow, on_neighbours_ground, patch));
                 }
@@ -165,9 +182,6 @@ impl<'a> Cells<'a> {
             kinds: Vec::new(),
         };
         cells.kinds = cells.of_ground();
-        for cell in cells.a_neighbours() {
-            cells.kinds[cell] = Some(PatchKind::Whose);
-        }
         cells
     }
 
@@ -223,53 +237,55 @@ impl<'a> Cells<'a> {
         drawn
     }
 
-    /// The cells of the building's own ground that a neighbour's building reaches over: points and no
-    /// model, at one height with the neighbour, as it is drawn or surveyed across the line, without a
-    /// break from there.
-    fn a_neighbours(&self) -> Vec<usize> {
-        let (rows, columns) = (self.cloud.mask.rows, self.cloud.mask.columns);
-        let drawn = self.drawn_tops();
-        let is_open =
-            |cell: usize| self.kinds[cell] == Some(PatchKind::Missing) && self.model[cell] == 0.0;
+    /// Where a neighbour's building may reach over the line onto the building's own ground.
+    fn reached_over(&self) -> Reached {
+        let theirs = &self.cloud.neighbours;
         // the building's own wall points lie a little over the line too
-        let own = self
-            .mask(|cell| !self.cloud.neighbours.cells[cell])
-            .grown(LINE_CELLS);
-        let near = |cell: usize, reach: usize| {
-            let (row, column) = (cell / columns, cell % columns);
-            let across = column.saturating_sub(reach)..columns.min(column + reach + 1);
-            (row.saturating_sub(reach)..rows.min(row + reach + 1))
-                .flat_map(move |row| across.clone().map(move |column| row * columns + column))
-        };
-        let mut taken = vec![false; self.model.len()];
-        let mut next = VecDeque::new();
-        for cell in (0..self.model.len()).filter(|cell| is_open(*cell)) {
-            let Some(top) = self.survey[cell] else {
-                continue;
-            };
-            let across = near(cell, ACROSS_CELLS).filter(|by| self.cloud.neighbours.cells[*by]);
-            let heights = across.flat_map(|by| {
-                let surveyed = self.survey[by].filter(|_| !own.cells[by]);
-                [Some(drawn[by]), surveyed]
-            });
-            let as_tall = heights.flatten().find(|z| (top - z).abs() <= AGREE_M);
-            if let Some(height) = as_tall {
-                taken[cell] = true;
-                next.push_back((cell, height));
+        let own = self.mask(|cell| !theirs.cells[cell]).grown(LINE_CELLS);
+        let surveyed = |cell: usize| self.survey[cell].filter(|_| !own.cells[cell]);
+        let surveyed: Vec<f64> = (0..self.survey.len())
+            .map(|cell| surveyed(cell).unwrap_or(f64::NEG_INFINITY))
+            .collect();
+        let highest = |of: &[f64]| about(of, theirs.columns, ACROSS_CELLS, f64::max);
+        let (surveyed, drawn) = (highest(&surveyed), highest(&self.drawn_tops()));
+        let within = theirs.widened(ACROSS_M);
+        let as_high = self.mask(|cell| {
+            within.cells[cell]
+                && self.survey[cell].is_some_and(|top| {
+                    let over = drawn[cell] - top;
+                    surveyed[cell] >= top - AGREE_M || (-AGREE_M..=DRAWN_OVER_M).contains(&over)
+                })
+        });
+        Reached {
+            by_line: theirs.widened(FROM_LINE_M),
+            within,
+            as_high,
+        }
+    }
+
+    /// Asks whose a missing patch is, where it may be a neighbour's wall or roof: a strip along the
+    /// line, by a neighbour that is about as high or higher, whatever the model has under it.
+    fn give_over(&mut self, patch: &[(usize, usize)], reached: &Reached) {
+        let columns = self.cloud.mask.columns;
+        let cells: Vec<usize> = patch.iter().map(|(r, c)| r * columns + c).collect();
+        let deep = cells.iter().filter(|cell| !reached.within.cells[**cell]);
+        let is_deep = deep.count() as f64 * CELL_M * CELL_M >= LEAST_PATCH_M2;
+        if is_deep || !cells.iter().any(|cell| reached.by_line.cells[*cell]) {
+            return;
+        }
+        // between two neighbours no place is far from both, and the whole of a house is no strip
+        let mut whole = self.mask(|_| false);
+        for cell in &cells {
+            whole.cells[*cell] = true;
+        }
+        if whole.opened(ACROSS_M / 2.0 + CELL_M).count() > 0 {
+            return;
+        }
+        for cell in cells {
+            if self.kinds[cell] == Some(PatchKind::Missing) && reached.as_high.cells[cell] {
+                self.kinds[cell] = Some(PatchKind::Whose);
             }
         }
-        let mut found = Vec::new();
-        while let Some((cell, height)) = next.pop_front() {
-            found.push(cell);
-            for by in near(cell, 1) {
-                let is_as_tall = self.survey[by].is_some_and(|z| (z - height).abs() <= AGREE_M);
-                if !taken[by] && is_open(by) && is_as_tall {
-                    taken[by] = true;
-                    next.push_back((by, height));
-                }
-            }
-        }
-        found
     }
 
     /// The cells where a narrow strip is a part of its own: far apart in height, and with no wall

@@ -746,19 +746,92 @@ fn a_neighbours_building_on_the_buildings_own_ground_is_not_told_to_be_added() {
         let text = tried(points(top), &[TOUCHING], &model);
         has_kinds(&text, &["WHOSE?"]);
         let survey = format!("survey top {top:.1}, no model; x 6.");
-        has_line(&text, "WHOSE?", &[&survey, "but beside is as tall there"]);
+        has_line(
+            &text,
+            "WHOSE?",
+            &[&survey, "but beside is as high or higher by it"],
+        );
     }
     // no neighbour there: it is the building's own and is missing
     let alone = tried(points(30.0), &[], &model);
     has_kinds(&alone, &["MISSING"]);
-    // nor is a part of the building that is lower than the neighbour it stands by
+    // nor is a part of the building that is lower than the neighbour it stands by, and 6 m wide
+    own[3] = 4.0;
     let wing = [
         points_on(own),
-        points_on([6.0, -10.0, 0.0, 10.0, 10.0, 12.0]),
+        points_on([4.0, -10.0, 0.0, 10.0, 10.0, 12.0]),
         points_on([10.3, -10.0, 0.0, 20.0, 10.0, 30.0]),
     ]
     .concat();
-    has_kinds(&tried(wing, &[TOUCHING], &model), &["MISSING"]);
+    has_kinds(&tried(wing, &[TOUCHING], &to_east(4.0)), &["MISSING"]);
+}
+
+#[test]
+fn a_neighbours_wall_over_a_lower_part_or_not_as_high_as_it_is_not_told_to_be_added() {
+    // the neighbour of 30 m has a wall 1.4 m into the footprint, over the model's 10 m or by its end
+    let low = |x1: f64, top: f64| block([-10.0, -10.0, x1, 10.0], top);
+    for (model, wall, told) in [
+        (low(10.0, 10.0), 30.0, "model top 10.0"),
+        (low(10.0, 10.0), 26.0, "model top 10.0"),
+        (low(8.6, 10.0), 26.0, "no model"),
+    ] {
+        let points = [
+            points_on([-10.0, -10.0, 0.0, 8.6, 10.0, 10.0]),
+            points_on([8.6, -10.0, 0.0, 10.0, 10.0, wall]),
+            points_on([10.0, -10.0, 0.0, 20.0, 10.0, 30.0]),
+        ]
+        .concat();
+        let text = tried(points, &[TOUCHING], &model);
+        has_kinds(&text, &["WHOSE?"]);
+        has_line(
+            &text,
+            "WHOSE? narrow",
+            &[&format!("survey top {wall:.1}, {told}")],
+        );
+    }
+    // over what the neighbour reaches it is the building's
+    let points = [
+        points_on([-10.0, -10.0, 0.0, 8.6, 10.0, 10.0]),
+        points_on([8.6, -10.0, 0.0, 10.0, 10.0, 30.0]),
+        points_on([10.3, -10.0, 0.0, 20.0, 10.0, 12.0]),
+    ]
+    .concat();
+    let text = tried(points, &[TOUCHING], &low(10.0, 10.0));
+    has_line(&text, "MISSING narrow", &["survey top 30.0"]);
+    assert!(
+        text.contains("A neighbour's wall, a tree, a car, a canopy, a crane or a tent gives this"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_part_that_goes_deep_is_missing_however_tall_the_neighbour_is() {
+    // half of the building is gone, beside a neighbour as tall as it
+    let text = tried(with_neighbour(50.0), &[TOUCHING], &to_east(0.0));
+    has_kinds(&text, &["MISSING"]);
+    has_line(&text, "MISSING", &["survey top 50.0, no model; x 0."]);
+    // its roof is 3 m low
+    let mut low = BOX;
+    low[5] -= 3.0;
+    let text = tried(with_neighbour(50.0), &[TOUCHING], &triangles(low));
+    has_kinds(&text, &["MISSING"]);
+    // 7 m between two neighbours: no place in it is 4 m from both
+    let sides = [[-20.0, -10.0, -3.5, 10.0], [3.5, -10.0, 20.0, 10.0]];
+    let row = [
+        points_on([-3.5, -10.0, 0.0, 3.5, 10.0, 12.0]),
+        points_on([-20.0, -10.0, 0.0, -3.7, 10.0, 12.0]),
+        points_on([3.7, -10.0, 0.0, 20.0, 10.0, 12.0]),
+    ]
+    .concat();
+    let text = tried(row, &sides, &block([-3.5, -10.0, 3.5, 10.0], 9.0));
+    has_kinds(&text, &["MISSING"]);
+    // 3 m of it by the line may be either's
+    let text = tried(with_neighbour(50.0), &[TOUCHING], &to_east(7.0));
+    has_kinds(&text, &["WHOSE?"]);
+    assert!(
+        text.contains("Add it if a photo shows that it is this building's"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -798,13 +871,47 @@ fn a_narrow_part_of_its_own_is_told_and_a_wall_out_of_place_is_not() {
 }
 
 #[test]
-fn a_side_by_a_neighbour_is_said_to_show_its_inner_face() {
-    let text = tried(with_neighbour(20.0), &[TOUCHING], &triangles(BOX));
-    assert!(
-        text.contains("\n  +x: by a neighbour, so the points show the inner face: no reason to move the wall\n"),
-        "{text}"
-    );
-    assert!(!tried(points_on(BOX), &[], &triangles(BOX)).contains("inner face"));
+fn a_side_by_a_neighbour_is_excused_only_by_the_thickness_of_a_wall() {
+    // the points of the wall lie 0.3 m within the neighbour's line
+    let mut own = BOX;
+    own[3] = 9.5;
+    let points = [
+        points_on(own),
+        points_on([9.8, -10.0, 0.0, 20.0, 10.0, 20.0]),
+    ]
+    .concat();
+    let of_model = |model: &[Triangle]| tried(points.clone(), &[[9.8, -10.0, 20.0, 10.0]], model);
+    let of = |east: f64| of_model(&to_east(east));
+    let inner =
+        "\n  +x: by a neighbour, so the points show the inner face: no reason to move the wall\n";
+    let look = "\n  +x: by a neighbour: the wall may be off, or the points may be the neighbour's: settle it by a photo\n";
+    // how far the wall is out, and what is said: nothing of one in place or with no offset
+    for (out, told) in [
+        (0.0, None),
+        (0.3, Some(inner)),
+        (0.5, Some(inner)),
+        (0.8, Some(look)),
+        (1.7, Some(look)),
+        (3.5, None),
+        (-0.2, None),
+        (-0.4, Some(look)),
+    ] {
+        let text = of(9.5 + out);
+        for line in [inner, look] {
+            assert_eq!(text.contains(line), told == Some(line), "{out}: {text}");
+        }
+        assert_eq!(
+            text.contains("by a neighbour"),
+            told.is_some(),
+            "{out}: {text}"
+        );
+    }
+    // half of the wall a wall's thickness out, and half 3 m over the line, where it has no offset
+    let two = [to_east(9.8), block([9.0, -10.0, 13.0, 1.0], 50.0)].concat();
+    let text = of_model(&two);
+    assert!(text.contains(look) && !text.contains(inner), "{text}");
+    let alone = tried(points_on(BOX), &[], &to_east(10.3));
+    assert!(!alone.contains("by a neighbour"), "{alone}");
 }
 
 #[test]

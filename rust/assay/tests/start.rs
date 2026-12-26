@@ -873,6 +873,26 @@ fn the_program_is_built_once_for_its_code() {
 }
 
 #[test]
+fn a_build_says_only_that_it_builds_until_it_fails() {
+    let building = "building the assayer (about a minute, once for this code)\n";
+    let talks = "i=0\nwhile [ $i -lt 200 ]; do i=$((i + 1)); echo \"line $i.\" >&2; done\n";
+    let place = Place::new();
+    place.write_program("bin/cargo", &format!("{CARGO}{talks}"));
+    let first = place.run("status");
+    assert_eq!(first.err, building);
+    first.ok();
+
+    let place = Place::new();
+    place.write_program("bin/cargo", &format!("#!/bin/sh\n{talks}exit 101\n"));
+    let err = place.run("status").failed();
+    assert!(err.starts_with(building), "{err}");
+    assert!(
+        err.contains("line 200.\n") && !err.contains("line 100.\n"),
+        "{err}"
+    );
+}
+
+#[test]
 fn eight_clients_at_once_build_one_program() {
     let place = Place::new();
     let clients: Vec<_> = (0..8).map(|_| place.spawn("status")).collect();

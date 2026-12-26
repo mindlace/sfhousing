@@ -1,6 +1,6 @@
 //! One picture with all an agent has to look at first.
 
-use super::canvas::{Canvas, Rect};
+use super::canvas::{Canvas, Rect, wide};
 use super::layout::{Part, Placed, Way, arranged, cells};
 use super::plan::{Bounds, scale_in};
 use super::views::{
@@ -81,7 +81,7 @@ fn foot_of(
     }
     if let Some(offsets) = offsets {
         lines.push(walls_by_side(offsets));
-        lines.extend(by_neighbours(offsets));
+        lines.extend(by_neighbours(offsets).iter().flat_map(|line| folded(line)));
         if offsets.sides.contains(&None) {
             lines.extend(NO_OFFSET.map(str::to_owned));
         }
@@ -192,6 +192,21 @@ fn by_metres(bounds: [Bounds; 2], [width, height]: [i64; 2]) -> Vec<Rect> {
     ]
 }
 
+/// The text in lines that the sheet has room for, parted between words.
+fn folded(text: &str) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for word in text.split(' ') {
+        match lines.last_mut() {
+            Some(line) if 8 + wide(line) + wide(" ") + wide(word) <= SIDE => {
+                line.push(' ');
+                line.push_str(word);
+            }
+            _ => lines.push(word.to_owned()),
+        }
+    }
+    lines
+}
+
 /// What the numbered patches are, a few words each.
 fn told(numbered: &[Patch]) -> Vec<String> {
     let few_words = |(k, patch): (usize, &Patch)| {
@@ -218,7 +233,6 @@ pub(super) fn maps_of_sheet(scene: &Scene, patches: &[Patch]) -> Vec<Rect> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::canvas::wide;
     use super::super::plan::Plan;
     use super::super::scenes::{BOX, ground, points_on, site, surveyed, triangles};
     use super::super::views::{APART, title_of_slice};
@@ -230,6 +244,26 @@ mod tests {
         let model = ready.model.unwrap();
         let offsets = WallsAndRoofs::of(ready.scene.cloud).side_offsets(model);
         foot_of(ready, &ready.relief(), &[], Some(&offsets)).lines
+    }
+
+    #[test]
+    fn what_the_foot_says_of_the_sides_fits_its_width() {
+        let offsets = SideOffsets {
+            sides: [Some(0.8); 4],
+            bands: Vec::new(),
+            by_neighbours: [true; 4],
+            over_line: [false; 4],
+        };
+        with_box(BOX, |ready| {
+            let lines = foot_of(ready, &ready.relief(), &[], Some(&offsets)).lines;
+            for line in &lines {
+                assert!(8 + wide(line) <= SIDE, "{line}");
+            }
+            assert!(
+                lines.join(" ").contains("settle it by a photo"),
+                "{lines:?}"
+            );
+        });
     }
 
     /// Where the parts of a box's sheet stand.

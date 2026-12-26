@@ -79,6 +79,8 @@ pub struct SideOffsets {
     /// Whether a side stands against a neighbour for a third of its length or more: the points show
     /// such a wall from inside alone.
     pub by_neighbours: [bool; 4],
+    /// Whether 2 m or more of a side stand over a metre into a neighbour's ground.
+    pub over_line: [bool; 4],
 }
 
 /// The offsets of a part of a model's height.
@@ -252,6 +254,7 @@ impl<'a> WallsAndRoofs<'a> {
             let enough = offsets.len() > OFFSET_FEW;
             enough.then(|| median(offsets)).flatten()
         };
+        let (by_neighbours, over_line) = self.sides_by_neighbours(triangles, top);
         SideOffsets {
             sides: [0, 1, 2, 3].map(|side| {
                 let bands = found.iter().flat_map(|band| &band[side]);
@@ -266,17 +269,21 @@ impl<'a> WallsAndRoofs<'a> {
                     sides: sides.map(told),
                 })
                 .collect(),
-            by_neighbours: self.sides_by_neighbours(triangles, top),
+            by_neighbours,
+            over_line,
         }
     }
 
-    fn sides_by_neighbours(&self, triangles: &[Triangle], top: f64) -> [bool; 4] {
+    /// Which sides stand against a neighbour, and which have a part well into its ground.
+    fn sides_by_neighbours(&self, triangles: &[Triangle], top: f64) -> ([bool; 4], [bool; 4]) {
         const PAST_M: [f64; 2] = [0.5, 1.0];
+        const OVER_M: f64 = 1.0;
+        const LEAST_OVER_M: f64 = 2.0;
         const LEAST_SHARE: f64 = 1.0 / 3.0;
         let Cloud {
             grid, neighbours, ..
         } = self.cloud;
-        let (mut long, mut by) = ([0.0; 4], [0.0; 4]);
+        let (mut long, mut by, mut over) = ([0.0; 4], [0.0; 4], [0.0; 4]);
         for [from, to] in section(triangles, (top * LOW_SHARE).max(self.heights[0])) {
             let along = [to[0] - from[0], to[1] - from[1]];
             let length = along[0].hypot(along[1]);
@@ -289,15 +296,21 @@ impl<'a> WallsAndRoofs<'a> {
             let steps = length.ceil() as usize;
             for k in 0..steps {
                 let share = (k as f64 + 0.5) / steps as f64;
-                let is_by = PAST_M.iter().any(|past| {
+                let is_theirs = |past: f64| {
                     let at = [0, 1].map(|k| from[k] + share * along[k] + past * out[k]);
                     grid.holds(at) && neighbours.cells[grid.index(at)]
-                });
-                long[side] += length / steps as f64;
-                by[side] += f64::from(is_by) * length / steps as f64;
+                };
+                let is_by = PAST_M.into_iter().any(is_theirs);
+                let step = length / steps as f64;
+                long[side] += step;
+                by[side] += f64::from(is_by) * step;
+                over[side] += f64::from(is_theirs(-OVER_M)) * step;
             }
         }
-        [0, 1, 2, 3].map(|side| by[side] > 0.0 && by[side] >= LEAST_SHARE * long[side])
+        (
+            [0, 1, 2, 3].map(|side| by[side] > 0.0 && by[side] >= LEAST_SHARE * long[side]),
+            over.map(|over| over >= LEAST_OVER_M),
+        )
     }
 }
 

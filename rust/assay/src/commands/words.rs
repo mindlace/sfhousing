@@ -11,8 +11,9 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
   try <id> [--all]
                  holds the building's shape file (pipeline/towers/) to the rules and to the LiDAR:
                  its faults, how far its walls and roofs are off, where the two are apart and what
-                 to do there, and sheet.png. Four places of a kind, with --all every one, but none
-                 under 1.2 m wide. Exit 1 on a fault
+                 to do there, and sheet.png. Four places of a kind, with --all every one. Not
+                 told: a place under 1.2 m wide, and a strip up to 2 m wide beside a wall of the
+                 same height, too much or missing: look at the slices. Exit 1 on a fault
   look <id> slices|sides|roof|3d
                  one picture: slices [--z 5 40 90] [--half 1], roof [--above 100] (only what is
                  higher), 3d [--today] (with the shape that is drawn now)
@@ -638,6 +639,7 @@ mod tests {
         }
         assert!(help("ask").starts_with("usage: scripts/assay ask"));
         assert!(help("").starts_with("usage: scripts/assay <command>"));
+        assert!(USAGE.contains("a strip up to 2 m wide beside a wall of the"));
         for line in USAGE.lines().chain(ASK_USAGE.lines()) {
             assert!(line.len() <= 100, "{line}");
         }
