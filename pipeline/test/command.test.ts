@@ -157,6 +157,7 @@ describe('which commands are heavy', () => {
     'ground --fixture',
     'fetch --only usgs-lidar-sf',
     'fetch --only sf-irg-2023 --jobs 8',
+    'fetch --only sf-irg-2023 --dry-run',
     'fetch --only datasf-streets,usgs-lidar-sf'
   ])('%s is heavy', (line) => {
     expect(takes(line)).toBe(true);

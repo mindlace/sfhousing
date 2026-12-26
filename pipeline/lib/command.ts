@@ -52,11 +52,13 @@ export const HEAVY: Readonly<Record<string, NonNullable<Command['heavy']>>> = {
   checks: true,
   fixture: true,
   towers: ({ positional: [command] }) => command !== undefined && command !== 'list',
-  // The two sources it computes, in parallel; the rest of a fetch waits for the network.
+  // The two sources it computes, in parallel; the rest of a fetch waits for the network. Only the
+  // LiDAR has a dry run.
   fetch: ({ flags }) =>
-    flags['dry-run'] !== true &&
     typeof flags.only === 'string' &&
-    flags.only.split(',').some((id) => id === 'usgs-lidar-sf' || id === 'sf-irg-2023')
+    flags.only
+      .split(',')
+      .some((id) => id === 'sf-irg-2023' || (id === 'usgs-lidar-sf' && flags['dry-run'] !== true))
 };
 
 /** The rest, which mostly wait for the network or read a file. */
