@@ -213,9 +213,10 @@ export default defineConfig({
     { match: ['reference/**'], triggers: ['lint', 'check', 'unit', 'reference'] },
     // massing/ is outside the dataset version too; its specs run in the server project.
     { match: ['massing/**'], triggers: ['lint', 'check', 'unit'] },
-    // The assayer (rust/check.sh). rust/golden is prettier-ignored. Before the **/*.md rule: the
-    // first matching rule wins.
-    { match: ['rust/**'], triggers: ['rust'] },
+    // The assayer (rust/check.sh). pipeline/test/assayer-commands.test.ts runs it with its real
+    // worker, and alone tests `score --stale` and `--all`, so a change also runs test:pipeline.
+    // rust/golden is prettier-ignored. Before the **/*.md rule: the first matching rule wins.
+    { match: ['rust/**'], triggers: ['rust', 'pipeline'] },
     // Any other markdown is format-only. After the pipeline and src rules above, which take their
     // own markdown: the first matching rule wins.
     { match: ['**/*.md'], triggers: ['format'] },
@@ -237,9 +238,10 @@ export default defineConfig({
     // change here also runs test:pipeline. Before the e2e/** rule: the first matching rule wins.
     { match: ['e2e/fixtures/data/**'], triggers: ['lint', 'check', 'e2e', 'pipeline'] },
     { match: ['e2e/**'], triggers: ['lint', 'check', 'e2e'] },
-    // The command that builds and runs the assayer: rust/assay/tests/start.rs runs it. Before the
-    // scripts/** rule: the first matching rule wins.
-    { match: ['scripts/assay'], triggers: ['rust', 'lint', 'unit'] },
+    // The command that builds and runs the assayer: rust/assay/tests/start.rs and
+    // pipeline/test/assayer-commands.test.ts run it. Before the scripts/** rule: the first matching
+    // rule wins.
+    { match: ['scripts/assay'], triggers: ['rust', 'lint', 'unit', 'pipeline'] },
     // scripts/ specs run in the vitest server project; r2-load-local feeds e2e (data:fixture).
     { match: ['scripts/**'], triggers: ['lint', 'check', 'unit', 'e2e'] },
     { match: ['.github/workflows/**'], triggers: ['format', 'workflows'] },

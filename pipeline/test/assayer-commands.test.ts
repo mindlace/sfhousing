@@ -410,7 +410,7 @@ cp target/debug/assay "$7/release/assay"
     expect(out).not.toMatch(/to score/);
   });
 
-  it("refuses what it cannot take with the old command's words", async () => {
+  it('says what is wrong with words it cannot take', async () => {
     for (const [words, code, said] of [
       [['try', '9999999'], 2, 'no building or lot 9999999'],
       [['list', '9999999'], 2, 'no building or lot 9999999'],

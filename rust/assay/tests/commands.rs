@@ -684,7 +684,7 @@ fn the_list_is_the_workers_and_its_notes_go_beside() {
 }
 
 #[test]
-fn what_cannot_be_taken_is_refused_with_todays_words() {
+fn what_cannot_be_taken_is_refused_with_the_reason() {
     let (place, server) = place();
     for (words, code, said) in [
         ("try 9999999", 2, "no building or lot 9999999"),

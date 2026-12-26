@@ -60,6 +60,12 @@ describe('the files the dataset version covers', () => {
     expect(scripts.filter((f) => !triggersOf(f)?.includes('pipeline'))).toEqual([]);
   });
 
+  it("the assayer's program runs test:pipeline, whose assayer-commands runs it with its worker", () => {
+    const program = [...filesOf(['rust/*/src/**/*.rs', 'rust/Cargo.lock']), 'scripts/assay'];
+    expect(program).toContain('rust/assay/src/client.rs');
+    expect(program.filter((f) => !triggersOf(f)?.includes('pipeline'))).toEqual([]);
+  });
+
   it('the version chain imports node built-ins only, with .js extensions', () => {
     const chain = [...runtimeModules(REPO_ROOT, ['pipeline/lib/version.ts'], () => true)];
     expect(chain).toContain('pipeline/lib/group-key.ts');
