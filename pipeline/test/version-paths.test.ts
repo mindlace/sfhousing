@@ -1,10 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import chreode from '../../chreode.config';
+import viteConfig from '../../vite.config';
+import { TOWER_TESTS } from '../../vite.config.tower-tests';
 import { keyFiles } from '../lib/version';
 import { checksFiles } from '../steps/checks';
+import { CITY_CODE_PATHS } from '../steps/towers-building';
 import { runtimeModules } from './helpers/import-walk';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -68,5 +71,74 @@ describe('the files the dataset version covers', () => {
         .map((name) => `${name} in ${file}`)
     );
     expect(odd).toEqual([]);
+  });
+});
+
+/** The files `globs` name, from the repository's root. */
+const filesOf = (globs: readonly string[]): string[] =>
+  globSync(globs, { cwd: REPO_ROOT }).filter((f) => statSync(join(REPO_ROOT, f)).isFile());
+
+/** What the tower tests read without importing it. */
+const TOWER_DATA = [
+  'pipeline/sources.lock.json',
+  'pipeline/towers/*.json',
+  // towers-command: the mini city, and the Python project whose own tests it runs
+  'pipeline/test/fixtures/mini/sources.lock.json',
+  'pipeline/test/fixtures/mini/lidar.lock.json',
+  'pipeline/test/fixtures/mini/raw/**',
+  'pipeline/lidar-raster/pyproject.toml',
+  'pipeline/lidar-raster/sfh_lidar/**/*.py',
+  'pipeline/lidar-raster/towers/**/*.{py,json,toml,lock}'
+];
+
+describe('the tower tests, a project and a signoff step of their own', () => {
+  it('every file the tower tests read runs test:towers', () => {
+    const tests = filesOf(TOWER_TESTS);
+    expect(tests).toHaveLength(10);
+    const setup = 'pipeline/test/setup-cache-root.ts';
+    const modules = [...runtimeModules(REPO_ROOT, [...tests, setup], () => true)];
+    expect(modules).toContain('src/lib/solids/piece.ts');
+    const cityCode = CITY_CODE_PATHS.flatMap((path) => filesOf([path, `${path}/**`]));
+    const data = TOWER_DATA.flatMap((glob) => {
+      const files = filesOf([glob]);
+      expect(files, glob).not.toEqual([]);
+      return files;
+    });
+    const read = [...new Set([...modules, ...cityCode, ...data])];
+    const config = ['vite.config.ts', 'vite.config.tower-tests.ts'];
+    expect([...read, ...config].filter((f) => !triggersOf(f)?.includes('towers'))).toEqual([]);
+  });
+
+  it('a change the towers cannot see leaves them out', () => {
+    for (const file of [
+      'src/lib/sim/world/world.ts',
+      'pipeline/steps/check.ts',
+      'pipeline/steps/build.ts',
+      'pipeline/cli.ts'
+    ]) {
+      expect(filesOf([file]), file).toEqual([file]);
+      expect(triggersOf(file), file).toContain('pipeline');
+      expect(triggersOf(file), file).not.toContain('towers');
+    }
+  });
+
+  it('a change of the rules runs this file', () => {
+    expect(triggersOf('chreode.config.ts')).toContain('pipeline');
+  });
+
+  it('every pipeline test is in exactly one of the two projects', () => {
+    const projects = (viteConfig.test?.projects ?? []).flatMap((p) =>
+      typeof p === 'object' && 'test' in p && p.test ? [p.test] : []
+    );
+    const testsOf = (name: string): string[] => {
+      const project = projects.find((p) => p.name === name);
+      if (!project) throw new Error(`no project ${name}`);
+      const { include = [], exclude = [] } = project;
+      const left = new Set(filesOf(exclude));
+      return filesOf(include).filter((f) => !left.has(f));
+    };
+    expect(testsOf('towers').sort()).toEqual(filesOf(TOWER_TESTS).sort());
+    const all = filesOf(['pipeline/test/**/*.test.ts']);
+    expect([...testsOf('pipeline'), ...testsOf('towers')].sort()).toEqual(all.sort());
   });
 });
