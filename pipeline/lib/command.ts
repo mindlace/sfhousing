@@ -28,6 +28,11 @@ export interface Command {
   help: string;
   /** Waits for a turn in chreode's queue before it runs. */
   heavy?: boolean | ((args: ParsedArgs) => boolean);
+  /**
+   * Looks at the line before any turn: for one that `run` cannot take, says why and gives the exit
+   * code, else null.
+   */
+  refuse?: (args: ParsedArgs) => number | null;
   run: (args: ParsedArgs) => Promise<number>;
 }
 
@@ -46,7 +51,12 @@ export const HEAVY: Readonly<Record<string, NonNullable<Command['heavy']>>> = {
   check: true,
   checks: true,
   fixture: true,
-  towers: ({ positional: [command] }) => command !== undefined && command !== 'list'
+  towers: ({ positional: [command] }) => command !== undefined && command !== 'list',
+  // The two sources it computes, in parallel; the rest of a fetch waits for the network.
+  fetch: ({ flags }) =>
+    flags['dry-run'] !== true &&
+    typeof flags.only === 'string' &&
+    flags.only.split(',').some((id) => id === 'usgs-lidar-sf' || id === 'sf-irg-2023')
 };
 
 /** The rest, which mostly wait for the network or read a file. */
@@ -56,7 +66,6 @@ export const LIGHT: readonly string[] = [
   'refiles',
   'roofer-install',
   'cache',
-  'fetch',
   'upload',
   'verify',
   'quality-doc'
@@ -101,7 +110,9 @@ export async function dispatch(
   }
   a.before(name);
   const args = parseArgs(argv);
-  const { heavy, run } = commands[name];
+  const { heavy, refuse, run } = commands[name];
+  const code = refuse?.(args) ?? null;
+  if (code !== null) return code;
   if (typeof heavy === 'function' ? heavy(args) : heavy) a.turn(`pipeline:${name}`);
   return run(args);
 }

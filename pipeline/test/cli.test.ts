@@ -37,4 +37,29 @@ describe('pipeline cli', () => {
     expect(names).toContain('version');
     expect([...Object.keys(HEAVY), ...LIGHT].sort()).toEqual(names.sort());
   });
+
+  // A grant in the environment: no line here may ask chreode's scheduler for a turn.
+  const cli = (line: string) =>
+    spawnSync(
+      process.execPath,
+      ['--import', 'tsx', join(REPO_ROOT, 'pipeline/cli.ts'), ...line.split(' ')],
+      { encoding: 'utf8', cwd: REPO_ROOT, env: { ...process.env, CHREODE_GRANT: 'test' } }
+    );
+
+  it.each([
+    ['build --forse', 2, '--forse'],
+    ['all --forse', 2, '--forse'],
+    ['checks', 2, 'usage: checks <datasetVersion>'],
+    ['checks v --json', 2, 'usage: checks <datasetVersion>'],
+    ['boxes --probe', 1, '--probe needs building ids: --probe <bid,bid,…> or --probe @file'],
+    ['ground --jobs 0', 2, '--jobs wants a positive integer'],
+    ['decks --jobs x', 2, '--jobs wants a positive integer'],
+    ['towers chek 123', 2, 'Usage: npm run pipeline -- towers'],
+    ['towers check', 2, 'Usage: npm run pipeline -- towers'],
+    ['towers score --forse', 2, 'score does not take --forse']
+  ])('%s is refused with its own words and code %i', (line, code, words) => {
+    const r = cli(line);
+    expect(r.status).toBe(code);
+    expect(r.stderr).toContain(words);
+  });
 });

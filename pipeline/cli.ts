@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { gate } from '@mindlace/chreode/gate';
+import { gate, workers } from '@mindlace/chreode/gate';
 import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE, STAGING_ORIGIN } from './config';
 import { localCacheNotice, sharedCache } from './lib/cache-root';
-import { dispatch, HEAVY, type Command } from './lib/command';
+import { dispatch, HEAVY, type Command, type ParsedArgs } from './lib/command';
 import { versionCommand } from './lib/dataset-check';
 import { exitWhenWritten } from './lib/exit-when-written';
 import type { InvariantResult } from './lib/invariant-result';
@@ -23,7 +23,7 @@ import { solidsReusing } from './steps/solids-reuse';
 import { roofsReusing } from './steps/roofs-reuse';
 import { roofsGrade } from './steps/roofs-grade';
 import { roofsFixtureCommand } from './steps/roofs';
-import { towersCommand } from './steps/towers';
+import { towersCommand, towersRefusal } from './steps/towers';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
 import { fixture } from './steps/fixture';
@@ -58,6 +58,15 @@ function chosen(command: 'build' | 'all'): BuildChoices | null {
     console.error((e as Error).message);
     return null;
   }
+}
+
+/** `--jobs`, where given, is a positive integer; the fixture's runs take no notice of it. */
+function refuseJobs({ flags }: ParsedArgs): number | null {
+  const { jobs, fixture } = flags;
+  if (fixture === true || jobs === undefined) return null;
+  if (typeof jobs === 'string' && /^[1-9]\d*$/.test(jobs)) return null;
+  console.error('--jobs wants a positive integer');
+  return 2;
 }
 
 async function runBuild({ lock, force, fresh, compare, skipTiles }: BuildChoices): Promise<number> {
@@ -107,13 +116,14 @@ const steps: Record<string, Command> = {
   },
   boxes: {
     help: 'derive the building boxes from the locked footprints, parts and LiDAR tiles and lock the building-boxes artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--probe <bid,bid,…|@file>: derive only those buildings, print per-part verdicts as JSON lines, write nothing]',
+    refuse: ({ flags }) => {
+      if (flags.probe === undefined || str(flags.probe)) return null;
+      console.error('--probe needs building ids: --probe <bid,bid,…> or --probe @file');
+      return 1;
+    },
     run: async (args) => {
       const fixture = args.flags.fixture === true;
       const probe = str(args.flags.probe);
-      if (args.flags.probe !== undefined && !probe) {
-        console.error('--probe needs building ids: --probe <bid,bid,…> or --probe @file');
-        return 1;
-      }
       const cmd = {
         lockPath: fixture ? join(MINI, 'sources.lock.json') : LOCK,
         lidarLockPath: fixture ? LIDAR_LOCK.fixture : LIDAR_LOCK.live,
@@ -179,7 +189,8 @@ const steps: Record<string, Command> = {
     }
   },
   decks: {
-    help: 'find the bridges of the map area in the locked roads and basemap, read their heights and widths from the LiDAR and lock the bridge-decks artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default 8] [--fixture: the mini fixture from its hand-made lines, pipeline/test/fixtures/mini/decks.json; runs no Python]',
+    refuse: refuseJobs,
+    help: 'find the bridges of the map area in the locked roads and basemap, read their heights and widths from the LiDAR and lock the bridge-decks artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default up to 8] [--fixture: the mini fixture from its hand-made lines, pipeline/test/fixtures/mini/decks.json; runs no Python]',
     run: async (args) => {
       if (args.flags.fixture === true)
         return decksFixtureCommand({
@@ -187,11 +198,8 @@ const steps: Record<string, Command> = {
           rawDir: join(MINI, 'raw'),
           linesFile: join(MINI, 'decks.json')
         });
-      const jobs = args.flags.jobs ?? '8';
-      if (typeof jobs !== 'string' || !/^[1-9]\d*$/.test(jobs)) {
-        console.error('--jobs wants a positive integer');
-        return 2;
-      }
+      // Read here, after the turn: the allowance comes with it. The bytes do not depend on it.
+      const jobs = str(args.flags.jobs);
       const cache = sharedCache();
       return decksReusing({
         lockPath: LOCK,
@@ -199,7 +207,7 @@ const steps: Record<string, Command> = {
         rawDir: cache.raw,
         byName: false,
         eptDir: cache.ept,
-        jobs: Number(jobs),
+        jobs: jobs ? Number(jobs) : workers(8),
         now: new Date().toISOString(),
         indexDir: cache.decksIndex,
         force: args.flags.force === true
@@ -207,7 +215,8 @@ const steps: Record<string, Command> = {
     }
   },
   ground: {
-    help: 'compose the ground surface of the map area from the LiDAR, the USGS elevation and the basemap and lock the ground-surface artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default 12] [--fixture: the mini fixture from its grid file, pipeline/test/fixtures/mini/ground.bin; runs no Python]',
+    refuse: refuseJobs,
+    help: 'compose the ground surface of the map area from the LiDAR, the USGS elevation and the basemap and lock the ground-surface artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default up to 12] [--fixture: the mini fixture from its grid file, pipeline/test/fixtures/mini/ground.bin; runs no Python]',
     run: async (args) => {
       if (args.flags.fixture === true)
         return groundFixtureCommand({
@@ -215,11 +224,8 @@ const steps: Record<string, Command> = {
           rawDir: join(MINI, 'raw'),
           gridFile: join(MINI, 'ground.bin')
         });
-      const jobs = args.flags.jobs ?? '12';
-      if (typeof jobs !== 'string' || !/^[1-9]\d*$/.test(jobs)) {
-        console.error('--jobs wants a positive integer');
-        return 2;
-      }
+      // Read here, after the turn: the allowance comes with it. The bytes do not depend on it.
+      const jobs = str(args.flags.jobs);
       const cache = sharedCache();
       return groundReusing({
         lockPath: LOCK,
@@ -227,7 +233,7 @@ const steps: Record<string, Command> = {
         rawDir: cache.raw,
         byName: false,
         eptDir: cache.ept,
-        jobs: Number(jobs),
+        jobs: jobs ? Number(jobs) : workers(12),
         now: new Date().toISOString(),
         indexDir: cache.groundIndex,
         force: args.flags.force === true
@@ -237,6 +243,7 @@ const steps: Record<string, Command> = {
   towers: {
     help: 'model a tower by hand from the LiDAR (needs uv): list (alone: the towers still to model [--json]), new, profile, walls, photo, check, score (--all, --stale, --dry-run: write the scores of every file, of the changed ones, or none), look, each with a lot or a building id [--work <dir>: where its files and pictures go, default pipeline/.cache/towers/<building id>]; see pipeline/towers/README.md',
     // its own options, some with several values: parseArgs keeps one a flag
+    refuse: () => towersRefusal(process.argv.slice(3)),
     run: async () =>
       towersCommand({
         args: process.argv.slice(3),
@@ -271,10 +278,8 @@ const steps: Record<string, Command> = {
   },
   build: {
     help: 'verify the lock, build out/<v>/ and run the invariants; a group whose key did not move is taken from the shared cache or from staging, else run [--force <group>: run simulation or map again] [--fresh: run both] [--fresh --compare [<v>]: also fail on any file, count, warning, check or list of the decks that differs from the saved or published groups, or from the published version <v>] [--skip-tiles] [--lock <path>: a scratch lock; the manifest says scratch and only upload --local takes it]',
-    run: async () => {
-      const choices = chosen('build');
-      return choices ? runBuild(choices) : 2;
-    }
+    refuse: () => (chosen('build') ? null : 2),
+    run: async () => runBuild(chosen('build')!)
   },
   check: {
     help: 're-run the invariants on out/<v>/ (default: newest) [<v>]',
@@ -311,14 +316,12 @@ const steps: Record<string, Command> = {
   },
   checks: {
     help: 'run the record check, the effect audit and the reach check together on out/<v>/ and record that they passed, which upload asks for; runs nothing when a pass is recorded for the same files of the simulation and the same code; exit 1 when one does not pass, 2 when one could not run <v>',
-    run: async (args) => {
-      const [v, ...more] = args.positional;
-      if (!v || more.length > 0 || Object.keys(args.flags).length > 0) {
-        console.error('usage: checks <datasetVersion>');
-        return 2;
-      }
-      return runChecks({ version: v, run: runProgram });
-    }
+    refuse: ({ positional, flags }) => {
+      if (positional.length === 1 && Object.keys(flags).length === 0) return null;
+      console.error('usage: checks <datasetVersion>');
+      return 2;
+    },
+    run: (args) => runChecks({ version: args.positional[0], run: runProgram })
   },
   'roofer-install': {
     help: 'download the pinned roofer into the shared cache (checked by sha256; only for roofs) and print its folder and version',
@@ -461,9 +464,9 @@ const steps: Record<string, Command> = {
   },
   all: {
     help: 'fetch (when the lock is missing) then build with the live profile; never uploads [--release <rel>] [--basemap-date YYYYMMDD: for the fetch] and the options of build',
+    refuse: () => (chosen('all') ? null : 2),
     run: async () => {
-      const choices = chosen('all');
-      if (!choices) return 2;
+      const choices = chosen('all')!;
       if (!existsSync(LOCK)) {
         const code = await fetchAll({
           release: choices.release,

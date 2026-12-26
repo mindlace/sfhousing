@@ -107,6 +107,40 @@ describe('the turn a heavy command waits for', () => {
   });
 });
 
+describe('a line that a command refuses', () => {
+  const run = async (argv: string[]) => {
+    const done: string[] = [];
+    const solids: Command = {
+      help: 'makes solids',
+      heavy: true,
+      refuse: (args) => (args.flags.forse === true ? 2 : null),
+      run: async () => {
+        done.push('run');
+        return 0;
+      }
+    };
+    const code = await dispatch(
+      argv,
+      { solids },
+      {
+        before: () => void done.push('before'),
+        turn: () => void done.push('turn'),
+        out: () => {},
+        err: () => {}
+      }
+    );
+    return { code, done };
+  };
+
+  it('gives its code, takes no turn and does not run', async () => {
+    expect(await run(['solids', '--forse'])).toEqual({ code: 2, done: ['before'] });
+  });
+
+  it('a sound line goes on', async () => {
+    expect(await run(['solids'])).toEqual({ code: 0, done: ['before', 'turn', 'run'] });
+  });
+});
+
 describe('which commands are heavy', () => {
   const takes = (line: string) => {
     const args = parseArgs(line.split(' '));
@@ -120,17 +154,27 @@ describe('which commands are heavy', () => {
     'towers score --all',
     'towers --work dir look 3735063',
     'boxes --probe a',
-    'ground --fixture'
+    'ground --fixture',
+    'fetch --only usgs-lidar-sf',
+    'fetch --only sf-irg-2023 --jobs 8',
+    'fetch --only datasf-streets,usgs-lidar-sf'
   ])('%s is heavy', (line) => {
     expect(takes(line)).toBe(true);
   });
 
-  it.each(['towers list', 'towers list --json', 'towers list 3735063', 'towers', 'version'])(
-    '%s is not',
-    (line) => {
-      expect(takes(line)).toBe(false);
-    }
-  );
+  it.each([
+    'towers list',
+    'towers list --json',
+    'towers list 3735063',
+    'towers',
+    'version',
+    'fetch',
+    'fetch --only datasf-streets',
+    'fetch --only usgs-lidar-sf --dry-run',
+    'fetch --restore --lidar'
+  ])('%s is not', (line) => {
+    expect(takes(line)).toBe(false);
+  });
 });
 
 describe('parseArgs', () => {
