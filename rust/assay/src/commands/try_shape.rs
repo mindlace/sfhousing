@@ -55,15 +55,24 @@ pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
     let placed = Placed::of(found.bid, Some(file), in_map, head.frame);
     // a survey that cannot be read does not keep the check from its answer
     let weight = job.weight(&placed.in_map);
-    let _turn = job.turn(*weight.as_ref().unwrap_or(&1))?;
-    let (checked, points) = thread::scope(|scope| {
-        let read = scope.spawn(|| {
-            weight?;
-            job.points(&placed.in_map, placed.points_key(), &placed.frame)
-        });
-        let checked = job.ask::<Checked>(&ask);
-        (checked, read.join())
-    });
+    let mut turn = job.turn(1)?;
+    let (checked, points) = match weight {
+        // The check reads no points, and may take far longer than they do: their slots wait for it.
+        Ok(weight) if weight > 1 => {
+            let checked = job.ask::<Checked>(&ask)?;
+            turn = job.turn_again(turn, weight)?;
+            (Ok(checked), Ok(Ok(())))
+        }
+        weight => thread::scope(|scope| {
+            let read = scope.spawn(|| {
+                weight?;
+                let points = job.points(&placed.in_map, placed.points_key(), &placed.frame);
+                points.map(drop)
+            });
+            let checked = job.ask::<Checked>(&ask);
+            (checked, read.join())
+        }),
+    };
     let (Checked { ok, lines, frame }, pieces) = checked?;
     let mut answer = Answer {
         code: i32::from(!ok),
@@ -72,7 +81,8 @@ pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
     };
     let measured = points
         .unwrap_or_else(|_| Err(Stop::Failed("the reading of the points broke off".into())))
-        .and_then(|_| measure(job, &placed, &pieces, frame.is_some(), all));
+        .and_then(|()| measure(job, &placed, &pieces, frame.is_some(), all));
+    drop(turn);
     match measured {
         Ok(text) => answer.out += &text,
         Err(Stop::Gone) => return Err(Stop::Gone),

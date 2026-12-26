@@ -35,7 +35,7 @@ struct Jobs {
     waiting: VecDeque<Waiting>,
     running: usize,
     longest_wait: Duration,
-    /// How many have ever come: the next one's number.
+    /// How many have ever come, each part of a job by itself: the next one's number.
     came: u64,
 }
 
@@ -58,6 +58,8 @@ pub struct Counts {
 /// Leave to work. Dropping it frees its slots.
 pub struct Turn<'a> {
     line: &'a Line,
+    /// When its job came, by the machine's clock.
+    came: Duration,
     /// None once they are freed.
     held: Option<Held>,
 }
@@ -80,8 +82,33 @@ impl Line {
         gone: &dyn Fn() -> bool,
         said: &mut dyn FnMut(Reply),
     ) -> Option<Turn<'_>> {
+        self.wait_from(None, weight, gone, said)
+    }
+
+    /// As `wait`, for the next part of a job that has slots, which are freed first: a job that waited
+    /// with slots in its hand could wait for one that waits for them. It has the place of its first
+    /// part, before all that came after it.
+    pub fn again(
+        &self,
+        turn: Turn,
+        weight: usize,
+        gone: &dyn Fn() -> bool,
+        said: &mut dyn FnMut(Reply),
+    ) -> Option<Turn<'_>> {
+        let came = turn.came;
+        drop(turn);
+        self.wait_from(Some(came), weight, gone, said)
+    }
+
+    fn wait_from(
+        &self,
+        came: Option<Duration>,
+        weight: usize,
+        gone: &dyn Fn() -> bool,
+        said: &mut dyn FnMut(Reply),
+    ) -> Option<Turn<'_>> {
         let weight = weight.clamp(1, self.slots.count());
-        let place = Place::take(self);
+        let place = Place::take(self, came);
         // after `place`, so that what was gathered is free before the next one is first
         let mut gathering = None;
         let (mut is_told, mut is_failing) = (false, false);
@@ -90,12 +117,16 @@ impl Line {
                 return None;
             }
             let ahead = place.ahead();
-            if ahead == 0 {
+            if ahead > 0 {
+                // the next part of an earlier job came before this one, and needs what it gathered
+                gathering = None;
+            } else {
                 match self.slots.try_take(&mut gathering, weight, place.came) {
                     Ok(None) => {}
                     Ok(Some(held)) => {
                         let turn = Turn {
                             line: self,
+                            came: place.came,
                             held: Some(held),
                         };
                         // the next is told of before `gathering` lets others gather
@@ -170,17 +201,22 @@ struct Place<'a> {
 }
 
 impl Place<'_> {
-    fn take(line: &Line) -> Place<'_> {
+    /// At the end of the line, or where one that came at that time stands in it.
+    fn take(line: &Line, came: Option<Duration>) -> Place<'_> {
         let mut jobs = line.jobs();
         let (number, since) = (jobs.came, Instant::now());
         // with the lock held, so that the times go up along the line
-        let came = UNIX_EPOCH.elapsed().unwrap_or_default();
+        let came = came.unwrap_or_else(|| UNIX_EPOCH.elapsed().unwrap_or_default());
+        let at = jobs.waiting.partition_point(|other| other.came <= came);
         jobs.came += 1;
-        jobs.waiting.push_back(Waiting {
-            number,
-            came,
-            since,
-        });
+        jobs.waiting.insert(
+            at,
+            Waiting {
+                number,
+                came,
+                since,
+            },
+        );
         drop(jobs);
         // from here on whatever fails takes the job out of the line again
         let place = Place {
@@ -194,6 +230,8 @@ impl Place<'_> {
             line.slots.tell(Some(came));
         }
         drop(jobs);
+        // whoever was first may be no more
+        line.moved.notify_all();
         place
     }
 

@@ -308,6 +308,15 @@ impl Job<'_> {
         turn.ok_or(Stop::Gone)
     }
 
+    /// Gives up the slots of a part that is done, and waits for those of the next in the same place.
+    fn turn_again(&self, turn: Turn, weight: usize) -> Result<Turn<'_>, Stop> {
+        let mut say = |reply| (self.say)(reply);
+        let turn = self.times.of(Stage::Line, || {
+            self.tools.line.again(turn, weight, self.gone, &mut say)
+        });
+        turn.ok_or(Stop::Gone)
+    }
+
     fn site(&self, bid: &str, replaces: &[String]) -> Result<Arc<SiteInMap>, Stop> {
         let key = (bid.to_owned(), replaces.to_vec());
         self.tools.sites.get(key, || {

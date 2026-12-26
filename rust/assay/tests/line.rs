@@ -39,12 +39,21 @@ fn never_more_than_the_slots_across_two_servers() {
             let (server, taken, most, done) = (&servers[job % 2], &taken, &most, &done);
             // both servers want one, some and all of the slots, so each often holds a part
             let weight = [1, 3, 1, 4, 2, 1][job / 2 % 6];
+            let first = if job % 3 == 0 { SLOTS } else { 1 };
             scope.spawn(move || {
-                let turn = server.wait(weight, &stays, &mut |_| {}).unwrap();
-                let now = taken.fetch_add(weight, Ordering::SeqCst) + weight;
-                most.fetch_max(now, Ordering::SeqCst);
-                thread::yield_now();
-                taken.fetch_sub(weight, Ordering::SeqCst);
+                let works = |weight| {
+                    let now = taken.fetch_add(weight, Ordering::SeqCst) + weight;
+                    most.fetch_max(now, Ordering::SeqCst);
+                    thread::yield_now();
+                    taken.fetch_sub(weight, Ordering::SeqCst);
+                };
+                let mut turn = server.wait(weight.min(first), &stays, &mut |_| {}).unwrap();
+                works(weight.min(first));
+                if weight > first {
+                    // in two parts, the first with one slot
+                    turn = server.again(turn, weight, &stays, &mut |_| {}).unwrap();
+                    works(weight);
+                }
                 drop(turn);
                 done.fetch_add(1, Ordering::SeqCst);
             });
@@ -322,4 +331,65 @@ fn a_large_building_takes_more_slots() {
         line.wait(weight_of(50_000_000), &stays, &mut |_| {})
             .unwrap(),
     );
+}
+
+/// Where the parts of a job go, that gives its slots back and needs others: a first part of one slot
+/// in the first server, and one of all. `jobs` came after it, and wait for the slot that is left.
+fn order_with_two_parts(slots: usize, jobs: &[(usize, usize)]) -> Vec<&'static str> {
+    const NAMES: [&str; 3] = ["one", "two", "three"];
+    let folder = folder();
+    let servers = [line(&folder, slots), line(&folder, slots)];
+    let ran = Mutex::new(Vec::new());
+    let waiting = || {
+        servers
+            .iter()
+            .map(|one| one.counts().waiting)
+            .sum::<usize>()
+    };
+    thread::scope(|scope| {
+        let first = servers[0].wait(1, &stays, &mut |_| {}).unwrap();
+        let rest = servers[1].wait(slots - 1, &stays, &mut |_| {}).unwrap();
+        for (job, (server, weight)) in jobs.iter().enumerate() {
+            let (server, ran) = (&servers[*server], &ran);
+            scope.spawn(move || {
+                let _turn = server.wait(*weight, &stays, &mut |_| {}).unwrap();
+                ran.lock().unwrap().push(NAMES[job]);
+            });
+            wait_until(|| waiting() == job + 1);
+        }
+        let second = scope.spawn(|| {
+            let _turn = servers[0].again(first, slots, &stays, &mut |_| {}).unwrap();
+            ran.lock().unwrap().push("the second part");
+        });
+        wait_until(|| waiting() == jobs.len() + 1);
+        drop(rest);
+        second.join().unwrap();
+    });
+    ran.into_inner().unwrap()
+}
+
+#[test]
+fn a_second_part_keeps_the_place_of_the_job() {
+    // each needs all the slots, so none runs beside another
+    let order = order_with_two_parts(3, &[(0, 3), (0, 3)]);
+    assert_eq!(order, ["the second part", "one", "two"]);
+}
+
+#[test]
+fn a_second_part_does_not_wait_for_one_that_gathers_for_it() {
+    // in another server, one that gathers already has its turn, and those behind it wait
+    let order = order_with_two_parts(3, &[(1, 3), (0, 3), (1, 3)]);
+    assert_eq!(order[2..], ["two", "three"]);
+    assert_eq!(order.len(), 4);
+}
+
+#[test]
+fn a_client_that_leaves_between_two_parts_frees_both() {
+    let folder = folder();
+    let line = line(&folder, 2);
+    let turn = line.wait(1, &stays, &mut |_| {}).unwrap();
+    assert!(line.again(turn, 2, &|| true, &mut |_| {}).is_none());
+    let counts = line.counts();
+    assert_eq!((counts.running, counts.waiting), (0, 0));
+    drop(line.wait(2, &stays, &mut |_| {}).unwrap());
 }

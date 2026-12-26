@@ -123,6 +123,35 @@ fn line_of(text: &str, start: &str) -> usize {
     found.unwrap_or_else(|| panic!("no line starts with {start}:\n{text}"))
 }
 
+/// The points are what a large building takes its slots for, and the check reads none.
+#[test]
+fn a_large_building_has_one_slot_while_its_shape_is_checked() {
+    let place = Place::new(6);
+    write_survey(&place);
+    // the node is as wide as the earth, and over 9 million of these lie about the building
+    let many = json!({ "0-0-0-0": 6_000_000_000_000_000_000_u64 });
+    fs::write(place.at("ept/h/0-0-0-0.json"), many.to_string()).unwrap();
+    let servers = [place.server("a"), place.server("b")];
+    let gate = Gate(place.at("gate"));
+    let mut large = shape(&[BOX]);
+    large["mark"] = json!(place.at("marks"));
+    large["hold"] = json!(gate.0);
+    place.write_shape(NAME, large);
+    place.write_shape("short", json!({}));
+
+    let mut large = servers[0].asked("try L1");
+    wait_until(|| lines(&place.at("marks")).len() == 1);
+    for server in &servers {
+        assert_eq!(server.done("try short").0, 0);
+    }
+    let status = servers[0].status();
+    assert!(status.contains("1 running  0 waiting"), "{status}");
+    gate.open();
+    let (code, out, err) = last(&mut large);
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    line_of(&out, "sheet");
+}
+
 #[test]
 fn a_try_of_a_sound_box_tells_the_check_the_measures_and_the_sheet() {
     let (place, server) = place();
