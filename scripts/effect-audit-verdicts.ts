@@ -50,9 +50,10 @@ export function verdictList(list: readonly Verdict[]): readonly Verdict[] {
 /**
  * The key of the simulation the groups answer (`npm run pipeline -- build` prints it). The flags
  * were traced on 2026-12-04-fd00b53d, and the model has not moved since: 2026-12-25-cccd0420, whose
- * scenario files are the ones of 2026-12-22-8eef2d67, gives the same 658.
+ * scenario files are the ones of 2026-12-22-8eef2d67, gives the same 658. On 2026-12-26 the key's
+ * form changed, not a file: 2026-12-26-aa5f38e3 is 2026-12-26-dc0944c4 byte for byte.
  */
-const SIMULATION = '599efb6371f0aeee';
+const SIMULATION = '6278a3a50a8b0d3f';
 
 const GROUPS: readonly VerdictGroup[] = [
   // No discretionary review, below current law at 2030-12 by 8 homes: six rows start
