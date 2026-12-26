@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2fefce42-75b5-4c33-9cea-77cdc77fac94",
+  "lots": ["3808015","3808016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canal side and north end below the roof",
+      "value": "straight down from the roof edge",
+      "why": "few points stand on the lowest floor there"
+    },
+    {
+      "what": "shallow recesses behind the two bridges",
+      "value": "to the ground",
+      "why": "points show them only on the upper floors"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.6 m",
+      "why": "read from the width of its top in the points"
+    },
+    {
+      "what": "ducts and rooftop plant",
+      "value": "solid down to the roof",
+      "why": "the space under them is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52441.084,26089.972],"angle":45},
+  "pastFootprintM": 5.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-88.4,-17.3],[-18.1,-17.42],[-18.1,-16.7],[-12.9,-16.7],[-12.9,-17.42],[45.4,-17.52],[45.4,-16.7],[55.4,-16.7],[55.4,-17.54],[93.05,-17.6],[93.05,14.9],[73.1,14.93],[73.1,13.8],[70.2,13.8],[70.2,14.94],[9.2,15.04],[9.2,14.2],[6.2,14.2],[6.2,15.04],[-88.4,15.2]]},{"z":17},{"z":17,"outline":[[-88.4,-17.3],[-18.1,-17.42],[-18.1,-16.7],[-12.9,-16.7],[-12.9,-17.42],[45.4,-17.52],[45.4,-16.7],[55.4,-16.7],[55.4,-17.54],[93.05,-17.6],[93.05,14.9],[-88.4,15.2]]},{"z":17.7}]},
+      {"name":"parapet","levels":[{"z":17.2,"outline":[[-88.4,-17.3],[-18.1,-17.42],[-18.1,-16.7],[-12.9,-16.7],[-12.9,-17.42],[45.4,-17.52],[45.4,-16.7],[55.4,-16.7],[55.4,-17.54],[93.05,-17.6],[93.05,14.9],[-88.4,15.2]],"holes":[[[-87.8,-16.7],[-18.7,-16.82],[-18.7,-16.1],[-12.3,-16.1],[-12.3,-16.83],[44.8,-16.92],[44.8,-16.1],[56,-16.1],[56,-16.94],[92.45,-17],[92.45,14.3],[-87.8,14.6]]]},{"z":19.05}]},
+      {"name":"roof dividing wall","box":[-46.3,-17,17.2,-45.7,14.9,19.05]},
+      {"name":"west stair","box":[-88.4,-5.6,17.2,-84,0,21]},
+      {"name":"west bulkhead","box":[-49.8,-3.3,17.2,-46.3,4.7,21]},
+      {"name":"west bulkhead, low end","box":[-49.8,-8.6,17.2,-46.3,-3.3,19.6]},
+      {"name":"lift house west","box":[-18,-13.1,17.2,-8.5,-6.3,20.95]},
+      {"name":"lift house east","box":[45.4,-16.7,17.2,55.4,-6.5,21.05]},
+      {"name":"lift overrun","box":[48.5,-13.1,20,52.4,-10,22.95]},
+      {"name":"street stair middle","box":[5.4,6.2,17.2,10,14.95,21.2]},
+      {"name":"street stair north","box":[69.4,6,17.2,73.8,14.84,21.1]},
+      {"name":"air handler west","box":[-22.3,2.8,17.2,-10,6.8,21.1]},
+      {"name":"air handler east","box":[41,2.8,17.2,53.2,6.8,21.1]},
+      {"name":"ducts west","box":[-28.8,-2.8,17.2,-7,-0.5,20.85]},
+      {"name":"ducts east","box":[35,-2.8,17.2,57,-0.5,20.8]},
+      {"name":"plant west","box":[-36.5,7.8,17.2,-26.5,10.3,20.1]},
+      {"name":"plant east","box":[55.5,8.5,17.2,62.8,10.6,20.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "942e5590dcdc3333a77eb47d32eefe5f8ff4183d1242aaec7d0776e5cbd3fd12",
+      "today": "c35cb4554871cef68e6ba3a0d27b2263973eeb697c6a7af0adecf3b5ed79ebf3",
+      "points": "be7b0b5450ac74f26a9e5269b18c65a0c6ef0a9e66f2300b843049a983aad893"
+    },
+    "points": 432527,
+    "today": {
+      "wallM": 1.329,
+      "roofM": 0.602,
+      "triangles": 1094
+    },
+    "model": {
+      "wallM": 0.173,
+      "roofM": 0.217,
+      "triangles": 398
+    },
+    "pastFootprintM": 5.5,
+    "pastSupportM": 0.161,
+    "pastSilentShare": 0.27
+  }
+}

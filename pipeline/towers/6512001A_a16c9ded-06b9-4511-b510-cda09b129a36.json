@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a16c9ded-06b9-4511-b510-cda09b129a36",
+  "lots": ["6512001A","6512027","6512030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth below its top",
+      "value": "0.5 m",
+      "why": "The points show its top and edge only"
+    },
+    {
+      "what": "north passage",
+      "value": "solid to the ground, 1.3 m deep",
+      "why": "The points show its roof; the gap below and beyond is hidden"
+    },
+    {
+      "what": "porches",
+      "value": "solid under the roof",
+      "why": "The points show only the tops"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50315.236,24150.433],"angle":4.4},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-8.6,-15.6],[9.5,-15.6],[9.5,15.6],[-8.6,15.6],[-8.6,12.6],[-10.4,12.6],[-10.4,-12.6],[-8.6,-12.6]]},{"z":12.6}]},
+      {"name":"parapet","levels":[{"z":12,"outline":[[-8.6,-15.6],[9.5,-15.6],[9.5,15.6],[-8.6,15.6],[-8.6,12.6],[-10.4,12.6],[-10.4,-12.6],[-8.6,-12.6]],"holes":[[[-8.2,-15.1],[-8.2,-12],[-9.9,-12],[-9.9,12],[-8.2,12],[-8.2,15.1],[9,15.1],[9,-15.1]]]},{"z":13.8},{"z":13.8,"outline":[[-9.2,-15.6],[9.5,-15.6],[9.5,15.6],[-9.2,15.6],[-9.2,12.6],[-11.1,12.6],[-11.1,-12.6],[-9.2,-12.6]],"holes":[[[-8.2,-15.1],[-8.2,-12],[-9.9,-12],[-9.9,12],[-8.2,12],[-8.2,15.1],[9,15.1],[9,-15.1]]]},{"z":14.3}]},
+      {"name":"stair head","levels":[{"z":12,"rect":[-0.4,-12.7,1.7,-7.2]},{"z":12.6},{"z":15.3,"rect":[-0.4,-9.2,1.7,-7.2]}]},
+      {"name":"north passage","levels":[{"z":0,"rect":[-9.6,15.6,10.4,16.9]},{"z":5.4}]},
+      {"name":"south porch","levels":[{"z":0,"rect":[-10,-15.6,-8.6,-12.6]},{"z":3.4}]},
+      {"name":"north porch","levels":[{"z":0,"rect":[-10,12.6,-8.6,15.6]},{"z":3.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "51694f20d15cac062aa8c2a682e80a2b48cd5d8c7583dc5223eb0aec7b4e0564",
+      "today": "f1dcffabdaf5dd351bc5803062ee7e467fba0cdc04a8091b977ade7ec1a686ce",
+      "points": "bb06d5e4b8341e16ceac21b04ec4e951f4eb8a9e4e9754e107a7fb492ad1a8ed"
+    },
+    "points": 83152,
+    "today": {
+      "wallM": 0.371,
+      "roofM": 0.357,
+      "triangles": 342
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.193,
+      "triangles": 138
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.501,
+    "pastSilentShare": 0.2
+  }
+}

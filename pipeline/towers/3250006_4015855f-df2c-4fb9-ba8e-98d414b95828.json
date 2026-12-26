@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4015855f-df2c-4fb9-ba8e-98d414b95828",
+  "lots": ["3250006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls behind the eaves",
+      "value": "drawn at or near the eave line",
+      "why": "Few points reach the walls below the tiled eaves."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46156.383,22032.192],"angle":-2.1},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"nave","levels":[{"z":0,"rect":[-18.8,-14.6,-3.1,14.4]},{"z":7.25},{"z":10.5,"rect":[-11,-14.6,-10.9,14.4]}]},
+      {"name":"transept","levels":[{"z":0,"rect":[-23.1,-4.1,1.4,11.9]},{"z":7.25},{"z":10.5,"rect":[-23.1,3.85,1.4,3.95]}]},
+      {"name":"west aisle","levels":[{"z":0,"rect":[-23,-23.3,-18.7,-4]},{"z":3.8},{"z":5.5,"rect":[-18.8,-23.3,-18.7,-4]}]},
+      {"name":"east aisle","levels":[{"z":0,"rect":[-3.2,-23.3,0.9,-4]},{"z":3.8},{"z":5.5,"rect":[-3.2,-23.3,-3.1,-4]}]},
+      {"name":"south range","levels":[{"z":0,"rect":[-22.9,-28.1,0.9,-18.6]},{"z":3.8},{"z":5.5,"rect":[-22.9,-23.35,0.9,-23.25]}]},
+      {"name":"south range, middle","levels":[{"z":0,"rect":[-18.9,-28.3,-3.1,-18.4]},{"z":3.9},{"z":5.9,"rect":[-18.9,-23.35,-3.1,-23.25]}]},
+      {"name":"low roof","box":[-18.9,-19,0,-3.1,-14.5,4.15]},
+      {"name":"north range","levels":[{"z":0,"rect":[-19,14.3,-1.3,19.4]},{"z":3.9},{"z":5.5,"rect":[-16,14.3,-6,14.4]}]},
+      {"name":"north passage","box":[-3.9,11.8,0,-1.2,24.4,4.1]},
+      {"name":"north wing","levels":[{"z":0,"rect":[-1.8,19.5,25.6,26.3]},{"z":4.2},{"z":5.6,"rect":[-1.8,22.65,25.6,22.75]}]},
+      {"name":"roof against the hall","levels":[{"z":4,"rect":[10,19.9,23.2,25]},{"z":4.7},{"z":6.9,"rect":[14,19.9,19.3,20]}]},
+      {"name":"hall","levels":[{"z":0,"rect":[10,-0.2,23.2,20.1]},{"z":7.25},{"z":10,"rect":[16.55,-0.2,16.65,20.1]}]},
+      {"name":"hall west aisle","levels":[{"z":0,"rect":[8.1,-0.5,10.2,20.5]},{"z":4.2},{"z":5.1,"rect":[10.1,-0.5,10.2,20.5]}]},
+      {"name":"hall east aisle","levels":[{"z":0,"rect":[23,-0.5,25.5,20.5]},{"z":4.2},{"z":5.2,"rect":[23,-0.5,23.1,20.5]}]},
+      {"name":"south hip","levels":[{"z":0,"rect":[13,-15.6,25.5,-5]},{"z":4.2},{"z":6.85,"rect":[19.2,-9.5,19.3,-5]}]},
+      {"name":"middle hip","levels":[{"z":0,"rect":[8.1,-11.2,25.5,0]},{"z":4.2},{"z":6.85,"rect":[14,-5.4,19.6,0]}]},
+      {"name":"cross link","levels":[{"z":0,"rect":[-3.2,-11.2,14,-5.5]},{"z":4.2},{"z":5.4,"rect":[-3.2,-8.4,14,-8.3]}]},
+      {"name":"chimney","box":[-6.6,12.8,8,-4.8,14.2,11.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dba0d6bef8aba05185b8893918254b0827707b36cb453b288a8a280a1ce14783",
+      "today": "50e7e6e81f396cf21c00288fa7b848241d78e87cdd01f7590fd6d926950d95ba",
+      "points": "2552e94da6311ceb5ed853ff3875d79168dc657e8c6491fe5f8315283c58fa76"
+    },
+    "points": 242207,
+    "today": {
+      "wallM": 0.374,
+      "roofM": 0.535,
+      "triangles": 404
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.101,
+      "triangles": 426
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

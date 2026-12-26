@@ -99,6 +99,14 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 - **`4112d5fc`** is mapped about 14 m off the building, past the 8 m limit. **Battery Chamberlin** (`adb6f2a1`) is 3.7 m tall, and no point under 4 m is scored, so it cannot have a score.
 - The 10,776 skipped buildings under 5,000 m³ keep the boxes' shape.
 
+**Buildings a house front was guessed for.** That list left out every building with a front record. 1,736 of those of 5,000 m³ or more stand only on lots with no homes in the City's land use (Mission High School is one): schools, hospitals, offices, shops. 500 were looked at on 2026-12-25: the 410 on lots with school, civic or medical use, the 86 largest of the others, and Mission High School, the Mission Dolores Basilica, the building beside it and the old mission chapel, which is under the size but a landmark. 491 have a file and 490 of them are drawn: 467 are closer to the LiDAR than today's shape, and the owner accepted 23 more. The rest:
+
+- **23 lose the contest and are drawn because the owner accepted them** (`accepted`, 2026-12-25): the form is right, and what costs them the contest is mostly trees over the roof, or eaves whose underside is not measured. Lick-Wilmerding High School and the Sunset Branch Library are among them.
+- **The Mission Neighborhood Health Center** (`427bb0ab`) keeps today's shape. The points show the roof rising 2.4 m to a ridge, but the file has no parapet across the south end, so the roof ends there in an open gable, which the owner found further from the building than a plain box.
+- **Seven are housing**, whatever the land use says, and keep their front. One is an open parking deck.
+- **St. Ignatius College Preparatory** (`d5c51b54`) has no file: its mapped footprint is several parts that touch round a court, `filled` (`check.ts`) does not see the court as enclosed, and the middle of the school is neither measured nor allowed.
+- The other 1,237 are still to do.
+
 **The mapped footprint is wrong by more than 8 m.** Part of these buildings stands further out than a shape may go, so that part is cut short or left out. The file's `guesses` say where.
 
 | lot     | building                        | what is missing                                                  |

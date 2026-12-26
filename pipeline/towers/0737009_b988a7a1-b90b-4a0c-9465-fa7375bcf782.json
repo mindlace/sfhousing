@@ -1,0 +1,77 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b988a7a1-b90b-4a0c-9465-fa7375bcf782",
+  "lots": ["0737009"],
+  "name": {"text":"Hugo Rothschild House","source":"OpenStreetMap way 256481181"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap (ODbL): the building's name"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.25 m",
+      "why": "the undersides of the eaves are not in the points"
+    },
+    {
+      "what": "wall under the raised gable",
+      "value": "at its eave",
+      "why": "the wall behind the eave is not in the points"
+    },
+    {
+      "what": "porch and west bay",
+      "value": "solid to the ground",
+      "why": "the points do not show how far they are open"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50295.81,27635.607],"angle":9.3},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"main body","box":[-7.9,-3.3,0,3.1,5.7,15.4]},
+      {"name":"main body north","box":[-6.7,5.6,0,3.1,7.4,15.5]},
+      {"name":"north step","box":[-7.9,5.6,0,-3.6,8.75,10.5]},
+      {"name":"north bay","box":[-3.6,7,0,1.3,8.75,13.2]},
+      {"name":"main gable","levels":[{"z":15.1,"rect":[-9.15,-3.9,4.35,5.9]},{"z":15.35},{"z":18.65,"rect":[-2.25,-3.9,-2.15,5.9]}]},
+      {"name":"main gable north","levels":[{"z":15.1,"rect":[-7.7,5.9,4.35,7.85]},{"z":15.35},{"z":16.05,"rect":[-7.7,5.9,2.95,7.85]},{"z":18.65,"rect":[-2.25,5.9,-2.15,7.85]}]},
+      {"name":"raised gable","levels":[{"z":15.2,"rect":[-2.1,-2.85,2.85,2.45]},{"z":18.8},{"z":20,"rect":[0.35,-2.85,0.45,2.45]}]},
+      {"name":"south wing","box":[-6,-11.9,0,3.85,-2.9,12.9]},
+      {"name":"south wing gable wall","box":[-1.2,-6.3,0,3.85,-2.9,15.3]},
+      {"name":"south gable","levels":[{"z":15.15,"rect":[-1.55,-6.75,4.3,-3]},{"z":15.4},{"z":16.8,"rect":[1.35,-6.75,1.45,-3]}]},
+      {"name":"south parapet west","box":[-6,-11.9,12.8,-5.5,-3.3,14.05]},
+      {"name":"south parapet","box":[-6,-11.9,12.8,3.85,-11.5,14.05]},
+      {"name":"south parapet east","box":[3.45,-11.9,12.8,3.85,-6.3,14.05]},
+      {"name":"terrace","box":[-6,-14.8,0,3.85,-11.8,9.5]},
+      {"name":"terrace parapet west","box":[-6,-14.8,9.4,-5.5,-11.8,10.65]},
+      {"name":"terrace parapet south","box":[-6,-14.8,9.4,3.85,-14.4,10.65]},
+      {"name":"terrace parapet east","box":[3.45,-14.8,9.4,3.85,-11.8,10.65]},
+      {"name":"entrance porch","box":[-2.7,-16.1,0,0.9,-14.7,4.2]},
+      {"name":"north-east wing","box":[1.25,1.3,0,9.55,7.15,16.3]},
+      {"name":"north-east wing low","box":[1.25,7,0,9.55,13.5,12.95]},
+      {"name":"chimney","box":[-1.45,7.6,0,1.45,8.75,20.4]},
+      {"name":"west bay","box":[-9.1,1.7,0,-7.8,6.6,7.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4cb5a600fe94b8c3c741032afcdc96a0f23031ee8c24cdd9e2a1efc4990a87b7",
+      "today": "f11a68a72980d69f8cec0d5e9cf439c4798e39e44a4ac92afe8395ba611e8ec1",
+      "points": "80c6b8526b4f355f6b6bbf09a8f4802e65222abc3e4a1758beecfae54c81fbc6"
+    },
+    "points": 55840,
+    "today": {
+      "wallM": 0.434,
+      "roofM": 0.766,
+      "triangles": 226
+    },
+    "model": {
+      "wallM": 0.157,
+      "roofM": 0.098,
+      "triangles": 332
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4b76fff5-4b80-43d4-9e15-82075248a154",
+  "lots": ["4994003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south parapet wall thickness",
+      "value": "0.5 m",
+      "why": "the points show its two edges only roughly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52730.748,20649.529],"angle":-35.6},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-23.1,-9.9],[19.8,-9.9],[21.2,0],[19.8,9.9],[-23.1,9.9],[-25.1,0]]},{"z":9.3},{"z":9.35,"outline":[[-23.24,-9.2],[19.9,-9.2],[21.2,0],[19.9,9.2],[-23.24,9.2],[-25.1,0]]},{"z":11.6,"outline":[[-25.1,-0.05],[21.2,-0.05],[21.2,0],[21.2,0.05],[-25.1,0.05],[-25.1,0]]}]},
+      {"name":"south parapet wall","box":[1,-10.3,0,19.8,-9.8,10.6]},
+      {"name":"rear annex","box":[19,-9.9,0,24.7,9.9,5.71]},
+      {"name":"annex rear parapet","box":[24.2,-9.9,5,24.7,9.9,6.22]},
+      {"name":"annex screen wall","box":[19.7,-9.9,0,24.7,-9.5,8.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "463f7a4e1c8060afeee6293bc01d094c72c7126a8c43f79b99cecd3277fb7546",
+      "today": "f5826a99c08dcbb684ffa0d1e7a20e4fbcc5b4d6843c4a4727762a1e079e295f",
+      "points": "4fa94158b8cd12c3843f989216e803525ea075d89e90b75184541cae2e7e0d25"
+    },
+    "points": 87262,
+    "today": {
+      "wallM": 0.354,
+      "roofM": 0.101,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.279,
+      "roofM": 0.058,
+      "triangles": 90
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

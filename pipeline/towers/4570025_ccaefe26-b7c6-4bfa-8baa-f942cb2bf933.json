@@ -1,0 +1,97 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ccaefe26-b7c6-4bfa-8baa-f942cb2bf933",
+  "lots": ["4570025"],
+  "name": {"text":"San Francisco Processing and Distribution Center","source":"https://www.openstreetmap.org/way/155965640"},
+  "sources": [
+    "LiDAR, 2023 survey",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap way 155965640 (name), ODbL 1.0"
+  ],
+  "guesses": [
+    {
+      "what": "walls behind the north and east dock roofs",
+      "value": "2.5 m behind the roof edge",
+      "why": "trailers and the roofs hide the dock walls from the LiDAR; the ground is seen about 2 m in"
+    },
+    {
+      "what": "depth of the dock roofs at the edge",
+      "value": "about 1.2 m, from 4.3 m up",
+      "why": "the edge returns run from about 4 m to 5.5 m; the underside is not seen"
+    },
+    {
+      "what": "underside of the west shed roofs' overhang",
+      "value": "8.8 m, flat",
+      "why": "returns between 8.5 and 9.5 m show an underside; its exact form is not clear"
+    },
+    {
+      "what": "thickness of the pergola's beams and roof",
+      "value": "0.8 m and 0.5 m",
+      "why": "only the tops are seen well"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54076.814,22894.051],"angle":-35.5},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"main hall","box":[-108,-80,0,123,66.6,8.1]},
+      {"name":"west deck","box":[-130.7,-82.3,0,-107,88.8,9.3]},
+      {"name":"north west base","box":[-107,58.7,0,-91.6,88.8,9.5]},
+      {"name":"south shed roof","levels":[{"z":0,"rect":[-123.4,-84.9,122,-72.3]},{"z":8.8},{"z":12.25,"rect":[-123.4,-72.4,122,-72.3]}]},
+      {"name":"south shed east end","levels":[{"z":0,"rect":[121,-82.2,125,-72.3]},{"z":9.55},{"z":12.25,"rect":[121,-72.4,125,-72.3]}]},
+      {"name":"north monitor","levels":[{"z":0,"rect":[-91.6,58.6,125,66.7]},{"z":9.4},{"z":12.25,"rect":[-91.6,66.6,125,66.7]}]},
+      {"name":"north dock wall","levels":[{"z":0,"rect":[-91.6,66.6,122,82]},{"z":6.1},{"z":9.1,"rect":[-91.6,66.6,122,71.7]}]},
+      {"name":"north dock roof","levels":[{"z":4.3,"rect":[-91.6,66.6,122,84.6]},{"z":5.45},{"z":9.1,"rect":[-91.6,66.6,122,71.7]}]},
+      {"name":"east dock wall","levels":[{"z":0,"rect":[120.9,-82.2,132.5,59.3]},{"z":6.15},{"z":9.4,"rect":[120.9,-82.2,121,59.3]}]},
+      {"name":"east dock roof","levels":[{"z":4.3,"rect":[120.9,-82.2,135,59.3]},{"z":5.45},{"z":9.4,"rect":[120.9,-82.2,121,59.3]}]},
+      {"name":"office roof","box":[-123,-82.3,0,-106.9,30.4,13.5]},
+      {"name":"south west block","box":[-107.5,-82.3,0,-76.3,-42.6,13.55]},
+      {"name":"middle block","box":[-107.5,-29.2,0,-91.7,15.6,12.55]},
+      {"name":"west shed roof south","levels":[{"z":8.8,"rect":[-132.9,-82.3,-121.9,-42.7]},{"z":12.9},{"z":15.9,"rect":[-122,-82.3,-121.9,-42.7]}]},
+      {"name":"west shed roof north","levels":[{"z":8.8,"rect":[-132.9,-36.7,-121.9,30.4]},{"z":12.9},{"z":15.9,"rect":[-122,-36.7,-121.9,30.4]}]},
+      {"name":"office monitor","levels":[{"z":13,"rect":[-115.5,-73.2,-106.9,30.4]},{"z":13.85},{"z":15.9,"rect":[-115.5,-73.2,-115.4,30.4]}]},
+      {"name":"south west monitor","levels":[{"z":13,"rect":[-100.2,-73.2,-91.8,-50]},{"z":14},{"z":15.85,"rect":[-100.2,-73.2,-100.1,-50]}]},
+      {"name":"north west block","levels":[{"z":9.3,"outline":[[-127,58.7],[-91.6,58.7],[-91.6,92.8],[-95.8,92.8],[-127,62.3]],"holes":[[[-106.4,59.7],[-106.4,65.8],[-100.3,65.8],[-100.3,59.7]]]},{"z":14.95}]},
+      {"name":"north west corner","levels":[{"z":0,"outline":[[-100.5,88.2],[-91.6,88.2],[-91.6,92.8],[-95.8,92.8]]},{"z":10}]},
+      {"name":"north west plant","box":[-97,60.2,14.5,-92.2,72.7,15.75]},
+      {"name":"pergola beam","box":[-123.3,30,12,-122.2,59,12.8]},
+      {"name":"pergola beam","box":[-115.7,30,12,-114.60000000000001,59,12.8]},
+      {"name":"pergola cross beam","box":[-123,36.4,12,-107.5,37.4,12.8]},
+      {"name":"pergola cross beam","box":[-123,43.8,12,-107.5,44.8,12.8]},
+      {"name":"pergola cross beam","box":[-123,51.1,12,-107.5,52.1,12.8]},
+      {"name":"pergola roof","box":[-110.9,30,11.9,-107.1,59,12.4]},
+      {"name":"pergola wall","box":[-107.5,30,9,-107.1,59,12.4]},
+      {"name":"roof monitor 1 west","levels":[{"z":7.8,"rect":[-92.45,-14.6,-84.4,1.2]},{"z":11.75},{"z":13.9,"rect":[-92.45,-14.6,-92.35000000000001,1.2]}]},
+      {"name":"roof monitor 1 east","levels":[{"z":7.8,"rect":[-84.6,-14.6,-76.55,1.2]},{"z":11.75},{"z":13.9,"rect":[-76.64999999999999,-14.6,-76.55,1.2]}]},
+      {"name":"roof monitor 2 west","levels":[{"z":7.8,"rect":[-46.7,-14.6,-38.65,1.2]},{"z":11.75},{"z":13.9,"rect":[-46.7,-14.6,-46.6,1.2]}]},
+      {"name":"roof monitor 2 east","levels":[{"z":7.8,"rect":[-38.85,-14.6,-30.8,1.2]},{"z":11.75},{"z":13.9,"rect":[-30.900000000000002,-14.6,-30.8,1.2]}]},
+      {"name":"roof monitor 3 west","levels":[{"z":7.8,"rect":[-0.9500000000000002,-14.6,7.1,1.2]},{"z":11.75},{"z":13.9,"rect":[-0.9500000000000002,-14.6,-0.8500000000000002,1.2]}]},
+      {"name":"roof monitor 3 east","levels":[{"z":7.8,"rect":[6.9,-14.6,14.95,1.2]},{"z":11.75},{"z":13.9,"rect":[14.85,-14.6,14.95,1.2]}]},
+      {"name":"roof monitor 4 west","levels":[{"z":7.8,"rect":[44.8,-14.6,52.85,1.2]},{"z":11.75},{"z":13.9,"rect":[44.8,-14.6,44.9,1.2]}]},
+      {"name":"roof monitor 4 east","levels":[{"z":7.8,"rect":[52.65,-14.6,60.7,1.2]},{"z":11.75},{"z":13.9,"rect":[60.6,-14.6,60.7,1.2]}]},
+      {"name":"roof monitor 5 west","levels":[{"z":7.8,"rect":[90.55,-14.6,98.6,1.2]},{"z":11.75},{"z":13.9,"rect":[90.55,-14.6,90.64999999999999,1.2]}]},
+      {"name":"roof monitor 5 east","levels":[{"z":7.8,"rect":[98.4,-14.6,106.45,1.2]},{"z":11.75},{"z":13.9,"rect":[106.35000000000001,-14.6,106.45,1.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ac2db11ddc4c3757f6def59fe29302ccb532db9ce8666343784fdef1d75520eb",
+      "today": "9f9b583b6f0407bb6e025c845f60f34fb3579e08256a185e4078728ac679e975",
+      "points": "ec9197d7b2cfdd5646f9ed1a3fc68860e69a8b0fc78bc77675ac70aaf6dadb83"
+    },
+    "points": 3582440,
+    "today": {
+      "wallM": 0.661,
+      "roofM": 0.55,
+      "triangles": 6312
+    },
+    "model": {
+      "wallM": 0.351,
+      "roofM": 0.142,
+      "triangles": 694
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.341,
+    "pastSilentShare": 0
+  }
+}

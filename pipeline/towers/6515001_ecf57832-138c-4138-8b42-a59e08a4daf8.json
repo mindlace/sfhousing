@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ecf57832-138c-4138-8b42-a59e08a4daf8",
+  "lots": ["6515001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north wall",
+      "value": "1.4 m behind the eave",
+      "why": "Trees hide it; set as deep as the eaves at the two ends"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "The points see its top and not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50657.439,24220.903],"angle":4.2},
+  "pastFootprintM": 2.3,
+  "shape": {
+    "solids": [
+      {"name":"body","box":[-13.7,-7.4,0,13.8,7.6,12.2]},
+      {"name":"hip roof","levels":[{"z":12,"outline":[[-14.1,-7.7],[14.25,-7.7],[14.25,7.86],[-14.1,7.86]]},{"z":12.43},{"z":15.45,"outline":[[-6.7,0],[6.9,0],[6.9,0.1],[-6.7,0.1]]}]},
+      {"name":"west eaves","levels":[{"z":11.75,"outline":[[-15.25,-8.85],[-11.2,-8.85],[-11.2,9],[-15.25,9]]},{"z":11.97},{"z":12.43,"outline":[[-14.1,-7.7],[-11.2,-7.7],[-11.2,7.86],[-14.1,7.86]]}]},
+      {"name":"east eaves","levels":[{"z":11.75,"outline":[[11,-8.85],[15.4,-8.85],[15.4,9],[11,9]]},{"z":11.97},{"z":12.43,"outline":[[11,-7.7],[14.25,-7.7],[14.25,7.86],[11,7.86]]}]},
+      {"name":"north eaves","levels":[{"z":11.75,"outline":[[-11.3,0],[11.1,0],[11.1,9],[-11.3,9]]},{"z":11.97},{"z":12.43,"outline":[[-11.3,0],[11.1,0],[11.1,7.86],[-11.3,7.86]]}]},
+      {"name":"stair bay","levels":[{"z":0,"outline":[[-5.9,-10.7],[-2.4,-10.7],[-2.4,-7],[-5.9,-7]]},{"z":11.15},{"z":12.43,"outline":[[-5.9,-7.6],[-2.4,-7.6],[-2.4,-7],[-5.9,-7]]}]},
+      {"name":"bay beside the stair","box":[-2.5,-10.3,0,-0.5,-7,10.9]},
+      {"name":"rear bay","box":[-2.5,-10.75,0,3.9,-7,9.35]},
+      {"name":"rear bay, east part","box":[3.8,-8.5,0,6.2,-7,9.35]},
+      {"name":"rear step","box":[6.1,-8.4,0,8.3,-7,7.3]},
+      {"name":"low rear wing, east","box":[8.2,-9.7,0,12.6,-7,5.85]},
+      {"name":"rear step, west","box":[-7.1,-9.7,0,-5.8,-7,6.65]},
+      {"name":"low rear wing, west","box":[-12.4,-9.6,0,-7,-7,3.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c364a4e5d76aac816e1701283aabaedf57d3181cdd96fbd731e0db8533670d7d",
+      "today": "228fe88036df514f126c5f13c3cc599839427fdbb15ebdab11a43a834306f986",
+      "points": "7395415010a05124ab38ba098a4ee5df6fe4e21ee3ab23dd2682529a52b388b4"
+    },
+    "points": 67198,
+    "today": {
+      "wallM": 0.872,
+      "roofM": 0.152,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.697,
+      "roofM": 0.148,
+      "triangles": 180
+    },
+    "pastFootprintM": 2.3,
+    "pastSupportM": 0.345,
+    "pastSilentShare": 0.47
+  }
+}

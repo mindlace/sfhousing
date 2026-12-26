@@ -1,0 +1,109 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cd86d9d7-4457-4d50-bdff-ccc12af50a4a",
+  "lots": ["3734091"],
+  "name": {"text":"Moscone South","source":"https://commons.wikimedia.org/wiki/File:Moscone_South_entrance_and_Howard_St._footbridge_-_Dec._2025.jpg"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "Footbridge over Howard Street for the Yerba Buena Gardens.jpg, Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Footbridge_over_Howard_Street_for_the_Yerba_Buena_Gardens.jpg, CC BY 4.0",
+    "Moscone Center footbridge over Howard Street.jpg, Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Moscone_Center_footbridge_over_Howard_Street.jpg, CC BY 4.0",
+    "Moscone South entrance and Howard St. footbridge - Dec. 2025.jpg, Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Moscone_South_entrance_and_Howard_St._footbridge_-_Dec._2025.jpg, CC BY-SA 4.0"
+  ],
+  "guesses": [
+    {
+      "what": "line of the upper glass wall on Howard Street",
+      "value": "y 24.7 m",
+      "why": "glass gives few points; the floor points in front of it turn sparse behind this line, which is also the wall of the roof above"
+    },
+    {
+      "what": "ground floor wall on Howard Street",
+      "value": "y 24.7 m",
+      "why": "glass under the raised floor; set below the edge of the main roof"
+    },
+    {
+      "what": "ground floor wall at the glass corner",
+      "value": "x 37.3 m",
+      "why": "taken from where the paving points stop"
+    },
+    {
+      "what": "screens and plant drawn solid down to the roof",
+      "value": "from the roof up",
+      "why": "the points show their tops and faces, not what is open under them"
+    },
+    {
+      "what": "screen and parapet thickness",
+      "value": "0.3 to 0.6 m",
+      "why": "only one face shows"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52351.079,27817.274],"angle":44.9},
+  "pastFootprintM": 7.3,
+  "shape": {
+    "solids": [
+      {"name":"ground floor","levels":[{"z":0,"outline":[[-40,-24.8],[38.7,-24.8],[38.7,10],[37.3,10],[37.3,24.7],[-40,24.7]]},{"z":8.4}]},
+      {"name":"raised floor","levels":[{"z":7.9,"outline":[[-40,-24.8],[28.7,-24.8],[28.7,-25.6],[41,-25.6],[41,32.1],[-40,32.1]]},{"z":8.8},{"z":8.8,"outline":[[-40,-24.8],[28.7,-24.8],[28.7,-25.6],[41,-25.6],[41,-15.5],[40.7,-15.5],[40.7,31.7],[-40,31.7]]},{"z":10}]},
+      {"name":"halls","levels":[{"z":9.5,"outline":[[-40,-24.8],[38.7,-24.8],[38.7,13.3],[36.7,13.3],[36.7,24.7],[-40,24.7]]},{"z":21.2},{"z":21.2,"outline":[[-39.1,-24.8],[38.7,-24.8],[38.7,13.3],[36.7,13.3],[36.7,24.7],[-40,24.7],[-40,-6],[-39.1,-6]]},{"z":27.5}]},
+      {"name":"main roof","levels":[{"z":27.1,"outline":[[-39.1,-24.8],[38.7,-24.8],[38.7,24.7],[-40,24.7],[-40,-6],[-39.1,-6]]},{"z":29.1}]},
+      {"name":"Howard Street glass hall","box":[-40,24,9.5,19.3,31.7,21.4]},
+      {"name":"terrace parapet front","box":[19.3,31.4,9.5,40.7,31.7,11.3]},
+      {"name":"terrace parapet side","box":[40.4,13.3,9.5,40.7,31.7,11.3]},
+      {"name":"side screen","box":[40.4,-15.5,9.5,40.7,13.3,28]},
+      {"name":"south-east wing","box":[28.7,-25.6,9.5,41,-15.5,27.7]},
+      {"name":"front canopy","levels":[{"z":27.1,"outline":[[-40,24.7],[41.1,24.7],[41.1,30.6],[-40,30.6]]},{"z":28},{"z":28.6,"outline":[[-40,24.7],[41.1,24.7],[41.1,24.8],[-40,24.8]]}]},
+      {"name":"side canopy","box":[38.5,13.3,27,41.1,25,27.4]},
+      {"name":"side canopy edge","box":[40.4,13.3,27,41.1,25,28]},
+      {"name":"rear screen","box":[-40,-26.1,7.9,-33.1,-24.5,22.2]},
+      {"name":"north screen deck","box":[-38.9,21.9,28.5,18,24.5,32.1]},
+      {"name":"north screen","box":[-39.1,24.3,28.5,18.1,24.7,33.2]},
+      {"name":"north screen inner","box":[-38.9,21.7,28.5,16,22.2,33.2]},
+      {"name":"south screen deck","box":[-38.9,-24.6,28.5,15.2,-22.3,32.1]},
+      {"name":"south screen","box":[-39.1,-24.8,28.5,15.2,-24.3,33.2]},
+      {"name":"west screen","box":[-39.1,-24.8,28.5,-38.5,24.7,33.2]},
+      {"name":"east screen deck","box":[16,9.8,28.5,17.9,24.5,32.4]},
+      {"name":"east screen","box":[17.7,9.8,28.5,18.1,24.7,33.2]},
+      {"name":"penthouse","box":[15.1,-24.8,28.5,28.3,2.8,33.2]},
+      {"name":"penthouse wing","box":[1.8,-17.2,28.5,15.2,-7,33.1]},
+      {"name":"small penthouse","box":[3.9,-22,28.5,13.6,-18.8,33]},
+      {"name":"yard screen north","box":[18,7.3,28.5,33.1,10.3,32.1]},
+      {"name":"yard screen east","box":[31.9,-14.8,28.5,33.1,7.4,32]},
+      {"name":"yard screen south","box":[28.2,-14.8,28.5,32,-12.7,32]},
+      {"name":"roof plant 1","box":[-36,-22.4,28.5,-32.6,-10,32.3]},
+      {"name":"roof plant 2","box":[-28.8,-22.4,28.5,-25.7,-12.4,32.2]},
+      {"name":"roof plant 3","box":[-17.5,-22.4,28.5,-13.6,-11.1,32.4]},
+      {"name":"roof plant 4","box":[-3.7,-22.4,28.5,-0.2,-11.4,32.1]},
+      {"name":"roof plant 5","box":[-31.3,14.6,28.5,-21.8,17,32.3]},
+      {"name":"roof plant 6","box":[-31.8,7.3,28.5,-21.2,10.3,32.2]},
+      {"name":"roof plant 7","box":[-31.3,-1.6,28.5,-20,2,32.1]},
+      {"name":"roof plant 8","box":[-15.8,0.4,28.5,-5,3.8,32]},
+      {"name":"roof plant 9","box":[-0.9,7,28.5,1.9,17,32.2]},
+      {"name":"roof plant 10","box":[7.2,8.3,28.5,11.2,19.9,32.5]},
+      {"name":"roof plant 11","box":[0.8,-4.6,28.5,10.7,-2,31.8]},
+      {"name":"roof plant 12","box":[12.1,2.9,28.5,14.3,11,32.9]},
+      {"name":"roof plant 13","box":[14.2,2.9,28.5,17.8,4.8,32.9]},
+      {"name":"roof plant 14","box":[8,3,28.5,11.6,7.8,31.7]},
+      {"name":"roof plant 15","box":[28.2,-0.4,28.5,31.6,4.4,31.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "217fe50be5a36273236c65fe063687464ef85dda759dccc9203541eeb063f73b",
+      "today": "40254153e4884aa68afe2ae3d96522575aebae47821b8a7155c8cade223655d0",
+      "points": "cd3c02f99ecdcac4315f12cf792f589b8030ff4843be3eaada62dc4d6e969a78"
+    },
+    "points": 752544,
+    "today": {
+      "wallM": 1.219,
+      "roofM": 1.583,
+      "triangles": 1822
+    },
+    "model": {
+      "wallM": 0.218,
+      "roofM": 0.321,
+      "triangles": 624
+    },
+    "pastFootprintM": 7.3,
+    "pastSupportM": 0.236,
+    "pastSilentShare": 0.6
+  }
+}

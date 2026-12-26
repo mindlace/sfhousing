@@ -1,0 +1,87 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "746b6518-c47d-479b-8c4a-493935f6368b",
+  "lots": ["1094001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid under the ramp, decks and south arcade",
+      "value": "filled to the ground",
+      "why": "the survey sees their tops; what is open below them is not settled"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.6 to 0.8 m",
+      "why": "read from the roof points, whose spacing is about 0.5 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48305.423,27536.389],"angle":9.2},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"store","box":[-58.7,1.6,0,69.1,41,13.9]},
+      {"name":"north parapet","box":[-58.7,40.2,13.5,69.1,41,14.9]},
+      {"name":"south parapet","box":[-58.7,1.6,13.5,13.1,2.4,14.9]},
+      {"name":"west screen","box":[-58.7,8,13.5,-56.8,36,16.8]},
+      {"name":"west parapet south","box":[-58.7,1.6,13.5,-57.9,8,14.9]},
+      {"name":"west parapet north","box":[-58.7,36,13.5,-57.9,41,14.9]},
+      {"name":"north-west stair","box":[-50.6,36,13.5,-41.6,41,17.1]},
+      {"name":"roof house, east","box":[-14.2,18.2,13.5,7.3,27.6,17.1]},
+      {"name":"penthouse","box":[13.1,1.6,13.5,53.3,18.1,24.7]},
+      {"name":"penthouse ledge","box":[20.6,18.1,13.5,46,20.2,18.5]},
+      {"name":"sign tower","box":[50.1,1.6,13.5,53.3,10.4,34.2]},
+      {"name":"south wing","box":[13.1,-2.6,0,36,1.6,13.2]},
+      {"name":"south stair","box":[16.2,-4.9,0,20,-1,17.7]},
+      {"name":"south arcade","box":[-25.3,-2.7,0,10.4,1.6,8.6]},
+      {"name":"east wing","box":[69.1,1.6,0,90.2,24.3,8.95]},
+      {"name":"south deck","levels":[{"z":0,"outline":[[10.6,-21.2],[60,-21.2],[60,-23.3],[65.1,-23.4],[68,-19],[56,1.6],[10.4,1.6]]},{"z":9.1}]},
+      {"name":"ramp base","levels":[{"z":0,"outline":[[65.1,-23.4],[97.2,-61.2],[103.1,-60.2],[108.8,-59.2],[111.9,-56.5],[63.67,2.19],[55.53,-4.6],[60,-21.2],[60,-23.3]]},{"z":9.4}]},
+      {"name":"ramp landing","levels":[{"z":0,"outline":[[64.31,1.42],[63.8,1.8],[50.6,1.8],[56.32,-5.24]]},{"z":13.9}]},
+      {"name":"ramp","levels":[{"z":0,"outline":[[56.55,-5.05],[84.73,-38.84],[92.41,-32.43],[64.23,1.36]]},{"z":9.4},{"z":13.8,"outline":[[56.55,-5.05],[56.62,-5.12],[64.3,1.28],[64.23,1.36]]}]},
+      {"name":"ramp south wall","levels":[{"z":0,"outline":[[53.04,-1.46],[84.43,-39.09],[84.89,-38.71],[53.5,-1.08]]},{"z":10.5},{"z":14.9,"outline":[[53.04,-1.46],[56.31,-5.38],[56.77,-4.99],[53.5,-1.08]]}]},
+      {"name":"ramp north wall","levels":[{"z":0,"outline":[[63.77,0.98],[111.81,-56.62],[112.35,-56.18],[64.31,1.42]]},{"z":12},{"z":12,"outline":[[63.77,0.98],[81.06,-19.76],[81.6,-19.31],[64.31,1.42]]},{"z":14.8,"outline":[[63.77,0.98],[63.84,0.9],[64.37,1.35],[64.31,1.42]]}]},
+      {"name":"west deck","levels":[{"z":0,"outline":[[-84.7,-28.5],[-84.7,-48.5],[-81.3,-60.4],[-40.2,-60.4],[-40.2,-30],[-36.6,-18],[-36.6,-2.7],[-74.5,-2.7],[-79.6,-14.5],[-78.2,-16.5],[-78.2,-28.5]]},{"z":4.4}]},
+      {"name":"west planter","levels":[{"z":0,"outline":[[-84.7,-28.5],[-84.7,-48.5],[-81.3,-60.4],[-78.4,-60.4],[-78.4,-28.5]]},{"z":5.2}]},
+      {"name":"west deck north wall","box":[-74.5,-2.7,0,-36.6,-2,5.8]},
+      {"name":"west terrace","levels":[{"z":0,"outline":[[-74.5,-2.7],[-58,-2.7],[-58,41],[-51.5,41],[-51.5,43.9],[-60.9,43.9],[-62.6,34],[-68.8,24],[-71.8,17],[-71.3,12.8],[-77.4,4.9],[-73.2,-1.6]]},{"z":4.1}]},
+      {"name":"north-east wall","box":[55,40.3,13.5,69.1,41,17]},
+      {"name":"north-east plant","box":[58.9,35.5,13.5,66,37.6,16.7]},
+      {"name":"east plant screen","box":[67.4,8,13.5,68.4,35.5,18.8]},
+      {"name":"east parapet","box":[68.4,1.6,13.5,69.1,41,17]},
+      {"name":"south-east wall","box":[62,1.6,13.5,69.1,3.4,17]},
+      {"name":"east plant, north","box":[64.5,26.5,13.5,67.4,31.5,16.8]},
+      {"name":"east plant, middle","box":[64.5,13.7,13.5,67.4,19.3,16.9]},
+      {"name":"roof house, west","box":[-25.2,17.5,13.5,-14.6,25.4,17.9]},
+      {"name":"lift house","box":[10.3,6.5,13.5,13.1,10.4,18.4]},
+      {"name":"lift house, low","box":[10.3,3.4,13.5,13.1,6.5,16.5]},
+      {"name":"entrance bay","box":[10.5,-7.7,0,14,-2.6,12.6]},
+      {"name":"entrance bay, high","box":[10.5,-2.6,0,16.2,1.6,13.9]},
+      {"name":"upper lot edge","box":[-36.6,-2.4,0,-25.3,1.6,4.5]},
+      {"name":"west deck south wall","box":[-78.4,-60.4,0,-40.2,-59.8,5.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "04c0c47845a2c538b302db473c0e4a0bcf8bf34bed9ab9f3b89cf3aa2817be63",
+      "today": "da16d7338fd5cbc68edf8b63a1a011483178a07a2827c28bf35787784941c25e",
+      "points": "b924c7f51f9ac68c8bcec36b352e9f14915d8f13d1d31883c476850dc25c9481"
+    },
+    "points": 1040220,
+    "today": {
+      "wallM": 0.849,
+      "roofM": 0.948,
+      "triangles": 976
+    },
+    "model": {
+      "wallM": 0.306,
+      "roofM": 0.298,
+      "triangles": 642
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

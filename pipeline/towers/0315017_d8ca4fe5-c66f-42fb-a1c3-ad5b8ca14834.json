@@ -1,0 +1,69 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d8ca4fe5-c66f-42fb-a1c3-ad5b8ca14834",
+  "lots": ["0315017","0315021","0315022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "base under the courts",
+      "value": "one solid to 5.8 m",
+      "why": "The points show court floors at about this height; the walls below them are hidden."
+    },
+    {
+      "what": "underside of the front bays",
+      "value": "5 m",
+      "why": "Few points under the bays."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51607.908,28106.474],"angle":9},
+  "pastFootprintM": 2.5,
+  "shape": {
+    "solids": [
+      {"name":"base","levels":[{"z":0,"outline":[[-17.4,-20.5],[17,-20.5],[17,-21],[24.5,-21],[24.5,19.4],[-25.1,19.4],[-25.1,-9.6],[-17.4,-9.6]]},{"z":5.8}]},
+      {"name":"west wing","levels":[{"z":0,"outline":[[-25.1,-9.6],[-17.2,-9.6],[-17.2,19.4],[-25.1,19.4],[-25.1,10.4],[-22.7,10.4],[-22.7,-4.5],[-25.1,-4.5]]},{"z":28.4}]},
+      {"name":"centre west wing","levels":[{"z":0,"outline":[[-17.4,-22.7],[-8.7,-22.7],[-8.7,5.2],[-9.7,5.2],[-9.7,11.2],[-17.4,11.2]]},{"z":28.8}]},
+      {"name":"lift lobby","box":[-8.7,-2.7,0,-3.8,5.2,28.6]},
+      {"name":"middle wing","levels":[{"z":0,"outline":[[-3.8,-13.2],[6.2,-13.2],[6.2,8.6],[2.4,8.6],[2.4,11.2],[-3.8,11.2]]},{"z":27.9}]},
+      {"name":"front link","levels":[{"z":0,"outline":[[-17.2,11.2],[-9.7,11.2],[-9.7,10.5],[-3.8,10.5],[-3.8,11.2],[-5.6,11.2],[-5.6,19.4],[-11.1,19.4],[-11.1,14.6],[-17.2,14.6]]},{"z":27.4}]},
+      {"name":"front terrace","box":[-17.2,14.6,0,-11.1,19.4,25.2]},
+      {"name":"front wing","levels":[{"z":0,"outline":[[-5.6,11.2],[2.4,11.2],[2.4,8.2],[16.4,8.2],[16.4,19.4],[-5.6,19.4]]},{"z":25.4}]},
+      {"name":"cross wing","box":[6.2,-6.2,0,16.4,3.5,25.2]},
+      {"name":"rear wing","levels":[{"z":0,"outline":[[-6,-22.7],[-1.3,-22.7],[-1.3,-20.5],[12.1,-20.5],[12.1,-22.7],[17,-22.7],[17,-10.8],[6.2,-10.8],[6.2,-12.6],[-6,-12.6]]},{"z":25.4}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[16.4,-21],[24.5,-21],[24.5,-13.3],[23,-13.3],[23,8.4],[24.5,8.4],[24.5,19.4],[16.4,19.4]]},{"z":25.8}]},
+      {"name":"front cornice","box":[-25.5,19,25.5,25.1,20.8,26.3]},
+      {"name":"rear parapet","box":[-1.3,-20.9,25,12.1,-20.3,26.3]},
+      {"name":"lift house","box":[-6.1,-2.8,27,-0.8,2.6,32.9]},
+      {"name":"lift house, lower part","box":[-8.7,2.6,27,-0.8,5.2,32]},
+      {"name":"west roof house","box":[-25.1,10.4,28,-21.9,14.9,31]},
+      {"name":"rear plant","box":[-11.4,-20.5,28,-10,-12,31.8]},
+      {"name":"front bay 1","levels":[{"z":5,"outline":[[-24.8,19.3],[-18.4,19.3],[-19.4,20.2],[-23.8,20.2]]},{"z":23}]},
+      {"name":"front bay 2","levels":[{"z":5,"outline":[[-15.6,19.3],[-7,19.3],[-8,20.2],[-14.6,20.2]]},{"z":23}]},
+      {"name":"front bay 3","levels":[{"z":5,"outline":[[-1.6,19.3],[6.6,19.3],[5.6,20.2],[-0.6000000000000001,20.2]]},{"z":23}]},
+      {"name":"front bay 4","levels":[{"z":5,"outline":[[9.8,19.3],[20.3,19.3],[19.3,20.2],[10.8,20.2]]},{"z":23}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b9b6bd848a8a09d75f2bbe84d1dfea967b2cef30f8522aa523fb9a7e88ef3e9f",
+      "today": "e6f656006eeadb9a482c03f75b89de7f583c4f68ec1f0b3e4d7606afaaf5ad44",
+      "points": "4aed7fb8888c23b92abd4b00fd921aa446710aaa02960206860b6d40b1c590bf"
+    },
+    "points": 215946,
+    "today": {
+      "wallM": 1.808,
+      "roofM": 0.826,
+      "triangles": 906
+    },
+    "model": {
+      "wallM": 0.173,
+      "roofM": 0.382,
+      "triangles": 442
+    },
+    "pastFootprintM": 2.5,
+    "pastSupportM": 0.242,
+    "pastSilentShare": 0.19
+  }
+}

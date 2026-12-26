@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "10df6c4e-4abf-4c8f-b07f-d59316eb70dd",
+  "lots": ["0668001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "read from the width of the high strip in the points"
+    },
+    {
+      "what": "gallery on the court",
+      "value": "solid to the ground",
+      "why": "the points show its roof, not what stands below"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50709.472,28389.744],"angle":9.1},
+  "pastFootprintM": 2.6,
+  "shape": {
+    "solids": [
+      {"name":"three wings","levels":[{"z":0,"outline":[[-28.6,-22.4],[-16.3,-22.4],[-16.3,1.4],[16.9,1.4],[16.9,-22.4],[29.2,-22.4],[29.2,13.9],[-28.6,13.9]]},{"z":14}]},
+      {"name":"parapet","levels":[{"z":0,"outline":[[-28.6,-22.4],[-16.3,-22.4],[-16.3,1.4],[16.9,1.4],[16.9,-22.4],[29.2,-22.4],[29.2,13.9],[-28.6,13.9]],"holes":[[[-28.1,13.4],[28.7,13.4],[28.7,-21.9],[17.4,-21.9],[17.4,1.9],[-16.8,1.9],[-16.8,-21.9],[-28.1,-21.9]]]},{"z":15.4}]},
+      {"name":"gallery on the court","box":[-16.3,-1.9,0,16.9,1.4,4.8]},
+      {"name":"north-west stair head","levels":[{"z":13.5,"outline":[[-27.3,9.4],[-23.7,5.8],[-20.4,9],[-24.1,12.6]]},{"z":14.1},{"z":17.4,"outline":[[-24.7,6.8],[-23.7,5.8],[-20.4,9],[-21.4,10]]}]},
+      {"name":"north-east stair head","levels":[{"z":13.5,"outline":[[20.7,9.3],[28,9.3],[28,13.9],[20.7,13.9]]},{"z":14.1},{"z":17,"outline":[[20.7,9.3],[22.8,9.3],[22.8,13.9],[20.7,13.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f16bff003d9b50a724c9e757b4fa9069a12ef09c9fdf31fdc5552191e4c42d10",
+      "today": "2126e274a809119e2fd3b97a0785f8516db8468f8950c96ab28318fa50898ecf",
+      "points": "8849eeac12cece3ea2e5a764bb89fa0154a1b78ecc620a8ba4693c96e723af16"
+    },
+    "points": 134695,
+    "today": {
+      "wallM": 0.303,
+      "roofM": 0.243,
+      "triangles": 352
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.115,
+      "triangles": 118
+    },
+    "pastFootprintM": 2.6,
+    "pastSupportM": 0.128,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7d4a4669-f798-4694-800a-d74390b13721",
+  "lots": ["3734091"],
+  "name": {"text":"Moscone South","source":"https://commons.wikimedia.org/wiki/File:Moscone_South_entrance_and_Howard_St._footbridge_-_Dec._2025.jpg"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "Moscone South entrance and Howard St. footbridge - Dec. 2025.jpg, Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Moscone_South_entrance_and_Howard_St._footbridge_-_Dec._2025.jpg, CC BY-SA 4.0"
+  ],
+  "guesses": [
+    {
+      "what": "ground floor wall on Howard Street",
+      "value": "y 24.7 m",
+      "why": "glass under the raised floor; set in line with the same wall of the other half of the hall"
+    },
+    {
+      "what": "ground floor wall at the west end",
+      "value": "x -40.2 m",
+      "why": "taken from where the paving points stop"
+    },
+    {
+      "what": "upper glass wall on Howard Street",
+      "value": "y 24.9 m",
+      "why": "glass gives few points; set under the edge of the main roof"
+    },
+    {
+      "what": "solar panels drawn solid down to the roof",
+      "value": "up to 1.4 m",
+      "why": "the points show their tops, not what is open under them"
+    },
+    {
+      "what": "screen and parapet thickness",
+      "value": "0.4 to 0.6 m",
+      "why": "only the faces show"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52294.119,27760.093],"angle":44.9},
+  "pastFootprintM": 7.8,
+  "shape": {
+    "solids": [
+      {"name":"ground floor","box":[-40.2,-24.5,0,40.7,24.7,8.4]},
+      {"name":"raised floor","box":[-42.7,-5.5,6.4,40.7,32.4,7.3]},
+      {"name":"Howard Street glass hall","box":[-42.2,-5.5,7,40.7,31.9,20]},
+      {"name":"rear halls","levels":[{"z":8,"outline":[[-39.1,-19.7],[-11.7,-19.7],[-11.7,-24.6],[40.7,-24.6],[40.7,-5],[-39.1,-5]]},{"z":19.7}]},
+      {"name":"rear screen","box":[-14,-25.8,6.3,40.7,-25.4,20.8]},
+      {"name":"rear screen floor","box":[-14,-25.8,6.3,40.7,-24.4,20]},
+      {"name":"rear parapet","box":[-11.7,-24.7,8,40.7,-24.1,20.8]},
+      {"name":"terrace edge rear","box":[-41.7,-25.8,6.3,-11.7,-23.8,9.5]},
+      {"name":"terrace edge west","box":[-41.7,-25.8,6.3,-40.2,-5.5,9.5]},
+      {"name":"upper hall","box":[-40.8,-5.4,19.5,40.7,24.9,27.7]},
+      {"name":"canopy","levels":[{"z":25.7,"outline":[[-42.8,-5.6],[40.7,-5.6],[40.7,31],[-42.8,31]]},{"z":26.5}]},
+      {"name":"canopy slope","levels":[{"z":26.2,"outline":[[-40.8,24.9],[40.7,24.9],[40.7,31],[-40.8,31]]},{"z":26.4},{"z":27.1,"outline":[[-40.8,24.9],[40.7,24.9],[40.7,25],[-40.8,25]]}]},
+      {"name":"solar panels west","box":[-37.5,-3.2,27.4,-13.2,21.3,28.1]},
+      {"name":"solar panels east","box":[-11.8,-3.5,27.4,40.5,21.7,29.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4877033cf013fdd88ea10cc052af495e4742e61215aa38482fb6c4290c42c5d3",
+      "today": "863bde68ffa7e0135003f0670b0ae76161a3f3a237a71a2d9adf310af6bd831a",
+      "points": "1cfe5bc42f24a26cc39f82b605fba8dcdc29bde96f6e9edbab782f7257d69c69"
+    },
+    "points": 589716,
+    "today": {
+      "wallM": 1.622,
+      "roofM": 1.054,
+      "triangles": 622
+    },
+    "model": {
+      "wallM": 0.301,
+      "roofM": 0.14,
+      "triangles": 208
+    },
+    "pastFootprintM": 7.8,
+    "pastSupportM": 0.212,
+    "pastSilentShare": 0.42
+  }
+}

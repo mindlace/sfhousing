@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "262a2ea9-f982-48e0-89e4-0ec4568d9318",
+  "lots": ["3511012"],
+  "name": {"text":"Arc of San Francisco","source":"https://www.openstreetmap.org/way/260501604"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls on the west side",
+      "value": "straight, on the line the few points draw",
+      "why": "the neighbouring houses hide most of that wall"
+    },
+    {
+      "what": "thickness of the three-cornered wing's eave",
+      "value": "0.3 m",
+      "why": "the points draw the roof and the wall set back under it, not the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50985.274,26570.936],"angle":45},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-17.7,-21],[17.4,-21],[17.4,23.8],[-17.7,22.3]]},{"z":5.5}]},
+      {"name":"west roof","levels":[{"z":5.3,"rect":[-17.2,-20,-6.2,21.8]},{"z":5.5,"rect":[-17.2,-20,-6.2,21.8]},{"z":6.2,"rect":[-12.1,-17,-12,20.5]}]},
+      {"name":"east roof","levels":[{"z":5.3,"rect":[-5.6,-20.1,16.7,22]},{"z":5.5,"rect":[-5.6,-20.1,16.7,22]},{"z":6.8,"rect":[-2.6,-18.1,14.2,21.2]},{"z":7.9,"rect":[0,-16.4,11.5,20.4]},{"z":8.4,"rect":[2.8,-15.6,8.4,20]},{"z":8.6,"rect":[5.5,-15.3,5.6,19.8]}]},
+      {"name":"south parapet","box":[-9.3,-21,0,17.4,-20.4,7.15]},
+      {"name":"east parapet","box":[16.8,-21,0,17.4,9.6,7.15]},
+      {"name":"east front","levels":[{"z":0,"outline":[[16.7,9.6],[17.4,9.6],[17.4,23.8],[16.7,23.77]]},{"z":9.1}]},
+      {"name":"north parapet","levels":[{"z":0,"outline":[[-17.7,21.8],[17.4,23.3],[17.4,23.8],[-17.7,22.3]]},{"z":6.8}]},
+      {"name":"corner block","levels":[{"z":0,"rect":[-17.7,-25.5,-9.3,-14.8]},{"z":8.1},{"z":9.6,"rect":[-13.55,-21.2,-13.45,-19.1]}]},
+      {"name":"south-east room","levels":[{"z":0,"outline":[[8.4,-22.3],[11.3,-25],[16.6,-25],[16.6,-20.9],[8.4,-20.9]]},{"z":4.9}]},
+      {"name":"three-cornered wing","levels":[{"z":0,"outline":[[-9.5,-24.3],[-7.8,-24.3],[-5.8,-22.4],[-5.8,-20.8],[-9.5,-20.8]]},{"z":4.1},{"z":4.1,"outline":[[-9.5,-25],[-8.2,-25],[-5.35,-22.2],[-5.35,-20.8],[-9.5,-20.8]]},{"z":4.4},{"z":5.8,"outline":[[-9.5,-20.95],[-9.4,-20.95],[-9.35,-20.9],[-9.35,-20.8],[-9.5,-20.8]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b60e87bdf95fbddb54bd2b6079d64200346f2c3710a70bd4a2c3a4ec496c4ee3",
+      "today": "c1c995728509c98975e3a1123d8a464576fff9a0f28bdab7d2f051f3bf5074b0",
+      "points": "5b60cfb90aadd547e2a87b8b7f6ad0fb76939676efdb981a121ee4c55a9d6573"
+    },
+    "points": 117739,
+    "today": {
+      "wallM": 0.53,
+      "roofM": 1.053,
+      "triangles": 346
+    },
+    "model": {
+      "wallM": 0.292,
+      "roofM": 0.239,
+      "triangles": 184
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

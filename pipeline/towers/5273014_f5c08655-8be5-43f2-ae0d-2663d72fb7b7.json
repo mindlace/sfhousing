@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f5c08655-8be5-43f2-ae0d-2663d72fb7b7",
+  "lots": ["5273014","5273015"],
+  "name": {"text":"Saint Johns Missionary Baptist Church","source":"OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/way/288477221"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/way/288477221"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53378.642,22767.143],"angle":-35.2},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.4,13.4],[-15.4,8.8],[-6.1,-17.4],[12.3,-17.4],[12.6,14.8],[-12,14.8],[-12,13.4]]},{"z":5.7}]},
+      {"name":"hall under the roof","levels":[{"z":5.6,"outline":[[-6.1,-17.4],[12.3,-17.4],[12.6,14.8],[-6.1,14.8]]},{"z":6.8}]},
+      {"name":"roof west","levels":[{"z":5.6,"outline":[[-16.3,13.9],[-16.3,9.3],[-7.8,-15.2],[-5.5,-17.7],[1.85,-17.7],[1.85,15.4],[-12.5,15.4],[-12.5,13.9]]},{"z":5.95},{"z":6.522,"outline":[[-12.6,13.9],[-12.6,-1.365],[-7.8,-15.2],[-5.5,-17.7],[1.85,-17.7],[1.85,15.4],[-12.5,15.4],[-12.5,13.9]]},{"z":6.522,"outline":[[-12.5,15.4],[-12.5,-1.653],[-7.8,-15.2],[-5.5,-17.7],[1.85,-17.7],[1.85,15.4]]},{"z":7.249,"outline":[[-7.9,15.4],[-7.9,-14.912],[-7.8,-15.2],[-5.5,-17.7],[1.85,-17.7],[1.85,15.4]]},{"z":7.249,"outline":[[-7.8,15.4],[-7.8,-15.2],[-5.5,-17.7],[1.85,-17.7],[1.85,15.4]]},{"z":7.605,"outline":[[-5.6,15.4],[-5.6,-17.591],[-5.5,-17.7],[1.85,-17.7],[1.85,15.4]]},{"z":7.605,"outline":[[-5.5,15.4],[-5.5,-17.7],[1.85,-17.7],[1.85,15.4]]},{"z":8.75,"outline":[[1.75,15.4],[1.75,-17.7],[1.85,-17.7],[1.85,15.4]]}]},
+      {"name":"roof east","levels":[{"z":6.75,"outline":[[1.75,-17.7],[12.6,-17.7],[12.9,15.4],[1.75,15.4]]},{"z":7.05},{"z":8.75,"rect":[1.75,-17.7,1.85,15.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "80d80625fbf32e44862ec06d2118a983457c22334879dd95cc61bfc425d14715",
+      "today": "86b615c847452564d6a544a19a77d8462f0446336aa0709ce36a3da862cdccc6",
+      "points": "5e76e60051054a9909558972ce52fef3f28b110d8dc7687fe8edc70ef9aa0829"
+    },
+    "points": 62822,
+    "today": {
+      "wallM": 0.444,
+      "roofM": 0.173,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.437,
+      "roofM": 0.16,
+      "triangles": 112
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

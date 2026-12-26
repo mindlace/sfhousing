@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a49a94c1-54b9-44be-8a9d-300029df82e0",
+  "lots": ["5983003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.35 m",
+      "why": "Only its top and edge are in the points"
+    },
+    {
+      "what": "entrance box underside",
+      "value": "2.65 m",
+      "why": "No wall points below the canopy level"
+    },
+    {
+      "what": "north wall",
+      "value": "y 15.9 m",
+      "why": "Trees hide it; the roof ends there"
+    },
+    {
+      "what": "stairs",
+      "value": "solid below the flights",
+      "why": "Only the treads are in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51855.914,21561.093],"angle":18.3},
+  "pastFootprintM": 2.5,
+  "shape": {
+    "solids": [
+      {"name":"hall roof","levels":[{"z":9,"outline":[[-16.8,-17.4],[7.1,-17.4],[7.1,15.9],[-16.8,15.9]]},{"z":9.55},{"z":9.9,"outline":[[-16.8,-0.8],[7.1,-0.8],[7.1,-0.7],[-16.8,-0.7]]}]},
+      {"name":"hall base","box":[-16.8,-17.4,0,7.1,15.9,9]},
+      {"name":"west parapet","box":[-16.8,-17.4,9,-16.4,15.9,10.4]},
+      {"name":"east parapet","box":[6.7,-17.4,9,7.1,15.9,10.4]},
+      {"name":"south parapet","box":[-16.8,-17.4,9,7.1,-17,10.4]},
+      {"name":"north parapet","box":[-16.8,15.5,9,7.1,15.9,10.4]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[7,-17.4],[12.2,-17.4],[12.2,-5.4],[11,-5.4],[11,9.4],[12.2,9.4],[12.2,15.9],[7,15.9]]},{"z":6.65}]},
+      {"name":"east wing south parapet","box":[7,-17.4,6,12.2,-17,7.15]},
+      {"name":"east wing north parapet","box":[7,15.5,6,12.2,15.9,7.15]},
+      {"name":"entrance box","box":[11,-11.2,2.65,13.5,-5.4,7]},
+      {"name":"entrance canopy","box":[11,-7.2,2.3,16.1,10.7,2.65]},
+      {"name":"flue","box":[-18,5.2,0,-16.8,6.6,11.6]},
+      {"name":"north-west stair","levels":[{"z":0,"outline":[[-18.3,10],[-16.8,10],[-16.8,16],[-18.3,16]]},{"z":0.5},{"z":3,"outline":[[-18.3,13.4],[-16.8,13.4],[-16.8,16],[-18.3,16]]}]},
+      {"name":"south stair","levels":[{"z":0,"outline":[[-16.8,-18.4],[-9.5,-18.4],[-9.5,-17.4],[-16.8,-17.4]]},{"z":3,"outline":[[-16.8,-18.4],[-14.3,-18.4],[-14.3,-17.4],[-16.8,-17.4]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fba8af2e9287ee06f228af7699082dced5e109009cf075b4a6cfbf2cbebf3192",
+      "today": "cfab1a94ce516068cd28b29c207a9470e5603feae11a79f19a821f518e39b730",
+      "points": "cc1406bcae75eded50c9ab1e9c61f245c8a4506fa71eef9142c74f2d3191b68a"
+    },
+    "points": 123230,
+    "today": {
+      "wallM": 0.711,
+      "roofM": 0.458,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.426,
+      "roofM": 0.287,
+      "triangles": 180
+    },
+    "pastFootprintM": 2.5,
+    "pastSupportM": 0.131,
+    "pastSilentShare": 0
+  }
+}

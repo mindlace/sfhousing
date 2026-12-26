@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "381e6a1f-dc13-4b5c-a0fd-071cd5e54ed1",
+  "lots": ["0053001"],
+  "name": {"text":"Francisco Middle School","source":"https://www.openstreetmap.org/way/93420020"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "base under the stair",
+      "value": "solid",
+      "why": "the points show the steps and landings and not what is under them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51396.722,30049.234],"angle":9.1},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-12.6,-40.1],[11.2,-40.1],[11.2,-32],[10.45,-32],[10.45,21],[10.8,21],[10.8,26.6],[-12.3,26.6],[-12.3,21],[-11.95,21],[-11.95,-32],[-12.6,-32]]},{"z":10.5}]},
+      {"name":"parapet","levels":[{"z":10.3,"outline":[[-12.6,-40.1],[11.2,-40.1],[11.2,-32],[10.45,-32],[10.45,21],[10.8,21],[10.8,26.6],[-12.3,26.6],[-12.3,21],[-11.95,21],[-11.95,-32],[-12.6,-32]],"holes":[[[-11.4,-39.4],[9.9,-39.4],[9.9,25.9],[-11.4,25.9]]]},{"z":11.5}]},
+      {"name":"north block","box":[-7.6,26.5,0,11.7,39.3,8]},
+      {"name":"north-west block","box":[-12,26.5,0,-7.5,38.9,7]},
+      {"name":"north-east block","box":[11.6,26,0,16.2,38.9,4.9]},
+      {"name":"north-east head","box":[11.6,26,4.5,16.2,29,6.7]},
+      {"name":"north-east parapet","levels":[{"z":4.7,"outline":[[11.6,26],[16.2,26],[16.2,38.9],[11.6,38.9]],"holes":[[[12.1,26.5],[15.7,26.5],[15.7,38.4],[12.1,38.4]]]},{"z":7.2}]},
+      {"name":"east room","box":[10.4,21,0,15.8,26.1,4.9]},
+      {"name":"east room parapet","levels":[{"z":4.7,"outline":[[10.4,21],[15.8,21],[15.8,26.1],[10.4,26.1]],"holes":[[[10.9,21.5],[15.3,21.5],[15.3,25.6],[10.9,25.6]]]},{"z":6.7}]},
+      {"name":"stair landing","box":[-2.8,-43,0,1.5,-40,6]},
+      {"name":"upper flight","levels":[{"z":0,"outline":[[1.4,-42.8],[4.4,-42.8],[4.4,-40],[1.4,-40]]},{"z":4.1},{"z":6,"outline":[[1.4,-42.8],[1.5,-42.8],[1.5,-40],[1.4,-40]]}]},
+      {"name":"lower landing","box":[4.3,-44.5,0,6.3,-40,4.1]},
+      {"name":"lower flight","levels":[{"z":0,"outline":[[-1.8,-44.5],[4.4,-44.5],[4.4,-42.9],[-1.8,-42.9]]},{"z":1.4},{"z":4.1,"outline":[[4.3,-44.5],[4.4,-44.5],[4.4,-42.9],[4.3,-42.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a07b4e61e8f4c7ae9ea82ea7772151d72a2d9c6709de107d8d65bcc60510b6ca",
+      "today": "862477e2cb8aad87055565d7a16c8deb1fa9e8c9719f80fe1379a8d8df204435",
+      "points": "82a9ab929ec795f36035500b6a2fea50d62651c1fcdff408647476af55da9a6e"
+    },
+    "points": 144215,
+    "today": {
+      "wallM": 0.44,
+      "roofM": 0.553,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.11,
+      "triangles": 232
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

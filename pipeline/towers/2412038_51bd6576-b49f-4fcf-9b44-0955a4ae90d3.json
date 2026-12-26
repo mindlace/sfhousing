@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "51bd6576-b49f-4fcf-9b44-0955a4ae90d3",
+  "lots": ["2412038","2412039"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "hall eave thickness",
+      "value": "0.27 m",
+      "why": "the underside of the eaves is not measured"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46282.076,23216.209],"angle":3.4},
+  "pastFootprintM": 4.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-8.1,-8.4,17.2,2.05]},{"z":10.7}]},
+      {"name":"hall roof","levels":[{"z":10.55,"rect":[-8.5,-8.8,17.4,2.45]},{"z":10.82},{"z":11.33,"rect":[-3.5,-3.25,13.5,-3.15]}]},
+      {"name":"west wing","box":[-14.8,-10.4,0,-8,5.6,7.13]},
+      {"name":"west wing north","box":[-10.6,2,0,-6.9,11.2,7.22]},
+      {"name":"west wing join","box":[-8.1,2,0,-6.9,5.6,7.13]},
+      {"name":"south aisle","box":[-8.1,-10.4,0,13.9,-8.3,3.47]},
+      {"name":"north aisle","box":[-7,2,0,13.8,5.9,3.45]},
+      {"name":"north link west","box":[-7,5.8,0,-3.1,11.2,3.41]},
+      {"name":"north link east","box":[9.8,5.8,0,13.8,13.3,3.41]},
+      {"name":"entrance block","box":[13.7,2,0,17.2,7.1,6.79]},
+      {"name":"entrance block front","box":[17,3,0,20.25,6.95,6.84]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "92ae8d89baf7516e958c8fc15a2537a85133e9e1436dd9481b5a9ed5a7ff9af8",
+      "today": "d5a3408e0bd8317b9ce694daa07b899dfeaf1bb1a44aa63c4d1b199ff21e69b6",
+      "points": "cb61ca3a8f8317a742bc316ac8661229800c245d534d526b482f5af99dc0e512"
+    },
+    "points": 55837,
+    "today": {
+      "wallM": 1.031,
+      "roofM": 0.304,
+      "triangles": 138
+    },
+    "model": {
+      "wallM": 0.084,
+      "roofM": 0.199,
+      "triangles": 154
+    },
+    "pastFootprintM": 4.1,
+    "pastSupportM": 0.087,
+    "pastSilentShare": 0.02
+  }
+}

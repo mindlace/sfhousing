@@ -1,0 +1,77 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "12e60038-f199-438e-b3eb-f8c4394092c2",
+  "lots": ["0328001","0328002","0328004"],
+  "name": {"text":"James C. Flood Building","source":"https://en.wikipedia.org/wiki/Flood_Building"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "https://en.wikipedia.org/wiki/Flood_Building (Wikipedia, CC BY-SA 4.0): name, the round corner, the light court"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the cornices",
+      "value": "46.2 m and 46.3 m",
+      "why": "few points show the soffits; the walls below stand back about 1 m"
+    },
+    {
+      "what": "floor of the pit in the court",
+      "value": "7.6 m flat",
+      "why": "glass roofs there slope between about 7 and 9.5 m"
+    },
+    {
+      "what": "solid roof houses",
+      "value": "solid down to the roof",
+      "why": "the points show their tops and few of their walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51917.373,28049.623],"angle":9.2},
+  "pastFootprintM": 4,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-28.3,-45.1],[53.2,13.4],[55,14.9],[55.5,16.2],[55.3,18],[54.8,19.5],[53.5,20.6],[49,20.6],[49,19.1],[-37.2,19.1],[-37.2,0.3],[-30.1,0.3],[-30.1,-4.7],[-28.3,-4.7]],"holes":[[[-22.4,5.2],[10.6,5.2],[11.9,2.8],[-19.2,-19.5],[-22.4,-15.3],[-21.4,-13.6],[-21.4,-10.8],[-22.4,-9.3],[-21.4,-7.8],[-21.4,-5.2],[-22.4,-3.9],[-21.4,-2.4],[-21.4,-0.4],[-22.4,1]]]},{"z":48.45}]},
+      {"name":"court roof over the shops","levels":[{"z":0,"outline":[[-22.9,-15.5],[-19.2,-20.1],[12.5,2.8],[10.9,5.7],[-22.9,5.7]],"holes":[[[-20.8,-4.8],[-17.7,-10.1],[-1.6,1.2],[2.3,-3.8],[9.8,1.6],[9.8,4.8],[-2.6,4.8],[-9,-0.9]]]},{"z":11.9}]},
+      {"name":"court pit","levels":[{"z":0,"outline":[[-21.2,-4.6],[-17.8,-10.6],[-1.7,0.7],[2.2,-4.3],[10.2,1.4],[10.2,5.3],[-2.8,5.3],[-9.2,-0.5]]},{"z":7.6}]},
+      {"name":"Market Street cornice and parapet, round the corner","levels":[{"z":46.2,"outline":[[-29.7,-45.3],[-28.3,-46.3],[53.4,12.36],[55.2,13.8],[56.2,15.3],[55.9,18.2],[55,20.2],[53.8,21.1],[48.9,21.3],[48.9,17.8],[51.6,17.8],[52.3,16.8],[51.6,15.2],[-25.6,-40.2],[-29.7,-40.2]]},{"z":49.6},{"z":50.75,"outline":[[-28.7,-44.6],[-28,-44.5],[52.7,13.44],[54,14.6],[54.6,15.8],[54.4,17.7],[53.8,19.1],[52.9,19.9],[48.9,20],[48.9,17.8],[51.6,17.8],[52.3,16.8],[51.6,15.2],[-25.6,-40.2],[-28.7,-40.2]]}]},
+      {"name":"Ellis Street cornice","box":[-38.4,17.3,46.3,48.9,20.6,47.35]},
+      {"name":"Ellis Street parapet","box":[-37.2,18.5,48,48.9,19.6,49.47]},
+      {"name":"west parapet of the north wing","box":[-37.2,0.3,48,-36.4,19.6,49.47]},
+      {"name":"notch parapet, north","box":[-37.2,0.3,48,-29.3,1.3,49.6]},
+      {"name":"notch parapet, west","box":[-30.1,-4.7,48,-29.3,1.3,49.6]},
+      {"name":"notch parapet, south","box":[-30.1,-4.7,48,-27.4,-3.9,49.6]},
+      {"name":"west parapet","box":[-28.5,-40.4,48,-27.4,-3.9,49.6]},
+      {"name":"court parapet, north","box":[-22.4,5.2,48,10.6,6,49.5]},
+      {"name":"court parapet, south","levels":[{"z":48,"outline":[[-19.2,-19.5],[-19.2,-20.6],[12.6,2.2],[11.9,2.8]]},{"z":49.2}]},
+      {"name":"northwest penthouse","box":[-37.3,5.3,48,-30.7,13.1,53.58]},
+      {"name":"stack","box":[-36.5,3.6,48,-34.4,5.7,58.4]},
+      {"name":"cooling tower","box":[-25.4,8.2,48,-22.5,12.3,54]},
+      {"name":"plant by the penthouse","box":[-29.1,6.8,48,-27.2,11.9,52]},
+      {"name":"lift house","levels":[{"z":48,"outline":[[10.5,5.2],[15.3,-1.3],[23.3,4.7],[21.8,7],[20.8,10.5],[10.5,10.5]]},{"z":56.12}]},
+      {"name":"lift house annex","box":[8.4,6.2,48,10.5,10.5,51.1]},
+      {"name":"fan-shaped roof house","levels":[{"z":48,"outline":[[20,4.5],[23,4.7],[25.1,3],[27.3,4.8],[28,7.5],[27,12.2],[18.3,13.4],[18.3,10]]},{"z":51.9}]},
+      {"name":"eight-sided roof house","levels":[{"z":48,"outline":[[26.6,8.5],[28.3,6.4],[31.6,6.6],[33.2,8.7],[32.3,12.4],[30.2,13.8],[28,13.1],[26.8,11.1]]},{"z":52.6}]},
+      {"name":"lift house stair","box":[16.3,10.4,48,17.9,13.8,53.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e83a32039caf753b6d31f3d7f30d1365a9df88ca7d6f79bbe1bba0beda2b46bd",
+      "today": "4904520719b0e411707aac79206b64bf9d3855ecfac6e59d0c3a426e87d68e0c",
+      "points": "d238f446a5e350ea290625059023a86ac434cfef02d1ee8ffd08a7162673d2ac"
+    },
+    "points": 745705,
+    "today": {
+      "wallM": 1.325,
+      "roofM": 1.014,
+      "triangles": 474
+    },
+    "model": {
+      "wallM": 0.191,
+      "roofM": 0.288,
+      "triangles": 536
+    },
+    "pastFootprintM": 4,
+    "pastSupportM": 0.212,
+    "pastSilentShare": 0.06
+  }
+}

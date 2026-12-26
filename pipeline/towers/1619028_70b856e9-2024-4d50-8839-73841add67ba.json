@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "70b856e9-2024-4d50-8839-73841add67ba",
+  "lots": ["1619028"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "The points give the height and outer face only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44935.041,26809.923],"angle":3.4},
+  "pastFootprintM": 5.7,
+  "shape": {
+    "solids": [
+      {"name":"ground floor","levels":[{"z":0,"outline":[[-23.9,-10.5],[7.5,-10.5],[7.5,-7.9],[21.5,-7.9],[21.5,12.2],[-23.9,12.2],[-23.9,10.6],[-27.8,10.6],[-27.8,-1.2],[-23.9,-1.2]]},{"z":3.9}]},
+      {"name":"rear hall","levels":[{"z":0,"rect":[-21.9,-2.8,-0.5,10.6]},{"z":6.35}]},
+      {"name":"rear south wing","levels":[{"z":0,"outline":[[-23.9,-10.5],[-14,-10.5],[-14,-8.1],[-7.8,-8.1],[-7.8,-10.5],[-0.5,-10.5],[-0.5,-2.8],[-21.9,-2.8],[-21.9,-4.8],[-23.9,-4.8]]},{"z":7}]},
+      {"name":"link","levels":[{"z":0,"rect":[-0.5,-2.8,2.3,12.2]},{"z":7.1}]},
+      {"name":"link south","levels":[{"z":0,"rect":[-0.5,-10.5,2.3,-2.8]},{"z":8.4}]},
+      {"name":"stair head","levels":[{"z":0,"rect":[-2.5,9.1,-0.3,12.2]},{"z":8.5}]},
+      {"name":"south bay","levels":[{"z":0,"rect":[2.3,-10.5,7.5,-7.9]},{"z":7}]},
+      {"name":"south bay parapet","box":[-0.5,-10.5,0,7.5,-10.2,8.9]},
+      {"name":"front hall","levels":[{"z":0,"outline":[[2.2,-7.9],[22.6,-7.9],[22.6,6.5],[21.5,6.5],[21.5,10.6],[2.2,10.6]]},{"z":7.9},{"z":9.3,"outline":[[2.2,-3.8],[22.6,-3.8],[22.6,6.4],[21.5,6.4],[21.5,6.8],[2.2,6.8]]},{"z":10,"outline":[[7,0.6],[22.6,0.6],[22.6,0.7],[21.5,0.7],[21.5,0.8],[7,0.8]]}]},
+      {"name":"hall west parapet","box":[2.2,-5.5,0,2.5,8,9.8]},
+      {"name":"front parapet","box":[22.3,-7.9,0,22.6,6.5,10.8]},
+      {"name":"front return south","box":[19.3,-7.9,0,22.6,-7.6,10.8]},
+      {"name":"front return north","box":[19.3,6.2,0,22.6,6.5,10.8]},
+      {"name":"north front wall","box":[21.2,6.2,0,21.5,12.2,10]},
+      {"name":"side landing","box":[7.5,-10.5,0,15,-7.9,0.9]},
+      {"name":"side ramp wall","box":[8.7,-10.5,0,21.3,-10.2,2.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2f8f95c625dd227cba5dd49229d60e27e32b331c7ca9dd0bd4bbb5899965ffac",
+      "today": "1156e7194c409894a829b6383469fb008a219eb34dd4e616858bdc6c63b73df9",
+      "points": "7188b7ebaede4ae4a9800359516f9933a09b6aa3a2818659912156b754976755"
+    },
+    "points": 91067,
+    "today": {
+      "wallM": 0.366,
+      "roofM": 0.367,
+      "triangles": 506
+    },
+    "model": {
+      "wallM": 0.168,
+      "roofM": 0.299,
+      "triangles": 254
+    },
+    "pastFootprintM": 5.7,
+    "pastSupportM": 0.165,
+    "pastSilentShare": 0.08
+  }
+}

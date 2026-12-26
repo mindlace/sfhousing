@@ -1,0 +1,42 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d722f529-d346-4df6-891b-df25ba5fdfee",
+  "lots": ["0346003A","0346003B"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[51004.861,27532.81],"angle":9.1},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-18.4,-12.2],[18.4,-12.2],[18.4,11.7],[-18.4,11.7]]},{"z":6.4},{"z":6.4,"outline":[[-18.4,-12.2],[18.4,-12.2],[18.4,11.7],[-18.4,11.7]],"holes":[[[-17.9,11.2],[17.9,11.2],[17.9,-11.7],[-17.9,-11.7]]]},{"z":7.1}]},
+      {"name":"roof","levels":[{"z":6,"rect":[-17.9,-11.7,17.9,11.2]},{"z":6.4},{"z":6.7,"outline":[[-15.5,-11.6],[17.6,-11.6],[17.6,4.2],[-15.5,4.2]]},{"z":7,"outline":[[-12.5,-2.6],[14,-2.6],[14,-2.5],[-12.5,-2.5]]}]},
+      {"name":"north wall","box":[-18.4,11.2,6,18.4,11.7,9.5]},
+      {"name":"stair head","box":[-8.4,3.5,6,-6.5,6.3,8.5]},
+      {"name":"sign or duct","box":[-16.5,-11.5,6,-12.2,-10.2,8.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "be4e3fe32d27dbc81478d1ec9079a347aa322125c4baa66ff7ee0641efb3000f",
+      "today": "230e15bcc1a7795869df05b4c0274522c72efc0e4678482009984cdffa2244f9",
+      "points": "dc1a427499ab9111d046b778740f436a173c658a282c5f408a06b320c7c57dec"
+    },
+    "points": 91409,
+    "today": {
+      "wallM": 0.24,
+      "roofM": 0.2,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.157,
+      "roofM": 0.121,
+      "triangles": 98
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

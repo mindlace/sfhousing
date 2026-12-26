@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "25a40315-99a0-41c9-aaf5-c38e8789a92a",
+  "lots": ["0313010","0313017","0313018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls against the neighbours to the north and east",
+      "value": "straight down from the roof edge",
+      "why": "They are hidden by the buildings beside them, so no points settle them below the roofs."
+    },
+    {
+      "what": "strip at the east notch",
+      "value": "solid from the ground to 40.7 m",
+      "why": "The points show only its top. It lies inside the mapped footprint but reads as the edge of the taller building beside it."
+    },
+    {
+      "what": "plant on the roofs",
+      "value": "solid boxes down to the roof",
+      "why": "The points show the tops and little under them."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51878.522,28106.684],"angle":9},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"store","levels":[{"z":0,"outline":[[-34.6,-22.2],[32.6,-22.2],[32.6,0],[25.6,0],[25.6,7.8],[44.3,7.8],[44.3,19.9],[11.3,19.9],[11.3,19.3],[-34.6,19.3]]},{"z":30.3},{"z":30.3,"outline":[[-34.6,-22.2],[32.6,-22.2],[32.6,0],[25.6,0],[25.6,7.8],[44.3,7.8],[44.3,19.9],[11.3,19.9],[11.3,19.3],[-34.6,19.3]],"holes":[[[-21.4,15],[-21.4,18.1],[-16.2,18.1],[-16.2,15]]]},{"z":32.5}]},
+      {"name":"street parapet","levels":[{"z":32,"outline":[[-34.6,-22.2],[32.6,-22.2],[32.6,-21.3],[-33.7,-21.3],[-33.7,18.6],[11.3,18.6],[11.3,19.3],[-34.6,19.3]]},{"z":33.3}]},
+      {"name":"north east parapet","box":[31.1,19.2,32,44.3,19.9,34.8]},
+      {"name":"top floor","levels":[{"z":32,"outline":[[-26.2,-16],[14.5,-16],[14.5,-14.1],[19.6,-14.1],[19.6,-16],[32.6,-16],[32.6,-6.3],[30,-6.3],[30,-5.4],[25.3,-5.4],[25.3,11.8],[31.1,11.8],[31.1,19.9],[11.3,19.9],[11.3,13.5],[-6.4,13.5],[-6.4,4.8],[-26.2,4.8]]},{"z":37.4}]},
+      {"name":"penthouse north","box":[11.3,6.4,37,25.3,14,40.2]},
+      {"name":"penthouse south","box":[16.2,-14.1,37,29.9,-5.4,38.6]},
+      {"name":"cooling towers","box":[34.2,9.2,32,39.6,17.6,37.7]},
+      {"name":"plant, north","box":[-14.2,14.4,32,-7,16.4,34.5]},
+      {"name":"strip at the east notch","box":[25.6,0,0,32.6,1.7,40.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "91689e1932e848415a7356950e5f984f89b54514a11237c2924c3910a3096a98",
+      "today": "85f66ac2eb5dd1b87033572a4e3b72b4053a4045bc6fe1d6f46aa79f93a56607",
+      "points": "164120e2f057e5a1379604cba5eda731843129410eea2678ad94a8580684864a"
+    },
+    "points": 535718,
+    "today": {
+      "wallM": 0.85,
+      "roofM": 0.451,
+      "triangles": 1004
+    },
+    "model": {
+      "wallM": 0.195,
+      "roofM": 0.218,
+      "triangles": 218
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.168,
+    "pastSilentShare": 0.18
+  }
+}

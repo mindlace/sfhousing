@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9d2d84d2-526e-40f6-99a0-9607426fa3ba",
+  "lots": ["6010024"],
+  "name": {"text":"Monroe Elementary School","source":"OpenStreetMap (ODbL), https://www.openstreetmap.org/node/358770978"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the parapets' tops, not both faces clearly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49728.422,21291.077],"angle":-31.3},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-21.9,-10.3],[-16.1,-10.3],[-16.1,-16.1],[-10.2,-16.1],[-10.2,-21.7],[22.1,-21.7],[22.1,10.9],[10.5,10.9],[10.5,22.2],[-21.9,22.2]]},{"z":7.3}]},
+      {"name":"raised hall roof","box":[-10.3,-10.3,7,10.7,10.9,8.7]},
+      {"name":"skylight","levels":[{"z":8.6,"outline":[[-1.5,-1.2],[1.5,-1.2],[1.5,1.8],[-1.5,1.8]]},{"z":9.6,"outline":[[-0.1,0.2],[0.1,0.2],[0.1,0.4],[-0.1,0.4]]}]},
+      {"name":"east parapet","box":[21.7,-21.7,7,22.1,10.9,8.4]},
+      {"name":"entrance parapet west","box":[-16.1,-16.1,7,-15.7,-10.3,9]},
+      {"name":"entrance parapet south","box":[-16.1,-16.1,7,-10.2,-15.7,9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a0fba48f5ab8c845d72cbcce83b5dfd6a2bde7f9b33c66ba9cd9e87d9ac60d8d",
+      "today": "3afa35e0f1bbc1f5ffdd7fed809b2e07dc95b2b86a2d75d1877dd9b65eabbd2a",
+      "points": "8f4dfc549aeaf3c21e14b9211db93e5669564964045e01bb5587978d27006b60"
+    },
+    "points": 191796,
+    "today": {
+      "wallM": 0.195,
+      "roofM": 0.643,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.261,
+      "triangles": 94
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

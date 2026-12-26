@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "71707044-c464-40f2-a607-c8a267aad535",
+  "lots": ["0587027"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "terrace trellis",
+      "value": "a closed curved slab 0.3 m thick",
+      "why": "The photo shows an open frame; its bars are too thin to draw."
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show only the top."
+    },
+    {
+      "what": "wall behind the top floor's terrace",
+      "value": "at the roof edge, x 12.4 m",
+      "why": "The trellis hides it from the points."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49323.371,28758.268],"angle":9.1},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"lower floors","levels":[{"z":0,"outline":[[-20.7,-10.9],[14.3,-10.6],[14.3,13.7],[-7.3,13.7],[-7.3,-0.7],[-20.7,-0.7]]},{"z":7.6},{"z":7.6,"outline":[[-20.7,-10.9],[12.4,-10.6],[12.4,13.7],[-7.3,13.7],[-7.3,-0.7],[-20.7,-0.7]]},{"z":11.45}]},
+      {"name":"west penthouse","levels":[{"z":11,"outline":[[-18.6,-10.8],[2.3,-10.7],[2.3,-5.5],[-13.6,-5.5],[-13.6,-0.7],[-20.7,-0.7],[-20.7,-5],[-18.6,-5]]},{"z":14.6}]},
+      {"name":"north stair","levels":[{"z":11,"outline":[[-7.3,8.8],[-2.9,8.8],[-2.9,11],[0.2,11],[0.2,13.7],[-7.3,13.7]]},{"z":14.65}]},
+      {"name":"penthouse canopy","box":[-1.8,-5.5,13.6,2.1,-3.1,13.9]},
+      {"name":"terrace trellis","levels":[{"z":9.7,"rect":[14,-7.9,14.3,10.8]},{"z":10.8,"rect":[13.7,-7.9,14,10.8]},{"z":11.5,"rect":[13,-7.9,13.3,10.8]},{"z":11.7,"rect":[12.3,-7.9,12.7,10.8]}]},
+      {"name":"entrance canopy","levels":[{"z":3.6,"outline":[[14,-10.6],[15.3,-10.6],[16.1,-9.9],[16.4,-8.4],[16.1,-7],[15.3,-6.3],[14,-6.3]]},{"z":3.9}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9dbb3154199eb6c077c44fc559ab43c5e1bd8d66b24f42a48f39e80c2fdb4b04",
+      "today": "86554f8086641d21fa239a2bdb937602cfa66d261f57dc1eb41076d782863816",
+      "points": "dcd2f919237b2c11e045995206926a3b9c20de73d58758064382e381675f416b"
+    },
+    "points": 63041,
+    "today": {
+      "wallM": 0.254,
+      "roofM": 0.456,
+      "triangles": 200
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.404,
+      "triangles": 158
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

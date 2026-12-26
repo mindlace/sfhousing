@@ -1,0 +1,82 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "dc517c3c-4d25-47a3-9dc4-cdabf017f46a",
+  "lots": ["8721018","8721032","8721033","8721035"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the tops and one face only"
+    },
+    {
+      "what": "depth of the roof frame's beams",
+      "value": "0.5 m",
+      "why": "only their tops are in the points"
+    },
+    {
+      "what": "height of the west terrace under the roof",
+      "value": "4 m, 44.8 to 48.8 m",
+      "why": "its floor and a floor line at 49 m are in the points; the soffit is not"
+    },
+    {
+      "what": "thickness of the balcony floors",
+      "value": "0.3 m",
+      "why": "only their tops and edges are in the points"
+    },
+    {
+      "what": "walls of the ground floor",
+      "value": "flush with the floors above and with the podium's edge",
+      "why": "few points stand on the glass itself; the ground, trees and vehicles seen inside it are reflections of those outside, so they show no recess"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53393.081,26226.187],"angle":4.5},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"podium","levels":[{"z":0,"rect":[22,-14.9,36.8,14.9]},{"z":5.7}]},
+      {"name":"podium parapet","levels":[{"z":5.2,"outline":[[22,-14.9],[36.8,-14.9],[36.8,14.9],[22,14.9],[22,14.5],[36.4,14.5],[36.4,-14.5],[22,-14.5]]},{"z":7}]},
+      {"name":"body","levels":[{"z":0,"rect":[-37.6,-15.3,23.4,15.2]},{"z":27.6}]},
+      {"name":"body beside the balconies","levels":[{"z":27.6,"outline":[[-37.6,-15.3],[23.4,-15.3],[23.4,15.2],[-37.6,15.2],[-37.6,-5.2],[-35.3,-5.2],[-35.3,-11.6],[-37.6,-11.6]]},{"z":40.4},{"z":40.4,"outline":[[-37.6,-15.3],[23.4,-15.3],[23.4,15.2],[-37.6,15.2],[-37.6,-5.2],[-35.3,-5.2],[-35.3,-11.6],[-37.6,-11.6]],"holes":[[[17.9,10.9],[17.9,13.6],[20.6,13.6],[20.6,10.9]]]},{"z":44.8}]},
+      {"name":"balcony floor 1","box":[-37.6,-11.6,31.6,-35,-5.2,31.9]},
+      {"name":"balcony floor 2","box":[-37.6,-11.6,35.9,-35,-5.2,36.2]},
+      {"name":"balcony floor 3","box":[-37.6,-11.6,40.2,-35,-5.2,40.5]},
+      {"name":"balcony floor 4","box":[-37.6,-11.6,44.5,-35,-5.2,44.8]},
+      {"name":"top floors","levels":[{"z":44.8,"outline":[[-37.6,-15.3],[23.4,-15.3],[23.4,15.2],[-37.6,15.2],[-37.6,14.6],[-35.2,14.6],[-35.2,-5.2],[-37.6,-5.2]],"holes":[[[10.6,10.9],[10.6,13.6],[20.6,13.6],[20.6,10.9]]]},{"z":48.8}]},
+      {"name":"roof level","levels":[{"z":48.8,"rect":[-37.6,-15.3,23.4,15.2],"holes":[[[-34.8,-9.3],[-34.8,10.6],[-24.5,10.6],[-24.5,3.3],[-7,3.3],[-7,-9.3]],[[3.3,-13],[3.3,-0.2],[21.1,-0.2],[21.1,-13]],[[10.6,5.2],[10.6,13.6],[20.6,13.6],[20.6,5.2]]]},{"z":53.8}]},
+      {"name":"parapet","levels":[{"z":53.8,"rect":[-37.2,-14.9,22.9,14.8],"holes":[[[-36.8,-14.5],[-36.8,14.4],[22.5,14.4],[22.5,-14.5]]]},{"z":55}]},
+      {"name":"west air handler","box":[-32.8,-8.5,48.8,-25,10,52.7]},
+      {"name":"cooling towers","box":[-20.9,-6.7,48.8,-13.1,0.5,56.6]},
+      {"name":"cooling tower, east","box":[-11.9,-6.7,48.8,-8,0.5,56.6]},
+      {"name":"south-east plant","box":[4,-12.4,48.8,20.6,-1.7,52.4]},
+      {"name":"roof frame, long beam 1","box":[10,10.2,53.3,21,10.9,53.8]},
+      {"name":"roof frame, long beam 2","box":[10,7.6,53.3,21,8.3,53.8]},
+      {"name":"roof frame, cross beam 1","box":[14.5,4.8,53.3,15.4,14,53.8]},
+      {"name":"roof frame, cross beam 2","box":[17.5,4.8,53.3,18.4,14,53.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1f5375f4a9af5a253ccdb333796bfa6e23aabdd8bbe5ff0e6aa8e55824ad9bec",
+      "today": "f5767a4dccb8cf940ae6a3b9dd9fc6687a1ed946c15c9def2b7896b43fdfe37d",
+      "points": "2817a5941d362a507de446604d746c48e4b01c4927aeffff71eaf35d7f0a6c24"
+    },
+    "points": 214365,
+    "today": {
+      "wallM": 0.851,
+      "roofM": 0.862,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.419,
+      "triangles": 464
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}
