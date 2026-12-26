@@ -1,6 +1,6 @@
-// The landmarks' shape files. Sutro Tower's is held to the shape the owner accepted: the numbers and
-// the hash are the file's own, checked against the model in code before that went (every corner is
-// one of the model's, within 0.7 mm on its beams and to the millimetre elsewhere). Salesforce Tower
+// The landmarks' shape files. Sutro Tower's is held to the shape the owner accepted, with the six
+// arms past the top belt that the owner asked for since: the numbers and the hash are the file's own.
+// Salesforce Tower
 // and the Transamerica Pyramid are open to be modelled again, and are held only to where they stand.
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -47,12 +47,12 @@ describe('Sutro Tower', () => {
   it('is closed and the shape it was accepted at', () => {
     const mesh = concatSolids(solidMeshes(file.shape).map((s) => s.mesh));
     expect(openEdges(mesh)).toBe(0);
-    expect(mesh.indices.length / 3).toBe(1206);
+    expect(mesh.indices.length / 3).toBe(1482);
     expect(cornersHash(mesh)).toBe(
-      'a7c7c499d5073cd3c85c9bf469669e7b31ca3ce922cef0ad1c7cf25f37b082ef'
+      'e3becc1d5ce3d723b6c59d9db2e69b793fed2c9659c7b0be1a647e24aa1cc41f'
     );
-    expect(volume(mesh)).toBeCloseTo(22_882.4, 0);
-    expect(bounds(mesh)).toEqual([-28.13, -44.6, 0, 62.5, 32.1, 297.8]);
+    expect(volume(mesh)).toBeCloseTo(23_220.3, 0);
+    expect(bounds(mesh)).toEqual([-31.27, -44.6, 0, 62.5, 32.1, 297.8]);
   });
 
   it('stands on its lot where the LiDAR has it, drawn as it is', () => {
@@ -64,12 +64,24 @@ describe('Sutro Tower', () => {
     });
   });
 
-  it('has 84 solids, no two the same', () => {
+  it('has 107 solids, no two the same', () => {
     const meshes = solidMeshes(file.shape).map(({ mesh }) =>
       trianglesOf(mesh).map(String).sort().join(' ')
     );
-    expect(meshes).toHaveLength(84);
-    expect(new Set(meshes).size).toBe(84);
+    expect(meshes).toHaveLength(107);
+    expect(new Set(meshes).size).toBe(107);
+  });
+
+  it('has two arms past each leg at the top, all six alike', () => {
+    const ends = solidMeshes(file.shape)
+      .filter(({ name }) => /^belt 5 .*, arm past the leg .*, end$/.test(name ?? ''))
+      .map(({ mesh }) => {
+        const [x0, y0, , x1, y1] = bounds(mesh);
+        return Math.hypot((x0 + x1) / 2, (y0 + y1) / 2);
+      });
+    expect(ends).toHaveLength(6);
+    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(0.1);
+    expect(Math.min(...ends)).toBeGreaterThan(27);
   });
 
   it("replaces its lot's low buildings, but not the one it has no shed for", () => {

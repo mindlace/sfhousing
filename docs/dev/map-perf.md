@@ -621,7 +621,15 @@ Measured 2026-12-23 on the machine the tables above name, dataset `2026-12-23-b6
 
 The far z13.4 row takes the second run alone for the towers without multisampling: the first read 5.06 (6.30) with 177 draws a frame against 105. The towers add 15 to 36% to a frame, and downtown at z15 the mean is under the 8.3 ms of a 120 Hz display. These are times between the page's frame callbacks, not frames shown: watching the runs, the owner saw more dropped frames than on main. What reaches the screen, and how much of it is the models and how much the overlays, is still to be measured. The mesh lots cases pass with the cap on: p50 8.3 ms, p95 9.3 ms in all four (8.6 to 9.0 before). No phone was measured.
 
-Multisampling is off at a pixel ratio of 2 and over (`antialias` in `SimMap.svelte`). One shape at every zoom puts detail under a pixel wide in far tilted views, which shimmers as the map moves; multisampling takes most of that away at the cost in the table.
+Multisampling is on at every pixel ratio (`antialias` in `SimMap.svelte`); it was off at 2 and over until 2026-12-25, so the table's last timing column is what a Retina screen pays now. One shape at every zoom puts ribs and ledges under a pixel wide in tilted views, and they flicker as the map moves. Measured on staging that day (dataset `2026-12-25-c4c10c33`, 1280 by 800, DPR 2, downtown), as the share of pixels that change by more than 40 of 256 grey levels when the map moves by one CSS pixel, the move itself taken out:
+
+| view   | multisampling off | on   |
+| ------ | ----------------- | ---- |
+| far    | 3.3%              | 1.3% |
+| middle | 3.5%              | 1.6% |
+| near   | 4.5%              | 2.1% |
+
+Some banding stays where ribs are much thinner than a pixel, on Salesforce Tower for one. No phone was measured.
 
 ## Run slider switch (removed)
 

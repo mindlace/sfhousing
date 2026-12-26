@@ -66,6 +66,7 @@ export function clientTestConfig({ perf }: { perf: boolean }) {
       // The server project stays at 0: pure logic must not flake.
       retry: perf ? 0 : 1,
       expect: { requireAssertions: true },
+      setupFiles: ['src/test-stubs/client-setup.ts'],
       browser: {
         enabled: true,
         provider: playwright({

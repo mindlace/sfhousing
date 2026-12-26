@@ -167,6 +167,8 @@ Signoff's `timing` step (`npx chreode timing-check`) fails when the branch adds 
 
 ## Flakes
 
+The browser spec files of the `client` project share one page, and an emulated theme or motion setting outlives the file that set it. `src/test-stubs/client-setup.ts` puts the light theme and reduced motion back before each file; within a file, a test that changes them puts them back itself.
+
 Playwright runs with one retry and the vitest `client` project with `retry: 1`; the `server`
 project stays at 0, since pure logic must not flake. A test that fails and then passes on retry
 still passes, but chreode's reporters record it in `.chreode/flakes.jsonl`, and signoff files
