@@ -915,6 +915,34 @@ fn a_side_by_a_neighbour_is_excused_only_by_the_thickness_of_a_wall() {
 }
 
 #[test]
+fn a_thin_wall_on_the_line_is_not_over_it() {
+    // walls 0.55 m thick round a low part, each with its outer face on a neighbour's line: a metre
+    // in from their inner faces is the neighbour's ground, and none of the model stands there
+    let mut own = BOX;
+    (own[0], own[3]) = (-9.8, 9.8);
+    let neighbours = [TOUCHING, [-20.0, -10.0, -10.0, 10.0]];
+    let beside = neighbours.map(|[x0, y0, x1, y1]| points_on([x0, y0, 0.0, x1, y1, 5.0]));
+    let points = [points_on(own), beside.concat()].concat();
+    let model = |out: f64| {
+        [
+            block([-10.0, -10.0, 10.0, 10.0], 5.0),
+            block([-10.0, -10.0, -9.45, 10.0], 50.0),
+            block([9.45, -10.0, 10.0, 10.0], 50.0),
+            // a part of the east wall this far over the line
+            block([9.45, -10.0, 10.0 + out, -7.0], 50.0),
+        ]
+        .concat()
+    };
+    let inner = ": by a neighbour, so the points show the inner face: no reason to move the wall";
+    let look = ": by a neighbour: the wall may be off";
+    let text = tried(points.clone(), &neighbours, &model(0.0));
+    assert!(text.contains(&format!("+x, -x{inner}")), "{text}");
+    assert!(!text.contains(look), "{text}");
+    let text = tried(points, &neighbours, &model(1.5));
+    assert!(text.contains(look) && !text.contains(inner), "{text}");
+}
+
+#[test]
 fn a_try_is_told_in_a_few_lines() {
     let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
     let Tried {

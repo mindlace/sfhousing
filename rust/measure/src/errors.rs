@@ -9,7 +9,7 @@ use crate::chance::{Chance, sum_as_numpy};
 use crate::cloud::median;
 use crate::nearest::Places;
 use crate::triangles::{Spread, area, away, spread};
-use crate::{Cloud, Mask, Triangle, section};
+use crate::{Cloud, Mask, Triangle, section, section_mask};
 
 /// Between the heights plans are taken at.
 pub const STEP_M: f64 = 3.0;
@@ -283,8 +283,10 @@ impl<'a> WallsAndRoofs<'a> {
         let Cloud {
             grid, neighbours, ..
         } = self.cloud;
+        let z = (top * LOW_SHARE).max(self.heights[0]);
+        let model = section_mask(grid, triangles, z);
         let (mut long, mut by, mut over) = ([0.0; 4], [0.0; 4], [0.0; 4]);
-        for [from, to] in section(triangles, (top * LOW_SHARE).max(self.heights[0])) {
+        for [from, to] in section(triangles, z) {
             let along = [to[0] - from[0], to[1] - from[1]];
             let length = along[0].hypot(along[1]);
             if length <= LEAST_PIECE_M {
@@ -296,15 +298,18 @@ impl<'a> WallsAndRoofs<'a> {
             let steps = length.ceil() as usize;
             for k in 0..steps {
                 let share = (k as f64 + 0.5) / steps as f64;
-                let is_theirs = |past: f64| {
+                let cell = |past: f64| {
                     let at = [0, 1].map(|k| from[k] + share * along[k] + past * out[k]);
-                    grid.holds(at) && neighbours.cells[grid.index(at)]
+                    grid.holds(at).then(|| grid.index(at))
                 };
+                let is_theirs = |past: f64| cell(past).is_some_and(|cell| neighbours.cells[cell]);
                 let is_by = PAST_M.into_iter().any(is_theirs);
+                // behind a wall thinner than that there is no part of the model
+                let is_over = is_theirs(-OVER_M) && cell(-OVER_M).is_some_and(|c| model.cells[c]);
                 let step = length / steps as f64;
                 long[side] += step;
                 by[side] += f64::from(is_by) * step;
-                over[side] += f64::from(is_theirs(-OVER_M)) * step;
+                over[side] += f64::from(is_over) * step;
             }
         }
         (
