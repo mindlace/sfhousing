@@ -126,15 +126,16 @@ The report lists what no check can judge (`report.json`, `decks`), to look at by
 
 ## What to run again
 
-| Changed                                                    | Run                                                                                                     |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| The roads (`fetch --only overture-roads --release <ov>`)   | `decks`, `ground`, commit the lock, `build`                                                             |
-| The basemap, the USGS elevation or the LiDAR lock          | the same                                                                                                |
-| `DECKS`, `GROUND.grid`, or code in `DECKS_CODE_PATHS`      | the same, and for the fixture `decks --fixture`, `ground --fixture`, `fixture --update-golden`          |
-| `sides.ts`, `land.ts`, `deck-files.ts` or `deck-checks.ts` | `build`, and `fixture --update-golden`                                                                  |
-| `src/lib/map/decks/`                                       | nothing in the pipeline: `decks-check.bench` ([map-perf.md](map-perf.md), "Bridge checks") for pictures |
+| Changed                                                    | Run                                                                                                                                    |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| The roads (`fetch --only overture-roads --release <ov>`)   | `decks`, `ground`, `fronts`, `solids`, commit the lock, `build`                                                                        |
+| The basemap or the USGS elevation                          | the same                                                                                                                               |
+| The LiDAR lock                                             | `boxes`, `roofs`, `towers score --stale`, then the same                                                                                |
+| `DECKS`, `GROUND.grid`, or code in `DECKS_CODE_PATHS`      | the same, and for the fixture `decks --fixture`, `ground --fixture`, `fronts --fixture`, `solids --fixture`, `fixture --update-golden` |
+| `sides.ts`, `land.ts`, `deck-files.ts` or `deck-checks.ts` | `build`, and `fixture --update-golden`                                                                                                 |
+| `src/lib/map/decks/`                                       | nothing in the pipeline: `decks-check.bench` ([map-perf.md](map-perf.md), "Bridge checks") for pictures                                |
 
-`ground` is needed only when `decks.json` moved; it is reused when not. After a `decks` run compare the ground grids: 1.6% of the length that goes into the ground's fill is a guess inside a measured line, and one that moves can move the ground (at (-122.42595, 37.78413), 1 m of deck moved it by 3 m).
+`ground` is needed only when `decks.json` moved; it is reused when not. `fronts` and then `solids` follow a new ground, whose pavements they read ([house-fronts.md](house-fronts.md)); `build` names them when they are due. After a `decks` run compare the ground grids: 1.6% of the length that goes into the ground's fill is a guess inside a measured line, and one that moves can move the ground (at (-122.42595, 37.78413), 1 m of deck moved it by 3 m).
 
 ## Known limits
 

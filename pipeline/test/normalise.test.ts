@@ -15,6 +15,7 @@ import {
   normalise,
   normaliseAll
 } from '../sources/normalise';
+import { loadAddresses, normaliseAddresses } from '../sources/normalise-addresses';
 import { loadSimulationSources, normaliseSimulationSources } from '../sources/normalise-simulation';
 import {
   SB79_EXEMPTIONS_CSV,
@@ -210,6 +211,83 @@ describe('normalise mini fixture', () => {
       (c) => c.column_name
     );
     expect(cols).toEqual(['cnn', 'streetname', 'classcode', 'layer', 'f_st', 't_st', 'geom']);
+  });
+
+  it('addresses: two units of one base address give one row, without the unit', async () => {
+    const dir = tmp();
+    const raw = join(dir, 'addresses.csv');
+    writeFileSync(
+      raw,
+      [
+        '"eas_baseid","parcel_number","address_number","address_number_suffix","street_full_street_name","cnn","longitude","latitude"',
+        '"314258",,"1234",,"47TH AVE","2043000","-122.5","37.76"',
+        '"314258","1801b","1234",,"47TH AVE","2043000","-122.5","37.76"',
+        '"314258","1801a","1234",,"47TH AVE","2043000","-122.5","37.76"',
+        '"400001",,"896","½","STEINER ST","11939000","-122.43","37.77"'
+      ].join('\n') + '\n'
+    );
+    const db = await openDuck();
+    const out = join(dir, 'addresses.parquet');
+    expect(await normaliseAddresses(db, [raw], out)).toBe(2);
+    expect(
+      await db.all(`SELECT * REPLACE (cnn::VARCHAR AS cnn) FROM read_parquet('${out}')`)
+    ).toEqual([
+      {
+        eas_baseid: '314258',
+        parcel_number: '1801A',
+        address: '1234 47TH AVE',
+        cnn: '2043000',
+        lng: -122.5,
+        lat: 37.76
+      },
+      {
+        eas_baseid: '400001',
+        parcel_number: null,
+        address: '896 ½ STEINER ST',
+        cnn: '11939000',
+        lng: -122.43,
+        lat: 37.77
+      }
+    ]);
+  });
+
+  it('a lock without datasf-addresses gives an empty src_addresses with the same columns', async () => {
+    const columns = async (db: Awaited<ReturnType<typeof openDuck>>) =>
+      (await db.all<{ column_name: string; column_type: string }>('DESCRIBE src_addresses')).map(
+        (c) => `${c.column_name} ${c.column_type}`
+      );
+    const lock = readLock(join(MINI, 'sources.lock.json'));
+    lock.sources = lock.sources.filter((s) => s.id !== 'datasf-addresses');
+    const dir = tmp();
+    const db = await openDuck();
+    expect(await loadAddresses(db, lock, join(MINI, 'raw'), dir, true)).toBe(0);
+    expect(await db.all('SELECT * FROM src_addresses')).toEqual([]);
+    expect(await columns(db)).toEqual([
+      'eas_baseid VARCHAR',
+      'parcel_number VARCHAR',
+      'address VARCHAR',
+      'cnn BIGINT',
+      'lng DOUBLE',
+      'lat DOUBLE'
+    ]);
+    expect(await columns(await miniDuck())).toEqual(await columns(db));
+  });
+
+  it('the mini has one address on Mission St for each of lots 1 to 14 with a building', async () => {
+    const db = await miniDuck();
+    expect(
+      await db.all('SELECT parcel_number AS lot, address FROM src_addresses ORDER BY eas_baseid')
+    ).toEqual([
+      { lot: '3512001', address: '1 MISSION ST' },
+      { lot: '3512101', address: '3 MISSION ST' },
+      { lot: '8711023C', address: '5 MISSION ST' },
+      { lot: null, address: '7 MISSION ST' },
+      { lot: '3512006', address: '11 MISSION ST' },
+      { lot: '3512010', address: '19 MISSION ST' },
+      { lot: '3512011', address: '21 MISSION ST' },
+      { lot: '3512013', address: '25 MISSION ST' },
+      { lot: '3512014', address: '27 MISSION ST' }
+    ]);
   });
 
   it('loads only the sources asked for', async () => {

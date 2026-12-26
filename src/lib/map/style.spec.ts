@@ -1,3 +1,5 @@
+import { layers, namedFlavor } from '@protomaps/basemaps';
+import type { LayerSpecification } from 'maplibre-gl';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -58,6 +60,10 @@ describe('buildStyle (U7)', () => {
           );
           expect(icons).toEqual([]);
           expect(ids.filter((i) => i === 'buildings')).toEqual([]);
+        });
+
+        it('draws no house numbers', () => {
+          expect(ids).not.toContain('address_label');
         });
 
         it('has only renamed, space-free fonts', () => {
@@ -121,7 +127,23 @@ describe('bridge decks', () => {
     light: '811604ecf4cbf4c8ad5f4927081084716ec18505e83ff0f0033ce70be222f72a',
     dark: 'c17bbfdcc714a057450e3f22b2b856e7e0fba0427278f7e947ce277c5ab7f32f'
   };
-  /** The style's hash with pedestrian areas over the water again, the one change made since. */
+  /** The house numbers, which the style had then: the first of its labels. */
+  const houseNumbers = (theme: Theme) => {
+    const flavor = { ...namedFlavor(theme === 'light' ? 'white' : 'black') };
+    flavor.address_label = TOKENS[theme].label;
+    flavor.address_label_halo = TOKENS[theme].land;
+    const numbers = layers('protomaps', flavor, { lang: 'en' }).find(
+      (l) => l.id === 'address_label'
+    ) as LayerSpecification & { layout: Record<string, unknown> };
+    return {
+      ...numbers,
+      layout: { ...numbers.layout, 'text-font': [FONT_RENAME['Noto Sans Italic']] }
+    } as LayerSpecification;
+  };
+  /**
+   * The style's hash with the two changes made since undone: pedestrian areas over the water, and
+   * house numbers.
+   */
   const hash = (m: Manifest, theme: Theme) => {
     const style = buildStyle(m, theme);
     const [moved] = style.layers.splice(
@@ -133,11 +155,16 @@ describe('bridge decks', () => {
       0,
       moved
     );
+    style.layers.splice(
+      style.layers.findIndex((l) => l.id === 'water_waterway_label'),
+      0,
+      houseNumbers(theme)
+    );
     return createHash('sha256').update(JSON.stringify(style)).digest('hex');
   };
   const { decks: _decks, ...plain } = raw;
 
-  it('without decks is the style as it was, to the byte, but for where pedestrian areas lie', () => {
+  it('without decks is the style as it was, to the byte, but for pedestrian areas and house numbers', () => {
     const m = plain as unknown as Manifest;
     for (const theme of themes) {
       expect(hash(m, theme)).toBe(BEFORE[theme]);

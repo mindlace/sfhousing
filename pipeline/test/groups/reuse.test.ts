@@ -12,8 +12,15 @@ import {
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { groupLockFile } from '../../groups/saved';
+import { FRONTS_ID } from '../../lib/fronts/artifact';
 import { withKeyLock } from '../../lib/key-lock';
-import { build, buildChoices } from '../../steps/build';
+import { readLock, writeLock, type LockEntry } from '../../lib/lock';
+import { BOXES_ID } from '../../lib/lidar/artifact';
+import { DECKS_ID } from '../../lib/decks/artifact';
+import { GROUND_ID } from '../../lib/ground/artifact';
+import { SOLIDS_ID } from '../../lib/solids/artifact';
+import { LIDAR_LOCK } from '../../sources/lidar';
+import { build, buildChoices, staleWarnings, type BuildOpts } from '../../steps/build';
 import {
   contents,
   DECKS,
@@ -96,12 +103,148 @@ async function first(over: Parameters<typeof liveBuild>[0] = {}): Promise<string
 }
 const kept = (group: 'simulation' | 'map') => join(cache, 'products', group, keptKey(cache, group));
 
+/** A live build whose lock has gone through `edit`. */
+const edited = (edit: (sources: LockEntry[]) => LockEntry[], over: Partial<BuildOpts> = {}) => {
+  const lockPath = liveLock();
+  writeLock(lockPath, { sources: edit(readLock(lockPath).sources) });
+  return liveBuild({ lockPath, ...over });
+};
+const without = (...ids: string[]) => {
+  return (sources: LockEntry[]) => sources.filter((s) => !ids.includes(s.id));
+};
+/** Every artifact of the lock as made from another `id`: what a new one leaves behind. */
+const madeFromAnother = (id: string) => (sources: LockEntry[]) =>
+  sources.map((s) => ({
+    ...s,
+    upstreamVersion: s.upstreamVersion.replace(
+      new RegExp(` ${id}=\\w{12}`),
+      ` ${id}=${'0'.repeat(12)}`
+    )
+  }));
+
+describe('the order in which a live build asks for its artifacts', () => {
+  it.each([
+    [BOXES_ID, 'boxes'],
+    [DECKS_ID, 'decks'],
+    [GROUND_ID, 'ground'],
+    [FRONTS_ID, 'fronts, then npm run pipeline -- solids'],
+    [SOLIDS_ID, 'solids']
+  ])('names %s when the lock has none, and not what is made from it', async (id, command) => {
+    await expect(build(edited(without(id)))).rejects.toThrow(
+      new RegExp(`^no ${id} in the lock: run npm run pipeline -- ${command}$`)
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('names the first of several that are not there', async () => {
+    await expect(build(edited(without(SOLIDS_ID, GROUND_ID, DECKS_ID)))).rejects.toThrow(
+      /^no bridge-decks in the lock/
+    );
+  });
+
+  it.each([
+    ['overture-buildings', BOXES_ID, 'boxes'],
+    ['protomaps-basemap', DECKS_ID, 'decks'],
+    [DECKS_ID, GROUND_ID, 'ground'],
+    [BOXES_ID, FRONTS_ID, 'fronts'],
+    [GROUND_ID, FRONTS_ID, 'fronts'],
+    [FRONTS_ID, SOLIDS_ID, 'solids']
+  ])('after a new %s names %s first', async (id, artifact, command) => {
+    await expect(build(edited(madeFromAnother(id)))).rejects.toThrow(
+      new RegExp(`^${artifact} (was|were) derived from .*: run npm run pipeline -- ${command}$`)
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('warns in the same order', async () => {
+    const lock = readLock(liveLock());
+    const sources = madeFromAnother('config')(madeFromAnother('code')(lock.sources));
+    const warnings = await staleWarnings({ sources }, LIDAR_LOCK.fixture, process.cwd());
+    const named = warnings.map((w) => w.split(' ')[0]);
+    expect(named.filter((id, i) => id !== named[i - 1])).toEqual([
+      BOXES_ID,
+      'building-roof-fits',
+      DECKS_ID,
+      GROUND_ID,
+      FRONTS_ID,
+      SOLIDS_ID
+    ]);
+  });
+});
+
+describe('the LiDAR behind the solids of a live build', () => {
+  const blind = (sources: LockEntry[]) =>
+    sources.map((s) => {
+      const upstreamVersion = s.upstreamVersion.replace(/usgs-lidar-sf=\w{12}/, 'usgs-lidar-sf=-');
+      return s.id === SOLIDS_ID ? { ...s, upstreamVersion } : s;
+    });
+
+  it('stops on solids whose houses were made without it, naming both commands', async () => {
+    await expect(build(edited(blind))).rejects.toThrow(
+      /^building-solids were made without the LiDAR.*: run npm run pipeline -- fetch --restore --lidar, then npm run pipeline -- solids$/
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('is not asked of a scratch or a fixture build', async () => {
+    for (const over of [{ scratch: true }, { datasetVersion: 'fixture-0' }])
+      await expect(build(edited(blind, over))).resolves.toBeDefined();
+  });
+});
+
+describe('the house fronts a live build needs', () => {
+  const hidden = (sources: LockEntry[]) =>
+    sources.map((s) => {
+      const upstreamVersion = s.upstreamVersion.replace('hide=none', `hide=${'a'.repeat(12)}`);
+      return s.id === FRONTS_ID ? { ...s, upstreamVersion } : s;
+    });
+
+  it('stops without them, naming fronts and then solids, whatever the solids are', async () => {
+    const message = /no building-fronts .*pipeline -- fronts, then npm run pipeline -- solids$/;
+    for (const ids of [[FRONTS_ID], [FRONTS_ID, SOLIDS_ID]])
+      await expect(build(edited(without(...ids)))).rejects.toThrow(message);
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('stops on fronts made with readings hidden', async () => {
+    await expect(build(edited(hidden))).rejects.toThrow(
+      'building-fronts were made with readings hidden: build them only from a scratch lock'
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('is not asked of a scratch or a fixture build', async () => {
+    for (const over of [{ scratch: true }, { datasetVersion: 'fixture-0' }])
+      for (const edit of [without(FRONTS_ID, SOLIDS_ID), hidden])
+        await expect(build(edited(edit, over))).resolves.toBeDefined();
+  });
+
+  it('says on the console what is stale or missing, as the report does', async () => {
+    const opts = edited(without(FRONTS_ID, SOLIDS_ID), { scratch: true });
+    const { outDir } = await build(opts);
+    const { warnings } = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')) as {
+      warnings: string[];
+    };
+    const said = opts.lines.filter((l) => l.startsWith('warning: '));
+    expect(said).toContainEqual(expect.stringMatching(/^warning: no building-fronts artifact/));
+    expect(said).toContainEqual(expect.stringMatching(/^warning: no building-solids artifact/));
+    expect(warnings).toEqual(expect.arrayContaining(said.map((l) => l.slice(9))));
+    const fixture = liveBuild({ datasetVersion: 'fixture-0' });
+    await build(fixture);
+    expect(fixture.lines.filter((l) => l.startsWith('warning: '))).toEqual([]);
+  });
+});
+
 describe('a build with nothing saved', () => {
   it('runs every part, says so first, and keeps both groups', async () => {
     const opts = liveBuild();
     const { datasetVersion } = await build(opts);
     expect(fake.ran).toEqual(['shared', 'simulation', 'map']);
-    expect(opts.lines).toEqual([
+    // the mini's artifacts are not of the live LiDAR lock, which it says at the end
+    const isWarning = opts.lines.map((l) => l.startsWith('warning: '));
+    expect(isWarning.indexOf(true)).toBe(3);
+    expect(isWarning.slice(3)).not.toContain(false);
+    expect(opts.lines.slice(0, 3)).toEqual([
       `simulation ${keptKey(cache, 'simulation')}: will run`,
       `map ${keptKey(cache, 'map')}: will run`,
       `dataset ${datasetVersion}`
@@ -151,7 +294,7 @@ describe('a build with nothing saved', () => {
     expect(none.asked).toHaveLength(2);
     for (const url of none.asked)
       expect(url).toMatch(/^\/data\/groups\/\w+\/\w+\.json\?check=\d+$/);
-    expect(opts.lines).toHaveLength(3);
+    expect(opts.lines.filter((l) => !l.startsWith('warning: '))).toHaveLength(3);
   });
 
   it.each([

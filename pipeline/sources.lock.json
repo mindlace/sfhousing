@@ -74,6 +74,45 @@
     {
       "files": [
         {
+          "archiveKey": "sources/6da9ddf7a8f45d68d13402b51bcefcefe1dac4d8aafbc669044c454c573a1ea0.parquet",
+          "bytes": 4022201,
+          "name": "building-fronts/fronts.parquet",
+          "sha256": "6da9ddf7a8f45d68d13402b51bcefcefe1dac4d8aafbc669044c454c573a1ea0",
+          "url": "derived:building-fronts/fronts.parquet"
+        },
+        {
+          "archiveKey": "sources/0c3d26d3706319b468f0e369730c48a62c60ae35664648b13a286710509155af.parquet",
+          "bytes": 17269393,
+          "name": "building-fronts/sides.parquet",
+          "sha256": "0c3d26d3706319b468f0e369730c48a62c60ae35664648b13a286710509155af",
+          "url": "derived:building-fronts/sides.parquet"
+        },
+        {
+          "archiveKey": "sources/166b2bde450202e279a309989e42081a8f986d2c6dd73e8812f7b230d2ac083b.json",
+          "bytes": 767,
+          "name": "building-fronts/report.json",
+          "sha256": "166b2bde450202e279a309989e42081a8f986d2c6dd73e8812f7b230d2ac083b",
+          "url": "derived:building-fronts/report.json"
+        },
+        {
+          "archiveKey": "sources/324bc70b8b31b5cfa23919c12a504ec4839a68ce815b64b902224b8168f803c9.json",
+          "bytes": 952,
+          "name": "building-fronts/inputs.json",
+          "sha256": "324bc70b8b31b5cfa23919c12a504ec4839a68ce815b64b902224b8168f803c9",
+          "url": "derived:building-fronts/inputs.json"
+        }
+      ],
+      "homepage": "https://www.mapillary.com",
+      "id": "building-fronts",
+      "label": "House fronts (read from Mapillary photos or estimated)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-12-26T06:11:12.646Z",
+      "rowCount": 149483,
+      "upstreamVersion": "fronts/1 code=19118c9e2bbf config=933a4ff6cce3 hide=none building-boxes=0612d644f98b overture-buildings=edc5682f2cd8 datasf-parcels=508b9268da45 ground-surface=dd0b7238b2a4 datasf-streets=f0582c8ff890 datasf-assessor-roll=c5b34c55fd63 datasf-landuse-2023=395f29bf9c2d datasf-parcel-attrs=5b7fe5b4992e datasf-addresses=e20995bdfc15"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/67e6bc66cca394e7e165f30d7822c66ba72fa73e5025a2bae84e682b1d237b47.parquet",
           "bytes": 91305714,
           "name": "building-roof-fits/fits.parquet",
@@ -81,10 +120,10 @@
           "url": "derived:building-roof-fits/fits.parquet"
         },
         {
-          "archiveKey": "sources/7d47815896f4413f352d9cff9622f586195cd75b8f3bde6768317b56d6533d7a.json",
+          "archiveKey": "sources/c384e5d13660305783cd743fa7c5988ccd06d144e1548848e0276686fd3a7de7.json",
           "bytes": 598,
           "name": "building-roof-fits/inputs.json",
-          "sha256": "7d47815896f4413f352d9cff9622f586195cd75b8f3bde6768317b56d6533d7a",
+          "sha256": "c384e5d13660305783cd743fa7c5988ccd06d144e1548848e0276686fd3a7de7",
           "url": "derived:building-roof-fits/inputs.json"
         }
       ],
@@ -92,9 +131,9 @@
       "id": "building-roof-fits",
       "label": "Building roof fits (roofer on the USGS 3DEP LiDAR)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-24T05:52:14.365Z",
+      "retrievedAt": "2026-12-26T07:24:43.902Z",
       "rowCount": 159474,
-      "upstreamVersion": "roof-fits/1 code=229743626138 config=582a0f1e7b73 roofer=a157661dcc41 sample=0 building-boxes=0612d644f98b overture-buildings=edc5682f2cd8 usgs-lidar-sf=75c8da13a523 sf-irg-2023=4ec7f69a3b74"
+      "upstreamVersion": "roof-fits/1 code=f8154d5e76a3 config=582a0f1e7b73 roofer=a157661dcc41 sample=0 building-boxes=0612d644f98b overture-buildings=edc5682f2cd8 usgs-lidar-sf=75c8da13a523 sf-irg-2023=4ec7f69a3b74"
     },
     {
       "files": [
@@ -113,10 +152,17 @@
           "url": "derived:building-solids/pieces.parquet"
         },
         {
-          "archiveKey": "sources/f7b0c3dd08676b88b15823797ff6e394424d90559d7aa3f89a01ecb7437f8785.json",
-          "bytes": 1048,
+          "archiveKey": "sources/c930f963e48ad95d67e0bce2d1c5b5b6cd67803f0944e14a08994cb1fe8e6e03.parquet",
+          "bytes": 400288686,
+          "name": "building-solids/fronts.parquet",
+          "sha256": "c930f963e48ad95d67e0bce2d1c5b5b6cd67803f0944e14a08994cb1fe8e6e03",
+          "url": "derived:building-solids/fronts.parquet"
+        },
+        {
+          "archiveKey": "sources/18c9beb9632cfde2aa7160ba6c701c2f36897cef6b6248f0834e8e34f75b87f9.json",
+          "bytes": 1217,
           "name": "building-solids/inputs.json",
-          "sha256": "f7b0c3dd08676b88b15823797ff6e394424d90559d7aa3f89a01ecb7437f8785",
+          "sha256": "18c9beb9632cfde2aa7160ba6c701c2f36897cef6b6248f0834e8e34f75b87f9",
           "url": "derived:building-solids/inputs.json"
         }
       ],
@@ -124,9 +170,9 @@
       "id": "building-solids",
       "label": "Building solids (from the building boxes)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-26T04:00:12.735Z",
+      "retrievedAt": "2026-12-26T08:19:37.348Z",
       "rowCount": 371389,
-      "upstreamVersion": "solids/2 code=d2d63504e8ee config=256b844371e5 building-boxes=0612d644f98b overture-buildings=edc5682f2cd8 datasf-parcels=508b9268da45 protomaps-basemap=286c277ffabd building-roof-fits=60c410a0e4b6 overture-building-parts=a49c23350b4c datasf-footprints=a51126f187a8 datasf-landuse-2023=395f29bf9c2d datasf-neighborhoods=ddd0f07a9a90 usgs-lidar-sf=75c8da13a523"
+      "upstreamVersion": "solids/3 code=9ae7fb59c8a7 config=256b844371e5 building-boxes=0612d644f98b overture-buildings=edc5682f2cd8 datasf-parcels=508b9268da45 protomaps-basemap=286c277ffabd building-roof-fits=d914c5c7b9c2 building-fronts=854ae60b3afe ground-surface=dd0b7238b2a4 overture-building-parts=a49c23350b4c datasf-footprints=a51126f187a8 datasf-landuse-2023=395f29bf9c2d datasf-neighborhoods=ddd0f07a9a90 usgs-lidar-sf=75c8da13a523"
     },
     {
       "files": [
@@ -649,6 +695,73 @@
       "retrievedAt": "2026-11-28T03:18:37.279Z",
       "rowCount": 277,
       "upstreamVersion": "fe1999ab0a96"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/828db07db3c033acdd06972b3cd675609718d1bd2a10d80a6c6023b4a69ac52c.csv",
+          "bytes": 4431455,
+          "name": "datasf-addresses.page-000.csv",
+          "sha256": "828db07db3c033acdd06972b3cd675609718d1bd2a10d80a6c6023b4a69ac52c",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=0"
+        },
+        {
+          "archiveKey": "sources/c29ed98db6e437e822dcbe02d74011241b11e1588a28ddddecaf3c0f4742db6f.csv",
+          "bytes": 4427110,
+          "name": "datasf-addresses.page-001.csv",
+          "sha256": "c29ed98db6e437e822dcbe02d74011241b11e1588a28ddddecaf3c0f4742db6f",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=50000"
+        },
+        {
+          "archiveKey": "sources/718182a9591c67eb4665d54fab9a852827c30badd38169ca999300ef5e437a45.csv",
+          "bytes": 4429268,
+          "name": "datasf-addresses.page-002.csv",
+          "sha256": "718182a9591c67eb4665d54fab9a852827c30badd38169ca999300ef5e437a45",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=100000"
+        },
+        {
+          "archiveKey": "sources/31a4994d35bf7095b91e0db6f3f82b9dd5be3404ba123860bc8dd7628a9055d4.csv",
+          "bytes": 4428991,
+          "name": "datasf-addresses.page-003.csv",
+          "sha256": "31a4994d35bf7095b91e0db6f3f82b9dd5be3404ba123860bc8dd7628a9055d4",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=150000"
+        },
+        {
+          "archiveKey": "sources/fbd1ad307a9a811a255d1120b8f8a5b66b0e06ced4ed944072d1f04b32f25731.csv",
+          "bytes": 4429284,
+          "name": "datasf-addresses.page-004.csv",
+          "sha256": "fbd1ad307a9a811a255d1120b8f8a5b66b0e06ced4ed944072d1f04b32f25731",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=200000"
+        },
+        {
+          "archiveKey": "sources/c72d9144656e6f7d77633b98e581289216304dba361ba10a7a35770c327ae7c8.csv",
+          "bytes": 4429949,
+          "name": "datasf-addresses.page-005.csv",
+          "sha256": "c72d9144656e6f7d77633b98e581289216304dba361ba10a7a35770c327ae7c8",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=250000"
+        },
+        {
+          "archiveKey": "sources/ec8783d638c91a75f2be4175b4db2f60cec2c1cf092d51c2546b5c356a25bfe5.csv",
+          "bytes": 4428801,
+          "name": "datasf-addresses.page-006.csv",
+          "sha256": "ec8783d638c91a75f2be4175b4db2f60cec2c1cf092d51c2546b5c356a25bfe5",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=300000"
+        },
+        {
+          "archiveKey": "sources/a9ff556689773467d48bf0d567723ea9614a8fa2ae3600ab02af3cda72a7db6c.csv",
+          "bytes": 3413881,
+          "name": "datasf-addresses.page-007.csv",
+          "sha256": "a9ff556689773467d48bf0d567723ea9614a8fa2ae3600ab02af3cda72a7db6c",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=350000"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/ramy-di5m",
+      "id": "datasf-addresses",
+      "label": "DataSF Addresses with Units (Enterprise Addressing System)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-12-24T19:54:42.061Z",
+      "rowCount": 388532,
+      "upstreamVersion": "Thu, 24 Dec 2026 04:17:06 GMT"
     },
     {
       "files": [

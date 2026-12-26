@@ -1,0 +1,363 @@
+<article>
+  <header>
+    <h1>House fronts</h1>
+    <p>Give San Francisco's ordinary houses believable street fronts, of the right kind and roughly
+      the right decade, without modelling them one by one.</p>
+  </header>
+
+  <section id="sec-intent">
+    <h2>Intent</h2>
+    <p>Downtown's towers are being modelled by hand. That does not scale to the rest of the city.
+      Seen close, ordinary blocks are plain boxes: "so faceless in a way that isn't characteristic
+      of SF houses". The owner wants doors, insets, bays and overhangs, and at the least an end to
+      fronts that are falsely flat.</p>
+    <p>The aim is <strong>vibe over exactness</strong>: a family of front parts, and rules for
+      where each is used, that put a building in the right decade.</p>
+    <figure id="fig-before">
+      <img src="assets/2026-12-24-house-fronts-design/waller-before.png" alt="Three blocks of plain grey boxes near Duboce Park">
+      <figcaption>Figure 1. Today.</figcaption>
+    </figure>
+    <figure id="fig-after">
+      <img src="assets/2026-12-24-house-fronts-design/waller-after.png" alt="The same three blocks with bays, windows, cornices and steps">
+      <figcaption>Figure 2. The same blocks in an early pass of the throwaway trial. The bright
+        cornices and modelled steps were later toned down.</figcaption>
+    </figure>
+    <figure id="fig-kit">
+      <img src="assets/2026-12-24-house-fronts-design/kit-rows.png" alt="Four rows of houses of different kinds drawn by the trial kit">
+      <figcaption>Figure 3. The latest trial kit, built from photo readings: Palm Avenue, Buena
+        Vista, 11th Avenue and Lunado Way. This is the look to aim for.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals, anti-goals</h2>
+    <section id="sec-goals-list">
+      <h3>Goals</h3>
+      <ul>
+        <li>Every residential building with a street side gets a front of a plausible type for its
+          year, height and row.</li>
+        <li>Houses read from photos follow their reading.</li>
+        <li>Rows look like rows: like neighbours share a type and vary in small ways.</li>
+        
+        <li>Selecting, hiding, demolishing and tinting a building work as they do now.</li>
+      </ul>
+    </section>
+    <section id="sec-nongoals">
+      <h3>Non-goals</h3>
+      <ul>
+        <li>A true portrait of each house, or exact door and bay positions.</li>
+        <li>Photo textures, wall materials, or house colours. Tone varies slightly within the map's
+          grey.</li>
+        <li>Fronts on simulated buildings, on hand-made towers, or on non-residential buildings with
+          no reading.</li>
+        <li>Backs and side yards.</li>
+      </ul>
+    </section>
+    <section id="sec-antigoals">
+      <h3>Anti-goals</h3>
+      <p>From the owner's reviews of the trial:</p>
+      <ul>
+        <li>Too many windows.</li>
+        <li>Heavy cornices ("monobrows").</li>
+        <li>Detail that is paid for and cannot be seen at any supported zoom, such as siding.</li>
+        <li>Steps modelled tread by tread.</li>
+        <li>Dressing up the 1950s. Those houses are plain boxes with slightly larger windows.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-evidence">
+    <h2>What we know</h2>
+    <section id="sec-cause">
+      <h3>Why fronts are flat</h3>
+      <p>The mapped footprint mostly traces the roof and cornice outline, and the map extrudes it
+        straight down. The real wall stands 0.5 to 1 m behind that line, with bays coming forward
+        to it. So fronts are mostly <strong>carved inward</strong>. Some bays and stairs do stand
+        outside the footprint.</p>
+    </section>
+    <section id="sec-readings">
+      <h3>The readings</h3>
+      <p>Mapillary street photos were flattened onto the known walls and read by Claude Opus into 21
+        fields a house. 30,499 houses were read in the main run and 24,799 accepted. With the test
+        batch, and leaving out houses with no type or no height, <strong>25,379</strong> are usable.
+        Another 120,215 residential lots have no usable reading.</p>
+      <table id="tbl-checks">
+        <caption>How far to trust the readings</caption>
+        <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Two readers agree on type</th><td>83%</td></tr>
+          <tr><th scope="row">Two readers agree on floors, garage, pitched or flat</th><td>98%, 96%, 97%</td></tr>
+          <tr><th scope="row">Wrong house, by house number</th><td>2 of 137, both in the Richmond</td></tr>
+          <tr><th scope="row">Right house, photo shifted 1 to 2.5 m</th><td>roughly 15%, a count by eye on 63 houses</td></tr>
+        </tbody>
+      </table>
+      <p>Because of the shifts, a reading's type, floors, roof edge, garage and tone are used. Its
+        left or right is a hint. No position is measured from a photo. A trial realignment fixed 7
+        of 13 shifted houses and spoiled 6 of 28 good ones, so there is none.</p>
+    </section>
+    <section id="sec-guess">
+      <h3>Guessing the rest</h3>
+      <p>Guesses use year, height, roof shape, lot, use, units and nearby readings. Each test hid
+        the whole block being guessed. "Commonest" is what always answering the most frequent value
+        would score.</p>
+      <table id="tbl-guess">
+        <caption>Guesses that match the photo reading</caption>
+        <thead><tr><th scope="col">Field</th><th scope="col">Commonest</th><th scope="col">Guess</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Type, 14 kinds</th><td>22%</td><td>58%</td></tr>
+          <tr><th scope="row">Family of types</th><td>not measured</td><td>about 70%</td></tr>
+          <tr><th scope="row">Floors</th><td>51%</td><td>81%</td></tr>
+          <tr><th scope="row">Pitched or flat at the street</th><td>62%</td><td>79%</td></tr>
+          <tr><th scope="row">Door at the ground or up steps</th><td>57%</td><td>80%</td></tr>
+          <tr><th scope="row">Garage</th><td>58%</td><td>76%</td></tr>
+          <tr><th scope="row">Bay shape</th><td>44%</td><td>59%</td></tr>
+          <tr><th scope="row">Door side</th><td>42%</td><td>50%</td></tr>
+          <tr><th scope="row">Tone</th><td>49%</td><td>49%</td></tr>
+        </tbody>
+      </table>
+      <p>The guess for type held at 58% with every reading within 400 m hidden, so it carries to
+        districts without photos. Tone cannot be guessed. These scores are agreement with readings
+        that have their own errors.</p>
+      <p>Neighbours of the same year and height share a type 77% of the time (5,727 pairs). With
+        both different it is 23%.</p>
+    </section>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <section id="sec-look">
+      <h3>How to make a front: the owner chose the second</h3>
+      <ol>
+        <li><strong>Paint only.</strong> Windows and doors drawn on today's flat walls. Cheapest,
+          but the outline stays a box, and the flat front was the complaint.</li>
+        <li><strong>Carved fronts from a small kit, with fine detail drawn in the shader.</strong>
+          Bays, recesses, overhangs and gables are real shape. Windows, doors and cornice lines are
+          drawn on. <strong>Chosen.</strong></li>
+        <li><strong>Reconstruct from photos.</strong> Closest to life, but photos cover only part of
+          the city and it costs far more than the aim needs.</li>
+      </ol>
+    </section>
+    <section id="sec-where">
+      <h3>Where fronts are made: my call</h3>
+      <ol>
+        <li><strong>In the data build, stored in the building tiles.</strong> A front carries its
+          lot like any wall, so hiding, demolition, tint, ground, fog and selecting need no second
+          version. Changing the kit means rebuilding the data. <strong>Picked.</strong></li>
+        <li><strong>In the browser's worker, from a small record a house.</strong> Smaller download
+          and quick to change, but every visitor's device does the carving, and tiles do not hold
+          the footprints or street sides it needs.</li>
+        <li><strong>A separate map layer, as in the trial.</strong> It would have to repeat every
+          lot rule above. The trial works only because it ignores them.</li>
+      </ol>
+    </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 200" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">From readings to the map</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node" id="n-read"><rect x="10" y="20" width="150" height="46"/><text x="85" y="43">photo readings</text></g>
+        <g class="node" id="n-facts"><rect x="10" y="120" width="150" height="46"/><text x="85" y="143">year, height, roof, lot</text></g>
+        <g class="node missing" id="n-types"><rect x="220" y="70" width="140" height="46"/><text x="290" y="93">front record</text></g>
+        <g class="node missing" id="n-kit"><rect x="410" y="70" width="140" height="46"/><text x="480" y="93">kit</text></g>
+        <g class="node result" id="n-tiles"><rect x="600" y="70" width="150" height="46"/><text x="675" y="93">zoom 15 tiles</text></g>
+        <g class="edge" data-from="n-read" data-to="n-types"><path d="M160 43 218 84"/></g>
+        <g class="edge" data-from="n-facts" data-to="n-types"><path d="M160 143 218 102"/></g>
+        <g class="edge" data-from="n-types" data-to="n-kit"><path d="M360 93H408"/></g>
+        <g class="edge" data-from="n-kit" data-to="n-tiles"><path d="M550 93H598"/></g>
+      </svg>
+      <figcaption>Figure 4. Dashed parts are new.</figcaption>
+    </figure>
+
+    <section id="sec-street">
+      <h3>1. Find the street side</h3>
+      <p>The build already tests footprint faces against street centrelines and keeps only part of
+        the answer. It now stores, for each building on each lot, the street-facing lines and which
+        is the <strong>main front</strong>: for a read house, the side that was read; else the side on
+        the street where the lot has most of its addresses; else the shortest street side. Addresses
+        come from the City's address list (DataSF <code>ramy-di5m</code>, public domain), a new
+        locked source.</p>
+      <ul>
+        <li>A corner building's second street side gets windows and the same cornice, and no door,
+          stair or garage.</li>
+        <li>A building with no street side (a rear cottage) stays as it is.</li>
+        <li>A building over several lots gets one front, cut by lot afterwards as towers are.</li>
+      </ul>
+    </section>
+
+    <section id="sec-record">
+      <h3>2. Give each house a front record</h3>
+      <p>One small record a house: type, floors, roof edge, bay shape and count, door side and
+        level, stair, garage, shop, overhang, tone, and whether it was <strong>read</strong> or
+        <strong>guessed</strong>.</p>
+      <ul>
+        <li><strong>Read houses</strong> always keep their own reading. A "?" is filled by the guess. Floors that
+          do not fit the measured height (2.4 to 4.5 m a floor) are guessed again.</li>
+        <li><strong>Other houses</strong> get a type drawn from the guess's likelihoods, not always
+          the likeliest, so rare types stay present. The draw is fixed by the lot, so builds repeat.</li>
+        <li><strong>Right decade:</strong> a guess may not pick a type outside the years in the table below. A
+          reading may, because houses get remodelled. Houses before 1895 count as 1895 (898 unread
+          lots). Houses after 2005 are a modern box or an apartment block (1,341). With no year
+          (1,006) every type is open.</li>
+        <li><strong>Rows:</strong> unread neighbours within one year and 1 m in height draw once,
+          together. Where the run holds read houses, each unread one takes the type of the nearest instead.</li>
+        <li><strong>Small variety:</strong> within a run, door side, roof edge and tone vary. Door
+          sides follow a read neighbour when there is one.</li>
+      </ul>
+      <table id="tbl-types">
+        <caption>Front types, from the usable readings. Years are the middle 90% of recorded build years.</caption>
+        <thead><tr><th scope="col">Type</th><th scope="col">Read</th><th scope="col">Years</th><th scope="col">What makes it</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Gable and bay</th><td>1,684</td><td>1895 to 1916</td><td>steep street gable, bay, porch, steps</td></tr>
+          <tr><th scope="row">Raised cottage</th><td>845</td><td>1900 to 1922</td><td>one floor over a basement or garage</td></tr>
+          <tr><th scope="row">Flat cornice, no big bay</th><td>1,683</td><td>1900 to 1925</td><td>few wide windows, tunnel or side entry</td></tr>
+          <tr><th scope="row">Flat cornice with bays</th><td>5,608</td><td>1900 to 1979</td><td>bays through the upper floors, cornice follows them</td></tr>
+          <tr><th scope="row">Shop with rooms above</th><td>1,291</td><td>1900 to 1960</td><td>glass at the pavement, awning, bays above</td></tr>
+          <tr><th scope="row">Detached house</th><td>1,215</td><td>1900 to 1942</td><td>hip or gable roof, gaps at the sides</td></tr>
+          <tr><th scope="row">Marina-style</th><td>2,406</td><td>1907 to 1964</td><td>three floors, tile strip or low gable, balcony</td></tr>
+          <tr><th scope="row">Stucco with outside stair</th><td>1,453</td><td>1908 to 1941</td><td>straight stair to an arch, wide window over the garage</td></tr>
+          <tr><th scope="row">Overhang over wide garage</th><td>1,710</td><td>1920 to 1949</td><td>upper floor forward, low entry wing</td></tr>
+          <tr><th scope="row">Postwar garage box</th><td>993</td><td>1916 to 1963</td><td>plain, two planes, slightly larger windows</td></tr>
+          <tr><th scope="row">Modern box</th><td>2,168</td><td>1906 to 2005</td><td>big panes or decks, no ornament</td></tr>
+          <tr><th scope="row">Apartment block</th><td>2,814</td><td>1900 to 1990</td><td>wide or tall, many like windows</td></tr>
+          <tr><th scope="row">Commercial</th><td>802</td><td>1900 to 1982</td><td>one-floor shop, church, school, works</td></tr>
+          <tr><th scope="row">None of these</th><td>525</td><td>any</td><td>drawn as the nearest type by the guess; mostly corner side walls and newer townhouses</td></tr>
+        </tbody>
+      </table>
+      <p>A fifteenth type, the <strong>Craftsman house</strong> with a side gable and a dormer, is
+        added to the kit. Readers noted at least 77. They are found by note, and by a sloped street roof on one or two floors where the reading is a gable and bay, raised cottage, flat cornice without a big bay, detached house or none of these, built by 1925 or with no year. Their years for guessing are 1900 to 1925, my estimate: the
+        median of those noted is 1912.</p>
+      <aside data-kind="note"><strong>Note</strong> The first years shown for the postwar and modern types are too early:
+        some recorded years belong to an older building, or are just 1900. Guesses may use these
+        two only from 1941 and 1949.</aside>
+    </section>
+
+    <section id="sec-kit">
+      <h3>3. Build the shape</h3>
+      <p>The kit is a set of parts that each type arranges: main wall set back 0.5 to 1 m, angled,
+        square, round and full-width bays, half-width projection, recessed and tunnel entries,
+        porch, stair wedge, garage recess, shop base, awning, balcony, gable, hip, tile strip,
+        shaped parapet and thin cornice. Windows line up by floor.</p>
+      <ul>
+        <li>Bays may stand up to 1 m outside the footprint and stairs up to 3 m. Neither may enter
+          a neighbour's building, and a stair may not pass the sidewalk's edge.</li>
+        <li>A stair is one sloped block with treads drawn on.</li>
+        <li>A front <strong>adds</strong> at most 150 triangles to a house, and 60 on average over the
+          city. (The trial averaged 59 for a whole house with a clean body, against 107 for today's
+          shapes of the same 153 houses, so clean bodies give some of this back.)</li>
+      </ul>
+      <p><strong>Standing on the street.</strong> Today a building stands level at the middle height
+        of the ground under it, and its tile heights cannot go below that. On a hill the pavement can
+        be well above or below. So the build measures the ground along the pavement just outside each
+        front, and the front's floors, doors, garage and stairs are counted from there. Front
+        parts can hold heights below the building's base. The solids step takes the ground surface as
+        a new input.</p>
+      <ul>
+        <li>Where the pavement slopes along the front, the garage stands at its own end's level and
+          the door at its own.</li>
+        <li>Floors that fall below the pavement are not drawn. Height for the floor rule above is
+          measured from the pavement to the street roof edge.</li>
+      </ul>
+      <p><strong>Body and roof.</strong> The trial replaced the whole house with a clean body in a
+        few levels, which removes jagged roof edges. Citywide, the clean body is used only where its
+        roof is at most 0.3 m further from the LiDAR points, on average, than today's. Elsewhere
+        today's shape stays and only its front metre is replaced.</p>
+      <p><strong>Street roof edge.</strong> A street gable, hip or tile strip is added where the
+        record says so, even when the LiDAR calls the roof flat. In the sample blocks the LiDAR called 37 of 61 pitched-looking fronts flat.</p>
+      <p>If a front cannot be built soundly, today's shape stays and the reason is counted in the
+        build report. No house drops out of the map.</p>
+    </section>
+
+    <section id="sec-draw">
+      <h3>4. Draw it</h3>
+      <ul>
+        <li>Fronts go in the <strong>zoom 15 tiles</strong>, which the map also uses for every
+          closer zoom up to its limit of 18. Zoom 14 keeps today's plain shapes, where a house is a
+          few pixels wide.</li>
+        <li>They are separate parts of the tile with their own shader program, as towers already
+          are. A front vertex carries where it is on its wall, and what the wall holds: kind, floor
+          height, window count and width. Ordinary buildings keep their 12-byte vertex and
+          today's program.</li>
+        <li>Windows, doors, rails, cornice lines and treads are drawn in the shader, filtered to the
+          pixel so they do not shimmer. They fade out by about zoom 16.5, as in the trial.</li>
+        <li>Light and dark themes use the map's present colours. Dark contrast was low in the trial
+          and is tuned with the owner.</li>
+      </ul>
+      <aside data-kind="warning"><strong>One thing to check by eye</strong> Hand-made towers lost
+        their near and far versions because detail came and went. Here the zoom 14 and 15 shapes
+        differ by up to about a metre, and some roofs change. If the change shows, zoom 14 gets the
+        same shapes without the drawn detail.</aside>
+    </section>
+
+    <section id="sec-numbers">
+      <h3>5. Street numbers</h3>
+      <p>The house numbers shown at zoom 18 come from the base map. They are removed. This can ship
+        on its own first.</p>
+    </section>
+  </section>
+
+  <section id="sec-data">
+    <h2>Data and credit</h2>
+    <ul>
+      <li>The readings are one table of 25,379 houses, 3.5 MB of text with each photo's id and
+        year. It is now at <code>~/.cache/sfhousing/facade-readings/readings.tsv</code>, with a
+        README and its field guide. The first task commits it under <code>pipeline/</code>, as the
+        towers' files are. No photos are stored.</li>
+      <li>The front records are a locked build product like roofs and ground, remade when the
+        readings, rules or building data change. The kit's output joins the building solids.</li>
+      <li>Mapillary is credited on the About page, with its licence (CC BY-SA). The front records are published under the dataset's open licence (ODbL). The address list is added to the sources.</li>
+      <li>Details may say what a front rests on later. For now the About page says in a line that
+        fronts are typical of their kind, some read from photos and most estimated.</li>
+    </ul>
+    <aside data-kind="warning"><strong>Terms</strong> Mapillary's terms do not clearly settle
+      bulk reading by a model. The owner accepted that for the reading run, and approved publishing the front records on 2026-12-24.</aside>
+  </section>
+
+  <section id="sec-accept">
+    <h2>How we know it works</h2>
+    <table id="tbl-accept">
+      <caption>Checks before release</caption>
+      <thead><tr><th scope="col">Check</th><th scope="col">Bar</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Speed</th><td>no bar: the owner judges it on staging (see below)</td></tr>
+        <tr><th scope="row">Held-out type guess</th><td>at least 55%, checked at every rebuild</td></tr>
+        <tr><th scope="row">Mix of types</th><td>with read blocks hidden and guessed, row rule included, each type's citywide share within 5 points of the readings</td></tr>
+        <tr><th scope="row">Shape</th><td>every front closed, standing on its pavement within 0.3 m, none inside a neighbour, all lots accounted for</td></tr>
+        <tr><th scope="row">Lot behaviour</th><td>existing tests for selecting, hiding, clearing and demolition pass with fronts on</td></tr>
+        <tr><th scope="row">Look</th><td>the owner reviews twelve streets in both themes, read and guessed side by side</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Decision: speed</strong> The owner ruled on 2026-12-24 that this
+      work goes ahead without a speed test and is not held to the existing speed budgets. Where it
+      breaks one (a bench bar, a tile or archive size limit), the budget is raised as part of the
+      change, and the docs record the new figure and why. Refinement is considered after the owner
+      has used it on staging.</aside>
+    <p>The existing check that buildings match flat extrusion within 6% stays for zoom 14 and for
+      plain buildings at zoom 15. It compares whole pictures, so the bench needs a way to leave fronts out of the view.</p>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order of work</h2>
+    <ol>
+      <li>Street sides and front records, with their report.</li>
+      <li>Tile parts and the shader program, with the kit's three commonest types.</li>
+      <li>The other types, the clean body and its contest with today's shape.</li>
+      <li>The owner's look review, then the citywide build and staging.</li>
+      <li>Any refinement, speed included, after the owner has used it on staging.</li>
+    </ol>
+    </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>The vertex layout and codec of front parts, and the guessing model.</li>
+      <li>Exact sizes of parts, starting from the trial kit in <code>scripts/front-trial/</code> on
+        the branch <code>worktree-carved-fronts-trial</code>. Its code is throwaway: a reference,
+        not a base.</li>
+      <li>Work starts from current <code>main</code>. The trial branch predates the hand-made towers
+        and the present tile format.</li>
+    </ul>
+  </section>
+</article>

@@ -8,7 +8,14 @@
 -->
 <script lang="ts">
   import { REPO_URL } from '$lib/config';
-  import { CITED_REPORTS, IMAGERY_CREDITS, SOFTWARE, isoDate, withReports } from '$lib/attribution';
+  import {
+    CITED_REPORTS,
+    FRONT_CREDITS,
+    IMAGERY_CREDITS,
+    SOFTWARE,
+    isoDate,
+    withReports
+  } from '$lib/attribution';
   import type { ManifestSources } from '$lib/data/manifest';
   import { ABOUT_ID, PART_HEADING } from './copy';
   import { LICENCE_LINK, carsNotice, listJoin, overtureNotice, sourceRows } from './credits';
@@ -167,6 +174,12 @@
     {#each IMAGERY_CREDITS as credit (credit.url)}
       <li>
         <a class="underline" href={credit.url} rel="noopener noreferrer">{credit.text}</a>.
+      </li>
+    {/each}
+    {#each FRONT_CREDITS as credit (credit.url)}
+      <li>
+        <a class="underline" href={credit.url} rel="noopener noreferrer">{credit.text}</a>. House
+        fronts are typical of their kind: some are read from photos, most are estimated.
       </li>
     {/each}
     <li>

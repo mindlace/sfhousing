@@ -12,7 +12,7 @@ Shapes are in local metres from origin O = (-122.4195, 37.7600) in EPSG:7131, co
 spans x in [10(i-1), 10i], y in [0, 30] unless stated; lots 15–17 are placed against the shoreline at
 x = E (below), lot 18 lies directly behind lot 13, lot 19 lies beside the fixture I-80, and lots 20–25
 (ids `3512020`–`3512024` and `3513001`) are the road-like rule's public strips and yards, placed as stated. SODA conventions are mimicked: lower-case property
-names, numbers as strings, booleans as JSON booleans, null properties omitted. The three CSV sources follow SODA
+names, numbers as strings, booleans as JSON booleans, null properties omitted. The four CSV sources follow SODA
 CSV export: a quoted header, every value quoted, null as an empty unquoted field, booleans `"true"`/`"false"`,
 dates `"2024-06-30T00:00:00.000"`, and numeric roll columns as `"2.0"` (`closed_roll_year` and
 `year_property_built` as plain integers, as live `wv5m-vpq2` writes them). The raw files are read by
@@ -112,6 +112,7 @@ Point` x[E−50, E+50] y[-100,100].
 | `src_parcel_attrs`   | 25   | as `src_parcels`                                                                                                |
 | `src_roll`           | 41   | 2025: 19 (lots 1, 2 x3, 3–8, 10, 11, 14–19, 21); 2024: those less 3, + 13 + `3512099` = 20; 2023: lots 3, 4 = 2 |
 | `src_streets`        | 5    | the five centerlines below                                                                                      |
+| `src_addresses`      | 9    | lots 1, 2, 3, 4, 6, 10, 11, 13, 14, one each                                                                    |
 | `src_city_lands`     | 4    | the four City Lands polygons below                                                                              |
 | `src_historic`       | 21   | lots 1, 2 (3 condo rows), 3–17, 19 = 20, + retired `3512099`                                                    |
 | `src_sb79_exempt`    | 3    | `3512012` permanent, unmatched `3512999` permanent, `3512015` temporary                                         |
@@ -205,6 +206,14 @@ after a new extract, run it again before `make-fixture.ts`:
 npx tsx pipeline/test/fixtures/mini/make-overpass.ts
 ```
 
+## House fronts
+
+`fronts/` stands in for the photos and the Python model: `readings.tsv` has b01 read as FCB and b02 as AP
+with `?` floors; `guesses.json` has each house's likelihoods, `default` for those it does not name (b06 is
+MR, b10 AP). `npm run pipeline -- fronts --fixture` makes the `building-fronts` artifact from them. b14 is a
+tower, so it has no record. Rerun it after the boxes or the ground change, or after a change to
+`FRONTS_CODE_PATHS` or `pipeline/fronts-config.ts`; `fronts-artifact.test.ts` checks that it is current.
+
 ## Building boxes
 
 `raw/building-boxes/` (`boxes.parquet`, `roofs.parquet`, `inputs.json`) is the fixture's locked
@@ -218,9 +227,10 @@ npx tsx pipeline/test/fixtures/mini/make-fixture.ts   # only when the raw files 
 npm run pipeline -- boxes --fixture
 npm run pipeline -- roofs --fixture
 npx tsx pipeline/test/fixtures/mini/make-towers.ts
-npm run pipeline -- solids --fixture
 npm run pipeline -- decks --fixture
 npm run pipeline -- ground --fixture
+npm run pipeline -- fronts --fixture
+npm run pipeline -- solids --fixture
 npm run pipeline -- fixture --update-golden
 ```
 
@@ -262,7 +272,7 @@ exits 2. Rerun it after the building boxes (the order above) whenever the roofs 
 
 ## Building solids
 
-`raw/building-solids/` (`buildings.parquet`, `pieces.parquet`, `inputs.json`) is the fixture's locked
+`raw/building-solids/` (`buildings.parquet`, `pieces.parquet`, `fronts.parquet`, `inputs.json`) is the fixture's locked
 `building-solids` artifact: every building's render boxes on each lot meshed into one closed solid, derived
 from the files above and the building boxes by `npm run pipeline -- solids --fixture` and listed in
 `sources.lock.json` with `retrievedAt` 2026-10-10. The derivation is deterministic. Regenerate it after the
@@ -299,6 +309,12 @@ strings and `active` is `true`, as SODA writes them.
 | 2000 | FIXTURE AVE | 5         | STREETS     | x = 148, y −60 → 28 (ends below lot 18) |
 | 3000 | PAPER ST    | 0         | PAPER_WATER | y = −8, x E−60 → E+60                   |
 | 4000 | I-80        | 1         | FREEWAYS    | y = 75, x 0 → 140                       |
+
+## Addresses
+
+`datasf-addresses` (ramy-di5m CSV): one address on Mission St for each of lots 1 to 14 with a building, at the
+middle of the lot's front (x 10i − 5, y 5), number 2i − 1, on CNN 1000 west of x 95 and 1001 from there. Lot 2's
+carries the condominium lot `3512101`; lot 4's carries no lot, so only its point says which lot it is.
 
 ## City Lands
 

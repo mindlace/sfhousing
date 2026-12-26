@@ -9,6 +9,7 @@ import type { SfhFzpDebug } from '../src/lib/fzp/debug';
 import type { SfhMapDebug } from '../src/lib/map/debug';
 import type { TimelineSnapshot } from '../src/lib/map/timelapse/types';
 import { expectNoA11yViolations } from './helpers/a11y';
+import { pixelAt } from './helpers/pixels';
 import { HISTORY_FIXTURE_DIR, historyFixtureKey } from './helpers/history-fixture';
 import { waitFilled } from './helpers/run';
 import { FRAME, jumpAndIdle, type LngLat } from './helpers/sharing';
@@ -139,24 +140,6 @@ const pointOf = (page: Page, ll: LngLat): Promise<{ x: number; y: number; canvas
     const y = r.top + p.y;
     return { x, y, canvas: document.elementFromPoint(x, y) === canvas };
   }, ll);
-
-/**
- * The colour the screen shows at a page point, `[r, g, b]`: a one-pixel screenshot, decoded by the
- * page itself.
- */
-async function pixelAt(page: Page, x: number, y: number): Promise<number[]> {
-  const png = await page.screenshot({
-    clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 },
-    scale: 'css'
-  });
-  return page.evaluate(async (base64) => {
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-    const context = new OffscreenCanvas(1, 1).getContext('2d')!;
-    context.drawImage(bitmap, 0, 0);
-    return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
-  }, png.toString('base64'));
-}
 
 /**
  * The colour of a look's near swatch in the map key, `[r, g, b]`: the theme's own token. Opens the

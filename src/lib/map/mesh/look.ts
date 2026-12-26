@@ -3,6 +3,7 @@ import { appearanceColor } from '../appearance';
 import { TOKENS, type TokenName } from '../palette';
 import { GHOST_ALPHA } from '../timelapse/constants';
 import { TYPOLOGY_ORDER, type Theme } from '../types';
+import { frontColorUniform } from './front-shader';
 
 export type Vec3 = [number, number, number];
 
@@ -12,6 +13,8 @@ export interface MeshLook {
   fog: Vec3;
   /** 8 x rgb; [0] unused, [1] highlight, the rest unassigned (existing). */
   palette: Float32Array;
+  /** What is drawn on a house front, as shares of its lot's colour (`FRONT_COLORS`). */
+  front: Float32Array;
 }
 
 function parseColour(css: string): { rgb: Vec3; alpha: number } {
@@ -45,7 +48,8 @@ export function meshLook(theme: Theme): MeshLook {
     existing,
     replaced: tokenRgb(theme, 'replaced'),
     fog: tokenRgb(theme, 'fog'),
-    palette
+    palette,
+    front: frontColorUniform(theme)
   };
 }
 

@@ -8,6 +8,7 @@ import { readLock, verifyRaw } from '../lib/lock';
 import { loadRoadLotInputs, readRoadLots, ROAD_LOTS_JSON } from '../lib/road-lots';
 import { loadCensus, normaliseCensus } from '../sources/census';
 import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise';
+import { loadAddresses } from '../sources/normalise-addresses';
 import { loadSimulationSources, normaliseSimulationSources } from '../sources/normalise-simulation';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
 
@@ -47,6 +48,7 @@ export async function openMiniDuck(opts: { roadLotInputs?: boolean } = {}): Prom
   const db = await openDuck({ vars: { ...SIMULATION_SQL_VARS, ...MAP_SQL_VARS } });
   await normaliseAll(db, lock, rawDir, normDir, { byName: true, ids: SOURCE_IDS });
   await loadNormalised(db, normDir, SOURCE_IDS);
+  await loadAddresses(db, lock, rawDir, normDir, true);
   await normaliseSimulationSources(db, lock, rawDir, normDir, {
     byName: true,
     exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture

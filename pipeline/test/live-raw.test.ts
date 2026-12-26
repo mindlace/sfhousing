@@ -7,6 +7,7 @@ import { openDuck } from '../lib/duck';
 import { readLock, type Lock } from '../lib/lock';
 import { storeBytes } from '../lib/raw';
 import { SOURCE_IDS, loadNormalised, normalise, normaliseAll } from '../sources/normalise';
+import { loadAddresses } from '../sources/normalise-addresses';
 import { loadSimulationSources, normaliseSimulationSources } from '../sources/normalise-simulation';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
 import { materialiseFonts } from '../steps/tiles';
@@ -84,6 +85,7 @@ describe('live raw layout (<rawDir>/<sha256>, no extension)', () => {
       });
       await loadNormalised(db, norm, SOURCE_IDS);
       await loadSimulationSources(db, norm);
+      expect(await loadAddresses(db, lock, raw, norm)).toBe(9);
       const [r] = await db.all<{ n: number }>('SELECT count(*) n FROM src_overture');
       expect(r.n).toBe(14);
       const [pr] = await db.all<{ n: number }>('SELECT count(*) n FROM src_overture_parts');

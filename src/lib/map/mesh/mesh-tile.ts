@@ -8,14 +8,21 @@ import {
   type MeshTilePiece
 } from '../../data/mesh-tile';
 import { tileUnitMetres } from '../../data/mesh-grid';
-import { buildingGround, standVertices, type TileGround } from './ground-bits';
+import {
+  buildingGround,
+  levelFrontFeet,
+  standFrontVertices,
+  standVertices,
+  type TileGround
+} from './ground-bits';
 import type { MeshPart, TileMeshData, TileRef } from './types';
 
 /**
  * One prebuilt mesh tile as the layer's tile data: each part's vertices, indices and, in a tower's
- * part, normals in buffers of their own (the transfer list's), each lot without its pieces (the
- * page reads none), and the triangles of every part. With `grid`, each piece stands on its own
- * ground. Throws a MeshTileError for a malformed tile or one that is not `ref`'s.
+ * or a front's part, normals and walls in buffers of their own (the transfer list's), each lot
+ * without its pieces (the page reads none), and the triangles of every part. With `grid`, each
+ * piece stands on its own ground; without one, a front's foot is at its base. Throws a
+ * MeshTileError for a malformed tile or one that is not `ref`'s.
  */
 export function tileMeshFromMeshTile(
   bytes: Uint8Array,
@@ -32,6 +39,7 @@ export function tileMeshFromMeshTile(
   const parts = tile.parts.map((p): MeshPart => {
     triangles += p.indices.length / 3;
     if (grid) standPieces(p, { grid, tile: ref, extent: tile.extent });
+    else if (p.walls) levelFrontFeet(viewOf(p.vertices));
     return {
       // The codec writes both into buffers of their own, so each is a whole buffer already.
       vertices: wholeBuffer(p.vertices),
@@ -45,21 +53,26 @@ export function tileMeshFromMeshTile(
         hs,
         boxes
       })),
-      ...(p.normals && { normals: wholeBuffer(p.normals) })
+      ...(p.normals && { normals: wholeBuffer(p.normals) }),
+      ...(p.walls && { walls: wholeBuffer(p.walls) })
     };
   });
   return { z: tile.z, x: tile.x, y: tile.y, extent: tile.extent, parts, triangles };
 }
 
+const viewOf = ({ buffer, byteOffset, byteLength }: Uint8Array): DataView =>
+  new DataView(buffer, byteOffset, byteLength);
+
 function standPieces(part: MeshTilePart, ground: TileGround): void {
-  const { buffer, byteOffset, byteLength } = part.vertices;
-  const dv = new DataView(buffer, byteOffset, byteLength);
+  const dv = viewOf(part.vertices);
   const pieces = part.lots.flatMap((lot) => lot.pieces);
-  const { roofCorners, outlines } = readFaces(dv, part.indices, pieces, ground);
+  const isFront = part.walls !== undefined;
+  const { roofCorners, outlines } = readFaces(dv, part.indices, pieces, ground, isFront);
   for (const piece of pieces) {
     const under = buildingGround(ground, piece, () => footprintOf(outlines.get(piece)!));
     const end = piece.firstVertex + piece.vertexCount;
-    standVertices(dv, piece.firstVertex, end, under, ground, roofCorners);
+    if (isFront) standFrontVertices(dv, piece.firstVertex, end, under, ground);
+    else standVertices(dv, piece.firstVertex, end, under, ground, roofCorners);
   }
 }
 
@@ -81,17 +94,21 @@ interface Outline {
  * One pass over a part's triangles: the vertices at z 0 that a sloping, upward face uses (1 in
  * `roofCorners`), and the outline of each piece with no stored ground. A wall is the shader's, by
  * the same normal in metres; a level face has its three corners at one z, as the ground floors the
- * tiles drop do.
+ * tiles drop do. A front's levels are signed, its foot mark under them all, and its roof corners
+ * mean nothing: a 0 is no foot there.
  */
 function readFaces(
   dv: DataView,
   indices: Uint16Array | Uint32Array,
   pieces: MeshTilePiece[],
-  { tile, extent }: TileGround
+  { tile, extent }: TileGround,
+  isFront: boolean
 ): { roofCorners: Uint8Array; outlines: Map<MeshTilePiece, Outline> } {
   const xOf = (v: number) => dv.getInt16(v * MESH_VERTEX_BYTES, true);
   const yOf = (v: number) => dv.getInt16(v * MESH_VERTEX_BYTES + 2, true);
-  const levelOf = (v: number) => dv.getUint16(v * MESH_VERTEX_BYTES + 4, true);
+  const levelOf = isFront
+    ? (v: number) => dv.getInt16(v * MESH_VERTEX_BYTES + 4, true)
+    : (v: number) => dv.getUint16(v * MESH_VERTEX_BYTES + 4, true);
 
   const outlines = new Map<MeshTilePiece, Outline>();
   // by vertex; null when every piece has its ground

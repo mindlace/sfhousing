@@ -25,10 +25,16 @@ import { BuildError } from '../lib/build-error';
 import { run, which } from '../lib/exec';
 import { buildMode, type BuildMode } from '../lib/build-mode';
 import { addressFiles, namesUnder } from '../lib/content-address';
-import { decksLockProblem, decksStaleWarnings } from '../lib/decks/artifact';
+import { DECKS_ID, decksLockProblem, decksStaleWarnings } from '../lib/decks/artifact';
 import { declaredLock } from '../lib/declared-lock';
 import { recordReads, undeclaredReads } from '../lib/file-reads';
 import { readFreewayLandSet } from '../lib/freeway-land';
+import {
+  FRONTS_ID,
+  frontsLiveProblem,
+  frontsLockProblem,
+  frontsStaleWarnings
+} from '../lib/fronts/artifact';
 import {
   GROUND_ID,
   groundFileOf,
@@ -40,7 +46,7 @@ import { treeReader } from '../lib/import-closure';
 import { installedPackages, otherVersions } from '../lib/installed-packages';
 import type { InvariantResult } from '../lib/invariant-result';
 import { withKeyLock, type KeyLockDeps } from '../lib/key-lock';
-import { boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
+import { BOXES_ID, boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import { lockSha256, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { Report } from '../lib/report';
 import {
@@ -51,6 +57,7 @@ import {
 import {
   SOLIDS_ID,
   solidsFilesOf,
+  solidsLiveProblem,
   solidsLockProblem,
   solidsStaleWarnings
 } from '../lib/solids/artifact';
@@ -58,6 +65,7 @@ import {
   boxesCodeHash,
   datasetVersion as versionOf,
   decksCodeHash,
+  frontsCodeHash,
   groundCodeHash,
   roofFitsCodeHash,
   solidsCodeHash
@@ -117,9 +125,9 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
 /**
  * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
- * the boxes, the solids, the roof fits, the ground and the decks, against the raster lock at
- * `rasterLockPath`. The roof fits' roofer pin is left out: build may run on a machine with another
- * pin or none.
+ * the boxes, the roof fits, the decks, the ground, the fronts and the solids, as their commands
+ * run, against the raster lock at `rasterLockPath`. The roof fits' roofer pin is left out: build
+ * may run on a machine with another pin or none.
  */
 export async function staleWarnings(
   lock: Lock,
@@ -129,13 +137,52 @@ export async function staleWarnings(
   const lidarLock = readLidarLock(rasterLockPath);
   return [
     ...boxesStaleWarnings(lock, lidarLock, await boxesCodeHash(repoRoot)),
-    ...solidsStaleWarnings(lock, lidarLock, await solidsCodeHash(repoRoot)),
     ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
       rasterLock: readRasterLock(rasterLockPath)
     }),
+    ...decksStaleWarnings(lock, lidarLock, await decksCodeHash(repoRoot)),
     ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot)),
-    ...decksStaleWarnings(lock, lidarLock, await decksCodeHash(repoRoot))
+    ...(lock.sources.some((s) => s.id === FRONTS_ID)
+      ? frontsStaleWarnings(lock, await frontsCodeHash(repoRoot))
+      : [
+          `no ${FRONTS_ID} artifact: no house has a front ` +
+            '(run npm run pipeline -- fronts, then solids)'
+        ]),
+    ...solidsStaleWarnings(lock, lidarLock, await solidsCodeHash(repoRoot))
   ];
+}
+
+/**
+ * Why the lock's artifacts cannot be built from, or null: the first that was made from another
+ * input than the lock's or, for a dataset that ships, is not there or was made without what it
+ * needs. Each comes before those made from it, so the message names the command to run first.
+ */
+function artifactProblem(lock: Lock, isShipped: boolean): string | null {
+  const missing = (id: string, command: string): string | null =>
+    isShipped && !lock.sources.some((s) => s.id === id)
+      ? `no ${id} in the lock: run npm run pipeline -- ${command}`
+      : null;
+  return (
+    // Stale boxes would sit on the wrong footprints.
+    missing(BOXES_ID, 'boxes') ??
+    boxesLockProblem(lock) ??
+    // Decks of other roads would leave bridges with none, or stand where the basemap has no bridge.
+    missing(DECKS_ID, 'decks') ??
+    decksLockProblem(lock) ??
+    // Ground made for another basemap would have its shores and lakes in the wrong places, and for
+    // other decks its streets.
+    missing(GROUND_ID, 'ground') ??
+    groundLockProblem(lock) ??
+    // Fronts made for other footprints, lots, boxes or ground would not stand on their walls. Those
+    // that ship were made with every reading.
+    (isShipped ? frontsLiveProblem(lock) : null) ??
+    frontsLockProblem(lock) ??
+    // Solids derived from other footprints, parcels or boxes would draw the wrong buildings. Those
+    // that ship have the bodies that the LiDAR chose.
+    missing(SOLIDS_ID, 'solids') ??
+    (isShipped ? solidsLiveProblem(lock) : null) ??
+    solidsLockProblem(lock)
+  );
 }
 
 /**
@@ -446,19 +493,9 @@ export async function build(
   // Sample fits would ship a dataset fitted on the sample areas only.
   const sampleProblem = roofFitsSampleProblem(lock, opts.scratch ?? false);
   if (sampleProblem) throw new BuildError(sampleProblem);
-  // Stale boxes would sit on the wrong footprints: stop before anything is written.
-  const boxesProblem = boxesLockProblem(lock);
-  if (boxesProblem) throw new BuildError(boxesProblem);
-  // Solids derived from other footprints, parcels or boxes would draw the wrong buildings.
-  const solidsProblem = solidsLockProblem(lock);
-  if (solidsProblem) throw new BuildError(solidsProblem);
-  // Decks of other roads would leave bridges with none, or stand where the basemap has no bridge.
-  const decksProblem = decksLockProblem(lock);
-  if (decksProblem) throw new BuildError(decksProblem);
-  // Ground made for another basemap would have its shores and lakes in the wrong places, and for
-  // other decks its streets. After the decks' own check: `ground` needs current ones.
-  const groundProblem = groundLockProblem(lock);
-  if (groundProblem) throw new BuildError(groundProblem);
+  // Before anything is written.
+  const problem = artifactProblem(lock, !fixtureMode && !opts.scratch);
+  if (problem) throw new BuildError(problem);
   // The non-gated inputs, code and config only warn, and only off fixture builds (plan Decisions:
   // the golden report stays stable; a test re-deriving the mini artifact catches drift there).
   if (!fixtureMode)
@@ -472,6 +509,8 @@ export async function build(
       `no ${GROUND_ID} artifact: ${TERRAIN_PMTILES} and ${GROUND_BIN} not written ` +
         '(run npm run pipeline -- ground)'
     );
+  // Said again on the console at the end: nothing else of the report's warnings is read there.
+  const staleArtifacts = fixtureMode ? [] : [...report.warnings];
   // funding.json failures come before any step runs (finance-data spec 4.10).
   checkFunding(mode);
   const builtAt = opts.builtAt ?? new Date().toISOString();
@@ -767,6 +806,7 @@ export async function build(
         };
       }
       writeFileSync(join(outDir, 'report.json'), JSON.stringify(sortKeys(body), null, 2) + '\n');
+      for (const warning of staleArtifacts) log(`warning: ${warning}`);
       return { outDir, datasetVersion, results };
     });
   } finally {

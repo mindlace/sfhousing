@@ -14,11 +14,11 @@ describe('basemapLayers', () => {
         expect(ids.indexOf(MOVED)).toBe(ids.indexOf('water') - 1);
         expect(ids.indexOf('landuse_pier')).toBeGreaterThan(ids.indexOf('water'));
 
-        // every other layer, in the package's own order
+        // every other layer but the house numbers, in the package's own order
         const theirs = layers('protomaps', namedFlavor(name), { lang: 'en' })
           .filter((l) => !('layout' in l && l.layout && 'icon-image' in l.layout))
           .map((l) => l.id)
-          .filter((id) => !['pois', 'buildings', MOVED].includes(id));
+          .filter((id) => !['pois', 'buildings', 'address_label', MOVED].includes(id));
         const others = ids.filter((id) => id !== MOVED);
         expect(others.filter((id) => !id.endsWith(LC_CLONE_SUFFIX))).toEqual(theirs);
         const clones = others.filter((id) => id.endsWith(LC_CLONE_SUFFIX));

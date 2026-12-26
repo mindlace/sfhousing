@@ -19,6 +19,7 @@ import {
   solidsConfigHash,
   solidsFilesOf,
   solidsInputsOf,
+  solidsLiveProblem,
   solidsLockProblem,
   solidsStaleWarnings,
   solidsUpstreamVersion
@@ -82,7 +83,9 @@ describe('building-solids artifact', () => {
       'overture-buildings',
       'datasf-parcels',
       'protomaps-basemap',
-      'building-roof-fits'
+      'building-roof-fits',
+      'building-fronts',
+      'ground-surface'
     ]);
   });
 
@@ -93,7 +96,7 @@ describe('building-solids artifact', () => {
       code
     );
     const text = solidsUpstreamVersion(i);
-    expect(text.startsWith('solids/2 code=cccccccccccc config=')).toBe(true);
+    expect(text.startsWith('solids/3 code=cccccccccccc config=')).toBe(true);
     expect(text).toContain('overture-buildings=-');
     const parsed = parseSolidsUpstreamVersion(text);
     expect(parsed.sources['datasf-parcels']).toBe(i.sources['datasf-parcels'].slice(0, 12));
@@ -102,8 +105,8 @@ describe('building-solids artifact', () => {
   });
 
   it('refuses another version format', () => {
-    expect(() => parseSolidsUpstreamVersion('boxes/2 code=-')).toThrow(/solids\/2/);
-    expect(() => parseSolidsUpstreamVersion('solids/2 code=zz')).toThrow(/bad field/);
+    expect(() => parseSolidsUpstreamVersion('boxes/2 code=-')).toThrow(/solids\/3/);
+    expect(() => parseSolidsUpstreamVersion('solids/3 code=zz')).toThrow(/bad field/);
   });
 
   it('stops build on a gated source that moved', () => {
@@ -148,6 +151,23 @@ describe('building-solids artifact', () => {
     ]);
   });
 
+  it('ships no fronts made without the LiDAR', () => {
+    const made = (lidar: Lock | null, without: string[] = []): Lock => {
+      const lock = lockWith(everySource);
+      const upstreamVersion = solidsUpstreamVersion(solidsInputsOf(lock, lidar, code));
+      const sources = lock.sources.filter((s) => !without.includes(s.id));
+      return { sources: [...sources, { ...sourceEntry(SOLIDS_ID, 'x'), upstreamVersion }] };
+    };
+    expect(solidsLiveProblem(made(null))).toMatch(/fetch --restore --lidar, then .* solids$/);
+    expect(solidsLiveProblem(made(survey))).toBeNull();
+    // no house has a front: the LiDAR chose nothing
+    expect(solidsLiveProblem(made(null, ['building-fronts']))).toBeNull();
+    // none, and one that solidsLockProblem reports
+    expect(solidsLiveProblem(lockWith(everySource))).toBeNull();
+    const odd = { sources: [...lockWith(everySource).sources, sourceEntry(SOLIDS_ID, 'x')] };
+    expect(solidsLiveProblem(odd)).toBeNull();
+  });
+
   it('names the config by both of its parts', () => {
     const lock = lockWith(everySource);
     const upstreamVersion = solidsUpstreamVersion({
@@ -160,14 +180,17 @@ describe('building-solids artifact', () => {
     ]);
   });
 
-  it('finds its two parquet files by lock entry', () => {
+  it('finds its three parquet files by lock entry', () => {
     const entry = sourceEntry(SOLIDS_ID, 'x');
-    entry.files = [SOLIDS_FILES.buildings, SOLIDS_FILES.pieces, SOLIDS_FILES.inputs].map(
-      (name) => ({ ...entry.files[0], name, sha256: sha(name) })
-    );
+    entry.files = Object.values(SOLIDS_FILES).map((name) => ({
+      ...entry.files[0],
+      name,
+      sha256: sha(name)
+    }));
     expect(solidsFilesOf({ sources: [entry] }, '/raw', true)).toEqual({
       buildings: `/raw/${SOLIDS_FILES.buildings}`,
-      pieces: `/raw/${SOLIDS_FILES.pieces}`
+      pieces: `/raw/${SOLIDS_FILES.pieces}`,
+      fronts: `/raw/${SOLIDS_FILES.fronts}`
     });
     expect(solidsFilesOf({ sources: [] }, '/raw', true)).toBeNull();
   });
@@ -191,6 +214,7 @@ describe('the shared artifact index', () => {
     const contents = {
       [SOLIDS_FILES.buildings]: 'b',
       [SOLIDS_FILES.pieces]: 'p',
+      [SOLIDS_FILES.fronts]: 'f',
       [SOLIDS_FILES.inputs]: inputs
     };
     for (const [name, text] of Object.entries(contents)) writeFileSync(join(raw, name), text);

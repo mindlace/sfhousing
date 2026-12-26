@@ -6,6 +6,7 @@ export const MAP: Declaration = {
   sources: [
     'bridge-decks',
     'building-boxes',
+    'building-fronts',
     'building-solids',
     'ground-surface',
     'overture-roads',

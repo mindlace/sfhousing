@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from './atomic.js';
 import { DECKS_FILES, DECKS_ID } from './decks/artifact.js';
+import { FRONTS_FILES, FRONTS_ID } from './fronts/artifact.js';
 import { GROUND_FILES, GROUND_ID } from './ground/artifact.js';
 import { BOXES_FILES, BOXES_ID } from './lidar/artifact.js';
 import { canonicalJson, verifyRaw, type LockEntry, type LockFile } from './lock.js';
@@ -22,6 +23,7 @@ export const ROOF_FITS_INDEXED: IndexedArtifact = {
 };
 export const GROUND_INDEXED: IndexedArtifact = { id: GROUND_ID, inputsName: GROUND_FILES.inputs };
 export const DECKS_INDEXED: IndexedArtifact = { id: DECKS_ID, inputsName: DECKS_FILES.inputs };
+export const FRONTS_INDEXED: IndexedArtifact = { id: FRONTS_ID, inputsName: FRONTS_FILES.inputs };
 
 export interface BoxesIndexRecord {
   schema: 1;

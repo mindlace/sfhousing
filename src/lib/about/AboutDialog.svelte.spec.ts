@@ -216,6 +216,19 @@ describe('opening', () => {
     expect(byId(ABOUT_ID.assumptions).querySelector('details')).toBeNull();
   });
 
+  it('credits the photos the house fronts were read from, and says most are estimated', async () => {
+    await setup();
+    await openIt();
+    expect(byId(ABOUT_ID.data).textContent?.replace(/\s+/g, ' ')).toContain(
+      'House fronts are typical of their kind: some are read from photos, most are estimated.'
+    );
+    const credit = linkNamed(
+      'House fronts read from street photos by Mapillary contributors, CC BY-SA 4.0'
+    );
+    expect(credit.href).toBe('https://www.mapillary.com/');
+    expect(byId(ABOUT_ID.data).contains(credit)).toBe(true);
+  });
+
   it('traps Tab, closes on Escape and returns focus to the opener', async () => {
     await setup();
     (opener().element() as HTMLElement).focus();

@@ -58,9 +58,11 @@ export const BOXES_CODE_PATHS = [
 /**
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
  * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the hand-made towers and
- * their shape files (`pipeline/lib/towers`, `pipeline/towers`), the thresholds, the load and SQL
- * that render the boxes (render-boxes.ts `loadRenderBoxes`, 76) with that SQL's variables, the z15
- * grid and the ring area the builders import (`src/lib/generator/poly.ts` and its constants).
+ * their shape files (`pipeline/lib/towers`, `pipeline/towers`), the house fronts' kit and its join
+ * (`pipeline/lib/front-kit`, the places, the index of outlines and the face codec they import), the
+ * roof error and the LiDAR reader that choose a house's body, the thresholds, the load and SQL that
+ * render the boxes (render-boxes.ts `loadRenderBoxes`, 76) with that SQL's variables, the z15 grid
+ * and the ring area the builders import (`src/lib/generator/poly.ts` and its constants).
  * version.test walks the builders' imports so a module outside `pipeline/` they run cannot be left
  * out.
  */
@@ -70,11 +72,23 @@ export const SOLIDS_CODE_PATHS = [
   'pipeline/lib/towers',
   'pipeline/towers',
   'pipeline/solids-config.ts',
+  'pipeline/lib/front-kit',
+  'pipeline/front-kit-config.ts',
+  'pipeline/lib/fronts/place.ts',
+  'pipeline/lib/near-index.ts',
+  'pipeline/lib/lidar/derive.ts',
+  'pipeline/lib/lidar/mosaic.ts',
+  'pipeline/lib/lidar/raster.ts',
+  'pipeline/lib/lidar/tile.ts',
+  'pipeline/boxes-config.ts',
+  'pipeline/lib/roofs/roof-error.ts',
+  'pipeline/lib/roofs/polygons.ts',
   'pipeline/steps/render-boxes.ts',
   'pipeline/sql/76_render_boxes.sql',
   'pipeline/config/map-sql-vars.ts',
   'src/lib/solids',
   'src/lib/data/mesh-grid.ts',
+  'src/lib/data/front-faces.ts',
   'src/lib/generator/poly.ts',
   'src/lib/generator/constants.ts'
 ];
@@ -150,6 +164,43 @@ export const DECKS_CODE_PATHS: string[] = [
   'pipeline/lidar-raster/sfh_lidar',
   'pipeline/lidar-raster/pyproject.toml',
   'pipeline/lidar-raster/uv.lock'
+];
+
+/**
+ * The derivation code of the `fronts` command, recorded in the building-fronts artifact: the step
+ * and its reuse, the fronts library, the thresholds, the photo readings, the guess model with its
+ * lock, the towers' files and their reader (a building one draws or replaces has no front), the
+ * boxes' rendering the roof heights come from, the addresses it alone reads, the shapes and blocks
+ * it uses, and the ground's codec and ring test. FRONTS_NOT_CODE is left out. version.test walks
+ * the step's imports and names the shared infrastructure that is not here, so no other module can
+ * be left out.
+ */
+export const FRONTS_CODE_PATHS = [
+  'pipeline/steps/fronts.ts',
+  'pipeline/steps/fronts-reuse.ts',
+  'pipeline/lib/fronts',
+  'pipeline/fronts',
+  'pipeline/fronts-model',
+  'pipeline/fronts-config.ts',
+  'pipeline/towers',
+  'pipeline/lib/towers/shape.ts',
+  'pipeline/steps/render-boxes.ts',
+  'pipeline/sql/76_render_boxes.sql',
+  'pipeline/config/map-sql-vars.ts',
+  'pipeline/sources/normalise-addresses.ts',
+  'pipeline/geom.ts',
+  'pipeline/lib/road-lots.ts',
+  'src/lib/data/ground-codec.ts',
+  'src/lib/solids/rings.ts',
+  'src/lib/generator/poly.ts',
+  'src/lib/generator/constants.ts'
+];
+/** Texts and tests under FRONTS_CODE_PATHS: no record depends on them. */
+const FRONTS_NOT_CODE = [
+  'pipeline/fronts/README.md',
+  'pipeline/fronts/guide.md',
+  'pipeline/fronts-model/tests',
+  'pipeline/towers/README.md'
 ];
 
 /** The Python the point stream and the roofer decode run: what the roofs work cache is keyed on. */
@@ -261,6 +312,14 @@ export async function groundCodeHash(repoRoot: string): Promise<string> {
 export async function decksCodeHash(repoRoot: string): Promise<string> {
   const drawing = ['pipeline/lib/decks/land.ts', 'pipeline/lib/decks/sides.ts'];
   return sha256(await treeHash(repoRoot, DECKS_CODE_PATHS, drawing));
+}
+
+/**
+ * The fronts derivation code: a full sha256 hex of the `treeHash` of FRONTS_CODE_PATHS less
+ * FRONTS_NOT_CODE, uncommitted changes included. Recorded in the building-fronts artifact.
+ */
+export async function frontsCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, FRONTS_CODE_PATHS, FRONTS_NOT_CODE));
 }
 
 /**

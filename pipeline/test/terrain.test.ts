@@ -9,6 +9,7 @@ import { GROUND } from '../ground-config';
 import { GRADE_PROBES, GROUND_PROBES } from '../ground-probes';
 import { openDuck, type Duck } from '../lib/duck';
 import { which } from '../lib/exec';
+import { FRONTS_ID } from '../lib/fronts/artifact';
 import { GROUND_ID } from '../lib/ground/artifact';
 import {
   gridBounds,
@@ -17,6 +18,7 @@ import {
   terrariumRgb,
   writeTerrain
 } from '../lib/ground/terrain';
+import { SOLIDS_ID } from '../lib/solids/artifact';
 import { readLock, writeLock } from '../lib/lock';
 import { NodeFileSource, archiveTiles } from '../lib/pmtiles-file';
 import { build } from '../steps/build';
@@ -387,7 +389,9 @@ describe('build without a ground-surface artifact', () => {
   it('warns, and writes no file or manifest key, the decks’ included', async () => {
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const lockPath = join(dir, 'sources.lock.json');
-    writeLock(lockPath, { sources: lock.sources.filter((s) => s.id !== GROUND_ID) });
+    // The fronts are made from the ground and the solids from both, so a lock without it has none.
+    const made = [GROUND_ID, FRONTS_ID, SOLIDS_ID];
+    writeLock(lockPath, { sources: lock.sources.filter((s) => !made.includes(s.id)) });
     const { outDir, results } = await build({
       lockPath,
       rawDir: join(MINI, 'raw'),

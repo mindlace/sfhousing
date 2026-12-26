@@ -15,6 +15,7 @@ import { readLock } from '../lib/lock';
 import {
   BOXES_CODE_PATHS,
   DECKS_CODE_PATHS,
+  FRONTS_CODE_PATHS,
   GROUND_CODE_PATHS,
   ROOF_FITS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
@@ -22,6 +23,7 @@ import {
   computeDatasetVersion,
   datasetVersion,
   decksCodeHash,
+  frontsCodeHash,
   groundCodeHash,
   keyFilesDirty,
   solidsCodeHash,
@@ -88,11 +90,23 @@ describe('solidsCodeHash', () => {
       'pipeline/lib/towers',
       'pipeline/towers',
       'pipeline/solids-config.ts',
+      'pipeline/lib/front-kit',
+      'pipeline/front-kit-config.ts',
+      'pipeline/lib/fronts/place.ts',
+      'pipeline/lib/near-index.ts',
+      'pipeline/lib/lidar/derive.ts',
+      'pipeline/lib/lidar/mosaic.ts',
+      'pipeline/lib/lidar/raster.ts',
+      'pipeline/lib/lidar/tile.ts',
+      'pipeline/boxes-config.ts',
+      'pipeline/lib/roofs/roof-error.ts',
+      'pipeline/lib/roofs/polygons.ts',
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql',
       'pipeline/config/map-sql-vars.ts',
       'src/lib/solids',
       'src/lib/data/mesh-grid.ts',
+      'src/lib/data/front-faces.ts',
       'src/lib/generator/poly.ts',
       'src/lib/generator/constants.ts'
     ]);
@@ -111,11 +125,31 @@ describe('solidsCodeHash', () => {
     const entries = SOLIDS_CODE_PATHS.flatMap(files).filter(
       (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts')
     );
-    // The step's own infrastructure under pipeline/ (lock, duck, config) is not followed: the
+    // The step's own infrastructure under pipeline/ (lock, duck, config) is listed, not hashed: the
     // hash records the derivation, and those modules are not part of it.
     const reached = runtimeModules(root, entries, covered);
     const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
     expect(outside).toEqual([]);
+    const inPipeline = [...reached].filter((m) => m.startsWith('pipeline/') && !covered(m)).sort();
+    // A new module here belongs in SOLIDS_CODE_PATHS unless it is of the same kind. fronts-config
+    // gives the kit the names of its counts, no more; geom.ts is the boxes', beside the ground that
+    // the roof error reads from the same file.
+    expect(inPipeline).toEqual([
+      'pipeline/fronts-config.ts',
+      'pipeline/geom.ts',
+      'pipeline/lib/duck.ts',
+      'pipeline/lib/exec.ts',
+      'pipeline/lib/fronts/artifact.ts',
+      'pipeline/lib/lidar/artifact.ts',
+      'pipeline/lib/lidar/python.ts',
+      'pipeline/lib/lock.ts',
+      'pipeline/lib/raw.ts',
+      'pipeline/lib/roofs/artifact.ts',
+      'pipeline/lib/sql.ts',
+      'pipeline/lib/version.ts',
+      'pipeline/sources/lidar.ts',
+      'pipeline/sources/normalise.ts'
+    ]);
   });
 
   it("covers the towers' shapes but not their README", async () => {
@@ -320,6 +354,101 @@ describe('decksCodeHash', () => {
     expect(await decksCodeHash(dir)).toBe(clean);
     write('pipeline/lidar-raster/sfh_decks/heights.py', 'a = 2\n');
     expect(await decksCodeHash(dir)).not.toBe(clean);
+  });
+});
+
+describe('frontsCodeHash', () => {
+  it('covers the fronts step, its library, the readings, the model, the towers and the ground codec', () => {
+    expect(FRONTS_CODE_PATHS).toEqual([
+      'pipeline/steps/fronts.ts',
+      'pipeline/steps/fronts-reuse.ts',
+      'pipeline/lib/fronts',
+      'pipeline/fronts',
+      'pipeline/fronts-model',
+      'pipeline/fronts-config.ts',
+      'pipeline/towers',
+      'pipeline/lib/towers/shape.ts',
+      'pipeline/steps/render-boxes.ts',
+      'pipeline/sql/76_render_boxes.sql',
+      'pipeline/config/map-sql-vars.ts',
+      'pipeline/sources/normalise-addresses.ts',
+      'pipeline/geom.ts',
+      'pipeline/lib/road-lots.ts',
+      'src/lib/data/ground-codec.ts',
+      'src/lib/solids/rings.ts',
+      'src/lib/generator/poly.ts',
+      'src/lib/generator/constants.ts'
+    ]);
+  });
+
+  it('holds every module the fronts step runs but the shared infrastructure', () => {
+    const root = join(__dirname, '../..');
+    const covered = (mod: string) =>
+      FRONTS_CODE_PATHS.some((p) => mod === p || mod.startsWith(`${p}/`));
+    const reached = runtimeModules(
+      root,
+      ['pipeline/steps/fronts.ts', 'pipeline/steps/fronts-reuse.ts'],
+      covered
+    );
+    expect(reached).toContain('pipeline/lib/fronts/rules.ts');
+    // Not followed: a new module here belongs in FRONTS_CODE_PATHS unless it is of the same kind.
+    expect([...reached].filter((m) => !covered(m)).sort()).toEqual([
+      // Artifacts, their files and their gates: the lock and the inputs hold what they read.
+      'pipeline/lib/boxes-index.ts',
+      'pipeline/lib/build-error.ts',
+      'pipeline/lib/duck.ts',
+      'pipeline/lib/exec.ts',
+      'pipeline/lib/ground/artifact.ts',
+      'pipeline/lib/key-lock.ts',
+      'pipeline/lib/lidar/artifact.ts',
+      'pipeline/lib/lock.ts',
+      'pipeline/lib/raw.ts',
+      'pipeline/lib/solids/artifact.ts',
+      'pipeline/lib/version.ts',
+      // The limits a tower's file is checked against: one over them stops the run.
+      'pipeline/solids-config.ts',
+      // For loadSolidsDb. The boxes' rendering it runs, render-boxes.ts and its SQL, is covered.
+      // The sources' normalising and 50_clip.sql, which it also runs and which decide what is read
+      // here, are in no list: a change there needs `fronts --force`. The addresses' own reader is
+      // covered, and takes its helpers from normalise.ts.
+      'pipeline/sources/normalise.ts',
+      'pipeline/steps/solids.ts'
+    ]);
+  });
+
+  it('changes with the readings, the model and the towers, not with their texts and tests', async () => {
+    const { dir, git } = tempRepo();
+    const write = (file: string, text: string) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), text);
+    };
+    write('pipeline/fronts/readings.tsv', 'lot\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'fronts');
+    let last = await frontsCodeHash(dir);
+    expect(last).toMatch(/^[0-9a-f]{64}$/);
+    for (const file of [
+      'pipeline/fronts/README.md',
+      'pipeline/fronts/guide.md',
+      'pipeline/fronts-model/tests/test_model.py',
+      'pipeline/towers/README.md'
+    ]) {
+      write(file, 'text\n');
+      expect(await frontsCodeHash(dir), file).toBe(last);
+    }
+    for (const file of [
+      'pipeline/fronts/readings.tsv',
+      'pipeline/fronts-model/fronts_model/types.py',
+      'pipeline/fronts/guess-model.json',
+      'pipeline/towers/1_a.json',
+      'pipeline/steps/render-boxes.ts',
+      'pipeline/sql/76_render_boxes.sql'
+    ]) {
+      write(file, 'more\n');
+      const now = await frontsCodeHash(dir);
+      expect(now, file).not.toBe(last);
+      last = now;
+    }
   });
 });
 

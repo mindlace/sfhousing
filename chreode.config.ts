@@ -22,6 +22,7 @@ export default defineConfig({
     {
       match: [
         'src/lib/data/dataset-version.ts',
+        'src/lib/data/front-faces.ts',
         'src/lib/data/mesh-grid.ts',
         'src/lib/data/mesh-tile.ts',
         'src/lib/generator/constants.ts',
@@ -123,6 +124,9 @@ export default defineConfig({
         'pipeline/config.ts',
         'pipeline/config/**',
         'pipeline/enrichment/sb79-exemptions.csv',
+        'pipeline/front-kit-config.ts',
+        'pipeline/fronts-config.ts',
+        'pipeline/geom.ts',
         'pipeline/groups/declare.ts',
         'pipeline/groups/declare/**',
         'pipeline/lib/atomic.ts',
@@ -132,21 +136,30 @@ export default defineConfig({
         'pipeline/lib/exec.ts',
         'pipeline/lib/file-reads.ts',
         'pipeline/lib/freeway-land.ts',
+        'pipeline/lib/front-kit/**',
+        'pipeline/lib/fronts/artifact.ts',
+        'pipeline/lib/fronts/place.ts',
         'pipeline/lib/group-key.ts',
         'pipeline/lib/http.ts',
         'pipeline/lib/import-closure.ts',
         'pipeline/lib/key-lock.ts',
         'pipeline/lib/lidar/artifact.ts',
+        'pipeline/lib/lidar/derive.ts',
+        'pipeline/lib/lidar/mosaic.ts',
         'pipeline/lib/lidar/python.ts',
+        'pipeline/lib/lidar/raster.ts',
         'pipeline/lib/lidar/tile.ts',
         'pipeline/lib/lock.ts',
         'pipeline/lib/manifest-sources.ts',
+        'pipeline/lib/near-index.ts',
         'pipeline/lib/pmtiles-file.ts',
         'pipeline/lib/quality-tables.ts',
         'pipeline/lib/raw.ts',
         'pipeline/lib/repository-paths.ts',
         'pipeline/lib/road-lots.ts',
         'pipeline/lib/roofs/artifact.ts',
+        'pipeline/lib/roofs/polygons.ts',
+        'pipeline/lib/roofs/roof-error.ts',
         'pipeline/lib/roofs/roofer.ts',
         'pipeline/lib/solids/**',
         'pipeline/lib/sql.ts',
@@ -404,6 +417,15 @@ export default defineConfig({
         rule: 'retries-raise',
         pattern: /\bretry: '(open|restart|chunks)'/,
         reason: "the session notice's `retry` field and `session.retry(...)`, not test retries"
+      },
+      // A house front's result has a field named `retries`: what it was drawn again without. The
+      // pattern takes only an empty list or one of its names, never a number.
+      {
+        path: 'pipeline/test/front-join.test.ts',
+        rule: 'retries-raise',
+        pattern:
+          /\bretries: \[(\]|'(corner_left_out|door_lowered|shortened|simpler|tall_floors)'\])/,
+        reason: "the front's `retries` field (pipeline/lib/front-kit), not test retries"
       }
     ]
   },

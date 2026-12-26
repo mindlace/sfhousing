@@ -4,9 +4,10 @@
 // largest, the stored bytes a triangle and each section's share of that (a section's bytes are
 // its parts' bytes joined and gzipped alone at level 9, so the sections need not sum to the stored
 // bytes a triangle: the header and piece table are in none, and the stored tile is one gzip
-// stream over every section), and the time `decodeMeshTile` takes on an inflated tile. A report,
-// never a gate. Exit 2 when the archive is missing or cannot be read
-// (an archive of an older version is named as such).
+// stream over every section), the triangles, vertices and bytes of the house fronts' parts where a
+// zoom has any (in the zoom's totals too; their bytes are the tile with those parts alone,
+// gzipped), and the time `decodeMeshTile` takes on an inflated tile. A report, never a gate. Exit 2
+// when the archive is missing or cannot be read (an archive of an older version is named as such).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,16 +16,16 @@ import { PMTiles, tileIdToZxy } from 'pmtiles';
 import {
   MESH_FAR_MIN_Z,
   MESH_TILE_MAX_Z,
+  MESH_TILE_SECTIONS,
   MESH_VERTEX_BYTES,
   decodeMeshTile,
+  encodeMeshTile,
   meshTileSections,
   type MeshTileSection
 } from '../src/lib/data/mesh-tile';
 import { NodeFileSource } from '../pipeline/lib/pmtiles-file';
 
 export const MESH_TILES_FILE = 'mesh-tiles.pmtiles';
-
-const SECTIONS: MeshTileSection[] = ['lots', 'x', 'y', 'z', 'gradient', 'normals', 'indices'];
 
 export interface ZoomMeasure {
   z: number;
@@ -37,6 +38,8 @@ export interface ZoomMeasure {
   maxBytes: number;
   bytesPerTriangle: number;
   sectionBytesPerTriangle: Record<MeshTileSection, number>;
+  /** The house fronts' parts alone, which are in every figure above too. */
+  fronts: { triangles: number; vertices: number; storedBytes: number };
   decodeMs: { p50: number; p95: number; max: number };
 }
 
@@ -61,6 +64,7 @@ interface Accumulator {
   triangles: number;
   vertices: number;
   sections: Record<MeshTileSection, number>;
+  fronts: ZoomMeasure['fronts'];
   decode: number[];
 }
 
@@ -81,7 +85,11 @@ export async function measureMeshTiles(archive: string): Promise<ZoomMeasure[]> 
       stored: [],
       triangles: 0,
       vertices: 0,
-      sections: { lots: 0, x: 0, y: 0, z: 0, gradient: 0, normals: 0, indices: 0 },
+      sections: Object.fromEntries(MESH_TILE_SECTIONS.map((s) => [s, 0])) as Record<
+        MeshTileSection,
+        number
+      >,
+      fronts: { triangles: 0, vertices: 0, storedBytes: 0 },
       decode: []
     });
   }
@@ -102,8 +110,17 @@ export async function measureMeshTiles(archive: string): Promise<ZoomMeasure[]> 
         acc.triangles += p.indices.length / 3;
         acc.vertices += p.vertices.length / MESH_VERTEX_BYTES;
       }
+      const parts = tile.parts.filter((p) => p.walls);
+      for (const p of parts) {
+        acc.fronts.triangles += p.indices.length / 3;
+        acc.fronts.vertices += p.vertices.length / MESH_VERTEX_BYTES;
+      }
+      if (parts.length) {
+        const alone = encodeMeshTile({ ...tile, parts });
+        acc.fronts.storedBytes += gzipSync(alone, { level: 9 }).length;
+      }
       const sections = meshTileSections(inflated);
-      for (const s of SECTIONS) {
+      for (const s of MESH_TILE_SECTIONS) {
         const bytes = concat(sections[s]);
         // an empty section costs nothing, though its gzip has a header
         if (bytes.length) acc.sections[s] += gzipSync(bytes, { level: 9 }).length;
@@ -128,8 +145,9 @@ export async function measureMeshTiles(archive: string): Promise<ZoomMeasure[]> 
       maxBytes: sizes[sizes.length - 1],
       bytesPerTriangle: per(storedBytes),
       sectionBytesPerTriangle: Object.fromEntries(
-        SECTIONS.map((s) => [s, per(acc.sections[s])])
+        MESH_TILE_SECTIONS.map((s) => [s, per(acc.sections[s])])
       ) as Record<MeshTileSection, number>,
+      fronts: acc.fronts,
       decodeMs: {
         p50: percentile(times, 50),
         p95: percentile(times, 95),
@@ -145,11 +163,18 @@ export function formatMeshTileMeasure(m: ZoomMeasure[]): string {
   return (
     m
       .map((z) => {
-        const sections = SECTIONS.map((s) => `${s}=${z.sectionBytesPerTriangle[s].toFixed(2)}`);
+        const sections = MESH_TILE_SECTIONS.map(
+          (s) => `${s}=${z.sectionBytesPerTriangle[s].toFixed(2)}`
+        );
+        const { triangles, vertices, storedBytes } = z.fronts;
+        const fronts = triangles
+          ? `fronts triangles=${triangles} vertices=${vertices} stored=${storedBytes} `
+          : '';
         return (
           `z${z.z} tiles=${z.tiles} triangles=${z.triangles} vertices=${z.vertices} ` +
           `stored=${z.storedBytes} median=${z.medianBytes} p90=${z.p90Bytes} max=${z.maxBytes} ` +
           `bytes/triangle=${z.bytesPerTriangle.toFixed(2)} (${sections.join(' ')}) ` +
+          fronts +
           `decode p50=${z.decodeMs.p50.toFixed(2)}ms p95=${z.decodeMs.p95.toFixed(2)}ms ` +
           `max=${z.decodeMs.max.toFixed(2)}ms`
         );

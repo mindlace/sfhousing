@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FRONT_FOOT_DM, FRONT_KIND, WALL_BYTES, writeWall, type FrontFace } from './front-faces';
 import {
   MAX_PART_VERTICES,
   MESH_FAR_MIN_Z,
@@ -35,6 +36,7 @@ function vertices(specs: VertexSpec[]): Uint8Array {
     const at = i * MESH_VERTEX_BYTES;
     view.setInt16(at, s.x, true);
     view.setInt16(at + 2, s.y, true);
+    // a front's heights are signed: setUint16 stores the same two bytes for a negative one
     view.setUint16(at + 4, s.zDm, true);
     view.setUint16(at + 6, s.lot, true);
     view.setUint8(at + 11, s.gradient);
@@ -176,7 +178,7 @@ function varints(values: number[]): number[] {
 type RawSection = 'lots' | 'x' | 'y' | 'z' | 'gradient' | 'normals' | 'indices';
 
 /**
- * A one-part version 4 tile of three vertices, written by hand: by default one lot of one piece
+ * A one-part version 5 tile of three vertices, written by hand: by default one lot of one piece
  * at x 0, 1, 2 and one triangle 0, 1, 2. Any section may be replaced, or have one byte added.
  */
 function rawTile(
@@ -186,7 +188,7 @@ function rawTile(
     pieces?: unknown[][];
     table?: string;
     lotCount?: number;
-    /** The ninth field: 1 with normals. */
+    /** The ninth field, the part's kind: 1 with normals. */
     flag?: number;
     trailingByteIn?: RawSection;
   } = {}
@@ -209,7 +211,7 @@ function rawTile(
   const out = new Uint8Array(20 + 36 + body.length);
   const view = new DataView(out.buffer);
   out.set([0x53, 0x46, 0x4d, 0x54], 0);
-  view.setUint16(4, 4, true);
+  view.setUint16(4, 5, true);
   view.setUint8(6, 15);
   view.setUint8(7, 1);
   view.setUint32(8, 1, true);
@@ -282,8 +284,8 @@ function lotOfEachVertexByPieces(part: MeshTilePart): number[] {
 }
 
 describe('mesh tile codec', () => {
-  it('is version 4 with a 12-byte decoded vertex', () => {
-    expect([MESH_TILE_VERSION, MESH_VERTEX_BYTES, MAX_PART_VERTICES]).toEqual([4, 12, 65_536]);
+  it('is version 5 with a 12-byte decoded vertex', () => {
+    expect([MESH_TILE_VERSION, MESH_VERTEX_BYTES, MAX_PART_VERTICES]).toEqual([5, 12, 65_536]);
   });
 
   it('round-trips two parts with a two-piece lot, a lot on no parcel and coordinates past the edge', () => {
@@ -340,6 +342,8 @@ describe('mesh tile codec', () => {
   it("gives each part's raw sections, the gradient a byte a vertex", () => {
     const s = meshTileSections(encodeMeshTile(sampleTile()));
     expect(Object.keys(s).sort()).toEqual([
+      'along',
+      'faces',
       'gradient',
       'indices',
       'lots',
@@ -348,7 +352,9 @@ describe('mesh tile codec', () => {
       'y',
       'z'
     ]);
-    expect(s.normals.map((n) => n.length)).toEqual([0, 0]);
+    for (const none of [s.normals, s.faces, s.along]) {
+      expect(none.map((n) => n.length)).toEqual([0, 0]);
+    }
     expect(s.gradient.map((g) => g.length)).toEqual([9, 3]);
     expect(s.indices[1]).toEqual(new Uint8Array(varints([0, zigzag(2), zigzag(-1)])));
     expect(JSON.parse(new TextDecoder().decode(s.lots[1]))[0][0]).toBe('0001/002');
@@ -496,11 +502,11 @@ describe("a tower's parts", () => {
     expect(meshTileSections(rawTile({ flag: 1 })).normals[0]).toHaveLength(9);
   });
 
-  it('refuses version 3 and a ninth field it does not know', () => {
+  it('refuses version 3 and a kind it does not know', () => {
     const bytes = encodeMeshTile(towerTile());
     expect(() => decodeMeshTile(withVersion(bytes, 3))).toThrow(MeshTileError);
     expect(() => decodeMeshTile(withVersion(bytes, 3))).toThrow(/unsupported version 3/);
-    expect(() => decodeMeshTile(rawTile({ flag: 2 }))).toThrow(/^mesh tile: part 0 .*2 for/);
+    expect(() => decodeMeshTile(rawTile({ flag: 3 }))).toThrow(/^mesh tile: part 0 .*kind 3/);
   });
 
   it('refuses normals of a wrong length and a fourth byte that is not zero', () => {
@@ -522,6 +528,302 @@ describe("a tower's parts", () => {
       expect(() => decodeMeshTile(bytes.slice(0, length))).toThrow(MeshTileError);
       // a view whose buffer goes on: the bytes past its end are not the tile's
       expect(() => decodeMeshTile(bytes.subarray(0, length))).toThrow(MeshTileError);
+    }
+  });
+});
+
+/** A quad of a front: its corners' places and heights, its normal, and what its face holds. */
+interface QuadSpec {
+  x: number;
+  zDm: [number, number, number, number];
+  normal: [number, number, number];
+  along: [number, number, number, number];
+  face: Partial<FrontFace>;
+}
+
+const WALL_FACE: FrontFace = {
+  kind: FRONT_KIND.wall,
+  lengthCm: 762,
+  topCm: 1040,
+  zeroCm: -210,
+  columns: 2,
+  floorCm: 306,
+  windowCm: 120,
+  tone: 0,
+  flags: 0,
+  rakeLeftCm: 0,
+  rakeRightCm: 0
+};
+
+/** A front part of one lot: four vertices and two triangles a quad, no vertex shared. */
+function frontPart(quads: QuadSpec[]): MeshTilePart {
+  const count = quads.length * 4;
+  const specs: VertexSpec[] = [];
+  const normals = new Int8Array(count * 4);
+  const walls = new Uint8Array(count * WALL_BYTES);
+  const wallView = new DataView(walls.buffer);
+  const indices: number[] = [];
+  quads.forEach((q, i) => {
+    for (let c = 0; c < 4; c++) {
+      const v = specs.length;
+      specs.push({ x: q.x + c, y: 40 + c, zDm: q.zDm[c], lot: 0, gradient: c < 2 ? 0 : 255 });
+      normals.set(q.normal, v * 4);
+      writeWall(wallView, v * WALL_BYTES, q.along[c], { ...WALL_FACE, ...q.face });
+    }
+    indices.push(...[0, 1, 2, 0, 2, 3].map((c) => 4 * i + c));
+  });
+  return {
+    vertices: vertices(specs),
+    indices: count > MAX_PART_VERTICES ? new Uint32Array(indices) : new Uint16Array(indices),
+    lots: [lot('3512/001', '3512001', [[0, count]])],
+    normals,
+    walls
+  };
+}
+
+/** A wall standing below the base, a bay beside it and its gable. */
+const FRONT_QUADS: QuadSpec[] = [
+  {
+    x: 100,
+    zDm: [FRONT_FOOT_DM, FRONT_FOOT_DM, 34, 34],
+    normal: [0, 127, 0],
+    along: [0, 762, 762, 0],
+    face: {}
+  },
+  {
+    x: 130,
+    zDm: [-21, 0, 34, 34],
+    normal: [90, 90, 0],
+    along: [0, 140, 140, 0],
+    face: { kind: FRONT_KIND.bay, lengthCm: 140, columns: 1, tone: 6 }
+  },
+  {
+    x: 160,
+    zDm: [34, 34, 60, 34],
+    normal: [0, 127, 0],
+    along: [0, 762, 381, 65_535],
+    face: { kind: FRONT_KIND.gable, tone: -12, flags: 5, rakeLeftCm: 260, rakeRightCm: 250 }
+  }
+];
+
+const tileOf = (parts: MeshTilePart[], z = 15): MeshTile => ({ ...sampleTile(), z, parts });
+const frontTile = (): MeshTile => tileOf([frontPart(FRONT_QUADS)]);
+
+/** The front's one part header is 48 bytes from byte 20: twelve uint32. */
+const withFrontField = (bytes: Uint8Array, field: number, value: number): Uint8Array => {
+  const copy = bytes.slice();
+  new DataView(copy.buffer).setUint32(20 + 4 * field, value, true);
+  return copy;
+};
+
+describe("a front's parts", () => {
+  it('round-trips a front part', () => {
+    const tile = frontTile();
+    const decoded = decodeMeshTile(encodeMeshTile(tile));
+    expect(decoded).toEqual(tile);
+    const { walls, normals } = decoded.parts[0];
+    for (const own of [walls!, normals!]) {
+      expect([own.byteOffset, own.buffer.byteLength]).toEqual([0, own.byteLength]);
+    }
+  });
+
+  it('round-trips every byte a wall can hold, from a view into a larger buffer', () => {
+    // one vertex run of three a face, every constant byte through its whole range
+    const faces = 256;
+    const count = faces * 3;
+    const larger = new Uint8Array(count * WALL_BYTES + 7);
+    for (let v = 0; v < count; v++) {
+      const at = 7 + v * WALL_BYTES;
+      larger[at] = (v * 91) & 255;
+      larger[at + 1] = (v * 37) & 255;
+      for (let b = 2; b < WALL_BYTES; b++) larger[at + b] = (Math.floor(v / 3) * 53 + b * 19) & 255;
+    }
+    const part: MeshTilePart = {
+      vertices: new Uint8Array(count * MESH_VERTEX_BYTES),
+      indices: Uint16Array.from({ length: count }, (_, i) => i),
+      lots: [lot('a', 'a', [[0, count]])],
+      normals: new Int8Array(count * 4),
+      walls: larger.subarray(7)
+    };
+    const decoded = decodeMeshTile(encodeMeshTile(tileOf([part]))).parts[0];
+    expect(Array.from(decoded.walls!)).toEqual(Array.from(larger.subarray(7)));
+  });
+
+  it('keeps heights below the base and the foot mark', () => {
+    const part = decodeMeshTile(encodeMeshTile(frontTile())).parts[0];
+    const view = new DataView(part.vertices.buffer);
+    const heights = Array.from({ length: 12 }, (_, v) =>
+      view.getInt16(v * MESH_VERTEX_BYTES + 4, true)
+    );
+    expect(heights.slice(0, 8)).toEqual([-32768, -32768, 34, 34, -21, 0, 34, 34]);
+    // coded as signed: only the steps to and from the foot mark take three bytes, the rest one
+    expect(meshTileSections(encodeMeshTile(frontTile())).z[0]).toHaveLength(12 + 2 * 2);
+  });
+
+  it('round-trips a tile with ordinary, tower and front parts in any order', () => {
+    const ordinary = sampleTile().parts[0];
+    const tower = towerTile().parts[0];
+    const front = frontPart(FRONT_QUADS);
+    for (const parts of [
+      [ordinary, tower, front],
+      [front, ordinary, tower, front],
+      [tower, front, ordinary]
+    ]) {
+      expect(decodeMeshTile(encodeMeshTile(tileOf(parts)))).toEqual(tileOf(parts));
+    }
+  });
+
+  it('round-trips a front part with no vertex', () => {
+    const empty = frontPart([]);
+    expect(decodeMeshTile(encodeMeshTile(tileOf([empty])))).toEqual(tileOf([empty]));
+  });
+
+  it("stores a front's constants once a face", () => {
+    // neighbours differ in length by a centimetre, so no two quads run together as one face
+    const quads = Array.from({ length: 1000 }, (_, i) => ({
+      ...FRONT_QUADS[0],
+      face: { lengthCm: 700 + (i % 2) }
+    }));
+    const bytes = encodeMeshTile(tileOf([frontPart(quads)]));
+    expect(new DataView(bytes.buffer).getUint32(20 + 36, true)).toBe(1000);
+    const s = meshTileSections(bytes);
+    // 15 columns of one-byte differences: the run, three of the normal and eleven of the wall;
+    // six start with a value that takes two: normal y 127, length 700, top 1040, zero -210,
+    // floor 153 and tone 128
+    expect(s.faces[0]).toHaveLength(15 * 1000 + 6);
+    expect(s.normals[0]).toHaveLength(0);
+  });
+
+  it('refuses a vertex whose wall differs within a face', () => {
+    const encoded = (change: (p: MeshTilePart) => void) => () => {
+      const part = frontPart(FRONT_QUADS);
+      change(part);
+      return encodeMeshTile(tileOf([part]));
+    };
+    const joins = /^mesh tile: triangle 0 of part 0 joins two faces/;
+    // vertex 2's column count, then its normal, then an index into the next quad
+    expect(encoded((p) => (p.walls![2 * WALL_BYTES + 9] = 7))).toThrow(joins);
+    expect(encoded((p) => (p.normals![2 * 4] = 5))).toThrow(joins);
+    expect(encoded((p) => (p.indices[2] = 5))).toThrow(joins);
+    expect(encoded((p) => (p.indices[2] = 5))).toThrow(MeshTileError);
+    // the distance along is each vertex's own
+    expect(encoded((p) => (p.walls![2 * WALL_BYTES] = 9))).not.toThrow();
+  });
+
+  it('refuses walls without normals', () => {
+    const { normals: _, ...part } = frontPart(FRONT_QUADS);
+    expect(() => encodeMeshTile(tileOf([part]))).toThrow(/^mesh tile: part 0 .*walls.*normals/);
+  });
+
+  it('refuses walls of a wrong length and indices that are not whole triangles', () => {
+    const part = frontPart(FRONT_QUADS);
+    const short = { ...part, walls: part.walls!.slice(1) };
+    expect(() => encodeMeshTile(tileOf([short]))).toThrow(/^mesh tile: .*bytes of walls/);
+    const cut = { ...part, indices: part.indices.slice(0, 4) };
+    expect(() => encodeMeshTile(tileOf([cut]))).toThrow(/^mesh tile: .*triangles/);
+  });
+
+  it('refuses a front part at zoom 14', () => {
+    expect(() => encodeMeshTile(tileOf([frontPart(FRONT_QUADS)], 14))).toThrow(
+      /^mesh tile: part 0 .*front.*zoom 14/
+    );
+    const bytes = encodeMeshTile(frontTile());
+    bytes[6] = 14;
+    expect(() => decodeMeshTile(bytes)).toThrow(/^mesh tile: part 0 .*front.*zoom 14/);
+  });
+
+  it('refuses format 4 and an unknown part kind', () => {
+    const bytes = encodeMeshTile(frontTile());
+    expect(() => decodeMeshTile(withVersion(bytes, 4))).toThrow(/unsupported version 4/);
+    expect(() => decodeMeshTile(withFrontField(bytes, 8, 3))).toThrow(/part 0 .*kind 3/);
+  });
+
+  it('refuses faces that do not cover the vertices, or that a triangle joins', () => {
+    const bytes = encodeMeshTile(frontTile());
+    const s = meshTileSections(bytes);
+    /** The tile with the first face's vertex count, a one-byte varint, changed. */
+    const withFirstRun = (count: number) => {
+      const copy = bytes.slice();
+      copy[s.faces[0].byteOffset - bytes.byteOffset] = zigzag(count);
+      return copy;
+    };
+    expect(decodeMeshTile(withFirstRun(4))).toEqual(frontTile());
+    expect(() => decodeMeshTile(withFirstRun(5))).toThrow(/^mesh tile: faces of part 0/);
+    expect(() => decodeMeshTile(withFirstRun(3))).toThrow(/^mesh tile: faces of part 0/);
+    expect(() => decodeMeshTile(withFirstRun(0))).toThrow(/^mesh tile: faces of part 0/);
+    expect(() => decodeMeshTile(withFrontField(bytes, 9, 0xffffffff))).toThrow(
+      /^mesh tile: section faces of part 0 is truncated/
+    );
+    expect(() => decodeMeshTile(withFrontField(bytes, 9, 2))).toThrow(
+      /^mesh tile: faces of part 0/
+    );
+    // the last index, one byte, from vertex 11 to vertex 1 and so into another face
+    const joined = bytes.slice();
+    joined[joined.length - 1] = zigzag(-9);
+    expect(() => decodeMeshTile(joined)).toThrow(/^mesh tile: triangle 5 of part 0 joins/);
+  });
+
+  /** A front tile with one section's bytes replaced and its header's length for it put right. */
+  const withFrontSection = (
+    section: 'faces' | 'along',
+    change: (values: number[]) => void
+  ): Uint8Array => {
+    const bytes = encodeMeshTile(frontTile());
+    const old = meshTileSections(bytes)[section][0];
+    const values = Array.from(old);
+    change(values);
+    const at = old.byteOffset - bytes.byteOffset;
+    const out = new Uint8Array(bytes.length - old.length + values.length);
+    out.set(bytes.subarray(0, at));
+    out.set(values, at);
+    out.set(bytes.subarray(at + old.length), at + values.length);
+    return withFrontField(out, section === 'faces' ? 10 : 11, values.length);
+  };
+
+  it('refuses a value of a face that its bytes cannot hold', () => {
+    const { faces } = meshTileSections(encodeMeshTile(frontTile()));
+    // the last column is the right rake: 0, 0, 25, one byte each
+    expect(Array.from(faces[0].slice(-3))).toEqual([0, 0, zigzag(25)]);
+    // 300 past the 0 before it, and 1 under it
+    expect(() =>
+      decodeMeshTile(withFrontSection('faces', (v) => v.splice(-1, 1, 0xd8, 0x04)))
+    ).toThrow(/^mesh tile: rakeRightCm 300 in section faces of part 0 is outside 0 to 255/);
+    expect(() =>
+      decodeMeshTile(withFrontSection('faces', (v) => v.splice(-1, 1, zigzag(-1))))
+    ).toThrow(/^mesh tile: rakeRightCm -1 in section faces of part 0 is outside 0 to 255/);
+  });
+
+  it('refuses a distance along that is not a uint16', () => {
+    // the last vertex stands at 65,535: one more, and the first at -1
+    const last = (v: number[]) => v.splice(-3, 3, ...varints([zigzag(65_536 - 381)]));
+    expect(() => decodeMeshTile(withFrontSection('along', last))).toThrow(
+      /^mesh tile: 65536 in section along of part 0 is outside uint16/
+    );
+    expect(() =>
+      decodeMeshTile(withFrontSection('along', (v) => v.splice(0, 1, zigzag(-1))))
+    ).toThrow(/^mesh tile: -1 in section along of part 0 is outside uint16/);
+  });
+
+  it('refuses bytes left over after the last face', () => {
+    expect(() => decodeMeshTile(withFrontSection('faces', (v) => v.push(0)))).toThrow(
+      /^mesh tile: section faces of part 0 has 1 byte left over/
+    );
+    expect(() => decodeMeshTile(withFrontSection('faces', (v) => v.push(0, 0)))).toThrow(
+      /^mesh tile: section faces of part 0 has 2 bytes left over/
+    );
+  });
+
+  it('is cut short anywhere without reading past the end', () => {
+    const bytes = encodeMeshTile(frontTile());
+    for (let length = 0; length < bytes.length; length++) {
+      expect(() => decodeMeshTile(bytes.subarray(0, length))).toThrow(MeshTileError);
+    }
+  });
+
+  it('keeps ordinary and tower parts as version 4 had them but for the version', () => {
+    // the hand-written tiles are version 4's layout with 5 in the version field
+    for (const flag of [0, 1]) {
+      expect(encodeMeshTile(decodeMeshTile(rawTile({ flag })))).toEqual(rawTile({ flag }));
     }
   });
 });

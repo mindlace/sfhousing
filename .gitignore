@@ -21,4 +21,8 @@ pipeline/lidar-raster/**/.venv/
 pipeline/lidar-raster/**/__pycache__/
 pipeline/lidar-raster/.pytest_cache/
 pipeline/lidar-raster/**/*.egg-info/
+# The house fronts' guess model, the same (its venv: pipeline/.cache/fronts-venv, frontsRun).
+pipeline/fronts-model/**/.venv/
+pipeline/fronts-model/**/__pycache__/
+pipeline/fronts-model/**/.pytest_cache/
 /static/massing-models/
