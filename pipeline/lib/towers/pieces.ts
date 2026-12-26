@@ -26,6 +26,7 @@ import {
   type WallFace
 } from '../solids/fitted.js';
 import { REPAIR_WALL_NORMAL_Z as WALL_NORMAL_Z } from '../solids/repair.js';
+import { joinedSpace } from './boundary.js';
 import { pastFootprint } from './check.js';
 import { openEdgeCount } from './join.js';
 import {
@@ -769,10 +770,15 @@ export function modelBuilding(i: {
   const tooMany = trianglesFallback(fit.surfaces.length);
   if (tooMany) return tooMany;
   const whole = inMetres(fit, x0, y0, unit);
-  const { furthestM } = pastFootprint(whole, moved(i.footprint, x0, y0, unit));
+  const footprint = moved(i.footprint, x0, y0, unit);
+  const { furthestM } = pastFootprint(whole, footprint);
+  const space = joinedSpace(
+    footprint,
+    [...i.lots.values()].map((rings) => moved(rings, x0, y0, unit))
+  );
   // `score` held the shape itself to the limit; the grid's metre is up to 0.3% off the file's and
   // rounding is a step, so only past one step more is it another shape
-  const beyond = pastFallback(furthestM, unit) ?? supportFallback(file);
+  const beyond = pastFallback(pastFootprint(whole, space).furthestM, unit) ?? supportFallback(file);
   if (beyond) return beyond;
   const openEdges = openEdgeCount(whole);
   if (openEdges) return fallbackOf('open', `${openEdges} open edges`);

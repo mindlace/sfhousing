@@ -1,0 +1,91 @@
+// The space a hand-made building may stand in: its own lots and its mapped footprint, and
+// `TOWERS.boundaryM` round them for bays, cornices and the like. A part that has to stand further
+// out is named in the file's `outside`, with why.
+import { region, union } from '../../../src/lib/solids/rings.js';
+import { TOWERS } from '../../solids-config.js';
+import { distancePast, fewOf, filled, placeOf, type Findings } from './check.js';
+import { toFrame, type Point2, type Point3, type ShapeFile } from './shape.js';
+import type { TowerSite } from './site.js';
+import type { NamedMesh } from './solids.js';
+
+type Ring = Point2[];
+
+/** Metres: a corner this little over a limit is at it, since the space's own are to 1 mm. */
+const SPARE_M = 0.005;
+
+/** The footprint and the lots, each read even-odd, as one region with its courts filled. */
+export const joinedSpace = (footprint: Ring[], lots: readonly Ring[][]): Ring[] =>
+  filled(union(...[footprint, ...lots].map(region)));
+
+/** The building's space in the file's frame, without the metres allowed past it. */
+export function spaceOf(
+  { footprint, lots }: Pick<TowerSite, 'footprint' | 'lots'>,
+  frame: ShapeFile['frame']
+): Ring[] {
+  const inFrame = (rings: Ring[]) => rings.map((ring) => ring.map((p) => toFrame(frame, p)));
+  return joinedSpace(
+    inFrame(footprint),
+    lots.map((lot) => inFrame(lot.rings))
+  );
+}
+
+/** A part past the space: every solid of one name. */
+export interface PartOutside {
+  part: string;
+  /** Corners over `TOWERS.boundaryM` past. */
+  corners: number;
+  furthestM: number;
+  at: Point3;
+}
+
+/** The parts with a corner over `TOWERS.boundaryM` from the space, the furthest first. */
+export function partsOutside(solids: readonly NamedMesh[], space: Ring[]): PartOutside[] {
+  const parts = new Map<string, PartOutside>();
+  for (const { name, mesh } of solids)
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      const [x, y, z] = mesh.positions.subarray(v, v + 3);
+      const past = distancePast(space, [x, y]);
+      if (past <= TOWERS.boundaryM + SPARE_M) continue;
+      const part = parts.get(name) ?? { part: name, corners: 0, furthestM: 0, at: [x, y, z] };
+      part.corners++;
+      if (past > part.furthestM) [part.furthestM, part.at] = [past, [x, y, z]];
+      parts.set(name, part);
+    }
+  return [...parts.values()].sort((a, b) => b.furthestM - a.furthestM);
+}
+
+/** What stands past the space and may not, what the file says may, and what it says for nothing. */
+export function boundaryFindings(
+  { outside = [], shape }: Pick<ShapeFile, 'outside' | 'shape'>,
+  solids: readonly NamedMesh[],
+  space: Ring[]
+): Findings {
+  const why = new Map(outside.map((entry) => [entry.part, entry.why]));
+  const past = partsOutside(solids, space);
+  const mayStand = ({ part, furthestM }: PartOutside) =>
+    why.has(part) && furthestM <= TOWERS.pastFootprintM + SPARE_M;
+  const faults = fewOf(
+    past.filter((p) => !mayStand(p)),
+    ({ part, corners, furthestM, at }) =>
+      `${part}: ${corners} corner(s) outside the building's space, the furthest ` +
+      `${furthestM.toFixed(2)} m past its lots and footprint at ${placeOf(at)} (` +
+      (why.has(part)
+        ? `${TOWERS.pastFootprintM} m is the most for a part named in "outside")`
+        : `${TOWERS.boundaryM} m is the most; name the part in "outside" and say why, ` +
+          `up to ${TOWERS.pastFootprintM} m)`)
+  );
+  const standing = fewOf(
+    past.filter(mayStand),
+    ({ part, furthestM }) =>
+      `${part} stands ${furthestM.toFixed(2)} m past the building's space: ${why.get(part)}`,
+    (more) => `${more} more stand past the building's space`
+  );
+  const isPast = new Set(past.map((p) => p.part));
+  const names = new Set(shape.solids.map((solid) => solid.name));
+  const forNothing = fewOf(
+    outside.filter(({ part }) => !isPast.has(part)),
+    ({ part }) =>
+      `"outside" names ${part}, which ${names.has(part) ? 'stands inside' : 'the shape does not have'}`
+  );
+  return { faults, notes: [...standing, ...forNothing].map(({ line }) => line) };
+}

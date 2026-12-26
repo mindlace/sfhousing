@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pointInRing, ringArea } from '../../../src/lib/solids/rings.js';
-import { TOWERS } from '../../solids-config.js';
 import { canonicalJson } from '../lock.js';
 
 export type Point2 = [number, number];
@@ -81,10 +80,12 @@ export interface ShapeFile {
   guesses: ShapeGuess[];
   /** Metres; +x is `angle` degrees anticlockwise of east. */
   frame: { crs: 'EPSG:7131'; origin: Point2; angle: number };
-  /** How far the model passes the mapped footprint, 0 to `TOWERS.pastFootprintM`. */
+  /** How far the model passes the mapped footprint; its lots may reach further (boundary.ts). */
   pastFootprintM: number;
   /** Buildings the model stands in for; `alsoOn` names their lots outside `lots`. */
   replaces?: { bid: string; alsoOn?: string[] }[];
+  /** Parts that have to stand past the building's space, by their solids' name (boundary.ts). */
+  outside?: { part: string; why: string }[];
   /** Who accepted a landmark, and when; it skips the contest with today's shape. */
   accepted?: string;
   /** The solids are drawn as they are, not joined into one. */
@@ -95,6 +96,16 @@ export interface ShapeFile {
 }
 
 export const TOWERS_DIR = path.join(import.meta.dirname, '../../towers');
+
+/** A point of EPSG:7131 in the file's frame. */
+export function toFrame({ origin, angle }: ShapeFile['frame'], [x, y]: Point2): Point2 {
+  const turn = (angle * Math.PI) / 180;
+  const [east, north] = [x - origin[0], y - origin[1]];
+  return [
+    east * Math.cos(turn) + north * Math.sin(turn),
+    north * Math.cos(turn) - east * Math.sin(turn)
+  ];
+}
 
 /** Square metres: twice a triangle's area under this has its corners on one line. */
 const ON_ONE_LINE = 1e-9;
@@ -407,6 +418,7 @@ const FILE_KEYS = [
   'frame',
   'pastFootprintM',
   'replaces',
+  'outside',
   'accepted',
   'join',
   'shape',
@@ -425,7 +437,8 @@ export function shapeProblems(value: unknown): string[] {
   problems.keys(value, FILE_KEYS);
   if (!isText(value.bid)) problems.add('no bid');
 
-  const { lots, name, sources, guesses, frame, pastFootprintM, replaces, accepted } = value;
+  const { lots, name, sources, guesses, frame, pastFootprintM, replaces, outside, accepted } =
+    value;
   if (!isTexts(lots)) problems.add('no lots');
   else if (lots.some((lot, i) => i > 0 && lot <= lots[i - 1]))
     problems.add('the lots are not sorted, each once');
@@ -455,12 +468,7 @@ export function shapeProblems(value: unknown): string[] {
     if (!isNumbers(frame.origin, 2) || !Number.isFinite(frame.angle))
       problems.add('the frame needs an origin and an angle');
   }
-  if (
-    !Number.isFinite(pastFootprintM) ||
-    (pastFootprintM as number) < 0 ||
-    (pastFootprintM as number) > TOWERS.pastFootprintM
-  )
-    problems.add(`pastFootprintM is not from 0 to ${TOWERS.pastFootprintM}`);
+  if (!isDistance(pastFootprintM)) problems.add('pastFootprintM is not 0 or more');
 
   if (replaces !== undefined) {
     if (!Array.isArray(replaces)) problems.add('replaces is not a list');
@@ -475,6 +483,19 @@ export function shapeProblems(value: unknown): string[] {
         if (replaced.bid === value.bid) here.add("the file's own building");
         if (replaced.alsoOn !== undefined && !isTexts(replaced.alsoOn))
           here.add('alsoOn is not a list of lots');
+      });
+  }
+
+  if (outside !== undefined) {
+    if (!Array.isArray(outside)) problems.add('outside is not a list');
+    else
+      outside.forEach((entry: unknown, i) => {
+        const here = problems.at(`outside ${i + 1}`);
+        if (!isFields(entry) || !isText(entry.part) || !isText(entry.why)) {
+          here.add('needs part and why');
+          return;
+        }
+        here.keys(entry, ['part', 'why']);
       });
   }
 
@@ -522,10 +543,10 @@ export function readShapeFiles(dir: string): Map<string, ShapeFile> {
   return files;
 }
 
-/** sha256 of the file's canonical JSON without its scores. */
+/** sha256 of the file's canonical JSON without its scores and `outside`, which moves no wall. */
 export function shapeHash(file: ShapeFile): string {
   return createHash('sha256')
-    .update(canonicalJson({ ...file, scores: undefined }))
+    .update(canonicalJson({ ...file, scores: undefined, outside: undefined }))
     .digest('hex');
 }
 

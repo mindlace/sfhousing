@@ -37,10 +37,14 @@ export const countOf = (faults: readonly Fault[]): number =>
   faults.reduce((sum, { count }) => sum + count, 0);
 
 /** The first few of one kind, and how many more there are; `line` is asked for those few alone. */
-export function fewOf<T>(items: readonly T[], line: (item: T) => string): Fault[] {
+export function fewOf<T>(
+  items: readonly T[],
+  line: (item: T) => string,
+  rest = (more: number): string => `${more} more like the last`
+): Fault[] {
   const faults = items.slice(0, NAMED).map((item) => oneFault(line(item)));
   const more = items.length - NAMED;
-  return more > 0 ? [...faults, { line: `${more} more like the last`, count: more }] : faults;
+  return more > 0 ? [...faults, { line: rest(more), count: more }] : faults;
 }
 
 /** A place in the file's frame, to 1 cm. */
@@ -55,7 +59,7 @@ export interface Findings {
 }
 
 /** How far a point lies outside the rings, none of them in another; below 0 inside one. */
-function distancePast(rings: readonly Point2[][], point: Point2): number {
+export function distancePast(rings: readonly Point2[][], point: Point2): number {
   let inside = false;
   let nearest = Infinity;
   for (const ring of rings) {
@@ -72,11 +76,8 @@ function distancePast(rings: readonly Point2[][], point: Point2): number {
   return inside ? -nearest : nearest;
 }
 
-/**
- * The footprint's outlines with the courts they enclose filled: every ring that lies in no other. A
- * court inside a building is mapped as a hole, and what is built in one is not past the building.
- */
-function filled(footprint: readonly Point2[][]): Point2[][] {
+/** Every ring that lies in no other. */
+function outermost(rings: readonly Point2[][]): Point2[][] {
   // by the middles of its edges, as a court may touch the outline at a corner
   const liesIn = (ring: Point2[], other: Point2[]): boolean => {
     const within = ring.filter(([x, y], i) => {
@@ -85,9 +86,27 @@ function filled(footprint: readonly Point2[][]): Point2[][] {
     });
     return within.length > ring.length / 2;
   };
-  return footprint.filter(
-    (ring) => !footprint.some((other) => other !== ring && liesIn(ring, other))
-  );
+  return rings.filter((ring) => !rings.some((other) => other !== ring && liesIn(ring, other)));
+}
+
+/**
+ * Metres by which parts are widened to be joined. Two that touch may meet in one corner alone, and
+ * the map holds their corners to about a centimetre.
+ */
+const TOUCH_M = 0.01;
+
+/**
+ * The footprint's outlines with the courts they enclose filled. A court inside a building is mapped
+ * as a hole, or lies between parts of the footprint that only touch, and what is built in one is not
+ * past the building.
+ */
+export function filled(footprint: readonly Point2[][]): Point2[][] {
+  const outlines = outermost(footprint);
+  const joined = polygons(inflate(region(outlines), TOUCH_M));
+  // the join rounds to 1 mm, so the outlines stay as they are where it closes no court
+  if (!joined.some(([, ...courts]) => courts.length)) return outlines;
+  const whole = outermost(joined.map(([outline]) => outline));
+  return inflate(whole, -TOUCH_M);
 }
 
 export interface PastFootprint {

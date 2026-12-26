@@ -467,7 +467,9 @@ describe('score', () => {
     // b10's file stands at the frame's origin, far off its building
     const all = await towers(['score', '--all'], o);
     expect(all.code).toBe(1);
-    expect(all.err).toMatch(/3512010_b10\.json.*past the footprint/);
+    expect(all.err).toMatch(
+      /3512010_b10\.json: [\d.]+ m past its lots and footprint, and 8 m is the most: no score/
+    );
     expect(o.read().scores).toBeDefined();
   });
 
@@ -596,10 +598,27 @@ describe('check', () => {
     expect(out).toMatch(/note {2}\d+% over the fewest triangles its faces need, \d+/);
   });
 
-  it('gives the furthest corner past the footprint, and fails one past 8 m', async () => {
+  it('notes the furthest corner past the footprint, and fails a part outside the space', async () => {
     const past = await checked([box(-3, -3, 0, 3, 3, 20), box(0, 0, 0, 1, 40, 5)]);
     expect(past.code).toBe(1);
-    expect(past.out).toMatch(/FAULT.*past the footprint, the furthest [\d.]+ m at x 1\.0, y 40\.0/);
+    expect(past.out).toMatch(
+      /note.*past the footprint, the furthest [\d.]+ m at x 1\.0, y 40\.0, z [05]\.0 \(the file says 0 m\)$/m
+    );
+    expect(past.out).toMatch(
+      /FAULT box 0 0 0 1 40 5: 4 corner\(s\) outside the building's space, the furthest [\d.]+ m past its lots and footprint at x 1\.00, y 40\.00/
+    );
+    expect(past.out).toMatch(/check: 1 fault/);
+  });
+
+  it('fails a top the far zooms lose, and names the zoom', async () => {
+    const plain = [box(-3, -3, 0, 3, 3, 20)];
+    expect((await checked(plain)).out).not.toMatch(/at zoom/);
+    const post = box(0.6, 0.6, 19, 0.9, 0.9, 26);
+    const { code, out } = await checked([...plain, post]);
+    expect(code).toBe(1);
+    expect(out).toMatch(
+      /^ {2}FAULT the top at 26 m is lost at zoom 12: the map would draw the shape 20 m high there \(make the part wider, or leave it out\)$/m
+    );
   });
 
   it('asks for a look at a roof over a court, and not at an open one', async () => {
@@ -762,7 +781,9 @@ describe('check', () => {
         { z: 21.82 }
       ]
     };
-    const { code, out } = await checked([tower, pier([1.2828, 1.2799])]);
+    // the wedge is longer than the lot, which is not what this asks about
+    const outside = [{ part: 'tower', why: 'a made shape' }];
+    const { code, out } = await checked([tower, pier([1.2828, 1.2799])], { outside });
     expect(code).toBe(1);
     expect(out).toMatch(
       /FAULT cleaning moves a corner 0\.0\d+ m off the surface, 0\.02 at most, at x 1\.28, y 1\.\d+, z \d+\.\d+ \(pier \| tower\)/
@@ -770,7 +791,7 @@ describe('check', () => {
     // the only fault, so it alone fails the shape
     expect(out).toMatch(/^check: 1 fault\(s\)$/m);
     // flush, on the same number
-    expect((await checked([tower, pier([1.281, 1.281])])).code).toBe(0);
+    expect((await checked([tower, pier([1.281, 1.281])], { outside })).code).toBe(0);
   });
 
   it('fails a shape that its lots cannot draw', async () => {

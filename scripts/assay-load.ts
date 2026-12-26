@@ -5,8 +5,9 @@
 // `worker` drives one real Node worker, a check after another, and prints its resident memory and
 // the time a check takes. Exit 1 when memory passes 1 GB, when the last fifth's mean is over 1.1
 // times the second fifth's, or when a check is refused. With `--golden` it goes through every file
-// once and holds each answer to the golden's lines and exit code instead of the growth; exit 1 on a
-// difference. Exit 2 when it is asked wrongly.
+// once and holds each answer to the golden's lines and exit code instead of the growth, the
+// boundary's notes left out, which the golden is older than; exit 1 on a difference. Exit 2 when it
+// is asked wrongly.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadavg } from 'node:os';
@@ -145,7 +146,10 @@ async function measureWorker(checks: number, goldenPath: string | undefined): Pr
     };
     if (reply.refused && !golden) problems.push(`${name}: refused: ${lines[0]}`);
     if (golden) {
-      const [now, then] = [{ code: ok ? 0 : 1, lines }, golden[name]];
+      const [now, then] = [
+        { code: ok ? 0 : 1, lines: lines.filter((line) => !line.includes("the building's space")) },
+        golden[name]
+      ];
       if (JSON.stringify([now.code, now.lines]) !== JSON.stringify([then?.code, then?.lines]))
         problems.push(`${name}: ${JSON.stringify(now)}, and the golden ${JSON.stringify(then)}`);
     }

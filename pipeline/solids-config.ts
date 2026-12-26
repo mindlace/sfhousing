@@ -24,8 +24,10 @@ export const SOLIDS = {
 export const TOWERS = {
   /** The most triangles a shape may have once it is cleaned. */
   triangles: 25_000,
-  /** Metres a shape may pass its mapped footprint. */
+  /** Metres a shape may pass its lots and its mapped footprint at all, named or not. */
   pastFootprintM: 8,
+  /** Metres a part may pass them without being named in the file's `outside`. */
+  boundaryM: 2,
   /** Metres the walls past the footprint may stand from the LiDAR's points (`pastSupportM`). */
   pastSupportM: 1,
   /** Square metres of a neighbour a model may cover before a person has to look. */

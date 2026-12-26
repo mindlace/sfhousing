@@ -4,12 +4,14 @@ import { GRID_EXTENT, tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { solidEdgeUse, uncutWallGradient, type SolidMesh } from '../../src/lib/solids/piece';
 import { WALL_LIGHT_FLOOR } from '../../src/lib/solids/wall-light';
 import { pointInRing, ringOps, type Ring } from '../../src/lib/solids/rings';
+import { farFaults } from '../assayer/check';
 import { openDuck, type Duck } from '../lib/duck';
 import { signedVolume6 } from '../lib/solids/assemble';
 import { createCutter, type Cutter } from '../lib/solids/cut';
 import { snapFit, type LocalFit } from '../lib/solids/fitted';
 import {
   curvedFallback,
+  EMPTY_MESH,
   lotRegions,
   modelBuilding,
   modelFit,
@@ -284,7 +286,19 @@ describe('the cut', () => {
   });
 
   it('takes a shape that rounding alone puts past the 8 m', () => {
-    expect(drawn({ pastFootprintM: 8.05 }).pastFootprintM).toBeGreaterThan(8);
+    expect(drawn({ pastFootprintM: 4.2 + 8.05 }).pastFootprintM).toBeGreaterThan(12.2);
+  });
+
+  it('draws a wing on the own lot 9 m past the footprint', () => {
+    const b = drawn({ footprint: rect(-12.3, 13.2, 11.7, 14.2) });
+    expect(b.pastFootprintM).toBeCloseTo(9, 1);
+  });
+
+  it('refuses a model 8.2 m past lots and footprint', () => {
+    expect(model({ pastFootprintM: 4.2 + 8.2 })).toEqual({
+      fallback: 'past',
+      why: expect.stringMatching(/^8\.\d+ m past its lots and footprint, 8 m at most$/)
+    });
   });
 
   it('counts the curved walls the mesh has, whatever they are numbered', () => {
@@ -349,7 +363,7 @@ describe('the cut', () => {
 
 describe('the checks', () => {
   it.each<[string, Change]>([
-    ['past', { pastFootprintM: 8.3 }],
+    ['past', { pastFootprintM: 4.2 + 8.3 }],
     ['support', { pastSupportM: 1.4 }],
     ['triangles', { triangles: 25_001 }],
     ['score', { wallM: 9 }],
@@ -367,7 +381,7 @@ describe('the checks', () => {
     expect(model({ accepted, wallM: 9, pastSupportM: 3 })).not.toHaveProperty('fallback');
     for (const [reason, change] of [
       ['triangles', { triangles: 25_001 }],
-      ['past', { pastFootprintM: 8.3 }],
+      ['past', { pastFootprintM: 4.2 + 8.3 }],
       ['open', { hole: true }]
     ] as const)
       expect(model({ accepted, ...change })).toMatchObject({ fallback: reason });
@@ -760,6 +774,28 @@ describe('the faults of the pieces', () => {
     const built = model({ fit: made.whole, footprint: rect(-20, -20, 40, 40), hole: true });
     const faults = pieceFaults(['west'], solids, mesh, { ...made, built });
     expect(faults.map((f) => f.line)).toEqual([expect.stringMatching(/^open: \d+ open edges$/)]);
+  });
+});
+
+describe('what the far zooms lose', () => {
+  /** A square box between two z15 grid lines, each way, as a finished piece. */
+  const between = (from: number, to: number): SolidMesh =>
+    snapModel(placed(boxMesh(from * UNIT, from * UNIT, to * UNIT, to * UNIT)));
+
+  it('is nothing of a plain box', () => {
+    expect(farFaults(new Map([['west', between(0, 40)]]))).toEqual([]);
+  });
+
+  it('names the lot of a piece they leave nothing of', () => {
+    // all its corners are nearest one point of the z12 grid, four steps apart, and not of z13's
+    const pieces = new Map([
+      ['west', between(-40, 4)],
+      ['east', between(4, 5)]
+    ]);
+    expect(farFaults(pieces).map((f) => f.line)).toEqual([
+      'the piece on lot east is lost at zoom 12: nothing of it is wide enough to draw'
+    ]);
+    expect(farFaults(new Map([...pieces, ['far', EMPTY_MESH]]))).toHaveLength(1);
   });
 });
 

@@ -3,13 +3,15 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { farFaults } from '../assayer/check';
 import { cacheRoot, sharedCache } from '../lib/cache-root';
 import { openDuck, type Duck } from '../lib/duck';
+import { boundaryFindings, spaceOf } from '../lib/towers/boundary';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults';
 import { fewestTriangles, joinSolids, shapeMesh } from '../lib/towers/join';
 import { modelFit, modelLngLat, snapModel } from '../lib/towers/pieces';
 import { readShapeFiles, shapeFileName, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape';
-import { siteOf } from '../lib/towers/site';
+import { replacedBy, siteOf } from '../lib/towers/site';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import { openEdges } from '../lib/towers/surface';
 import { TOWERS } from '../solids-config';
@@ -48,8 +50,7 @@ function meshOf(file: ShapeFile): Promise<LocalMesh> {
 
 /** A committed file on the live lots: what was built, and what from. */
 export async function modelled(db: Duck, file: ShapeFile) {
-  const replaced = (file.replaces ?? []).map((r) => r.bid);
-  return onLots(db, file, await meshOf(file), await siteOf(db, file.bid, replaced));
+  return onLots(db, file, await meshOf(file), await siteOf(db, file.bid, replacedBy(file)));
 }
 
 /**
@@ -118,12 +119,18 @@ export function describeTowerFiles(part: number, parts: number): void {
     }, 600_000);
     afterAll(() => db?.close());
 
+    it.each(files)('%s stands on its lots and footprint, or says why not', async (_, file) => {
+      const space = spaceOf(await siteOf(db, file.bid, replacedBy(file)), file.frame);
+      expect(boundaryFindings(file, solidMeshes(file.shape), space).faults).toEqual([]);
+    });
+
     it.each(files)('%s is a closed piece a lot, its faces lit as they lie', async (_, file) => {
       const model = await modelled(db, file);
       const solids = solidMeshes(file.shape);
       expect(pieceFaults(file.lots, solids, await meshOf(file), model)).toEqual([]);
       const { built: b } = model;
       if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
+      expect(farFaults(b.pieces)).toEqual([]);
       // the file's is rounded to 0.1 m, and a metre of the grid is up to 0.3% off one of the file's
       const offRecord = Math.abs(b.pastFootprintM - file.pastFootprintM);
       expect(offRecord).toBeLessThanOrEqual(0.05 + 0.003 * file.pastFootprintM);

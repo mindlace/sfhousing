@@ -1,22 +1,26 @@
 // What stops a shape being drawn, in the lines `check` prints, and the pieces the map would draw.
 import type { SolidMesh } from '../../src/lib/solids/piece.js';
 import type { Duck } from '../lib/duck.js';
+import { boundaryFindings, spaceOf } from '../lib/towers/boundary.js';
 import {
   countOf,
+  fewOf,
   oneFault,
   pastFootprint,
   roofedCourts,
-  solidFindings
+  solidFindings,
+  type Fault
 } from '../lib/towers/check.js';
 import { endsTheRun } from '../lib/towers/draw.js';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
-import type { ShapeFile } from '../lib/towers/shape.js';
+import { toFrame, type ShapeFile } from '../lib/towers/shape.js';
 import type { TowerSite } from '../lib/towers/site.js';
 import { solidMeshes } from '../lib/towers/solids.js';
 import { TOWERS } from '../solids-config.js';
-import { gridCorners, toFrame } from '../steps/towers-building.js';
+import { FAR_ZOOMS, higherOf, isCutShort, NO_TOPS, onFarGrid } from '../steps/mesh-tile-checks.js';
+import { gridCorners } from '../steps/towers-building.js';
 
 /** A cleaned mesh is expected within this many times the fewest triangles its faces need. */
 const MOST_OVER_FEWEST = 1.05;
@@ -24,6 +28,30 @@ const MOST_OVER_FEWEST = 1.05;
 /** Throws an error of the run on, a trap or memory running out: it is no fault of the shape. */
 function throwOfRun(error: unknown): void {
   if (endsTheRun(error)) throw error;
+}
+
+/**
+ * What the grids of the far zooms lose of a building's finished pieces, as V43 judges it once the
+ * city's tiles are built: its top, or all of a lot's piece.
+ */
+export function farFaults(pieces: ReadonlyMap<string, SolidMesh>): Fault[] {
+  const drawn = [...pieces].filter(([, piece]) => piece.indices.length);
+  return FAR_ZOOMS.toReversed().flatMap((z) => {
+    const kept = drawn.map(([lot, piece]) => ({ lot, ...onFarGrid(piece, z) }));
+    const tops = kept.reduce((most, piece) => higherOf(most, piece.tops), NO_TOPS);
+    const short =
+      `the top at ${tops.near / 10} m is lost at zoom ${z}: the map would draw the shape ` +
+      `${tops.far / 10} m high there (make the part wider, or leave it out)`;
+    const lost = kept.filter(({ isLost }) => isLost);
+    return [
+      ...(isCutShort(tops) ? [oneFault(short)] : []),
+      ...fewOf(
+        lost,
+        ({ lot }) =>
+          `the piece on lot ${lot} is lost at zoom ${z}: nothing of it is wide enough to draw`
+      )
+    ];
+  });
 }
 
 /**
@@ -73,13 +101,14 @@ export async function checkShape(
     const { corners, furthestM, at } = pastFootprint(mesh, inFrame);
     if (corners || furthestM > 0.5) {
       const [x, y, z] = at.map((v) => v.toFixed(1));
-      const past =
+      notes.push(
         `${corners} corner(s) over 0.5 m past the footprint, the furthest ` +
-        `${furthestM.toFixed(1)} m at x ${x}, y ${y}, z ${z} (the file says ${file.pastFootprintM} m)`;
-      if (furthestM > TOWERS.pastFootprintM)
-        fault(`${past}; ${TOWERS.pastFootprintM} m is the most`);
-      else notes.push(past);
+          `${furthestM.toFixed(1)} m at x ${x}, y ${y}, z ${z} (the file says ${file.pastFootprintM} m)`
+      );
     }
+    const past = boundaryFindings(file, solidMeshes(shape), spaceOf(site, file.frame));
+    faults.push(...past.faults);
+    notes.push(...past.notes);
     for (const { areaM2, furthestM: into, at: place } of roofedCourts(mesh, inFrame)) {
       const [x, y] = place.map((v) => v.toFixed(1));
       notes.push(
@@ -93,6 +122,7 @@ export async function checkShape(
         const cut = await onLots(db, file, mesh, site);
         if (!('fallback' in cut.built)) drawn = [...cut.built.pieces.values()];
         faults.push(...pieceFaults(file.lots, solidMeshes(shape), mesh, cut));
+        if (!('fallback' in cut.built)) faults.push(...farFaults(cut.built.pieces));
       } catch (error) {
         throwOfRun(error);
         fault((error as Error).message);

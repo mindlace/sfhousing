@@ -19,7 +19,7 @@ import { withKeyLock } from '../lib/key-lock.js';
 import { boxesLockProblem } from '../lib/lidar/artifact.js';
 import { canonicalJson, readLock, verifyRaw } from '../lib/lock.js';
 import { SOLIDS_ID } from '../lib/solids/artifact.js';
-import type { Point2, ShapeFile } from '../lib/towers/shape.js';
+import { toFrame, type Point2, type ShapeFile } from '../lib/towers/shape.js';
 import { loadSolidsDb, roofFitsProblem, type SolidsCommandOpts } from './solids.js';
 
 /** A building drawn this tall is a tower: the rise the boxes slice into slabs (BOXES). */
@@ -232,16 +232,6 @@ export async function buildingsAt(db: Duck, lotOrBid: string): Promise<CityBuild
     FROM render_pieces WHERE bid IN (SELECT bid FROM named)
     GROUP BY bid ORDER BY top_m DESC, bid`);
   return rows.map((r) => ({ bid: r.bid, lots: r.lots ?? [], topM: r.top_m }));
-}
-
-/** A point of EPSG:7131 in the file's frame. */
-export function toFrame({ origin, angle }: ShapeFile['frame'], [x, y]: Point2): Point2 {
-  const turn = (angle * Math.PI) / 180;
-  const [east, north] = [x - origin[0], y - origin[1]];
-  return [
-    east * Math.cos(turn) + north * Math.sin(turn),
-    north * Math.cos(turn) - east * Math.sin(turn)
-  ];
 }
 
 /**

@@ -124,11 +124,11 @@ export const trianglesFallback = (triangles: number): Fallback | null =>
     : null;
 
 /** `spareM`: how far over the limit is still at it, where the measure is not the file's own. */
-export const pastFallback = (pastFootprintM: number, spareM = 0): Fallback | null =>
-  pastFootprintM > TOWERS.pastFootprintM + spareM
+export const pastFallback = (pastSpaceM: number, spareM: number): Fallback | null =>
+  pastSpaceM > TOWERS.pastFootprintM + spareM
     ? {
         fallback: 'past',
-        why: `${pastFootprintM.toFixed(2)} m past the footprint, ${TOWERS.pastFootprintM} m at most`
+        why: `${pastSpaceM.toFixed(2)} m past its lots and footprint, ${TOWERS.pastFootprintM} m at most`
       }
     : null;
 
@@ -142,14 +142,14 @@ export function supportFallback({ accepted, scores }: ShapeFile): Fallback | nul
 
 /**
  * Everything the file's scores already say will stop `modelBuilding` drawing it, in the order it
- * looks. Only `solids`, which cuts the model by lot, can find the rest.
+ * looks. How far it stands past its lots they do not hold (`check` measures it), and only `solids`,
+ * which cuts the model by lot, can find the rest.
  */
 export function scoreFallbacks(file: ShapeFile): Fallback[] {
   const { drawn, why } = drawnVersions(file);
   return [
     drawn === 'today' ? { fallback: 'score' as const, why } : null,
     file.scores ? trianglesFallback(file.scores.model.triangles) : null,
-    file.scores ? pastFallback(file.scores.pastFootprintM) : null,
     supportFallback(file)
   ].filter((f) => f !== null);
 }

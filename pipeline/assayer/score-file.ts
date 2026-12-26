@@ -2,6 +2,7 @@
 import { join } from 'node:path';
 import { writeFileAtomic } from '../lib/atomic.js';
 import { canonicalJson } from '../lib/lock.js';
+import { spaceOf } from '../lib/towers/boundary.js';
 import { pastFootprint } from '../lib/towers/check.js';
 import {
   describeDrawn,
@@ -13,13 +14,13 @@ import {
   formatShapeFile,
   shapeFileName,
   shapeHash,
+  toFrame,
   type ShapeFile,
   type VersionScore
 } from '../lib/towers/shape.js';
 import type { TowerSite } from '../lib/towers/site.js';
 import type { LocalMesh } from '../lib/towers/solids.js';
 import { TOWERS } from '../solids-config.js';
-import { toFrame } from '../steps/towers-building.js';
 import { readShape, Refused } from './buildings.js';
 
 /** What sfh_towers writes for `score --scores`; null for an error no point measured. */
@@ -35,7 +36,7 @@ export interface Measured {
 
 /** What a file's scores take of its tower besides the measures. */
 export interface ScoredTower {
-  readSite(): Promise<Pick<TowerSite, 'footprint'>>;
+  readSite(): Promise<Pick<TowerSite, 'footprint' | 'lots'>>;
   /** The file's shape as it is drawn. */
   mesh(): Promise<LocalMesh | undefined>;
   hashes(): Promise<{ today: string; points: string }>;
@@ -56,16 +57,18 @@ export async function withScores(
     }
     return { wallM, roofM, triangles };
   };
-  const { footprint } = await tower.readSite();
-  const { furthestM } = pastFootprint(
-    (await tower.mesh())!,
-    footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)))
-  );
-  if (furthestM > TOWERS.pastFootprintM)
+  const site = await tower.readSite();
+  const mesh = (await tower.mesh())!;
+  const pastSpace = pastFootprint(mesh, spaceOf(site, file.frame)).furthestM;
+  if (pastSpace > TOWERS.pastFootprintM)
     throw new Refused(
-      `${name}: ${furthestM.toFixed(2)} m past the footprint, and ${TOWERS.pastFootprintM} m is the most: no score`,
+      `${name}: ${pastSpace.toFixed(2)} m past its lots and footprint, and ${TOWERS.pastFootprintM} m is the most: no score`,
       1
     );
+  const { furthestM } = pastFootprint(
+    mesh,
+    site.footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)))
+  );
   const pastFootprintM = Math.round(furthestM * 10) / 10;
   const measuredFile: ShapeFile = { ...file, pastFootprintM };
   return {
