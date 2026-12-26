@@ -42,6 +42,7 @@ import {
   type TileRef,
   type ToWorker
 } from './types';
+import { litCorner } from './test/lighting';
 import { syntheticModel } from './test/synthetic-model';
 
 type Rgb = [number, number, number];
@@ -1798,20 +1799,6 @@ function normalOf(f: Face): Vec3 | null {
   const n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]];
   const len = Math.hypot(n[0], n[1], n[2]);
   return len < 1e-9 ? null : [n[0] / len, n[1] / len, n[2] / len];
-}
-
-const clamp01 = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
-
-/** fill-extrusion's shading of `color` at a corner with this normal and gradient (0–1). */
-function litCorner(color: Vec3, n: Vec3, gradient: number, bearing: number): Vec3 {
-  const { dir, intensity } = lightUniform(undefined, bearing);
-  const lum = color[0] * 0.2126 + color[1] * 0.7152 + color[2] * 0.0722;
-  const facing = clamp01(-n[0] * dir[0] - n[1] * dir[1] + n[2] * dir[2]);
-  let directional = 1 - intensity + (Math.max(1 - lum + intensity, 1) - (1 - intensity)) * facing;
-  if (Math.abs(n[2]) < WALL_NORMAL_Z) {
-    directional *= clamp01(gradient, 0.7 + (0.98 - 0.7) * (1 - intensity), 1);
-  }
-  return color.map((v) => clamp01((v + 0.03) * directional)) as Vec3;
 }
 
 /** The colour at barycentric weights `w` of a face: its corners' colours so weighted (0–255). */

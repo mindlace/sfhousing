@@ -94,7 +94,7 @@ Both are optional manifest entries, `terrain` and `ground`, present when the loc
 
 **The artifact** is the lock entry `ground-surface`: `ground.bin`, `far.bin` (the same codec, in `GROUND.far`'s pixels), `refills.json` and `inputs.json`. Its `upstreamVersion` (`ground/1 code=<12> config=<12> protomaps-basemap=<12> usgs-3dep-13=<12> bridge-decks=<12> usgs-lidar-sf=<12>`) has a hash prefix of each input, the decks' of `decks.json` alone. `code` covers `GROUND_CODE_PATHS` (`pipeline/lib/version.ts`), uncommitted changes included, so commit a change to those files before the run. The terrain tiles and the probes are outside it.
 
-**The gate.** `build` stops when the basemap, the USGS file or the decks' lines in the lock are not those recorded. After `decks` has moved a line, run `ground`. Another LiDAR lock, code or config only warns, on live builds. Each names `ground`. A `far.bin` whose bounds are not `GROUND.far`'s stops the build too. An artifact without one builds, with the edge held; it has another code and config, so `build` warns and `ground` runs again, never reused.
+**The gate.** `build` stops when the basemap, the USGS file or the decks' lines in the lock are not those recorded. After `decks` has moved a line, run `ground`, then `fronts` and `solids`. Another LiDAR lock, code or config only warns, on live builds. Each names `ground`. A `far.bin` whose bounds are not `GROUND.far`'s stops the build too. An artifact without one builds, with the edge held; it has another code and config, so `build` warns and `ground` runs again, never reused.
 
 **Reuse.** An earlier run with the same code, config and inputs is restored from `ground-index/<key>.json` in the shared cache (`ground: reused <key>`). `--force` runs in full.
 
@@ -127,7 +127,7 @@ About 20 houseboats on Mission Creek stand at 1.0, the water's level, where abou
 
 ## After a change
 
-- A LiDAR, basemap or USGS change: run `decks`, then `ground`, commit the lock, then `build`. New bridge decks, or a change to `GROUND` or `GROUND_CODE_PATHS`: the same from `ground`. For code or `GROUND`, also `ground --fixture` and `fixture --update-golden` ([pipeline.md](pipeline.md), Fixture).
+- A LiDAR, basemap or USGS change: run `decks`, `ground`, `fronts`, then `solids`, commit the lock, then `build`; for a new LiDAR lock `boxes`, `roofs` and `towers score --stale` come first ([pipeline.md](pipeline.md), "Finishing a branch that changes the dataset"). New bridge decks, or a change to `GROUND` or `GROUND_CODE_PATHS`: the same from `ground`. The house fronts read their pavements from the ground, so `build` stops until `fronts` and `solids` have followed a new one ([house-fronts.md](house-fronts.md)). For code or `GROUND`, also `ground --fixture`, `fronts --fixture`, `solids --fixture` and `fixture --update-golden` ([pipeline.md](pipeline.md), Fixture).
 - Compare the new grid with the old one. List each connected place that changed, and look at the large ones on an aerial photo: the basemap and the LiDAR tiles are both wrong in places along the shore.
 - `npx tsx scripts/scenario-diff.ts <datasetDir> --against <version>` shows that the simulation's files did not move.
 - `npx tsx scripts/low-zoom-gate.ts --before <pmtiles> --after <pmtiles>` shows that zooms 12 and 13 lost no buildings.

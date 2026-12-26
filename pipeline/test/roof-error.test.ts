@@ -34,6 +34,29 @@ describe('roof error', () => {
     ).toBeCloseTo(0.81, 1);
   });
 
+  it('measures the mean error', () => {
+    // a 9 m roof under a model that is a metre low over half of it
+    const half = (x0: number, x1: number, topM: number) => ({
+      rings7131: [
+        [
+          [x0, 0],
+          [x1, 0],
+          [x1, 8],
+          [x0, 8]
+        ]
+      ] as [number, number][][],
+      topM
+    });
+    const flat = mosaic({ ground: () => 20, boxes: [{ ring: FOOTPRINT[0][0], top: 9 }] });
+    const boxes = [half(0, 5, 9), half(5, 10, 8)];
+    const r = roofErrorOfBoxes(boxes, FOOTPRINT, { dx: 0, dy: 0 }, flat);
+    expect(r.meanM).toBeCloseTo(0.5, 2);
+    expect(r.rmseM).toBeCloseTo(0.707, 2);
+    const nowhere = FOOTPRINT.map((p) => p.map((ring) => ring.map(([x, y]) => [x + 9000, y])));
+    const none = roofErrorOfBoxes(boxes, nowhere as typeof FOOTPRINT, { dx: 0, dy: 0 }, flat);
+    expect(none).toEqual({ cells: 0, rmseM: NaN, meanM: NaN, within1mShare: 0 });
+  });
+
   it('leaves out cells flagged vegetation', () => {
     const all = roofErrorOfMesh(
       triangulateFaces(gable().faces),

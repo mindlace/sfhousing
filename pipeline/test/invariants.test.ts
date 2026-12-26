@@ -47,6 +47,7 @@ import {
   checkV37,
   checkV43,
   checkV44,
+  checkV47,
   maxOf,
   type CheckExtras
 } from '../steps/check';
@@ -1827,5 +1828,135 @@ describe('V46 bridge decks', () => {
   it('V46 is in the results, skipped with the tiles', async () => {
     // Its rules are tested in deck-files.test.ts.
     expect(await result(base, 'V46')).toEqual({ id: 'V46', ok: true, detail: 'decks skipped' });
+  });
+});
+
+describe('V47 house fronts', () => {
+  /** A live build's counts. */
+  const passing: Record<string, number> = {
+    'solids.fronts': 90000,
+    'solids.fronts.read': 24000,
+    'solids.fronts.guessed': 66000,
+    'solids.fronts.fallback.low': 700,
+    'solids.fronts.fallback.triangles': 0,
+    'solids.fronts.fallback.failed': 0,
+    'solids.fronts.fallback.bent': 500,
+    'mesh_tiles.fronts.open': 0,
+    'mesh_tiles.fronts.off_pavement': 0,
+    'mesh_tiles.fronts.in_neighbour': 0,
+    'mesh_tiles.fronts.over_limit': 0,
+    'mesh_tiles.fronts.bare': 0,
+    'mesh_tiles.fronts.mismatched': 0,
+    'mesh_tiles.fronts.lots_missing': 0,
+    'mesh_tiles.fronts.houses': 90000,
+    'mesh_tiles.fronts.pieces': 180000,
+    'mesh_tiles.fronts.triangles_degenerate': 12,
+    'mesh_tiles.fronts.body_degenerate': 34,
+    'mesh_tiles.fronts.bodies_emptied': 5,
+    'mesh_tiles.fronts.not_polygons': 0,
+    'mesh_tiles.fronts.triangles': 14000000,
+    'fronts.records': 91200,
+    'fronts.held_out_type_pct': 57.2,
+    'fronts.worst_mix_points': 1.6
+  };
+  const SUMMARY =
+    'houses with a front 90000 (read 24000, guessed 66000), in 180000 pieces; ' +
+    'triangles 14000000; with no area, fronts 12, bodies 34; bodies with nothing left 5; ' +
+    'neighbours with no polygon 0; as today: low 700, bent 500; ' +
+    'types guessed right 57.2%, worst mix 1.6 points';
+  const {
+    'fronts.held_out_type_pct': _pct,
+    'fronts.worst_mix_points': _mix,
+    ...ofFixture
+  } = passing;
+
+  it('V47 is OK without house fronts and with tiles skipped', async () => {
+    expect(checkV47({}, false)).toEqual({ id: 'V47', ok: true, detail: 'no house fronts' });
+    // the invariants fixture is built with --skip-tiles and has the artifact
+    const skipped = { id: 'V47', ok: true, detail: 'mesh tiles skipped' };
+    expect(checkV47({ 'mesh_tiles.skipped': 1 }, true)).toEqual(skipped);
+    expect(await result(base, 'V47')).toEqual(skipped);
+  });
+
+  it('V47 passes a live build and a fixture build, and houses with no kit yet', () => {
+    expect(checkV47(passing, false)).toEqual({ id: 'V47', ok: true, detail: SUMMARY });
+    expect(checkV47(ofFixture, false)).toEqual({
+      id: 'V47',
+      ok: true,
+      detail: SUMMARY.replace(/; types.*/, '')
+    });
+  });
+
+  it.each([
+    ['mesh_tiles.fronts.open', 2, 'house pieces that do not close 2'],
+    ['mesh_tiles.fronts.off_pavement', 3, 'doors, garages and stairs off the pavement 3'],
+    ['mesh_tiles.fronts.in_neighbour', 1, "fronts in a neighbour's building 1"],
+    ['mesh_tiles.fronts.bare', 1, 'fronts with no house behind them 1'],
+    ['mesh_tiles.fronts.over_limit', 1, 'fronts over 250 added triangles 1'],
+    ['mesh_tiles.fronts.mismatched', 4, 'fronts that differ from the artifact 4'],
+    ['mesh_tiles.fronts.lots_missing', 1, 'pieces whose lot no zoom 15 part holds 1'],
+    [
+      'mesh_tiles.fronts.houses',
+      89999,
+      'houses with a front in the zoom 15 tiles 89999, not 90000'
+    ],
+    [
+      'fronts.records',
+      91201,
+      'houses in the solids 91200 (90000 with a front, 1200 as today), not the 91201 with a record: ' +
+        'npm run pipeline -- fronts, then solids'
+    ],
+    ['fronts.held_out_type_pct', 54.99, 'types guessed right 54.99%, under 55%'],
+    ['fronts.worst_mix_points', 5.01, "a type's share 5.01 points off, over 5"]
+  ])('V47 fails on %s %d', (key, value, problem) => {
+    const r = checkV47({ ...passing, [key]: value }, false);
+    expect(r).toMatchObject({ id: 'V47', ok: false });
+    expect(r.detail.startsWith(`${problem}; houses with a front`), r.detail).toBe(true);
+  });
+
+  it('V47 fails on a failed front, which is still a house of the solids', () => {
+    const failed = { 'solids.fronts.fallback.failed': 1, 'fronts.records': 91201 };
+    const r = checkV47({ ...passing, ...failed }, false);
+    expect(r.ok).toBe(false);
+    expect(r.detail).toMatch(/^houses whose front failed 1; houses with a front/);
+  });
+
+  it('V47 fails when the solids lost every house with a record', () => {
+    expect(checkV47({ 'fronts.records': 7 }, false)).toEqual({
+      id: 'V47',
+      ok: false,
+      detail:
+        'houses in the solids 0 (0 with a front, 0 as today), not the 7 with a record: ' +
+        'npm run pipeline -- fronts, then solids'
+    });
+    expect(checkV47({ 'fronts.records': 0 }, false).ok).toBe(true);
+  });
+
+  it('V47 passes at each bound', () => {
+    const atBounds = { 'fronts.held_out_type_pct': 55, 'fronts.worst_mix_points': 5 };
+    expect(checkV47({ ...passing, ...atBounds }, false).ok).toBe(true);
+  });
+
+  it('V47 fails when something it needs was not measured', () => {
+    const { 'fronts.worst_mix_points': _worst, ...half } = passing;
+    expect(checkV47(half, false)).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining('fronts.worst_mix_points not measured')
+    });
+    const { 'fronts.records': _records, ...uncounted } = ofFixture;
+    expect(checkV47(uncounted, false)).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining('fronts.records not measured')
+    });
+    const { 'mesh_tiles.fronts.houses': _houses, ...unseen } = ofFixture;
+    expect(checkV47(unseen, false)).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining('mesh_tiles.fronts.houses not measured')
+    });
+    const { 'mesh_tiles.fronts.open': _open, ...unread } = ofFixture;
+    expect(checkV47(unread, false)).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining('mesh_tiles.fronts.open not measured')
+    });
   });
 });

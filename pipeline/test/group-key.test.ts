@@ -53,7 +53,20 @@ describe('groupKey', () => {
     ['pipeline/steps/build.ts', false, false],
     ['pipeline/steps/upload.ts', false, false],
     ['pipeline/steps/check.ts', false, false],
-    [`pipeline/towers/${anyShape}`, false, false]
+    [`pipeline/towers/${anyShape}`, false, false],
+    // it reaches the map through the lock's building-fronts entry
+    ['pipeline/fronts/guess-model.json', false, false],
+    // the house fronts: what the map runs of them is its own, and no command's code is in a key
+    ['pipeline/steps/front-tile-checks.ts', false, true],
+    ['pipeline/lib/fronts/artifact.ts', false, true],
+    ['pipeline/lib/front-kit/blob.ts', false, true],
+    ['pipeline/front-kit-config.ts', false, true],
+    ['pipeline/fronts-config.ts', false, true],
+    ['src/lib/data/front-faces.ts', false, true],
+    ['pipeline/lib/front-kit/house.ts', false, false],
+    ['pipeline/lib/fronts/rules.ts', false, false],
+    ['pipeline/fronts/readings.tsv', false, false],
+    ['pipeline/sources/normalise-addresses.ts', false, false]
   ])('an edit of %s moves the simulation: %s, the map: %s', (file, simulation, map) => {
     expect(
       moved(
@@ -76,6 +89,35 @@ describe('groupKey', () => {
       { upstreamVersion: 'another' }
     ])
       expect(moved(keysOf(lockWith(id, change)))).toEqual([simulation, map]);
+  });
+
+  it('the fronts and the solids made with them move the map only, when they come and change', () => {
+    const entry = (id: string, code: string): Lock['sources'][number] => ({
+      id,
+      files: [],
+      retrievedAt: '2026-12-25T00:00:00.000Z',
+      upstreamVersion: `code=${code}`,
+      rowCount: 1,
+      license: 'ODbL-1.0',
+      homepage: ''
+    });
+    const withFronts = (code: string): Lock => ({
+      sources: [
+        ...lock.sources.filter((s) => !['building-fronts', 'building-solids'].includes(s.id)),
+        entry('building-fronts', code),
+        entry('building-solids', 'one')
+      ]
+    });
+    const [one, two] = [keysOf(withFronts('one')), keysOf(withFronts('two'))];
+    expect(moved(one)).toEqual([false, true]);
+    expect(two.simulation).toBe(one.simulation);
+    expect(two.map).not.toBe(one.map);
+  });
+
+  it('the address list, which only the fronts command reads, moves no key', () => {
+    const sources = lock.sources.filter((s) => s.id !== 'datasf-addresses');
+    expect(sources.length).toBe(lock.sources.length - 1);
+    expect(moved(keysOf({ sources }))).toEqual([false, false]);
   });
 
   it('the tippecanoe pin moves the map only', () => {

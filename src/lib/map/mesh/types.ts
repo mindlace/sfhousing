@@ -55,10 +55,15 @@ export interface MeshPart {
   /** The units across the tile that this part's coordinates count in. Absent: the tile's. */
   extent?: number;
   /**
-   * Of a part of hand-made towers, which is lit by them: x east, y south, z up and a 0, signed
-   * bytes, 127 to the unit, a vertex.
+   * Of a part of hand-made towers and of a front part, which are lit by them: x east, y south, z up
+   * and a 0, signed bytes, 127 to the unit, a vertex.
    */
   normals?: ArrayBuffer;
+  /**
+   * Of a front part: WALL_BYTES a vertex (`$lib/data/front-faces.ts`). Its vertices' z is int16,
+   * and every one of them stands with its building, a foot too: its z is its depth.
+   */
+  walls?: ArrayBuffer;
 }
 
 export interface TileMeshData extends TileRef {

@@ -59,8 +59,15 @@ describe('what each group declares', () => {
     const declared = new Set(ALL.flatMap(([, d]) => d.sources));
     expect(lockIds.filter((id) => !declared.has(id))).toEqual([
       'building-roof-fits',
+      'datasf-addresses',
       'overture-building-parts',
       'usgs-3dep-13'
+    ]);
+  });
+
+  it("the house fronts are the map's alone", () => {
+    expect(ALL.filter(([, d]) => d.sources.includes('building-fronts')).map(([n]) => n)).toEqual([
+      'map'
     ]);
   });
 

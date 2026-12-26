@@ -15,6 +15,11 @@ import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../lib/boxes-index';
 import { canonicalJson, rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
+import { frontFromBlobs } from '../lib/front-kit/blob';
+import { wholeOf } from '../lib/front-kit/join';
+import { FRONTS_FILES, FRONTS_ID } from '../lib/fronts/artifact';
+import { solidEdgeUse } from '../../src/lib/solids/piece';
+import { storeDerivedFile } from '../lib/raw';
 import { ROOF_FITS_ID, roofFitsInputsOf, roofFitsUpstreamVersion } from '../lib/roofs/artifact';
 import { FIT_PIECE_FALLBACKS, assemblePiecesCounting } from '../lib/solids/assemble';
 import {
@@ -111,6 +116,10 @@ function withoutBoxes(c: Copy): Copy {
   return { ...d, repoRoot: c.repoRoot };
 }
 
+function withoutEntry(c: Copy, id: string): void {
+  writeLock(c.lockPath, { sources: readLock(c.lockPath).sources.filter((s) => s.id !== id) });
+}
+
 const solidsEntry = (c: Copy): LockEntry =>
   readLock(c.lockPath).sources.find((s) => s.id === SOLIDS_ID)!;
 
@@ -188,7 +197,7 @@ describe('solids command on a copy of the mini fixture', () => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
-  it('locks building-solids with three files and a piece for every render piece key', async () => {
+  it('locks building-solids with four files and a piece for every render piece key', async () => {
     expect(code).toBe(0);
     expect(errs).toEqual([]);
     const e = solidsEntry(c);
@@ -246,6 +255,29 @@ describe('solids command on a copy of the mini fixture', () => {
       'replaced',
       'vertices',
       'indices'
+    ]);
+    expect(await cols(SOLIDS_FILES.fronts)).toEqual([
+      'parcel_id',
+      'bid',
+      'ordinal',
+      'type',
+      'source',
+      'fallback',
+      'why',
+      'added_triangles',
+      'level_m',
+      'body',
+      'body_vertices',
+      'body_indices',
+      'front_vertices',
+      'front_indices',
+      'front_faces',
+      'door_lng',
+      'door_lat',
+      'door_zero_m',
+      'garage_lng',
+      'garage_lat',
+      'garage_zero_m'
     ]);
     const bids = await db.all<{ bid: string }>(
       `SELECT bid FROM read_parquet(${q(fileOf(c, e, SOLIDS_FILES.buildings))})`
@@ -599,13 +631,18 @@ describe('hand-made towers', () => {
   const tower = (over: Partial<ShapeFile> = {}) =>
     shapeOf('b14', ['3512014'], box(-3, -10, 0, 3, 10, 58), over);
 
-  /** Runs `solids` on a copy of the mini with those shape files. */
+  /**
+   * Runs `solids` on a copy of the mini with those shape files, without house fronts: the mini's
+   * have records of buildings that the files here name. `edit` changes the copy first.
+   */
   async function solidsWith(
     files: ShapeFile[],
     over: Partial<SolidsCommandOpts> = {},
-    fits = false
+    fits = false,
+    edit: (c: Copy) => Promise<void> = async (c) => withoutEntry(c, FRONTS_ID)
   ) {
     const c = miniCopy(fits);
+    await edit(c);
     const shapesDir = join(c.dir, 'towers');
     mkdirSync(shapesDir);
     for (const f of files) writeFileSync(join(shapesDir, shapeFileName(f)), formatShapeFile(f));
@@ -794,6 +831,61 @@ describe('hand-made towers', () => {
     expect(out.join('\n')).toMatch(/3512014_b14\.json: not drawn: curved: 254 curved walls/);
   });
 
+  describe('of a house with a front record', () => {
+    /** The copy's fronts as `fronts` writes them once `bid` has a shape file. */
+    const madeWithout = (bid: string) => async (c: Copy) => {
+      const lock = readLock(c.lockPath);
+      const entry = lock.sources.find((s) => s.id === FRONTS_ID)!;
+      const path = fileOf(c, entry, FRONTS_FILES.records);
+      const kept = join(c.dir, 'kept.parquet');
+      await city.run(
+        `COPY (SELECT * FROM read_parquet(${q(path)}) WHERE bid <> ${q(bid)} ORDER BY bid)
+         TO ${q(kept)} (FORMAT parquet)`
+      );
+      const file = await storeDerivedFile(c.rawDir, true, FRONTS_FILES.records, kept);
+      entry.files = entry.files.map((f) => (f.name === file.name ? file : f));
+      entry.rowCount--;
+      writeLock(c.lockPath, lock);
+    };
+    const asLocked = async () => {};
+    const undrawn = { shape: { solids: drums(254) } };
+    const withFits = () => ({ ...mini, ...miniCopy(true) });
+    const b13 = (over: Partial<ShapeFile> = {}) =>
+      shapeOf('b13', ['3512013'], box(-3, -10, 0, 3, 10, 7), over, withFits());
+    const replacer = () =>
+      shapeOf('b14', ['3512014'], box(-3, -10, 0, 3, 10, 58), replacing, withFits());
+
+    it.each([
+      ['draws', () => b13()],
+      ['names and does not draw', () => b13(undrawn)],
+      ['replaces', replacer]
+    ])('stops at its start on one that a file %s, naming fronts', async (_, file) => {
+      const { c, code, err, out } = await solidsWith([await file()], {}, true, asLocked);
+      expect(code).toBe(1);
+      expect(err).toBe(
+        'building-fronts have a record of b13, which a shape file draws or replaces: ' +
+          'run npm run pipeline -- fronts, then npm run pipeline -- solids'
+      );
+      expect(out).toEqual([]);
+      expect(solidsEntry(c)).toBeUndefined();
+    });
+
+    it.each([
+      ['drawn', {}, /solids\.buildings\.modelled 1/],
+      ['not drawn', undrawn, /3512013_b13\.json: not drawn: curved/]
+    ])('goes on once the fronts have none of it, the shape %s', async (_, over, said) => {
+      const edit = madeWithout('b13');
+      const { c, code, err, out } = await solidsWith([await b13(over)], {}, true, edit);
+      expect([code, err]).toEqual([0, '']);
+      expect(out.join('\n')).toMatch(said);
+      const file = q(fileOf(c, solidsEntry(c), SOLIDS_FILES.fronts));
+      const rows = await city.all<{ bid: string }>(
+        `SELECT DISTINCT bid FROM read_parquet(${file}) ORDER BY bid`
+      );
+      expect(rows.map((r) => r.bid)).toEqual(['b01', 'b02', 'b03', 'b04', 'b06', 'b10']);
+    });
+  });
+
   describe('when one tower cannot be made', () => {
     const both = async () => [
       await tower(replacing),
@@ -927,9 +1019,11 @@ describe('hand-made towers', () => {
       workDir: join(first.c.dir, 'work'),
       eptDir: '/ept',
       python: () => Promise.reject(new Error('nothing is scored')),
-      out: (l) => lines.push(l)
+      out: (l) => lines.push(l),
+      err: (l) => said.push(l)
     });
     expect([scored, lines]).toEqual([0, ['0 to score']]);
+    expect(said).toEqual([expect.stringMatching(/^reading the city/)]);
 
     // the same pieces the artifact holds when the tower has no file
     const was = ['b14', 'b13'].flatMap((bid) =>
@@ -940,6 +1034,208 @@ describe('hand-made towers', () => {
       }))
     );
     expect(file.scores!.hashes.today).toBe(todayHash(was));
+  });
+});
+
+describe('the house fronts of the mini', () => {
+  interface FrontRow {
+    parcel_id: string | null;
+    bid: string;
+    ordinal: number;
+    type: string;
+    fallback: string | null;
+    why: string | null;
+    added_triangles: number;
+    body: string;
+    body_vertices: Uint8Array | null;
+    body_indices: Uint8Array | null;
+    front_vertices: Uint8Array | null;
+    front_indices: Uint8Array | null;
+    front_faces: Uint8Array | null;
+    door_lng: number | null;
+    door_zero_m: number | null;
+  }
+  let own: Duck;
+  let c: Copy;
+  let rows: FrontRow[];
+  const lines: string[] = [];
+  const run = (copy: Copy, said: string[] = []) =>
+    solidsCommand({
+      ...copy,
+      fixture: true,
+      out: (l) => said.push(l),
+      err: (l) => said.push(`err ${l}`)
+    });
+  const rowsOf = (copy: Copy) =>
+    own.all<FrontRow>(
+      `SELECT * FROM read_parquet(${q(fileOf(copy, solidsEntry(copy), SOLIDS_FILES.fronts))})`
+    );
+  const withoutFronts = (): Copy => {
+    const copy = miniCopy(true);
+    const { sources } = readLock(copy.lockPath);
+    writeLock(copy.lockPath, { sources: sources.filter((s) => s.id !== FRONTS_ID) });
+    return copy;
+  };
+
+  beforeAll(async () => {
+    own = await openDuck();
+    c = miniCopy(true);
+    await run(c, lines);
+    rows = await rowsOf(c);
+  });
+  afterAll(() => {
+    own?.close();
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  it('has a row for each piece of a building with a record, and none for a tower', () => {
+    expect([...new Set(rows.map((r) => r.bid))].sort()).toEqual([
+      'b01',
+      'b02',
+      'b03',
+      'b04',
+      'b06',
+      'b10',
+      'b13'
+    ]);
+    expect(rows.filter((r) => r.bid === 'b10')).toHaveLength(2);
+    // in the order of pieces.parquet: by lot, those on no lot last
+    const keys = rows.map((r) => `${r.parcel_id ?? '~'}|${r.bid}|${r.ordinal}`);
+    expect(keys).toEqual([...keys].sort());
+  });
+
+  it('closes each front with its body, or says why there is none', () => {
+    for (const r of rows) {
+      expect(r.fallback ? ['today'] : ['clean', 'today']).toContain(r.body);
+      if (r.fallback) {
+        expect([r.why, r.body_vertices, r.front_faces, r.door_lng]).toEqual([
+          expect.any(String),
+          null,
+          null,
+          null
+        ]);
+        continue;
+      }
+      const body = solidFromBlobs(r.body_vertices!, r.body_indices!);
+      const front = frontFromBlobs(r.front_vertices!, r.front_indices!, r.front_faces!);
+      expect(solidEdgeUse(wholeOf({ body, front })).open, r.bid).toBe(0);
+    }
+    expect(rows.filter((r) => !r.fallback).length).toBeGreaterThan(0);
+    expect(lines).toContainEqual(expect.stringMatching(/^solids\.fronts [1-9]\d*$/));
+    expect(lines).toContainEqual('solids.fronts.fallback.failed 0');
+  });
+
+  it("takes the body the LiDAR allows, and today's without its tiles", async () => {
+    const drawn = Number(lines.find((l) => /^solids\.fronts \d/.test(l))!.split(' ')[1]);
+    const countOf = (said: string[], body: string) =>
+      Number(said.find((l) => l.startsWith(`solids.fronts.body.${body} `))!.split(' ')[1]);
+    expect(countOf(lines, 'clean')).toBeGreaterThan(0);
+    expect(countOf(lines, 'clean') + countOf(lines, 'today') + countOf(lines, 'no_lidar')).toBe(
+      drawn
+    );
+    expect(new Set(rows.map((r) => r.body))).toContain('clean');
+
+    const blind = miniCopy(true);
+    rmSync(join(blind.rawDir, 'usgs-lidar-sf'), { recursive: true });
+    const said: string[] = [];
+    expect(await run(blind, said)).toBe(0);
+    expect(said).toContain(
+      "LiDAR tiles missing or not as locked, 1 of 1 (fetch --restore --lidar gets them): every house's body is today's"
+    );
+    // so that a build that ships refuses it, and no later run takes these files for the LiDAR's
+    expect(solidsEntry(c).upstreamVersion).toMatch(/ usgs-lidar-sf=[0-9a-f]{12}/);
+    expect(solidsEntry(blind).upstreamVersion).toContain(' usgs-lidar-sf=-');
+    expect(countOf(said, 'no_lidar')).toBe(
+      Number(/\d+$/.exec(said.find((l) => /^solids\.fronts \d/.test(l))!)![0])
+    );
+    expect(new Set((await rowsOf(blind)).map((r) => r.body))).toEqual(new Set(['today']));
+    // the bodies are chosen beside the pieces, never in them
+    for (const name of [SOLIDS_FILES.pieces, SOLIDS_FILES.buildings])
+      expect(readFileSync(fileOf(blind, solidsEntry(blind), name)), name).toEqual(
+        readFileSync(fileOf(c, solidsEntry(c), name))
+      );
+  }, 60_000);
+
+  describe('on the committed lock', () => {
+    /** The mini's lock and files where a repository has its committed lock. */
+    const committed = (): Copy => {
+      const copy = miniCopy(true);
+      mkdirSync(join(copy.dir, 'pipeline'));
+      const lockPath = join(copy.dir, 'pipeline', 'sources.lock.json');
+      cpSync(copy.lockPath, lockPath);
+      return { ...copy, lockPath, repoRoot: copy.dir };
+    };
+    const tileOf = (copy: Copy) =>
+      join(copy.rawDir, readLock(join(MINI, 'lidar.lock.json')).sources[0].files[0].name);
+
+    it.each([
+      ['is missing', (path: string) => rmSync(path), /missing raw file usgs-lidar-sf\/\S+\.sfhl/],
+      [
+        'differs',
+        (path: string) => writeFileSync(path, 'another'),
+        /sha256 mismatch for usgs-lidar-sf\/\S+\.sfhl/
+      ]
+    ])('stops when a LiDAR tile %s, naming it and the command', async (_, spoil, fault) => {
+      const copy = committed();
+      spoil(tileOf(copy));
+      const before = readFileSync(copy.lockPath, 'utf8');
+      const said: string[] = [];
+      expect(await run(copy, said)).toBe(1);
+      expect(said).toHaveLength(1);
+      expect(said[0]).toMatch(/^err the LiDAR is not as locked/);
+      expect(said[0]).toMatch(fault);
+      expect(said[0]).toMatch(/\nrun npm run pipeline -- fetch --restore --lidar$/);
+      expect(readFileSync(copy.lockPath, 'utf8')).toBe(before);
+    });
+
+    it('stops with no LiDAR lock', async () => {
+      const copy = committed();
+      const said: string[] = [];
+      const lidarLockPath = join(copy.dir, 'none.lock.json');
+      const code = await solidsCommand({
+        ...copy,
+        fixture: true,
+        lidarLockPath,
+        out: (l) => said.push(l),
+        err: (l) => said.push(`err ${l}`)
+      });
+      expect([code, said]).toEqual([1, [expect.stringMatching(/^err .*no LiDAR lock/s)]]);
+    });
+  });
+
+  it('leaves pieces.parquet and buildings.parquet as they are without fronts', async () => {
+    const bare = withoutFronts();
+    const said: string[] = [];
+    expect(await run(bare, said)).toBe(0);
+    expect(said).toContain(`no ${FRONTS_ID}: no house has a front`);
+    expect(await rowsOf(bare)).toEqual([]);
+    for (const name of [SOLIDS_FILES.pieces, SOLIDS_FILES.buildings])
+      expect(readFileSync(fileOf(bare, solidsEntry(bare), name)), name).toEqual(
+        readFileSync(fileOf(c, solidsEntry(c), name))
+      );
+    expect(solidsEntry(bare).upstreamVersion).toContain(' building-fronts=- ');
+  });
+
+  it('gives the same bytes again and names the fronts and the ground it was made on', async () => {
+    const again = miniCopy(true);
+    expect(await run(again)).toBe(0);
+    expect(solidsEntry(again).files).toEqual(solidsEntry(c).files);
+    expect(solidsEntry(c).upstreamVersion).toMatch(
+      / building-fronts=\w{12} ground-surface=\w{12} /
+    );
+  });
+
+  it('refuses fronts made on another ground', async () => {
+    const moved = miniCopy(true);
+    const { sources } = readLock(moved.lockPath);
+    writeLock(moved.lockPath, { sources: sources.filter((s) => s.id !== 'ground-surface') });
+    const said: string[] = [];
+    expect(await run(moved, said)).toBe(1);
+    expect(said).toEqual([
+      expect.stringMatching(
+        /^err building-fronts were derived from ground-surface .*: run npm run pipeline -- fronts$/
+      )
+    ]);
   });
 });
 

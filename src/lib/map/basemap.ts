@@ -39,13 +39,13 @@ function pedestrianUnderWater(all: LayerSpecification[]): LayerSpecification[] {
 }
 
 /**
- * The basemap's layers but pois, buildings and every icon, with pedestrian areas under the water;
- * the roads' clones with `splitRoads`.
+ * The basemap's layers but pois, buildings, house numbers and every icon, with pedestrian areas
+ * under the water; the roads' clones with `splitRoads`.
  */
 export function basemapLayers(flavor: Flavor, splitRoads: boolean): LayerSpecification[] {
   const all = layers('protomaps', flavor, { lang: 'en' }) as LayerSpecification[];
   const kept = all.filter((l) => {
-    if (l.id === 'pois' || l.id === 'buildings') return false;
+    if (l.id === 'pois' || l.id === 'buildings' || l.id === 'address_label') return false;
     const layout = (l as { layout?: Record<string, unknown> }).layout;
     return layout?.['icon-image'] === undefined;
   });

@@ -327,6 +327,7 @@ export function moved(f: DecodedFit, dx: number, dy: number): DecodedFit {
 export const err = (rmseM: number, within1mShare = 1): RoofErrorResult => ({
   cells: 100,
   rmseM,
+  meanM: rmseM,
   within1mShare
 });
 

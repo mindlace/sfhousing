@@ -1,19 +1,20 @@
 /**
- * The mesh tile codec (format version 4): the pipeline encodes, the page's worker decodes. The
+ * The mesh tile codec (format version 5): the pipeline encodes, the page's worker decodes. The
  * integer grid both sides share is in `mesh-grid.ts`, re-exported here. Relative imports only; the
  * pipeline runs this under tsx.
  */
 
+import { WALL_BYTES, WALL_FACE_FIELDS } from './front-faces';
 import { GRID_EXTENT } from './mesh-grid';
 
 export { DEFAULT_HEIGHT_M, GRID_EXTENT, GRID_SIZE, gridTileOf, lngLatToGrid } from './mesh-grid';
 
-export const MESH_TILE_VERSION = 4;
+export const MESH_TILE_VERSION = 5;
 /**
  * Bytes per decoded vertex, as the GPU reads it: int16 x, y; uint16 z (dm); uint16 part-local lot;
  * bytes 8 to 10 the ground; uint8 gradient. The tile stores neither the vertex, which the decoder
  * builds, nor the ground: those bytes are zero in a tile and as decoded, and the page's worker
- * writes the ground into them.
+ * writes the ground into them. In a part with `walls` z is int16.
  */
 export const MESH_VERTEX_BYTES = 12;
 /** The most vertices a part's indices address as 16-bit (the largest index is count - 1). */
@@ -43,7 +44,12 @@ export const MAX_LOTS_PER_PART = 65_535;
 
 const MAGIC = [0x53, 0x46, 0x4d, 0x54]; // SFMT
 const HEADER_BYTES = 20;
+/** Nine uint32 (`partHeaderFields`); a front part has three more. */
 const PART_HEADER_BYTES = 36;
+const FRONT_HEADER_BYTES = 48;
+/** A part's kind, the ninth field of its header. */
+const PART_KIND = { ordinary: 0, normals: 1, front: 2 } as const;
+type PartKind = (typeof PART_KIND)[keyof typeof PART_KIND];
 
 export class MeshTileError extends Error {
   constructor(message: string) {
@@ -78,10 +84,17 @@ export interface MeshTilePart {
   indices: Uint16Array | Uint32Array;
   lots: MeshTileLot[];
   /**
-   * Only of a part of hand-made towers, at every zoom: x east, y south, z up and a 0 for each
-   * vertex, 127 to the unit.
+   * Only of a part of hand-made towers, at every zoom, and of a front part: x east, y south, z up
+   * and a 0 for each vertex, 127 to the unit.
    */
   normals?: Int8Array;
+  /**
+   * Only of a front part, with `normals`, at z15: WALL_BYTES a vertex (`front-faces.ts`). Its
+   * vertices' z is int16 decimetres, below 0 under the building's base, or `FRONT_FOOT_DM`. A face
+   * is a run of vertices with the same normal and the same wall but for the distance along it;
+   * every triangle's corners are in one face.
+   */
+  walls?: Uint8Array;
 }
 
 export interface MeshTile {
@@ -122,15 +135,28 @@ export function int16Coordinate(lotKey: string, value: number): number {
   return whole;
 }
 
-/** The sections of a part, in the order the tile holds them. */
-export type MeshTileSection = 'lots' | 'x' | 'y' | 'z' | 'gradient' | 'normals' | 'indices';
+/** The sections of a part, in the order the tile holds them; one a part does not have is empty. */
+export const MESH_TILE_SECTIONS = [
+  'lots',
+  'x',
+  'y',
+  'z',
+  'gradient',
+  'normals',
+  'faces',
+  'along',
+  'indices'
+] as const;
+export type MeshTileSection = (typeof MESH_TILE_SECTIONS)[number];
 
 /** A part's header: its counts and the byte length of each section. */
 interface PartHeader {
   lotCount: number;
   vertexCount: number;
   indexCount: number;
-  hasNormals: boolean;
+  kind: PartKind;
+  /** The faces of a front part; 0 in any other. */
+  faceCount: number;
   lengths: Record<MeshTileSection, number>;
 }
 
@@ -158,22 +184,26 @@ class VarintWriter {
     }
     this.out[this.at++] = n;
   }
+  /** Makes the next value's difference from 0, as the first's is. */
+  restart(): void {
+    this.previous = 0;
+  }
   bytes(): Uint8Array {
     return this.out.subarray(0, this.at);
   }
 }
 
 /**
- * Reads one section of zig-zag delta varints, `count` values, handing each to `take`; the section
- * must end exactly at its last value.
+ * Reads `count` zig-zag delta varints of a section from byte `at`, the first a difference from 0,
+ * handing each value to `take`; returns the byte after the last.
  */
-function readDeltas(
+function readDeltaRun(
   bytes: Uint8Array,
+  at: number,
   count: number,
   where: string,
   take: (i: number, value: number) => void
-): void {
-  let at = 0;
+): number {
   let value = 0;
   for (let i = 0; i < count; i++) {
     let n = 0;
@@ -189,10 +219,25 @@ function readDeltas(
     value += unzigzag(n);
     take(i, value);
   }
+  return at;
+}
+
+/** Throws unless a section read up to byte `at` ends there. */
+function checkSectionEnd(bytes: Uint8Array, at: number, where: string): void {
   if (at !== bytes.length) {
     const left = bytes.length - at;
     throw new MeshTileError(`${where} has ${left} byte${left === 1 ? '' : 's'} left over`);
   }
+}
+
+/** Reads a section that is one run of `count` zig-zag delta varints and nothing more. */
+function readDeltas(
+  bytes: Uint8Array,
+  count: number,
+  where: string,
+  take: (i: number, value: number) => void
+): void {
+  checkSectionEnd(bytes, readDeltaRun(bytes, 0, count, where, take), where);
 }
 
 /**
@@ -231,27 +276,127 @@ interface EncodedPart {
   sections: Record<MeshTileSection, Uint8Array>;
 }
 
-/** A part's normals as the tile holds them: all x, then all y, then all z. */
-function encodeNormals({ normals }: MeshTilePart, vertexCount: number, p: number): Uint8Array {
-  if (!normals) return new Uint8Array();
+/** Throws unless there are four bytes of normals a vertex, the fourth 0. */
+function checkNormals(normals: Int8Array, vertexCount: number, p: number): void {
   if (normals.length !== vertexCount * NORMAL_BYTES) {
     throw new MeshTileError(
       `part ${p} has ${normals.length} bytes of normals for ${vertexCount} vertices`
     );
   }
+  for (let v = 0; v < vertexCount; v++) {
+    if (normals[v * NORMAL_BYTES + 3] !== 0) {
+      throw new MeshTileError(`vertex ${v} of part ${p} has a normal's fourth byte not zero`);
+    }
+  }
+}
+
+/** A tower part's normals as the tile holds them: all x, then all y, then all z. */
+function encodeNormals(normals: Int8Array, vertexCount: number): Uint8Array {
   const out = new Uint8Array(3 * vertexCount);
   for (let v = 0; v < vertexCount; v++) {
     for (let axis = 0; axis < 3; axis++) {
       out[axis * vertexCount + v] = normals[v * NORMAL_BYTES + axis];
     }
-    if (normals[v * NORMAL_BYTES + 3] !== 0) {
-      throw new MeshTileError(`vertex ${v} of part ${p} has a normal's fourth byte not zero`);
-    }
   }
   return out;
 }
 
-function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): EncodedPart {
+/**
+ * The columns of the faces section, in order: the face's vertex count, its normal's x, y and z and
+ * the wall fields its vertices share.
+ */
+const FACE_COLUMNS = 1 + 3 + WALL_FACE_FIELDS.length;
+
+/** A wall field as it is stored, neither scaled nor shifted, so a front's bytes pass unchanged. */
+function storedField(view: DataView, at: number, type: 'uint8' | 'uint16' | 'int16'): number {
+  if (type === 'uint8') return view.getUint8(at);
+  return type === 'uint16' ? view.getUint16(at, true) : view.getInt16(at, true);
+}
+
+/** Throws unless the corners of every triangle are in one face. */
+function checkFaceTriangles(
+  indices: Uint16Array | Uint32Array,
+  faceOfVertex: Uint32Array,
+  p: number
+): void {
+  if (indices.length % 3 !== 0) {
+    throw new MeshTileError(`the ${indices.length} indices of part ${p} are not whole triangles`);
+  }
+  for (let i = 0; i < indices.length; i += 3) {
+    const face = faceOfVertex[indices[i]];
+    if (faceOfVertex[indices[i + 1]] !== face || faceOfVertex[indices[i + 2]] !== face) {
+      throw new MeshTileError(`triangle ${i / 3} of part ${p} joins two faces`);
+    }
+  }
+}
+
+/** A front part's faces and distances along the wall, and the face each vertex is in. */
+function encodeFaces(
+  walls: Uint8Array,
+  normals: Int8Array,
+  vertexCount: number,
+  p: number
+): { faceCount: number; faces: Uint8Array; along: Uint8Array; faceOfVertex: Uint32Array } {
+  if (walls.length !== vertexCount * WALL_BYTES) {
+    throw new MeshTileError(
+      `part ${p} has ${walls.length} bytes of walls for ${vertexCount} vertices`
+    );
+  }
+  const view = new DataView(walls.buffer, walls.byteOffset, walls.length);
+  const sameFace = (v: number, w: number): boolean => {
+    for (let axis = 0; axis < 3; axis++) {
+      if (normals[v * NORMAL_BYTES + axis] !== normals[w * NORMAL_BYTES + axis]) return false;
+    }
+    // bytes 0 and 1 are the distance along, each vertex's own
+    for (let b = 2; b < WALL_BYTES; b++) {
+      if (walls[v * WALL_BYTES + b] !== walls[w * WALL_BYTES + b]) return false;
+    }
+    return true;
+  };
+  const starts: number[] = [];
+  const faceOfVertex = new Uint32Array(vertexCount);
+  const along = new VarintWriter(vertexCount);
+  for (let v = 0; v < vertexCount; v++) {
+    if (v === 0 || !sameFace(v, v - 1)) starts.push(v);
+    faceOfVertex[v] = starts.length - 1;
+    along.delta(view.getUint16(v * WALL_BYTES, true));
+  }
+  const faces = new VarintWriter(starts.length * FACE_COLUMNS);
+  const column = (valueOf: (start: number, face: number) => number): void => {
+    faces.restart();
+    starts.forEach((start, face) => faces.delta(valueOf(start, face)));
+  };
+  column((start, face) => (starts[face + 1] ?? vertexCount) - start);
+  for (let axis = 0; axis < 3; axis++) column((start) => normals[start * NORMAL_BYTES + axis]);
+  for (const f of WALL_FACE_FIELDS) {
+    column((start) => storedField(view, start * WALL_BYTES + f.at, f.type));
+  }
+  return { faceCount: starts.length, faces: faces.bytes(), along: along.bytes(), faceOfVertex };
+}
+
+/** The kind of a part from what it carries; throws where a tile cannot hold it. */
+function kindOf(part: MeshTilePart, p: number, z: number): PartKind {
+  if (!part.walls) return part.normals ? PART_KIND.normals : PART_KIND.ordinary;
+  if (!part.normals) throw new MeshTileError(`part ${p} has walls but no normals`);
+  checkFrontZoom(p, z);
+  return PART_KIND.front;
+}
+
+function checkFrontZoom(p: number, z: number): void {
+  if (z !== MESH_TILE_MAX_Z) {
+    throw new MeshTileError(
+      `part ${p} is a front part at zoom ${z}: only z${MESH_TILE_MAX_Z} has them`
+    );
+  }
+}
+
+function encodePart(
+  part: MeshTilePart,
+  p: number,
+  tileZ: number,
+  encoder: TextEncoder
+): EncodedPart {
+  const kind = kindOf(part, p, tileZ);
   if (part.vertices.length % MESH_VERTEX_BYTES !== 0) {
     throw new MeshTileError('vertex bytes are not a whole number of vertices');
   }
@@ -265,7 +410,9 @@ function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): Encode
       `indices are ${part.indices.BYTES_PER_ELEMENT * 8}-bit but ${vertexCount} vertices need ${width * 8}-bit`
     );
   }
-  const normals = encodeNormals(part, vertexCount, p);
+  if (part.normals) checkNormals(part.normals, vertexCount, p);
+  const front =
+    part.walls && part.normals ? encodeFaces(part.walls, part.normals, vertexCount, p) : null;
   const view = new DataView(part.vertices.buffer, part.vertices.byteOffset, part.vertices.length);
   const x = new VarintWriter(vertexCount);
   const y = new VarintWriter(vertexCount);
@@ -287,7 +434,7 @@ function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): Encode
       }
       x.delta(view.getInt16(at, true));
       y.delta(view.getInt16(at + 2, true));
-      z.delta(view.getUint16(at + 4, true));
+      z.delta(front ? view.getInt16(at + 4, true) : view.getUint16(at + 4, true));
       gradient[v] = part.vertices[at + 11];
     }
   });
@@ -299,6 +446,7 @@ function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): Encode
     }
     indices.delta(index);
   }
+  if (front) checkFaceTriangles(part.indices, front.faceOfVertex, p);
   const lots = encoder.encode(
     JSON.stringify(
       part.lots.map((l) => [
@@ -313,13 +461,17 @@ function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): Encode
       ])
     )
   );
-  const sections = {
+  const none = new Uint8Array();
+  const sections: Record<MeshTileSection, Uint8Array> = {
     lots,
     x: x.bytes(),
     y: y.bytes(),
     z: z.bytes(),
     gradient,
-    normals,
+    // a front's normals are its faces'
+    normals: part.normals && !front ? encodeNormals(part.normals, vertexCount) : none,
+    faces: front?.faces ?? none,
+    along: front?.along ?? none,
     indices: indices.bytes()
   };
   return {
@@ -327,24 +479,20 @@ function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): Encode
       lotCount: part.lots.length,
       vertexCount,
       indexCount: part.indices.length,
-      hasNormals: part.normals !== undefined,
-      lengths: {
-        lots: lots.length,
-        x: sections.x.length,
-        y: sections.y.length,
-        z: sections.z.length,
-        gradient: vertexCount,
-        normals: normals.length,
-        indices: sections.indices.length
-      }
+      kind,
+      faceCount: front?.faceCount ?? 0,
+      lengths: Object.fromEntries(
+        MESH_TILE_SECTIONS.map((name) => [name, sections[name].length])
+      ) as Record<MeshTileSection, number>
     },
     sections
   };
 }
 
 /**
- * The header's per-part uint32 fields, in order. The gradient's length is the vertex count, the
- * normals' three times that in a part whose last field is 1, and none where it is 0.
+ * The header's per-part uint32 fields, in order; the last three only of a front part. The
+ * gradient's length is the vertex count and the normals' three times that in a part of kind
+ * `normals`, none in any other.
  */
 const partHeaderFields = (h: PartHeader): number[] => [
   h.lotCount,
@@ -355,10 +503,9 @@ const partHeaderFields = (h: PartHeader): number[] => [
   h.lengths.y,
   h.lengths.z,
   h.lengths.indices,
-  h.hasNormals ? 1 : 0
+  h.kind,
+  ...(h.kind === PART_KIND.front ? [h.faceCount, h.lengths.faces, h.lengths.along] : [])
 ];
-
-const SECTION_ORDER: MeshTileSection[] = ['lots', 'x', 'y', 'z', 'gradient', 'normals', 'indices'];
 
 export function encodeMeshTile(tile: MeshTile): Uint8Array {
   if (tile.parts.length > 255) throw new MeshTileError(`${tile.parts.length} parts, at most 255`);
@@ -367,13 +514,14 @@ export function encodeMeshTile(tile: MeshTile): Uint8Array {
   }
   if (!isUint(tile.extent, 0xffffffff)) throw new MeshTileError(`extent ${tile.extent}`);
   const encoder = new TextEncoder();
-  const parts = tile.parts.map((part, p) => encodePart(part, p, encoder));
-  let total = HEADER_BYTES + PART_HEADER_BYTES * parts.length;
+  const parts = tile.parts.map((part, p) => encodePart(part, p, tile.z, encoder));
+  let total = HEADER_BYTES;
   for (const { header } of parts) {
     for (const value of partHeaderFields(header)) {
       if (!isUint(value, 0xffffffff)) throw new MeshTileError(`header value ${value} does not fit`);
+      total += 4;
     }
-    for (const s of SECTION_ORDER) total += header.lengths[s];
+    for (const s of MESH_TILE_SECTIONS) total += header.lengths[s];
   }
   const out = new Uint8Array(total);
   const view = new DataView(out.buffer);
@@ -392,7 +540,7 @@ export function encodeMeshTile(tile: MeshTile): Uint8Array {
     }
   }
   for (const { sections } of parts) {
-    for (const s of SECTION_ORDER) {
+    for (const s of MESH_TILE_SECTIONS) {
       out.set(sections[s], at);
       at += sections[s].length;
     }
@@ -415,35 +563,42 @@ function readLayout(bytes: Uint8Array): {
   if (version !== MESH_TILE_VERSION) throw new MeshTileError(`unsupported version ${version}`);
   const partCount = view.getUint8(7);
   let at = HEADER_BYTES;
-  if (at + PART_HEADER_BYTES * partCount > bytes.length) {
-    throw new MeshTileError('truncated part headers');
-  }
   const headers: PartHeader[] = [];
   for (let p = 0; p < partCount; p++) {
+    if (at + PART_HEADER_BYTES > bytes.length) throw new MeshTileError('truncated part headers');
     const field = (k: number) => view.getUint32(at + 4 * k, true);
-    const flag = field(8);
-    if (flag > 1) throw new MeshTileError(`part ${p} has ${flag} for its normals, not 0 or 1`);
-    const hasNormals = flag === 1;
+    const kind = field(8);
+    if (kind !== PART_KIND.ordinary && kind !== PART_KIND.normals && kind !== PART_KIND.front) {
+      throw new MeshTileError(`part ${p} is of an unknown kind ${kind}`);
+    }
+    const isFront = kind === PART_KIND.front;
+    if (isFront) {
+      checkFrontZoom(p, view.getUint8(6));
+      if (at + FRONT_HEADER_BYTES > bytes.length) throw new MeshTileError('truncated part headers');
+    }
     headers.push({
       lotCount: field(0),
       vertexCount: field(1),
       indexCount: field(2),
-      hasNormals,
+      kind,
+      faceCount: isFront ? field(9) : 0,
       lengths: {
         lots: field(3),
         x: field(4),
         y: field(5),
         z: field(6),
         gradient: field(1),
-        normals: hasNormals ? 3 * field(1) : 0,
+        normals: kind === PART_KIND.normals ? 3 * field(1) : 0,
+        faces: isFront ? field(10) : 0,
+        along: isFront ? field(11) : 0,
         indices: field(7)
       }
     });
-    at += PART_HEADER_BYTES;
+    at += isFront ? FRONT_HEADER_BYTES : PART_HEADER_BYTES;
   }
   const sections = headers.map((h, p) => {
     const part = {} as Record<MeshTileSection, Uint8Array>;
-    for (const s of SECTION_ORDER) {
+    for (const s of MESH_TILE_SECTIONS) {
       const length = h.lengths[s];
       if (at + length > bytes.length) throw new MeshTileError(`truncated part ${p}`);
       part[s] = bytes.subarray(at, at + length);
@@ -461,15 +616,15 @@ function readLayout(bytes: Uint8Array): {
 export function meshTileSections(bytes: Uint8Array): Record<MeshTileSection, Uint8Array[]> {
   const { sections } = readLayout(bytes);
   const out = {} as Record<MeshTileSection, Uint8Array[]>;
-  for (const s of SECTION_ORDER) out[s] = sections.map((part) => part[s]);
+  for (const s of MESH_TILE_SECTIONS) out[s] = sections.map((part) => part[s]);
   return out;
 }
 
-/** Each coordinate section: its byte offset in the decoded vertex and its range. */
+/** Each coordinate section: its byte offset in the decoded vertex. z is int16 in a front only. */
 const COORDINATES = [
-  ['x', 0, -32768, 32767, 'int16'],
-  ['y', 2, -32768, 32767, 'int16'],
-  ['z', 4, 0, 65535, 'uint16']
+  ['x', 0],
+  ['y', 2],
+  ['z', 4]
 ] as const;
 
 export function decodeMeshTile(bytes: Uint8Array): MeshTile {
@@ -501,14 +656,20 @@ export function decodeMeshTile(bytes: Uint8Array): MeshTile {
     }
     const vertices = new Uint8Array(vertexCount * MESH_VERTEX_BYTES);
     const out = new DataView(vertices.buffer);
-    for (const [s, offset, min, max, name] of COORDINATES) {
+    const isFront = h.kind === PART_KIND.front;
+    for (const [s, offset] of COORDINATES) {
       const where = `section ${s} of part ${p}`;
+      const unsigned = s === 'z' && !isFront;
+      const min = unsigned ? 0 : -32_768;
+      const max = unsigned ? 65_535 : 32_767;
       readDeltas(part[s], vertexCount, where, (v, value) => {
         if (value < min || value > max) {
-          throw new MeshTileError(`${s} ${value} in ${where} is outside ${name}`);
+          throw new MeshTileError(
+            `${s} ${value} in ${where} is outside ${unsigned ? 'uint16' : 'int16'}`
+          );
         }
-        if (s === 'z') out.setUint16(v * MESH_VERTEX_BYTES + offset, value, true);
-        else out.setInt16(v * MESH_VERTEX_BYTES + offset, value, true);
+        // the range is checked above, and the two bytes are the same either way
+        out.setInt16(v * MESH_VERTEX_BYTES + offset, value, true);
       });
     }
     for (let v = 0; v < vertexCount; v++) vertices[v * MESH_VERTEX_BYTES + 11] = part.gradient[v];
@@ -524,13 +685,19 @@ export function decodeMeshTile(bytes: Uint8Array): MeshTile {
       }
       indices[i] = value;
     });
-    const normals = h.hasNormals ? { normals: decodeNormals(part.normals) } : {};
-    tile.parts.push({ vertices, indices, lots, ...normals });
+    if (isFront) {
+      const { normals, walls, faceOfVertex } = decodeFaces(part, h, p);
+      checkFaceTriangles(indices, faceOfVertex, p);
+      tile.parts.push({ vertices, indices, lots, normals, walls });
+    } else {
+      const normals = h.kind === PART_KIND.normals ? decodeNormals(part.normals) : undefined;
+      tile.parts.push({ vertices, indices, lots, ...(normals && { normals }) });
+    }
   });
   return tile;
 }
 
-/** The section's normals, four bytes a vertex as `MeshTilePart` has them. */
+/** A tower part's normals, four bytes a vertex as `MeshTilePart` has them. */
 function decodeNormals(section: Uint8Array): Int8Array {
   const vertexCount = section.length / 3;
   const normals = new Int8Array(vertexCount * NORMAL_BYTES);
@@ -540,6 +707,74 @@ function decodeNormals(section: Uint8Array): Int8Array {
     }
   }
   return normals;
+}
+
+/** A front part's normals and walls, written out for every vertex, and the face each is in. */
+function decodeFaces(
+  part: Record<MeshTileSection, Uint8Array>,
+  { vertexCount, faceCount }: PartHeader,
+  p: number
+): { normals: Int8Array; walls: Uint8Array; faceOfVertex: Uint32Array } {
+  const where = `section faces of part ${p}`;
+  // a value takes at least a byte: refused before anything is allocated for the count
+  if (part.faces.length < faceCount * FACE_COLUMNS) {
+    throw new MeshTileError(`${where} is truncated`);
+  }
+  const uncovered = () =>
+    new MeshTileError(`faces of part ${p} do not cover its ${vertexCount} vertices`);
+  const normals = new Int8Array(vertexCount * NORMAL_BYTES);
+  const walls = new Uint8Array(vertexCount * WALL_BYTES);
+  const faceOfVertex = new Uint32Array(vertexCount);
+  const view = new DataView(walls.buffer);
+  // each face's first vertex, and the vertex count after the last
+  const starts = new Uint32Array(faceCount + 1);
+  let next = 0;
+  let at = readDeltaRun(part.faces, 0, faceCount, where, (face, count) => {
+    if (count < 1 || next + count > vertexCount) throw uncovered();
+    faceOfVertex.fill(face, next, next + count);
+    next += count;
+    starts[face + 1] = next;
+  });
+  if (next !== vertexCount) throw uncovered();
+  /** Reads the next column, whose values lie in min..max, handing `write` each vertex's. */
+  const column = (
+    name: string,
+    min: number,
+    max: number,
+    write: (v: number, value: number) => void
+  ): void => {
+    at = readDeltaRun(part.faces, at, faceCount, where, (face, value) => {
+      if (value < min || value > max) {
+        throw new MeshTileError(`${name} ${value} in ${where} is outside ${min} to ${max}`);
+      }
+      for (let v = starts[face]; v < starts[face + 1]; v++) write(v, value);
+    });
+  };
+  for (let axis = 0; axis < 3; axis++) {
+    column('normal', -128, 127, (v, value) => {
+      normals[v * NORMAL_BYTES + axis] = value;
+    });
+  }
+  for (const { name, at: offset, type } of WALL_FACE_FIELDS) {
+    if (type === 'uint8') {
+      column(name, 0, 255, (v, value) => view.setUint8(v * WALL_BYTES + offset, value));
+    } else if (type === 'uint16') {
+      column(name, 0, 65_535, (v, value) => view.setUint16(v * WALL_BYTES + offset, value, true));
+    } else {
+      column(name, -32_768, 32_767, (v, value) =>
+        view.setInt16(v * WALL_BYTES + offset, value, true)
+      );
+    }
+  }
+  checkSectionEnd(part.faces, at, where);
+  const alongWhere = `section along of part ${p}`;
+  readDeltas(part.along, vertexCount, alongWhere, (v, value) => {
+    if (value < 0 || value > 65_535) {
+      throw new MeshTileError(`${value} in ${alongWhere} is outside uint16`);
+    }
+    view.setUint16(v * WALL_BYTES, value, true);
+  });
+  return { normals, walls, faceOfVertex };
 }
 
 function readLots(table: Uint8Array, decoder: TextDecoder): MeshTileLot[] {

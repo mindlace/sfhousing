@@ -21,6 +21,7 @@ export type DatasfId =
   | 'datasf-parcel-attrs'
   | 'datasf-assessor-roll'
   | 'datasf-streets'
+  | 'datasf-addresses'
   | 'datasf-city-lands'
   | 'datasf-historic-status'
   | 'datasf-mohcd-pipeline'
@@ -192,6 +193,19 @@ export const DATASF: Record<
     license: 'PDDL-1.0',
     homepage: 'https://data.sf.gov/d/3psu-pn9h',
     label: 'DataSF Streets – Active and Retired (centerlines)'
+  },
+  // Every address with its units, its lot (blank on about a third) and its street (CNN): the house
+  // fronts count a lot's addresses by street. The dataset's own `address` carries the unit, so the
+  // number and the street are fetched apart (docs/dev/pipeline.md).
+  'datasf-addresses': {
+    dataset: 'ramy-di5m',
+    format: 'csv',
+    select:
+      'eas_baseid,parcel_number,address_number,address_number_suffix,street_full_street_name,' +
+      'cnn,longitude,latitude',
+    license: 'PDDL-1.0',
+    homepage: 'https://data.sf.gov/d/ramy-di5m',
+    label: 'DataSF Addresses with Units (Enterprise Addressing System)'
   },
   // Sim data layer: city-owned land, read by the road-like-lot rule (all 1,035 rows, no filter).
   'datasf-city-lands': {

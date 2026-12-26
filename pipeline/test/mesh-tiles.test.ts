@@ -15,12 +15,15 @@ import {
   type MeshTile,
   type MeshTileLot
 } from '../../src/lib/data/mesh-tile';
+import { FRONT_FOOT_DM, FRONT_KIND, WALL_BYTES, readWall } from '../../src/lib/data/front-faces';
 import { groundFloorTriangles, prismsSolid, type GridBox } from '../../src/lib/solids/piece';
 import { BBOX, FIXTURE_PROFILE } from '../config';
 import { openDuck, runSqlFile, type Duck } from '../lib/duck';
 import { which } from '../lib/exec';
+import { groundFileOf } from '../lib/ground/artifact';
 import { readLock, writeLock } from '../lib/lock';
 import { NodeFileSource } from '../lib/pmtiles-file';
+import { lookOf } from '../lib/front-kit/solid';
 import { solidsFilesOf } from '../lib/solids/artifact';
 import { runSql } from '../lib/sql';
 import { BuildError, build } from '../steps/build';
@@ -28,7 +31,7 @@ import { loadRenderBoxes } from '../steps/render-boxes';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { MINI, openMiniDuck } from './helpers';
 import { withoutTriangle } from './solid-meshes';
-import { checkV43 } from '../steps/check';
+import { checkV43, checkV47 } from '../steps/check';
 import {
   BUILDINGS_INPUT,
   noLotPolygons,
@@ -554,6 +557,180 @@ const emptyTower = (p: ArtifactPieceRow): ArtifactPieceRow => ({
   mesh: noMesh
 });
 
+/**
+ * A house 200 steps square with its front: the body stands behind y + 160 and the front, a box down
+ * to the foot mark, before it and 20 steps out over the pavement. Each side of the front is a face.
+ */
+function house(bid: string, parcelId: string | null, x: number, y: number): ArtifactPieceRow {
+  const p = piece(bid, parcelId, [box(x, y)]);
+  const body = piece(bid, parcelId, [{ x, y, w: 200, h: 160, heightM: 10 }]).mesh;
+  const m = piece(bid, parcelId, [{ x, y: y + 160, w: 200, h: 60, heightM: 9 }]).mesh;
+  const kinds = new Map<string, number>();
+  const faceOf = Uint32Array.from(m.x, (_, v) => {
+    const normal = m.normals.subarray(3 * v, 3 * v + 3).join();
+    kinds.set(normal, kinds.get(normal) ?? kinds.size);
+    return kinds.get(normal)!;
+  });
+  // the triangles in turn from each end, so that no face's come one after another
+  const count = m.indices.length / 3;
+  const order = Array.from({ length: count }, (_, k) => (k % 2 ? count - 1 - (k >> 1) : k >> 1));
+  return {
+    ...p,
+    house: {
+      body,
+      front: {
+        ...m,
+        zDm: Int16Array.from(m.zDm, (z) => (z === 0 ? FRONT_FOOT_DM : z)),
+        indices: Uint32Array.from(order.flatMap((t) => [...m.indices.subarray(3 * t, 3 * t + 3)])),
+        alongCm: Uint16Array.from(m.x, (vx) => 12 * (vx - X0 - x)),
+        faceOf,
+        faces: Array.from({ length: kinds.size }, (_, k) => ({
+          ...lookOf({ kind: FRONT_KIND.wall, tone: k }),
+          lengthCm: 2400
+        }))
+      },
+      levelM: 3,
+      door: null,
+      garage: null
+    }
+  };
+}
+const withoutHouse = ({ house: _drawn, ...p }: ArtifactPieceRow): ArtifactPieceRow => p;
+const reread = (t: MeshTile): MeshTile => decodeMeshTile(encodeMeshTile(t));
+const lotVertices = (part: MeshTile['parts'][number]): number =>
+  sum(part.lots.flatMap((l) => l.pieces.map((q) => q.vertexCount)));
+const isFrontPart = (part: MeshTile['parts'][number]) => part.walls !== undefined;
+
+describe('house fronts in the tiles', () => {
+  const rows = [
+    house('h1', 'L1', 1000, 1000),
+    piece('b2', 'L1', [box(1300, 1000, 7)]),
+    piece('b3', 'L2', [box(1600, 1000)])
+  ];
+  const tiles = meshTilesFromPieces(rows);
+  const z15 = tileAt(tiles, 15, 5240, 12662);
+  const z14 = tileAt(tiles, 14, 2620, 6331);
+
+  it('draws a house with a front from its body and front at zoom 15', () => {
+    const [ordinary, front] = z15.parts;
+    const [h1] = lotOf(z15, 'L1').pieces;
+    const ys = Array.from({ length: h1.vertexCount }, (_, v) => vertexAt(ordinary, v).y);
+    expect(Math.max(...ys)).toBe(1160);
+    // a box less its floor each
+    expect(ordinary.indices.length / 3).toBe(30);
+    expect(front.indices.length / 3).toBe(10);
+    const view = new DataView(front.vertices.buffer);
+    const zs = Array.from({ length: front.vertices.length / MESH_VERTEX_BYTES }, (_, v) =>
+      view.getInt16(v * MESH_VERTEX_BYTES + 4, true)
+    );
+    expect([...new Set(zs)].sort((a, b) => a - b)).toEqual([FRONT_FOOT_DM, 90]);
+    // each face's vertices one after another, their walls the row's
+    const tones = zs.map((_, v) => readWall(new DataView(front.walls!.buffer), 16 * v).face.tone);
+    expect(tones.filter((tone, v) => tone !== tones[v - 1])).toHaveLength(5);
+    expect(new Set(tones).size).toBe(5);
+    expect(checkTilePieces(reread(z15), rows)).toMatchObject({ mismatched: 0, rowsDiffer: 0 });
+  });
+
+  it("draws today's shape of the same house at zoom 14", () => {
+    const today = tileAt(meshTilesFromPieces(rows.map(withoutHouse)), 14, 2620, 6331);
+    expect(encodeMeshTile(z14)).toEqual(encodeMeshTile(today));
+    expect(checkTilePieces(reread(z14), rows)).toMatchObject({ mismatched: 0, rowsDiffer: 0 });
+  });
+
+  it('gives a house one lot row in each part it is in, with its boxes in both', () => {
+    expect(z15.parts.map((p) => p.lots.map((l) => l.key))).toEqual([['L1', 'L2'], ['L1']]);
+    const [ordinary, front] = z15.parts.map((p) => p.lots[0]);
+    expect(front.boxes).toEqual([
+      [10, 0],
+      [7, 0]
+    ]);
+    const { pieces: drawnOrdinary, ...row } = ordinary;
+    const { pieces: drawnFront, ...frontRow } = front;
+    expect(frontRow).toEqual(row);
+    expect([drawnOrdinary.length, drawnFront.length]).toEqual([2, 1]);
+  });
+
+  it('keeps ordinary vertices at 12 bytes and fronts in parts of their own', () => {
+    const mixed = tileAt(
+      meshTilesFromPieces([
+        ...rows,
+        { ...piece('t', 'L1', [box(2000, 1000, 90)]), method: 'modelled', modelled: true }
+      ]),
+      15,
+      5240,
+      12662
+    );
+    expect(mixed.parts.map((p) => [!!p.normals, !!p.walls])).toEqual([
+      [false, false],
+      [true, false],
+      [true, true]
+    ]);
+    for (const part of mixed.parts) {
+      const vertices = lotVertices(part);
+      expect(part.vertices.length).toBe(vertices * MESH_VERTEX_BYTES);
+      expect(part.walls?.length ?? 0).toBe(isFrontPart(part) ? vertices * WALL_BYTES : 0);
+    }
+    expect(checkTilePieces(reread(mixed), rows).mismatched).toBe(1);
+  });
+
+  it('splits a front part at 65,535 lots as other parts are', () => {
+    const row = ['L1', 'L2', 'L3'].map((lot, k) => house(`h${k}`, lot, 1000 + 300 * k, 1000));
+    const split = tileAt(meshTilesFromPieces(row, 2), 15, 5240, 12662);
+    expect(split.parts.map((p) => [isFrontPart(p), p.lots.length])).toEqual([
+      [false, 2],
+      [false, 1],
+      [true, 2],
+      [true, 1]
+    ]);
+    const atCap = tileAt(meshTilesFromPieces(row, MAX_LOTS_PER_PART, 25), 15, 5240, 12662);
+    expect(atCap.parts.filter(isFrontPart).length).toBeGreaterThan(1);
+  });
+
+  it('stands body and front on one level where the house has no measured ground', () => {
+    const bare = rows.map((p) =>
+      p.house ? { ...p, groundM: null, groundMinM: null, house: { ...p.house, levelM: 41.5 } } : p
+    );
+    const [near, far] = [15, 14].map((z) => meshTilesFromPieces(bare).find((t) => t.z === z)!);
+    const levels = near.parts.map((p) => p.lots[0].pieces[0]);
+    expect(levels.map((l) => [l.groundM, l.groundMinM])).toEqual([
+      [41.5, 41.5],
+      [41.5, 41.5]
+    ]);
+    expect(far.parts[0].lots[0].pieces[0].groundM).toBeNull();
+    for (const t of [near, far]) expect(checkTilePieces(reread(t), bare).rowsDiffer).toBe(0);
+  });
+
+  it('draws nothing of a piece whose body and front are empty, and never today’s mesh', () => {
+    const h = house('h1', null, 1000, 1000);
+    const none = {
+      ...h,
+      house: { ...h.house!, body: noMesh, front: { ...h.house!.front, indices: new Uint32Array() } }
+    };
+    const both = meshTilesFromPieces([none, rows[2]]);
+    expect(lotKeys(tileAt(both, 15, 5240, 12662))).toEqual(['L2']);
+    expect(lotKeys(tileAt(both, 14, 2620, 6331))).toEqual(['~h1/0', 'L2']);
+    // alone it leaves no zoom 15 tile
+    const alone = meshTilesFromPieces([none]);
+    expect(alone.map((t) => t.z)).toEqual([14]);
+    expect(piecesWithoutTile(alone, [none])).toEqual([]);
+    expect(piecesWithoutTile(alone, [h])).toHaveLength(1);
+  });
+
+  it('is not taken for a tower by the checks', () => {
+    expect(towersNotWhole(tiles.map(reread), [])).toBe(0);
+    // a front that hides in an ordinary part is a fault of that part
+    const today = tileAt(meshTilesFromPieces(rows.map(withoutHouse)), 15, 5240, 12662);
+    expect(checkTilePieces(reread(today), rows).mismatched).toBe(1);
+  });
+
+  it('counts the front in how far a piece reaches past its tile', () => {
+    const atEdge = house('h1', 'L1', 1000, 7990);
+    expect(pieceOverhang(withoutHouse(atEdge))).toBe(0);
+    // its middle is in the tile, its wall at the south edge, its front past it
+    expect(pieceOverhang(atEdge)).toBe(18);
+  });
+});
+
 /** No buildings tile. */
 const NONE: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 
@@ -568,7 +745,6 @@ const towersOf = (rows: ArtifactPieceRow[]) => rows.filter((p) => p.modelled);
 /** Whether each part is a towers' one: they alone store normals. */
 const ofTowers = (t: MeshTile) => t.parts.map((p) => p.normals !== undefined);
 const partsNaming = (t: MeshTile, key: string) => t.parts.filter((p) => keys(p).includes(key));
-const reread = (t: MeshTile): MeshTile => decodeMeshTile(encodeMeshTile(t));
 
 describe('towers in the tiles', () => {
   /** An ordinary building on lot A, a tower on A and B, and a building it replaces on B. */
@@ -1298,6 +1474,11 @@ async function miniWithFarBoxes(): Promise<Duck> {
   return db;
 }
 
+const MINI_GROUND = groundFileOf(
+  readLock(join(MINI, 'sources.lock.json')),
+  join(MINI, 'raw'),
+  true
+)!;
 const hasTippecanoe = !!(await which('tippecanoe'));
 if (!hasTippecanoe) console.warn('[tools] tippecanoe not found: skipping the towers’ old boxes');
 
@@ -1318,9 +1499,14 @@ describe('writeMeshTiles on the mini with towers', () => {
     const mini = solidsFilesOf(lock, join(MINI, 'raw'), true)!;
     const files = {
       buildings: join(dir, 'buildings.parquet'),
-      pieces: join(dir, 'pieces.parquet')
+      pieces: join(dir, 'pieces.parquet'),
+      fronts: join(dir, 'fronts.parquet')
     };
     const isTower = `bid IN ('b06', 'b10')`;
+    // as `solids` leaves them: no front on a tower or a building it stands in for
+    await db.run(`
+      COPY (SELECT * FROM read_parquet('${mini.fronts}') WHERE NOT ${isTower} AND bid <> 'b01')
+      TO '${files.fronts}' (FORMAT parquet)`);
     // the mini's own tower, b14, here as one whose scores have today's shape drawn
     const method = `CASE WHEN ${isTower} THEN 'modelled' WHEN bid = 'b14' THEN 'parts' ELSE method END`;
     const isEmpty = `(bid = 'b01' OR (bid = 'b06' AND parcel_id IS NULL) OR parcel_id = '3512010')`;
@@ -1343,6 +1529,7 @@ describe('writeMeshTiles on the mini with towers', () => {
     return writeMeshTiles({
       db,
       files,
+      groundFile: MINI_GROUND,
       outDir,
       buildingsInput,
       profile: FIXTURE_PROFILE,
@@ -1485,9 +1672,10 @@ describe('writeMeshTiles on the mini with towers', () => {
     // one tile a zoom has towers in it, b06's, and there in one part
     for (const z of [12, 13, 14, 15]) {
       const parts = lines.filter((t) => t.z === z).flatMap((t) => t.parts);
-      expect(parts.filter((p) => p.normals)).toHaveLength(1);
+      expect(parts.filter((p) => p.normals && !p.walls)).toHaveLength(1);
       for (const p of parts) {
-        const named = ['vertices', 'indices', 'lots', ...(p.normals ? ['normals'] : [])];
+        const stored = ['normals', 'walls'].filter((key) => p[key]);
+        const named = ['vertices', 'indices', 'lots', ...stored];
         expect(Object.keys(p)).toEqual(named);
         if (p.normals)
           expect((p.normals as string).length / 8).toBe(
@@ -1602,6 +1790,7 @@ describe('writeMeshTiles on the mini fixture', () => {
     result = await writeMeshTiles({
       db,
       files,
+      groundFile: MINI_GROUND,
       outDir,
       buildingsInput: join(outDir, BUILDINGS_INPUT),
       profile: FIXTURE_PROFILE,
@@ -1641,15 +1830,34 @@ describe('writeMeshTiles on the mini fixture', () => {
       'mesh_tiles.far.tiles': 2,
       'solids.pieces.fallback.collapsed': 0
     });
-    // welded: fewer vertices than triangles
+    expect(result.counts).toMatchObject({
+      'solids.fronts': 7,
+      'solids.fronts.fallback.failed': 0,
+      'mesh_tiles.fronts.houses': 7,
+      'mesh_tiles.fronts.pieces': 8,
+      'mesh_tiles.fronts.not_polygons': 0,
+      'mesh_tiles.fronts.open': 0,
+      'mesh_tiles.fronts.off_pavement': 0,
+      'mesh_tiles.fronts.in_neighbour': 0,
+      'mesh_tiles.fronts.over_limit': 0,
+      'mesh_tiles.fronts.bare': 0,
+      'mesh_tiles.fronts.mismatched': 0,
+      'mesh_tiles.fronts.lots_missing': 0,
+      'mesh_tiles.lots.row_differs': 0
+    });
+    const fronts = result.counts['mesh_tiles.fronts.triangles'];
+    expect(fronts).toBeGreaterThan(0);
+    expect(fronts).toBeLessThan(result.counts['mesh_tiles.triangles_no_ground']);
+    expect(checkV43(result.counts, false).ok).toBe(true);
+    // `build` adds how many records the lock has
+    expect(checkV47({ ...result.counts, 'fronts.records': 7 }, false).ok).toBe(true);
     expect(result.counts['mesh_tiles.vertices']).toBeGreaterThan(0);
-    expect(result.counts['mesh_tiles.vertices']).toBeLessThan(
-      result.counts['mesh_tiles.triangles_no_ground']
-    );
     // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
     // keeps; the mini mesher leaves two slivers in bpier and the front strip's union three in
     // b02, where the strip's face meets the fit's wall (the cut's faces merged, b06 has none)
-    expect(result.counts['mesh_tiles.triangles.normal_differs']).toBe(0);
+    // two narrow triangles beside a front, on b10's wall and b13's slope: their corners' rounding
+    // to the grid turns them by more than 3°, which V43 quotes and never fails on
+    expect(result.counts['mesh_tiles.triangles.normal_differs']).toBe(2);
     expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(5);
     expect(result.counts['mesh_tiles.pieces.emptied']).toBe(0);
     // the mini fixture's pieces sit inside their tiles or reach a little past
@@ -1669,8 +1877,9 @@ describe('writeMeshTiles on the mini fixture', () => {
     );
     const tiles = result.counts['mesh_tiles.triangles_no_ground'];
     const prisms = result.counts['mesh_tiles.prism_triangles_no_ground'];
-    expect(tiles).toBeGreaterThan(0);
-    expect(tiles).toBeLessThan(artifact.triangles);
+    const fronts = result.counts['mesh_tiles.fronts.triangles'];
+    expect(tiles - fronts).toBeGreaterThan(0);
+    expect(tiles - fronts).toBeLessThan(artifact.triangles);
     expect(prisms).toBeLessThan(artifact.prisms);
     expect(prisms).toBe(artifact.noGround);
   });
@@ -1678,7 +1887,7 @@ describe('writeMeshTiles on the mini fixture', () => {
   it('reads back: every tile decodes, keyed lots and no ground floors', async () => {
     const archive = new PMTiles(new NodeFileSource(join(outDir, MESH_TILES_PMTILES)));
     const metadata = await archive.getMetadata();
-    expect(metadata).toEqual({ format: 'sfh-mesh-tile', version: 4 });
+    expect(metadata).toEqual({ format: 'sfh-mesh-tile', version: 5 });
     const dump = await formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES));
     const lines = dump
       .trimEnd()
@@ -1698,7 +1907,100 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(lotKeys(tile)).toContain('~bpier/0');
     expect(lotKeys(tile)).toContain('~b06/0');
     expect(downFacing(tile).atGround).toBe(0);
+    // the ordinary part is welded: fewer vertices than triangles
+    const [ordinary] = tile.parts;
+    expect(ordinary.normals).toBeUndefined();
+    expect(ordinary.vertices.length / MESH_VERTEX_BYTES).toBeLessThan(ordinary.indices.length / 3);
     await expect(formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES))).resolves.toBe(dump);
+  });
+});
+
+describe('writeMeshTiles and the rows of fronts.parquet', () => {
+  let db: Duck;
+  let dir: string;
+  const mini = solidsFilesOf(readLock(join(MINI, 'sources.lock.json')), join(MINI, 'raw'), true)!;
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-fronts-'));
+    cpSync('e2e/fixtures/data/fixture-0/buildings.pmtiles', join(dir, 'buildings.pmtiles'));
+    db = await miniWithFarBoxes();
+    await writeInput(db, dir, mini.pieces);
+  });
+  afterAll(() => {
+    db?.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** The build with one of the two files as a query on the mini's gives it. */
+  async function written(of: 'fronts' | 'pieces', select: string) {
+    const file = join(dir, `${of}.parquet`);
+    await db.run(
+      `COPY (${select.replace('FROM it', `FROM read_parquet('${mini[of]}')`)})
+       TO '${file}' (FORMAT parquet)`
+    );
+    return writeMeshTiles({
+      db,
+      files: { ...mini, [of]: file },
+      groundFile: MINI_GROUND,
+      outDir: dir,
+      buildingsInput: join(dir, BUILDINGS_INPUT),
+      profile: FIXTURE_PROFILE,
+      fixture: true
+    });
+  }
+
+  it.each([
+    [
+      'matches no piece',
+      `SELECT * REPLACE (bid || 'x' AS bid) FROM it`,
+      /1 rows of its front match 0 pieces/
+    ],
+    [
+      'is there twice',
+      `WITH f AS (SELECT * FROM it) FROM f UNION ALL (FROM f WHERE bid = 'b01')`,
+      /piece b01\|3512001: 2 rows of its front match 1 pieces/
+    ],
+    [
+      "is missing for one of a house's pieces",
+      `SELECT * FROM it WHERE bid <> 'b06' OR parcel_id IS NOT NULL`,
+      /piece b06\|~: 0 rows of its front match 1 pieces/
+    ],
+    [
+      'has no level',
+      `SELECT * REPLACE (CASE WHEN bid <> 'b02' THEN level_m END AS level_m) FROM it`,
+      /piece b02\|\w+: its front has no level/
+    ],
+    [
+      'has no mesh',
+      `SELECT * REPLACE (CASE WHEN bid <> 'b03' THEN front_faces END AS front_faces) FROM it`,
+      /piece b03\|\w+: its front has no mesh/
+    ]
+  ])('stops when a row %s', async (_what, select, problem) => {
+    const run = written('fronts', select);
+    await expect(run).rejects.toThrow(problem);
+    await expect(run).rejects.toThrow(/run npm run pipeline -- solids$/);
+  });
+
+  it('judges a house with pieces in two zoom 14 tiles once', async () => {
+    const { counts } = await written(
+      'pieces',
+      `SELECT * REPLACE (CASE WHEN bid = 'b06' AND parcel_id IS NULL THEN tile_x + 1 ELSE tile_x END
+                         AS tile_x) FROM it`
+    );
+    expect(counts['mesh_tiles.fronts.houses']).toBe(7);
+    // `build` adds how many records the lock has
+    expect(checkV47({ ...counts, 'fronts.records': 7 }, false).ok).toBe(true);
+  });
+
+  it('counts a neighbour whose shape is no polygon', async () => {
+    await db.run(`CREATE TABLE kept AS FROM buildings`);
+    await db.run(`UPDATE buildings SET geom = ST_Boundary(geom) WHERE bid = 'b10'`);
+    try {
+      const { counts } = await written('fronts', 'SELECT * FROM it');
+      expect(counts['mesh_tiles.fronts.not_polygons']).toBe(1);
+    } finally {
+      await db.run('DROP TABLE buildings');
+      await db.run('ALTER TABLE kept RENAME TO buildings');
+    }
   });
 });
 
@@ -1800,11 +2102,12 @@ describe("the mini's golden mesh tiles", () => {
         .flatMap(normalsZ)
         .filter((z) => z > 0.1 && z < 0.99).length
     ).toBeGreaterThanOrEqual(2);
+    // the lot's piece is its body and its front, the strip on no lot a body alone
     expect(
       piecesOf(d, 'b06')
         .map((p) => p.lot)
         .sort()
-    ).toEqual(['3512006', '~b06/0']);
+    ).toEqual(['3512006', '3512006', '~b06/0']);
   });
 });
 
@@ -1825,9 +2128,14 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
                FROM read_parquet('${mini.pieces}'))
          TO '${pieces}' (FORMAT parquet)`
       );
+      const fronts = join(dir, 'fronts.parquet');
+      await db.run(
+        `COPY (SELECT * FROM read_parquet('${mini.fronts}') WHERE false) TO '${fronts}' (FORMAT parquet)`
+      );
       const result = await writeMeshTiles({
         db,
-        files: { buildings: mini.buildings, pieces },
+        files: { buildings: mini.buildings, pieces, fronts },
+        groundFile: null,
         outDir: dir,
         buildingsInput: join(dir, BUILDINGS_INPUT),
         profile: FIXTURE_PROFILE,
@@ -1839,6 +2147,19 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
         'building-solids artifact has no piece to draw: mesh-tiles.pmtiles not written'
       ]);
       expect(result.counts['mesh_tiles.pieces.collapsed']).toBe(14);
+      expect(checkV47(result.counts, false).detail).toBe('no house fronts');
+      // with houses in it, the check needs the ground
+      await expect(
+        writeMeshTiles({
+          db,
+          files: { ...mini, pieces },
+          groundFile: null,
+          outDir: dir,
+          buildingsInput: join(dir, BUILDINGS_INPUT),
+          profile: FIXTURE_PROFILE,
+          fixture: true
+        })
+      ).rejects.toThrow('building-solids has house fronts, and the lock no ground to hold them to');
     } finally {
       db.close();
       rmSync(dir, { recursive: true, force: true });
@@ -1851,6 +2172,7 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
       const none = await writeMeshTiles({
         db,
         files: null,
+        groundFile: null,
         outDir: tmpdir(),
         buildingsInput: join(tmpdir(), BUILDINGS_INPUT),
         profile: FIXTURE_PROFILE,

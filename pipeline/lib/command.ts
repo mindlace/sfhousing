@@ -46,6 +46,7 @@ export const HEAVY: Readonly<Record<string, NonNullable<Command['heavy']>>> = {
   roofs: true,
   decks: true,
   ground: true,
+  fronts: true,
   build: true,
   all: true,
   check: true,

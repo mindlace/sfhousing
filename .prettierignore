@@ -16,6 +16,8 @@ pipeline/test/fixtures/mini/golden
 pipeline/test/fixtures/mini/raw
 pipeline/test/fixtures/mini/towers
 pipeline/towers/*.json
+pipeline/fronts/readings.tsv
+pipeline/fronts/guess-model.json
 src/lib/generator/fixtures/golden-seeded.json
 src/lib/map/fixtures/generated-small.json
 src/lib/map/fixtures/parcels-small.json

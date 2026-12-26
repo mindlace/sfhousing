@@ -476,6 +476,10 @@ describe('checksKey', () => {
     'pipeline/steps/mesh-tiles.ts',
     'pipeline/sql/77_low_export.sql',
     'src/lib/data/mesh-tile.ts',
+    'pipeline/steps/fronts.ts',
+    'pipeline/lib/fronts/artifact.ts',
+    'pipeline/lib/front-kit/house.ts',
+    'pipeline/front-kit-config.ts',
     'pipeline/steps/upload.ts'
   ])('a map edit does not: %s', (file) => {
     expect(keyOf(edited(file))).toBe(today);

@@ -15,8 +15,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { solidTriangles } from '../../src/lib/solids/piece';
 import { MAP_SQL_VARS } from '../config/map-sql-vars.js';
+import {
+  emptyFrontCounts,
+  FRONT_BLOBS,
+  FRONT_COLUMNS,
+  frontRows,
+  readLots,
+  readNeighbours,
+  type CityFronts
+} from '../lib/front-kit/city.js';
+import { createFrontBuilder } from '../lib/front-kit/join.js';
+import { readRoofSurvey } from '../lib/front-kit/roof-survey.js';
+import { FRONTS_ID, frontsLockProblem, readFronts } from '../lib/fronts/artifact.js';
 import { openDuck, type Duck } from '../lib/duck.js';
 import { BOXES_ID, boxesFilesOf, boxesLockProblem } from '../lib/lidar/artifact.js';
+import { openLidarMosaic } from '../lib/lidar/mosaic.js';
 import {
   canonicalJson,
   isCommittedLock,
@@ -59,9 +72,10 @@ import type { FitRow } from '../lib/solids/fitted.js';
 import { fitsOf, lotsOf, renderRows } from '../lib/solids/read.js';
 import { runSql } from '../lib/sql.js';
 import { modelTowers, towerProblems, withTowers, type Towers } from '../lib/towers/draw.js';
-import { surveyLock } from '../lib/towers/site.js';
+import { replacedBy, surveyLock } from '../lib/towers/site.js';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
 import { solidsCodeHash } from '../lib/version.js';
+import { lidarTilesOf } from '../sources/lidar.js';
 import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { loadRenderBoxes } from './render-boxes.js';
 
@@ -222,6 +236,7 @@ function emptyCounts(): SolidsCounts {
     'solids.triangles.prisms': 0,
     'solids.triangles.max_piece': 0
   };
+  Object.assign(c, emptyFrontCounts());
   for (const f of PIECE_FALLBACKS) c[`solids.pieces.fallback.${f}`] = 0;
   for (const f of FIT_PIECE_FALLBACKS) c[`solids.pieces.fit_fallback.${f}`] = 0;
   return c;
@@ -243,20 +258,22 @@ export function holedRepairLines(repairs: readonly HoledRepair[]): string[] {
 }
 
 /**
- * Mesh render_pieces a batch of buildings at a time into the two NDJSON files (blobs as base64),
+ * Mesh render_pieces a batch of buildings at a time into the three NDJSON files (blobs as base64),
  * so only one batch's meshes are in memory, the batch's roof fits read beside its render rows
  * (none without `fitsParquet`), and the cutter for buildings with several pieces and the false
  * fronts' union made once when there are fits; the hand-made `towers` then take their buildings'
- * and the replaced ones' places; returns the counts and the repaired polygons that
+ * and the replaced ones' places, and the houses of `city` get their fronts, beside the pieces as
+ * they were; returns the counts and the repaired polygons that
  * gained a hole (the largest 20).
  */
 async function writeSolidRows(
   db: Duck,
-  files: { pieces: string; buildings: string },
+  files: { pieces: string; buildings: string; fronts: string },
   assemble: Assemble,
   fitsParquet: string | null,
   towers: Towers,
-  cutter: Cutter
+  cutter: Cutter,
+  city: CityFronts | null
 ): Promise<{ counts: SolidsCounts; holed: HoledRepair[] }> {
   const counts = emptyCounts();
   let holed: HoledRepair[] = [];
@@ -266,6 +283,7 @@ async function writeSolidRows(
   const unionFronts = fitsParquet ? await createFrontsUnion() : undefined;
   const pieceOut = new Ndjson(files.pieces);
   const buildingOut = new Ndjson(files.buildings);
+  const frontOut = new Ndjson(files.fronts);
   try {
     for (let at = 0; at < bids.length; at += BATCH_BUILDINGS) {
       const batch = bids.slice(at, at + BATCH_BUILDINGS);
@@ -315,6 +333,7 @@ async function writeSolidRows(
         );
         pieceOut.push(pieceRow(p));
       }
+      if (city) for (const row of frontRows(city, pieces, lots, counts)) frontOut.push(row);
       for (const b of assembleBuildings(rows, pieces, fits, reasons, towers.audits)) {
         counts['solids.buildings']++;
         if (b.model?.reason) counts['solids.buildings.model_fallback']++;
@@ -327,6 +346,7 @@ async function writeSolidRows(
   } finally {
     pieceOut.close();
     buildingOut.close();
+    frontOut.close();
   }
   return { counts, holed };
 }
@@ -381,11 +401,79 @@ export function roofFitsProblem(lock: Lock, o: SolidsCommandOpts): string | null
   return null;
 }
 
+/** The lock's fronts, read before anything is loaded; null without a building-fronts entry. */
+async function lockedFronts(lock: Lock, o: SolidsCommandOpts): ReturnType<typeof readFronts> {
+  const db = await openDuck();
+  try {
+    return await readFronts(db, lock, o.rawDir, o.byName);
+  } finally {
+    db.close();
+  }
+}
+
 /**
- * Refuse without a current building-boxes entry, or with a building-roof-fits entry it cannot
- * draw (`roofFitsProblem`); verify the raw cache (the lock minus building-solids); normalise, run
- * the SQL through 50_clip and the render boxes (76); mesh the render pieces into buildings.parquet
- * and pieces.parquet beside inputs.json; store them and replace the lock's building-solids entry.
+ * The buildings with a front record that a shape file draws or replaces, sorted. `fronts` gives
+ * such a building none, drawn or not, so these are of fronts made before the file, and V47 would
+ * miss the houses at the end of the build.
+ */
+const frontsOfTowers = (
+  shapes: ReadonlyMap<string, ShapeFile>,
+  records: ReadonlyMap<string, unknown>
+): string[] =>
+  [...new Set([...shapes].flatMap(([bid, file]) => [bid, ...replacedBy(file)]))]
+    .filter((bid) => records.has(bid))
+    .sort();
+
+/** The LiDAR that the bodies are chosen by: its tiles, and what of it is not there as locked. */
+interface Survey {
+  tiles: Map<string, string>;
+  faults: string[];
+}
+
+async function surveyOf(o: SolidsCommandOpts): Promise<Survey> {
+  const lock = surveyLock(o);
+  const tiles = lidarTilesOf(lock, o.rawDir, o.byName);
+  if (!lock || !tiles.size) return { tiles, faults: ['no LiDAR lock'] };
+  return { tiles, faults: await verifyRaw(lock, o.rawDir, { byName: o.byName }) };
+}
+
+/** What the houses' fronts are made from, the LiDAR's roofs read where every tile is as locked. */
+async function cityOf(
+  db: Duck,
+  fronts: Pick<CityFronts, 'records' | 'sides'>,
+  { tiles, faults }: Survey,
+  out: (line: string) => void
+): Promise<CityFronts> {
+  const mosaic = faults.length ? null : openLidarMosaic(tiles);
+  if (!mosaic) {
+    const why = tiles.size
+      ? `LiDAR tiles missing or not as locked, ${faults.length} of ${tiles.size} ` +
+        '(fetch --restore --lidar gets them)'
+      : faults.join();
+    out(`${why}: every house's body is today's`);
+  }
+  const neighbours = await readNeighbours(db);
+  return {
+    ...fronts,
+    neighbours,
+    lots: await readLots(db),
+    build: await createFrontBuilder(),
+    roofs:
+      mosaic &&
+      (await readRoofSurvey(db, mosaic, [...fronts.records.keys()].sort(), {
+        outlinesOf: (bid) => neighbours.of(bid),
+        mainSideOf: (bid) => fronts.sides.get(bid)?.find((s) => s.role === 'main')
+      }))
+  };
+}
+
+/**
+ * Refuse without a current building-boxes entry, or with a building-roof-fits entry it cannot draw
+ * (`roofFitsProblem`), or a building-fronts entry made on other inputs or with a record of a
+ * building that a shape file names; verify the raw cache (the lock minus building-solids);
+ * normalise, run the SQL through 50_clip and the render boxes (76); mesh the render pieces into
+ * buildings.parquet and pieces.parquet, and the houses with a front into fronts.parquet, beside
+ * inputs.json; store them and replace the lock's building-solids entry.
  * A building with an accepted roof fit is drawn from it where the assembly can
  * (`assemblePiecesCounting`); without a building-roof-fits entry every building is meshed from
  * its boxes, as the step says. Prints one line a count, the bytes and the seconds. A piece naming
@@ -393,7 +481,10 @@ export function roofFitsProblem(lock: Lock, o: SolidsCommandOpts): string | null
  *
  * A building with a shape file (`shapesDir`) is drawn from it where `modelBuilding` lets it. Every
  * file is checked first (`towerProblems`), and any problem stops the command with all of them
- * printed. The LiDAR is not read: the files hold their scores. Returns the exit code.
+ * printed; they hold their scores, so the LiDAR is not read for them. It is read for the houses
+ * with a front, whose body is today's shape or a clean one (`contestOf`). Without its tiles the
+ * committed lock gets no artifact; from another lock every body is today's, as the step says.
+ * Returns the exit code.
  */
 export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));
@@ -418,6 +509,11 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     err(fitsProblem);
     return 1;
   }
+  const frontsProblem = frontsLockProblem(lock);
+  if (frontsProblem) {
+    err(frontsProblem);
+    return 1;
+  }
   const shapesDir = o.shapesDir ?? (o.fixture ? FIXTURE_TOWERS : TOWERS_DIR);
   let shapes = new Map<string, ShapeFile>();
   try {
@@ -434,6 +530,23 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       err('run npm run pipeline -- fetch --restore');
     return 1;
   }
+  const fronts = await lockedFronts(lock, o);
+  const named = fronts ? frontsOfTowers(shapes, fronts.records) : [];
+  if (named.length) {
+    err(
+      `${FRONTS_ID} have a record of ${named.join(', ')}, which a shape file draws or replaces: ` +
+        'run npm run pipeline -- fronts, then npm run pipeline -- solids'
+    );
+    return 1;
+  }
+  const lidar = fronts && (await surveyOf(o));
+  if (lidar?.faults.length && isCommittedLock(o.lockPath, o.repoRoot)) {
+    err(
+      `the LiDAR is not as locked, and the houses' bodies are chosen by it:\n  ` +
+        `${lidar.faults.join('\n  ')}\nrun npm run pipeline -- fetch --restore --lidar`
+    );
+    return 1;
+  }
 
   const fitsParquet = roofFitsFileOf(lock, o.rawDir, o.byName);
   if (!fitsParquet) out(`no ${ROOF_FITS_ID}: every building is meshed from its boxes`);
@@ -448,15 +561,25 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     }
     const cutter = o.cutter ?? (await createCutter());
     const towers = await modelTowers(db, shapes, cutter, err);
-    const rows = { pieces: join(work, 'pieces.ndjson'), buildings: join(work, 'buildings.ndjson') };
+    if (!fronts) out(`no ${FRONTS_ID}: no house has a front`);
+    const city = fronts && lidar && (await cityOf(db, fronts, lidar, out));
+    const rows = {
+      pieces: join(work, 'pieces.ndjson'),
+      buildings: join(work, 'buildings.ndjson'),
+      fronts: join(work, 'fronts.ndjson')
+    };
     const { counts, holed } = await writeSolidRows(
       db,
       rows,
       o.assemble ?? assemblePiecesCounting,
       fitsParquet,
       towers,
-      cutter
+      cutter,
+      city
     );
+    // no front was held clear of these
+    if (city)
+      counts['solids.fronts.not_polygons'] = city.neighbours.notPolygons + city.lots.notPolygons;
     for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
     for (const line of [...holedRepairLines(holed), ...towers.notes]) out(line);
     const lotMissing = counts['solids.pieces.lot_missing'];
@@ -465,12 +588,16 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       return 1;
     }
 
-    const inputs = solidsInputsOf(lock, surveyLock(o), await solidsCodeHash(o.repoRoot));
+    // a run that could not read the survey says so: a build that ships refuses it, and it is not
+    // indexed as one that did
+    const survey = city && !city.roofs ? null : surveyLock(o);
+    const inputs = solidsInputsOf(lock, survey, await solidsCodeHash(o.repoRoot));
     const art = join(work, 'artifact');
     mkdirSync(art, { recursive: true });
     const local = {
       buildings: join(art, 'buildings.parquet'),
       pieces: join(art, 'pieces.parquet'),
+      fronts: join(art, 'fronts.parquet'),
       inputs: join(art, 'inputs.json')
     };
     // One thread and an ORDER BY: the same inputs give the same bytes. The sort spills to disk.
@@ -487,10 +614,16 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
              ORDER BY parcel_id NULLS LAST, bid, ordinal)
        TO ${q(local.pieces)} (FORMAT parquet, COMPRESSION zstd)`
     );
+    const blobs = FRONT_BLOBS.map((name) => `from_base64(${name}) AS ${name}`).join(', ');
+    await db.run(
+      `COPY (SELECT * REPLACE (${blobs}) FROM ${readRows(rows.fronts, FRONT_COLUMNS)}
+             ORDER BY parcel_id NULLS LAST, bid, ordinal)
+       TO ${q(local.fronts)} (FORMAT parquet, COMPRESSION zstd)`
+    );
     writeFileSync(local.inputs, canonicalJson(inputs) + '\n');
 
     const files = [];
-    for (const key of ['buildings', 'pieces', 'inputs'] as const)
+    for (const key of ['buildings', 'pieces', 'fronts', 'inputs'] as const)
       files.push(await storeDerivedFile(o.rawDir, o.byName, SOLIDS_FILES[key], local[key]));
     const retrievedAt = o.now ?? new Date(o.fixture ? FIXTURE_RETRIEVED_AT : Date.now());
     const entry: LockEntry = {

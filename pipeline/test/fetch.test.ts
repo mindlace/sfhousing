@@ -556,6 +556,21 @@ describe('policy-layer sources (historic status, SB 79 exemption tables)', () =>
     expect(AS_OF_SOURCE_IDS).not.toContain('datasf-city-lands');
   });
 
+  it('datasf-addresses: the number and street apart, not the unit; not an as-of source', () => {
+    expect(DATASF['datasf-addresses']).toEqual({
+      dataset: 'ramy-di5m',
+      format: 'csv',
+      select:
+        'eas_baseid,parcel_number,address_number,address_number_suffix,street_full_street_name,' +
+        'cnn,longitude,latitude',
+      license: 'PDDL-1.0',
+      homepage: 'https://data.sf.gov/d/ramy-di5m',
+      label: 'DataSF Addresses with Units (Enterprise Addressing System)'
+    });
+    expect(FETCH_IDS).toContain('datasf-addresses');
+    expect(AS_OF_SOURCE_IDS).not.toContain('datasf-addresses');
+  });
+
   it('datasf-historic-status: dataset, select, where and licence', async () => {
     expect(DATASF['datasf-historic-status']).toEqual({
       dataset: '3tsw-4idn',

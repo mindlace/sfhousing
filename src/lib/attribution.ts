@@ -97,6 +97,14 @@ export const IMAGERY_CREDITS: { text: string; url: string }[] = [
   }
 ];
 
+/** The street photos the house fronts were read from (docs/dev/house-fronts.md). */
+export const FRONT_CREDITS: { text: string; url: string }[] = [
+  {
+    text: 'House fronts read from street photos by Mapillary contributors, CC BY-SA 4.0',
+    url: 'https://www.mapillary.com/'
+  }
+];
+
 /** First 10 chars of a valid ISO date/datetime, else the input unchanged. */
 export function isoDate(s: string): string {
   return /^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(s) ? s.slice(0, 10) : s;

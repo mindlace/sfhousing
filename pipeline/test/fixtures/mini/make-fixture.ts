@@ -286,6 +286,35 @@ const heightBulk = (
   feature({ height, gen_hght: gen }, polygon(rect(x0, y0, x1, y1)))
 );
 
+// ---- addresses (ramy-di5m CSV; house fronts) ----
+// One address on Mission St for each of lots 1 to 14 with a building, at the middle of its front.
+// Lot 2's names a condominium lot, and lot 4's has no lot, as about a third of the City's do.
+const ADDRESS_HEADER = [
+  'eas_baseid',
+  'parcel_number',
+  'address_number',
+  'address_number_suffix',
+  'street_full_street_name',
+  'cnn',
+  'longitude',
+  'latitude'
+];
+const ADDRESS_PARCEL: Record<number, string | null> = { 2: '3512101', 4: null };
+const addresses = [1, 2, 3, 4, 6, 10, 11, 13, 14].map((i) => {
+  const x = 10 * i - 5;
+  const [lng, lat] = ll([x, 5]);
+  return [
+    s(500000 + i),
+    i in ADDRESS_PARCEL ? ADDRESS_PARCEL[i] : LOT_IDS[i],
+    s(2 * i - 1),
+    null,
+    'MISSION ST',
+    x < 95 ? '1000' : '1001',
+    s(lng),
+    s(lat)
+  ];
+});
+
 /** SODA CSV: every header and value quoted, null as an empty unquoted field, LF line ends. */
 function sodaCsv(header: string[], rows: (string | null)[][]): string {
   const cell = (v: string | null) => (v === null ? '' : `"${v.replaceAll('"', '""')}"`);
@@ -865,6 +894,14 @@ const CSV_SOURCES = [
     label: 'DataSF Assessor Historical Secured Property Tax Rolls'
   },
   {
+    id: 'datasf-addresses',
+    header: ADDRESS_HEADER,
+    rows: addresses,
+    license: DATASF['datasf-addresses'].license,
+    homepage: DATASF['datasf-addresses'].homepage,
+    label: DATASF['datasf-addresses'].label
+  },
+  {
     id: 'datasf-historic-status',
     header: HISTORIC_HEADER,
     rows: historic,
@@ -1188,14 +1225,22 @@ fs.writeFileSync(
 );
 const lock: Lock = { sources: entries };
 const lockFile = path.join(here, 'sources.lock.json');
-const derived = ['bridge-decks', 'building-boxes', 'building-solids', 'ground-surface'];
+const derived = [
+  'bridge-decks',
+  'building-boxes',
+  'building-fronts',
+  'building-solids',
+  'ground-surface'
+];
 const dropped = fs.existsSync(lockFile)
   ? readLock(lockFile).sources.filter((e) => derived.includes(e.id))
   : [];
 if (dropped.length > 0) {
   console.log(
     `dropped ${dropped.map((e) => e.id).join(', ')}: run npm run pipeline -- boxes --fixture, ` +
-      'roofs --fixture, solids --fixture, decks --fixture, ground --fixture, then fixture --update-golden'
+      'roofs --fixture, npx tsx pipeline/test/fixtures/mini/make-towers.ts, ' +
+      'decks --fixture, ground --fixture, fronts --fixture, solids --fixture, ' +
+      'then fixture --update-golden'
   );
 }
 writeLock(lockFile, lock);

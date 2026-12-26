@@ -7,6 +7,7 @@ import { BBOX, MAP_PROFILE, MAP_SQL_VARS } from '../config/map';
 import { BuildError } from '../lib/build-error';
 import { decksFileOf, decksMeasuredFileOf, decksUnseenFileOf } from '../lib/decks/artifact';
 import { openDuck } from '../lib/duck';
+import { frontsRecordCounts, frontsReportCounts } from '../lib/fronts/artifact';
 import { groundFarFileOf, groundFileOf } from '../lib/ground/artifact';
 import { gridBounds } from '../lib/ground/terrain';
 import { boxesFilesOf } from '../lib/lidar/artifact';
@@ -81,12 +82,16 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
         writeMeshTiles({
           db,
           files: solidsFiles,
+          groundFile,
           outDir,
           buildingsInput: join(i.scratch, BUILDINGS_INPUT),
           profile: MAP_PROFILE[i.mode],
           fixture: !live
         })
       );
+      if (solidsFiles) Object.assign(meshTiles.counts, frontsRecordCounts(lock));
+      if (live && 'solids.fronts' in meshTiles.counts)
+        Object.assign(meshTiles.counts, frontsReportCounts(lock, rawDir, byName));
     } else if (solidsFiles) {
       // the invariant reads this: the tiles were skipped, the artifact is there
       meshTiles = { written: false, counts: { 'mesh_tiles.skipped': 1 }, warnings: [] };

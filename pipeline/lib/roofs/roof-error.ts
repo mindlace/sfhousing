@@ -9,9 +9,11 @@ import type { FitMesh } from './fit-solid.js';
 import { distanceToEdges, insidePolygons } from './polygons.js';
 
 export interface RoofErrorResult {
-  /** Cells measured; 0 leaves rmseM NaN. */
+  /** Cells measured; 0 leaves rmseM and meanM NaN. */
   cells: number;
   rmseM: number;
+  /** The mean height error, whichever way it is off; NaN with no cells. */
+  meanM: number;
   /** The share of cells whose model height is within 1 m of the raster's. */
   within1mShare: number;
 }
@@ -27,19 +29,23 @@ const WITHIN_M = 1;
  * footprint + shift, raised (hag at least BOXES.raisedHagM) and not vegetation, with the raster's
  * height over the building's ground (its median ground under the footprint, as the boxes take it).
  */
-interface Cells {
-  w: RasterWindow;
-  /** Cell indices of w. */
-  k: number[];
+export interface RoofCells {
+  /** The raster's window; its heights are not kept. */
+  w: Pick<RasterWindow, 'x0' | 'y0' | 'res' | 'nx' | 'ny'>;
+  /** The raster stands at footprint + shift. */
+  shift: { dx: number; dy: number };
+  /** Cell indices of w, ascending. */
+  k: Uint32Array;
   /** Raster height over the building's ground, per measured cell. */
-  heightM: number[];
+  heightM: Float64Array;
 }
 
-function measuredCells(
+/** Null where the raster has nothing of the building, or no ground under it. */
+export function measuredCells(
   footprint: Footprint,
   shift: { dx: number; dy: number },
   mosaic: LidarMosaic
-): Cells | null {
+): RoofCells | null {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const poly of footprint)
     for (const [x, y] of poly[0]) {
@@ -70,21 +76,30 @@ function measuredCells(
       k.push(c);
       heightM.push(hag + w.ground[c] - ground.groundM);
     }
-  return { w, k, heightM };
+  const { x0: left, y0: low, res, nx, ny } = w;
+  return {
+    w: { x0: left, y0: low, res, nx, ny },
+    shift: { dx, dy },
+    k: Uint32Array.from(k),
+    heightM: Float64Array.from(heightM)
+  };
 }
 
-function resultOf(cells: Cells | null, modelAt: (c: number) => number): RoofErrorResult {
-  if (!cells || cells.k.length === 0) return { cells: 0, rmseM: NaN, within1mShare: 0 };
+function resultOf(cells: RoofCells | null, modelAt: (c: number) => number): RoofErrorResult {
+  if (!cells || cells.k.length === 0) return { cells: 0, rmseM: NaN, meanM: NaN, within1mShare: 0 };
   let sum = 0;
+  let off = 0;
   let within = 0;
   cells.k.forEach((c, n) => {
     const d = modelAt(c) - cells.heightM[n];
     sum += d * d;
+    off += Math.abs(d);
     if (Math.abs(d) <= WITHIN_M) within++;
   });
   return {
     cells: cells.k.length,
     rmseM: Math.sqrt(sum / cells.k.length),
+    meanM: off / cells.k.length,
     within1mShare: within / cells.k.length
   };
 }
@@ -99,9 +114,16 @@ export function roofErrorOfMesh(
   shift: { dx: number; dy: number },
   mosaic: LidarMosaic
 ): RoofErrorResult {
-  const cells = measuredCells(footprint, shift, mosaic);
+  return roofErrorOver(measuredCells(footprint, shift, mosaic), m);
+}
+
+/** `roofErrorOfMesh` over cells already measured, so that several shapes are held to the same. */
+export function roofErrorOver(
+  cells: RoofCells | null,
+  m: Pick<FitMesh, 'xy7131' | 'zM' | 'indices'>
+): RoofErrorResult {
   if (!cells) return resultOf(null, () => 0);
-  const { w } = cells;
+  const { w, shift } = cells;
   const top = new Float64Array(w.nx * w.ny).fill(-Infinity);
   const px = (v: number) => m.xy7131[2 * v];
   const py = (v: number) => m.xy7131[2 * v + 1];

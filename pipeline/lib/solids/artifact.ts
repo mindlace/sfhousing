@@ -1,5 +1,6 @@
-// The locked `building-solids` artifact: buildings.parquet, pieces.parquet and inputs.json, the
-// closed per-lot building meshes made from the building boxes, written by `npm run pipeline --
+// The locked `building-solids` artifact: buildings.parquet, pieces.parquet, fronts.parquet and
+// inputs.json, the closed per-lot building meshes made from the building boxes and the houses'
+// bodies with their carved fronts, written by `npm run pipeline --
 // solids` and read by `build`. Like building-boxes, the lock entry's upstreamVersion carries
 // 12-hex prefixes of every recorded input, so the stale checks need only the lock.
 import { createHash } from 'node:crypto';
@@ -11,6 +12,7 @@ export const SOLIDS_ID = 'building-solids';
 export const SOLIDS_FILES = {
   buildings: 'building-solids/buildings.parquet',
   pieces: 'building-solids/pieces.parquet',
+  fronts: 'building-solids/fronts.parquet',
   inputs: 'building-solids/inputs.json'
 } as const;
 /** Inputs a solid sits on: a mismatch stops `build`. */
@@ -19,9 +21,14 @@ export const SOLIDS_GATED = [
   'overture-buildings',
   'datasf-parcels',
   'protomaps-basemap',
-  'building-roof-fits'
+  'building-roof-fits',
+  'building-fronts',
+  'ground-surface'
 ] as const;
-/** Held in the LiDAR lock: the towers' scores were measured on it, and no solid reads it. */
+/**
+ * Held in the LiDAR lock: the towers' scores were measured on it, and the bodies behind the houses'
+ * fronts are chosen by it.
+ */
 const LIDAR_SOURCE = 'usgs-lidar-sf';
 /**
  * Every recorded source (the SQL through 50_clip.sql reads them, plus the boxes, plus the survey);
@@ -39,7 +46,7 @@ export const SOLIDS_LICENSE = 'ODbL-1.0';
 export const SOLIDS_LABEL = 'Building solids (from the building boxes)';
 export const SOLIDS_HOMEPAGE = 'https://www.usgs.gov/3d-elevation-program';
 
-const SCHEMA = 'solids/2';
+const SCHEMA = 'solids/3';
 const HINT = 'run npm run pipeline -- solids';
 
 /** Full sha256 hex of every recorded input; '' = the source is absent from the lock. */
@@ -73,7 +80,7 @@ export function solidsInputsOf(lock: Lock, lidarLock: Lock | null, code: string)
 const prefix = (h: string): string => (h === '' ? '-' : h.slice(0, 12));
 
 /**
- * 'solids/2 code=<12> config=<12> building-boxes=<12> overture-buildings=<12> …' in
+ * 'solids/3 code=<12> config=<12> building-boxes=<12> overture-buildings=<12> …' in
  * SOLIDS_RECORDED order ('-' when absent).
  */
 export function solidsUpstreamVersion(i: SolidsInputs): string {
@@ -96,7 +103,7 @@ export function parseSolidsUpstreamVersion(s: string): {
     if (!m) throw new Error(`${SOLIDS_ID} upstreamVersion has a bad field '${f}'`);
     kv.set(m[1], m[2]);
   }
-  // an artifact locked before the survey was recorded reads as made without one, which warns
+  // an artifact locked before the survey was recorded reads as made without one
   for (const k of ['code', 'config', ...SOLIDS_RECORDED])
     if (!kv.has(k) && k !== LIDAR_SOURCE)
       throw new Error(`${SOLIDS_ID} upstreamVersion lacks '${k}'`);
@@ -138,6 +145,25 @@ export function solidsLockProblem(lock: Lock): string | null {
 }
 
 /**
+ * Why a live build that is not scratch cannot be made of the lock's solids, or null: its houses
+ * have fronts, and the bodies behind them were chosen without the LiDAR, so that every one is
+ * today's. A malformed entry is solidsLockProblem's to report.
+ */
+export function solidsLiveProblem(lock: Lock): string | null {
+  const entry = entryOf(lock, SOLIDS_ID);
+  if (!entry || !entryOf(lock, 'building-fronts')) return null;
+  try {
+    if (LIDAR_SOURCE in parseSolidsUpstreamVersion(entry.upstreamVersion).sources) return null;
+  } catch {
+    return null;
+  }
+  return (
+    `${SOLIDS_ID} were made without the LiDAR, every house with today's body: ` +
+    'run npm run pipeline -- fetch --restore --lidar, then npm run pipeline -- solids'
+  );
+}
+
+/**
  * One warning per differing non-gated source, code or config, each ending `: run npm run
  * pipeline -- solids to refresh`. [] without a building-solids entry; a malformed entry is
  * solidsLockProblem's to report.
@@ -174,12 +200,12 @@ export function solidsStaleWarnings(lock: Lock, lidarLock: Lock | null, code: st
   return out;
 }
 
-/** The artifact's two parquet paths (see rawPath), or null without a building-solids entry. */
+/** The artifact's three parquet paths (see rawPath), or null without a building-solids entry. */
 export function solidsFilesOf(
   lock: Lock,
   rawDir: string,
   byName: boolean
-): { buildings: string; pieces: string } | null {
+): { buildings: string; pieces: string; fronts: string } | null {
   const entry = entryOf(lock, SOLIDS_ID);
   if (!entry) return null;
   const file = (name: string): string => {
@@ -187,5 +213,9 @@ export function solidsFilesOf(
     if (!f) throw new Error(`the ${SOLIDS_ID} lock entry lists no ${name}`);
     return rawPath(rawDir, f, byName);
   };
-  return { buildings: file(SOLIDS_FILES.buildings), pieces: file(SOLIDS_FILES.pieces) };
+  return {
+    buildings: file(SOLIDS_FILES.buildings),
+    pieces: file(SOLIDS_FILES.pieces),
+    fronts: file(SOLIDS_FILES.fronts)
+  };
 }

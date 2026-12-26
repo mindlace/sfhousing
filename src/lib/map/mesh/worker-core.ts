@@ -24,8 +24,8 @@ export function transferables(mesh: TileMeshData | SimCellMesh | LooksMesh | nul
   if (!mesh) return [];
   if ('parts' in mesh)
     return mesh.parts.flatMap((p) => {
-      const last = 'records' in p ? p.records.buffer : p.normals;
-      return [p.vertices, p.indices.buffer, ...(last ? [last] : [])];
+      const others = 'records' in p ? [p.records.buffer] : [p.normals, p.walls];
+      return [p.vertices, p.indices.buffer, ...others.filter((b) => b !== undefined)];
     });
   return [mesh.vertices, mesh.indices.buffer];
 }

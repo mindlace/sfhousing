@@ -10,6 +10,7 @@ import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
 import type { Duck } from '../lib/duck';
+import { FRONTS_ID } from '../lib/fronts/artifact';
 import { BOXES_ID, boxesFilesOf } from '../lib/lidar/artifact';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 import { readLock, writeLock } from '../lib/lock';
@@ -196,8 +197,9 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
     cpSync(MINI, root, { recursive: true });
     const lockPath = join(root, 'sources.lock.json');
     const lock = readLock(lockPath);
-    // the solids sit on the boxes: a lock without boxes has no solids either
-    lock.sources = lock.sources.filter((s) => s.id !== BOXES_ID && s.id !== SOLIDS_ID);
+    // the solids and the fronts sit on the boxes: a lock without boxes has neither
+    const made = [BOXES_ID, SOLIDS_ID, FRONTS_ID];
+    lock.sources = lock.sources.filter((s) => !made.includes(s.id));
     writeLock(lockPath, lock);
     const outRoot = mkdtempSync(join(tmpdir(), 'sfh-tiles-nobox-out-'));
     const { outDir, results } = await build({
