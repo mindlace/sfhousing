@@ -31,8 +31,8 @@ const undeclared = (name: string, id: string): LockEntry =>
 
 /**
  * A declared entry as the group's key counts it (`readOf`): a fetched one as it is, and of one a
- * command made the counted fields and the products. Of its other file, `inputs.json`, only the
- * name is given, by which the steps look for theirs.
+ * command made the counted fields and each product's name and sha256. Of its other file,
+ * `inputs.json`, only the name is given, by which the steps look for theirs.
  */
 function counted(name: string, entry: LockEntry): LockEntry {
   const read = readOf(entry);
@@ -44,11 +44,12 @@ function counted(name: string, entry: LockEntry): LockEntry {
     );
   };
   const { products, ...fields } = read;
-  const names = new Set(products.map(([file]) => file));
+  const sha256s = new Map(products);
   const files = entry.files.map((f) => {
-    if (names.has(f.name)) return f;
     const file = f.name.slice(entry.id.length + 1);
-    return only<LockFile>({ name: f.name }, (field = 'all') => refuse(`${file} (${field})`));
+    const sha256 = sha256s.get(f.name);
+    const own = { name: f.name, ...(sha256 !== undefined ? { sha256 } : {}) };
+    return only<LockFile>(own, (field = 'all') => refuse(`${file} (${field})`));
   });
   return only<LockEntry>({ ...fields, files }, (field = 'all') => refuse(field));
 }

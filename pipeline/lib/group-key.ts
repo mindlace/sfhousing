@@ -38,8 +38,8 @@ const ROWS_READ = 'building-fronts';
 /**
  * What a group reads of a lock entry: a fetched one whole, a derived one's id and products. The
  * code, the inputs and the day a derived one was made of and on reach no file of a group; only the
- * gates and warnings of `build` and the manifest read them. `declaredLock` lets a group read no more
- * of a derived entry than this gives.
+ * gates and warnings of `build` and the manifest read them. `declaredLock` lets a group read no
+ * more of a derived entry than this gives.
  */
 export function readOf(
   entry: LockEntry

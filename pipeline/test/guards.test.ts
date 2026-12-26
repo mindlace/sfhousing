@@ -242,7 +242,14 @@ describe('declaredLock', () => {
     it('gives its id and its products', () => {
       expect(boxes.id).toBe('building-boxes');
       const product = boxes.files.find((f) => f.name === 'building-boxes/made.parquet');
-      expect(product).toBe(from.sources[0].files[1]);
+      expect(product?.sha256).toBe('made.parquet');
+    });
+
+    it.each(['url', 'bytes', 'archiveKey'] as const)("refuses a product's %s", (field) => {
+      const product = boxes.files.find((f) => f.name === 'building-boxes/made.parquet')!;
+      expect(() => product[field]).toThrow(
+        `map reads made.parquet (${field}) of building-boxes, which its key leaves out`
+      );
     });
 
     it.each(['upstreamVersion', 'retrievedAt', 'rowCount', 'license'] as const)(
