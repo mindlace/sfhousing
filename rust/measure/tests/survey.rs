@@ -253,3 +253,180 @@ fn a_cloud_of_no_points_answers_with_nothing() {
         (&json!(0.0), &json!([]))
     );
 }
+
+/// The box, 6 m tall, to its footprint's edge at x 10, a neighbour of 16 m against that wall, and a
+/// bay 1.5 m deep on nobody's ground at y -10.
+fn beside_a_taller_one() -> Cloud {
+    let mut points = points_on([-10.0, -10.0, 0.0, 9.9, 10.0, 6.0]);
+    points.extend(points_on([10.1, -10.0, 0.0, 16.0, 10.0, 16.0]));
+    points.extend(points_on([-2.0, -11.5, 3.0, 2.0, -10.0, 5.0]));
+    let site = site(&[[10.0, -10.0, 16.0, 10.0]]);
+    Cloud::of(surveyed(points), &site, &[])
+}
+
+#[test]
+fn a_taller_neighbours_points_are_told_apart() {
+    let cloud = beside_a_taller_one();
+    let at = [10.0, 0.0];
+    let told = answer(&cloud, &Question::Height { at, radius: 1.0 }).unwrap();
+    assert_eq!(told["highest"], 6.0);
+    assert_eq!(told["neighboursHighest"], 16.0);
+    assert!(told["count"].as_u64().unwrap() > 0 && told["onNeighbours"].as_u64().unwrap() > 0);
+    // the middle of the roof is by no neighbour
+    let middle = Question::Height {
+        at: [0.0, 0.0],
+        radius: 1.0,
+    };
+    let told = answer(&cloud, &middle).unwrap();
+    assert_eq!(
+        (&told["onNeighbours"], &told["neighboursHighest"]),
+        (&json!(0), &Value::Null)
+    );
+
+    let along = Question::Near {
+        from: [10.0, -6.0],
+        to: [10.0, 6.0],
+        z: Some([1.0, 20.0]),
+        within: 0.15,
+    };
+    let told = answer(&cloud, &along).unwrap();
+    // the building's own wall, to the left, and none of the other's
+    assert_eq!(told["offset"]["p10"], 0.1);
+    assert_eq!(told["offset"]["p90"], 0.1);
+    assert_eq!(told["zRange"][1], 5.7);
+    assert!(told["onNeighbours"].as_u64() > told["count"].as_u64());
+
+    let boxed = Question::Box {
+        low: [9.0, -5.0, 0.0],
+        high: [11.0, 5.0, 30.0],
+    };
+    let told = answer(&cloud, &boxed).unwrap();
+    assert_eq!(told["bounds"]["high"], json!([9.9, 5.0, 6.0]));
+    assert_eq!(told["heights"]["p95"], 6.0);
+    assert!(told["onNeighbours"].as_u64().unwrap() > 0);
+
+    // the bay is on nobody's ground
+    let bay = Question::Height {
+        at: [0.0, -11.0],
+        radius: 0.4,
+    };
+    let told = answer(&cloud, &bay).unwrap();
+    assert_eq!(
+        (&told["highest"], &told["onNeighbours"]),
+        (&json!(5.0), &json!(0))
+    );
+}
+
+#[test]
+fn a_section_counts_the_buildings_points_alone() {
+    let cloud = beside_a_taller_one();
+    let over = answer(&cloud, &Question::Section { z: 12.0, half: 0.5 }).unwrap();
+    assert_eq!((&over["count"], &over["area"]), (&json!(0), &json!(0.0)));
+    assert!(over["onNeighbours"].as_u64().unwrap() > 0);
+}
+
+#[test]
+fn a_sparse_section_shows_what_the_filled_plan_has() {
+    // a roof of bundles of points 1.75 m apart: each has company enough to be no stray
+    let bundle = |k: i32| f64::from(k) * 1.75;
+    let points = (-4..=4).flat_map(|row| {
+        (-4..=4).flat_map(move |column| {
+            (0..20).map(move |k| [bundle(column) + 0.005 * f64::from(k), bundle(row), 40.0])
+        })
+    });
+    let cloud = Cloud::of(surveyed(points.collect()), &site(&[]), &[]);
+    let told = answer(&cloud, &Question::Section { z: 30.0, half: 0.5 }).unwrap();
+    assert_eq!(
+        (&told["area"], &told["outlines"]),
+        (&json!(0.0), &json!([]))
+    );
+    let filled = &told["filled"];
+    assert_close(&filled["area"], 225.0, 30.0);
+    assert_eq!(filled["outlines"].as_array().unwrap().len(), 1);
+    assert_eq!(filled["holes"], json!([]));
+    assert!(number(&filled["shareWithPoints"]) < 0.1, "{told}");
+
+    // a survey of enough points: the two plans are one but for the cells by the walls
+    let points = points_on(SMALL).into_iter();
+    let ground = points_on([-14.0, -14.0, -1.0, 14.0, 14.0, 0.0]);
+    let cloud = Cloud::of(surveyed(points.chain(ground).collect()), &site(&[]), &[]);
+    let told = answer(&cloud, &Question::Section { z: 30.0, half: 0.5 }).unwrap();
+    assert_close(&told["filled"]["area"], number(&told["area"]), 40.0);
+    assert!(number(&told["filled"]["shareWithPoints"]) > 0.6, "{told}");
+    // where there is no plan there is no share
+    let told = answer(&cloud, &Question::Section { z: 60.0, half: 0.5 }).unwrap();
+    assert_eq!(told["filled"]["shareWithPoints"], Value::Null);
+}
+
+#[test]
+fn a_question_past_what_was_looked_at_says_so() {
+    // looked at: the footprint, a metre about it and 4 m more
+    let cloud = cloud();
+    let past = |question: Question| {
+        let told = answer(&cloud, &question).unwrap();
+        for (side, wanted) in told["lookedAt"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip([-15.0, -15.0])
+        {
+            assert_close(side, wanted, 0.01);
+        }
+        told["reachesPastLookedAt"].as_bool().unwrap()
+    };
+    let height = |at: [f64; 2], radius: f64| Question::Height { at, radius };
+    assert!(!past(height([0.0, 0.0], 0.5)));
+    assert!(past(height([40.0, 40.0], 0.5)));
+    assert!(past(height([14.0, 0.0], 2.0)));
+    assert!(!past(near([8.0, -14.0], [8.0, 14.0])));
+    assert!(past(near([8.0, -6.0], [8.0, 26.0])));
+    // the line is within, and the strip beside it is not
+    assert!(past(near([-14.8, -6.0], [-14.8, 6.0])));
+    let boxed = |x0: f64, x1: f64| Question::Box {
+        low: [x0, -5.0, -900.0],
+        high: [x1, 5.0, 900.0],
+    };
+    assert!(!past(boxed(-14.0, 14.0)));
+    assert!(past(boxed(0.0, 20.0)));
+    assert!(past(boxed(-30.0, 30.0)));
+}
+
+#[test]
+fn a_section_says_when_the_building_goes_on_past_where_it_is_cut() {
+    // a canopy at 20 m, 4 m past the footprint's edge at x 10
+    let mut points = points_on([-10.0, -10.0, 0.0, 9.9, 10.0, 50.0]);
+    points.extend(points_on([9.9, -3.0, 19.0, 14.0, 3.0, 20.0]));
+    let told = |neighbours: &[[f64; 4]], z: f64| {
+        let cloud = Cloud::of(surveyed(points.clone()), &site(neighbours), &[]);
+        answer(&cloud, &Question::Section { z, half: 0.5 }).unwrap()
+    };
+    let cut = told(&[], 15.0);
+    assert_eq!(cut["reachesPastLookedAt"], true);
+    assert_close(&cut["lookedAt"][2], 11.0, 0.01);
+    assert_eq!(told(&[], 30.0)["reachesPastLookedAt"], false);
+    // on a neighbour's ground it is the neighbour's
+    let beside = told(&[[10.0, -10.0, 16.0, 10.0]], 15.0);
+    assert_eq!(beside["reachesPastLookedAt"], false);
+}
+
+fn no_minus_zero(value: &Value) {
+    match value {
+        Value::Array(values) => values.iter().for_each(no_minus_zero),
+        Value::Object(fields) => fields.values().for_each(no_minus_zero),
+        Value::Number(number) => assert_ne!(number.to_string(), "-0.0"),
+        _ => {}
+    }
+}
+
+#[test]
+fn no_answer_holds_a_minus_zero() {
+    // the grid's cells end at x -0.02, where the wall's cells do
+    let mut site = site(&[]);
+    site.footprint = scenes::ground([-10.02, -10.0, 9.98, 10.0]);
+    let points = points_on([-8.0, -8.0, 0.0, -0.1, 8.0, 20.0]);
+    let cloud = Cloud::of(surveyed(points), &site, &[]);
+    let told = answer(&cloud, &Question::Section { z: 10.0, half: 0.5 }).unwrap();
+    let corners = told["outlines"][0].as_array().unwrap();
+    assert!(corners.iter().any(|at| number(&at[0]) == 0.0), "{told}");
+    no_minus_zero(&told);
+}

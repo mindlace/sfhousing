@@ -2,9 +2,10 @@
 
 use std::fmt;
 
-use crate::MESH_REACH_M;
+use crate::{Cloud, MESH_REACH_M};
 
-/// Why a question to the points is refused: a number that is none, or one that asks for nothing.
+/// Why a question to the points is refused: a number that is none, one that asks for
+/// nothing, or a building the survey has no points of.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BadQuestion(String);
 
@@ -29,6 +30,14 @@ pub(crate) fn are_near(name: &str, numbers: &[f64]) -> Result<(), BadQuestion> {
         )),
         None => Ok(()),
     }
+}
+
+/// The survey has a point of the building: without, every number would be made up.
+pub(crate) fn has_points(cloud: &Cloud) -> Result<(), BadQuestion> {
+    if cloud.has_points() {
+        return Ok(());
+    }
+    refuse("the survey has no points here")
 }
 
 pub(crate) fn is_over_none(name: &str, number: f64) -> Result<(), BadQuestion> {

@@ -233,7 +233,7 @@ fn differences(ept: &Ept, folder: &Path, bid: &str, there: &Drafted, off: &mut O
         ..frame
     };
     let points = Arc::new(survey_points(ept, &map, &bare).unwrap());
-    let ours = draft(points, &map.in_frame(&bare));
+    let ours = draft(points, &map.in_frame(&bare)).unwrap();
     let turn = (ours.angle - there.angle).abs();
     let furthest = there
         .bounds

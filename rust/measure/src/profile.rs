@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::cloud::{median, percentiles};
 use crate::outline::area;
-use crate::question::{are_near, refuse};
+use crate::question::{are_near, has_points, refuse};
 use crate::report::{line, rounded};
 use crate::{BadQuestion, CELL_M, Cloud, Frame, Ground, Mask, Points, Site};
 
@@ -69,8 +69,8 @@ pub struct WallsAsked {
 }
 
 /// The first draft's frame, height and plan. The points and the site are in a frame turned 0
-/// degrees: only its origin is settled yet. Without points it has the footprint's plan and no height.
-pub fn draft(points: Arc<Points>, site: &Site) -> Draft {
+/// degrees: only its origin is settled yet. A building with no points has none.
+pub fn draft(points: Arc<Points>, site: &Site) -> Result<Draft, BadQuestion> {
     let angle = best_angle(points.clone(), longest_side_angle(&site.footprint), site);
     let frame = turned(angle);
     let points = Points {
@@ -84,14 +84,15 @@ pub fn draft(points: Arc<Points>, site: &Site) -> Draft {
         neighbour.ground = ground(&neighbour.ground);
     }
     let cloud = Cloud::of(Arc::new(points), &site, &[]);
+    has_points(&cloud)?;
     let plan = cloud.plan(f64::min(10.0, cloud.top / 2.0));
     let plan = cloud.grid.outline(&plan, PLAN_TOLERANCE_M);
     let bounds = plan.bounds().or(site.footprint.bounds());
-    Draft {
+    Ok(Draft {
         angle,
         top_m: rounded(cloud.top.max(0.0), 1),
         bounds: bounds.unwrap_or_default().map(|side| rounded(side, 1)),
-    }
+    })
 }
 
 /// Axes turned anticlockwise by the angle.
@@ -228,6 +229,7 @@ pub fn profile_text(
             "step {step_m} m: it has to be {LEAST_STEP_M} m or more"
         ))?;
     }
+    has_points(cloud)?;
     let mut out = String::new();
     let footprint = &site.footprint;
     let [x0, y0, x1, y1] = footprint.bounds().unwrap_or_default();
@@ -547,6 +549,7 @@ pub fn walls_text(cloud: &Cloud, asked: &WallsAsked) -> Result<String, BadQuesti
             "tolerance {tolerance_m} m: it has to be 0 or more"
         ))?;
     }
+    has_points(cloud)?;
     let middle = (z0 + z1) / 2.0;
     let plan = cloud.plan(middle);
     let (outer, inner) = (plan.grown(5), plan.shrunk(9));

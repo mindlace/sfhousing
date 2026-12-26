@@ -47,6 +47,11 @@ pub struct Cloud {
     pub heights: Vec<f64>,
     /// Per point: whether it is over the reach.
     pub inside: Vec<bool>,
+    /// The cells on the neighbours' ground outside the footprint.
+    pub(crate) neighbours: Mask,
+    /// Per point: whether it is on the grid over a neighbour's ground, as it is drawn, and not over
+    /// the footprint.
+    pub on_neighbours: Vec<bool>,
     /// Per point: whether it is on the grid and no stray.
     pub kept: Vec<bool>,
     /// Per point: whether the tops about it are over `WALL_BELOW_TOP_M` higher.
@@ -85,6 +90,23 @@ impl Cloud {
             .zip(&kept)
             .map(|(at, held)| *held && mask.cells[grid.index(plan(at))])
             .collect();
+        let neighbours = grid.inside(&others);
+        let by_edge = grid.by_edge(&others);
+        let on_neighbours = points
+            .xyz
+            .iter()
+            .zip(&kept)
+            .map(|(at, held)| {
+                let (at, cell) = (plan(at), grid.index(plan(at)));
+                // a cell by the edge is on both sides of it, and there each point is looked at
+                let is_on = if by_edge.cells[cell] {
+                    others.contains(at) && !site.footprint.contains(at)
+                } else {
+                    neighbours.cells[cell]
+                };
+                *held && is_on
+            })
+            .collect();
         let mut not_stray = crowded(scaled(chosen(&points.xyz, &kept)), STRAY_RADIUS_M).into_iter();
         for kept in kept.iter_mut().filter(|held| **held) {
             *kept = not_stray.next().expect("an answer for every point held");
@@ -106,6 +128,8 @@ impl Cloud {
             mask,
             heights,
             inside,
+            neighbours,
+            on_neighbours,
             kept,
             on_wall,
             top,
@@ -129,24 +153,50 @@ impl Cloud {
         self.plan_of(&self.heights, z)
     }
 
-    /// The same plan from the cells that hold a point themselves. A cell beside a tall wall often
-    /// holds none, and in `plan` it has the roof's height: there the plan is up to a metre wider.
-    pub(crate) fn seen_plan(&self, z: f64) -> Mask {
-        let tops = self.grid.tops_of(chosen(&self.points.xyz, &self.kept));
-        self.plan_of(&tops, z)
+    /// The highest point in each cell that is no stray and over no neighbour's ground; minus
+    /// infinity in one that holds none.
+    pub(crate) fn seen_tops(&self) -> Vec<f64> {
+        let flags = self.kept.iter().zip(&self.on_neighbours);
+        let points = self.points.xyz.iter().zip(flags);
+        let seen = points.filter(|(_, (kept, on_neighbours))| **kept && !**on_neighbours);
+        self.grid.tops_of(seen.map(|(at, _)| *at))
     }
 
-    fn plan_of(&self, tops: &[f64], z: f64) -> Mask {
-        let reached = Mask {
-            cells: tops.iter().map(|top| *top >= z).collect(),
+    /// The plan from other tops than `heights`.
+    pub(crate) fn plan_of(&self, tops: &[f64], z: f64) -> Mask {
+        plan_on(&self.mask, tops, z)
+    }
+
+    /// Whether what stands in the building's plan at z, from such tops, goes on past its reach over
+    /// nobody's ground: an overhang, a yard as high, or a tree against it.
+    pub(crate) fn is_cut(&self, seen_tops: &[f64], z: f64) -> bool {
+        let everywhere = Mask {
+            cells: vec![true; seen_tops.len()],
             ..self.mask
         };
-        reached
-            .and(&self.mask)
-            .closed(CLOSE_M)
-            .and(&self.mask)
-            .opened(OPEN_M)
+        // a cell on a shared wall's line has points of both sides
+        let by_neighbours = self.neighbours.grown(1);
+        let cell = |(row, column): &(usize, usize)| row * self.mask.columns + column;
+        let is_own = |at: &_| self.mask.cells[cell(at)];
+        let is_past = |at: &_| !is_own(at) && !by_neighbours.cells[cell(at)];
+        let patches = plan_on(&everywhere, seen_tops, z).patches();
+        let is_cut = |patch: &Vec<_>| patch.iter().any(is_own) && patch.iter().any(is_past);
+        patches.iter().any(is_cut)
     }
+
+    /// Whether the survey has a point of the building.
+    pub(crate) fn has_points(&self) -> bool {
+        (0..self.points.xyz.len()).any(|i| self.counted(i))
+    }
+}
+
+/// The mask's cells whose top reaches z, thin gaps closed and thin spikes dropped.
+fn plan_on(mask: &Mask, tops: &[f64], z: f64) -> Mask {
+    let reached = Mask {
+        cells: tops.iter().map(|top| *top >= z).collect(),
+        ..*mask
+    };
+    reached.and(mask).closed(CLOSE_M).and(mask).opened(OPEN_M)
 }
 
 /// The points that are chosen. No list is made of them: a large building's takes 130 MB.

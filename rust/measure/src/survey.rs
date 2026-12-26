@@ -7,12 +7,13 @@ use crate::outline::area;
 use crate::profile::{PLAN_TOLERANCE_M, corners};
 use crate::question::{are_near, is_over_none, refuse};
 use crate::report::rounded;
-use crate::{BadQuestion, CELL_M, Cloud};
+use crate::{BadQuestion, CELL_M, Cloud, Mask};
 
 /// All of it in the building's frame, in metres.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Question {
     /// The points at most `within` to either side of the line, and beside it, not past its ends.
+    /// Without `z` the ground and the roof are among them.
     Near {
         from: [f64; 2],
         to: [f64; 2],
@@ -29,17 +30,20 @@ pub enum Question {
         radius: f64,
     },
     /// The plan at a height, from the cells whose highest point reaches it, and how many points are
-    /// at most `half` over or under it. What stands free under a roof is not told from a wall.
+    /// at most `half` over or under it. It is no cut: a canopy is in every section under it.
     Section {
         z: f64,
         half: f64,
     },
 }
 
-/// What the points say, with how many they are and that they are the survey's. Strays and noise are
-/// in no answer, nor is a point past the cloud's grid, which ends some metres past the building; a
-/// neighbour's points before that are. Places are to 1 cm, a section's corners to 0.1 m, and what
-/// no point tells is null.
+/// What the points say of the building, and that they are the survey's.
+///
+/// The numbers rest on `count` points. Those over a neighbour's ground, as it is drawn, are left
+/// out, and `onNeighbours` says how many they are; a point past the footprint on nobody's ground is
+/// in. Strays and noise are in no number. Only points in `lookedAt` (x0, y0, x1, y1) are looked at,
+/// and `reachesPastLookedAt` says that the question asks for more. Places are to 1 cm, a section's
+/// corners to 0.1 m, and what no point tells is null.
 pub fn answer(cloud: &Cloud, question: &Question) -> Result<Value, BadQuestion> {
     match question {
         Question::Near {
@@ -54,10 +58,32 @@ pub fn answer(cloud: &Cloud, question: &Question) -> Result<Value, BadQuestion> 
     }
 }
 
-/// The points that answer.
-fn kept(cloud: &Cloud) -> impl Iterator<Item = &[f64; 3]> {
-    let pairs = cloud.points.xyz.iter().zip(&cloud.kept);
-    pairs.filter(|(_, kept)| **kept).map(|(at, _)| at)
+/// What `place` makes of the points it takes: first of the building's and those on nobody's ground,
+/// then of those on a neighbour's.
+fn taken<'a, T>(cloud: &'a Cloud, place: impl Fn(&'a [f64; 3]) -> Option<T>) -> (Vec<T>, Vec<T>) {
+    let (mut own, mut others) = (Vec::new(), Vec::new());
+    let flags = cloud.kept.iter().zip(&cloud.on_neighbours);
+    for (at, (kept, on_neighbours)) in cloud.points.xyz.iter().zip(flags) {
+        if *kept && let Some(found) = place(at) {
+            let list = if *on_neighbours {
+                &mut others
+            } else {
+                &mut own
+            };
+            list.push(found);
+        }
+    }
+    (own, others)
+}
+
+/// What was looked at, and whether one of the places is past it.
+fn looked_at(cloud: &Cloud, places: &[[f64; 2]]) -> ([f64; 4], bool) {
+    let grid = &cloud.grid;
+    let [x0, y0] = [grid.x0, grid.y0];
+    let x1 = x0 + grid.columns as f64 * CELL_M;
+    let y1 = y0 + grid.rows as f64 * CELL_M;
+    let is_past = |[x, y]: &[f64; 2]| *x < x0 || *x > x1 || *y < y0 || *y > y1;
+    ([x0, y0, x1, y1].map(told), places.iter().any(is_past))
 }
 
 /// To 1 cm, as the survey's heights are; never -0.
@@ -106,20 +132,27 @@ fn near(
     let (x, y) = (x / length, y / length);
     let [low, high] = z.unwrap_or([f64::NEG_INFINITY, f64::INFINITY]);
     // along the line, to its left, and up
-    let by_line: Vec<[f64; 3]> = kept(cloud)
-        .filter(|at| (low..=high).contains(&at[2]))
-        .map(|at| {
-            let away = [at[0] - from[0], at[1] - from[1]];
-            [away[0] * x + away[1] * y, away[1] * x - away[0] * y, at[2]]
-        })
-        .filter(|[along, left, _]| (0.0..=length).contains(along) && left.abs() <= within)
-        .collect();
+    let (by_line, others): (Vec<[f64; 3]>, _) = taken(cloud, |at| {
+        let away = [at[0] - from[0], at[1] - from[1]];
+        let along = away[0] * x + away[1] * y;
+        let left = away[1] * x - away[0] * y;
+        let is_near = (low..=high).contains(&at[2])
+            && (0.0..=length).contains(&along)
+            && left.abs() <= within;
+        is_near.then_some([along, left, at[2]])
+    });
+    let corners =
+        [from, to].map(|[px, py]| [-within, within].map(|left| [px - left * y, py + left * x]));
+    let (looked_at, is_past) = looked_at(cloud, corners.as_flattened());
     let left = by_line.iter().map(|at| at[1]).collect();
     let [p10, median, p90] = at_shares(left, [10.0, 50.0, 90.0]);
     let offset = (!by_line.is_empty()).then(|| json!({ "median": median, "p10": p10, "p90": p90 }));
     Ok(json!({
         "evidence": "lidar",
         "count": by_line.len(),
+        "onNeighbours": others.len(),
+        "lookedAt": looked_at,
+        "reachesPastLookedAt": is_past,
         "offset": offset,
         "zRange": range(by_line.iter().map(|at| at[2])),
         "alongRange": range(by_line.iter().map(|at| at[0])),
@@ -134,13 +167,18 @@ fn in_box(cloud: &Cloud, low: [f64; 3], high: [f64; 3]) -> Result<Value, BadQues
             refuse(format_args!("low {low} is above high {high} along {axis}"))?;
         }
     }
-    let within: Vec<&[f64; 3]> = kept(cloud)
-        .filter(|at| (0..3).all(|k| (low[k]..=high[k]).contains(&at[k])))
-        .collect();
+    let (within, others) = taken(cloud, |at| {
+        let is_in = (0..3).all(|k| (low[k]..=high[k]).contains(&at[k]));
+        is_in.then_some(at)
+    });
+    let (looked_at, is_past) = looked_at(cloud, &[[low[0], low[1]], [high[0], high[1]]]);
     let answer = |bounds: Value, heights: Value| {
         json!({
             "evidence": "lidar",
             "count": within.len(),
+            "onNeighbours": others.len(),
+            "lookedAt": looked_at,
+            "reachesPastLookedAt": is_past,
             "bounds": bounds,
             "heights": heights,
         })
@@ -165,15 +203,21 @@ fn in_box(cloud: &Cloud, low: [f64; 3], high: [f64; 3]) -> Result<Value, BadQues
 fn height(cloud: &Cloud, at: [f64; 2], radius: f64) -> Result<Value, BadQuestion> {
     are_near("at", &at)?;
     is_over_none("radius", radius)?;
-    let heights: Vec<f64> = kept(cloud)
-        .filter(|[x, y, _]| (x - at[0]).hypot(y - at[1]) <= radius)
-        .map(|at| at[2])
-        .collect();
-    let count = heights.len();
+    let (heights, others) = taken(cloud, |[x, y, z]| {
+        ((x - at[0]).hypot(y - at[1]) <= radius).then_some(*z)
+    });
+    let round = [-radius, radius].map(|by| at.map(|along| along + by));
+    let (looked_at, is_past) = looked_at(cloud, &round);
+    let (count, on_neighbours) = (heights.len(), others.len());
+    let [neighbours_highest] = at_shares(others, [100.0]);
     let [median, highest] = at_shares(heights, [50.0, 100.0]);
     Ok(json!({
         "evidence": "lidar",
         "count": count,
+        "onNeighbours": on_neighbours,
+        "neighboursHighest": neighbours_highest,
+        "lookedAt": looked_at,
+        "reachesPastLookedAt": is_past,
         "highest": highest,
         "median": median,
     }))
@@ -182,21 +226,64 @@ fn height(cloud: &Cloud, at: [f64; 2], radius: f64) -> Result<Value, BadQuestion
 fn section(cloud: &Cloud, z: f64, half: f64) -> Result<Value, BadQuestion> {
     are_near("z", &[z])?;
     is_over_none("half", half)?;
-    let plan = cloud.seen_plan(z);
-    let ground = cloud.grid.outline(&plan, PLAN_TOLERANCE_M);
-    let (round, holes): (Vec<_>, Vec<_>) = ground
-        .polygons()
-        .flat_map(|polygon| polygon.rings().into_iter().enumerate())
-        .partition(|(k, _)| *k == 0);
-    let told_of = |rings: Vec<(usize, Vec<[f64; 2]>)>| -> Vec<Vec<[f64; 2]>> {
-        let corners = |(_, ring): (usize, Vec<[f64; 2]>)| corners(&ring, area(&ring) > 0.0);
-        rings.into_iter().map(corners).collect()
+    let tops = cloud.seen_tops();
+    let (seen, filled) = (cloud.plan_of(&tops, z), cloud.plan(z));
+    let with_points = Mask {
+        cells: tops.iter().map(|top| top.is_finite()).collect(),
+        ..filled
     };
+    let share = filled.and(&with_points).count() as f64 / filled.count() as f64;
+    let (outlines, holes) = rings(cloud, &seen);
+    let (filled_outlines, filled_holes) = rings(cloud, &filled);
+
+    let (mut count, mut on_neighbours) = (0, 0);
+    for (i, at) in cloud.points.xyz.iter().enumerate() {
+        if (at[2] - z).abs() > half || !cloud.kept[i] {
+            continue;
+        }
+        if cloud.on_neighbours[i] {
+            on_neighbours += 1;
+        } else if cloud.inside[i] {
+            count += 1;
+        }
+    }
+    let bounds = cloud.reach.bounds();
     Ok(json!({
         "evidence": "lidar",
-        "count": kept(cloud).filter(|at| (at[2] - z).abs() <= half).count(),
-        "area": rounded(plan.count() as f64 * CELL_M * CELL_M, 1),
-        "outlines": told_of(round),
-        "holes": told_of(holes),
+        "count": count,
+        "onNeighbours": on_neighbours,
+        "lookedAt": bounds.map(|bounds| bounds.map(told)),
+        "reachesPastLookedAt": cloud.is_cut(&tops, z),
+        "area": ground_m2(&seen),
+        "outlines": outlines,
+        "holes": holes,
+        "filled": {
+            "area": ground_m2(&filled),
+            "outlines": filled_outlines,
+            "holes": filled_holes,
+            // of no cells it is no number, and null
+            "shareWithPoints": rounded(share, 2),
+        },
     }))
+}
+
+fn ground_m2(plan: &Mask) -> f64 {
+    rounded(plan.count() as f64 * CELL_M * CELL_M, 1)
+}
+
+type Rings = Vec<Vec<[f64; 2]>>;
+
+/// The corners of the rings round a plan, and of those round its holes.
+fn rings(cloud: &Cloud, plan: &Mask) -> (Rings, Rings) {
+    let (mut outlines, mut holes) = (Vec::new(), Vec::new());
+    for polygon in cloud.grid.outline(plan, PLAN_TOLERANCE_M).polygons() {
+        for (k, ring) in polygon.rings().iter().enumerate() {
+            // never -0
+            let corners = corners(ring, area(ring) > 0.0).into_iter();
+            let corners = corners.map(|at| at.map(|along| along + 0.0)).collect();
+            let list = if k == 0 { &mut outlines } else { &mut holes };
+            list.push(corners);
+        }
+    }
+    (outlines, holes)
 }

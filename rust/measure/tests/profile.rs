@@ -3,10 +3,12 @@
 
 mod scenes;
 
+use std::sync::Arc;
+
 use scenes::{BOX, ground, points_on, shaken, site, surveyed};
 use sfh_measure::{
-    Cloud, Site, WallsAsked, best_angle, draft, longest_side_angle, profile_text, wall_lines,
-    walls_text,
+    Cloud, Points, Site, WallsAsked, best_angle, draft, longest_side_angle, profile_text,
+    wall_lines, walls_text,
 };
 
 /// The places turned clockwise by the angle about the origin, as seen along axes turned
@@ -60,7 +62,7 @@ fn a_first_draft_has_the_angle_the_top_and_the_plans_bounds() {
     let (mut points, site) = askew();
     // the ground about it: without, the roof's height would be taken a metre past the walls
     points.extend(points_on([-16.0, -16.0, -1.0, 16.0, 16.0, 0.0]));
-    let draft = draft(surveyed(points), &site);
+    let draft = draft(surveyed(points), &site).unwrap();
     assert!((draft.angle - 20.0).abs() <= 0.25, "{draft:?}");
     assert!((draft.top_m - 50.0).abs() <= 0.2, "{draft:?}");
     for (found, side) in draft.bounds.iter().zip([-10.0, -10.0, 10.0, 10.0]) {
@@ -72,14 +74,23 @@ fn a_first_draft_has_the_angle_the_top_and_the_plans_bounds() {
 }
 
 #[test]
-fn a_draft_of_no_points_is_the_footprint() {
-    let draft = draft(surveyed(vec![]), &site(&[]));
-    assert_eq!(draft.bounds, [-10.0, -10.0, 10.0, 10.0]);
-    assert_eq!(draft.angle, 0.0);
-    // and with no footprint either
-    let mut site = site(&[]);
-    site.footprint = sfh_measure::Ground::from_rings(&[]);
-    assert_eq!(sfh_measure::draft(surveyed(vec![]), &site).bounds, [0.0; 4]);
+fn a_building_with_no_points_is_refused() {
+    let words = "the survey has no points here";
+    let site = site(&[]);
+    // none at all, noise alone, and points that are all past the building
+    let noise = Points {
+        xyz: points_on(BOX),
+        noise: vec![true; points_on(BOX).len()],
+    };
+    let past = points_on([40.0, 40.0, 0.0, 50.0, 50.0, 20.0]);
+    for points in [surveyed(vec![]), Arc::new(noise), surveyed(past)] {
+        assert_eq!(draft(points.clone(), &site).unwrap_err().to_string(), words);
+        let cloud = Cloud::of(points, &site, &[]);
+        let profile = profile_text("b1", 0.0, &site, &cloud, 6.0);
+        assert_eq!(profile.unwrap_err().to_string(), words);
+        let walls = walls_text(&cloud, &asked(1.0, 20.0));
+        assert_eq!(walls.unwrap_err().to_string(), words);
+    }
 }
 
 /// The box, a lower block on part of its roof's place, and points past its outline.

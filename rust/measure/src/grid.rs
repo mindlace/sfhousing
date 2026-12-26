@@ -242,6 +242,32 @@ impl Grid {
         self.wound(edges.copied(), |turns| turns % 2 != 0)
     }
 
+    /// The cells the ground's edge runs through, and some about them. All of any other cell is on the
+    /// ground or off it.
+    pub(crate) fn by_edge(&self, ground: &Ground) -> Mask {
+        let mut cells = vec![false; self.rows * self.columns];
+        for ring in ground.rings() {
+            for [a, b] in ring.array_windows::<2>() {
+                let along = [b[0] - a[0], b[1] - a[1]];
+                let steps = (along[0].hypot(along[1]) / CELL_M).ceil();
+                for k in 0..=steps as usize {
+                    let share = k as f64 / steps.max(1.0);
+                    let at = [a[0] + share * along[0], a[1] + share * along[1]];
+                    if self.holds(at) {
+                        cells[self.index(at)] = true;
+                    }
+                }
+            }
+        }
+        let mask = Mask {
+            rows: self.rows,
+            columns: self.columns,
+            cells,
+        };
+        // two steps a cell long at most apart, so the cells between them are beside one of them
+        mask.grown(2)
+    }
+
     /// The highest point in each cell, row by row; a cell with none takes the height of the nearest
     /// one within `HOLE_M`, and is `EMPTY` where there is none.
     pub fn heights(&self, points: &[[f64; 3]]) -> Vec<f64> {
