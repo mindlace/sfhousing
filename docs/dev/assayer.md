@@ -95,7 +95,7 @@ Exit code 0 when the work is done, 1 on a fault of the shape or its file, 2 when
 
 **Why the words are careful.** An agent does what a line says. The survey does not know a tree from a wing, or whose wall stands on a crooked property line, and many finished models are right where it differs from them. So a line gives an order only where the survey bears it. Where it does not, it says what would settle the question, mostly a photo, and the text says that a right model may leave every line standing. The survey's true height is always given, never 0. A change that turns such a line into an order makes good models worse: try it on the finished ones first.
 
-A wall against a neighbour is seen from inside only, so its offset reads 0.1 to 0.6 m in. `try` excuses that much and no more, and no wall that stands over the line.
+A wall against a neighbour is seen from inside only, so its offset reads 0.1 to 0.6 m in. `try` excuses that much and no more, and no side that has 2 m or more of wall, however thin, whose outer face stands over 1 m past the line.
 
 **`ask`** answers one question in one line of JSON (`rust/measure/src/survey.rs`):
 

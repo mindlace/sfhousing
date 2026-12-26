@@ -9,7 +9,7 @@ use crate::chance::{Chance, sum_as_numpy};
 use crate::cloud::median;
 use crate::nearest::Places;
 use crate::triangles::{Spread, area, away, spread};
-use crate::{Cloud, Mask, Triangle, section, section_mask};
+use crate::{CELL_M, Cloud, Mask, Triangle, section, section_mask};
 
 /// Between the heights plans are taken at.
 pub const STEP_M: f64 = 3.0;
@@ -274,14 +274,18 @@ impl<'a> WallsAndRoofs<'a> {
         }
     }
 
-    /// Which sides stand against a neighbour, and which have a part well into its ground.
+    /// Which sides stand against a neighbour, and which have a wall whose outer face is well into its
+    /// ground.
     fn sides_by_neighbours(&self, triangles: &[Triangle], top: f64) -> ([bool; 4], [bool; 4]) {
         const PAST_M: [f64; 2] = [0.5, 1.0];
         const OVER_M: f64 = 1.0;
         const LEAST_OVER_M: f64 = 2.0;
         const LEAST_SHARE: f64 = 1.0 / 3.0;
         let Cloud {
-            grid, neighbours, ..
+            grid,
+            neighbours,
+            mask,
+            ..
         } = self.cloud;
         let z = (top * LOW_SHARE).max(self.heights[0]);
         let model = section_mask(grid, triangles, z);
@@ -303,9 +307,20 @@ impl<'a> WallsAndRoofs<'a> {
                     grid.holds(at).then(|| grid.index(at))
                 };
                 let is_theirs = |past: f64| cell(past).is_some_and(|cell| neighbours.cells[cell]);
+                // how far off the building's own ground is, out of the wall or into it
+                let to_own = |way: f64| {
+                    let cells = (0..)
+                        .map(|k| f64::from(k) * CELL_M)
+                        .map_while(|past| Some((past, cell(way * past)?)));
+                    let mut own = cells.filter(|(_, cell)| mask.cells[*cell]);
+                    own.next().map_or(f64::INFINITY, |(past, _)| past)
+                };
                 let is_by = PAST_M.into_iter().any(is_theirs);
-                // behind a wall thinner than that there is no part of the model
-                let is_over = is_theirs(-OVER_M) && cell(-OVER_M).is_some_and(|c| model.cells[c]);
+                // A wall thinner than that has none of the model there, so it goes by where its own
+                // face stands. Its inner face stands as far over: the building's ground is before it.
+                let is_thick = || cell(-OVER_M).is_some_and(|cell| model.cells[cell]);
+                let is_outer = || is_theirs(0.0) && to_own(-1.0) < to_own(1.0);
+                let is_over = is_theirs(-OVER_M) && (is_thick() || is_outer());
                 let step = length / steps as f64;
                 long[side] += step;
                 by[side] += f64::from(is_by) * step;

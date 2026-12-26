@@ -938,8 +938,23 @@ fn a_thin_wall_on_the_line_is_not_over_it() {
     let text = tried(points.clone(), &neighbours, &model(0.0));
     assert!(text.contains(&format!("+x, -x{inner}")), "{text}");
     assert!(!text.contains(look), "{text}");
-    let text = tried(points, &neighbours, &model(1.5));
+    let text = tried(points.clone(), &neighbours, &model(1.5));
     assert!(text.contains(look) && !text.contains(inner), "{text}");
+
+    // the east wall as thin, with its south half this far over the line
+    for out in [1.5, 2.5, 4.0] {
+        let thin = [
+            block([-10.0, -10.0, 10.0, 10.0], 5.0),
+            block([-10.0, -10.0, -9.45, 10.0], 50.0),
+            block([9.45, 0.0, 10.0, 10.0], 50.0),
+            block([9.45 + out, -10.0, 10.0 + out, 0.0], 50.0),
+        ]
+        .concat();
+        let text = tried(points.clone(), &neighbours, &thin);
+        assert!(text.contains(&format!("\n  +x{look}")), "{out}: {text}");
+        // the west wall stands where it did: the inner face of the other is none of its side's
+        assert!(text.contains(&format!("\n  -x{inner}")), "{out}: {text}");
+    }
 }
 
 #[test]
