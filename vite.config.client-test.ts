@@ -81,7 +81,8 @@ export function clientTestConfig({ perf }: { perf: boolean }) {
       // Browser test files share one renderer. Only the frame budgets need it to themselves, so
       // client-perf runs one file at a time.
       ...(perf ? { fileParallelism: false } : { maxWorkers: workers(4) }),
-      // Projects with different `maxWorkers` need a group each.
+      // Projects with different `maxWorkers` need a group each; groups run one after another, and
+      // the other projects' numbers are taken.
       sequence: { groupOrder: perf ? 0 : 3 },
       exclude: perf ? [] : ['src/lib/server/**', CLIENT_PERF_SPECS]
     }

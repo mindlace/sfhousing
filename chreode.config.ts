@@ -290,7 +290,13 @@ export default defineConfig({
       when: ['reference']
     },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },
-    { label: 'test:towers', run: 'npm run test:towers', when: ['towers'] },
+    // The ceiling allows for a small core allowance: fewer workers than the step can use.
+    {
+      label: 'test:towers',
+      run: 'npm run test:towers',
+      when: ['towers'],
+      timeoutMs: 20 * 60_000
+    },
     {
       label: 'test:unit',
       run: 'npm run test:unit',
@@ -307,7 +313,8 @@ export default defineConfig({
       holds: [previewPort]
     },
     // Each Playwright invocation rebuilds the app (webServer), hence the longer ceiling.
-    { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 20 * 60_000 }), holds: [previewPort] },
+    // The ceiling also allows for a small core allowance, as little as one Playwright worker.
+    { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 40 * 60_000 }), holds: [previewPort] },
     // Fails on timing crutches (fixed waits, raised timeouts/retries, unconditional skips) that the
     // branch adds to tests. Reads the diff only; runs no tests.
     timingStep({ when: ['unit', 'e2e', 'pipeline', 'towers'] }),

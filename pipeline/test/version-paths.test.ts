@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import chreode from '../../chreode.config';
 import viteConfig from '../../vite.config';
 import { TOWER_TESTS } from '../../vite.config.tower-tests';
+import { importClosure } from '../lib/import-closure';
 import { keyFiles } from '../lib/version';
 import { checksFiles } from '../steps/checks';
 import { CITY_CODE_PATHS } from '../steps/towers-building';
@@ -96,7 +97,7 @@ describe('the tower tests, a project and a signoff step of their own', () => {
     const tests = filesOf(TOWER_TESTS);
     expect(tests).toHaveLength(10);
     const setup = 'pipeline/test/setup-cache-root.ts';
-    const modules = [...runtimeModules(REPO_ROOT, [...tests, setup], () => true)];
+    const modules = importClosure(REPO_ROOT, [...tests, setup]);
     expect(modules).toContain('src/lib/solids/piece.ts');
     const cityCode = CITY_CODE_PATHS.flatMap((path) => filesOf([path, `${path}/**`]));
     const data = TOWER_DATA.flatMap((glob) => {
