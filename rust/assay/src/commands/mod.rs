@@ -437,7 +437,9 @@ impl Job<'_> {
         placed: &Placed,
         model: Option<&[Triangle]>,
     ) -> Result<(Arc<Cloud>, Arc<Points>), Stop> {
-        let outlines: Vec<Ground> = model.map(plan_outline).into_iter().collect();
+        let outlines: Vec<Ground> = self.times.of(Stage::Measuring, || {
+            model.map(plan_outline).into_iter().collect()
+        });
         let key = placed.points_key();
         let points = || self.points(&placed.in_map, key.clone(), &placed.frame);
         // Before the cloud is asked for: one without points is not kept. And again after it, so that

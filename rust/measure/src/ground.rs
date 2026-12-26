@@ -4,7 +4,7 @@ use geo::algorithm::buffer::{Buffer, BufferStyle, LineJoin};
 use geo::{
     Area, BooleanOps, BoundingRect, Closest, ClosestPoint, Contains, Coord, Covers, Distance,
     Euclidean, Intersects, Line, LineString, MapCoords, MinimumRotatedRect, MultiPolygon, Orient,
-    Point, Polygon, Triangle, orient::Direction, unary_union,
+    Point, Polygon, Simplify, Triangle, orient::Direction, unary_union,
 };
 
 use crate::Frame;
@@ -14,6 +14,19 @@ use crate::Frame;
 /// the true distance for each metre. At an outer corner whose turn is no whole number of steps this
 /// takes one step more than shapely, and the two lie up to 1.3 mm apart there.
 const CORNER_STEP: f64 = PI / 32.0;
+
+/// Corners of triangles closer than this are the same one. Each triangle has its own copy of a corner
+/// that it shares, and turning a frame or joining solids leaves the copies nanometres apart. The
+/// edges between them then lie almost on each other: the union cuts them where they cross, which
+/// moves them, and cuts them again, up to minutes and gigabytes for a model of 13,000 triangles. A
+/// mesh has numbers of 32 bits, whose steps are 0.015 mm from 128 m on. At 0.1 mm the outline takes
+/// in other points of a large building, and moves its roof error by a centimetre.
+const CORNER_M: f64 = 2e-5;
+/// A ring round less ground than this is no wider than `CORNER_M` for 5 m of its length.
+const LEAST_RING_M2: f64 = 1e-4;
+/// The union takes so many polygons at once. An edge that ends within another's length can still lie
+/// almost on it, and cuts then only what is in its own part.
+const JOINED_AT_ONCE: usize = 32;
 
 /// Ground as polygons, made from rings read even-odd: a ring inside another is a hole in it.
 #[derive(Debug, Clone, PartialEq)]
@@ -47,15 +60,31 @@ impl Ground {
         Ground(MultiPolygon(polygons.map(polygon).collect()))
     }
 
-    /// The ground under any of the triangles, wound either way.
+    /// The ground under any of the triangles, wound either way, to `CORNER_M`.
     pub(crate) fn under(triangles: &[[[f64; 2]; 3]]) -> Ground {
-        let polygons: Vec<Polygon<f64>> = triangles
+        let mut polygons: Vec<Polygon<f64>> = triangles
             .iter()
+            .map(|corners| corners.map(|at| at.map(|along| (along / CORNER_M).round() * CORNER_M)))
             .map(|corners| Polygon::new(LineString::from(corners.to_vec()), vec![]))
+            .filter(|triangle| triangle.unsigned_area() > 0.0)
             // the union counts turns, so all have to turn one way
             .map(|triangle| triangle.orient(Direction::Default))
             .collect();
-        Ground(unary_union(&polygons))
+        Ground(joined(&mut polygons)).tidy()
+    }
+
+    /// The ground less what is finer than `CORNER_M`: the corners that close together and the rings
+    /// that thin. A union leaves them where edges lie almost on each other, and the next work on the
+    /// ground would take as long over them as `CORNER_M` tells.
+    fn tidy(self) -> Ground {
+        let has_ground = |ring: &LineString<f64>| ring_area(ring) > LEAST_RING_M2;
+        let polygons = self.0.simplify(CORNER_M).into_iter().filter_map(|polygon| {
+            let (round, mut holes) = polygon.into_inner();
+            holes.retain(has_ground);
+            has_ground(&round).then(|| Polygon::new(round, holes))
+        });
+        // two rings that came close may cross now, and the union parts them
+        Ground(MultiPolygon::from_iter(polygons).union(&nothing()))
     }
 
     /// Every ring, outer ones and holes, each closed: its last place is its first.
@@ -166,7 +195,7 @@ impl Ground {
 
     /// The ground with its gaps narrower than twice `metres` filled.
     pub(crate) fn closed(&self, metres: f64) -> Ground {
-        self.buffer(metres).buffer(-metres)
+        self.buffer(metres).tidy().buffer(-metres)
     }
 
     pub fn union(&self, other: &Ground) -> Ground {
@@ -191,6 +220,34 @@ impl Ground {
     pub fn is_empty(&self) -> bool {
         self.0.0.is_empty()
     }
+}
+
+/// The union of polygons that turn one way: of each half of them, by where they lie, and then of the
+/// two. They are sorted by it.
+fn joined(polygons: &mut [Polygon<f64>]) -> MultiPolygon<f64> {
+    if polygons.len() <= JOINED_AT_ONCE {
+        return unary_union(&*polygons);
+    }
+    let first = |polygon: &Polygon<f64>| polygon.exterior().0[0];
+    let along = |axis: fn(Coord<f64>) -> f64| {
+        let places = polygons.iter().map(|polygon| axis(first(polygon)));
+        let ends = places.fold([f64::INFINITY, f64::NEG_INFINITY], |[least, most], at| {
+            [least.min(at), most.max(at)]
+        });
+        ends[1] - ends[0]
+    };
+    let axis: fn(Coord<f64>) -> f64 = if along(|at| at.x) > along(|at| at.y) {
+        |at| at.x
+    } else {
+        |at| at.y
+    };
+    polygons.sort_by(|a, b| axis(first(a)).total_cmp(&axis(first(b))));
+    let (one, other) = polygons.split_at_mut(polygons.len() / 2);
+    joined(one).union(&joined(other))
+}
+
+fn ring_area(ring: &LineString<f64>) -> f64 {
+    Polygon::new(ring.clone(), vec![]).unsigned_area()
 }
 
 fn nothing() -> MultiPolygon<f64> {
