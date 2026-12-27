@@ -359,9 +359,10 @@ mod tests {
         let lines = foot_lines(&ready);
         assert!(lines[2].contains("+x none"), "{lines:?}");
         assert_eq!(
-            lines[3..5].join(" "),
-            "none: no offset found: the wall is over 3 m off or too low, or has too few points; \
-             not that it is right"
+            lines[3..6].join(" "),
+            "none: no offset found, not that it is right: the wall is over 3 m off or too low, has \
+             too few points, or they are nearer to a roof of the model than to its wall: ask near \
+             on that wall, it takes points under 4 m too"
         );
         assert!(lines.iter().all(|line| wide(line) < SIDE - 80), "{lines:?}");
     }

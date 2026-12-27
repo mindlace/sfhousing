@@ -300,9 +300,10 @@ pub struct Tried {
 }
 
 /// A side that has no offset is not told as a right one: what `side_offsets` finds none for.
-pub(crate) const NO_OFFSET: [&str; 2] = [
-    "none: no offset found: the wall is over 3 m off or too low, or has too few points;",
-    "not that it is right",
+pub(crate) const NO_OFFSET: [&str; 3] = [
+    "none: no offset found, not that it is right: the wall is over 3 m off or too low,",
+    "has too few points, or they are nearer to a roof of the model than to its wall:",
+    "ask near on that wall, it takes points under 4 m too",
 ];
 
 /// How a model stands against the points, where the two are apart, and what to do about each kind.

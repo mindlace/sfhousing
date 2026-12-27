@@ -213,9 +213,9 @@ impl<'a> WallsAndRoofs<'a> {
 
     /// A point nearer to a flat face of the model than to its walls is left out: beside a parapet or
     /// a higher wall, a terrace's own points, and those of what stands on it, are under the tops
-    /// about them as a wall's are. A point more than `WALL_BELOW_TOP_M` under the face stays, as
-    /// each point of a wall with no parapet is: on a low building it may be nearer to the roof
-    /// than to the model's wall.
+    /// about them as a wall's are. A point more than `WALL_BELOW_TOP_M` under the lowest corner
+    /// of the face stays, as each point of a wall with a level roof and no parapet is: on a low
+    /// building it may be nearer to the roof than to the model's wall.
     pub fn side_offsets(&self, triangles: &[Triangle]) -> SideOffsets {
         let corners = triangles.iter().flatten();
         let top = corners.map(|corner| corner[2]).fold(0.0, f64::max);
@@ -374,7 +374,7 @@ impl<'a> Flats<'a> {
     }
 
     /// Whether one is less than `than` metres from the point, and at most `WALL_BELOW_TOP_M` from
-    /// it where the point is under it.
+    /// it where the point is under its lowest corner.
     fn have_nearer(&self, at: &[f64; 3], than: f64) -> bool {
         self.0.iter().any(|(triangle, bounds)| {
             let is_under = bounds[2][0] > at[2];

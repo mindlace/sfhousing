@@ -642,6 +642,40 @@ fn a_terrace_beside_its_parapet_is_no_wall_out_of_place() {
 }
 
 #[test]
+fn a_low_wall_with_a_parapet_is_told_rightly_or_not_at_all() {
+    // the roof's floor at 5 m, its parapet to 6.2 m
+    let low = |east: f64| {
+        let plan = |half: f64| [-half, -half, half + east, half];
+        let plans = [
+            (plan(10.0), 0.0),
+            (plan(10.0), 6.2),
+            (plan(9.7), 6.2),
+            (plan(9.7), 5.0),
+            ([0.0; 4], 5.0),
+        ];
+        faces_of(&plans)
+    };
+    let cloud = Cloud::of(surveyed(points_on_faces(&low(0.0))), &site(&[]), &[]);
+    let measured = WallsAndRoofs::of(&cloud);
+    for out in [0.0, 1.0, 1.5] {
+        let offsets = measured.side_offsets(&triangles_of(&low(out)));
+        // drawn too far out, the model's floor lies over the wall's points, all within a metre of it
+        let moved = (out == 0.0).then_some(0.0);
+        for (found, wanted) in offsets
+            .sides
+            .iter()
+            .zip([moved, Some(0.0), Some(0.0), Some(0.0)])
+        {
+            let is_right = match (found, wanted) {
+                (Some(found), Some(wanted)) => close(*found, wanted, 0.02),
+                (found, wanted) => found.is_none() && wanted.is_none(),
+            };
+            assert!(is_right, "{out} m out: {:?}", offsets.sides);
+        }
+    }
+}
+
+#[test]
 fn a_wall_too_far_out_is_told_on_a_low_building() {
     // the roof is nearer to the points of its wall than the wall drawn a metre out is
     for top in [5.6, 6.5, 8.0] {
@@ -1088,12 +1122,9 @@ fn a_try_is_told_in_a_few_lines() {
     assert!(text.starts_with("wall no points, roof 0.00 m"), "{text}");
     assert!(text.contains("+x none, -x none, +y none, -y none"));
     // a wall that nothing was found by is not a right one
-    assert!(
-        text.lines()
-            .nth(2)
-            .unwrap()
-            .ends_with("not that it is right")
-    );
+    let why = text.lines().nth(2).unwrap();
+    assert!(why.contains("not that it is right"), "{text}");
+    assert!(why.contains("ask near on that wall"), "{text}");
 }
 
 #[test]
