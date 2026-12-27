@@ -24,6 +24,7 @@ import {
   type ThingKind,
   type When
 } from '../lib/form';
+import { isEarlier } from '../lib/days';
 
 export const RECORD_LAST_DAY: IsoDay = '2025-12-31';
 
@@ -56,7 +57,7 @@ const EVENT_ORDER: readonly EventName[] = [
   'ended'
 ];
 
-/** What the history's figures are not: floor area. */
+/** The history holds no floor area. */
 const CANNOT_SAY = ['floor-area'];
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -116,7 +117,7 @@ function gather(repoRoot: string): Project[] {
     if (!g || !name || !item.when) continue;
     const when = whenOf(item.when);
     const before = g.events.get(name);
-    if (before && before.when <= when) continue;
+    if (before && !isEarlier(when, before.when)) continue;
     const claimed = (JSON.parse(item.values.claimed) as ClaimWhen[]).map(whenOf);
     const also = [...new Set(claimed)].filter((day) => day !== when).sort(cmp);
     g.events.set(name, { name, when, also });
@@ -157,13 +158,16 @@ function gather(repoRoot: string): Project[] {
   return [...grouped].sort(([a], [b]) => cmp(a, b)).map(([id, list]) => ({ id, things: list }));
 }
 
-/** Both history manifests' keys and this file's hash. */
+/** Both history manifests' keys and the hashes of this file and the days it compares by. */
 export function recordKey(repoRoot: string): string {
   const data = dataDir(repoRoot);
   return keyOf({
     things: readThingsManifest(data).key,
     projects: readProjectsManifest(data).key,
-    reader: hashFiles(resolve(import.meta.dirname, '../..'), ['replay/record/read.ts'])
+    reader: hashFiles(resolve(import.meta.dirname, '../..'), [
+      'replay/lib/days.ts',
+      'replay/record/read.ts'
+    ])
   });
 }
 

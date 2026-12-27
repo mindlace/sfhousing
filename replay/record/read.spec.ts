@@ -10,8 +10,10 @@ import {
   writeFolders
 } from '../../reference/history/output';
 import type { DerivedItem, Subject, When } from '../../reference/lib/claim';
-import { dataDir, writeJson } from '../../reference/lib/store';
+import { dataDir, readJson, writeJson } from '../../reference/lib/store';
+import { writeData } from '../lib/files';
 import type { ReplayedHistory, Thing } from '../lib/form';
+import { building } from '../test/make';
 import { readRecord, RECORD_LAST_DAY, recordKey } from './read';
 
 const permit = (id: string): Subject => ({ type: 'permit', id });
@@ -78,6 +80,8 @@ const application = planning('2004.001');
 const loose = permit('200601010002');
 const unresolved = permit('200601010003');
 const later = permit('202601010004');
+const yearOnly = planning('2006.009');
+const yearLater = planning('2008.009');
 
 function writeHistory(root: string): void {
   const data = dataDir(root);
@@ -86,7 +90,9 @@ function writeHistory(root: string): void {
     thing(application, 'planning-case'),
     thing(loose, 'demolition'),
     thing(unresolved, 'unresolved'),
-    thing(later, 'building')
+    thing(later, 'building'),
+    thing(yearOnly, 'planning-case'),
+    thing(yearLater, 'planning-case')
   ];
   const events = [
     event(home, 'permit-filed', '2005-02-01', '2005-02-01', '2005-02-03', '2005-02-03'),
@@ -105,6 +111,11 @@ function writeHistory(root: string): void {
     event(application, 'disapproved', '2007-05-01'),
     event(application, 'cancelled', '2007-02-01'),
     event(application, 'ended', '2007-03-01'),
+    event(yearOnly, 'disapproved', '2007'),
+    event(yearOnly, 'cancelled', '2007-02-01'),
+    event(yearOnly, 'ended', '2007'),
+    event(yearLater, 'disapproved', '2009-02-01'),
+    event(yearLater, 'cancelled', '2008'),
     event(loose, 'permit-filed', '2025-12-31'),
     event(loose, 'permit-issued', '2026-01-01'),
     event(unresolved, 'permit-filed', '2005-01-01'),
@@ -208,6 +219,11 @@ describe('the record', () => {
     ]);
   });
 
+  it('takes a whole day over a bare year in that year, never a bare year as 1 January', () => {
+    expect(days(yearOnly)).toEqual([['ended', '2007-02-01']]);
+    expect(days(yearLater)).toEqual([['ended', '2008']]);
+  });
+
   it('keeps every other claimed day in also, and never the picked day twice', () => {
     expect(get(home).events[0].also).toEqual(['2005-02-03']);
     expect(get(home).events[1].also).toEqual([]);
@@ -223,7 +239,9 @@ describe('the record', () => {
   });
 
   it('leaves out things of kind unresolved, and events after 2025-12-31', () => {
-    expect([...things.keys()].sort()).toEqual([application, home, loose].map(keyOfSubject).sort());
+    expect([...things.keys()].sort()).toEqual(
+      [application, home, loose, yearOnly, yearLater].map(keyOfSubject).sort()
+    );
     expect(days(loose)).toEqual([['permit-filed', '2025-12-31']]);
     expect(record.until).toBe(RECORD_LAST_DAY);
     expect(record.from).toBe('2004-06-01');
@@ -238,8 +256,19 @@ describe('the record', () => {
     expect(record.cannotSay).toEqual(['floor-area']);
   });
 
-  it('reads the same record again from its cache', () => {
+  it('reads from its cache until a history manifest changes its key', () => {
+    const key = recordKey(root);
+    expect(key).toMatch(/^[0-9a-f]{16}$/);
+    const cache = join(root, 'cache', 'replay', 'record', key);
+    const changed = { id: 'cached', things: [building({ events: { filed: '2006-01-01' } })] };
+    writeData(cache, { projects: [changed] }, { record: key });
+    expect(readRecord(root).projects).toEqual([changed]);
+
+    const manifest = join(thingsDir(dataDir(root)), 'manifest.json');
+    const held = readJson<object>(manifest)!;
+    writeJson(manifest, { ...held, key: 'things-key-2' });
+    expect(recordKey(root)).not.toBe(key);
     expect(readRecord(root)).toEqual(record);
-    expect(recordKey(root)).toMatch(/^[0-9a-f]{16}$/);
+    writeJson(manifest, held);
   });
 });

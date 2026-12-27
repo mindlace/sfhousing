@@ -24,6 +24,8 @@ describe('reading a thing', () => {
     expect(endingOf(b)!.name).toBe('ended');
     expect(endingOf(building({ events: { withdrawn: '2012-01-01' } }))!.name).toBe('withdrawn');
     expect(endingOf(building({ events: { filed: '2012-01-01' } }))).toBeNull();
+    const mixed = building({ events: { withdrawn: '2011', ended: '2011-02-01' } });
+    expect(endingOf(mixed)!.name).toBe('ended');
   });
 });
 

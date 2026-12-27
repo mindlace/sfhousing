@@ -14,6 +14,12 @@ export function isWholeDay(when: When): boolean {
   return when.length === 10;
 }
 
+/** Whether `a` is the earlier. In one year a whole day beats the bare year, which is no day of it. */
+export function isEarlier(a: When, b: When): boolean {
+  if (yearOf(a) === yearOf(b) && isWholeDay(a) !== isWholeDay(b)) return isWholeDay(a);
+  return a < b;
+}
+
 /** Days from `a` to `b`, negative when `b` is the earlier. */
 export function daysBetween(a: IsoDay, b: IsoDay): number {
   return (Date.parse(b) - Date.parse(a)) / DAY_MS;

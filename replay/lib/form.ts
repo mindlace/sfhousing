@@ -3,6 +3,8 @@
  * under replay/ uses these names.
  */
 
+import { isEarlier } from './days';
+
 /** 'YYYY-MM-DD', or 'YYYY' when only the year is known. */
 export type When = string;
 export type IsoDay = string; // always a whole day
@@ -193,13 +195,21 @@ export function finishedOf(thing: Thing): DatedEvent | null {
 
 /** 'withdrawn' or 'ended', the earlier. */
 export function endingOf(thing: Thing): DatedEvent | null {
-  return thing.events.find((e) => e.name === 'withdrawn' || e.name === 'ended') ?? null;
+  let first: DatedEvent | null = null;
+  for (const e of thing.events) {
+    if (e.name !== 'withdrawn' && e.name !== 'ended') continue;
+    if (!first || isEarlier(e.when, first.when)) first = e;
+  }
+  return first;
 }
 
 /** A year counts as past `until` unless the whole of it is within. */
 const lastDayOf = (when: When): IsoDay => (when.length === 4 ? `${when}-12-31` : when);
 
-/** Drops events after `until`; a thing left with no event goes, and so does an empty project. */
+/**
+ * Drops events after `until`; a thing left with no event goes, and so does an empty project. A kept
+ * thing keeps its figures, and a kept event its `also` days, even those dated after `until`.
+ */
 export function cut(history: ReplayedHistory, until: IsoDay): ReplayedHistory {
   const projects = history.projects.flatMap((project) => {
     const things = project.things.flatMap((thing) => {
