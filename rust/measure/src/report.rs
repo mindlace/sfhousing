@@ -8,8 +8,7 @@ use crate::errors::{SIDES, STEP_M};
 use crate::walls::{in_cm, is_off};
 use crate::{
     CELL_M, Cloud, Errors, LEAST_PATCH_M2, Mask, Patch, PatchKind, Points, Reading, SideOffsets,
-    Site, Support, Triangle, Unseen, Wall, WallsAndRoofs, differences, past_support, patches,
-    section_mask,
+    Site, Support, Triangle, Wall, WallsAndRoofs, differences, past_support, patches, section_mask,
 };
 
 /// Tops nearer than this are no difference.
@@ -472,28 +471,43 @@ pub(crate) fn walls_notes(offsets: &SideOffsets) -> Vec<String> {
         );
     }
     told.extend(by_neighbours(offsets));
-    let mut has_none = false;
-    for (why, text) in [
-        (
-            Unseen::NoLine,
-            "the points within 1 m of it form no one line: they are few, in two lines, or spread by a \
-             tree, a hedge or floors behind glass",
-        ),
-        (
-            Unseen::NoWall,
-            "no wall there is 3 m long and 3.5 m high with nothing of the model before it",
-        ),
-    ] {
-        let sides = (0..SIDES.len()).filter(|side| offsets.unseen(*side) == Some(why));
-        let sides: Vec<&str> = sides.map(|side| SIDES[side]).collect();
-        if !sides.is_empty() {
-            told.push(format!("  {} none: {text}", sides.join(", ")));
-            has_none = true;
-        }
+    let looked_for = [0, 1, 2, 3].map(|side| offsets.looked_for(side));
+    let without: Vec<String> = SIDES
+        .iter()
+        .zip(&looked_for)
+        .filter(|(_, [_, without])| !without.is_empty())
+        .map(|(side, [all, without])| {
+            let long: f64 = without.iter().map(|wall| wall.length()).sum();
+            format!(
+                "{side} {} of {} walls ({long:.0} m)",
+                without.len(),
+                all.len()
+            )
+        })
+        .collect();
+    if !without.is_empty() {
+        told.push(format!(
+            "  no line: {}. The points within 1 m of such a wall are few, in two lines, or spread by \
+             a tree, a hedge or floors behind glass, or the wall stands over 1 m off",
+            without.join(", ")
+        ));
     }
-    if has_none {
+    let bare = SIDES
+        .iter()
+        .zip(&looked_for)
+        .filter(|(_, [all, _])| all.is_empty());
+    let bare: Vec<&str> = bare.map(|(side, _)| *side).collect();
+    if !bare.is_empty() {
+        told.push(format!(
+            "  {} none: no wall there is 3 m long and over 3 m high with nothing of the model \
+             before it",
+            bare.join(", ")
+        ));
+    }
+    if !(without.is_empty() && bare.is_empty()) {
         told.push(
-            "  none is not right, nor wrong: it does not tell. Look at the slices and ask near"
+            "  a wall with no line and a side with none are not right, nor wrong: nothing here tells. \
+             Look at the slices and ask near"
                 .to_owned(),
         );
     }

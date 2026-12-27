@@ -210,14 +210,17 @@ fn points_that_form_no_line_read_none_and_say_why() {
     let text = tried(roof.chain(tree).collect(), &[], &triangles(block(0.0, 9.0)));
     assert_eq!(side(&text, "+x"), "none", "{text}");
     assert!(
-        text.contains("\n  +x none: the points within 1 m of it form no one line"),
+        text.contains("\n  no line: +x 1 of 1 walls (20 m)."),
         "{text}"
     );
-    assert!(text.contains("none is not right"), "{text}");
+    assert!(text.contains("are not right, nor wrong"), "{text}");
     // a wall of 2.5 m
     let low = block(0.0, 2.5);
     let text = tried(points_on(low), &[], &triangles(low));
-    assert!(text.contains("none: no wall there is 3 m long"), "{text}");
+    assert!(
+        text.contains("none: no wall there is 3 m long and over 3 m high"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -271,5 +274,151 @@ fn a_wall_is_looked_for_within_a_metre() {
     ] {
         let text = tried(points_on(block(0.0, 9.0)), &[], &triangles(block(out, 9.0)));
         assert_eq!(side(&text, "+x"), told, "{out}: {text}");
+        // past it no line tells the wall, and the note names that cause too
+        let is_past = text.contains("or the wall stands over 1 m off");
+        assert_eq!(is_past, told == "none", "{out}: {text}");
+        assert_eq!(walls_off(&text).is_empty(), told == "none", "{text}");
+    }
+}
+
+#[test]
+fn a_tree_by_the_top_of_a_wall_is_no_eave() {
+    // the wall is drawn too far out, and a tree's crown stands beside its top metre
+    let crown = strewn([10.0, -10.0, 7.8, 13.0, 10.0, 9.4], 9000);
+    let points = [points_on(block(0.0, 9.0)), crown].concat();
+    for out in [0.4, 0.6, 0.8] {
+        let text = tried(points.clone(), &[], &triangles(block(out, 9.0)));
+        is_told("tree", out, &text);
+    }
+}
+
+#[test]
+fn a_side_tells_its_walls_without_a_line() {
+    // a right wall of 8 m beside one of 12 m that no beam met
+    let points: Vec<_> = points_on(block(0.0, 9.0))
+        .into_iter()
+        .filter(|at| at[0] < 9.9 || at[1] < -2.0)
+        .collect();
+    let model = [
+        triangles([-10.0, -10.0, 0.0, 10.0, -2.0, 9.0]),
+        triangles([-10.0, -2.0, 0.0, 10.2, 10.0, 9.0]),
+    ]
+    .concat();
+    let text = tried(points, &[], &model);
+    assert_eq!(side(&text, "+x"), "+0.00", "{text}");
+    assert!(
+        text.contains("\n  no line: +x 1 of 2 walls (12 m)."),
+        "{text}"
+    );
+    // with a line for each there is nothing to tell
+    let text = tried(points_on(block(0.0, 9.0)), &[], &triangles(block(0.0, 9.0)));
+    assert!(!text.contains("no line"), "{text}");
+}
+
+#[test]
+fn a_neighbour_excuses_a_wall_only_when_it_is_as_high() {
+    // the points have the wall 0.4 m in, as its inner face would be
+    let own = points_on(block(-0.4, 12.0));
+    let line = [10.0, -10.0, 20.0, 10.0];
+    let of = |top: f64| {
+        let theirs = points_on([10.2, -10.0, 0.0, 20.0, 10.0, top]);
+        let points = [own.clone(), theirs].concat();
+        tried(points, &[line], &triangles(block(0.0, 12.0)))
+    };
+    let text = of(3.0);
+    assert_eq!(walls_off(&text), [("+x", -0.4)], "{text}");
+    let text = of(12.0);
+    assert!(walls_off(&text).is_empty(), "{text}");
+    assert!(text.contains("  +x: by a neighbour, so the points show"));
+}
+
+#[test]
+fn a_wall_with_the_model_before_it_is_not_told() {
+    // a leaf stands 0.8 m before the block, and the points have a line between the two
+    let model = [
+        triangles([-10.0, -10.0, 0.0, 8.6, 10.0, 12.0]),
+        triangles([9.4, -10.0, 0.0, 10.0, 10.0, 12.0]),
+    ]
+    .concat();
+    let between = points_on([-10.0, -10.0, 0.0, 8.95, 10.0, 12.0]);
+    let points = [points_on(block(0.0, 12.0)), between].concat();
+    let text = tried(points, &[], &model);
+    assert!(walls_off(&text).is_empty(), "{text}");
+    assert_eq!(side(&text, "+x"), "+0.00", "{text}");
+}
+
+#[test]
+fn a_point_counts_for_the_wall_it_is_nearest_to() {
+    // two wings 1.45 m apart: the wall across the gap is no second line
+    let wings = [
+        [-10.0, -10.0, 0.0, 0.0, 10.0, 12.0],
+        [1.45, -10.0, 0.0, 10.0, 10.0, 12.0],
+    ];
+    let model = wings.map(triangles).concat();
+    let text = tried(wings.map(points_on).concat(), &[], &model);
+    assert!(!text.contains("no line"), "{text}");
+    assert_eq!(side(&text, "-x"), "+0.00", "{text}");
+}
+
+#[test]
+fn the_wall_round_the_corner_is_no_second_line() {
+    // a wing 3 m wide whose long walls are drawn 0.45 m too far out
+    let points = points_on([0.0, 0.45, 0.0, 10.0, 2.55, 12.0]);
+    let text = tried(points, &[], &triangles([0.0, 0.0, 0.0, 10.0, 3.0, 12.0]));
+    assert_eq!(side(&text, "+x"), "+0.00", "{text}");
+}
+
+/// A block round a court, each wall wound to have the solid on its left.
+fn round_a_court(half: f64) -> Vec<Triangle> {
+    let ring = |half: f64| [[-half, -half], [half, -half], [half, half], [-half, half]];
+    let (outer, inner) = (ring(15.0), ring(half));
+    let at = |[x, y]: [f64; 2], z: f64| [x, y, z];
+    let mut faces = Vec::new();
+    for k in 0..4 {
+        let next = (k + 1) % 4;
+        let [a, b] = [outer[k], outer[next]];
+        let [c, d] = [inner[next], inner[k]];
+        faces.push([at(a, 0.0), at(b, 0.0), at(b, 12.0), at(a, 12.0)]);
+        faces.push([at(c, 0.0), at(d, 0.0), at(d, 12.0), at(c, 12.0)]);
+        faces.push([at(a, 12.0), at(b, 12.0), at(c, 12.0), at(d, 12.0)]);
+    }
+    triangles_of(&faces)
+}
+
+#[test]
+fn the_walls_of_a_court_are_told_as_others_are() {
+    let mut points = points_on([-15.0, -15.0, 0.0, 15.0, 15.0, 12.0]);
+    points.retain(|[x, y, _]| x.abs() > 5.0 || y.abs() > 5.0);
+    let court = points_on([-5.0, -5.0, 0.0, 5.0, 5.0, 12.0]);
+    points.extend(court.into_iter().filter(|at| at[2] < 12.0));
+    // drawn too large, the points of its walls stand out of the model's, and too small in it
+    for by in [-0.5, 0.0, 0.5] {
+        let text = tried(points.clone(), &[], &round_a_court(5.0 + by));
+        let off = walls_off(&text);
+        assert_eq!(off.len(), if by == 0.0 { 0 } else { 4 }, "{by}: {text}");
+        assert!(off.iter().all(|wall| (wall.1 - by).abs() < 0.05), "{text}");
+    }
+}
+
+#[test]
+fn a_turned_wall_is_told_as_others_are() {
+    for degrees in [17.0f64, 45.5, 100.0, 211.0, 304.0] {
+        let (sin, cos) = degrees.to_radians().sin_cos();
+        let turned = |[x, y, z]: [f64; 3]| [x * cos - y * sin, x * sin + y * cos, z];
+        let points: Vec<_> = points_on(block(0.0, 12.0))
+            .into_iter()
+            .map(turned)
+            .collect();
+        for out in [-0.5, 0.0, 0.5] {
+            let model: Vec<Triangle> = triangles(block(out, 12.0))
+                .into_iter()
+                .map(|corners| corners.map(turned))
+                .collect();
+            let text = tried(points.clone(), &[], &model);
+            let off = walls_off(&text);
+            assert_eq!(off.len(), usize::from(out != 0.0), "{degrees}: {text}");
+            let is_near = |by: f64| (by + out).abs() < 0.05;
+            assert!(off.iter().all(|wall| is_near(wall.1)), "{degrees}: {text}");
+        }
     }
 }

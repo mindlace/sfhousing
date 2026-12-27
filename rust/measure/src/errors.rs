@@ -94,16 +94,14 @@ impl SideOffsets {
         })
     }
 
-    /// Why a side has no number: what the largest wall says.
-    pub fn unseen(&self, side: usize) -> Option<Unseen> {
-        if self.of_side(side).is_some() || self.under_eave(side).is_some() {
-            return None;
-        }
-        let largest = self.walls.iter().find(|wall| wall.side == side);
-        Some(match largest.map(|wall| wall.reading) {
-            Some(Reading::Unseen(why)) => why,
-            _ => Unseen::NoWall,
-        })
+    /// The walls of a side that were looked for, and those of them that have no line.
+    pub fn looked_for(&self, side: usize) -> [Vec<&Wall>; 2] {
+        let on_side = self.walls.iter().filter(|wall| wall.side == side);
+        let is_looked_for = |wall: &&Wall| wall.reading != Reading::Unseen(Unseen::NoWall);
+        let all: Vec<&Wall> = on_side.filter(is_looked_for).collect();
+        let has_none = |wall: &&Wall| wall.reading == Reading::Unseen(Unseen::NoLine);
+        let without = all.iter().copied().filter(has_none).collect();
+        [all, without]
     }
 }
 
@@ -222,7 +220,8 @@ impl<'a> WallsAndRoofs<'a> {
         }
     }
 
-    /// Where the walls stand by the points alone, whatever wall the model has there.
+    /// Where the walls stand. The model says which walls are looked for, from where to where, and the
+    /// points within a metre of each say where it stands.
     pub fn side_offsets(&self, triangles: &[Triangle]) -> SideOffsets {
         SideOffsets {
             walls: walls(self.cloud, triangles),

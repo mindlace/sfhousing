@@ -26,7 +26,7 @@ const ENDS_UP_M: f64 = 1.0;
 /// Left out at each end of a wall: the points of the wall round the corner.
 const ENDS_ALONG_M: f64 = 0.5;
 /// A line is looked for so far out and in: as far as points count about an outline
-/// (`OUTLINE_REACH_M`). What is further off is a part too many or too few, and a patch tells it.
+/// (`OUTLINE_REACH_M`). A wall further off has no line, and the note for that names the cause.
 const REACH_M: f64 = 1.0;
 /// Points are taken so much further, so that a line at the end of the reach is seen beside another.
 const BEYOND_M: f64 = 0.4;
@@ -49,7 +49,8 @@ const SECOND_SHARE: f64 = 0.5;
 const SECOND_APART_M: f64 = 0.3;
 /// The outermost points at the wall's top, in pieces so long: the roof's edge.
 const EDGE_PIECE_M: f64 = 0.5;
-/// A roof's edge no further in than this is drawn right, and the wall is in under it.
+/// A roof's edge no further in or out than this is drawn right, and the wall is in under it. Further
+/// out it is another roof's, or a tree beside the wall's top.
 const EDGE_RIGHT_M: f64 = 0.2;
 
 /// A wall this far off is told: what a finished shape's walls are held to (pipeline/towers/README.md).
@@ -475,7 +476,7 @@ impl Beside {
         let line = of_line(*best).iter().map(|point| point.0).collect();
         let off = median(line).expect("a line has points");
         let edge = median(self.edge.into_values().collect());
-        if off < 0.0 && is_off(off) && edge.is_some_and(|edge| edge > -EDGE_RIGHT_M) {
+        if off < 0.0 && is_off(off) && edge.is_some_and(|edge| edge.abs() < EDGE_RIGHT_M) {
             Reading::UnderEave(off)
         } else {
             Reading::At(off)

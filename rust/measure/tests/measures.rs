@@ -974,10 +974,10 @@ fn a_try_is_told_in_a_few_lines() {
     assert!(text.contains("+x none, -x none, +y none, -y none"));
     // a wall that nothing was found by is not a right one
     assert!(
-        text.contains("+x, -x, +y, -y none: the points within 1 m of it form no one line"),
+        text.contains("  no line: +x 1 of 1 walls (20 m), -x 1 of 1 walls (20 m), "),
         "{text}"
     );
-    assert!(text.contains("none is not right, nor wrong"), "{text}");
+    assert!(text.contains("are not right, nor wrong"), "{text}");
     assert!(text.contains("ask near"), "{text}");
 }
 
