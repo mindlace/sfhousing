@@ -1,0 +1,116 @@
+<article>
+  <header>
+    <h1>Building outlines at the survey</h1>
+    <p>Draw every building where the laser survey found it, instead of sliding the survey onto the mapped outline.</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The mapped outlines come from sources in two coordinate frames, mixed building by building. They stand 0.57 m from the survey at the median and up to about 4 m. Today the build finds that shift for each group of touching buildings and slides the survey's points onto the outline. The ground and the bridges stay at the survey, so buildings stand slightly off the ground they were measured on, and neighbours with different shifts gap or overlap.</p>
+    <p>Moving the outline by the same shift gives one frame for everything the survey measured.</p>
+    <table id="tbl-measured">
+      <caption>Measured over the whole city, 26 December 2026</caption>
+      <thead><tr><th scope="col">Measure</th><th scope="col">Today</th><th scope="col">Moved</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Buildings with at least 80% of their ground in one lot</th><td>82.6%</td><td>92.0%</td></tr>
+        <tr><th scope="row">Ground outside the building's own lot, mean</th><td>11.6 m²</td><td>10.9 m²</td></tr>
+        <tr><th scope="row">Buildings with over 5 m² outside their lot</th><td>62%</td><td>67% (worse)</td></tr>
+        <tr><th scope="row">City street centrelines, typical distance from the middle between houses</th><td>1.2 m</td><td>0.97 m</td></tr>
+        <tr><th scope="row">Drawn roads, constant offset from that middle</th><td>0.3 m</td><td>0.8 m (worse)</td></tr>
+        <tr><th scope="row">Drawn roads, scatter once the constant is taken out</th><td>0.94 m</td><td>0.83 m</td></tr>
+      </tbody>
+    </table>
+    <p>Both worse lines come from an offset that is nearly the same everywhere. Lots and drawn roads each stand a little to one side of the survey.</p>
+  </section>
+
+  <section id="sec-pictures">
+    <h2>What it looks like</h2>
+    <figure id="fig-sunset">
+      <img src="assets/2026-12-26-outlines-at-the-survey-design/sunset.jpg" alt="A Sunset block three times: outlines today, moved by the build's shift, and moved with doubtful buildings placed by their neighbours">
+      <figcaption>Sunset. Left, today. Middle, moved by the shift the build has now: the left-hand row does not move, because its fit was in doubt. Right, that row placed by its neighbours.</figcaption>
+    </figure>
+    <figure id="fig-north-beach">
+      <img src="assets/2026-12-26-outlines-at-the-survey-design/north-beach.jpg" alt="A North Beach block three times, in the same order">
+      <figcaption>North Beach. No building here has a sure fit. The middle picture is better than today but still a bit off. On the right, the neighbour rule pulls the right-hand block off its roofs: the neighbours disagree by 0.95 m, so the rule must not be used here.</figcaption>
+    </figure>
+    <figure id="fig-mission">
+      <img src="assets/2026-12-26-outlines-at-the-survey-design/mission.jpg" alt="A Mission block three times, in the same order">
+      <figcaption>Mission. Every building is fitted, and the shifts are small.</figcaption>
+    </figure>
+    <p>Tall roofs lean in the aerial photo, so these judge position only roughly.</p>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <ul>
+      <li><strong>Move the outlines to the survey (picked).</strong> One frame for buildings, ground and bridges. Touches nearly every building once.</li>
+      <li><strong>Keep moving the points.</strong> No work, but the gaps between neighbours and the ground mismatch stay.</li>
+      <li><strong>Move lots and roads to the outlines.</strong> The outlines are in two frames, so no single move fits them.</li>
+    </ul>
+  </section>
+
+  <section id="sec-doubtful">
+    <h2>First: the buildings with no sure fit</h2>
+    <p>About 8,300 buildings (5%), in 3,606 groups, have a fallback shift instead of a measured one. Three ways to place them were considered; two were tried on 14,032 groups whose position is known.</p>
+    <table id="tbl-doubtful">
+      <caption>Distance from the known position</caption>
+      <thead><tr><th scope="col">Rule</th><th scope="col">Median</th><th scope="col">90th percentile</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Do not move</th><td>0.57 m</td><td>1.72 m</td></tr>
+        <tr><th scope="row">Best fit to the lot lines (330 groups)</th><td>0.6 to 1.4 m by group size</td><td>2.0 to 3.2 m</td></tr>
+        <tr><th scope="row">Median of the five nearest sure groups</th><td>0.16 m</td><td>0.79 m</td></tr>
+        <tr><th scope="row">The same, only where those five agree within 0.35 m</th><td>0.13 m</td><td>0.34 m</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li>Where the five nearest agree within 0.35 m, use them. That settles about 2,100 buildings.</li>
+      <li>For the other 6,200, fit each building alone instead of its whole group. The idea is that a group mixing both frames cannot be fitted as one. <strong>This is not tested yet.</strong> It is tried first on buildings with a known position, and used only if its 90th percentile is under 0.5 m.</li>
+      <li>What is still in doubt keeps the shift it has now, and is listed with its count.</li>
+    </ol>
+  </section>
+
+  <section id="sec-design">
+    <h2>The move</h2>
+    <ul>
+      <li><strong>One place.</strong> A step after the outlines are loaded and before lots are joined moves each outline, its height boxes and its mapped parts by its shift, then sets the shift to zero. Roofs, fronts, the modeling tools and photo placement already read that shift, so they should then work without edits.</li>
+      <li><strong>The <code>boxes</code> step keeps the original outlines.</strong> The shifts are found there.</li>
+      <li><strong>Hand-made shapes</strong> move with their building: the shift is added to the shape's origin. Sutro Tower, Salesforce Tower and the Transamerica Pyramid already stand at the survey and are not moved.</li>
+      <li><strong>Lots do not move.</strong> Neither their lines nor their areas change.</li>
+      <li><strong>Everything made from outlines is made again:</strong> roof fits, fronts, solids, the dataset and the history page's file. The build cannot tell by itself that these are old after a change in code only, so the change must also make it refuse old ones.</li>
+    </ul>
+  </section>
+
+  <section id="sec-simulation">
+    <h2>What it does to the game</h2>
+    <aside data-kind="warning"><strong>Game results may change.</strong> Which lot a piece of a building falls on feeds existing height and floor area, whether a lot counts as built on, and whether a strip counts as a road. Recorded homes come from City land-use data and do not change.</aside>
+    <p>Before anything is uploaded, the plan reports how many lots change in each of those, and how far the goal month and home totals move. The record check, effect audit and reach check must pass as usual. If a change comes from slivers of a few square metres falling on a neighbour's lot, the sliver rule is fixed instead of accepting it.</p>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order</h2>
+    <ol>
+      <li>The new review tool is finished and tested (<code>model-assayer</code>).</li>
+      <li>Doubtful buildings are placed.</li>
+      <li>The outlines and hand-made shapes move, and everything made from them is made again.</li>
+      <li>Overlaps between neighbouring shapes are measured again, since groups with different shifts move apart or together.</li>
+      <li>The waiting hand-made shapes are reviewed, once, in their final place. A move after the review would make every verdict old.</li>
+    </ol>
+  </section>
+
+  <section id="sec-done">
+    <h2>Done when</h2>
+    <ul>
+      <li>At least 92% of buildings lie 80% or more in one lot.</li>
+      <li>Within a building, nothing moves: its shape against its points is the same to the millimetre rounding.</li>
+      <li>The three landmarks have not moved.</li>
+      <li>No pair of hand-made shapes overlaps by more than 1 m that did not before, or it is settled.</li>
+      <li>The simulation's changes are reported to the owner before upload.</li>
+      <li>The same three blocks are drawn again from the built data and looked at.</li>
+    </ul>
+  </section>
+
+  <section id="sec-later">
+    <h2>Left for later: the drawn roads</h2>
+    <p>The roads come with the basemap, ready made. Taking out their 0.8 m offset means rewriting those tiles, which has not been looked into. Judge it on staging after the move, then decide whether it is worth it.</p>
+  </section>
+</article>
