@@ -55,7 +55,7 @@
         <tr><th scope="row">A thin wall is no patch</th><td>Patches start at 1.2 m wide (<code>NARROW_OPEN_M</code>), so a thin wall past the building's end shows only in pictures. The packet therefore needs views from the street, and the blind test has such walls.</td></tr>
         <tr><th scope="row">The key and the server</th><td>The server starts with a cleared environment and a short list of names (<code>KEPT_ENV</code>, <code>rust/assay/src/client.rs:39</code>), so it never has the key. The build in <code>scripts/assay</code> would, so it is unset there.</td></tr>
         <tr><th scope="row"><code>pastFootprintM</code> in the files</th><td>Only <code>score</code> writes it, and it limits nothing. With <code>score</code> gone nobody could keep it right, so the conversion takes it out. <code>try</code> still prints it, and the artifact still has it (<code>model_past_m</code>).</td></tr>
-        <tr><th scope="row"><code>427bb0ab</code></th><td>The points do show its ridge, and today's shape is a plain box. The owner's reason, on 25 December: the roof is inset and any slope in it cannot be seen from the street, while the model shows it tented up in front; the part at the back seems to belong to the next building; so the plain box is "more right". The model lacks the parapet across its south end, which can be repaired.</td></tr>
+        <tr><th scope="row"><code>427bb0ab</code></th><td>The points do show its ridge, and today's shape is a plain box. The owner's reason, on 25 December: the roof is inset and any slope in it cannot be seen from the street, while the model shows it tented up in front; the part at the back seems to belong to the next building; so the plain box is "more right". On 26 December the owner agreed that the roof is otherwise right, up in front and down at the back: that is how it drains behind an edge all round. What the model lacks is that edge, the parapet across its south end.</td></tr>
       </tbody>
     </table>
   </section>
@@ -462,14 +462,14 @@ it('does not count it as old when only today’s shape changes')</code></pre>
         <pre><code data-lang="ts">it('makes the owner’s acceptance a draw by the owner, with its date and the points hash that was there')
 it('leaves a file that won the contest without a review')
 it('makes a file that lost, and that nobody accepted, unsure by an agent, and names it')
-it('gives 427bb0ab worse by the owner, and 5ee5ef5d its word on the two rooftop structures')
+it('gives 427bb0ab fix by the owner, and 5ee5ef5d its word on the two rooftop structures')
 it('keeps a verdict whose scores were old, with hashes that count as old')
 it('leaves a converted file byte for byte, and keeps a review that is there beside old keys')
 it('converts every other file when one cannot be read, names that one and exits 1')</code></pre>
         And in <code>towers-shape.test.ts</code>: a file with <code>scores</code> is refused with <code>the old format: run npx tsx scripts/convert-reviews.ts</code>.
       </li>
       <li id="t5-s4"><input type="checkbox"> Run them and see them fail. Implement. The script reads the raw JSON and never calls <code>parseShapeFile</code> before the old keys are gone. The contest's rule moves into it. The new shape hash is worked out only when the old one matched the file as it was.
-        <p>The whys: <code>427bb0ab</code>: "no parapet across the south end, so the roof's slope shows from the street, and the part at the back may be the next building's; the owner found a plain box more right". <code>5ee5ef5d</code>: "accepted; its two rooftop structures, 24 m over the shed's roof, are left out on the owner's word". The other accepted ones: "accepted before there was a review". The four, from <code>docs/dev/towers.md</code>: an earth roof under trees, open yards, a site half cleared in the points, a house hidden by trees.</p>
+        <p>The whys: <code>427bb0ab</code>: "no parapet across the south end, so the roof's slope shows from the street; the owner finds the roof otherwise right". <code>5ee5ef5d</code>: "accepted; its two rooftop structures, 24 m over the shed's roof, are left out on the owner's word". The other accepted ones: "accepted before there was a review". The four, from <code>docs/dev/towers.md</code>: an earth roof under trees, open yards, a site half cleared in the points, a house hidden by trees.</p>
       </li>
       <li id="t5-s5"><input type="checkbox"> Take the committed scores out of the tests: <code>describe('the committed scores')</code> becomes one test that every file parses and has none of the old keys, and <code>tower-files.ts</code> drops its last two lines on <code>pastFootprintM</code>. The pins on made shapes stay. Run <code>npm run test:pipeline -- pipeline/test/towers pipeline/test/solids-command.test.ts pipeline/test/mesh-tiles.test.ts pipeline/test/assayer</code> and <code>npm run test:unit -- scripts</code>. Commit the code.</li>
       <li id="t5-s6"><input type="checkbox"> Convert the live files, and run it a second time.
@@ -529,6 +529,7 @@ it('keeps an owner’s verdict that is in date from an agent’s, exit 1')</code
       <li>Consumes: <code>review --as --work</code>, <code>verdict --work</code>, the reviewers' <code>Verdicts</code> files (Task 4).</li>
       <li>Produces: <code>review-cases.ts sample --count 50 --seed &lt;text&gt; --out &lt;dir&gt;</code>, with packets and a key as in the blind test; <code>review-cases.ts record &lt;dir&gt;</code>, which calls <code>scripts/assay verdict</code> for each; <code>review-cases.ts page &lt;dir&gt;</code>, which writes <code>&lt;dir&gt;/index.html</code>.</li>
     </ul>
+    <p><strong>Also here: repair <code>427bb0ab</code></strong>, after the blind test has used it as it is (its text at <code>33a24a4c9</code>). Add the parapet across the south end at the height that the points or the photos show, see whether the part at the back is the next building's, and leave the roof's slopes as they are. It gets a review like the others, and the owner a picture. It has to be done before Task 8, since <code>fix</code> is drawn.</p>
     <ol>
       <li id="t7-s1"><input type="checkbox"> Write the failing tests: <code>sample</code> draws only files with no review, the same 50 for the same seed whatever the order of the folder, and none of the blind sets' buildings; <code>record</code> goes on after a refusal, names it and exits 1. Implement, and commit: <code>feat(assayer): review a random sample of the shapes</code>.</li>
       <li id="t7-s2"><input type="checkbox"> Make the packets.
@@ -552,7 +553,7 @@ it('keeps an owner’s verdict that is in date from an agent’s, exit 1')</code
         <pre><code data-lang="sh">npx chreode run -- npm run pipeline -- fronts
 npx chreode run -- npm run pipeline -- solids</code></pre>
       </li>
-      <li id="t8-s3"><input type="checkbox"> Compare the two <code>pieces.parquet</code> by building in DuckDB, every column. Expect a difference only in <code>23df32ff</code>, <code>b94732d6</code>, <code>4ca026ef</code> and <code>dfff7cbc</code>, which are now drawn, in any that Task 7 or the owner marked <code>worse</code>, and in those whose files the merge brought. Expect <code>427bb0ab</code> to have the reason <code>worse</code>. Any other building: stop and report it. Commit the lock: <code>chore(data): derive the fronts and solids with the reviews</code>.</li>
+      <li id="t8-s3"><input type="checkbox"> Compare the two <code>pieces.parquet</code> by building in DuckDB, every column. Expect a difference only in <code>23df32ff</code>, <code>b94732d6</code>, <code>4ca026ef</code> and <code>dfff7cbc</code>, which are now drawn, in <code>427bb0ab</code>, which is drawn once it is repaired, in any that Task 7 or the owner marked <code>worse</code>, and in those whose files the merge brought. Any other building: stop and report it. Commit the lock: <code>chore(data): derive the fronts and solids with the reviews</code>.</li>
       <li id="t8-s4"><input type="checkbox"> Make the mini's fronts, solids and fixture again when the merge moved them. Build, check, upload and verify.
         <pre><code data-lang="sh">npm run pipeline -- version
 npx chreode run -- npm run pipeline -- build

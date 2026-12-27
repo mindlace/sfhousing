@@ -179,7 +179,7 @@
     </ul>
     <section id="sec-review-test">
       <h3>The reviewer is tested first</h3>
-      <p>The last judge was mostly wrong, so this one may not decide before it has passed a test. It gets a shuffled mix and is not told which is which: damaged models, good ones, and models that the owner has judged, <code>427bb0ab</code> among them, which the owner rejected. The damaged ones include a thin wall past the building's end. Until it has passed, its verdicts go to a file of the test and not into the shape files, so none keeps a model off the map. The owner's verdicts go into the shape files at once.</p>
+      <p>The last judge was mostly wrong, so this one may not decide before it has passed a test. It gets a shuffled mix and is not told which is which: damaged models, good ones, and models that the owner has judged, <code>427bb0ab</code> among them, in which the owner found a missing edge. The damaged ones include a thin wall past the building's end. Until it has passed, its verdicts go to a file of the test and not into the shape files, so none keeps a model off the map. The owner's verdicts go into the shape files at once.</p>
     </section>
     <section id="sec-review-commands">
       <h3>Running it</h3>
@@ -194,7 +194,7 @@
       <ul>
         <li>Those carried over from the contest, some 1,800, stay drawn and are marked as not reviewed. Winning the contest is no review.</li>
         <li>The ones the owner accepted get <code>draw</code> by <code>owner</code>.</li>
-        <li><code>427bb0ab</code>, which the owner rejected, gets <code>worse</code> by <code>owner</code>.</li>
+        <li><code>427bb0ab</code> gets <code>fix</code> by <code>owner</code>: the roof is right, but the edge that hides it is missing at the south end. It is repaired before it is drawn.</li>
         <li>The other four that lose and are not accepted get <code>unsure</code>, and so they are drawn from then on.</li>
       </ul>
       <p><strong>A random 50 of those not reviewed are reviewed first</strong>, once the reviewer has passed its test. What is done with the rest depends on what they show.</p>
@@ -206,7 +206,7 @@
         <li>The reviewing agent has passed its blind test, and the random 50 are reviewed.</li>
         <li>On the study's 40 good and 122 damaged models, at most 2 of the 117 damage patches asked about are excused.</li>
         <li>Sound models are not all sent back: at least 26 of the 40 good models and 60 of the 83 accepted ones have nothing unexplained.</li>
-        <li>A <code>solids</code> run after the conversion draws the same buildings with the same piece bytes, and besides them only the four that are now <code>unsure</code>.</li>
+        <li>A <code>solids</code> run after the conversion draws the same buildings with the same piece bytes, and besides them only the four that are now <code>unsure</code> and the repaired <code>427bb0ab</code>.</li>
         <li>The modeling work order in <code>pipeline/towers/README.md</code> and <code>docs/dev/towers.md</code> describe the new round and review.</li>
       </ul>
     </section>
