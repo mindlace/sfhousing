@@ -188,7 +188,7 @@
     <section id="sec-review-record">
       <h3>What the shape file keeps</h3>
       <p><code>scores</code> and <code>accepted</code> are replaced by one key, <code>review</code>: the verdict, who gave it (<code>agent</code> or <code>owner</code>), the date, the reason, the excused and unexplained patches, and hashes of the shape, of <code>outside</code> and of the points. <code>outside</code> names the parts that may stand past the boundary. The shape's hash does not cover it, and without its own a changed exception would leave an old review standing.</p>
-      <p><code>solids</code> draws every file that passes the mesh check, but for those with <code>worse</code>. A file whose review is missing or whose hashes are old counts as not reviewed: it is drawn, and <code>solids</code> says how many there are. It no longer stops on one, as it does for scores now. A change to today's automatic shape no longer makes a review old.</p>
+      <p><code>solids</code> draws every file that passes the mesh check, but for those with <code>worse</code>. A file whose review is missing or whose hashes are old counts as not reviewed: it is drawn, and <code>solids</code> says how many there are. The one exception is a <code>worse</code>: when the shape, its <code>outside</code> or the points change after it, the model stays off the map until it is reviewed again. It no longer stops on one, as it does for scores now. A change to today's automatic shape no longer makes a review old.</p>
       <p>Points by walls past the footprint (<code>support</code>) become one more thing the reviewer is shown.</p>
       <p><strong>The files there now</strong> are converted by a script from their committed scores:</p>
       <ul>
