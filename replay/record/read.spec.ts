@@ -1,0 +1,245 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  prepared,
+  projectsDir,
+  thingBucket,
+  thingsDir,
+  writeFolders
+} from '../../reference/history/output';
+import type { DerivedItem, Subject, When } from '../../reference/lib/claim';
+import { dataDir, writeJson } from '../../reference/lib/store';
+import type { ReplayedHistory, Thing } from '../lib/form';
+import { readRecord, RECORD_LAST_DAY, recordKey } from './read';
+
+const permit = (id: string): Subject => ({ type: 'permit', id });
+const planning = (id: string): Subject => ({ type: 'case', id });
+const keyOfSubject = (s: Subject): string => `${s.type}:${s.id}`;
+
+const item = (
+  id: string,
+  about: Subject,
+  event: DerivedItem['event'],
+  rest: Partial<DerivedItem>
+): DerivedItem => ({
+  id,
+  about,
+  event,
+  when: null,
+  figures: {},
+  values: {},
+  link: null,
+  origin: 'derived',
+  rawWhen: null,
+  implausible: null,
+  rule: { id: 'test', version: 1 },
+  from: ['test'],
+  ...rest
+});
+
+const thing = (about: Subject, kind: string, lots = ''): DerivedItem =>
+  item(`thing#${keyOfSubject(about)}`, about, 'history-thing', {
+    values: { kind, lots, state: 'open' }
+  });
+
+const whenOf = (when: string): When => (when.length === 4 ? { year: Number(when) } : { day: when });
+
+const event = (about: Subject, name: string, when: string, ...also: string[]): DerivedItem =>
+  item(`event#${keyOfSubject(about)}:${name}`, about, 'history-event', {
+    when: whenOf(when),
+    values: {
+      event: name,
+      claimed: JSON.stringify([when, ...also].map((w) => ({ claim: 'c', ...whenOf(w) })))
+    }
+  });
+
+const figure = (
+  about: Subject,
+  name: string,
+  value: number,
+  when: string | null,
+  at = 'x'
+): DerivedItem =>
+  item(`figure#${keyOfSubject(about)}:${at}:${name}`, about, 'history-figure', {
+    when: when === null ? null : whenOf(when),
+    figures: { value },
+    values: { figure: name }
+  });
+
+const member = (about: Subject, project: string): DerivedItem =>
+  item(`history-member#${keyOfSubject(about)}`, about, 'link', {
+    link: { type: 'project', id: project }
+  });
+
+const home = permit('200501010001');
+const application = planning('2004.001');
+const loose = permit('200601010002');
+const unresolved = permit('200601010003');
+const later = permit('202601010004');
+
+function writeHistory(root: string): void {
+  const data = dataDir(root);
+  const things = [
+    thing(home, 'building', '0001001 0001002,0001003A'),
+    thing(application, 'planning-case'),
+    thing(loose, 'demolition'),
+    thing(unresolved, 'unresolved'),
+    thing(later, 'building')
+  ];
+  const events = [
+    event(home, 'permit-filed', '2005-02-01', '2005-02-01', '2005-02-03', '2005-02-03'),
+    event(home, 'permit-issued', '2006-03-01'),
+    event(home, 'authorised', '2006-04-01'),
+    event(home, 'work-began', '2009'),
+    event(home, 'first-certificate', '2010-03-01'),
+    event(home, 'permit-completed', '2010-05-01'),
+    event(home, 'certificate', '2010-02-01'),
+    event(home, 'final-certificate', '2010-06-01'),
+    event(home, 'closed', '2010-07-01'),
+    event(home, 'reported', '2025'),
+    event(application, 'application-filed', '2004-06-01'),
+    event(application, 'entitlement-approved', '2005-06-01'),
+    event(application, 'withdrawn', '2008-01-01'),
+    event(application, 'disapproved', '2007-05-01'),
+    event(application, 'cancelled', '2007-02-01'),
+    event(application, 'ended', '2007-03-01'),
+    event(loose, 'permit-filed', '2025-12-31'),
+    event(loose, 'permit-issued', '2026-01-01'),
+    event(unresolved, 'permit-filed', '2005-01-01'),
+    event(later, 'permit-filed', '2026-02-01')
+  ];
+  const figures = [
+    figure(home, 'homesPermitted', 44, '2006-03-01'),
+    figure(home, 'homesEntitled', 99, '2006-03-01'),
+    figure(home, 'affordableHomes', 4, '2006-03-01', 'early'),
+    figure(home, 'affordableHomes', 6, '2010-03-01', 'late'),
+    figure(home, 'affordableHomes', 5, null, 'undated'),
+    figure(home, 'stories', 7, null),
+    figure(home, 'netHomesHousingProduction', 44, '2010-03-01'),
+    figure(application, 'homesAppliedFor', 50, '2004-06-01'),
+    figure(application, 'homesEntitled', 40, '2005-06-01'),
+    figure(loose, 'homesRemoved', 2, null),
+    figure(loose, 'homesBefore', 2, '2025-12-31'),
+    figure(loose, 'homesAfter', 0, '2025-12-31')
+  ];
+  const members = [member(home, 'case:2004.001'), member(application, 'case:2004.001')];
+
+  const folder = <F extends string>(dir: string, files: Record<F, DerivedItem[]>, key: string) => {
+    const names = Object.keys(files) as F[];
+    const packed = Object.fromEntries(
+      names.map((n) => [n, prepared(files[n], thingBucket)])
+    ) as Record<F, ReturnType<typeof prepared>>;
+    writeJson(join(dir, 'manifest.json'), {
+      form: 1,
+      key,
+      quality: 5,
+      files: writeFolders(dir, names, packed, undefined, true)
+    });
+  };
+  folder(thingsDir(data), { things, events, figures }, 'things-key');
+  folder(projectsDir(data), { members }, 'projects-key');
+}
+
+describe('the record', () => {
+  let root: string;
+  let record: ReplayedHistory;
+  let things: Map<string, Thing>;
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'replay-record-'));
+    vi.stubEnv('SFH_CACHE_DIR', join(root, 'cache'));
+    writeHistory(root);
+    record = readRecord(root);
+    things = new Map(record.projects.flatMap((p) => p.things).map((t) => [t.id, t]));
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const get = (s: Subject): Thing => things.get(keyOfSubject(s))!;
+  const days = (s: Subject) => get(s).events.map((e) => [e.name, e.when]);
+
+  it('reads a building with its days, figures, lots and project', () => {
+    const b = get(home);
+    expect(b.kind).toBe('building');
+    expect(b.lots).toEqual(['0001001', '0001002', '0001003A']);
+    expect(b.site).toBeNull();
+    expect(days(home)).toEqual([
+      ['permit-filed', '2005-02-01'],
+      ['issued', '2006-03-01'],
+      ['authorised', '2006-04-01'],
+      ['work-began', '2009'],
+      ['certificate', '2010-03-01'],
+      ['completed', '2010-05-01']
+    ]);
+    expect(b.figures).toEqual([
+      { name: 'affordable-homes', value: 6, when: '2010-03-01' },
+      { name: 'homes', value: 44, when: '2006-03-01' },
+      { name: 'stories', value: 7, when: null }
+    ]);
+    const project = record.projects.find((p) => p.id === 'case:2004.001')!;
+    expect(project.things.map((t) => t.id)).toEqual([
+      keyOfSubject(application),
+      keyOfSubject(home)
+    ]);
+  });
+
+  it("takes a case's entitled homes before those applied for", () => {
+    expect(get(application).figures).toEqual([{ name: 'homes', value: 40, when: '2005-06-01' }]);
+  });
+
+  it('reads what a permit removes and leaves', () => {
+    expect(get(loose).figures.map((f) => [f.name, f.value])).toEqual([
+      ['homes-after', 0],
+      ['homes-before', 2],
+      ['homes-removed', 2]
+    ]);
+  });
+
+  it('reads an application and the earliest of its endings', () => {
+    expect(days(application)).toEqual([
+      ['filed', '2004-06-01'],
+      ['entitled', '2005-06-01'],
+      ['ended', '2007-02-01'],
+      ['withdrawn', '2008-01-01']
+    ]);
+  });
+
+  it('keeps every other claimed day in also, and never the picked day twice', () => {
+    expect(get(home).events[0].also).toEqual(['2005-02-03']);
+    expect(get(home).events[1].also).toEqual([]);
+  });
+
+  it('keeps an event known only to its year as that year', () => {
+    expect(get(home).events.find((e) => e.name === 'work-began')!.when).toBe('2009');
+  });
+
+  it('puts a thing no project holds in a project of its own', () => {
+    const project = record.projects.find((p) => p.id === keyOfSubject(loose))!;
+    expect(project.things.map((t) => t.id)).toEqual([keyOfSubject(loose)]);
+  });
+
+  it('leaves out things of kind unresolved, and events after 2025-12-31', () => {
+    expect([...things.keys()].sort()).toEqual([application, home, loose].map(keyOfSubject).sort());
+    expect(days(loose)).toEqual([['permit-filed', '2025-12-31']]);
+    expect(record.until).toBe(RECORD_LAST_DAY);
+    expect(record.from).toBe('2004-06-01');
+  });
+
+  it('splits lots on spaces and commas', () => {
+    expect(get(home).lots).toHaveLength(3);
+    expect(get(loose).lots).toEqual([]);
+  });
+
+  it('says what the record cannot: floor-area', () => {
+    expect(record.cannotSay).toEqual(['floor-area']);
+  });
+
+  it('reads the same record again from its cache', () => {
+    expect(readRecord(root)).toEqual(record);
+    expect(recordKey(root)).toMatch(/^[0-9a-f]{16}$/);
+  });
+});

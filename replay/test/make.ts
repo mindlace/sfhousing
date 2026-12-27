@@ -1,0 +1,49 @@
+import { WINDOW } from '../lib/days';
+import type { DatedEvent, EventName, Figure, ReplayedHistory, Thing, When } from '../lib/form';
+
+let made = 0;
+
+/**
+ * A building for a test. `events` names each event's day, or a list whose first is the day and the
+ * rest are `also`. `homes` is dated at the first event.
+ */
+export function building(
+  o: {
+    id?: string;
+    homes?: number | null;
+    lots?: string[];
+    events: Partial<Record<EventName, When | [When, ...When[]]>>;
+  } & Partial<Omit<Thing, 'events'>>
+): Thing {
+  const { homes, events: named, figures = [], ...rest } = o;
+  const events: DatedEvent[] = (Object.entries(named) as [EventName, When | [When, ...When[]]][])
+    .map(([name, days]) => {
+      const [when, ...also] = typeof days === 'string' ? [days] : days;
+      return { name, when, also };
+    })
+    .sort((a, b) => (a.when < b.when ? -1 : a.when > b.when ? 1 : 0));
+  const given: Figure[] =
+    homes === undefined || homes === null
+      ? []
+      : [{ name: 'homes', value: homes, when: events[0]?.when ?? null }];
+  made += 1;
+  return {
+    id: `permit:${made}`,
+    kind: 'building',
+    lots: [],
+    site: null,
+    ...rest,
+    events,
+    figures: [...given, ...figures]
+  };
+}
+
+/** A history of these things, one project a thing, over the window replayed. */
+export function historyOf(things: Thing[], over: Partial<ReplayedHistory> = {}): ReplayedHistory {
+  return {
+    ...WINDOW,
+    projects: things.map((thing) => ({ id: thing.id, things: [thing] })),
+    cannotSay: [],
+    ...over
+  };
+}

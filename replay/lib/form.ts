@@ -1,0 +1,212 @@
+/**
+ * The form every engine's output takes, and the committed history read into it. Every other file
+ * under replay/ uses these names.
+ */
+
+/** 'YYYY-MM-DD', or 'YYYY' when only the year is known. */
+export type When = string;
+export type IsoDay = string; // always a whole day
+export type Month = string; // 'YYYY-MM'
+export type ThingKind = 'planning-case' | 'building' | 'alteration' | 'demolition';
+export type EventName =
+  | 'filed'
+  | 'entitled'
+  | 'permit-filed'
+  | 'issued'
+  | 'authorised'
+  | 'work-began'
+  | 'certificate'
+  | 'completed'
+  | 'withdrawn'
+  | 'ended';
+export type FigureName =
+  | 'homes'
+  | 'affordable-homes'
+  | 'stories'
+  | 'homes-before'
+  | 'homes-after'
+  | 'homes-removed'
+  | `floor-area:${'housing' | 'office' | 'retail' | 'industrial' | 'other'}`;
+/** `also`: other days a source claims for the same event. */
+export interface DatedEvent {
+  name: EventName;
+  when: When;
+  also: When[];
+}
+export interface Figure {
+  name: FigureName;
+  value: number;
+  when: When | null;
+}
+export type EarlierUse =
+  'vacant-or-parking' | 'housing' | 'commercial' | 'industrial' | 'government' | 'other';
+/** What the site was before the building; null for what is not known. */
+export interface Site {
+  combined: boolean | null;
+  earlierUse: EarlierUse | null;
+  lotAreaSqft: number | null;
+}
+export interface Thing {
+  id: string;
+  kind: ThingKind;
+  lots: string[]; // today's lot ids
+  events: DatedEvent[]; // at most one of each name, in time order
+  figures: Figure[];
+  site: Site | null;
+  /** The last day this thing was watched, when before the history's `until`. */
+  seenUntil?: IsoDay;
+}
+export interface Project {
+  id: string;
+  things: Thing[];
+}
+export interface ReplayedHistory {
+  from: IsoDay;
+  until: IsoDay;
+  projects: Project[];
+  /** What this history cannot say: 'event:work-began', 'kind:alteration', 'buildings-without-homes',
+   *  'site:combined', 'floor-area'. A line that needs one is reported as missing. */
+  cannotSay: string[];
+}
+export interface CityTotals {
+  homesAuthorised: number;
+  homesCompleted: number;
+  homesRemoved: number;
+}
+export interface Engine {
+  id: string;
+  run(start: CityState, market: Market, months: number, seed: number): ReplayedHistory;
+  /** Printed beside the score. */
+  notes?: { concessions: string[]; setToMatchPace: string[]; eventsGiven: string[] };
+}
+export type Family =
+  'pace' | 'irregularity' | 'kinds' | 'size' | 'time' | 'endings' | 'sites' | 'affordable';
+export interface Line {
+  id: string; // 'pace/homes-authorised'
+  family: Family;
+  title: string; // plain words, as printed
+  yearly: boolean; // one cell a calendar year
+  manyRecords: boolean; // false for pace and irregularity
+  needs: string[]; // names from `cannotSay`
+}
+/** `low` and `high`: the record's range. `n`: the records behind the value. */
+export interface Reading {
+  line: string;
+  cell: string;
+  value: number | null;
+  low: number | null;
+  high: number | null;
+  n: number;
+}
+export interface MeasureContext {
+  from: IsoDay;
+  until: IsoDay;
+  blocks: number;
+}
+export interface FamilyModule {
+  lines: Line[];
+  read(history: ReplayedHistory, context: MeasureContext): Reading[];
+}
+
+export interface Known {
+  value: number;
+  period: string;
+  mark: 'recorded' | 'filled' | 'extended';
+}
+/** Money in constant 2025 dollars. Price, rent and cost indexes are real, 2025 = 100. Null: not
+ *  known yet. */
+export interface Conditions {
+  at: Month;
+  askingRent: Known | null;
+  tenantsRent: Known | null;
+  homePriceCounty: Known | null;
+  homePriceMetro: Known | null;
+  tenYearRate: Known | null; // as published, percent
+  inflation: Known | null; // consumer prices over a year before, percent
+  constructionCost: Known | null;
+  jobs: Known | null; // thousands
+  householdIncome: Known | null;
+  counties: Record<
+    string,
+    { homesPermitted: Known | null; jobs: Known | null; homePrice: Known | null }
+  >;
+}
+export interface Market {
+  /** Called once a month, in order. `city` is what the run has built so far. */
+  month(at: Month, city: CityTotals): Conditions;
+}
+
+export type From = 'recorded' | 'undone' | 'carried-back';
+export interface Sourced<T> {
+  value: T;
+  from: From;
+}
+export interface StartLot {
+  lot: string; // the lot as it was on the day
+  centre: [lng: number, lat: number] | null;
+  outline: boolean; // false for a lot retired since
+  onRoll: boolean; // false: exempt land and other lots the roll leaves out; nothing is guessed
+  use: Sourced<EarlierUse> | null;
+  homes: Sourced<number> | null;
+  stories: Sourced<number> | null;
+  floorAreaSqft: Sourced<number> | null;
+  yearBuilt: Sourced<number> | null;
+  lotAreaSqft: Sourced<number> | null;
+  heightLimitFt: Sourced<number> | null; // always 'carried-back': today's map
+  zoning: Sourced<string> | null; // the same
+}
+export interface UnderWay {
+  project: Project; // only events and figures dated on or before the day
+  quiet: boolean; // no event in the five years before the day
+  sizes: { building: string; homes: Sourced<number> | null }[];
+}
+export interface StartCounts {
+  buildingsUnderWay: number;
+  notIssued: number;
+  carriedBack: number;
+  carriedBackHomes: number;
+  fromPlanning: number;
+  noSize: number;
+  quiet: number;
+  lotsNotOnRoll: number;
+}
+export interface CityState {
+  day: IsoDay;
+  rollYear: number;
+  lots: StartLot[];
+  underWay: UnderWay[];
+  counts: StartCounts;
+}
+
+export function eventOf(thing: Thing, name: EventName): DatedEvent | null {
+  return thing.events.find((e) => e.name === name) ?? null;
+}
+
+export function figureOf(thing: Thing, name: FigureName): number | null {
+  return thing.figures.find((f) => f.name === name)?.value ?? null;
+}
+
+/** First certificate, else the permit's completion. */
+export function finishedOf(thing: Thing): DatedEvent | null {
+  return eventOf(thing, 'certificate') ?? eventOf(thing, 'completed');
+}
+
+/** 'withdrawn' or 'ended', the earlier. */
+export function endingOf(thing: Thing): DatedEvent | null {
+  return thing.events.find((e) => e.name === 'withdrawn' || e.name === 'ended') ?? null;
+}
+
+/** A year counts as past `until` unless the whole of it is within. */
+const lastDayOf = (when: When): IsoDay => (when.length === 4 ? `${when}-12-31` : when);
+
+/** Drops events after `until`; a thing left with no event goes, and so does an empty project. */
+export function cut(history: ReplayedHistory, until: IsoDay): ReplayedHistory {
+  const projects = history.projects.flatMap((project) => {
+    const things = project.things.flatMap((thing) => {
+      const events = thing.events.filter((e) => lastDayOf(e.when) <= until);
+      return events.length > 0 ? [{ ...thing, events }] : [];
+    });
+    return things.length > 0 ? [{ ...project, things }] : [];
+  });
+  return { ...history, until: until < history.until ? until : history.until, projects };
+}

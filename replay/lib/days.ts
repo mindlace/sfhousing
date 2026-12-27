@@ -1,0 +1,39 @@
+import type { IsoDay, Month, When } from './form';
+
+/** The years replayed. */
+export const WINDOW: { from: IsoDay; until: IsoDay } = { from: '2005-01-01', until: '2025-12-31' };
+
+const DAY_MS = 86_400_000;
+const DAYS_A_MONTH = 30.4375;
+
+export function yearOf(when: When): number {
+  return Number(when.slice(0, 4));
+}
+
+export function isWholeDay(when: When): boolean {
+  return when.length === 10;
+}
+
+/** Days from `a` to `b`, negative when `b` is the earlier. */
+export function daysBetween(a: IsoDay, b: IsoDay): number {
+  return (Date.parse(b) - Date.parse(a)) / DAY_MS;
+}
+
+export function monthsBetween(a: IsoDay, b: IsoDay): number {
+  return daysBetween(a, b) / DAYS_A_MONTH;
+}
+
+const isLeap = (year: number): boolean => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+
+/** The same day `years` later; 29 February becomes 28 February in a year without it. */
+export function shiftYears(when: When, years: number): When {
+  const year = yearOf(when) + years;
+  const rest = when.slice(4);
+  return `${year}${rest === '-02-29' && !isLeap(year) ? '-02-28' : rest}`;
+}
+
+/** The month `index` months after `first`. */
+export function monthAt(first: Month, index: number): Month {
+  const months = yearOf(first) * 12 + Number(first.slice(5, 7)) - 1 + index;
+  return `${Math.floor(months / 12)}-${String((months % 12) + 1).padStart(2, '0')}`;
+}

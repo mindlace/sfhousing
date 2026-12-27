@@ -1,0 +1,18 @@
+import { resolve } from 'node:path';
+import type { Io } from '../cli';
+
+/** Each gives the problems with one set of committed files. */
+const CHECKS: ((repoRoot: string) => string[])[] = [];
+
+export async function run(args: string[], io: Io): Promise<number> {
+  if (args.length > 0) {
+    io.err('check takes nothing');
+    return 2;
+  }
+  const repoRoot = resolve(import.meta.dirname, '../..');
+  const problems = CHECKS.flatMap((check) => check(repoRoot));
+  for (const problem of problems) io.err(problem);
+  if (problems.length > 0) return 1;
+  io.out('replay: every committed file is current');
+  return 0;
+}
