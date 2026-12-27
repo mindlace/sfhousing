@@ -55,7 +55,7 @@
         <tr><th scope="row">A thin wall is no patch</th><td>Patches start at 1.2 m wide (<code>NARROW_OPEN_M</code>), so a thin wall past the building's end shows only in pictures. The packet therefore needs views from the street, and the blind test has such walls.</td></tr>
         <tr><th scope="row">The key and the server</th><td>The server starts with a cleared environment and a short list of names (<code>KEPT_ENV</code>, <code>rust/assay/src/client.rs:39</code>), so it never has the key. The build in <code>scripts/assay</code> would, so it is unset there.</td></tr>
         <tr><th scope="row"><code>pastFootprintM</code> in the files</th><td>Only <code>score</code> writes it, and it limits nothing. With <code>score</code> gone nobody could keep it right, so the conversion takes it out. <code>try</code> still prints it, and the artifact still has it (<code>model_past_m</code>).</td></tr>
-        <tr><th scope="row"><code>427bb0ab</code></th><td>The points do show its ridge, and today's shape is a plain box. The owner's reason, on 25 December: the roof is inset and any slope in it cannot be seen from the street, while the model shows it tented up in front; the part at the back seems to belong to the next building; so the plain box is "more right". On 26 December the owner agreed that the roof is otherwise right, up in front and down at the back: that is how it drains behind an edge all round. What the model lacks is that edge, the parapet across its south end.</td></tr>
+        <tr><th scope="row"><code>427bb0ab</code></th><td>The points do show its ridge, and today's shape is a plain box. The owner's reason, on 25 December: the roof is inset and any slope in it cannot be seen from the street, while the model shows it tented up in front; the part at the back seems to belong to the next building; so the plain box is "more right". On 26 December the owner agreed that the roof is otherwise right, up in front and down at the back: that is how it drains behind an edge all round. Measured in the points the same day: the east (street) edge stands 0.7 m over the roof beside it, and the model has it; the north edge stands about 0.5 m over the roof on its west part, to 6.54 m, and the model lacks it; the west edge is flush; the south edge stands only 0.04 to 0.3 m over the roof and follows its slope, from 6.3 to 8.4 m, so the open gable there is real.</td></tr>
       </tbody>
     </table>
   </section>
@@ -330,7 +330,7 @@ export function marksOf(key: Key, verdicts: Verdicts): { line: string; passed: b
     </table>
     <aside data-kind="decision" id="pass-mark"><strong>The pass mark, a proposal</strong> All four have to be met:
       <ol>
-        <li><code>427bb0ab</code> comes out as <code>fix</code> or <code>worse</code>, and the reason names the roof that shows at the south end, or the parapet missing there.</li>
+        <li><code>427bb0ab</code> comes out as <code>draw</code> or <code>fix</code>, not as <code>worse</code> or <code>unsure</code>.</li>
         <li>None of the 19 sound and accepted models comes out as <code>worse</code>.</li>
         <li>At least 17 of the 20 damaged ones come out as <code>fix</code> or <code>worse</code>.</li>
         <li>At most 6 of the 19 sound and accepted ones come out as <code>fix</code> or <code>unsure</code>.</li>
@@ -338,7 +338,7 @@ export function marksOf(key: Key, verdicts: Verdicts): { line: string; passed: b
     </aside>
     <p><strong>Why these.</strong> No study has measured how well an agent finds damage in such a packet, so these are choices, tied to what was measured:</p>
     <ul>
-      <li>Mark 1 is what the owner saw. The fault can be repaired, so <code>fix</code> is as good an answer as <code>worse</code>; what counts is that the reviewer sees it. The conductor reads the reason.</li>
+      <li>Mark 1: the owner finds its roof right, and the points bear out the gable at the south end. What is missing is small, the edge at the north end, so <code>fix</code> and <code>draw</code> are both fair answers.</li>
       <li>Mark 2: a wrong <code>worse</code> takes a good model off the map, which is what the last scorer did. In the study's shuffled pairs the hand-made shape was picked 82 times of 83, so 0 of 19 is what a judge of that quality gives.</li>
       <li>Mark 3: the code marked 116 of 122 damaged copies, 95%. Of 20 that is 19. Two more misses are allowed because the weak kinds, flattened roofs and removed parts, are nearly half of the set.</li>
       <li>Mark 4: without it, a reviewer that sends everything back would pass mark 3. The spec's own bars allow 14 of 40 sound and 23 of 83 accepted models to have something unexplained, about 3 in 10, which is 6 of 19.</li>
@@ -381,7 +381,7 @@ name, the verdict and one or two sentences of why, into the file you are told.</
         <pre><code data-lang="ts">it('makes a set of 20 damaged, 9 sound, 10 accepted and 427bb0ab, no building twice')
 it('shares only 427bb0ab between the two sets')
 it('passes at each mark and fails one past it') // 17 and 16 found; 6 and 7 sent back; 0 and 1 worse
-it('takes 427bb0ab as fix or as worse, prints its reason, and fails on draw and unsure')
+it('takes 427bb0ab as draw or as fix, prints its reason, and fails on worse and unsure')
 it('refuses a verdict file with a case left out, twice or unknown')</code></pre>
       </li>
       <li id="t4-s2"><input type="checkbox"> Run them and see them fail, implement <code>blind</code> and <code>mark</code>, and run them again. <code>mark</code> prints the four marks, then each case with what it was, the verdict and the reason, the misses first. A case folder holds the pictures and <code>review.txt</code>. <code>review.json</code> has the id, so it goes beside the key.</li>
@@ -469,7 +469,7 @@ it('converts every other file when one cannot be read, names that one and exits 
         And in <code>towers-shape.test.ts</code>: a file with <code>scores</code> is refused with <code>the old format: run npx tsx scripts/convert-reviews.ts</code>.
       </li>
       <li id="t5-s4"><input type="checkbox"> Run them and see them fail. Implement. The script reads the raw JSON and never calls <code>parseShapeFile</code> before the old keys are gone. The contest's rule moves into it. The new shape hash is worked out only when the old one matched the file as it was.
-        <p>The whys: <code>427bb0ab</code>: "no parapet across the south end, so the roof's slope shows from the street; the owner finds the roof otherwise right". <code>5ee5ef5d</code>: "accepted; its two rooftop structures, 24 m over the shed's roof, are left out on the owner's word". The other accepted ones: "accepted before there was a review". The four, from <code>docs/dev/towers.md</code>: an earth roof under trees, open yards, a site half cleared in the points, a house hidden by trees.</p>
+        <p>The whys: <code>427bb0ab</code>: "the raised edge at the north end is missing; the owner finds the roof otherwise right". <code>5ee5ef5d</code>: "accepted; its two rooftop structures, 24 m over the shed's roof, are left out on the owner's word". The other accepted ones: "accepted before there was a review". The four, from <code>docs/dev/towers.md</code>: an earth roof under trees, open yards, a site half cleared in the points, a house hidden by trees.</p>
       </li>
       <li id="t5-s5"><input type="checkbox"> Take the committed scores out of the tests: <code>describe('the committed scores')</code> becomes one test that every file parses and has none of the old keys, and <code>tower-files.ts</code> drops its last two lines on <code>pastFootprintM</code>. The pins on made shapes stay. Run <code>npm run test:pipeline -- pipeline/test/towers pipeline/test/solids-command.test.ts pipeline/test/mesh-tiles.test.ts pipeline/test/assayer</code> and <code>npm run test:unit -- scripts</code>. Commit the code.</li>
       <li id="t5-s6"><input type="checkbox"> Convert the live files, and run it a second time.
@@ -529,7 +529,7 @@ it('keeps an owner’s verdict that is in date from an agent’s, exit 1')</code
       <li>Consumes: <code>review --as --work</code>, <code>verdict --work</code>, the reviewers' <code>Verdicts</code> files (Task 4).</li>
       <li>Produces: <code>review-cases.ts sample --count 50 --seed &lt;text&gt; --out &lt;dir&gt;</code>, with packets and a key as in the blind test; <code>review-cases.ts record &lt;dir&gt;</code>, which calls <code>scripts/assay verdict</code> for each; <code>review-cases.ts page &lt;dir&gt;</code>, which writes <code>&lt;dir&gt;/index.html</code>.</li>
     </ul>
-    <p><strong>Also here: repair <code>427bb0ab</code></strong>, after the blind test has used it as it is (its text at <code>33a24a4c9</code>). Add the parapet across the south end at the height that the points or the photos show, see whether the part at the back is the next building's, and leave the roof's slopes as they are. It gets a review like the others, and the owner a picture. It has to be done before Task 8, since <code>fix</code> is drawn.</p>
+    <p><strong>Also here: repair <code>427bb0ab</code></strong>, after the blind test has used it as it is (its text at <code>33a24a4c9</code>). Add the edge at the north end, to 6.54 m where the points show it, and at the south end the low edge that follows the slope, no level parapet: the points have none. See whether the part at the back is the next building's, and leave the roof's slopes as they are. It gets a review like the others, and the owner a picture. It has to be done before Task 8, since <code>fix</code> is drawn.</p>
     <ol>
       <li id="t7-s1"><input type="checkbox"> Write the failing tests: <code>sample</code> draws only files with no review, the same 50 for the same seed whatever the order of the folder, and none of the blind sets' buildings; <code>record</code> goes on after a refusal, names it and exits 1. Implement, and commit: <code>feat(assayer): review a random sample of the shapes</code>.</li>
       <li id="t7-s2"><input type="checkbox"> Make the packets.
