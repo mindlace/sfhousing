@@ -24,13 +24,19 @@ describe('kinds', () => {
   });
 
   it('tells alterations that add homes from those that remove them', () => {
-    const alteration = (before: number, after: number) =>
+    const alteration = (named: Record<string, number>) =>
       building({
         kind: 'alteration',
-        figures: figures({ 'homes-before': before, 'homes-after': after }),
+        figures: figures(named),
         events: { completed: '2013-01-01' }
       });
-    const got = readings(alteration(2, 5), alteration(5, 3), alteration(3, 1), alteration(4, 4));
+    const got = readings(
+      alteration({ 'net-homes': 3 }),
+      alteration({ 'net-homes': -2 }),
+      alteration({ 'net-homes': -1 }),
+      alteration({ 'net-homes': 0 }),
+      alteration({ 'homes-before': 2, 'homes-after': 5 })
+    );
     expect(value(got, 'alteration-adds', '2013')).toBe(1);
     expect(value(got, 'alteration-removes', '2013')).toBe(2);
   });
@@ -51,6 +57,31 @@ describe('kinds', () => {
       expect(value(after, 'demolition-then-building', '2012')).toBe(1);
       expect(value(after, 'demolition-alone', '2012')).toBe(0);
     }
+  });
+
+  it('takes a building finished after the demolition was filed, though before it closed', () => {
+    const got = readings(
+      building({
+        kind: 'demolition',
+        lots: ['a'],
+        events: { 'permit-filed': '2022-03-01', completed: '2025-08-04' }
+      }),
+      building({ lots: ['a'], events: { certificate: '2025-05-07' } })
+    );
+    expect(value(got, 'demolition-then-building', '2025')).toBe(1);
+    expect(value(got, 'demolition-alone', '2025')).toBe(0);
+  });
+
+  it('measures from the first event of a demolition with no permit filed day', () => {
+    const got = readings(
+      building({
+        kind: 'demolition',
+        lots: ['a'],
+        events: { issued: '2014-01-01', completed: '2016-01-01' }
+      }),
+      building({ lots: ['a'], events: { completed: '2015-01-01' } })
+    );
+    expect(value(got, 'demolition-then-building', '2016')).toBe(1);
   });
 
   it('takes a bare year as after a demolition only when the whole year is', () => {

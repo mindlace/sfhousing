@@ -37,7 +37,7 @@ const MEASURES = [
 ] as const;
 const SHARES = [1, 5, 10]; // percent of buildings
 
-/** A value with the range between two other readings of it. */
+/** A value with its range: the least and the greatest of it and two other readings of it. */
 function between(
   line: string,
   cell: string,
@@ -45,7 +45,7 @@ function between(
   ends: (number | null)[],
   n: number
 ): Reading {
-  const known = ends.filter((end) => end !== null);
+  const known = [value, ...ends].filter((end) => end !== null);
   return {
     line,
     cell,
@@ -56,7 +56,7 @@ function between(
   };
 }
 
-/** The three measures of the yearly totals of `items`, each also on the low and the high series. */
+/** The three measures of the yearly totals of `items`, ranged by the low and the high series. */
 function seriesReadings(line: string, years: number[], items: Item[]): Reading[] {
   const flow = yearlyFlow(line, years, items);
   const within = new Set(years);

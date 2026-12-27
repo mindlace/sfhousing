@@ -12,6 +12,7 @@ import {
   type ReplayedHistory,
   type Thing
 } from '../lib/form';
+import { netHomesOf } from './pace';
 import { reading, yearlyFlow, yearsOf, type Item } from './ranges';
 
 const YEARS_TO_STALL = 5;
@@ -55,17 +56,11 @@ const once = (things: Thing[], event: (t: Thing) => DatedEvent | null): Item[] =
     return found ? [{ event: found, amount: 1 }] : [];
   });
 
-/** Whether an alteration leaves more homes than it found, fewer, or neither is known. */
-function change(thing: Thing): number {
-  const before = figureOf(thing, 'homes-before');
-  const after = figureOf(thing, 'homes-after');
-  return before === null || after === null ? 0 : Math.sign(after - before);
-}
-
 /**
  * Parts the demolitions completed into those with a building on a shared lot that has work begun, a
- * certificate or a completion after that day, and the rest. A bare year is after a day only when the
- * whole of it is.
+ * certificate or a completion after the demolition's permit was filed (its first event when no
+ * filing is known), and the rest. Demolition permits are often closed after the new building is up.
+ * A bare year is after a day only when the whole of it is.
  */
 function demolitions(all: Thing[], buildings: Thing[]): { then: Item[]; alone: Item[] } {
   const latest = new Map<string, IsoDay>();
@@ -81,7 +76,7 @@ function demolitions(all: Thing[], buildings: Thing[]): { then: Item[]; alone: I
   for (const demolition of all) {
     const done = finishedOf(demolition);
     if (!done) continue;
-    const day = lastDayOf(done.when);
+    const day = lastDayOf((eventOf(demolition, 'permit-filed') ?? demolition.events[0]).when);
     const followed = demolition.lots.some((lot) => (latest.get(lot) ?? '') > day);
     (followed ? then : alone).push({ event: done, amount: 1 });
   }
@@ -144,10 +139,10 @@ export const kinds: FamilyModule = {
         (t) => eventOf(t, 'authorised')
       );
     const altered = (sign: number) =>
-      once(
-        alterations.filter((t) => change(t) === sign),
-        finishedOf
-      );
+      once(alterations, (t) => {
+        const net = netHomesOf(t);
+        return net && Math.sign(net.homes) === sign ? net.event : null;
+      });
     const { then, alone } = demolitions(of('demolition'), buildings);
     return [
       ...flow(

@@ -84,16 +84,38 @@ describe('pace', () => {
     expect(cellOf(got, 'pace/buildings-demolished', '2012')).toMatchObject({ value: 1 });
   });
 
-  it('counts the gain of an alteration that adds homes, and nothing of one that does not', () => {
-    const alteration = (before: number, after: number) =>
+  it('counts the net homes of alterations that add, and nothing by before and after', () => {
+    const alteration = (named: Record<string, number>) =>
       building({
         kind: 'alteration',
-        figures: figures({ 'homes-before': before, 'homes-after': after }),
+        figures: figures(named),
         events: { completed: '2013-01-01' }
       });
-    const got = readings(alteration(2, 5), alteration(5, 3), alteration(4, 4));
-    expect(cellOf(got, 'pace/homes-added', '2013')).toMatchObject({ value: 3 });
-    expect(cellOf(got, 'pace/buildings-added', '2013')).toMatchObject({ value: 1 });
+    const got = readings(
+      alteration({ 'net-homes': 3, 'homes-before': 0, 'homes-after': 169 }),
+      alteration({ 'net-homes': -2 }),
+      alteration({ 'net-homes': 0 }),
+      alteration({ 'homes-before': 2, 'homes-after': 5 })
+    );
+    expect(cellOf(got, 'pace/homes-added', '2013')).toMatchObject({ value: 3, n: 1 });
+    expect(cellOf(got, 'pace/buildings-added', '2013')).toMatchObject({ value: 1, n: 1 });
+  });
+
+  it("dates an alteration by its figure's day, else by its finish", () => {
+    const got = readings(
+      building({
+        kind: 'alteration',
+        figures: [{ name: 'net-homes', value: 4, when: '2016-03-01' }],
+        events: { completed: ['2018-01-01', '2019-01-01'] }
+      }),
+      building({
+        kind: 'alteration',
+        figures: figures({ 'net-homes': 1 }),
+        events: { completed: ['2018-01-01', '2019-01-01'] }
+      })
+    );
+    expect(cellOf(got, 'pace/homes-added', '2016')).toMatchObject({ value: 4, low: 4, high: 4 });
+    expect(cellOf(got, 'pace/homes-added', '2018')).toMatchObject({ value: 1, low: 0, high: 1 });
   });
 
   it('has a yearly line with many records nowhere', () => {

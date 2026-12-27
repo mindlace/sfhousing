@@ -24,10 +24,17 @@ interface StepRule {
   needs?: string[];
 }
 
-function gain(thing: Thing): number | null {
-  const before = figureOf(thing, 'homes-before');
-  const after = figureOf(thing, 'homes-after');
-  return before === null || after === null ? null : after - before;
+/**
+ * The homes an alteration adds or takes away and the event that dates them: the figure's own day
+ * where it has one, else the finish. Null without the figure or a day.
+ */
+export function netHomesOf(thing: Thing): { event: DatedEvent; homes: number } | null {
+  const figure = thing.figures.find((f) => f.name === 'net-homes');
+  if (!figure) return null;
+  const event: DatedEvent | null = figure.when
+    ? { name: 'completed', when: figure.when, also: [] }
+    : finishedOf(thing);
+  return event ? { event, homes: figure.value } : null;
 }
 
 const homesOf = (thing: Thing): number | null => figureOf(thing, 'homes');
@@ -67,8 +74,8 @@ const STEPS: Record<Step, StepRule> = {
   },
   added: {
     kind: 'alteration',
-    event: finishedOf,
-    homes: gain,
+    event: (t) => netHomesOf(t)?.event ?? null,
+    homes: (t) => netHomesOf(t)?.homes ?? null,
     titles: { homes: 'Homes added by alteration', buildings: 'Alterations that added homes' },
     needs: ['kind:alteration']
   }

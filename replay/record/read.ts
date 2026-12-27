@@ -85,6 +85,7 @@ function figuresOf(g: Gathered): Figure[] {
     ['homes-after', g.figures.get('homesAfter')],
     ['homes-before', g.figures.get('homesBefore')],
     ['homes-removed', g.figures.get('homesRemoved')],
+    ['net-homes', g.kind === 'alteration' ? g.figures.get('netHomesHousingProduction') : undefined],
     ['stories', g.figures.get('stories')]
   ];
   return named.flatMap(([name, f]) => (f ? [{ name, value: f.value, when: f.when }] : []));

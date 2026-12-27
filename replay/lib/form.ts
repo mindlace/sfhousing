@@ -28,6 +28,8 @@ export type FigureName =
   | 'homes-before'
   | 'homes-after'
   | 'homes-removed'
+  // Homes an alteration adds or takes away, counted once however many permits restate the change.
+  | 'net-homes'
   | `floor-area:${'housing' | 'office' | 'retail' | 'industrial' | 'other'}`;
 /** `also`: other days a source claims for the same event. */
 export interface DatedEvent {

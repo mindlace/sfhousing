@@ -48,7 +48,7 @@ describe('irregularity', () => {
     expect(cellOf(got, 'irregularity/homes-completed', 'variance-ratio')!.value).toBeNull();
   });
 
-  it('gives the range of the low and the high series', () => {
+  it('ranges over the value and the readings on the low and the high series', () => {
     // value [10, 30]; low [10, 0]; high [40, 30]
     const got = readings(
       [authorised(10, '2010-01-01'), authorised(30, '2011-01-01', '2010-12-30')],
@@ -56,7 +56,11 @@ describe('irregularity', () => {
       '2011-12-31'
     );
     const ratio = cellOf(got, 'irregularity/homes-authorised', 'variance-ratio')!;
-    expect(ratio).toMatchObject({ value: 0.4, low: 0.1, high: 0.1 });
+    expect(ratio).toMatchObject({ value: 0.4, low: 0.1, high: 0.4 });
+    for (const r of got.filter((r) => r.value !== null)) {
+      expect(r.low).toBeLessThanOrEqual(r.value!);
+      expect(r.high).toBeGreaterThanOrEqual(r.value!);
+    }
   });
 
   it('reads the largest tenth of ten buildings', () => {

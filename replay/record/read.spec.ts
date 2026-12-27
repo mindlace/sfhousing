@@ -82,6 +82,7 @@ const unresolved = permit('200601010003');
 const later = permit('202601010004');
 const yearOnly = planning('2006.009');
 const yearLater = planning('2008.009');
+const altered = permit('201201010005');
 
 function writeHistory(root: string): void {
   const data = dataDir(root);
@@ -92,7 +93,8 @@ function writeHistory(root: string): void {
     thing(unresolved, 'unresolved'),
     thing(later, 'building'),
     thing(yearOnly, 'planning-case'),
-    thing(yearLater, 'planning-case')
+    thing(yearLater, 'planning-case'),
+    thing(altered, 'alteration')
   ];
   const events = [
     event(home, 'permit-filed', '2005-02-01', '2005-02-01', '2005-02-03', '2005-02-03'),
@@ -116,6 +118,7 @@ function writeHistory(root: string): void {
     event(yearOnly, 'ended', '2007'),
     event(yearLater, 'disapproved', '2009-02-01'),
     event(yearLater, 'cancelled', '2008'),
+    event(altered, 'permit-filed', '2012-01-01'),
     event(loose, 'permit-filed', '2025-12-31'),
     event(loose, 'permit-issued', '2026-01-01'),
     event(unresolved, 'permit-filed', '2005-01-01'),
@@ -131,6 +134,9 @@ function writeHistory(root: string): void {
     figure(home, 'netHomesHousingProduction', 44, '2010-03-01'),
     figure(application, 'homesAppliedFor', 50, '2004-06-01'),
     figure(application, 'homesEntitled', 40, '2005-06-01'),
+    figure(altered, 'netHomesHousingProduction', -3, '2014-05-01'),
+    figure(altered, 'homesBefore', 5, '2012-01-01'),
+    figure(altered, 'homesAfter', 2, '2012-01-01'),
     figure(loose, 'homesRemoved', 2, null),
     figure(loose, 'homesBefore', 2, '2025-12-31'),
     figure(loose, 'homesAfter', 0, '2025-12-31')
@@ -202,6 +208,15 @@ describe('the record', () => {
     expect(get(application).figures).toEqual([{ name: 'homes', value: 40, when: '2005-06-01' }]);
   });
 
+  it('reads the net homes of an alteration, and of nothing else', () => {
+    expect(get(altered).figures).toEqual([
+      { name: 'homes-after', value: 2, when: '2012-01-01' },
+      { name: 'homes-before', value: 5, when: '2012-01-01' },
+      { name: 'net-homes', value: -3, when: '2014-05-01' }
+    ]);
+    expect(get(home).figures.map((f) => f.name)).not.toContain('net-homes');
+  });
+
   it('reads what a permit removes and leaves', () => {
     expect(get(loose).figures.map((f) => [f.name, f.value])).toEqual([
       ['homes-after', 0],
@@ -240,7 +255,7 @@ describe('the record', () => {
 
   it('leaves out things of kind unresolved, and events after 2025-12-31', () => {
     expect([...things.keys()].sort()).toEqual(
-      [application, home, loose, yearOnly, yearLater].map(keyOfSubject).sort()
+      [application, home, loose, yearOnly, yearLater, altered].map(keyOfSubject).sort()
     );
     expect(days(loose)).toEqual([['permit-filed', '2025-12-31']]);
     expect(record.until).toBe(RECORD_LAST_DAY);
