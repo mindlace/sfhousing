@@ -1,4 +1,4 @@
-import { isEarlier } from '../lib/days';
+import { isEarlier, isWholeDay, yearOf } from '../lib/days';
 import type { When } from '../lib/form';
 
 /** One thing's wait for an event: how long it was, and what closed it. */
@@ -7,11 +7,19 @@ export interface Spell {
   how: 'reached' | 'ended' | 'unfinished';
 }
 
-/** What closed a wait first: the event waited for, or an ending. On one day the event counts. */
+/**
+ * What closed a wait first: the event waited for, or an ending. On one day the event counts. When
+ * one is a bare year and the other a day in that year their order is not known: `how` is
+ * 'unknown' and `when` the year.
+ */
 export function firstOutcome(
   reached: When | null,
   ended: When | null
-): { when: When; how: 'reached' | 'ended' } | null {
+): { when: When; how: 'reached' | 'ended' | 'unknown' } | null {
+  if (reached !== null && ended !== null && yearOf(reached) === yearOf(ended)) {
+    if (isWholeDay(reached) !== isWholeDay(ended))
+      return { when: String(yearOf(reached)), how: 'unknown' };
+  }
   if (ended !== null && (reached === null || isEarlier(ended, reached)))
     return { when: ended, how: 'ended' };
   return reached === null ? null : { when: reached, how: 'reached' };

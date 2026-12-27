@@ -60,7 +60,7 @@ function standing(
     const horizon = shiftYears(began, years);
     if (horizon > watched) return null;
     if (!outcome || firstDayOf(outcome.when) > horizon) return 'open';
-    if (lastDayOf(outcome.when) > horizon) return null;
+    if (lastDayOf(outcome.when) > horizon || outcome.how === 'unknown') return null;
     return outcome.how === 'reached' ? 'finished' : 'ended';
   });
   return { group, after };

@@ -95,6 +95,28 @@ describe('time', () => {
     });
   });
 
+  it('leaves out a wait whose step and ending are in one year, one of them a bare year', () => {
+    const got = readings(
+      filed({ 'work-began': '2016-01-01', certificate: '2017', ended: '2017-12-01' }),
+      filed({ 'work-began': '2016-01-01', certificate: '2017-03-01', ended: '2017' })
+    );
+    expect(got.every((r) => r.n === 0)).toBe(true);
+  });
+
+  it('leaves out a building no longer watched when its wait starts', () => {
+    const got = readings(
+      building({ homes: 2, seenUntil: '2009-12-31', events: { 'permit-filed': '2010-01-01' } })
+    );
+    expect(cellOf(got, FILED, '6')).toMatchObject({ value: null, n: 0 });
+  });
+
+  it('counts an ending on a day before a step known only to a later year', () => {
+    const got = readings(
+      filed({ 'work-began': '2016-01-01', ended: '2016-03-01', certificate: '2017' })
+    );
+    expect(cellOf(got, BUILT, '6')).toMatchObject({ value: 0, n: 1 });
+  });
+
   it('takes the first of a certificate and an ending', () => {
     const both = (certificate: string, ended: string) =>
       filed({ 'work-began': '2016-01-01', certificate, ended });

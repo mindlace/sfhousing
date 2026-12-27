@@ -4,7 +4,6 @@ import type { IsoDay, Month, When } from './form';
 export const WINDOW: { from: IsoDay; until: IsoDay } = { from: '2005-01-01', until: '2025-12-31' };
 
 const DAY_MS = 86_400_000;
-const DAYS_A_MONTH = 30.4375;
 
 export function yearOf(when: When): number {
   return Number(when.slice(0, 4));
@@ -34,8 +33,23 @@ export function daysBetween(a: IsoDay, b: IsoDay): number {
   return (Date.parse(b) - Date.parse(a)) / DAY_MS;
 }
 
+/** The same day `months` later, or that month's last day when it is shorter. */
+function addMonths(day: IsoDay, months: number): IsoDay {
+  const month = monthAt(day.slice(0, 7), months);
+  const length = new Date(Date.UTC(yearOf(month), Number(month.slice(5, 7)), 0)).getUTCDate();
+  return `${month}-${String(Math.min(Number(day.slice(8)), length)).padStart(2, '0')}`;
+}
+
+/**
+ * Calendar months from `a` to `b`: the whole monthly steps from `a` that do not pass `b`, and the
+ * rest as a share of the next step. Negative when `b` is the earlier.
+ */
 export function monthsBetween(a: IsoDay, b: IsoDay): number {
-  return daysBetween(a, b) / DAYS_A_MONTH;
+  if (b < a) return -monthsBetween(b, a);
+  let whole = (yearOf(b) - yearOf(a)) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7));
+  if (addMonths(a, whole) > b) whole -= 1;
+  const reached = addMonths(a, whole);
+  return whole + daysBetween(reached, b) / daysBetween(reached, addMonths(a, whole + 1));
 }
 
 const isLeap = (year: number): boolean => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);

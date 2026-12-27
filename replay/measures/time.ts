@@ -80,15 +80,17 @@ function spellsOf(
 
   const ended = endingOf(thing);
   const own = firstOutcome(reached?.when ?? null, ended?.when ?? null);
-  if (own && (!isWholeDay(own.when) || own.when < start.when)) return null;
+  if (own && (own.how === 'unknown' || !isWholeDay(own.when) || own.when < start.when)) return null;
   if (!own && watched < start.when) return null;
 
   const read = (claim: Claim): Spell => {
     const wholeDay = (event: typeof reached) =>
       event && isWholeDay(event.when) ? claimedEnd(event, claim) : null;
+    // Both days are whole, so their order is always known.
     const outcome = firstOutcome(wholeDay(reached), wholeDay(ended));
     const months = monthsBetween(claimedStart(start, claim), outcome?.when ?? watched);
-    return { months: Math.max(0, months), how: outcome?.how ?? 'unfinished' };
+    const how = outcome && outcome.how !== 'unknown' ? outcome.how : 'unfinished';
+    return { months: Math.max(0, months), how };
   };
   return { recorded: read('recorded'), longest: read('longest'), shortest: read('shortest') };
 }

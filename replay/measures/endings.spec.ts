@@ -91,6 +91,15 @@ describe('endings', () => {
     expect(three(got, '2010 to 2014 after 5')).toEqual([1, 0, 0]);
   });
 
+  it('gives no order to a bare year and a day within it', () => {
+    const got = readings(
+      authorised({ authorised: '2010-07-01', certificate: '2012', ended: '2012-12-01' })
+    );
+    expect(three(got, '2010 to 2014 after 1')).toEqual([0, 0, 1]);
+    for (const years of [2, 5, 10])
+      expect(of(got, 'authorised', 'ended', `2010 to 2014 after ${years}`)).toMatchObject({ n: 0 });
+  });
+
   it('takes the first of a certificate and an ending', () => {
     const got = readings(
       authorised({ authorised: '2010-01-01', certificate: '2012-01-01', ended: '2011-01-01' }),

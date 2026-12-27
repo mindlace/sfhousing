@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shareReached, type Spell } from './incidence';
+import { firstOutcome, shareReached, type Spell } from './incidence';
 
 describe('the share reached', () => {
   it('counts unfinished and ended spells apart', () => {
@@ -45,5 +45,19 @@ describe('the share reached', () => {
       { months: 12, how: 'reached' }
     ];
     expect(shareReached(spells, [11, 12, 60])).toEqual([0, 0.5, null]);
+  });
+});
+
+describe('the first outcome', () => {
+  it('takes the earlier, and the event on a shared day', () => {
+    expect(firstOutcome('2012-05-01', '2012-04-01')).toEqual({ when: '2012-04-01', how: 'ended' });
+    expect(firstOutcome('2012-05-01', '2012-05-01')).toMatchObject({ how: 'reached' });
+    expect(firstOutcome('2012', '2013-01-01')).toMatchObject({ how: 'reached' });
+  });
+
+  it('gives no order to a bare year and a day within it', () => {
+    const unknown = { when: '2012', how: 'unknown' };
+    expect(firstOutcome('2012', '2012-12-01')).toEqual(unknown);
+    expect(firstOutcome('2012-12-01', '2012')).toEqual(unknown);
   });
 });

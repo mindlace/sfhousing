@@ -22,7 +22,19 @@ describe('days', () => {
   it('counts days and months between two days', () => {
     expect(daysBetween('2008-02-28', '2008-03-01')).toBe(2);
     expect(daysBetween('2008-03-01', '2008-02-28')).toBe(-2);
-    expect(monthsBetween('2005-01-01', '2006-01-01')).toBeCloseTo(365 / 30.4375, 10);
+  });
+
+  it('counts calendar months, so a step of whole months is whole', () => {
+    expect(monthsBetween('2010-07-01', '2011-01-01')).toBe(6);
+    expect(monthsBetween('2011-07-01', '2012-07-01')).toBe(12);
+    expect(monthsBetween('2011-01-31', '2011-02-28')).toBe(1);
+    expect(monthsBetween('2012-01-31', '2012-02-29')).toBe(1);
+    expect(monthsBetween('2011-01-01', '2011-01-01')).toBe(0);
+  });
+
+  it('counts the rest as a share of the next month', () => {
+    expect(monthsBetween('2010-01-01', '2010-02-15')).toBeCloseTo(1 + 14 / 28, 10);
+    expect(monthsBetween('2010-02-15', '2010-01-01')).toBeCloseTo(-1 - 14 / 28, 10);
   });
 
   it('shifts years, keeping a day that exists', () => {
