@@ -16,7 +16,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { filesUnder, INPUTS_FILE } from '../assayer/inputs';
 import { copyFiles } from '../lib/copy-file';
 import type { Duck } from '../lib/duck';
@@ -358,9 +358,11 @@ cp target/debug/assay "$7/release/assay"
     try {
       await once(holder.stdout, 'data');
       const scoring = assay(['score', 'b14']);
-      await vi.waitFor(async () => expect((await assay(['status'])).out).toMatch(/ 1 waiting /), {
-        timeout: 30_000
-      });
+      // each look is a call of its own, and a score that ended early ends the looking
+      let ended = false;
+      void scoring.then(() => (ended = true));
+      while (!ended && !/ 1 waiting /.test((await assay(['status'])).out));
+      expect(ended).toBe(false);
       const edited = formatShapeFile(fileOf([SOUND], { guesses: [{ what: 'a', why: 'b' }] }));
       writeFileSync(join(tree, TOWERS, NAME), edited);
       holder.stdin.end();
