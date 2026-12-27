@@ -66,6 +66,8 @@ usage: scripts/assay ask <lot or building id> <question>
           under it. count: the points within --half
           of z. The largest rings are given; --all gives every ring
 
+Several numbers may stand in one argument, as zsh gives a variable: height \"10 20\".
+
 What an answer means:
   count   the points it rests on. Trees, yards and pavement by the building are among them
   straysLeftOut
@@ -297,7 +299,11 @@ impl<'a> Given<'a> {
         let mut words = words.iter().copied().peekable();
         while let Some(word) = words.next() {
             if !word.starts_with("--") {
-                given.plain.push(word);
+                // the first is the building's id, which is never split
+                match numbers_in(name, word).filter(|_| !given.plain.is_empty()) {
+                    Some(parts) => given.plain.extend(parts),
+                    None => given.plain.push(word),
+                }
                 continue;
             }
             let takes = known.iter().chain(&[("--work", Folder)]);
@@ -312,14 +318,17 @@ impl<'a> Given<'a> {
                     _ => "a number",
                 };
                 match words.next_if(|next| !next.starts_with("--")) {
-                    Some(value) if takes.has(value) => values.push(value),
-                    Some(value) => return Err(format!("{word} wants {wanted}, not {value}")),
+                    Some(value) => match takes.values(value) {
+                        Some(all) => values.extend(all),
+                        None => return Err(format!("{word} wants {wanted}, not {value}")),
+                    },
                     None => return Err(format!("{word} wants {wanted}")),
                 }
             }
             if matches!(takes, Numbers | Years) {
-                while let Some(value) = words.next_if(|next| takes.has(next)) {
-                    values.push(value);
+                while let Some(all) = words.peek().and_then(|next| takes.values(next)) {
+                    values.extend(all);
+                    words.next();
                 }
             }
             given.flags.push((word, values));
@@ -386,6 +395,32 @@ impl Takes {
             Years => value.len() == 4 && value.parse::<u32>().is_ok(),
         }
     }
+
+    /// What one argument gives of it; none when it holds anything else. zsh does not split a
+    /// variable, so several numbers may come as one.
+    fn values(self, argument: &str) -> Option<Vec<&str>> {
+        if self == Folder {
+            return Some(vec![argument]);
+        }
+        let values: Vec<&str> = argument.split_whitespace().collect();
+        let is_right_count = values.len() == 1 || self != Number && !values.is_empty();
+        (is_right_count && values.iter().all(|value| self.has(value))).then_some(values)
+    }
+}
+
+/// The questions of `ask`.
+const QUESTIONS: [&str; 4] = ["near", "box", "height", "section"];
+
+/// The parts of an argument of `ask` or `walls` that holds numbers alone, or a question and its
+/// numbers.
+fn numbers_in<'a>(name: &str, argument: &'a str) -> Option<Vec<&'a str>> {
+    if !["ask", "walls"].contains(&name) {
+        return None;
+    }
+    let parts: Vec<&str> = argument.split_whitespace().collect();
+    let (first, rest) = parts.split_first()?;
+    let is_first = number(first).is_some() || name == "ask" && QUESTIONS.contains(first);
+    (is_first && rest.iter().all(|part| number(part).is_some())).then_some(parts)
 }
 
 /// A plain number, not one of the words that Rust reads as one.
@@ -493,7 +528,8 @@ fn ask(building: String, given: &mut Given) -> Parsed<Command> {
         }
         other => {
             return Err(format!(
-                "ask wants one of near, box, height, section, not {other}"
+                "ask wants one of {}, not {other}",
+                QUESTIONS.join(", ")
             ));
         }
     };
@@ -581,6 +617,74 @@ mod tests {
         assert_eq!(command("look b1 --z 5 40 90 slices"), look);
         let asked = parsed("try b1 --work a/b").unwrap();
         assert_eq!(asked.work, Some("a/b".into()));
+    }
+
+    fn asked(words: &[&str]) -> Parsed<Words> {
+        let words: Vec<String> = words.iter().map(|word| (*word).to_owned()).collect();
+        parse(&words)
+    }
+
+    #[test]
+    fn numbers_in_one_argument_count_as_many() {
+        // zsh gives a variable of several words as one argument
+        for (words, apart) in [
+            (&["ask", "b1", "height 10 20"][..], "ask b1 height 10 20"),
+            (&["ask", "b1", "height", "10 20"], "ask b1 height 10 20"),
+            (&["ask", "b1", "height", "-10 20"], "ask b1 height -10 20"),
+            (&["ask", "b1", "height", " 10  20 "], "ask b1 height 10 20"),
+            (
+                &[
+                    "ask", "b1", "near", "-1 0", "1 0", "--z", "8 28", "--within", "1",
+                ],
+                "ask b1 near -1 0 1 0 --z 8 28 --within 1",
+            ),
+            (
+                &["ask", "--z", "-8 28", "b1", "near -1 0 1 0"],
+                "ask b1 near -1 0 1 0 --z -8 28",
+            ),
+            (&["walls", "b1", "2 7"], "walls b1 2 7"),
+            (
+                &["look", "b1", "slices", "--z", "5 40", "90"],
+                "look b1 slices --z 5 40 90",
+            ),
+        ] {
+            assert_eq!(asked(words), parsed(apart).map(Words::Asked), "{words:?}");
+        }
+    }
+
+    #[test]
+    fn ids_and_folders_are_never_split() {
+        let Ok(Words::Asked(found)) = asked(&["walls", "b1", "2 7", "--work", "10 20"]) else {
+            panic!("refused");
+        };
+        assert_eq!(found.work, Some("10 20".into()));
+        let Ok(Words::Asked(found)) = asked(&["ask", "3 5", "height 1 2", "--work", "my pictures"])
+        else {
+            panic!("refused");
+        };
+        assert_eq!(found.work, Some("my pictures".into()));
+        assert!(matches!(found.command, Command::Ask { building, .. } if building == "3 5"));
+        // what has a word that is no number stays one, and is refused as it was given
+        for words in [
+            &["ask", "b1", "height", "10 x"][..],
+            &["ask", "b1", "--z", "8 x", "height", "1", "2"],
+            &["ask", "b1", "tall 10 20"],
+            &["look", "b1 3d"],
+        ] {
+            assert!(asked(words).is_err(), "{words:?}");
+        }
+        assert_eq!(asked(&["try", "1 2"]), {
+            let command = Command::Try {
+                building: "1 2".into(),
+                all: false,
+            };
+            Ok(Words::Asked(Asked {
+                command,
+                work: None,
+            }))
+        });
+        let why = asked(&["ask", "b1", "--radius", "1 2", "height", "1", "2"]).unwrap_err();
+        assert!(why.contains("--radius wants a number, not 1 2"), "{why}");
     }
 
     #[test]
