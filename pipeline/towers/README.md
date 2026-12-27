@@ -84,14 +84,14 @@ First come the faults, each with its place and the solids there. Then how far th
 
 **Ask** when a number is missing, and write no program against the points. Give a place in the frame:
 
-| question                                               | answers                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------- |
-| `scripts/assay ask <id> near -18 -23 -18 15 --z 20 60` | where a wall is: how far the points stand from a line you give   |
-| `scripts/assay ask <id> height 0 0`                    | how high the roof is at a place                                  |
-| `scripts/assay ask <id> box -18 -23 20 -17 15 60`      | what is in a box: its bounds and heights                         |
-| `scripts/assay ask <id> section 100`                   | the plan of what is as high as that, as corners. It is not a cut |
+| question                                               | answers                                                                                         |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `scripts/assay ask <id> near -18 -23 -18 15 --z 20 60` | where a wall is: how far the points stand from a line you give                                  |
+| `scripts/assay ask <id> height 0 0`                    | how high the roof is at a place                                                                 |
+| `scripts/assay ask <id> box 11 -23 5 13 15 60`         | what is in a box, `x0 y0 z0 x1 y1 z1`, its low corner and then its high one: bounds and heights |
+| `scripts/assay ask <id> section 100`                   | the plan of what is as high as that, as corners. It is not a cut                                |
 
-`count` is how many points an answer rests on, and `null` means that none tells it. A height near `neighboursHighest` is likely the neighbour's. `scripts/assay ask --help` explains the rest.
+`asked` says your question back: see there that it is the box you meant. `count` is how many points an answer rests on, and `null` means that none tells it. A height near `neighboursHighest` is likely the neighbour's. `scripts/assay ask --help` explains the rest.
 
 **Look at a photo** before you model, at every `NO POINTS`, `WHOSE?` and `settle it by a photo`, and where the building may have changed since 2023. Tall roofs lean away from their foot in it: read form from it, not positions.
 

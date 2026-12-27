@@ -56,8 +56,11 @@ pub enum Question {
 /// within 1 m. `cutOffShare` is the share of the filled plan's outline that lies at the end of what is
 /// looked at with no point past it to show that the building ends there: such an edge is no wall.
 /// Neither plan has the parts under 2 m wide; `narrowLeftOut` is their square metres.
+///
+/// `asked` says the question back, a box by its axes: numbers given in another order than they were
+/// meant in are seen there.
 pub fn answer(cloud: &Cloud, question: &Question) -> Result<Value, BadQuestion> {
-    match question {
+    let mut found = match question {
         Question::Near {
             from,
             to,
@@ -67,6 +70,25 @@ pub fn answer(cloud: &Cloud, question: &Question) -> Result<Value, BadQuestion> 
         Question::Box { low, high } => in_box(cloud, *low, *high),
         Question::Height { at, radius } => height(cloud, *at, *radius),
         Question::Section { z, half } => section(cloud, *z, *half),
+    }?;
+    found["asked"] = said_back(question);
+    Ok(found)
+}
+
+fn said_back(question: &Question) -> Value {
+    match question {
+        Question::Near {
+            from,
+            to,
+            z,
+            within,
+        } => json!({ "from": from, "to": to, "z": z, "within": within }),
+        Question::Box { low, high } => {
+            let [x, y, z] = [0, 1, 2].map(|k| [low[k], high[k]]);
+            json!({ "x": x, "y": y, "z": z })
+        }
+        Question::Height { at, radius } => json!({ "at": at, "radius": radius }),
+        Question::Section { z, half } => json!({ "z": z, "half": half }),
     }
 }
 
@@ -194,7 +216,10 @@ fn in_box(cloud: &Cloud, low: [f64; 3], high: [f64; 3]) -> Result<Value, BadQues
     are_near("high", &high)?;
     for (axis, (low, high)) in ["x", "y", "z"].iter().zip(low.iter().zip(&high)) {
         if low > high {
-            refuse(format_args!("low {low} is above high {high} along {axis}"))?;
+            refuse(format_args!(
+                "low {low} is above high {high} along {axis}: a box takes x0 y0 z0 x1 y1 z1, its low \
+                 corner and then its high one"
+            ))?;
         }
     }
     let is_in = |at: &[f64; 3]| (0..3).all(|k| (low[k]..=high[k]).contains(&at[k]));

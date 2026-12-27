@@ -59,7 +59,8 @@ usage: scripts/assay ask <lot or building id> <question>
           high (zRange) and where along it (alongRange). Give --z: without it the ground and the
           roof are among them
   box x0 y0 z0 x1 y1 z1
-          the points in a box: their bounds and their heights
+          the points in a box, given by its low corner and then its high one: their bounds and
+          their heights
   height x y [--radius 0.5]
           the points about a place: the highest and the median
   section z [--half 0.5] [--all]
@@ -71,6 +72,7 @@ usage: scripts/assay ask <lot or building id> <question>
 Several numbers may stand in one argument, as zsh gives a variable: height \"10 20\".
 
 What an answer means:
+  asked   your question said back, a box as its x, y and z from low to high: look there first
   count   the points it rests on. Trees, yards and pavement by the building are among them
   straysLeftOut
           near and box: the lone points there, which no number counts. A stray has under 14 points
@@ -753,6 +755,31 @@ mod tests {
         assert!(USAGE.contains("a strip up to 2 m wide beside a wall of the"));
         for line in USAGE.lines().chain(ASK_USAGE.lines()) {
             assert!(line.len() <= 100, "{line}");
+        }
+    }
+
+    /// An agent took the corners' order for x0 y0 x1 y1 z0 z1, and was answered about another box.
+    #[test]
+    fn the_example_of_a_box_can_be_read_in_one_order_alone() {
+        let readme = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../pipeline/towers/README.md"
+        );
+        let readme = std::fs::read_to_string(readme).unwrap();
+        let (_, example) = readme.split_once("scripts/assay ask <id> box ").unwrap();
+        let example = example.split('`').next().unwrap();
+        let Command::Ask {
+            question: Question::Box { low, high },
+            ..
+        } = command(&format!("ask b1 box {example}"))
+        else {
+            panic!("{example}");
+        };
+        assert!((0..3).all(|k| low[k] < high[k]), "{example}");
+        let [x0, y0, x1, y1, z0, z1] = [low, high].as_flattened().try_into().unwrap();
+        assert!(x0 > x1 || y0 > y1 || z0 > z1, "{example}");
+        for text in [readme.as_str(), ASK_USAGE] {
+            assert!(text.contains("x0 y0 z0 x1 y1 z1"));
         }
     }
 

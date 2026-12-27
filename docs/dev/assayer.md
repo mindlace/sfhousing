@@ -114,6 +114,8 @@ A wall against a neighbour is seen from inside only, so its offset reads 0.1 to 
 | `height`  | the highest point about a place, and the median                            |
 | `section` | the plan of all that is as high as a height or higher, as rings of corners |
 
+`asked` in an answer says the question back, a box as `x`, `y` and `z`, each from low to high. A box whose low is over its high is refused, and the message gives the order.
+
 **Strays.** A point with under 14 points within 0.7 m of it, itself among them and heights counted a third, is a stray: an echo off glass, a bird, a rail (`Cloud::kept`). No answer's numbers count one, and the pictures draw them all. `near` and `box` say under `straysLeftOut` how many were where they were asked, over a neighbour's ground too, 0 when none. A real wall of glass may give strays alone, so a `count` of 0 beside some is no proof that no wall is there.
 
 **Several numbers in one argument** count as many, in `ask`, `walls` and the options that take numbers: zsh does not split a variable, so `ask $ID height $p` gives `10 20` as one. An id and the folder of `--work` are never split.
