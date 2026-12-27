@@ -11,7 +11,8 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
   try <id> [--all]
                  holds the building's shape file (pipeline/towers/) to the rules and to the LiDAR:
                  its faults, how far its walls and roofs are off, where the two are apart and what
-                 to do there, and sheet.png. Four places of a kind, with --all every one. Not
+                 to do there, the ground that another shape file stands on too (SHARED GROUND, no
+                 fault), and sheet.png. Four places of a kind, with --all every one. Not
                  told: a place under 1.2 m wide, and a strip up to 2 m wide beside a wall of the
                  same height, too much or missing: look at the slices. Exit 1 on a fault
   look <id> slices|sides|roof|3d

@@ -5,7 +5,7 @@
 // on the building of rust/golden/ept-box; it answers every ask about such a file about as the real
 // one does. The building `bare` stands where the survey has no point, `two` is a lot with two towers
 // and whatever starts with 9 is not there. `joined` has the boxes of the shape before it is cut by
-// lot, where they are not `boxes`.
+// lot, where they are not `boxes`; `shared` and `unread` are answered by a `check` as they are.
 //
 // A text with any of these has it do so first, in this order, for a `check` or a `score-hold`:
 //
@@ -133,7 +133,9 @@ function checked({ name, text }) {
     frame: file.frame,
     replaces,
     triangles: pieces.length / 9,
-    joined: joined.length / 9
+    joined: joined.length / 9,
+    shared: file.shared,
+    unread: file.unread
   };
   return [answer, bytesOf([...pieces, ...joined])];
 }

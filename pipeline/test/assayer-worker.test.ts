@@ -20,7 +20,7 @@ import { GRID_SIZE } from '../../src/lib/data/mesh-grid';
 import { ringArea } from '../../src/lib/solids/rings';
 import { startWorker, workerArgs, type Worker } from '../../scripts/assay-load';
 import { answer, type Ask, type Checked, type WorkerOptions } from '../assayer/asks';
-import { readShape, replacements } from '../assayer/buildings';
+import { readShape, shapesIn } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
 import type { Measured } from '../assayer/score-file';
 import { readFrames, writeFrame } from '../assayer/worker';
@@ -358,7 +358,9 @@ describe('check', () => {
       frame: null,
       replaces: [],
       triangles: 0,
-      joined: 0
+      joined: 0,
+      shared: [],
+      unread: []
     });
     expect(data).toBeUndefined();
   });
@@ -451,7 +453,7 @@ describe('a shape file that is none', () => {
     expect(why('0000001_zz.json')).toThrow('0000001_zz.json: no shape file: it is no regular file');
     expect(why('0000002_zero.json')).toThrow('0000002_zero.json: no shape file: it is no regular');
     expect(why('0000003_large.json')).toThrow('0000003_large.json: no shape file: it has 16 MB');
-    expect([...replacements(towersDir).keys()]).toEqual(['b14']);
+    expect([...shapesIn(towersDir).files.keys()]).toEqual(['b14']);
   });
 });
 
@@ -536,14 +538,14 @@ describe('what else replaces a building', () => {
     const towersDir = folder();
     const path = join(towersDir, NAME);
     writeFileSync(path, formatShapeFile(boxFile()));
-    const [first, again] = [replacements(towersDir), replacements(towersDir)];
+    const [first, again] = [shapesIn(towersDir).files, shapesIn(towersDir).files];
     expect(again.get('b14')).toBe(first.get('b14'));
     expect(JSON.stringify(first.get('b14'))).not.toContain('solids');
     writeFileSync(path, formatShapeFile(boxFile({ replaces: [{ bid: 'b13' }] })));
-    expect(replacements(towersDir).get('b14')!.replaces).toEqual([{ bid: 'b13' }]);
+    expect(shapesIn(towersDir).files.get('b14')!.replaces).toEqual([{ bid: 'b13' }]);
     // a file being written is passed over until it is whole
     writeFileSync(path, '{');
-    expect([...replacements(towersDir).keys()]).toEqual([]);
+    expect([...shapesIn(towersDir).files.keys()]).toEqual([]);
   });
 });
 

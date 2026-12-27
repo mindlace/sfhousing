@@ -275,6 +275,32 @@ cp target/debug/assay "$7/release/assay"
     }
   });
 
+  it('tells the ground that a neighbour is drawn on too, and neither fault nor score goes by it', async () => {
+    const beside = '3512013_b13.json';
+    write(fileOf([SOUND]));
+    const [alone, score] = [await assay(['try', 'b14']), ['score', 'b14', '--dry-run']];
+    const scored = await assay(score);
+    const over = { bid: 'b13', lots: ['3512013'] };
+    write(fileOf([box('house', [2, -3, 0, 9, 3, 8])], over), beside);
+    try {
+      const both = await assay(['try', 'b14']);
+      expect(both.code, both.err).toBe(0);
+      expect(both.out).toMatch(
+        /^SHARED GROUND 6\.0 m2, 1\.0 m wide on average, with b13 \(3512013_b13\.json\): x 2\.0 to 3\.0, y -3\.0 to 3\.0; both stand there from z 0\.0 to 7\.4$/m
+      );
+      const rest = both.out.split('\n').filter((line) => !line.includes('SHARED GROUND'));
+      expect(rest.join('\n')).toBe(alone.out);
+      expect(await assay(score)).toEqual(scored);
+      // another agent is in the middle of writing it
+      writeFileSync(join(tree, TOWERS, beside), '{ "format": ');
+      const half = await assay(['try', 'b14']);
+      expect(half.code).toBe(0);
+      expect(half.out).toMatch(/^ {2}not held to 3512013_b13\.json, a neighbour's, /m);
+    } finally {
+      rmSync(join(tree, TOWERS, beside));
+    }
+  });
+
   it('tells what is wrong with a file cut off in the middle', async () => {
     const whole = formatShapeFile(fileOf([SOUND]));
     writeFileSync(join(tree, TOWERS, NAME), whole.slice(0, whole.length / 2));

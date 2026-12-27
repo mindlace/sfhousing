@@ -174,6 +174,61 @@ fn a_try_of_a_sound_box_tells_the_check_the_measures_and_the_sheet() {
 }
 
 #[test]
+fn a_try_tells_the_ground_that_another_file_stands_on_as_no_fault() {
+    let (place, server) = place();
+    let shared = |bid: &str, places: usize, heights: Value| {
+        json!({
+            "bid": bid, "name": format!("L2_{bid}.json"), "m2": 17.26, "widthM": 1.06,
+            "places": places, "bounds": [9.0, -10.04, 10.0, 6.26], "heights": heights
+        })
+    };
+    let mut with = shape(&[BOX]);
+    with["shared"] = json!([
+        shared("n1", 1, json!([0.0, 8.34])),
+        shared("n2", 3, Value::Null),
+        shared("n3", 1, json!([0.0, 8.0])),
+        shared("n4", 1, json!([0.0, 8.0])),
+        shared("n5", 1, json!([0.0, 8.0])),
+    ]);
+    with["unread"] = json!(["L3_half.json"]);
+    place.write_shape(NAME, with);
+    let (code, out, err) = server.done("try L1");
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    let first = line_of(&out, "SHARED GROUND ");
+    let lines: Vec<&str> = out.lines().skip(first).take(7).collect();
+    assert_eq!(
+        lines[..2],
+        [
+            "SHARED GROUND 17.3 m2, 1.1 m wide on average, with n1 (L2_n1.json): x 9.0 to 10.0, \
+             y -10.0 to 6.3; both stand there from z 0.0 to 8.3",
+            "SHARED GROUND 17.3 m2, 1.1 m wide on average, with n2 (L2_n2.json): 3 places in x 9.0 \
+             to 10.0, y -10.0 to 6.3; one stands over the other",
+        ]
+    );
+    assert_eq!(
+        lines[4],
+        "1 more SHARED GROUND: scripts/assay try made --all names them"
+    );
+    assert!(lines[5].starts_with("  SHARED GROUND: no fault, a place to settle. "));
+    assert!(lines[5].contains("say it in your report"), "{out}");
+    assert_eq!(
+        lines[6],
+        "  not held to L3_half.json, a neighbour's, which cannot be read as it is now"
+    );
+    assert!(line_of(&out, "check: ok") < first && first < line_of(&out, "wall 0.0"));
+    let (_, all, _) = server.done("try L1 --all");
+    assert_eq!(all.matches("\nSHARED GROUND ").count(), 5, "{all}");
+    assert!(!all.contains("more SHARED"), "{all}");
+
+    place.write_shape(NAME, shape(&[BOX]));
+    let (_, out, _) = server.done("try L1");
+    assert!(
+        !out.contains("SHARED") && !out.contains("not held"),
+        "{out}"
+    );
+}
+
+#[test]
 fn the_sheet_draws_a_shape_over_two_lots_whole() {
     let (place, server) = place();
     let sheet = |shape: Value| {
