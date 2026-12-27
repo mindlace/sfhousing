@@ -609,8 +609,16 @@ fn a_photo_is_drawn_and_a_year_without_one_is_said() {
             .count()
     };
     let asked = count();
-    // a year is 2023 unless another is asked for, and its tiles are kept for every worktree
-    assert_eq!(server.done("photo made --margin 5").0, 0);
+    // both years are given unless one is asked for, and the tiles are kept for every worktree
+    let no_2025 = "the City has no 2025 photo here\n";
+    assert_eq!(
+        server.done("photo made --margin 5"),
+        (
+            0,
+            format!("photo-2023: {}\n{no_2025}", path.display()),
+            String::new()
+        )
+    );
     let other = place.at("other");
     fs::create_dir_all(other.join("pipeline/towers")).unwrap();
     fs::copy(place.at(FILE), other.join("pipeline/towers/L1_made.json")).unwrap();

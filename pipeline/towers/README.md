@@ -12,16 +12,16 @@ You model one building, whose id you are given. Someone else looks at the result
 
 **The tools** are the commands of `scripts/assay`. All of them take the building's id. A lot works too, unless two towers stand on it. `scripts/assay --help` tells every option. Others may use the tools at the same time: the jobs wait their turn, and a command that waits for long says so.
 
-| command                                     | gives                                                                                 |
-| ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `scripts/assay profile <id>`                | plan area and extents by height, the steps, the roofs' heights, the neighbours        |
-| `scripts/assay photo <id> --year 2023 2025` | the City's photos from above, the footprint in green                                  |
-| `scripts/assay look <id> slices`            | the points in plan at some heights. Also `sides`, `roof` and `3d`                     |
-| `scripts/assay walls <id> 20 60`            | the lines that the wall points gather on between two heights, to use as positions     |
-| `scripts/assay new <id>`                    | a file to start from, with its frame, and the building's space. Never writes over one |
-| `scripts/assay try <id>`                    | one round: what is wrong with the file and how it stands against the points           |
-| `scripts/assay ask <id> height 0 0`         | one question to the points, answered in one line                                      |
-| `scripts/assay score <id>`                  | the scores, written into the file                                                     |
+| command                             | gives                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------- |
+| `scripts/assay profile <id>`        | plan area and extents by height, the steps, the roofs' heights, the neighbours        |
+| `scripts/assay photo <id>`          | the City's photos of 2023 and 2025 from above, the footprint in green                 |
+| `scripts/assay look <id> slices`    | the points in plan at some heights. Also `sides`, `roof` and `3d`                     |
+| `scripts/assay walls <id> 20 60`    | the lines that the wall points gather on between two heights, to use as positions     |
+| `scripts/assay new <id>`            | a file to start from, with its frame, and the building's space. Never writes over one |
+| `scripts/assay try <id>`            | one round: what is wrong with the file and how it stands against the points           |
+| `scripts/assay ask <id> height 0 0` | one question to the points, answered in one line                                      |
+| `scripts/assay score <id>`          | the scores, written into the file                                                     |
 
 **The steps**
 

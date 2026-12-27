@@ -26,8 +26,9 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  the lines that the wall points gather on between two heights, and the outline. Only
                  points by the outline count, with --all every one. The outline leaves out what is
                  under 2 m wide and is not told under 15 m2; lines at the end say what was left out
-  photo <id> [--year 2023 2025] [--margin 12]
-                 the City's aerial photo from above, with the footprint. The machine keeps its
+  photo <id> [--year 2023] [--margin 12]
+                 the City's aerial photos from above, with the footprint: of 2023 and 2025, or of
+                 the years of --year. The two tell a tree or a change. The machine keeps their
                  tiles for all buildings; a server fetches the others, 4 at once, whoever asks,
                  and takes a slot only to draw. Exit 1 when the City has none
   new <id>       a shape file to start from: a box in the building's own frame
@@ -457,7 +458,7 @@ fn of_building(name: &str, building: String, given: &mut Given) -> Parsed<Comman
             Command::Walls { building, walls }
         }
         "photo" => {
-            let years = given.take("--year").unwrap_or_else(|| vec!["2023"]);
+            let years = given.take("--year").unwrap_or_else(|| vec!["2023", "2025"]);
             Command::Photo {
                 building,
                 years: years.iter().filter_map(|year| year.parse().ok()).collect(),
@@ -697,10 +698,12 @@ mod tests {
             command("photo b1"),
             Command::Photo {
                 building: "b1".into(),
-                years: vec![2023],
+                years: vec![2023, 2025],
                 margin: 12.0,
             }
         );
+        assert!(matches!(command("photo b1 --year 2023"),
+            Command::Photo { years, .. } if years == [2023]));
         assert_eq!(
             command("walls 3705 5 60"),
             Command::Walls {
