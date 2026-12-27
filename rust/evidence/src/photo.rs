@@ -333,7 +333,7 @@ fn kept_tile(year: u32, at: TileAt, store: &Path) -> Option<Option<Picture>> {
 }
 
 /// The tile's pixels, kept in the store once they are known to be an image; none where the City has
-/// no photo, which is kept too.
+/// no photo, which is kept too, or not the year, which is not.
 fn tile(year: u32, at: TileAt, store: &Path, fetch: &dyn Fetch) -> Result<Option<Picture>> {
     if let Some(kept) = kept_tile(year, at, store) {
         return Ok(kept);
@@ -349,7 +349,9 @@ fn tile(year: u32, at: TileAt, store: &Path, fetch: &dyn Fetch) -> Result<Option
                 return Err(Error::Fetch { url, why });
             }
         },
-        Err(why) if why.is_absent() => (Vec::new(), None),
+        Err(FetchError::Status(204)) => (Vec::new(), None),
+        // the City has no such year, and may have it later
+        Err(FetchError::Status(404)) => return Ok(None),
         Err(why) => return Err(Error::Fetch { url, why }),
     };
     write_whole(&path, &bytes).map_err(|why| Error::file(&path, why))?;
@@ -486,19 +488,26 @@ mod tests {
 
     #[test]
     fn a_place_without_a_photo_is_kept_as_an_empty_file_and_not_asked_again() {
-        for status in [204, 404] {
-            let folder = tempdir().unwrap();
-            let city = City::of([Err(FetchError::Status(status))]);
-            for _ in 0..2 {
-                assert_eq!(fetched(&city, folder.path()).unwrap(), None, "{status}");
-            }
-            assert_eq!(fs::read(stored(folder.path())).unwrap(), b"", "{status}");
+        let folder = tempdir().unwrap();
+        let city = City::of([Err(FetchError::Status(204))]);
+        for _ in 0..2 {
+            assert_eq!(fetched(&city, folder.path()).unwrap(), None);
         }
+        assert_eq!(fs::read(stored(folder.path())).unwrap(), b"");
         // a server that is ill says nothing of the photo
         let folder = tempdir().unwrap();
         let city = City::of([Err(FetchError::Status(503))]);
         assert!(fetched(&city, folder.path()).is_err());
         assert!(!stored(folder.path()).exists());
+    }
+
+    #[test]
+    fn a_year_the_city_does_not_have_yet_leaves_nothing_and_is_asked_again() {
+        let folder = tempdir().unwrap();
+        let city = City::of([Err(FetchError::Status(404)), Ok(of_colour(RED))]);
+        assert_eq!(fetched(&city, folder.path()).unwrap(), None);
+        assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 0);
+        assert_eq!(fetched(&city, folder.path()).unwrap(), Some(RED));
     }
 
     #[test]

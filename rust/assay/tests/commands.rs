@@ -623,7 +623,8 @@ fn a_photo_is_drawn_and_a_year_without_one_is_said() {
     // beside the infrared tiles, whose place is the pipeline's
     let tiles = place.at("imagery/sf-rgb-2023/19").read_dir().unwrap();
     assert!(tiles.count() > 0);
-    assert!(place.at("imagery/sf-rgb-2024/19").is_dir());
+    // a year that the City does not have leaves nothing
+    assert!(!place.at("imagery/sf-rgb-2024").exists());
 }
 
 #[test]
