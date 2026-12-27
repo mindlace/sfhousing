@@ -66,7 +66,8 @@ pub struct ServerOptions {
     /// The folder of the LiDAR survey's files, and where one that it lacks comes from.
     pub survey: PathBuf,
     pub survey_fetch: Arc<dyn Fetch>,
-    /// Where the City's photos come from.
+    /// The folder that keeps the City's photos, and where a tile that it lacks comes from.
+    pub imagery: PathBuf,
     pub photo_fetch: Arc<dyn Fetch>,
 }
 
@@ -118,6 +119,7 @@ pub fn serve(options: ServerOptions) -> Result<()> {
             evidence: EvidenceCache::new(EVIDENCE_BYTES),
             survey: options.survey.clone(),
             survey_fetch: options.survey_fetch.clone(),
+            imagery: options.imagery.clone(),
             photo_fetch: options.photo_fetch.clone(),
             photo_fetches: Fetches::default(),
             texts: Texts::default(),

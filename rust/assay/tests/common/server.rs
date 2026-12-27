@@ -89,6 +89,7 @@ impl Place {
             jobs: self.jobs,
             survey: self.at("ept"),
             survey_fetch: self.web.clone(),
+            imagery: self.at("imagery"),
             photo_fetch: self.web.clone(),
         };
         let server = Server {

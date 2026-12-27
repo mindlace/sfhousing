@@ -27,8 +27,9 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  points by the outline count, with --all every one. The outline leaves out what is
                  under 2 m wide and is not told under 15 m2; lines at the end say what was left out
   photo <id> [--year 2023 2025] [--margin 12]
-                 the City's aerial photo from above, with the footprint. A server fetches 4 tiles
-                 at once, whoever asks, and takes a slot only to draw. Exit 1 when the City has none
+                 the City's aerial photo from above, with the footprint. The machine keeps its
+                 tiles for all buildings; a server fetches the others, 4 at once, whoever asks,
+                 and takes a slot only to draw. Exit 1 when the City has none
   new <id>       a shape file to start from: a box in the building's own frame
   list [--json]  the buildings still to model, the tallest first
   list <id>      the buildings on a lot, each with its shape file

@@ -608,10 +608,21 @@ fn a_photo_is_drawn_and_a_year_without_one_is_said() {
             .count()
     };
     let asked = count();
-    // a year is 2023 unless another is asked for, and its tiles are kept in the work folder
+    // a year is 2023 unless another is asked for, and its tiles are kept for every worktree
     assert_eq!(server.done("photo made --margin 5").0, 0);
+    let other = place.at("other");
+    fs::create_dir_all(other.join("pipeline/towers")).unwrap();
+    fs::copy(place.at(FILE), other.join("pipeline/towers/L1_made.json")).unwrap();
+    let mut client = server.asked_from(&other, "photo made --margin 5");
+    assert_eq!(last(&mut client).0, 0);
     assert_eq!(count(), asked);
-    assert!(place.at(WORK).join("tiles").read_dir().unwrap().count() > 0);
+    // a building's folder has the picture alone
+    let kept: Vec<_> = fs::read_dir(place.at(WORK)).unwrap().collect();
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    // beside the infrared tiles, whose place is the pipeline's
+    let tiles = place.at("imagery/sf-rgb-2023/19").read_dir().unwrap();
+    assert!(tiles.count() > 0);
+    assert!(place.at("imagery/sf-rgb-2024/19").is_dir());
 }
 
 #[test]
@@ -683,7 +694,7 @@ fn a_photo_is_fetched_without_a_slot() {
     let photo = [("/p2023_rgb8cm/19/".to_owned(), grey_tile())];
     place.web.files.lock().unwrap().extend(photo);
     let mut photo = server.asked("photo made");
-    wait_until(|| place.at(WORK).join("tiles").is_dir());
+    wait_until(|| place.at("imagery/sf-rgb-2023").is_dir());
     assert!(!place.at(WORK).join("photo-2023.png").exists());
     gate.open();
     assert_eq!(last(&mut held).0, 0);

@@ -47,6 +47,8 @@ Under `assayer/` in the machine's shared cache ([pipeline.md](pipeline.md#shared
 
 A version nobody has called for 14 days is cleared when another is made, and a city's tables that nobody has opened for 7 days. The points are kept beside them, in `ept/`, which the other LiDAR commands share. Pictures go to `pipeline/.cache/towers/<building id>/` in the worktree, or the folder of `--work`.
 
+**The City's photos** are kept once for the machine, for every building and worktree, in `imagery/` of the same cache: `sf-rgb-<year>/19/<x>/<y>.png`, the City's own tiles of zoom 19. An empty file says that the City has no photo there, and it is not asked again: remove that file when the City has one since. `photo` asks for what is not there, and writes each file whole under another name first. The infrared photo of 2023 (`sf-irg-2023/`, [pipeline.md](pipeline.md#shared-cache)) has the same form. It is evidence for the roofs, and `photo` never draws it.
+
 **The first call after the sources change** reads the city: about a minute and 5 GB. Others wait for it and say so.
 
 **When a message names a lock file.** The city's tables are made by one process at a time, with a lock file beside them that names it. A process that waits prints the holder's number and machine, and the lock file. A lock whose process has died on this machine is taken away by the next that asks, so mostly there is nothing to do. Look whether that process runs (`ps -p <number>`, on the machine it names) and is making the city. If it is, wait. If it is not, remove the one file that the message names. Remove nothing else in the folder. The files in `locks/` and `slots/` are not of this kind: the system frees them when a process ends, and one that is removed makes two processes hold the same thing.
@@ -75,7 +77,7 @@ At most 6 jobs run at once on the machine, whatever server they ask. The slots a
 
 **A large `try` has two parts.** The mesh check reads no points and can take 20 s, so it runs with one slot. Then the job gives that slot back and waits for all it needs for the points. It keeps the place it had when it came, before the jobs in its server's line that came later. One of those that takes its slots just as they come free goes first, and so does one of another server that is already gathering slots; neither can hold it up for more than its own turn. It never waits with a slot in its hand, so no two jobs wait for each other, in one server or in two. A `try` that needs one slot reads its points while the check runs.
 
-`photo` fetches its tiles outside the line, 4 at a time for each server, and takes a slot only to draw.
+`photo` fetches the tiles that the machine lacks outside the line, 4 at a time for each server and each once, whoever asks, and takes a slot only to draw. A request may take 20 s, and is tried four times.
 
 `score --all` and `score --stale` are one job a building, so that others get their turns between.
 

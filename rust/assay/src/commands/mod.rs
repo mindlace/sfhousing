@@ -53,6 +53,8 @@ pub struct Tools {
     /// The folder of the survey's files, and where one that it lacks comes from.
     pub survey: PathBuf,
     pub survey_fetch: Arc<dyn Fetch>,
+    /// The folder that keeps the City's photos, and where a tile that it lacks comes from.
+    pub imagery: PathBuf,
     pub photo_fetch: Arc<dyn Fetch>,
     pub photo_fetches: Fetches,
     /// The shape files that the jobs have read.

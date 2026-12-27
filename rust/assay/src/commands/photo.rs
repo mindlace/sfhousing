@@ -16,7 +16,7 @@ pub fn run(job: &Job, building: &str, years: &[u32], margin: f64) -> Result<Answ
     }
     let placed = job.placed_in_no_turn(building)?;
     let (site, frame) = (&placed.in_map, &placed.frame);
-    let tiles = job.work(&placed.bid).join("tiles");
+    let store = &job.tools.imagery;
     let with = (&*job.tools.photo_fetch, &job.tools.photo_fetches);
     let mut answer = Answer {
         code: 1,
@@ -24,7 +24,7 @@ pub fn run(job: &Job, building: &str, years: &[u32], margin: f64) -> Result<Answ
     };
     let mut has_failed = false;
     for &year in years {
-        let fetched = photo::fetch_tiles(site, frame, year, &tiles, margin, with, job.gone);
+        let fetched = photo::fetch_tiles(site, frame, year, store, margin, with, job.gone);
         let fetched = match fetched {
             Ok(fetched) => fetched.ok_or(Stop::Gone)?,
             // the other years' photos are told all the same
@@ -39,7 +39,7 @@ pub fn run(job: &Job, building: &str, years: &[u32], margin: f64) -> Result<Answ
             continue;
         }
         let _turn = job.turn(1)?;
-        let draw = || photo::draw(site, frame, &fetched, &tiles);
+        let draw = || photo::draw(site, frame, &fetched, store);
         let picture = job.times.of(Stage::Drawing, draw);
         answer.out += &job.save(&placed.bid, &format!("photo-{year}"), &picture)?;
         if fetched.missing > 0 {

@@ -144,6 +144,7 @@ fn run_server(words: &[OsString]) -> Result<()> {
         jobs,
         survey: home.cache().join("ept"),
         survey_fetch: Arc::new(Web),
+        imagery: home.cache().join("imagery"),
         photo_fetch: Arc::new(PhotoWeb),
         home,
     })
