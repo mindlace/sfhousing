@@ -30,6 +30,20 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[50699.697,27065.159],"angle":9},
   "pastFootprintM": 2.4,
+  "outside": [
+    {
+      "part": "body",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "south bay",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "parapet south",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-15.7,-18.7],[17,-18.7],[17,17.9],[-15.7,17.9]]},{"z":7.2}]},

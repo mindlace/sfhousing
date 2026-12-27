@@ -15,6 +15,12 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[49341.696,27092.33],"angle":9.2},
   "pastFootprintM": 3.1,
+  "outside": [
+    {
+      "part": "south link",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-8.25,-20.2,8.25,20.25]},{"z":10.06},{"z":10.06,"rect":[-8.25,-16.4,8.25,20.25]},{"z":10.38}]},

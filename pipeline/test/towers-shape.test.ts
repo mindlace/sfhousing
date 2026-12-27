@@ -42,6 +42,7 @@ const full = (): ShapeFile => ({
   name: { text: 'The Tower', source: 'https://example.org/tower' },
   guesses: [{ what: 'core', value: '5.5 m', why: 'no point reaches it' }],
   replaces: [{ bid: 'b', alsoOn: ['0009'] }],
+  outside: [{ part: 'leg', why: 'the mapped lot stops short of it' }],
   accepted: 'owner, 2026-12-22',
   lots: ['0001'],
   join: false,
@@ -235,7 +236,6 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
     (f) => withSolid(f, { name: 'shaft', bar: { from: [1, 1, 1], to: [1, 1, 5], width: 0 } }),
     /shaft.*size/
   ],
-  ['too far past the footprint', (f) => ({ ...f, pastFootprintM: 8.1 }), /pastFootprintM/],
   ['less than nothing past the footprint', (f) => ({ ...f, pastFootprintM: -1 }), /pastFootprintM/],
   ['a name without a source', (f) => ({ ...f, name: { text: 'The Tower' } }), /name.*source/],
   [
@@ -275,7 +275,28 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
     (f) => ({ ...f, scores: { ...scores(), ...over } }),
     new RegExp(`scores.*${message.source}`)
   ]),
-  ['a replaced building equal to its own', (f) => ({ ...f, replaces: [{ bid: 'a' }] }), /replaces/]
+  ['a replaced building equal to its own', (f) => ({ ...f, replaces: [{ bid: 'a' }] }), /replaces/],
+  ...(
+    [
+      ['that is no list', 'bay', /outside is not a list/],
+      ['with no part', [{ why: 'mapped wrong' }], /outside 1: needs part and why/],
+      ['with no why', [{ part: 'bay', why: ' ' }], /outside 1: needs part and why/],
+      ['with an unknown key', [{ part: 'bay', why: 'x', upTo: 3 }], /outside 1.*"upTo"/],
+      [
+        'for a part named before',
+        [
+          { part: 'bay', why: 'x' },
+          { part: 'leg', why: 'x' },
+          { part: 'bay', why: 'y' }
+        ],
+        /outside 3: "bay" is named already/
+      ]
+    ] as const
+  ).map(([name, outside, message]): (typeof BAD)[number] => [
+    `an outside entry ${name}`,
+    (f) => ({ ...f, outside }),
+    message
+  ])
 ];
 
 /** A folder holding one file, removed when the test ends. */
@@ -298,9 +319,19 @@ describe('the shape file', () => {
     expect(lines.find((l) => l.includes('"name":"drum"'))).toMatch(/"levels":\[.*\]\}$/);
   });
 
-  it('leaves the scores out of the hash and nothing else', () => {
+  it('leaves the scores out of the hash, and not the distance past the footprint', () => {
     expect(shapeHash({ ...good(), scores: scores() })).toBe(shapeHash(good()));
     expect(shapeHash({ ...good(), pastFootprintM: 1 })).not.toBe(shapeHash(good()));
+  });
+
+  it('the outside key does not change the hash', () => {
+    const outside = [{ part: 'tower', why: 'the mapped lot stops short of it' }];
+    expect(shapeHash({ ...good(), outside })).toBe(shapeHash(good()));
+    expect(formatShapeFile({ ...good(), outside })).toContain('"part": "tower"');
+  });
+
+  it('takes any distance past the footprint: its lots may reach far from it', () => {
+    expect(shapeProblems({ ...good(), pastFootprintM: 30 })).toEqual([]);
   });
 
   it('finds no problem in a good file', () => {
@@ -319,7 +350,7 @@ describe('the shape file', () => {
   });
 
   it('throws every problem at once, with the file', () => {
-    const text = JSON.stringify({ ...good(), sources: [], pastFootprintM: 9 });
+    const text = JSON.stringify({ ...good(), sources: [], pastFootprintM: -1 });
     expect(() => parseShapeFile(text, 'x.json')).toThrow(/x\.json[^]*sources[^]*pastFootprintM/);
     expect(() => parseShapeFile('{', 'x.json')).toThrow(/x\.json/);
   });

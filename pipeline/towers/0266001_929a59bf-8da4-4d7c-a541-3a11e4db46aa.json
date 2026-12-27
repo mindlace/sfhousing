@@ -52,6 +52,12 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[52500.303,28680.352],"angle":9.2},
   "pastFootprintM": 2.8,
+  "outside": [
+    {
+      "part": "entrance vault",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"glass and core","levels":[{"z":0,"rect":[-20.5,-14.9,20.4,12.65]},{"z":65.5},{"z":65.5,"rect":[-20.5,-14.9,20.4,12.65],"holes":[[[4.2,-9.2],[4.2,-6.5],[7.5,-6.5],[7.5,-9.2]]]},{"z":72.2},{"z":72.2,"rect":[-20.5,-14.9,20.4,12.65],"holes":[[[4.2,-9.2],[4.2,-6.5],[7.5,-6.5],[7.5,-9.2]],[[-7,-9.2],[-7,-6.6],[-4.4,-6.6],[-4.4,-9.2]]]},{"z":76.2}]},

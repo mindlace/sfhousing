@@ -27,6 +27,7 @@ import {
 import { createFrontBuilder } from '../lib/front-kit/join.js';
 import { readRoofSurvey } from '../lib/front-kit/roof-survey.js';
 import { FRONTS_ID, frontsLockProblem, readFronts } from '../lib/fronts/artifact.js';
+import { withKeptDay } from '../lib/derived-entry.js';
 import { openDuck, type Duck } from '../lib/duck.js';
 import { BOXES_ID, boxesFilesOf, boxesLockProblem } from '../lib/lidar/artifact.js';
 import { openLidarMosaic } from '../lib/lidar/mosaic.js';
@@ -96,7 +97,10 @@ export interface SolidsCommandOpts {
   /** Raw files are `<rawDir>/<name>` (the mini fixture), and the artifact is stored by name. */
   byName: boolean;
   repoRoot: string;
-  /** The lock entry's retrievedAt (default now; with `fixture`, the mini fixture's date). */
+  /**
+   * The lock entry's retrievedAt (default now; with `fixture`, the mini fixture's date), unless the
+   * products are the locked ones (`withKeptDay`).
+   */
   now?: Date;
   /** The mini fixture: its SB 79 exemption transcription and fixed retrievedAt. */
   fixture?: boolean;
@@ -636,7 +640,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       label: SOLIDS_LABEL,
       homepage: SOLIDS_HOMEPAGE
     };
-    writeLock(o.lockPath, { sources: [...main.sources, entry] });
+    writeLock(o.lockPath, { sources: [...main.sources, withKeptDay(lock, entry)] });
     const bytes = files.reduce((s, f) => s + f.bytes, 0);
     out(
       `${SOLIDS_ID} ${bytes} B (${files.map((f) => `${f.name} ${f.bytes}`).join(', ')}), ` +

@@ -1,0 +1,9 @@
+b64a1890-a4e9-417e-be22-f7ae83a42144  frame angle 4.3 deg, footprint 737 m2, x -12.3 to 12.3, y -15.0 to 15.0, top 13.1 m (99.8% of cells)
+  neighbour 20acf834-4e5c-4cec-b575-c9544b444bcb: 10.2 m away, drawn 11.2 m tall
+  neighbour 41162324-22d0-4451-bf47-eb0ec6dae98d: 0.8 m away, drawn 13.3 m tall
+  neighbour b30c85c0-2750-4937-b09b-1234a2c8da34: 0.0 m away, drawn 3.6 m tall
+   z    area   x range          y range        (plan of the cells whose top is above z)
+   1.5    798    -13.0   12.5    -16.3   14.9
+   7.5    780    -12.5   12.5    -16.3   14.9
+  note: 979% as many points above 12 m stand up to 5 m past the outline as inside it, and in no neighbour: x -8.1 to 6.6, y -21.6 to -17.4, z 12.0 to 14.8. Trees and cranes, or the footprint is wrong: look at the slices
+  roof heights holding the most area: 8.2 m (49 m2), 8.8 m (570 m2), 9.2 m (69 m2), 9.8 m (79 m2)

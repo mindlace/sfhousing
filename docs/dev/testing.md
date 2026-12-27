@@ -17,6 +17,8 @@ Server files run up to 8 at once, then client files up to 4. The pipeline and to
 
 The tests under `pipeline/test/` are two projects with the same settings. **towers** (`npm run test:towers`) holds the files in `vite.config.tower-tests.ts`, which check every hand-made tower; **pipeline** (`npm run test:pipeline`) holds the rest. Signoff runs `test:towers` only when a file its tests read changes: the rules in `chreode.config.ts` with the `towers` trigger. `pipeline/test/version-paths.test.ts` walks the tests' imports and fails when a rule misses one. A file they read without importing it goes in that test's `TOWER_DATA` too.
 
+The assayer's Rust has its own tests, `sh rust/check.sh`, which signoff runs when `rust/` or `scripts/assay` changes; its Node side and its commands are `pipeline/test/assayer-*.test.ts`, in the pipeline project ([assayer.md](assayer.md#testing-the-tools)).
+
 Both run `pipeline/test/setup-cache-root.ts`, which sets `SFH_CACHE_DIR` to a fresh temp dir per test file and removes it afterwards, so no test reads or writes `~/.cache/sfhousing`.
 
 Test files are colocated with the code. `expect.requireAssertions` is on: every test must call `expect` (wrap `fc.assert` in `expect(() => ...).not.toThrow()`).

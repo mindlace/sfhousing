@@ -1,0 +1,172 @@
+//! `serve` itself on a thread, with the fake worker and a made city, for the tests of its jobs and
+//! its commands.
+
+use std::collections::HashMap;
+use std::fs;
+use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
+
+use assay::{
+    Home, Reply, Request, Result, ServerOptions, Version, WorkerLimits, read_frame, serve,
+    write_frame,
+};
+use serde_json::Value;
+use sfh_evidence::{Fetch, FetchError};
+use tempfile::TempDir;
+
+use super::{PATIENCE, fake_worker, folder, wait_until};
+
+/// Files by the end of their address, and every address asked for. The rest is a 404.
+#[derive(Default)]
+pub struct Served {
+    pub files: Mutex<HashMap<String, Vec<u8>>>,
+    pub asked: Mutex<Vec<String>>,
+}
+
+impl Fetch for Served {
+    fn get(&self, url: &str) -> std::result::Result<Vec<u8>, FetchError> {
+        self.asked.lock().unwrap().push(url.to_owned());
+        let files = self.files.lock().unwrap();
+        let found = files.iter().find(|(end, _)| url.contains(end.as_str()));
+        found.map_or(Err(FetchError::Status(404)), |(_, file)| Ok(file.clone()))
+    }
+}
+
+/// A cache with servers, and a worktree with shape files for the fake worker.
+pub struct Place {
+    pub folder: TempDir,
+    jobs: usize,
+    /// What the servers download, by address.
+    pub web: Arc<Served>,
+}
+
+impl Place {
+    pub fn new(jobs: usize) -> Place {
+        let folder = folder();
+        fs::create_dir_all(folder.path().join("tree/pipeline/towers")).unwrap();
+        Place {
+            folder,
+            jobs,
+            web: Arc::default(),
+        }
+    }
+
+    pub fn at(&self, path: &str) -> PathBuf {
+        self.folder.path().join(path)
+    }
+
+    pub fn write_shape(&self, name: &str, does: Value) {
+        let file = self.at(&format!("tree/pipeline/towers/{name}.json"));
+        fs::write(file, does.to_string()).unwrap();
+    }
+
+    pub fn server(&self, version: &str) -> Server {
+        self.server_with(version, "echo made >> \"$0\"; echo \"$0\"")
+    }
+
+    /// A server whose city is made by the script, which is given the path of a file for its marks.
+    pub fn server_with(&self, version: &str, city: &str) -> Server {
+        let home = Home {
+            root: self.at("assayer"),
+        };
+        let version = Version(version.repeat(16));
+        let dir = home.version_dir(&version);
+        fs::create_dir_all(dir.join("code")).unwrap();
+        let mut city: Vec<_> = ["/bin/sh", "-c", city].map(Into::into).into();
+        city.push(self.at("city").into());
+        let options = ServerOptions {
+            home,
+            version: version.clone(),
+            idle: Duration::from_secs(600),
+            client_wait: Duration::from_secs(30),
+            say_after: Duration::ZERO,
+            worker: [fake_worker(), vec![self.at("asks").into()]].concat(),
+            city,
+            limits: WorkerLimits::default(),
+            jobs: self.jobs,
+            survey: self.at("ept"),
+            survey_fetch: self.web.clone(),
+            photo_fetch: self.web.clone(),
+        };
+        let server = Server {
+            socket: dir.join("socket"),
+            version,
+            worktree: self.at("tree"),
+            serving: Some(thread::spawn(|| serve(options))),
+        };
+        wait_until(|| UnixStream::connect(&server.socket).is_ok());
+        server
+    }
+}
+
+pub struct Server {
+    socket: PathBuf,
+    version: Version,
+    worktree: PathBuf,
+    serving: Option<JoinHandle<Result<()>>>,
+}
+
+impl Server {
+    pub fn asked(&self, words: &str) -> UnixStream {
+        self.asked_from(&self.worktree, words)
+    }
+
+    /// As a client in that worktree does.
+    pub fn asked_from(&self, worktree: &Path, words: &str) -> UnixStream {
+        let mut client = UnixStream::connect(&self.socket).unwrap();
+        client.set_read_timeout(Some(PATIENCE)).unwrap();
+        let request = Request {
+            version: self.version.0.clone(),
+            worktree: worktree.to_owned(),
+            cwd: worktree.to_owned(),
+            words: words.split(' ').map(str::to_owned).collect(),
+            may_repeat: false,
+        };
+        write_frame(&mut client, &request, &[]).unwrap();
+        client
+    }
+
+    pub fn done(&self, words: &str) -> (i32, String, String) {
+        last(&mut self.asked(words))
+    }
+
+    pub fn status(&self) -> String {
+        self.done("status").1
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let stop = self.asked("stop");
+        let ended = self.serving.take().unwrap().join();
+        // it lets go of whoever asked for the end only then
+        drop(stop);
+        if !thread::panicking() {
+            ended.unwrap().unwrap();
+        }
+    }
+}
+
+fn next(client: &mut UnixStream) -> Reply {
+    read_frame(client).unwrap().expect("a reply").0
+}
+
+/// The end of the answer, whatever is said before.
+pub fn last(client: &mut UnixStream) -> (i32, String, String) {
+    loop {
+        if let Reply::Done { code, out, err } = next(client) {
+            return (code, out, err);
+        }
+    }
+}
+
+/// What a client is told of its wait.
+pub fn waiting(client: &mut UnixStream) -> (usize, String) {
+    match next(client) {
+        Reply::Waiting { ahead, why, .. } => (ahead, why),
+        done => panic!("{done:?}"),
+    }
+}

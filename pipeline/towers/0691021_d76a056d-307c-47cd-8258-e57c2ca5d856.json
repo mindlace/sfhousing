@@ -39,6 +39,160 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[50536.408,28147.121],"angle":9.1},
   "pastFootprintM": 2.6,
+  "outside": [
+    {
+      "part": "podium west, pier 6",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium north, pier 1",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium parapet",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, spandrel 52",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 5 3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 5 10",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 5 top",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, mullion pier 5",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, spandrel 51",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, pier 5",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, spandrel 42",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 4 3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 4 10",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 4 top",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, mullion pier 4",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, spandrel 41",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, pier 4",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 3 3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 3 10",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 3 top",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, pier 3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, spandrel 22",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 2 3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 2 10",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 2 top",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, mullion pier 2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north canopy",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, spandrel 21",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, pier 2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, spandrel 12",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 1 3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 1 10",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, band 1 top",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, mullion pier 1",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, spandrel 11",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium west, pier 1",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "podium south, pier 1",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"east north wing","box":[-6,2.5,3,9,11.8,41.95]},

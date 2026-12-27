@@ -1,5 +1,5 @@
 // Measures of a hand-made tower's meshes, before and after they are rounded to the tile grid: what
-// `towers check` and the towers tests hold a shape to (faults.ts).
+// `scripts/assay try` and the towers tests hold a shape to (faults.ts).
 import type { SolidMesh } from '../../../src/lib/solids/piece.js';
 import type { LocalFit } from '../solids/fitted.js';
 import { loadLibrary } from './join.js';

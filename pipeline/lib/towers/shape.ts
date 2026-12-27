@@ -4,8 +4,10 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pointInRing, ringArea } from '../../../src/lib/solids/rings.js';
-import { TOWERS } from '../../solids-config.js';
 import { canonicalJson } from '../lock.js';
+import { shapeFileName } from './drawn.js';
+
+export { shapeFileName };
 
 export type Point2 = [number, number];
 export type Point3 = [number, number, number];
@@ -49,7 +51,7 @@ export interface VersionScore {
   triangles: number;
 }
 
-/** Written by `towers score`: today's shape and the file's, on the same points. */
+/** Written by `scripts/assay score`: today's shape and the file's, on the same points. */
 export interface ShapeScores {
   /** What was scored: `shapeHash`, and `todayHash` and `pointsHash` (scores.ts). */
   hashes: { shape: string; today: string; points: string };
@@ -81,10 +83,12 @@ export interface ShapeFile {
   guesses: ShapeGuess[];
   /** Metres; +x is `angle` degrees anticlockwise of east. */
   frame: { crs: 'EPSG:7131'; origin: Point2; angle: number };
-  /** How far the model passes the mapped footprint, 0 to `TOWERS.pastFootprintM`. */
+  /** How far the model passes the mapped footprint; its lots may reach further (boundary.ts). */
   pastFootprintM: number;
   /** Buildings the model stands in for; `alsoOn` names their lots outside `lots`. */
   replaces?: { bid: string; alsoOn?: string[] }[];
+  /** Parts that have to stand past the building's space, by their solids' name (boundary.ts). */
+  outside?: { part: string; why: string }[];
   /** Who accepted a landmark, and when; it skips the contest with today's shape. */
   accepted?: string;
   /** The solids are drawn as they are, not joined into one. */
@@ -95,6 +99,16 @@ export interface ShapeFile {
 }
 
 export const TOWERS_DIR = path.join(import.meta.dirname, '../../towers');
+
+/** A point of EPSG:7131 in the file's frame. */
+export function toFrame({ origin, angle }: ShapeFile['frame'], [x, y]: Point2): Point2 {
+  const turn = (angle * Math.PI) / 180;
+  const [east, north] = [x - origin[0], y - origin[1]];
+  return [
+    east * Math.cos(turn) + north * Math.sin(turn),
+    north * Math.cos(turn) - east * Math.sin(turn)
+  ];
+}
 
 /** Square metres: twice a triangle's area under this has its corners on one line. */
 const ON_ONE_LINE = 1e-9;
@@ -407,6 +421,7 @@ const FILE_KEYS = [
   'frame',
   'pastFootprintM',
   'replaces',
+  'outside',
   'accepted',
   'join',
   'shape',
@@ -425,7 +440,8 @@ export function shapeProblems(value: unknown): string[] {
   problems.keys(value, FILE_KEYS);
   if (!isText(value.bid)) problems.add('no bid');
 
-  const { lots, name, sources, guesses, frame, pastFootprintM, replaces, accepted } = value;
+  const { lots, name, sources, guesses, frame, pastFootprintM, replaces, outside, accepted } =
+    value;
   if (!isTexts(lots)) problems.add('no lots');
   else if (lots.some((lot, i) => i > 0 && lot <= lots[i - 1]))
     problems.add('the lots are not sorted, each once');
@@ -455,12 +471,7 @@ export function shapeProblems(value: unknown): string[] {
     if (!isNumbers(frame.origin, 2) || !Number.isFinite(frame.angle))
       problems.add('the frame needs an origin and an angle');
   }
-  if (
-    !Number.isFinite(pastFootprintM) ||
-    (pastFootprintM as number) < 0 ||
-    (pastFootprintM as number) > TOWERS.pastFootprintM
-  )
-    problems.add(`pastFootprintM is not from 0 to ${TOWERS.pastFootprintM}`);
+  if (!isDistance(pastFootprintM)) problems.add('pastFootprintM is not 0 or more');
 
   if (replaces !== undefined) {
     if (!Array.isArray(replaces)) problems.add('replaces is not a list');
@@ -475,6 +486,22 @@ export function shapeProblems(value: unknown): string[] {
         if (replaced.bid === value.bid) here.add("the file's own building");
         if (replaced.alsoOn !== undefined && !isTexts(replaced.alsoOn))
           here.add('alsoOn is not a list of lots');
+      });
+  }
+
+  if (outside !== undefined) {
+    const named = new Set<string>();
+    if (!Array.isArray(outside)) problems.add('outside is not a list');
+    else
+      outside.forEach((entry: unknown, i) => {
+        const here = problems.at(`outside ${i + 1}`);
+        if (!isFields(entry) || !isText(entry.part) || !isText(entry.why)) {
+          here.add('needs part and why');
+          return;
+        }
+        here.keys(entry, ['part', 'why']);
+        if (named.has(entry.part)) here.add(`"${entry.part}" is named already`);
+        named.add(entry.part);
       });
   }
 
@@ -502,10 +529,6 @@ export function parseShapeFile(text: string, fileName: string): ShapeFile {
   return value as ShapeFile;
 }
 
-/** The first of its lots and its id, so two towers on one lot have two files. */
-export const shapeFileName = (f: Pick<ShapeFile, 'lots' | 'bid'>): string =>
-  `${f.lots[0]}_${f.bid}.json`;
-
 /** Every shape file in the folder by its building's id, in the order of the file names. */
 export function readShapeFiles(dir: string): Map<string, ShapeFile> {
   const files = new Map<string, ShapeFile>();
@@ -522,10 +545,10 @@ export function readShapeFiles(dir: string): Map<string, ShapeFile> {
   return files;
 }
 
-/** sha256 of the file's canonical JSON without its scores. */
+/** sha256 of the file's canonical JSON without its scores and `outside`, which moves no wall. */
 export function shapeHash(file: ShapeFile): string {
   return createHash('sha256')
-    .update(canonicalJson({ ...file, scores: undefined }))
+    .update(canonicalJson({ ...file, scores: undefined, outside: undefined }))
     .digest('hex');
 }
 
@@ -546,14 +569,17 @@ export function formatShapeFile(file: ShapeFile): string {
   return `{\n${lines.join(',\n')}\n}\n`;
 }
 
+/** What tells which buildings a file draws. */
+export type DrawnBy = Pick<ShapeFile, 'bid' | 'lots' | 'replaces'>;
+
 /**
  * A problem for each building two files would draw: one that has a file and is replaced in another,
  * or that two files replace. `bids` are the two files' own buildings, the one at fault first.
  */
 export function drawnTwice(
-  files: ReadonlyMap<string, ShapeFile>
+  files: ReadonlyMap<string, DrawnBy>
 ): { bids: [string, string]; problem: string }[] {
-  const replacedIn = new Map<string, ShapeFile>();
+  const replacedIn = new Map<string, DrawnBy>();
   return [...files.values()].flatMap((file) =>
     (file.replaces ?? []).flatMap(({ bid }) => {
       const name = shapeFileName(file);

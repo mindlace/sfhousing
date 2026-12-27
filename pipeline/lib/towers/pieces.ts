@@ -26,15 +26,10 @@ import {
   type WallFace
 } from '../solids/fitted.js';
 import { REPAIR_WALL_NORMAL_Z as WALL_NORMAL_Z } from '../solids/repair.js';
+import { joinedSpace, pastFallback } from './boundary.js';
 import { pastFootprint } from './check.js';
 import { openEdgeCount } from './join.js';
-import {
-  drawnVersions,
-  pastFallback,
-  supportFallback,
-  trianglesFallback,
-  type Fallback
-} from './scores.js';
+import { drawnVersions, supportFallback, trianglesFallback, type Fallback } from './scores.js';
 import type { Point2, ShapeFile } from './shape.js';
 import type { LocalMesh } from './solids.js';
 
@@ -110,17 +105,27 @@ export function modelFit(m: LocalMesh, lngLat: Float64Array): LocalFit {
 /** Without a sum's last digits, so that a level at half a decimetre rounds one way throughout. */
 const settled = (v: number): number => Math.round(v * 1e6) / 1e6;
 
-/** Points of EPSG:7131 as lng, lat pairs, asked for in one query. */
+/**
+ * Points one query projects. Their numbers are in its text, and DuckDB's parser takes about 16 KB
+ * for each, which the process keeps.
+ */
+const POINTS_A_QUERY = 1000;
+
+/** Points of EPSG:7131 as lng, lat pairs. */
 async function lngLatOf(db: Duck, points: readonly Point2[]): Promise<Float64Array> {
-  if (!points.length) return new Float64Array();
-  const list = (k: 0 | 1) => `[${points.map((p) => p[k]).join()}]::DOUBLE[]`;
-  const places = await db.all<{ lng: number; lat: number }>(`
-    SELECT ST_X(p) AS lng, ST_Y(p) AS lat FROM (
-      SELECT i, ST_Transform(ST_Point(x, y), 'EPSG:7131', 'EPSG:4326', always_xy := true) AS p
-      FROM (SELECT unnest(${list(0)}) AS x, unnest(${list(1)}) AS y,
-                   unnest(range(${points.length})) AS i)
-    ) ORDER BY i`);
-  return Float64Array.from(places.flatMap(({ lng, lat }) => [lng, lat]));
+  const pairs: number[] = [];
+  for (let first = 0; first < points.length; first += POINTS_A_QUERY) {
+    const asked = points.slice(first, first + POINTS_A_QUERY);
+    const list = (k: 0 | 1) => `[${asked.map((p) => p[k]).join()}]::DOUBLE[]`;
+    const places = await db.all<{ lng: number; lat: number }>(`
+      SELECT ST_X(p) AS lng, ST_Y(p) AS lat FROM (
+        SELECT i, ST_Transform(ST_Point(x, y), 'EPSG:7131', 'EPSG:4326', always_xy := true) AS p
+        FROM (SELECT unnest(${list(0)}) AS x, unnest(${list(1)}) AS y,
+                     unnest(range(${asked.length})) AS i)
+      ) ORDER BY i`);
+    for (const { lng, lat } of places) pairs.push(lng, lat);
+  }
+  return Float64Array.from(pairs);
 }
 
 /** lng, lat a vertex: the frame turned and moved into EPSG:7131, then ST_Transform in DuckDB. */
@@ -759,10 +764,13 @@ export function modelBuilding(i: {
   const tooMany = trianglesFallback(fit.surfaces.length);
   if (tooMany) return tooMany;
   const whole = inMetres(fit, x0, y0, unit);
-  const { furthestM } = pastFootprint(whole, moved(i.footprint, x0, y0, unit));
-  // `score` held the shape itself to the limit; the grid's metre is up to 0.3% off the file's and
-  // rounding is a step, so only past one step more is it another shape
-  const beyond = pastFallback(furthestM, unit) ?? supportFallback(file);
+  const footprint = moved(i.footprint, x0, y0, unit);
+  const { furthestM } = pastFootprint(whole, footprint);
+  const space = joinedSpace(
+    footprint,
+    [...i.lots.values()].map((rings) => moved(rings, x0, y0, unit))
+  );
+  const beyond = pastFallback(whole, space) ?? supportFallback(file);
   if (beyond) return beyond;
   const openEdges = openEdgeCount(whole);
   if (openEdges) return fallbackOf('open', `${openEdges} open edges`);

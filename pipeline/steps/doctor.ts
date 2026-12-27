@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MAP_TOOL_VERSIONS } from '../config/map';
 import { sharedCache, type SharedCache } from '../lib/cache-root';
@@ -76,6 +76,29 @@ export async function tippecanoeCheck({ run, which }: ToolDeps): Promise<DoctorC
   const out = `${r.stdout}${r.stderr}`.trim();
   const ok = r.code === 0 && out.includes(`v${MAP_TOOL_VERSIONS.tippecanoe}`);
   return { name: 'tippecanoe', ok, found: out || undefined, hint: ok ? undefined : hint };
+}
+
+const RUST_DIR = resolve(import.meta.dirname, '../../rust');
+const RUST_HINT =
+  'install rustup (https://rustup.rs), then run cargo --version in rust/ (only for scripts/assay)';
+
+/** Optional: cargo is needed only to build scripts/assay's program, by the version rust/ pins. */
+async function rustCheck({ run, which }: ToolDeps): Promise<DoctorCheck> {
+  const absent: DoctorCheck = { name: 'rust', ok: false, optional: true, hint: RUST_HINT };
+  if (!(await which('cargo'))) return absent;
+  const toolchain = readFileSync(join(RUST_DIR, 'rust-toolchain.toml'), 'utf8');
+  const pinned = /^channel = "(.+)"$/m.exec(toolchain)?.[1];
+  // rustup reads the pin from the folder it is run in
+  const r = await run('cargo', ['--version'], { cwd: RUST_DIR });
+  const out = r.stdout.trim();
+  const ok = r.code === 0 && out.split(' ')[1] === pinned;
+  return {
+    name: 'rust',
+    ok,
+    optional: true,
+    found: out || r.stderr.trim().split('\n').at(-1) || undefined,
+    hint: ok ? undefined : RUST_HINT
+  };
 }
 
 export async function doctor(
@@ -176,6 +199,8 @@ export async function doctor(
       hint: ok ? undefined : lidarSyncHint()
     });
   }
+
+  checks.push(await rustCheck({ run, which }));
 
   checks.push(
     await rooferCheck(run, deps.cache ?? sharedCache(), deps.rooferTarget ?? rooferPlatform())

@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = ["measure", "evidence", "assay"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+sfh-evidence = { path = "evidence" }
+sfh-measure = { path = "measure" }
+# an 8 by 8 font, without its other alphabets
+font8x8 = { version = "0.3.1", default-features = false }
+# without its triangulators and threads, which the browser build has no use for
+geo = { version = "0.34.0", default-features = false }
+# without its threads and fixed-point numbers
+kiddo = { version = "6.4.0", default-features = false }
+las = { version = "0.11.3", features = ["laz"] }
+png = "0.18.1"
+proj4rs = "0.3.1"
+rayon = "1.12.0"
+rstar = "0.14.0"
+rustix = { version = "1.1.7", features = ["fs", "event", "process"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11.3"
+tempfile = "3"
+# only TLS: a body is kept as it was sent, and gzip would unpack some
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
+
+# The tests read millions of points; without this a run takes minutes.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev.package.sfh-measure]
+opt-level = 3

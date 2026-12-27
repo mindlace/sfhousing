@@ -1,5 +1,5 @@
-// What `towers check` finds in a shape before it is scored: faults that stop it being drawn, and
-// notes on what is likely a slip.
+// What `scripts/assay try` finds in a shape before it is measured: faults that stop it being drawn,
+// and notes on what is likely a slip.
 import {
   area,
   difference,
@@ -37,10 +37,14 @@ export const countOf = (faults: readonly Fault[]): number =>
   faults.reduce((sum, { count }) => sum + count, 0);
 
 /** The first few of one kind, and how many more there are; `line` is asked for those few alone. */
-export function fewOf<T>(items: readonly T[], line: (item: T) => string): Fault[] {
+export function fewOf<T>(
+  items: readonly T[],
+  line: (item: T) => string,
+  rest = (more: number): string => `${more} more like the last`
+): Fault[] {
   const faults = items.slice(0, NAMED).map((item) => oneFault(line(item)));
   const more = items.length - NAMED;
-  return more > 0 ? [...faults, { line: `${more} more like the last`, count: more }] : faults;
+  return more > 0 ? [...faults, { line: rest(more), count: more }] : faults;
 }
 
 /** A place in the file's frame, to 1 cm. */
@@ -54,8 +58,8 @@ export interface Findings {
   notes: string[];
 }
 
-/** How far a point lies outside the rings, none of them in another; below 0 inside one. */
-function distancePast(rings: readonly Point2[][], point: Point2): number {
+/** How far a point lies outside the rings, a ring in another being a hole in it; below 0 inside. */
+export function distancePast(rings: readonly Point2[][], point: Point2): number {
   let inside = false;
   let nearest = Infinity;
   for (const ring of rings) {
@@ -72,11 +76,8 @@ function distancePast(rings: readonly Point2[][], point: Point2): number {
   return inside ? -nearest : nearest;
 }
 
-/**
- * The footprint's outlines with the courts they enclose filled: every ring that lies in no other. A
- * court inside a building is mapped as a hole, and what is built in one is not past the building.
- */
-function filled(footprint: readonly Point2[][]): Point2[][] {
+/** Every ring that lies in no other. */
+function outermost(rings: readonly Point2[][]): Point2[][] {
   // by the middles of its edges, as a court may touch the outline at a corner
   const liesIn = (ring: Point2[], other: Point2[]): boolean => {
     const within = ring.filter(([x, y], i) => {
@@ -85,9 +86,27 @@ function filled(footprint: readonly Point2[][]): Point2[][] {
     });
     return within.length > ring.length / 2;
   };
-  return footprint.filter(
-    (ring) => !footprint.some((other) => other !== ring && liesIn(ring, other))
-  );
+  return rings.filter((ring) => !rings.some((other) => other !== ring && liesIn(ring, other)));
+}
+
+/**
+ * Metres by which parts are widened to be joined. Two that touch may meet in one corner alone, and
+ * the map holds their corners to about a centimetre.
+ */
+const TOUCH_M = 0.01;
+
+/**
+ * The footprint's outlines with the courts they enclose filled. A court inside a building is mapped
+ * as a hole, or lies between parts of the footprint that only touch, and what is built in one is not
+ * past the building.
+ */
+export function filled(footprint: readonly Point2[][]): Point2[][] {
+  const outlines = outermost(footprint);
+  const joined = polygons(inflate(region(outlines), TOUCH_M));
+  // the join rounds to 1 mm, so the outlines stay as they are where it closes no court
+  if (!joined.some(([, ...courts]) => courts.length)) return outlines;
+  const whole = outermost(joined.map(([outline]) => outline));
+  return inflate(whole, -TOUCH_M);
 }
 
 export interface PastFootprint {
@@ -101,18 +120,21 @@ export interface PastFootprint {
 /** Metres by which an edge's furthest point may be missed. */
 const PAST_TOLERANCE_M = 0.01;
 
+/** How far the mesh passes the footprint, the courts it encloses counted as part of it (`filled`). */
+export const pastFootprint = (mesh: LocalMesh, footprint: readonly Point2[][]): PastFootprint =>
+  pastRings(mesh, filled(footprint));
+
 /**
- * How far the mesh passes the footprint, both in the file's frame; the courts the footprint encloses
- * count as part of it (`filled`). A wall across a notch is furthest out between its corners, so the
- * edges are followed too: halved until no part can hold a point further out than the furthest found,
- * as a point's distance changes by no more than the point moves.
+ * How far the mesh passes the rings, both in the file's frame, their holes left open. A wall across a
+ * notch is furthest out between its corners, so the edges are followed too: halved until no part can
+ * hold a point further out than the furthest found, as a point's distance changes by no more than the
+ * point moves.
  */
-export function pastFootprint(mesh: LocalMesh, footprint: readonly Point2[][]): PastFootprint {
+export function pastRings(mesh: LocalMesh, rings: readonly Point2[][]): PastFootprint {
   const out: PastFootprint = { corners: 0, furthestM: 0, at: [0, 0, 0] };
-  const outlines = filled(footprint);
   for (let v = 0; v < mesh.positions.length; v += 3) {
     const [x, y, z] = mesh.positions.subarray(v, v + 3);
-    const past = distancePast(outlines, [x, y]);
+    const past = distancePast(rings, [x, y]);
     if (past > 0.5) out.corners++;
     if (past > out.furthestM) [out.furthestM, out.at] = [past, [x, y, z]];
   }
@@ -128,7 +150,7 @@ export function pastFootprint(mesh: LocalMesh, footprint: readonly Point2[][]): 
     const key = ends.map(([x, y]) => `${x},${y}`).sort();
     if (key[0] === key[1] || seen.has(key.join(' '))) continue;
     seen.add(key.join(' '));
-    const pastAt = ([x, y]: Point3) => distancePast(outlines, [x, y]);
+    const pastAt = ([x, y]: Point3) => distancePast(rings, [x, y]);
     const parts = [{ from: ends[0], to: ends[1], a: pastAt(ends[0]), b: pastAt(ends[1]) }];
     for (let part = parts.pop(); part; part = parts.pop()) {
       const { from, to, a, b } = part;

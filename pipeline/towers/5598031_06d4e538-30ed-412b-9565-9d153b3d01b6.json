@@ -35,6 +35,16 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51876.184,22975.599],"angle":-20.7},
   "pastFootprintM": 2.9,
+  "outside": [
+    {
+      "part": "corner tower cap",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "southwest canopy",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"garage","levels":[{"z":0,"outline":[[-39.1,-64],[-22.8,-59.3],[-21.9,-62.1],[54.3,-39.6],[48.95,-24.3],[48.98,-7.6],[49.05,39.6],[49.05,51.05],[43.6,51.36],[10.6,53.25],[10.6,43.3],[-33,45.78],[-33,55.73],[-44.2,56.37],[-47.55,28],[-47.7,11.3],[-47.65,-2.4],[-47.4,-19],[-46.9,-25],[-45.4,-33.3],[-43,-47],[-41,-57]]},{"z":6.65}]},

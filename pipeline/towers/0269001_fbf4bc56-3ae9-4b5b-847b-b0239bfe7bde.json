@@ -34,6 +34,60 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[52151.937,28598.279],"angle":9.1},
   "pastFootprintM": 2.7,
+  "outside": [
+    {
+      "part": "south wing, piers",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "south wing, piers at the top",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "south wing, pinnacle",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "base, arches",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "base, wall",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "middle wing, piers",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "middle wing, piers at the top",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "middle wing, pinnacle",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "south wing, spandrel",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "south wing, frieze",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north wing, piers",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north wing, piers at the top",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north wing, pinnacle",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"north wing, glass","levels":[{"z":10,"outline":[[20.4,17.65],[20.4,38.95],[-26.15,38.95],[-26.15,26.35],[5.85,26.35],[5.85,17.65]]},{"z":56.27}]},

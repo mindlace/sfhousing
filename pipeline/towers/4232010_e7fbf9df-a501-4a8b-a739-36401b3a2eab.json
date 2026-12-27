@@ -20,6 +20,12 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[53776.169,24587.7],"angle":4.4},
   "pastFootprintM": 4.9,
+  "outside": [
+    {
+      "part": "north canopy",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-47.8,-22.6,47.3,23.4]},{"z":12.7,"rect":[-47.8,-22.6,47.3,23.4]},{"z":15.4,"rect":[-47.8,0.35,47.3,0.45]}]},

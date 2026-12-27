@@ -54,6 +54,11 @@ describe('groupKey', () => {
     ['pipeline/steps/upload.ts', false, false],
     ['pipeline/steps/check.ts', false, false],
     [`pipeline/towers/${anyShape}`, false, false],
+    // the tools that make the shapes: only drawn.ts, which the tiles read, is the map's
+    ['pipeline/lib/towers/check.ts', false, false],
+    ['pipeline/lib/towers/scores.ts', false, false],
+    ['pipeline/lib/towers/shape.ts', false, false],
+    ['pipeline/lib/towers/drawn.ts', false, true],
     // it reaches the map through the lock's building-fronts entry
     ['pipeline/fronts/guess-model.json', false, false],
     // the house fronts: what the map runs of them is its own, and no command's code is in a key
@@ -79,39 +84,69 @@ describe('groupKey', () => {
   });
 
   it.each([
-    ['building-solids', false, true],
+    ['protomaps-basemap', true, true],
+    ['overture-roads', false, true],
     ['datasf-permits-named', true, false],
     ['datasf-assessor-roll', true, true]
-  ])('any change of the %s entry moves the simulation: %s, the map: %s', (id, simulation, map) => {
-    for (const change of [
-      { files: [] },
-      { retrievedAt: '2020-01-01T00:00:00.000Z' },
-      { upstreamVersion: 'another' }
-    ])
-      expect(moved(keysOf(lockWith(id, change)))).toEqual([simulation, map]);
+  ])(
+    'any change of the fetched %s entry moves the simulation: %s, the map: %s',
+    (id, simulation, map) => {
+      for (const change of [
+        { files: [] },
+        { retrievedAt: '2020-01-01T00:00:00.000Z' },
+        { upstreamVersion: 'another' },
+        { rowCount: -1 }
+      ])
+        expect(moved(keysOf(lockWith(id, change)))).toEqual([simulation, map]);
+    }
+  );
+
+  describe.each([
+    ['building-boxes', ['boxes.parquet', 'roofs.parquet']],
+    ['building-fronts', ['fronts.parquet', 'sides.parquet', 'report.json']],
+    ['building-solids', ['buildings.parquet', 'pieces.parquet', 'fronts.parquet']],
+    ['bridge-decks', ['decks.json', 'measured.json', 'unseen.json']],
+    ['ground-surface', ['ground.bin', 'far.bin', 'refills.json']]
+  ])('the derived %s entry', (id, products) => {
+    const { files } = lock.sources.find((s) => s.id === id)!;
+    /** The entry's files, the one named with other bytes. */
+    const withOther = (name: string) => {
+      const changed = files.map((f) =>
+        f.name === `${id}/${name}`
+          ? { ...f, sha256: 'e'.repeat(64), bytes: f.bytes + 1, archiveKey: 'sources/e' }
+          : f
+      );
+      expect(changed).not.toEqual(files);
+      return changed;
+    };
+
+    it('of other code and inputs and another day, with the same products, moves no key', () => {
+      const change = {
+        files: withOther('inputs.json'),
+        upstreamVersion: 'another',
+        retrievedAt: '2020-01-01T00:00:00.000Z'
+      };
+      expect(moved(keysOf(lockWith(id, change)))).toEqual([false, false]);
+    });
+
+    it.each(products)('with another %s moves the map only', (name) => {
+      expect(files.map((f) => f.name)).toContain(`${id}/${name}`);
+      expect(moved(keysOf(lockWith(id, { files: withOther(name) })))).toEqual([false, true]);
+    });
+
+    it('moves the map only when a product or the whole entry goes', () => {
+      expect(moved(keysOf(lockWith(id, { files: files.slice(1) })))).toEqual([false, true]);
+      expect(moved(keysOf({ sources: lock.sources.filter((s) => s.id !== id) }))).toEqual([
+        false,
+        true
+      ]);
+    });
   });
 
-  it('the fronts and the solids made with them move the map only, when they come and change', () => {
-    const entry = (id: string, code: string): Lock['sources'][number] => ({
-      id,
-      files: [],
-      retrievedAt: '2026-12-25T00:00:00.000Z',
-      upstreamVersion: `code=${code}`,
-      rowCount: 1,
-      license: 'ODbL-1.0',
-      homepage: ''
-    });
-    const withFronts = (code: string): Lock => ({
-      sources: [
-        ...lock.sources.filter((s) => !['building-fronts', 'building-solids'].includes(s.id)),
-        entry('building-fronts', code),
-        entry('building-solids', 'one')
-      ]
-    });
-    const [one, two] = [keysOf(withFronts('one')), keysOf(withFronts('two'))];
-    expect(moved(one)).toEqual([false, true]);
-    expect(two.simulation).toBe(one.simulation);
-    expect(two.map).not.toBe(one.map);
+  // the map's report gives it as `fronts.records`; no other derived entry's is read by a group
+  it("the fronts' row count moves the map, the solids' moves nothing", () => {
+    expect(moved(keysOf(lockWith('building-fronts', { rowCount: 1 })))).toEqual([false, true]);
+    expect(moved(keysOf(lockWith('building-solids', { rowCount: 1 })))).toEqual([false, false]);
   });
 
   it('the address list, which only the fronts command reads, moves no key', () => {
@@ -161,10 +196,20 @@ describe('groupKey', () => {
     const { key, files } = groupKey(REPO_ROOT, 'map', lock);
     const ids = new Set([...SHARED.sources, ...GROUPS.map.sources]);
     const sha256 = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
+    const products = (s: Lock['sources'][number]) => ({
+      id: s.id,
+      products: s.files
+        .filter((f) => f.name !== `${s.id}/inputs.json`)
+        .map((f) => [f.name, f.sha256])
+        .sort(([a], [b]) => (a < b ? -1 : 1)),
+      ...(s.id === 'building-fronts' ? { rowCount: s.rowCount } : {})
+    });
     const body = {
-      form: 1,
+      form: 2,
       group: 'map',
-      sources: lock.sources.filter((s) => ids.has(s.id)),
+      sources: lock.sources
+        .filter((s) => ids.has(s.id))
+        .map((s) => (s.files.every((f) => f.url.startsWith('derived:')) ? products(s) : s)),
       files: files.map((f) => [f, sha256(readFileSync(join(REPO_ROOT, f)))]),
       tools: { tippecanoe: '2.79.0' }
     };

@@ -77,12 +77,9 @@ export default defineConfig({
       ],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline']
     },
-    // Read by the tower tests, under pipeline/test/: the mini city's golden is not.
+    // Read by the tower tests, under pipeline/test/.
     {
       match: [
-        'pipeline/test/fixtures/mini/lidar.lock.json',
-        'pipeline/test/fixtures/mini/raw/**',
-        'pipeline/test/fixtures/mini/sources.lock.json',
         'pipeline/test/helpers.ts',
         'pipeline/test/setup-cache-root.ts',
         'pipeline/test/tower-files.ts',
@@ -129,9 +126,11 @@ export default defineConfig({
         'pipeline/geom.ts',
         'pipeline/groups/declare.ts',
         'pipeline/groups/declare/**',
+        'pipeline/assayer/**',
         'pipeline/lib/atomic.ts',
         'pipeline/lib/build-error.ts',
         'pipeline/lib/cache-root.ts',
+        'pipeline/lib/derived-entry.ts',
         'pipeline/lib/duck.ts',
         'pipeline/lib/exec.ts',
         'pipeline/lib/file-reads.ts',
@@ -151,6 +150,7 @@ export default defineConfig({
         'pipeline/lib/lidar/tile.ts',
         'pipeline/lib/lock.ts',
         'pipeline/lib/manifest-sources.ts',
+        'pipeline/lib/mesh-weld-check.ts',
         'pipeline/lib/near-index.ts',
         'pipeline/lib/pmtiles-file.ts',
         'pipeline/lib/quality-tables.ts',
@@ -167,7 +167,6 @@ export default defineConfig({
         'pipeline/lib/version.ts',
         'pipeline/lidar-raster/pyproject.toml',
         'pipeline/lidar-raster/sfh_lidar/**',
-        'pipeline/lidar-raster/towers/**',
         'pipeline/roof-fits-config.ts',
         'pipeline/sb79-config.ts',
         'pipeline/solids-config.ts',
@@ -175,10 +174,10 @@ export default defineConfig({
         'pipeline/sources/**',
         'pipeline/sql/**',
         'pipeline/steps/doctor.ts',
+        'pipeline/steps/mesh-tile-checks.ts',
         'pipeline/steps/render-boxes.ts',
         'pipeline/steps/solids.ts',
         'pipeline/steps/towers-building.ts',
-        'pipeline/steps/towers.ts',
         'pipeline/towers/*.json'
       ],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'towers', 'dataset']
@@ -215,6 +214,10 @@ export default defineConfig({
     { match: ['reference/**'], triggers: ['lint', 'check', 'unit', 'reference'] },
     // massing/ is outside the dataset version too; its specs run in the server project.
     { match: ['massing/**'], triggers: ['lint', 'check', 'unit'] },
+    // The assayer (rust/check.sh). pipeline/test/assayer-commands.test.ts runs it with its real
+    // worker, and alone tests `score --stale` and `--all`, so a change also runs test:pipeline.
+    // rust/golden is prettier-ignored. Before the **/*.md rule: the first matching rule wins.
+    { match: ['rust/**'], triggers: ['rust', 'pipeline'] },
     // Any other markdown is format-only. After the pipeline and src rules above, which take their
     // own markdown: the first matching rule wins.
     { match: ['**/*.md'], triggers: ['format'] },
@@ -236,6 +239,10 @@ export default defineConfig({
     // change here also runs test:pipeline. Before the e2e/** rule: the first matching rule wins.
     { match: ['e2e/fixtures/data/**'], triggers: ['lint', 'check', 'e2e', 'pipeline'] },
     { match: ['e2e/**'], triggers: ['lint', 'check', 'e2e'] },
+    // The command that builds and runs the assayer: rust/assay/tests/start.rs and
+    // pipeline/test/assayer-commands.test.ts run it. Before the scripts/** rule: the first matching
+    // rule wins.
+    { match: ['scripts/assay'], triggers: ['rust', 'lint', 'unit', 'pipeline'] },
     // scripts/ specs run in the vitest server project; r2-load-local feeds e2e (data:fixture).
     { match: ['scripts/**'], triggers: ['lint', 'check', 'unit', 'e2e'] },
     { match: ['.github/workflows/**'], triggers: ['format', 'workflows'] },
@@ -302,6 +309,7 @@ export default defineConfig({
       run: 'npx tsx reference/cli.ts history --check',
       when: ['reference']
     },
+    { label: 'rust', run: 'sh rust/check.sh', when: ['rust'], timeoutMs: 20 * 60_000 },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },
     // The ceiling allows for a small core allowance: fewer workers than the step can use.
     {

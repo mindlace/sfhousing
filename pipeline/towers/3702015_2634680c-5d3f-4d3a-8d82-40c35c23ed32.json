@@ -89,6 +89,24 @@
       ]
     }
   ],
+  "outside": [
+    {
+      "part": "bank under the plaza roof",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "plaza roof 1, part 2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "plaza roof 1, part 1",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "plaza roof 1, part 3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-54,-13.1],[53,-13.1],[53,7.55],[-54,7.55]]},{"z":40.5},{"z":40.5,"outline":[[-54,-13.1],[9.7,-13.1],[9.7,-5],[23,-5],[23,-13.1],[53,-13.1],[53,7.55],[-54,7.55]]},{"z":52.4},{"z":52.4,"outline":[[-54,-13.1],[53,-13.1],[53,7.55],[-54,7.55]]},{"z":64.55},{"z":64.55,"outline":[[-54,-13.1],[9,-13.1],[9,-7.5],[53,-7.5],[53,7.55],[-54,7.55]]},{"z":72.65}]},

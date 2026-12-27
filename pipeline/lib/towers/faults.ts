@@ -1,5 +1,5 @@
-// What a hand-made tower may not have, whatever its scores: the limits `towers check` and the
-// towers-files tests both hold every shape to. Each fault is a line that says what is wrong, where
+// What a hand-made tower may not have, whatever its scores: the limits `scripts/assay try` and
+// the towers-files tests both hold every shape to. Each fault is a line that says what is wrong, where
 // in the file's frame, and which solids are there.
 import { GRID_EXTENT, gridTileOf, tileUnitMetres } from '../../../src/lib/data/mesh-grid.js';
 import { solidEdgeUse, type SolidMesh } from '../../../src/lib/solids/piece.js';

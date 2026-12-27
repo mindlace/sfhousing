@@ -20,6 +20,12 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51574.507,28081.628],"angle":8.4},
   "pastFootprintM": 2.8,
+  "outside": [
+    {
+      "part": "entrance canopy",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-22.4,-3.6],[1.3,-3.6],[1.3,-8.8],[6.5,-8.8],[6.5,-7.1],[19.1,-7.1],[19.1,4.95],[8.2,4.95],[8.2,6.65],[1.1,6.65],[1.1,4.95],[-13.3,4.95],[-13.3,6.4],[-22.4,6.4]]},{"z":31.15}]},

@@ -1,0 +1,21 @@
+[package]
+name = "sfh-evidence"
+description = "Reads what the world says of a building: the LiDAR survey's points"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+las.workspace = true
+png.workspace = true
+proj4rs.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sfh-measure.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

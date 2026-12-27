@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { boxesLockProblem, BOXES_ID } from '../lib/lidar/artifact';
 import { sharedCache } from '../lib/cache-root';
@@ -37,6 +37,7 @@ describe('doctor', () => {
         'brew list --versions pmtiles': 'pmtiles 1.31.2\n',
         'npx wrangler --version': '4.114.0\n',
         'uv --version': 'uv 0.7.13\n',
+        'cargo --version': 'cargo 1.100.1 (3acc79c0c 2026-11-05)\n',
         [PROBE]: ''
       })
     });
@@ -169,6 +170,58 @@ describe('doctor', () => {
         ' (needs network once)'
     );
     expect(LIDAR_VENV).toMatch(/^\/.*\/pipeline\/\.cache\/lidar-venv$/);
+  });
+});
+
+describe('doctor rust', () => {
+  const HINT =
+    'install rustup (https://rustup.rs), then run cargo --version in rust/ (only for scripts/assay)';
+  const check = async (cargo: { stdout: string; code: number } | null) => {
+    const cwds: (string | undefined)[] = [];
+    const checks = await doctor({
+      nodeVersion: 'v24.2.0',
+      which: async (c) => (c === 'cargo' && !cargo ? null : `/bin/${c}`),
+      run: async (cmd, args, opts) => {
+        if (cmd !== 'cargo' || !cargo) return { stdout: '', stderr: 'not found', code: 127 };
+        expect(args).toEqual(['--version']);
+        cwds.push(opts?.cwd);
+        return { ...cargo, stderr: '' };
+      }
+    });
+    return { rust: checks.find((c) => c.name === 'rust'), cwds };
+  };
+
+  it('is ok with the pinned cargo, asked for in rust/', async () => {
+    const { rust, cwds } = await check({
+      stdout: 'cargo 1.100.1 (3acc79c0c 2026-11-05)\n',
+      code: 0
+    });
+    expect(rust).toEqual({
+      name: 'rust',
+      ok: true,
+      optional: true,
+      found: 'cargo 1.100.1 (3acc79c0c 2026-11-05)',
+      hint: undefined
+    });
+    // rust-toolchain.toml, which pins it, holds only there
+    expect(cwds).toEqual([resolve('rust')]);
+  });
+
+  it('warns of another version', async () => {
+    const { rust } = await check({ stdout: 'cargo 1.100.10 (abc 2027-01-01)\n', code: 0 });
+    expect(rust).toEqual({
+      name: 'rust',
+      ok: false,
+      optional: true,
+      found: 'cargo 1.100.10 (abc 2027-01-01)',
+      hint: HINT
+    });
+  });
+
+  it('warns when cargo is absent', async () => {
+    const { rust, cwds } = await check(null);
+    expect(rust).toEqual({ name: 'rust', ok: false, optional: true, hint: HINT });
+    expect(cwds).toEqual([]);
   });
 });
 

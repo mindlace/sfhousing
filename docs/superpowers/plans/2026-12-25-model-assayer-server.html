@@ -1,0 +1,795 @@
+<article>
+  <header>
+    <h1>The assayer, part A: the server. Implementation plan</h1>
+    <p>One Rust server measures and draws building models for up to 200 agents, and the old towers commands and their Python go.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> replace <code>npm run pipeline -- towers …</code> with <code>scripts/assay …</code>, a small client of one shared server, so that 200 modeling agents leave half the machine free.</p>
+    <p><strong>Architecture:</strong> <code>scripts/assay</code> runs a Rust program that is both client and server. The client works out a version from the bytes of everything an answer depends on, and starts that version's server when there is none. The server holds LiDAR points, measures and draws in Rust, and asks up to three long-lived Node workers for what the TypeScript still does: the site, the mesh check, the cut by lot and the shape file.</p>
+    <p><strong>Tech Stack:</strong> Rust 1.100.1 (edition 2024): las 0.11.3 (<code>laz</code>), proj4rs 0.3.1, kiddo 6.4.0, geo 0.34.0, rayon 1.12.0, png 0.18.1, ureq 3.6.0, sha2 0.11.3, serde and serde_json, font8x8 0.3.1. TypeScript run by tsx, DuckDB, manifold-3d. Vitest.</p>
+    <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-25-model-assayer-design.html</code> (Part A, "Room for what comes next", "In the repository"). Context: <code>docs/superpowers/specs/2026-12-25-building-models-scope-design.html</code>. Part B has its own plan.</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>All work is in the worktree <code>.claude/worktrees/model-assayer</code>. Run <code>npm ci</code> there once before Task 1. Every command runs in the foreground.</li>
+      <li>Conventional Commits. No Claude attribution in commits, code, docs or the pull request. Plain descriptive names, no Greek letters.</li>
+      <li>No feature flags. When the branch is finished the old towers commands and <code>pipeline/lidar-raster/towers</code> are gone.</li>
+      <li>Tests run as <code>npm run test:pipeline -- &lt;files&gt;</code> or <code>npm run test:unit -- &lt;files&gt;</code>. Heavy commands run as <code>npx chreode run -- &lt;command&gt;</code>. Every Vitest test has an <code>expect</code>. No fixed waits and no raised timeouts or retries in tests.</li>
+      <li>No full suite before signoff. Timing runs need a quiet machine and the conductor's go-ahead (Tasks 13 and 14).</li>
+      <li>No shape file is scored again. <code>SCORE_RULES</code> stays 4. The pieces drawn on the map stay the same bytes.</li>
+      <li>A building's points: at most 1 mm from the Python's. Wall and roof distances: within 0.02 m of the Python's, or the difference is explained.</li>
+      <li>At most 6 jobs at once on the machine, across every server; <code>SFH_ASSAY_JOBS</code> changes it. At most 3 Node workers a server; one that passes 1 GB, 60 seconds of its own processor time or 180 seconds by the clock on a job is replaced and that job fails with a clear message (a busy machine makes the same work use more processor time (the slowest sound file takes 24 s alone and 37 s at a load of 13), so 30 s would refuse it).</li>
+      <li>The points cache holds 1 GB, least recently used out first. A server with no request for 15 minutes ends itself. The client says it is waiting once the wait passes 5 seconds.</li>
+      <li>A client call costs under 50 ms besides the work it asks for, the version included.</li>
+      <li>The socket is a file only this user can open. There is no network port.</li>
+      <li>The boundary: the building's own lots and its mapped footprint, plus 2 m.</li>
+      <li>At most four of each kind of fault or difference, then a count. All answers are in the shape file's frame, in metres.</li>
+      <li><code>rust/measure</code> uses no file, socket or clock, and is built for <code>wasm32-unknown-unknown</code> by a test.</li>
+      <li>Read a crate's docs for the pinned version before calling it. Do not write API calls from memory.</li>
+      <li>2-space indent, single quotes, no trailing commas, 100 columns in TypeScript; <code>cargo fmt</code> defaults in Rust.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li><strong>A shape file saved while <code>try</code> reads it</strong> (half written, or not JSON). Expect one <code>FAULT</code> naming the file and exit 1, and the next <code>try</code> works. Test in Task 11.</li>
+      <li><strong>An uncommitted edit to the tools while a server is up.</strong> Expect the next call to use a new version, never the running server. Test in Task 5.</li>
+      <li><strong>A building with no LiDAR points.</strong> Expect "no survey evidence (LiDAR)" and the mesh check's answer still, exit code by the faults alone. Test in Task 11.</li>
+      <li><strong>The client is interrupted (Ctrl-C, an agent's timeout) while its job waits.</strong> Expect the job to leave the line and hold no slot. Test in Task 10.</li>
+      <li><strong>Two agents on one building with different <code>--work</code> folders, or one folder.</strong> Expect each picture whole: written beside its name and renamed. Test in Task 11.</li>
+    </ul>
+  </section>
+
+  <section id="sec-findings">
+    <h2>What the code says that the spec does not</h2>
+    <p>These were checked in the tree or measured on 25 December. The tasks rest on them.</p>
+    <table id="tbl-findings">
+      <caption>Findings and what the plan does</caption>
+      <thead><tr><th scope="col">Finding</th><th scope="col">Plan</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Part A moves the dataset version</th><td><code>pipeline/lib/towers/shape.ts</code>, <code>scores.ts</code> and <code>pipeline/solids-config.ts</code> are in the map group's key (<code>pipeline/steps/mesh-tiles.ts:51-52</code> imports the first two). The new file key has to go in <code>shape.ts</code>. So Part A too runs <code>solids</code>, builds, checks and uploads (Task 15). That run also proves the pieces did not change.</td></tr>
+        <tr><th scope="row">The new key and the scores</th><td><code>shapeHash</code> covers the whole file less <code>scores</code> (<code>shape.ts</code>, <code>shapeHash</code>). It will leave out <code>outside</code> as well, since that key draws nothing. All 1,884 hashes stay as they are, and no score goes stale. <code>pointsHash</code> takes named fields only, so more fields in <code>TowerSite</code> do not move it.</td></tr>
+        <tr><th scope="row">The 8 m limit is in four places besides <code>check</code></th><td><code>pieces.ts:765</code>, <code>scores.ts:152</code>, <code>shapeProblems</code> and <code>withScores</code>. Left alone, <code>try</code> would pass a wing on the building's own lot 9 m past a bad footprint, and <code>solids</code> would refuse it. Task 4 measures the limit from lots and footprint together. Every file there now is within 8 m of its footprint, so nothing drawn changes.</td></tr>
+        <tr><th scope="row">The projection</th><td>EPSG:7131 is a transverse Mercator on GRS80 with no datum shift from EPSG:3857. proj4rs gave pyproj's answer to 0.001 mm at three places in the city.</td></tr>
+        <tr><th scope="row">Points at the 12 m edge</th><td>The edge of the Python's 12 m buffer lies 11.97 to 12.07 m from the footprint, measured in Task 2. The Rust reads by true distance, so each side has a few points there that the other lacks. They are some 11 m from the walls and roofs measured. The comparison matches the points in order: a point only the Rust has lies over 11.95 m out, one only the Python has over 12.0 m.</td></tr>
+        <tr><th scope="row">Workers do not grow</th><td>400 checks in one process: 0.7 to 0.85 GB resident, flat, 0.28 s wall and 0.37 s CPU each. A 256 MB DuckDB limit and one thread took it to about 0.7 GB. One sample of 61 files ended at 1.0 GB, so a worker is also replaced between jobs above 0.9 GB.</td></tr>
+        <tr><th scope="row">The mesh check may already be fast enough</th><td>61 files, one in 31: median 60 ms, mean 0.32 s, 95th percentile 1.5 s, longest 4.7 s, a third of it in <code>cleaningFaults</code>. 200 agents ask about 4 times a second, which is under half of three workers. So the index is a task that runs only if the load run misses (Task 14).</td></tr>
+        <tr><th scope="row">The version is cheap</th><td>Reading and hashing 408 files (4.5 MB) took 14 ms in Python.</td></tr>
+        <tr><th scope="row">The city's tables</th><td><code>cityKey</code> asks git for the code's hash, and a copy of the code is no git tree. <code>makeCity</code> deletes every other city file, so two versions with different sources would make them again in turn. Task 3 changes both.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-calls">
+    <h2>Builder's calls</h2>
+    <ul>
+      <li><strong>The boundary is tested on each solid's own corners</strong>, before joining. That is how the spec's 1,803 files were counted, and it names the part at fault. Rounding then moves a corner by 0.1 m at most.</li>
+      <li><strong>The key is <code>outside: [{ part, why }]</code></strong>, <code>part</code> being a solid's name. A name used twice covers both solids.</li>
+      <li><strong><code>try</code> measures the finished pieces; <code>score</code> goes on measuring the joined mesh</strong>, so that new scores compare with the committed ones until part B.</li>
+      <li><strong>Points are kept as three <code>f64</code> and a flag</strong> in the frame, 25 bytes each: 1 GB holds about 75 buildings of the mean size. The survey's heights are whole centimetres, so many lie at just a limit the measures compare with (a plan's height, a drop of 1 m), and the last digits of the <code>f64</code> settle them. As <code>f32</code> they fell the other way, and two buildings' errors came out over 0.02 m from the Python's.</li>
+      <li><strong>Messages are frames</strong>: JSON length and data length (two little-endian <code>u32</code>), the JSON, then raw data. Client, server and workers use the same form. JSON is easy to read in a log, and meshes go as raw <code>f64</code>.</li>
+      <li><strong>Lines are first come first served within a server.</strong> Between servers the slot goes to whichever asks first; more than one server is the rare case.</li>
+      <li><strong>Each job runs on one thread.</strong> Reading LAZ nodes uses a rayon pool of 6. Six jobs then cannot take the whole machine.</li>
+      <li><strong>The copy of the code has the workers' packages in it</strong> (APFS clones), so removing a worktree does not take <code>node_modules</code> from under a server.</li>
+      <li><strong>Pictures are drawn by our own small canvas</strong> with the font8x8 bitmap font. No plotting crate: they need points, lines, fills and labels only.</li>
+      <li><strong>Random samples come from a fixed-seed generator written in the measuring library</strong>, so that a model gives the same numbers each time.</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>New and changed files</caption>
+      <thead><tr><th scope="col">Path</th><th scope="col">Responsibility</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>scripts/assay</code></th><td>POSIX sh: finds the program built from this tree's <code>rust/</code>, builds it when missing, runs it</td></tr>
+        <tr><th scope="row"><code>rust/{Cargo.toml,Cargo.lock,rust-toolchain.toml,check.sh}</code></th><td>The workspace, the pinned compiler, and what signoff runs</td></tr>
+        <tr><th scope="row"><code>rust/measure/src/</code></th><td><code>frame.rs</code>, <code>ground.rs</code> (polygons), <code>site.rs</code>, <code>points.rs</code>, <code>grid.rs</code>, <code>cloud.rs</code>, <code>mesh.rs</code>, <code>errors.rs</code>, <code>support.rs</code>, <code>differences.rs</code>, <code>report.rs</code>, <code>profile.rs</code>, <code>survey.rs</code>, <code>draw/{canvas,camera,views,sheet}.rs</code></td></tr>
+        <tr><th scope="row"><code>rust/evidence/src/</code></th><td><code>projection.rs</code>, <code>ept.rs</code>, <code>fetch.rs</code>, <code>lidar.rs</code>, <code>cache.rs</code>, <code>photo.rs</code></td></tr>
+        <tr><th scope="row"><code>rust/assay/src/</code></th><td><code>main.rs</code>, <code>home.rs</code>, <code>version.rs</code>, <code>client.rs</code>, <code>wire.rs</code>, <code>server.rs</code>, <code>line.rs</code>, <code>slots.rs</code>, <code>workers.rs</code>, <code>city.rs</code>, <code>shape_file.rs</code>, <code>commands/*.rs</code></td></tr>
+        <tr><th scope="row"><code>pipeline/assayer/</code></th><td><code>worker.ts</code> (the loop), <code>asks.ts</code> (one function an ask), <code>buildings.ts</code>, <code>check.ts</code>, <code>score-file.ts</code>, <code>city.ts</code>, <code>prepare.ts</code>, <code>inputs.ts</code> and <code>inputs.txt</code></td></tr>
+        <tr><th scope="row"><code>pipeline/lib/towers/boundary.ts</code></th><td>The space a model may stand in, and the corners outside it</td></tr>
+        <tr><th scope="row"><code>scripts/assay-load.ts</code></th><td>The worker, overhead and agents measurements</td></tr>
+        <tr><th scope="row">Removed</th><td><code>pipeline/steps/towers.ts</code>, <code>pipeline/lib/towers/python.ts</code>, <code>pipeline/lidar-raster/towers/</code>, <code>pipeline/test/towers-command.test.ts</code></td></tr>
+      </tbody>
+    </table>
+    <p>Room for part B: the server never decides what is drawn, <code>differences.rs</code> takes its limits as arguments, and answers name their evidence (<code>lidar</code>). <code>outside</code> is not in the shape hash, so part B's review has to hash it itself: a changed exception must make a review old.</p>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order</h2>
+    <table id="tbl-order">
+      <caption>Tasks and what they wait for</caption>
+      <thead><tr><th scope="col">Task</th><th scope="col">Waits for</th><th scope="col">Can run beside</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1 Golden answers</th><td>none</td><td>none</td></tr>
+        <tr><th scope="row">2 Same points in Rust</th><td>1</td><td>3</td></tr>
+        <tr><th scope="row">3 The Node worker</th><td>1</td><td>2</td></tr>
+        <tr><th scope="row">4 The boundary</th><td>3</td><td>5, 6</td></tr>
+        <tr><th scope="row">5 Version, client, server that starts</th><td>2, 3</td><td>4, 6</td></tr>
+        <tr><th scope="row">6 The cloud and mesh sections</th><td>2</td><td>4, 5</td></tr>
+        <tr><th scope="row">7 Errors, support, differences</th><td>6</td><td>8, 9, 10</td></tr>
+        <tr><th scope="row">8 Profile, walls, survey questions</th><td>6</td><td>7, 9, 10</td></tr>
+        <tr><th scope="row">9 Pictures</th><td>6</td><td>7, 8, 10</td></tr>
+        <tr><th scope="row">10 Line, slots, workers, points cache</th><td>5</td><td>7, 8, 9</td></tr>
+        <tr><th scope="row">11 The commands</th><td>4, 7, 8, 9, 10</td><td>none</td></tr>
+        <tr><th scope="row">12 Compare, then remove the old tools</th><td>11</td><td>none</td></tr>
+        <tr><th scope="row">13 The load run</th><td>12, conductor</td><td>none</td></tr>
+        <tr><th scope="row">14 Index for the mesh check, only if 13 misses</th><td>13</td><td>none</td></tr>
+        <tr><th scope="row">16 The map's version follows the shapes</th><td>12, 13 (14)</td><td>none</td></tr>
+        <tr><th scope="row">15 Solids, dataset, signoff</th><td>12, 13 (14), 16</td><td>none</td></tr>
+      </tbody>
+    </table>
+    <p>Tasks that run side by side share this worktree. Each touches only its own files, but for a <code>mod</code> line in <code>rust/measure/src/lib.rs</code>. Task 6 writes those lines for 7, 8 and 9 with empty modules.</p>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Golden answers from the old tools</h2>
+    <p>The Python goes at the end, so its answers are kept first.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lidar-raster/towers/golden.py</code>, <code>pipeline/test/assayer-golden.ts</code> (both go in Task 12)</li>
+      <li>Create: <code>rust/golden/buildings.json</code>, <code>rust/golden/&lt;bid&gt;/{request.json,today.bin,model.bin}</code> for the 12 small ones, <code>rust/golden/ept-box/{ept.json,h/0-0-0-0.json,n/0-0-0-0.laz,expected.json}</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>Tower.writeRequest</code> by way of <code>towersCommand</code> (<code>pipeline/steps/towers.ts</code>); <code>survey_points</code>, <code>cloud_from</code>, <code>print_score</code>, <code>score_numbers</code> (<code>sfh_towers</code>).</li>
+      <li>Produces: the folder <code>~/.cache/sfhousing/assayer-golden/</code> (<code>GOLDEN</code> below), with <code>checks.json</code> (<code>Record&lt;fileName, { code: number; lines: string[] }&gt;</code>) and, for each of 60 buildings, <code>&lt;bid&gt;/{request.json,today.bin,model.bin,points.f64,noise.u8,numbers.json,profile.txt,walls.txt,score.txt}</code>. <code>points.f64</code> is every point of <code>survey_points</code> as x, y, z little-endian <code>f64</code>.</li>
+      <li>Produces: <code>rust/golden/buildings.json</code>, an array of <code>{ bid, points, kept, noise, wallM, roofM, todayWallM, todayRoofM, pastSupportM, pastSilentShare, sample: [x, y, z][] }</code>, <code>sample</code> being 100 points spread evenly over the order they were read in. <code>points</code> counts all read, <code>kept</code> those less noise.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write <code>pipeline/test/assayer-golden.ts</code>, run by <code>npx tsx pipeline/test/assayer-golden.ts &lt;checks|buildings&gt;</code>. The 60 buildings are the files sorted by <code>scores.points</code>, then by name, at the places <code>Math.round((i * 1883) / 59)</code> for i from 0 to 59. The 12 small ones are the first 12 of those with at most 300 triangles.</li>
+      <li id="t1-s2"><input type="checkbox"> <code>checks</code> runs <code>towersCommand({ args: ['check', bid], … })</code> in one process for every file and keeps the exit code and lines. It writes after every 50 files and goes on from what is there. Run it; expect 1,884 entries, and note how many have a code other than 0.
+        <pre><code data-lang="sh">npx chreode run -- npx tsx pipeline/test/assayer-golden.ts checks</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> <code>golden.py</code> takes a request path and an output folder, and writes the points, the noise flags, <code>numbers.json</code> (<code>score_numbers</code> unrounded) and the three printed texts: <code>profile</code> with step 6, <code>walls</code> from 0.3 to 0.6 of <code>cloud.top</code>, and <code>print_score</code>. <code>buildings</code> runs it on the 60 and copies the 12 small ones into <code>rust/golden/</code>.
+        <pre><code data-lang="sh">npx chreode run -- npx tsx pipeline/test/assayer-golden.ts buildings</code></pre>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Make <code>ept-box</code> with the Python tests' own scene (<code>towers/tests/scenes.py</code>, the box turned by its angle, one node, some points of class 7 and 18, some past 12 m). <code>expected.json</code> holds the request and what <code>survey_points</code> gave.</li>
+      <li id="t1-s5"><input type="checkbox"> Check the result: 60 folders, no empty <code>points.f64</code>, and <code>numbers.json</code> within 0.001 of each file's committed <code>scores</code> (same Python, same data). A larger difference stops the task: report it. <code>du -sh rust/golden</code> under 5 MB.</li>
+      <li id="t1-s6"><input type="checkbox"> Add <code>rust/golden</code> to <code>.prettierignore</code> and commit.
+        <pre><code data-lang="sh">git add rust/golden pipeline/lidar-raster/towers/golden.py pipeline/test/assayer-golden.ts .prettierignore
+git commit -m "test(assayer): keep the Python tools' answers for sixty buildings"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The same points in Rust</h2>
+    <p>The first of the three unknowns: the Python's points, within 1 mm.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>rust/Cargo.toml</code>, <code>rust/Cargo.lock</code>, <code>rust/rust-toolchain.toml</code>, <code>rust/check.sh</code>, <code>rust/measure/</code> (<code>lib.rs</code>, <code>frame.rs</code>, <code>ground.rs</code>, <code>site.rs</code>, <code>points.rs</code>), <code>rust/evidence/</code> (<code>lib.rs</code>, <code>projection.rs</code>, <code>ept.rs</code>, <code>fetch.rs</code>, <code>lidar.rs</code>), <code>rust/assay/</code> with an empty <code>main</code></li>
+      <li>Modify: <code>chreode.config.ts</code>, <code>.gitignore</code> and <code>.prettierignore</code> (<code>rust/target</code>), <code>eslint.config.js</code> only if it reads <code>rust/target</code>, <code>pipeline/steps/doctor.ts</code></li>
+      <li>Test: <code>rust/evidence/tests/same_points.rs</code>, unit tests in each module, <code>pipeline/test/doctor.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces, in <code>sfh_measure</code>:
+        <pre><code data-lang="rust">pub struct Frame { pub origin: [f64; 2], pub angle_deg: f64 }
+impl Frame { pub fn to_local(&amp;self, map: [f64; 2]) -&gt; [f64; 2]; pub fn to_map(&amp;self, local: [f64; 2]) -&gt; [f64; 2]; }
+
+/// Ground as polygons, made from rings read even-odd.
+pub struct Ground(/* geo::MultiPolygon&lt;f64&gt; */);
+impl Ground {
+  pub fn from_rings(rings: &amp;[Vec&lt;[f64; 2]&gt;]) -&gt; Ground;
+  pub fn contains(&amp;self, at: [f64; 2]) -&gt; bool;
+  pub fn distance(&amp;self, at: [f64; 2]) -&gt; f64;        // 0 inside
+  pub fn buffer(&amp;self, metres: f64) -&gt; Ground;         // round corners
+  pub fn union(&amp;self, other: &amp;Ground) -&gt; Ground;
+  pub fn less(&amp;self, other: &amp;Ground) -&gt; Ground;
+  pub fn bounds(&amp;self) -&gt; Option&lt;[f64; 4]&gt;;             // x0, y0, x1, y1
+  pub fn area(&amp;self) -&gt; f64;
+  pub fn is_empty(&amp;self) -&gt; bool;
+}
+
+/// As the worker gives it: EPSG:7131, camelCase JSON, the field names of TowerSite (site.ts).
+#[derive(Deserialize)]
+pub struct SiteInMap { pub bid: String, pub ground_m: f64, pub shift: [f64; 2], pub shift_doubted: bool,
+  pub origin: [f64; 2], pub footprint: Vec&lt;Vec&lt;[f64; 2]&gt;&gt;, pub neighbours: Vec&lt;NeighbourInMap&gt;, pub lots: Vec&lt;LotInMap&gt; }
+pub struct Neighbour { pub bid: String, pub ground: Ground, pub top_m: f64 }
+pub struct Site { pub bid: String, pub footprint: Ground, pub neighbours: Vec&lt;Neighbour&gt;, pub lots: Ground }
+impl SiteInMap { pub fn in_frame(&amp;self, frame: &amp;Frame) -&gt; Site; }
+
+/// A building's points in its frame.
+pub struct Points { pub xyz: Vec&lt;[f64; 3]&gt;, pub noise: Vec&lt;bool&gt; }
+impl Points { pub fn bytes(&amp;self) -&gt; usize; pub fn without_noise(&amp;self) -&gt; Points; }</code></pre>
+      </li>
+      <li>Produces, in <code>sfh_evidence</code>:
+        <pre><code data-lang="rust">pub fn to_7131(x: f64, y: f64) -&gt; [f64; 2];
+pub fn from_7131(at: [f64; 2]) -&gt; [f64; 2];
+pub trait Fetch: Send + Sync { fn get(&amp;self, url: &amp;str) -&gt; Result&lt;Vec&lt;u8&gt;, FetchError&gt;; }  // FetchError::Status(u16) | Other(String)
+pub struct Web;                                    // ureq, 120 s, 4 tries, none after a 404
+pub struct Ept { /* … */ }
+impl Ept {
+  pub fn open(url: &amp;str, cache: &amp;Path, fetch: Arc&lt;dyn Fetch&gt;) -&gt; Result&lt;Ept&gt;;
+  pub fn nodes_for(&amp;self, bbox: [f64; 4]) -&gt; Result&lt;Vec&lt;String&gt;&gt;;   // sorted keys
+  pub fn node_path(&amp;self, key: &amp;str) -&gt; Result&lt;PathBuf&gt;;             // downloaded once
+}
+pub fn survey_points(ept: &amp;Ept, site: &amp;SiteInMap, frame: &amp;Frame) -&gt; Result&lt;Points&gt;;
+pub enum EvidenceKind { Lidar }                    // serialises as "lidar"</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Make the workspace. <code>rust-toolchain.toml</code>: channel <code>1.100.1</code>, components rustfmt and clippy, target <code>wasm32-unknown-unknown</code>. Package names <code>sfh-measure</code>, <code>sfh-evidence</code>, <code>assay</code>. <code>check.sh</code> (<code>set -eu</code>, from <code>rust/</code>) runs <code>cargo fmt --check</code>, <code>cargo clippy --workspace --all-targets --locked -- -D warnings</code>, <code>cargo test --workspace --locked</code> and <code>cargo build -p sfh-measure --target wasm32-unknown-unknown --locked</code>.</li>
+      <li id="t2-s2"><input type="checkbox"> Write the failing tests for the projection and the frame. The three places are pyproj 3.8.0's.
+        <pre><code data-lang="rust">#[test] fn three_places_as_pyproj_has_them() {
+  for (from, to) in [
+    ([-13630000.0, 4540000.0], [48848.749647, 20712.575850]),
+    ([-13620000.5, 4550000.25], [56760.020254, 28600.439034]),
+    ([-13638000.0, 4545000.0], [42515.335311, 24656.815716]),
+  ] {
+    assert!(apart(to_7131(from[0], from[1]), to) &lt; 1e-5);
+    assert!(apart(from_7131(to), from) &lt; 1e-4);
+  }
+}
+#[test] fn a_frame_goes_there_and_back() // angle 44.9: to_local(to_map(p)) is p to 1e-9, and
+                                         // to_local(origin + [cos a, sin a]) is [1, 0]</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Run them; expect a failure to compile. Then write <code>projection.rs</code> and <code>frame.rs</code>. Projection: <code>+proj=etmerc +lat_0=37.75 +lon_0=-122.45 +k=1.000007 +x_0=48000 +y_0=24000 +ellps=GRS80 +units=m +no_defs</code>, and EPSG:3857 by its closed form on a sphere of 6378137 m. <code>Frame::to_local</code> is <code>points.py</code>'s.
+        <pre><code data-lang="sh">npx chreode run -- cargo test --manifest-path rust/Cargo.toml -p sfh-measure -p sfh-evidence</code></pre>
+      </li>
+      <li id="t2-s4"><input type="checkbox"> Write the failing tests for <code>Ground</code>: a ring inside another is a hole (<code>contains</code> false in it, <code>distance</code> above 0); a 10 m square buffered by 2 has <code>distance</code> 0 at 1.99 m past an edge and 1.99 m diagonally past a corner, and above 0 at 2.01 m; <code>less</code> of the same ground is empty; a ring that crosses itself gives ground and no panic. Then write <code>ground.rs</code> with geo's <code>BooleanOps</code> and <code>Buffer</code>.</li>
+      <li id="t2-s5"><input type="checkbox"> Write the failing tests for the reader on <code>rust/golden/ept-box</code> with a <code>Fetch</code> that counts: <code>survey_points</code> gives <code>expected.json</code>'s points in order, each within 1 mm, with the same noise flags; a missing node asked for by 8 threads is fetched once; a fetch that fails leaves no file under the node's name; a hierarchy entry of −1 is loaded from <code>h/&lt;key&gt;.json</code>.</li>
+      <li id="t2-s6"><input type="checkbox"> Write <code>ept.rs</code>, <code>fetch.rs</code> and <code>lidar.rs</code> from <code>sfh_lidar/ept.py</code> and <code>points.py:survey_points</code>. The URL and class numbers are <code>rasterize.py:41-43</code>'s; the box is <code>_bbox_3857</code>'s, with its 2 m margin. A point is taken at a true distance of 12 m or less from the footprint. Nodes are read on the rayon pool and joined in key order.</li>
+      <li id="t2-s7"><input type="checkbox"> Write <code>same_points.rs</code>. The committed test reads the real cache for the 12 small buildings, and prints why and returns when the cache has no <code>ept.json</code>. <code>all_sixty</code> is <code>#[ignore]</code> and reads <code>~/.cache/sfhousing/assayer-golden</code>.
+        <pre><code data-lang="rust">// after leaving out, on both sides, what lies over 11.98 m from the footprint
+assert_eq!(ours.len(), theirs.len());
+assert!(ours.iter().zip(&amp;theirs).all(|(a, b)| apart3(a, b) &lt; 0.001));
+assert_eq!(our_noise, their_noise);</code></pre>
+        <pre><code data-lang="sh">npx chreode run -- cargo test --release --manifest-path rust/Cargo.toml -p sfh-evidence -- --include-ignored --nocapture</code></pre>
+        Expect all to pass. Report the largest distance, and how many points lay in the last 2 cm. If a building differs, stop and report: later tasks rest on this.
+      </li>
+      <li id="t2-s8"><input type="checkbox"> Signoff and doctor. In <code>chreode.config.ts</code> add, before <code>**/*.md</code>, <code>{ match: ['rust/**'], triggers: ['rust'] }</code> and the step <code>{ label: 'rust', run: 'sh rust/check.sh', when: ['rust'], timeoutMs: 20 * 60_000 }</code>. In <code>doctor.ts</code> add an optional check named <code>rust</code>: <code>cargo --version</code> run in <code>rust/</code> gives 1.100.1; hint <code>install rustup (https://rustup.rs), then run cargo --version in rust/ (only for scripts/assay)</code>. Test all three cases in <code>doctor.test.ts</code>: right, wrong version, absent.
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/doctor.test.ts
+npx chreode run -- sh rust/check.sh</code></pre>
+      </li>
+      <li id="t2-s9"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add rust chreode.config.ts .gitignore .prettierignore pipeline/steps/doctor.ts pipeline/test/doctor.test.ts
+git commit -m "feat(assayer): read a building's LiDAR points in Rust"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The Node worker</h2>
+    <p>The second unknown: one process that answers for hours and does not grow. The old command goes on working until Task 12, by calling the moved code.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/assayer/{worker,asks,buildings,check,score-file,city}.ts</code>, <code>scripts/assay-load.ts</code> (mode <code>worker</code>)</li>
+      <li>Modify: <code>pipeline/steps/towers.ts</code> (its functions move out and are imported back), <code>pipeline/steps/towers-building.ts</code>, <code>pipeline/lib/towers/site.ts</code></li>
+      <li>Test: <code>pipeline/test/assayer-worker.test.ts</code>, <code>pipeline/test/towers-city.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>GOLDEN/checks.json</code> (Task 1).</li>
+      <li>Produces: <code>TowerSite</code> gains <code>lots: { id: string; rings: Ring[] }[]</code>, the lots the building's render pieces name, in EPSG:7131, sorted by id.</li>
+      <li>Produces: <code>readFrames(stream): AsyncIterable&lt;{ message: unknown; data: Buffer }&gt;</code> and <code>writeFrame(stream, message, data?)</code>, in <code>worker.ts</code>. A request is <code>{ id: number, ask: … }</code>; the answer is <code>{ id, answer, rssBytes }</code> or <code>{ id, refused: { message, code: 1 | 2 }, rssBytes }</code>.</li>
+      <li>Produces: the asks, in <code>asks.ts</code>.
+        <pre><code data-lang="ts">export interface WorkerOptions { lockPath: string; rawDir: string; byName: boolean; lidarLockPath?: string; cityDir: string; repoRoot: string }
+export type Ask =
+  | { kind: 'find'; towersDir: string; building: string }        // Found
+  | { kind: 'site'; bid: string; replaces: string[] }            // TowerSite
+  | { kind: 'check'; towersDir: string; name: string; text: string }   // Checked, data: the finished pieces
+  | { kind: 'meshes'; name: string | null; text: string | null; bid: string; frame: ShapeFile['frame']; want: ('today' | 'model')[] }
+                                                                 // { corners: number[] }, data: one after another
+  | { kind: 'score-hold'; towersDir: string; name: string; text: string; stale: boolean }   // { why: string | null }
+  | { kind: 'score-write'; towersDir: string; name: string; text: string; measured: Measured; dryRun: boolean }  // { line: string }
+  | { kind: 'new'; towersDir: string; bid: string; draft: Draft }      // { path: string }
+  | { kind: 'list'; towersDir: string; building: string | null; json: boolean };   // { lines: string[]; notes: string[] }
+export interface Found { bid: string; lots: string[]; topM: number; name: string | null }
+export interface Checked { ok: boolean; lines: string[]; frame: ShapeFile['frame'] | null; replaces: string[]; triangles: number }
+export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise&lt;{ answer: unknown; data?: Buffer }&gt;</code></pre>
+        Mesh data is triangle corners in the frame, little-endian <code>f64</code>, nine a triangle, as <code>writeCorners</code> writes it.
+      </li>
+      <li>Produces: <code>checkShape(db: Duck, file: ShapeFile, site: TowerSite, twice: readonly string[]): Promise&lt;{ ok: boolean; lines: string[]; pieces: Float64Array | null }&gt;</code> in <code>check.ts</code>.</li>
+      <li>Produces: commands <code>tsx pipeline/assayer/worker.ts --options &lt;json&gt;</code> (frames on standard input and output; all logging to standard error) and <code>tsx pipeline/assayer/city.ts --options &lt;json&gt;</code> (makes the city's tables if they are missing, prints their path).</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Tests first in <code>towers-city.test.ts</code>: <code>cityKey</code> gives the same key for a tree and a plain copy of it that git does not know; the same for a file edited and then committed; <code>openCity</code> leaves another city file that was opened within 7 days and takes away an older one. Run and see them fail.
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/towers-city.test.ts</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> In <code>towers-building.ts</code> hash the bytes of every file under <code>CITY_CODE_PATHS</code> (path and sha256, sorted) in place of <code>treeHash</code>. Add <code>KEEP_CITY_DAYS = 7</code>; <code>openCity</code> sets the file's times when it opens it, and <code>makeCity</code> removes others by that age. Run the tests to green.</li>
+      <li id="t3-s3"><input type="checkbox"> Move the code out of <code>steps/towers.ts</code>, unchanged but for this: <code>towersToModel</code>, <code>NOT_TOWERS</code>, <code>findBuilding</code>, <code>newFile</code>'s file and the list lines to <code>buildings.ts</code>; <code>check</code> to <code>check.ts</code> as <code>checkShape</code>, which returns its lines; <code>withScores</code>, <code>describeScores</code> and <code>Measured</code> to <code>score-file.ts</code>. <code>checkShape</code> also returns the finished pieces through <code>gridCorners</code>, or null when a fault left none. <code>steps/towers.ts</code> imports them. The old tests stay green.
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/towers-command.test.ts pipeline/test/towers-scores.test.ts pipeline/test/towers-faults.test.ts</code></pre>
+      </li>
+      <li id="t3-s4"><input type="checkbox"> <code>drawnTwice</code> needs every file that replaces a building, and today each check parses all 1,884. In <code>buildings.ts</code> write <code>replacements(towersDir): ReadonlyMap&lt;string, ShapeFile&gt;</code>, which keeps only what <code>drawnTwice</code> needs, by file name, size and modification time in nanoseconds, and reads a file again when one of them moved. Test: a file that starts to replace a building is seen by the next check in the same process.</li>
+      <li id="t3-s5"><input type="checkbox"> Write the failing worker tests, on the mini fixture (<code>pipeline/test/fixtures/mini</code>, building <code>b14</code>, lot <code>3512014</code>) with a spawned worker.
+        <pre><code data-lang="ts">it('answers in order, on one process', …)            // find, site, check: ids 1, 2, 3 and one pid
+it('gives the finished pieces, not the shape', …)    // on b14's file: every corner back on the z15 grid is
+                                                     // within 0.001 step of a whole one, z on 0.1 m
+it('refuses in words and goes on', …)                // find 'nowhere' → { refused: { code: 2 } }, then find works
+it('names a file that is not JSON as a fault', …)    // check with text '{' → ok false, one FAULT line with the name
+it('keeps standard output for frames', …)            // a console.log in an ask lands on standard error
+it('ends when its input ends', …)                    // exit code 0</code></pre>
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/assayer-worker.test.ts</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Write <code>worker.ts</code>, <code>asks.ts</code> and <code>city.ts</code>. The worker opens the city once, runs <code>SET memory_limit = '256MB'</code> and <code>SET threads = 1</code>, and answers one ask at a time. A thrown <code>Refused</code> is an answer; so is any other error, with code 1. After a <code>WebAssembly.RuntimeError</code> it answers and exits with code 70, since manifold does not work on after a trap (<code>draw.ts:endsTheRun</code>). Run the tests to green.</li>
+      <li id="t3-s7"><input type="checkbox"> Write <code>scripts/assay-load.ts worker [--checks 1000] [--golden &lt;checks.json&gt;]</code>. It drives one real worker over the files in the order <code>(i * 137 + 11) % 1884</code>, prints resident memory every 50 checks and the wall time's median, 95th percentile and longest. It exits 1 when memory passes 1 GB or the last fifth's mean is over 1.1 times the second fifth's. With <code>--golden</code> it goes through every file once, holds each answer's lines and exit code to the golden's, and exits 1 on a difference.
+        <pre><code data-lang="sh">npx chreode run -- npx tsx scripts/assay-load.ts worker --checks 1000
+npx chreode run -- npx tsx scripts/assay-load.ts worker --golden ~/.cache/sfhousing/assayer-golden/checks.json</code></pre>
+        Expect both to exit 0. If memory passes 1 GB, first run the worker with <code>--max-old-space-size=400</code>; report the numbers either way.
+      </li>
+      <li id="t3-s8"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/assayer pipeline/steps pipeline/lib/towers/site.ts pipeline/test scripts/assay-load.ts
+git commit -m "feat(assayer): a Node worker that checks and cuts one shape after another"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The boundary</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/towers/boundary.ts</code>, <code>pipeline/test/towers-boundary.test.ts</code>, <code>pipeline/assayer/name-outside.ts</code> (runs once, goes in Task 12)</li>
+      <li>Modify: <code>pipeline/lib/towers/{shape,pieces,scores,faults,draw}.ts</code>, <code>pipeline/solids-config.ts</code>, <code>pipeline/assayer/{check,score-file}.ts</code>, <code>pipeline/test/{towers-shape,towers-scores,towers-pieces,towers-command}.test.ts</code>, about 81 files in <code>pipeline/towers/</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>TowerSite.lots</code>, <code>checkShape</code> (Task 3).</li>
+      <li>Produces: <code>ShapeFile.outside?: { part: string; why: string }[]</code>, after <code>replaces</code> in <code>FILE_KEYS</code>. <code>TOWERS.boundaryM = 2</code>.</li>
+      <li>Produces: <code>spaceOf(site: Pick&lt;TowerSite, 'footprint' | 'lots'&gt;, frame: ShapeFile['frame']): Ring[]</code>, lots and footprint as one region in the frame, courts filled; and <code>partsOutside(solids: readonly NamedMesh[], space: Ring[]): { part: string; corners: number; furthestM: number; at: Point3 }[]</code>, the parts with a corner over <code>TOWERS.boundaryM</code> from the space, the furthest first.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// boundary: a 10 m square footprint on a 20 m square lot that shares its west side
+it('allows a corner 2 m past the lot and faults one at 2.05 m, by its part', …)
+it('allows the whole lot, however far from the footprint', …)              // 10 m past it: no part outside
+it('takes a named part up to 8 m past, and no further', …)                 // 7.9 m ok, 8.1 m a FAULT
+it('says when a named part does not stand outside, or is not in the shape', …)
+// shape.ts
+it('the outside key does not change the hash', …)   // shapeHash({ ...file, outside }) === shapeHash(file)
+it('an outside entry needs a part and a why', …)
+// pieces.ts
+it('draws a wing on the own lot 9 m past the footprint', …)                // no 'past' fallback
+it('refuses a model 8.2 m past lots and footprint', …)                     // fallback 'past'</code></pre>
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/towers-boundary.test.ts pipeline/test/towers-shape.test.ts pipeline/test/towers-pieces.test.ts</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Write <code>boundary.ts</code> and the key. <code>shapeHash</code> becomes <code>{ ...file, scores: undefined, outside: undefined }</code>. <code>shapeProblems</code> holds <code>pastFootprintM</code> to 0 or more, with no upper limit.</li>
+      <li id="t4-s3"><input type="checkbox"> Move the 8 m limit to the space. <code>modelBuilding</code> measures <code>pastFootprint</code> twice: against the footprint for the record (<code>pastFootprintM</code>, as now) and against footprint and lots together for the limit, with the same grid step to spare. <code>scoreFallbacks</code> loses its <code>past</code> entry, since the scores do not hold that distance. <code>withScores</code> refuses by the space.</li>
+      <li id="t4-s4"><input type="checkbox"> In <code>checkShape</code> the footprint fault becomes a note at every distance, as it reads now, and these are new, at most four of each and then a count:
+        <pre><code data-lang="text">FAULT &lt;part&gt;: &lt;n&gt; corner(s) outside the building's space, the furthest &lt;m&gt; m past its lots and footprint at x …, y …, z … (2 m is the most; name the part in "outside" and say why, up to 8 m)
+note  &lt;part&gt; stands &lt;m&gt; m past the building's space: &lt;why&gt;
+note  "outside" names &lt;part&gt;, which stands inside | which the shape does not have</code></pre>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Write and run <code>name-outside.ts</code>. For every file with parts outside it adds one entry a part name, <code>why</code>: <code>It stood here before models had a boundary. Not looked at since.</code>, and writes the file with <code>formatShapeFile</code>. It prints the count. Expect about 81 files, and only <code>outside</code> lines in the diff.
+        <pre><code data-lang="sh">npx chreode run -- npx tsx pipeline/assayer/name-outside.ts
+git diff --stat -- pipeline/towers | tail -1
+git diff -- pipeline/towers | grep '^[-+] ' | grep -v 'outside\|"part"\|"why"\|[][{}]' | head</code></pre>
+      </li>
+      <li id="t4-s6"><input type="checkbox"> Prove the rest did not move: every committed file's hash still holds, and the golden checks differ only in the new notes. Give <code>assay-load.ts</code> a filter for lines with <code>the building's space</code>.
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/towers-scores.test.ts pipeline/test/towers-command.test.ts
+npx chreode run -- npx tsx scripts/assay-load.ts worker --golden ~/.cache/sfhousing/assayer-golden/checks.json</code></pre>
+      </li>
+      <li id="t4-s7"><input type="checkbox"> Commit the code, then the files.
+        <pre><code data-lang="sh">git add pipeline/lib/towers pipeline/solids-config.ts pipeline/assayer pipeline/test scripts/assay-load.ts
+git commit -m "feat(towers): hold a model to its lots and footprint plus 2 m"
+git add pipeline/towers
+git commit -m "chore(towers): name the parts that already stand outside the boundary"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Version, client, and a server that starts and stops</h2>
+    <p>The third unknown: under 50 ms a call, and never an answer from old code.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>scripts/assay</code> (executable), <code>rust/assay/src/{home,version,client,wire,server}.rs</code>, <code>pipeline/assayer/{inputs.ts,inputs.txt,prepare.ts}</code></li>
+      <li>Modify: <code>rust/assay/src/main.rs</code>, <code>chreode.config.ts</code> (<code>scripts/assay</code> triggers <code>rust</code>, <code>lint</code> and <code>unit</code>, before <code>scripts/**</code>), <code>scripts/assay-load.ts</code> (mode <code>overhead</code>)</li>
+      <li>Test: <code>pipeline/test/assayer-inputs.test.ts</code>, <code>rust/assay/tests/{version,start}.rs</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>importClosure</code>, <code>treeReader</code> (<code>pipeline/lib/import-closure.ts</code>); <code>CITY_CODE_PATHS</code>; <code>worker.ts</code> and <code>city.ts</code> (Task 3).</li>
+      <li>Produces: <code>inputs.txt</code>, one repo-relative path a line, sorted: the import closure of <code>worker.ts</code> and <code>city.ts</code>, <code>CITY_CODE_PATHS</code>, <code>pipeline/sources.lock.json</code>, <code>pipeline/lidar.lock.json</code>, <code>package.json</code>, <code>package-lock.json</code> and <code>rust</code>. A folder counts whole, less <code>rust/target</code> and <code>rust/golden</code>.</li>
+      <li>Produces, in Rust:
+        <pre><code data-lang="rust">pub struct Home { pub root: PathBuf }     // SFH_CACHE_DIR, else $XDG_CACHE_HOME/sfhousing, else ~/.cache/sfhousing (cache-root.ts), then assayer/
+impl Home { pub fn version_dir(&amp;self, v: &amp;Version) -&gt; PathBuf; pub fn slots(&amp;self) -&gt; PathBuf; pub fn city(&amp;self) -&gt; PathBuf; }
+pub struct Version(pub String);           // 16 hex digits
+pub fn version_of(worktree: &amp;Path, node: &amp;Path) -&gt; Result&lt;Version&gt;;
+pub fn write_frame(to: &amp;mut impl Write, message: &amp;impl Serialize, data: &amp;[u8]) -&gt; io::Result&lt;()&gt;;
+pub fn read_frame&lt;T: DeserializeOwned&gt;(from: &amp;mut impl Read) -&gt; io::Result&lt;Option&lt;(T, Vec&lt;u8&gt;)&gt;&gt;;   // None at a clean end
+#[derive(Serialize, Deserialize)]
+pub struct Request { pub version: String, pub worktree: PathBuf, pub cwd: PathBuf, pub words: Vec&lt;String&gt; }
+#[derive(Serialize, Deserialize)]
+pub enum Reply { Waiting { seconds: u32, ahead: usize, why: String }, Done { code: i32, out: String, err: String } }
+pub fn ask(home: &amp;Home, version: &amp;Version, request: &amp;Request) -&gt; Result&lt;i32&gt;;   // prints, gives the exit code
+pub fn serve(options: ServerOptions) -&gt; Result&lt;()&gt;;
+pub struct ServerOptions { pub home: Home, pub version: Version, pub idle: Duration, pub worker: Vec&lt;OsString&gt;, pub city: Vec&lt;OsString&gt;, pub jobs: usize }</code></pre>
+      </li>
+      <li>Produces: a version's folder <code>assayer/&lt;version&gt;/</code>: <code>assay</code>, <code>code/</code> (with <code>node_modules/</code>), <code>ready</code>, <code>socket</code>, <code>server.lock</code>, <code>server.log</code>. Programs built from a tree's <code>rust/</code> are at <code>assayer/programs/&lt;key&gt;/assay</code>.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Test in <code>assayer-inputs.test.ts</code> that <code>inputs.txt</code> equals <code>assayerInputs(root)</code> of <code>inputs.ts</code>, with the message <code>run npx tsx pipeline/assayer/inputs.ts --write</code>; that every path exists; and that none is under <code>pipeline/towers</code> or <code>pipeline/test</code>. Write <code>inputs.ts</code> and the list.
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/assayer-inputs.test.ts</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Write the failing <code>version.rs</code> tests on a small made tree: an uncommitted edit, a new file under <code>rust/</code>, a renamed file, a changed <code>inputs.txt</code> and another Node path each give a new version; a change under <code>pipeline/towers/</code> or <code>rust/target/</code> gives the same one; a listed file that is missing is an error naming it. The version is the sha256 of the sorted lines <code>&lt;path&gt;\0&lt;sha256 of its bytes&gt;\n</code>, the Node program's real path and the target triple, first 16 hex digits. Write <code>version.rs</code>.</li>
+      <li id="t5-s3"><input type="checkbox"> Write <code>scripts/assay</code>. It finds the tree from its own place, hashes the names and bytes of the files under <code>rust/</code> (less <code>target</code> and <code>golden</code>) with <code>sha256sum</code>, or <code>shasum -a 256</code> where there is none, and execs <code>programs/&lt;key&gt;/assay --worktree &lt;tree&gt; "$@"</code>. When that is missing it says <code>building the assayer (about a minute, once for this code)</code> on standard error, runs <code>cargo build --release --locked -p assay</code> into the tree's own <code>rust/target</code>, works the key out again and stops if it changed, then copies the program beside its place and renames it. With no <code>cargo</code>: <code>assay needs Rust: npm run pipeline -- doctor</code>, exit 2.</li>
+      <li id="t5-s4"><input type="checkbox"> Write <code>prepare.ts &lt;worktree&gt; &lt;folder&gt; &lt;version&gt;</code>. It copies the paths of <code>inputs.txt</code> to <code>code/</code>, and the packages the closure imports, <code>tsx</code>, and what they depend on, optional ones for this platform included, each folder whole with <code>COPYFILE_FICLONE</code>. The client then hashes the copy, stops with <code>the tools changed while they were copied: run it again</code> unless it gives the version, writes <code>ready</code> and renames the folder into place. It also removes version folders whose <code>server.lock</code> is free and whose <code>ready</code> is over 14 days old; the client sets that file's time at each call. Vitest: the copy of this tree runs <code>find</code> on the mini fixture with the worktree's path renamed away (a copied small tree, not this one).</li>
+      <li id="t5-s5"><input type="checkbox"> Write the failing <code>start.rs</code> tests, with <code>SFH_CACHE_DIR</code> in a temporary folder and a fake worker command.
+        <pre><code data-lang="rust">#[test] fn eight_clients_at_once_make_one_server()          // one pid in status, all exit 0
+#[test] fn an_uncommitted_edit_gets_another_server()        // edit a listed file: status shows two versions
+#[test] fn a_killed_server_is_started_again_once()          // kill -9, the next call answers
+#[test] fn a_server_that_dies_twice_is_an_error()           // a program that exits on every request: code 2, the log's path in the text
+#[test] fn an_idle_server_ends_and_leaves_no_socket()       // idle: 1 s; wait on the process, not on the clock
+#[test] fn the_socket_is_this_users_alone()                 // mode 0600 in a 0700 folder
+#[test] fn a_server_refuses_another_versions_request()</code></pre>
+      </li>
+      <li id="t5-s6"><input type="checkbox"> Write <code>client.rs</code>, <code>server.rs</code> and <code>main.rs</code>. A server holds <code>server.lock</code> (<code>File::try_lock</code>) as long as it lives, and only its holder may remove a socket and bind. A client that finds no server takes <code>start.lock</code>, tries the socket again, starts <code>assay serve</code> in its own process group with standard error to <code>server.log</code>, and waits until the socket answers or the process ends. <code>status</code> asks every version's socket and prints a line a server: version, pid, memory with its workers, running, waiting, the longest wait, minutes idle. <code>stop</code> ends this version's one. Neither starts a server. An unknown command prints the usage and exits 2.</li>
+      <li id="t5-s7"><input type="checkbox"> Add <code>assay-load.ts overhead [--calls 50]</code>: starts a server, times <code>scripts/assay status</code> from spawn to exit, and exits 1 when the median is 50 ms or more. Run it; report the median and the 95th percentile.
+        <pre><code data-lang="sh">npx chreode run -- cargo test --manifest-path rust/Cargo.toml -p assay
+npx chreode run -- npx tsx scripts/assay-load.ts overhead</code></pre>
+        If it misses, hash the list on the rayon pool first, and report before anything cleverer.
+      </li>
+      <li id="t5-s8"><input type="checkbox"> Commit: <code>git commit -m "feat(assayer): a client that finds or starts the server of its own code"</code>, with the files above.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The cloud and the mesh sections</h2>
+    <p>Ports <code>raster.py</code>, <code>points.py:not_stray</code>, and the parts of <code>measure.py</code> down to <code>plan_outline</code>. Every constant keeps its name and value.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>rust/measure/src/{grid,cloud,mesh}.rs</code>, empty <code>errors.rs</code>, <code>support.rs</code>, <code>differences.rs</code>, <code>report.rs</code>, <code>profile.rs</code>, <code>survey.rs</code>, <code>draw/mod.rs</code>, <code>rust/measure/tests/scenes/mod.rs</code>, <code>rust/measure/tests/cloud.rs</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>Points</code>, <code>Ground</code>, <code>Site</code> (Task 2).</li>
+      <li>Produces:
+        <pre><code data-lang="rust">pub type Triangle = [[f64; 3]; 3];
+pub struct Mask { pub rows: usize, pub columns: usize, pub cells: Vec&lt;bool&gt; }
+impl Mask { pub fn opened(&amp;self, radius_m: f64) -&gt; Mask; pub fn closed(&amp;self, radius_m: f64) -&gt; Mask;
+  pub fn grown(&amp;self, cells: usize) -&gt; Mask; pub fn shrunk(&amp;self, cells: usize) -&gt; Mask; pub fn patches(&amp;self) -&gt; Vec&lt;Vec&lt;(usize, usize)&gt;&gt;; }
+pub struct Grid { pub x0: f64, pub y0: f64, pub rows: usize, pub columns: usize }   // CELL_M = 0.25, row 0 the least y
+impl Grid { pub fn over(bounds: [f64; 4]) -&gt; Grid; pub fn cell(&amp;self, at: [f64; 2]) -&gt; (usize, usize);
+  pub fn inside(&amp;self, ground: &amp;Ground) -&gt; Mask; pub fn heights(&amp;self, points: &amp;[[f64; 3]]) -&gt; Vec&lt;f64&gt;; pub fn outline(&amp;self, mask: &amp;Mask, tolerance_m: f64) -&gt; Ground; }
+pub struct Cloud { pub points: Arc&lt;Points&gt;, pub grid: Grid, pub reach: Ground, pub mask: Mask, pub heights: Vec&lt;f64&gt;,
+  pub inside: Vec&lt;bool&gt;, pub kept: Vec&lt;bool&gt;, pub on_wall: Vec&lt;bool&gt;, pub top: f64 }
+impl Cloud { pub fn of(points: Arc&lt;Points&gt;, site: &amp;Site, outlines: &amp;[Ground]) -&gt; Cloud;   // the points without noise
+  pub fn counted(&amp;self, i: usize) -&gt; bool; pub fn scored(&amp;self) -&gt; usize; pub fn plan(&amp;self, z: f64) -&gt; Mask; }
+pub fn not_stray(points: &amp;[[f64; 3]]) -&gt; Vec&lt;bool&gt;;
+pub fn section(triangles: &amp;[Triangle], z: f64) -&gt; Vec&lt;[[f64; 2]; 2]&gt;;
+pub fn section_mask(grid: &amp;Grid, triangles: &amp;[Triangle], z: f64) -&gt; Mask;
+pub fn height_map(grid: &amp;Grid, triangles: &amp;[Triangle]) -&gt; Vec&lt;f64&gt;;
+pub fn plan_outline(triangles: &amp;[Triangle]) -&gt; Ground;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Port <code>scenes.py</code>, then these Python tests by name as failing Rust tests, with the same numbers: <code>test_stray_points_are_dropped</code>; from <code>test_measure.py</code> <code>test_points_outside_the_reach_do_not_count</code>, <code>test_a_model_past_the_footprint_brings_its_ground_into_the_reach</code>, <code>test_the_plan_of_triangles_that_break_an_exact_union</code>, <code>test_a_neighbours_ground_is_not_in_the_reach</code>, <code>test_sections_and_heights_of_a_box</code>; from <code>test_point_set.py</code> the first four.</li>
+      <li id="t6-s2"><input type="checkbox"> Write the modules. Radius counts use kiddo's <code>ImmutableKdTree</code> and <code>.query(&amp;p).within::&lt;SquaredEuclidean&lt;f64&gt;&gt;(0.49).unsorted()</code>: the distance is squared, and the edge counts, as in scipy. Hole filling takes the nearest full cell within <code>HOLE_M</code>; a tie goes to either. Percentiles interpolate as numpy's do.
+        <pre><code data-lang="sh">npx chreode run -- cargo test --manifest-path rust/Cargo.toml -p sfh-measure</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Test on the 12 small golden buildings, and all 60 when ignored tests are included: <code>Cloud::of(…).scored()</code> with the model's <code>plan_outline</code> is within 0.1% of the golden <code>numbers.json</code>'s <code>points</code>. Report the largest difference.</li>
+      <li id="t6-s4"><input type="checkbox"> Run <code>sh rust/check.sh</code> through chreode and commit: <code>feat(assayer): a building's points on the grid, and a model's sections</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Errors, support and differences</h2>
+    <p>Ports the rest of <code>measure.py</code>, and <code>score.py</code>.</p>
+    <p><strong>Files:</strong> <code>rust/measure/src/{errors,support,differences,report}.rs</code>, <code>rust/measure/tests/{measures,same_measures}.rs</code></p>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: Task 6's.</li>
+      <li>Produces:
+        <pre><code data-lang="rust">pub struct Errors { pub wall: Option&lt;f64&gt;, pub roof: Option&lt;f64&gt;, pub wall_median: Option&lt;f64&gt;, pub roof_median: Option&lt;f64&gt;,
+  pub wall_near: Option&lt;f64&gt;, pub roof_near: Option&lt;f64&gt;, pub surface_far: Option&lt;f64&gt; }     // None: no point measured it
+pub struct WallsAndRoofs&lt;'a&gt; { /* … */ }
+impl&lt;'a&gt; WallsAndRoofs&lt;'a&gt; { pub fn of(cloud: &amp;'a Cloud) -&gt; Self; pub fn errors(&amp;self, triangles: &amp;[Triangle]) -&gt; Errors;
+  pub fn side_offsets(&amp;self, triangles: &amp;[Triangle]) -&gt; SideOffsets; }        // median by side and by six bands of height
+pub struct Support { pub away_m: f64, pub silent: f64 }
+pub fn past_support(all: &amp;Points, site: &amp;Site, triangles: &amp;[Triangle]) -&gt; Option&lt;Support&gt;;    // noise included
+pub struct Difference { pub missing: bool, pub area_m2: f64, pub volume_m3: f64, pub survey_top: f64, pub model_top: f64, pub bounds: [f64; 4], pub cells: Vec&lt;(usize, usize)&gt; }
+pub fn differences(cloud: &amp;Cloud, triangles: &amp;[Triangle], over_m: f64, least_m2: f64) -&gt; Vec&lt;Difference&gt;;   // largest volume first
+#[derive(Serialize)] pub struct Measured { /* camelCase, the fields of Measured in pipeline/assayer/score-file.ts */ }
+pub fn score_report(cloud: &amp;Cloud, all: &amp;Points, site: &amp;Site, today: &amp;[Triangle], model: Option&lt;&amp;[Triangle]&gt;) -&gt; (String, Measured);
+pub fn try_report(cloud: &amp;Cloud, triangles: &amp;[Triangle]) -&gt; (String, Vec&lt;Difference&gt;);</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Port as failing tests, by name and with their numbers, the rest of <code>test_measure.py</code>, the rest of <code>test_point_set.py</code> and both tests of <code>test_score.py</code>. The two that pin values (<code>PINNED</code>, <code>PINNED_STRIPS</code>) are held to the Python's within 0.02, and to this code's own value within 0.002, with the message <code>a measure changed: raise SCORE_RULES in pipeline/lib/towers/scores.ts</code>.</li>
+      <li id="t7-s2"><input type="checkbox"> Write <code>errors.rs</code> and <code>support.rs</code>. Keep the method, not only the meaning: a point's distance is the least over the triangles that own its 8 nearest samples, at 6 samples a square metre and 400,000 at most. The exact nearest triangle would give smaller numbers than the committed scores have.</li>
+      <li id="t7-s3"><input type="checkbox"> Write <code>differences.rs</code> and <code>report.rs</code>. <code>score_report</code> prints <code>print_score</code>'s text. <code>try_report</code> is short:
+        <pre><code data-lang="text">wall 0.14 m (median 0.09), roof 0.08 m (median 0.05), on 41,202 points
+walls by side, m (+ the points stand outside): +x +0.05, -x -0.02, +y +0.31, -y none
+MISSING 24 m2, 61 m3: survey top 14.2, model top 11.6; x -3.1 to 2.4, y 5.0 to 9.8
+EXTRA …
+2 more MISSING</code></pre>
+        It uses 1 m and 4 m², <code>score.py</code>'s limits, and names four of each kind.
+      </li>
+      <li id="t7-s4"><input type="checkbox"> Write <code>same_measures.rs</code> on the 12 small buildings with committed meshes, and the 60 as an ignored test: today's and the model's wall and roof within 0.02 m, <code>pastSupportM</code> within 0.05 m, <code>pastSilentShare</code> within 0.03. It prints every building with both values.
+        <pre><code data-lang="sh">npx chreode run -- cargo test --release --manifest-path rust/Cargo.toml -p sfh-measure -- --include-ignored --nocapture</code></pre>
+        A building over the limit is explained in the report with its cause, or the code is wrong.
+      </li>
+      <li id="t7-s5"><input type="checkbox"> Run <code>sh rust/check.sh</code> through chreode and commit: <code>feat(assayer): measure a model against the survey in Rust</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Profile, walls, the first draft, and questions to the points</h2>
+    <p>Ports <code>profile.py</code> and <code>cli.py:angle</code>, and adds what <code>ask</code> needs.</p>
+    <p><strong>Files:</strong> <code>rust/measure/src/{profile,survey}.rs</code>, <code>rust/measure/tests/{profile,survey}.rs</code></p>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: Task 6's.</li>
+      <li>Produces:
+        <pre><code data-lang="rust">#[derive(Serialize)] pub struct Draft { pub angle: f64, pub top_m: f64, pub bounds: [f64; 4] }    // camelCase, Draft in steps/towers.ts
+pub fn draft(points: Arc&lt;Points&gt;, site: &amp;Site) -&gt; Draft;                 // points in a frame turned 0 degrees
+pub fn profile_text(bid: &amp;str, angle_deg: f64, site: &amp;Site, cloud: &amp;Cloud, step_m: f64) -&gt; String;
+pub struct WallsAsked { pub z0: f64, pub z1: f64, pub turn_deg: f64, pub tolerance_m: f64, pub all: bool }
+pub fn walls_text(cloud: &amp;Cloud, asked: &amp;WallsAsked) -&gt; String;
+pub enum Question { Near { from: [f64; 2], to: [f64; 2], z: Option&lt;[f64; 2]&gt;, within: f64 }, Box { low: [f64; 3], high: [f64; 3] },
+  Height { at: [f64; 2], radius: f64 }, Section { z: f64, half: f64 } }
+pub fn answer(cloud: &amp;Cloud, question: &amp;Question) -&gt; serde_json::Value;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Port the two tests of <code>test_profile.py</code>. On the golden buildings, hold <code>profile_text</code> and <code>walls_text</code> to <code>profile.txt</code> and <code>walls.txt</code>: the same lines, numbers within 0.3 m for places and 2% for areas. Run and see them fail.</li>
+      <li id="t8-s2"><input type="checkbox"> Write <code>profile.rs</code>. <code>Grid::outline</code> follows cell edges at the half level as contourpy does, then simplifies as shapely does (Douglas and Peucker).</li>
+      <li id="t8-s3"><input type="checkbox"> Write the failing <code>survey.rs</code> tests on the box scene (walls at x and y ±8, roof at 50), then the code. Strays and noise are left out of every answer, and each holds <code>"evidence": "lidar"</code> and <code>count</code>.
+        <pre><code data-lang="rust">// Near: from [8, -6] to [8, 6], within 0.5 → offset (+ left of from→to) median 0.0 ± 0.02, p10, p90,
+//   zRange [_, 50], alongRange [0, 12]
+// Box: → count, bounds, and heights { p5, median, p95 }
+// Height: at [0, 0], radius 0.5 → highest 50.0, median 50.0; at [40, 40] → count 0, highest null
+// Section: z 20, half 0.5 → area 256 ± 8 m2, outlines: [[x, y], …][] to 0.1 m</code></pre>
+      </li>
+      <li id="t8-s4"><input type="checkbox"> Run <code>sh rust/check.sh</code> through chreode and commit: <code>feat(assayer): profile, walls and questions to the points</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Pictures</h2>
+    <p><strong>Files:</strong> <code>rust/measure/src/draw/{mod,canvas,camera,views,sheet}.rs</code>, <code>rust/measure/tests/pictures.rs</code>, <code>rust/assay/src/png.rs</code></p>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: Task 6's. The boundary drawn is <code>site.lots</code> and <code>site.footprint</code> together, <code>buffer(2.0)</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="rust">pub struct Picture { pub width: usize, pub height: usize, pub rgb: Vec&lt;u8&gt; }
+pub struct Scene&lt;'a&gt; { pub bid: &amp;'a str, pub angle_deg: f64, pub site: &amp;'a Site, pub cloud: &amp;'a Cloud, pub shapes: Vec&lt;(&amp;'a str, &amp;'a [Triangle])&gt; }  // the model last
+pub fn slices(scene: &amp;Scene, heights: &amp;[f64], half: f64) -&gt; Picture;
+pub fn sides(scene: &amp;Scene) -&gt; Picture;
+pub fn roof(scene: &amp;Scene, above: Option&lt;f64&gt;) -&gt; Picture;
+pub fn round_the_building(scene: &amp;Scene) -&gt; Picture;                 // the 3d view
+pub fn picture_heights(cloud: &amp;Cloud) -&gt; Vec&lt;f64&gt;;
+pub fn sheet(scene: &amp;Scene, differences: &amp;[Difference]) -&gt; Picture;
+pub fn write_png(path: &amp;Path, picture: &amp;Picture) -&gt; Result&lt;()&gt;;      // in assay: beside its name, then renamed</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests on the box scene: every picture is at most 1,568 pixels on its long side; two runs give the same bytes; the model's cut at z 20 leaves pixels of its colour where a corner of the box projects to; with the model's roof 6 m too low, the roof picture's difference panel is red at the middle; the boundary is in <code>slices</code>, <code>sides</code>, <code>roof</code> and <code>sheet</code>; an empty shape list and a cloud of one point draw without a panic.</li>
+      <li id="t9-s2"><input type="checkbox"> Write the canvas (discs, lines with width, filled triangles with depth, 8 by 8 text at one or two times its size) and the views from <code>draw.py</code>, with its colours, legends, axes in metres and north arrow.</li>
+      <li id="t9-s3"><input type="checkbox"> Write the sheet, 1,560 by 1,560: top row, the survey's heights and the survey less the model, the named differences numbered on both; middle row, the two sides; bottom row, three slices, then the points and the model in one 3D view. Its foot has the building's id, the evidence and the colours in words.</li>
+      <li id="t9-s4"><input type="checkbox"> Draw the sheet and the four pictures of three golden buildings (the smallest, the median and a landmark) into <code>~/.cache/sfhousing/assayer-golden/pictures/</code> with an ignored test. Open every one and look: labels do not overlap, nothing is cut off, model and points coincide. Say in the report what you saw.</li>
+      <li id="t9-s5"><input type="checkbox"> Run <code>sh rust/check.sh</code> through chreode and commit: <code>feat(assayer): draw the survey and the model without Python</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: The line, the slots, the workers and the points cache</h2>
+    <p><strong>Files:</strong> create <code>rust/assay/src/{line,slots,workers,city}.rs</code>, <code>rust/evidence/src/cache.rs</code>, <code>rust/assay/tests/{line,workers}.rs</code>, <code>rust/assay/tests/fake-worker.mjs</code>; modify <code>server.rs</code></p>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>ServerOptions</code>, frames, <code>Reply</code> (Task 5); the asks (Task 3).</li>
+      <li>Produces:
+        <pre><code data-lang="rust">pub struct Slots { /* files 0…jobs-1 under assayer/slots, held by File::try_lock */ }
+pub struct Line { /* … */ }
+impl Line { pub fn wait(&amp;self, gone: &amp;dyn Fn() -&gt; bool, said: &amp;mut dyn FnMut(Reply)) -&gt; Option&lt;Turn&gt;; }   // None: the client left. Dropping a Turn frees its slot
+pub struct Workers { /* at most 3, started when needed */ }
+impl Workers { pub fn ask&lt;T: DeserializeOwned&gt;(&amp;self, ask: &amp;Ask) -&gt; Result&lt;(T, Vec&lt;u8&gt;), WorkerError&gt;; }
+pub enum WorkerError { Refused { message: String, code: i32 }, TooLong, TooLarge, Died(String) }
+pub struct EvidenceCache { /* … */ }
+impl EvidenceCache { pub fn new(limit_bytes: usize) -&gt; Self;
+  pub fn get(&amp;self, key: PointsKey, make: impl FnOnce() -&gt; Result&lt;Points&gt;) -&gt; Result&lt;Arc&lt;Points&gt;&gt;; }   // one maker a key, the rest wait for it
+pub struct PointsKey { pub bid: String, pub replaces: Vec&lt;String&gt;, pub frame: [u64; 3] }                 // the frame's numbers as bits</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests. The fake worker answers, sleeps, grows or exits as its ask says; limits are passed in, so tests use small ones. Wait on events, not on time.
+        <pre><code data-lang="rust">#[test] fn never_more_than_the_slots_across_two_servers()
+#[test] fn a_killed_holder_frees_its_slot()
+#[test] fn first_come_first_served()
+#[test] fn a_client_that_leaves_gives_up_its_place()        // while waiting, and its slot after a running job ends
+#[test] fn a_client_is_told_after_five_seconds()            // with the limit set to 0: a Waiting reply, with how many are ahead
+#[test] fn a_slow_worker_is_replaced_and_only_its_job_fails()   // "the mesh check took over 60 s of processor time and was stopped"
+#[test] fn a_large_worker_is_replaced_and_only_its_job_fails()  // "… passed 1 GB and was stopped"
+#[test] fn a_worker_above_the_soft_limit_is_replaced_between_jobs()  // no job fails
+#[test] fn the_city_is_made_once_and_everyone_waits()       // "reading the city, once for these sources (about a minute)"
+#[test] fn points_are_made_once_for_eight_askers()
+#[test] fn the_least_recently_used_points_go_first()
+#[test] fn a_failed_read_is_not_kept()</code></pre>
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Write them. The head of the line tries the slots every 20 ms; the others do not. A worker's memory is read with <code>ps -o rss= -p</code> each second while it is busy; limits 1 GB, 60 s of its processor time and 180 s by the clock, soft limit 0.9 GB on the <code>rssBytes</code> of its last answer. The city's process runs before the first worker starts, outside the slots and the workers' limits and stopped after ten minutes (it takes one on a busy machine), with <code>cityDir</code> at <code>assayer/city</code>; <code>withKeyLock</code> in <code>openCity</code> keeps two servers from making it at once. Points held by a job stay alive past eviction, since they are an <code>Arc</code>.</li>
+      <li id="t10-s3"><input type="checkbox"> Run and commit.
+        <pre><code data-lang="sh">npx chreode run -- sh rust/check.sh
+git add rust &amp;&amp; git commit -m "feat(assayer): share six slots, three workers and one gigabyte of points"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The commands</h2>
+    <p><strong>Files:</strong> create <code>rust/assay/src/shape_file.rs</code>, <code>rust/assay/src/commands/{mod,try_shape,look,ask,profile,walls,photo,new,list,score}.rs</code>, <code>rust/evidence/src/photo.rs</code>, <code>rust/assay/tests/commands.rs</code>, <code>pipeline/test/assayer-commands.test.ts</code>; modify <code>server.rs</code></p>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: everything above.</li>
+      <li>Produces: <code>shape_file::read(worktree: &amp;Path, name: &amp;str) -&gt; Result&lt;String&gt;</code>, the one place the Rust reads a shape file: once a request, passed on as text. <code>photo::draw(site, frame, year, tiles: &amp;Path, margin, fetch) -&gt; Result&lt;Option&lt;Picture&gt;&gt;</code>.</li>
+    </ul>
+    <table id="tbl-commands">
+      <caption>The words each command takes</caption>
+      <thead><tr><th scope="col">Command</th><th scope="col">Words</th><th scope="col">Pictures</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>try</code></th><td><code>&lt;id&gt; [--work &lt;dir&gt;]</code></td><td><code>sheet.png</code></td></tr>
+        <tr><th scope="row"><code>look</code></th><td><code>&lt;id&gt; slices|sides|roof|3d [--z 5 40 90] [--half 1] [--above 100] [--today] [--work &lt;dir&gt;]</code></td><td><code>&lt;name&gt;.png</code></td></tr>
+        <tr><th scope="row"><code>ask</code></th><td><code>&lt;id&gt; near x0 y0 x1 y1 [--within 0.5] [--z z0 z1]</code>; <code>&lt;id&gt; box x0 y0 z0 x1 y1 z1</code>; <code>&lt;id&gt; height x y [--radius 0.5]</code>; <code>&lt;id&gt; section z [--half 0.5]</code></td><td>none, one line of JSON</td></tr>
+        <tr><th scope="row"><code>profile</code>, <code>walls</code>, <code>photo</code>, <code>new</code>, <code>list</code>, <code>score</code></th><td>as in <code>USAGE</code> of <code>pipeline/steps/towers.ts</code></td><td><code>photo-&lt;year&gt;.png</code>; <code>new</code> also <code>sheet.png</code></td></tr>
+        <tr><th scope="row"><code>status</code>, <code>stop</code></th><td>none</td><td>none</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Write the failing tests. <code>commands.rs</code> uses the fake worker and <code>ept-box</code>; <code>assayer-commands.test.ts</code> runs the built program on the mini fixture with a copied worktree, and skips with a printed reason when there is no cargo.
+        <ul>
+          <li><code>try</code> on a sound box: exit 0; the check's lines, then <code>try_report</code>'s, then the sheet's path. On a box with a corner 3 m outside: exit 1, and the sheet still drawn.</li>
+          <li><code>try</code> on a file cut off in the middle: exit 1, one <code>FAULT</code> with the file's name; then the whole file: exit 0.</li>
+          <li><code>try</code> on a building with no points: <code>no survey evidence (LiDAR)</code>, the check's lines, exit by the faults.</li>
+          <li>Eight <code>try</code>s at once in one work folder: all exit 0 and the sheet decodes.</li>
+          <li>Two calls of <code>try</code> with the file edited between them: the second measures the new shape.</li>
+          <li>Requests of two worktrees with the same tools: one server, each its own file.</li>
+          <li><code>new</code> never writes over a file, and prints the space: <code>space: x … to …, y … to … (its lots and footprint plus 2 m)</code>.</li>
+          <li><code>score</code>: the seven <code>score</code> cases of <code>towers-command.test.ts</code> that are not about Python, among them "leaves a file alone that changed while it was scored".</li>
+          <li><code>photo</code>: the four cases of <code>test_photo.py</code>; no photo that year prints so, and exits 1 when no year has one.</li>
+          <li>A lot with two towers, an unknown lot, unknown words: exit 2 and today's messages.</li>
+        </ul>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> Write the commands. <code>try</code>: <code>find</code>, then <code>check</code> in a worker while the points are read, then measure and draw the finished pieces. When a fault left no pieces, the sheet shows the points alone and the text says so. The site is kept by building and replaced ids as long as the server lives, as is today's mesh. Tiles are PNG from <code>https://tile.sf.gov/api/tiles/p{year}_rgb8cm/19/{x}/{y}</code>, with <code>tile-fetch/1.0</code> as the user agent, kept in the work folder as now.</li>
+      <li id="t11-s3"><input type="checkbox"> <code>score --all</code> and <code>--stale</code> are sent by the client one building at a time, each its own job, so that one agent cannot hold a slot for an hour. Of several, a failed one is named and the others go on; exit 1 when there was one.</li>
+      <li id="t11-s4"><input type="checkbox"> The default work folder stays <code>&lt;worktree&gt;/pipeline/.cache/towers/&lt;building id&gt;/</code>. Paths in answers are absolute.</li>
+      <li id="t11-s5"><input type="checkbox"> Run the tests, then the real thing on three live buildings: <code>try</code>, <code>look 3d --today</code>, each <code>ask</code>, <code>profile</code>, <code>photo</code>, <code>score --dry-run</code>. Open the pictures and look.
+        <pre><code data-lang="sh">npx chreode run -- sh rust/check.sh
+npm run test:pipeline -- pipeline/test/assayer-commands.test.ts</code></pre>
+      </li>
+      <li id="t11-s6"><input type="checkbox"> Commit: <code>feat(assayer): try, look, ask and the rest of the modeling commands</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Compare with the old tools, then remove them</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Delete: <code>pipeline/lidar-raster/towers/</code>, <code>pipeline/lib/towers/python.ts</code>, <code>pipeline/steps/towers.ts</code>, <code>pipeline/test/towers-command.test.ts</code>, <code>pipeline/test/assayer-golden.ts</code>, <code>pipeline/assayer/name-outside.ts</code></li>
+      <li>Modify: <code>pipeline/cli.ts:236-250</code>, <code>pipeline/lib/towers/{check,draw,faults,scores,shape,site,surface}.ts</code> (messages and comments), <code>pipeline/test/solids-command.test.ts:865</code>, <code>pipeline/test/towers-scores.test.ts</code> (messages), <code>pipeline/test/fixtures/mini/{make-towers.ts,README.md}</code>, <code>CLAUDE.md</code>, <code>docs/dev/{towers,lot-solids,developing,testing}.md</code>, <code>pipeline/towers/README.md</code></li>
+      <li>Create: <code>docs/dev/assayer.md</code>, linked from <code>CLAUDE.md</code> (<code>scripts/docs-index.spec.ts</code> asks for it)</li>
+    </ul>
+    <p>Nothing else imports the Python project: <code>pipeline/lib/version.ts</code> lists <code>sfh_lidar</code> and its own lock, not <code>towers/</code>. <code>sfh_lidar/ept.py</code> and <code>rasterize.py</code> stay, for roofs, ground and decks.</p>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Run every comparison once more through the finished code, before anything is deleted: points and measures of the 60 (Tasks 2 and 7, ignored tests included), all 1,884 checks (<code>assay-load.ts worker --golden</code>), and <code>score --dry-run</code> on the 60 against their committed scores. Keep the tables for the pull request: the largest distance of a point, and every wall or roof over 0.02 m with its cause.</li>
+      <li id="t12-s2"><input type="checkbox"> Compare broken shapes. For each fault that <code>towers-command.test.ts</code>'s <code>check</code> block makes, move the test to <code>pipeline/test/assayer-check.test.ts</code>, calling <code>checkShape</code>. Same lines, apart from the boundary's. Move its "joining" block to <code>towers-join.test.ts</code> and its "towers still to model" and "finding a building" blocks to <code>assayer-buildings.test.ts</code>. Of "the request", keep what is about the site (ground, shift, footprint, neighbours) in <code>assayer-worker.test.ts</code>. "new" and "score" were moved in Task 11, and "towersRun" goes with the Python.
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/assayer-check.test.ts pipeline/test/assayer-buildings.test.ts pipeline/test/towers-join.test.ts</code></pre>
+      </li>
+      <li id="t12-s3"><input type="checkbox"> Delete the files. In <code>draw.ts:71</code> the message ends <code>run scripts/assay score ${bid}</code>. Then sweep until nothing but the specs, plans and designs is left:
+        <pre><code data-lang="sh">git grep -nE 'pipeline -- towers|towers (score|check|look|list|new|photo|profile|walls)|sfh_towers|lidar-raster/towers|towersRun|towers-venv|TOWERS_PROJECT' -- ':!docs/superpowers'
+npx tsx pipeline/assayer/inputs.ts --write</code></pre>
+      </li>
+      <li id="t12-s4"><input type="checkbox"> Write <code>docs/dev/assayer.md</code>: how a call finds its server, what the version covers and leaves out, the folders, the limits, the line, the asks, the evidence kinds, adding a file to the workers' code (<code>inputs.ts --write</code>), <code>assay-load.ts</code>, the goldens and how to make them again (check out the commit before this one), and the log. Plain short sentences, as the other docs there.</li>
+      <li id="t12-s5"><input type="checkbox"> Rewrite the work order in <code>pipeline/towers/README.md</code>: a round is <code>try</code>; <code>ask</code> is for what agents wrote Python for; the space and <code>outside</code>; no first command to run alone, and no count of agents that is safe. Its table of keys gets <code>outside</code>, and <code>pastFootprintM</code> loses "0 to 8". Leave the scores as they are for part B. In <code>CLAUDE.md</code> replace the <code>towers</code> row by <code>scripts/assay</code> and add <code>rust/check.sh</code>.</li>
+      <li id="t12-s6"><input type="checkbox"> Run what changed, then commit in two: the removal, the docs.
+        <pre><code data-lang="sh">npm run lint &amp;&amp; npm run check
+npm run test:unit -- scripts/docs-index.spec.ts scripts/tower-report.spec.ts
+npm run test:pipeline -- pipeline/test/version.test.ts pipeline/test/version-paths.test.ts pipeline/test/solids-command.test.ts pipeline/test/lidar-python.test.ts pipeline/test/assayer-inputs.test.ts
+git commit -m "refactor(towers)!: remove the old modeling commands and their Python"
+git commit -m "docs(assayer): how to model with the server"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: The load run</h2>
+    <aside data-kind="warning"><strong>Conductor</strong> This needs the machine to itself for about 15 minutes. Do not start it without the conductor's go-ahead.</aside>
+    <p><strong>Files:</strong> modify <code>scripts/assay-load.ts</code> (mode <code>agents</code>) and <code>docs/dev/assayer.md</code>.</p>
+    <p><strong>Interfaces:</strong> consumes the finished commands. Produces the numbers for the pull request, and the decision on Task 14.</p>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Write <code>agents [--count 200] [--minutes 10] [--pause 48]</code>. Each agent draws a file at random from all 1,884 for every round (seeded), runs the real <code>scripts/assay try &lt;id&gt; --work &lt;its folder&gt;</code>, and pauses for a time drawn from an exponential distribution of that mean. They start spread over the first pause. Each second it notes the idle share of all cores (<code>os.cpus()</code>), swap used (<code>sysctl vm.swapusage</code>), resident memory of the server with its workers, and of <code>fseventsd</code> with its CPU (<code>ps</code>). It prints a line a minute and the result, writes every round to a JSON file, and exits 1 on a miss.</li>
+      <li id="t13-s2"><input type="checkbox"> Try it with <code>--count 5 --minutes 1</code>. Commit: <code>test(assayer): simulate 200 modeling agents</code>.</li>
+      <li id="t13-s3"><input type="checkbox"> With the go-ahead, and after <code>uptime</code> shows a load under 2, run it whole, from a server that is not running and with the city already made.
+        <pre><code data-lang="sh">npx chreode run -- npx tsx scripts/assay-load.ts agents</code></pre>
+        It passes when <code>try</code> takes under 3 s at the median and under 10 s at the 95th percentile, at least half the cores are free on average, swap does not grow, the server with its workers stays under 4.5 GB, and no round failed.
+      </li>
+      <li id="t13-s4"><input type="checkbox"> Write the numbers, with <code>fseventsd</code>'s, into <code>docs/dev/assayer.md</code> and commit. On a miss, say where the time went (line, worker, points, measuring, drawing: the server logs each for every job). If it is the mesh check, do Task 14. If it is anything else, stop and report to the conductor with the numbers.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: A finer index for the mesh check, only if Task 13 misses on it</h2>
+    <p><code>surface.ts</code> already files triangles in cells of 2 m (<code>filedByCell</code>), which a finely modeled wall fills with hundreds of them.</p>
+    <p><strong>Files:</strong> <code>pipeline/lib/towers/surface.ts</code>, <code>pipeline/test/towers-faults.test.ts</code></p>
+    <p><strong>Interfaces:</strong> <code>furthestCorner</code>, <code>againstFaces</code> and <code>surfaceOf</code> keep their signatures and give the same results, <code>Infinity</code> past the reach included.</p>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Write a failing test on a made mesh of about 10,000 triangles (<code>pipeline/test/tower-meshes.ts</code>): the number of triangles tested against corners, counted through a seam, is under a tenth of today's; and the results equal those of a plain loop over all triangles within the same reach, for 200 seeded meshes.</li>
+      <li id="t14-s2"><input type="checkbox"> Replace the fixed cells by a bounding-box tree over the triangles, with the same 0.1 m reach as now. A corner whose cell held a triangle further off than 0.1 m got that distance before, so keep the old function as the test's reference and hold every <em>fault</em> equal, not every distance.</li>
+      <li id="t14-s3"><input type="checkbox"> Hold all 1,884 files to the golden, then repeat Task 13's step 3 with the conductor's go-ahead. Commit: <code>perf(towers): compare meshes through a tree of boxes</code>.
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/towers-faults.test.ts
+npx chreode run -- npx tsx scripts/assay-load.ts worker --golden ~/.cache/sfhousing/assayer-golden/checks.json</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-16">
+    <h2>Task 16: The map's version follows the shapes, not the code that made them</h2>
+    <p>Added on 25 December with the owner's yes. It runs after Task 14 and before Task 15, whose rebuild is the last one a change like this should need. A change to the modeling tools that leaves every shape as it was should ask for a <code>solids</code> run and nothing more: no new version, no map build, no upload.</p>
+    <p>Three things move the version today though the shapes stay: the map group imports <code>towers/scores.ts</code>, <code>towers/shape.ts</code> and <code>solids-config.ts</code> for a list, a file name and a number; its key takes the <code>building-solids</code> lock entry whole, so the code hash in <code>upstreamVersion</code> and <code>inputs.json</code> counts; and <code>solids</code> writes a new <code>retrievedAt</code>, from which the version takes its date.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/towers/drawn.ts</code></li>
+      <li>Modify: <code>pipeline/steps/mesh-tiles.ts</code>, <code>pipeline/lib/towers/{scores,shape}.ts</code>, <code>pipeline/solids-config.ts</code>, <code>pipeline/lib/group-key.ts</code>, <code>pipeline/steps/solids.ts</code>, <code>pipeline/lib/version.ts</code> (<code>SOLIDS_CODE_PATHS</code> already takes the folder), <code>docs/dev/{pipeline,lot-solids}.md</code></li>
+      <li>Test: <code>pipeline/test/version.test.ts</code> and the tests of the group key and of <code>solids</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces: <code>drawn.ts</code> with <code>POINTS_FALLBACKS</code>, <code>shapeFileName</code> and the triangle limit the map tiles read, and no import of <code>scores.ts</code>, <code>shape.ts</code> or <code>solids-config.ts</code>; those import from it.</li>
+      <li>Produces: a derived lock entry (its files have <code>derived:</code> URLs) counts in <code>groupKey</code> by its id and the name and sha256 of its product files; <code>inputs.json</code>, <code>upstreamVersion</code> and <code>retrievedAt</code> do not count. Entries that are fetched count whole, as now.</li>
+      <li>Produces: <code>solids</code> keeps the entry's <code>retrievedAt</code> when the new product files have the sha256s of the old ones.</li>
+    </ul>
+    <ol>
+      <li id="t16-s1"><input type="checkbox"> First find out what reads those three fields. For each derived entry (<code>building-boxes</code>, <code>building-roof-fits</code>, <code>building-solids</code>, <code>bridge-decks</code>, <code>ground-surface</code>), list every module in either group's or the manifest's closure that reads <code>upstreamVersion</code>, <code>retrievedAt</code>, <code>rowCount</code> or <code>inputs.json</code>, and whether <code>manifestSources</code> prints the entry. A field that reaches a file a group writes has to stay in the key: then keep it for that entry, and say so in the report and in the docs.</li>
+      <li id="t16-s2"><input type="checkbox"> Write the failing tests: an edit to <code>towers/check.ts</code>, <code>scores.ts</code> or <code>shape.ts</code> leaves both groups' keys; an entry with another <code>upstreamVersion</code>, <code>inputs.json</code> and date but the same products gives the same key; another sha256 of <code>pieces.parquet</code> or <code>buildings.parquet</code> gives another; a fetched entry with another upstream version still gives another; <code>solids</code> run after a code change with the same result keeps the date, and with another result takes the new one.</li>
+      <li id="t16-s3"><input type="checkbox"> Write the code. The gates in <code>build</code> stay as they are: they go on reading <code>upstreamVersion</code> and warn that the solids are older than the code. Raise the key's <code>form</code> to 2.</li>
+      <li id="t16-s4"><input type="checkbox"> Prove it on the real tree: note <code>npm run pipeline -- version</code>, make a harmless edit in <code>pipeline/lib/towers/check.ts</code>, commit it on a scratch commit, run <code>solids</code>, and hold the version equal; then take the scratch commit and the lock change away. The run is about 8 minutes.</li>
+      <li id="t16-s5"><input type="checkbox"> Update <code>docs/dev/pipeline.md</code> (the table of what a change rebuilds, "Lock and datasetVersion") and <code>docs/dev/lot-solids.md</code>. Commit: <code>fix(pipeline): the map's version follows the shapes, not the code that made them</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-15">
+    <h2>Task 15: Solids, the dataset and signoff</h2>
+    <p>The key files moved, so the version did. The steps are those of <code>docs/dev/pipeline.md</code>, "Finishing a branch that changes the dataset". All code is committed before this task.</p>
+    <p><strong>Files:</strong> <code>pipeline/sources.lock.json</code>, <code>pipeline/test/fixtures/mini/</code>, <code>e2e/fixtures/data/fixture-0/</code></p>
+    <ol>
+      <li id="t15-s1"><input type="checkbox"> <code>git merge origin/main</code>, and settle what it brings: new shape files get the boundary check (<code>assay-load.ts worker</code> over them).</li>
+      <li id="t15-s2"><input type="checkbox"> Note the locked sha256 of <code>pieces.parquet</code> and <code>buildings.parquet</code> of <code>building-solids</code>, run <code>solids</code>, and compare.
+        <pre><code data-lang="sh">npx chreode run -- npm run pipeline -- solids
+git diff pipeline/sources.lock.json</code></pre>
+        Expect both hashes unchanged and only <code>inputs.json</code>, the date and <code>upstreamVersion</code> to differ. If <code>pieces.parquet</code> differs, stop: a drawn piece changed. Compare its rows with the old file's in DuckDB and report which.
+      </li>
+      <li id="t15-s3"><input type="checkbox"> Commit the lock. Then the mini: <code>npm run pipeline -- solids --fixture</code> and <code>npm run pipeline -- fixture --update-golden</code>. Expect only the lock, <code>report.json</code> and version fields to move. Commit: <code>chore(data): derive the solids again after the boundary</code>.</li>
+      <li id="t15-s4"><input type="checkbox"> Build, check, upload and verify the version the tree computes.
+        <pre><code data-lang="sh">npm run pipeline -- version
+npx chreode run -- npm run pipeline -- build
+npm run pipeline -- checks &lt;v&gt;
+npm run pipeline -- upload &lt;v&gt;
+npm run pipeline -- verify &lt;v&gt; --origin &lt;staging, as in docs/dev/pipeline.md&gt;</code></pre>
+      </li>
+      <li id="t15-s5"><input type="checkbox"> Start a note of <code>fseventsd</code>'s memory and CPU each 5 seconds (<code>ps -axo rss,%cpu,comm</code>), run signoff, stop the note, and add its first, highest and last values to <code>docs/dev/assayer.md</code>'s table in the pull request text (not in a commit after signoff). No full suite before this.
+        <pre><code data-lang="sh">npm run signoff</code></pre>
+      </li>
+      <li id="t15-s6"><input type="checkbox"> Open the pull request with the tables of Tasks 12 and 13, and the count of files that got an <code>outside</code> entry.</li>
+    </ol>
+  </section>
+
+  <section id="sec-coverage">
+    <h2>Where each part of the spec is done</h2>
+    <table id="tbl-coverage">
+      <caption>Part A's requirements and their tasks</caption>
+      <thead><tr><th scope="col">Spec</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">What an agent runs</th><td>11; old commands gone in 12</td></tr>
+        <tr><th scope="row">The space, the way out, finished pieces, one shape on several lots</th><td>4, 3 (<code>checkShape</code>), 9 (drawn), 11 (<code>new</code>)</td></tr>
+        <tr><th scope="row">Points, site and model held as stated</th><td>2, 10, 11</td></tr>
+        <tr><th scope="row">No answer from old code</th><td>5</td></tr>
+        <tr><th scope="row">Load: slots, line, workers, city, restart, socket</th><td>5, 10</td></tr>
+        <tr><th scope="row">Done when: evidence, measures, check, load, fseventsd</th><td>2 and 12; 7 and 12; 3, 4 and 12; 13; 13 and 15</td></tr>
+        <tr><th scope="row">Room for what comes next</th><td>2 (<code>EvidenceKind</code>, WebAssembly), 7, 11 (no evidence, one reader of the file)</td></tr>
+        <tr><th scope="row">In the repository</th><td>2 (workspace, doctor, signoff), 6 to 8 (Python tests moved), 12 (docs)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-questions">
+    <h2>Open questions</h2>
+    <p>None for the owner. The conductor gives the go-ahead for Task 13, and for its repeat in Task 14.</p>
+  </section>
+</article>

@@ -1,0 +1,9 @@
+6ece4a6b-1aba-44b2-af98-2015aed0e569  frame angle -44.9 deg, footprint 544 m2, x -24.7 to 24.7, y -5.5 to 5.5, top 11.1 m (99.8% of cells)
+  neighbour 055250ee-0a76-42f4-a802-c4837ee09f3c: 10.5 m away, drawn 10.6 m tall
+  neighbour 175b7d6b-a38f-41ff-a207-137e752588f4: 0.0 m away, drawn 10.6 m tall
+  neighbour d0e546cc-90d8-4151-a284-adc1dbe70229: 10.1 m away, drawn 42.2 m tall
+  neighbour fa559639-84c1-40da-85b9-85ba8225ed62: 0.0 m away, drawn 8.8 m tall
+   z    area   x range          y range        (plan of the cells whose top is above z)
+   1.5    543    -24.9   24.3     -5.5    5.5
+   7.5    210      5.1   24.6     -5.5    5.5  <- step
+  roof heights holding the most area: 5.2 m (12 m2), 5.8 m (61 m2), 6.2 m (119 m2), 6.8 m (89 m2), 8.8 m (158 m2), 9.2 m (48 m2), 9.8 m (28 m2), 10.8 m (10 m2)

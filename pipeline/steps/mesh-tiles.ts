@@ -57,9 +57,7 @@ import {
 import { solidFromBlobs } from '../lib/solids/blob';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 import { weldPiece, type WeldedPiece } from '../lib/mesh-weld';
-import { POINTS_FALLBACKS } from '../lib/towers/scores';
-import { shapeFileName } from '../lib/towers/shape';
-import { TOWERS } from '../solids-config';
+import { POINTS_FALLBACKS, shapeFileName, TOWER_TRIANGLES } from '../lib/towers/drawn';
 import { FrontChecks } from './front-tile-checks';
 import { readGroundBin } from './ground-files';
 import {
@@ -701,7 +699,7 @@ async function towersOverLimit(db: Duck, buildings: string, pieces: string): Pro
     `SELECT count(*) AS n FROM (
        SELECT bid FROM ${buildings} b JOIN ${pieces} p USING (bid) WHERE b.method = 'modelled'
        GROUP BY bid
-       HAVING greatest(any_value(b.triangles), max(p.triangles)) > ${TOWERS.triangles})`
+       HAVING greatest(any_value(b.triangles), max(p.triangles)) > ${TOWER_TRIANGLES})`
   );
 }
 

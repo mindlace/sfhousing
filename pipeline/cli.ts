@@ -24,7 +24,6 @@ import { solidsReusing } from './steps/solids-reuse';
 import { roofsReusing } from './steps/roofs-reuse';
 import { roofsGrade } from './steps/roofs-grade';
 import { roofsFixtureCommand } from './steps/roofs';
-import { towersCommand, towersRefusal } from './steps/towers';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
 import { fixture } from './steps/fixture';
@@ -264,21 +263,6 @@ const steps: Record<string, Command> = {
       });
     }
   },
-  towers: {
-    help: 'model a tower by hand from the LiDAR (needs uv): list (alone: the towers still to model [--json]), new, profile, walls, photo, check, score (--all, --stale, --dry-run: write the scores of every file, of the changed ones, or none), look, each with a lot or a building id [--work <dir>: where its files and pictures go, default pipeline/.cache/towers/<building id>]; see pipeline/towers/README.md',
-    // its own options, some with several values: parseArgs keeps one a flag
-    refuse: () => towersRefusal(process.argv.slice(3)),
-    run: async () =>
-      towersCommand({
-        args: process.argv.slice(3),
-        workDir: join(ROOT, 'pipeline/.cache/towers'),
-        lockPath: LOCK,
-        rawDir: raw(),
-        byName: false,
-        repoRoot: ROOT,
-        eptDir: sharedCache().ept
-      })
-  },
   refiles: {
     help: "print the re-file candidates with no current review, from the build report of this tree's dataset version; changes nothing",
     run: async () => {
@@ -423,7 +407,7 @@ const steps: Record<string, Command> = {
     }
   },
   upload: {
-    help: 'publish out/<v>/ to R2, only the groups that are not published and of them only the files it does not hold, manifest last; refused for a live version whose checks are not recorded as passed, unless --local [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
+    help: "publish out/<v>/ to R2, only the groups that are not published and of them only the files it does not hold, manifest last; of a version that is published only the lock's files the archive lacks, which needs no build; refused for a live version whose checks are not recorded as passed, unless --local [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]",
     run: async (args) => {
       const v = args.positional[0];
       if (!v) {
@@ -431,11 +415,13 @@ const steps: Record<string, Command> = {
         return 2;
       }
       const outDir = join(OUT, v);
-      if (!existsSync(join(outDir, 'manifest.json'))) {
+      const scratchLock = str(args.flags.lock);
+      // With no build a published version's lock is still archived: the committed lock's only.
+      const needsBuild = args.flags.local === true || scratchLock || v.startsWith('fixture-');
+      if (needsBuild && !existsSync(join(outDir, 'manifest.json'))) {
         console.error(`no built dataset ${v} under ${OUT}`);
         return 1;
       }
-      const scratchLock = str(args.flags.lock);
       const lockPath = v.startsWith('fixture-')
         ? undefined
         : scratchLock

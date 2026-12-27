@@ -1,22 +1,33 @@
-// The city's tables as `towers` keeps them: what their file is named for, and how one takes
+// The city's tables as `scripts/assay` keeps them: what their file is named for, and how one takes
 // another's place while other processes read.
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { openDuck } from '../lib/duck';
 import { readLock } from '../lib/lock';
+import { roofFitsFileOf } from '../lib/roofs/artifact';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 import type { SolidsCommandOpts } from '../steps/solids';
-import { CITY_CODE_PATHS, cityKey, openCity } from '../steps/towers-building';
+import {
+  CITY_CODE_PATHS,
+  cityKey,
+  KEEP_CITY_DAYS,
+  openCity,
+  smallFits
+} from '../steps/towers-building';
 import { MINI } from './helpers';
 import { runtimeModules } from './helpers/import-walk';
 
@@ -68,7 +79,29 @@ const mini: SolidsCommandOpts = {
 };
 const OLD = 'city-0123456789abcdef.duckdb';
 const cityFiles = (dir: string): string[] => readdirSync(dir).sort();
+/** Puts another city file in `dir` that was last opened so many days ago. */
+function putOld(dir: string, days: number, name = OLD): void {
+  writeFileSync(join(dir, name), 'old');
+  const opened = Date.now() / 1000 - days * 24 * 60 * 60;
+  utimesSync(join(dir, name), opened, opened);
+}
 const currentFile = async (): Promise<string> => `city-${await cityKey(mini)}.duckdb`;
+
+/** A git repository with one committed file, and ways to change and to commit it. */
+function treeWith(path: string, text: string) {
+  const repoRoot = folder();
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repoRoot });
+  const write = (changed: string) => writeFileSync(join(repoRoot, path), changed);
+  const commit = () => {
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'a change');
+  };
+  mkdirSync(dirname(join(repoRoot, path)), { recursive: true });
+  write(text);
+  git('init', '-q');
+  commit();
+  return { repoRoot, write, commit };
+}
 
 describe('what the file is named for', () => {
   it('covers every module that makes the tables', () => {
@@ -90,16 +123,35 @@ describe('what the file is named for', () => {
     'pipeline/lib/sql.ts',
     'pipeline/sql/50_clip.sql'
   ])('a change to %s names another file', async (path) => {
-    const repoRoot = folder();
-    const git = (...args: string[]) => execFileSync('git', args, { cwd: repoRoot });
-    mkdirSync(dirname(join(repoRoot, path)), { recursive: true });
-    writeFileSync(join(repoRoot, path), 'before\n');
-    git('init', '-q');
-    git('add', '.');
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'before');
+    const { repoRoot, write } = treeWith(path, 'before\n');
     const before = await cityKey({ ...mini, repoRoot });
-    writeFileSync(join(repoRoot, path), 'after\n');
+    write('after\n');
     expect(await cityKey({ ...mini, repoRoot })).not.toBe(before);
+  });
+
+  it('is the same for a tree and a plain copy of it that git does not know', async () => {
+    const { repoRoot } = treeWith('pipeline/sql/50_clip.sql', 'SELECT 1;\n');
+    const copy = folder();
+    cpSync(join(repoRoot, 'pipeline'), join(copy, 'pipeline'), { recursive: true });
+    expect(await cityKey({ ...mini, repoRoot: copy })).toBe(await cityKey({ ...mini, repoRoot }));
+  });
+
+  it('is the same with a file whose name starts with a dot', async () => {
+    const { repoRoot, write } = treeWith('pipeline/sql/50_clip.sql', 'SELECT 1;\n');
+    const before = await cityKey({ ...mini, repoRoot });
+    for (const name of ['.DS_Store', '.50_clip.sql.swp'])
+      writeFileSync(join(repoRoot, 'pipeline/sql', name), 'left here');
+    expect(await cityKey({ ...mini, repoRoot })).toBe(before);
+    write('SELECT 2;\n');
+    expect(await cityKey({ ...mini, repoRoot })).not.toBe(before);
+  });
+
+  it('is the same for a file edited and then committed', async () => {
+    const { repoRoot, write, commit } = treeWith('pipeline/sql/50_clip.sql', 'SELECT 1;\n');
+    write('SELECT 2;\n');
+    const edited = await cityKey({ ...mini, repoRoot });
+    commit();
+    expect(await cityKey({ ...mini, repoRoot })).toBe(edited);
   });
 
   it('moves with the sources, but not with the solids made from them', async () => {
@@ -119,7 +171,7 @@ describe('putting a file in place', () => {
   it('has the new file there before it takes an old one away, and never takes its own', async () => {
     const dir = folder();
     const current = await currentFile();
-    writeFileSync(join(dir, OLD), 'old');
+    putOld(dir, KEEP_CITY_DAYS + 1);
     const taken: string[] = [];
     hooks.rm = (path) => {
       if (dirname(path) !== dir || !/\.duckdb$/.test(path)) return;
@@ -135,14 +187,41 @@ describe('putting a file in place', () => {
     expect(cityFiles(dir)).toEqual([current]);
   });
 
+  it('leaves another that was opened within seven days, and takes an older one away', async () => {
+    const dir = folder();
+    const older = 'city-fedcba9876543210.duckdb';
+    putOld(dir, 6);
+    putOld(dir, 8, older);
+    (await openCity(mini, dir)).close();
+    expect(cityFiles(dir)).toEqual([OLD, await currentFile()].sort());
+  });
+
+  it('counts the days from when a file was last opened, not from when it was made', async () => {
+    const dir = folder();
+    (await openCity(mini, dir)).close();
+    const file = join(dir, await currentFile());
+    const made = Date.now() / 1000 - 30 * 24 * 60 * 60;
+    utimesSync(file, made, made);
+    const before = Date.now();
+    (await openCity(mini, dir)).close();
+    expect(statSync(file).mtimeMs).toBeGreaterThan(before - 1000);
+  });
+
   it('two at once both read what one of them makes', async () => {
     const dir = folder();
-    writeFileSync(join(dir, OLD), 'old');
+    putOld(dir, KEEP_CITY_DAYS + 1);
     const said: string[] = [];
     const o = { ...mini, err: (line: string) => said.push(line) };
     const both = await Promise.all([openCity(o, dir), openCity(o, dir)]);
     // the second waits for the first's file: the live city takes 5 GB to read
     expect(said.filter((line) => /reading the city/.test(line))).toHaveLength(1);
+    // and says for whom, and by which file: a lock can be left with an id that is another's now
+    const lock = `${join(dir, await currentFile())}.lock`;
+    const waits = said.filter((line) => line.startsWith(`waiting for process ${process.pid} on `));
+    expect(waits).toEqual([
+      expect.stringMatching(/if that process is not making the city, remove the file /)
+    ]);
+    expect(waits[0]).toContain(lock);
     for (const db of both) {
       const [{ n }] = await db.all<{ n: number }>('SELECT count(*)::INT AS n FROM render_pieces');
       expect(n).toBeGreaterThan(0);
@@ -175,6 +254,28 @@ describe('putting a file in place', () => {
   });
 });
 
+describe('the roof fits in small groups', () => {
+  it('are the locked ones, made once, and go when nobody has used them', async () => {
+    const dir = folder();
+    const file = (await smallFits(mini, dir))!;
+    const db = await openDuck();
+    try {
+      const rows = (path: string) => db.all(`SELECT * FROM read_parquet('${path}') ORDER BY bid`);
+      const locked = roofFitsFileOf(readLock(mini.lockPath), mini.rawDir, true)!;
+      expect(await rows(file)).toEqual(await rows(locked));
+    } finally {
+      db.close();
+    }
+    const made = statSync(file).ino;
+    expect(await smallFits(mini, dir)).toBe(file);
+    expect(statSync(file).ino).toBe(made);
+    putOld(dir, KEEP_CITY_DAYS + 1, 'fits-0123456789abcdef.parquet');
+    writeFileSync(join(dir, `${basename(file)}.tmp-${spawnSync('true').pid}-ab12`), 'a part');
+    (await openCity(mini, dir)).close();
+    expect(cityFiles(dir)).toEqual([await currentFile(), basename(file)].sort());
+  });
+});
+
 describe('part files', () => {
   it('leaves none when it fails', async () => {
     const dir = folder();
@@ -191,10 +292,14 @@ describe('part files', () => {
     const dead = spawnSync('true').pid;
     const alive = `${OLD}.${process.ppid}-ab12`;
     // an earlier process with this one's id left the third
-    for (const name of [`${current}.${dead}`, `${OLD}.${dead}-ab12.wal`, alive])
+    // a lock is written beside its name, then linked there
+    const lockPart = (pid: number) => `${OLD}.lock.tmp-${pid}-ab12`;
+    const parts = [`${current}.${dead}`, `${OLD}.${dead}-ab12.wal`, lockPart(dead)];
+    for (const name of [...parts, alive, lockPart(process.ppid)])
       writeFileSync(join(dir, name), 'not a database');
     writeFileSync(join(dir, `${current}.${process.pid}`), 'not a database');
     (await openCity(mini, dir)).close();
-    expect(cityFiles(dir)).toEqual([alive, current, `${current}.${process.pid}`].sort());
+    const living = [alive, current, `${current}.${process.pid}`, lockPart(process.ppid)];
+    expect(cityFiles(dir)).toEqual(living.sort());
   });
 });

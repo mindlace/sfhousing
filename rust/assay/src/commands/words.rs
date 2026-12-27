@@ -1,0 +1,655 @@
+//! The words of a command, split into what it takes. The client refuses with this before it starts a
+//! server, and the server reads the same words with it.
+
+use std::path::PathBuf;
+
+use sfh_measure::{Question, WallsAsked};
+
+pub const USAGE: &str = "\
+usage: scripts/assay <command> <lot or building id> [--work <dir>]
+
+  try <id> [--all]
+                 holds the building's shape file (pipeline/towers/) to the rules and to the LiDAR:
+                 its faults, how far its walls and roofs are off, where the two are apart and what
+                 to do there, and sheet.png. Four places of a kind, with --all every one. Not
+                 told: a place under 1.2 m wide, and a strip up to 2 m wide beside a wall of the
+                 same height, too much or missing: look at the slices. Exit 1 on a fault
+  look <id> slices|sides|roof|3d
+                 one picture: slices [--z 5 40 90] [--half 1], roof [--above 100] (only what is
+                 higher), 3d [--today] (with the shape that is drawn now)
+  ask <id> near|box|height|section ...
+                 a question to the LiDAR points, answered in one line of JSON: ask --help
+  profile <id> [--step 6]
+                 plan area and extents by height, steps, roof heights. A plan leaves out what is
+                 under 2 m wide, and a line under the table says how much that is
+  walls <id> <z0> <z1> [--turn deg] [--tol 0.5] [--all]
+                 the lines that the wall points gather on between two heights, and the outline. Only
+                 points by the outline count, with --all every one. The outline leaves out what is
+                 under 2 m wide and is not told under 15 m2; lines at the end say what was left out
+  photo <id> [--year 2023 2025] [--margin 12]
+                 the City's aerial photo from above, with the footprint. A server fetches 4 tiles
+                 at once, whoever asks, and takes a slot only to draw. Exit 1 when the City has none
+  new <id>       a shape file to start from: a box in the building's own frame
+  list [--json]  the buildings still to model, the tallest first
+  list <id>      the buildings on a lot, each with its shape file
+  score <id>... | --all | --stale [--dry-run]
+                 today's shape and the file's on the same points, written to the file. --stale:
+                 only files changed since they were scored. --dry-run: writes nothing
+  status         a line for each server that runs: version, pid, memory with its workers, jobs that
+                 run, wait and are done, the longest wait, the evidence kept in memory, minutes idle
+  stop           ends the server of this worktree's tools
+
+Every place is in the shape file's own frame, in metres, heights over the building's ground; without
+a file, in the frame that new gives it. Pictures go to pipeline/.cache/towers/<building id>/, or to
+the folder of --work. Exit 0 when it is done, 1 on a fault of the shape or its file, 2 when it is
+asked wrongly or cannot run: a building with no LiDAR, a tile that does not come.
+
+At most 6 jobs run at once on the machine, whatever server they ask; the others wait in line.
+SFH_ASSAY_JOBS changes the 6 for a server that it starts. A server ends by itself after 15 minutes
+with no request.
+";
+
+pub const ASK_USAGE: &str = "\
+usage: scripts/assay ask <lot or building id> <question>
+
+  near x0 y0 x1 y1 [--within 0.5] [--z z0 z1]
+          the points beside a line: how far they are from it, to its left positive (offset), how
+          high (zRange) and where along it (alongRange). Give --z: without it the ground and the
+          roof are among them
+  box x0 y0 z0 x1 y1 z1
+          the points in a box: their bounds and their heights
+  height x y [--radius 0.5]
+          the points about a place: the highest and the median
+  section z [--half 0.5] [--all]
+          the ground of all that is 2 m wide or more and whose top is at height z or over it, as
+          rings of corners. It is not a cut: an overhang or a canopy counts in every section
+          under it. count: the points within --half
+          of z. The largest rings are given; --all gives every ring
+
+What an answer means:
+  count   the points it rests on. Trees, yards and pavement by the building are among them
+  onNeighbours, neighboursHighest
+          the points over a neighbour's ground, which are left out, and the highest of them. A top
+          near neighboursHighest is likely the neighbour's: ask again 2 m further in
+  lookedAt, reachesPastLookedAt
+          the ground that was looked at (x0, y0, x1, y1), and whether you asked for more than that
+  withPoints, filled
+          a section twice: only where there are points, and with the gaps up to 1 m filled. Read
+          filled when shareWithPoints is under about 0.9
+  narrowLeftOut
+          the m2 of parts under 2 m wide that reach height z and are in neither plan: a wall, a
+          fin, a rail. walls with --all gives their lines, near and box their places
+  cutOffShare
+          the share of the section's edge that lies on the limit of what is looked at, unless points
+          show it to be an edge. Such an edge is no wall: the filled plan may go on 1 m past the
+          points there
+  null    no point tells it
+";
+
+/// How a command was asked wrongly, or its help.
+#[derive(Debug, PartialEq)]
+pub enum Words {
+    Asked(Asked),
+    Help(&'static str),
+}
+
+/// A command and what it works on.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Asked {
+    pub command: Command,
+    /// The pictures' folder, when it is not the building's own.
+    pub work: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Command {
+    Try {
+        building: String,
+        /// Every patch where the shape and the survey are apart.
+        all: bool,
+    },
+    Look {
+        building: String,
+        view: View,
+        with_today: bool,
+    },
+    Ask {
+        building: String,
+        question: Question,
+        /// Every ring of a section.
+        all: bool,
+    },
+    Profile {
+        building: String,
+        step: f64,
+    },
+    Walls {
+        building: String,
+        walls: WallsAsked,
+    },
+    Photo {
+        building: String,
+        years: Vec<u32>,
+        margin: f64,
+    },
+    New {
+        building: String,
+    },
+    List {
+        building: Option<String>,
+        json: bool,
+    },
+    Score(Score),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum View {
+    /// No heights are the ones the picture chooses.
+    Slices {
+        heights: Vec<f64>,
+        half: f64,
+    },
+    Sides,
+    Roof {
+        above: Option<f64>,
+    },
+    Solid,
+}
+
+/// Of one building; the client asks so for each of several.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Score {
+    /// None are all that have a file.
+    pub buildings: Vec<String>,
+    pub stale: bool,
+    pub dry_run: bool,
+    pub part: Part,
+}
+
+/// What of a score is asked for. The last two are the client's own words, for one of several.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Part {
+    Whole,
+    /// Its last line alone.
+    Line,
+    /// Only why its scores are out of date; nothing is measured.
+    Why,
+}
+
+impl Score {
+    /// Whether the client asks for each building by itself.
+    pub fn is_of_several(&self) -> bool {
+        self.stale || self.buildings.len() != 1
+    }
+}
+
+impl Command {
+    /// Whether doing it twice is as good as once. `new` refuses the file it wrote the first time;
+    /// `score` writes the same again, or leaves a file alone that changed.
+    pub fn may_repeat(&self) -> bool {
+        !matches!(self, Command::New { .. })
+    }
+}
+
+type Parsed<T> = Result<T, String>;
+
+/// What a flag takes after it.
+#[derive(Clone, Copy, PartialEq)]
+enum Takes {
+    Nothing,
+    Folder,
+    Number,
+    /// As many as follow, one at least.
+    Numbers,
+    Years,
+}
+use Takes::{Folder, Nothing, Number, Numbers, Years};
+
+/// What the command's words say; an error is what to tell whoever asked.
+pub fn parse(words: &[String]) -> Parsed<Words> {
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    let is_help = |word: &str| ["help", "--help", "-h"].contains(&word);
+    let Some((&name, rest)) = words.split_first() else {
+        return Err(USAGE.to_owned());
+    };
+    if is_help(name) {
+        let of = rest.first();
+        return Ok(Words::Help(if of == Some(&"ask") {
+            ASK_USAGE
+        } else {
+            USAGE
+        }));
+    }
+    let flags: &[(&str, Takes)] = match name {
+        "try" => &[("--all", Nothing)],
+        "new" => &[],
+        "look" => &[
+            ("--z", Numbers),
+            ("--half", Number),
+            ("--above", Number),
+            ("--today", Nothing),
+        ],
+        "ask" => &[
+            ("--within", Number),
+            ("--z", Numbers),
+            ("--radius", Number),
+            ("--half", Number),
+            ("--all", Nothing),
+        ],
+        "profile" => &[("--step", Number)],
+        "walls" => &[("--turn", Number), ("--tol", Number), ("--all", Nothing)],
+        "photo" => &[("--year", Years), ("--margin", Number)],
+        "list" => &[("--json", Nothing)],
+        "score" => &[
+            ("--all", Nothing),
+            ("--stale", Nothing),
+            ("--dry-run", Nothing),
+            ("--short", Nothing),
+            ("--why", Nothing),
+        ],
+        _ => return Err(USAGE.to_owned()),
+    };
+    if rest.iter().any(|word| ["--help", "-h"].contains(word)) {
+        return Ok(Words::Help(if name == "ask" { ASK_USAGE } else { USAGE }));
+    }
+    let mut given = match Given::of(name, rest, flags) {
+        Ok(given) => given,
+        // it may stand alone, and then there is no building that the word goes with
+        Err(_) if name == "list" && rest[0].starts_with("--") => return Err(USAGE.to_owned()),
+        Err(why) => return Err(why),
+    };
+    let work = given.take("--work").map(|folder| PathBuf::from(folder[0]));
+    let command = match name {
+        "list" => list(&mut given)?,
+        "score" => score(&mut given)?,
+        _ => {
+            if given.plain.is_empty() {
+                return Err(if name == "ask" { ASK_USAGE } else { USAGE }.to_owned());
+            }
+            let building = given.plain.remove(0).to_owned();
+            of_building(name, building, &mut given)?
+        }
+    };
+    given.nothing_is_left()?;
+    Ok(Words::Asked(Asked { command, work }))
+}
+
+/// A command's words after its name.
+struct Given<'a> {
+    name: &'a str,
+    /// Those that belong to no flag.
+    plain: Vec<&'a str>,
+    flags: Vec<(&'a str, Vec<&'a str>)>,
+}
+
+impl<'a> Given<'a> {
+    fn of(name: &'a str, words: &[&'a str], known: &[(&str, Takes)]) -> Parsed<Given<'a>> {
+        let mut given = Given {
+            name,
+            plain: Vec::new(),
+            flags: Vec::new(),
+        };
+        let mut words = words.iter().copied().peekable();
+        while let Some(word) = words.next() {
+            if !word.starts_with("--") {
+                given.plain.push(word);
+                continue;
+            }
+            let takes = known.iter().chain(&[("--work", Folder)]);
+            let Some((_, takes)) = takes.into_iter().find(|(flag, _)| *flag == word) else {
+                return Err(format!("{name} does not take {word}"));
+            };
+            let mut values = Vec::new();
+            if *takes != Nothing {
+                let wanted = match takes {
+                    Folder => "a folder",
+                    Years => "a year",
+                    _ => "a number",
+                };
+                match words.next_if(|next| !next.starts_with("--")) {
+                    Some(value) if takes.has(value) => values.push(value),
+                    Some(value) => return Err(format!("{word} wants {wanted}, not {value}")),
+                    None => return Err(format!("{word} wants {wanted}")),
+                }
+            }
+            if matches!(takes, Numbers | Years) {
+                while let Some(value) = words.next_if(|next| takes.has(next)) {
+                    values.push(value);
+                }
+            }
+            given.flags.push((word, values));
+        }
+        Ok(given)
+    }
+
+    /// The last of that flag, with the others of it gone too.
+    fn take(&mut self, flag: &str) -> Option<Vec<&'a str>> {
+        let found = self
+            .flags
+            .iter()
+            .rfind(|(name, _)| *name == flag)?
+            .1
+            .clone();
+        self.flags.retain(|(name, _)| *name != flag);
+        Some(found)
+    }
+
+    fn has(&mut self, flag: &str) -> bool {
+        self.take(flag).is_some()
+    }
+
+    fn numbers(&mut self, flag: &str) -> Vec<f64> {
+        let words = self.take(flag).unwrap_or_default();
+        words.into_iter().filter_map(number).collect()
+    }
+
+    fn number(&mut self, flag: &str, otherwise: f64) -> f64 {
+        self.numbers(flag).first().copied().unwrap_or(otherwise)
+    }
+
+    /// All the plain words that are left, as that many numbers, which `names` tells apart.
+    fn places<const N: usize>(&mut self, what: &str, names: &str) -> Parsed<[f64; N]> {
+        let numbers = if N == 1 { "number" } else { "numbers" };
+        let count = format!("{N} {numbers} ({names})");
+        let words = std::mem::take(&mut self.plain);
+        if let Some(word) = words.iter().find(|word| number(word).is_none()) {
+            return Err(format!("{what} wants {count}, not {word}"));
+        }
+        let numbers: Vec<f64> = words.iter().filter_map(|word| number(word)).collect();
+        let given = numbers.len();
+        numbers
+            .try_into()
+            .map_err(|_| format!("{what} wants {count}, not {given} of them"))
+    }
+
+    fn nothing_is_left(&self) -> Parsed<()> {
+        let flags = self.flags.iter().map(|(flag, _)| *flag);
+        let left: Vec<&str> = self.plain.iter().copied().chain(flags).collect();
+        if left.is_empty() {
+            return Ok(());
+        }
+        Err(format!("{} does not take {}", self.name, left.join(" ")))
+    }
+}
+
+impl Takes {
+    fn has(self, value: &str) -> bool {
+        match self {
+            Nothing => false,
+            Folder => true,
+            Number | Numbers => number(value).is_some(),
+            Years => value.len() == 4 && value.parse::<u32>().is_ok(),
+        }
+    }
+}
+
+/// A plain number, not one of the words that Rust reads as one.
+fn number(word: &str) -> Option<f64> {
+    word.parse().ok().filter(|number: &f64| number.is_finite())
+}
+
+fn of_building(name: &str, building: String, given: &mut Given) -> Parsed<Command> {
+    Ok(match name {
+        "try" => Command::Try {
+            building,
+            all: given.has("--all"),
+        },
+        "new" => Command::New { building },
+        "look" => look(building, given)?,
+        "ask" => ask(building, given)?,
+        "profile" => Command::Profile {
+            building,
+            step: given.number("--step", 6.0),
+        },
+        "walls" => {
+            let [z0, z1] = given.places("walls", "z0 z1")?;
+            let walls = WallsAsked {
+                z0,
+                z1,
+                turn_deg: given.number("--turn", 0.0),
+                tolerance_m: given.number("--tol", 0.5),
+                all: given.has("--all"),
+            };
+            Command::Walls { building, walls }
+        }
+        "photo" => {
+            let years = given.take("--year").unwrap_or_else(|| vec!["2023"]);
+            Command::Photo {
+                building,
+                years: years.iter().filter_map(|year| year.parse().ok()).collect(),
+                margin: given.number("--margin", 12.0),
+            }
+        }
+        _ => return Err(USAGE.to_owned()),
+    })
+}
+
+fn look(building: String, given: &mut Given) -> Parsed<Command> {
+    const VIEWS: &str = "look wants one of slices, sides, roof, 3d";
+    if given.plain.is_empty() {
+        return Err(VIEWS.to_owned());
+    }
+    let view = match given.plain.remove(0) {
+        "slices" => View::Slices {
+            heights: given.numbers("--z"),
+            half: given.number("--half", 1.0),
+        },
+        "sides" => View::Sides,
+        "roof" => View::Roof {
+            above: given.numbers("--above").first().copied(),
+        },
+        "3d" => View::Solid,
+        other => return Err(format!("{VIEWS}, not {other}")),
+    };
+    Ok(Command::Look {
+        with_today: view == View::Solid && given.has("--today"),
+        building,
+        view,
+    })
+}
+
+fn ask(building: String, given: &mut Given) -> Parsed<Command> {
+    if given.plain.is_empty() {
+        return Err(ASK_USAGE.to_owned());
+    }
+    let kind = given.plain.remove(0);
+    let question = match kind {
+        "near" => {
+            let [x0, y0, x1, y1] = given.places("near", "x0 y0 x1 y1")?;
+            let z = match given.numbers("--z")[..] {
+                [] => None,
+                [low, high] => Some([low, high]),
+                _ => return Err("--z wants 2 numbers, the lowest and the highest".to_owned()),
+            };
+            Question::Near {
+                from: [x0, y0],
+                to: [x1, y1],
+                z,
+                within: given.number("--within", 0.5),
+            }
+        }
+        "box" => {
+            let [x0, y0, z0, x1, y1, z1] = given.places("box", "x0 y0 z0 x1 y1 z1")?;
+            Question::Box {
+                low: [x0, y0, z0],
+                high: [x1, y1, z1],
+            }
+        }
+        "height" => Question::Height {
+            at: given.places("height", "x y")?,
+            radius: given.number("--radius", 0.5),
+        },
+        "section" => {
+            let [z] = given.places("section", "z")?;
+            Question::Section {
+                z,
+                half: given.number("--half", 0.5),
+            }
+        }
+        other => {
+            return Err(format!(
+                "ask wants one of near, box, height, section, not {other}"
+            ));
+        }
+    };
+    Ok(Command::Ask {
+        all: matches!(question, Question::Section { .. }) && given.has("--all"),
+        building,
+        question,
+    })
+}
+
+fn list(given: &mut Given) -> Parsed<Command> {
+    let building = (!given.plain.is_empty()).then(|| given.plain.remove(0).to_owned());
+    Ok(Command::List {
+        json: building.is_none() && given.has("--json"),
+        building,
+    })
+}
+
+fn score(given: &mut Given) -> Parsed<Command> {
+    let plain = std::mem::take(&mut given.plain);
+    let buildings: Vec<String> = plain.into_iter().map(str::to_owned).collect();
+    let [all, stale, dry_run] = ["--all", "--stale", "--dry-run"].map(|flag| given.has(flag));
+    let part = match (given.has("--short"), given.has("--why")) {
+        (false, false) => Part::Whole,
+        (_, true) => Part::Why,
+        (true, false) => Part::Line,
+    };
+    let is_all_and_some = all && !buildings.is_empty();
+    if is_all_and_some || (buildings.is_empty() && !all && !stale) {
+        return Err(USAGE.to_owned());
+    }
+    Ok(Command::Score(Score {
+        buildings,
+        stale,
+        dry_run,
+        part,
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parsed(words: &str) -> Parsed<Asked> {
+        let words: Vec<String> = words.split_whitespace().map(str::to_owned).collect();
+        match parse(&words)? {
+            Words::Asked(asked) => Ok(asked),
+            Words::Help(text) => Err(format!("help: {text}")),
+        }
+    }
+
+    fn command(words: &str) -> Command {
+        parsed(words).unwrap().command
+    }
+
+    #[test]
+    fn places_may_be_under_0_and_flags_may_stand_anywhere() {
+        let near = Command::Ask {
+            building: "b1".into(),
+            question: Question::Near {
+                from: [-10.0, -5.5],
+                to: [-10.0, 7.0],
+                z: Some([-2.0, 40.0]),
+                within: 0.25,
+            },
+            all: false,
+        };
+        assert_eq!(
+            command("ask b1 near -10 -5.5 -10 7 --z -2 40 --within .25"),
+            near
+        );
+        assert_eq!(
+            command("ask --z -2 40 --within .25 b1 near -10 -5.5 -10 7"),
+            near
+        );
+        let view = View::Slices {
+            heights: vec![5.0, 40.0, 90.0],
+            half: 1.0,
+        };
+        let look = Command::Look {
+            building: "b1".into(),
+            view,
+            with_today: false,
+        };
+        assert_eq!(command("look b1 --z 5 40 90 slices"), look);
+        let asked = parsed("try b1 --work a/b").unwrap();
+        assert_eq!(asked.work, Some("a/b".into()));
+    }
+
+    #[test]
+    fn what_is_left_out_has_its_usual_value() {
+        assert_eq!(
+            command("photo b1"),
+            Command::Photo {
+                building: "b1".into(),
+                years: vec![2023],
+                margin: 12.0,
+            }
+        );
+        assert_eq!(
+            command("walls 3705 5 60"),
+            Command::Walls {
+                building: "3705".into(),
+                walls: WallsAsked {
+                    z0: 5.0,
+                    z1: 60.0,
+                    turn_deg: 0.0,
+                    tolerance_m: 0.5,
+                    all: false,
+                },
+            }
+        );
+    }
+
+    #[test]
+    fn a_flag_of_another_question_or_view_is_refused_and_not_passed_over() {
+        for (words, why) in [
+            (
+                "ask b1 box 0 0 0 1 1 1 --radius 2",
+                "ask does not take --radius",
+            ),
+            ("ask b1 near 0 0 1 1 --all", "ask does not take --all"),
+            ("ask b1 near 0 0 1 1 --z 5", "--z wants 2 numbers"),
+            (
+                "ask b1 section 1 2",
+                "section wants 1 number (z), not 2 of them",
+            ),
+            ("look b1 roof --z 5", "look does not take --z"),
+            ("look b1 sides --today", "look does not take --today"),
+            ("try b1 --work --json", "--work wants a folder"),
+            ("score b1 --json", "score does not take --json"),
+        ] {
+            let found = parsed(words).unwrap_err();
+            assert!(found.contains(why), "{words}: {found}");
+        }
+    }
+
+    #[test]
+    fn help_is_no_error_and_ask_has_its_own() {
+        let help = |words: &str| parsed(words).unwrap_err();
+        assert!(help("--help").starts_with("help: usage: scripts/assay <command>"));
+        assert!(help("try --help").starts_with("help: usage: scripts/assay <command>"));
+        for words in ["ask --help", "help ask", "ask b1 near --help"] {
+            assert!(
+                help(words).starts_with("help: usage: scripts/assay ask"),
+                "{words}"
+            );
+        }
+        assert!(help("ask").starts_with("usage: scripts/assay ask"));
+        assert!(help("").starts_with("usage: scripts/assay <command>"));
+        assert!(USAGE.contains("a strip up to 2 m wide beside a wall of the"));
+        for line in USAGE.lines().chain(ASK_USAGE.lines()) {
+            assert!(line.len() <= 100, "{line}");
+        }
+    }
+
+    #[test]
+    fn only_new_may_not_be_asked_twice() {
+        assert!(!command("new b1").may_repeat());
+        for words in ["try b1", "look b1 3d", "list", "score b1", "photo b1"] {
+            assert!(command(words).may_repeat(), "{words}");
+        }
+    }
+}

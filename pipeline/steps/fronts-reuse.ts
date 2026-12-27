@@ -6,6 +6,7 @@ import {
   reusableEntry,
   writeArtifactIndex
 } from '../lib/boxes-index.js';
+import { withKeptDay } from '../lib/derived-entry.js';
 import { FRONTS_ID, frontsInputsOf } from '../lib/fronts/artifact.js';
 import { withKeyLock } from '../lib/key-lock.js';
 import { readLock, writeLock } from '../lib/lock.js';
@@ -36,8 +37,9 @@ export async function frontsReusing(
       if (!force && !o.refit) {
         const entry = await reusableEntry(indexDir, key, o.rawDir, o.byName, FRONTS_INDEXED);
         if (entry) {
-          const others = readLock(o.lockPath).sources.filter((s) => s.id !== FRONTS_ID);
-          writeLock(o.lockPath, { sources: [...others, entry] });
+          const now = readLock(o.lockPath);
+          const others = now.sources.filter((s) => s.id !== FRONTS_ID);
+          writeLock(o.lockPath, { sources: [...others, withKeptDay(now, entry)] });
           const newer = readingsWarning(o);
           if (newer) (o.err ?? ((l: string) => console.error(l)))(newer);
           out(`fronts: reused ${key}`);

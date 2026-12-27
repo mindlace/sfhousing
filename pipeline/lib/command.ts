@@ -52,7 +52,6 @@ export const HEAVY: Readonly<Record<string, NonNullable<Command['heavy']>>> = {
   check: true,
   checks: true,
   fixture: true,
-  towers: ({ positional: [command] }) => command !== undefined && command !== 'list',
   // The two sources it computes, in parallel; the rest of a fetch waits for the network. Only the
   // LiDAR has a dry run.
   fetch: ({ flags }) =>

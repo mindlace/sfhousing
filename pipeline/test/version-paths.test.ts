@@ -60,6 +60,12 @@ describe('the files the dataset version covers', () => {
     expect(scripts.filter((f) => !triggersOf(f)?.includes('pipeline'))).toEqual([]);
   });
 
+  it("the assayer's program runs test:pipeline, whose assayer-commands runs it with its worker", () => {
+    const program = [...filesOf(['rust/*/src/**/*.rs', 'rust/Cargo.lock']), 'scripts/assay'];
+    expect(program).toContain('rust/assay/src/client.rs');
+    expect(program.filter((f) => !triggersOf(f)?.includes('pipeline'))).toEqual([]);
+  });
+
   it('the version chain imports node built-ins only, with .js extensions', () => {
     const chain = [...runtimeModules(REPO_ROOT, ['pipeline/lib/version.ts'], () => true)];
     expect(chain).toContain('pipeline/lib/group-key.ts');
@@ -80,22 +86,12 @@ const filesOf = (globs: readonly string[]): string[] =>
   globSync(globs, { cwd: REPO_ROOT }).filter((f) => statSync(join(REPO_ROOT, f)).isFile());
 
 /** What the tower tests read without importing it. */
-const TOWER_DATA = [
-  'pipeline/sources.lock.json',
-  'pipeline/towers/*.json',
-  // towers-command: the mini city, and the Python project whose own tests it runs
-  'pipeline/test/fixtures/mini/sources.lock.json',
-  'pipeline/test/fixtures/mini/lidar.lock.json',
-  'pipeline/test/fixtures/mini/raw/**',
-  'pipeline/lidar-raster/pyproject.toml',
-  'pipeline/lidar-raster/sfh_lidar/**/*.py',
-  'pipeline/lidar-raster/towers/**/*.{py,json,toml,lock}'
-];
+const TOWER_DATA = ['pipeline/sources.lock.json', 'pipeline/towers/*.json'];
 
 describe('the tower tests, a project and a signoff step of their own', () => {
   it('every file the tower tests read runs test:towers', () => {
     const tests = filesOf(TOWER_TESTS);
-    expect(tests).toHaveLength(10);
+    expect(tests).toHaveLength(9);
     const setup = 'pipeline/test/setup-cache-root.ts';
     const modules = importClosure(REPO_ROOT, [...tests, setup]);
     expect(modules).toContain('src/lib/solids/piece.ts');

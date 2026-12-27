@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { answer, type Ask } from '../assayer/asks';
 import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../lib/boxes-index';
@@ -53,7 +54,7 @@ import {
   type SolidsCommandOpts
 } from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
-import { towersCommand } from '../steps/towers';
+import { openCity } from '../steps/towers-building';
 import { drums } from './tower-meshes';
 import { MINI, openMiniDuck } from './helpers';
 
@@ -480,6 +481,51 @@ describe('solids command on a copy of the mini fixture', () => {
     const first = shas(c);
     expect(await solidsCommand({ ...c, fixture: true, out: () => {}, err })).toBe(0);
     expect(shas(c)).toEqual(first);
+  });
+
+  const FIRST = new Date('2026-12-01T00:00:00.000Z');
+  const LATER = new Date('2026-12-20T00:00:00.000Z');
+  /** As if the entry were made by other code: its record of it, and its inputs.json, are others. */
+  function recode(d: Copy): void {
+    const lock = readLock(d.lockPath);
+    const e = lock.sources.find((s) => s.id === SOLIDS_ID)!;
+    e.upstreamVersion = e.upstreamVersion.replace(/code=\w+/, 'code=000000000000');
+    e.files.find((f) => f.name === SOLIDS_FILES.inputs)!.sha256 = 'e'.repeat(64);
+    writeLock(d.lockPath, lock);
+  }
+
+  it('keeps its day when other code gives the same products, and takes the new one else', async () => {
+    const d = miniCopy();
+    const run = (now: Date, shapesDir?: string) =>
+      solidsCommand({ ...d, fixture: true, now, shapesDir, out: () => {}, err });
+    expect(await run(FIRST)).toBe(0);
+    const first = solidsEntry(d);
+    expect(first.retrievedAt).toBe(FIRST.toISOString());
+    recode(d);
+    expect(await run(LATER)).toBe(0);
+    // the record of the code is of the new run; only the day is the old one's
+    expect(solidsEntry(d)).toEqual(first);
+    // b14 as its parts: other pieces
+    expect(await run(LATER, join(d.dir, 'no-towers'))).toBe(0);
+    expect(shas(d)).not.toEqual(first.files.map((f) => f.sha256));
+    expect(solidsEntry(d).retrievedAt).toBe(LATER.toISOString());
+  });
+
+  it("keeps the lock's day when it reuses a run of another day with the same products", async () => {
+    const d = miniCopy();
+    const seen: string[] = [];
+    const indexDir = join(d.dir, 'index');
+    const opts = { ...d, indexDir, fixture: true, out: (l: string) => seen.push(l), err };
+    expect(await solidsReusing({ ...opts, now: LATER })).toBe(0);
+    const lock = readLock(d.lockPath);
+    lock.sources.find((s) => s.id === SOLIDS_ID)!.retrievedAt = FIRST.toISOString();
+    writeLock(d.lockPath, lock);
+    recode(d);
+    seen.length = 0;
+    expect(await solidsReusing(opts)).toBe(0);
+    expect(seen).toEqual([expect.stringMatching(/^solids: reused /)]);
+    expect(solidsEntry(d).upstreamVersion).not.toContain('code=000000000000');
+    expect(solidsEntry(d).retrievedAt).toBe(FIRST.toISOString());
   });
 
   it('refuses without building-boxes', async () => {
@@ -954,7 +1000,7 @@ describe('hand-made towers', () => {
     file.shape = { solids: [box(-3, -10, 0, 3, 10, 57)] };
     const { c, code, err } = await solidsWith([file]);
     expect(code).toBe(1);
-    expect(err).toMatch(/3512014.*towers score/s);
+    expect(err).toMatch(/3512014.*scripts\/assay score b14$/m);
     expect(solidsEntry(c)).toBeUndefined();
   });
 
@@ -1010,20 +1056,18 @@ describe('hand-made towers', () => {
     expect([await solidsCommand(again), said]).toEqual([0, []]);
     expect(shas(first.c)).toEqual(drawn);
 
-    const lines: string[] = [];
-    const scored = await towersCommand({
-      args: ['score', '--stale', '--dry-run'],
-      ...first.c,
-      fixture: true,
-      towersDir: first.opts.shapesDir,
-      workDir: join(first.c.dir, 'work'),
-      eptDir: '/ept',
-      python: () => Promise.reject(new Error('nothing is scored')),
-      out: (l) => lines.push(l),
-      err: (l) => said.push(l)
-    });
-    expect([scored, lines]).toEqual([0, ['0 to score']]);
-    expect(said).toEqual([expect.stringMatching(/^reading the city/)]);
+    const cityDir = join(first.c.dir, 'city');
+    const city = await openCity({ ...first.c, fixture: true }, cityDir);
+    const stale: Ask = {
+      ...{ kind: 'score-hold', towersDir: first.opts.shapesDir!, stale: true },
+      ...{ name: shapeFileName(file), text: formatShapeFile(file) }
+    };
+    try {
+      const { answer: held } = await answer({ ...first.c, cityDir }, city, stale);
+      expect(held).toEqual({ why: null });
+    } finally {
+      city.close();
+    }
 
     // the same pieces the artifact holds when the tower has no file
     const was = ['b14', 'b13'].flatMap((bid) =>

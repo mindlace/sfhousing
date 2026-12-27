@@ -2,7 +2,7 @@
  * Writes the mini fixture's hand-made tower, `towers/3512014_b14.json`, which `npm run pipeline --
  * solids --fixture` draws b14 from (the real build reads `pipeline/towers/`, never this folder).
  * It is a podium with a tower set back on it, four fins and a rounded corner. The errors are made
- * up: `towers score` measures a point cloud and the mini has only rasters. The hashes are the mini's
+ * up: `scripts/assay score` measures a point cloud and the mini has only rasters. The hashes are the mini's
  * own, as `solids` refuses a file whose scores are older than its data.
  * Run after `roofs --fixture`: `npx tsx pipeline/test/fixtures/mini/make-towers.ts`.
  */

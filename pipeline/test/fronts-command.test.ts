@@ -481,6 +481,36 @@ describe('fronts, reused', () => {
     expect(readFileSync(o.lockPath)).toEqual(locked);
   });
 
+  it('keeps its day when other code gives the same products, run or reused', async () => {
+    const { o, out, indexDir } = setup();
+    const { model } = right();
+    const opts = { ...o, model, indexDir };
+    const [later, latest] = ['2026-12-28T00:00:00.000Z', '2026-12-29T00:00:00.000Z'];
+    /** As if the entry were made by other code, on the day of NOW. */
+    const recode = () => {
+      const lock = readLock(o.lockPath);
+      const e = lock.sources.find((s) => s.id === FRONTS_ID)!;
+      e.upstreamVersion = e.upstreamVersion.replace(/code=\w+/, 'code=000000000000');
+      e.files.find((f) => f.name === FRONTS_FILES.inputs)!.sha256 = 'e'.repeat(64);
+      e.retrievedAt = NOW.toISOString();
+      writeLock(o.lockPath, lock);
+    };
+    expect(await frontsReusing({ ...opts, now: new Date(later) })).toBe(0);
+    const first = frontsEntry(o.lockPath)!;
+    expect(first.retrievedAt).toBe(later);
+    recode();
+    expect(await frontsReusing(opts)).toBe(0);
+    expect(out.at(-1)).toMatch(/^fronts: reused /);
+    expect(frontsEntry(o.lockPath)).toEqual({ ...first, retrievedAt: NOW.toISOString() });
+    recode();
+    expect(await frontsCommand({ ...o, model, now: new Date(latest) })).toBe(0);
+    expect(frontsEntry(o.lockPath)).toEqual({ ...first, retrievedAt: NOW.toISOString() });
+    // other guesses: another product, and the day of the run
+    const { model: other } = sureModel(() => 'FCB');
+    expect(await frontsCommand({ ...o, model: other, now: new Date(latest) })).toBe(0);
+    expect(frontsEntry(o.lockPath)!.retrievedAt).toBe(latest);
+  });
+
   it('indexes nothing from a run that misses a bar', async () => {
     const { o, indexDir } = setup();
     const { model } = sureModel(() => 'FCB');

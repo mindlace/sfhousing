@@ -25,7 +25,7 @@ type Tile = Pick<MeshTile, 'z' | 'x' | 'y'>;
 
 /** Every zoom with tiles, the far ones last. */
 const ZOOMS = [15, 14, 13, 12];
-const FAR_ZOOMS = ZOOMS.filter((z) => z < MESH_TILE_MIN_Z);
+export const FAR_ZOOMS = ZOOMS.filter((z) => z < MESH_TILE_MIN_Z);
 
 /** How far a decoded lot's centre may be from its boxes': the codec keeps two places. */
 const CENTRE_UNITS = 0.01;
@@ -423,6 +423,29 @@ export function towersNotWhole(tiles: MeshTile[], towers: ArtifactPieceRow[]): n
   return [...surplus.values()].filter((pieces) => pieces !== 0).length;
 }
 
+/** A tower's height near and on a far grid, in decimetres. */
+export interface Tops {
+  near: number;
+  far: number;
+}
+export const NO_TOPS: Tops = { near: 0, far: 0 };
+
+/** The heights of a tower whose pieces are looked at in turn. */
+export const higherOf = (a: Tops, b: Tops): Tops => ({
+  near: Math.max(a.near, b.near),
+  far: Math.max(a.far, b.far)
+});
+
+/** Whether the grid cuts the tower short; one it leaves nothing of is counted by its pieces. */
+export const isCutShort = ({ near, far }: Tops): boolean => far > 0 && far < near;
+
+/** A tower's piece on the grid of zoom `z`: its heights, and whether nothing of it is left. */
+export function onFarGrid(piece: SolidMesh, z: number): { tops: Tops; isLost: boolean } {
+  const rounded = inUnits(piece, gridStepsPerUnit(z));
+  const [near, far] = [piece, rounded].map((m) => Math.max(0, drawnBounds(m)[5]));
+  return { tops: { near, far }, isLost: drawsNothing(rounded) };
+}
+
 /** What `checkFarTiles` found; V43 fails on any. */
 export interface FarTilesCheck {
   /** Pieces of tower lots that a far tile lacks, or whose lot it does not name. */
@@ -460,26 +483,21 @@ export function checkFarTiles(
   for (const z of FAR_ZOOMS) {
     const due = new Map<string, { rows: number; shapes: number }>();
     /** Each tower's height near and on this grid, over all its lots. */
-    const heights = new Map<string, { near: number; far: number }>();
+    const heights = new Map<string, Tops>();
     for (const p of pieces) {
       if (p.parcelId === null || !lots.has(p.parcelId) || !isInLotRow(p)) continue;
       const at = `${addressOf(tileOf(p, z))} ${p.parcelId}`;
       const own = due.get(at) ?? { rows: 0, shapes: 0 };
       own.rows++;
       if (isDue(p)) {
-        const rounded = p.modelled ? inUnits(p.mesh, gridStepsPerUnit(z)) : null;
-        if (rounded && drawsNothing(rounded)) out.collapsed++;
+        const kept = p.modelled ? onFarGrid(p.mesh, z) : null;
+        if (kept?.isLost) out.collapsed++;
         else own.shapes++;
-        if (rounded) {
-          const tower = heights.get(p.bid) ?? { near: 0, far: 0 };
-          tower.near = Math.max(tower.near, drawnBounds(p.mesh)[5]);
-          tower.far = Math.max(tower.far, drawnBounds(rounded)[5]);
-          heights.set(p.bid, tower);
-        }
+        if (kept) heights.set(p.bid, higherOf(heights.get(p.bid) ?? NO_TOPS, kept.tops));
       }
       due.set(at, own);
     }
-    for (const { near, far } of heights.values()) if (far > 0 && far < near) out.collapsed++;
+    for (const tops of heights.values()) if (isCutShort(tops)) out.collapsed++;
     for (const [at, { rows, shapes }] of due) {
       const count = held.get(at);
       out.missing += count === undefined ? rows : Math.max(0, shapes - count);

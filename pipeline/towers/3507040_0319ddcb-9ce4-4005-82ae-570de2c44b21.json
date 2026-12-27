@@ -38,6 +38,16 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[50861.28,26801.755],"angle":44.9},
   "pastFootprintM": 2.1,
+  "outside": [
+    {
+      "part": "canopy",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "canopy corner",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"rect":[-33.3,-83.3,32.4,83.3]},{"z":23.4}]},

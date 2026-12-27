@@ -60,6 +60,104 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[53121.694,28296.065],"angle":44.5},
   "pastFootprintM": 5.6,
+  "outside": [
+    {
+      "part": "north house foot",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house terrace",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 5 at 7.35",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 5 at 10.3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 5 at 13.25",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 5 at 16.2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house terrace rail north",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 9 at 7.35",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 9 at 10.3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 9 at 13.25",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 9 at 16.2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 8 at 7.35",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 8 at 10.3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 8 at 13.25",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 8 at 16.2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 7 at 7.35",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 7 at 10.3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 7 at 13.25",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 7 at 16.2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 6 at 7.35",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 6 at 10.3",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 6 at 13.25",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower balcony 6 at 16.2",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north house lower storeys",
+      "why": "It stood here before models had a boundary. Not looked at since."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"west tower foot","levels":[{"z":0,"outline":[[-42.84,34.46],[-42.5,33.52],[-41.18,31.97],[-41.52,32.16],[-42.19,29],[-42.7,25.8],[-42.91,22.57],[-42.99,20.02],[-42.9,17.47],[-42.64,14.93],[-41.98,14.27],[-41.61,13.11],[-41.18,11.98],[-40.64,10.89],[-39.96,9.89],[-39.12,9.02],[-38.12,8.32],[-37.01,7.85],[-35.81,7.68],[-34.62,7.83],[-33.48,8.26],[-32.31,9.1],[-29.52,8.57],[-26.73,8.1],[-23.9,7.79],[-21.07,7.71],[-18.23,7.85],[-15.41,8.14],[-15.41,8.81],[-14.38,8.97],[-12.09,9.65],[-11.21,10.11],[-10.38,10.66],[-9.63,11.31],[-8.99,12.07],[-8.49,12.93],[-8.15,13.87],[-8.18,15.89],[-8.53,16.84],[-9.84,18.38],[-9.51,18.19],[-8.84,21.36],[-8.33,24.55],[-8.11,27.78],[-8.03,30.33],[-8.12,32.88],[-8.38,35.42],[-9.04,36.09],[-9.41,37.24],[-9.85,38.38],[-10.38,39.46],[-11.07,40.46],[-11.91,41.33],[-12.9,42.03],[-14.01,42.5],[-15.21,42.68],[-16.41,42.52],[-17.54,42.09],[-18.71,41.25],[-21.5,41.78],[-24.3,42.26],[-27.12,42.56],[-29.96,42.64],[-32.79,42.51],[-35.61,42.22],[-35.61,41.54],[-36.65,41.39],[-38.93,40.7],[-39.81,40.24],[-40.64,39.69],[-41.4,39.04],[-42.04,38.28],[-42.53,37.42],[-42.87,36.48]]},{"z":7.3}],"curved":[[65,73],[58,64],[47,58],[40,46],[36,39],[28,36],[21,27],[10,21],[3,9],[73,2]]},

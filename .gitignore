@@ -26,3 +26,5 @@ pipeline/fronts-model/**/.venv/
 pipeline/fronts-model/**/__pycache__/
 pipeline/fronts-model/**/.pytest_cache/
 /static/massing-models/
+# Cargo builds
+rust/target/

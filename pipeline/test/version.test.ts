@@ -11,7 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
 import { treeReader, type ReadFile } from '../lib/import-closure';
-import { readLock } from '../lib/lock';
+import { readLock, type Lock } from '../lib/lock';
 import {
   BOXES_CODE_PATHS,
   DECKS_CODE_PATHS,
@@ -137,11 +137,10 @@ describe('solidsCodeHash', () => {
     expect(inPipeline).toEqual([
       'pipeline/fronts-config.ts',
       'pipeline/geom.ts',
+      'pipeline/lib/derived-entry.ts',
       'pipeline/lib/duck.ts',
-      'pipeline/lib/exec.ts',
       'pipeline/lib/fronts/artifact.ts',
       'pipeline/lib/lidar/artifact.ts',
-      'pipeline/lib/lidar/python.ts',
       'pipeline/lib/lock.ts',
       'pipeline/lib/raw.ts',
       'pipeline/lib/roofs/artifact.ts',
@@ -169,7 +168,7 @@ describe('solidsCodeHash', () => {
     expect(await solidsCodeHash(dir)).not.toBe(solids);
   });
 
-  // twenty `towers` commands hash the tree while a person commits in it
+  // many commands hash the tree while a person commits in it
   it("never writes git's index, which a commit running beside it locks", async () => {
     const { dir, git } = tempRepo();
     mkdirSync(join(dir, 'pipeline/towers'), { recursive: true });
@@ -367,6 +366,7 @@ describe('frontsCodeHash', () => {
       'pipeline/fronts-model',
       'pipeline/fronts-config.ts',
       'pipeline/towers',
+      'pipeline/lib/towers/drawn.ts',
       'pipeline/lib/towers/shape.ts',
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql',
@@ -396,6 +396,7 @@ describe('frontsCodeHash', () => {
       // Artifacts, their files and their gates: the lock and the inputs hold what they read.
       'pipeline/lib/boxes-index.ts',
       'pipeline/lib/build-error.ts',
+      'pipeline/lib/derived-entry.ts',
       'pipeline/lib/duck.ts',
       'pipeline/lib/exec.ts',
       'pipeline/lib/ground/artifact.ts',
@@ -405,8 +406,6 @@ describe('frontsCodeHash', () => {
       'pipeline/lib/raw.ts',
       'pipeline/lib/solids/artifact.ts',
       'pipeline/lib/version.ts',
-      // The limits a tower's file is checked against: one over them stops the run.
-      'pipeline/solids-config.ts',
       // For loadSolidsDb. The boxes' rendering it runs, render-boxes.ts and its SQL, is covered.
       // The sources' normalising and 50_clip.sql, which it also runs and which decide what is read
       // here, are in no list: a change there needs `fronts --force`. The addresses' own reader is
@@ -522,6 +521,32 @@ describe('treeDatasetVersion', () => {
     const own = readLock(join(REPO_ROOT, 'pipeline/sources.lock.json'));
     const edited: ReadFile = (path) => (files.includes(path) ? `${tree(path)}\n` : tree(path));
     expect(datasetVersion(REPO_ROOT, own, edited)).toBe(datasetVersion(REPO_ROOT, own));
+  });
+
+  it('follows the shapes of the solids, not the code that made them', () => {
+    const own = readLock(join(REPO_ROOT, 'pipeline/sources.lock.json'));
+    const version = datasetVersion(REPO_ROOT, own);
+    /** The lock after a run that gave the file `name` other bytes. */
+    const after = (name: string, retrievedAt?: string): Lock => ({
+      sources: own.sources.map((s) =>
+        s.id === 'building-solids'
+          ? {
+              ...s,
+              upstreamVersion: 'another',
+              retrievedAt: retrievedAt ?? s.retrievedAt,
+              files: s.files.map((f) =>
+                f.name === `building-solids/${name}` ? { ...f, sha256: 'e'.repeat(64) } : f
+              )
+            }
+          : s
+      )
+    });
+    expect(datasetVersion(REPO_ROOT, after('inputs.json'))).toBe(version);
+    expect(datasetVersion(REPO_ROOT, after('pieces.parquet'))).not.toBe(version);
+    // the manifest prints the day, so `solids` keeps it when its products are the same
+    expect(datasetVersion(REPO_ROOT, after('inputs.json', '2020-01-01T00:00:00.000Z'))).not.toBe(
+      version
+    );
   });
 
   it('throws naming the lock when it is missing', async () => {

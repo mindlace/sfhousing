@@ -38,7 +38,14 @@ import {
   type SizeOf
 } from '../lib/content-upload';
 import { dirtyLines, keyFilesDirty } from '../lib/version';
-import { lockSha256, rawPath, type Lock } from '../lib/lock';
+import {
+  lockSha256,
+  rawPath,
+  verifyRaw,
+  type Lock,
+  type LockEntry,
+  type LockFile
+} from '../lib/lock';
 import { contentTypeFor, type R2Target } from '../lib/r2';
 import { checksFiles, checksKey, listHash, otherChecksNote, recordedPass } from './checks';
 import { differingFiles, differingResults } from './compare';
@@ -160,6 +167,17 @@ export function datasetProblems(outDir: string, v: string, raw: unknown, lock: L
   return problems;
 }
 
+/** Whether the report in `outDir` names another lock than `lock` as the one it was built from. */
+function isOfOtherLock(outDir: string, lock: Lock): boolean {
+  try {
+    const text = readFileSync(join(outDir, REPORT), 'utf8');
+    const built = (JSON.parse(text) as BuildReport | null)?.lockSha256;
+    return typeof built === 'string' && built !== lockSha256(lock);
+  } catch {
+    return false;
+  }
+}
+
 /** A file to publish, with the folder it is in. */
 type SourceFile = AddressedFile & { dir: string };
 
@@ -268,17 +286,119 @@ async function copyChecked(f: SourceFile, copy: string): Promise<void> {
 }
 
 /**
+ * Puts the lock's files that the private archive lacks, none over one that is there, and gives how
+ * many; null when it refused or failed, and has said why. Of the LiDAR lock it puts every tile that
+ * is in the raw cache, archived or not, until the lock's marker says that all are there.
+ *
+ * `published` is for a version that is published, whose upload may have no build. The build would
+ * have held the lock's files to their sha256s, so that is done here, for all of them before any is
+ * put. The LiDAR lock is left out, since nothing here holds its tiles to theirs: they go with the
+ * upload of a new version.
+ */
+async function archiveSources(
+  a: UploadArgs,
+  o: { log: (s: string) => void; putWithRetry: R2Target['put']; published?: boolean }
+): Promise<number | null> {
+  const { log, putWithRetry, published } = o;
+  // LiDAR tiles: no per-tile probe. Without the marker, a tile absent from the raw cache is
+  // probed (it must already be archived); anything else refuses with nothing sent.
+  const lidar = published ? null : (a.lidarLock ?? null);
+  const marker = lidar ? lidarMarkerKey(lidar) : null;
+  const lidarMarked = marker !== null && (await a.target.exists(marker));
+  const lidarTodo: { id: string; name: string; archiveKey: string; src: string }[] = [];
+  if (lidar && !lidarMarked) {
+    const missing: string[] = [];
+    for (const entry of lidar.sources) {
+      for (const f of entry.files) {
+        const src = rawPath(a.rawDir, f);
+        if (existsSync(src))
+          lidarTodo.push({ id: entry.id, name: f.name, archiveKey: f.archiveKey, src });
+        else if (!(await a.target.exists(f.archiveKey))) missing.push(`${entry.id}: ${f.name}`);
+      }
+    }
+    if (missing.length > 0) {
+      for (const m of missing)
+        log(`refusing to upload: ${m} is neither archived nor in the raw cache`);
+      return null;
+    }
+  }
+
+  const todo: { entry: LockEntry; file: LockFile }[] = [];
+  for (const entry of a.lock.sources)
+    for (const file of entry.files)
+      if (!(await a.target.exists(file.archiveKey))) todo.push({ entry, file });
+  if (published) {
+    const missing = todo.map(({ entry, file }) => ({ ...entry, files: [file] }));
+    const problems = [
+      ...todo
+        .filter(({ file }) => badKey(file.archiveKey))
+        .map(({ entry, file }) => `${entry.id}: invalid key '${file.archiveKey}'`),
+      ...(await verifyRaw({ sources: missing }, a.rawDir))
+    ];
+    if (problems.length > 0) {
+      for (const p of problems) log(`refusing to archive: ${p}`);
+      return null;
+    }
+  }
+  for (const { file } of todo) {
+    log(`archive ${file.archiveKey}`);
+    await a.target.put(
+      file.archiveKey,
+      rawPath(a.rawDir, file),
+      'application/octet-stream',
+      PRIVATE
+    );
+  }
+
+  if (lidar && marker && !lidarMarked) {
+    log(`archive ${lidarTodo.length} LiDAR tile(s)`);
+    const failed = await pool(lidarTodo, PUTS_AT_ONCE, (t) =>
+      putWithRetry(t.archiveKey, t.src, 'application/octet-stream', PRIVATE)
+    );
+    if (failed.length > 0) {
+      for (const f of failed) log(`failed: ${f.item.archiveKey}: ${(f.error as Error).message}`);
+      log(`${failed.length} LiDAR tile(s) failed; no marker, nothing else uploaded`);
+      return null;
+    }
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-lidar-marker-'));
+    try {
+      const file = join(dir, 'marker.json');
+      writeFileSync(file, JSON.stringify({ lockSha256: lockSha256(lidar) }));
+      await a.target.put(marker, file, 'application/json', PRIVATE);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  return todo.length;
+}
+
+/**
  * Spec §4.10. The order: the private archives; the dataset's files, 8 at a time and retried; the
  * report; the manifest strictly last, so that a version is never visible half-uploaded. A live
  * version's files go by content, a group at a time and only those R2 does not hold, the record
  * check's with the simulation's, and then the group's list. A list that is published says that all
  * its files are there, so its group is skipped. A run that failed can be run again.
+ *
+ * A version that is published stays as it is, but the lock may have moved since without moving it
+ * (`solids` with the same products records its new code): its files are archived all the same,
+ * with no build in `outDir` or an older one. The LiDAR lock's are not.
  */
 export async function upload(a: UploadArgs): Promise<number> {
   const log = a.log ?? ((s: string) => console.log(s));
   const sleep = a.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const retries = a.retries ?? 3;
   const v = a.datasetVersion;
+  const putWithRetry = async (...object: Parameters<R2Target['put']>): Promise<void> => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await a.target.put(...object);
+        return;
+      } catch (e) {
+        if (attempt >= retries) throw e;
+        await sleep(200 * 2 ** attempt);
+      }
+    }
+  };
   if (!DATASET_VERSION_RE.test(v)) {
     log(`refusing to upload: invalid dataset version '${v}'`);
     return 1;
@@ -302,12 +422,25 @@ export async function upload(a: UploadArgs): Promise<number> {
       return 1;
     }
   }
+  const versionKey = (name: string) => `data/${v}/${name}`;
+  /** Whether `v` is published; when it is, archives the lock's files and says both. */
+  const isThere = async (): Promise<boolean> => {
+    if (!(await a.target.exists(versionKey(MANIFEST)))) return false;
+    if (!a.local) {
+      const archived = await archiveSources(a, { log, putWithRetry, published: true });
+      if (archived === null) return true;
+      log(`archived ${archived} file(s) of the lock`);
+    }
+    log(`version ${v} already published`);
+    return true;
+  };
   let manifestBytes: Buffer;
   let raw: unknown;
   try {
     manifestBytes = readFileSync(join(a.outDir, MANIFEST));
     raw = JSON.parse(manifestBytes.toString('utf8'));
   } catch (e) {
+    if (!a.local && !existsSync(join(a.outDir, MANIFEST)) && (await isThere())) return 1;
     log(`refusing to upload: cannot read ${a.outDir}/manifest.json (${(e as Error).message})`);
     return 1;
   }
@@ -321,12 +454,14 @@ export async function upload(a: UploadArgs): Promise<number> {
     return 1;
   }
   const problems = datasetProblems(a.outDir, v, raw, a.lock);
+  const live = buildMode(v) === 'live';
   if (problems.length > 0) {
+    // a build of the lock before a run that left the version as it is: no build is needed for it
+    if (live && !a.local && isOfOtherLock(a.outDir, a.lock) && (await isThere())) return 1;
     for (const p of problems) log(`refusing to upload: ${p}`);
     return 1;
   }
 
-  const live = buildMode(v) === 'live';
   const rels = walk(a.outDir)
     .map((f) => relative(a.outDir, f).split(sep).join('/'))
     .filter((r) => r !== MANIFEST);
@@ -371,11 +506,7 @@ export async function upload(a: UploadArgs): Promise<number> {
     }
   }
 
-  const versionKey = (name: string) => `data/${v}/${name}`;
-  if (await a.target.exists(versionKey(MANIFEST))) {
-    log(`version ${v} already published`);
-    return 1;
-  }
+  if (await isThere()) return 1;
 
   try {
     for (const group of groups) {
@@ -387,71 +518,11 @@ export async function upload(a: UploadArgs): Promise<number> {
     return refuse(e);
   }
 
-  const putWithRetry = async (...object: Parameters<R2Target['put']>): Promise<void> => {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await a.target.put(...object);
-        return;
-      } catch (e) {
-        if (attempt >= retries) throw e;
-        await sleep(200 * 2 ** attempt);
-      }
-    }
-  };
   /** A public file of the dataset: `name` gives its type. */
   const putPublic = (key: string, name: string, file: string): Promise<void> =>
     putWithRetry(key, file, contentTypeFor(name), IMMUTABLE);
 
-  // LiDAR tiles: no per-tile probe. Without the marker, a tile absent from the raw cache is
-  // probed (it must already be archived); anything else refuses with nothing sent.
-  const lidar = a.lidarLock ?? null;
-  const marker = lidar ? lidarMarkerKey(lidar) : null;
-  const lidarMarked = marker !== null && (await a.target.exists(marker));
-  const lidarTodo: { id: string; name: string; archiveKey: string; src: string }[] = [];
-  if (lidar && !lidarMarked) {
-    const missing: string[] = [];
-    for (const entry of lidar.sources) {
-      for (const f of entry.files) {
-        const src = rawPath(a.rawDir, f);
-        if (existsSync(src))
-          lidarTodo.push({ id: entry.id, name: f.name, archiveKey: f.archiveKey, src });
-        else if (!(await a.target.exists(f.archiveKey))) missing.push(`${entry.id}: ${f.name}`);
-      }
-    }
-    if (missing.length > 0) {
-      for (const m of missing)
-        log(`refusing to upload: ${m} is neither archived nor in the raw cache`);
-      return 1;
-    }
-  }
-
-  for (const entry of a.lock.sources) {
-    for (const f of entry.files) {
-      if (await a.target.exists(f.archiveKey)) continue;
-      log(`archive ${f.archiveKey}`);
-      await a.target.put(f.archiveKey, rawPath(a.rawDir, f), 'application/octet-stream', PRIVATE);
-    }
-  }
-
-  if (lidar && marker && !lidarMarked) {
-    log(`archive ${lidarTodo.length} LiDAR tile(s)`);
-    const failed = await pool(lidarTodo, PUTS_AT_ONCE, (t) =>
-      putWithRetry(t.archiveKey, t.src, 'application/octet-stream', PRIVATE)
-    );
-    if (failed.length > 0) {
-      for (const f of failed) log(`failed: ${f.item.archiveKey}: ${(f.error as Error).message}`);
-      log(`${failed.length} LiDAR tile(s) failed; no marker, nothing else uploaded`);
-      return 1;
-    }
-    const dir = mkdtempSync(join(tmpdir(), 'sfh-lidar-marker-'));
-    try {
-      const file = join(dir, 'marker.json');
-      writeFileSync(file, JSON.stringify({ lockSha256: lockSha256(lidar) }));
-      await a.target.put(marker, file, 'application/json', PRIVATE);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  }
+  if ((await archiveSources(a, { log, putWithRetry })) === null) return 1;
 
   const putVersioned = (items: readonly { name: string; file: string }[]): Promise<void> =>
     transferAll(items, PUTS_AT_ONCE, (f) => putPublic(versionKey(f.name), f.name, f.file));

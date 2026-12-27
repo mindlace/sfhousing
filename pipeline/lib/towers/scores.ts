@@ -1,13 +1,13 @@
-// The scores a shape file keeps (`towers score` writes them): the hashes that say what was scored,
+// The scores a shape file keeps (`scripts/assay score` writes them): the hashes that say what was scored,
 // when a score is old, and whether the file's shape is drawn. Nothing here reads the LiDAR.
 import { createHash } from 'node:crypto';
 import { TOWERS } from '../../solids-config.js';
 import { canonicalJson } from '../lock.js';
 import type { ArtifactPiece } from '../solids/assemble.js';
 import { solidToBlobs } from '../solids/blob.js';
+import { shapeFileName } from './drawn.js';
 import type { ModelFallback } from './pieces.js';
 import {
-  shapeFileName,
   shapeHash,
   type Point2,
   type ShapeFile,
@@ -22,8 +22,8 @@ type Ring = Point2[];
 /**
  * In the points hash. The other hashes see a file's text and today's mesh, not the code, so raise
  * this when a change to the code can change a score: the mesh a file makes (solids.ts, join.ts), or
- * the point set or a measure (sfh_towers, `pastFootprint` in check.ts). A test here and one in
- * sfh_towers' suite pin both on made shapes.
+ * the point set or a measure (rust/measure, `pastFootprint` in check.ts). towers-scores.test.ts and
+ * rust/measure/tests/measures.rs pin both on made shapes.
  */
 export const SCORE_RULES = 4;
 
@@ -111,25 +111,10 @@ export interface Fallback {
   why: string;
 }
 
-/**
- * The two reasons that the LiDAR's points decide: today's shape is then the better one, and the
- * dataset may be published with it. Any other is a fault in the file or the code: V43 fails on it.
- */
-export const POINTS_FALLBACKS: readonly ModelFallback[] = ['score', 'support'];
-
 /** The checks that need no more than a number: null for a model that passes. */
 export const trianglesFallback = (triangles: number): Fallback | null =>
   triangles > TOWERS.triangles
     ? { fallback: 'triangles', why: `${triangles} triangles, ${TOWERS.triangles} at most` }
-    : null;
-
-/** `spareM`: how far over the limit is still at it, where the measure is not the file's own. */
-export const pastFallback = (pastFootprintM: number, spareM = 0): Fallback | null =>
-  pastFootprintM > TOWERS.pastFootprintM + spareM
-    ? {
-        fallback: 'past',
-        why: `${pastFootprintM.toFixed(2)} m past the footprint, ${TOWERS.pastFootprintM} m at most`
-      }
     : null;
 
 /** Whether points stand by the walls past the footprint; an accepted landmark is not asked. */
@@ -142,14 +127,14 @@ export function supportFallback({ accepted, scores }: ShapeFile): Fallback | nul
 
 /**
  * Everything the file's scores already say will stop `modelBuilding` drawing it, in the order it
- * looks. Only `solids`, which cuts the model by lot, can find the rest.
+ * looks. How far it stands past its lots they do not hold (`check` measures it), and only `solids`,
+ * which cuts the model by lot, can find the rest.
  */
 export function scoreFallbacks(file: ShapeFile): Fallback[] {
   const { drawn, why } = drawnVersions(file);
   return [
     drawn === 'today' ? { fallback: 'score' as const, why } : null,
     file.scores ? trianglesFallback(file.scores.model.triangles) : null,
-    file.scores ? pastFallback(file.scores.pastFootprintM) : null,
     supportFallback(file)
   ].filter((f) => f !== null);
 }

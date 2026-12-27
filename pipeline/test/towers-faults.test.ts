@@ -1,4 +1,4 @@
-// The faults `towers check` names, on meshes and pieces spoiled one way each.
+// The faults `scripts/assay try` names, on meshes and pieces spoiled one way each.
 import { describe, expect, it } from 'vitest';
 import { GRID_EXTENT, tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import type { SolidMesh } from '../../src/lib/solids/piece';

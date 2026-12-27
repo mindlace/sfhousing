@@ -5,6 +5,5 @@
  */
 export const TOWER_TESTS = [
   'pipeline/test/towers-files-*.test.ts',
-  'pipeline/test/towers-scores.test.ts',
-  'pipeline/test/towers-command.test.ts'
+  'pipeline/test/towers-scores.test.ts'
 ];
