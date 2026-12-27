@@ -1,7 +1,7 @@
 <article>
   <header>
     <h1>The replay: San Francisco from 2005 to 2025, as a test for any engine</h1>
-    <p>A start state for 1 January 2005, the real market month by month, a fixed list of measures, records held back from learning, and a score. Today's engine and three simple guesses set the marks that a new engine, built from the record, has to beat.</p>
+    <p>A start state for 1 January 2005, the real market month by month, a fixed list of measures, and a score. Today's engine and two simple guesses set the marks that a new engine, built from the record, has to beat.</p>
   </header>
 
   <section id="sec-why">
@@ -14,6 +14,8 @@
       <li>Adapting today's engine further may not be enough. Its picture of how a lot becomes ready, its lack of combined lots and its public money are the reasons for turning to the history.</li>
       <li>The sim should be able to produce every kind of thing that happens, be as irregular as the record, and reach similar totals of homes and floor area.</li>
       <li>One decade is a small sample. Longer and coarser records, or another city, should guard against over-fitting.</li>
+      <li>Use all the data we have to find the rules. Do not give up the best documented years or part of the city to a test. What is ruled out is fitting to the test, such as "in 2020, simulate a pandemic".</li>
+      <li>Housing can hardly be simulated without job development, and the history already holds office towers. If a simpler model of the rest of the Bay Area helps, it may be worth having.</li>
       <li>Prices should change over time and projects should react to them. A market that responds to building may be beyond us now, but nothing built here may make it hard to add.</li>
     </ul>
   </section>
@@ -41,7 +43,7 @@
       <ul>
         <li>One command runs an engine from 1 January 2005 to 31 December 2025 on real market conditions, many times, and scores it against the history.</li>
         <li>The score says, for each measure, what the record holds, how sure the record is, what the engine gave, and whether that beats the simple guesses.</li>
-        <li>Records are set aside before any rule of the new engine is learned.</li>
+        <li>Rules may be learned from every record, under a short list of what counts as fitting to the test.</li>
         <li>Market conditions reach an engine one month at a time through one interface.</li>
       </ul>
     </section>
@@ -53,7 +55,8 @@
         <li>Futures: generated economies and shocks. This spec has only the recorded past.</li>
         <li>Prices that respond to building.</li>
         <li>Past height and use limits, and any score by neighborhood that would need them.</li>
-        <li>Floor area and buildings with no homes (see <a href="#sec-floor-area">Floor area</a>).</li>
+        <li>Floor area, which the record lacks (see <a href="#sec-floor-area">Offices, jobs and floor area</a>). Buildings with no homes are counted.</li>
+        <li>A model of jobs, or of the rest of the Bay Area. Their series are gathered here.</li>
         <li>Records of other cities.</li>
       </ul>
     </section>
@@ -107,7 +110,7 @@
     </table>
     <p>Each value says where it came from: recorded, undone from 2007, or carried back from a later day. Nothing dated after 1 January 2005 may reach an engine through this file, except the values marked as carried back.</p>
     <p>Of the 1,095 building permits under way that day, 523 were not yet issued and none of those has a size dated by then. Where Planning dated a size for the same project by the day, that is used. Otherwise the later permitted size is used and marked as carried back (up to 445 permits and 5,603 homes). It is a small look into the future, taken because a project with no size is worse. A permit that never shows a size stays without one. The report prints both counts for each start year.</p>
-    <p>The same step can make the state for any 1 January from 2005 to 2021, since the held-back years below need later starts. From 2007 on it takes that year's roll.</p>
+    <p>The same step can make the state for a later 1 January, from that year's roll. The check against the rolls below needs 2007.</p>
     <p>The dataset's own copy of the roll leaves out lot area and sale dates. The City publishes both; about half the rows of each year hold a sale date. <code>replay/</code> fetches its own copy with both, so the dataset's sources and version do not move. Sale dates are for the next spec.</p>
   </section>
 
@@ -135,6 +138,7 @@
         <tr><th scope="row">Interest rate</th><td>Ten-year Treasury</td><td>1953</td><td></td></tr>
         <tr><th scope="row">Construction cost</th><td>The yearly index already in <code>pipeline/enrichment/market.json</code></td><td>2005 to 2023</td><td>The weakest series: read from a chart. Earlier and later years are extended with a public national index, adjusted for inflation, and marked</td></tr>
         <tr><th scope="row">Jobs</th><td>Payroll jobs, San Francisco metro division</td><td>1990</td><td></td></tr>
+        <tr><th scope="row">The other eight Bay Area counties</th><td>Homes permitted (Census), jobs (Bureau of Labor Statistics) and home prices (federal index), each by county</td><td>About 1980 for homes and prices, 1990 for jobs; to be confirmed</td><td>For a simple model of the region later, and to learn how pace answers the market. The nine counties share one market, so they add less than nine times the evidence</td></tr>
         <tr><th scope="row">Household income</th><td>Census county median</td><td>1989</td><td></td></tr>
       </tbody>
     </table>
@@ -147,7 +151,7 @@
   id: string;
   run(start: CityState, market: Market, months: number, seed: number): ReplayedHistory;
 }</code></pre>
-    <p>A <code>ReplayedHistory</code> uses the history's own words: projects made of buildings, alterations, demolitions and Planning cases, each with dated events (filed, entitled, permit filed, issued, authorised, work began, certificate, completed, withdrawn, ended) and figures (homes, affordable homes, stories). An engine leaves out what it cannot say. It never fills it in, and the report counts what is missing.</p>
+    <p>A <code>ReplayedHistory</code> uses the history's own words: projects made of buildings, alterations, demolitions and Planning cases, each with dated events (filed, entitled, permit filed, issued, authorised, work began, certificate, completed, withdrawn, ended) and figures (homes, affordable homes, stories, and floor area by use when the engine has it). An engine leaves out what it cannot say. It never fills it in, and the report counts what is missing.</p>
   </section>
 
   <section id="sec-measures">
@@ -176,6 +180,7 @@
       </thead>
       <tbody>
         <tr><th scope="row">New buildings with homes authorised</th><td>73</td><td>Yes</td></tr>
+        <tr><th scope="row">New buildings with no homes authorised</th><td>6, down from 21 in 2006 to 2010</td><td>No</td></tr>
         <tr><th scope="row">Alterations that add homes, completed</th><td>224, mostly accessory units</td><td>No</td></tr>
         <tr><th scope="row">Alterations that remove homes, completed</th><td>5</td><td>No</td></tr>
         <tr><th scope="row">Demolitions with a new building started after</th><td>25</td><td>Yes</td></tr>
@@ -189,33 +194,23 @@
     <p>The counts in both tables were measured on 27 December 2026 by throwaway scripts. The measures compute them afresh, and the report's figures replace these.</p>
     <p>Where the record is unsure, its range is printed with its value, as the reference record design defines it. A difference smaller than that range is not a finding.</p>
     <section id="sec-floor-area">
-      <h3>Floor area</h3>
-      <p>The owner asked for floor area, and for the ratio of housing to commercial and industrial space. The history holds neither. The City's Planning project file has fields for floor area by use, but of its 2,057 projects marked as new construction only 364 hold an office figure, and few start before 2013. Reading them is work on the record, not on the replay. Floor area stays on the list of measures as one with no data yet, and that work follows this spec.</p>
+      <h3>Offices, jobs and floor area</h3>
+      <p>Jobs bring people who need homes, and offices compete with homes for sites and builders. The history holds office buildings as buildings with no homes, with their days and stories but no floor area. The replay counts them from the start.</p>
+      <p>Floor area by use, and so the ratio of housing to commercial and industrial space, needs work on the record first. The City's Planning project file has the fields, but of its 2,057 projects marked as new construction only 364 hold an office figure, and few start before 2013. Better sources for offices exist: the City's list of office space it has allocated, by project, since 1985, and its reports on downtown completions from 1965. No long yearly series was found for industrial space. That work is a spec of its own and comes next, before any rule about sites. Until then the report lists floor area as a measure with no data.</p>
     </section>
   </section>
 
-  <section id="sec-held-back">
-    <h2>Records held back</h2>
-    <p>Rules will be learned from the same history they are tested on, so part of it is set aside now.</p>
-    <table id="tbl-held-back">
-      <caption>Three tests on records the rules did not see</caption>
-      <thead>
-        <tr><th scope="col">Test</th><th scope="col">Held back</th><th scope="col">What it answers</th></tr>
-      </thead>
-      <tbody>
-        <tr><th scope="row">Other places</th><td>One block in five, drawn once and committed. Blocks sharing a project stay together, and the draw is balanced so the set holds about a fifth of the homes in each size class</td><td>Does a rule about sites, sizes, times or endings hold where it was never learned? It cannot test pace: these blocks lived through the same years</td></tr>
-        <tr><th scope="row">Later years</th><td>Rules learned on records to the end of 2010, 2015 and 2020, each run over the five years after, so no two tests share a year</td><td>Does a rule hold when the market turns?</td></tr>
-        <tr><th scope="row">Another era</th><td>Census yearly permits for the city, 1990 to 2004, by building size</td><td>Do the booms and slumps look right under conditions no rule was learned from?</td></tr>
-      </tbody>
-    </table>
-    <p>We have no city state for 1990, so the last test runs the 2005 city under the market of 1990 to 2004. It judges the size, length and timing of the swings, never the level. It starts in 1990 because jobs do, and it takes in the slump of the early 1990s and the boom and bust around 2000.</p>
-    <p>What is seen when:</p>
+  <section id="sec-learning">
+    <h2>Learning from all of it</h2>
+    <p>Every rule may be learned from every record. No block and no year is set aside.</p>
+    <p>Most rules rest on hundreds or thousands of projects, so there is little room for them to memorise the answer. The citywide pace is different: twenty years hold only about five or six independent ones, and a rule with a few settings could be bent to match them. So:</p>
     <ul>
-      <li><strong>Learning</strong> reads the history only through one export, which leaves out the held-back blocks and everything after a given year. A test holds that no learning code reads the history itself.</li>
-      <li><strong>The everyday score</strong> covers sites, sizes, times, endings and kinds on the other four blocks in five. Pace and irregularity can only be counted for the whole city, so they are, and no rule may be fitted to them.</li>
-      <li><strong>The held-back score</strong> is a separate command, for the held-back blocks and the other era. Each run adds a line to a committed log with the engine, the commit and the day. A test looked at often is no longer held back, and the log shows how often.</li>
+      <li><strong>No rule names a date, a place or a project.</strong> Laws are the exception, since a law has a date and a place. A shock such as 2008 or the pandemic reaches the city through the market conditions, or as an event given to the run and named in the report.</li>
+      <li><strong>Pace is a result.</strong> Rules are learned from what projects and sites did. If a setting is ever chosen to match the yearly totals, the report says so beside the pace score.</li>
+      <li><strong>A rule is checked for steadiness.</strong> It is learned again with a stretch of years left out, to see whether it changes much. The rule that is used is the one learned from everything.</li>
     </ul>
-    <aside data-kind="warning"><strong>Not a clean start</strong> The figures in this spec come from the whole history, the held-back part included, and today's engine was fitted on nearly all of it. The hold-out is clean for the rules of the new engine only.</aside>
+    <p>One check costs nothing, because it is not in the history: Census yearly permits for the city from 1990 to 2004. We have no city state for 1990, so the 2005 city is run under that market. It judges the size, length and timing of the swings, never the level. It takes in the slump of the early 1990s and the boom and bust around 2000.</p>
+    <aside data-kind="note"><strong>What this gives up</strong> A good score on 2005 to 2025 shows that the rules explain those years. It is weaker evidence that they will hold in others. The run under the 1990 market, and other cities' records later, are what speak to that.</aside>
   </section>
 
   <section id="sec-score">
@@ -226,14 +221,13 @@
       <li><strong>Better or worse than a guess.</strong> The comparison uses the continuous ranked probability score, which rewards being close and being honest about the spread together.</li>
       <li><strong>No total.</strong> The families are not added into one number, since a gain in one could hide a loss in another.</li>
     </ul>
-    <p>Each guess is a spread and not a single number, since a single number would lose to any engine that spreads its runs, skilled or not. They see only years before the test starts:</p>
+    <p>Each guess is a spread and not a single number, since a single number would lose to any engine that spreads its runs, skilled or not. Like the engine, the guesses may use the whole record:</p>
     <ul>
-      <li>past years drawn at random;</li>
-      <li>last year's value, moved by past year-to-year changes drawn at random;</li>
-      <li>a pace model with two terms, last year's pace and the change in home price, with its own errors drawn at random.</li>
+      <li>the record's own years, drawn at random;</li>
+      <li>a pace model with two terms, last year's pace and the change in home price, run on from 2004 under the same market with its own errors drawn at random. The record is too short for more terms.</li>
     </ul>
-    <p>For the run from 2005 the years before are the Census permits from 1980, which can stand only for homes authorised. The other pace measures are compared with guesses in the later-years tests alone. For the families other than pace and irregularity, the guess is the distribution in the years before the test. The record has only about five or six independent years of citywide pace, too few for a pace model with more terms.</p>
-    <p>The replay feeds the real market in. A good score therefore says the housing rules are right. It says nothing yet about how well the sim forecasts, which needs futures it was not given.</p>
+    <p>The first is a hard mark for sizes, times and endings, where an engine can hardly do better than the record's own spread; there it is enough to come close. The second is the one to beat on pace.</p>
+    <p>The replay feeds the real market in. A good score therefore says the rules explain what happened, given the market. It says nothing yet about how well the sim forecasts, which needs futures it was not given.</p>
     <p>The report is a report. It gates no upload and no merge in this spec.</p>
   </section>
 
@@ -241,7 +235,6 @@
     <h2>Today's engine, scored</h2>
     <p>An adapter turns the start state into today's engine's input and its run into a <code>ReplayedHistory</code>. The report prints these concessions beside its score:</p>
     <ul>
-      <li>Its odds and stage times were fitted on records up to 2025, so its score is better than it deserves.</li>
       <li>Its limits, its choice of buildings and its public money rules are today's.</li>
       <li>It takes prices as steps set before the run, so the adapter hands it the recorded market in advance, one step a year: home price scales its home values, and the cost index scales its building costs. It has no use for rent, interest, jobs or income, and the report says so.</li>
       <li>Its shift for today's slow market, fitted on 2023 to 2025, is switched off.</li>
@@ -256,7 +249,7 @@
       <li>The history itself, wrapped as an engine, matches exactly on every measure. This proves the plumbing and nothing more.</li>
       <li>The history with its years put in one fixed wrong order fails on pace and on how closely each year follows the last, and still passes on sizes.</li>
       <li>A city of independent projects with the right average and sizes passes on sizes and on the share of homes in the largest buildings, and fails on how far years differ from the average.</li>
-      <li>An engine that gives the average of past years with no skill does not beat the guesses.</li>
+      <li>An engine that gives the average of past years with no skill does not beat the guesses on pace.</li>
       <li>From the 2007 state, the history's own events give the change in homes to the 2015 roll within 10%, over lots on both rolls. If the gap is larger, the causes are found and listed before any engine is scored.</li>
       <li>An engine that asks for a later month's market gets an error.</li>
       <li>The same seed, start and market give the same score.</li>
@@ -267,14 +260,16 @@
   <section id="sec-after">
     <h2>What comes after</h2>
     <ol>
-      <li><strong>How a site becomes a project.</strong> The new engine's first rules, learned from the record: lot size, earlier use, recent sale, combined lots, second tries, and the market.</li>
+      <li><strong>Offices, jobs and floor area in the record.</strong> What was built for work, when, and how large.</li>
+      <li><strong>How a site becomes a project.</strong> The new engine's first rules, learned from the record: lot size, earlier use, recent sale, combined lots, second tries, homes or offices, and the market.</li>
       <li><strong>What a project does once it exists.</strong> It reacts to the market at every stage: waits, stalls, restarts, grows or dies. In today's engine a project under way never feels the market.</li>
       <li><strong>The other kinds.</strong> Accessory units and other alterations, demolitions with nothing after, stalled sites.</li>
+      <li><strong>Jobs and the region.</strong> Regional growth comes from outside. San Francisco's jobs answer to it and to the office space the city has, and the other eight counties are one simple block each, holding homes, jobs and prices. This is also what a market that responds to building would need, since people priced out of one county go to another.</li>
       <li><strong>Futures.</strong> A small generator of market conditions fitted on the long series, with booms, slumps and rare shocks.</li>
       <li><strong>Public money,</strong> from the research of the paused verifiable-sim design.</li>
       <li><strong>The game moves over</strong> when the new engine beats today's on this score and can take every policy the game offers.</li>
     </ol>
-    <p>Beside these, as work on the record: floor area by use, past limits (City height maps exist as scans from 1972), the City's yearly housing reports from 1960, the applicants named in the Planning file, and permits in other cities from 1980.</p>
+    <p>Beside these, as work on the record: past limits (City height maps exist as scans from 1972), the City's yearly housing reports from 1960, the applicants named in the Planning file, and permits in other cities from 1980.</p>
   </section>
 
   <section id="sec-builder">
@@ -282,7 +277,6 @@
     <ul>
       <li>File formats, the split into modules and the names of commands under <code>replay/cli.ts</code>.</li>
       <li>How runs are kept and spread over processes, within the repository's test queue.</li>
-      <li>How the block draw is balanced, given that a few blocks hold most of the homes.</li>
       <li>Which national cost index extends the last two years.</li>
     </ul>
   </section>
@@ -290,12 +284,11 @@
   <section id="sec-calls">
     <h2>Calls made here for the owner to check</h2>
     <ul>
-      <li>One block in five is held back, and the later-years tests start after 2010, 2015 and 2020.</li>
-      <li>Pace is never used to fit a rule, only to judge one.</li>
-      <li>Some projects under way get a size that was only recorded later, marked as such.</li>
       <li>100 seeds, and an 80% range.</li>
       <li>Nothing is scored by neighborhood until past limits exist.</li>
-      <li>Floor area waits for work on the record.</li>
+      <li>Offices are counted now; their floor area is the next spec.</li>
+      <li>The rest of the Bay Area is one simple block per county, later. Only its series are gathered here.</li>
+      <li>Some projects under way get a size that was only recorded later, marked as such.</li>
       <li>Today's engine gets an adapter and no repairs.</li>
     </ul>
   </section>
