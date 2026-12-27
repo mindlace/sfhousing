@@ -50,12 +50,14 @@ interface Said {
 }
 
 /** Points on a box's walls and roof, every 0.25 m, in the building's own metres. */
-function pointsOnBox(half: number, top: number): number[][] {
-  const steps = Array.from({ length: 8 * half + 1 }, (_, i) => i / 4 - half);
-  const points = steps.flatMap((x) => steps.map((y) => [x, y, top]));
-  for (let z = 0; z < top; z += 0.25)
-    for (const along of steps)
-      points.push([along, -half, z], [along, half, z], [-half, along, z], [half, along, z]);
+function pointsOnBox([halfX, halfY]: [number, number], top: number): number[][] {
+  const steps = (half: number) => Array.from({ length: 8 * half + 1 }, (_, i) => i / 4 - half);
+  const [xs, ys] = [steps(halfX), steps(halfY)];
+  const points = xs.flatMap((x) => ys.map((y) => [x, y, top]));
+  for (let z = 0; z < top; z += 0.25) {
+    for (const x of xs) points.push([x, -halfY, z], [x, halfY, z]);
+    for (const y of ys) points.push([-halfX, y, z], [halfX, y, z]);
+  }
   return points;
 }
 
@@ -111,6 +113,8 @@ describe.skipIf(!cargo)('scripts/assay', () => {
   let tree: string;
   let env: NodeJS.ProcessEnv;
   let site: TowerSite;
+  /** b10's, on two lots that meet along x 0. */
+  let wide: TowerSite;
 
   /** A worktree of this code on the fixture's data. */
   function copyTree(to: string): void {
@@ -183,7 +187,11 @@ describe.skipIf(!cargo)('scripts/assay', () => {
       const survey = join(cache, 'ept');
       for (const folder of ['h', 'n']) mkdirSync(join(survey, folder), { recursive: true });
       cpSync(join(GOLDEN, 'ept.json'), join(survey, 'ept.json'));
-      const points = await surveyed(db, site, pointsOnBox(HALF_M, TOP_M));
+      wide = await siteOf(db, 'b10');
+      const points = [
+        ...(await surveyed(db, site, pointsOnBox([HALF_M, HALF_M], TOP_M))),
+        ...(await surveyed(db, wide, pointsOnBox([5, 10], 24)))
+      ];
       writeFileSync(join(survey, 'n/0-0-0-0.laz'), las(points));
       writeFileSync(join(survey, 'h/0-0-0-0.json'), `{"0-0-0-0": ${points.length}}`);
     } finally {
@@ -240,6 +248,29 @@ cp target/debug/assay "$7/release/assay"
     expect(wrong.out).toMatch(/^ {2}FAULT /);
     expect(wrong.out).toMatch(/nothing is measured/);
     expect(wrong.out).toContain(sheet);
+  });
+
+  it('measures a shape over two lots by its pieces, as they are drawn on the map', async () => {
+    const name = '3512010_b10.json';
+    const over: Partial<ShapeFile> = {
+      bid: 'b10',
+      lots: ['3512010', '3512011'],
+      frame: { crs: 'EPSG:7131', origin: wide.origin, angle: 0 }
+    };
+    write(fileOf([box('box', [-5, -10, 0, 5, 10, 24])], over), name);
+    try {
+      const { code, out } = await assay(['try', 'b10']);
+      expect(code, out).toBe(0);
+      const [shape, check, errors, sides] = out.split('\n');
+      expect(shape).toBe('closed, 12 triangles of at most 25000');
+      expect(check).toBe('check: ok');
+      expect([errors, sides]).toEqual([
+        'wall 0.04 m (median 0.04), roof 0.01 m (median 0.00), on 26,745 points',
+        'walls by side, m (+ the points stand outside): +x +0.03, -x +0.04, +y -0.05, -y +0.04'
+      ]);
+    } finally {
+      rmSync(join(tree, TOWERS, name));
+    }
   });
 
   it('tells what is wrong with a file cut off in the middle', async () => {

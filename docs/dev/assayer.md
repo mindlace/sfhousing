@@ -83,7 +83,7 @@ At most 6 jobs run at once on the machine, whatever server they ask. The slots a
 
 Exit code 0 when the work is done, 1 on a fault of the shape or its file, 2 when a command is asked wrongly or cannot run.
 
-**`try`** checks the file first ([what a check covers](towers.md#what-a-check-covers)), with a fault for each part that leaves the building's space ([the boundary](towers.md#which-shape-is-drawn)). Then it measures the shape, by the same code as `score`, and names the places where the shape and the points are apart. `sheet.png` shows them.
+**`try`** checks the file first ([what a check covers](towers.md#what-a-check-covers)), with a fault for each part that leaves the building's space ([the boundary](towers.md#which-shape-is-drawn)). Then it measures the shape, by the same code as `score`, and names the places where the shape and the points are apart. `sheet.png` shows them. What is measured is the finished pieces, cut by lot as the map draws them; what the sheet draws, and whose triangles it counts, is the shape before that cut, so it has no edge where two lots meet.
 
 **The kinds of place.** Each says what the survey shows and what the model has:
 

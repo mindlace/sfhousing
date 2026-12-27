@@ -4,7 +4,8 @@
 // A shape file for it has `frame` and `boxes`, each x0, y0, z0, x1, y1, z1 in that frame, and stands
 // on the building of rust/golden/ept-box; it answers every ask about such a file about as the real
 // one does. The building `bare` stands where the survey has no point, `two` is a lot with two towers
-// and whatever starts with 9 is not there.
+// and whatever starts with 9 is not there. `joined` has the boxes of the shape before it is cut by
+// lot, where they are not `boxes`.
 //
 // A text with any of these has it do so first, in this order, for a `check` or a `score-hold`:
 //
@@ -103,11 +104,11 @@ function checked({ name, text }) {
     file = parsed(name, text);
   } catch (error) {
     const lines = [`  FAULT ${error.message}`];
-    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0 }];
+    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0, joined: 0 }];
   }
   if (file.isBroken) {
     const lines = [`${name}:`, '  FAULT a made fault of the form'];
-    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0 }];
+    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0, joined: 0 }];
   }
   if (!file.boxes) return [{ ok: true, lines: [`${process.pid}`] }, Buffer.from([1, 2, 3])];
   const mesh = meshOf(file.boxes, file.frame, file.frame);
@@ -122,16 +123,19 @@ function checked({ name, text }) {
     ...gone.map((r) => `  FAULT made replaces ${r.bid}: no building of that id`),
     isIn ? 'check: ok' : 'check: 1 fault(s)'
   ];
-  const pieces = isIn || file.isDrawnAnyway ? mesh : [];
+  const isDrawn = isIn || file.isDrawnAnyway;
+  const pieces = isDrawn ? mesh : [];
+  const joined = isDrawn ? meshOf(file.joined ?? file.boxes, file.frame, file.frame) : [];
   const replaces = (file.replaces ?? []).map((r) => r.bid);
   const answer = {
     ok: isIn && !gone.length,
     lines,
     frame: file.frame,
     replaces,
-    triangles: pieces.length / 9
+    triangles: pieces.length / 9,
+    joined: joined.length / 9
   };
-  return [answer, bytesOf(pieces)];
+  return [answer, bytesOf([...pieces, ...joined])];
 }
 
 function siteOf({ bid, replaces }) {

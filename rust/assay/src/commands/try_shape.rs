@@ -3,7 +3,7 @@
 use std::thread;
 
 use serde::Deserialize;
-use sfh_measure::{Scene, sheet, try_report};
+use sfh_measure::{Scene, Triangle, sheet, try_report};
 
 use super::times::Stage;
 use super::{Answer, Cut, Job, NO_EVIDENCE, Placed, Stop, frame_problem, within_reach};
@@ -17,6 +17,28 @@ struct Checked {
     /// None of a file that could not be read.
     #[serde(default)]
     frame: Option<serde_json::Value>,
+    /// Of the finished pieces, whose corners come first beside the answer; those of the shape before
+    /// it is cut by lot come after them.
+    #[serde(default)]
+    triangles: usize,
+}
+
+/// Corners as a worker gives them.
+struct Meshes<'a> {
+    /// What the map draws, cut by lot: this is measured.
+    pieces: &'a [u8],
+    /// The shape whole: this is drawn, with no edge where two lots meet.
+    joined: &'a [u8],
+}
+
+impl<'a> Meshes<'a> {
+    fn of(bytes: &'a [u8], triangles: usize) -> Result<Meshes<'a>, Stop> {
+        const TRIANGLE_BYTES: usize = size_of::<Triangle>();
+        let parts = bytes.split_at_checked(TRIANGLE_BYTES.saturating_mul(triangles));
+        let (pieces, joined) =
+            parts.ok_or_else(|| Stop::Failed("the check gave too few corners".into()))?;
+        Ok(Meshes { pieces, joined })
+    }
 }
 
 pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
@@ -73,7 +95,13 @@ pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
             (checked, read.join())
         }),
     };
-    let (Checked { ok, lines, frame }, pieces) = checked?;
+    let (checked, bytes) = checked?;
+    let Checked {
+        ok,
+        lines,
+        frame,
+        triangles,
+    } = checked;
     let mut answer = Answer {
         code: i32::from(!ok),
         out: told(&lines),
@@ -81,7 +109,10 @@ pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
     };
     let measured = points
         .unwrap_or_else(|_| Err(Stop::Failed("the reading of the points broke off".into())))
-        .and_then(|()| measure(job, &placed, &pieces, frame.is_some(), all));
+        .and_then(|()| {
+            let meshes = Meshes::of(&bytes, triangles)?;
+            measure(job, &placed, &meshes, frame.is_some(), all)
+        });
     drop(turn);
     match measured {
         Ok(text) => answer.out += &text,
@@ -121,12 +152,12 @@ fn told(lines: &[String]) -> String {
     in_order.map(|line| format!("{line}\n")).collect()
 }
 
-/// How the finished pieces stand against the points, and the sheet; of a shape that a fault left
+/// How the finished pieces stand against the points, and the sheet of the whole shape; of a shape that a fault left
 /// without pieces, the points alone.
 fn measure(
     job: &Job,
     placed: &Placed,
-    pieces: &[u8],
+    Meshes { pieces, joined }: &Meshes,
     is_read: bool,
     all: bool,
 ) -> Result<String, Stop> {
@@ -158,7 +189,8 @@ fn measure(
     };
     let mut out = cut.told().unwrap_or_default();
     let picture = if let Some(model) = model {
-        scene.shapes.push(("model", model));
+        let whole = within_reach(&placed.site, joined).map_err(Stop::Failed)?;
+        scene.shapes.push(("model", &whole.triangles));
         let tried = job.times.of(Stage::Measuring, || {
             try_report(&cloud, &placed.site, model, all)
         });

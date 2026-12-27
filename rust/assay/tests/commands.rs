@@ -173,6 +173,29 @@ fn a_try_of_a_sound_box_tells_the_check_the_measures_and_the_sheet() {
 }
 
 #[test]
+fn the_sheet_draws_a_shape_over_two_lots_whole() {
+    let (place, server) = place();
+    let sheet = |shape: Value| {
+        place.write_shape(NAME, shape);
+        let (code, out, _) = server.done("try L1");
+        assert_eq!(code, 0, "{out}");
+        (picture(&place.at(WORK).join("sheet.png")), out)
+    };
+    let (whole, _) = sheet(shape(&[BOX]));
+    // its pieces meet along x 0
+    let halves = [
+        [-10.0, -10.0, 0.0, 0.0, 10.0, 50.0],
+        [0.0, -10.0, 0.0, 10.0, 10.0, 50.0],
+    ];
+    let mut parted = shape(&halves);
+    parted["joined"] = json!([BOX]);
+    let (drawn, out) = sheet(parted);
+    line_of(&out, "wall 0.0");
+    let apart = whole.rgb.iter().zip(&drawn.rgb).filter(|(a, b)| a != b);
+    assert_eq!(apart.count(), 0);
+}
+
+#[test]
 fn a_try_of_a_corner_outside_tells_the_fault_first_and_draws_the_points() {
     let (place, server) = place();
     place.write_shape(NAME, shape(&[[-10.0, -10.0, 0.0, 15.0, 10.0, 50.0]]));

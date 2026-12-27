@@ -87,8 +87,10 @@ export interface Checked {
   /** Null when the file cannot be read. */
   frame: ShapeFile['frame'] | null;
   replaces: string[];
-  /** Of the finished pieces; 0 when a fault left none. */
+  /** Of the finished pieces, whose corners come first; 0 when a fault left none. */
   triangles: number;
+  /** Of the shape before it is cut by lot, whose corners come after; 0 when a fault left no pieces. */
+  joined: number;
 }
 
 /** An answer, and triangle corners beside it: little-endian float64, nine a triangle. */
@@ -133,7 +135,7 @@ async function check(
     file = parseShapeFile(text, name);
   } catch (error) {
     const lines = unreadable(error as Error);
-    return { answer: { ok: false, lines, frame: null, replaces: [], triangles: 0 } };
+    return { answer: { ok: false, lines, frame: null, replaces: [], triangles: 0, joined: 0 } };
   }
   const bid = bidOf(name);
   // as it is asked about, whatever the folder has
@@ -142,7 +144,7 @@ async function check(
   const there = await buildingsOf(db, replacedBy(file));
   const lost = replacedBy(file).filter((replaced) => !there.includes(replaced));
   const place = await siteOf(db, bid, there);
-  const { ok, lines, pieces } = await checkShape(db, file, place, [
+  const { ok, lines, pieces, mesh } = await checkShape(db, file, place, [
     ...lost.map(
       (replaced) =>
         `\`replaces\` names ${replaced}, and the data has no building of that id: ` +
@@ -150,9 +152,21 @@ async function check(
     ),
     ...alsoDrawn(files, bid)
   ]);
-  const data = bytesOf(pieces ?? new Float64Array());
-  const triangles = data.length / 8 / 9;
-  return { answer: { ok, lines, frame: file.frame, replaces: replacedBy(file), triangles }, data };
+  const [ofPieces, ofWhole] = [
+    pieces ?? new Float64Array(),
+    mesh ? cornersOf(mesh) : new Float64Array()
+  ];
+  return {
+    answer: {
+      ok,
+      lines,
+      frame: file.frame,
+      replaces: replacedBy(file),
+      triangles: ofPieces.length / 9,
+      joined: ofWhole.length / 9
+    },
+    data: Buffer.concat([ofPieces, ofWhole].map(bytesOf))
+  };
 }
 
 /**
