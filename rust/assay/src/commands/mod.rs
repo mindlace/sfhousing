@@ -57,6 +57,8 @@ pub struct Tools {
     pub imagery: PathBuf,
     pub photo_fetch: Arc<dyn Fetch>,
     pub photo_fetches: Fetches,
+    /// A wait longer than this for the City's photos is told.
+    pub say_after: Duration,
     /// The shape files that the jobs have read.
     pub texts: Texts,
     /// Opened when it is first asked for.

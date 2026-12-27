@@ -77,7 +77,7 @@ At most 6 jobs run at once on the machine, whatever server they ask. The slots a
 
 **A large `try` has two parts.** The mesh check reads no points and can take 20 s, so it runs with one slot. Then the job gives that slot back and waits for all it needs for the points. It keeps the place it had when it came, before the jobs in its server's line that came later. One of those that takes its slots just as they come free goes first, and so does one of another server that is already gathering slots; neither can hold it up for more than its own turn. It never waits with a slot in its hand, so no two jobs wait for each other, in one server or in two. A `try` that needs one slot reads its points while the check runs.
 
-`photo` fetches the tiles that the machine lacks outside the line, 4 at a time for each server and each once, whoever asks, and takes a slot only to draw. A request may take 20 s, and is tried four times.
+`photo` fetches the tiles that the machine lacks outside the line, 4 at a time for each server and each once, whoever asks, and takes a slot only to draw. A request may take 20 s, and is tried four times. A call that waits over 5 seconds for them says once how many tiles are left, of all the years it was asked for, and `status` tells how many calls wait for photos: they are in neither its `running` nor its `waiting`, which are jobs in the line.
 
 `score --all` and `score --stale` are one job a building, so that others get their turns between.
 

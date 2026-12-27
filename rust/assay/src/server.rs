@@ -122,6 +122,7 @@ pub fn serve(options: ServerOptions) -> Result<()> {
             imagery: options.imagery.clone(),
             photo_fetch: options.photo_fetch.clone(),
             photo_fetches: Fetches::default(),
+            say_after: options.say_after,
             texts: Texts::default(),
             ept: Kept::default(),
             sites: Kept::default(),
@@ -411,6 +412,7 @@ impl Server {
         let line = self.tools.line.counts();
         let kept = self.tools.evidence.count_of::<Points>();
         let (_, kept_bytes) = self.tools.evidence.held();
+        let photos = self.tools.photo_fetches.calls();
         let state = self.state();
         let idle = if state.in_use > 0 {
             Duration::ZERO
@@ -419,7 +421,7 @@ impl Server {
         };
         format!(
             "{}  pid {}  {memory} MB with {workers}  {} running  {} waiting  {} done  \
-             longest wait {} s  {kept} buildings' evidence, {} MB  idle {} min\n",
+             longest wait {} s  {kept} buildings' evidence, {} MB  {photos} waiting for photos  idle {} min\n",
             self.options.version,
             process::id(),
             line.running,

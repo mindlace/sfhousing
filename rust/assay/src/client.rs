@@ -278,7 +278,7 @@ fn exchange(
     request: &Request,
     waiting: &str,
 ) -> std::result::Result<Done, Lost> {
-    let read = |server: &mut _| match read_frame(server) {
+    let read = |server: &mut _| match read_frame::<Reply>(server) {
         Ok(Some((reply, _))) => Ok(reply),
         Err(why) if why.kind() == ErrorKind::InvalidData => Err(Lost::Unreadable(why)),
         Err(why) if why.kind() == ErrorKind::UnexpectedEof => Err(Lost::Cut),
@@ -289,13 +289,11 @@ fn exchange(
         read(&mut server)
     })?;
     loop {
-        match reply {
-            Reply::Done { code, out, err } => return Ok(Done { code, out, err }),
-            Reply::Waiting {
-                seconds,
-                ahead,
-                why,
-            } => eprintln!("waiting for {seconds} s, {ahead} ahead: {why}"),
+        if let Some(told) = reply.told() {
+            eprintln!("{told}");
+        }
+        if let Reply::Done { code, out, err } = reply {
+            return Ok(Done { code, out, err });
         }
         reply = read(&mut server)?;
     }

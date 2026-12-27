@@ -1,9 +1,13 @@
 //! `photo`: the City's aerial photos of the building.
 
+use std::cell::Cell;
+use std::time::Instant;
+
 use sfh_evidence::photo;
 
 use super::times::Stage;
 use super::{Answer, Job, Stop};
+use crate::Reply;
 
 /// The most metres past the footprint.
 const MOST_MARGIN_M: f64 = 200.0;
@@ -23,8 +27,26 @@ pub fn run(job: &Job, building: &str, years: &[u32], margin: f64) -> Result<Answ
         ..Answer::default()
     };
     let mut has_failed = false;
-    for &year in years {
-        let fetched = photo::fetch_tiles(site, frame, year, store, margin, with, job.gone);
+    let is_told = Cell::new(false);
+    for (k, &year) in years.iter().enumerate() {
+        let began = Instant::now();
+        let tell = |left: usize| {
+            is_told.set(true);
+            let later = &years[k + 1..];
+            let later = later
+                .iter()
+                .map(|year| photo::lacking(site, frame, *year, store, margin));
+            (job.say)(Reply::Fetching {
+                seconds: u32::try_from(began.elapsed().as_secs()).unwrap_or(u32::MAX),
+                left: left + later.sum::<usize>(),
+            });
+        };
+        let say_after = job.tools.say_after;
+        let caller = photo::Caller {
+            gone: job.gone,
+            notice: (!is_told.get()).then_some((say_after, &tell as &dyn Fn(usize))),
+        };
+        let fetched = photo::fetch_tiles(site, frame, year, store, margin, with, caller);
         let fetched = match fetched {
             Ok(fetched) => fetched.ok_or(Stop::Gone)?,
             // the other years' photos are told all the same

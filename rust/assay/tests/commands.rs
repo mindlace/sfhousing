@@ -10,7 +10,8 @@ use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use common::server::{Place, Server, last};
+use assay::Reply;
+use common::server::{Place, Server, fetching, last, next};
 use common::{Gate, lines, wait_until};
 use las::{Builder, Point, Transform, Vector, Writer};
 use scenes::{BOX, points_on};
@@ -699,6 +700,38 @@ fn a_photo_is_fetched_without_a_slot() {
     gate.open();
     assert_eq!(last(&mut held).0, 0);
     assert_eq!(last(&mut photo).0, 0);
+}
+
+/// Every wait is told at once at these servers.
+#[test]
+fn a_call_that_waits_for_the_citys_photos_is_told_so_once_and_counted() {
+    let (place, server) = place();
+    place.write_shape(NAME, shape(&[BOX]));
+    // the city is there from here on
+    assert_eq!(server.done("try made").0, 0);
+    let photos = ["/p2023_rgb8cm/19/", "/p2025_rgb8cm/19/"];
+    let photos = photos.map(|at| (at.to_owned(), grey_tile()));
+    place.web.files.lock().unwrap().extend(photos);
+    let gate = Gate(place.at("gate"));
+    *place.web.gate.lock().unwrap() = Some(gate.0.clone());
+    assert!(server.status().contains("  0 waiting for photos  "));
+
+    let words = "photo made --year 2023 2025 --margin 60";
+    let mut client = server.asked(words);
+    // of both years, with none come yet
+    let left = fetching(&mut client);
+    let status = server.status();
+    assert!(status.contains("0 running  0 waiting  1 done"), "{status}");
+    assert!(status.contains("  1 waiting for photos  "), "{status}");
+    gate.open();
+    let end = next(&mut client);
+    assert!(matches!(end, Reply::Done { code: 0, .. }), "{end:?}");
+    assert_eq!(place.web.asked.lock().unwrap().len(), left);
+    assert!(server.status().contains("  0 waiting for photos  "));
+
+    // with every tile in the store there is no wait to tell of
+    let end = next(&mut server.asked(words));
+    assert!(matches!(end, Reply::Done { code: 0, .. }), "{end:?}");
 }
 
 #[test]

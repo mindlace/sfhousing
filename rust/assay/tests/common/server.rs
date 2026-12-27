@@ -24,11 +24,17 @@ use super::{PATIENCE, fake_worker, folder, wait_until};
 pub struct Served {
     pub files: Mutex<HashMap<String, Vec<u8>>>,
     pub asked: Mutex<Vec<String>>,
+    /// A photo's tile is held until this file is there.
+    pub gate: Mutex<Option<PathBuf>>,
 }
 
 impl Fetch for Served {
     fn get(&self, url: &str) -> std::result::Result<Vec<u8>, FetchError> {
         self.asked.lock().unwrap().push(url.to_owned());
+        let gate = self.gate.lock().unwrap().clone();
+        if let Some(gate) = gate.filter(|_| url.contains("tile.sf.gov")) {
+            wait_until(|| gate.exists());
+        }
         let files = self.files.lock().unwrap();
         let found = files.iter().find(|(end, _)| url.contains(end.as_str()));
         found.map_or(Err(FetchError::Status(404)), |(_, file)| Ok(file.clone()))
@@ -151,7 +157,7 @@ impl Drop for Server {
     }
 }
 
-fn next(client: &mut UnixStream) -> Reply {
+pub fn next(client: &mut UnixStream) -> Reply {
     read_frame(client).unwrap().expect("a reply").0
 }
 
@@ -164,10 +170,18 @@ pub fn last(client: &mut UnixStream) -> (i32, String, String) {
     }
 }
 
+/// How many tiles of the City's photos a client is told that it waits for.
+pub fn fetching(client: &mut UnixStream) -> usize {
+    match next(client) {
+        Reply::Fetching { left, .. } => left,
+        other => panic!("{other:?}"),
+    }
+}
+
 /// What a client is told of its wait.
 pub fn waiting(client: &mut UnixStream) -> (usize, String) {
     match next(client) {
         Reply::Waiting { ahead, why, .. } => (ahead, why),
-        done => panic!("{done:?}"),
+        other => panic!("{other:?}"),
     }
 }
