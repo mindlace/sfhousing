@@ -555,6 +555,87 @@ fn a_wall_out_of_place_shows_on_its_side() {
     assert_eq!(offsets.sides, [None; 4]);
 }
 
+/// A block with a terrace round it and one on top, each behind a parapet: the plans of its faces from
+/// the ground to the middle of its roof, with their heights. `east` moves its walls to +x out.
+fn terraced(east: f64) -> Vec<([f64; 4], f64)> {
+    let plan = |half: f64, east: f64| [-half, -half, half + east, half];
+    let mut plans = Vec::new();
+    for (half, from, floor) in [(10.0, 0.0, 10.8), (8.0, 10.8, 22.8)] {
+        let top = floor + 1.2;
+        let (outer, inner) = (plan(half, east), plan(half - 0.3, east));
+        plans.extend([(outer, from), (outer, top), (inner, top), (inner, floor)]);
+    }
+    plans.push(([0.0; 4], 22.8));
+    plans
+}
+
+/// The faces between one plan and the next, four each, by their corners.
+fn faces_of(plans: &[([f64; 4], f64)]) -> Vec<[[f64; 3]; 4]> {
+    let corners = |([x0, y0, x1, y1], z): ([f64; 4], f64)| {
+        [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]
+    };
+    let between = |two: &[([f64; 4], f64)]| {
+        let (low, high) = (corners(two[0]), corners(two[1]));
+        [0, 1, 2, 3].map(|k| {
+            let next = (k + 1) % 4;
+            [low[k], low[next], high[next], high[k]]
+        })
+    };
+    plans.windows(2).flat_map(between).collect()
+}
+
+fn triangles_of(faces: &[[[f64; 3]; 4]]) -> Vec<Triangle> {
+    let halves = |[a, b, c, d]: &[[f64; 3]; 4]| [[*a, *b, *c], [*a, *c, *d]];
+    faces.iter().flat_map(halves).collect()
+}
+
+/// Points on the faces, closer on the flat ones: a beam from above meets more of a floor than of a
+/// wall.
+fn points_on_faces(faces: &[[[f64; 3]; 4]]) -> Vec<[f64; 3]> {
+    let mix = |a: [f64; 3], b: [f64; 3], by: f64| [0, 1, 2].map(|k| a[k] + by * (b[k] - a[k]));
+    let away = |a: [f64; 3], b: [f64; 3]| {
+        let square = |k: usize| (a[k] - b[k]).powi(2);
+        (square(0) + square(1) + square(2)).sqrt()
+    };
+    let mut points = Vec::new();
+    for [a, b, c, d] in faces.iter().copied() {
+        let step = if a[2] == d[2] { 0.1 } else { 0.3 };
+        let count = |far: f64| (far / step).ceil() as usize;
+        let (across, along) = (count(away(a, d)), count(away(a, b).max(away(c, d))));
+        for i in 0..=across {
+            let up = i as f64 / across as f64;
+            let (from, to) = (mix(a, d, up), mix(b, c, up));
+            points.extend((0..=along).map(|k| mix(from, to, k as f64 / along as f64)));
+        }
+    }
+    points
+}
+
+#[test]
+fn a_terrace_beside_its_parapet_is_no_wall_out_of_place() {
+    let cloud = Cloud::of(
+        surveyed(points_on_faces(&faces_of(&terraced(0.0)))),
+        &site(&[]),
+        &[],
+    );
+    let measured = WallsAndRoofs::of(&cloud);
+    let offsets_of = |east| measured.side_offsets(&triangles_of(&faces_of(&terraced(east))));
+    let are = |sides: [Option<f64>; 4], wanted: [f64; 4]| {
+        let mut both = sides.iter().zip(wanted);
+        both.all(|(found, wanted)| found.is_some_and(|found| close(found, wanted, 0.02)))
+    };
+    let right = offsets_of(0.0);
+    assert!(are(right.sides, [0.0; 4]), "{right:?}");
+    for band in &right.bands {
+        assert!(are(band.sides, [0.0; 4]), "{band:?}");
+    }
+    // the walls to +x drawn 0.4 m in, then out
+    for (east, off) in [(-0.4, 0.4), (0.4, -0.4)] {
+        let moved = offsets_of(east);
+        assert!(are(moved.sides, [off, 0.0, 0.0, 0.0]), "{moved:?}");
+    }
+}
+
 /// A block of the box's plan from `[x0, y0, x1, y1]`, at height z.
 fn block([x0, y0, x1, y1]: [f64; 4], top: f64) -> Vec<Triangle> {
     triangles([x0, y0, 0.0, x1, y1, top])

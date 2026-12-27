@@ -3,6 +3,7 @@
 
 mod golden;
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::time::Instant;
@@ -30,6 +31,32 @@ const SURE_PATCH_M2: f64 = 6.0;
 const MOST_PATCHES: usize = 10;
 /// Most buildings off the same way would shift every score, however little.
 const MEAN_LIMIT_M: f64 = 0.001;
+
+/// The rows of offsets by side that are not the Python's, by building: it took the points of a
+/// terrace beside its parapet for a wall's, and `side_offsets` leaves them out. Made by running the
+/// report with that rule and without it: the rows where one offset moved by over 5 cm, or was told
+/// in one alone. No other line of a report moved. `score.txt` stays what the Python answered.
+fn moved_offsets() -> HashMap<String, Vec<String>> {
+    let path = committed().join("moved-offsets.json");
+    serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+}
+
+/// The Python's text with the moved rows in place of its own.
+fn with_moved(text: &str, moved: &[String]) -> String {
+    let mut left: Vec<&String> = moved.iter().collect();
+    let heights = |row: &str| row.split_whitespace().take(3).collect::<Vec<_>>().join(" ");
+    let mut by_side = false;
+    let mut lines = Vec::new();
+    for line in text.lines() {
+        by_side = line.starts_with("  z range") || by_side && !line.is_empty();
+        let own = left
+            .iter()
+            .position(|row| by_side && heights(row) == heights(line));
+        lines.push(own.map_or(line, |k| left.remove(k)));
+    }
+    assert!(left.is_empty(), "no such row: {left:?}");
+    lines.join("\n")
+}
 
 /// A building's line of buildings.json: what the Python measured, with every digit.
 #[derive(Deserialize)]
@@ -271,6 +298,7 @@ fn measured(
     ept: &Ept,
     folder: &Path,
     building: &Building,
+    moved: &[String],
     offsets: &mut Offsets,
 ) -> (Vec<Pair>, Vec<String>) {
     let (site, frame) = request(folder);
@@ -283,6 +311,7 @@ fn measured(
     let (text, ours) = score_report(&cloud, &points, &site, &today, Some(&model));
     let took = started.elapsed().as_millis() - made;
     let theirs = fs::read_to_string(folder.join("score.txt")).unwrap();
+    let theirs = with_moved(&theirs, moved);
     let pairs = pairs(&ours, building);
     let told: Vec<String> = pairs.iter().map(Pair::told).collect();
     println!(
@@ -299,8 +328,16 @@ fn all_near(buildings: &[Building], folders: &Path, most: &Odd) {
     let mut over = Vec::new();
     let mut offsets = Offsets::default();
     let mut apart: Vec<(&str, Vec<f64>)> = Vec::new();
+    let moved = moved_offsets();
     for building in buildings {
-        let (pairs, texts) = measured(&ept, &folders.join(&building.bid), building, &mut offsets);
+        let moved = moved.get(&building.bid).map_or(&[][..], Vec::as_slice);
+        let (pairs, texts) = measured(
+            &ept,
+            &folders.join(&building.bid),
+            building,
+            moved,
+            &mut offsets,
+        );
         for text in texts {
             println!("  {text}");
             over.push(format!("{}: the text", building.bid));

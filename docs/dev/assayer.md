@@ -101,6 +101,8 @@ Exit code 0 when the work is done, 1 on a fault of the shape or its file, 2 when
 
 A wall against a neighbour is seen from inside only, so its offset reads 0.1 to 0.6 m in. `try` excuses that much and no more, and no side that has 2 m or more of wall, however thin, whose outer face stands over 1 m past the line.
 
+**`walls by side`** is the median distance of the wall points from the model's nearest wall. A point nearer to a flat face of the model than to a wall is left out: it is a terrace's or a roof's own point beside its parapet. The table that `score` prints goes by the same rule. No stored score does: the wall and roof errors take every point.
+
 **`ask`** answers one question in one line of JSON (`rust/measure/src/survey.rs`):
 
 | question  | answers                                                                    |
@@ -160,7 +162,7 @@ What the simulator itself takes is told apart. Every call, second and job is in 
 
 The measures were first written in Python, and the scores in the shape files come from it. What it answered is kept, and the Rust is held to it:
 
-- `rust/golden`, committed: twelve small buildings, a made survey, and the spaces and first drafts of 62.
+- `rust/golden`, committed: twelve small buildings, a made survey, and the spaces and first drafts of 62. `moved-offsets.json` holds the 86 rows of offsets by side, of 49 buildings, that are not the Python's: it took a terrace's points for a wall's.
 - `assayer-golden/` in the shared cache: the points, the noise, the measures and the texts of 62 buildings, and `checks.json`, the lines and exit code of the check of every file. It was read from the same cached points (`ept/`) that the assayer reads.
 
 Tests that read the second are left out of a normal run. To run them, from `rust/`:

@@ -8,7 +8,7 @@ use rstar::primitives::{GeomWithData, Line};
 use crate::chance::{Chance, sum_as_numpy};
 use crate::cloud::median;
 use crate::nearest::Places;
-use crate::triangles::{Spread, area, away, spread};
+use crate::triangles::{Spread, area, away, length, normal, spread};
 use crate::{CELL_M, Cloud, Mask, Triangle, section, section_mask};
 
 /// Between the heights plans are taken at.
@@ -41,9 +41,9 @@ pub const BANDS: usize = 6;
 const NEAR_LEAST_Z_M: f64 = 2.0;
 /// A wall point under this is near.
 const NEAR_M: f64 = 1.0;
-/// Shorter pieces of a section face nowhere sure.
 /// The share of a model's height at which its sides are looked at for neighbours.
 const LOW_SHARE: f64 = 0.3;
+/// Shorter pieces of a section face nowhere sure.
 const LEAST_PIECE_M: f64 = 0.05;
 /// A wall point this far from a section's height is held to it.
 const OFFSET_BAND_M: f64 = 1.0;
@@ -51,6 +51,8 @@ const OFFSET_BAND_M: f64 = 1.0;
 const OFFSET_POINTS: usize = 4000;
 /// A point further from every wall says nothing of one.
 const OFFSET_FAR_M: f64 = 3.0;
+/// A face is flat when its normal is this near upright, by its height along it: 10 degrees off.
+const FLAT_LEAST_UP: f64 = 0.985;
 /// An offset of no more points than this is not told.
 const OFFSET_FEW: usize = 40;
 
@@ -209,6 +211,8 @@ impl<'a> WallsAndRoofs<'a> {
         }
     }
 
+    /// A point nearer to a flat face of the model than to its walls is left out: beside a parapet or
+    /// a higher wall, a terrace's own points are under the tops about them as a wall's are.
     pub fn side_offsets(&self, triangles: &[Triangle]) -> SideOffsets {
         let corners = triangles.iter().flatten();
         let top = corners.map(|corner| corner[2]).fold(0.0, f64::max);
@@ -221,10 +225,11 @@ impl<'a> WallsAndRoofs<'a> {
             if let Some(height) = self.heights.get(step)
                 && (z - height).abs() < OFFSET_BAND_M
             {
-                by_height[step].push([x, y]);
+                by_height[step].push([x, y, z]);
             }
         }
 
+        let flats = Flats::of(triangles);
         let mut found = vec![[const { Vec::new() }; 4]; BANDS];
         for (z, points) in self.heights.iter().zip(by_height) {
             if *z >= top {
@@ -238,14 +243,16 @@ impl<'a> WallsAndRoofs<'a> {
                 .collect();
             let walls = RTree::bulk_load(pieces);
             let band = (1..BANDS).filter(|k| bound(*k) <= *z).count();
+            let flats = flats.about(*z, OFFSET_BAND_M + OFFSET_FAR_M);
             for at in points.iter().step_by((points.len() / OFFSET_POINTS).max(1)) {
+                let plan = [at[0], at[1]];
                 // two walls are as near off their corner: the first of the section is taken
-                let near = walls.nearest_neighbors(at).into_iter();
+                let near = walls.nearest_neighbors(&plan).into_iter();
                 let Some(wall) = near.min_by_key(|wall: &&GeomWithData<_, u32>| wall.data) else {
                     break;
                 };
-                let (offset, side) = offset(wall.geom(), *at);
-                if offset.abs() < OFFSET_FAR_M {
+                let (offset, side) = offset(wall.geom(), plan);
+                if offset.abs() < OFFSET_FAR_M && !flats.have_nearer(at, offset.abs()) {
                     found[band][side].push(offset);
                 }
             }
@@ -331,6 +338,44 @@ impl<'a> WallsAndRoofs<'a> {
             [0, 1, 2, 3].map(|side| by[side] > 0.0 && by[side] >= LEAST_SHARE * long[side]),
             over.map(|over| over >= LEAST_OVER_M),
         )
+    }
+}
+
+/// The flat faces of a model, each with its least and its most along every axis.
+struct Flats<'a>(Vec<(&'a Triangle, [[f64; 2]; 3])>);
+
+impl<'a> Flats<'a> {
+    fn of(triangles: &'a [Triangle]) -> Self {
+        let is_flat = |triangle: &&Triangle| {
+            let normal = normal(triangle);
+            normal[2].abs() > FLAT_LEAST_UP * length(normal)
+        };
+        let bounds = |triangle: &Triangle| {
+            [0, 1, 2].map(|k| {
+                let along = triangle.map(|corner| corner[k]);
+                [
+                    along.into_iter().fold(f64::INFINITY, f64::min),
+                    along.into_iter().fold(f64::NEG_INFINITY, f64::max),
+                ]
+            })
+        };
+        let flat = triangles.iter().filter(is_flat);
+        Flats(flat.map(|triangle| (triangle, bounds(triangle))).collect())
+    }
+
+    /// Those that come within `reach` of the height.
+    fn about(&self, z: f64, reach: f64) -> Flats<'a> {
+        let is_about =
+            |(_, [.., [low, high]]): &&(_, [[f64; 2]; 3])| low - reach < z && z < high + reach;
+        Flats(self.0.iter().filter(is_about).copied().collect())
+    }
+
+    /// Whether one is less than `than` metres from the point.
+    fn have_nearer(&self, at: &[f64; 3], than: f64) -> bool {
+        self.0.iter().any(|(triangle, bounds)| {
+            let is_by = |k: usize| bounds[k][0] - than < at[k] && at[k] < bounds[k][1] + than;
+            (0..3).all(is_by) && away(*at, triangle) < than
+        })
     }
 }
 
