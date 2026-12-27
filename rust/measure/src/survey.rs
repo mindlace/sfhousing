@@ -43,7 +43,8 @@ pub enum Question {
 ///
 /// The numbers rest on `count` points. Those over a neighbour's ground, as it is drawn, are left
 /// out, and `onNeighbours` says how many they are; a point past the footprint on nobody's ground is
-/// in. Strays and noise are in no number. `neighboursHighest` is the highest of those left out: where
+/// in. Strays and noise are in no number, but near and box tell under `straysLeftOut` how many strays
+/// are where they were asked, over a neighbour's ground too. `neighboursHighest` is the highest of those left out: where
 /// a height told comes near it, the point may be a neighbour's whose outline is drawn a little off.
 /// Only points in `lookedAt` (x0, y0, x1, y1) are looked at, and `reachesPastLookedAt` says that the
 /// question asks for more. Places are to 1 cm, a section's corners to 0.1 m, and what no point tells
@@ -84,6 +85,15 @@ fn taken<'a, T>(cloud: &'a Cloud, place: impl Fn(&'a [f64; 3]) -> Option<T>) -> 
         }
     }
     (own, others)
+}
+
+/// How many strays are where `is_there` holds.
+fn strays_at(cloud: &Cloud, is_there: impl Fn(&[f64; 3]) -> bool) -> usize {
+    // a point past the grid is not kept either, and no stray: it is not looked at
+    let is_stray = |at: &[f64; 3], kept: bool| !kept && cloud.grid.holds([at[0], at[1]]);
+    let points = cloud.points.xyz.iter().zip(&cloud.kept);
+    let strays = points.filter(|(at, kept)| is_stray(at, **kept) && is_there(at));
+    strays.count()
 }
 
 /// What was looked at, and whether one of the places is past it.
@@ -147,7 +157,7 @@ fn near(
     let (x, y) = (x / length, y / length);
     let [low, high] = z.unwrap_or([f64::NEG_INFINITY, f64::INFINITY]);
     // along the line, to its left, and up
-    let (by_line, others): (Vec<[f64; 3]>, _) = taken(cloud, |at| {
+    let place = |at: &[f64; 3]| {
         let away = [at[0] - from[0], at[1] - from[1]];
         let along = away[0] * x + away[1] * y;
         let left = away[1] * x - away[0] * y;
@@ -155,7 +165,8 @@ fn near(
             && (0.0..=length).contains(&along)
             && left.abs() <= within;
         is_near.then_some([along, left, at[2]])
-    });
+    };
+    let (by_line, others) = taken(cloud, place);
     let corners =
         [from, to].map(|[px, py]| [-within, within].map(|left| [px - left * y, py + left * x]));
     let (looked_at, is_past) = looked_at(cloud, corners.as_flattened());
@@ -168,6 +179,7 @@ fn near(
         "count": by_line.len(),
         "onNeighbours": others.len(),
         "neighboursHighest": neighbours_highest,
+        "straysLeftOut": strays_at(cloud, |at| place(at).is_some()),
         "lookedAt": looked_at,
         "reachesPastLookedAt": is_past,
         "offset": offset,
@@ -184,10 +196,9 @@ fn in_box(cloud: &Cloud, low: [f64; 3], high: [f64; 3]) -> Result<Value, BadQues
             refuse(format_args!("low {low} is above high {high} along {axis}"))?;
         }
     }
-    let (within, others) = taken(cloud, |at| {
-        let is_in = (0..3).all(|k| (low[k]..=high[k]).contains(&at[k]));
-        is_in.then_some(at)
-    });
+    let is_in = |at: &[f64; 3]| (0..3).all(|k| (low[k]..=high[k]).contains(&at[k]));
+    let (within, others) = taken(cloud, |at| is_in(at).then_some(at));
+    let strays = strays_at(cloud, is_in);
     let (looked_at, is_past) = looked_at(cloud, &[[low[0], low[1]], [high[0], high[1]]]);
     let neighbours_highest = highest(others.iter().map(|at| at[2]));
     let answer = |bounds: Value, heights: Value| {
@@ -196,6 +207,7 @@ fn in_box(cloud: &Cloud, low: [f64; 3], high: [f64; 3]) -> Result<Value, BadQues
             "count": within.len(),
             "onNeighbours": others.len(),
             "neighboursHighest": neighbours_highest,
+            "straysLeftOut": strays,
             "lookedAt": looked_at,
             "reachesPastLookedAt": is_past,
             "bounds": bounds,

@@ -68,6 +68,11 @@ usage: scripts/assay ask <lot or building id> <question>
 
 What an answer means:
   count   the points it rests on. Trees, yards and pavement by the building are among them
+  straysLeftOut
+          near and box: the lone points there, which no number counts. A stray has under 14 points
+          within 0.7 m, itself among them and heights counted a third: an echo off glass, a bird,
+          a rail. The pictures draw them. A wall of glass may give nothing else, so a count of 0
+          beside strays is no proof that no wall is there
   onNeighbours, neighboursHighest
           the points over a neighbour's ground, which are left out, and the highest of them. A top
           near neighboursHighest is likely the neighbour's: ask again 2 m further in

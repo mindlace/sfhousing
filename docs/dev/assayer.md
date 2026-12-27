@@ -112,6 +112,8 @@ A wall against a neighbour is seen from inside only, so its offset reads 0.1 to 
 | `height`  | the highest point about a place, and the median                            |
 | `section` | the plan of all that is as high as a height or higher, as rings of corners |
 
+**Strays.** A point with under 14 points within 0.7 m of it, itself among them and heights counted a third, is a stray: an echo off glass, a bird, a rail (`Cloud::kept`). No answer's numbers count one, and the pictures draw them all. `near` and `box` say under `straysLeftOut` how many were where they were asked, over a neighbour's ground too, 0 when none. A real wall of glass may give strays alone, so a `count` of 0 beside some is no proof that no wall is there.
+
 **The evidence.** `evidence` in an answer names what it rests on. There is one kind today, `lidar`: the 2023 survey, moved on to the mapped footprint. The City's photos are only drawn, never measured. Each answer has the `count` of points it rests on, and `null` where none tells it. A building that the survey does not cover is still checked: `try` says `no survey evidence (LiDAR)` in place of the measures.
 
 ## The log

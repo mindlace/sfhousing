@@ -189,9 +189,46 @@ fn strays_and_noise_are_in_no_answer() {
         Question::Section { z: 20.0, half: 0.5 },
     ];
     for question in asked {
-        let answers = [&with, &without].map(|cloud| answer(cloud, &question).unwrap());
+        let answers = [&with, &without].map(|cloud| {
+            let mut told = answer(cloud, &question).unwrap();
+            told.as_object_mut().unwrap().remove("straysLeftOut");
+            told
+        });
         assert_eq!(answers[0], answers[1], "{question:?}");
     }
+}
+
+#[test]
+fn near_and_box_say_how_many_strays_they_left_out() {
+    // four lone points a metre apart before the +x wall, at the height the wall ends
+    let lone = |points: Vec<[f64; 3]>| {
+        let low = points.into_iter().filter(|at| at[2] < 30.0);
+        let lone = (0..4).map(|k| [8.0, f64::from(k), 40.0]);
+        Cloud::of(surveyed(low.chain(lone).collect()), &site(&[]), &[])
+    };
+    let cloud = lone(points_on(SMALL));
+    let line = |z| Question::Near {
+        from: [8.0, -6.0],
+        to: [8.0, 6.0],
+        z: Some(z),
+        within: 0.5,
+    };
+    let boxed = |[low, high]: [f64; 2]| Question::Box {
+        low: [7.5, -6.0, low],
+        high: [8.5, 6.0, high],
+    };
+    for (z, strays, has_points) in [([35.0, 45.0], 4, false), ([10.0, 20.0], 0, true)] {
+        for question in [line(z), boxed(z)] {
+            let told = answer(&cloud, &question).unwrap();
+            assert_eq!(told["straysLeftOut"], strays, "{question:?}: {told}");
+            assert_eq!(told["count"].as_u64().unwrap() > 0, has_points, "{told}");
+        }
+    }
+    // the ones over a neighbour's ground are among them
+    let beside = site(&[[7.9, -20.0, 20.0, 20.0]]);
+    let cloud = Cloud::of(cloud.points.clone(), &beside, &[]);
+    let told = answer(&cloud, &boxed([35.0, 45.0])).unwrap();
+    assert_eq!(told["straysLeftOut"], 4, "{told}");
 }
 
 #[test]
