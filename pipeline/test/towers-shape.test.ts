@@ -10,6 +10,7 @@ import {
   shapeFileName,
   shapeHash,
   shapeProblems,
+  type Point2,
   type ShapeFile,
   type ShapeScores,
   type ShapeSolid
@@ -150,6 +151,15 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
         { z: 5 }
       ]),
     /shaft.*z 0.*hole 1.*crosses itself/
+  ],
+  [
+    'an outline whose corner touches an upright edge, 1e-10 m off it',
+    (f) =>
+      withLevels(f, [
+        { z: 0, outline: [[0, 0], [9, 0], [9, 9], [0, 9], [9 - 1e-10, 4.5]] }, // prettier-ignore
+        { z: 5 }
+      ]),
+    /shaft.*z 0.*crosses itself/
   ],
   [
     'a hole that reaches its outline',
@@ -308,6 +318,24 @@ function dirWith(...files: [name: string, file: ShapeFile][]): string {
 }
 
 describe('the shape file', () => {
+  it('takes a hole with two edges on one line that do not touch', () => {
+    // (2,2) (4,2) (4,3) (6,3) (6,2) (8,2) (8,6) (2,6), turned by 26.1 degrees: rounding leaves one
+    // end of each edge on the other's line and the next just off it
+    const notched: Point2[] = [
+      [0.916176812, 2.675933491],
+      [2.712231963, 3.555811831],
+      [2.272292793, 4.453839407],
+      [4.068347945, 5.333717746],
+      [4.508287115, 4.435690171],
+      [6.304342266, 5.31556851],
+      [4.544585587, 8.907678813],
+      [-0.843579868, 6.268043794]
+    ];
+    const outline: Point2[] = [[-5, -5], [12, -5], [12, 12], [-5, 12]]; // prettier-ignore
+    const file = withLevels(good(), [{ z: 0, outline, holes: [notched] }, { z: 5 }]);
+    expect(shapeProblems(file)).toEqual([]);
+  });
+
   it('reads back what it writes', () => {
     expect(parseShapeFile(formatShapeFile(good()), 'x.json')).toEqual(good());
     expect(parseShapeFile(formatShapeFile(full()), 'x.json')).toEqual(full());
