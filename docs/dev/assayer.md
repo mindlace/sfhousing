@@ -103,9 +103,19 @@ Exit code 0 when the work is done, 1 on a fault of the shape or its file, 2 when
 
 **Why the words are careful.** An agent does what a line says. The survey does not know a tree from a wing, or whose wall stands on a crooked property line, and many finished models are right where it differs from them. So a line gives an order only where the survey bears it. Where it does not, it says what would settle the question, mostly a photo, and the text says that a right model may leave every line standing. The survey's true height is always given, never 0. A change that turns such a line into an order makes good models worse: try it on the finished ones first.
 
-A wall against a neighbour is seen from inside only, so its offset reads 0.1 to 0.6 m in. `try` excuses that much and no more, and no side that has 2 m or more of wall, however thin, whose outer face stands over 1 m past the line.
+A wall behind a neighbour as high is seen from inside only, so its offset reads 0.1 to 0.6 m in. `try` excuses that much and no more, and no side that has 2 m or more of wall, however thin, whose outer face stands over 1 m past the line.
 
-**`walls by side`** is the median distance of the wall points from the model's nearest wall. A point nearer to a flat face of the model than to a wall is left out: it is a terrace's or a roof's own point beside its parapet. A point over 1 m under the face stays, for the wall of a low building may be further from the model's wall than from its roof. A side may read `none` on a building under about 5.5 m: only points over 4 m are taken, and those within 1 m of the highest top about them are a roof's. It may also read `none` on a low building with a parapet whose wall is drawn a metre or more too far out: the model's roof then lies over the wall's points, within 1 m of them. Ask `near` for such a wall: it takes points under 4 m too. Where the points have an open roof and the model a block on it (built after the survey), the roof's points count for the block's wall. The table that `score` prints goes by the same rule. No stored score does: the wall and roof errors take every point.
+**Where a wall stands** (`rust/measure/src/walls.rs`) comes from the points alone, whatever the model has there. A wall gives a narrow line of points along all of it, from its foot to its top. A hedge, a tree, a roof and the floors behind glass spread, or are at a few heights.
+
+1. The model's walls are its plane upright faces, 3 m long or more, with nothing of the model for 1.25 m before them. A metre at the foot and at the top and half a metre at each end are left out, and a point counts for the wall it is nearest to.
+2. A wall is split into places, 1 m long and 0.5 m high. A line 0.2 m wide is tried every 5 cm, from 1 m in to 1 m out, and the places it has points in are counted, not the points.
+3. A line is the wall when it has points in a third of the places, of the lower half and of the upper half each.
+4. When another line, 0.3 m or more away, has over half as many places, it is not told which is the wall.
+5. A wall 0.3 m off or more is a `WALL OFF` line, unless it is further in than the model's and the roof's edge over it is within 0.2 m of the model's: then the edge is drawn right, and the number says `under an eave`.
+
+Everything else reads `none`, and `try` gives the cause. A side's number is that of the wall at half the area of those found. A wall further off than 1 m reads `none`; the patches tell it. No stored score goes by any of this: the wall and roof errors take every point.
+
+The numbers were set on 313 finished buildings of which another reader had told where the walls stand from the same points, up to four walls a side. `npx tsx scripts/assay-walls.ts <sides.tsv> --towers <folder>` runs `try` on such a list and prints where the two differ. On those 313, 17 of the 25 sides that the reader found off are told. `try` names 114 walls on 68 of the buildings. Looked at one by one in plan and section, about 94 of them are off, about 5 are not, and the points do not settle the rest. The reader found only 8 of the 17 sides off that `try` names on a wall it had read (7 more it saw off at one height): it could not see a wall just past 0.3 m. So look at a difference before you count it as an error.
 
 **`ask`** answers one question in one line of JSON (`rust/measure/src/survey.rs`):
 
@@ -141,6 +151,7 @@ job try 4d399567-…: code 0, 24.10 s: line 0.50, worker wait 0.25, worker 23.00
 - `sh rust/check.sh`: the Rust tests. Twelve small buildings of `rust/golden` are among them.
 - `npm run test:pipeline -- pipeline/test/assayer`: the workers, and the commands against a real server on the mini fixture (left out where there is no `cargo`).
 - `npx tsx scripts/assay-faults.ts` makes 13 faults on copies of good models, such as a wing gone, a wall moved out or a roof too low, and says whether `try` tells each. Exit 1 when one is not told. Run it after a change to what `try` tells. It works in a copy of the tree and needs the LiDAR.
+- `npx tsx scripts/assay-walls.ts <sides.tsv> --towers <folder>` compares what `try` says of the walls of many finished buildings with what a reader said of them, 5 at once, and lists each side on which they differ. Run it after a change to `walls.rs`. A report, never a gate.
 - `npx tsx scripts/assay-load.ts worker` drives one worker through a thousand checks and prints its memory and times: exit 1 when it grows past 1 GB or gets slower. `npx tsx scripts/assay-load.ts overhead` times a call with no work, 50 ms at most.
 - `npx tsx scripts/assay-load.ts agents` simulates 200 modeling agents for 10 minutes ([below](#many-agents-at-once)).
 
@@ -172,7 +183,7 @@ What the simulator itself takes is told apart. Every call, second and job is in 
 
 The measures were first written in Python, and the scores in the shape files come from it. What it answered is kept, and the Rust is held to it:
 
-- `rust/golden`, committed: twelve small buildings, a made survey, and the spaces and first drafts of 62. `moved-offsets.json` holds the 204 offsets by side, of 47 buildings, that are not the Python's: it took a terrace's points for a wall's. The other offsets are held to the Python's.
+- `rust/golden`, committed: twelve small buildings, a made survey, and the spaces and first drafts of 62. The paragraph on the walls in `score.txt` is not compared: the Python told how far the points stood from the nearest wall, by another rule.
 - `assayer-golden/` in the shared cache: the points, the noise, the measures and the texts of 62 buildings, and `checks.json`, the lines and exit code of the check of every file. It was read from the same cached points (`ept/`) that the assayer reads.
 
 Tests that read the second are left out of a normal run. To run them, from `rust/`:

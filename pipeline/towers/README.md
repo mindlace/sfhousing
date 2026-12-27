@@ -37,7 +37,7 @@ You model one building, whose id you are given. Someone else looks at the result
 **The bar**
 
 - `try` has no `FAULT`: closed solids, 25,000 triangles at most, nothing outside the space that `outside` does not name.
-- The shape beats today's on its walls and on its roofs (`score`). Aim for walls within 0.3 m on each side. Never add a corner only to win score.
+- The shape beats today's on its walls and on its roofs (`score`). Aim for walls within 0.3 m: `try` names a wall that is further off as `WALL OFF`, where the points show one. Never add a corner only to win score.
 - Points stand by its walls past the footprint: the last line of `score` does not name `support`. `try` does not tell this.
 - Every guess is in `guesses`. `name` is given only with an open source.
 - When the shape cannot meet the bar, leave the file at its best and say so: today's shape then stays on the map.
@@ -64,7 +64,7 @@ Points count within 1 m of the mapped footprint or of your own outline, less the
 
 ## A round of try
 
-First come the faults, each with its place and the solids there. Then how far the walls and roofs are off on average, and each side's own offset. Then where the shape and the points are apart, the largest first.
+First come the faults, each with its place and the solids there. Then how far the walls and roofs are off on average, and where the walls stand by the points. Then where the shape and the points are apart, the largest first.
 
 **A right model may leave every one of those places standing.** The points hold trees, cars, cranes, awnings and neighbours, and they lack what the beams did not reach. A line says what the points show and what the model has. You decide whose it is.
 
@@ -77,7 +77,9 @@ First come the faults, each with its place and the solids there. Then how far th
 | `WHOSE?`         | the points and the map do not agree on whose it is                   | look at a photo before you change anything. Add or keep it only if the photo shows it is this one's  |
 | `narrow`         | a word before the size: the place is under 2 m wide, a wall or a fin | look at the slices                                                                                   |
 
-- **A side** that stands against a neighbour shows its inner face, 0.1 to 0.6 m in. `try` says so, and it is no reason to move the wall. Where it says `settle it by a photo`, look. `none` means that no offset was found, not that the wall is right.
+- **`WALL OFF`** names one wall of yours that the points have 0.3 to 1 m further out (`+`) or in (`-`), with its place. About eight in ten are right. Look at a slice through it. Move the wall when the line is it. Leave it when the line is a screen, a row of columns, a rail or a neighbour's.
+- **`walls by side`** gives one number a side, that of about the middle wall there; a wall that is off has its own line. `none` means that the points form no one line, which is common: it says neither right nor wrong, so look at the slices. `under an eave` is how far the wall stands in under a roof's edge that you drew right: do not pull the edge in.
+- **A wall against a neighbour** may show its inner face, 0.1 to 0.6 m in. `try` says so, and it is no reason to move the wall. Where it says `settle it by a photo`, look.
 - **Glass is hard.** Beams go through it and hit floors inside. An EXTRA where the walls plainly stand in the slices is a hole in the LiDAR, not a fault of yours.
 - **A roof over a court** is told in a `note`: only the points there tell whether the court is open. Draw the roof only when they show one.
 - `try` names four places of a kind; `--all` names every one. It does not name a place under 1.2 m wide, nor a strip up to 2 m wide beside a wall of the same height: look at the slices for those.

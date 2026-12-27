@@ -539,163 +539,6 @@ fn the_model_is_looked_into_when_there_is_one() {
     assert!(!text.contains("Where") && text.contains("run new"));
 }
 
-#[test]
-fn a_wall_out_of_place_shows_on_its_side() {
-    // the points' +x wall is 0.4 m outside the model's, their +y wall 0.2 m inside
-    let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
-    let model = triangles([-10.0, -10.0, 0.0, 9.6, 10.2, 50.0]);
-    let offsets = WallsAndRoofs::of(&cloud).side_offsets(&model);
-    for (found, side) in offsets.sides.iter().zip([0.4, 0.0, -0.2, 0.0]) {
-        assert!(close(found.unwrap(), side, 0.01), "{offsets:?}");
-    }
-    assert_eq!(offsets.bands.len(), 6);
-    assert_eq!((offsets.bands[0].from, offsets.bands[5].to), (4.5, 50.0));
-    let roof = Cloud::of(surveyed(roof_only()), &site(&[]), &[]);
-    let offsets = WallsAndRoofs::of(&roof).side_offsets(&model);
-    assert_eq!(offsets.sides, [None; 4]);
-}
-
-/// A block with a terrace round it and one on top, each behind a parapet: the plans of its faces from
-/// the ground to the middle of its roof, with their heights. `east` moves its walls to +x out.
-fn terraced(east: f64) -> Vec<([f64; 4], f64)> {
-    let plan = |half: f64, east: f64| [-half, -half, half + east, half];
-    let mut plans = Vec::new();
-    for (half, from, floor) in [(10.0, 0.0, 10.8), (8.0, 10.8, 22.8)] {
-        let top = floor + 1.2;
-        let (outer, inner) = (plan(half, east), plan(half - 0.3, east));
-        plans.extend([(outer, from), (outer, top), (inner, top), (inner, floor)]);
-    }
-    plans.push(([0.0; 4], 22.8));
-    plans
-}
-
-/// The faces between one plan and the next, four each, by their corners.
-fn faces_of(plans: &[([f64; 4], f64)]) -> Vec<[[f64; 3]; 4]> {
-    let corners = |([x0, y0, x1, y1], z): ([f64; 4], f64)| {
-        [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]
-    };
-    let between = |two: &[([f64; 4], f64)]| {
-        let (low, high) = (corners(two[0]), corners(two[1]));
-        [0, 1, 2, 3].map(|k| {
-            let next = (k + 1) % 4;
-            [low[k], low[next], high[next], high[k]]
-        })
-    };
-    plans.windows(2).flat_map(between).collect()
-}
-
-fn triangles_of(faces: &[[[f64; 3]; 4]]) -> Vec<Triangle> {
-    let halves = |[a, b, c, d]: &[[f64; 3]; 4]| [[*a, *b, *c], [*a, *c, *d]];
-    faces.iter().flat_map(halves).collect()
-}
-
-/// Points on the faces, closer on the flat ones: a beam from above meets more of a floor than of a
-/// wall.
-fn points_on_faces(faces: &[[[f64; 3]; 4]]) -> Vec<[f64; 3]> {
-    let mix = |a: [f64; 3], b: [f64; 3], by: f64| [0, 1, 2].map(|k| a[k] + by * (b[k] - a[k]));
-    let away = |a: [f64; 3], b: [f64; 3]| {
-        let square = |k: usize| (a[k] - b[k]).powi(2);
-        (square(0) + square(1) + square(2)).sqrt()
-    };
-    let mut points = Vec::new();
-    for [a, b, c, d] in faces.iter().copied() {
-        let step = if a[2] == d[2] { 0.1 } else { 0.3 };
-        let count = |far: f64| (far / step).ceil() as usize;
-        let (across, along) = (count(away(a, d)), count(away(a, b).max(away(c, d))));
-        for i in 0..=across {
-            let up = i as f64 / across as f64;
-            let (from, to) = (mix(a, d, up), mix(b, c, up));
-            points.extend((0..=along).map(|k| mix(from, to, k as f64 / along as f64)));
-        }
-    }
-    points
-}
-
-#[test]
-fn a_terrace_beside_its_parapet_is_no_wall_out_of_place() {
-    let cloud = Cloud::of(
-        surveyed(points_on_faces(&faces_of(&terraced(0.0)))),
-        &site(&[]),
-        &[],
-    );
-    let measured = WallsAndRoofs::of(&cloud);
-    let offsets_of = |east| measured.side_offsets(&triangles_of(&faces_of(&terraced(east))));
-    let are = |sides: [Option<f64>; 4], wanted: [f64; 4]| {
-        let mut both = sides.iter().zip(wanted);
-        both.all(|(found, wanted)| found.is_some_and(|found| close(found, wanted, 0.02)))
-    };
-    let right = offsets_of(0.0);
-    assert!(are(right.sides, [0.0; 4]), "{right:?}");
-    for band in &right.bands {
-        assert!(are(band.sides, [0.0; 4]), "{band:?}");
-    }
-    // The walls to +x drawn 0.4 m in, then out. Drawn in, the terrace's band and the roof's read 0.1:
-    // the edge of the true floor and the inner face of the true parapet are 0.1 m past the model's
-    // wall, nearer to it than to the model's floor, and more than the wall's own points there.
-    for (east, by_band) in [(-0.4, [0.4, 0.1, 0.4, 0.4, 0.4, 0.1]), (0.4, [-0.4; 6])] {
-        let moved = offsets_of(east);
-        assert!(are(moved.sides, [-east, 0.0, 0.0, 0.0]), "{moved:?}");
-        for (band, off) in moved.bands.iter().zip(by_band) {
-            assert!(are(band.sides, [off, 0.0, 0.0, 0.0]), "{band:?}");
-        }
-    }
-}
-
-#[test]
-fn a_low_wall_with_a_parapet_is_told_rightly_or_not_at_all() {
-    // the roof's floor at 5 m, its parapet to 6.2 m
-    let low = |east: f64| {
-        let plan = |half: f64| [-half, -half, half + east, half];
-        let plans = [
-            (plan(10.0), 0.0),
-            (plan(10.0), 6.2),
-            (plan(9.7), 6.2),
-            (plan(9.7), 5.0),
-            ([0.0; 4], 5.0),
-        ];
-        faces_of(&plans)
-    };
-    let cloud = Cloud::of(surveyed(points_on_faces(&low(0.0))), &site(&[]), &[]);
-    let measured = WallsAndRoofs::of(&cloud);
-    for out in [0.0, 1.0, 1.5] {
-        let offsets = measured.side_offsets(&triangles_of(&low(out)));
-        // drawn too far out, the model's floor lies over the wall's points, all within a metre of it
-        let moved = (out == 0.0).then_some(0.0);
-        for (found, wanted) in offsets
-            .sides
-            .iter()
-            .zip([moved, Some(0.0), Some(0.0), Some(0.0)])
-        {
-            let is_right = match (found, wanted) {
-                (Some(found), Some(wanted)) => close(*found, wanted, 0.02),
-                (found, wanted) => found.is_none() && wanted.is_none(),
-            };
-            assert!(is_right, "{out} m out: {:?}", offsets.sides);
-        }
-    }
-}
-
-#[test]
-fn a_wall_too_far_out_is_told_on_a_low_building() {
-    // the roof is nearer to the points of its wall than the wall drawn a metre out is
-    for top in [5.6, 6.5, 8.0] {
-        let cloud = Cloud::of(
-            surveyed(points_on([-10.0, -10.0, 0.0, 10.0, 10.0, top])),
-            &site(&[]),
-            &[],
-        );
-        let measured = WallsAndRoofs::of(&cloud);
-        for out in [0.0, 1.0, 1.5] {
-            let model = triangles([-10.0, -10.0, 0.0, 10.0 + out, 10.0, top]);
-            let offsets = measured.side_offsets(&model);
-            for (found, wanted) in offsets.sides.iter().zip([-out, 0.0, 0.0, 0.0]) {
-                let is_told = found.is_some_and(|found| close(found, wanted, 0.02));
-                assert!(is_told, "{top} m high, {out} m out: {:?}", offsets.sides);
-            }
-        }
-    }
-}
-
 /// A block of the box's plan from `[x0, y0, x1, y1]`, at height z.
 fn block([x0, y0, x1, y1]: [f64; 4], top: f64) -> Vec<Triangle> {
     triangles([x0, y0, 0.0, x1, y1, top])
@@ -1026,14 +869,15 @@ fn a_side_by_a_neighbour_is_excused_only_by_the_thickness_of_a_wall() {
     let inner =
         "\n  +x: by a neighbour, so the points show the inner face: no reason to move the wall\n";
     let look = "\n  +x: by a neighbour: the wall may be off, or the points may be the neighbour's: settle it by a photo\n";
-    // how far the wall is out, and what is said: nothing of one in place or with no offset
+    // how far the wall is out, and what is said: nothing of one in place. One over the line by a metre
+    // is told whatever the points say
     for (out, told) in [
         (0.0, None),
         (0.3, Some(inner)),
         (0.5, Some(inner)),
         (0.8, Some(look)),
         (1.7, Some(look)),
-        (3.5, None),
+        (3.5, Some(look)),
         (-0.2, None),
         (-0.4, Some(look)),
     ] {
@@ -1047,7 +891,7 @@ fn a_side_by_a_neighbour_is_excused_only_by_the_thickness_of_a_wall() {
             "{out}: {text}"
         );
     }
-    // half of the wall a wall's thickness out, and half 3 m over the line, where it has no offset
+    // half of the wall a wall's thickness out, and half 3 m over the line, where no point is
     let two = [to_east(9.8), block([9.0, -10.0, 13.0, 1.0], 50.0)].concat();
     let text = of_model(&two);
     assert!(text.contains(look) && !text.contains(inner), "{text}");
@@ -1062,7 +906,7 @@ fn a_thin_wall_on_the_line_is_not_over_it() {
     let mut own = BOX;
     (own[0], own[3]) = (-9.8, 9.8);
     let neighbours = [TOUCHING, [-20.0, -10.0, -10.0, 10.0]];
-    let beside = neighbours.map(|[x0, y0, x1, y1]| points_on([x0, y0, 0.0, x1, y1, 5.0]));
+    let beside = neighbours.map(|[x0, y0, x1, y1]| points_on([x0, y0, 0.0, x1, y1, 30.0]));
     let points = [points_on(own), beside.concat()].concat();
     let model = |out: f64| {
         [
@@ -1115,16 +959,26 @@ fn a_try_is_told_in_a_few_lines() {
         lines[1],
         "walls by side, m (+ the points stand outside): +x -0.50, -x -0.50, +y -0.50, -y -0.50"
     );
-    assert_eq!((found.len(), lines.len()), (0, 2), "{text}");
+    assert_eq!(found.len(), 0, "{text}");
+    let off = lines[2..6]
+        .iter()
+        .map(|line| &line[..20])
+        .collect::<Vec<_>>();
+    assert!(off.contains(&"WALL OFF +x -0.50 m:"), "{text}");
+    assert!(lines[6].starts_with("  WALL OFF: "), "{text}");
+    assert_eq!(lines.len(), 7, "{text}");
 
     let roof = Cloud::of(surveyed(roof_only()), &site(&[]), &[]);
     let text = try_report(&roof, &site(&[]), &triangles(BOX), false).text;
     assert!(text.starts_with("wall no points, roof 0.00 m"), "{text}");
     assert!(text.contains("+x none, -x none, +y none, -y none"));
     // a wall that nothing was found by is not a right one
-    let why = text.lines().nth(2).unwrap();
-    assert!(why.contains("not that it is right"), "{text}");
-    assert!(why.contains("ask near on that wall"), "{text}");
+    assert!(
+        text.contains("+x, -x, +y, -y none: the points within 1 m of it form no one line"),
+        "{text}"
+    );
+    assert!(text.contains("none is not right, nor wrong"), "{text}");
+    assert!(text.contains("ask near"), "{text}");
 }
 
 #[test]
