@@ -12,6 +12,27 @@ describe('the share reached', () => {
     expect(shareReached(spells, [6, 12, 24])).toEqual([0.25, 0.25, 0.625]);
   });
 
+  it('gives no value past the last spell while some are still waiting', () => {
+    const waiting: Spell[] = [
+      { months: 5, how: 'unfinished' },
+      { months: 5, how: 'unfinished' }
+    ];
+    expect(shareReached(waiting, [5, 6])).toEqual([0, null]);
+    const one: Spell[] = [
+      { months: 5, how: 'reached' },
+      { months: 8, how: 'unfinished' }
+    ];
+    expect(shareReached(one, [6, 8, 12])).toEqual([0.5, 0.5, null]);
+  });
+
+  it('keeps the share past the last spell once every one has closed', () => {
+    const closed: Spell[] = [
+      { months: 5, how: 'reached' },
+      { months: 8, how: 'ended' }
+    ];
+    expect(shareReached(closed, [60])).toEqual([0.5]);
+  });
+
   it('gives no value without a spell', () => {
     expect(shareReached([], [6])).toEqual([null]);
   });
@@ -23,6 +44,6 @@ describe('the share reached', () => {
       { months: 12, how: 'unfinished' },
       { months: 12, how: 'reached' }
     ];
-    expect(shareReached(spells, [11, 12, 60])).toEqual([0, 0.5, 0.5]);
+    expect(shareReached(spells, [11, 12, 60])).toEqual([0, 0.5, null]);
   });
 });

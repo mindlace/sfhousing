@@ -31,7 +31,7 @@ export type FigureName =
   // Homes an alteration adds or takes away, counted once however many permits restate the change.
   | 'net-homes'
   | `floor-area:${'housing' | 'office' | 'retail' | 'industrial' | 'other'}`;
-/** `also`: other days a source claims for the same event. */
+/** `also`: other days a source claims for the same event. The record gives none for work-began. */
 export interface DatedEvent {
   name: EventName;
   when: When;

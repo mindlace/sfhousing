@@ -118,7 +118,10 @@ function gather(repoRoot: string): Project[] {
     const when = whenOf(item.when);
     const before = g.events.get(name);
     if (before && !isEarlier(when, before.when)) continue;
-    const claimed = (JSON.parse(item.values.claimed) as ClaimWhen[]).map(whenOf);
+    // The claims for work begun are the on-site inspections: the first is the start, and the later
+    // visits are not other claims of that day. Sources do disagree about the other events.
+    const claimed =
+      name === 'work-began' ? [] : (JSON.parse(item.values.claimed) as ClaimWhen[]).map(whenOf);
     const also = [...new Set(claimed)].filter((day) => day !== when).sort(cmp);
     g.events.set(name, { name, when, also });
   }

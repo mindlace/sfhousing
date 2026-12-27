@@ -83,6 +83,7 @@ const later = permit('202601010004');
 const yearOnly = planning('2006.009');
 const yearLater = planning('2008.009');
 const altered = permit('201201010005');
+const visited = permit('201301010006');
 
 function writeHistory(root: string): void {
   const data = dataDir(root);
@@ -94,7 +95,8 @@ function writeHistory(root: string): void {
     thing(later, 'building'),
     thing(yearOnly, 'planning-case'),
     thing(yearLater, 'planning-case'),
-    thing(altered, 'alteration')
+    thing(altered, 'alteration'),
+    thing(visited, 'building')
   ];
   const events = [
     event(home, 'permit-filed', '2005-02-01', '2005-02-01', '2005-02-03', '2005-02-03'),
@@ -119,6 +121,8 @@ function writeHistory(root: string): void {
     event(yearLater, 'disapproved', '2009-02-01'),
     event(yearLater, 'cancelled', '2008'),
     event(altered, 'permit-filed', '2012-01-01'),
+    event(visited, 'work-began', '2015-03-02', '2015-03-02', '2015-06-10', '2016-01-05'),
+    event(visited, 'first-certificate', '2017-04-01', '2017-04-01', '2017-07-15'),
     event(loose, 'permit-filed', '2025-12-31'),
     event(loose, 'permit-issued', '2026-01-01'),
     event(unresolved, 'permit-filed', '2005-01-01'),
@@ -244,6 +248,13 @@ describe('the record', () => {
     expect(get(home).events[1].also).toEqual([]);
   });
 
+  it('takes the first visit as the day work began, and keeps a disputed certificate day', () => {
+    expect(get(visited).events).toEqual([
+      { name: 'work-began', when: '2015-03-02', also: [] },
+      { name: 'certificate', when: '2017-04-01', also: ['2017-07-15'] }
+    ]);
+  });
+
   it('keeps an event known only to its year as that year', () => {
     expect(get(home).events.find((e) => e.name === 'work-began')!.when).toBe('2009');
   });
@@ -255,7 +266,7 @@ describe('the record', () => {
 
   it('leaves out things of kind unresolved, and events after 2025-12-31', () => {
     expect([...things.keys()].sort()).toEqual(
-      [application, home, loose, yearOnly, yearLater, altered].map(keyOfSubject).sort()
+      [application, home, loose, yearOnly, yearLater, altered, visited].map(keyOfSubject).sort()
     );
     expect(days(loose)).toEqual([['permit-filed', '2025-12-31']]);
     expect(record.until).toBe(RECORD_LAST_DAY);
