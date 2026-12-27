@@ -1032,8 +1032,8 @@ fn under_a_tree(model: &[Triangle], top: f64) -> String {
     tried([low, tree].concat(), &[], model)
 }
 
-const OUT_OF_REACH: &str = "points count over 4.0 m, so a number here would be of a tree or a \
-                            neighbour: ask height, and look at the slices\n";
+const OUT_OF_REACH: &str = "points count over 4.0 m, so a number here would be of \
+                            something else: ask height, and look at the slices\n";
 
 #[test]
 fn a_model_too_low_for_the_errors_is_not_measured_on_the_tree_over_it() {
