@@ -4,6 +4,8 @@
     <p>Draw every building where the laser survey found it, instead of sliding the survey onto the mapped outline.</p>
   </header>
 
+  <aside data-kind="warning"><strong>Not ready to approve.</strong> A small trial comes first (<a href="#sec-trial">The trial</a>). Its counts go into this page, and then the owner decides.</aside>
+
   <section id="sec-why">
     <h2>Why</h2>
     <p>The mapped outlines come from sources in two coordinate frames, mixed building by building. They stand 0.57 m from the survey at the median and up to about 4 m. Today the build finds that shift for each group of touching buildings and slides the survey's points onto the outline. The ground and the bridges stay at the survey, so buildings stand slightly off the ground they were measured on, and neighbours with different shifts gap or overlap.</p>
@@ -73,22 +75,38 @@
     <h2>The move</h2>
     <ul>
       <li><strong>One place.</strong> A step after the outlines are loaded and before lots are joined moves each outline, its height boxes and its mapped parts by its shift, then sets the shift to zero. Roofs, fronts, the modeling tools and photo placement already read that shift, so they should then work without edits.</li>
-      <li><strong>The <code>boxes</code> step keeps the original outlines.</strong> The shifts are found there.</li>
-      <li><strong>Hand-made shapes</strong> move with their building: the shift is added to the shape's origin. Sutro Tower, Salesforce Tower and the Transamerica Pyramid already stand at the survey and are not moved.</li>
-      <li><strong>Lots do not move.</strong> Neither their lines nor their areas change.</li>
-      <li><strong>Everything made from outlines is made again:</strong> roof fits, fronts, solids, the dataset and the history page's file. The build cannot tell by itself that these are old after a change in code only, so the change must also make it refuse old ones.</li>
+      <li><strong>The <code>boxes</code> step keeps the original outlines.</strong> The shifts are found there. It loads outlines through the same SQL as every other step, so it must be told to skip the move; otherwise it would fit moved outlines, and doubtful groups could move twice.</li>
+      <li><strong>Hand-made shapes</strong> move with their building: the shift is added to the shape's origin. Sutro Tower, Salesforce Tower and the Transamerica Pyramid already stand at the survey and are not moved; they are named by id, since over 100 files carry <code>accepted</code>.</li>
+      <li><strong>Their lots are written again.</strong> A piece of a building belongs to the lot it stands on. In a query with today's shifts, 295 of the 2,375 published files get other lots, and 138 of those another file name. <code>solids</code> stops on a file whose lots are old.</li>
+      <li><strong>Shapes that replace several outlines</strong> are looked at one by one. In two files, one of them Sutro Tower's, the replaced outlines have shifts up to 4.4 m apart, and the tools use only one.</li>
+      <li><strong>Lot lines do not move, but shore lots need care.</strong> A shore lot keeps the ground under a building as dry land, so its area follows the outline. That cut, and the match with the City's own footprints that gives some buildings their height, are done with the original outlines, before the move.</li>
+      <li><strong>Everything made from outlines is made again:</strong> roof fits, fronts, solids, the dataset and the history page's file. Today the build would reuse the old ones without a word, because their code hashes leave out the place where the move lives. The move is added to each hash and to the build's gates.</li>
+      <li><strong>The massing study</strong> reads the raw outlines itself and stays in the old frame.</li>
     </ul>
   </section>
 
   <section id="sec-simulation">
     <h2>What it does to the game</h2>
-    <aside data-kind="warning"><strong>Game results may change.</strong> Which lot a piece of a building falls on feeds existing height and floor area, whether a lot counts as built on, and whether a strip counts as a road. Recorded homes come from City land-use data and do not change.</aside>
+    <aside data-kind="warning"><strong>The simulation's inputs change.</strong> In a query with today's shifts, 935 buildings get another main lot, 192 lots lose their buildings and 150 gain their first. What that does to the goal month and home totals is not known yet. Which lot a piece of a building falls on feeds existing height and floor area, whether a lot counts as built on, and whether a strip counts as a road. Recorded homes come from City land-use data and do not change.</aside>
     <p>Before anything is uploaded, the plan reports how many lots change in each of those, and how far the goal month and home totals move. The record check, effect audit and reach check must pass as usual. If a change comes from slivers of a few square metres falling on a neighbour's lot, the sliver rule is fixed instead of accepting it.</p>
+  </section>
+
+  <section id="sec-trial">
+    <h2>The trial</h2>
+    <p>In a scratch copy, with nothing published:</p>
+    <ol>
+      <li>Move the outlines and boxes, run the lot steps of the build, and count the lots whose buildings, height, floor area or road-like mark change. Look at the 192 that lose their buildings and the 150 that gain one: are they mistakes put right, or new ones?</li>
+      <li>Run the simulation on both and compare the goal month and home totals.</li>
+      <li>Rebuild about 20 hand-made shapes at their new place: the two that replace several outlines, the landmarks, some whose lots change and some beside a group with another shift.</li>
+      <li>Try fitting each building alone on buildings with a known position.</li>
+      <li>Measure where the colour photos stand against the survey. Only the infrared photo of 2023 was measured (0.28 m off at the median), and the pictures above are on the colour one.</li>
+    </ol>
   </section>
 
   <section id="sec-order">
     <h2>Order</h2>
     <ol>
+      <li>The trial is run and the owner decides on this design.</li>
       <li>The new review tool is finished and tested (<code>model-assayer</code>).</li>
       <li>Doubtful buildings are placed.</li>
       <li>The outlines and hand-made shapes move, and everything made from them is made again.</li>
@@ -104,7 +122,7 @@
       <li>Within a building, nothing moves: its shape against its points is the same to the millimetre rounding.</li>
       <li>The three landmarks have not moved.</li>
       <li>No pair of hand-made shapes overlaps by more than 1 m that did not before, or it is settled.</li>
-      <li>The simulation's changes are reported to the owner before upload.</li>
+      <li>The simulation's changes match what the trial showed the owner, and the three upload checks pass.</li>
       <li>The same three blocks are drawn again from the built data and looked at.</li>
     </ul>
   </section>
