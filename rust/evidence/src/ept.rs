@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -226,8 +227,10 @@ impl Files {
     }
 }
 
-/// Writes beside the name and renames, so that the name never has part of a file. Other programs
-/// download into the same cache, hence the process in the temporary name.
+/// Writes beside the name and renames, so that the name never has part of a file. The bytes are on
+/// the disk before the rename: after a power cut the name could else have an empty file, which says of
+/// a photo's tile that the City has none. Other programs download into the same cache, hence the
+/// process in the temporary name.
 pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     static WRITTEN: AtomicU64 = AtomicU64::new(0);
     if let Some(folder) = path.parent() {
@@ -236,7 +239,9 @@ pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut part = path.as_os_str().to_owned();
     let nth = WRITTEN.fetch_add(1, Ordering::Relaxed);
     part.push(format!(".part.{}.{nth}", process::id()));
-    let written = fs::write(&part, bytes).and_then(|()| fs::rename(&part, path));
+    let written = fs::File::create(&part)
+        .and_then(|mut file| file.write_all(bytes).and_then(|()| file.sync_all()))
+        .and_then(|()| fs::rename(&part, path));
     if written.is_err() {
         // the first error is the one to tell; there may be no file to remove
         let _ = fs::remove_file(&part);

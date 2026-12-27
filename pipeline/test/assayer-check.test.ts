@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { answer, type Checked, type WorkerOptions } from '../assayer/asks';
 import { alsoDrawn } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
+import { sunkFaces, tellSunk } from '../assayer/under-ground';
 import type { Duck } from '../lib/duck';
 import {
   formatShapeFile,
@@ -17,6 +18,7 @@ import {
   type ShapeSolid
 } from '../lib/towers/shape';
 import { siteOf } from '../lib/towers/site';
+import { solidMeshes } from '../lib/towers/solids';
 import { openCity } from '../steps/towers-building';
 import { MINI } from './helpers';
 import { drums } from './tower-meshes';
@@ -247,6 +249,37 @@ describe('check', () => {
       expect(ok).toBe(true);
       expect(out).not.toMatch(/under z 0/);
     }
+  });
+
+  /** What is told of a made fault at the place of a solid that stands alone. */
+  const blamed = (solid: ShapeSolid, at: string) => {
+    const [named] = solidMeshes({ solids: [solid] });
+    const line = `0.50 m2 lit 1.2 degrees off the face at ${at} (${solid.name})`;
+    return tellSunk(sunkFaces(named.mesh, [named]), [{ line, count: 1 }]);
+  };
+  const leaning = (byM: number, top: number): ShapeSolid => ({
+    name: 'tower',
+    levels: [
+      { z: -2, rect: [-3, -3, 3, 3] },
+      { z: top, rect: [-3 + byM, -3, 3 - byM, 3] }
+    ]
+  });
+
+  it('names no wall as the cause of a fault that its foot under z 0 cannot turn', () => {
+    // 3 mm over 22 m
+    const upright = blamed(leaning(0.003, 20), 'x 3.00, y 0.00, z 12.00');
+    expect(upright.faults[0].line).toMatch(/\(tower\)$/);
+    expect(upright.notes).toEqual([]);
+    // raising its foot turns a wall that leans 2.5 m over 10 m by 3 degrees
+    const slope = blamed(leaning(2.5, 8), 'x 3.00, y 0.00, z 0.00');
+    expect(slope.faults[0].line).toMatch(/likely because tower goes under z 0 there/);
+    expect(slope.notes).toEqual([expect.stringContaining('so a slope is bent')]);
+  });
+
+  it('says of a flat roof under z 0 that it is raised, not bent', () => {
+    const { notes } = blamed(box(0, 0, -2, 3, 3, -0.4), 'x 9.00, y 9.00, z 0.00');
+    expect(notes).toEqual([expect.stringContaining('so a flat roof is raised to it. End it at')]);
+    expect(notes[0]).not.toMatch(/bent/);
   });
 
   it('names a solid with next to no volume', async () => {
