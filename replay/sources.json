@@ -1,0 +1,17 @@
+{
+  "sources": [
+    {
+      "id": "replay-assessor-roll",
+      "label": "DataSF Assessor Historical Secured Property Tax Rolls (with lot areas)",
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/wv5m-vpq2",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sf.gov",
+        "dataset": "wv5m-vpq2",
+        "select": "closed_roll_year,parcel_number,use_code,property_class_code,year_property_built,number_of_stories,number_of_units,property_area,assessed_land_value,assessed_improvement_value,status_code,lot_area,current_sales_date",
+        "where": "closed_roll_year >= 2007"
+      }
+    }
+  ]
+}

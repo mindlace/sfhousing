@@ -13,7 +13,7 @@ describe("the replay's commands", () => {
     for (const argv of [['nonsense'], [], ['toString']]) {
       const got = await run(...argv);
       expect(got.code).toBe(2);
-      expect(got.err.join('\n')).toContain('record | measures | check');
+      expect(got.err.join('\n')).toContain('fetch | lots | record | measures | check');
     }
   });
 

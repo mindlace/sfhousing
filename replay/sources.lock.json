@@ -1,0 +1,568 @@
+{
+  "sources": [
+    {
+      "files": [
+        {
+          "archiveKey": "sources/de74904e9bb75560aa98ecb294da5d735be19d59c7a5e0442d2e899198e0843a.json",
+          "bytes": 17183298,
+          "name": "replay-assessor-roll.page-000.json",
+          "sha256": "de74904e9bb75560aa98ecb294da5d735be19d59c7a5e0442d2e899198e0843a",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=0"
+        },
+        {
+          "archiveKey": "sources/fe9d499923527e9600926c667d62438fef5b70dcd2be9fe1bf3e13a83f85ca7a.json",
+          "bytes": 17222808,
+          "name": "replay-assessor-roll.page-001.json",
+          "sha256": "fe9d499923527e9600926c667d62438fef5b70dcd2be9fe1bf3e13a83f85ca7a",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=50000"
+        },
+        {
+          "archiveKey": "sources/7313171971babccd125ac1b2fc8136d0dd8841566da905900fe34e83c58f4e59.json",
+          "bytes": 16955892,
+          "name": "replay-assessor-roll.page-002.json",
+          "sha256": "7313171971babccd125ac1b2fc8136d0dd8841566da905900fe34e83c58f4e59",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=100000"
+        },
+        {
+          "archiveKey": "sources/73b9abf0c874c3691903c577db85cf6f446a36caad095b459aae7e0cdb67b8b1.json",
+          "bytes": 17052306,
+          "name": "replay-assessor-roll.page-003.json",
+          "sha256": "73b9abf0c874c3691903c577db85cf6f446a36caad095b459aae7e0cdb67b8b1",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=150000"
+        },
+        {
+          "archiveKey": "sources/89938be4763c39dc2017aa871c7c7cd4e3addcf981733f7f684af0a71d725c5c.json",
+          "bytes": 17050126,
+          "name": "replay-assessor-roll.page-004.json",
+          "sha256": "89938be4763c39dc2017aa871c7c7cd4e3addcf981733f7f684af0a71d725c5c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=200000"
+        },
+        {
+          "archiveKey": "sources/5ee7b633dfa5c27c738c601bc44c35520a6df1535de6f636d66743c6b05b5bdd.json",
+          "bytes": 17131119,
+          "name": "replay-assessor-roll.page-005.json",
+          "sha256": "5ee7b633dfa5c27c738c601bc44c35520a6df1535de6f636d66743c6b05b5bdd",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=250000"
+        },
+        {
+          "archiveKey": "sources/69935d9b7dd4ed8ec5656ab3aed24b0724f88b3ba7a0b16a54728fa36c6dd0ec.json",
+          "bytes": 16931619,
+          "name": "replay-assessor-roll.page-006.json",
+          "sha256": "69935d9b7dd4ed8ec5656ab3aed24b0724f88b3ba7a0b16a54728fa36c6dd0ec",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=300000"
+        },
+        {
+          "archiveKey": "sources/850fcfa30459452d363a550097c074b486e3d46e3297b4cda9e37aadc48a66aa.json",
+          "bytes": 17095549,
+          "name": "replay-assessor-roll.page-007.json",
+          "sha256": "850fcfa30459452d363a550097c074b486e3d46e3297b4cda9e37aadc48a66aa",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=350000"
+        },
+        {
+          "archiveKey": "sources/536003157d86ad3db647c3bc78e97f302aa0573ffd95ea253be594438280b15d.json",
+          "bytes": 17171401,
+          "name": "replay-assessor-roll.page-008.json",
+          "sha256": "536003157d86ad3db647c3bc78e97f302aa0573ffd95ea253be594438280b15d",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=400000"
+        },
+        {
+          "archiveKey": "sources/aea7629246ce40c014c49a6b3251bb545eb4ef5f985e7ccc7e794c2ba00eadfa.json",
+          "bytes": 17130077,
+          "name": "replay-assessor-roll.page-009.json",
+          "sha256": "aea7629246ce40c014c49a6b3251bb545eb4ef5f985e7ccc7e794c2ba00eadfa",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=450000"
+        },
+        {
+          "archiveKey": "sources/a52143f3daf033b0de5745da48bf2b462d94b9b6cdf95a9b87b4efde208a013f.json",
+          "bytes": 16993613,
+          "name": "replay-assessor-roll.page-010.json",
+          "sha256": "a52143f3daf033b0de5745da48bf2b462d94b9b6cdf95a9b87b4efde208a013f",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=500000"
+        },
+        {
+          "archiveKey": "sources/7bd4d4b228505a62a08496aa6246170891edfbd3d68e263fb7fd8a34e5048ff1.json",
+          "bytes": 16754948,
+          "name": "replay-assessor-roll.page-011.json",
+          "sha256": "7bd4d4b228505a62a08496aa6246170891edfbd3d68e263fb7fd8a34e5048ff1",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=550000"
+        },
+        {
+          "archiveKey": "sources/fc6b96393a16154a3ecf925cbe32eebaf0b71a90c4235c4e760493dba7f39251.json",
+          "bytes": 16876427,
+          "name": "replay-assessor-roll.page-012.json",
+          "sha256": "fc6b96393a16154a3ecf925cbe32eebaf0b71a90c4235c4e760493dba7f39251",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=600000"
+        },
+        {
+          "archiveKey": "sources/bf2bf04f8ad191ec727557feb6de589bce83bcf8eda9599becf7beeb14451f36.json",
+          "bytes": 16784710,
+          "name": "replay-assessor-roll.page-013.json",
+          "sha256": "bf2bf04f8ad191ec727557feb6de589bce83bcf8eda9599becf7beeb14451f36",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=650000"
+        },
+        {
+          "archiveKey": "sources/bfeed2eda324440881871889dc51fac464668875fd0316dc041e77d4f6c7a183.json",
+          "bytes": 16875665,
+          "name": "replay-assessor-roll.page-014.json",
+          "sha256": "bfeed2eda324440881871889dc51fac464668875fd0316dc041e77d4f6c7a183",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=700000"
+        },
+        {
+          "archiveKey": "sources/b5d4ead7344564cb69a5b0b579082a09ac6176e7805e4a65c50976cd46bd95ee.json",
+          "bytes": 17021955,
+          "name": "replay-assessor-roll.page-015.json",
+          "sha256": "b5d4ead7344564cb69a5b0b579082a09ac6176e7805e4a65c50976cd46bd95ee",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=750000"
+        },
+        {
+          "archiveKey": "sources/7daf57485c41540a2c8b7b7909d70e6d4b4169fdf24a070d07ddced10ddaa313.json",
+          "bytes": 17012303,
+          "name": "replay-assessor-roll.page-016.json",
+          "sha256": "7daf57485c41540a2c8b7b7909d70e6d4b4169fdf24a070d07ddced10ddaa313",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=800000"
+        },
+        {
+          "archiveKey": "sources/1a8f54195d27a261e0882ed341edd17807522791b5d6419c4fd7ea3fc8e91c2d.json",
+          "bytes": 16899323,
+          "name": "replay-assessor-roll.page-017.json",
+          "sha256": "1a8f54195d27a261e0882ed341edd17807522791b5d6419c4fd7ea3fc8e91c2d",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=850000"
+        },
+        {
+          "archiveKey": "sources/98b7e61dad66536827954a19277dd674c3ad20c9066feff93ceec9944a169eef.json",
+          "bytes": 17056902,
+          "name": "replay-assessor-roll.page-018.json",
+          "sha256": "98b7e61dad66536827954a19277dd674c3ad20c9066feff93ceec9944a169eef",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=900000"
+        },
+        {
+          "archiveKey": "sources/ff7f763c5873d6051e42d8d0822416336c6dd3fedfe764a91bd372c1cc435dfb.json",
+          "bytes": 16942308,
+          "name": "replay-assessor-roll.page-019.json",
+          "sha256": "ff7f763c5873d6051e42d8d0822416336c6dd3fedfe764a91bd372c1cc435dfb",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=950000"
+        },
+        {
+          "archiveKey": "sources/80987c725a7e8e3ea505813063c85675d3b37e0491af4f9611d1b673225a2df6.json",
+          "bytes": 16913292,
+          "name": "replay-assessor-roll.page-020.json",
+          "sha256": "80987c725a7e8e3ea505813063c85675d3b37e0491af4f9611d1b673225a2df6",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1000000"
+        },
+        {
+          "archiveKey": "sources/5e518c85a268db01e4aa2237b4de7acbacc1e2694bd4d2613d892174c736098c.json",
+          "bytes": 16801551,
+          "name": "replay-assessor-roll.page-021.json",
+          "sha256": "5e518c85a268db01e4aa2237b4de7acbacc1e2694bd4d2613d892174c736098c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1050000"
+        },
+        {
+          "archiveKey": "sources/5dbb284928e871b028e863adb74a8af4e56104b92e9ae332bd4fc53dbc8bfcf8.json",
+          "bytes": 16752594,
+          "name": "replay-assessor-roll.page-022.json",
+          "sha256": "5dbb284928e871b028e863adb74a8af4e56104b92e9ae332bd4fc53dbc8bfcf8",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1100000"
+        },
+        {
+          "archiveKey": "sources/c248207b791473032ec3b56b15126285e4055f4cde5956f970ab637346ad2358.json",
+          "bytes": 16937568,
+          "name": "replay-assessor-roll.page-023.json",
+          "sha256": "c248207b791473032ec3b56b15126285e4055f4cde5956f970ab637346ad2358",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1150000"
+        },
+        {
+          "archiveKey": "sources/2dca6f388768dee38e1ec094632c33e10e7a183bef4a388a453c4a2f8afc3882.json",
+          "bytes": 17122743,
+          "name": "replay-assessor-roll.page-024.json",
+          "sha256": "2dca6f388768dee38e1ec094632c33e10e7a183bef4a388a453c4a2f8afc3882",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1200000"
+        },
+        {
+          "archiveKey": "sources/51ceca261649d8bae073143d3b155a988c3c761a5ab47f3bfbd8cf00b1891f1e.json",
+          "bytes": 17117628,
+          "name": "replay-assessor-roll.page-025.json",
+          "sha256": "51ceca261649d8bae073143d3b155a988c3c761a5ab47f3bfbd8cf00b1891f1e",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1250000"
+        },
+        {
+          "archiveKey": "sources/77f609449d6e2411665a246e602cda6b117f72033f6d961f685e1e392994dedd.json",
+          "bytes": 17161603,
+          "name": "replay-assessor-roll.page-026.json",
+          "sha256": "77f609449d6e2411665a246e602cda6b117f72033f6d961f685e1e392994dedd",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1300000"
+        },
+        {
+          "archiveKey": "sources/455770f3053ebed523f84999a981ea918ccf42be327eac886c0a7fc2594bf963.json",
+          "bytes": 17148058,
+          "name": "replay-assessor-roll.page-027.json",
+          "sha256": "455770f3053ebed523f84999a981ea918ccf42be327eac886c0a7fc2594bf963",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1350000"
+        },
+        {
+          "archiveKey": "sources/474ff1eedea41e57aeb6b03e17a06fc4d67608b76c8e31607f910e42023e8489.json",
+          "bytes": 17242740,
+          "name": "replay-assessor-roll.page-028.json",
+          "sha256": "474ff1eedea41e57aeb6b03e17a06fc4d67608b76c8e31607f910e42023e8489",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1400000"
+        },
+        {
+          "archiveKey": "sources/2e1044661a5e48927c3990191f8d8321cc2cea63dfecfbca2444486c66d9bbfe.json",
+          "bytes": 17163563,
+          "name": "replay-assessor-roll.page-029.json",
+          "sha256": "2e1044661a5e48927c3990191f8d8321cc2cea63dfecfbca2444486c66d9bbfe",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1450000"
+        },
+        {
+          "archiveKey": "sources/9e50a8c793442db3e6362b315b37df31e1117211f7f9da1966427736b1052f9c.json",
+          "bytes": 17052526,
+          "name": "replay-assessor-roll.page-030.json",
+          "sha256": "9e50a8c793442db3e6362b315b37df31e1117211f7f9da1966427736b1052f9c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1500000"
+        },
+        {
+          "archiveKey": "sources/71e79a90ab1f7638b32a81d3651dbedb0d59a2299663a21e079f2fdc93afb3c4.json",
+          "bytes": 17025335,
+          "name": "replay-assessor-roll.page-031.json",
+          "sha256": "71e79a90ab1f7638b32a81d3651dbedb0d59a2299663a21e079f2fdc93afb3c4",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1550000"
+        },
+        {
+          "archiveKey": "sources/f634b409d4423fc6537f3564cff883e793f5c87b290323fddc230f7205677cdd.json",
+          "bytes": 17190305,
+          "name": "replay-assessor-roll.page-032.json",
+          "sha256": "f634b409d4423fc6537f3564cff883e793f5c87b290323fddc230f7205677cdd",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1600000"
+        },
+        {
+          "archiveKey": "sources/a4e4bd6858761c92c29fdcc336f43186369a0505535acff6b723c76a8e7fbf0c.json",
+          "bytes": 17140521,
+          "name": "replay-assessor-roll.page-033.json",
+          "sha256": "a4e4bd6858761c92c29fdcc336f43186369a0505535acff6b723c76a8e7fbf0c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1650000"
+        },
+        {
+          "archiveKey": "sources/9575f3b15dc2efd2ee5a9821ca32c765df0b19d0731f82278f86ae255921dde0.json",
+          "bytes": 17219759,
+          "name": "replay-assessor-roll.page-034.json",
+          "sha256": "9575f3b15dc2efd2ee5a9821ca32c765df0b19d0731f82278f86ae255921dde0",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1700000"
+        },
+        {
+          "archiveKey": "sources/e33ec2556327364725edd511f8ea74c4ca25de4ec0c09216f116391dc9dd717f.json",
+          "bytes": 17209672,
+          "name": "replay-assessor-roll.page-035.json",
+          "sha256": "e33ec2556327364725edd511f8ea74c4ca25de4ec0c09216f116391dc9dd717f",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1750000"
+        },
+        {
+          "archiveKey": "sources/198c6765976dfb4eacf4d4cef88e226c38bd476100eb688793617d05adb015f0.json",
+          "bytes": 17161000,
+          "name": "replay-assessor-roll.page-036.json",
+          "sha256": "198c6765976dfb4eacf4d4cef88e226c38bd476100eb688793617d05adb015f0",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1800000"
+        },
+        {
+          "archiveKey": "sources/5cae823566fac1570b9b66c33aaabbac686775e2e7c15718fdd63a632938ad76.json",
+          "bytes": 17178142,
+          "name": "replay-assessor-roll.page-037.json",
+          "sha256": "5cae823566fac1570b9b66c33aaabbac686775e2e7c15718fdd63a632938ad76",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1850000"
+        },
+        {
+          "archiveKey": "sources/2146b6762960770b95ff1459fc93fa9b6f8863f0797df8d8b14eb9590682c41c.json",
+          "bytes": 17000035,
+          "name": "replay-assessor-roll.page-038.json",
+          "sha256": "2146b6762960770b95ff1459fc93fa9b6f8863f0797df8d8b14eb9590682c41c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1900000"
+        },
+        {
+          "archiveKey": "sources/42fc9d14f29855b81acdff39938f79e91f74739d5e23bd7266e7a64373dedc84.json",
+          "bytes": 17029856,
+          "name": "replay-assessor-roll.page-039.json",
+          "sha256": "42fc9d14f29855b81acdff39938f79e91f74739d5e23bd7266e7a64373dedc84",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1950000"
+        },
+        {
+          "archiveKey": "sources/161db5922a6887169c5546dc0694905051afdd44be7bb733ad2408377227ee1a.json",
+          "bytes": 17017754,
+          "name": "replay-assessor-roll.page-040.json",
+          "sha256": "161db5922a6887169c5546dc0694905051afdd44be7bb733ad2408377227ee1a",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2000000"
+        },
+        {
+          "archiveKey": "sources/ccb73821fdc7c79da7458ae76b6a9b9ff02cd4cd8514fa5b8952a2efef814287.json",
+          "bytes": 16998793,
+          "name": "replay-assessor-roll.page-041.json",
+          "sha256": "ccb73821fdc7c79da7458ae76b6a9b9ff02cd4cd8514fa5b8952a2efef814287",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2050000"
+        },
+        {
+          "archiveKey": "sources/150dd41e7a05615eae28b89380d467bcdfb3cf85f531cf02dc55258a91492205.json",
+          "bytes": 16791934,
+          "name": "replay-assessor-roll.page-042.json",
+          "sha256": "150dd41e7a05615eae28b89380d467bcdfb3cf85f531cf02dc55258a91492205",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2100000"
+        },
+        {
+          "archiveKey": "sources/5a4b4721d2155923cc95e4c71e4406552801fa114db67256a705da75e752f9f1.json",
+          "bytes": 16842303,
+          "name": "replay-assessor-roll.page-043.json",
+          "sha256": "5a4b4721d2155923cc95e4c71e4406552801fa114db67256a705da75e752f9f1",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2150000"
+        },
+        {
+          "archiveKey": "sources/6e8318be0715dacf93b4607f5a3984e845663a7418d95968fc03df10c07f04ca.json",
+          "bytes": 16773099,
+          "name": "replay-assessor-roll.page-044.json",
+          "sha256": "6e8318be0715dacf93b4607f5a3984e845663a7418d95968fc03df10c07f04ca",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2200000"
+        },
+        {
+          "archiveKey": "sources/8b167113b92b47028dd46f4a5ec46fb94db0807309ccdd6adffca837fc29abeb.json",
+          "bytes": 16956652,
+          "name": "replay-assessor-roll.page-045.json",
+          "sha256": "8b167113b92b47028dd46f4a5ec46fb94db0807309ccdd6adffca837fc29abeb",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2250000"
+        },
+        {
+          "archiveKey": "sources/2241347cd0c472e42b60484e7183fa7ba4b983e794ae9874ea9a723a9ca20b33.json",
+          "bytes": 16895391,
+          "name": "replay-assessor-roll.page-046.json",
+          "sha256": "2241347cd0c472e42b60484e7183fa7ba4b983e794ae9874ea9a723a9ca20b33",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2300000"
+        },
+        {
+          "archiveKey": "sources/947840de865e850acb73d6472b680b2917c44f375a41e51e254cc52b97f6bc34.json",
+          "bytes": 17037314,
+          "name": "replay-assessor-roll.page-047.json",
+          "sha256": "947840de865e850acb73d6472b680b2917c44f375a41e51e254cc52b97f6bc34",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2350000"
+        },
+        {
+          "archiveKey": "sources/5b445edbfd78d8b14ef4e11401ad59edd9330f79356b49ecef88aa656b549b25.json",
+          "bytes": 17144763,
+          "name": "replay-assessor-roll.page-048.json",
+          "sha256": "5b445edbfd78d8b14ef4e11401ad59edd9330f79356b49ecef88aa656b549b25",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2400000"
+        },
+        {
+          "archiveKey": "sources/d306531d3098137287f39479fa5d3c7f0a83f14e1f828ac48035d6629745b04e.json",
+          "bytes": 17248378,
+          "name": "replay-assessor-roll.page-049.json",
+          "sha256": "d306531d3098137287f39479fa5d3c7f0a83f14e1f828ac48035d6629745b04e",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2450000"
+        },
+        {
+          "archiveKey": "sources/ef203f74b83194c5f2c677b0831891d009527c77cb690e3dbf8cb31e6ee37873.json",
+          "bytes": 17190747,
+          "name": "replay-assessor-roll.page-050.json",
+          "sha256": "ef203f74b83194c5f2c677b0831891d009527c77cb690e3dbf8cb31e6ee37873",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2500000"
+        },
+        {
+          "archiveKey": "sources/f8d23750c4631f82403210e93ea7497a3b67352158583365931b85a6a9b0701e.json",
+          "bytes": 17232561,
+          "name": "replay-assessor-roll.page-051.json",
+          "sha256": "f8d23750c4631f82403210e93ea7497a3b67352158583365931b85a6a9b0701e",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2550000"
+        },
+        {
+          "archiveKey": "sources/45448aaba564d10ab2798136eb3c9cd439c54bd1ecfdb63da4fb7a5be78f5ad6.json",
+          "bytes": 17232372,
+          "name": "replay-assessor-roll.page-052.json",
+          "sha256": "45448aaba564d10ab2798136eb3c9cd439c54bd1ecfdb63da4fb7a5be78f5ad6",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2600000"
+        },
+        {
+          "archiveKey": "sources/22430da6f0a7bf004cad051058a0937fc928a9ef19031a0d1e9dbd001eda8e30.json",
+          "bytes": 17215717,
+          "name": "replay-assessor-roll.page-053.json",
+          "sha256": "22430da6f0a7bf004cad051058a0937fc928a9ef19031a0d1e9dbd001eda8e30",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2650000"
+        },
+        {
+          "archiveKey": "sources/debd5f3e6a0785c13bc34247a2f9f219e656335fe1d7182c5df8fef1d415a337.json",
+          "bytes": 17242233,
+          "name": "replay-assessor-roll.page-054.json",
+          "sha256": "debd5f3e6a0785c13bc34247a2f9f219e656335fe1d7182c5df8fef1d415a337",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2700000"
+        },
+        {
+          "archiveKey": "sources/499f0a3b2d9409ac48e894692da02b20cdd9407be8fba11fd2d3efbe3b881604.json",
+          "bytes": 17186842,
+          "name": "replay-assessor-roll.page-055.json",
+          "sha256": "499f0a3b2d9409ac48e894692da02b20cdd9407be8fba11fd2d3efbe3b881604",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2750000"
+        },
+        {
+          "archiveKey": "sources/c20793f932e1af36c855e8721f3b841574cfcf6ec5f5f3b33db8d104162e010b.json",
+          "bytes": 17094218,
+          "name": "replay-assessor-roll.page-056.json",
+          "sha256": "c20793f932e1af36c855e8721f3b841574cfcf6ec5f5f3b33db8d104162e010b",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2800000"
+        },
+        {
+          "archiveKey": "sources/8b6e5e5af6af55ce8e24c803f924540c1cb85d48b410afb08120d0e7d9244edd.json",
+          "bytes": 16700388,
+          "name": "replay-assessor-roll.page-057.json",
+          "sha256": "8b6e5e5af6af55ce8e24c803f924540c1cb85d48b410afb08120d0e7d9244edd",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2850000"
+        },
+        {
+          "archiveKey": "sources/02031c7f70f4e3da2508c63df782bea820e8b0bf2320c11c0fad03403a801f4c.json",
+          "bytes": 16785876,
+          "name": "replay-assessor-roll.page-058.json",
+          "sha256": "02031c7f70f4e3da2508c63df782bea820e8b0bf2320c11c0fad03403a801f4c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2900000"
+        },
+        {
+          "archiveKey": "sources/ff751b1feb21f1b3a78406d27604c71b8cb8d17f703f8f388e6f52a4b1c336a2.json",
+          "bytes": 16904087,
+          "name": "replay-assessor-roll.page-059.json",
+          "sha256": "ff751b1feb21f1b3a78406d27604c71b8cb8d17f703f8f388e6f52a4b1c336a2",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2950000"
+        },
+        {
+          "archiveKey": "sources/f11e0befccf80ee2753dfa63d1b85d8e297631dcf015dbec099127feb5fa65e2.json",
+          "bytes": 16901877,
+          "name": "replay-assessor-roll.page-060.json",
+          "sha256": "f11e0befccf80ee2753dfa63d1b85d8e297631dcf015dbec099127feb5fa65e2",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3000000"
+        },
+        {
+          "archiveKey": "sources/e856cc7e461039316760d92ed1d77559501ca67aa72e678850e88b3ec68defe3.json",
+          "bytes": 16989125,
+          "name": "replay-assessor-roll.page-061.json",
+          "sha256": "e856cc7e461039316760d92ed1d77559501ca67aa72e678850e88b3ec68defe3",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3050000"
+        },
+        {
+          "archiveKey": "sources/01bd794339aa3b4093a8aa9fc074aec6e7fec9aab2c91296c17f203905f55b08.json",
+          "bytes": 16746308,
+          "name": "replay-assessor-roll.page-062.json",
+          "sha256": "01bd794339aa3b4093a8aa9fc074aec6e7fec9aab2c91296c17f203905f55b08",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3100000"
+        },
+        {
+          "archiveKey": "sources/8f24e62f52880f072f1f05809f33380223557790a421eba61d1cddba8d020808.json",
+          "bytes": 16757320,
+          "name": "replay-assessor-roll.page-063.json",
+          "sha256": "8f24e62f52880f072f1f05809f33380223557790a421eba61d1cddba8d020808",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3150000"
+        },
+        {
+          "archiveKey": "sources/072bb90b81b92f3d519437085e263156935325c4a84c3738efabd7912b0dbb26.json",
+          "bytes": 16939836,
+          "name": "replay-assessor-roll.page-064.json",
+          "sha256": "072bb90b81b92f3d519437085e263156935325c4a84c3738efabd7912b0dbb26",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3200000"
+        },
+        {
+          "archiveKey": "sources/263870d9c6b0e686784520eaee836b683f3f85ed1997a38beef0c2ffbf6eac93.json",
+          "bytes": 16906562,
+          "name": "replay-assessor-roll.page-065.json",
+          "sha256": "263870d9c6b0e686784520eaee836b683f3f85ed1997a38beef0c2ffbf6eac93",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3250000"
+        },
+        {
+          "archiveKey": "sources/f4e4b352e204a9fe6d94a8b03c18c1f9917a63acc02ed392e96e4d07060d5a5b.json",
+          "bytes": 16906423,
+          "name": "replay-assessor-roll.page-066.json",
+          "sha256": "f4e4b352e204a9fe6d94a8b03c18c1f9917a63acc02ed392e96e4d07060d5a5b",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3300000"
+        },
+        {
+          "archiveKey": "sources/26ffebbca1e1c94d4e87ca9c0ba67e36756d50f37c01b22673f1b39bf1d3b0c4.json",
+          "bytes": 17059458,
+          "name": "replay-assessor-roll.page-067.json",
+          "sha256": "26ffebbca1e1c94d4e87ca9c0ba67e36756d50f37c01b22673f1b39bf1d3b0c4",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3350000"
+        },
+        {
+          "archiveKey": "sources/404f00470fb4d16bf5ef92d4cfe1407f089503766a9f9122b57b49c373e6cdff.json",
+          "bytes": 16945070,
+          "name": "replay-assessor-roll.page-068.json",
+          "sha256": "404f00470fb4d16bf5ef92d4cfe1407f089503766a9f9122b57b49c373e6cdff",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3400000"
+        },
+        {
+          "archiveKey": "sources/f19a3599ca9eeddffdeb1cbbcd8dce23c7192ed1bbbcbca8cd43cfdece3d6531.json",
+          "bytes": 17019903,
+          "name": "replay-assessor-roll.page-069.json",
+          "sha256": "f19a3599ca9eeddffdeb1cbbcd8dce23c7192ed1bbbcbca8cd43cfdece3d6531",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3450000"
+        },
+        {
+          "archiveKey": "sources/8a9d252639fa1f7558bd2bdfc6520d1bf7ca2dc2ce1d1831f337f36e0a5c161f.json",
+          "bytes": 16728192,
+          "name": "replay-assessor-roll.page-070.json",
+          "sha256": "8a9d252639fa1f7558bd2bdfc6520d1bf7ca2dc2ce1d1831f337f36e0a5c161f",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3500000"
+        },
+        {
+          "archiveKey": "sources/14fc4abf3eae360021525e61a6e6e9da396317deb0171e6421d39cc0b82b9bb9.json",
+          "bytes": 16817877,
+          "name": "replay-assessor-roll.page-071.json",
+          "sha256": "14fc4abf3eae360021525e61a6e6e9da396317deb0171e6421d39cc0b82b9bb9",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3550000"
+        },
+        {
+          "archiveKey": "sources/e18849b5384507a9eead70c16716f4edc08790ac98bb26d56a3cb3bb09ea478b.json",
+          "bytes": 16561893,
+          "name": "replay-assessor-roll.page-072.json",
+          "sha256": "e18849b5384507a9eead70c16716f4edc08790ac98bb26d56a3cb3bb09ea478b",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3600000"
+        },
+        {
+          "archiveKey": "sources/b40ea38c2b5baab9b655de91d7fbf87b79726880ee24fdd7d3ca6ca89c84fee4.json",
+          "bytes": 16857409,
+          "name": "replay-assessor-roll.page-073.json",
+          "sha256": "b40ea38c2b5baab9b655de91d7fbf87b79726880ee24fdd7d3ca6ca89c84fee4",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3650000"
+        },
+        {
+          "archiveKey": "sources/aaa2e7c827fb2716ba2750886dbfc6772fc72a53bac17cc33b92d9d9b9378562.json",
+          "bytes": 16871469,
+          "name": "replay-assessor-roll.page-074.json",
+          "sha256": "aaa2e7c827fb2716ba2750886dbfc6772fc72a53bac17cc33b92d9d9b9378562",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3700000"
+        },
+        {
+          "archiveKey": "sources/392c552070d8ad236de81ada7ee5b2d807b53d4b2eaadbd2813a1849e8b6ba83.json",
+          "bytes": 16827068,
+          "name": "replay-assessor-roll.page-075.json",
+          "sha256": "392c552070d8ad236de81ada7ee5b2d807b53d4b2eaadbd2813a1849e8b6ba83",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3750000"
+        },
+        {
+          "archiveKey": "sources/62e50395d90f9721ef311744e46ee5e7c4564e51131454a0df0f700a98277acc.json",
+          "bytes": 16757333,
+          "name": "replay-assessor-roll.page-076.json",
+          "sha256": "62e50395d90f9721ef311744e46ee5e7c4564e51131454a0df0f700a98277acc",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3800000"
+        },
+        {
+          "archiveKey": "sources/db40a3d2852af3dc5b64d5ba141afa4140ba0e4bab9dcdf5385d8b97408a1343.json",
+          "bytes": 16940872,
+          "name": "replay-assessor-roll.page-077.json",
+          "sha256": "db40a3d2852af3dc5b64d5ba141afa4140ba0e4bab9dcdf5385d8b97408a1343",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3850000"
+        },
+        {
+          "archiveKey": "sources/a5b1aa214d6d72fe359c99ef08a6619fe5fe169cd397b66d3855d677561095d4.json",
+          "bytes": 11613475,
+          "name": "replay-assessor-roll.page-078.json",
+          "sha256": "a5b1aa214d6d72fe359c99ef08a6619fe5fe169cd397b66d3855d677561095d4",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3900000"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/wv5m-vpq2",
+      "id": "replay-assessor-roll",
+      "label": "DataSF Assessor Historical Secured Property Tax Rolls (with lot areas)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-12-27T23:54:04.560Z",
+      "rowCount": 3934467,
+      "upstreamVersion": "Fri, 26 Jun 2026 22:25:22 GMT"
+    }
+  ]
+}
