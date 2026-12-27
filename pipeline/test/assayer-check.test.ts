@@ -203,6 +203,52 @@ describe('check', () => {
     expect(out).not.toMatch(/gable/);
   });
 
+  const gable = (eaves: number): ShapeSolid => ({
+    name: 'roof',
+    levels: [
+      { z: eaves, rect: [-3, -3, 3, 3] },
+      { z: 4, rect: [-0.05, -3, 0.05, 3] }
+    ]
+  });
+
+  it('says that a slope under z 0 is bent, beside the fault it causes too', async () => {
+    const { ok, out } = await checked([gable(-0.5), box(-1, -1, -0.5, 1, 1, 6)]);
+    expect(ok).toBe(false);
+    expect(out).toMatch(
+      /^ {2}note {2}roof goes 0\.50 m under z 0, lowest at x -?3\.00, y -?3\.00, z -0\.50: the map holds nothing under z 0 and draws what is there at z 0, so a slope is bent\. End it at z 0 or higher, and say in `guesses` how far it goes on$/m
+    );
+    const lit = out.split('\n').filter((line) => line.includes('degrees off the face'));
+    expect(lit.length).toBeGreaterThan(0);
+    for (const line of lit)
+      expect(line).toMatch(/\(roof\), likely because roof goes under z 0 there: see the note$/);
+    // the box's walls are upright, and what they lose under z 0 is not seen
+    expect(out).not.toMatch(/box .* under z 0/);
+    const ended = await checked([gable(0)]);
+    expect(ended.ok).toBe(true);
+    expect(ended.out).not.toMatch(/under z 0/);
+  });
+
+  it('says so of a low roof and of a leaning wall, and not of a foot', async () => {
+    const pit = box(0, 0, -2, 3, 3, -0.4);
+    const splayed: ShapeSolid = {
+      name: 'splayed',
+      levels: [
+        { z: -1, rect: [-3, -3, 0, 0] },
+        { z: 9, rect: [-2, -2, -1, -1] }
+      ]
+    };
+    const sunk = (await checked([box(-3, 0, 0, 3, 3, 9), pit, splayed])).out;
+    expect(sunk).toMatch(/note {2}splayed goes 1\.00 m under z 0/);
+    const { out } = await checked([box(-3, -3, 0, 0, 3, 9), pit]);
+    expect(out).toMatch(/note {2}box 0 0 -2 3 3 -0\.4 goes 0\.40 m under z 0/);
+    // a wall's foot, and a height that rounds to z 0
+    for (const plain of [box(-3, -3, -2, 3, 3, 9), gable(-0.04)]) {
+      const { ok, out } = await checked([plain]);
+      expect(ok).toBe(true);
+      expect(out).not.toMatch(/under z 0/);
+    }
+  });
+
   it('names a solid with next to no volume', async () => {
     const { ok, out } = await checked([
       box(-3, -3, 0, 3, 3, 20),

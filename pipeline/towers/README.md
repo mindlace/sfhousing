@@ -153,6 +153,8 @@ A shape is a list of solids, each with a `name`. They are joined later, so they 
 
 A gable or a hip is a slope up to a strip about 0.1 m wide.
 
+The map draws nothing under z 0. Where the ground falls away, a wall's foot may be at z 0 or under it, but a slope ends at z 0 or higher: one that goes on below is drawn bent, and `try` says so.
+
 **`curved`**, beside `levels`, marks walls that are round in the building, so that their faces can be shaded as one surface. `true` marks every side wall, those of holes too. A list of pairs marks parts of the outline: `[[4, 10]]` is the walls from corner 4 on to corner 10, counted from 0, and a pair may run past the last corner to the first. Pairs count the corners of every outline the solid has, so the file is refused when its outlines differ in how many they have: split such a solid. Where the count stays the same, keep the numbering the same too. A shape may have 253 curved walls at most: a `true` is one, and so is each pair. `try` faults more.
 
 **`box`** is `[x0, y0, z0, x1, y1, z1]`.
