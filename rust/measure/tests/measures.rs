@@ -977,8 +977,10 @@ fn a_try_is_told_in_a_few_lines() {
         text.contains("  no line: +x 1 of 1 walls (20 m), -x 1 of 1 walls (20 m), "),
         "{text}"
     );
-    assert!(text.contains("are not right, nor wrong"), "{text}");
-    assert!(text.contains("ask near"), "{text}");
+    assert!(
+        text.contains("; nothing tells of these: slices, ask near\n"),
+        "{text}"
+    );
 }
 
 #[test]

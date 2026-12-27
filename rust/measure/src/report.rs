@@ -451,15 +451,16 @@ pub(crate) fn walls_told(offsets: &SideOffsets, bid: &str, all: bool) -> Vec<Str
     told
 }
 
-/// What there is to know of those lines: what to do about a wall that is off, and what a side
-/// without a number, under an eave or by a neighbour means.
+/// What there is to know of those lines: what to do about a wall that is off, what a side under an
+/// eave or by a neighbour means, and the walls that nothing tells of. Why a wall has no line is in
+/// pipeline/towers/README.md.
 pub(crate) fn walls_notes(offsets: &SideOffsets) -> Vec<String> {
     let mut told = Vec::new();
     if (offsets.walls.iter()).any(|wall| wall_off(offsets, wall).is_some()) {
         told.push(
-            "  WALL OFF: the points have one line of wall there, so far out (+) or in (-) of yours. \
-             Look at a slice: move the wall when the line is it, leave it when it is a screen, a rail \
-             or a neighbour's"
+            "  WALL OFF: look at a slice. When the line is the wall, move only the wall: the roof's \
+             edge stays where the points show it, further out too. Leave a screen, a rail, a \
+             neighbour's wall"
                 .to_owned(),
         );
     }
@@ -472,7 +473,7 @@ pub(crate) fn walls_notes(offsets: &SideOffsets) -> Vec<String> {
     }
     told.extend(by_neighbours(offsets));
     let looked_for = [0, 1, 2, 3].map(|side| offsets.looked_for(side));
-    let without: Vec<String> = SIDES
+    let mut untold: Vec<String> = SIDES
         .iter()
         .zip(&looked_for)
         .filter(|(_, [_, without])| !without.is_empty())
@@ -485,31 +486,19 @@ pub(crate) fn walls_notes(offsets: &SideOffsets) -> Vec<String> {
             )
         })
         .collect();
-    if !without.is_empty() {
-        told.push(format!(
-            "  no line: {}. The points within 1 m of such a wall are few, in two lines, or spread by \
-             a tree, a hedge or floors behind glass, or the wall stands over 1 m off",
-            without.join(", ")
-        ));
-    }
     let bare = SIDES
         .iter()
         .zip(&looked_for)
         .filter(|(_, [all, _])| all.is_empty());
     let bare: Vec<&str> = bare.map(|(side, _)| *side).collect();
     if !bare.is_empty() {
-        told.push(format!(
-            "  {} none: no wall there is 3 m long and over 3 m high with nothing of the model \
-             before it",
-            bare.join(", ")
-        ));
+        untold.push(format!("{} no wall to look for", bare.join(", ")));
     }
-    if !(without.is_empty() && bare.is_empty()) {
-        told.push(
-            "  a wall with no line and a side with none are not right, nor wrong: nothing here tells. \
-             Look at the slices and ask near"
-                .to_owned(),
-        );
+    if !untold.is_empty() {
+        told.push(format!(
+            "  no line: {}; nothing tells of these: slices, ask near",
+            untold.join(", ")
+        ));
     }
     told
 }

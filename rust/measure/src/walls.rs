@@ -26,7 +26,7 @@ const ENDS_UP_M: f64 = 1.0;
 /// Left out at each end of a wall: the points of the wall round the corner.
 const ENDS_ALONG_M: f64 = 0.5;
 /// A line is looked for so far out and in: as far as points count about an outline
-/// (`OUTLINE_REACH_M`). A wall further off has no line, and the note for that names the cause.
+/// (`OUTLINE_REACH_M`). A wall further off has no line.
 const REACH_M: f64 = 1.0;
 /// Points are taken so much further, so that a line at the end of the reach is seen beside another.
 const BEYOND_M: f64 = 0.4;

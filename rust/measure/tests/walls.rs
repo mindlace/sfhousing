@@ -28,6 +28,14 @@ fn side<'a>(text: &'a str, side: &str) -> &'a str {
     of.trim()
 }
 
+/// The one line that tells of the walls without a line.
+fn no_line(text: &str) -> Option<&str> {
+    let mut found = text.lines().filter(|line| line.starts_with("  no line: "));
+    let first = found.next();
+    assert_eq!(found.next(), None, "{text}");
+    first
+}
+
 /// How far off the walls are that are told to be, by their side.
 fn walls_off(text: &str) -> Vec<(&str, f64)> {
     let lines = text
@@ -133,11 +141,16 @@ fn a_terrace_or_a_parapet_is_no_wall_out_of_place() {
 
 /// Walls to z 8, and over them a roof whose edge stands 0.4 m past the +x wall.
 fn under_an_eave() -> Vec<[f64; 3]> {
+    under_a_roof(0.4)
+}
+
+/// The same with a roof whose edge stands so far past the wall.
+fn under_a_roof(out: f64) -> Vec<[f64; 3]> {
     let walls = points_on(block(0.0, 8.0))
         .into_iter()
         .filter(|at| at[2] < 8.0);
     walls
-        .chain(points_on([-10.0, -10.0, 7.8, 10.4, 10.0, 8.2]))
+        .chain(points_on([-10.0, -10.0, 7.8, 10.0 + out, 10.0, 8.2]))
         .collect()
 }
 
@@ -169,6 +182,28 @@ fn a_wall_under_an_eave_is_told_as_that() {
     for out in [0.8, -0.4] {
         let text = tried(under_an_eave(), &[], &triangles(block(out, 8.2)));
         is_told("eave", out, &text);
+    }
+}
+
+/// An agent draws wall and roof as one outline: told to move the wall alone, it would pull in an edge
+/// that is too far in already.
+#[test]
+fn a_wall_off_under_a_roof_that_reaches_further_leaves_the_roofs_edge() {
+    // the wall is drawn 0.4 m too far out, and the roof goes on past it
+    for past in [0.25, 0.5, 0.8] {
+        let text = tried(under_a_roof(0.4 + past), &[], &triangles(block(0.4, 8.2)));
+        is_told("roof", 0.4, &text);
+        let notes: Vec<&str> = text
+            .lines()
+            .filter(|line| line.starts_with("  WALL OFF: "))
+            .collect();
+        assert_eq!(notes.len(), 1, "{past}: {text}");
+        assert!(
+            notes[0].contains(
+                "move only the wall: the roof's edge stays where the points show it, further out too"
+            ),
+            "{past}: {text}"
+        );
     }
 }
 
@@ -209,16 +244,19 @@ fn points_that_form_no_line_read_none_and_say_why() {
     let tree = strewn([8.8, -10.0, 0.0, 12.0, 10.0, 9.0], 9000);
     let text = tried(roof.chain(tree).collect(), &[], &triangles(block(0.0, 9.0)));
     assert_eq!(side(&text, "+x"), "none", "{text}");
-    assert!(
-        text.contains("\n  no line: +x 1 of 1 walls (20 m)."),
+    assert_eq!(
+        no_line(&text),
+        Some("  no line: +x 1 of 1 walls (20 m); nothing tells of these: slices, ask near"),
         "{text}"
     );
-    assert!(text.contains("are not right, nor wrong"), "{text}");
     // a wall of 2.5 m
     let low = block(0.0, 2.5);
     let text = tried(points_on(low), &[], &triangles(low));
-    assert!(
-        text.contains("none: no wall there is 3 m long and over 3 m high"),
+    assert_eq!(
+        no_line(&text),
+        Some(
+            "  no line: +x, -x, +y, -y no wall to look for; nothing tells of these: slices, ask near"
+        ),
         "{text}"
     );
 }
@@ -274,9 +312,8 @@ fn a_wall_is_looked_for_within_a_metre() {
     ] {
         let text = tried(points_on(block(0.0, 9.0)), &[], &triangles(block(out, 9.0)));
         assert_eq!(side(&text, "+x"), told, "{out}: {text}");
-        // past it no line tells the wall, and the note names that cause too
-        let is_past = text.contains("or the wall stands over 1 m off");
-        assert_eq!(is_past, told == "none", "{out}: {text}");
+        // past it no line tells the wall
+        assert_eq!(no_line(&text).is_some(), told == "none", "{out}: {text}");
         assert_eq!(walls_off(&text).is_empty(), told == "none", "{text}");
     }
 }
@@ -306,8 +343,9 @@ fn a_side_tells_its_walls_without_a_line() {
     .concat();
     let text = tried(points, &[], &model);
     assert_eq!(side(&text, "+x"), "+0.00", "{text}");
-    assert!(
-        text.contains("\n  no line: +x 1 of 2 walls (12 m)."),
+    assert_eq!(
+        no_line(&text),
+        Some("  no line: +x 1 of 2 walls (12 m); nothing tells of these: slices, ask near"),
         "{text}"
     );
     // with a line for each there is nothing to tell
