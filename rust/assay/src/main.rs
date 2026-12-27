@@ -2,13 +2,13 @@
 
 use std::env;
 use std::ffi::OsString;
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-use assay::words::{Command, USAGE, Words, parse};
+use assay::words::{Command, USAGE, Words, parse, questions};
 use assay::{
     Error, Home, Request, Result, ServerOptions, Version, WorkerLimits, ask, find_node, score_each,
     serve, status, stop, version_of,
@@ -20,6 +20,8 @@ const IDLE_SECONDS: u64 = 15 * 60;
 const CLIENT_WAIT_SECONDS: u64 = 30;
 const SAY_AFTER_SECONDS: u64 = 5;
 const JOBS: usize = 6;
+/// 200 questions with notes between them are a hundredth of this.
+const MOST_LIST_BYTES: u64 = 1_000_000;
 /// The worker's heap stays small, so that the rest of its memory fits in the limit.
 const WORKER_HEAP: &str = "--max-old-space-size=400";
 
@@ -56,6 +58,7 @@ fn run_client(words: &[OsString]) -> Result<i32> {
             worktree: worktree.clone(),
             cwd: env::current_dir().map_err(Error::new)?,
             words: words.clone(),
+            input: None,
             may_repeat: false,
         })
     };
@@ -76,8 +79,13 @@ fn run_client(words: &[OsString]) -> Result<i32> {
                 Ok(0)
             }
             Words::Asked(asked) => {
+                let input = match asked.command {
+                    Command::AskEach { .. } => Some(list_of_questions()?),
+                    _ => None,
+                };
                 let own = version()?;
                 let request = Request {
+                    input,
                     may_repeat: asked.command.may_repeat(),
                     ..request(own.0.clone())?
                 };
@@ -90,6 +98,22 @@ fn run_client(words: &[OsString]) -> Result<i32> {
             }
         },
     }
+}
+
+/// Standard input to its end. Refused here, before any server is asked, when it is no list to answer.
+fn list_of_questions() -> Result<String> {
+    let mut bytes = Vec::new();
+    let mut input = io::stdin().take(MOST_LIST_BYTES + 1);
+    input.read_to_end(&mut bytes).map_err(Error::new)?;
+    if bytes.len() as u64 > MOST_LIST_BYTES {
+        let most = MOST_LIST_BYTES / 1_000;
+        return Err(Error::new(format!(
+            "a list of questions has {most} KB at most"
+        )));
+    }
+    let list = String::from_utf8_lossy(&bytes).into_owned();
+    questions(&list).map_err(Error::new)?;
+    Ok(list)
 }
 
 /// `serve --version <version> --node <path> [--idle <seconds>] [--client-wait <seconds>]`: only the

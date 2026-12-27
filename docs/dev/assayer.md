@@ -130,6 +130,8 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 
 `asked` in an answer says the question back, a box as `x`, `y` and `z`, each from low to high. A box whose low is over its high is refused, and the message gives the order.
 
+**A list.** `ask <id> -` answers the questions of its standard input, one a line, each as the words after the id. The client reads them whole, refuses a list with none or over 200, and sends them with the request (`Request::input`); the server reads the points once, in one job, and answers in order. A bad line gets `{"asked": …, "error": …}` in its place, and the exit code is 2 at the end.
+
 **Strays.** A point with under 14 points within 0.7 m of it, itself among them and heights counted a third, is a stray: an echo off glass, a bird, a rail (`Cloud::kept`). No answer's numbers count one, and the pictures draw them all. `near` and `box` say under `straysLeftOut` how many were where they were asked, over a neighbour's ground too, 0 when none. A real wall of glass may give strays alone, so a `count` of 0 beside some is no proof that no wall is there.
 
 **Several numbers in one argument** count as many, in `ask`, `walls` and the options that take numbers: zsh does not split a variable, so `ask $ID height $p` gives `10 20` as one. An id and the folder of `--work` are never split.

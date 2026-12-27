@@ -274,6 +274,7 @@ pub fn run(job: &Job) -> Result<Answer, Stop> {
             question,
             all,
         } => ask::run(job, building, question, *all),
+        Command::AskEach { building } => ask::run_each(job, building),
         Command::Profile { building, step } => profile::run(job, building, *step),
         Command::Walls { building, walls } => walls::run(job, building, walls),
         Command::Photo {

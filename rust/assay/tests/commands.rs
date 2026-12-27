@@ -555,6 +555,44 @@ fn a_question_is_answered_in_one_line_of_json() {
 }
 
 #[test]
+fn a_list_of_questions_is_answered_line_by_line_and_a_bad_one_in_its_place() {
+    let (_place, server) = place();
+    let single = ["height 0 0", "section 25 --half 1"].map(|question| {
+        let (code, out, _) = server.done(&format!("ask made {question}"));
+        assert_eq!(code, 0);
+        out
+    });
+    let list = "# the roof\n\n  height 0 0\nheight 0\r\nbox 1 1 9 0 0 5\n   # and a plan\n\
+                section 25 --half 1\n";
+    let (code, out, err) = server.done_with("ask made -", list);
+    assert_eq!(code, 2, "{out}{err}");
+    assert_eq!(
+        err,
+        "2 of 4 questions have an error in place of an answer\n"
+    );
+    let lines: Vec<&str> = out.split_inclusive('\n').collect();
+    assert_eq!(lines.len(), 4, "{out}");
+    assert_eq!([lines[0], lines[3]], [&single[0], &single[1]]);
+    let error = |line: &str| -> Value { serde_json::from_str(line).unwrap() };
+    assert_eq!(
+        error(lines[1]),
+        json!({ "asked": "height 0", "error": "height wants 2 numbers (x y), not 1 of them" })
+    );
+    // one that only the points' answer refuses
+    let low = error(lines[2]);
+    assert_eq!(low["asked"], "box 1 1 9 0 0 5");
+    assert!(low["error"].as_str().unwrap().contains("low"), "{low}");
+    // one job each for the two before, and one for the list
+    assert!(server.status().contains("  3 done"), "{}", server.status());
+
+    let (code, out, err) = server.done_with("ask made -", "height 0 0");
+    assert_eq!((code, out, err), (0, single[0].clone(), String::new()));
+    let (code, out, err) = server.done_with("ask bare -", "height 0 0\nheight 0 0\n");
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(err.contains("no survey evidence (LiDAR)"), "{err}");
+}
+
+#[test]
 fn profile_and_walls_are_told_and_a_doubted_shift_with_them() {
     let (place, server) = place();
     place.write_shape(NAME, shape(&[BOX]));

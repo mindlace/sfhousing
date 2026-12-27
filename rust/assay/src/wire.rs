@@ -14,6 +14,9 @@ pub struct Request {
     pub worktree: PathBuf,
     pub cwd: PathBuf,
     pub words: Vec<String>,
+    /// What the client had on its standard input, for a command that reads it.
+    #[serde(default)]
+    pub input: Option<String>,
     /// Whether the client may send it again when the server dies before it has answered. Not when
     /// doing the work twice differs from doing it once.
     #[serde(default)]

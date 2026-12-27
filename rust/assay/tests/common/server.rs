@@ -123,6 +123,15 @@ impl Server {
 
     /// As a client in that worktree does.
     pub fn asked_from(&self, worktree: &Path, words: &str) -> UnixStream {
+        self.asked_with(worktree, words, None)
+    }
+
+    /// The end of the answer to a client that had this on its standard input.
+    pub fn done_with(&self, words: &str, input: &str) -> (i32, String, String) {
+        last(&mut self.asked_with(&self.worktree, words, Some(input)))
+    }
+
+    fn asked_with(&self, worktree: &Path, words: &str, input: Option<&str>) -> UnixStream {
         let mut client = UnixStream::connect(&self.socket).unwrap();
         client.set_read_timeout(Some(PATIENCE)).unwrap();
         let request = Request {
@@ -130,6 +139,7 @@ impl Server {
             worktree: worktree.to_owned(),
             cwd: worktree.to_owned(),
             words: words.split(' ').map(str::to_owned).collect(),
+            input: input.map(str::to_owned),
             may_repeat: false,
         };
         write_frame(&mut client, &request, &[]).unwrap();

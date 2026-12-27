@@ -18,7 +18,8 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  one picture: slices [--z 5 40 90] [--half 1], roof [--above 100] (only what is
                  higher), 3d [--today] (with the shape that is drawn now)
   ask <id> near|box|height|section ...
-                 a question to the LiDAR points, answered in one line of JSON: ask --help
+                 a question to the LiDAR points, answered in one line of JSON: ask --help. For more
+                 than two, ask <id> - reads one a line from the standard input
   profile <id> [--step 6]
                  plan area and extents by height, steps, roof heights. A plan leaves out what is
                  under 2 m wide, and a line under the table says how much that is
@@ -54,6 +55,7 @@ with no request.
 
 pub const ASK_USAGE: &str = "\
 usage: scripts/assay ask <lot or building id> <question>
+       scripts/assay ask <lot or building id> - <<'END'
 
   near x0 y0 x1 y1 [--within 0.5] [--z z0 z1]
           the points beside a line: how far they are from it, to its left positive (offset), how
@@ -71,6 +73,11 @@ usage: scripts/assay ask <lot or building id> <question>
           of z. The largest rings are given; --all gives every ring
 
 Several numbers may stand in one argument, as zsh gives a variable: height \"10 20\".
+
+With - in place of a question, the questions come from the standard input, one a line, as the
+words after the id. Empty lines and lines that start with # are passed over. Each has one line of
+JSON, in their order; one asked wrongly has {\"asked\": ..., \"error\": ...} there, the rest are
+answered, and the exit code is 2. At most 200 a call, in one job: ask so for more than two things.
 
 What an answer means:
   asked   your question said back, a box as its x, y and z from low to high: look there first
@@ -130,6 +137,10 @@ pub enum Command {
         question: Question,
         /// Every ring of a section.
         all: bool,
+    },
+    /// The questions are on the standard input: `questions` reads them.
+    AskEach {
+        building: String,
     },
     Profile {
         building: String,
@@ -498,6 +509,9 @@ fn ask(building: String, given: &mut Given) -> Parsed<Command> {
         return Err(ASK_USAGE.to_owned());
     }
     let kind = given.plain.remove(0);
+    if kind == LIST {
+        return Ok(Command::AskEach { building });
+    }
     let question = match kind {
         "near" => {
             let [x0, y0, x1, y1] = given.places("near", "x0 y0 x1 y1")?;
@@ -543,6 +557,60 @@ fn ask(building: String, given: &mut Given) -> Parsed<Command> {
         building,
         question,
     })
+}
+
+/// In place of a question: they are on the standard input.
+const LIST: &str = "-";
+/// Each is answered in turn while the job holds its slots.
+const MOST_QUESTIONS: usize = 200;
+
+/// A line of a list of questions.
+#[derive(Debug, PartialEq)]
+pub struct Listed {
+    pub line: String,
+    /// The question, and whether every ring of a section is asked for; or why it is none.
+    pub asked: Parsed<(Question, bool)>,
+}
+
+/// The questions of a list, one a line, without the empty lines and those that start with `#`.
+/// Refused whole when there is none, or too many.
+pub fn questions(list: &str) -> Parsed<Vec<Listed>> {
+    let lines = list.lines().map(str::trim);
+    let lines: Vec<&str> = lines
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect();
+    match lines.len() {
+        0 => Err("no question on the standard input: give one a line".to_owned()),
+        1..=MOST_QUESTIONS => Ok(lines.into_iter().map(listed).collect()),
+        count => Err(format!(
+            "{count} questions, and a call takes {MOST_QUESTIONS} at most: ask in two calls or more"
+        )),
+    }
+}
+
+fn listed(line: &str) -> Listed {
+    // read as after an id, which no question turns on
+    let words = ["ask", "id"].into_iter().chain(line.split_whitespace());
+    let words: Vec<String> = words.map(str::to_owned).collect();
+    let none = || {
+        Err(format!(
+            "ask wants one of {} in each line",
+            QUESTIONS.join(", ")
+        ))
+    };
+    let asked = match parse(&words) {
+        Ok(Words::Asked(Asked {
+            command: Command::Ask { question, all, .. },
+            ..
+        })) => Ok((question, all)),
+        Ok(_) => none(),
+        Err(why) if why == ASK_USAGE => none(),
+        Err(why) => Err(why),
+    };
+    Listed {
+        line: line.to_owned(),
+        asked,
+    }
 }
 
 fn list(given: &mut Given) -> Parsed<Command> {
@@ -758,6 +826,52 @@ mod tests {
         assert!(USAGE.contains("a strip up to 2 m wide beside a wall of the"));
         for line in USAGE.lines().chain(ASK_USAGE.lines()) {
             assert!(line.len() <= 100, "{line}");
+        }
+    }
+
+    #[test]
+    fn a_list_has_a_question_a_line() {
+        assert_eq!(
+            command("ask b1 -"),
+            Command::AskEach {
+                building: "b1".into()
+            }
+        );
+        let why = parsed("ask b1 - --all").unwrap_err();
+        assert!(why.contains("ask does not take --all"), "{why}");
+        let list =
+            "height 1 2\n\n # a note\nsection 5 --all\r\n-\nheight 1 2 --help\n--all\nroof 5\n";
+        let found = questions(list).unwrap();
+        let lines: Vec<&str> = found.iter().map(|one| one.line.as_str()).collect();
+        let all = [
+            "height 1 2",
+            "section 5 --all",
+            "-",
+            "height 1 2 --help",
+            "--all",
+            "roof 5",
+        ];
+        assert_eq!(lines, all);
+        let section = Question::Section { z: 5.0, half: 0.5 };
+        assert_eq!(found[1].asked, Ok((section, true)));
+        for bad in &found[2..] {
+            let why = bad.asked.as_ref().unwrap_err();
+            assert_eq!(why.lines().count(), 1, "{why}");
+        }
+    }
+
+    #[test]
+    fn a_list_without_a_question_or_with_too_many_is_refused_whole() {
+        let list = |count: usize| "height 1 2\n# a note\n".repeat(count);
+        assert_eq!(questions(&list(200)).unwrap().len(), 200);
+        let why = questions(&list(201)).unwrap_err();
+        assert!(
+            why.contains("201 questions, and a call takes 200 at most"),
+            "{why}"
+        );
+        for none in ["", "\n# a note\n"] {
+            let why = questions(none).unwrap_err();
+            assert!(why.contains("no question"), "{why}");
         }
     }
 

@@ -129,7 +129,7 @@ describe.skipIf(!cargo)('scripts/assay', () => {
     mkdirSync(join(to, TOWERS), { recursive: true });
   }
 
-  const assay = (words: string[], from = tree): Promise<Said> =>
+  const assay = (words: string[], from = tree, input = ''): Promise<Said> =>
     new Promise((done, failed) => {
       const child = spawn(join(from, 'scripts/assay'), words, { cwd: from, env });
       const said = { out: '', err: '' };
@@ -137,6 +137,8 @@ describe.skipIf(!cargo)('scripts/assay', () => {
       child.stderr.on('data', (part) => (said.err += part));
       child.on('error', failed);
       child.on('close', (code) => done({ code, ...said }));
+      // a program that reads nothing may be gone before it is written
+      child.stdin.on('error', () => {}).end(input);
     });
 
   /** b14's file, by default the box that the points are on. */
@@ -338,6 +340,26 @@ cp target/debug/assay "$7/release/assay"
       expect(log).toMatch(
         new RegExp(`^job ${command} b14: code 0, \\d+\\.\\d\\d s: ${spent}$`, 'm')
       );
+  });
+
+  it('answers a list of questions from its standard input, and refuses too long a one whole', async () => {
+    write(fileOf([SOUND]));
+    const list = ['# where is the roof', '', 'height 0 0', 'height 0 nowhere', 'height 1 1', ''];
+    const { code, out } = await assay(['ask', 'b14', '-'], tree, list.join('\n'));
+    expect(code).toBe(2);
+    const answers = out
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(answers).toEqual([
+      expect.objectContaining({ highest: 20 }),
+      { asked: 'height 0 nowhere', error: 'height wants 2 numbers (x y), not nowhere' },
+      expect.objectContaining({ highest: 20 })
+    ]);
+    const long = await assay(['ask', 'b14', '-'], tree, 'height 0 0\n'.repeat(201));
+    expect(long).toMatchObject({ code: 2, out: '' });
+    expect(long.err).toMatch(/201 questions, and a call takes 200 at most/);
+    expect((await assay(['ask', 'b14', '-'])).err).toMatch(/no question/);
   });
 
   it('writes the scores with their hashes', async () => {

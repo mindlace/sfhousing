@@ -1,9 +1,10 @@
-//! `ask`: a question to the points, answered in one line of JSON.
+//! `ask`: a question to the points, answered in one line of JSON, or a list of them.
 
 use serde_json::{Value, json};
-use sfh_measure::{Question, answer};
+use sfh_measure::{BadQuestion, Cloud, Question, answer};
 
 use super::times::Stage;
+use super::words::{Listed, questions};
 use super::{Answer, Job, Stop};
 
 /// How long the rings of a section may be together, as they are printed, unless all are asked for. A
@@ -14,12 +15,53 @@ pub fn run(job: &Job, building: &str, question: &Question, all: bool) -> Result<
     let (placed, _turn) = job.placed(building)?;
     // the points alone: an answer does not turn on what the file has
     let (cloud, _) = job.cloud(&placed, None)?;
-    let measure = || answer(&cloud, question);
+    let found = answered(job, &cloud, question, all)?;
+    Ok(Answer::of(format!("{found}\n")))
+}
+
+/// Answers each question of the client's standard input in its turn, all from one job's points. One
+/// that is asked wrongly has its error in the place of an answer.
+pub fn run_each(job: &Job, building: &str) -> Result<Answer, Stop> {
+    let list = job.request.input.as_deref().unwrap_or_default();
+    let list = questions(list).map_err(Stop::asked_wrongly)?;
+    let (placed, _turn) = job.placed(building)?;
+    let (cloud, _) = job.cloud(&placed, None)?;
+    let mut said = Answer::default();
+    let mut bad = 0;
+    for Listed { line, asked } in &list {
+        if (job.gone)() {
+            return Err(Stop::Gone);
+        }
+        let found = asked.clone().and_then(|(question, all)| {
+            answered(job, &cloud, &question, all).map_err(|why| why.to_string())
+        });
+        let found = found.unwrap_or_else(|why| {
+            bad += 1;
+            json!({ "asked": line, "error": why })
+        });
+        said.out += &format!("{found}\n");
+    }
+    if bad > 0 {
+        let of = list.len();
+        let have = if bad == 1 { "has" } else { "have" };
+        said.err = format!("{bad} of {of} questions {have} an error in place of an answer\n");
+        said.code = 2;
+    }
+    Ok(said)
+}
+
+fn answered(
+    job: &Job,
+    cloud: &Cloud,
+    question: &Question,
+    all: bool,
+) -> Result<Value, BadQuestion> {
+    let measure = || answer(cloud, question);
     let mut found = job.times.of(Stage::Measuring, measure)?;
     if matches!(question, Question::Section { .. }) && !all {
         keep_the_largest(&mut found, RINGS_BYTES);
     }
-    Ok(Answer::of(format!("{found}\n")))
+    Ok(found)
 }
 
 /// The lists of a section's rings, those that say the most first.

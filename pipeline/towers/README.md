@@ -93,6 +93,19 @@ First come the faults, each with its place and the solids there. Then how far th
 | `scripts/assay ask <id> box 11 -23 5 13 15 60`         | what is in a box, `x0 y0 z0 x1 y1 z1`, its low corner and then its high one: bounds and heights |
 | `scripts/assay ask <id> section 100`                   | the plan of what is as high as that, as corners. It is not a cut                                |
 
+**More than two questions go in one call**, one a line. No loop of `ask` in the shell: each call is a turn of yours and a job in the line.
+
+```bash
+scripts/assay ask <id> - <<'END'
+# the west wall, low and high
+near -18 -23 -18 15 --z 2 20
+near -18 -23 -18 15 --z 20 60
+height 0 0
+END
+```
+
+The answers come one a line, in the questions' order. A question asked wrongly has `{"asked": …, "error": …}` in its place, the rest are answered, and the exit code is 2. Empty lines and lines that start with `#` are passed over. A call takes 200 questions at most.
+
 `asked` says your question back: see there that it is the box you meant. `count` is how many points an answer rests on, and `null` means that none tells it. A height near `neighboursHighest` is likely the neighbour's. `scripts/assay ask --help` explains the rest.
 
 **Look at a photo** before you model, at every `NO POINTS`, `WHOSE?` and `settle it by a photo`, and where the building may have changed since 2023. Tall roofs lean away from their foot in it: read form from it, not positions.
