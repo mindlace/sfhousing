@@ -152,8 +152,8 @@ fn told(lines: &[String]) -> String {
     in_order.map(|line| format!("{line}\n")).collect()
 }
 
-/// How the finished pieces stand against the points, and the sheet of the whole shape; of a shape that a fault left
-/// without pieces, the points alone.
+/// How the finished pieces stand against the points, and the sheet of the whole shape; of a shape
+/// that a fault left without pieces, the points alone.
 fn measure(
     job: &Job,
     placed: &Placed,

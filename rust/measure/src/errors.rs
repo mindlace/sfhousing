@@ -9,7 +9,7 @@ use crate::chance::{Chance, sum_as_numpy};
 use crate::cloud::median;
 use crate::nearest::Places;
 use crate::triangles::{Spread, area, away, length, normal, spread};
-use crate::{CELL_M, Cloud, Mask, Triangle, section, section_mask};
+use crate::{CELL_M, Cloud, Mask, Triangle, WALL_BELOW_TOP_M, section, section_mask};
 
 /// Between the heights plans are taken at.
 pub const STEP_M: f64 = 3.0;
@@ -212,7 +212,10 @@ impl<'a> WallsAndRoofs<'a> {
     }
 
     /// A point nearer to a flat face of the model than to its walls is left out: beside a parapet or
-    /// a higher wall, a terrace's own points are under the tops about them as a wall's are.
+    /// a higher wall, a terrace's own points, and those of what stands on it, are under the tops
+    /// about them as a wall's are. A point more than `WALL_BELOW_TOP_M` under the face stays, as
+    /// each point of a wall with no parapet is: on a low building it may be nearer to the roof
+    /// than to the model's wall.
     pub fn side_offsets(&self, triangles: &[Triangle]) -> SideOffsets {
         let corners = triangles.iter().flatten();
         let top = corners.map(|corner| corner[2]).fold(0.0, f64::max);
@@ -370,9 +373,16 @@ impl<'a> Flats<'a> {
         Flats(self.0.iter().filter(is_about).copied().collect())
     }
 
-    /// Whether one is less than `than` metres from the point.
+    /// Whether one is less than `than` metres from the point, and at most `WALL_BELOW_TOP_M` from
+    /// it where the point is under it.
     fn have_nearer(&self, at: &[f64; 3], than: f64) -> bool {
         self.0.iter().any(|(triangle, bounds)| {
+            let is_under = bounds[2][0] > at[2];
+            let than = if is_under {
+                than.min(WALL_BELOW_TOP_M)
+            } else {
+                than
+            };
             let is_by = |k: usize| bounds[k][0] - than < at[k] && at[k] < bounds[k][1] + than;
             (0..3).all(is_by) && away(*at, triangle) < than
         })

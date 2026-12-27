@@ -43,9 +43,10 @@ pub enum Question {
 ///
 /// The numbers rest on `count` points. Those over a neighbour's ground, as it is drawn, are left
 /// out, and `onNeighbours` says how many they are; a point past the footprint on nobody's ground is
-/// in. Strays and noise are in no number, but near and box tell under `straysLeftOut` how many strays
-/// are where they were asked, over a neighbour's ground too. `neighboursHighest` is the highest of those left out: where
-/// a height told comes near it, the point may be a neighbour's whose outline is drawn a little off.
+/// in. Strays and noise are in no number, but near and box tell under `straysLeftOut` how many
+/// strays are where they were asked, over a neighbour's ground too. `neighboursHighest` is the
+/// highest of those left out: where a height told comes near it, the point may be a neighbour's
+/// whose outline is drawn a little off.
 /// Only points in `lookedAt` (x0, y0, x1, y1) are looked at, and `reachesPastLookedAt` says that the
 /// question asks for more. Places are to 1 cm, a section's corners to 0.1 m, and what no point tells
 /// is null.

@@ -629,10 +629,36 @@ fn a_terrace_beside_its_parapet_is_no_wall_out_of_place() {
     for band in &right.bands {
         assert!(are(band.sides, [0.0; 4]), "{band:?}");
     }
-    // the walls to +x drawn 0.4 m in, then out
-    for (east, off) in [(-0.4, 0.4), (0.4, -0.4)] {
+    // The walls to +x drawn 0.4 m in, then out. Drawn in, the terrace's band and the roof's read 0.1:
+    // the edge of the true floor and the inner face of the true parapet are 0.1 m past the model's
+    // wall, nearer to it than to the model's floor, and more than the wall's own points there.
+    for (east, by_band) in [(-0.4, [0.4, 0.1, 0.4, 0.4, 0.4, 0.1]), (0.4, [-0.4; 6])] {
         let moved = offsets_of(east);
-        assert!(are(moved.sides, [off, 0.0, 0.0, 0.0]), "{moved:?}");
+        assert!(are(moved.sides, [-east, 0.0, 0.0, 0.0]), "{moved:?}");
+        for (band, off) in moved.bands.iter().zip(by_band) {
+            assert!(are(band.sides, [off, 0.0, 0.0, 0.0]), "{band:?}");
+        }
+    }
+}
+
+#[test]
+fn a_wall_too_far_out_is_told_on_a_low_building() {
+    // the roof is nearer to the points of its wall than the wall drawn a metre out is
+    for top in [5.6, 6.5, 8.0] {
+        let cloud = Cloud::of(
+            surveyed(points_on([-10.0, -10.0, 0.0, 10.0, 10.0, top])),
+            &site(&[]),
+            &[],
+        );
+        let measured = WallsAndRoofs::of(&cloud);
+        for out in [0.0, 1.0, 1.5] {
+            let model = triangles([-10.0, -10.0, 0.0, 10.0 + out, 10.0, top]);
+            let offsets = measured.side_offsets(&model);
+            for (found, wanted) in offsets.sides.iter().zip([-out, 0.0, 0.0, 0.0]) {
+                let is_told = found.is_some_and(|found| close(found, wanted, 0.02));
+                assert!(is_told, "{top} m high, {out} m out: {:?}", offsets.sides);
+            }
+        }
     }
 }
 

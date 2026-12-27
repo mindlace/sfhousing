@@ -11,7 +11,7 @@ use std::time::Instant;
 use golden::{committed, lines, mesh, request, survey};
 use serde::Deserialize;
 use sfh_evidence::{Ept, cache_root, survey_points};
-use sfh_measure::{Cloud, Measured, plan_outline, score_report};
+use sfh_measure::{Cloud, Measured, SIDES, plan_outline, score_report};
 
 const ERROR_LIMIT_M: f64 = 0.02;
 const SUPPORT_LIMIT_M: f64 = 0.05;
@@ -32,29 +32,41 @@ const MOST_PATCHES: usize = 10;
 /// Most buildings off the same way would shift every score, however little.
 const MEAN_LIMIT_M: f64 = 0.001;
 
-/// The rows of offsets by side that are not the Python's, by building: it took the points of a
-/// terrace beside its parapet for a wall's, and `side_offsets` leaves them out. Made by running the
-/// report with that rule and without it: the rows where one offset moved by over 5 cm, or was told
-/// in one alone. No other line of a report moved. `score.txt` stays what the Python answered.
-fn moved_offsets() -> HashMap<String, Vec<String>> {
+/// A row of offsets by its heights, and in it a side's number as we print it.
+type Moved = HashMap<String, HashMap<String, String>>;
+
+/// The offsets by side that are not the Python's, by building: it took the points of a terrace
+/// beside its parapet for a wall's, and `side_offsets` leaves them out. Made by running the report
+/// with that rule and without it: the numbers that moved by over 5 cm, or were told in one alone.
+/// No other line of a report moved. `score.txt` stays what the Python answered.
+fn moved_offsets() -> HashMap<String, Moved> {
     let path = committed().join("moved-offsets.json");
     serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }
 
-/// The Python's text with the moved rows in place of its own.
-fn with_moved(text: &str, moved: &[String]) -> String {
-    let mut left: Vec<&String> = moved.iter().collect();
-    let heights = |row: &str| row.split_whitespace().take(3).collect::<Vec<_>>().join(" ");
+/// The Python's text with the moved numbers in place of its own.
+fn with_moved(text: &str, moved: &Moved) -> String {
+    let mut taken = 0;
     let mut by_side = false;
     let mut lines = Vec::new();
     for line in text.lines() {
         by_side = line.starts_with("  z range") || by_side && !line.is_empty();
-        let own = left
-            .iter()
-            .position(|row| by_side && heights(row) == heights(line));
-        lines.push(own.map_or(line, |k| left.remove(k)));
+        let mut words: Vec<&str> = line.split_whitespace().collect();
+        let row = (by_side && words.len() == 3 + SIDES.len()).then(|| words[..3].join(" "));
+        let Some(numbers) = row.and_then(|row| moved.get(&row)) else {
+            lines.push(line.to_owned());
+            continue;
+        };
+        for (word, side) in words[3..].iter_mut().zip(SIDES) {
+            if let Some(number) = numbers.get(side) {
+                *word = number;
+                taken += 1;
+            }
+        }
+        lines.push(words.join(" "));
     }
-    assert!(left.is_empty(), "no such row: {left:?}");
+    let count: usize = moved.values().map(HashMap::len).sum();
+    assert_eq!(taken, count, "a moved offset has no place");
     lines.join("\n")
 }
 
@@ -298,7 +310,7 @@ fn measured(
     ept: &Ept,
     folder: &Path,
     building: &Building,
-    moved: &[String],
+    moved: &Moved,
     offsets: &mut Offsets,
 ) -> (Vec<Pair>, Vec<String>) {
     let (site, frame) = request(folder);
@@ -328,9 +340,9 @@ fn all_near(buildings: &[Building], folders: &Path, most: &Odd) {
     let mut over = Vec::new();
     let mut offsets = Offsets::default();
     let mut apart: Vec<(&str, Vec<f64>)> = Vec::new();
-    let moved = moved_offsets();
+    let (moved, none) = (moved_offsets(), Moved::new());
     for building in buildings {
-        let moved = moved.get(&building.bid).map_or(&[][..], Vec::as_slice);
+        let moved = moved.get(&building.bid).unwrap_or(&none);
         let (pairs, texts) = measured(
             &ept,
             &folders.join(&building.bid),
@@ -383,7 +395,7 @@ fn all_sixty_measure_as_they_did() {
     let all: Vec<Building> = lines();
     assert_eq!(all.len(), 62);
     let folders = cache_root().unwrap().join("assayer-golden");
-    all_near(&all, &folders, &Odd { alone: 1, far: 28 });
+    all_near(&all, &folders, &Odd { alone: 0, far: 15 });
 }
 
 #[test]
