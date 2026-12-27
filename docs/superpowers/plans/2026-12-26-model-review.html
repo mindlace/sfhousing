@@ -55,7 +55,7 @@
         <tr><th scope="row">A thin wall is no patch</th><td>Patches start at 1.2 m wide (<code>NARROW_OPEN_M</code>), so a thin wall past the building's end shows only in pictures. The packet therefore needs views from the street, and the blind test has such walls.</td></tr>
         <tr><th scope="row">The key and the server</th><td>The server starts with a cleared environment and a short list of names (<code>KEPT_ENV</code>, <code>rust/assay/src/client.rs:39</code>), so it never has the key. The build in <code>scripts/assay</code> would, so it is unset there.</td></tr>
         <tr><th scope="row"><code>pastFootprintM</code> in the files</th><td>Only <code>score</code> writes it, and it limits nothing. With <code>score</code> gone nobody could keep it right, so the conversion takes it out. <code>try</code> still prints it, and the artifact still has it (<code>model_past_m</code>).</td></tr>
-        <tr><th scope="row"><code>427bb0ab</code></th><td>The points do show its ridge, and today's shape is a plain box. A reviewer that goes by the survey may well say <code>fix</code>. See the open question.</td></tr>
+        <tr><th scope="row"><code>427bb0ab</code></th><td>The points do show its ridge, and today's shape is a plain box. The owner's reason, on 25 December: the roof is inset and any slope in it cannot be seen from the street, while the model shows it tented up in front; the part at the back seems to belong to the next building; so the plain box is "more right". The model lacks the parapet across its south end, which can be repaired.</td></tr>
       </tbody>
     </table>
   </section>
@@ -330,7 +330,7 @@ export function marksOf(key: Key, verdicts: Verdicts): { line: string; passed: b
     </table>
     <aside data-kind="decision" id="pass-mark"><strong>The pass mark, a proposal</strong> All four have to be met:
       <ol>
-        <li><code>427bb0ab</code> comes out as <code>worse</code>.</li>
+        <li><code>427bb0ab</code> comes out as <code>fix</code> or <code>worse</code>, and the reason names the roof that shows at the south end, or the parapet missing there.</li>
         <li>None of the 19 sound and accepted models comes out as <code>worse</code>.</li>
         <li>At least 17 of the 20 damaged ones come out as <code>fix</code> or <code>worse</code>.</li>
         <li>At most 6 of the 19 sound and accepted ones come out as <code>fix</code> or <code>unsure</code>.</li>
@@ -338,7 +338,7 @@ export function marksOf(key: Key, verdicts: Verdicts): { line: string; passed: b
     </aside>
     <p><strong>Why these.</strong> No study has measured how well an agent finds damage in such a packet, so these are choices, tied to what was measured:</p>
     <ul>
-      <li>Mark 1 is the owner's.</li>
+      <li>Mark 1 is what the owner saw. The fault can be repaired, so <code>fix</code> is as good an answer as <code>worse</code>; what counts is that the reviewer sees it. The conductor reads the reason.</li>
       <li>Mark 2: a wrong <code>worse</code> takes a good model off the map, which is what the last scorer did. In the study's shuffled pairs the hand-made shape was picked 82 times of 83, so 0 of 19 is what a judge of that quality gives.</li>
       <li>Mark 3: the code marked 116 of 122 damaged copies, 95%. Of 20 that is 19. Two more misses are allowed because the weak kinds, flattened roofs and removed parts, are nearly half of the set.</li>
       <li>Mark 4: without it, a reviewer that sends everything back would pass mark 3. The spec's own bars allow 14 of 40 sound and 23 of 83 accepted models to have something unexplained, about 3 in 10, which is 6 of 19.</li>
@@ -381,7 +381,7 @@ name, the verdict and one or two sentences of why, into the file you are told.</
         <pre><code data-lang="ts">it('makes a set of 20 damaged, 9 sound, 10 accepted and 427bb0ab, no building twice')
 it('shares only 427bb0ab between the two sets')
 it('passes at each mark and fails one past it') // 17 and 16 found; 6 and 7 sent back; 0 and 1 worse
-it('fails when 427bb0ab is fix')
+it('takes 427bb0ab as fix or as worse, prints its reason, and fails on draw and unsure')
 it('refuses a verdict file with a case left out, twice or unknown')</code></pre>
       </li>
       <li id="t4-s2"><input type="checkbox"> Run them and see them fail, implement <code>blind</code> and <code>mark</code>, and run them again. <code>mark</code> prints the four marks, then each case with what it was, the verdict and the reason, the misses first. A case folder holds the pictures and <code>review.txt</code>. <code>review.json</code> has the id, so it goes beside the key.</li>
@@ -395,7 +395,7 @@ it('refuses a verdict file with a case left out, twice or unknown')</code></pre>
     </ol>
     <p><strong>When it is not passed:</strong></p>
     <ul>
-      <li><strong>Only mark 1 is missed:</strong> change nothing. Bring the case with the reviewer's reason to the owner (open question 1). Instructions written so that this one building comes out right would show nothing.</li>
+      <li><strong>Only mark 1 is missed:</strong> change nothing in the instructions for this one building, and tell the owner. The other verdicts count; each <code>worse</code> is a proposal that the owner confirms.</li>
       <li><strong>Another mark is missed:</strong> read the misses and make one change, to the packet or to the instructions, for a stated cause that holds for buildings in general. Then set 2, once. When that is missed too, no agent's verdict counts: Tasks 5, 6 and 8 go on, since they need none, Task 7 is left out, and the owner is told.</li>
     </ul>
   </section>
@@ -469,7 +469,7 @@ it('converts every other file when one cannot be read, names that one and exits 
         And in <code>towers-shape.test.ts</code>: a file with <code>scores</code> is refused with <code>the old format: run npx tsx scripts/convert-reviews.ts</code>.
       </li>
       <li id="t5-s4"><input type="checkbox"> Run them and see them fail. Implement. The script reads the raw JSON and never calls <code>parseShapeFile</code> before the old keys are gone. The contest's rule moves into it. The new shape hash is worked out only when the old one matched the file as it was.
-        <p>The whys: <code>427bb0ab</code>: "the roof ends in an open gable at the south end, and the owner found that further from the building than a plain box". <code>5ee5ef5d</code>: "accepted; its two rooftop structures, 24 m over the shed's roof, are left out on the owner's word". The other accepted ones: "accepted before there was a review". The four, from <code>docs/dev/towers.md</code>: an earth roof under trees, open yards, a site half cleared in the points, a house hidden by trees.</p>
+        <p>The whys: <code>427bb0ab</code>: "no parapet across the south end, so the roof's slope shows from the street, and the part at the back may be the next building's; the owner found a plain box more right". <code>5ee5ef5d</code>: "accepted; its two rooftop structures, 24 m over the shed's roof, are left out on the owner's word". The other accepted ones: "accepted before there was a review". The four, from <code>docs/dev/towers.md</code>: an earth roof under trees, open yards, a site half cleared in the points, a house hidden by trees.</p>
       </li>
       <li id="t5-s5"><input type="checkbox"> Take the committed scores out of the tests: <code>describe('the committed scores')</code> becomes one test that every file parses and has none of the old keys, and <code>tower-files.ts</code> drops its last two lines on <code>pastFootprintM</code>. The pins on made shapes stay. Run <code>npm run test:pipeline -- pipeline/test/towers pipeline/test/solids-command.test.ts pipeline/test/mesh-tiles.test.ts pipeline/test/assayer</code> and <code>npm run test:unit -- scripts</code>. Commit the code.</li>
       <li id="t5-s6"><input type="checkbox"> Convert the live files, and run it a second time.
@@ -600,7 +600,6 @@ npm run pipeline -- verify &lt;v&gt; --origin &lt;staging, as in docs/dev/pipeli
 
   <section id="sec-questions">
     <h2>Open questions</h2>
-    <aside data-kind="question"><strong>1. If the reviewer passes everything but <code>427bb0ab</code>?</strong> It is one building of taste: the points show the ridge that the model has, and the owner still found the box nearer. An honest reviewer may say <code>fix</code>. The plan holds the test as failed then and asks. Recommended: let its <code>draw</code>, <code>fix</code> and <code>unsure</code> count, and make its <code>worse</code> a proposal that the owner confirms. <code>worse</code> should be rare, and it is the only verdict that changes the map.</aside>
-    <p>Nothing has to be answered before Task 4's result.</p>
+    <p>None now. What the owner meant about <code>427bb0ab</code> was found in their own words, and mark 1 follows it.</p>
   </section>
 </article>
