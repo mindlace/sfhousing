@@ -8,18 +8,20 @@ import {
   type ReplayedHistory
 } from '../lib/form';
 import { affordable } from './affordable';
+import { endings } from './endings';
 import { irregularity } from './irregularity';
 import { kinds } from './kinds';
 import { pace } from './pace';
 import { size } from './size';
+import { time } from './time';
 
 export const FAMILIES: Record<Family, FamilyModule | null> = {
   pace,
   irregularity,
   kinds,
   size,
-  time: null,
-  endings: null,
+  time,
+  endings,
   sites: null,
   affordable
 };

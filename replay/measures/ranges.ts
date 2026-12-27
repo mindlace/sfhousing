@@ -1,5 +1,13 @@
-import { yearOf } from '../lib/days';
-import type { DatedEvent, MeasureContext, Reading } from '../lib/form';
+import { isWholeDay, yearOf } from '../lib/days';
+import type {
+  DatedEvent,
+  IsoDay,
+  MeasureContext,
+  Reading,
+  ReplayedHistory,
+  Thing,
+  When
+} from '../lib/form';
 
 /** One thing in a flow: the event that dates it and what it is worth. */
 export interface Item {
@@ -47,4 +55,45 @@ export function yearlyFlow(line: string, years: number[], items: Item[]): Readin
     high: value + into,
     n
   }));
+}
+
+/** The last day a thing was watched: its `seenUntil`, and never past the history's `until`. */
+export function watchedUntil({ seenUntil }: Thing, { until }: ReplayedHistory): IsoDay {
+  return seenUntil !== undefined && seenUntil < until ? seenUntil : until;
+}
+
+/**
+ * Which claimed days a wait is read with: the record's own, or those that make it longest or
+ * shortest.
+ */
+export type Claim = 'recorded' | 'longest' | 'shortest';
+
+function claimedDay({ when, also }: DatedEvent, pick: 'first' | 'last'): When {
+  if (!isWholeDay(when)) return when;
+  const days = [when, ...also.filter(isWholeDay)].sort();
+  return pick === 'first' ? days[0] : days[days.length - 1];
+}
+
+/** The day a wait starts on. A day known only to its year stays as it is. */
+export function claimedStart(event: DatedEvent, claim: Claim): When {
+  if (claim === 'recorded') return event.when;
+  return claimedDay(event, claim === 'longest' ? 'first' : 'last');
+}
+
+/** The day a wait ends on. A day known only to its year stays as it is. */
+export function claimedEnd(event: DatedEvent, claim: Claim): When {
+  if (claim === 'recorded') return event.when;
+  return claimedDay(event, claim === 'longest' ? 'last' : 'first');
+}
+
+/**
+ * The recorded readings, each with the least and greatest of its value and the values the other
+ * readings give the same cell. Every list has the cells in one order.
+ */
+export function ranged(recorded: Reading[], others: Reading[][]): Reading[] {
+  return recorded.map((own, i) => {
+    if (own.value === null) return own;
+    const values = [own.value, ...others.flatMap((other) => other[i].value ?? [])];
+    return { ...own, low: Math.min(...values), high: Math.max(...values) };
+  });
 }

@@ -26,12 +26,12 @@ describe('the measures', () => {
   });
 
   it('leaves the families still to come empty', () => {
-    expect([FAMILIES.time, FAMILIES.endings, FAMILIES.sites]).toEqual([null, null, null]);
+    expect(FAMILIES.sites).toBeNull();
   });
 
   it('gives no reading for a line the history cannot say', () => {
     const readings = measure({ ...history, cannotSay: ['event:work-began'] }, CONTEXT);
-    expect(readings.filter((r) => r.line.endsWith('-work-began'))).toEqual([]);
+    expect(readings.filter((r) => r.line.includes('work-began'))).toEqual([]);
     expect(cellOf(readings, 'pace/homes-authorised', '2010')).toBeDefined();
   });
 
@@ -42,7 +42,9 @@ describe('the measures', () => {
         .map((l) => l.id);
     expect(needing('event:work-began')).toEqual([
       'pace/homes-work-began',
-      'pace/buildings-work-began'
+      'pace/buildings-work-began',
+      'time/authorised-to-work-began',
+      'time/work-began-to-certificate'
     ]);
     expect(needing('kind:alteration')).toEqual([
       'pace/homes-added',
