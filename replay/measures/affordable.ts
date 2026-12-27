@@ -1,0 +1,49 @@
+import { figureOf, type FamilyModule, type Project, type Thing } from '../lib/form';
+import { irregularityLines, irregularityReadings } from './irregularity';
+import { stepLines, stepReadings } from './pace';
+import { yearsOf } from './ranges';
+
+const halfAffordable = (thing: Thing): boolean => {
+  const homes = figureOf(thing, 'homes');
+  const affordableHomes = figureOf(thing, 'affordable-homes');
+  return homes !== null && homes > 0 && affordableHomes !== null && affordableHomes * 2 >= homes;
+};
+
+/**
+ * The ids of the project's buildings that are at least half affordable, by their own figures or
+ * because a Planning case of the project is so by its own.
+ */
+export function mostlyAffordable(project: Project): Set<string> {
+  const byCase = project.things.some((t) => t.kind === 'planning-case' && halfAffordable(t));
+  return new Set(
+    project.things
+      .filter((t) => t.kind === 'building' && (byCase || halfAffordable(t)))
+      .map((t) => t.id)
+  );
+}
+
+const GROUPS = [
+  ['mostly', ', buildings at least half affordable'],
+  ['rest', ', the other buildings']
+] as const;
+const STEPS = ['authorised', 'completed'] as const;
+
+export const affordable: FamilyModule = {
+  lines: GROUPS.flatMap(([group, whose]) => [
+    ...STEPS.flatMap((step) => stepLines('affordable', `affordable/${group}-`, step, whose)),
+    ...irregularityLines('affordable', `affordable/${group}-irregularity-`, whose)
+  ]),
+  read(history, context) {
+    const things = { mostly: [] as Thing[], rest: [] as Thing[] };
+    for (const project of history.projects) {
+      const counts = mostlyAffordable(project);
+      for (const thing of project.things)
+        if (thing.kind === 'building') things[counts.has(thing.id) ? 'mostly' : 'rest'].push(thing);
+    }
+    const years = yearsOf(context);
+    return GROUPS.flatMap(([group]) => [
+      ...STEPS.flatMap((step) => stepReadings(`affordable/${group}-`, step, things[group], years)),
+      ...irregularityReadings(`affordable/${group}-irregularity-`, things[group], years)
+    ]);
+  }
+};

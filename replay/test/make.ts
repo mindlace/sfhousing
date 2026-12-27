@@ -1,5 +1,14 @@
 import { WINDOW } from '../lib/days';
-import type { DatedEvent, EventName, Figure, ReplayedHistory, Thing, When } from '../lib/form';
+import type {
+  DatedEvent,
+  EventName,
+  Figure,
+  MeasureContext,
+  Reading,
+  ReplayedHistory,
+  Thing,
+  When
+} from '../lib/form';
 
 let made = 0;
 
@@ -47,3 +56,11 @@ export function historyOf(things: Thing[], over: Partial<ReplayedHistory> = {}):
     ...over
   };
 }
+
+/** The reading of one cell of one line. */
+export function cellOf(readings: Reading[], line: string, cell: string): Reading | undefined {
+  return readings.find((r) => r.line === line && r.cell === cell);
+}
+
+/** What a measure is asked over, when the test does not care: the window replayed. */
+export const CONTEXT: MeasureContext = { ...WINDOW, blocks: 0 };

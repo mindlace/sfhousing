@@ -3,7 +3,7 @@
  * under replay/ uses these names.
  */
 
-import { isEarlier } from './days';
+import { isEarlier, lastDayOf } from './days';
 
 /** 'YYYY-MM-DD', or 'YYYY' when only the year is known. */
 export type When = string;
@@ -203,12 +203,10 @@ export function endingOf(thing: Thing): DatedEvent | null {
   return first;
 }
 
-/** A year counts as past `until` unless the whole of it is within. */
-const lastDayOf = (when: When): IsoDay => (when.length === 4 ? `${when}-12-31` : when);
-
 /**
- * Drops events after `until`; a thing left with no event goes, and so does an empty project. A kept
- * thing keeps its figures, and a kept event its `also` days, even those dated after `until`.
+ * Drops events after `until`; a thing left with no event goes, and so does an empty project. A year
+ * is past `until` unless the whole of it is within. A kept thing keeps its figures, and a kept
+ * event its `also` days, even those dated after `until`.
  */
 export function cut(history: ReplayedHistory, until: IsoDay): ReplayedHistory {
   const projects = history.projects.flatMap((project) => {

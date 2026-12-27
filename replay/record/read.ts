@@ -24,7 +24,7 @@ import {
   type ThingKind,
   type When
 } from '../lib/form';
-import { isEarlier } from '../lib/days';
+import { firstDayOf, isEarlier } from '../lib/days';
 
 export const RECORD_LAST_DAY: IsoDay = '2025-12-31';
 
@@ -62,7 +62,6 @@ const CANNOT_SAY = ['floor-area'];
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const whenOf = (when: ClaimWhen): When => ('day' in when ? when.day : String(when.year));
-const firstDayOf = (when: When): IsoDay => (when.length === 4 ? `${when}-01-01` : when);
 const keyOfItem = (item: Evidence): string => `${item.about.type}:${item.about.id}`;
 
 interface Gathered {

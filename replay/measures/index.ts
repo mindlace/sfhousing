@@ -1,0 +1,44 @@
+import {
+  cut,
+  type Family,
+  type FamilyModule,
+  type Line,
+  type MeasureContext,
+  type Reading,
+  type ReplayedHistory
+} from '../lib/form';
+import { affordable } from './affordable';
+import { irregularity } from './irregularity';
+import { kinds } from './kinds';
+import { pace } from './pace';
+import { size } from './size';
+
+export const FAMILIES: Record<Family, FamilyModule | null> = {
+  pace,
+  irregularity,
+  kinds,
+  size,
+  time: null,
+  endings: null,
+  sites: null,
+  affordable
+};
+
+const families = (): FamilyModule[] => Object.values(FAMILIES).filter((f) => f !== null);
+
+export function allLines(): Line[] {
+  return families().flatMap((family) => family.lines);
+}
+
+/** Cuts at `context.until`, then reads every family. A line the history cannot say is left out. */
+export function measure(history: ReplayedHistory, context: MeasureContext): Reading[] {
+  const held = cut(history, context.until);
+  const unsaid = new Set(
+    allLines()
+      .filter((line) => line.needs.some((need) => history.cannotSay.includes(need)))
+      .map((line) => line.id)
+  );
+  return families()
+    .flatMap((family) => family.read(held, context))
+    .filter((r) => !unsaid.has(r.line));
+}

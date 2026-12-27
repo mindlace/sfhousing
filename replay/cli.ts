@@ -13,6 +13,7 @@ export interface Command {
 /** Each command's file is loaded only when it is asked for. */
 const COMMANDS: Record<string, () => Promise<Command>> = {
   record: () => import('./commands/record'),
+  measures: () => import('./commands/measures'),
   check: () => import('./commands/check')
 };
 

@@ -14,6 +14,15 @@ export function isWholeDay(when: When): boolean {
   return when.length === 10;
 }
 
+/** The first and last day a `When` may be: the day itself, or the ends of its year. */
+export function firstDayOf(when: When): IsoDay {
+  return isWholeDay(when) ? when : `${when}-01-01`;
+}
+
+export function lastDayOf(when: When): IsoDay {
+  return isWholeDay(when) ? when : `${when}-12-31`;
+}
+
 /** Whether `a` is the earlier. In one year a whole day beats the bare year, which is no day of it. */
 export function isEarlier(a: When, b: When): boolean {
   if (yearOf(a) === yearOf(b) && isWholeDay(a) !== isWholeDay(b)) return isWholeDay(a);
