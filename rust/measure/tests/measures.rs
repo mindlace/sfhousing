@@ -1024,3 +1024,54 @@ fn a_try_names_four_of_each_kind_and_counts_the_rest() {
     assert_eq!(named(&text), 6, "{text}");
     assert!(!text.contains("more EXTRA"), "{text}");
 }
+
+/// What `try` says of a 20 m square up to this height with a tree over its middle.
+fn under_a_tree(model: &[Triangle], top: f64) -> String {
+    let low = points_on([-10.0, -10.0, 0.0, 10.0, 10.0, top]);
+    let tree = points_on([-3.0, -3.0, 6.0, 3.0, 3.0, 9.0]);
+    tried([low, tree].concat(), &[], model)
+}
+
+const OUT_OF_REACH: &str = "points count over 4.0 m, so a number here would be of a tree or a \
+                            neighbour: ask height, and look at the slices\n";
+
+#[test]
+fn a_model_too_low_for_the_errors_is_not_measured_on_the_tree_over_it() {
+    let low = |top| triangles([-10.0, -10.0, 0.0, 10.0, 10.0, top]);
+    for top in [0.12, 3.0, 4.0] {
+        let text = under_a_tree(&low(top), top);
+        assert!(
+            text.starts_with("wall not measured, roof not measured, on "),
+            "{text}"
+        );
+        let why = format!("  not measured: the model ends at z {top:.1}, and {OUT_OF_REACH}");
+        assert!(text.contains(&why), "{text}");
+    }
+    let text = under_a_tree(&low(4.2), 4.2);
+    assert!(!text.contains("not measured"), "{text}");
+    assert!(text.lines().next().unwrap().contains("roof 0."), "{text}");
+}
+
+#[test]
+fn walls_too_low_for_the_errors_are_not_measured_and_the_roof_over_them_is() {
+    // walls up to 3 m, and a roof that rises from them to a point
+    let block = triangles([-10.0, -10.0, 0.0, 10.0, 10.0, 3.0]);
+    let corners = [[-10.0, -10.0], [10.0, -10.0], [10.0, 10.0], [-10.0, 10.0]];
+    let tent = |to: f64| {
+        let slope = |k: usize| {
+            let [[ax, ay], [bx, by]] = [corners[k], corners[(k + 1) % 4]];
+            [[ax, ay, 3.0], [bx, by, 3.0], [0.0, 0.0, to]]
+        };
+        [block.clone(), (0..4).map(slope).collect()].concat()
+    };
+    let text = under_a_tree(&tent(7.0), 3.0);
+    assert!(text.starts_with("wall not measured, roof "), "{text}");
+    assert!(!text.contains("roof not measured"), "{text}");
+    let why = format!("  wall not measured: the model's walls end at z 3.0, and {OUT_OF_REACH}");
+    assert!(text.contains(&why), "{text}");
+    // too steep for a roof: its faces are walls
+    let text = under_a_tree(&tent(30.0), 3.0);
+    assert!(!text.starts_with("wall not measured"), "{text}");
+    let why = format!("  roof not measured: the model's roofs end at z 3.0, and {OUT_OF_REACH}");
+    assert!(text.contains(&why), "{text}");
+}

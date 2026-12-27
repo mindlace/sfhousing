@@ -4,7 +4,9 @@ use std::fmt::Write;
 
 use serde::Serialize;
 
-use crate::errors::{SIDES, STEP_M};
+use crate::errors::{LEAST_Z_M, SIDES, STEP_M};
+use crate::support::WALL_LEAN;
+use crate::triangles::{length, normal};
 use crate::walls::{in_cm, is_off};
 use crate::{
     CELL_M, Cloud, Errors, LEAST_PATCH_M2, Mask, Patch, PatchKind, Points, Reading, SideOffsets,
@@ -287,7 +289,9 @@ pub fn try_report(cloud: &Cloud, site: &Site, triangles: &[Triangle], all: bool)
     let mut out = String::new();
     let measured = WallsAndRoofs::of(cloud);
     let errors = measured.errors(triangles);
-    let error = |mean: Option<f64>, median: Option<f64>| match (mean, median) {
+    let ends = Ends::of(triangles);
+    let error = |end: f64, mean: Option<f64>, median: Option<f64>| match (mean, median) {
+        _ if is_too_low(end) => "not measured".to_owned(),
         (Some(mean), Some(median)) => format!("{mean:.2} m (median {median:.2})"),
         _ => "no points".to_owned(),
     };
@@ -295,11 +299,14 @@ pub fn try_report(cloud: &Cloud, site: &Site, triangles: &[Triangle], all: bool)
         &mut out,
         format_args!(
             "wall {}, roof {}, on {} points",
-            error(errors.wall, errors.wall_median),
-            error(errors.roof, errors.roof_median),
+            error(ends.walls, errors.wall, errors.wall_median),
+            error(ends.roofs, errors.roof, errors.roof_median),
             in_thousands(cloud.scored())
         ),
     );
+    if let Some(why) = ends.not_measured() {
+        line(&mut out, format_args!("{why}"));
+    }
     let offsets = measured.side_offsets(triangles);
     let notes = walls_notes(&offsets);
     for told in walls_told(&offsets, &site.bid, all).iter().chain(&notes) {
@@ -311,6 +318,54 @@ pub fn try_report(cloud: &Cloud, site: &Site, triangles: &[Triangle], all: bool)
         text: out,
         patches: found,
         offsets,
+    }
+}
+
+/// How high a model's walls and its roofs go; `-INFINITY` where it has none.
+struct Ends {
+    walls: f64,
+    roofs: f64,
+}
+
+/// Whether what ends there is under every point that the errors take. They would then be the
+/// distances of a tree or a neighbour. A model with no such faces has no end to tell of.
+fn is_too_low(end: f64) -> bool {
+    end.is_finite() && end <= LEAST_Z_M
+}
+
+impl Ends {
+    fn of(triangles: &[Triangle]) -> Ends {
+        let mut ends = Ends {
+            walls: f64::NEG_INFINITY,
+            roofs: f64::NEG_INFINITY,
+        };
+        for triangle in triangles {
+            let normal = normal(triangle);
+            let lean = WALL_LEAN * length(normal);
+            let top = triangle
+                .iter()
+                .map(|corner| corner[2])
+                .fold(f64::MIN, f64::max);
+            if normal[2].abs() <= lean {
+                ends.walls = ends.walls.max(top);
+            } else if normal[2] > 0.0 {
+                ends.roofs = ends.roofs.max(top);
+            }
+        }
+        ends
+    }
+
+    fn not_measured(&self) -> Option<String> {
+        let (what, whose, end) = match (is_too_low(self.walls), is_too_low(self.roofs)) {
+            (true, true) => ("", "model ends", self.walls.max(self.roofs)),
+            (true, false) => ("wall ", "model's walls end", self.walls),
+            (false, true) => ("roof ", "model's roofs end", self.roofs),
+            (false, false) => return None,
+        };
+        Some(format!(
+            "  {what}not measured: the {whose} at z {end:.1}, and points count over {LEAST_Z_M:.1} m, \
+             so a number here would be of a tree or a neighbour: ask height, and look at the slices"
+        ))
     }
 }
 
