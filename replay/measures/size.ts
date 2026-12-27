@@ -1,5 +1,13 @@
 import { yearOf } from '../lib/days';
-import { eventOf, figureOf, type FamilyModule, type Line, type Reading } from '../lib/form';
+import {
+  eventOf,
+  figureOf,
+  hasHomes,
+  homesOf,
+  type FamilyModule,
+  type Line,
+  type Reading
+} from '../lib/form';
 import { reading, yearsOf } from './ranges';
 
 /** A group by its name and the largest it holds. */
@@ -59,10 +67,9 @@ export const size: FamilyModule = {
       .flatMap((p) => p.things)
       .flatMap((thing) => {
         const authorised = eventOf(thing, 'authorised');
-        const homes = figureOf(thing, 'homes');
-        if (thing.kind !== 'building' || !authorised || homes === null || homes <= 0) return [];
+        if (thing.kind !== 'building' || !authorised || !hasHomes(thing)) return [];
         return years.has(yearOf(authorised.when))
-          ? [{ homes, stories: figureOf(thing, 'stories') }]
+          ? [{ homes: homesOf(thing)!, stories: figureOf(thing, 'stories') }]
           : [];
       });
     return [

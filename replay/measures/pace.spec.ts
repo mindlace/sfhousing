@@ -101,21 +101,27 @@ describe('pace', () => {
     expect(cellOf(got, 'pace/buildings-added', '2013')).toMatchObject({ value: 1, n: 1 });
   });
 
-  it("dates an alteration by its figure's day, else by its finish", () => {
+  it("dates an alteration by its finish, never by its figure's day", () => {
+    const dated: Figure[] = [{ name: 'net-homes', value: 4, when: '2016-03-01' }];
+    const got = readings(
+      building({ kind: 'alteration', figures: dated, events: { completed: '2018-01-01' } }),
+      building({ kind: 'alteration', figures: dated, events: { issued: '2016-01-01' } })
+    );
+    expect(cellOf(got, 'pace/homes-added', '2016')).toMatchObject({ value: 0, high: 0, n: 0 });
+    expect(cellOf(got, 'pace/homes-added', '2018')).toMatchObject({ value: 4, n: 1 });
+    expect(cellOf(got, 'pace/buildings-added', '2018')).toMatchObject({ value: 1, n: 1 });
+  });
+
+  it('ranges an alteration over the claimed days of its finish', () => {
     const got = readings(
       building({
         kind: 'alteration',
-        figures: [{ name: 'net-homes', value: 4, when: '2016-03-01' }],
-        events: { completed: ['2018-01-01', '2019-01-01'] }
-      }),
-      building({
-        kind: 'alteration',
-        figures: figures({ 'net-homes': 1 }),
+        figures: [{ name: 'net-homes', value: 2, when: '2018-01-01' }],
         events: { completed: ['2018-01-01', '2019-01-01'] }
       })
     );
-    expect(cellOf(got, 'pace/homes-added', '2016')).toMatchObject({ value: 4, low: 4, high: 4 });
-    expect(cellOf(got, 'pace/homes-added', '2018')).toMatchObject({ value: 1, low: 0, high: 1 });
+    expect(cellOf(got, 'pace/homes-added', '2018')).toMatchObject({ value: 2, low: 0, high: 2 });
+    expect(cellOf(got, 'pace/homes-added', '2019')).toMatchObject({ value: 0, low: 0, high: 2 });
   });
 
   it('has a yearly line with many records nowhere', () => {

@@ -30,7 +30,10 @@ export function allLines(): Line[] {
   return families().flatMap((family) => family.lines);
 }
 
-/** Cuts at `context.until`, then reads every family. A line the history cannot say is left out. */
+/**
+ * Cuts at `context.until`, then reads every family. A line the history cannot say is left out. The
+ * history must cover the context's window: a year it does not cover reads as 0.
+ */
 export function measure(history: ReplayedHistory, context: MeasureContext): Reading[] {
   const held = cut(history, context.until);
   const unsaid = new Set(

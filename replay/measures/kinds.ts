@@ -2,8 +2,9 @@ import { firstDayOf, isEarlier, lastDayOf, shiftYears, yearOf } from '../lib/day
 import {
   endingOf,
   eventOf,
-  figureOf,
   finishedOf,
+  hasHomes,
+  homesOf,
   type DatedEvent,
   type FamilyModule,
   type IsoDay,
@@ -45,9 +46,6 @@ const LINES: Line[] = [
   ]),
   line('several-buildings', 'Projects that came to hold several buildings, by year')
 ];
-
-const homesOf = (thing: Thing): number | null => figureOf(thing, 'homes');
-const hasHomes = (thing: Thing): boolean => (homesOf(thing) ?? 0) > 0;
 
 /** One for each thing that has the event. */
 const once = (things: Thing[], event: (t: Thing) => DatedEvent | null): Item[] =>

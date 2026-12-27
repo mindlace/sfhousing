@@ -2,6 +2,7 @@ import {
   eventOf,
   figureOf,
   finishedOf,
+  homesOf,
   type DatedEvent,
   type Family,
   type FamilyModule,
@@ -25,19 +26,14 @@ interface StepRule {
 }
 
 /**
- * The homes an alteration adds or takes away and the event that dates them: the figure's own day
- * where it has one, else the finish. Null without the figure or a day.
+ * The homes an alteration adds or takes away, dated by its finish. Null without the figure or a
+ * finish.
  */
 export function netHomesOf(thing: Thing): { event: DatedEvent; homes: number } | null {
-  const figure = thing.figures.find((f) => f.name === 'net-homes');
-  if (!figure) return null;
-  const event: DatedEvent | null = figure.when
-    ? { name: 'completed', when: figure.when, also: [] }
-    : finishedOf(thing);
-  return event ? { event, homes: figure.value } : null;
+  const homes = figureOf(thing, 'net-homes');
+  const event = finishedOf(thing);
+  return homes === null || !event ? null : { event, homes };
 }
-
-const homesOf = (thing: Thing): number | null => figureOf(thing, 'homes');
 
 const STEPS: Record<Step, StepRule> = {
   filed: {

@@ -190,6 +190,15 @@ export function figureOf(thing: Thing, name: FigureName): number | null {
   return thing.figures.find((f) => f.name === name)?.value ?? null;
 }
 
+/** A building's homes; null when no figure says. */
+export function homesOf(thing: Thing): number | null {
+  return figureOf(thing, 'homes');
+}
+
+export function hasHomes(thing: Thing): boolean {
+  return (homesOf(thing) ?? 0) > 0;
+}
+
 /** First certificate, else the permit's completion. */
 export function finishedOf(thing: Thing): DatedEvent | null {
   return eventOf(thing, 'certificate') ?? eventOf(thing, 'completed');

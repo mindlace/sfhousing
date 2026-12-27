@@ -56,7 +56,11 @@ function between(
   };
 }
 
-/** The three measures of the yearly totals of `items`, ranged by the low and the high series. */
+/**
+ * The three measures of the yearly totals of `items`, ranged by the low and the high series. Both
+ * are divided by the value's own squares a year, not by those of what they hold. With nothing dated
+ * in the window that is 0, so no series has a variance ratio.
+ */
 function seriesReadings(line: string, years: number[], items: Item[]): Reading[] {
   const flow = yearlyFlow(line, years, items);
   const within = new Set(years);

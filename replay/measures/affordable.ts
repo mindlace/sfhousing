@@ -1,12 +1,19 @@
-import { figureOf, type FamilyModule, type Project, type Thing } from '../lib/form';
+import {
+  figureOf,
+  hasHomes,
+  homesOf,
+  type FamilyModule,
+  type Project,
+  type Thing
+} from '../lib/form';
 import { irregularityLines, irregularityReadings } from './irregularity';
 import { stepLines, stepReadings } from './pace';
 import { yearsOf } from './ranges';
 
 const halfAffordable = (thing: Thing): boolean => {
-  const homes = figureOf(thing, 'homes');
+  const homes = homesOf(thing);
   const affordableHomes = figureOf(thing, 'affordable-homes');
-  return homes !== null && homes > 0 && affordableHomes !== null && affordableHomes * 2 >= homes;
+  return hasHomes(thing) && affordableHomes !== null && affordableHomes * 2 >= homes!;
 };
 
 /**
