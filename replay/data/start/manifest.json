@@ -13,7 +13,7 @@
     {
       "bucket": "under-way",
       "items": 23628,
-      "sha256": "e1dc4c2fcc72f12f796ae3456e6e28cafd9ea5e5f77f81b17cac475443dd44b7"
+      "sha256": "7ee914297ccaef974157f24d630338020b8ddca765b2d878457c42714d6a8929"
     }
   ],
   "inputs": {
@@ -25,7 +25,7 @@
     "lots": [
       {
         "path": "replay/data/lots/changes.ndjson.br",
-        "sha256": "8eb3556c1cd231b7876845c6c2dfddf9479521da2cd8af6cab4cae51458cd5f6"
+        "sha256": "11732a6cf50bb46b4cb80adbfc16a01edc234869954523b006767d876353bfdd"
       },
       {
         "path": "replay/data/lots/lots.ndjson.br",
@@ -38,6 +38,6 @@
     ],
     "rollYear": 2007
   },
-  "key": "fa9d05f80e20efa4",
+  "key": "38ac29aaf1930c74",
   "schema": 1
 }

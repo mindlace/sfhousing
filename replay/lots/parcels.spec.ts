@@ -183,6 +183,86 @@ describe('lots through time', () => {
   });
 });
 
+describe('a split block', () => {
+  /** A square outline of 20 m around a point `east` metres along, or with a hole of 10 m. */
+  const outline = (east: number, holed = false): number[][][][] => {
+    const ring = (half: number) => {
+      const [x, y] = [-122.42 + east / 88_000, 37.77];
+      const [dx, dy] = [half / 88_000, half / 111_000];
+      return [
+        [x - dx, y - dy],
+        [x + dx, y - dy],
+        [x + dx, y + dy],
+        [x - dx, y + dy],
+        [x - dx, y - dy]
+      ];
+    };
+    return [holed ? [ring(10), ring(5)] : [ring(10)]];
+  };
+  // Block 0001 drops its lot; block 0001A adds two, and one more that goes the same day.
+  const stillborn = parcel('0001A001', { ...retired, ...added });
+  const split = (old: ParcelRow[], outlines: [string, number][] = [['0001A002', 0]]) => {
+    const lots = landLots([...old, stillborn, parcel('0001A002', added)], []);
+    const changes = lotChanges(lots, () => new Map(outlines.map(([l, e]) => [l, outline(e)])));
+    return { lots: new Map(lots.map((l) => [l.lot, l])), changes };
+  };
+
+  it('leads back to the old block', () => {
+    const { lots, changes } = split([parcel('0001001', retired)]);
+    expect(changes).toEqual([
+      {
+        day: '2010-06-01',
+        dropped: ['0001001', '0001A001'],
+        added: ['0001A001', '0001A002'],
+        combined: false
+      }
+    ]);
+    expect(lotsOn('0001A002', '2005-01-01', lots, changes)).toEqual(['0001001']);
+  });
+
+  it('is not linked to the block of another number, or to another day', () => {
+    const later = '2011-01-01T00:00:00.000';
+    for (const old of [
+      parcel('0002001', retired),
+      parcel('0001001', { ...retired, date_rec_drop: later })
+    ]) {
+      expect(split([old]).changes).toMatchObject([{ dropped: ['0001A001'] }]);
+    }
+  });
+
+  it('links each old lot by itself, only one that lay where a new lot is', () => {
+    const { changes } = split([
+      parcel('0001001', retired),
+      parcel('0001002', { ...retired, east: 500 }),
+      parcel('0001003', { ...retired, centroid_latitude: '', centroid_longitude: '' })
+    ]);
+    expect(changes).toMatchObject([{ dropped: ['0001001', '0001A001'] }]);
+  });
+
+  it('links nothing without an outline of the new lot, or into a hole of it', () => {
+    const old = [parcel('0001001', retired)];
+    expect(split(old, []).changes).toMatchObject([{ dropped: ['0001A001'] }]);
+    const lots = landLots([...old, stillborn, parcel('0001A002', added)], []);
+    const holed = () => new Map([['0001A002', outline(0, true)]]);
+    expect(lotChanges(lots, holed)).toMatchObject([{ dropped: ['0001A001'] }]);
+  });
+
+  it('keeps a block that adds its own lots, or drops a real one, to itself', () => {
+    const inside = () => new Map([['0001A002', outline(0)]]);
+    const old = parcel('0001001', retired);
+    const unlinked = (rows: ParcelRow[]) => lotChanges(landLots([old, ...rows], []), inside);
+    // The old block adds a lot of its own, so its drops are its own change's.
+    expect(
+      unlinked([parcel('0001002', added), stillborn, parcel('0001A002', added)])
+    ).toMatchObject([{ dropped: ['0001001'] }, { dropped: ['0001A001'] }]);
+    expect(
+      unlinked([parcel('0001A001', { ...retired, east: 40 }), parcel('0001A002', added)])
+    ).toMatchObject([{ dropped: ['0001A001'] }]);
+    // A block that drops nothing is not a change.
+    expect(unlinked([parcel('0001A002', added)])).toEqual([]);
+  });
+});
+
 describe('the area of an outline', () => {
   // Degrees of so many feet at 37.77 north.
   const METRES_A_FOOT = 0.3048;

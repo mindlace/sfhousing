@@ -61,9 +61,9 @@ function centreOf(row: ParcelRow | undefined): [number, number] | null {
   return [rounded(Number(row.centroid_longitude)), rounded(Number(row.centroid_latitude))];
 }
 
-/** Even-odd over the rings of each polygon. */
-function holds(district: HeightDistrict, x: number, y: number): boolean {
-  return district.polygons.some((rings) => {
+/** Even-odd over the rings of each polygon: a point in a hole is outside. */
+function holds(polygons: number[][][][], x: number, y: number): boolean {
+  return polygons.some((rings) => {
     let inside = false;
     for (const ring of rings)
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -92,7 +92,12 @@ function heightFinder(districts: HeightDistrict[]) {
   });
   return ([x, y]: [number, number]): number | null => {
     const found = boxed.find(
-      (b) => x >= b.west && x <= b.east && y >= b.south && y <= b.north && holds(b.district, x, y)
+      (b) =>
+        x >= b.west &&
+        x <= b.east &&
+        y >= b.south &&
+        y <= b.north &&
+        holds(b.district.polygons, x, y)
     );
     const height = Number(found?.district.gen_hght ?? 0);
     return Number.isFinite(height) && !NO_HEIGHT.has(height) ? height : null;
@@ -139,18 +144,66 @@ function apart(a: [number, number], b: [number, number]): boolean {
   return Math.hypot(east, north) > APART_METRES;
 }
 
+/** The outlines of these lots; a lot with none is left out. */
+export type OutlinesOf = (lots: Set<string>) => Map<string, number[][][][]>;
+
+interface Gathered {
+  day: string;
+  block: string;
+  dropped: LotRow[];
+  added: LotRow[];
+}
+
+/** A block's number: its digits, without the letter a split gives it. */
+const numberOf = (block: string): string => block.slice(0, 4);
+
+const newLots = ({ dropped, added }: Gathered): LotRow[] =>
+  added.filter((l) => !dropped.includes(l));
+
 /**
- * The days a block's lots were dropped and others added. Combined: dropped lots stood apart, no
- * more than MOST_LOTS_COMBINED of them, and fewer lots were added than dropped, which a split into
- * condominiums or air space does not do. A lot both dropped and added that day counts on neither
- * side of the last two.
+ * A split block takes its new lots in one block and drops the old ones in another. So a change
+ * whose dropped lots were all added that same day also takes the lots dropped that day in blocks
+ * of its number that added none, each whose centre lies inside the outline of one of its new lots.
  */
-export function lotChanges(lots: LotRow[]): LotChange[] {
-  const byDay = new Map<string, { day: string; dropped: LotRow[]; added: LotRow[] }>();
+function linkSplitBlocks(changes: Gathered[], outlinesOf: OutlinesOf): void {
+  const split = changes
+    .filter((c) => c.dropped.length > 0 && c.dropped.every((l) => c.added.includes(l)))
+    .map((change) => ({
+      change,
+      made: newLots(change),
+      old: changes
+        .filter(
+          (c) =>
+            c.day === change.day &&
+            c.added.length === 0 &&
+            numberOf(c.block) === numberOf(change.block)
+        )
+        .flatMap((c) => c.dropped)
+    }))
+    .filter(({ made, old }) => made.length > 0 && old.length > 0);
+  const outlines = outlinesOf(new Set(split.flatMap(({ made }) => made.map((l) => l.lot))));
+  for (const { change, made, old } of split) {
+    change.dropped.push(
+      ...old.filter(
+        ({ centre }) =>
+          centre !== null && made.some((l) => holds(outlines.get(l.lot) ?? [], ...centre))
+      )
+    );
+  }
+}
+
+/**
+ * The days a block's lots were dropped and others added, a split block's old lots with its new
+ * ones (linkSplitBlocks). Combined: dropped lots stood apart, no more than MOST_LOTS_COMBINED of
+ * them, and fewer lots were added than dropped, which a split into condominiums or air space does
+ * not do. A lot both dropped and added that day counts on neither side of the last two.
+ */
+export function lotChanges(lots: LotRow[], outlinesOf: OutlinesOf = () => new Map()): LotChange[] {
+  const byDay = new Map<string, Gathered>();
   const at = (block: string, day: string) => {
     const key = `${day} ${block}`;
     let change = byDay.get(key);
-    if (!change) byDay.set(key, (change = { day, dropped: [], added: [] }));
+    if (!change) byDay.set(key, (change = { day, block, dropped: [], added: [] }));
     return change;
   };
   for (const lot of lots) {
@@ -158,12 +211,14 @@ export function lotChanges(lots: LotRow[]): LotChange[] {
     if (lot.dropped) at(lot.block, lot.dropped).dropped.push(lot);
     if (lot.added) at(lot.block, lot.added).added.push(lot);
   }
+  linkSplitBlocks([...byDay.values()], outlinesOf);
   return [...byDay]
     .sort(([a], [b]) => cmp(a, b))
     .filter(([, c]) => c.dropped.length > 0 && c.added.length > 0)
-    .map(([, { day, dropped, added }]) => {
+    .map(([, change]) => {
+      const { day, dropped, added } = change;
       const gone = dropped.filter((l) => !added.includes(l));
-      const made = added.filter((l) => !dropped.includes(l));
+      const made = newLots(change);
       const centres = gone.flatMap((l) => (l.centre ? [l.centre] : []));
       return {
         day,
@@ -198,6 +253,33 @@ function outlineKey(polygons: number[][][][]): string {
   return [...new Set(corners)].sort().join();
 }
 
+/** Each outline in pages of datasf-parcels, with its land lot. */
+function* outlinesIn(pages: Iterable<string>): Generator<[string, number[][][][]]> {
+  for (const page of pages) {
+    const { features } = JSON.parse(page) as {
+      features: {
+        properties: { mapblklot?: string };
+        geometry: { type: string; coordinates: unknown } | null;
+      }[];
+    };
+    for (const { properties, geometry } of features) {
+      if (properties.mapblklot && geometry) yield [properties.mapblklot, polygonsOf(geometry)];
+    }
+  }
+}
+
+/** The polygons of each of these lots' outlines. */
+export function lotOutlines(
+  pages: Iterable<string>,
+  wanted: Set<string>
+): Map<string, number[][][][]> {
+  const found = new Map<string, number[][][][]>();
+  for (const [lot, polygons] of outlinesIn(pages)) {
+    if (wanted.has(lot)) found.set(lot, [...(found.get(lot) ?? []), ...polygons]);
+  }
+  return found;
+}
+
 /**
  * Each land lot's area on the ground in square feet, from the pages of datasf-parcels, holes taken
  * off. Parcels of a lot that share an outline count it once; its different outlines add up.
@@ -209,25 +291,14 @@ export function outlineAreas(
   standing: (lot: string) => boolean
 ): { areas: Map<string, number>; shared: Set<string> } {
   const lots = new Map<string, Map<string, number>>();
-  for (const page of pages) {
-    const { features } = JSON.parse(page) as {
-      features: {
-        properties: { mapblklot?: string };
-        geometry: { type: string; coordinates: unknown } | null;
-      }[];
-    };
-    for (const { properties, geometry } of features) {
-      const lot = properties.mapblklot;
-      if (!lot || !geometry) continue;
-      const polygons = polygonsOf(geometry);
-      let metres = 0;
-      for (const [outer, ...holes] of polygons) {
-        metres += ringArea(outer) - holes.reduce((sum, hole) => sum + ringArea(hole), 0);
-      }
-      let outlines = lots.get(lot);
-      if (!outlines) lots.set(lot, (outlines = new Map()));
-      outlines.set(outlineKey(polygons), metres * SQFT_A_SQUARE_METRE);
+  for (const [lot, polygons] of outlinesIn(pages)) {
+    let metres = 0;
+    for (const [outer, ...holes] of polygons) {
+      metres += ringArea(outer) - holes.reduce((sum, hole) => sum + ringArea(hole), 0);
     }
+    let outlines = lots.get(lot);
+    if (!outlines) lots.set(lot, (outlines = new Map()));
+    outlines.set(outlineKey(polygons), metres * SQFT_A_SQUARE_METRE);
   }
   const first = new Map<string, string>();
   const shared = new Set<string>();
@@ -280,7 +351,7 @@ export function readParcelRows(repoRoot: string): ParcelRow[] {
   return [...pages(repoRoot, 'datasf-parcel-attrs')].flatMap(parcelRows);
 }
 
-/** The pipeline's locked parcel and height files, from the raw cache. */
+/** The pipeline's locked parcel, height and outline files, from the raw cache. */
 export function readParcels(repoRoot: string): {
   lots: LotRow[];
   changes: LotChange[];
@@ -289,5 +360,8 @@ export function readParcels(repoRoot: string): {
   const rows = readParcelRows(repoRoot);
   const districts = [...pages(repoRoot, 'datasf-height-bulk')].flatMap(heightDistricts);
   const lots = landLots(rows, districts);
-  return { lots, changes: lotChanges(lots), landLotOf: landLotOf(rows) };
+  const changes = lotChanges(lots, (wanted) =>
+    lotOutlines(pages(repoRoot, 'datasf-parcels'), wanted)
+  );
+  return { lots, changes, landLotOf: landLotOf(rows) };
 }
