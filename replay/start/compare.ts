@@ -10,6 +10,7 @@ import {
 } from '../lib/form';
 import { cmp } from '../lib/order';
 import type { LotChange, LotRow, RollRow } from '../lots/facts';
+import { homesOnRow, moreThanTheFloorHolds } from './count';
 import { rollLotsOf } from './undo';
 
 /**
@@ -25,7 +26,9 @@ import { rollLotsOf } from './undo';
  * the later roll, those of the earlier one.
  *
  * The lots judged are those on both rolls whose homes the state and the later roll both know.
- * Housing with 0 homes on the later roll is no value, as in the start state.
+ * Housing with 0 homes on the later roll is no value, and on either roll a count of homes the floor
+ * cannot hold (count.ts) is none, as in the start state. A roll's homes are its counts everywhere
+ * here; what each roll loses to the second rule is returned.
  */
 
 export const CAUSES = [
@@ -78,6 +81,12 @@ export interface Comparison extends Change {
   zeroed: Change;
   /** All lots of each roll and all counted work. Never judged. */
   city: Omit<Change, 'lots'>;
+  /** The rows of each roll that count more homes than their floor holds, and those homes. */
+  tooSmall: { earlier: Lost; later: Lost };
+}
+export interface Lost {
+  lots: number;
+  homes: number;
 }
 
 /** What the lots are read with, besides the state and the later roll. */
@@ -90,6 +99,11 @@ export interface Ground {
 const gapOf = (history: number, roll: number): number =>
   history === roll ? 0 : Math.abs(history - roll) / Math.abs(roll);
 const sum = (numbers: number[]): number => numbers.reduce((a, b) => a + b, 0);
+const homesOfRoll = (rows: RollRow[]): number => sum(rows.map((r) => homesOnRow(r) ?? 0));
+const lostOf = (rows: RollRow[]): Lost => {
+  const lost = rows.filter(moreThanTheFloorHolds);
+  return { lots: lost.length, homes: sum(lost.map((r) => r.homes)) };
+};
 
 /** A work's homes, with their sign; null when no figure says. */
 function changeOf(thing: Thing): number | null {
@@ -191,7 +205,8 @@ export function compareWithRoll(
     const is = after.get(lot);
     const made = history.get(lot) ?? 0;
     const start = was ? known.get(lot) : undefined;
-    const end = is && !(is.use === 'housing' && is.homes === 0) ? is.homes : undefined;
+    const end =
+      is && !(is.use === 'housing' && is.homes === 0) ? (homesOnRow(is) ?? undefined) : undefined;
     if (was && is) {
       zeroed.lots += 1;
       zeroed.roll += (end ?? 0) - (start ?? 0);
@@ -211,8 +226,8 @@ export function compareWithRoll(
     if (!was && !is) continue;
     const group = outside[was && is ? (start === undefined ? 0 : 1) : was ? 2 : 3];
     group.lots += 1;
-    group.earlier += was?.homes ?? 0;
-    group.later += is?.homes ?? 0;
+    group.earlier += was ? (homesOnRow(was) ?? 0) : 0;
+    group.later += is ? (homesOnRow(is) ?? 0) : 0;
     group.history += made;
   }
 
@@ -230,7 +245,7 @@ export function compareWithRoll(
     historyChange: c.history,
     gap: gapOf(c.history, c.roll)
   });
-  const cityRoll = sum(later.map((r) => r.homes)) - sum(ground.earlier.map((r) => r.homes));
+  const cityRoll = homesOfRoll(later) - homesOfRoll(ground.earlier);
   return {
     ...change(judged),
     causes,
@@ -239,6 +254,7 @@ export function compareWithRoll(
     leftOut,
     withoutFigure,
     zeroed: change(zeroed),
-    city: { rollChange: cityRoll, historyChange: cityHistory, gap: gapOf(cityHistory, cityRoll) }
+    city: { rollChange: cityRoll, historyChange: cityHistory, gap: gapOf(cityHistory, cityRoll) },
+    tooSmall: { earlier: lostOf(ground.earlier), later: lostOf(later) }
   };
 }

@@ -23,7 +23,7 @@ const rollRow = (id: string, over: Partial<RollRow> = {}): RollRow => ({
   homes: 1,
   use: 'housing',
   stories: 2,
-  floorAreaSqft: 1500,
+  floorAreaSqft: 1500 * Math.max(1, over.homes ?? 1),
   yearBuilt: 1920,
   lotAreaSqft: 2500,
   ...over
@@ -163,6 +163,38 @@ describe('the lots on the day', () => {
     });
     const none = lot('0001001', { zoningToday: null, heightLimitTodayFt: null });
     expect(lotOf({ lots: [none] })).toMatchObject({ heightLimitFt: null, zoning: null });
+  });
+});
+
+describe('a count of homes the floor cannot hold', () => {
+  const held = (homes: number, floorAreaSqft: number | null) =>
+    lotOf({ roll: [rollRow('0001001', { homes, floorAreaSqft })] });
+
+  it('is not known under 120 sq ft a home, and keeps the floor area', () => {
+    const under = held(10, 1199);
+    expect([under.homes, under.floorAreaSqft]).toEqual([null, undone(1199)]);
+    expect(held(10, 1200).homes).toEqual(undone(10));
+  });
+
+  it('is judged only of several homes with a floor area above 0', () => {
+    expect(held(1, 50).homes).toEqual(undone(1));
+    expect(held(2, 0).homes).toEqual(undone(2));
+    expect(held(2, null).homes).toEqual(undone(2));
+  });
+
+  it('is no count for the work undone either', () => {
+    // The row of 500 homes would hold the new building's 5; the other one does.
+    const roll = [
+      rollRow('0001001', { homes: 500, floorAreaSqft: 1000 }),
+      rollRow('0001002', { homes: 8 })
+    ];
+    const made = building({
+      lots: ['0001001', '0001002'],
+      homes: 5,
+      events: { 'permit-filed': '2005-02-01', completed: '2006-03-01' }
+    });
+    const lots = [lot('0001001'), lot('0001002')];
+    expect(lotOf({ things: [made], roll, lots }, '0001002').homes).toEqual(undone(3));
   });
 });
 

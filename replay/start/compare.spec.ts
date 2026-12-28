@@ -129,6 +129,23 @@ describe('the history beside a later roll', () => {
     });
   });
 
+  it('takes a count the floor cannot hold as no value, and says what each roll loses', () => {
+    const got = compare({
+      earlier: [
+        [A, 1],
+        [B, null]
+      ],
+      later: [rollRow(A, 20, { floorAreaSqft: 900 }), rollRow(B, 3, { floorAreaSqft: 360 })]
+    });
+    expect(got).toMatchObject({ lots: 0, rollChange: 0 });
+    expect(got.outside[1]).toMatchObject({ lots: 1, earlier: 1, later: 0 });
+    expect(got.tooSmall).toEqual({
+      earlier: { lots: 0, homes: 0 },
+      later: { lots: 1, homes: 20 }
+    });
+    expect(got.city.rollChange).toBe(2);
+  });
+
   it("counts work finished on the later roll's own day or after as not yet there", () => {
     const finished = (day: string, certificate?: string) =>
       compare({

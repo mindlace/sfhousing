@@ -28,6 +28,12 @@ function report(got: Comparison, io: Io): void {
   for (const d of got.differences.slice(0, LARGEST)) {
     io.out(`  lot:${d.lot} ${d.earlier}, ${d.later}, ${d.history}, ${d.cause}`);
   }
+  for (const [year, lost] of [
+    [FROM, got.tooSmall.earlier],
+    [LATER, got.tooSmall.later]
+  ] as const) {
+    io.out(`roll ${year}, more homes than the floor holds: lots ${lost.lots}, homes ${lost.homes}`);
+  }
   io.out('left out of both sides (lots, homes on each roll, homes in the history)');
   for (const o of got.outside) {
     io.out(`  ${o.group}: ${o.lots}, ${o.earlier}, ${o.later}, ${o.history}`);
