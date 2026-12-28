@@ -14,7 +14,7 @@ describe("the replay's commands", () => {
       const got = await run(...argv);
       expect(got.code).toBe(2);
       expect(got.err.join('\n')).toContain(
-        'fetch | lots | market | record | measures | selftest | check'
+        'fetch | lots | market | record | measures | selftest | start | check'
       );
     }
   });

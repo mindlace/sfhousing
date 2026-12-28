@@ -27,7 +27,8 @@ afterEach(() => {
 });
 
 describe('the market with an empty cache', () => {
-  it('passes the check, which needs no raw file', async () => {
+  // check builds the start state again, from the history gathered afresh into this empty cache.
+  it('passes the check, which needs no raw file', { timeout: 90_000 }, async () => {
     expect(marketProblems(repoRoot)).toEqual([]);
     expect(await main(['check'], io)).toBe(0);
     expect(err).toBe('');

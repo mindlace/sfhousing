@@ -1,0 +1,468 @@
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { IsoDay, Project, StartLot, Thing } from '../lib/form';
+import type { LotChange, LotRow, RollRow } from '../lots/facts';
+import { building, historyOf } from '../test/make';
+import { buildStart, readStart } from './state';
+
+const DAY: IsoDay = '2005-01-01';
+
+const lot = (id: string, over: Partial<LotRow> = {}): LotRow => ({
+  lot: id,
+  block: id.slice(0, 4),
+  added: null,
+  dropped: null,
+  standing: true,
+  centre: [-122.4, 37.7],
+  zoningToday: 'RH-1',
+  heightLimitTodayFt: 40,
+  ...over
+});
+const rollRow = (id: string, over: Partial<RollRow> = {}): RollRow => ({
+  lot: id,
+  homes: 1,
+  use: 'housing',
+  stories: 2,
+  floorAreaSqft: 1500,
+  yearBuilt: 1920,
+  lotAreaSqft: 2500,
+  ...over
+});
+const demolition = (
+  lots: string[],
+  removed: number | null,
+  completed = '2005-06-01',
+  id = 'demolition:1'
+): Thing =>
+  building({
+    id,
+    kind: 'demolition',
+    lots,
+    events: { 'permit-filed': '2005-02-01', completed },
+    figures: removed === null ? [] : [{ name: 'homes-removed', value: removed, when: completed }]
+  });
+const alteration = (lots: string[], net: number | null, completed = '2006-03-01'): Thing =>
+  building({
+    kind: 'alteration',
+    lots,
+    events: { 'permit-filed': '2005-02-01', completed },
+    figures: [
+      { name: 'homes-before', value: 7, when: completed },
+      ...(net === null ? [] : [{ name: 'net-homes' as const, value: net, when: completed }])
+    ]
+  });
+const planning = (id: string, homes: number | null, filed = '2004-05-01'): Thing =>
+  building({ id, kind: 'planning-case', homes, events: { filed } });
+/** A permit filed before the day and finished after it, sized by a figure of `dated`. */
+const permit = (id: string, homes: number | null, dated = '2006-02-01', filed = '2004-03-01') =>
+  building({
+    id,
+    lots: ['0001001'],
+    events: { 'permit-filed': filed, certificate: '2008-01-01' },
+    figures: homes === null ? [] : [{ name: 'homes', value: homes, when: dated }]
+  });
+
+interface Made {
+  things?: Thing[];
+  projects?: Project[];
+  lots?: LotRow[];
+  changes?: LotChange[];
+  roll?: RollRow[];
+  day?: IsoDay;
+  rollYear?: number;
+}
+const start = (o: Made = {}) =>
+  buildStart({
+    day: o.day ?? DAY,
+    rollYear: o.rollYear ?? 2007,
+    record: historyOf(o.things ?? [], o.projects ? { projects: o.projects } : {}),
+    lots: o.lots ?? [lot('0001001')],
+    changes: o.changes ?? [],
+    roll: o.roll ?? [rollRow('0001001')]
+  });
+const lotOf = (o: Made, id = '0001001'): StartLot => start(o).lots.find((l) => l.lot === id)!;
+const undone = <T>(value: T) => ({ value, from: 'undone' });
+
+describe('the lots on the day', () => {
+  it('holds the lots added by the day and not dropped by it', () => {
+    const state = start({
+      lots: [
+        lot('0001003', { added: '2005-01-02' }),
+        lot('0001002', { added: DAY }),
+        lot('0001001', { dropped: DAY, standing: false }),
+        lot('0001004', { dropped: '2009-01-01', standing: false })
+      ],
+      roll: []
+    });
+    expect(state.lots.map((l) => [l.lot, l.outline])).toEqual([
+      ['0001002', true],
+      ['0001004', false]
+    ]);
+    expect(state).toMatchObject({ day: DAY, rollYear: 2007 });
+  });
+
+  it('counts a value of the later roll as undone, with nothing to undo', () => {
+    expect(lotOf({})).toMatchObject({
+      centre: [-122.4, 37.7],
+      onRoll: true,
+      use: undone('housing'),
+      homes: undone(1),
+      stories: undone(2),
+      floorAreaSqft: undone(1500),
+      yearBuilt: undone(1920),
+      lotAreaSqft: undone(2500)
+    });
+  });
+
+  it("counts a value of the day's own roll as recorded", () => {
+    expect(lotOf({ day: '2007-01-01' }).homes).toEqual({ value: 1, from: 'recorded' });
+  });
+
+  it('marks what the roll says of a building put up after the day as carried back', () => {
+    const later = lotOf({ roll: [rollRow('0001001', { yearBuilt: 2005, homes: 9 })] });
+    expect(later.homes).toEqual({ value: 9, from: 'carried-back' });
+    expect(later.yearBuilt).toEqual({ value: 2005, from: 'carried-back' });
+    expect(lotOf({ roll: [rollRow('0001001', { yearBuilt: 2004 })] }).homes!.from).toBe('undone');
+  });
+
+  it('takes no 0 the roll writes for a value it does not have', () => {
+    const bare = lotOf({ roll: [rollRow('0001001', { homes: 0, floorAreaSqft: 0 })] });
+    expect([bare.homes, bare.floorAreaSqft]).toEqual([null, null]);
+    const empty = { homes: 0, floorAreaSqft: 0, use: 'vacant-or-parking' as const };
+    const vacant = lotOf({ roll: [rollRow('0001001', empty)] });
+    expect([vacant.homes, vacant.floorAreaSqft]).toEqual([undone(0), undone(0)]);
+    const shop = lotOf({ roll: [rollRow('0001001', { homes: 0, use: 'commercial' })] });
+    expect(shop.homes).toEqual(undone(0));
+  });
+
+  it('marks a lot the roll leaves out and guesses nothing', () => {
+    const state = start({ roll: [] });
+    expect(state.lots[0]).toMatchObject({
+      onRoll: false,
+      use: null,
+      homes: null,
+      stories: null,
+      floorAreaSqft: null,
+      yearBuilt: null,
+      lotAreaSqft: null
+    });
+    expect(state.counts.lotsNotOnRoll).toBe(1);
+  });
+
+  it("marks today's limits as carried back", () => {
+    expect(lotOf({})).toMatchObject({
+      heightLimitFt: { value: 40, from: 'carried-back' },
+      zoning: { value: 'RH-1', from: 'carried-back' }
+    });
+    const none = lot('0001001', { zoningToday: null, heightLimitTodayFt: null });
+    expect(lotOf({ lots: [none] })).toMatchObject({ heightLimitFt: null, zoning: null });
+  });
+});
+
+describe('undoing the work of the years up to the roll', () => {
+  const built = (finished: string, homes: number | null = 40) =>
+    building({
+      lots: ['0001001'],
+      homes,
+      events: { 'permit-filed': '2004-03-01', completed: finished }
+    });
+
+  it('takes a building finished in 2006 off its lot and forgets what the roll says of it', () => {
+    const roll = [rollRow('0001001', { homes: 43, yearBuilt: 2006, stories: 6 })];
+    expect(lotOf({ things: [built('2006-05-01')], roll })).toMatchObject({
+      homes: undone(3),
+      use: null,
+      stories: null,
+      floorAreaSqft: null,
+      yearBuilt: null,
+      lotAreaSqft: undone(2500)
+    });
+  });
+
+  it('leaves a building finished by the day, or after the roll, as the roll has it', () => {
+    for (const finished of ['2004-12-31', DAY, '2007-01-01']) {
+      expect(lotOf({ things: [built(finished)] }).homes).toEqual(undone(1));
+    }
+  });
+
+  it('never takes homes below 0, and forgets them when the building has no size', () => {
+    expect(lotOf({ things: [built('2006-05-01')] }).homes).toEqual(undone(0));
+    expect(lotOf({ things: [built('2006-05-01', null)] }).homes).toBeNull();
+  });
+
+  it('takes the homes of a building on two lots from the one with most', () => {
+    const thing = building({
+      lots: ['0001001', '0001002'],
+      homes: 12,
+      events: { 'permit-filed': '2004-03-01', completed: '2006-05-01' }
+    });
+    const state = start({
+      things: [thing],
+      lots: [lot('0001001'), lot('0001002')],
+      roll: [rollRow('0001001', { homes: 2 }), rollRow('0001002', { homes: 11 })]
+    });
+    expect(state.lots.map((l) => l.homes)).toEqual([undone(1), undone(0)]);
+  });
+
+  it('gives a demolished house back its homes', () => {
+    const empty = { homes: 0, use: 'vacant-or-parking' as const, stories: null, floorAreaSqft: 0 };
+    const gone = lotOf({
+      things: [demolition(['0001001'], 2)],
+      roll: [rollRow('0001001', empty)]
+    });
+    expect(gone).toMatchObject({
+      homes: undone(2),
+      use: undone('housing'),
+      stories: null,
+      floorAreaSqft: null,
+      yearBuilt: null
+    });
+  });
+
+  it('keeps what the roll says of a building that still stands beside a demolition', () => {
+    const kept = lotOf({ things: [demolition(['0001001'], 0)] });
+    expect(kept).toMatchObject({ homes: undone(1), stories: undone(2), use: undone('housing') });
+    expect(lotOf({ things: [demolition(['0001001'], null)] }).homes).toBeNull();
+  });
+
+  it('counts no home of a later building beside the demolished ones', () => {
+    const roll = [rollRow('0001001', { homes: 3, yearBuilt: 2007 })];
+    expect(lotOf({ things: [demolition(['0001001'], 1)], roll })).toMatchObject({
+      homes: undone(1),
+      use: undone('housing'),
+      stories: null,
+      floorAreaSqft: null,
+      yearBuilt: null
+    });
+    expect(lotOf({ things: [demolition(['0001001'], 0)], roll }).homes).toBeNull();
+  });
+
+  it('marks a later building that an alteration changed as carried back', () => {
+    const roll = [rollRow('0001001', { homes: 9, yearBuilt: 2006 })];
+    const changed = lotOf({ things: [alteration(['0001001'], 2)], roll });
+    expect(changed.homes).toEqual({ value: 7, from: 'carried-back' });
+  });
+
+  it('undoes the last work first', () => {
+    const things = [demolition(['0001001'], 2), built('2006-05-01')];
+    const roll = [rollRow('0001001', { homes: 40 })];
+    expect(lotOf({ things, roll }).homes).toEqual(undone(2));
+  });
+
+  it('takes the net homes of an alteration off its lot, and does nothing without them', () => {
+    const roll = [rollRow('0001001', { homes: 5 })];
+    expect(lotOf({ things: [alteration(['0001001'], 2)], roll }).homes).toEqual(undone(3));
+    expect(lotOf({ things: [alteration(['0001001'], -2)], roll }).homes).toEqual(undone(7));
+    expect(lotOf({ things: [alteration(['0001001'], null)], roll })).toMatchObject({
+      homes: undone(5),
+      stories: undone(2)
+    });
+  });
+
+  const combined: Made = {
+    lots: [
+      lot('0001001', { dropped: '2006-02-01', standing: false }),
+      lot('0001002', { dropped: '2006-02-01', standing: false }),
+      lot('0001003', { added: '2006-02-01' })
+    ],
+    changes: [
+      { day: '2006-02-01', dropped: ['0001001', '0001002'], added: ['0001003'], combined: true }
+    ],
+    roll: [rollRow('0001003', { homes: 60 }), rollRow('0001002', { homes: 4 })]
+  };
+
+  it('returns a lot combined in 2006 as the lots it came from', () => {
+    const state = start(combined);
+    expect(state.lots.map((l) => l.lot)).toEqual(['0001001', '0001002']);
+    for (const former of state.lots) {
+      expect(former).toMatchObject({
+        outline: false,
+        onRoll: false,
+        use: null,
+        homes: null,
+        floorAreaSqft: null,
+        lotAreaSqft: null
+      });
+    }
+  });
+
+  it('dates the homes of a combined lot by a demolition, shared over the lots it came from', () => {
+    const state = start({ ...combined, things: [demolition(['0001003'], 3)] });
+    expect(state.lots.map((l) => [l.homes, l.use])).toEqual([
+      [undone(2), undone('housing')],
+      [undone(1), undone('housing')]
+    ]);
+    const one = start({ ...combined, things: [demolition(['0001003'], 1)] });
+    expect(one.lots.map((l) => l.homes)).toEqual([undone(1), null]);
+  });
+});
+
+describe('the projects under way', () => {
+  const sizesOf = (things: Thing[]) =>
+    start({ projects: [{ id: things[0].id, things }] }).underWay.flatMap((u) => u.sizes);
+
+  it('holds a permit filed by the day and neither finished nor ended by it', () => {
+    const things = [
+      building({ id: 'permit:filed', events: { 'permit-filed': '2004-02-01' } }),
+      building({ id: 'permit:done', events: { 'permit-filed': '2003-02-01', completed: DAY } }),
+      building({ id: 'permit:ended', events: { 'permit-filed': '2003-02-01', ended: DAY } }),
+      building({ id: 'permit:later', events: { 'permit-filed': '2005-01-02' } }),
+      building({
+        id: 'permit:built',
+        events: { 'permit-filed': '2000-02-01', completed: '2002-01-01', ended: '2003-01-01' }
+      })
+    ];
+    const state = start({ things });
+    expect(state.underWay.map((u) => u.project.id)).toEqual(['permit:filed']);
+    expect(state.counts).toMatchObject({ buildingsUnderWay: 1, notIssued: 1 });
+  });
+
+  it('holds a project with only a Planning case neither ended nor withdrawn', () => {
+    const state = start({
+      things: [
+        planning('case:open', 5),
+        building({ id: 'case:gone', kind: 'planning-case', events: { withdrawn: '2004-02-01' } })
+      ]
+    });
+    expect(state.underWay.map((u) => [u.project.id, u.sizes])).toEqual([['case:open', []]]);
+  });
+
+  it("takes a permit's own size by the day first", () => {
+    const things = [permit('permit:1', 44, '2004-06-01'), planning('case:1', 40)];
+    expect(sizesOf(things)).toEqual([
+      { building: 'permit:1', homes: { value: 44, from: 'recorded' } }
+    ]);
+  });
+
+  it("takes Planning's size before a later permit's", () => {
+    const [size] = sizesOf([permit('permit:1', 44), planning('case:1', 40)]);
+    expect(size).toEqual({ building: 'permit:1', homes: { value: 40, from: 'recorded' } });
+  });
+
+  it("splits Planning's size over the unsized buildings, the remainder to the first", () => {
+    const things = [
+      permit('permit:2', 44),
+      permit('permit:1', null),
+      permit('permit:3', 9, '2004-06-01'),
+      planning('case:1', 3),
+      planning('case:2', 11)
+    ];
+    expect(sizesOf(things).map((s) => [s.building, s.homes!.value])).toEqual([
+      ['permit:1', 6],
+      ['permit:2', 5],
+      ['permit:3', 9]
+    ]);
+  });
+
+  it('carries a later size back and marks it', () => {
+    const state = start({ things: [permit('permit:1', 44)] });
+    expect(state.underWay[0].sizes).toEqual([
+      { building: 'permit:1', homes: { value: 44, from: 'carried-back' } }
+    ]);
+    expect(state.counts).toMatchObject({ carriedBack: 1, carriedBackHomes: 44, fromPlanning: 0 });
+  });
+
+  it('takes no size from a Planning case of no homes', () => {
+    const [size] = sizesOf([permit('permit:1', 13), planning('case:1', 0)]);
+    expect(size.homes).toEqual({ value: 13, from: 'carried-back' });
+  });
+
+  it('leaves a permit that never shows a size without one', () => {
+    const state = start({ things: [permit('permit:1', null)] });
+    expect(state.underWay[0].sizes).toEqual([{ building: 'permit:1', homes: null }]);
+    expect(state.counts).toMatchObject({ noSize: 1, carriedBack: 0 });
+  });
+
+  it('calls a project with no event since 1999 quiet', () => {
+    const at = (day: string) =>
+      start({ things: [building({ events: { 'permit-filed': day } })] }).underWay[0].quiet;
+    expect([at('1999-12-31'), at('1999'), at('2000-01-01'), at('2000')]).toEqual([
+      true,
+      true,
+      false,
+      false
+    ]);
+    expect(
+      start({ things: [building({ events: { 'permit-filed': '1998-01-01' } })] }).counts.quiet
+    ).toBe(1);
+  });
+
+  it('gives an engine nothing dated after the day but what is marked', () => {
+    const thing = building({
+      id: 'permit:1',
+      lots: ['0001001'],
+      seenUntil: '2010-01-01',
+      site: { combined: true, earlierUse: 'housing', lotAreaSqft: 5 },
+      events: {
+        'permit-filed': ['2004-01-01', '2003-12-01', '2005-03-01'],
+        issued: '2005-02-01'
+      },
+      figures: [
+        { name: 'homes', value: 4, when: '2006-01-01' },
+        { name: 'stories', value: 3, when: null },
+        { name: 'affordable-homes', value: 1, when: '2004-02-01' }
+      ]
+    });
+    const state = start({ things: [thing] });
+    for (const u of state.underWay)
+      for (const t of u.project.things) {
+        expect(
+          t.events.every((e) => e.when <= state.day && e.also.every((d) => d <= state.day))
+        ).toBe(true);
+        expect(t.figures.every((f) => f.when !== null && f.when <= state.day)).toBe(true);
+        expect(t.site).toBeNull();
+        expect(t.seenUntil).toBeUndefined();
+      }
+    expect(state.underWay[0].project.things[0].events).toEqual([
+      { name: 'permit-filed', when: '2004-01-01', also: ['2003-12-01'] }
+    ]);
+  });
+
+  it('leaves out an event known only to the start year', () => {
+    // '2005' may be after 1 January 2005.
+    const state = start({
+      things: [
+        building({ events: { 'permit-filed': '2004-01-01', completed: '2005' } }),
+        building({ events: { 'permit-filed': '2005' } })
+      ]
+    });
+    expect(state.underWay).toHaveLength(1);
+    expect(state.underWay[0].project.things[0].events.map((e) => e.name)).toEqual(['permit-filed']);
+  });
+
+  it('names a project after a thing it has by the day', () => {
+    const things = [
+      building({ id: 'permit:later', events: { 'permit-filed': '2008-01-01' } }),
+      planning('case:1', 4)
+    ];
+    const state = start({ projects: [{ id: 'permit:later', things }] });
+    expect(state.underWay.map((u) => u.project.id)).toEqual(['case:1']);
+    expect(state.underWay[0].project.things.map((t) => t.id)).toEqual(['case:1']);
+  });
+});
+
+describe('the committed state of 2005', () => {
+  const state = readStart(resolve(import.meta.dirname, '../..'), 2005);
+
+  it('holds nothing dated after the day but what is marked', () => {
+    expect(state.day).toBe(DAY);
+    const things = state.underWay.flatMap((u) => u.project.things);
+    expect(things.length).toBeGreaterThan(0);
+    const days = things.flatMap((t) => [
+      ...t.events.flatMap((e) => [e.when, ...e.also]),
+      ...t.figures.map((f) => f.when ?? 'no day')
+    ]);
+    expect(days.filter((d) => !(d <= DAY))).toEqual([]);
+    expect(things.filter((t) => t.site !== null || t.seenUntil !== undefined)).toEqual([]);
+    const late = state.lots.filter(
+      (l) => l.yearBuilt && l.yearBuilt.value >= 2005 && l.yearBuilt.from !== 'carried-back'
+    );
+    expect(late).toEqual([]);
+  });
+
+  it('is in the order of its ids', () => {
+    const inOrder = (ids: string[]) => ids.every((id, i) => i === 0 || ids[i - 1] < id);
+    expect(inOrder(state.lots.map((l) => l.lot))).toBe(true);
+    expect(inOrder(state.underWay.map((u) => u.project.id))).toBe(true);
+  });
+});

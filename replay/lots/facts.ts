@@ -122,7 +122,11 @@ export function lotsOn(
  * The lots to read for `lot` from a roll: its own row, else the rows of the lots it came from, not
  * looking behind a redrawn district.
  */
-function onRoll(lot: string, roll: Map<string, Tally>, changes: LotChange[]): string[] {
+export function lotsOnRoll(
+  lot: string,
+  roll: ReadonlyMap<string, unknown>,
+  changes: LotChange[]
+): string[] {
   const read: string[] = [];
   const seen = new Set<string>();
   const walk = (id: string): void => {
@@ -255,7 +259,7 @@ export function siteArea(thing: Thing, o: Sources): number | null {
 export function siteBefore(thing: Thing, o: Sources): SiteBefore {
   const then = siteLots(thing, o.lots, o.changes);
   const roll = o.rolls.get(then.rollYear ?? 0) ?? new Map<string, Tally>();
-  const read = [...new Set(then.lots.flatMap((lot) => onRoll(lot, roll, o.changes)))].sort();
+  const read = [...new Set(then.lots.flatMap((lot) => lotsOnRoll(lot, roll, o.changes)))].sort();
   const tallies = read.map((lot) => roll.get(lot)!);
   const from = shiftYears(firstDayOf(filedOf(thing)), -COMBINED_YEARS);
   const known = then.rollYear !== null && thing.lots.some((lot) => o.lots.has(lot));

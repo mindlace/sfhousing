@@ -18,6 +18,7 @@ const COMMANDS: Record<string, () => Promise<Command>> = {
   record: () => import('./commands/record'),
   measures: () => import('./commands/measures'),
   selftest: () => import('./commands/selftest'),
+  start: () => import('./commands/start'),
   check: () => import('./commands/check')
 };
 
