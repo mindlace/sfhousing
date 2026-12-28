@@ -124,6 +124,21 @@ describe('pace', () => {
     expect(cellOf(got, 'pace/homes-added', '2019')).toMatchObject({ value: 0, low: 0, high: 2 });
   });
 
+  it('knows no home added before 2005', () => {
+    const history = historyOf([
+      building({
+        kind: 'alteration',
+        figures: [{ name: 'net-homes', value: 2, when: '2004-06-01' }],
+        events: { completed: '2004-06-01' }
+      })
+    ]);
+    const got = pace.read(history, { ...CONTEXT, from: '2004-01-01' });
+    for (const line of ['pace/homes-added', 'pace/buildings-added']) {
+      expect(cellOf(got, line, '2004')).toBeUndefined();
+      expect(cellOf(got, line, '2005')).toMatchObject({ value: 0 });
+    }
+  });
+
   it('has a yearly line with many records nowhere', () => {
     expect(pace.lines.every((l) => l.yearly && !l.manyRecords && l.family === 'pace')).toBe(true);
   });

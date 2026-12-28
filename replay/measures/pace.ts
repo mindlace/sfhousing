@@ -74,6 +74,9 @@ const STEPS: Record<Step, StepRule> = {
     event: (t) => netHomesOf(t)?.event ?? null,
     homes: (t) => netHomesOf(t)?.homes ?? null,
     titles: { homes: 'Homes added by alteration', buildings: 'Alterations that added homes' },
+    // An alteration's net figure comes from the City's Housing Production file alone, which begins
+    // in 2005. Earlier years hold alterations with no figure, so their count is not known.
+    since: 2005,
     needs: ['kind:alteration']
   }
 };

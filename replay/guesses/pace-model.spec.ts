@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Conditions, Market, Reading } from '../lib/form';
 import { recordedMarket } from '../market/recorded';
 import type { SeriesPoint } from '../market/series';
-import { allLines } from '../measures';
+import { allLines, measure } from '../measures';
 import { scoreRuns } from '../score/score';
+import { building, CONTEXT, historyOf } from '../test/make';
 import { fitPace, paceModelGuess, steadiness } from './pace-model';
 
 const YEARS = Array.from({ length: 21 }, (_, i) => 2005 + i);
@@ -138,6 +139,30 @@ describe('the pace model', () => {
       expect(got.cells.get(`${twin}|${year}`)).toEqual(got.cells.get(`${LINE}|${year}`));
     // The seeds differ, and so do the runs.
     expect(new Set(got.cells.get(`${LINE}|2025`)).size).toBeGreaterThan(1);
+  });
+
+  it('starts homes added at 2005, the first year the record has them, and at no 0', () => {
+    // One to three alterations a year, so that both lines vary.
+    const history = historyOf(
+      YEARS.flatMap((year, i) =>
+        Array.from({ length: 1 + ((i * 5) % 3) }, () =>
+          building({
+            kind: 'alteration',
+            figures: [{ name: 'net-homes', value: 40 + ((i * 7) % 11), when: `${year}-03-01` }],
+            events: { completed: `${year}-03-01` }
+          })
+        )
+      )
+    );
+    // The history has no buildings, so only the added lines have a pace to fit.
+    const record = measure(history, CONTEXT).filter((r) => r.line.endsWith('-added'));
+    const eve = measure(history, { ...CONTEXT, from: '2004-01-01', until: '2004-12-31' });
+    const got = guess(record, eve);
+    for (const line of ['pace/homes-added', 'pace/buildings-added']) {
+      expect(eve.filter((r) => r.line === line)).toEqual([]);
+      expect(got.cells.has(`${line}|2005`)).toBe(false);
+      expect(got.cells.has(`${line}|2006`)).toBe(true);
+    }
   });
 
   it('gives a later line its own errors for a year drawn before its first', () => {
