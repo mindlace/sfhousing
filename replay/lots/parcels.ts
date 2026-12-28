@@ -1,6 +1,7 @@
 import { parseCsvText } from '../../reference/lib/csv';
 import { lockedEntry, lockedFile } from '../lib/sources';
-import { blockOf, type LotChange, type LotRow } from './facts';
+import { blockOf } from '../lib/form';
+import type { LotChange, LotRow } from './facts';
 
 /**
  * The City's parcel file as land lots and the changes among them, with today's height limits and

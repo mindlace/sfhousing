@@ -56,9 +56,6 @@ export const FIRST_ROLL = 2007;
 /** How long before a permit a combination still counts as this building's. */
 const COMBINED_YEARS = 10;
 
-/** The block of a lot id; '' for the few ids that name none. */
-export const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';
-
 /** Blocks with a standing lot. */
 export function blockCount(lots: LotRow[]): number {
   return new Set(lots.filter((l) => l.standing && l.block).map((l) => l.block)).size;

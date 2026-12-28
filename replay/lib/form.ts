@@ -182,6 +182,9 @@ export interface CityState {
   counts: StartCounts;
 }
 
+/** The block of a lot id; '' for the few ids that name none. */
+export const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';
+
 export function eventOf(thing: Thing, name: EventName): DatedEvent | null {
   return thing.events.find((e) => e.name === name) ?? null;
 }

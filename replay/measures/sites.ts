@@ -1,5 +1,6 @@
 import { firstDayOf, isWholeDay, monthsBetween, yearOf } from '../lib/days';
 import {
+  blockOf,
   eventOf,
   hasHomes,
   homesOf,
@@ -13,7 +14,6 @@ import {
   type ReplayedHistory,
   type Thing
 } from '../lib/form';
-import { blockOf } from '../lots/facts';
 import { failureOf, shareReached, type Spell } from './incidence';
 import {
   claimedEnd,
