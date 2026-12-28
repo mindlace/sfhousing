@@ -1,0 +1,1840 @@
+{
+  "sources": [
+    {
+      "files": [
+        {
+          "archiveKey": "sources/de74904e9bb75560aa98ecb294da5d735be19d59c7a5e0442d2e899198e0843a.json",
+          "bytes": 17183298,
+          "name": "replay-assessor-roll.page-000.json",
+          "sha256": "de74904e9bb75560aa98ecb294da5d735be19d59c7a5e0442d2e899198e0843a",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=0"
+        },
+        {
+          "archiveKey": "sources/fe9d499923527e9600926c667d62438fef5b70dcd2be9fe1bf3e13a83f85ca7a.json",
+          "bytes": 17222808,
+          "name": "replay-assessor-roll.page-001.json",
+          "sha256": "fe9d499923527e9600926c667d62438fef5b70dcd2be9fe1bf3e13a83f85ca7a",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=50000"
+        },
+        {
+          "archiveKey": "sources/7313171971babccd125ac1b2fc8136d0dd8841566da905900fe34e83c58f4e59.json",
+          "bytes": 16955892,
+          "name": "replay-assessor-roll.page-002.json",
+          "sha256": "7313171971babccd125ac1b2fc8136d0dd8841566da905900fe34e83c58f4e59",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=100000"
+        },
+        {
+          "archiveKey": "sources/73b9abf0c874c3691903c577db85cf6f446a36caad095b459aae7e0cdb67b8b1.json",
+          "bytes": 17052306,
+          "name": "replay-assessor-roll.page-003.json",
+          "sha256": "73b9abf0c874c3691903c577db85cf6f446a36caad095b459aae7e0cdb67b8b1",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=150000"
+        },
+        {
+          "archiveKey": "sources/89938be4763c39dc2017aa871c7c7cd4e3addcf981733f7f684af0a71d725c5c.json",
+          "bytes": 17050126,
+          "name": "replay-assessor-roll.page-004.json",
+          "sha256": "89938be4763c39dc2017aa871c7c7cd4e3addcf981733f7f684af0a71d725c5c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=200000"
+        },
+        {
+          "archiveKey": "sources/5ee7b633dfa5c27c738c601bc44c35520a6df1535de6f636d66743c6b05b5bdd.json",
+          "bytes": 17131119,
+          "name": "replay-assessor-roll.page-005.json",
+          "sha256": "5ee7b633dfa5c27c738c601bc44c35520a6df1535de6f636d66743c6b05b5bdd",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=250000"
+        },
+        {
+          "archiveKey": "sources/69935d9b7dd4ed8ec5656ab3aed24b0724f88b3ba7a0b16a54728fa36c6dd0ec.json",
+          "bytes": 16931619,
+          "name": "replay-assessor-roll.page-006.json",
+          "sha256": "69935d9b7dd4ed8ec5656ab3aed24b0724f88b3ba7a0b16a54728fa36c6dd0ec",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=300000"
+        },
+        {
+          "archiveKey": "sources/850fcfa30459452d363a550097c074b486e3d46e3297b4cda9e37aadc48a66aa.json",
+          "bytes": 17095549,
+          "name": "replay-assessor-roll.page-007.json",
+          "sha256": "850fcfa30459452d363a550097c074b486e3d46e3297b4cda9e37aadc48a66aa",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=350000"
+        },
+        {
+          "archiveKey": "sources/536003157d86ad3db647c3bc78e97f302aa0573ffd95ea253be594438280b15d.json",
+          "bytes": 17171401,
+          "name": "replay-assessor-roll.page-008.json",
+          "sha256": "536003157d86ad3db647c3bc78e97f302aa0573ffd95ea253be594438280b15d",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=400000"
+        },
+        {
+          "archiveKey": "sources/aea7629246ce40c014c49a6b3251bb545eb4ef5f985e7ccc7e794c2ba00eadfa.json",
+          "bytes": 17130077,
+          "name": "replay-assessor-roll.page-009.json",
+          "sha256": "aea7629246ce40c014c49a6b3251bb545eb4ef5f985e7ccc7e794c2ba00eadfa",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=450000"
+        },
+        {
+          "archiveKey": "sources/a52143f3daf033b0de5745da48bf2b462d94b9b6cdf95a9b87b4efde208a013f.json",
+          "bytes": 16993613,
+          "name": "replay-assessor-roll.page-010.json",
+          "sha256": "a52143f3daf033b0de5745da48bf2b462d94b9b6cdf95a9b87b4efde208a013f",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=500000"
+        },
+        {
+          "archiveKey": "sources/7bd4d4b228505a62a08496aa6246170891edfbd3d68e263fb7fd8a34e5048ff1.json",
+          "bytes": 16754948,
+          "name": "replay-assessor-roll.page-011.json",
+          "sha256": "7bd4d4b228505a62a08496aa6246170891edfbd3d68e263fb7fd8a34e5048ff1",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=550000"
+        },
+        {
+          "archiveKey": "sources/fc6b96393a16154a3ecf925cbe32eebaf0b71a90c4235c4e760493dba7f39251.json",
+          "bytes": 16876427,
+          "name": "replay-assessor-roll.page-012.json",
+          "sha256": "fc6b96393a16154a3ecf925cbe32eebaf0b71a90c4235c4e760493dba7f39251",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=600000"
+        },
+        {
+          "archiveKey": "sources/bf2bf04f8ad191ec727557feb6de589bce83bcf8eda9599becf7beeb14451f36.json",
+          "bytes": 16784710,
+          "name": "replay-assessor-roll.page-013.json",
+          "sha256": "bf2bf04f8ad191ec727557feb6de589bce83bcf8eda9599becf7beeb14451f36",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=650000"
+        },
+        {
+          "archiveKey": "sources/bfeed2eda324440881871889dc51fac464668875fd0316dc041e77d4f6c7a183.json",
+          "bytes": 16875665,
+          "name": "replay-assessor-roll.page-014.json",
+          "sha256": "bfeed2eda324440881871889dc51fac464668875fd0316dc041e77d4f6c7a183",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=700000"
+        },
+        {
+          "archiveKey": "sources/b5d4ead7344564cb69a5b0b579082a09ac6176e7805e4a65c50976cd46bd95ee.json",
+          "bytes": 17021955,
+          "name": "replay-assessor-roll.page-015.json",
+          "sha256": "b5d4ead7344564cb69a5b0b579082a09ac6176e7805e4a65c50976cd46bd95ee",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=750000"
+        },
+        {
+          "archiveKey": "sources/7daf57485c41540a2c8b7b7909d70e6d4b4169fdf24a070d07ddced10ddaa313.json",
+          "bytes": 17012303,
+          "name": "replay-assessor-roll.page-016.json",
+          "sha256": "7daf57485c41540a2c8b7b7909d70e6d4b4169fdf24a070d07ddced10ddaa313",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=800000"
+        },
+        {
+          "archiveKey": "sources/1a8f54195d27a261e0882ed341edd17807522791b5d6419c4fd7ea3fc8e91c2d.json",
+          "bytes": 16899323,
+          "name": "replay-assessor-roll.page-017.json",
+          "sha256": "1a8f54195d27a261e0882ed341edd17807522791b5d6419c4fd7ea3fc8e91c2d",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=850000"
+        },
+        {
+          "archiveKey": "sources/98b7e61dad66536827954a19277dd674c3ad20c9066feff93ceec9944a169eef.json",
+          "bytes": 17056902,
+          "name": "replay-assessor-roll.page-018.json",
+          "sha256": "98b7e61dad66536827954a19277dd674c3ad20c9066feff93ceec9944a169eef",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=900000"
+        },
+        {
+          "archiveKey": "sources/ff7f763c5873d6051e42d8d0822416336c6dd3fedfe764a91bd372c1cc435dfb.json",
+          "bytes": 16942308,
+          "name": "replay-assessor-roll.page-019.json",
+          "sha256": "ff7f763c5873d6051e42d8d0822416336c6dd3fedfe764a91bd372c1cc435dfb",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=950000"
+        },
+        {
+          "archiveKey": "sources/80987c725a7e8e3ea505813063c85675d3b37e0491af4f9611d1b673225a2df6.json",
+          "bytes": 16913292,
+          "name": "replay-assessor-roll.page-020.json",
+          "sha256": "80987c725a7e8e3ea505813063c85675d3b37e0491af4f9611d1b673225a2df6",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1000000"
+        },
+        {
+          "archiveKey": "sources/5e518c85a268db01e4aa2237b4de7acbacc1e2694bd4d2613d892174c736098c.json",
+          "bytes": 16801551,
+          "name": "replay-assessor-roll.page-021.json",
+          "sha256": "5e518c85a268db01e4aa2237b4de7acbacc1e2694bd4d2613d892174c736098c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1050000"
+        },
+        {
+          "archiveKey": "sources/5dbb284928e871b028e863adb74a8af4e56104b92e9ae332bd4fc53dbc8bfcf8.json",
+          "bytes": 16752594,
+          "name": "replay-assessor-roll.page-022.json",
+          "sha256": "5dbb284928e871b028e863adb74a8af4e56104b92e9ae332bd4fc53dbc8bfcf8",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1100000"
+        },
+        {
+          "archiveKey": "sources/c248207b791473032ec3b56b15126285e4055f4cde5956f970ab637346ad2358.json",
+          "bytes": 16937568,
+          "name": "replay-assessor-roll.page-023.json",
+          "sha256": "c248207b791473032ec3b56b15126285e4055f4cde5956f970ab637346ad2358",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1150000"
+        },
+        {
+          "archiveKey": "sources/2dca6f388768dee38e1ec094632c33e10e7a183bef4a388a453c4a2f8afc3882.json",
+          "bytes": 17122743,
+          "name": "replay-assessor-roll.page-024.json",
+          "sha256": "2dca6f388768dee38e1ec094632c33e10e7a183bef4a388a453c4a2f8afc3882",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1200000"
+        },
+        {
+          "archiveKey": "sources/51ceca261649d8bae073143d3b155a988c3c761a5ab47f3bfbd8cf00b1891f1e.json",
+          "bytes": 17117628,
+          "name": "replay-assessor-roll.page-025.json",
+          "sha256": "51ceca261649d8bae073143d3b155a988c3c761a5ab47f3bfbd8cf00b1891f1e",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1250000"
+        },
+        {
+          "archiveKey": "sources/77f609449d6e2411665a246e602cda6b117f72033f6d961f685e1e392994dedd.json",
+          "bytes": 17161603,
+          "name": "replay-assessor-roll.page-026.json",
+          "sha256": "77f609449d6e2411665a246e602cda6b117f72033f6d961f685e1e392994dedd",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1300000"
+        },
+        {
+          "archiveKey": "sources/455770f3053ebed523f84999a981ea918ccf42be327eac886c0a7fc2594bf963.json",
+          "bytes": 17148058,
+          "name": "replay-assessor-roll.page-027.json",
+          "sha256": "455770f3053ebed523f84999a981ea918ccf42be327eac886c0a7fc2594bf963",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1350000"
+        },
+        {
+          "archiveKey": "sources/474ff1eedea41e57aeb6b03e17a06fc4d67608b76c8e31607f910e42023e8489.json",
+          "bytes": 17242740,
+          "name": "replay-assessor-roll.page-028.json",
+          "sha256": "474ff1eedea41e57aeb6b03e17a06fc4d67608b76c8e31607f910e42023e8489",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1400000"
+        },
+        {
+          "archiveKey": "sources/2e1044661a5e48927c3990191f8d8321cc2cea63dfecfbca2444486c66d9bbfe.json",
+          "bytes": 17163563,
+          "name": "replay-assessor-roll.page-029.json",
+          "sha256": "2e1044661a5e48927c3990191f8d8321cc2cea63dfecfbca2444486c66d9bbfe",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1450000"
+        },
+        {
+          "archiveKey": "sources/9e50a8c793442db3e6362b315b37df31e1117211f7f9da1966427736b1052f9c.json",
+          "bytes": 17052526,
+          "name": "replay-assessor-roll.page-030.json",
+          "sha256": "9e50a8c793442db3e6362b315b37df31e1117211f7f9da1966427736b1052f9c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1500000"
+        },
+        {
+          "archiveKey": "sources/71e79a90ab1f7638b32a81d3651dbedb0d59a2299663a21e079f2fdc93afb3c4.json",
+          "bytes": 17025335,
+          "name": "replay-assessor-roll.page-031.json",
+          "sha256": "71e79a90ab1f7638b32a81d3651dbedb0d59a2299663a21e079f2fdc93afb3c4",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1550000"
+        },
+        {
+          "archiveKey": "sources/f634b409d4423fc6537f3564cff883e793f5c87b290323fddc230f7205677cdd.json",
+          "bytes": 17190305,
+          "name": "replay-assessor-roll.page-032.json",
+          "sha256": "f634b409d4423fc6537f3564cff883e793f5c87b290323fddc230f7205677cdd",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1600000"
+        },
+        {
+          "archiveKey": "sources/a4e4bd6858761c92c29fdcc336f43186369a0505535acff6b723c76a8e7fbf0c.json",
+          "bytes": 17140521,
+          "name": "replay-assessor-roll.page-033.json",
+          "sha256": "a4e4bd6858761c92c29fdcc336f43186369a0505535acff6b723c76a8e7fbf0c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1650000"
+        },
+        {
+          "archiveKey": "sources/9575f3b15dc2efd2ee5a9821ca32c765df0b19d0731f82278f86ae255921dde0.json",
+          "bytes": 17219759,
+          "name": "replay-assessor-roll.page-034.json",
+          "sha256": "9575f3b15dc2efd2ee5a9821ca32c765df0b19d0731f82278f86ae255921dde0",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1700000"
+        },
+        {
+          "archiveKey": "sources/e33ec2556327364725edd511f8ea74c4ca25de4ec0c09216f116391dc9dd717f.json",
+          "bytes": 17209672,
+          "name": "replay-assessor-roll.page-035.json",
+          "sha256": "e33ec2556327364725edd511f8ea74c4ca25de4ec0c09216f116391dc9dd717f",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1750000"
+        },
+        {
+          "archiveKey": "sources/198c6765976dfb4eacf4d4cef88e226c38bd476100eb688793617d05adb015f0.json",
+          "bytes": 17161000,
+          "name": "replay-assessor-roll.page-036.json",
+          "sha256": "198c6765976dfb4eacf4d4cef88e226c38bd476100eb688793617d05adb015f0",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1800000"
+        },
+        {
+          "archiveKey": "sources/5cae823566fac1570b9b66c33aaabbac686775e2e7c15718fdd63a632938ad76.json",
+          "bytes": 17178142,
+          "name": "replay-assessor-roll.page-037.json",
+          "sha256": "5cae823566fac1570b9b66c33aaabbac686775e2e7c15718fdd63a632938ad76",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1850000"
+        },
+        {
+          "archiveKey": "sources/2146b6762960770b95ff1459fc93fa9b6f8863f0797df8d8b14eb9590682c41c.json",
+          "bytes": 17000035,
+          "name": "replay-assessor-roll.page-038.json",
+          "sha256": "2146b6762960770b95ff1459fc93fa9b6f8863f0797df8d8b14eb9590682c41c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1900000"
+        },
+        {
+          "archiveKey": "sources/42fc9d14f29855b81acdff39938f79e91f74739d5e23bd7266e7a64373dedc84.json",
+          "bytes": 17029856,
+          "name": "replay-assessor-roll.page-039.json",
+          "sha256": "42fc9d14f29855b81acdff39938f79e91f74739d5e23bd7266e7a64373dedc84",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=1950000"
+        },
+        {
+          "archiveKey": "sources/161db5922a6887169c5546dc0694905051afdd44be7bb733ad2408377227ee1a.json",
+          "bytes": 17017754,
+          "name": "replay-assessor-roll.page-040.json",
+          "sha256": "161db5922a6887169c5546dc0694905051afdd44be7bb733ad2408377227ee1a",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2000000"
+        },
+        {
+          "archiveKey": "sources/ccb73821fdc7c79da7458ae76b6a9b9ff02cd4cd8514fa5b8952a2efef814287.json",
+          "bytes": 16998793,
+          "name": "replay-assessor-roll.page-041.json",
+          "sha256": "ccb73821fdc7c79da7458ae76b6a9b9ff02cd4cd8514fa5b8952a2efef814287",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2050000"
+        },
+        {
+          "archiveKey": "sources/150dd41e7a05615eae28b89380d467bcdfb3cf85f531cf02dc55258a91492205.json",
+          "bytes": 16791934,
+          "name": "replay-assessor-roll.page-042.json",
+          "sha256": "150dd41e7a05615eae28b89380d467bcdfb3cf85f531cf02dc55258a91492205",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2100000"
+        },
+        {
+          "archiveKey": "sources/5a4b4721d2155923cc95e4c71e4406552801fa114db67256a705da75e752f9f1.json",
+          "bytes": 16842303,
+          "name": "replay-assessor-roll.page-043.json",
+          "sha256": "5a4b4721d2155923cc95e4c71e4406552801fa114db67256a705da75e752f9f1",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2150000"
+        },
+        {
+          "archiveKey": "sources/6e8318be0715dacf93b4607f5a3984e845663a7418d95968fc03df10c07f04ca.json",
+          "bytes": 16773099,
+          "name": "replay-assessor-roll.page-044.json",
+          "sha256": "6e8318be0715dacf93b4607f5a3984e845663a7418d95968fc03df10c07f04ca",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2200000"
+        },
+        {
+          "archiveKey": "sources/8b167113b92b47028dd46f4a5ec46fb94db0807309ccdd6adffca837fc29abeb.json",
+          "bytes": 16956652,
+          "name": "replay-assessor-roll.page-045.json",
+          "sha256": "8b167113b92b47028dd46f4a5ec46fb94db0807309ccdd6adffca837fc29abeb",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2250000"
+        },
+        {
+          "archiveKey": "sources/2241347cd0c472e42b60484e7183fa7ba4b983e794ae9874ea9a723a9ca20b33.json",
+          "bytes": 16895391,
+          "name": "replay-assessor-roll.page-046.json",
+          "sha256": "2241347cd0c472e42b60484e7183fa7ba4b983e794ae9874ea9a723a9ca20b33",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2300000"
+        },
+        {
+          "archiveKey": "sources/947840de865e850acb73d6472b680b2917c44f375a41e51e254cc52b97f6bc34.json",
+          "bytes": 17037314,
+          "name": "replay-assessor-roll.page-047.json",
+          "sha256": "947840de865e850acb73d6472b680b2917c44f375a41e51e254cc52b97f6bc34",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2350000"
+        },
+        {
+          "archiveKey": "sources/5b445edbfd78d8b14ef4e11401ad59edd9330f79356b49ecef88aa656b549b25.json",
+          "bytes": 17144763,
+          "name": "replay-assessor-roll.page-048.json",
+          "sha256": "5b445edbfd78d8b14ef4e11401ad59edd9330f79356b49ecef88aa656b549b25",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2400000"
+        },
+        {
+          "archiveKey": "sources/d306531d3098137287f39479fa5d3c7f0a83f14e1f828ac48035d6629745b04e.json",
+          "bytes": 17248378,
+          "name": "replay-assessor-roll.page-049.json",
+          "sha256": "d306531d3098137287f39479fa5d3c7f0a83f14e1f828ac48035d6629745b04e",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2450000"
+        },
+        {
+          "archiveKey": "sources/ef203f74b83194c5f2c677b0831891d009527c77cb690e3dbf8cb31e6ee37873.json",
+          "bytes": 17190747,
+          "name": "replay-assessor-roll.page-050.json",
+          "sha256": "ef203f74b83194c5f2c677b0831891d009527c77cb690e3dbf8cb31e6ee37873",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2500000"
+        },
+        {
+          "archiveKey": "sources/f8d23750c4631f82403210e93ea7497a3b67352158583365931b85a6a9b0701e.json",
+          "bytes": 17232561,
+          "name": "replay-assessor-roll.page-051.json",
+          "sha256": "f8d23750c4631f82403210e93ea7497a3b67352158583365931b85a6a9b0701e",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2550000"
+        },
+        {
+          "archiveKey": "sources/45448aaba564d10ab2798136eb3c9cd439c54bd1ecfdb63da4fb7a5be78f5ad6.json",
+          "bytes": 17232372,
+          "name": "replay-assessor-roll.page-052.json",
+          "sha256": "45448aaba564d10ab2798136eb3c9cd439c54bd1ecfdb63da4fb7a5be78f5ad6",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2600000"
+        },
+        {
+          "archiveKey": "sources/22430da6f0a7bf004cad051058a0937fc928a9ef19031a0d1e9dbd001eda8e30.json",
+          "bytes": 17215717,
+          "name": "replay-assessor-roll.page-053.json",
+          "sha256": "22430da6f0a7bf004cad051058a0937fc928a9ef19031a0d1e9dbd001eda8e30",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2650000"
+        },
+        {
+          "archiveKey": "sources/debd5f3e6a0785c13bc34247a2f9f219e656335fe1d7182c5df8fef1d415a337.json",
+          "bytes": 17242233,
+          "name": "replay-assessor-roll.page-054.json",
+          "sha256": "debd5f3e6a0785c13bc34247a2f9f219e656335fe1d7182c5df8fef1d415a337",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2700000"
+        },
+        {
+          "archiveKey": "sources/499f0a3b2d9409ac48e894692da02b20cdd9407be8fba11fd2d3efbe3b881604.json",
+          "bytes": 17186842,
+          "name": "replay-assessor-roll.page-055.json",
+          "sha256": "499f0a3b2d9409ac48e894692da02b20cdd9407be8fba11fd2d3efbe3b881604",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2750000"
+        },
+        {
+          "archiveKey": "sources/c20793f932e1af36c855e8721f3b841574cfcf6ec5f5f3b33db8d104162e010b.json",
+          "bytes": 17094218,
+          "name": "replay-assessor-roll.page-056.json",
+          "sha256": "c20793f932e1af36c855e8721f3b841574cfcf6ec5f5f3b33db8d104162e010b",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2800000"
+        },
+        {
+          "archiveKey": "sources/8b6e5e5af6af55ce8e24c803f924540c1cb85d48b410afb08120d0e7d9244edd.json",
+          "bytes": 16700388,
+          "name": "replay-assessor-roll.page-057.json",
+          "sha256": "8b6e5e5af6af55ce8e24c803f924540c1cb85d48b410afb08120d0e7d9244edd",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2850000"
+        },
+        {
+          "archiveKey": "sources/02031c7f70f4e3da2508c63df782bea820e8b0bf2320c11c0fad03403a801f4c.json",
+          "bytes": 16785876,
+          "name": "replay-assessor-roll.page-058.json",
+          "sha256": "02031c7f70f4e3da2508c63df782bea820e8b0bf2320c11c0fad03403a801f4c",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2900000"
+        },
+        {
+          "archiveKey": "sources/ff751b1feb21f1b3a78406d27604c71b8cb8d17f703f8f388e6f52a4b1c336a2.json",
+          "bytes": 16904087,
+          "name": "replay-assessor-roll.page-059.json",
+          "sha256": "ff751b1feb21f1b3a78406d27604c71b8cb8d17f703f8f388e6f52a4b1c336a2",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=2950000"
+        },
+        {
+          "archiveKey": "sources/f11e0befccf80ee2753dfa63d1b85d8e297631dcf015dbec099127feb5fa65e2.json",
+          "bytes": 16901877,
+          "name": "replay-assessor-roll.page-060.json",
+          "sha256": "f11e0befccf80ee2753dfa63d1b85d8e297631dcf015dbec099127feb5fa65e2",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3000000"
+        },
+        {
+          "archiveKey": "sources/e856cc7e461039316760d92ed1d77559501ca67aa72e678850e88b3ec68defe3.json",
+          "bytes": 16989125,
+          "name": "replay-assessor-roll.page-061.json",
+          "sha256": "e856cc7e461039316760d92ed1d77559501ca67aa72e678850e88b3ec68defe3",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3050000"
+        },
+        {
+          "archiveKey": "sources/01bd794339aa3b4093a8aa9fc074aec6e7fec9aab2c91296c17f203905f55b08.json",
+          "bytes": 16746308,
+          "name": "replay-assessor-roll.page-062.json",
+          "sha256": "01bd794339aa3b4093a8aa9fc074aec6e7fec9aab2c91296c17f203905f55b08",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3100000"
+        },
+        {
+          "archiveKey": "sources/8f24e62f52880f072f1f05809f33380223557790a421eba61d1cddba8d020808.json",
+          "bytes": 16757320,
+          "name": "replay-assessor-roll.page-063.json",
+          "sha256": "8f24e62f52880f072f1f05809f33380223557790a421eba61d1cddba8d020808",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3150000"
+        },
+        {
+          "archiveKey": "sources/072bb90b81b92f3d519437085e263156935325c4a84c3738efabd7912b0dbb26.json",
+          "bytes": 16939836,
+          "name": "replay-assessor-roll.page-064.json",
+          "sha256": "072bb90b81b92f3d519437085e263156935325c4a84c3738efabd7912b0dbb26",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3200000"
+        },
+        {
+          "archiveKey": "sources/263870d9c6b0e686784520eaee836b683f3f85ed1997a38beef0c2ffbf6eac93.json",
+          "bytes": 16906562,
+          "name": "replay-assessor-roll.page-065.json",
+          "sha256": "263870d9c6b0e686784520eaee836b683f3f85ed1997a38beef0c2ffbf6eac93",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3250000"
+        },
+        {
+          "archiveKey": "sources/f4e4b352e204a9fe6d94a8b03c18c1f9917a63acc02ed392e96e4d07060d5a5b.json",
+          "bytes": 16906423,
+          "name": "replay-assessor-roll.page-066.json",
+          "sha256": "f4e4b352e204a9fe6d94a8b03c18c1f9917a63acc02ed392e96e4d07060d5a5b",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3300000"
+        },
+        {
+          "archiveKey": "sources/26ffebbca1e1c94d4e87ca9c0ba67e36756d50f37c01b22673f1b39bf1d3b0c4.json",
+          "bytes": 17059458,
+          "name": "replay-assessor-roll.page-067.json",
+          "sha256": "26ffebbca1e1c94d4e87ca9c0ba67e36756d50f37c01b22673f1b39bf1d3b0c4",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3350000"
+        },
+        {
+          "archiveKey": "sources/404f00470fb4d16bf5ef92d4cfe1407f089503766a9f9122b57b49c373e6cdff.json",
+          "bytes": 16945070,
+          "name": "replay-assessor-roll.page-068.json",
+          "sha256": "404f00470fb4d16bf5ef92d4cfe1407f089503766a9f9122b57b49c373e6cdff",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3400000"
+        },
+        {
+          "archiveKey": "sources/f19a3599ca9eeddffdeb1cbbcd8dce23c7192ed1bbbcbca8cd43cfdece3d6531.json",
+          "bytes": 17019903,
+          "name": "replay-assessor-roll.page-069.json",
+          "sha256": "f19a3599ca9eeddffdeb1cbbcd8dce23c7192ed1bbbcbca8cd43cfdece3d6531",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3450000"
+        },
+        {
+          "archiveKey": "sources/8a9d252639fa1f7558bd2bdfc6520d1bf7ca2dc2ce1d1831f337f36e0a5c161f.json",
+          "bytes": 16728192,
+          "name": "replay-assessor-roll.page-070.json",
+          "sha256": "8a9d252639fa1f7558bd2bdfc6520d1bf7ca2dc2ce1d1831f337f36e0a5c161f",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3500000"
+        },
+        {
+          "archiveKey": "sources/14fc4abf3eae360021525e61a6e6e9da396317deb0171e6421d39cc0b82b9bb9.json",
+          "bytes": 16817877,
+          "name": "replay-assessor-roll.page-071.json",
+          "sha256": "14fc4abf3eae360021525e61a6e6e9da396317deb0171e6421d39cc0b82b9bb9",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3550000"
+        },
+        {
+          "archiveKey": "sources/e18849b5384507a9eead70c16716f4edc08790ac98bb26d56a3cb3bb09ea478b.json",
+          "bytes": 16561893,
+          "name": "replay-assessor-roll.page-072.json",
+          "sha256": "e18849b5384507a9eead70c16716f4edc08790ac98bb26d56a3cb3bb09ea478b",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3600000"
+        },
+        {
+          "archiveKey": "sources/b40ea38c2b5baab9b655de91d7fbf87b79726880ee24fdd7d3ca6ca89c84fee4.json",
+          "bytes": 16857409,
+          "name": "replay-assessor-roll.page-073.json",
+          "sha256": "b40ea38c2b5baab9b655de91d7fbf87b79726880ee24fdd7d3ca6ca89c84fee4",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3650000"
+        },
+        {
+          "archiveKey": "sources/aaa2e7c827fb2716ba2750886dbfc6772fc72a53bac17cc33b92d9d9b9378562.json",
+          "bytes": 16871469,
+          "name": "replay-assessor-roll.page-074.json",
+          "sha256": "aaa2e7c827fb2716ba2750886dbfc6772fc72a53bac17cc33b92d9d9b9378562",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3700000"
+        },
+        {
+          "archiveKey": "sources/392c552070d8ad236de81ada7ee5b2d807b53d4b2eaadbd2813a1849e8b6ba83.json",
+          "bytes": 16827068,
+          "name": "replay-assessor-roll.page-075.json",
+          "sha256": "392c552070d8ad236de81ada7ee5b2d807b53d4b2eaadbd2813a1849e8b6ba83",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3750000"
+        },
+        {
+          "archiveKey": "sources/62e50395d90f9721ef311744e46ee5e7c4564e51131454a0df0f700a98277acc.json",
+          "bytes": 16757333,
+          "name": "replay-assessor-roll.page-076.json",
+          "sha256": "62e50395d90f9721ef311744e46ee5e7c4564e51131454a0df0f700a98277acc",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3800000"
+        },
+        {
+          "archiveKey": "sources/db40a3d2852af3dc5b64d5ba141afa4140ba0e4bab9dcdf5385d8b97408a1343.json",
+          "bytes": 16940872,
+          "name": "replay-assessor-roll.page-077.json",
+          "sha256": "db40a3d2852af3dc5b64d5ba141afa4140ba0e4bab9dcdf5385d8b97408a1343",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3850000"
+        },
+        {
+          "archiveKey": "sources/a5b1aa214d6d72fe359c99ef08a6619fe5fe169cd397b66d3855d677561095d4.json",
+          "bytes": 11613475,
+          "name": "replay-assessor-roll.page-078.json",
+          "sha256": "a5b1aa214d6d72fe359c99ef08a6619fe5fe169cd397b66d3855d677561095d4",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Cparcel_number%2Cuse_code%2Cproperty_class_code%2Cyear_property_built%2Cnumber_of_stories%2Cnumber_of_units%2Cproperty_area%2Cassessed_land_value%2Cassessed_improvement_value%2Cstatus_code%2Clot_area%2Ccurrent_sales_date&%24where=closed_roll_year+%3E%3D+2007&%24order=%3Aid&%24limit=50000&%24offset=3900000"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/wv5m-vpq2",
+      "id": "replay-assessor-roll",
+      "label": "DataSF Assessor Historical Secured Property Tax Rolls (with lot areas)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-12-27T23:54:04.560Z",
+      "rowCount": 3934467,
+      "upstreamVersion": "Fri, 26 Jun 2026 22:25:22 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/7ca31635e05e7d735c89210e90a9862a027f87653caade8523c0f4aee0313bc0.json",
+          "bytes": 11332,
+          "name": "replay-bls-jobs-1990-1999.json",
+          "sha256": "7ca31635e05e7d735c89210e90a9862a027f87653caade8523c0f4aee0313bc0",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/SMU06418840000000001?startyear=1990&endyear=1999&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/ca47c02b7c5cfb11ddf19102c25b7b27754f3c09dc24e28f1ef879b73557fd4a.json",
+          "bytes": 11333,
+          "name": "replay-bls-jobs-2000-2009.json",
+          "sha256": "ca47c02b7c5cfb11ddf19102c25b7b27754f3c09dc24e28f1ef879b73557fd4a",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/SMU06418840000000001?startyear=2000&endyear=2009&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/d3e8501c05dee541a74e8861381e500befec93f2a2e25b3acfe876148ee9cc59.json",
+          "bytes": 11402,
+          "name": "replay-bls-jobs-2010-2019.json",
+          "sha256": "d3e8501c05dee541a74e8861381e500befec93f2a2e25b3acfe876148ee9cc59",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/SMU06418840000000001?startyear=2010&endyear=2019&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/04c00d9d9223d98ce374e1c2053c50e9546c3067d7437cb41b15f6cc86f9db73.json",
+          "bytes": 6930,
+          "name": "replay-bls-jobs-2020-2025.json",
+          "sha256": "04c00d9d9223d98ce374e1c2053c50e9546c3067d7437cb41b15f6cc86f9db73",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/SMU06418840000000001?startyear=2020&endyear=2025&annualaverage=true"
+        }
+      ],
+      "homepage": "https://data.bls.gov/timeseries/SMU06418840000000001",
+      "id": "replay-bls-jobs",
+      "label": "BLS payroll jobs, San Francisco metro division (SMU06418840000000001)",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:17:00.739Z",
+      "rowCount": 0,
+      "upstreamVersion": "unknown"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/f9a3ef9fc9049265d6e3db0b2ec53c72be1b01d366f1be8feaed365e357be145.json",
+          "bytes": 7161,
+          "name": "replay-bls-prices-1979-1988.json",
+          "sha256": "f9a3ef9fc9049265d6e3db0b2ec53c72be1b01d366f1be8feaed365e357be145",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=1979&endyear=1988&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/ebe633e0d6f8493c4583e17839aae2b16b6168b62e0456fea3d35c8cc9c59500.json",
+          "bytes": 10807,
+          "name": "replay-bls-prices-1989-1998.json",
+          "sha256": "ebe633e0d6f8493c4583e17839aae2b16b6168b62e0456fea3d35c8cc9c59500",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=1989&endyear=1998&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/2a882ad254f26f500aa85ace912c076cbab3b43ef716e2fe6fc7938db5fe8efe.json",
+          "bytes": 6191,
+          "name": "replay-bls-prices-1999-2008.json",
+          "sha256": "2a882ad254f26f500aa85ace912c076cbab3b43ef716e2fe6fc7938db5fe8efe",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=1999&endyear=2008&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/2c88307b7eaa46b43de8c7d09a9739d4b03254e12db854748985a896fcf23b3f.json",
+          "bytes": 6303,
+          "name": "replay-bls-prices-2009-2018.json",
+          "sha256": "2c88307b7eaa46b43de8c7d09a9739d4b03254e12db854748985a896fcf23b3f",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=2009&endyear=2018&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/e182bbf169b1883325a3ada6142df4efe6d197e8b044ed954e126c1aa9c5e0b5.json",
+          "bytes": 4519,
+          "name": "replay-bls-prices-2019-2025.json",
+          "sha256": "e182bbf169b1883325a3ada6142df4efe6d197e8b044ed954e126c1aa9c5e0b5",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=2019&endyear=2025&annualaverage=true"
+        }
+      ],
+      "homepage": "https://data.bls.gov/timeseries/CUURS49BSA0",
+      "id": "replay-bls-prices",
+      "label": "BLS consumer prices, San Francisco area, all items (CUURS49BSA0)",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:16:59.075Z",
+      "rowCount": 0,
+      "upstreamVersion": "unknown"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/2f97babc1b460b8589900d26b6da2eb45af53df148d695a12c6baf21e3265680.json",
+          "bytes": 7165,
+          "name": "replay-bls-tenants-rent-1979-1988.json",
+          "sha256": "2f97babc1b460b8589900d26b6da2eb45af53df148d695a12c6baf21e3265680",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=1979&endyear=1988&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/6056c5161481bd9f6df42b7dd88ce4fdb793754e5c5d12d0bf5c990f0cb7766c.json",
+          "bytes": 11324,
+          "name": "replay-bls-tenants-rent-1989-1998.json",
+          "sha256": "6056c5161481bd9f6df42b7dd88ce4fdb793754e5c5d12d0bf5c990f0cb7766c",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=1989&endyear=1998&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/1af6e8a3f3708a328ddfef8d97110e183d54d4fb4a8a69cd5a38c1194ba7d6f7.json",
+          "bytes": 11376,
+          "name": "replay-bls-tenants-rent-1999-2008.json",
+          "sha256": "1af6e8a3f3708a328ddfef8d97110e183d54d4fb4a8a69cd5a38c1194ba7d6f7",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=1999&endyear=2008&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/75708f6a42fd6debb6a64a81989ca4858e17bb01e308d094b196150e1e4d3812.json",
+          "bytes": 11584,
+          "name": "replay-bls-tenants-rent-2009-2018.json",
+          "sha256": "75708f6a42fd6debb6a64a81989ca4858e17bb01e308d094b196150e1e4d3812",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=2009&endyear=2018&annualaverage=true"
+        },
+        {
+          "archiveKey": "sources/5aaa451f0e857307339028fe368a28ee036e46483a9a03f7cd987f92844fe4c8.json",
+          "bytes": 8216,
+          "name": "replay-bls-tenants-rent-2019-2025.json",
+          "sha256": "5aaa451f0e857307339028fe368a28ee036e46483a9a03f7cd987f92844fe4c8",
+          "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=2019&endyear=2025&annualaverage=true"
+        }
+      ],
+      "homepage": "https://data.bls.gov/timeseries/CUURS49BSEHA",
+      "id": "replay-bls-tenants-rent",
+      "label": "BLS consumer prices, San Francisco area, rent of primary residence (CUURS49BSEHA)",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:16:59.841Z",
+      "rowCount": 0,
+      "upstreamVersion": "unknown"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/4087fbf42c14b986d646096ffddf4c8c139af92e86e2b91974835ac3b3bba056.txt",
+          "bytes": 596872,
+          "name": "co1990a.txt",
+          "sha256": "4087fbf42c14b986d646096ffddf4c8c139af92e86e2b91974835ac3b3bba056",
+          "url": "https://www2.census.gov/econ/bps/County/co1990a.txt"
+        },
+        {
+          "archiveKey": "sources/e43aee14775b2335c61b6897e1fb7b1b0e9fb7ba6920daac9bfd117b52aeeff2.txt",
+          "bytes": 601034,
+          "name": "co1991a.txt",
+          "sha256": "e43aee14775b2335c61b6897e1fb7b1b0e9fb7ba6920daac9bfd117b52aeeff2",
+          "url": "https://www2.census.gov/econ/bps/County/co1991a.txt"
+        },
+        {
+          "archiveKey": "sources/30a45f491a22fa0150c1c4434c63c9c0ad9c4d4b9a5cdcb8aa336990edd570b8.txt",
+          "bytes": 605847,
+          "name": "co1992a.txt",
+          "sha256": "30a45f491a22fa0150c1c4434c63c9c0ad9c4d4b9a5cdcb8aa336990edd570b8",
+          "url": "https://www2.census.gov/econ/bps/County/co1992a.txt"
+        },
+        {
+          "archiveKey": "sources/050cd38713ddd8ab256780eecaa0b9fd32702296326bf303b33e7c141bc76036.txt",
+          "bytes": 609732,
+          "name": "co1993a.txt",
+          "sha256": "050cd38713ddd8ab256780eecaa0b9fd32702296326bf303b33e7c141bc76036",
+          "url": "https://www2.census.gov/econ/bps/County/co1993a.txt"
+        },
+        {
+          "archiveKey": "sources/92be827e52a8898d84c8b619d2480bfec1440b0274c66850b9fd7f65c3111faa.txt",
+          "bytes": 612512,
+          "name": "co1994a.txt",
+          "sha256": "92be827e52a8898d84c8b619d2480bfec1440b0274c66850b9fd7f65c3111faa",
+          "url": "https://www2.census.gov/econ/bps/County/co1994a.txt"
+        },
+        {
+          "archiveKey": "sources/8266f95ccb6f85314141566e9d98c7692ee7c037641a420769da16d08d26231f.txt",
+          "bytes": 610092,
+          "name": "co1995a.txt",
+          "sha256": "8266f95ccb6f85314141566e9d98c7692ee7c037641a420769da16d08d26231f",
+          "url": "https://www2.census.gov/econ/bps/County/co1995a.txt"
+        },
+        {
+          "archiveKey": "sources/245e5c9d0c11a63b7b8b0cc3a59279181000534ee99be8ec9f1a923a9aca81ec.txt",
+          "bytes": 613175,
+          "name": "co1996a.txt",
+          "sha256": "245e5c9d0c11a63b7b8b0cc3a59279181000534ee99be8ec9f1a923a9aca81ec",
+          "url": "https://www2.census.gov/econ/bps/County/co1996a.txt"
+        },
+        {
+          "archiveKey": "sources/a1f90d82ec12605f23c9bb8f33d3978693bc5687bdc2686595573a8407b72fbd.txt",
+          "bytes": 611956,
+          "name": "co1997a.txt",
+          "sha256": "a1f90d82ec12605f23c9bb8f33d3978693bc5687bdc2686595573a8407b72fbd",
+          "url": "https://www2.census.gov/econ/bps/County/co1997a.txt"
+        },
+        {
+          "archiveKey": "sources/24a4897fddc863165b31e809f62cea067c1142820ea215f77311d0b2971948ae.txt",
+          "bytes": 611999,
+          "name": "co1998a.txt",
+          "sha256": "24a4897fddc863165b31e809f62cea067c1142820ea215f77311d0b2971948ae",
+          "url": "https://www2.census.gov/econ/bps/County/co1998a.txt"
+        },
+        {
+          "archiveKey": "sources/f8fe24cffb4ab3df1e51d5730d541969877522c4deeec0be2101798ec41d52f3.txt",
+          "bytes": 383165,
+          "name": "co1999a.txt",
+          "sha256": "f8fe24cffb4ab3df1e51d5730d541969877522c4deeec0be2101798ec41d52f3",
+          "url": "https://www2.census.gov/econ/bps/County/co1999a.txt"
+        },
+        {
+          "archiveKey": "sources/21b32f0c7feb3167ebf1aeb7b9a6bac0d578ec4b2fde508d7cb60aebce889a1e.txt",
+          "bytes": 380983,
+          "name": "co2000a.txt",
+          "sha256": "21b32f0c7feb3167ebf1aeb7b9a6bac0d578ec4b2fde508d7cb60aebce889a1e",
+          "url": "https://www2.census.gov/econ/bps/County/co2000a.txt"
+        },
+        {
+          "archiveKey": "sources/2a5f0d09cdbfd9ff49503e2d8cf0f4713a695d2d8bd8a7134c3ed783c69d32b1.txt",
+          "bytes": 380275,
+          "name": "co2001a.txt",
+          "sha256": "2a5f0d09cdbfd9ff49503e2d8cf0f4713a695d2d8bd8a7134c3ed783c69d32b1",
+          "url": "https://www2.census.gov/econ/bps/County/co2001a.txt"
+        },
+        {
+          "archiveKey": "sources/1589d7ad30482340222d2190abc7e79277e8177d188fdf9a48f90793ce008231.txt",
+          "bytes": 382181,
+          "name": "co2002a.txt",
+          "sha256": "1589d7ad30482340222d2190abc7e79277e8177d188fdf9a48f90793ce008231",
+          "url": "https://www2.census.gov/econ/bps/County/co2002a.txt"
+        },
+        {
+          "archiveKey": "sources/ad29556d307d825e8a24f91d9685be945a378aaaee1803f9ef9b9b5f5c70bcec.txt",
+          "bytes": 386781,
+          "name": "co2003a.txt",
+          "sha256": "ad29556d307d825e8a24f91d9685be945a378aaaee1803f9ef9b9b5f5c70bcec",
+          "url": "https://www2.census.gov/econ/bps/County/co2003a.txt"
+        },
+        {
+          "archiveKey": "sources/cd77b8e1b08f9de405eff71b3a538ddfbe41e443b620570f84275376a2742e4f.txt",
+          "bytes": 386904,
+          "name": "co2004a.txt",
+          "sha256": "cd77b8e1b08f9de405eff71b3a538ddfbe41e443b620570f84275376a2742e4f",
+          "url": "https://www2.census.gov/econ/bps/County/co2004a.txt"
+        },
+        {
+          "archiveKey": "sources/6d7eaa6bcf68dc83faea333eb297a065da853cec1971d93192b3c708222b67ad.txt",
+          "bytes": 384734,
+          "name": "co2005a.txt",
+          "sha256": "6d7eaa6bcf68dc83faea333eb297a065da853cec1971d93192b3c708222b67ad",
+          "url": "https://www2.census.gov/econ/bps/County/co2005a.txt"
+        },
+        {
+          "archiveKey": "sources/4febdc23deaf4990d80335d57ef0c349e43d7fef77f6353ed96243f28c2b5e00.txt",
+          "bytes": 382403,
+          "name": "co2006a.txt",
+          "sha256": "4febdc23deaf4990d80335d57ef0c349e43d7fef77f6353ed96243f28c2b5e00",
+          "url": "https://www2.census.gov/econ/bps/County/co2006a.txt"
+        },
+        {
+          "archiveKey": "sources/a62814b9133b080518589664a262598df4eb82a1aa1b967a2902ad6f39250a4e.txt",
+          "bytes": 379703,
+          "name": "co2007a.txt",
+          "sha256": "a62814b9133b080518589664a262598df4eb82a1aa1b967a2902ad6f39250a4e",
+          "url": "https://www2.census.gov/econ/bps/County/co2007a.txt"
+        },
+        {
+          "archiveKey": "sources/86b33f74b43aad3f397579e47c9853e59bf58278750ffb9c5b9768c82532cba2.txt",
+          "bytes": 371557,
+          "name": "co2008a.txt",
+          "sha256": "86b33f74b43aad3f397579e47c9853e59bf58278750ffb9c5b9768c82532cba2",
+          "url": "https://www2.census.gov/econ/bps/County/co2008a.txt"
+        },
+        {
+          "archiveKey": "sources/1d12c2c9616cb45a92344c78b785bf9274fd8ca7fd4c450aaf0d626b0b68763e.txt",
+          "bytes": 362950,
+          "name": "co2009a.txt",
+          "sha256": "1d12c2c9616cb45a92344c78b785bf9274fd8ca7fd4c450aaf0d626b0b68763e",
+          "url": "https://www2.census.gov/econ/bps/County/co2009a.txt"
+        },
+        {
+          "archiveKey": "sources/f2b077da9ffadb3ddd9ffca58218aa893c56a1c326b726ece00b13e3ccdab65f.txt",
+          "bytes": 362128,
+          "name": "co2010a.txt",
+          "sha256": "f2b077da9ffadb3ddd9ffca58218aa893c56a1c326b726ece00b13e3ccdab65f",
+          "url": "https://www2.census.gov/econ/bps/County/co2010a.txt"
+        },
+        {
+          "archiveKey": "sources/2f812845ca47edc0a008f70acc901209f18a7c73519be0e55a75f01a2b94af50.txt",
+          "bytes": 360828,
+          "name": "co2011a.txt",
+          "sha256": "2f812845ca47edc0a008f70acc901209f18a7c73519be0e55a75f01a2b94af50",
+          "url": "https://www2.census.gov/econ/bps/County/co2011a.txt"
+        },
+        {
+          "archiveKey": "sources/c0421dfa5c55e8ab3fe3ece81d4bb4c2b0390275697ce118e3d2ce5dc4a9c28d.txt",
+          "bytes": 364006,
+          "name": "co2012a.txt",
+          "sha256": "c0421dfa5c55e8ab3fe3ece81d4bb4c2b0390275697ce118e3d2ce5dc4a9c28d",
+          "url": "https://www2.census.gov/econ/bps/County/co2012a.txt"
+        },
+        {
+          "archiveKey": "sources/a0d11a159354d31fbe3c3b35adfd192b9ec5cb19e5927fb92f4a2ef20edafa29.txt",
+          "bytes": 365615,
+          "name": "co2013a.txt",
+          "sha256": "a0d11a159354d31fbe3c3b35adfd192b9ec5cb19e5927fb92f4a2ef20edafa29",
+          "url": "https://www2.census.gov/econ/bps/County/co2013a.txt"
+        },
+        {
+          "archiveKey": "sources/70076b975483d22a3834b0e54886308d5182a5112c39d0a57d98bd6cde691b76.txt",
+          "bytes": 367713,
+          "name": "co2014a.txt",
+          "sha256": "70076b975483d22a3834b0e54886308d5182a5112c39d0a57d98bd6cde691b76",
+          "url": "https://www2.census.gov/econ/bps/County/co2014a.txt"
+        },
+        {
+          "archiveKey": "sources/5f85e614b90f6a3b53e3f9425415221e014107567d8c23ec974dba5c50a0774e.txt",
+          "bytes": 368984,
+          "name": "co2015a.txt",
+          "sha256": "5f85e614b90f6a3b53e3f9425415221e014107567d8c23ec974dba5c50a0774e",
+          "url": "https://www2.census.gov/econ/bps/County/co2015a.txt"
+        },
+        {
+          "archiveKey": "sources/6ff9421bd21ce5f0a3d4c986b20ef07118325871570e0aa3f97983ee7e1a5613.txt",
+          "bytes": 369295,
+          "name": "co2016a.txt",
+          "sha256": "6ff9421bd21ce5f0a3d4c986b20ef07118325871570e0aa3f97983ee7e1a5613",
+          "url": "https://www2.census.gov/econ/bps/County/co2016a.txt"
+        },
+        {
+          "archiveKey": "sources/1e0d55f4706598f8971eba452a2fd2855a2d7b0ec1262c3dd246194968654456.txt",
+          "bytes": 366973,
+          "name": "co2017a.txt",
+          "sha256": "1e0d55f4706598f8971eba452a2fd2855a2d7b0ec1262c3dd246194968654456",
+          "url": "https://www2.census.gov/econ/bps/County/co2017a.txt"
+        },
+        {
+          "archiveKey": "sources/7804746d2fd77346b6d981a607c12897051025741f1d17c29653bb5dde032e04.txt",
+          "bytes": 366773,
+          "name": "co2018a.txt",
+          "sha256": "7804746d2fd77346b6d981a607c12897051025741f1d17c29653bb5dde032e04",
+          "url": "https://www2.census.gov/econ/bps/County/co2018a.txt"
+        },
+        {
+          "archiveKey": "sources/4ea529befaa1d93f8a20fe79c2aa4430456e91766e5ecf07ad4840457703b25b.txt",
+          "bytes": 368766,
+          "name": "co2019a.txt",
+          "sha256": "4ea529befaa1d93f8a20fe79c2aa4430456e91766e5ecf07ad4840457703b25b",
+          "url": "https://www2.census.gov/econ/bps/County/co2019a.txt"
+        },
+        {
+          "archiveKey": "sources/04efba6d3ffecd19340dece9d76d01343f8b97647617c79422c04e227e2d7293.txt",
+          "bytes": 369908,
+          "name": "co2020a.txt",
+          "sha256": "04efba6d3ffecd19340dece9d76d01343f8b97647617c79422c04e227e2d7293",
+          "url": "https://www2.census.gov/econ/bps/County/co2020a.txt"
+        },
+        {
+          "archiveKey": "sources/ce2c9aa7b7c036ddbc99d6dc398ddf71e4a0ad0fc2782db883b559ca264f14b6.txt",
+          "bytes": 372012,
+          "name": "co2021a.txt",
+          "sha256": "ce2c9aa7b7c036ddbc99d6dc398ddf71e4a0ad0fc2782db883b559ca264f14b6",
+          "url": "https://www2.census.gov/econ/bps/County/co2021a.txt"
+        },
+        {
+          "archiveKey": "sources/0a88c16861ede81b04f8785e1c626e772510f33f1de9452f7592d86d308e2b5c.txt",
+          "bytes": 374937,
+          "name": "co2022a.txt",
+          "sha256": "0a88c16861ede81b04f8785e1c626e772510f33f1de9452f7592d86d308e2b5c",
+          "url": "https://www2.census.gov/econ/bps/County/co2022a.txt"
+        },
+        {
+          "archiveKey": "sources/fab11d759e905ff61838b8dfa41c0f2082e150cad07a20c65ddd620a007aa158.txt",
+          "bytes": 374707,
+          "name": "co2023a.txt",
+          "sha256": "fab11d759e905ff61838b8dfa41c0f2082e150cad07a20c65ddd620a007aa158",
+          "url": "https://www2.census.gov/econ/bps/County/co2023a.txt"
+        },
+        {
+          "archiveKey": "sources/a64c2dd19be96c469763c10d637575a584ef16a6878f451bba80c847bcafc8c6.txt",
+          "bytes": 375214,
+          "name": "co2024a.txt",
+          "sha256": "a64c2dd19be96c469763c10d637575a584ef16a6878f451bba80c847bcafc8c6",
+          "url": "https://www2.census.gov/econ/bps/County/co2024a.txt"
+        },
+        {
+          "archiveKey": "sources/5d523b1ff172c886ee7f2bc770c82c8c5470b5aaaec5f63441a18c621c80b30e.txt",
+          "bytes": 375314,
+          "name": "co2025a.txt",
+          "sha256": "5d523b1ff172c886ee7f2bc770c82c8c5470b5aaaec5f63441a18c621c80b30e",
+          "url": "https://www2.census.gov/econ/bps/County/co2025a.txt"
+        }
+      ],
+      "homepage": "https://www.census.gov/construction/bps/",
+      "id": "replay-bps-county",
+      "label": "Census Building Permits Survey, counties, yearly",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:17:13.442Z",
+      "rowCount": 0,
+      "upstreamVersion": "Fri, 30 Sep 2016 13:10:12 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/7ef81b88f0d6396d544f4a22daa6d8bc394f79163a73cb6ac5edde45695a30a7.txt",
+          "bytes": 254379,
+          "name": "we1980a.txt",
+          "sha256": "7ef81b88f0d6396d544f4a22daa6d8bc394f79163a73cb6ac5edde45695a30a7",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1980a.txt"
+        },
+        {
+          "archiveKey": "sources/5182247b217ff37675757a5d3ccdce96e63005ffe0a33d2d8391e1b656dfdcdb.txt",
+          "bytes": 253971,
+          "name": "we1981a.txt",
+          "sha256": "5182247b217ff37675757a5d3ccdce96e63005ffe0a33d2d8391e1b656dfdcdb",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1981a.txt"
+        },
+        {
+          "archiveKey": "sources/8876237fb47719a921a509da996edde401ca23da5e79491721de5cc51fb82ce2.txt",
+          "bytes": 251024,
+          "name": "we1982a.txt",
+          "sha256": "8876237fb47719a921a509da996edde401ca23da5e79491721de5cc51fb82ce2",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1982a.txt"
+        },
+        {
+          "archiveKey": "sources/203f5347e467e453cb60afd4d01f15b989f36b1676fb1272c2cd379787438f83.txt",
+          "bytes": 268061,
+          "name": "we1983a.txt",
+          "sha256": "203f5347e467e453cb60afd4d01f15b989f36b1676fb1272c2cd379787438f83",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1983a.txt"
+        },
+        {
+          "archiveKey": "sources/47b3b2e348607246232285f2f60ab8f20298d651dc5e2c179d96b5c911ea6675.txt",
+          "bytes": 265316,
+          "name": "we1984a.txt",
+          "sha256": "47b3b2e348607246232285f2f60ab8f20298d651dc5e2c179d96b5c911ea6675",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1984a.txt"
+        },
+        {
+          "archiveKey": "sources/2a036879f40de2f0662350538cac655a61e7ebd6f3bd9dcfa491a60be44575a1.txt",
+          "bytes": 270986,
+          "name": "we1985a.txt",
+          "sha256": "2a036879f40de2f0662350538cac655a61e7ebd6f3bd9dcfa491a60be44575a1",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1985a.txt"
+        },
+        {
+          "archiveKey": "sources/28ee8c2b0fdc4996fe0444673a57e54d592c91f7384aa3dd91d66c6446c2c06a.txt",
+          "bytes": 270538,
+          "name": "we1986a.txt",
+          "sha256": "28ee8c2b0fdc4996fe0444673a57e54d592c91f7384aa3dd91d66c6446c2c06a",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1986a.txt"
+        },
+        {
+          "archiveKey": "sources/b7ac8aa7a2c58d2be3b44eef7353b5f449d7ccfef00286549ce5e17ee9a270b7.txt",
+          "bytes": 268175,
+          "name": "we1987a.txt",
+          "sha256": "b7ac8aa7a2c58d2be3b44eef7353b5f449d7ccfef00286549ce5e17ee9a270b7",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1987a.txt"
+        },
+        {
+          "archiveKey": "sources/82e72b198d481fc0d20506f9ff040fae73c68bf2260be335e4c5ef491ae5021f.txt",
+          "bytes": 241141,
+          "name": "we1988a.txt",
+          "sha256": "82e72b198d481fc0d20506f9ff040fae73c68bf2260be335e4c5ef491ae5021f",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1988a.txt"
+        },
+        {
+          "archiveKey": "sources/38b2ad33b186cd3b29b88d150bc011bdbda072ea3394c1f9d4e2f0ee56488cf1.txt",
+          "bytes": 239975,
+          "name": "we1989a.txt",
+          "sha256": "38b2ad33b186cd3b29b88d150bc011bdbda072ea3394c1f9d4e2f0ee56488cf1",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1989a.txt"
+        },
+        {
+          "archiveKey": "sources/764de0fdd441de703d5c85218fa3b55e63fbe694b4b3c2f4cb8c4de270ddaf8e.txt",
+          "bytes": 246550,
+          "name": "we1990a.txt",
+          "sha256": "764de0fdd441de703d5c85218fa3b55e63fbe694b4b3c2f4cb8c4de270ddaf8e",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1990a.txt"
+        },
+        {
+          "archiveKey": "sources/0d636b99cb37408deb538ed367ee666316cfaf6c1ee54fa144791b55252ba0b2.txt",
+          "bytes": 253701,
+          "name": "we1991a.txt",
+          "sha256": "0d636b99cb37408deb538ed367ee666316cfaf6c1ee54fa144791b55252ba0b2",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1991a.txt"
+        },
+        {
+          "archiveKey": "sources/fddcee6b885d375674d57d2fe0b99bd26c65fcbda78566384c7e22aa1ac155a7.txt",
+          "bytes": 254029,
+          "name": "we1992a.txt",
+          "sha256": "fddcee6b885d375674d57d2fe0b99bd26c65fcbda78566384c7e22aa1ac155a7",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1992a.txt"
+        },
+        {
+          "archiveKey": "sources/4dc0c2512430e75048437dc44c052a48b742f428809e7d76b2ea16e006a3c2c7.txt",
+          "bytes": 256376,
+          "name": "we1993a.txt",
+          "sha256": "4dc0c2512430e75048437dc44c052a48b742f428809e7d76b2ea16e006a3c2c7",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1993a.txt"
+        },
+        {
+          "archiveKey": "sources/bc67975c310ef6e830bf9300b17b596963ce571e73b9e97a76950f88ca115920.txt",
+          "bytes": 259874,
+          "name": "we1994a.txt",
+          "sha256": "bc67975c310ef6e830bf9300b17b596963ce571e73b9e97a76950f88ca115920",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1994a.txt"
+        },
+        {
+          "archiveKey": "sources/bfd59466ef9b8d083472db39d21be38263fdac438c09a95f6ec4bc1832ee720c.txt",
+          "bytes": 257679,
+          "name": "we1995a.txt",
+          "sha256": "bfd59466ef9b8d083472db39d21be38263fdac438c09a95f6ec4bc1832ee720c",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1995a.txt"
+        },
+        {
+          "archiveKey": "sources/deed1f423ef6689acdace4650a5feb873783c998c61fba56f9e324248c0f4351.txt",
+          "bytes": 257449,
+          "name": "we1996a.txt",
+          "sha256": "deed1f423ef6689acdace4650a5feb873783c998c61fba56f9e324248c0f4351",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1996a.txt"
+        },
+        {
+          "archiveKey": "sources/95a06da11e21e4c2f60c5aacde461fff1114227b20b035172e0bcd72dbc1e8c4.txt",
+          "bytes": 250986,
+          "name": "we1997a.txt",
+          "sha256": "95a06da11e21e4c2f60c5aacde461fff1114227b20b035172e0bcd72dbc1e8c4",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1997a.txt"
+        },
+        {
+          "archiveKey": "sources/dd1e7ee19a04c9c88655b900bd60d1c594dc8b2a318980d7b899b3d16d249ce3.txt",
+          "bytes": 250746,
+          "name": "we1998a.txt",
+          "sha256": "dd1e7ee19a04c9c88655b900bd60d1c594dc8b2a318980d7b899b3d16d249ce3",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1998a.txt"
+        },
+        {
+          "archiveKey": "sources/f951bce2d8d82c2f3147c5c939b8c490f3512a5ea35c61de5844598a9442366c.txt",
+          "bytes": 288213,
+          "name": "we1999a.txt",
+          "sha256": "f951bce2d8d82c2f3147c5c939b8c490f3512a5ea35c61de5844598a9442366c",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1999a.txt"
+        },
+        {
+          "archiveKey": "sources/6654746a8d4fabe6d270eff240e8b8b2d77d0598815858d0f9e12f899c0352ef.txt",
+          "bytes": 287854,
+          "name": "we2000a.txt",
+          "sha256": "6654746a8d4fabe6d270eff240e8b8b2d77d0598815858d0f9e12f899c0352ef",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2000a.txt"
+        },
+        {
+          "archiveKey": "sources/ba172c23fd9b4e17ca9887b0fbcef2b1d16b0a4d698d4d34df18b05c12028f7b.txt",
+          "bytes": 288244,
+          "name": "we2001a.txt",
+          "sha256": "ba172c23fd9b4e17ca9887b0fbcef2b1d16b0a4d698d4d34df18b05c12028f7b",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2001a.txt"
+        },
+        {
+          "archiveKey": "sources/59598368aa69251815e94be28afc1d1d5564b01011519c563e2893bc0f5d49b0.txt",
+          "bytes": 292794,
+          "name": "we2002a.txt",
+          "sha256": "59598368aa69251815e94be28afc1d1d5564b01011519c563e2893bc0f5d49b0",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2002a.txt"
+        },
+        {
+          "archiveKey": "sources/8bc950fea68edb46b9e16752b1d388c9584ffd89773218e561be3a1b1f11a581.txt",
+          "bytes": 300098,
+          "name": "we2003a.txt",
+          "sha256": "8bc950fea68edb46b9e16752b1d388c9584ffd89773218e561be3a1b1f11a581",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2003a.txt"
+        },
+        {
+          "archiveKey": "sources/00aa7a8bf452865bdb1b6f27a9e2fbf02f0b872cf22cdfa08426df2193ac1ed2.txt",
+          "bytes": 303104,
+          "name": "we2004a.txt",
+          "sha256": "00aa7a8bf452865bdb1b6f27a9e2fbf02f0b872cf22cdfa08426df2193ac1ed2",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2004a.txt"
+        },
+        {
+          "archiveKey": "sources/8e09a0f7eec0c93fa6cea7a90df62529602d74f2f4d443076fc820231d0815b2.txt",
+          "bytes": 296059,
+          "name": "we2005a.txt",
+          "sha256": "8e09a0f7eec0c93fa6cea7a90df62529602d74f2f4d443076fc820231d0815b2",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2005a.txt"
+        },
+        {
+          "archiveKey": "sources/0ed3aa5c48e729ba9d1600121886cc24889f3aa46bdafddecd13556895b4b5fa.txt",
+          "bytes": 294989,
+          "name": "we2006a.txt",
+          "sha256": "0ed3aa5c48e729ba9d1600121886cc24889f3aa46bdafddecd13556895b4b5fa",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2006a.txt"
+        }
+      ],
+      "homepage": "https://www.census.gov/construction/bps/",
+      "id": "replay-bps-place",
+      "label": "Census Building Permits Survey, West Region places, yearly, 1980 to 2006 (later years: census-bps-place-annual in reference/)",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:17:14.780Z",
+      "rowCount": 0,
+      "upstreamVersion": "Fri, 30 Sep 2016 20:14:24 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/83f2fe6d49bd93b70a875a37558a341ff06260c5f74393b61e3938c515e00fcd.xlsx",
+          "bytes": 59124,
+          "name": "price_uc_cust.xlsx",
+          "sha256": "83f2fe6d49bd93b70a875a37558a341ff06260c5f74393b61e3938c515e00fcd",
+          "url": "https://www.census.gov/construction/nrs/xls/price_uc_cust.xlsx"
+        }
+      ],
+      "homepage": "https://www.census.gov/construction/nrs/data/price.html",
+      "id": "replay-census-house-cost",
+      "label": "Census price indexes of new single-family houses under construction, monthly",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:17:02.441Z",
+      "rowCount": 0,
+      "upstreamVersion": "Wed, 23 Dec 2026 16:26:47 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/534e9fd3224c4d9365300cc1be471bcfe4455b72311263a35e9cb50adf79afd1.xlsx",
+          "bytes": 5334194,
+          "name": "hpi_at_county.xlsx",
+          "sha256": "534e9fd3224c4d9365300cc1be471bcfe4455b72311263a35e9cb50adf79afd1",
+          "url": "https://www.fhfa.gov/hpi/download/annual/hpi_at_county.xlsx"
+        }
+      ],
+      "homepage": "https://www.fhfa.gov/data/hpi/datasets",
+      "id": "replay-fhfa-county",
+      "label": "FHFA house price index by county, yearly",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:17:01.877Z",
+      "rowCount": 0,
+      "upstreamVersion": "unknown"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/2423ac15038f05a59621da26f2d66e42849a00e9df179771beb1478598f5a210.csv",
+          "bytes": 4208063,
+          "name": "hpi_at_metro.csv",
+          "sha256": "2423ac15038f05a59621da26f2d66e42849a00e9df179771beb1478598f5a210",
+          "url": "https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_metro.csv"
+        }
+      ],
+      "homepage": "https://www.fhfa.gov/data/hpi/datasets",
+      "id": "replay-fhfa-metro",
+      "label": "FHFA house price index by metro area and division, quarterly",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:17:02.143Z",
+      "rowCount": 0,
+      "upstreamVersion": "unknown"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/5ee3080e1d7bde2d33f797fac400831a8d19161ff4a78c4e9791391cd62b7729.csv",
+          "bytes": 12716,
+          "name": "h15-ten-year.csv",
+          "sha256": "5ee3080e1d7bde2d33f797fac400831a8d19161ff4a78c4e9791391cd62b7729",
+          "url": "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=0809abf197c17f1ff0b2180fe7015cc3&lastobs=&from=&to=&filetype=csv&label=include&layout=seriescolumn"
+        }
+      ],
+      "homepage": "https://www.federalreserve.gov/releases/h15/",
+      "id": "replay-h15-ten-year",
+      "label": "Federal Reserve H.15, ten-year Treasury, monthly",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:17:02.358Z",
+      "rowCount": 0,
+      "upstreamVersion": "Mon, 28 Dec 2026 01:17:02 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/33962a714ab933e815708663f0037beeda668caa75d3d70a99a7fb354d1ac66f.pdf",
+          "bytes": 29196238,
+          "name": "housing-report-1992.pdf",
+          "sha256": "33962a714ab933e815708663f0037beeda668caa75d3d70a99a7fb354d1ac66f",
+          "url": "https://archive.org/download/changesinhousing1992sanf/changesinhousing1992sanf.pdf"
+        }
+      ],
+      "homepage": "https://archive.org/details/changesinhousing1992sanf",
+      "id": "replay-housing-report-1992",
+      "label": "San Francisco Planning, changes in the housing inventory (1992 report)",
+      "license": "City and County of San Francisco report; figures read from it",
+      "retrievedAt": "2026-12-28T01:34:25.887Z",
+      "rowCount": 0,
+      "upstreamVersion": "Tue, 07 Nov 2023 05:19:16 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/7f242328681fcd0e5d01c416c44b4009c1603c36b1c12a10e9c75516fe2f6410.pdf",
+          "bytes": 15766599,
+          "name": "housing-report-1997.pdf",
+          "sha256": "7f242328681fcd0e5d01c416c44b4009c1603c36b1c12a10e9c75516fe2f6410",
+          "url": "https://archive.org/download/housinginventory1997sanf/housinginventory1997sanf.pdf"
+        }
+      ],
+      "homepage": "https://archive.org/details/housinginventory1997sanf",
+      "id": "replay-housing-report-1997",
+      "label": "San Francisco Planning, Housing Inventory (1997 report)",
+      "license": "City and County of San Francisco report; figures read from it",
+      "retrievedAt": "2026-12-28T01:34:36.746Z",
+      "rowCount": 0,
+      "upstreamVersion": "Sun, 12 Nov 2023 20:06:08 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/533faffbdc07171913b610c4e27be6e6f5b0cbcc35b348fdf36e0b1977ffd966.pdf",
+          "bytes": 3328315,
+          "name": "housing-report-2001.pdf",
+          "sha256": "533faffbdc07171913b610c4e27be6e6f5b0cbcc35b348fdf36e0b1977ffd966",
+          "url": "https://archive.org/download/housinginventory2001sanf/housinginventory2001sanf.pdf"
+        }
+      ],
+      "homepage": "https://archive.org/details/housinginventory2001sanf",
+      "id": "replay-housing-report-2001",
+      "label": "San Francisco Planning, Housing Inventory 2001 to 2004",
+      "license": "City and County of San Francisco report; figures read from it",
+      "retrievedAt": "2026-12-28T01:34:43.584Z",
+      "rowCount": 0,
+      "upstreamVersion": "Sun, 12 Nov 2023 20:15:17 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/2de74e39248a4f53aab30090fac88df9491b12799058f1cd0b8238bd1a97b3ab.pdf",
+          "bytes": 2635638,
+          "name": "housing-report-2014.pdf",
+          "sha256": "2de74e39248a4f53aab30090fac88df9491b12799058f1cd0b8238bd1a97b3ab",
+          "url": "https://default.sfplanning.org/publications_reports/2014_Housing_Inventory.pdf"
+        }
+      ],
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "id": "replay-housing-report-2014",
+      "label": "San Francisco Planning, 2014 Housing Inventory",
+      "license": "City and County of San Francisco report; figures read from it",
+      "retrievedAt": "2026-12-28T01:34:44.287Z",
+      "rowCount": 0,
+      "upstreamVersion": "Fri, 22 Dec 2023 03:10:55 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/238c34de71dd8fdcb8e1b33a7f4d7b5717d4f754b013e191c9407aaf9b210988.pdf",
+          "bytes": 4271592,
+          "name": "housing-report-2019.pdf",
+          "sha256": "238c34de71dd8fdcb8e1b33a7f4d7b5717d4f754b013e191c9407aaf9b210988",
+          "url": "https://default.sfplanning.org/publications_reports/2019_Housing_Inventory.pdf"
+        }
+      ],
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "id": "replay-housing-report-2019",
+      "label": "San Francisco Planning, 2019 Housing Inventory",
+      "license": "City and County of San Francisco report; figures read from it",
+      "retrievedAt": "2026-12-28T01:34:44.566Z",
+      "rowCount": 0,
+      "upstreamVersion": "Tue, 09 Jan 2024 00:35:07 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/bcf80e262024a4986cc38aee98a11c75c46ecfa0259d959a4e1ae953d1c00d9d.pdf",
+          "bytes": 2008738,
+          "name": "housing-report-2020.pdf",
+          "sha256": "bcf80e262024a4986cc38aee98a11c75c46ecfa0259d959a4e1ae953d1c00d9d",
+          "url": "https://sfplanning.org/sites/default/files/documents/reports/2020_Housing_Inventory.pdf"
+        }
+      ],
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "id": "replay-housing-report-2020",
+      "label": "San Francisco Planning, 2020 Housing Inventory",
+      "license": "City and County of San Francisco report; figures read from it",
+      "retrievedAt": "2026-12-28T01:34:45.112Z",
+      "rowCount": 0,
+      "upstreamVersion": "Tue, 04 Apr 2023 17:44:21 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/88ac67a8f3df12eae54cfa08afd1fa1029ea0b2c8a23fa26954d4c0fdd4db41a.zip",
+          "bytes": 34957061,
+          "name": "1990_annual_by_area.zip",
+          "sha256": "88ac67a8f3df12eae54cfa08afd1fa1029ea0b2c8a23fa26954d4c0fdd4db41a",
+          "url": "https://data.bls.gov/cew/data/files/1990/csv/1990_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/387f819d23f8aee9dcce683923bf3c56f0644ae9d56a550da1b9c3995059365c.zip",
+          "bytes": 48670391,
+          "name": "1991_annual_by_area.zip",
+          "sha256": "387f819d23f8aee9dcce683923bf3c56f0644ae9d56a550da1b9c3995059365c",
+          "url": "https://data.bls.gov/cew/data/files/1991/csv/1991_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/0ea6ecd81c488c7822edc937980adc89fc79dfe924d75171696833973a936b7b.zip",
+          "bytes": 48842228,
+          "name": "1992_annual_by_area.zip",
+          "sha256": "0ea6ecd81c488c7822edc937980adc89fc79dfe924d75171696833973a936b7b",
+          "url": "https://data.bls.gov/cew/data/files/1992/csv/1992_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/4fe496efeef09c63da5735b2fab3c0ca86324009bf26fed366e2c347a186dd84.zip",
+          "bytes": 48978019,
+          "name": "1993_annual_by_area.zip",
+          "sha256": "4fe496efeef09c63da5735b2fab3c0ca86324009bf26fed366e2c347a186dd84",
+          "url": "https://data.bls.gov/cew/data/files/1993/csv/1993_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/f15896226994d7f89597fd59bb17b7fc93fde81425ec205b24421b0c35fc2df1.zip",
+          "bytes": 49309588,
+          "name": "1994_annual_by_area.zip",
+          "sha256": "f15896226994d7f89597fd59bb17b7fc93fde81425ec205b24421b0c35fc2df1",
+          "url": "https://data.bls.gov/cew/data/files/1994/csv/1994_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/5daae171402ac4181e9a5da46085ae9f9e1d2262c4a0a96cc2a8c63614eb8ea0.zip",
+          "bytes": 49699848,
+          "name": "1995_annual_by_area.zip",
+          "sha256": "5daae171402ac4181e9a5da46085ae9f9e1d2262c4a0a96cc2a8c63614eb8ea0",
+          "url": "https://data.bls.gov/cew/data/files/1995/csv/1995_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/cc12bbe69f87a2a1e21f2fe3c46964edecc780caa4af3e95990a18c7eb8d26aa.zip",
+          "bytes": 50006031,
+          "name": "1996_annual_by_area.zip",
+          "sha256": "cc12bbe69f87a2a1e21f2fe3c46964edecc780caa4af3e95990a18c7eb8d26aa",
+          "url": "https://data.bls.gov/cew/data/files/1996/csv/1996_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/ec720d846aea2194092a890c47e6a0bfadbb452de39f43055a452d3500a9a53b.zip",
+          "bytes": 50464423,
+          "name": "1997_annual_by_area.zip",
+          "sha256": "ec720d846aea2194092a890c47e6a0bfadbb452de39f43055a452d3500a9a53b",
+          "url": "https://data.bls.gov/cew/data/files/1997/csv/1997_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/255cf676084bdbfc3c3ec0eace1a95426431fb9c40da1a295f3e0c380ad2bb5c.zip",
+          "bytes": 50793608,
+          "name": "1998_annual_by_area.zip",
+          "sha256": "255cf676084bdbfc3c3ec0eace1a95426431fb9c40da1a295f3e0c380ad2bb5c",
+          "url": "https://data.bls.gov/cew/data/files/1998/csv/1998_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/5a3513214d0b543728915fd9d42e7097688ee2c4f7b10952ef68dcab223db36e.zip",
+          "bytes": 51175014,
+          "name": "1999_annual_by_area.zip",
+          "sha256": "5a3513214d0b543728915fd9d42e7097688ee2c4f7b10952ef68dcab223db36e",
+          "url": "https://data.bls.gov/cew/data/files/1999/csv/1999_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/78aff39482d50d4b7feb8173d3eb808912f673de5f94bcb013b8b1b4f1ed6169.zip",
+          "bytes": 51477581,
+          "name": "2000_annual_by_area.zip",
+          "sha256": "78aff39482d50d4b7feb8173d3eb808912f673de5f94bcb013b8b1b4f1ed6169",
+          "url": "https://data.bls.gov/cew/data/files/2000/csv/2000_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/2acf502cffc284c5872e5dccf0182882764b0105da42e3190260ae70a2686cd6.zip",
+          "bytes": 89650289,
+          "name": "2001_annual_by_area.zip",
+          "sha256": "2acf502cffc284c5872e5dccf0182882764b0105da42e3190260ae70a2686cd6",
+          "url": "https://data.bls.gov/cew/data/files/2001/csv/2001_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/f53702dde5a063ab20562562341339d691b9f110f275e674ec891534deed1a0e.zip",
+          "bytes": 118449127,
+          "name": "2002_annual_by_area.zip",
+          "sha256": "f53702dde5a063ab20562562341339d691b9f110f275e674ec891534deed1a0e",
+          "url": "https://data.bls.gov/cew/data/files/2002/csv/2002_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/cd96af56f45629b516f42c039435d246086d93a7dc92d3a3118e91836f8297fb.zip",
+          "bytes": 120202908,
+          "name": "2003_annual_by_area.zip",
+          "sha256": "cd96af56f45629b516f42c039435d246086d93a7dc92d3a3118e91836f8297fb",
+          "url": "https://data.bls.gov/cew/data/files/2003/csv/2003_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/684d488454406a119eed87395b8fcfd3c2b3fd9425519b1adea473cab015eea8.zip",
+          "bytes": 128986029,
+          "name": "2004_annual_by_area.zip",
+          "sha256": "684d488454406a119eed87395b8fcfd3c2b3fd9425519b1adea473cab015eea8",
+          "url": "https://data.bls.gov/cew/data/files/2004/csv/2004_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/55d761e97f8a5017e4904723b28b5e8f54acbc37f3a0266c9f12e01fb32c199e.zip",
+          "bytes": 129449532,
+          "name": "2005_annual_by_area.zip",
+          "sha256": "55d761e97f8a5017e4904723b28b5e8f54acbc37f3a0266c9f12e01fb32c199e",
+          "url": "https://data.bls.gov/cew/data/files/2005/csv/2005_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/6902c638eeb5b1753e0d108a7097d470ba74a96e048cec21f852914ced73b8db.zip",
+          "bytes": 129956107,
+          "name": "2006_annual_by_area.zip",
+          "sha256": "6902c638eeb5b1753e0d108a7097d470ba74a96e048cec21f852914ced73b8db",
+          "url": "https://data.bls.gov/cew/data/files/2006/csv/2006_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/7804126eeef24c02ac42b2212104be60081cdc034ad2816fb987bda01aaa52ca.zip",
+          "bytes": 130178243,
+          "name": "2007_annual_by_area.zip",
+          "sha256": "7804126eeef24c02ac42b2212104be60081cdc034ad2816fb987bda01aaa52ca",
+          "url": "https://data.bls.gov/cew/data/files/2007/csv/2007_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/3410f73bbd8e0cd2df89b3f68dd77bd76a020fe365e8fc29623fa3a93f8e417a.zip",
+          "bytes": 130356063,
+          "name": "2008_annual_by_area.zip",
+          "sha256": "3410f73bbd8e0cd2df89b3f68dd77bd76a020fe365e8fc29623fa3a93f8e417a",
+          "url": "https://data.bls.gov/cew/data/files/2008/csv/2008_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/bd1bc448bde42b0960e469377781de8ced5e2d4c016d3fd7480ad7dd645a9531.zip",
+          "bytes": 130052297,
+          "name": "2009_annual_by_area.zip",
+          "sha256": "bd1bc448bde42b0960e469377781de8ced5e2d4c016d3fd7480ad7dd645a9531",
+          "url": "https://data.bls.gov/cew/data/files/2009/csv/2009_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/3d2d0a7a23b8e9f1642e99b894f2f3d1591a45b4a6d8e5dc99c3fb8e12e2017b.zip",
+          "bytes": 129533392,
+          "name": "2010_annual_by_area.zip",
+          "sha256": "3d2d0a7a23b8e9f1642e99b894f2f3d1591a45b4a6d8e5dc99c3fb8e12e2017b",
+          "url": "https://data.bls.gov/cew/data/files/2010/csv/2010_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/b139038f2c159c552987709e3708ed045f49b57d7cf8dcb4f7b533847a9f49f2.zip",
+          "bytes": 127491659,
+          "name": "2011_annual_by_area.zip",
+          "sha256": "b139038f2c159c552987709e3708ed045f49b57d7cf8dcb4f7b533847a9f49f2",
+          "url": "https://data.bls.gov/cew/data/files/2011/csv/2011_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/cfda454673d00a11396164a068b3e777008dd4e63ab9a429a421df002aa1c8e5.zip",
+          "bytes": 127523420,
+          "name": "2012_annual_by_area.zip",
+          "sha256": "cfda454673d00a11396164a068b3e777008dd4e63ab9a429a421df002aa1c8e5",
+          "url": "https://data.bls.gov/cew/data/files/2012/csv/2012_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/f06febd9d51fd13e6eb1b2b7b702e496b78cb23d248aa0722005bf9fbf91c40b.zip",
+          "bytes": 127677296,
+          "name": "2013_annual_by_area.zip",
+          "sha256": "f06febd9d51fd13e6eb1b2b7b702e496b78cb23d248aa0722005bf9fbf91c40b",
+          "url": "https://data.bls.gov/cew/data/files/2013/csv/2013_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/e5f9d0b041ae9c7076cff4fb3d80c1a6034abbb25de88d483717aab0a2d9448c.zip",
+          "bytes": 128264000,
+          "name": "2014_annual_by_area.zip",
+          "sha256": "e5f9d0b041ae9c7076cff4fb3d80c1a6034abbb25de88d483717aab0a2d9448c",
+          "url": "https://data.bls.gov/cew/data/files/2014/csv/2014_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/d31cefcfbce03e0f62d7917e18efa9dfc8e9080af76608000ab2b9a545ddb376.zip",
+          "bytes": 125043420,
+          "name": "2015_annual_by_area.zip",
+          "sha256": "d31cefcfbce03e0f62d7917e18efa9dfc8e9080af76608000ab2b9a545ddb376",
+          "url": "https://data.bls.gov/cew/data/files/2015/csv/2015_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/8b8dadecb842202e1610a2804abdc6dffb8bf6596e900a6130793cedbde998fe.zip",
+          "bytes": 135706138,
+          "name": "2016_annual_by_area.zip",
+          "sha256": "8b8dadecb842202e1610a2804abdc6dffb8bf6596e900a6130793cedbde998fe",
+          "url": "https://data.bls.gov/cew/data/files/2016/csv/2016_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/fffa82bfd829e92435c34f28cfee8e86201a087939ea2e92a8d926dcf882cf4f.zip",
+          "bytes": 132513910,
+          "name": "2017_annual_by_area.zip",
+          "sha256": "fffa82bfd829e92435c34f28cfee8e86201a087939ea2e92a8d926dcf882cf4f",
+          "url": "https://data.bls.gov/cew/data/files/2017/csv/2017_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/d1b6755bb86d3fb875bb13e960cbba15a3e0b07da0872d8e117c6057e7fb90d8.zip",
+          "bytes": 136190848,
+          "name": "2018_annual_by_area.zip",
+          "sha256": "d1b6755bb86d3fb875bb13e960cbba15a3e0b07da0872d8e117c6057e7fb90d8",
+          "url": "https://data.bls.gov/cew/data/files/2018/csv/2018_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/9a5c91918ba321d7c66855e5b06331fae67ad6a82f4fd0e6e3bcdb70e828578a.zip",
+          "bytes": 136841863,
+          "name": "2019_annual_by_area.zip",
+          "sha256": "9a5c91918ba321d7c66855e5b06331fae67ad6a82f4fd0e6e3bcdb70e828578a",
+          "url": "https://data.bls.gov/cew/data/files/2019/csv/2019_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/9055ceb3d1b442c5fd44ae57f6a0511e2c11fbc35391db27abe950adada175d0.zip",
+          "bytes": 135166483,
+          "name": "2020_annual_by_area.zip",
+          "sha256": "9055ceb3d1b442c5fd44ae57f6a0511e2c11fbc35391db27abe950adada175d0",
+          "url": "https://data.bls.gov/cew/data/files/2020/csv/2020_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/3a3c39078516f21b1a63e7649b9e0be36e82476f14c8d215de91daae25f81d92.zip",
+          "bytes": 138466241,
+          "name": "2021_annual_by_area.zip",
+          "sha256": "3a3c39078516f21b1a63e7649b9e0be36e82476f14c8d215de91daae25f81d92",
+          "url": "https://data.bls.gov/cew/data/files/2021/csv/2021_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/b9581aa6c8cad47242daed4d551d6fc4dfd5ed5c5e35f44abe6978c66f1360a2.zip",
+          "bytes": 138079032,
+          "name": "2022_annual_by_area.zip",
+          "sha256": "b9581aa6c8cad47242daed4d551d6fc4dfd5ed5c5e35f44abe6978c66f1360a2",
+          "url": "https://data.bls.gov/cew/data/files/2022/csv/2022_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/5754b1a572b3fe07a513c61c3b79e0e998108e5feef60d626fe136aa9fdc878a.zip",
+          "bytes": 146202257,
+          "name": "2023_annual_by_area.zip",
+          "sha256": "5754b1a572b3fe07a513c61c3b79e0e998108e5feef60d626fe136aa9fdc878a",
+          "url": "https://data.bls.gov/cew/data/files/2023/csv/2023_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/3c72ec83921ac07fa8e701d08231102d50a2445464c44c260a354c3b82dce002.zip",
+          "bytes": 136138122,
+          "name": "2024_annual_by_area.zip",
+          "sha256": "3c72ec83921ac07fa8e701d08231102d50a2445464c44c260a354c3b82dce002",
+          "url": "https://data.bls.gov/cew/data/files/2024/csv/2024_annual_by_area.zip"
+        },
+        {
+          "archiveKey": "sources/b2f6ed3b854af15bea207c1ef5ab8f1c22ee5b7abf79687505292beb44585921.zip",
+          "bytes": 114997862,
+          "name": "2025_annual_by_area.zip",
+          "sha256": "b2f6ed3b854af15bea207c1ef5ab8f1c22ee5b7abf79687505292beb44585921",
+          "url": "https://data.bls.gov/cew/data/files/2025/csv/2025_annual_by_area.zip"
+        }
+      ],
+      "homepage": "https://www.bls.gov/cew/downloadable-data-files.htm",
+      "id": "replay-qcew",
+      "label": "BLS Quarterly Census of Employment and Wages, yearly by area",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:34:20.935Z",
+      "rowCount": 0,
+      "upstreamVersion": "Wed, 06 May 2015 18:19:24 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/6b754406af4ec7296fc70e7b1c5b44387ef8e6c2f43d9985b50ce01c2aa3aa0b.dat",
+          "bytes": 772706,
+          "name": "saipe-1989.dat",
+          "sha256": "6b754406af4ec7296fc70e7b1c5b44387ef8e6c2f43d9985b50ce01c2aa3aa0b",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1989/1989-state-and-county/est89all.dat"
+        },
+        {
+          "archiveKey": "sources/6dddeebf5453f7f4a97803437d8f5a1699f42eb46085a5b6ab92e27aa3f142b6.dat",
+          "bytes": 773190,
+          "name": "saipe-1993.dat",
+          "sha256": "6dddeebf5453f7f4a97803437d8f5a1699f42eb46085a5b6ab92e27aa3f142b6",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1993/1993-state-and-county/est93all.dat"
+        },
+        {
+          "archiveKey": "sources/e9f1de7fbe69e91107e48393d123dcb18a8123df35948474754c70ec6e616663.dat",
+          "bytes": 772948,
+          "name": "saipe-1995.dat",
+          "sha256": "e9f1de7fbe69e91107e48393d123dcb18a8123df35948474754c70ec6e616663",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1995/1995-state-and-county/est95all.dat"
+        },
+        {
+          "archiveKey": "sources/5441496fb82f1c80249b67fc7e2c88dca73e58c5c9237cef11762e6de057c515.dat",
+          "bytes": 772706,
+          "name": "saipe-1997.dat",
+          "sha256": "5441496fb82f1c80249b67fc7e2c88dca73e58c5c9237cef11762e6de057c515",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1997/1997-state-and-county/est97all.dat"
+        },
+        {
+          "archiveKey": "sources/f94847dc4d33a122f0d4b60a6e180106e7ce83d6ae70eb3b2e1968fb1c1ec6cb.dat",
+          "bytes": 772706,
+          "name": "saipe-1998.dat",
+          "sha256": "f94847dc4d33a122f0d4b60a6e180106e7ce83d6ae70eb3b2e1968fb1c1ec6cb",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1998/1998-state-and-county/est98all.dat"
+        },
+        {
+          "archiveKey": "sources/8d093744df5aefdaf5aec4f732419be2f9a3b8c0f2adde8e097b0e940d614983.dat",
+          "bytes": 772706,
+          "name": "saipe-1999.dat",
+          "sha256": "8d093744df5aefdaf5aec4f732419be2f9a3b8c0f2adde8e097b0e940d614983",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1999/1999-state-and-county/est99all.dat"
+        },
+        {
+          "archiveKey": "sources/a9b45edaa80cc066d9f45624d313924dde82aab73cb45482bf64959903548bbf.dat",
+          "bytes": 845880,
+          "name": "saipe-2000.dat",
+          "sha256": "a9b45edaa80cc066d9f45624d313924dde82aab73cb45482bf64959903548bbf",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2000/2000-state-and-county/est00all.dat"
+        },
+        {
+          "archiveKey": "sources/05a97ed8f148e2f9cc8776976ae30a45ad3a87c078ee1b17f19490afa0cdaeb6.dat",
+          "bytes": 846145,
+          "name": "saipe-2001.dat",
+          "sha256": "05a97ed8f148e2f9cc8776976ae30a45ad3a87c078ee1b17f19490afa0cdaeb6",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2001/2001-state-and-county/est01all.dat"
+        },
+        {
+          "archiveKey": "sources/d7d13b0d28dcbf4bc6d9c91ff32d9267a0084aa392212914e1f748c9316e8ebf.dat",
+          "bytes": 846145,
+          "name": "saipe-2002.dat",
+          "sha256": "d7d13b0d28dcbf4bc6d9c91ff32d9267a0084aa392212914e1f748c9316e8ebf",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2002/2002-state-and-county/est02all.dat"
+        },
+        {
+          "archiveKey": "sources/ccd3393da97124172824653ce91ec4bd6deba691f8f55ef39fbddbf43d29007e.dat",
+          "bytes": 846145,
+          "name": "saipe-2003.dat",
+          "sha256": "ccd3393da97124172824653ce91ec4bd6deba691f8f55ef39fbddbf43d29007e",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2003/2003-state-and-county/est03all.dat"
+        },
+        {
+          "archiveKey": "sources/adf77a2785b8d3ad589cee6e9b6af3edd1c8ab4dd9f9af3d8a9f99d7823e72b0.txt",
+          "bytes": 846145,
+          "name": "saipe-2004.txt",
+          "sha256": "adf77a2785b8d3ad589cee6e9b6af3edd1c8ab4dd9f9af3d8a9f99d7823e72b0",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2004/2004-state-and-county/est04all.txt"
+        },
+        {
+          "archiveKey": "sources/98dc63c3ab87126575fe5da0e932185fa17ae3fc9b6b2cbadf90668b4b3b1ca6.txt",
+          "bytes": 846145,
+          "name": "saipe-2005.txt",
+          "sha256": "98dc63c3ab87126575fe5da0e932185fa17ae3fc9b6b2cbadf90668b4b3b1ca6",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2005/2005-state-and-county/est05all.txt"
+        },
+        {
+          "archiveKey": "sources/87b22a1b8e2b3a7a6fde86ea1222759c8bab1fd2aec93e90e4e7443e61ed495f.txt",
+          "bytes": 846145,
+          "name": "saipe-2006.txt",
+          "sha256": "87b22a1b8e2b3a7a6fde86ea1222759c8bab1fd2aec93e90e4e7443e61ed495f",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2006/2006-state-and-county/est06all.txt"
+        },
+        {
+          "archiveKey": "sources/ad97290bbeff2e430dc34599ed14cb9fc9ae96446e54abc25b8fe559a16dbf31.txt",
+          "bytes": 846145,
+          "name": "saipe-2007.txt",
+          "sha256": "ad97290bbeff2e430dc34599ed14cb9fc9ae96446e54abc25b8fe559a16dbf31",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2007/2007-state-and-county/est07all.txt"
+        },
+        {
+          "archiveKey": "sources/78cf80cd6c35b629244ae4c0ce69136e22b4cbe16b21ea86b6dc739ec65f4a56.txt",
+          "bytes": 846410,
+          "name": "saipe-2008.txt",
+          "sha256": "78cf80cd6c35b629244ae4c0ce69136e22b4cbe16b21ea86b6dc739ec65f4a56",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2008/2008-state-and-county/est08all.txt"
+        },
+        {
+          "archiveKey": "sources/7c03e77a0cbff8d4f85c6ac9f17659a335695022d3bc1d0c026b3e791c079330.txt",
+          "bytes": 846675,
+          "name": "saipe-2009.txt",
+          "sha256": "7c03e77a0cbff8d4f85c6ac9f17659a335695022d3bc1d0c026b3e791c079330",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2009/2009-state-and-county/est09all.txt"
+        },
+        {
+          "archiveKey": "sources/3aff510e67a2260b52dcb0388d1836e3866cbaec17aa5984cca283b03146c1b6.txt",
+          "bytes": 846675,
+          "name": "saipe-2010.txt",
+          "sha256": "3aff510e67a2260b52dcb0388d1836e3866cbaec17aa5984cca283b03146c1b6",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2010/2010-state-and-county/est10all.txt"
+        },
+        {
+          "archiveKey": "sources/bf5005cd3365e46f5af127cbc2864bbbfe1018d5d484b2810ce27b4081f6d710.txt",
+          "bytes": 846675,
+          "name": "saipe-2011.txt",
+          "sha256": "bf5005cd3365e46f5af127cbc2864bbbfe1018d5d484b2810ce27b4081f6d710",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2011/2011-state-and-county/est11all.txt"
+        },
+        {
+          "archiveKey": "sources/645a18424027c6024af991b34eb28079dbaed82a1a0751852562295ec058d6c7.txt",
+          "bytes": 846675,
+          "name": "saipe-2012.txt",
+          "sha256": "645a18424027c6024af991b34eb28079dbaed82a1a0751852562295ec058d6c7",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2012/2012-state-and-county/est12all.txt"
+        },
+        {
+          "archiveKey": "sources/6bff22a1732767d55e08ba79e6cde8b9232d90a9f5619953ab0321dea825f7c3.txt",
+          "bytes": 846675,
+          "name": "saipe-2013.txt",
+          "sha256": "6bff22a1732767d55e08ba79e6cde8b9232d90a9f5619953ab0321dea825f7c3",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2013/2013-state-and-county/est13all.txt"
+        },
+        {
+          "archiveKey": "sources/051b79519f1a99e99368bcb00247ed28fb0495e6895975d06c8a2eff0255fe98.txt",
+          "bytes": 846410,
+          "name": "saipe-2014.txt",
+          "sha256": "051b79519f1a99e99368bcb00247ed28fb0495e6895975d06c8a2eff0255fe98",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2014/2014-state-and-county/est14all.txt"
+        },
+        {
+          "archiveKey": "sources/7c96022f9f3d0630aea099ddfd677f91929c8d6566a48be185143e096090e328.txt",
+          "bytes": 846410,
+          "name": "saipe-2015.txt",
+          "sha256": "7c96022f9f3d0630aea099ddfd677f91929c8d6566a48be185143e096090e328",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2015/2015-state-and-county/est15all.txt"
+        },
+        {
+          "archiveKey": "sources/c99b1a7c941a61d5a564554b9750705010d3424613e24e1e5c1b40b306d995c9.txt",
+          "bytes": 846410,
+          "name": "saipe-2016.txt",
+          "sha256": "c99b1a7c941a61d5a564554b9750705010d3424613e24e1e5c1b40b306d995c9",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2016/2016-state-and-county/est16all.txt"
+        },
+        {
+          "archiveKey": "sources/585882efe2c95bafb58f1a2dc72b0f74523a4cf2fae46d506cb69d7005ab6199.txt",
+          "bytes": 846410,
+          "name": "saipe-2017.txt",
+          "sha256": "585882efe2c95bafb58f1a2dc72b0f74523a4cf2fae46d506cb69d7005ab6199",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2017/2017-state-and-county/est17all.txt"
+        },
+        {
+          "archiveKey": "sources/e5e41dfdb69b9568855440fce65e71e095d161324a25eed544369b14afeeeeee.txt",
+          "bytes": 846410,
+          "name": "saipe-2018.txt",
+          "sha256": "e5e41dfdb69b9568855440fce65e71e095d161324a25eed544369b14afeeeeee",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2018/2018-state-and-county/est18all.txt"
+        },
+        {
+          "archiveKey": "sources/f8a517bacddbe4d0561672a118d73a3209858fdf160df084264317b47b390a80.txt",
+          "bytes": 846410,
+          "name": "saipe-2019.txt",
+          "sha256": "f8a517bacddbe4d0561672a118d73a3209858fdf160df084264317b47b390a80",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2019/2019-state-and-county/est19all.txt"
+        },
+        {
+          "archiveKey": "sources/e78f9a376e0b02a3e8e5452adce326f99f3d8080e84c46336f147bfcf76ee4d9.txt",
+          "bytes": 846675,
+          "name": "saipe-2020.txt",
+          "sha256": "e78f9a376e0b02a3e8e5452adce326f99f3d8080e84c46336f147bfcf76ee4d9",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2020/2020-state-and-county/est20all.txt"
+        },
+        {
+          "archiveKey": "sources/f72a5e3a3fb96e2a32dad955cce3c0575eee4e5aa26fabd0076b1f6fa8c22fb0.txt",
+          "bytes": 846675,
+          "name": "saipe-2021.txt",
+          "sha256": "f72a5e3a3fb96e2a32dad955cce3c0575eee4e5aa26fabd0076b1f6fa8c22fb0",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2021/2021-state-and-county/est21all.txt"
+        },
+        {
+          "archiveKey": "sources/9463452b22b1784c9ac3616b8005879ef3a7f14da0281428349c006623cc970c.txt",
+          "bytes": 846940,
+          "name": "saipe-2022.txt",
+          "sha256": "9463452b22b1784c9ac3616b8005879ef3a7f14da0281428349c006623cc970c",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2022/2022-state-and-county/est22all.txt"
+        },
+        {
+          "archiveKey": "sources/630fa63ab002ef6e78c5dde6783619641b4c5ef480d494f2e3f1dc35e939de27.txt",
+          "bytes": 846940,
+          "name": "saipe-2023.txt",
+          "sha256": "630fa63ab002ef6e78c5dde6783619641b4c5ef480d494f2e3f1dc35e939de27",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2023/2023-state-and-county/est23all.txt"
+        },
+        {
+          "archiveKey": "sources/f49df1828732ae06c2700d939fd77ced0d1a15ccc23621c67cc9c48680d344dc.txt",
+          "bytes": 846940,
+          "name": "saipe-2024.txt",
+          "sha256": "f49df1828732ae06c2700d939fd77ced0d1a15ccc23621c67cc9c48680d344dc",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2024/2024-state-and-county/est24all.txt"
+        },
+        {
+          "archiveKey": "sources/0a52f2bd461a08088b85f39cec698135e37920bd88f354a296e75df6128ffd79.txt",
+          "bytes": 846940,
+          "name": "saipe-2025.txt",
+          "sha256": "0a52f2bd461a08088b85f39cec698135e37920bd88f354a296e75df6128ffd79",
+          "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2025/2025-state-and-county/est25all.txt"
+        }
+      ],
+      "homepage": "https://www.census.gov/programs-surveys/saipe.html",
+      "id": "replay-saipe",
+      "label": "Census SAIPE county estimates, yearly",
+      "license": "U.S. federal government work, public domain",
+      "retrievedAt": "2026-12-28T01:17:11.130Z",
+      "rowCount": 0,
+      "upstreamVersion": "Mon, 27 Mar 2017 14:02:56 GMT"
+    }
+  ]
+}

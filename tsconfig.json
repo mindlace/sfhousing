@@ -21,6 +21,7 @@
     "pipeline/**/*.ts",
     "reference/**/*.ts",
     "massing/**/*.ts",
+    "replay/**/*.ts",
     "*.config.ts"
   ]
 }
