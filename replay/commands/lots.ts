@@ -85,25 +85,23 @@ export async function run(args: string[], io: Io): Promise<number> {
     .projects.flatMap((p) => p.things)
     .filter((t) => t.kind === 'building');
 
-  // Of the years not committed whole, only a building's lots and their former lots are kept.
-  const wanted = new Set<string>();
+  // Of the years not committed whole, only the rows of the lots a site may be read from are kept:
+  // a building's own, its site's, and their former lots.
+  const needed = new Set<string>();
   for (const thing of buildings) {
-    const site = siteLots(thing, byId, changes);
-    for (const lot of site.lots.flatMap((l) => withFormerLots(l, changes))) {
-      wanted.add(`${site.rollYear} ${lot}`);
+    for (const lot of thing.lots) needed.add(lot);
+    for (const lot of siteLots(thing, byId, changes).lots) {
+      for (const former of withFormerLots(lot, changes)) needed.add(former);
     }
   }
   const roll = tallyRoll(
     rollPages(repoRoot),
     landLotOf,
-    (year, lot) => WHOLE.includes(year) || wanted.has(`${year} ${lot}`)
+    (year, lot) => WHOLE.includes(year) || needed.has(lot)
   );
 
-  const before: SiteBefore[] = buildings.map((thing) => {
-    const { rollYear } = siteLots(thing, byId, changes);
-    const tallies = roll.rolls.get(rollYear ?? 0) ?? new Map();
-    return siteBefore(thing, { lots: byId, changes, roll: tallies });
-  });
+  const sources = { lots: byId, changes, rolls: roll.rolls };
+  const before: SiteBefore[] = buildings.map((thing) => siteBefore(thing, sources));
   const [early, later] = WHOLE.map((year) => rollRows(roll.rolls.get(year) ?? new Map()));
   writeData(
     join(repoRoot, FOLDER),

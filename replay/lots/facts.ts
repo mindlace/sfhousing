@@ -34,9 +34,13 @@ export interface RollRow {
   stories: number | null;
   floorAreaSqft: number | null;
   yearBuilt: number | null;
+  /** As this year's roll has it. */
   lotAreaSqft: number | null;
 }
-/** The site of a building as the roll of `rollYear` had it; `lots` are those read from it. */
+/**
+ * The site of a building as the roll of `rollYear` had it; `lots` are those read from it. The
+ * site's use is that year's. Its lotAreaSqft is a fact about lots, not about a year (siteArea).
+ */
 export interface SiteBefore {
   thing: string;
   rollYear: number | null;
@@ -67,12 +71,17 @@ function originOf(changes: LotChange[]): Map<string, LotChange> {
 }
 
 const isRedrawn = (change: LotChange): boolean => change.dropped.length > MOST_LOTS_COMBINED;
+/** Behind such a change, a former lot is not the size of a site that came out of it. */
+const isParted = (change: LotChange): boolean => change.added.length > 1 || isRedrawn(change);
 
-/** `lotsOn`, and whether the way back went through a redrawn district. */
+/**
+ * `lotsOn`, and whether the way back parts from the site: it passes a change that added several
+ * lots or a redrawn district, or ends at no lot.
+ */
 function wayBack(lot: string, day: IsoDay, lots: Map<string, LotRow>, changes: LotChange[]) {
   const found = new Set<string>();
   const seen = new Set<string>();
-  let redrawn = false;
+  let parted = false;
   const walk = (id: string): void => {
     if (seen.has(id)) return;
     seen.add(id);
@@ -82,12 +91,11 @@ function wayBack(lot: string, day: IsoDay, lots: Map<string, LotRow>, changes: L
       return;
     }
     const change = originOf(changes).get(id);
-    if (!change) return;
-    redrawn ||= isRedrawn(change);
-    change.dropped.forEach(walk);
+    parted ||= !change || isParted(change);
+    change?.dropped.forEach(walk);
   };
   walk(lot);
-  return { lots: [...found].sort(), redrawn };
+  return { lots: [...found].sort(), parted };
 }
 
 /**
@@ -105,12 +113,14 @@ export function lotsOn(
 
 /**
  * The lots to read for `lot` from a roll: its own row, else the rows of the lots it came from, not
- * looking behind a redrawn district. `whole` is false when a part of it has no row to read.
+ * looking behind a redrawn district. `whole` is false when a part of it has no row to read, and
+ * `parted` true when the way to them passes a change that added several lots or a redrawn district.
  */
 function onRoll(lot: string, roll: Map<string, Tally>, changes: LotChange[]) {
   const read: string[] = [];
   const seen = new Set<string>();
   let whole = true;
+  let parted = false;
   const walk = (id: string): void => {
     if (seen.has(id)) return;
     seen.add(id);
@@ -119,11 +129,12 @@ function onRoll(lot: string, roll: Map<string, Tally>, changes: LotChange[]) {
       return;
     }
     const change = originOf(changes).get(id);
+    parted ||= !!change && isParted(change);
     if (change && !isRedrawn(change)) change.dropped.forEach(walk);
     else whole = false;
   };
   walk(lot);
-  return { read, whole };
+  return { read, whole, parted };
 }
 
 /** `lot` and every lot it came from, not looking behind a redrawn district. */
@@ -172,33 +183,81 @@ export function rollYearOf(thing: Thing): number | null {
   return finished && lastDayOf(finished.when) < `${year}-01-01` ? null : year;
 }
 
-/** The roll year of a building, the lots its site was then, and whether a redraw is between. */
+/** The roll year of a building, the lots its site was then, and whether the way back parts. */
 export function siteLots(
   thing: Thing,
   lots: Map<string, LotRow>,
   changes: LotChange[]
-): { rollYear: number | null; lots: string[]; redrawn: boolean } {
+): { rollYear: number | null; lots: string[]; parted: boolean } {
   const rollYear = rollYearOf(thing);
-  if (rollYear === null) return { rollYear, lots: [], redrawn: false };
+  if (rollYear === null) return { rollYear, lots: [], parted: false };
   const ways = thing.lots.map((lot) => wayBack(lot, `${rollYear}-01-01`, lots, changes));
   return {
     rollYear,
     lots: [...new Set(ways.flatMap((w) => w.lots))].sort(),
-    redrawn: ways.some((w) => w.redrawn)
+    parted: ways.some((w) => w.parted)
   };
 }
 
-/** `roll` holds the tallies of the building's roll year. */
-export function siteBefore(
+/** What a site is read from: the lots, their changes, and the roll's tallies by year. */
+export interface Sources {
+  lots: Map<string, LotRow>;
+  changes: LotChange[];
+  rolls: Map<number, Map<string, Tally>>;
+}
+
+/** A lot's area on the roll year nearest to `year` that has one, the earlier of two as near. */
+function areaNear(lot: string, year: number, rolls: Sources['rolls']): number | null {
+  let best: { year: number; area: number } | null = null;
+  for (const [at, roll] of rolls) {
+    const area = roll.get(lot)?.lotArea ?? null;
+    if (area === null) continue;
+    const nearer = best ? Math.abs(at - year) - Math.abs(best.year - year) : -1;
+    if (nearer < 0 || (nearer === 0 && at < best!.year)) best = { year: at, area };
+  }
+  return best?.area ?? null;
+}
+
+/**
+ * A site's lot area, and the step that gave it, taken in this order:
+ * 1. the site lots' own rows on the building's roll year, summed;
+ * 2. for a site lot with no area there, that lot's area on the nearest roll year that has one;
+ * 3. where the way back to the roll day passes a change that added several lots or a redrawn
+ *    district, or leaves no site lot: the building's own lots, each on its nearest year, summed;
+ * and else null. Every lot in the sum has an area. A lot the roll does not have yet is read from
+ * its former lots, and from itself when one of those has no area.
+ */
+export function siteArea(
   thing: Thing,
-  o: { lots: Map<string, LotRow>; changes: LotChange[]; roll: Map<string, Tally> }
-): SiteBefore {
+  o: Sources
+): { sqft: number | null; step: 1 | 2 | 3 | null } {
+  const unknown = { sqft: null, step: null };
   const then = siteLots(thing, o.lots, o.changes);
-  const found = then.lots.map((lot) => onRoll(lot, o.roll, o.changes));
-  const read = [...new Set(found.flatMap((f) => f.read))].sort();
-  const tallies = read.map((lot) => o.roll.get(lot)!);
-  const whole = !then.redrawn && found.every((f) => f.whole);
-  const areaKnown = whole && tallies.length > 0 && tallies.every((t) => t.lotArea !== null);
+  const year = then.rollYear;
+  if (year === null) return unknown;
+  const roll = o.rolls.get(year) ?? new Map<string, Tally>();
+  const area = (lot: string) => areaNear(lot, year, o.rolls);
+  const found = then.lots.map((lot) => ({ lot, ...onRoll(lot, roll, o.changes) }));
+  const parted = then.parted || found.length === 0 || found.some((f) => f.parted);
+  const parts = new Set(
+    parted
+      ? thing.lots
+      : found.flatMap((f) => (f.whole && f.read.every((l) => area(l) !== null) ? f.read : [f.lot]))
+  );
+  const areas = [...parts].map(area);
+  if (areas.length === 0 || areas.includes(null)) return unknown;
+  const own = [...parts].every((lot) => (roll.get(lot)?.lotArea ?? null) !== null);
+  return {
+    sqft: areas.reduce<number>((sum, a) => sum + a!, 0),
+    step: parted ? 3 : own ? 1 : 2
+  };
+}
+
+export function siteBefore(thing: Thing, o: Sources): SiteBefore {
+  const then = siteLots(thing, o.lots, o.changes);
+  const roll = o.rolls.get(then.rollYear ?? 0) ?? new Map<string, Tally>();
+  const read = [...new Set(then.lots.flatMap((lot) => onRoll(lot, roll, o.changes).read))].sort();
+  const tallies = read.map((lot) => roll.get(lot)!);
   const from = shiftYears(firstDayOf(filedOf(thing)), -COMBINED_YEARS);
   const known = then.rollYear !== null && thing.lots.some((lot) => o.lots.has(lot));
   return {
@@ -210,7 +269,7 @@ export function siteBefore(
         ? thing.lots.some((lot) => combinedBy(lot, o.changes, from, WINDOW.until))
         : null,
       earlierUse: tallies.length > 0 ? useOf(joinTallies(tallies)) : null,
-      lotAreaSqft: areaKnown ? tallies.reduce((sum, t) => sum + t.lotArea!, 0) : null
+      lotAreaSqft: siteArea(thing, o).sqft
     }
   };
 }
