@@ -62,6 +62,7 @@ const line = (id: string, title: string, needs: string[] = []): Line => ({
 
 const LINES: Line[] = [
   line('combined', 'Share of projects on combined lots, by homes in the project', [
+    'projects',
     'site:combined'
   ]),
   line('earlier-use', 'Share of buildings authorised, by what stood on the site before', [

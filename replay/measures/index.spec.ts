@@ -65,7 +65,7 @@ describe('the measures', () => {
     expect(needing('kind:planning-case')).toEqual(
       allLines().flatMap((l) => (l.family === 'affordable' ? [l.id] : []))
     );
-    expect(needing('projects')).toEqual(['kinds/several-buildings']);
+    expect(needing('projects')).toEqual(['kinds/several-buildings', 'sites/combined']);
     expect(needing('building-lives')).toEqual([
       'kinds/building-ended',
       'kinds/stalled',
