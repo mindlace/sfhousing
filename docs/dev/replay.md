@@ -191,9 +191,10 @@ none yet.
 1. Learn from every record. No year and no part of the city is set aside.
 2. No rule names a date, a place or a project. A law may: it has both. A shock reaches the engine
    through the market, or as an event given to the run and named in its notes.
-3. **No rule uses "unknown", or a value marked `carried-back`, as a fact about a lot.** What is
-   unknown is often so because the lot was redrawn or built on in 2005 or 2006. A carried-back value
-   is of a later day.
+3. **No rule uses "unknown" as a fact about a lot.** It is often unknown because the lot was redrawn
+   or built on in 2005 or 2006. Values marked `carried-back` are of a later day. Today's height and
+   use limits may be used, as no others are held: name them as a concession. The later sizes of
+   buildings under way may set how large those buildings are, and nothing else.
 4. Pace is a result. Learn from what sites and projects did. If a setting was chosen to match yearly
    totals, name it in `setToMatchPace`; the report prints it.
 5. Check that a rule is steady: learn it again with a few years left out, in turn. A term that
@@ -249,8 +250,11 @@ Every report compares the engine with both. Each gives a spread, not one number.
 | Buildings completed              | 27.4    | 35.3          | 19.2           | 14.9         |
 | Homes demolished                 | 59.7    | 61.1          | 54.1           | 54.1         |
 | Buildings demolished             | 10.4    | 9.6           | 7.9            | 8.1          |
-| Irregularity of homes authorised | 1.02    | 1.10          | 0.38           | 0.055        |
-| Irregularity of homes completed  | 0.92    | 1.00          | 0.42           | 0.090        |
+| Irregularity of homes authorised | 1.02    | 1.10          | 0.38           | 0.055 [3]    |
+| Irregularity of homes completed  | 0.91    | 1.00          | 0.42           | 0.090 [3]    |
+
+[3] Over 2 of the 3 figures, since the pace model gives no variance ratio. On those 2, `today` has
+0.35 for homes authorised and 0.44 for homes completed: still worse, by less than the table shows.
 
 In the pace model a rise in home price goes with more building. That holds whichever years are left
 out for homes and buildings authorised, and for buildings filed, begun, completed, demolished and
