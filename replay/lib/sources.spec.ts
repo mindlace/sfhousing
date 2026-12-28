@@ -122,4 +122,16 @@ describe("the replay's sources", () => {
     rmSync(sharedCache().raw, { recursive: true });
     expect(() => lockedFile(root, 'bls-rent', 'rent.json')).toThrow('npm run pipeline -- fetch');
   });
+
+  it("reads a file the record locked, and names the record's fetch for it", async () => {
+    await fetchSources(options(good));
+    mkdirSync(join(root, 'reference'));
+    writeFileSync(join(root, 'reference/sources.lock.json'), readFileSync(lockPath));
+    rmSync(lockPath);
+    expect(lockedFile(root, 'bls-rent', 'rent.json').toString()).toBe(good);
+    rmSync(sharedCache().raw, { recursive: true });
+    expect(() => lockedFile(root, 'bls-rent', 'rent.json')).toThrow(
+      'npx tsx reference/cli.ts fetch bls-rent'
+    );
+  });
 });

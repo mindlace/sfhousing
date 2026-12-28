@@ -11,7 +11,7 @@ import {
   type LockFile
 } from '../../pipeline/lib/lock';
 import { CannotRun } from '../../reference/lib/cannot-run';
-import type { SourceSpec } from '../../reference/lib/catalogue';
+import { REFERENCE_LOCK_PATH, type SourceSpec } from '../../reference/lib/catalogue';
 import { fetchFiles, fetchSocrata } from '../../reference/lib/fetch';
 import type { Fetcher } from '../../reference/lib/http';
 import type { Io } from '../cli';
@@ -34,6 +34,8 @@ export interface ReplaySource {
 export const SOURCES_PATH = 'replay/sources.json';
 export const LOCK_PATH = 'replay/sources.lock.json';
 const PIPELINE_LOCK_PATH = 'pipeline/sources.lock.json';
+/** Every lock a file may be read through, ours first: each source is kept once. */
+const LOCK_PATHS = [LOCK_PATH, PIPELINE_LOCK_PATH, REFERENCE_LOCK_PATH];
 
 export function readSources(repoRoot: string): ReplaySource[] {
   const { sources } = JSON.parse(readFileSync(join(repoRoot, SOURCES_PATH), 'utf8')) as {
@@ -105,24 +107,31 @@ export async function fetchSources(o: {
   return failed ? 1 : 0;
 }
 
-/** A source's lock entry, from replay's lock or the pipeline's. */
-export function lockedEntry(repoRoot: string, id: string): LockEntry {
-  for (const path of [LOCK_PATH, PIPELINE_LOCK_PATH]) {
+/** The lock that holds a source. */
+function lockHolding(repoRoot: string, id: string): { path: string; entry: LockEntry } {
+  for (const path of LOCK_PATHS) {
     const entry = lockAt(repoRoot, path).sources.find((s) => s.id === id);
-    if (entry) return entry;
+    if (entry) return { path, entry };
   }
   throw new CannotRun(`${id}: not locked; run npx tsx replay/cli.ts fetch ${id}`);
 }
 
-/** The bytes of a locked file, from replay's lock or the pipeline's. */
+/** A source's lock entry, from replay's lock, the pipeline's or the record's. */
+export function lockedEntry(repoRoot: string, id: string): LockEntry {
+  return lockHolding(repoRoot, id).entry;
+}
+
+/** The bytes of a locked file. */
 export function lockedFile(repoRoot: string, id: string, name: string): Buffer {
-  const file = lockedEntry(repoRoot, id).files.find((f) => f.name === name);
+  const { path: lock, entry } = lockHolding(repoRoot, id);
+  const file = entry.files.find((f) => f.name === name);
   if (!file) throw new CannotRun(`${id}: locks no file ${name}`);
   const path = rawPath(sharedCache().raw, file);
-  const ours = lockAt(repoRoot, LOCK_PATH).sources.some((s) => s.id === id);
-  const again = ours
-    ? `run npx tsx replay/cli.ts fetch ${id}`
-    : 'run npm run pipeline -- fetch --restore';
+  const again = {
+    [LOCK_PATH]: `run npx tsx replay/cli.ts fetch ${id}`,
+    [PIPELINE_LOCK_PATH]: 'run npm run pipeline -- fetch --restore',
+    [REFERENCE_LOCK_PATH]: `run npx tsx reference/cli.ts fetch ${id}`
+  }[lock];
   if (!existsSync(path)) throw new CannotRun(`${id}: ${name} is not in the raw cache; ${again}`);
   const bytes = readFileSync(path);
   if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) {

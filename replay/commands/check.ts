@@ -1,9 +1,10 @@
 import { resolve } from 'node:path';
 import type { Io } from '../cli';
 import { lotsProblems } from './lots';
+import { marketProblems } from './market';
 
 /** Each gives the problems with one set of committed files. */
-const CHECKS: ((repoRoot: string) => string[])[] = [lotsProblems];
+const CHECKS: ((repoRoot: string) => string[])[] = [lotsProblems, marketProblems];
 
 export async function run(args: string[], io: Io): Promise<number> {
   if (args.length > 0) {
