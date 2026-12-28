@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { readData } from '../lib/files';
 import type { CityState, StartLot, UnderWay } from '../lib/form';
+import { lotsOn } from '../lots/facts';
 import { projectsUnderWay } from './sizes';
 import { startLots, type Undoing } from './undo';
 
@@ -11,7 +12,11 @@ export const START_FOLDER = 'replay/data/start';
 /** Reads no file: the lots, changes, roll and record are what the caller gives. */
 export function buildStart(o: Undoing): CityState {
   const lots = startLots(o);
-  const { underWay, counts } = projectsUnderWay(o.day, o.record);
+  const rows = new Map(o.lots.map((l) => [l.lot, l]));
+  const standing = new Set(lots.map((l) => l.lot));
+  const { underWay, counts } = projectsUnderWay(o.day, o.record, (lot) =>
+    lotsOn(lot, o.day, rows, o.changes).filter((then) => standing.has(then))
+  );
   return {
     day: o.day,
     rollYear: o.rollYear,

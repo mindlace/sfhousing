@@ -21,7 +21,8 @@ import { failureOf } from '../measures/incidence';
  * ended by it. A Planning case is under way when filed by the day and not ended or withdrawn; it
  * brings its project only when the project has no building by the day. A project comes with what
  * is dated by the day: an event known only to its year counts once the whole year is past. Its
- * things keep today's lot ids.
+ * things name the lots of the day, not today's ids, which would tell of later changes; a lot with
+ * none on the day is left out.
  *
  * A building's size is, in this order: its own figure dated by the day; the most homes, above 0,
  * that a Planning case of the project had by the day, shared over the project's unsized buildings
@@ -34,10 +35,11 @@ const QUIET_YEARS = 5;
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** A thing as it was known on the day. */
-function asKnown(thing: Thing, day: IsoDay): Thing {
+function asKnown(thing: Thing, day: IsoDay, lotsThen: LotsThen): Thing {
   const { seenUntil, ...rest } = thing;
   return {
     ...rest,
+    lots: [...new Set(thing.lots.flatMap(lotsThen))].sort(cmp),
     events: thing.events.map((e) => ({
       ...e,
       also: e.also.filter((other) => lastDayOf(other) <= day)
@@ -48,11 +50,15 @@ function asKnown(thing: Thing, day: IsoDay): Thing {
   };
 }
 
+/** The lots of the day that a lot id of the record stands for. */
+type LotsThen = (lot: string) => string[];
+
 type Counts = Omit<StartCounts, 'lotsNotOnRoll'>;
 
 export function projectsUnderWay(
   day: IsoDay,
-  record: ReplayedHistory
+  record: ReplayedHistory,
+  lotsThen: LotsThen
 ): { underWay: UnderWay[]; counts: Counts } {
   const whole = new Map(record.projects.flatMap((p) => p.things).map((t) => [t.id, t]));
   const filedBy = (thing: Thing): boolean => {
@@ -95,7 +101,9 @@ export function projectsUnderWay(
   };
 
   const underWay = cut(record, day).projects.flatMap((project): UnderWay[] => {
-    const things = project.things.map((t) => asKnown(t, day)).sort((a, b) => cmp(a.id, b.id));
+    const things = project.things
+      .map((t) => asKnown(t, day, lotsThen))
+      .sort((a, b) => cmp(a.id, b.id));
     const live = (t: Thing) => filedBy(t) && !finishedOf(t) && !failureOf(t);
     const buildings = things.filter((t) => t.kind === 'building' && live(t));
     const cases = things.filter((t) => t.kind === 'planning-case');

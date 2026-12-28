@@ -53,7 +53,7 @@ export interface Site {
 export interface Thing {
   id: string;
   kind: ThingKind;
-  lots: string[]; // today's lot ids
+  lots: string[]; // today's lot ids; in a start state, the ids of its day
   events: DatedEvent[]; // at most one of each name, in time order
   figures: Figure[];
   site: Site | null;
