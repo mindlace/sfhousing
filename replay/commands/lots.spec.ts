@@ -30,7 +30,9 @@ const locks = (sha256: string) => {
   write(
     'pipeline/sources.lock.json',
     JSON.stringify({
-      sources: [locked('datasf-parcel-attrs'), locked('datasf-height-bulk')]
+      sources: ['datasf-parcel-attrs', 'datasf-height-bulk', 'datasf-parcels'].map((id) =>
+        locked(id)
+      )
     })
   );
 };

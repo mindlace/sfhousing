@@ -16,7 +16,7 @@ import {
   type LotRow,
   type SiteBefore
 } from '../lots/facts';
-import { readParcels } from '../lots/parcels';
+import { readOutlineAreas, readParcels } from '../lots/parcels';
 import { rollPages, rollRows, tallyRoll } from '../lots/roll';
 import { readRecord } from '../record/read';
 
@@ -24,7 +24,12 @@ const FOLDER = 'replay/data/lots';
 const CODE = 'replay/lots';
 /** `before` is made from these too. */
 const OTHER_CODE = ['replay/record/read.ts', 'replay/commands/lots.ts'];
-const SOURCES = ['replay-assessor-roll', 'datasf-parcel-attrs', 'datasf-height-bulk'];
+const SOURCES = [
+  'replay-assessor-roll',
+  'datasf-parcel-attrs',
+  'datasf-height-bulk',
+  'datasf-parcels'
+];
 /** The rolls committed whole: the start of the replay and its 2015 restart. */
 const WHOLE = [2007, 2015];
 
@@ -100,7 +105,8 @@ export async function run(args: string[], io: Io): Promise<number> {
     (year, lot) => WHOLE.includes(year) || needed.has(lot)
   );
 
-  const sources = { lots: byId, changes, rolls: roll.rolls };
+  const outlines = readOutlineAreas(repoRoot);
+  const sources = { lots: byId, changes, rolls: roll.rolls, outlines };
   const before: SiteBefore[] = buildings.map((thing) => siteBefore(thing, sources));
   const [early, later] = WHOLE.map((year) => rollRows(roll.rolls.get(year) ?? new Map()));
   writeData(

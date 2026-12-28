@@ -2,7 +2,10 @@ import { parseCsvText } from '../../reference/lib/csv';
 import { lockedEntry, lockedFile } from '../lib/sources';
 import type { LotChange, LotRow } from './facts';
 
-/** The City's parcel file as land lots and the changes among them, with today's height limits. */
+/**
+ * The City's parcel file as land lots and the changes among them, with today's height limits and
+ * the ground area of today's outlines.
+ */
 
 /** The block of a lot id; '' for the few ids that name none. */
 const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';
@@ -34,6 +37,7 @@ const NO_HEIGHT = new Set([0, 4444, 9999]);
 export const MOST_LOTS_COMBINED = 20;
 const APART_METRES = 2;
 const METRES_A_DEGREE = 111_320;
+const SQFT_A_SQUARE_METRE = 1 / 0.3048 ** 2;
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const dayOf = (stamp: string): string | null => (stamp === '' ? null : stamp.slice(0, 10));
@@ -170,11 +174,75 @@ export function lotChanges(lots: LotRow[]): LotChange[] {
     });
 }
 
-/** Every file of a locked source, as text. */
-function pages(repoRoot: string, id: string): string[] {
-  return lockedEntry(repoRoot, id).files.map((f) =>
-    lockedFile(repoRoot, id, f.name).toString('utf8')
+/** A ring's area in square metres, on a flat projection at its own latitude (WGS84). */
+function ringArea(ring: number[][]): number {
+  const [x0, y0] = ring[0];
+  const latitude = (y0 * Math.PI) / 180;
+  const north = 111_132.954 - 559.822 * Math.cos(2 * latitude) + 1.175 * Math.cos(4 * latitude);
+  const east = 111_412.84 * Math.cos(latitude) - 93.5 * Math.cos(3 * latitude);
+  let twice = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    twice += (xj - x0) * (yi - y0) - (xi - x0) * (yj - y0);
+  }
+  return Math.abs(twice / 2) * east * north;
+}
+
+/** The same ground however a ring starts or turns: its corners to about 0.1 m, sorted. */
+function outlineKey(polygons: number[][][][]): string {
+  const corners = polygons.flat(2).map(([x, y]) => `${rounded(x)} ${rounded(y)}`);
+  return [...new Set(corners)].sort().join();
+}
+
+/**
+ * Each land lot's area on the ground in square feet, from the pages of datasf-parcels, holes taken
+ * off. Parcels of a lot that share an outline count it once; its different outlines add up.
+ */
+export function outlineAreas(pages: Iterable<string>): Map<string, number> {
+  const lots = new Map<string, Map<string, number>>();
+  for (const page of pages) {
+    const { features } = JSON.parse(page) as {
+      features: {
+        properties: { mapblklot?: string };
+        geometry: { type: string; coordinates: unknown } | null;
+      }[];
+    };
+    for (const { properties, geometry } of features) {
+      const lot = properties.mapblklot;
+      if (!lot || !geometry) continue;
+      const polygons = polygonsOf(geometry);
+      let metres = 0;
+      for (const [outer, ...holes] of polygons) {
+        metres += ringArea(outer) - holes.reduce((sum, hole) => sum + ringArea(hole), 0);
+      }
+      let outlines = lots.get(lot);
+      if (!outlines) lots.set(lot, (outlines = new Map()));
+      outlines.set(outlineKey(polygons), metres * SQFT_A_SQUARE_METRE);
+    }
+  }
+  return new Map(
+    [...lots].map(([lot, outlines]) => [
+      lot,
+      Math.round([...outlines.values()].reduce((sum, a) => sum + a, 0))
+    ])
   );
+}
+
+function polygonsOf(geometry: { type: string; coordinates: unknown }): number[][][][] {
+  const { type, coordinates } = geometry;
+  return (type === 'Polygon' ? [coordinates] : coordinates) as number[][][][];
+}
+
+/** Every file of a locked source, as text, one at a time. */
+function* pages(repoRoot: string, id: string): Generator<string> {
+  for (const file of lockedEntry(repoRoot, id).files)
+    yield lockedFile(repoRoot, id, file.name).toString('utf8');
+}
+
+/** `outlineAreas` of the pipeline's locked outlines of today's lots. */
+export function readOutlineAreas(repoRoot: string): Map<string, number> {
+  return outlineAreas(pages(repoRoot, 'datasf-parcels'));
 }
 
 function heightDistricts(geojson: string): HeightDistrict[] {
@@ -194,7 +262,7 @@ function heightDistricts(geojson: string): HeightDistrict[] {
 }
 
 export function readParcelRows(repoRoot: string): ParcelRow[] {
-  return pages(repoRoot, 'datasf-parcel-attrs').flatMap(parcelRows);
+  return [...pages(repoRoot, 'datasf-parcel-attrs')].flatMap(parcelRows);
 }
 
 /** The pipeline's locked parcel and height files, from the raw cache. */
@@ -204,7 +272,7 @@ export function readParcels(repoRoot: string): {
   landLotOf: Map<string, string>;
 } {
   const rows = readParcelRows(repoRoot);
-  const districts = pages(repoRoot, 'datasf-height-bulk').flatMap(heightDistricts);
+  const districts = [...pages(repoRoot, 'datasf-height-bulk')].flatMap(heightDistricts);
   const lots = landLots(rows, districts);
   return { lots, changes: lotChanges(lots), landLotOf: landLotOf(rows) };
 }

@@ -39,7 +39,8 @@ export interface RollRow {
 }
 /**
  * The site of a building as the roll of `rollYear` had it; `lots` are those read from it. The
- * site's use is that year's. Its lotAreaSqft is a fact about lots, not about a year (siteArea).
+ * site's use is that year's. Its lotAreaSqft is a fact about lots, not about a year, and may come
+ * from another year or a lot's outline (siteArea).
  */
 export interface SiteBefore {
   thing: string;
@@ -199,11 +200,15 @@ export function siteLots(
   };
 }
 
-/** What a site is read from: the lots, their changes, and the roll's tallies by year. */
+/**
+ * What a site is read from: the lots, their changes, the roll's tallies by year, and the ground
+ * area of today's outlines in square feet.
+ */
 export interface Sources {
   lots: Map<string, LotRow>;
   changes: LotChange[];
   rolls: Map<number, Map<string, Tally>>;
+  outlines: Map<string, number>;
 }
 
 /** A lot's area on the roll year nearest to `year` that has one, the earlier of two as near. */
@@ -219,37 +224,44 @@ function areaNear(lot: string, year: number, rolls: Sources['rolls']): number | 
 }
 
 /**
- * A site's lot area, and the step that gave it, taken in this order:
+ * A site's lot area, taken in this order:
  * 1. the site lots' own rows on the building's roll year, summed;
  * 2. for a site lot with no area there, that lot's area on the nearest roll year that has one;
  * 3. where the way back to the roll day passes a change that added several lots or a redrawn
- *    district, or leaves no site lot: the building's own lots, each on its nearest year, summed;
- * and else null. Every lot in the sum has an area. A lot the roll does not have yet is read from
- * its former lots, and from itself when one of those has no area.
+ *    district, or leaves no site lot: the building's own lots, each on its nearest year, summed.
+ * A lot the roll does not have yet is read from its former lots, and from itself when one of those
+ * has no area. A lot summed that has no area on any roll year gives the area of its outline, which
+ * only today's standing lots have. Else null: every lot in the sum has an area.
+ * `step` is the step that gave the lots, and `outline` whether an outline gave any of the area.
  */
 export function siteArea(
   thing: Thing,
   o: Sources
-): { sqft: number | null; step: 1 | 2 | 3 | null } {
-  const unknown = { sqft: null, step: null };
+): { sqft: number | null; step: 1 | 2 | 3 | null; outline: boolean } {
+  const unknown = { sqft: null, step: null, outline: false };
   const then = siteLots(thing, o.lots, o.changes);
   const year = then.rollYear;
   if (year === null) return unknown;
   const roll = o.rolls.get(year) ?? new Map<string, Tally>();
-  const area = (lot: string) => areaNear(lot, year, o.rolls);
+  const onAnyYear = (lot: string) => areaNear(lot, year, o.rolls);
   const found = then.lots.map((lot) => ({ lot, ...onRoll(lot, roll, o.changes) }));
   const parted = then.parted || found.length === 0 || found.some((f) => f.parted);
-  const parts = new Set(
-    parted
-      ? thing.lots
-      : found.flatMap((f) => (f.whole && f.read.every((l) => area(l) !== null) ? f.read : [f.lot]))
-  );
-  const areas = [...parts].map(area);
+  const parts = [
+    ...new Set(
+      parted
+        ? thing.lots
+        : found.flatMap((f) =>
+            f.whole && f.read.every((l) => onAnyYear(l) !== null) ? f.read : [f.lot]
+          )
+    )
+  ];
+  const areas = parts.map((lot) => onAnyYear(lot) ?? o.outlines.get(lot) ?? null);
   if (areas.length === 0 || areas.includes(null)) return unknown;
-  const own = [...parts].every((lot) => (roll.get(lot)?.lotArea ?? null) !== null);
+  const own = parts.every((lot) => (roll.get(lot)?.lotArea ?? null) !== null);
   return {
     sqft: areas.reduce<number>((sum, a) => sum + a!, 0),
-    step: parted ? 3 : own ? 1 : 2
+    step: parted ? 3 : own ? 1 : 2,
+    outline: parts.some((lot) => onAnyYear(lot) === null)
   };
 }
 

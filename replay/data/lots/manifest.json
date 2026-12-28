@@ -3,7 +3,7 @@
     {
       "bucket": "before",
       "items": 12764,
-      "sha256": "f5ff0ed698a3d723c37b10866ff4dc7027b546e6fec9e9a2eb9d929571ec4352"
+      "sha256": "3215269311e2070d119656a4a2d8e7771037edc9ce546c3be99a6e929c4b1010"
     },
     {
       "bucket": "changes",
@@ -30,15 +30,15 @@
     "code": [
       {
         "path": "replay/commands/lots.ts",
-        "sha256": "3400e76484e46d24c005188d5cc104a110fda8aa650d3cfe2d74fe6cf1bfc5ee"
+        "sha256": "97f8fe328b372f3e11fd9697004beb5700d62110c5c5313d7c144706b2e66c3c"
       },
       {
         "path": "replay/lots/facts.ts",
-        "sha256": "6bac21f608a67c4e59ebad8aa87237379d2e558d366250c1dacc870fc789e394"
+        "sha256": "a6a9fb6ade8d47c16fdf7cc8390ec10ad15e9f2677477044dd9ec4491f18d2c4"
       },
       {
         "path": "replay/lots/parcels.ts",
-        "sha256": "00e652103273a06582be14b8b393157e07a062147587ad7102ef2538fd820112"
+        "sha256": "d55e166ea93fad10693511c970b78a5e13673713b3365a604c9a66cf9bcb3c00"
       },
       {
         "path": "replay/lots/roll.ts",
@@ -153,9 +153,19 @@
           "60cd22427c0b10892b1a570b7f7188110b696a4f653cb6b9a84ad5d77fc499b2"
         ],
         "id": "datasf-height-bulk"
+      },
+      {
+        "files": [
+          "2d3da24cf79447580b55d84b674623272a615a895b6cc1325cbd5d872f9bfa21",
+          "263375fe5adc5d6e4e5d7e8c7460076dd506d5402e81933410125c621f77390b",
+          "b739388656d293dce881d2dced77b88d3cce46facde9c06db9ed3b7c6035ab60",
+          "b18197759d31057fa0ae41f3c7c41ee74b9aab464b9781fe83007318fbda315d",
+          "eff0c9fef2b2f1144b5fd207d23241708393ff978a7852f12dc598b50609282f"
+        ],
+        "id": "datasf-parcels"
       }
     ]
   },
-  "key": "d7f688ddb8a5a5bf",
+  "key": "360261c4adb2ccab",
   "schema": 1
 }

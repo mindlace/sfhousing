@@ -4,6 +4,7 @@ import {
   landLots,
   lotChanges,
   MOST_LOTS_COMBINED,
+  outlineAreas,
   type HeightDistrict,
   type ParcelRow
 } from './parcels';
@@ -155,5 +156,61 @@ describe('lots through time', () => {
       []
     );
     expect(blockCount(lots)).toBe(2);
+  });
+});
+
+describe('the area of an outline', () => {
+  // Degrees of so many feet at 37.77 north.
+  const METRES_A_FOOT = 0.3048;
+  const north = (feet: number) => (feet * METRES_A_FOOT) / 110_992;
+  const east = (feet: number) => (feet * METRES_A_FOOT) / 88_094;
+  const square = (side: number, at = 0) => {
+    const x = (feet: number) => -122.42 + east(feet + at);
+    const y = (feet: number) => 37.77 + north(feet);
+    return [
+      [x(0), y(0)],
+      [x(side), y(0)],
+      [x(side), y(side)],
+      [x(0), y(side)],
+      [x(0), y(0)]
+    ];
+  };
+  const page = (...features: [string, string, number[][][]][]) =>
+    JSON.stringify({
+      features: features.map(([mapblklot, blklot, rings]) => ({
+        properties: { mapblklot, blklot },
+        geometry: { type: 'MultiPolygon', coordinates: [rings] }
+      }))
+    });
+  const within = (got: number | undefined, sqft: number) => {
+    expect(got! / sqft).toBeCloseTo(1, 3);
+  };
+
+  it('measures a square on the ground in square feet, its hole taken off', () => {
+    const got = outlineAreas([
+      page(['0001001', '0001001', [square(100)]]),
+      page(['0001002', '0001002', [square(100), square(50, 25)]])
+    ]);
+    within(got.get('0001001'), 10_000);
+    within(got.get('0001002'), 7_500);
+  });
+
+  it('counts the outline its parcels share once, however its ring starts', () => {
+    const ring = square(100);
+    const turned = [...ring.slice(2, -1), ...ring.slice(0, 3)];
+    const got = outlineAreas([
+      page(['0001001', '0001101', [ring]], ['0001001', '0001102', [ring]]),
+      page(['0001001', '0001103', [turned]])
+    ]);
+    within(got.get('0001001'), 10_000);
+  });
+
+  it('adds up the pieces of a lot with two outlines, and leaves out a parcel with none', () => {
+    const got = outlineAreas([
+      page(['0001001', '0001101', [square(100)]], ['0001001', '0001102', [square(10, 200)]]),
+      JSON.stringify({ features: [{ properties: { mapblklot: '0001002' }, geometry: null }] })
+    ]);
+    within(got.get('0001001'), 10_100);
+    expect(got.has('0001002')).toBe(false);
   });
 });
