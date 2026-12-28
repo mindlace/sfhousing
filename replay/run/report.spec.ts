@@ -198,7 +198,7 @@ describe('the report', () => {
 
   it('says nothing more under a line the engine cannot say', () => {
     expect(block('endings/filed-finished')).toBe(
-      '  missing: tried cannot say building-lives (the record has 1 cell)'
+      '  missing: tried cannot say what became of a building (the record has 1 cell)'
     );
     expect(block('kinds/new-homes')).toBe('  missing: tried gives nothing (the record has 1 cell)');
     expect(block('size/buildings')).toContain(
@@ -224,7 +224,7 @@ describe('the report', () => {
   });
 
   it('prints a family it cannot judge as missing, never as 0', () => {
-    expect(block('time/filed-to-issued')).toContain('missing: tried cannot say building-lives');
+    expect(block('time/filed-to-issued')).toContain('missing: tried cannot say what became of');
     expect(block('endings/filed-finished')).not.toMatch(/ 0 /);
   });
 
@@ -235,9 +235,11 @@ describe('the report', () => {
     );
     const cannot = text.slice(text.indexOf('What cannot be said'));
     expect(cannot).toMatch(
-      /tried cannot say building-lives, which leaves out:\n +time\/filed-to-issued/
+      /tried cannot say what became of a building, which leaves out:\n +time\/filed-to-issued/
     );
-    expect(cannot).toContain('tried cannot say floor-area, which leaves out no line');
+    expect(cannot).toContain(
+      'tried cannot say how much floor area a building has, which leaves out no line'
+    );
     expect(cannot).toMatch(
       /tried gives nothing, though the record has values, for:\n +kinds\/new-homes/
     );
@@ -248,7 +250,44 @@ describe('the report', () => {
     const silent = runs('silent', {}, ['building-lives']);
     const tried = runs('tried', { 'time/filed-to-issued|6': all(0.75) });
     const got = reportText({ ...input, scores: scoreRuns(truth, tried, [silent]) });
-    expect(got).toContain('tried is not compared with silent, which cannot say building-lives');
+    expect(got).toContain(
+      'tried is not compared with silent, which cannot say what became of a building'
+    );
+  });
+
+  it('says in plain words what cannot be said, for all that a line needs', () => {
+    const needs = [...new Set(allLines().flatMap((l) => l.needs))];
+    const held = allLines().map((l) => record(l.id, 'all', 1));
+    const mute = runs('tried', {}, [...needs, 'floor-area']);
+    const got = reportText({
+      ...input,
+      cannotSay: mute.cannotSay,
+      scores: scoreRuns(held, mute, [])
+    });
+    expect(needs.length).toBeGreaterThan(10);
+    for (const name of [...needs, 'floor-area'])
+      expect(got).not.toMatch(new RegExp(`(cannot say|or) ${name}[ ,(]`));
+    expect(got).toContain('cannot say which buildings are one project or whether a site was put');
+    expect(got.split('\n').filter((r) => r.includes('cannot say') && r.length > 100)).toEqual([]);
+  });
+
+  it('keeps a long range out of the next column', () => {
+    const cell = 'endings/filed-finished|2005 to 2009 after 10';
+    const [line, name] = cell.split('|');
+    const got = reportText({
+      ...input,
+      scores: scoreRuns(
+        [record(line, name, 0.000885)],
+        runs('tried', {
+          [cell]: [...Array<number>(50).fill(0.000885), ...Array(50).fill(0.00456)]
+        }),
+        []
+      )
+    });
+    expect(got).toMatch(
+      /2005 to 2009 after 10 +0\.000885 +0\.000885 to 0\.000885 +0\.00\d+ +0\.000885 to 0\.00456 {2,}inside/
+    );
+    expect(got).toMatch(/cell +record +record's range +middle +80% of runs +record is +score/);
   });
 
   it('keeps the columns of a range of small shares apart', () => {

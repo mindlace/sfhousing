@@ -33,6 +33,24 @@ export interface ReportInput {
 
 const START_CHECK = 'npx tsx replay/cli.ts start-check';
 const FLOOR_AREA = 'a measure with no data';
+/** What each name of `cannotSay` (lib/form.ts) says, after "cannot say". */
+const UNSAID: Record<string, string> = {
+  'event:work-began': 'when work on a building began',
+  'kind:alteration': 'which buildings were altered',
+  'kind:demolition': 'what was demolished',
+  'kind:planning-case': 'which Planning cases there were',
+  projects: 'which buildings are one project',
+  'building-lives': 'what became of a building',
+  'buildings-without-homes': 'which buildings without homes were put up',
+  'demolitions-without-homes': 'which buildings without homes were taken down',
+  stories: 'how many stories a building has',
+  lots: 'which lots a building stands on',
+  'site:combined': 'whether a site was put together from several lots',
+  'site:earlier-use': 'what stood on a site before',
+  'site:lot-area': 'how large a site is',
+  'floor-area': 'how much floor area a building has'
+};
+const unsaidWords = (names: string[]): string => names.map((n) => UNSAID[n] ?? n).join(' or ');
 const PACE_NOTE = 'It is fitted on the same years it is scored on, so its scores flatter it.';
 const TERMS = [
   ['constant', 'constant'],
@@ -290,26 +308,29 @@ const idRows = (ids: string[]): string[] =>
     4
   );
 
-/** A row of a table; the widths hold the longest cell name and a range of small shares. */
-const columns = (
-  cell: string,
-  record: string,
-  range: string,
-  middle: string,
-  most: string,
-  inside: string,
-  score: string
-): string =>
-  `  ${cell.padEnd(21)}${record.padStart(8)}  ${range.padEnd(19)}${middle.padStart(8)}  ` +
-  `${most.padEnd(19)}${inside.padEnd(11)}${score}`;
+/**
+ * The rows of a table: the cell, the record, its range, the middle, the 80% of runs, whether it is
+ * inside, the score. A column is wider than usual where one of its entries needs it.
+ */
+function tableRows(table: string[][]): string[] {
+  const wide = (column: number, usual: number, gap: number) =>
+    Math.max(usual, ...table.map((row) => row[column].length + gap));
+  const [cell, record, range] = [wide(0, 21, 0), wide(1, 8, 2), wide(2, 19, 0)];
+  const [middle, most] = [wide(3, 8, 2), wide(4, 19, 2)];
+  return table.map(
+    (r) =>
+      `  ${r[0].padEnd(cell)}${r[1].padStart(record)}  ${r[2].padEnd(range)}` +
+      `${r[3].padStart(middle)}  ${r[4].padEnd(most)}${r[5].padEnd(11)}${r[6]}`
+  );
+}
 
-function cellRow(c: CellData): string {
+function cellRow(c: CellData): string[] {
   const short = c.runsWithValue < c.runs ? `${c.runsWithValue} of ${c.runs} runs` : '';
   const score =
     c.noScore === null
       ? [shown(c.score), short]
       : [`no score: ${c.noScore}`, c.noScore === 'under half the runs' ? short : ''];
-  return columns(
+  return [
     c.cell,
     shown(c.record),
     span(c.low, c.high),
@@ -317,7 +338,7 @@ function cellRow(c: CellData): string {
     span(c.low80, c.high80),
     c.inside === null ? '-' : c.inside ? 'inside' : 'outside',
     score.filter(Boolean).join(', ')
-  );
+  ];
 }
 
 /** The verdict on the engine against the guess `id`, naming both. */
@@ -325,7 +346,7 @@ function againstRow(engine: string, id: string, a: LineData['against'][string]):
   if (a.verdict === 'not compared') {
     const why =
       a.cannotSay.length > 0
-        ? `, which cannot say ${a.cannotSay.join(' and ')}`
+        ? `, which cannot say ${unsaidWords(a.cannotSay)}`
         : a.givesNothing
           ? ', which gives nothing'
           : ': no cell both score';
@@ -350,14 +371,17 @@ function lineRows(engine: string, line: LineData): string[] {
   if (line.missing) {
     const why =
       line.missing.cannotSay.length > 0
-        ? `${engine} cannot say ${line.missing.cannotSay.join(' and ')}`
+        ? `${engine} cannot say ${unsaidWords(line.missing.cannotSay)}`
         : `${engine} gives nothing`;
-    return [...rows, `  missing: ${why} (the record has ${counted(line.recordCells, 'cell')})`];
+    const said = `missing: ${why} (the record has ${counted(line.recordCells, 'cell')})`;
+    return [...rows, ...wrapped(said.split(' '), 2)];
   }
   return [
     ...rows,
-    columns('cell', 'record', "record's range", 'middle', '80% of runs', 'record is', 'score'),
-    ...line.cells.map(cellRow),
+    ...tableRows([
+      ['cell', 'record', "record's range", 'middle', '80% of runs', 'record is', 'score'],
+      ...line.cells.map(cellRow)
+    ]),
     line.meanScore === null
       ? `  no mean score for ${engine}: no cell is scored`
       : `  mean score of ${engine}: ${shown(line.meanScore)} ` +
@@ -377,7 +401,7 @@ const listed = (label: string, said: string[]): string[] =>
 /** What the engine, or the guess `id`, leaves out and why. */
 function gapRows(id: string, of: Report['gaps']): string[] {
   const rows = of.cannotSay.flatMap(({ what, lines }) => {
-    const head = `  ${id} cannot say ${what}`;
+    const head = `  ${id} cannot say ${unsaidWords([what])}`;
     return lines.length === 0
       ? [`${head}, which leaves out no line`]
       : [`${head}, which leaves out:`, ...idRows(lines)];

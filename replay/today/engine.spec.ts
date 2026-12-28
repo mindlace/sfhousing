@@ -190,7 +190,9 @@ describe("today's engine started in 2005", () => {
     const h = without.run(start, steadyMarket, MONTHS, 1);
     expect(h.projects.some((p) => p.id === 'project:a')).toBe(true);
     expect(h.projects.some((p) => p.id === 'case:b')).toBe(false);
-    expect(without.notes!.concessions.join('\n')).toContain('None of the 1 Planning cases');
+    const said = without.notes!.concessions.join('\n');
+    expect(said).toContain('None of the 1 Planning cases');
+    expect(said).not.toContain('today-without-cases');
     expect(without.reads).toEqual(engine.reads);
   });
 
@@ -203,7 +205,10 @@ describe("today's engine started in 2005", () => {
       "no list of the City's pipeline of that day is held",
       'measured on buildings finished since 2015',
       "City Controller's of April 2026",
-      '100 in 2025'
+      '100 in 2025',
+      'On 0 of them, with 0 homes, the start does not know the homes on a lot of theirs',
+      "The engine 'today-without-cases' is the same without these Planning cases. Read the two",
+      'the homes here over all the years, and the years 2006 to 2012, rest on them'
     ])
       expect(said).toContain(words);
     expect(setToMatchPace).toHaveLength(2);

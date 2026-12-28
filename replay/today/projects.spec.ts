@@ -107,6 +107,24 @@ describe('the projects under way as the engine loads them', () => {
     });
   });
 
+  it('takes the first approval of any case of the project', () => {
+    // The case with the most homes is still open, and another was approved.
+    const open = thingOf('planning-case', 'case:x1', [LOT], { filed: '2002-01-01' }, { homes: 9 });
+    const approved = thingOf('planning-case', 'case:x2', [LOT], {
+      filed: '2002-06-01',
+      entitled: '2003-06-26'
+    });
+    const [project] = load(
+      underWayOf('project:x', [open, approved, permit('permit:x')], { 'permit:x': 5 })
+    ).projects;
+    expect(project.stage).toBe('permitFiled');
+    expect(project.history).toEqual({
+      filed: dayOf('2002-01-01'),
+      entitled: dayOf('2003-06-26'),
+      permitFiled: dayOf('2003-06-26')
+    });
+  });
+
   const loneCase = (id: string, homes: number, beside: Thing[] = [], quiet = false): UnderWay => ({
     ...underWayOf(id, [
       thingOf('planning-case', id, [LOT], { filed: '2004-01-01' }, { homes }),
@@ -130,6 +148,14 @@ describe('the projects under way as the engine loads them', () => {
       'an alteration in its project': { rows: 1, buildings: 0, homes: 9 }
     });
     expect(quiet).toEqual({ cases: 1, homes: 4 });
+  });
+
+  it('counts the Planning cases taken in on lots whose homes the start does not know', () => {
+    const start = startOf([lotOf(LOT, { homes: null })], [loneCase('case:y', 3)]);
+    const { projects, unknownHomes } = projectsOf(start, city);
+    expect(projects.map((p) => p.id)).toEqual(['case:y']);
+    expect(unknownHomes).toEqual({ cases: 1, homes: 3 });
+    expect(load(loneCase('case:z', 3)).unknownHomes).toEqual({ cases: 0, homes: 0 });
   });
 
   it('loads no Planning case without a building when it is asked for none', () => {

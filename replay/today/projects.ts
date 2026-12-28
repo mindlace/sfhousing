@@ -50,6 +50,8 @@ export interface UnderWayRows {
   besideHomes: number;
   /** Planning cases with no building that went in with no event in the five years before. */
   quiet: { cases: number; homes: number };
+  /** Those that went in on a lot whose homes the start does not know, which were taken as none. */
+  unknownHomes: { cases: number; homes: number };
 }
 
 const PLANNING: [EventName, Stage][] = [
@@ -62,10 +64,12 @@ const BUILDING: [EventName, Stage][] = [
   ['authorised', 'construction']
 ];
 
+const casesOf = (things: Thing[]): Thing[] => things.filter((t) => t.kind === 'planning-case');
+
 /** The Planning case a row is filed under: one still open first, then the most homes. */
 function mainCase(things: Thing[]): Thing | null {
   const open = (t: Thing) => (finishedOf(t) || endingOf(t) ? 0 : 1);
-  const cases = things.filter((t) => t.kind === 'planning-case');
+  const cases = casesOf(things);
   cases.sort(
     (a, b) => open(b) - open(a) || (homesOf(b) ?? 0) - (homesOf(a) ?? 0) || cmp(a.id, b.id)
   );
@@ -74,22 +78,22 @@ function mainCase(things: Thing[]): Thing | null {
 
 /**
  * The days of a project's stages, as the dataset's build reads them (pipeline/project-records/
- * stages.ts): one with a Planning case is filed on the first day of its case or its permit, a
- * permit filed while Planning has not approved leaves it at `filed`, and a stage dated before the
- * one it follows begins with that one.
+ * stages.ts): one with Planning cases is filed on the first day of any of them or of its permit
+ * and approved on the first approval of any, a permit filed while Planning has not approved leaves
+ * it at `filed`, and a stage dated before the one it follows begins with that one.
  */
-function daysOf(planning: Thing | null, building: Thing | null): InFlightProject['history'] {
+function daysOf(cases: Thing[], building: Thing | null): InFlightProject['history'] {
   const raw: InFlightProject['history'] = {};
-  const read = (thing: Thing | null, steps: [EventName, Stage][]) => {
+  const read = (things: Thing[], steps: [EventName, Stage][]) => {
     for (const [name, stage] of steps) {
-      const event = thing && eventOf(thing, name);
-      if (event) raw[stage] = dayOf(lastDayOf(event.when));
+      const days = things.flatMap((t) => eventOf(t, name) ?? []);
+      if (days.length > 0) raw[stage] = Math.min(...days.map((e) => dayOf(lastDayOf(e.when))));
     }
   };
-  read(planning, PLANNING);
-  read(building, BUILDING);
+  read(cases, PLANNING);
+  read(building ? [building] : [], BUILDING);
   const approved = [raw.entitled, raw.permitIssued, raw.construction].some((d) => d !== undefined);
-  if (planning && raw.permitFiled !== undefined) {
+  if (cases.length > 0 && raw.permitFiled !== undefined) {
     raw.filed = Math.min(raw.filed ?? Infinity, raw.permitFiled);
     if (!approved) delete raw.permitFiled;
   }
@@ -111,12 +115,14 @@ export function projectsOf(
   { parcels, rowsOn }: Pick<City, 'parcels' | 'rowsOn'>,
   cases = true
 ): UnderWayRows {
-  const homesAt = new Map(start.lots.map((l) => [l.lot, l.homes?.value ?? 0]));
+  /** Null for a lot whose homes the start does not know. */
+  const homesAt = new Map(start.lots.map((l) => [l.lot, l.homes?.value ?? null]));
   const projects: InFlightProject[] = [];
   const leftOut: Record<string, LeftOut> = {};
   const loaded = new Map<string, Loaded>();
   let besideHomes = 0;
   const quiet = { cases: 0, homes: 0 };
+  const unknownHomes = { cases: 0, homes: 0 };
 
   /**
    * Why a Planning case with no building is not one the dataset's build would give the engine, as
@@ -137,7 +143,7 @@ export function projectsOf(
   ): void => {
     const planning = mainCase(project.things);
     const own = building ?? planning!;
-    const history = daysOf(planning, building);
+    const history = daysOf(casesOf(project.things), building);
     const stage = ORDER.findLast((s) => history[s] !== undefined) ?? null;
     const rows = [...new Set(own.lots.flatMap((lot) => rowsOn.get(lot) ?? []))].sort(
       (a, b) => a - b
@@ -163,10 +169,13 @@ export function projectsOf(
       held.homes += homes ?? 0;
       return;
     }
-    if (!building && isQuiet) {
-      quiet.cases += 1;
-      quiet.homes += homes!;
-    }
+    const tally = (of: { cases: number; homes: number }) => {
+      of.cases += 1;
+      of.homes += homes!;
+    };
+    if (!building && isQuiet) tally(quiet);
+    if (!building && own.lots.some((lot) => (homesAt.get(lot) ?? null) === null))
+      tally(unknownHomes);
     const pathway: Pathway = planning ? 'discretionary' : 'permitOnly';
     // A roll that already shows the new building has its homes on the lot, not older ones.
     const filed = yearOf(own.events[0].when);
@@ -211,5 +220,5 @@ export function projectsOf(
       add(underWay, things.get(building)!, homes?.value ?? null);
     if (sizes.length === 0 && cases) add(underWay, null, homesOf(mainCase(project.things)!));
   }
-  return { projects, leftOut, loaded, besideHomes, quiet };
+  return { projects, leftOut, loaded, besideHomes, quiet, unknownHomes };
 }

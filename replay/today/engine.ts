@@ -202,7 +202,12 @@ function underWayNotes(start: EngineState, underWay: UnderWayRows, cases: boolea
             "its project holds no alteration, since today's dataset takes new buildings only. Of " +
             `these, ${count(underWay.quiet.cases)} with ${count(underWay.quiet.homes)} homes had ` +
             "no event in five years. Today's dataset also asks that a case be new or on the City's " +
-            "list of projects in its pipeline; no list of the City's pipeline of that day is held."
+            "list of projects in its pipeline; no list of the City's pipeline of that day is held. " +
+            `On ${count(underWay.unknownHomes.cases)} of them, with ` +
+            `${count(underWay.unknownHomes.homes)} homes, the start does not know the homes on a ` +
+            'lot of theirs, which were taken as none.',
+          "The engine 'today-without-cases' is the same without these Planning cases. Read the two " +
+            'together: the homes here over all the years, and the years 2006 to 2012, rest on them.'
         ]
       : [
           `None of the ${count(allCases)} Planning cases with no building yet went in: the ` +
