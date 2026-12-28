@@ -18,8 +18,9 @@ import { failureOf } from '../measures/incidence';
 /**
  * The projects under way on a day, and the homes of each building of theirs.
  *
- * A building the roll shows as built but the history never finishes is under way, though its homes
- * are on its lot too: the history is what engines are scored against.
+ * A building the roll already shows, but the history never finishes, or finishes only years later,
+ * is under way, though its homes are on its lot too: the history is what engines are scored
+ * against.
  *
  * A thing filed after the day is not there, even when an event of it is wrongly dated before.
  * A building is under way when its permit was filed by the day and it was neither finished nor

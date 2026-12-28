@@ -28,21 +28,24 @@ import { lotsOn, lotsOnRoll, type LotChange, type LotRow, type RollRow } from '.
  * closed late; last work first within each. Each work is judged against the rows as the roll has
  * them.
  * - A building, lot by lot where the roll has it. A row dated before the year its permit was filed
- *   (or first heard of) describes what stood there, and keeps it. Any other row describes the new
- *   building, so its homes, use, stories, floor area and year built are unknown. The new homes
- *   come off once, from the older row with the most, and only if it holds more than them.
+ *   (or first heard of) describes what stood there, and keeps it. So does a row of vacant land
+ *   with no year built: the roll has not caught up. Any other row describes the new building, so
+ *   its homes, use, stories, floor area and year built are unknown. The new homes come off once,
+ *   from the older row with the most, and only if it holds more than them.
  * - An alteration: its net homes come off, or go back when negative; without the figure, nothing.
  *   Nothing either when the rows hold its homes before and not its homes after: the roll does not
  *   show it yet.
  * - A demolition: the homes it removed go back, shared over the lots that stood on the day, the
- *   remainder to the first; this can date homes that are unknown. Where the roll shows no
- *   building, or one put up after the day, what it says of a building is unknown, and a later
- *   building's homes with it. Homes given back to a lot with no use make it housing. Nothing is
- *   done when the roll does not show it yet: every row of the lots shows a building, built before
- *   the day's year or in no year given, and together they hold at least the homes removed.
+ *   remainder to the first; this can date homes that are unknown. With no figure for them, the
+ *   homes of those lots are unknown. Where the roll shows no building, or one put up after the
+ *   day, what it says of a building is unknown, and a later building's homes with it. Homes given
+ *   back to a lot with no use make it housing. Nothing is done when the roll does not show it yet:
+ *   every row of the lots shows a building (is not vacant), built before the day's year or in no
+ *   year given, and together they hold at least the homes removed.
  *
  * Then, a row still dated in the day's year or later is of a building that was not there: all it
- * says but the lot area is unknown. So are 0 homes of housing, or of a lot whose use is unknown.
+ * says but the lot area is unknown. So are 0 homes of housing, or of a lot whose use is unknown,
+ * even where the roll or a permit records the 0.
  *
  * Nothing is read for a lot with no roll row, or for one combined into another before the roll's
  * day: only a demolition dates its homes. A 0 the roll writes for the floor area of a lot that is
@@ -111,7 +114,7 @@ const builtLater = (lot: Draft, day: IsoDay): boolean =>
 function putBack(lots: Draft[], removed: number | null, day: IsoDay): void {
   lots.forEach((lot, i) => {
     if (builtLater(lot, day)) lot.homes = null;
-    if (builtLater(lot, day) || lot.use === 'vacant-or-parking' || lot.floorAreaSqft === 0) {
+    if (builtLater(lot, day) || lot.use === 'vacant-or-parking') {
       forgetBuilding(lot);
     }
     if (removed === null) {
@@ -129,10 +132,7 @@ function putBack(lots: Draft[], removed: number | null, day: IsoDay): void {
 function behindDemolition(rows: RollRow[], removed: number | null, day: IsoDay): boolean {
   if (removed === null || rows.length === 0) return false;
   const old = rows.every(
-    (r) =>
-      r.use !== 'vacant-or-parking' &&
-      r.floorAreaSqft !== 0 &&
-      (r.yearBuilt === null || r.yearBuilt < yearOf(day))
+    (r) => r.use !== 'vacant-or-parking' && (r.yearBuilt === null || r.yearBuilt < yearOf(day))
   );
   return old && homesIn(rows) >= removed;
 }
@@ -148,13 +148,15 @@ function behindAlteration(rows: RollRow[], thing: Thing): boolean {
 
 /**
  * Takes a building off the lots where the roll has it, `rows` being theirs as the roll has them.
- * A row not older than the permit is of the new building, and tells nothing of what stood there.
+ * A row not older than the permit is of the new building, and tells nothing of what stood there,
+ * unless it is of vacant land with no year built.
  */
 function unbuild(lots: Draft[], rows: RollRow[], thing: Thing): void {
   const filed = yearOf((eventOf(thing, 'permit-filed') ?? thing.events[0]).when);
   const older = (row: RollRow) => row.yearBuilt !== null && row.yearBuilt < filed;
+  const notCaughtUp = (row: RollRow) => row.use === 'vacant-or-parking' && row.yearBuilt === null;
   lots.forEach((lot, i) => {
-    if (older(rows[i])) return;
+    if (older(rows[i]) || notCaughtUp(rows[i])) return;
     lot.homes = null;
     forgetBuilding(lot);
   });

@@ -217,6 +217,25 @@ describe('undoing the work of the years up to the roll', () => {
     expect(on(2, 11)).toEqual([undone(2), undone(11)]);
   });
 
+  const unbuilt = rollRow('0001001', {
+    homes: 0,
+    use: 'vacant-or-parking',
+    stories: null,
+    floorAreaSqft: null,
+    yearBuilt: null
+  });
+
+  it('leaves a vacant row with no year as it is: the roll has not caught up', () => {
+    const lot = lotOf({ things: [built('2006-05-01')], roll: [unbuilt] });
+    expect([lot.use, lot.homes]).toEqual([undone('vacant-or-parking'), undone(0)]);
+  });
+
+  it('dates what stood on such a row by a demolition', () => {
+    const things = [demolition(['0001001'], 2), built('2006-05-01')];
+    const lot = lotOf({ things, roll: [unbuilt] });
+    expect([lot.use, lot.homes]).toEqual([undone('housing'), undone(2)]);
+  });
+
   it('judges each lot of a building by its own row', () => {
     const thing = building({
       lots: ['0001001', '0001002'],
@@ -269,6 +288,16 @@ describe('undoing the work of the years up to the roll', () => {
       const kept = lotOf({ things: [demolition(['0001001'], 2)], roll });
       expect([kept.homes, kept.stories]).toEqual([undone(2), undone(2)]);
     }
+  });
+
+  it('takes a 0 floor area of housing for no value, not for no building', () => {
+    const roll = [rollRow('0001001', { yearBuilt: 1931, floorAreaSqft: 0 })];
+    const kept = lotOf({ things: [demolition(['0001001'], 1)], roll });
+    expect([kept.homes, kept.yearBuilt, kept.floorAreaSqft]).toEqual([
+      undone(1),
+      undone(1931),
+      null
+    ]);
   });
 
   it('gives back the homes of a demolition the roll already shows', () => {
@@ -643,6 +672,29 @@ describe('the committed state of 2005', () => {
     ]);
     expect(days.filter((d) => !(d <= DAY))).toEqual([]);
     expect(things.filter((t) => t.site !== null || t.seenUntil !== undefined)).toEqual([]);
+  });
+
+  it('has the lots the 2007 roll still called vacant as vacant', () => {
+    // Each has a building finished by 2007 on a row of vacant land with no year built.
+    const behind = [
+      '0573001',
+      '1596043',
+      '1700001',
+      '2488001',
+      '3714019',
+      '3784018',
+      '4093060',
+      '4158047',
+      '4264026',
+      '5278019',
+      '5518015',
+      '7155045',
+      '8705010'
+    ];
+    const held = state.lots.filter((l) => behind.includes(l.lot));
+    expect(held.map((l) => [l.lot, l.use?.value, l.homes?.value])).toEqual(
+      behind.map((lot) => [lot, 'vacant-or-parking', 0])
+    );
   });
 
   it('holds no 0 homes on a lot whose use is unknown', () => {
