@@ -14,7 +14,7 @@ import {
 } from '../lib/form';
 import { cmp } from '../lib/order';
 import { lotsOn, lotsOnRoll, type LotChange, type LotRow, type RollRow } from '../lots/facts';
-import { homesOnRow } from './count';
+import { homesOnRow, moreThanTheFloorHolds } from './count';
 
 /**
  * The lots standing on a day, read from the roll of 1 January of `rollYear` with the work the
@@ -35,7 +35,7 @@ import { homesOnRow } from './count';
  *   from the older row with the most, and only if it holds more than them.
  * - An alteration: its net homes come off, or go back when negative; without the figure, nothing.
  *   Nothing either when the rows hold its homes before and not its homes after: the roll does not
- *   show it yet.
+ *   show it yet. This is judged only when every row has a count.
  * - A demolition: the homes it removed go back, shared over the lots that stood on the day, the
  *   remainder to the first; this can date homes that are unknown. With no figure for them, the
  *   homes of those lots are unknown. Where the roll shows no building, or one put up after the
@@ -143,9 +143,12 @@ function behindDemolition(rows: RollRow[], removed: number | null, day: IsoDay):
 /** A row with no count adds nothing: the sum is the least the rows hold. */
 const homesIn = (rows: RollRow[]): number => rows.reduce((sum, r) => sum + (homesOnRow(r) ?? 0), 0);
 
-/** The roll still holds the homes of before the alteration, and not those of after it. */
+/**
+ * The roll still holds the homes of before the alteration, and not those of after it. Said only when
+ * every row has a count.
+ */
 function behindAlteration(rows: RollRow[], thing: Thing): boolean {
-  if (rows.length === 0) return false;
+  if (rows.length === 0 || rows.some(moreThanTheFloorHolds)) return false;
   const held = homesIn(rows);
   return held === figureOf(thing, 'homes-before') && held !== figureOf(thing, 'homes-after');
 }

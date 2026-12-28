@@ -473,6 +473,17 @@ describe('undoing the work of the years up to the roll', () => {
     expect(altered(4, 3, 4)).toEqual(undone(3));
   });
 
+  it('compares an alteration with its homes before only when every row has a count', () => {
+    // The one row with a count holds the homes of before; the other's 500 are not known.
+    const roll = [
+      rollRow('0001001', { homes: 3 }),
+      rollRow('0001002', { homes: 500, floorAreaSqft: 1000 })
+    ];
+    const things = [{ ...change(3, 1), lots: ['0001001', '0001002'] }];
+    const lots = [lot('0001001'), lot('0001002')];
+    expect(lotOf({ things, roll, lots }).homes).toEqual(undone(5));
+  });
+
   it('leaves no lot of housing at 0 homes', () => {
     expect(altered(1, 3, 4)).toBeNull();
   });
