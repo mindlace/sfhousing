@@ -31,8 +31,9 @@ export function runYears({ day }: EngineState, months: number) {
 }
 
 /**
- * The history of a run: from its start's day, and with nothing dated after its end. `history` runs
- * on as far as what it was moved from was watched, and is left whole when the run goes as far.
+ * The history of a run: from its start's day, and with no event and no watched day after its end.
+ * Figures and `also` days of what is kept may be dated later (`cut`). `history` runs on as far as
+ * what it was moved from was watched, and is left whole when the run goes as far.
  */
 export function endedWith(
   history: ReplayedHistory,

@@ -242,6 +242,10 @@ describe('run --from 1990', () => {
     const got = await ran('pace-model', '--from', '1990', '--seeds', '2', '--json');
     expect(got.code).toBe(0);
     expect(JSON.parse(got.out).sides.map((s: { id: string }) => s.id)).toEqual(['pace-model']);
+    // It starts from no city, so the page's heading names none.
+    const text = written('pace-model-from-1990-2-seeds.txt');
+    expect(text).toContain('Swings, 1990 to 2004\n');
+    expect(text).not.toContain('2005 city');
     // Its notes are of the run of 2005 and would say the wrong thing here.
     expect(JSON.parse(got.out).concessions).toEqual([]);
   });

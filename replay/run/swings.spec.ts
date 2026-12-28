@@ -248,7 +248,7 @@ describe('the 1990 section', () => {
     expect(lines[at - 1]).toContain('pace-model');
     expect(said(text)).toContain(
       'the history itself is 0.68 in step with the Census: an engine built on the history ' +
-        'cannot be expected to pass it'
+        'cannot be expected to come closer than that'
     );
     expect(swingsText({ ...input, historyInStep: null })).not.toContain('history itself');
   });

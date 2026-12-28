@@ -667,7 +667,7 @@ function swingRows({ sides, historyInStep }: SwingsInput): string[] {
         rows.push(
           `      the history itself is ${shown(Number(historyInStep.toFixed(2)))} in step ` +
             'with the Census: an engine built on',
-          '      the history cannot be expected to pass it'
+          '      the history cannot be expected to come closer than that'
         );
       }
     }
@@ -724,7 +724,9 @@ export function swingsText(r: SwingsInput): string {
     `Runs: ${d.seeds}, seeds 1 to ${d.seeds}`,
     `History of 2005 to 2025: ${d.recordKey}`,
     '',
-    `Swings, ${span}, from the ${d.startYear} city`,
+    // The pace model starts from no city.
+    `Swings, ${span}` +
+      (d.sides.every((s) => s.id === 'pace-model') ? '' : `, from the ${d.startYear} city`),
     ...swingRows(r),
     '',
     'This is one stretch of 15 years: read it as a description. It gives no verdict and no total.',
