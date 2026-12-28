@@ -42,10 +42,12 @@ const LINES: Line[] = [
   ]),
   line('demolition-then-building', 'Demolitions with a building after, by year', [
     'kind:demolition',
+    'demolitions-without-homes',
     'lots'
   ]),
   line('demolition-alone', 'Demolitions with no building after, by year', [
     'kind:demolition',
+    'demolitions-without-homes',
     'lots'
   ]),
   line('building-ended', 'Buildings ended, by year', ['building-lives']),

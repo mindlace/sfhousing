@@ -83,6 +83,28 @@ describe('the start on the lots of today', () => {
     const { parcels, rowsOn } = cityOf(start, today, [parted]);
     expect(rowsOn.get('0026099')).toEqual([0, 1]);
     expect(parcels.existingUnits[0] + parcels.existingUnits[1]).toBe(7);
-    expect(parcels.lotAreaM2[0]).toBeGreaterThan(0);
+  });
+
+  it('shares the area of a parted lot only when its parts make up the whole', () => {
+    const [a, b] = [today.id[0], today.id[1]];
+    const parted = { day: '2010-01-01', dropped: ['0026099'], added: [a, b], combined: false };
+    const own = [today.lotAreaM2[0], today.lotAreaM2[1]];
+    const areas = (m2: number) => {
+      const start = startOf([lotOf('0026099', { lotAreaSqft: m2 / 0.09290304 })]);
+      const { parcels } = cityOf(start, today, [parted]);
+      return [parcels.lotAreaM2[0], parcels.lotAreaM2[1]];
+    };
+    const whole = own[0] + own[1];
+    const shared = areas(whole * 1.05);
+    expect(shared[0] + shared[1]).toBeCloseTo(whole * 1.05, -1);
+    expect(shared).not.toEqual(own);
+    // Two lots of today on the same ground, and one of which a part became a street.
+    expect(areas(whole / 2)).toEqual(own);
+    expect(areas(whole * 1.5)).toEqual(own);
+  });
+
+  it('does not know a lot area too small to build on', () => {
+    const start = startOf([lotOf('3512014', { lotAreaSqft: 1 })]);
+    expect(cityOf(start, today, []).parcels.lotAreaM2[at]).toBe(today.lotAreaM2[at]);
   });
 });

@@ -1,7 +1,8 @@
 /**
  * Today's public money on the start's calendar. Every fund, programme and round of the engine is
  * dated from the day of its dataset on, so unmoved there would be none in the years replayed: each
- * day moves back by the same whole years, and no amount and no rule changes.
+ * day moves back by the same whole years, and no amount and no rule changes. The limits on what one
+ * application may ask are dated from 2019 and move alike.
  */
 
 import type { SimInput } from '../../src/lib/sim/world/input/types';

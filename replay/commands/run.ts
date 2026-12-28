@@ -43,7 +43,7 @@ const NAMES = [...Object.keys(ENGINES), ...GUESS_IDS];
 const USAGE =
   `usage: npx tsx replay/cli.ts run ${NAMES.join(' | ')} ` +
   '[--from 1990] [--seeds <n>] [--json]\n' +
-  '       today also takes --dataset <folder> or --version <version>';
+  '       the engines of today also take --dataset <folder> or --version <version>';
 const START_YEAR = 2005;
 const MONTHS = Math.round(monthsBetween(WINDOW.from, WINDOW.until));
 const SWING_FROM = String(yearOf(SWING_YEARS.from));
@@ -51,8 +51,8 @@ const SWING_MONTHS = Math.round(monthsBetween(SWING_YEARS.from, SWING_YEARS.unti
 /** The line both series of the swings are read from. */
 const SWING_LINE = 'pace/homes-authorised';
 
-/** The one engine that reads a dataset, and the words that name another than the tree's. */
-const TODAY = 'today';
+/** The engines that read a dataset, and the words that name another than the tree's. */
+const TODAY = ['today', 'today-without-cases'];
 const DATA: Record<string, keyof AskedData> = { '--dataset': 'dir', '--version': 'version' };
 
 interface Asked {
@@ -79,7 +79,7 @@ function asked(args: string[]): Asked | null {
       i++;
     } else if (rest[i] === '--seeds' && /^[1-9]\d*$/.test(rest[i + 1] ?? '')) {
       got.seeds = Number(rest[++i]);
-    } else if (name === TODAY && Object.hasOwn(DATA, rest[i]) && rest[i + 1]) {
+    } else if (TODAY.includes(name) && Object.hasOwn(DATA, rest[i]) && rest[i + 1]) {
       got.data[DATA[rest[i]]] = rest[++i];
     } else return null;
   }

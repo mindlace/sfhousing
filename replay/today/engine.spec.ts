@@ -63,7 +63,9 @@ describe("today's engine started in 2005", () => {
           'kind:alteration',
           'buildings-without-homes',
           'site:combined',
-          'floor-area'
+          'floor-area',
+          'demolitions-without-homes',
+          'projects'
         ]
       ]);
   });
@@ -155,10 +157,55 @@ describe("today's engine started in 2005", () => {
     expect(input.calibration.choice!.prices).toHaveLength(21);
   });
 
+  it('leaves no day of today in what the engine is given', () => {
+    const { fzp } = ds.loaded;
+    const input = pricedInput(
+      givenOf(start, fzp, [], records),
+      readMarket(steadyMarket, start, MONTHS)
+    );
+    const DAYS = ['day', 'from', 'to', 'recorded', 'asOf'];
+    const daysIn = (value: unknown, path = '', isDay = false): [string, number][] => {
+      if (typeof value === 'number') return isDay ? [[path, value]] : [];
+      if (value === null || typeof value !== 'object' || ArrayBuffer.isView(value)) return [];
+      return Object.entries(value).flatMap(([key, held]) =>
+        // A day of the month, not of a year.
+        key === 'yearly' ? [] : daysIn(held, `${path}/${key}`, isDay || DAYS.includes(key))
+      );
+    };
+    const read = ({ parcels: _p, options: _o, projects: _q, ...rest }: typeof input) => rest;
+    const was = new Map(daysIn(read(fzp)));
+    const now = daysIn(read(input));
+    expect(now.filter(([path]) => path.startsWith('/calibration/rounds/')).length).toBeGreaterThan(
+      1
+    );
+    expect(now.filter(([path, day]) => was.get(path) === day)).toEqual([]);
+    expect(Math.max(...now.map(([, day]) => day))).toBeLessThan(Math.max(...was.values()) - 8000);
+    // The City's site call reads the one, the rounds the other.
+    expect(input.calibration.rounds).toBe(input.finance!.rounds);
+  });
+
+  it('runs as well with no Planning case that has no building', async () => {
+    const without = await todayEngine(FIXTURE, { cases: false });
+    expect(without.id).toBe('today-without-cases');
+    const h = without.run(start, steadyMarket, MONTHS, 1);
+    expect(h.projects.some((p) => p.id === 'project:a')).toBe(true);
+    expect(h.projects.some((p) => p.id === 'case:b')).toBe(false);
+    expect(without.notes!.concessions.join('\n')).toContain('None of the 1 Planning cases');
+    expect(without.reads).toEqual(engine.reads);
+  });
+
   it('says what it is helped by and what was left out', () => {
     const { concessions, setToMatchPace } = engine.notes!;
     expect(concessions[0]).toBe('Its rules, rates and lots are those of dataset fixture-0.');
-    expect(concessions.join('\n')).toContain('went in: 1 of 1 buildings, and 1 Planning cases');
+    const said = concessions.join('\n');
+    expect(said).toContain('went in: 1 of 1 buildings, and 1 Planning cases');
+    for (const words of [
+      "no list of the City's pipeline of that day is held",
+      'measured on buildings finished since 2015',
+      "City Controller's of April 2026",
+      '100 in 2025'
+    ])
+      expect(said).toContain(words);
     expect(setToMatchPace).toHaveLength(2);
   });
 

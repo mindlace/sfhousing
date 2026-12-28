@@ -6,7 +6,10 @@ import type { Day } from '../../src/lib/timelapse/time';
 import type { Conditions, Known } from '../lib/form';
 import { dayOf } from './days';
 
-/** What an index is in the year the engine's own prices are of. */
+/**
+ * What an index is in 2025, the last year the replay's market holds. The engine's own prices are
+ * the City Controller's of April 2026: with no index of 2026, they are taken to be of 2025.
+ */
 const BASE = 100;
 
 /** The latest figure known by a month; the engine's own prices before the first. */

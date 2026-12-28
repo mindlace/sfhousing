@@ -217,6 +217,16 @@ describe('the 1990 section', () => {
     expect(got).not.toContain('chance');
   });
 
+  it('keeps the name of an engine apart from its figures, however long', () => {
+    const id = 'an-engine-of-a-long-name';
+    const got = swingsText({ ...input, sides: [{ ...sides[0], id }, sides[1]] }).split('\n');
+    const rows = got.filter((l) => l.includes(id) && l.includes(' to '));
+    expect(rows.length).toBeGreaterThan(3);
+    for (const row of rows) expect(row).toMatch(new RegExp(`${id} {2,}-?[0-9]`));
+    const heading = got.find((l) => l.includes('run by  '))!;
+    expect(heading.indexOf('middle') + 'middle'.length).toBe(rows[0].search(/ {2}\S+ to /));
+  });
+
   it('says the pace model starts from no city and reads the home price only', () => {
     const alone = { ...input, engine: { id: 'pace-model' }, sides: [sides[1]] };
     for (const got of [said(text), said(swingsText(alone))]) {

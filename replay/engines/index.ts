@@ -45,16 +45,22 @@ export const NO_MARKET: Market = {
 const from = (make: (record: ReplayedHistory) => ListedEngine) => async (): Promise<ListedEngine> =>
   make(theRecord(resolve(import.meta.dirname, '../..')).history);
 
-/** Today's engine, whose code and data are read only when it is asked for. */
-const today = async (data: AskedData = {}): Promise<ListedEngine> => {
-  const { sourceOf, todayEngine } = await import('../today/engine');
-  return todayEngine(sourceOf(data));
-};
+/**
+ * Today's engine, whose code and data are read only when it is asked for; `cases` as to whether it
+ * is given the Planning cases that have no building yet.
+ */
+const today =
+  (cases: boolean) =>
+  async (data: AskedData = {}): Promise<ListedEngine> => {
+    const { sourceOf, todayEngine } = await import('../today/engine');
+    return todayEngine(sourceOf(data), { cases });
+  };
 
 export const ENGINES: Record<string, (data?: AskedData) => Promise<ListedEngine>> = {
   record: from(recordEngine),
   'shuffled-years': from(shuffledYears),
   independent: from(independent),
   'average-year': from(averageYear),
-  today
+  today: today(true),
+  'today-without-cases': today(false)
 };

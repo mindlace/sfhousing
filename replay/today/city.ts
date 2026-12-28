@@ -14,6 +14,10 @@ export const sqftOf = (m2: number): number => m2 / M2_PER_SQFT;
 
 /** Lots built before this year with two homes or more are taken to be under rent control. */
 const RENT_CONTROL_BEFORE = 1979;
+/** A roll that gives a lot less ground than this, in square feet, has an error. */
+const LEAST_AREA = 100;
+/** How far the parts of a lot may be from its area, as a share of it, and still make it up. */
+const AREA_SLACK = 0.1;
 
 /** Codes of the engine's land-use classes. */
 const VACANT = 4;
@@ -89,8 +93,8 @@ function matched(start: EngineState, today: ScenarioParcels, changes: LotChange[
 /**
  * The start's lots on today's. A lot takes the sum of the homes, floor area and lot area of the
  * lots it came from, their most stories and their earliest year built. Where one lot of the start
- * has become several, they share its sums by their area, so that no home counts twice. Today's
- * value stays where the start's is not known.
+ * has become several, they share its sums by their area, so that no home counts twice; the area
+ * itself only when theirs add up to it. Today's value stays where the start's is not known.
  */
 export function cityOf(start: EngineState, today: ScenarioParcels, changes: LotChange[]): City {
   const { before, rowsOn } = matched(start, today, changes);
@@ -116,7 +120,16 @@ export function cityOf(start: EngineState, today: ScenarioParcels, changes: LotC
   };
   const homes = sums((lot) => lot.homes?.value ?? null);
   const floor = sums(floorOf);
-  const area = sums((lot) => lot.lotAreaSqft?.value ?? null);
+  const area = sums((lot) => {
+    const whole = lot.lotAreaSqft?.value ?? 0;
+    if (whole < LEAST_AREA) return null;
+    const rows = rowsOn.get(lot.lot)!;
+    if (rows.length === 1) return whole;
+    // Two lots of today can be the same ground, and a part can have become a street: then each has
+    // the area it has today.
+    const parts = rows.reduce((sum, i) => sum + sqftOf(today.lotAreaM2[i]), 0);
+    return Math.abs(parts / whole - 1) <= AREA_SLACK ? whole : null;
+  });
 
   const out = {
     existingUnits: today.existingUnits.slice(),

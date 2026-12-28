@@ -9,7 +9,7 @@ import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { averageYear } from './average-year';
 import { independent } from './independent';
-import { NO_MARKET, NO_START } from './index';
+import { ENGINES, NO_MARKET, NO_START } from './index';
 import { movedYears, shuffledYears, wrongOrder } from './moved-years';
 import { recordEngine } from './record';
 
@@ -57,6 +57,10 @@ function reader(scores: LineScore[]) {
 }
 
 describe('the list of engines', () => {
+  it("has today's engine with and without the Planning cases that have no building", () => {
+    expect(Object.keys(ENGINES).slice(-2)).toEqual(['today', 'today-without-cases']);
+  });
+
   it("does not load today's engine or its dataset until it is asked for", () => {
     const root = resolve(import.meta.dirname, '../..');
     const text = readFileSync(join(root, 'replay/engines/index.ts'), 'utf8');

@@ -52,7 +52,14 @@ vi.mock('../engines', async () => {
     made.data = data;
     return engine;
   };
-  return { ENGINES: { tried: async () => engine, own: async () => own, today } };
+  return {
+    ENGINES: {
+      tried: async () => engine,
+      own: async () => own,
+      today,
+      'today-without-cases': today
+    }
+  };
 });
 vi.mock('../guesses/readings', async (original) => {
   const runs = (id: string) => ({ id, cells: new Map(), cannotSay: [] });
@@ -202,7 +209,7 @@ describe('run', () => {
       const got = await ran(...args);
       expect(got.code).toBe(2);
       expect(got.err).toContain(
-        'run tried | own | today | record-years | pace-model [--from 1990] [--seeds <n>] [--json]'
+        'run tried | own | today | today-without-cases | record-years | pace-model [--from 1990] [--seeds <n>] [--json]'
       );
     }
   });
@@ -214,6 +221,8 @@ describe('run', () => {
     expect(made.data).toEqual({ version: 'v' });
     await ran('today', '--seeds', '2');
     expect(made.data).toEqual({});
+    await ran('today-without-cases', '--dataset', 'other', '--seeds', '2');
+    expect(made.data).toEqual({ dir: 'other' });
   });
 });
 

@@ -637,8 +637,9 @@ const figure = (cell: string, value: number | null): string =>
   value !== null && YEAR_CELLS.includes(cell) ? String(Number(value.toFixed(1))) : shown(value);
 
 function swingRows({ sides, historyInStep }: SwingsInput): string[] {
+  const width = Math.max(16, ...sides.map(({ id }) => id.length + 2));
   const line = (said: string, census: string, id: string, rest: string[]) =>
-    `  ${said.padEnd(29)}${census.padStart(6)}  ${id.padEnd(16)}` +
+    `  ${said.padEnd(29)}${census.padStart(6)}  ${id.padEnd(width)}` +
     `${rest[0].padStart(6)}  ${rest[1].padEnd(20)}${rest[2]}`;
   const rows = [line('figure', 'Census', 'run by', ['middle', '80% of runs', 'Census is'])];
   for (const [heading, figures] of SWING_FIGURES) {

@@ -56,6 +56,10 @@ describe('the measures', () => {
       'kinds/new-without-homes',
       'kinds/new-homes-unknown'
     ]);
+    expect(needing('demolitions-without-homes')).toEqual([
+      'kinds/demolition-then-building',
+      'kinds/demolition-alone'
+    ]);
     expect(needing('kind:demolition')).toEqual([
       'pace/homes-demolished',
       'pace/buildings-demolished',

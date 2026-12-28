@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { UnderWay } from '../lib/form';
+import { eventOf, type Thing, type UnderWay } from '../lib/form';
 import { cityOf, type City } from './city';
 import { dayOf } from './days';
 import { lotOf, miniCity, startOf, thingOf, underWayOf } from './mini';
@@ -65,6 +65,83 @@ describe('the projects under way as the engine loads them', () => {
     expect(loaded.get('permit:d2')).toMatchObject({ building: 'permit:d2', planningCase: null });
   });
 
+  it('keeps a project whose approval is not there at its filing, as the build does', () => {
+    const permitFiled = dayOf(eventOf(permit('permit:n'), 'permit-filed')!.when);
+    const planning = thingOf('planning-case', 'case:n', [LOT], { filed: '2002-05-01' });
+    const [project] = load(
+      underWayOf('project:n', [planning, permit('permit:n')], { 'permit:n': 5 })
+    ).projects;
+    expect(project.stage).toBe('filed');
+    expect(project.history).toEqual({ filed: dayOf('2002-05-01') });
+    // One issued has been approved, whatever the case says.
+    const issued = permit('permit:o', { issued: '2004-06-15' });
+    const other = load(underWayOf('project:o', [planning, issued], { 'permit:o': 5 })).projects[0];
+    expect(other.stage).toBe('permitIssued');
+    expect(other.history.permitFiled).toBe(permitFiled);
+  });
+
+  it('counts a project as filed from its permit when that came before its case', () => {
+    const planning = thingOf('planning-case', 'case:w', [LOT], { filed: '2004-09-01' });
+    const [project] = load(
+      underWayOf('project:w', [planning, permit('permit:w')], { 'permit:w': 5 })
+    ).projects;
+    const filed = eventOf(permit('permit:w'), 'permit-filed')!.when;
+    expect(filed < '2004-09-01').toBe(true);
+    expect(project.stage).toBe('filed');
+    expect(project.history).toEqual({ filed: dayOf(filed) });
+  });
+
+  it('counts the time at a stage from the approval when the permit was filed before it', () => {
+    const planning = thingOf('planning-case', 'case:p', [LOT], {
+      filed: '2002-01-01',
+      entitled: '2004-03-01'
+    });
+    const [project] = load(
+      underWayOf('project:p', [planning, permit('permit:p')], { 'permit:p': 5 })
+    ).projects;
+    expect(project.stage).toBe('permitFiled');
+    expect(project.history).toEqual({
+      filed: dayOf('2002-01-01'),
+      entitled: dayOf('2004-03-01'),
+      permitFiled: dayOf('2004-03-01')
+    });
+  });
+
+  const loneCase = (id: string, homes: number, beside: Thing[] = [], quiet = false): UnderWay => ({
+    ...underWayOf(id, [
+      thingOf('planning-case', id, [LOT], { filed: '2004-01-01' }, { homes }),
+      ...beside
+    ]),
+    quiet
+  });
+
+  it('loads a Planning case with no building only when it adds a home and alters nothing', () => {
+    const alteration = thingOf('alteration', 'permit:q', [LOT], { 'permit-filed': '2004-02-01' });
+    // Two homes stand on the lot.
+    const { projects, leftOut, quiet } = load(
+      loneCase('case:q', 3),
+      loneCase('case:r', 4, [], true),
+      loneCase('case:s', 2),
+      loneCase('case:t', 9, [alteration])
+    );
+    expect(projects.map((p) => p.id)).toEqual(['case:q', 'case:r']);
+    expect(leftOut).toEqual({
+      'no home added to those on its lots': { rows: 1, buildings: 0, homes: 2 },
+      'an alteration in its project': { rows: 1, buildings: 0, homes: 9 }
+    });
+    expect(quiet).toEqual({ cases: 1, homes: 4 });
+  });
+
+  it('loads no Planning case without a building when it is asked for none', () => {
+    const underWay = [
+      loneCase('case:u', 9),
+      underWayOf('project:v', [permit('permit:v')], { 'permit:v': 5 })
+    ];
+    const { projects, leftOut } = projectsOf(startOf([lotOf(LOT)], underWay), city, false);
+    expect(projects.map((p) => p.id)).toEqual(['permit:v']);
+    expect(leftOut).toEqual({});
+  });
+
   it('counts projects it leaves out by reason', () => {
     const elsewhere = { ...permit('permit:h'), lots: ['9999001'] };
     const lone = thingOf('planning-case', 'case:i', [LOT], { filed: '2004-01-01' });
@@ -78,7 +155,7 @@ describe('the projects under way as the engine loads them', () => {
     expect(leftOut).toEqual({
       'no homes': { rows: 1, buildings: 1, homes: 0 },
       'no size': { rows: 2, buildings: 1, homes: 0 },
-      'no lot the engine knows': { rows: 1, buildings: 1, homes: 6 }
+      'no lot in the start': { rows: 1, buildings: 1, homes: 6 }
     });
   });
 

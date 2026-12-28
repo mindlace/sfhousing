@@ -77,7 +77,8 @@ export function givenOf(
   start: EngineState,
   today: SimInput,
   changes: LotChange[],
-  records: ReadonlyMap<string, ParcelRecord>
+  records: ReadonlyMap<string, ParcelRecord>,
+  cases = true
 ): Given {
   const asOf = dayOf(start.day) - 1;
   const years = yearOf(isoOf(asOf)) - yearOf(isoOf(today.asOf));
@@ -85,12 +86,22 @@ export function givenOf(
   const lots = withEligible(read.parcels, read.changed, records);
   const options = optionsFor(read.changed, lots, today.options, records);
   const city = { ...read, parcels: withHostable(lots, options, read.changed) };
-  const underWay = projectsOf(start, city);
+  const underWay = projectsOf(start, city, cases);
   const { market: _market, finance, ...rest } = today;
-  const { heightTime } = today.calibration;
+  const money = finance && movedMoney(finance, years, asOf);
+  // Left out: the funds `finance` was made from and the outlooks, dated from today, which no run
+  // reads. The rounds are read from here by the City's site call, and from `finance` elsewhere.
+  const {
+    baselineFunding: _funds,
+    outlooks: _outlooks,
+    rounds: _rounds,
+    ...standing
+  } = today.calibration;
+  const { heightTime } = standing;
   const calibration: Calibration = {
-    ...today.calibration,
+    ...standing,
     asOf,
+    ...(money?.rounds ? { rounds: money.rounds } : {}),
     ...(heightTime
       ? { heightTime: { ...heightTime, steps: [{ ...heightTime.steps[0], from: asOf }] } }
       : {})
@@ -105,7 +116,7 @@ export function givenOf(
       options,
       projects: underWay.projects,
       calibration,
-      ...(finance ? { finance: movedMoney(finance, years, asOf) } : {})
+      ...(money ? { finance: money } : {})
     }
   };
 }
@@ -168,34 +179,68 @@ export function runsFrom(
 
 const count = (value: number) => value.toLocaleString('en-US');
 
-/** What the engine is helped by, held back by and does not read, as the report prints it. */
-function notesOf(version: string, { city, underWay }: Given): NonNullable<ListedEngine['notes']> {
+/** What went in of the projects under way, what did not and why, a line each. */
+function underWayNotes(start: EngineState, underWay: UnderWayRows, cases: boolean): string[] {
   const buildings = [...underWay.loaded.values()].filter((l) => l.building !== null).length;
-  const cases = underWay.projects.length - buildings;
+  const loaded = underWay.projects.length - buildings;
   const all = Object.values(underWay.leftOut).reduce((sum, l) => sum + l.buildings, buildings);
-  const out = Object.entries(underWay.leftOut).map(
-    ([reason, { rows, buildings: of, homes }]) =>
-      `${reason}, ${count(of)} buildings and ${count(rows - of)} Planning cases` +
-      (homes > 0 ? ` (${count(homes)} homes)` : '')
-  );
+  const allCases = start.underWay.filter((u) => u.sizes.length === 0).length;
+  const out = Object.entries(underWay.leftOut).map(([reason, { rows, buildings: of, homes }]) => {
+    const what = [
+      ...(of > 0 ? [`${count(of)} buildings`] : []),
+      ...(rows > of ? [`${count(rows - of)} Planning cases`] : [])
+    ].join(' and ');
+    return `${reason}, ${what}${homes > 0 ? ` (${count(homes)} homes)` : ''}`;
+  });
+  return [
+    `Projects under way that went in: ${count(buildings)} of ${count(all)} buildings` +
+      (cases ? `, and ${count(loaded)} Planning cases with no building yet.` : '.') +
+      (out.length > 0 ? ` Left out: ${out.join('; ')}.` : ''),
+    ...(cases
+      ? [
+          'A Planning case with no building went in when it adds a home to those on its lots and ' +
+            "its project holds no alteration, since today's dataset takes new buildings only. Of " +
+            `these, ${count(underWay.quiet.cases)} with ${count(underWay.quiet.homes)} homes had ` +
+            "no event in five years. Today's dataset also asks that a case be new or on the City's " +
+            "list of projects in its pipeline; no list of the City's pipeline of that day is held."
+        ]
+      : [
+          `None of the ${count(allCases)} Planning cases with no building yet went in: the ` +
+            "engine 'today' is the same but for these."
+        ]),
+    `${count(underWay.besideHomes)} of those that went in have fewer homes than stand on their ` +
+      'lots: they are built beside those homes, and none is torn down for them.'
+  ];
+}
+
+/** What the engine is helped by, held back by and does not read, as the report prints it. */
+function notesOf(
+  version: string,
+  start: EngineState,
+  { city, underWay }: Given,
+  cases: boolean
+): NonNullable<ListedEngine['notes']> {
   return {
     concessions: [
       `Its rules, rates and lots are those of dataset ${version}.`,
       "Its limits on height and homes are those of today's law before the Family Zoning Plan, in " +
         'force from the first day.',
-      'Its choice among buildings, the density bonus and car ownership are those of today.',
-      'Its public money is that of today, the same funds and rounds in the same amounts, moved ' +
-        'back by whole years to the start: as shipped, none is dated before December 2026.',
+      'Its choice among buildings, the density bonus and car ownership are those of today, and so ' +
+        'are the households of each part of the city whose cars it counts.',
+      'What a home is worth in each part of the city is measured on buildings finished since 2015, ' +
+        'which the start could not know.',
+      'Its public money is that of today, the same funds, rounds and limits on one application in ' +
+        'the same amounts, moved back by whole years to the start: as shipped, the funds and ' +
+        'rounds are dated from December 2026 and the limits from 2019.',
+      "Its prices are the City Controller's of April 2026, moved by indexes that are 100 in 2025, " +
+        'the last year held: what changed between the two years is not corrected for.',
       'It reads the whole market before the run, one step a year, each January.',
       'It has no use for rent, interest, jobs or income.',
       "Its shift for today's slow market is off.",
       'The day it begins construction is taken as the day a building is authorised.',
       "It runs on today's lots, with the homes and buildings the start had on them.",
       ...city.notes,
-      `Projects under way that went in: ${count(buildings)} of ${count(all)} buildings, and ` +
-        `${count(cases)} Planning cases with no building yet. Left out: ${out.join('; ')}.`,
-      `${count(underWay.besideHomes)} of those that went in have fewer homes than stand on their lots: ` +
-        'they are built beside those homes, and none is torn down for them.',
+      ...underWayNotes(start, underWay, cases),
       'An affordable project under way goes on as any other: the start does not say what public ' +
         'money it has.'
     ],
@@ -207,7 +252,11 @@ function notesOf(version: string, { city, underWay }: Given): NonNullable<Listed
   };
 }
 
-export async function todayEngine(source: DataSource): Promise<ListedEngine> {
+/** `cases` is false for the engine that is given no Planning case without a building. */
+export async function todayEngine(
+  source: DataSource,
+  { cases = true }: { cases?: boolean } = {}
+): Promise<ListedEngine> {
   const { ds } = await openWorlds(source).catch((e: unknown) => {
     throw new CannotRun(`today's engine has no data: ${e instanceof Error ? e.message : e}`);
   });
@@ -218,15 +267,15 @@ export async function todayEngine(source: DataSource): Promise<ListedEngine> {
   let ready: { prices: string; run: (seed: number) => ReplayedHistory } | null = null;
 
   return {
-    id: 'today',
+    id: cases ? 'today' : 'today-without-cases',
     reads: { start: 'city', market: 'home price and construction cost, one step a year' },
     // Its counts are of the start it was last run from.
     get notes() {
-      return held ? notesOf(ds.manifest.datasetVersion, held.given) : undefined;
+      return held ? notesOf(ds.manifest.datasetVersion, held.start, held.given, cases) : undefined;
     },
     run(start, market, months, seed) {
       if (held?.start !== start) {
-        held = { start, given: givenOf(start, ds.loaded.fzp, changes, records) };
+        held = { start, given: givenOf(start, ds.loaded.fzp, changes, records, cases) };
         ready = null;
       }
       const input = pricedInput(held.given, readMarket(market, start, months));
