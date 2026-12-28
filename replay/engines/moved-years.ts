@@ -13,7 +13,7 @@ import {
   type When
 } from '../lib/form';
 import { yearsOf } from '../measures/ranges';
-import type { ListedEngine } from './index';
+import type { ListedEngine } from './listed';
 
 /**
  * The years a run of `months` from a start covers, whole years counted from the start's day, and

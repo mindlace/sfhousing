@@ -7,7 +7,7 @@ import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path';
 import { tempSibling } from '../../pipeline/lib/atomic';
 import type { Io } from '../cli';
-import { ENGINES } from '../engines';
+import { ENGINES, type AskedData } from '../engines';
 import {
   GUESS_IDS,
   GUESS_NOTES,
@@ -41,7 +41,9 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const OUT = 'scratch/replay';
 const NAMES = [...Object.keys(ENGINES), ...GUESS_IDS];
 const USAGE =
-  `usage: npx tsx replay/cli.ts run ${NAMES.join(' | ')} ` + '[--from 1990] [--seeds <n>] [--json]';
+  `usage: npx tsx replay/cli.ts run ${NAMES.join(' | ')} ` +
+  '[--from 1990] [--seeds <n>] [--json]\n' +
+  '       today also takes --dataset <folder> or --version <version>';
 const START_YEAR = 2005;
 const MONTHS = Math.round(monthsBetween(WINDOW.from, WINDOW.until));
 const SWING_FROM = String(yearOf(SWING_YEARS.from));
@@ -49,11 +51,17 @@ const SWING_MONTHS = Math.round(monthsBetween(SWING_YEARS.from, SWING_YEARS.unti
 /** The line both series of the swings are read from. */
 const SWING_LINE = 'pace/homes-authorised';
 
+/** The one engine that reads a dataset, and the words that name another than the tree's. */
+const TODAY = 'today';
+const DATA: Record<string, keyof AskedData> = { '--dataset': 'dir', '--version': 'version' };
+
 interface Asked {
   name: string;
   seeds: number;
   json: boolean;
   from1990: boolean;
+  /** The dataset today's engine is to read; neither for the tree's own. */
+  data: AskedData;
 }
 
 /** An engine or guess that cannot be run as asked. */
@@ -63,7 +71,7 @@ class Refused extends Error {}
 function asked(args: string[]): Asked | null {
   const [name = '', ...rest] = args;
   if (!NAMES.includes(name)) return null;
-  const got = { name, seeds: SEEDS.length, json: false, from1990: false };
+  const got: Asked = { name, seeds: SEEDS.length, json: false, from1990: false, data: {} };
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--json') got.json = true;
     else if (rest[i] === '--from' && rest[i + 1] === SWING_FROM) {
@@ -71,13 +79,15 @@ function asked(args: string[]): Asked | null {
       i++;
     } else if (rest[i] === '--seeds' && /^[1-9]\d*$/.test(rest[i + 1] ?? '')) {
       got.seeds = Number(rest[++i]);
+    } else if (name === TODAY && Object.hasOwn(DATA, rest[i]) && rest[i + 1]) {
+      got.data[DATA[rest[i]]] = rest[++i];
     } else return null;
   }
-  return got;
+  return got.data.dir && got.data.version ? null : got;
 }
 
 /** Everything the report needs: nothing is written until all of it is made. */
-async function reportOf({ name, seeds: count }: Asked): Promise<ReportInput> {
+async function reportOf({ name, seeds: count, data }: Asked): Promise<ReportInput> {
   const { history, context, key } = theRecord(REPO_ROOT);
   const seeds = Array.from({ length: count }, (_, i) => i + 1);
   const guesses = keptGuesses({
@@ -92,7 +102,7 @@ async function reportOf({ name, seeds: count }: Asked): Promise<ReportInput> {
   let runs = guesses.find((g) => g.id === name);
   if (runs) engine = { id: name, notes: GUESS_NOTES[name as GuessId] };
   else {
-    const tried = await ENGINES[name]();
+    const tried = await ENGINES[name](data);
     const points = readSeries(REPO_ROOT);
     const market = () => recordedMarket(points, WINDOW.from.slice(0, 7));
     engine = tried;
@@ -130,10 +140,10 @@ function seriesOf(runs: Runs, years: number[], count: number): number[][] {
  * The swings of 1990 to 2004: the engine's runs and the pace model's beside the Census count of
  * homes permitted in the city, which neither is shown.
  */
-async function swingsOfRun({ name, seeds: count }: Asked): Promise<SwingsInput> {
+async function swingsOfRun({ name, seeds: count, data }: Asked): Promise<SwingsInput> {
   const refused = (why: string) => new Refused(`${name} ${why}, so it cannot be run from 1990`);
   if (name === 'record-years') throw refused('has no market');
-  const tried = name === 'pace-model' ? null : await ENGINES[name]();
+  const tried = name === 'pace-model' ? null : await ENGINES[name](data);
   if (tried?.ownYearsOnly) throw refused('gives only the years of its own record');
   const { history, context, key } = theRecord(REPO_ROOT);
   const seeds = Array.from({ length: count }, (_, i) => i + 1);

@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { importsOf } from '../../reference/lib/imports';
+import { guessCode } from '../guesses/readings';
 import type { Engine, EngineState, ReplayedHistory, Thing } from '../lib/form';
 import { measure } from '../measures';
 import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
@@ -51,6 +55,18 @@ function reader(scores: LineScore[]) {
     cellInside: (id: string, cell: string) => line(id).cells.find((c) => c.cell === cell)!.inside
   };
 }
+
+describe('the list of engines', () => {
+  it("does not load today's engine or its dataset until it is asked for", () => {
+    const root = resolve(import.meta.dirname, '../..');
+    const text = readFileSync(join(root, 'replay/engines/index.ts'), 'utf8');
+    expect(importsOf(root, 'replay/engines/index.ts')).toContain('replay/today/engine');
+    expect(text).toContain("await import('../today/engine')");
+    expect(text).not.toMatch(/^import .*today/m);
+    // What the guesses are made with is part of the key they are kept under.
+    expect(guessCode(root).filter((f) => f.startsWith('replay/today/'))).toEqual([]);
+  });
+});
 
 describe('the engine that is the record', () => {
   it('scores the history itself as exact on every line', () => {

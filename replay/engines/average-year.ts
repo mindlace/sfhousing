@@ -4,7 +4,7 @@ import { WINDOW, yearOf } from '../lib/days';
 import type { EventName, Project, ReplayedHistory } from '../lib/form';
 import { stepItems, type Step } from '../measures/pace';
 import { yearsOf } from '../measures/ranges';
-import type { ListedEngine } from './index';
+import type { ListedEngine } from './listed';
 import { madeByRun } from './moved-years';
 
 /** The steps of a new building that the record dates, and the first year it does. */

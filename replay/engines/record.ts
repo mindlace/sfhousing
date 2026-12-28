@@ -1,7 +1,7 @@
 /** The engine that is the record: it must score as exact. */
 
 import type { ReplayedHistory } from '../lib/form';
-import type { ListedEngine } from './index';
+import type { ListedEngine } from './listed';
 
 export function recordEngine(record: ReplayedHistory): ListedEngine {
   return {

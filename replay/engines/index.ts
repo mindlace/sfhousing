@@ -8,26 +8,15 @@
 
 import { resolve } from 'node:path';
 import { WINDOW } from '../lib/days';
-import type { CityState, Engine, Market, ReplayedHistory } from '../lib/form';
+import type { CityState, Market, ReplayedHistory } from '../lib/form';
 import { theRecord } from '../record/sites';
 import { averageYear } from './average-year';
 import { independent } from './independent';
+import type { AskedData, ListedEngine } from './listed';
 import { shuffledYears } from './moved-years';
 import { recordEngine } from './record';
 
-/** What an engine reads of what it is given. */
-export interface Reads {
-  /** Of the start state: nothing, the day it is of, or the city in it. */
-  start: 'nothing' | 'day' | 'city';
-  /** What of the market, in plain words; null for none of it. */
-  market: string | null;
-}
-
-export interface ListedEngine extends Engine {
-  reads: Reads;
-  /** Set by an engine whose history is of the record's own years whatever the start's day. */
-  ownYearsOnly?: boolean;
-}
+export type { AskedData, ListedEngine, Reads } from './listed';
 
 /** What an engine that reads neither is run with: a city with nothing in it. */
 export const NO_START: CityState = {
@@ -56,9 +45,16 @@ export const NO_MARKET: Market = {
 const from = (make: (record: ReplayedHistory) => ListedEngine) => async (): Promise<ListedEngine> =>
   make(theRecord(resolve(import.meta.dirname, '../..')).history);
 
-export const ENGINES: Record<string, () => Promise<ListedEngine>> = {
+/** Today's engine, whose code and data are read only when it is asked for. */
+const today = async (data: AskedData = {}): Promise<ListedEngine> => {
+  const { sourceOf, todayEngine } = await import('../today/engine');
+  return todayEngine(sourceOf(data));
+};
+
+export const ENGINES: Record<string, (data?: AskedData) => Promise<ListedEngine>> = {
   record: from(recordEngine),
   'shuffled-years': from(shuffledYears),
   independent: from(independent),
-  'average-year': from(averageYear)
+  'average-year': from(averageYear),
+  today
 };

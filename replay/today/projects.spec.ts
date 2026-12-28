@@ -1,0 +1,105 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { UnderWay } from '../lib/form';
+import { cityOf, type City } from './city';
+import { dayOf } from './days';
+import { lotOf, miniCity, startOf, thingOf, underWayOf } from './mini';
+import { projectsOf } from './projects';
+
+const LOT = '3512014';
+const permit = (id: string, more = {}, homes?: number) =>
+  thingOf('building', id, [LOT], { 'permit-filed': '2003-02-01', ...more }, { homes });
+
+describe('the projects under way as the engine loads them', () => {
+  let city: City;
+  beforeAll(async () => {
+    city = cityOf(startOf([lotOf(LOT)]), (await miniCity()).today.parcels, []);
+  });
+  const load = (...underWay: UnderWay[]) => projectsOf(startOf([lotOf(LOT)], underWay), city);
+
+  it('loads an issued project at its stage with its days', () => {
+    const planning = thingOf('planning-case', 'case:a', [LOT], {
+      filed: '2001-03-01',
+      entitled: '2002'
+    });
+    const building = permit('permit:a', { issued: '2004-06-15' });
+    const { projects } = load(underWayOf('project:a', [planning, building], { 'permit:a': 12 }));
+    expect(projects).toHaveLength(1);
+    expect(projects[0]).toMatchObject({
+      id: 'permit:a',
+      parcelIds: [LOT],
+      pathway: 'discretionary',
+      stage: 'permitIssued',
+      units: 12,
+      existingUnits: 2,
+      history: {
+        filed: dayOf('2001-03-01'),
+        // Known to its year alone: over by the last day of it.
+        entitled: dayOf('2002-12-31'),
+        permitFiled: dayOf('2003-02-01'),
+        permitIssued: dayOf('2004-06-15')
+      }
+    });
+  });
+
+  it('loads a building with no Planning case on the permit alone, and one authorised as begun', () => {
+    const building = permit('permit:b', { issued: '2004-06-15', authorised: '2004-06-15' });
+    const [project] = load(underWayOf('project:b', [building], { 'permit:b': 3 })).projects;
+    expect(project.pathway).toBe('permitOnly');
+    expect(project.stage).toBe('construction');
+    expect(project.history.construction).toBe(dayOf('2004-06-15'));
+  });
+
+  it('loads a Planning case with no building, and each building of a project', () => {
+    const lone = thingOf('planning-case', 'case:c', [LOT], { filed: '2004-01-01' }, { homes: 9 });
+    const two = [permit('permit:d1'), permit('permit:d2')];
+    const { projects, loaded } = load(
+      underWayOf('project:c', [lone]),
+      underWayOf('project:d', two, { 'permit:d1': 4, 'permit:d2': 5 })
+    );
+    expect(projects.map((p) => [p.id, p.stage, p.units])).toEqual([
+      ['case:c', 'filed', 9],
+      ['permit:d1', 'permitFiled', 4],
+      ['permit:d2', 'permitFiled', 5]
+    ]);
+    expect(loaded.get('case:c')).toMatchObject({ building: null, planningCase: 'case:c' });
+    expect(loaded.get('permit:d2')).toMatchObject({ building: 'permit:d2', planningCase: null });
+  });
+
+  it('counts projects it leaves out by reason', () => {
+    const elsewhere = { ...permit('permit:h'), lots: ['9999001'] };
+    const lone = thingOf('planning-case', 'case:i', [LOT], { filed: '2004-01-01' });
+    const { projects, leftOut } = load(
+      underWayOf('project:f', [permit('permit:f')], { 'permit:f': 0 }),
+      underWayOf('project:g', [permit('permit:g')], { 'permit:g': null }),
+      underWayOf('project:h', [elsewhere], { 'permit:h': 6 }),
+      underWayOf('project:i', [lone])
+    );
+    expect(projects).toEqual([]);
+    expect(leftOut).toEqual({
+      'no homes': { rows: 1, buildings: 1, homes: 0 },
+      'no size': { rows: 2, buildings: 1, homes: 0 },
+      'no lot the engine knows': { rows: 1, buildings: 1, homes: 6 }
+    });
+  });
+
+  it('takes no home down for a project of fewer homes than stand on its lots', () => {
+    const { projects, besideHomes } = load(
+      underWayOf('project:k', [permit('permit:k')], { 'permit:k': 1 }),
+      underWayOf('project:l', [permit('permit:l')], { 'permit:l': 2 })
+    );
+    // Two homes stand on the lot.
+    expect(projects.map((p) => p.existingUnits)).toEqual([0, 2]);
+    expect(besideHomes).toBe(1);
+  });
+
+  it('counts no home to clear where the roll already shows the new building', () => {
+    const shown = startOf([lotOf(LOT, { homes: 12, yearBuilt: 2004 })]);
+    const then = {
+      ...city,
+      parcels: { ...city.parcels, yearBuilt: city.parcels.yearBuilt.slice() }
+    };
+    then.parcels.yearBuilt[then.parcels.index.get(LOT)!] = 2004;
+    const underWay = [underWayOf('project:j', [permit('permit:j')], { 'permit:j': 12 })];
+    expect(projectsOf({ ...shown, underWay }, then).projects[0].existingUnits).toBe(0);
+  });
+});

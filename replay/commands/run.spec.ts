@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ListedEngine } from '../engines';
+import type { AskedData, ListedEngine } from '../engines';
 import { inStep } from '../run/swings';
 import { run } from './run';
 
@@ -18,6 +18,8 @@ const made = vi.hoisted(() => ({
   broken: false,
   /** What the engine was last given. */
   given: null as null | { day: string; months: number; at: string },
+  /** The dataset today's engine was last asked to read. */
+  data: null as null | AskedData,
   /** What the pace model was last given. */
   fitted: null as null | { years: string[]; before: unknown; first: string }
 }));
@@ -46,7 +48,11 @@ vi.mock('../engines', async () => {
   const NOTHING = { homesAuthorised: 0, homesCompleted: 0, homesRemoved: 0 };
   const reads = { start: 'nothing' as const, market: null };
   const own: ListedEngine = { id: 'own', reads, ownYearsOnly: true, run: () => historyOf([]) };
-  return { ENGINES: { tried: async () => engine, own: async () => own } };
+  const today = async (data: AskedData) => {
+    made.data = data;
+    return engine;
+  };
+  return { ENGINES: { tried: async () => engine, own: async () => own, today } };
 });
 vi.mock('../guesses/readings', async (original) => {
   const runs = (id: string) => ({ id, cells: new Map(), cannotSay: [] });
@@ -103,6 +109,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'replay-run-'));
   made.broken = false;
   made.given = null;
+  made.data = null;
   made.fitted = null;
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -186,14 +193,27 @@ describe('run', () => {
       ['tried', '--seeds', '1.5'],
       ['tried', 'more'],
       ['tried', '--from'],
-      ['tried', '--from', '2005']
+      ['tried', '--from', '2005'],
+      ['tried', '--dataset', 'a-folder'],
+      ['tried', '--version', 'v'],
+      ['today', '--dataset'],
+      ['today', '--dataset', 'a-folder', '--version', 'v']
     ]) {
       const got = await ran(...args);
       expect(got.code).toBe(2);
       expect(got.err).toContain(
-        'run tried | own | record-years | pace-model [--from 1990] [--seeds <n>] [--json]'
+        'run tried | own | today | record-years | pace-model [--from 1990] [--seeds <n>] [--json]'
       );
     }
+  });
+
+  it("reads today's engine's dataset from a folder, a version or, unasked, the tree's", async () => {
+    await ran('today', '--dataset', 'a-folder', '--seeds', '2');
+    expect(made.data).toEqual({ dir: 'a-folder' });
+    await ran('today', '--from', '1990', '--seeds', '2', '--version', 'v');
+    expect(made.data).toEqual({ version: 'v' });
+    await ran('today', '--seeds', '2');
+    expect(made.data).toEqual({});
   });
 });
 

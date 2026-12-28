@@ -4,7 +4,7 @@ import { WINDOW } from '../lib/days';
 import type { ReplayedHistory, Thing } from '../lib/form';
 import { pick, poisson, seeded } from '../lib/random';
 import { yearsOf } from '../measures/ranges';
-import type { ListedEngine } from './index';
+import type { ListedEngine } from './listed';
 import { endedWith, movedThing, runYears, yearDrawn } from './moved-years';
 
 /** What a history of buildings drawn one by one does not hold. */
