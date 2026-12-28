@@ -354,7 +354,8 @@ function lineRows(engine: string, line: LineData): string[] {
     ...line.cells.map(cellRow),
     line.meanScore === null
       ? `  no mean score for ${engine}: no cell is scored`
-      : `  mean score of ${engine}: ${shown(line.meanScore)} over ${counted(line.scoredCells, 'cell')}`,
+      : `  mean score of ${engine}: ${shown(line.meanScore)} ` +
+        `over ${counted(line.scoredCells, 'cell')}`,
     ...Object.entries(line.against).map(([id, a]) => againstRow(engine, id, a))
   ];
 }
@@ -500,8 +501,8 @@ function paceRows(model: Report['paceModel']): string[] {
 function insideRows(engine: string, { inside, scored, recordCells }: Report['inside']): string[] {
   if (scored === 0) {
     return [
-      `Inside its 80% range: nothing to count. ${engine} has no score on any of the ${recordCells} ` +
-        'cells with many',
+      `Inside its 80% range: nothing to count. ${engine} has no score on any of the ` +
+        `${recordCells} cells with many`,
       '  records that the record has.'
     ];
   }

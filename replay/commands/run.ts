@@ -95,8 +95,9 @@ async function reportOf({ name, seeds: count }: Asked): Promise<ReportInput> {
 }
 
 /**
- * Writes both files or neither: each under a temporary name beside it, and both renamed once both
- * are written.
+ * Writes each file under a temporary name beside it, and renames them once all are written, so a
+ * failure to write leaves the files that were there. A rename that fails after the first is done
+ * leaves the first file new and the others as they were.
  */
 function writeBoth(files: [path: string, text: string][]): void {
   const written: [temp: string, path: string][] = [];
@@ -115,7 +116,10 @@ function writeBoth(files: [path: string, text: string][]): void {
   }
 }
 
-/** Exits 0 whatever the score; 1 when the engine fails; 2 when the files cannot be written. `root`: where scratch/ is. */
+/**
+ * Exits 0 whatever the score; 1 when the engine fails; 2 when the files cannot be written.
+ * `root`: where scratch/ is.
+ */
 export async function run(args: string[], io: Io, root: string = REPO_ROOT): Promise<number> {
   const wanted = asked(args);
   if (!wanted) {
