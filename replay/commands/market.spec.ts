@@ -27,11 +27,9 @@ afterEach(() => {
 });
 
 describe('the market with an empty cache', () => {
-  // check builds the start state again, from the history gathered afresh into this empty cache.
-  it('passes the check, which needs no raw file', { timeout: 90_000 }, async () => {
+  // The whole of `check` is a signoff step of its own (replay:check).
+  it('finds the committed market current, with no raw file', () => {
     expect(marketProblems(repoRoot)).toEqual([]);
-    expect(await main(['check'], io)).toBe(0);
-    expect(err).toBe('');
   });
 
   it('cannot gather, and names fetch', async () => {
