@@ -136,12 +136,62 @@ describe('the report', () => {
     expect(rowOf(PACE, '2008')).toContain('no score: the record has no value');
   });
 
-  it('prints a family it cannot judge as missing, never as 0', () => {
-    expect(block('endings/filed-finished')).toBe(
-      '  missing: tried cannot say building-lives (the record has 1 cell)\n' +
-        '  record-years: not compared, it gives nothing'
+  it('opens with a row a family, and no row over all of them', () => {
+    const from = rows.indexOf('How each family did');
+    const table = rows.slice(from, rows.indexOf('', from));
+    expect(from).toBeGreaterThan(0);
+    expect(from).toBeLessThan(rows.findIndex((r) => r.startsWith('The start, ')));
+    const row = (family: string) => table.find((r) => r.startsWith(`  ${family} `))!;
+    expect(row('pace')).toMatch(/^ {2}pace +1 +2 +3 +1 +0 +0 +11$/);
+    expect(table[table.indexOf(row('pace')) + 1]).toContain('too few independent years to judge');
+    expect(row('size')).toMatch(/^ {2}size +1 +2 +2 +0 +0 +0 +3$/);
+    expect(row('endings')).toMatch(/^ {2}endings +missing +missing +1 +- +- +- +6$/);
+    const families = [...new Set(allLines().map((l) => l.family))];
+    expect(table.flatMap((r) => families.filter((f) => r.startsWith(`  ${f} `)))).toEqual(families);
+    expect(table.join(' ')).toContain(
+      'No row adds the families up: they measure different things.'
     );
+    expect(table.join(' ')).toContain('below');
+    expect(table.filter((r) => r.length > 100)).toEqual([]);
+    const family = reportData(input).byFamily.find((f) => f.family === 'endings')!;
+    expect(family).toMatchObject({ inside: null, scored: null, recordCells: 1 });
+    expect(family.guesses['record-years']).toMatchObject({ better: null, notCompared: 6 });
+  });
+
+  it('counts lines with too few runs in a column of their own', () => {
+    const few = runs('tried', { [`${PACE}|2005`]: [1000, 1000, 1000] });
+    const got = reportText({ ...input, seeds: 3, scores: scoreRuns(truth, few, [guess, guess]) });
+    expect(got).toMatch(/\n {2}pace +1 +1 +3 +0 +0 +0 +11 +1\n/);
+  });
+
+  it('says nothing more under a line the engine cannot say', () => {
+    expect(block('endings/filed-finished')).toBe(
+      '  missing: tried cannot say building-lives (the record has 1 cell)'
+    );
+    expect(block('kinds/new-homes')).toBe('  missing: tried gives nothing (the record has 1 cell)');
+    expect(block('size/buildings')).toContain('record-years: not compared, it gives nothing');
+  });
+
+  it('says in words that there is no line with many records to count', () => {
+    const paceOnly = runs('tried', { [`${PACE}|2005`]: all(1000) });
+    const got = reportText({ ...input, scores: scoreRuns(truth, paceOnly, [guess]) });
+    expect(got).toContain(
+      'Inside its 80% range: nothing to count. tried has no score on any of the 5 cells with many\n' +
+        '  records that the record has.'
+    );
+    expect(got).not.toContain('0 of 0');
+  });
+
+  it('keeps the terms of the pace model in their columns', () => {
+    const wide = { ...FIT, constant: -0.111, lastYear: -0.394, priceChange: 0.00128 };
+    const fits = [{ fit: wide, without: [{ ...wide, lastYear: -0.00128 }] }];
+    const got = reportText({ ...input, paceModel: fits });
+    expect(got).toMatch(/homes-authorised +-0\.111 \(-0\.111 to -0\.111\) {2,}-0\.394 \(/);
+  });
+
+  it('prints a family it cannot judge as missing, never as 0', () => {
     expect(block('time/filed-to-issued')).toContain('missing: tried cannot say building-lives');
+    expect(block('endings/filed-finished')).not.toMatch(/ 0 /);
   });
 
   it('lists what neither the engine nor a guess gives', () => {
@@ -160,7 +210,8 @@ describe('the report', () => {
 
   it('names what a guess cannot say', () => {
     const silent = runs('silent', {}, ['building-lives']);
-    const got = reportText({ ...input, scores: scoreRuns(truth, engine, [silent]) });
+    const tried = runs('tried', { 'time/filed-to-issued|6': all(0.75) });
+    const got = reportText({ ...input, scores: scoreRuns(truth, tried, [silent]) });
     expect(got).toContain('silent: not compared, it cannot say building-lives');
   });
 

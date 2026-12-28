@@ -7,7 +7,7 @@ import { GUESS_IDS, GUESS_SAYS, type GuessId } from '../guesses/readings';
 import type { PaceFit } from '../guesses/pace-model';
 import { monthAt } from '../lib/days';
 import type { Engine, Family, StartCounts } from '../lib/form';
-import { coverage, type CellScore, type LineScore } from '../score/score';
+import { coverage, type CellScore, type LineScore, type Verdict } from '../score/score';
 import { START_BAR } from '../start/compare';
 
 export interface ReportInput {
@@ -111,6 +111,44 @@ function lineData(score: LineScore) {
 }
 type LineData = ReturnType<typeof lineData>;
 
+const CAUTION: Partial<Record<Family, string>> = {
+  pace: 'too few independent years to judge'
+};
+
+/**
+ * One family: its cells, and how many of its lines each guess is beside. With nothing scored the
+ * counts of cells inside and scored, and of verdicts, are null: they say nothing, and 0 would.
+ */
+function familyData(family: Family, of: LineScore[], guesses: string[]) {
+  const sum = (key: 'inside' | 'scored' | 'recordCells') =>
+    of.reduce((total, s) => total + s[key], 0);
+  const scored = sum('scored');
+  const held = <T>(value: T): T | null => (scored > 0 ? value : null);
+  return {
+    family,
+    inside: held(sum('inside')),
+    scored: held(scored),
+    recordCells: sum('recordCells'),
+    caution: CAUTION[family] ?? null,
+    guesses: Object.fromEntries(
+      guesses.map((id) => {
+        const lines = (verdict: Verdict) =>
+          of.filter((s) => s.against[id].verdict === verdict).length;
+        return [
+          id,
+          {
+            better: held(lines('better')),
+            worse: held(lines('worse')),
+            noFinding: held(lines('no finding')),
+            tooFew: held(lines('too few runs')),
+            notCompared: lines('not compared')
+          }
+        ];
+      })
+    )
+  };
+}
+
 /** The lines by what leaves them out: each thing that cannot be said, then lines given nothing. */
 function gaps(cannotSay: string[], lines: { id: string; needs: string[] | null }[]) {
   return {
@@ -148,10 +186,8 @@ export function reportData(r: ReportInput) {
   const sum = (of: 'inside' | 'scored') => pace.reduce((total, s) => total + s[of], 0);
   /** What the engine cannot say: as its runs said it, else as the lines show it. */
   const unsaid = [...new Set([...r.cannotSay, ...scores.flatMap((s) => s.missing)])];
-  const families = [...Map.groupBy(scores, (s): Family => s.line.family)].map(([family, of]) => ({
-    family,
-    lines: of.map(lineData)
-  }));
+  const grouped = [...Map.groupBy(scores, (s): Family => s.line.family)];
+  const families = grouped.map(([family, of]) => ({ family, lines: of.map(lineData) }));
   return {
     engine: r.engine.id,
     from: `${year}-01`,
@@ -181,6 +217,7 @@ export function reportData(r: ReportInput) {
       id,
       says: GUESS_IDS.includes(id as GuessId) ? GUESS_SAYS[id as GuessId] : ''
     })),
+    byFamily: grouped.map(([family, of]) => familyData(family, of, guesses)),
     families,
     inside: coverage(scores),
     pace: { inside: sum('inside'), scored: sum('scored') },
@@ -310,6 +347,8 @@ function lineRows(engine: string, line: LineData): string[] {
         : `  mean score ${shown(line.meanScore)} over ${counted(line.scoredCells, 'cell')}`
     );
   }
+  // A line with nothing of the engine's has nothing to compare, and the row above says why.
+  if (line.missing) return rows;
   return [...rows, ...Object.entries(line.against).map(([id, a]) => againstRow(engine, id, a))];
 }
 
@@ -352,6 +391,47 @@ function startRows(start: Report['start']): string[] {
   ];
 }
 
+/** The family table: a row a family, and for each guess a count of lines by verdict. */
+function familyRows(byFamily: Report['byFamily'], guesses: string[]): string[] {
+  const few = byFamily.some((f) => guesses.some((id) => (f.guesses[id].tooFew ?? 0) > 0));
+  const heads = ['better', 'worse', 'none', 'n/c', ...(few ? ['few'] : [])];
+  const group = (cells: string[]) => `  ${cells.map((c) => c.padStart(6)).join('')}`;
+  const cell = (value: number | null) => (value === null ? '-' : String(value));
+  const row = (family: string, of: string[], rest: string[][]) =>
+    `  ${family.padEnd(13)}${of.map((c) => c.padStart(8)).join('')}${rest.map(group).join('')}`;
+  const rows = byFamily.flatMap((f) => [
+    row(
+      f.family,
+      [
+        f.inside === null ? 'missing' : String(f.inside),
+        f.scored === null ? 'missing' : String(f.scored),
+        String(f.recordCells)
+      ],
+      guesses.map((id) => {
+        const g = f.guesses[id];
+        const counts = [g.better, g.worse, g.noFinding, g.notCompared];
+        return [...counts, ...(few ? [g.tooFew] : [])].map(cell);
+      })
+    ),
+    ...(f.caution ? [`    ${f.caution}`] : [])
+  ]);
+  return [
+    'How each family did',
+    `${''.padEnd(39)}${guesses.map((id) => group([]) + `lines against ${id}`.padEnd(heads.length * 6)).join('')}`,
+    row(
+      'family',
+      ['inside', 'scored', 'record'],
+      guesses.map(() => heads)
+    ),
+    ...rows,
+    "  inside, scored, record: cells (one figure of one line) inside the runs' 80% range, scored,",
+    '  and held by the record. none: no finding; n/c: not compared' +
+      (few ? '; few: too few runs.' : '.'),
+    '  No row adds the families up: they measure different things.',
+    '  Each line is set out below, under its family.'
+  ];
+}
+
 const LEGEND = [
   'How to read the tables',
   "  record       the history's figure; record's range: what other recorded days could make it",
@@ -372,25 +452,40 @@ function paceRows(model: Report['paceModel']): string[] {
       .map((l) => l.line.replace('pace/', ''));
     return lines.length > 0 ? `${name} (${lines.join(', ')})` : [];
   });
-  const row = (line: string, cells: string[]) =>
-    `  ${line.padEnd(22)}${cells.map((c) => c.padEnd(26)).join('')}`.trimEnd();
+  const table = [
+    ['pace line', ...TERMS.map(([, name]) => name)],
+    ...model.lines.map((l) => [
+      l.line.replace('pace/', ''),
+      ...l.terms.map((t) => `${shown(t.value)} (${shown(t.low)} to ${shown(t.high)})`)
+    ])
+  ];
+  /** Each column as wide as its widest entry, and two spaces more. */
+  const widths = table[0].map((_, i) => Math.max(...table.map((r) => r[i].length)) + 2);
+  const aligned = table.map((r) => `  ${r.map((c, i) => c.padEnd(widths[i])).join('')}`.trimEnd());
   return [
     'The pace model (a guess)',
     model.note,
     "The square root of a year's figure = constant + last year x the square root of the year",
     'before + price change x the change in county home price, in constant dollars (0.1 is 10% up).',
     'In brackets: the least and most a term is when about five years are left out in turn.',
-    row(
-      'pace line',
-      TERMS.map(([, name]) => name)
-    ),
-    ...model.lines.map((l) =>
-      row(
-        l.line.replace('pace/', ''),
-        l.terms.map((t) => `${shown(t.value)} (${shown(t.low)} to ${shown(t.high)})`)
-      )
-    ),
+    ...aligned,
     ...wrapped(`Change sign when years are left out: ${flips.join('; ') || 'none'}.`.split(' '), 0)
+  ];
+}
+
+function insideRows(engine: string, { inside, scored, recordCells }: Report['inside']): string[] {
+  if (scored === 0) {
+    return [
+      `Inside its 80% range: nothing to count. ${engine} has no score on any of the ${recordCells} ` +
+        'cells with many',
+      '  records that the record has.'
+    ];
+  }
+  return [
+    `Inside its 80% range: ${inside} of ${scored} cells with many records (about 8 in 10 is right)`,
+    `  ${recordCells - scored} of the ${recordCells} such cells the record has are not scored: ` +
+      'their line is left out, or under half the runs',
+    '  have a value.'
   ];
 }
 
@@ -401,6 +496,11 @@ export function reportText(r: ReportInput): string {
     `Engine: ${d.engine}`,
     `Runs: ${d.seeds}, seeds 1 to ${d.seeds}`,
     `Record: ${d.recordKey}`,
+    '',
+    ...familyRows(
+      d.byFamily,
+      d.guesses.map((g) => g.id)
+    ),
     '',
     ...startRows(d.start),
     '',
@@ -420,11 +520,7 @@ export function reportText(r: ReportInput): string {
   }
   out.push(
     '',
-    `Inside its 80% range: ${d.inside.inside} of ${d.inside.scored} cells with many records ` +
-      '(about 8 in 10 is right)',
-    `  ${d.inside.recordCells - d.inside.scored} of the ${d.inside.recordCells} such cells the ` +
-      'record has are not scored: their line is left out, or under half the runs',
-    '  have a value.',
+    ...insideRows(d.engine, d.inside),
     `Pace: ${d.pace.inside} of ${d.pace.scored} years inside. Too few independent years to judge.`,
     '  A year of each pace line counts once.',
     '',

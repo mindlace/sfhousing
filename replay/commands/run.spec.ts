@@ -62,14 +62,24 @@ describe('run', () => {
   it('writes the text and the data, and exits 0 whatever the score', async () => {
     const got = await ran('tried', '--seeds', '3');
     expect(got.code).toBe(0);
-    expect(`${got.out}\n`).toBe(written('tried.txt'));
+    expect(`${got.out}\n`).toBe(written('tried-3-seeds.txt'));
     expect(got.out).toContain('seeds 1 to 3');
-    expect(JSON.parse(written('tried.json'))).toMatchObject({ engine: 'tried', seeds: 3 });
+    expect(JSON.parse(written('tried-3-seeds.json'))).toMatchObject({ engine: 'tried', seeds: 3 });
+  });
+
+  it('keeps a short trial apart from a full run', async () => {
+    const full = await ran('tried');
+    const written100 = written('tried.txt');
+    expect(`${full.out}\n`).toBe(written100);
+    await ran('tried', '--seeds', '2');
+    expect(written('tried.txt')).toBe(written100);
+    expect(JSON.parse(written('tried.json'))).toMatchObject({ seeds: 100 });
+    expect(written('tried-2-seeds.txt')).toContain('seeds 1 to 2');
   });
 
   it('prints the data with --json', async () => {
     const got = await ran('tried', '--json', '--seeds', '2');
-    expect(JSON.parse(got.out)).toEqual(JSON.parse(written('tried.json')));
+    expect(JSON.parse(got.out)).toEqual(JSON.parse(written('tried-2-seeds.json')));
   });
 
   it('reads each guess against the other', async () => {

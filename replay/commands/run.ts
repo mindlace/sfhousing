@@ -20,7 +20,7 @@ import { readSeries } from '../market/series';
 import { measure } from '../measures';
 import { theRecord } from '../record/sites';
 import { reportData, reportText, type ReportInput } from '../run/report';
-import { EngineFailed, runEngine } from '../run/runner';
+import { EngineFailed, runEngine, SEEDS } from '../run/runner';
 import { scoreRuns } from '../score/score';
 import { readStart } from '../start/state';
 import { startComparison } from './start-check';
@@ -42,7 +42,7 @@ interface Asked {
 function asked(args: string[]): Asked | null {
   const [name = '', ...rest] = args;
   if (!NAMES.includes(name)) return null;
-  const got = { name, seeds: 100, json: false };
+  const got = { name, seeds: SEEDS.length, json: false };
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--json') got.json = true;
     else if (rest[i] === '--seeds' && /^[1-9]\d*$/.test(rest[i + 1] ?? '')) {
@@ -111,8 +111,11 @@ export async function run(args: string[], io: Io, root: string = REPO_ROOT): Pro
   const text = reportText(input);
   const json = JSON.stringify(reportData(input), null, 2);
   mkdirSync(join(root, OUT), { recursive: true });
-  writeFileAtomic(join(root, OUT, `${wanted.name}.txt`), `${text}\n`);
-  writeFileAtomic(join(root, OUT, `${wanted.name}.json`), `${json}\n`);
+  // A short trial never takes the place of a full run.
+  const trial = wanted.seeds === SEEDS.length ? '' : `-${wanted.seeds}-seeds`;
+  const file = join(root, OUT, wanted.name + trial);
+  writeFileAtomic(`${file}.txt`, `${text}\n`);
+  writeFileAtomic(`${file}.json`, `${json}\n`);
   io.out(wanted.json ? json : text);
   return 0;
 }
