@@ -66,7 +66,8 @@ const STEPS: Record<Step, StepRule> = {
     kind: 'demolition',
     event: finishedOf,
     homes: (t) => figureOf(t, 'homes-removed'),
-    titles: { homes: 'Homes demolished', buildings: 'Buildings with homes demolished' }
+    titles: { homes: 'Homes demolished', buildings: 'Buildings with homes demolished' },
+    needs: ['kind:demolition']
   },
   added: {
     kind: 'alteration',

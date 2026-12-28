@@ -118,7 +118,7 @@ const lines: Line[] = WAITS.map(({ id, title, needs = [] }) => ({
   title,
   yearly: false,
   manyRecords: true,
-  needs
+  needs: [...needs, 'building-lives']
 }));
 
 /** How long buildings with homes take from one step to the next. */

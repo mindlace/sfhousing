@@ -52,7 +52,34 @@ describe('the measures', () => {
       'kinds/alteration-adds',
       'kinds/alteration-removes'
     ]);
-    expect(needing('buildings-without-homes')).toEqual(['kinds/new-without-homes']);
+    expect(needing('buildings-without-homes')).toEqual([
+      'kinds/new-without-homes',
+      'kinds/new-homes-unknown'
+    ]);
+    expect(needing('kind:demolition')).toEqual([
+      'pace/homes-demolished',
+      'pace/buildings-demolished',
+      'kinds/demolition-then-building',
+      'kinds/demolition-alone'
+    ]);
+    expect(needing('kind:planning-case')).toEqual(
+      allLines().flatMap((l) => (l.family === 'affordable' ? [l.id] : []))
+    );
+    expect(needing('projects')).toEqual(['kinds/several-buildings']);
+    expect(needing('building-lives')).toEqual([
+      'kinds/building-ended',
+      'kinds/stalled',
+      'time/filed-to-issued',
+      'time/authorised-to-work-began',
+      'time/work-began-to-certificate',
+      'endings/filed-finished',
+      'endings/filed-ended',
+      'endings/filed-open',
+      'endings/authorised-finished',
+      'endings/authorised-ended',
+      'endings/authorised-open',
+      'sites/second-try'
+    ]);
     expect(needing('site:combined')).toEqual(['kinds/lots-combined', 'sites/combined']);
   });
 

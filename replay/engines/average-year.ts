@@ -1,0 +1,76 @@
+/** Every year the same: the record's mean number of buildings, each of the mean size. */
+
+import { WINDOW, yearOf } from '../lib/days';
+import type { Engine, EventName, Project, ReplayedHistory } from '../lib/form';
+import { stepItems, type Step } from '../measures/pace';
+import { yearsOf } from '../measures/ranges';
+
+/** The steps of a new building that the record dates, and the first year it does. */
+const STEPS: { step: Step; event: EventName; since?: number }[] = [
+  { step: 'filed', event: 'permit-filed' },
+  { step: 'authorised', event: 'authorised' },
+  { step: 'work-began', event: 'work-began', since: 2015 },
+  { step: 'completed', event: 'completed' }
+];
+
+/**
+ * What a history of average years does not hold. Each building has one step only, so nothing is
+ * said of what becomes of one.
+ */
+const LEFT_OUT = [
+  'kind:alteration',
+  'kind:demolition',
+  'kind:planning-case',
+  'projects',
+  'building-lives',
+  'buildings-without-homes',
+  'site:combined'
+];
+
+/**
+ * For each step a year holds the record's mean number of buildings with homes that took it, and
+ * their mean homes, the homes shared out as evenly as whole numbers allow. Every building is dated
+ * the middle of its year. Nothing is drawn.
+ */
+export function averageYear(record: ReplayedHistory): Engine {
+  const years = yearsOf({ ...WINDOW, blocks: 0 });
+  const things = record.projects.flatMap((p) => p.things);
+  const projects = STEPS.flatMap(({ step, event, since = 0 }): Project[] => {
+    const held = years.filter((year) => year >= since);
+    const within = new Set(held);
+    const items = stepItems(things, step).homes.filter((i) => within.has(yearOf(i.event.when)));
+    const count = Math.round(items.length / held.length);
+    if (count === 0) return [];
+    const total = Math.round(items.reduce((sum, i) => sum + i.amount, 0) / held.length);
+    return held.flatMap((year) =>
+      Array.from({ length: count }, (_, i): Project => {
+        const id = `${step}-${year}-${i}`;
+        const homes = Math.floor(total / count) + (i < total % count ? 1 : 0);
+        const when = `${year}-07-01`;
+        return {
+          id,
+          things: [
+            {
+              id,
+              kind: 'building',
+              lots: [],
+              site: null,
+              events: [{ name: event, when, also: [] }],
+              figures: [{ name: 'homes', value: homes, when }]
+            }
+          ]
+        };
+      })
+    );
+  });
+  const history = { ...record, projects, cannotSay: [...record.cannotSay, ...LEFT_OUT] };
+  return {
+    id: 'average-year',
+    run: () => history,
+    notes: {
+      concessions: ["is given the record's own means"],
+      setToMatchPace: ['the mean number and size of buildings a year, at each step'],
+      eventsGiven: []
+    }
+  };
+}

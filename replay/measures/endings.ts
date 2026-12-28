@@ -99,7 +99,7 @@ const lines: Line[] = STARTS.flatMap((start) =>
     title: `Share of buildings ${start.whose} that were ${says}, by years since`,
     yearly: false,
     manyRecords: true,
-    needs: []
+    needs: ['building-lives']
   }))
 );
 

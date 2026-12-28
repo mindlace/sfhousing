@@ -33,19 +33,23 @@ const LINES: Line[] = [
   line('new-without-homes', 'New buildings without homes authorised, by year', [
     'buildings-without-homes'
   ]),
-  line('new-homes-unknown', 'New buildings authorised with no homes figure, by year'),
+  line('new-homes-unknown', 'New buildings authorised with no homes figure, by year', [
+    'buildings-without-homes'
+  ]),
   line('alteration-adds', 'Alterations that add homes, by year completed', ['kind:alteration']),
   line('alteration-removes', 'Alterations that remove homes, by year completed', [
     'kind:alteration'
   ]),
-  line('demolition-then-building', 'Demolitions with a building after, by year'),
-  line('demolition-alone', 'Demolitions with no building after, by year'),
-  line('building-ended', 'Buildings ended, by year'),
-  line('stalled', 'Buildings neither finished nor ended five years on', [], false),
+  line('demolition-then-building', 'Demolitions with a building after, by year', [
+    'kind:demolition'
+  ]),
+  line('demolition-alone', 'Demolitions with no building after, by year', ['kind:demolition']),
+  line('building-ended', 'Buildings ended, by year', ['building-lives']),
+  line('stalled', 'Buildings neither finished nor ended five years on', ['building-lives'], false),
   line('lots-combined', 'Buildings with homes authorised on combined lots, by year', [
     'site:combined'
   ]),
-  line('several-buildings', 'Projects that came to hold several buildings, by year')
+  line('several-buildings', 'Projects that came to hold several buildings, by year', ['projects'])
 ];
 
 /** One for each thing that has the event. */

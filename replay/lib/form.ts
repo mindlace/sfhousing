@@ -68,8 +68,10 @@ export interface ReplayedHistory {
   from: IsoDay;
   until: IsoDay;
   projects: Project[];
-  /** What this history cannot say: 'event:work-began', 'kind:alteration', 'buildings-without-homes',
-   *  'site:combined', 'floor-area'. A line that needs one is reported as missing. */
+  /** What this history cannot say: 'event:work-began', 'kind:alteration', 'kind:demolition',
+   *  'kind:planning-case', 'projects' (several buildings as one), 'building-lives' (what becomes of
+   *  a building), 'buildings-without-homes', 'site:combined', 'floor-area'. A line that needs one
+   *  is reported as missing. */
   cannotSay: string[];
 }
 export interface CityTotals {
