@@ -208,7 +208,8 @@ describe("today's engine started in 2005", () => {
       '100 in 2025',
       'On 0 of them, with 0 homes, the start does not know the homes on a lot of theirs',
       "The engine 'today-without-cases' is the same without these Planning cases. Read the two",
-      'the homes here over all the years, and the years 2006 to 2012, rest on them'
+      'filed in 2005 to 2011, authorised in 2005 to 2013 and completed in 2007 to 2016',
+      'each more than a fifth higher here'
     ])
       expect(said).toContain(words);
     expect(setToMatchPace).toHaveLength(2);

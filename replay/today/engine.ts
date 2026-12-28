@@ -201,13 +201,15 @@ function underWayNotes(start: EngineState, underWay: UnderWayRows, cases: boolea
           'A Planning case with no building went in when it adds a home to those on its lots and ' +
             "its project holds no alteration, since today's dataset takes new buildings only. Of " +
             `these, ${count(underWay.quiet.cases)} with ${count(underWay.quiet.homes)} homes had ` +
-            "no event in five years. Today's dataset also asks that a case be new or on the City's " +
-            "list of projects in its pipeline; no list of the City's pipeline of that day is held. " +
-            `On ${count(underWay.unknownHomes.cases)} of them, with ` +
+            "no event in five years. Today's dataset also asks that a case be new or on the " +
+            "City's list of projects in its pipeline; no list of the City's pipeline of that day " +
+            `is held. On ${count(underWay.unknownHomes.cases)} of them, with ` +
             `${count(underWay.unknownHomes.homes)} homes, the start does not know the homes on a ` +
             'lot of theirs, which were taken as none.',
-          "The engine 'today-without-cases' is the same without these Planning cases. Read the two " +
-            'together: the homes here over all the years, and the years 2006 to 2012, rest on them.'
+          "The engine 'today-without-cases' is the same without these Planning cases. Read the " +
+            'two together. In the run from 2005 these rest on them, each more than a fifth ' +
+            'higher here: homes filed in 2005 to 2011, authorised in 2005 to 2013 and completed ' +
+            'in 2007 to 2016, and all three over all the years.'
         ]
       : [
           `None of the ${count(allCases)} Planning cases with no building yet went in: the ` +
@@ -230,15 +232,15 @@ function notesOf(
       `Its rules, rates and lots are those of dataset ${version}.`,
       "Its limits on height and homes are those of today's law before the Family Zoning Plan, in " +
         'force from the first day.',
-      'Its choice among buildings, the density bonus and car ownership are those of today, and so ' +
-        'are the households of each part of the city whose cars it counts.',
-      'What a home is worth in each part of the city is measured on buildings finished since 2015, ' +
-        'which the start could not know.',
-      'Its public money is that of today, the same funds, rounds and limits on one application in ' +
-        'the same amounts, moved back by whole years to the start: as shipped, the funds and ' +
+      'Its choice among buildings, the density bonus and car ownership are those of today, and ' +
+        'so are the households of each part of the city whose cars it counts.',
+      'What a home is worth in each part of the city is measured on buildings finished since ' +
+        '2015, which the start could not know.',
+      'Its public money is that of today, the same funds, rounds and limits on one application ' +
+        'in the same amounts, moved back by whole years to the start: as shipped, the funds and ' +
         'rounds are dated from December 2026 and the limits from 2019.',
-      "Its prices are the City Controller's of April 2026, moved by indexes that are 100 in 2025, " +
-        'the last year held: what changed between the two years is not corrected for.',
+      "Its prices are the City Controller's of April 2026, moved by indexes that are 100 in " +
+        '2025, the last year held: what changed between the two years is not corrected for.',
       'It reads the whole market before the run, one step a year, each January.',
       'It has no use for rent, interest, jobs or income.',
       "Its shift for today's slow market is off.",
