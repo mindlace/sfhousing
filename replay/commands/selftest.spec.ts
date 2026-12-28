@@ -1,10 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Reading } from '../lib/form';
 import { measure } from '../measures';
-import { scoreRuns } from '../score/score';
+import { scoreRuns, type Runs } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { checkLine, run, selftests, sizesNear } from './selftest';
 
+/** A guess of one pace line, the same in every run. */
+const guessing = (id: string, homes: number): Runs => ({
+  id,
+  cells: new Map([['pace/homes-authorised|2005', Array<number>(10).fill(homes)]]),
+  cannotSay: []
+});
+
+// An empty record has no pace to fit.
+vi.mock('../guesses/pace-model', () => ({
+  paceModelGuess: () => ({ id: 'pace-model', cells: new Map(), cannotSay: [] })
+}));
 // The command reads a record with nothing in it, on which no fault can show.
 vi.mock('../record/sites', async () => {
   const { CONTEXT, historyOf } = await import('../test/make');
@@ -13,17 +24,16 @@ vi.mock('../record/sites', async () => {
 
 describe('selftest', () => {
   // One building: there is no other order to put its years in.
-  const checks = selftests(
-    historyOf([building({ homes: 3, events: { authorised: '2005-03-01' } })]),
-    CONTEXT
-  );
+  const one = historyOf([building({ homes: 3, events: { authorised: '2005-03-01' } })]);
+  // The average of one building in 21 years is none, further from 3 than the guess of 3.
+  const checks = selftests(one, CONTEXT, [guessing('record-years', 3)]);
 
   it('says which check failed on a record that cannot show the fault', () => {
     expect(checks.map((c) => [c.name, c.passed])).toEqual([
       ['record', true],
       ['shuffled-years', false],
       ['independent', true],
-      ['average-year', null]
+      ['average-year', true]
     ]);
   });
 
@@ -32,17 +42,19 @@ describe('selftest', () => {
       'pass   record',
       'FAIL   shuffled-years',
       'pass   independent',
-      'waits  average-year'
+      'pass   average-year'
     ]);
-    expect(checkLine(checks[3])).toBe('waits  average-year: waits for the guesses');
+    expect(checkLine(checks[3])).toBe(
+      'pass   average-year: better than record-years on 0 of 1 pace lines compared'
+    );
   });
 });
 
 describe('a check that does not hold', () => {
   const made = (homes: number) =>
     historyOf([building({ homes, events: { authorised: '2005-03-01' } })]);
-  const failed = (name: string, history = made(3), truth?: Reading[]) =>
-    selftests(history, CONTEXT, truth).find((c) => c.name === name)!;
+  const failed = (name: string, history = made(3), truth?: Reading[], guesses: Runs[] = []) =>
+    selftests(history, CONTEXT, guesses, truth).find((c) => c.name === name)!;
 
   it('fails the record when its score is not exact', () => {
     expect(failed('record', made(3), measure(made(4), CONTEXT)).passed).toBe(false);
@@ -58,6 +70,27 @@ describe('a check that does not hold', () => {
 
   it('fails independent projects on a record with no buildings', () => {
     expect(failed('independent', historyOf([])).passed).toBe(false);
+  });
+
+  it('fails the average year where it beats either guess', () => {
+    // No homes is what the average says of 2005, and the record has none there either.
+    const truth = measure(made(3), CONTEXT).map((r) =>
+      r.cell === '2005' ? { ...r, value: 0, low: 0, high: 0 } : r
+    );
+    const guesses = [guessing('record-years', 0), guessing('pace-model', 50)];
+    const got = failed('average-year', made(3), truth, guesses);
+    expect(got.passed).toBe(false);
+    expect(got.says).toBe(
+      'better than record-years on 0 of 1 pace lines compared; ' +
+        'better than pace-model on 1 of 1 pace lines compared: pace/homes-authorised 0 against 50'
+    );
+  });
+
+  it('fails the average year with nothing compared', () => {
+    expect(failed('average-year', made(3)).passed).toBe(false);
+    expect(failed('average-year', made(3), undefined, [guessing('none', 3)]).passed).toBe(true);
+    const silent = { id: 'silent', cells: new Map(), cannotSay: [] };
+    expect(failed('average-year', made(3), undefined, [silent]).passed).toBe(false);
   });
 
   it('makes the command exit 1', async () => {

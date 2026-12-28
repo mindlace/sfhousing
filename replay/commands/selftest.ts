@@ -3,13 +3,20 @@
 import { resolve } from 'node:path';
 import type { Io } from '../cli';
 import { NO_MARKET, NO_START } from '../engines';
+import { averageYear } from '../engines/average-year';
 import { independent } from '../engines/independent';
 import { shuffledYears } from '../engines/moved-years';
 import { recordEngine } from '../engines/record';
+import { paceModelGuess } from '../guesses/pace-model';
+import { recordYearsGuess } from '../guesses/years';
+import { yearOf } from '../lib/days';
 import type { Engine, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
+import { recordedMarket } from '../market/recorded';
+import { readSeries } from '../market/series';
 import { measure } from '../measures';
+import { yearsOf } from '../measures/ranges';
 import { theRecord } from '../record/sites';
-import { runsOf, scoreRuns, type LineScore } from '../score/score';
+import { runsOf, scoreRuns, type LineScore, type Runs } from '../score/score';
 
 const SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);
 const MONTHS = 252;
@@ -21,10 +28,9 @@ const MONTHS = 252;
  */
 const SIZE_WITHIN = 0.01;
 
-/** `passed` null: the check cannot be made yet. */
 export interface Check {
   name: string;
-  passed: boolean | null;
+  passed: boolean;
   says: string;
 }
 
@@ -73,10 +79,66 @@ const share = ({ inside, scored }: LineScore): number => inside / scored;
 const count = (line: LineScore): string =>
   `${line.line.id} ${line.inside} of ${line.scored} inside`;
 
+/** The two guesses an engine has to beat: the record's own years, and the pace model. */
+function guessesOf(
+  repoRoot: string,
+  record: ReplayedHistory,
+  context: MeasureContext,
+  truth: Reading[]
+): Runs[] {
+  const eve = yearOf(context.from) - 1;
+  const before = measure(record, { ...context, from: `${eve}-01-01`, until: `${eve}-12-31` });
+  const market = recordedMarket(readSeries(repoRoot), `${eve}-01`);
+  const first = context.from.slice(0, 7);
+  return [
+    recordYearsGuess(record, context, SEEDS),
+    paceModelGuess(truth, before, market, first, yearsOf(context).length, SEEDS)
+  ];
+}
+
+/**
+ * The average year is better than no guess on any pace line: a score it could win by saying less
+ * would be worth nothing.
+ */
+function averageYearCheck(
+  record: ReplayedHistory,
+  context: MeasureContext,
+  truth: Reading[],
+  guesses: Runs[]
+): Check {
+  const engine = averageYear(record);
+  const history = engine.run(NO_START, NO_MARKET, MONTHS, SEEDS[0]);
+  const runs = runsOf(
+    engine.id,
+    SEEDS.map(() => history),
+    context
+  );
+  const pace = scoreRuns(truth, runs, guesses).filter((s) => s.line.family === 'pace');
+  const against = guesses.map(({ id }) => {
+    const compared = pace.filter((s) => s.against[id].verdict !== 'not compared');
+    return { id, compared, better: compared.filter((s) => s.against[id].verdict === 'better') };
+  });
+  const says = against.map(({ id, compared, better }) => {
+    const lines = better.map(
+      (s) => `${s.line.id} ${shown(s.meanCrps)} against ${shown(s.against[id].meanCrps)}`
+    );
+    const found = `better than ${id} on ${better.length} of ${compared.length} pace lines compared`;
+    return lines.length > 0 ? `${found}: ${lines.join(', ')}` : found;
+  });
+  return {
+    name: 'average-year',
+    passed:
+      against.length > 0 &&
+      against.every(({ compared, better }) => compared.length > 0 && better.length === 0),
+    says: says.join('; ')
+  };
+}
+
 /** `truth`: the readings scored against, the record's own unless a test gives others. */
 export function selftests(
   record: ReplayedHistory,
   context: MeasureContext,
+  guesses: Runs[],
   truth: Reading[] = measure(record, context)
 ): Check[] {
   const run = (engine: Engine) => scored(engine, truth, context);
@@ -124,20 +186,34 @@ export function selftests(
         cellOf(drawn, ...ratio)?.inside === false,
       says: [count(drawnSizes), cellSays(drawn, ...largest), cellSays(drawn, ...ratio)].join('; ')
     },
-    { name: 'average-year', passed: null, says: 'waits for the guesses' }
+    averageYearCheck(record, context, truth, guesses)
   ];
 }
 
 export const checkLine = ({ name, passed, says }: Check): string =>
-  `${passed === null ? 'waits' : passed ? 'pass ' : 'FAIL '}  ${name}: ${says}`;
+  `${passed ? 'pass ' : 'FAIL '}  ${name}: ${says}`;
+
+/** The four checks on the committed record. */
+function committedChecks(repoRoot: string): Check[] {
+  const { history, context } = theRecord(repoRoot);
+  const truth = measure(history, context);
+  const guesses = guessesOf(repoRoot, history, context, truth);
+  return selftests(history, context, guesses, truth);
+}
+
+/** The lines of the checks that do not pass, for `check`. */
+export function selftestProblems(repoRoot: string): string[] {
+  return committedChecks(repoRoot)
+    .filter((c) => !c.passed)
+    .map(checkLine);
+}
 
 export async function run(args: string[], io: Io): Promise<number> {
   if (args.length > 0) {
     io.err('selftest takes nothing');
     return 2;
   }
-  const { history, context } = theRecord(resolve(import.meta.dirname, '../..'));
-  const checks = selftests(history, context);
+  const checks = committedChecks(resolve(import.meta.dirname, '../..'));
   for (const check of checks) io.out(checkLine(check));
-  return checks.some((c) => c.passed === false) ? 1 : 0;
+  return checks.every((c) => c.passed) ? 0 : 1;
 }

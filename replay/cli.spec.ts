@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { main } from './cli';
+
+const selftest = vi.hoisted(() => ({ failed: [] as string[] }));
+
+// The self-test takes most of a minute on the real record; selftest.spec.ts has its checks.
+vi.mock('./commands/selftest', async (original) => ({
+  ...(await original<typeof import('./commands/selftest')>()),
+  selftestProblems: () => selftest.failed
+}));
 
 async function run(...argv: string[]) {
   const out: string[] = [];
@@ -22,9 +30,15 @@ describe("the replay's commands", () => {
   it('says every committed file is current', async () => {
     expect(await run('check')).toEqual({
       code: 0,
-      out: ['replay: every committed file is current'],
+      out: ['replay: every committed file is current and the self-test passes'],
       err: []
     });
+  });
+
+  it('fails check on a self-test that does not pass', async () => {
+    selftest.failed = ['FAIL   record: none'];
+    expect(await run('check')).toEqual({ code: 1, out: [], err: ['FAIL   record: none'] });
+    selftest.failed = [];
   });
 
   it('takes no argument to record, measures, selftest or check', async () => {
