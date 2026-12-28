@@ -203,13 +203,14 @@ export function siteLots(
 
 /**
  * What a site is read from: the lots, their changes, the roll's tallies by year, and the ground
- * area of today's outlines in square feet.
+ * area of today's outlines in square feet, with the lots whose outline another standing lot has.
  */
 export interface Sources {
   lots: Map<string, LotRow>;
   changes: LotChange[];
   rolls: Map<number, Map<string, Tally>>;
   outlines: Map<string, number>;
+  shared: Set<string>;
 }
 
 /** A lot's area on the roll year nearest to `year` that has one, the earlier of two as near. */
@@ -229,16 +230,20 @@ function areaNear(lot: string, year: number, rolls: Sources['rolls']): number | 
  * 1. The lots summed are the site lots of the roll day. They are the building's own lots instead
  *    where the way back passes a change that added more than one lot or a redrawn district, or
  *    leaves no site lot, or where any site lot has no area.
- * 2. One lot's area is that of its outline while the lot stands today; else its area on the nearest
- *    roll year that has one, the earlier of two as near; else none.
+ * 2. One lot's area is that of its outline, while the lot stands today and no other standing lot
+ *    has that outline; else its area on the nearest roll year that has one, the earlier of two as
+ *    near; else that of the shared outline; else none.
  * 3. A lot of the chosen sum with no area makes the site's area null.
  */
 export function siteArea(thing: Thing, o: Sources): number | null {
   const then = siteLots(thing, o.lots, o.changes);
   const year = then.rollYear;
   if (year === null) return null;
-  const areaOf = (lot: string): number | null =>
-    (o.lots.get(lot)?.standing ? o.outlines.get(lot) : undefined) ?? areaNear(lot, year, o.rolls);
+  const areaOf = (lot: string): number | null => {
+    const outline = o.lots.get(lot)?.standing ? o.outlines.get(lot) : undefined;
+    if (outline !== undefined && !o.shared.has(lot)) return outline;
+    return areaNear(lot, year, o.rolls) ?? outline ?? null;
+  };
   let areas = then.lots.map(areaOf);
   if (then.parted || areas.length === 0 || areas.includes(null)) {
     areas = [...new Set(thing.lots)].map(areaOf);

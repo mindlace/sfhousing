@@ -57,7 +57,7 @@ const on = (year: number, parcel: string, o: Partial<RawRoll> = {}) =>
   rollRow(parcel, { closed_roll_year: String(year), ...o });
 
 const site = (thing = permit('2009-03-01'), rolls = byYear(rollRow('0001001'))) =>
-  siteBefore(thing, { lots, changes, rolls, outlines: new Map() });
+  siteBefore(thing, { lots, changes, rolls, outlines: new Map(), shared: new Set() });
 
 describe('the site before a building', () => {
   it('takes the roll of the year before the permit, never before 2007', () => {
@@ -110,7 +110,8 @@ describe('the site before a building', () => {
       lots: late,
       changes: merged,
       rolls: byYear(...rows),
-      outlines: new Map()
+      outlines: new Map(),
+      shared: new Set()
     });
 
   it('reads a lot the roll does not have yet from the lots it came from', () => {
@@ -143,7 +144,8 @@ describe('the site before a building', () => {
         lots: alone,
         changes: [],
         rolls: byYear(...rows),
-        outlines: new Map()
+        outlines: new Map(),
+        shared: new Set()
       }).site;
     const bare = on(2008, '0001003', { lot_area: '0.0' });
 
@@ -177,7 +179,8 @@ describe('the site before a building', () => {
         lots: parted,
         changes: split,
         rolls: byYear(...rows),
-        outlines: new Map()
+        outlines: new Map(),
+        shared: new Set()
       });
       expect(got).toMatchObject({ lots: ['0001001'], site: { lotAreaSqft: 2500 } });
 
@@ -186,7 +189,8 @@ describe('the site before a building', () => {
         lots: parted,
         changes: split,
         rolls: byYear(on(2011, '0001001', { lot_area: '8000' }), on(2013, '0001003')),
-        outlines: new Map()
+        outlines: new Map(),
+        shared: new Set()
       });
       expect(lagging).toMatchObject({ lots: ['0001001'], site: { lotAreaSqft: 2500 } });
     });
@@ -217,12 +221,21 @@ describe('the site before a building', () => {
         changes: [],
         rolls: byYear(on(2008, '0001003', { lot_area: '8000' })),
         outlines,
+        shared: new Set(),
         ...o
       }).site.lotAreaSqft;
 
     it("is its outline's, even over a roll area from before a split", () => {
       expect(area({})).toBe(3333);
       expect(area({ outlines: new Map() })).toBe(8000);
+    });
+
+    it('takes the roll area of a lot whose outline another standing lot has', () => {
+      expect(area({ shared: new Set(['0001003']) })).toBe(8000);
+    });
+
+    it('takes a shared outline when no roll year has an area', () => {
+      expect(area({ shared: new Set(['0001003']), rolls: byYear() })).toBe(3333);
     });
 
     it("is not an outline's for a lot retired since", () => {
@@ -234,7 +247,8 @@ describe('the site before a building', () => {
         lots,
         changes,
         rolls: byYear(rollRow('0001001')),
-        outlines: new Map([['0001003', 4444]])
+        outlines: new Map([['0001003', 4444]]),
+        shared: new Set()
       });
       expect(got).toMatchObject({ lots: ['0001001'], site: { lotAreaSqft: 4444 } });
     });
@@ -262,7 +276,13 @@ describe('the site before a building', () => {
 
     it('sums its lots', () => {
       const whole = new Map([lotRow('0001003', null, null), lotRow('0001004', null, null)]);
-      const got = siteBefore(both, { lots: whole, changes: [], rolls: rows, outlines: new Map() });
+      const got = siteBefore(both, {
+        lots: whole,
+        changes: [],
+        rolls: rows,
+        outlines: new Map(),
+        shared: new Set()
+      });
       expect(got).toMatchObject({
         lots: [],
         site: { earlierUse: null, lotAreaSqft: 2500 }
@@ -274,7 +294,8 @@ describe('the site before a building', () => {
         lots: three,
         changes: split,
         rolls: rows,
-        outlines: new Map()
+        outlines: new Map(),
+        shared: new Set()
       });
       expect(got).toMatchObject({
         lots: ['0001001'],
@@ -312,7 +333,8 @@ describe('the site before a building', () => {
       siteBefore(permit(filed), {
         ...redrawn(day, count),
         rolls: byYear(...rows, ...own),
-        outlines: new Map()
+        outlines: new Map(),
+        shared: new Set()
       });
 
     it('reads nothing through it, and through one up to the limit', () => {

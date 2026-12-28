@@ -111,8 +111,8 @@ export async function run(args: string[], io: Io): Promise<number> {
     (year, lot) => WHOLE.includes(year) || needed.has(lot)
   );
 
-  const outlines = readOutlineAreas(repoRoot);
-  const sources = { lots: byId, changes, rolls: roll.rolls, outlines };
+  const { areas, shared } = readOutlineAreas(repoRoot, (lot) => byId.get(lot)?.standing ?? false);
+  const sources = { lots: byId, changes, rolls: roll.rolls, outlines: areas, shared };
   const before: SiteBefore[] = buildings.map((thing) => siteBefore(thing, sources));
   const [early, later] = WHOLE.map((year) => rollRows(roll.rolls.get(year) ?? new Map()));
   writeData(

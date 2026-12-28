@@ -206,12 +206,13 @@ describe('the area of an outline', () => {
         geometry: { type: 'MultiPolygon', coordinates: [rings] }
       }))
     });
+  const measured = (pages: string[]) => outlineAreas(pages, () => true).areas;
   const within = (got: number | undefined, sqft: number) => {
     expect(got! / sqft).toBeCloseTo(1, 3);
   };
 
   it('measures a square on the ground in square feet, its hole taken off', () => {
-    const got = outlineAreas([
+    const got = measured([
       page(['0001001', '0001001', [square(100)]]),
       page(['0001002', '0001002', [square(100), square(50, 25)]])
     ]);
@@ -222,7 +223,7 @@ describe('the area of an outline', () => {
   it('counts the outline its parcels share once, however its ring starts', () => {
     const ring = square(100);
     const turned = [...ring.slice(2, -1), ...ring.slice(0, 3)];
-    const got = outlineAreas([
+    const got = measured([
       page(['0001001', '0001101', [ring]], ['0001001', '0001102', [ring]]),
       page(['0001001', '0001103', [turned]])
     ]);
@@ -230,11 +231,27 @@ describe('the area of an outline', () => {
   });
 
   it('adds up the pieces of a lot with two outlines, and leaves out a parcel with none', () => {
-    const got = outlineAreas([
+    const got = measured([
       page(['0001001', '0001101', [square(100)]], ['0001001', '0001102', [square(10, 200)]]),
       JSON.stringify({ features: [{ properties: { mapblklot: '0001002' }, geometry: null }] })
     ]);
     within(got.get('0001001'), 10_100);
     expect(got.has('0001002')).toBe(false);
+  });
+
+  it('names the standing lots that share an outline with another standing lot', () => {
+    const [one, two] = [square(100), square(100, 500)];
+    const pages = [
+      page(
+        ['0001001', '0001001', [one]],
+        ['0001002', '0001002', [one]],
+        ['0001003', '0001003', [two]],
+        // Retired: its outline is not another's.
+        ['0001004', '0001004', [two]]
+      )
+    ];
+    const got = outlineAreas(pages, (lot) => lot !== '0001004');
+    expect([...got.shared].sort()).toEqual(['0001001', '0001002']);
+    expect(got.areas.size).toBe(4);
   });
 });

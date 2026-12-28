@@ -203,8 +203,13 @@ function outlineKey(polygons: number[][][][]): string {
 /**
  * Each land lot's area on the ground in square feet, from the pages of datasf-parcels, holes taken
  * off. Parcels of a lot that share an outline count it once; its different outlines add up.
+ * `shared` holds the standing lots with an outline that another standing lot has too: one piece of
+ * ground drawn for each, which is the area of none of them.
  */
-export function outlineAreas(pages: Iterable<string>): Map<string, number> {
+export function outlineAreas(
+  pages: Iterable<string>,
+  standing: (lot: string) => boolean
+): { areas: Map<string, number>; shared: Set<string> } {
   const lots = new Map<string, Map<string, number>>();
   for (const page of pages) {
     const { features } = JSON.parse(page) as {
@@ -226,12 +231,23 @@ export function outlineAreas(pages: Iterable<string>): Map<string, number> {
       outlines.set(outlineKey(polygons), metres * SQFT_A_SQUARE_METRE);
     }
   }
-  return new Map(
+  const first = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const [lot, outlines] of lots) {
+    if (!standing(lot)) continue;
+    for (const key of outlines.keys()) {
+      const other = first.get(key);
+      if (other === undefined) first.set(key, lot);
+      else shared.add(other).add(lot);
+    }
+  }
+  const areas = new Map(
     [...lots].map(([lot, outlines]) => [
       lot,
       Math.round([...outlines.values()].reduce((sum, a) => sum + a, 0))
     ])
   );
+  return { areas, shared };
 }
 
 function polygonsOf(geometry: { type: string; coordinates: unknown }): number[][][][] {
@@ -246,8 +262,8 @@ function* pages(repoRoot: string, id: string): Generator<string> {
 }
 
 /** `outlineAreas` of the pipeline's locked outlines of today's lots. */
-export function readOutlineAreas(repoRoot: string): Map<string, number> {
-  return outlineAreas(pages(repoRoot, 'datasf-parcels'));
+export function readOutlineAreas(repoRoot: string, standing: (lot: string) => boolean) {
+  return outlineAreas(pages(repoRoot, 'datasf-parcels'), standing);
 }
 
 function heightDistricts(geojson: string): HeightDistrict[] {
