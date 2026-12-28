@@ -228,9 +228,18 @@ export function coverage(scores: LineScore[]): {
   return { inside: total('inside'), scored: total('scored'), recordCells: total('recordCells') };
 }
 
+/** The first cell the two sets of readings give different values; null when there is none. */
+function differsAt(one: Reading[], other: Reading[]): string | null {
+  const values = (readings: Reading[]) =>
+    new Map(readings.map((r) => [keyOf(r.line, r.cell), r.value]));
+  const [a, b] = [values(one), values(other)];
+  for (const key of new Set([...a.keys(), ...b.keys()])) if (a.get(key) !== b.get(key)) return key;
+  return null;
+}
+
 /**
  * Measures each history. One that is the same object as an earlier one is not measured again, and
- * none is kept once measured.
+ * none is kept once measured. With `sameEveryRun`, a history measuring unlike the first throws.
  */
 export function runsOf(
   id: string,
@@ -244,6 +253,13 @@ export function runsOf(
   for (const history of histories) {
     const readings = measured.get(history) ?? measure(history, context);
     measured.set(history, readings);
+    const differs = sameEveryRun && runs.length > 0 ? differsAt(runs[0], readings) : null;
+    if (differs !== null) {
+      throw new Error(
+        `${id} is marked as giving the same history every seed, ` +
+          `but run ${runs.length + 1} differs from the first at ${differs}`
+      );
+    }
     runs.push(readings);
     for (const what of history.cannotSay) cannotSay.add(what);
   }

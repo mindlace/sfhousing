@@ -46,32 +46,38 @@ export function runEngine(o: {
 }): Runs {
   const { engine, context } = o;
   const start = givenTo(o.start);
+  // The seed at work and the last month it asked for, to name in a failure.
+  let seed = 0;
+  let asked: Month | null = null;
+  const failed = (cause: unknown): EngineFailed => {
+    const when = asked === null ? '' : `, last month asked for ${asked}`;
+    const said = cause instanceof Error ? cause.message : String(cause);
+    return new EngineFailed(`engine ${engine.id}, seed ${seed}${when}: ${said}`, { cause });
+  };
   function* histories() {
-    for (const seed of o.seeds) {
+    for (seed of o.seeds) {
       const market = o.market();
-      let asked: Month | null = null;
+      asked = null;
       const watched: Market = {
         month(at, city) {
           asked = at;
           return market.month(at, city);
         }
       };
-      let history: ReplayedHistory;
-      try {
-        history = engine.run(start, watched, o.months, seed);
-        if (history.from > context.from || history.until < context.until) {
-          throw new Error(
-            `its history runs from ${history.from} to ${history.until}, ` +
-              `not over ${context.from} to ${context.until}`
-          );
-        }
-      } catch (cause) {
-        const when = asked === null ? '' : `, last month asked for ${asked}`;
-        const said = cause instanceof Error ? cause.message : String(cause);
-        throw new EngineFailed(`engine ${engine.id}, seed ${seed}${when}: ${said}`, { cause });
+      const history: ReplayedHistory = engine.run(start, watched, o.months, seed);
+      if (history.from > context.from || history.until < context.until) {
+        throw new Error(
+          `its history runs from ${history.from} to ${history.until}, ` +
+            `not over ${context.from} to ${context.until}`
+        );
       }
       yield history;
     }
   }
-  return runsOf(engine.id, histories(), context, engine.sameEveryRun);
+  // The histories are made as they are measured, so a failure of either is of the seed at work.
+  try {
+    return runsOf(engine.id, histories(), context, engine.sameEveryRun);
+  } catch (cause) {
+    throw failed(cause);
+  }
 }

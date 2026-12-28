@@ -304,3 +304,16 @@ describe('the runs of an engine', () => {
     expect(got.cells.get('pace/homes-authorised|2010')).toEqual([3, 3]);
   });
 });
+
+describe('an engine that says every run is the same', () => {
+  const made = (homes: number) =>
+    historyOf([building({ id: 'one', homes, events: { authorised: '2005-03-01' } })]);
+
+  it('is refused when its runs differ, by name', () => {
+    expect(() => runsOf('steady', [made(3), made(3), made(4)], CONTEXT, true)).toThrow(
+      /^steady is marked as giving the same history every seed, but run 3 differs/
+    );
+    expect(runsOf('steady', [made(3), made(3)], CONTEXT, true).sameEveryRun).toBe(true);
+    expect(() => runsOf('steady', [made(3), made(4)], CONTEXT)).not.toThrow();
+  });
+});

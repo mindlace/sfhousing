@@ -8,7 +8,7 @@ import type { PaceFit } from '../guesses/pace-model';
 import { monthAt } from '../lib/days';
 import type { Engine, Family, StartCounts } from '../lib/form';
 import { coverage, type CellScore, type LineScore, type Verdict } from '../score/score';
-import { START_BAR } from '../start/compare';
+import { START_BAR, type Comparison } from '../start/compare';
 
 export interface ReportInput {
   engine: Pick<Engine, 'id' | 'notes'>;
@@ -21,6 +21,7 @@ export interface ReportInput {
   cannotSay: string[];
   scores: LineScore[];
   startGap: number;
+  startCauses: Comparison['causes'];
   /** One for each pace line the model fits. */
   paceModel: { fit: PaceFit; without: PaceFit[] }[];
 }
@@ -207,6 +208,7 @@ export function reportData(r: ReportInput) {
         met: r.startGap <= START_BAR,
         gap: r.startGap,
         bar: START_BAR,
+        causes: r.startCauses,
         command: START_CHECK
       }
     },
@@ -293,7 +295,7 @@ const columns = (
   score: string
 ): string =>
   `  ${cell.padEnd(21)}${record.padStart(8)}  ${range.padEnd(19)}${middle.padStart(8)}  ` +
-  `${most.padEnd(19)}${inside.padEnd(9)}${score}`;
+  `${most.padEnd(19)}${inside.padEnd(11)}${score}`;
 
 function cellRow(c: CellData): string {
   const short = c.runsWithValue < c.runs ? `${c.runsWithValue} of ${c.runs} runs` : '';
@@ -312,44 +314,49 @@ function cellRow(c: CellData): string {
   );
 }
 
+/** The verdict on the engine against the guess `id`, naming both. */
 function againstRow(engine: string, id: string, a: LineData['against'][string]): string {
   if (a.verdict === 'not compared') {
     const why =
       a.cannotSay.length > 0
-        ? `, it cannot say ${a.cannotSay.join(' and ')}`
+        ? `, which cannot say ${a.cannotSay.join(' and ')}`
         : a.givesNothing
-          ? ', it gives nothing'
-          : ', no cell both score';
-    return `  ${id}: not compared${why}`;
+          ? ', which gives nothing'
+          : ': no cell both score';
+    return `  ${engine} is not compared with ${id}${why}`;
   }
-  const verdict = a.verdict === 'too few runs' ? 'too few runs to compare' : a.verdict;
+  const verdict =
+    a.verdict === 'too few runs'
+      ? `too few runs to compare ${engine} with ${id}`
+      : a.verdict === 'no finding'
+        ? `no finding between ${engine} and ${id}`
+        : `${engine} is ${a.verdict} than ${id}`;
   return (
-    `  ${id}: ${verdict}. Over ${counted(a.cells, 'cell')} both score: ` +
-    `guess ${shown(a.guessScore)}, ${engine} ${shown(a.engineScore)}.`
+    `  ${verdict}. Over ${counted(a.cells, 'cell')} both score: ` +
+    `${engine} ${shown(a.engineScore)}, ${id} ${shown(a.guessScore)}.`
   );
 }
 
 function lineRows(engine: string, line: LineData): string[] {
   const rows = [`${line.id}  ${line.title}`];
   if (line.recordCells === 0) return [...rows, '  the record has no value'];
+  // A line with nothing of the engine's has nothing to compare, and the row says why.
   if (line.missing) {
     const why =
       line.missing.cannotSay.length > 0
         ? `${engine} cannot say ${line.missing.cannotSay.join(' and ')}`
         : `${engine} gives nothing`;
-    rows.push(`  missing: ${why} (the record has ${counted(line.recordCells, 'cell')})`);
-  } else {
-    rows.push(columns('cell', 'record', "record's range", 'middle', '80% of runs', '', 'score'));
-    rows.push(...line.cells.map(cellRow));
-    rows.push(
-      line.meanScore === null
-        ? '  no mean score: no cell is scored'
-        : `  mean score ${shown(line.meanScore)} over ${counted(line.scoredCells, 'cell')}`
-    );
+    return [...rows, `  missing: ${why} (the record has ${counted(line.recordCells, 'cell')})`];
   }
-  // A line with nothing of the engine's has nothing to compare, and the row above says why.
-  if (line.missing) return rows;
-  return [...rows, ...Object.entries(line.against).map(([id, a]) => againstRow(engine, id, a))];
+  return [
+    ...rows,
+    columns('cell', 'record', "record's range", 'middle', '80% of runs', 'record is', 'score'),
+    ...line.cells.map(cellRow),
+    line.meanScore === null
+      ? `  no mean score for ${engine}: no cell is scored`
+      : `  mean score of ${engine}: ${shown(line.meanScore)} over ${counted(line.scoredCells, 'cell')}`,
+    ...Object.entries(line.against).map(([id, a]) => againstRow(engine, id, a))
+  ];
 }
 
 const listed = (label: string, said: string[]): string[] =>
@@ -375,27 +382,36 @@ const count = (n: number): string => String(n).padStart(7);
 
 function startRows(start: Report['start']): string[] {
   const { check } = start;
+  const size = (what: string, n: number) => `    ${what.padEnd(40)}${count(n)}`;
+  const cause = (name: string, over: number | string, under: number | string) =>
+    `      ${name.padEnd(42)}${String(over).padStart(7)}${String(under).padStart(8)}`;
   return [
     `The start, ${Number(start.day.slice(8))} ${monthSaid(start.day.slice(0, 7))}`,
-    `  buildings under way                         ${count(start.buildingsUnderWay)}`,
-    `    homes from the building's own figure      ${count(start.sizeKnown)}`,
-    `    homes taken from Planning                 ${count(start.fromPlanning)}`,
-    `    homes carried back from later permits     ${count(start.carriedBack)} buildings, ` +
-      `${start.carriedBackHomes} homes`,
-    `    homes unknown                             ${count(start.noSize)}`,
-    `  The start checked against the 2015 roll: ${check.met ? 'met' : 'missed'} ` +
-      `(gap ${Number(check.gap.toFixed(3))}, bar ${check.bar})`,
+    `  ${'Buildings under way'.padEnd(42)}${count(start.buildingsUnderWay)}`,
+    "  by where the count of each one's homes comes from:",
+    size('buildings with their own figure', start.sizeKnown),
+    size("buildings with Planning's figure", start.fromPlanning),
+    `${size("buildings with later permits' figure", start.carriedBack)}, ` +
+      `which is ${start.carriedBackHomes} homes`,
+    size('buildings with no figure', start.noSize),
+    `  The 2007 state, built as the start is, against the 2015 roll: ` +
+      `${check.met ? 'met' : 'missed'} (gap ${Number(check.gap.toFixed(3))}, bar ${check.bar})`,
     "    The gap is how far the history's added homes, 2007 to 2015, are from the roll's,",
     "    as a share of the roll's.",
-    `    Its causes: ${check.command}`
+    "    Its causes, in homes the history has over and under the roll's:",
+    cause('cause', 'over', 'under'),
+    ...check.causes.map((c) => cause(c.cause, c.over, c.under)),
+    `    The lots behind them: ${check.command}`
   ];
 }
 
 /** The family table: a row a family, and for each guess a count of lines by verdict. */
-function familyRows(byFamily: Report['byFamily'], guesses: string[]): string[] {
+function familyRows(engine: string, byFamily: Report['byFamily'], guesses: string[]): string[] {
   const few = byFamily.some((f) => guesses.some((id) => (f.guesses[id].tooFew ?? 0) > 0));
   const heads = ['better', 'worse', 'none', 'n/c', ...(few ? ['few'] : [])];
   const group = (cells: string[]) => `  ${cells.map((c) => c.padStart(6)).join('')}`;
+  /** To the first guess's columns: two spaces, the family's name and its three counts of cells. */
+  const before = ' '.repeat(2 + 13 + 3 * 8);
   const cell = (value: number | null) => (value === null ? '-' : String(value));
   const row = (family: string, of: string[], rest: string[][]) =>
     `  ${family.padEnd(13)}${of.map((c) => c.padStart(8)).join('')}${rest.map(group).join('')}`;
@@ -417,7 +433,8 @@ function familyRows(byFamily: Report['byFamily'], guesses: string[]): string[] {
   ]);
   return [
     'How each family did',
-    `${''.padEnd(39)}${guesses.map((id) => group([]) + `lines against ${id}`.padEnd(heads.length * 6)).join('')}`,
+    `${before}  lines where ${engine} is better, worse than`,
+    before + guesses.map((id) => `  ${id}`.padEnd(2 + heads.length * 6)).join(''),
     row(
       'family',
       ['inside', 'scored', 'record'],
@@ -432,17 +449,24 @@ function familyRows(byFamily: Report['byFamily'], guesses: string[]): string[] {
   ];
 }
 
-const LEGEND = [
+/** How to read the tables; the verdicts are on `engine`. */
+const legend = (engine: string): string[] => [
   'How to read the tables',
   "  record       the history's figure; record's range: what other recorded days could make it",
   '  middle       the middle run',
   '  80% of runs  from the run a tenth of the way up to the run nine tenths of the way up',
-  "  inside       the record's range and the 80% of runs meet",
+  "  record is    inside when the record's range and the 80% of runs meet, else outside",
   "  score        how far the runs are from the record, in the line's own units. Lower is closer;",
   '               0 is every run on the record. A cell under half the runs have is not scored.',
-  '  Under each line, each guess: better or worse needs a difference at least half as wide as the',
-  "  record's range and more than chance between runs gives; else it is no finding. A side that",
-  '  draws at random needs 5 runs to be compared.'
+  ...wrapped(
+    (
+      `Under each line, ${engine} is judged against each guess. Better or worse needs a ` +
+      "difference at least half as wide as the record's range and more than chance between " +
+      'runs gives; else it is no finding. A side that draws at random needs 5 runs to be ' +
+      'compared.'
+    ).split(' '),
+    2
+  )
 ];
 
 function paceRows(model: Report['paceModel']): string[] {
@@ -498,6 +522,7 @@ export function reportText(r: ReportInput): string {
     `Record: ${d.recordKey}`,
     '',
     ...familyRows(
+      d.engine,
       d.byFamily,
       d.guesses.map((g) => g.id)
     ),
@@ -512,7 +537,7 @@ export function reportText(r: ReportInput): string {
       d.guesses.map((g) => (g.says ? `${g.id}: ${g.says}` : g.id))
     ),
     '',
-    ...LEGEND
+    ...legend(d.engine)
   ];
   for (const { family, lines } of d.families) {
     out.push('', `== ${family}`);

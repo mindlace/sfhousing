@@ -4,7 +4,7 @@ import type { CityState, Engine, EngineState, Market, StartLot } from '../lib/fo
 import { recordedMarket } from '../market/recorded';
 import type { SeriesPoint } from '../market/series';
 import { building, CONTEXT, historyOf } from '../test/make';
-import { runEngine, SEEDS } from './runner';
+import { EngineFailed, runEngine, SEEDS } from './runner';
 
 const PRICES: SeriesPoint[] = [2003, 2004, 2025].map((year) => ({
   series: 'prices',
@@ -81,7 +81,8 @@ describe('running an engine', () => {
   it('gives the same runs for the same seed, start and market', () => {
     const first = ran(independent(record));
     expect(ran(independent(record))).toEqual(first);
-    expect(new Set(first.cells.get('pace/buildings-authorised|2005')).size).toBeGreaterThan(0);
+    // The seeds draw differently: some cell tells the first two runs apart.
+    expect([...first.cells.values()].some(([one, two]) => one !== two)).toBe(true);
   });
 
   it('keeps from an engine which lots are retired later', () => {
@@ -126,6 +127,26 @@ describe('running an engine', () => {
       expect(() => ran(engine(undefined, { ...record, ...over }))).toThrow(
         'engine tried, seed 1: its history'
       );
+  });
+
+  it('names the engine and the seed of a history that cannot be measured', () => {
+    const unreadable = { ...record, projects: null as never };
+    const second: Engine = {
+      id: 'tried',
+      run: (_start, _market, _months, seed) => (seed === 2 ? unreadable : record)
+    };
+    expect(() => ran(second)).toThrow(/^engine tried, seed 2: /);
+    expect(() => ran(second)).toThrow(EngineFailed);
+  });
+
+  it('refuses a seed that differs from an engine marked the same every run', () => {
+    const other = historyOf([building({ homes: 9, events: { authorised: '2006-03-01' } })]);
+    const marked: Engine = {
+      id: 'tried',
+      sameEveryRun: true,
+      run: (_start, _market, _months, seed) => (seed === 2 ? other : record)
+    };
+    expect(() => ran(marked)).toThrow('engine tried, seed 2: tried is marked');
   });
 
   it('says when every run of an engine is the same', () => {

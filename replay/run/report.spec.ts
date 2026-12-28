@@ -70,6 +70,10 @@ const input: ReportInput = {
   cannotSay: engine.cannotSay,
   scores: scoreRuns(truth, engine, [guess]),
   startGap: 0.471,
+  startCauses: [
+    { cause: 'finished within a year of a roll', lots: 3, homes: -40, over: 9, under: -49 },
+    { cause: 'sizes differ', lots: 1, homes: 7, over: 7, under: 0 }
+  ],
   paceModel: [
     {
       fit: FIT,
@@ -104,12 +108,22 @@ describe('the report', () => {
       '0123456789abcdef'
     ])
       expect(text).toContain(said);
-    expect(text).toMatch(/homes from the building's own figure +45\n/);
-    expect(text).toMatch(/homes taken from Planning +30\n/);
-    expect(text).toMatch(/carried back from later permits +20 buildings, 345 homes\n/);
-    expect(text).toMatch(/homes unknown +5\n/);
+    expect(text).toMatch(/Buildings under way +100\n/);
+    expect(text).toContain("by where the count of each one's homes comes from");
+    expect(text).toMatch(/buildings with their own figure +45\n/);
+    expect(text).toMatch(/buildings with Planning's figure +30\n/);
+    expect(text).toMatch(/buildings with later permits' figure +20, which is 345 homes\n/);
+    expect(text).toMatch(/buildings with no figure +5\n/);
+    expect(text).toContain('The 2007 state, built as the start is, against the 2015 roll: missed');
     expect(text).toContain('missed (gap 0.471, bar 0.1)');
     expect(text).toContain('npx tsx replay/cli.ts start-check');
+  });
+
+  it('names the causes of the gap, with their homes over and under', () => {
+    expect(text).toContain("homes the history has over and under the roll's");
+    expect(text).toMatch(/\n +finished within a year of a roll +9 +-49\n/);
+    expect(text).toMatch(/\n +sizes differ +7 +0\n/);
+    expect(reportData(input).start.check.causes).toEqual(input.startCauses);
   });
 
   it('says met of a gap within the bar', () => {
@@ -124,9 +138,9 @@ describe('the report', () => {
 
   it('prints a row a cell, and the guess over the cells both score', () => {
     expect(rowOf(PACE, '2005')).toMatch(/1000 +900 to 1100 +1000 +1000 to 1000 +inside +0$/);
-    expect(block(PACE)).toContain('mean score 250 over 2 cells');
+    expect(block(PACE)).toContain('mean score of tried: 250 over 2 cells');
     expect(block(PACE)).toContain(
-      'record-years: better. Over 1 cell both score: guess 400, tried 0.'
+      'tried is better than record-years. Over 1 cell both score: tried 0, record-years 400.'
     );
   });
 
@@ -158,6 +172,24 @@ describe('the report', () => {
     expect(family.guesses['record-years']).toMatchObject({ better: null, notCompared: 6 });
   });
 
+  it('says whose verdict a row, the legend and the table give', () => {
+    const scored = (engine: number, other: number) =>
+      reportText({
+        ...input,
+        scores: scoreRuns(truth, runs('tried', { [`${PACE}|2005`]: all(engine) }), [
+          runs('record-years', { [`${PACE}|2005`]: all(other) })
+        ])
+      });
+    expect(scored(1400, 1000)).toContain(
+      'tried is worse than record-years. Over 1 cell both score: tried 400, record-years 0.'
+    );
+    expect(scored(1000, 1001)).toContain('no finding between tried and record-years. Over 1');
+    expect(text).toContain('tried is judged against each guess');
+    expect(text).toContain('lines where tried is better, worse than');
+    expect(rows.find((r) => /better +worse/.test(r))).toBeDefined();
+    expect(text).toContain('record is');
+  });
+
   it('counts lines with too few runs in a column of their own', () => {
     const few = runs('tried', { [`${PACE}|2005`]: [1000, 1000, 1000] });
     const got = reportText({ ...input, seeds: 3, scores: scoreRuns(truth, few, [guess, guess]) });
@@ -169,7 +201,9 @@ describe('the report', () => {
       '  missing: tried cannot say building-lives (the record has 1 cell)'
     );
     expect(block('kinds/new-homes')).toBe('  missing: tried gives nothing (the record has 1 cell)');
-    expect(block('size/buildings')).toContain('record-years: not compared, it gives nothing');
+    expect(block('size/buildings')).toContain(
+      'tried is not compared with record-years, which gives nothing'
+    );
   });
 
   it('says in words that there is no line with many records to count', () => {
@@ -196,7 +230,9 @@ describe('the report', () => {
 
   it('lists what neither the engine nor a guess gives', () => {
     expect(block('kinds/new-homes')).toContain('missing: tried gives nothing');
-    expect(block('size/buildings')).toContain('record-years: not compared, it gives nothing');
+    expect(block('size/buildings')).toContain(
+      'tried is not compared with record-years, which gives nothing'
+    );
     const cannot = text.slice(text.indexOf('What cannot be said'));
     expect(cannot).toMatch(
       /tried cannot say building-lives, which leaves out:\n +time\/filed-to-issued/
@@ -212,7 +248,7 @@ describe('the report', () => {
     const silent = runs('silent', {}, ['building-lives']);
     const tried = runs('tried', { 'time/filed-to-issued|6': all(0.75) });
     const got = reportText({ ...input, scores: scoreRuns(truth, tried, [silent]) });
-    expect(got).toContain('silent: not compared, it cannot say building-lives');
+    expect(got).toContain('tried is not compared with silent, which cannot say building-lives');
   });
 
   it('keeps the columns of a range of small shares apart', () => {
@@ -233,8 +269,8 @@ describe('the report', () => {
   it('says when there are too few runs to compare', () => {
     const few = runs('tried', { [`${PACE}|2005`]: [1000, 1000, 1000] });
     const got = reportText({ ...input, seeds: 3, scores: scoreRuns(truth, few, [guess]) });
-    expect(got).toContain('record-years: too few runs to compare.');
-    expect(got).not.toContain('record-years: better');
+    expect(got).toContain('too few runs to compare tried with record-years.');
+    expect(got).not.toContain('better than record-years');
   });
 
   it('counts the cells inside over the lines with many records', () => {
@@ -281,6 +317,7 @@ describe('the report', () => {
       met: false,
       gap: 0.471,
       bar: 0.1,
+      causes: input.startCauses,
       command: 'npx tsx replay/cli.ts start-check'
     });
     const line = data.families.flatMap((f) => f.lines).find((l) => l.id === PACE)!;

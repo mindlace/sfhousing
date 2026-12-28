@@ -94,9 +94,9 @@ function averageYearCheck(
   );
   const pace = scoreRuns(truth, runs, guesses).filter((s) => s.line.family === 'pace');
   const against = guesses.map(({ id }) => {
-    const scored = pace.filter((s) => s.meanCrps !== null);
-    const compared = scored.filter((s) => s.against[id].verdict !== 'not compared');
-    const lost = scored.filter((s) => !compared.includes(s)).map((s) => s.line.id);
+    const held = pace.filter((s) => s.meanCrps !== null);
+    const compared = held.filter((s) => s.against[id].verdict !== 'not compared');
+    const lost = held.filter((s) => !compared.includes(s)).map((s) => s.line.id);
     const better = compared.filter((s) => s.against[id].verdict === 'better');
     return { id, compared, lost, better };
   });

@@ -1,8 +1,8 @@
 /** Runs an engine, or one of the two guesses, and writes its score to scratch/replay/. */
 
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { writeFileAtomic } from '../../pipeline/lib/atomic';
+import { tempSibling } from '../../pipeline/lib/atomic';
 import type { Io } from '../cli';
 import { ENGINES } from '../engines';
 import {
@@ -74,6 +74,7 @@ async function reportOf({ name, seeds: count }: Asked): Promise<ReportInput> {
     engine = tried;
     runs = runEngine({ engine: tried, start, market, months: MONTHS, seeds, context });
   }
+  const check = startComparison(REPO_ROOT);
   return {
     engine,
     seeds: count,
@@ -87,12 +88,34 @@ async function reportOf({ name, seeds: count }: Asked): Promise<ReportInput> {
       runs,
       guesses.filter((g) => g.id !== name)
     ),
-    startGap: startComparison(REPO_ROOT).gap,
+    startGap: check.gap,
+    startCauses: check.causes,
     paceModel: paceTerms(REPO_ROOT, history, context)
   };
 }
 
-/** Exits 0 whatever the score; 1 when the engine fails. `root`: where scratch/ is. */
+/**
+ * Writes both files or neither: each under a temporary name beside it, and both renamed once both
+ * are written.
+ */
+function writeBoth(files: [path: string, text: string][]): void {
+  const written: [temp: string, path: string][] = [];
+  try {
+    for (const [path, text] of files) {
+      if (statSync(path, { throwIfNoEntry: false })?.isDirectory()) {
+        throw new Error(`${path} is a folder`);
+      }
+      const temp = tempSibling(path);
+      written.push([temp, path]);
+      writeFileSync(temp, text);
+    }
+    for (const [temp, path] of written) renameSync(temp, path);
+  } finally {
+    for (const [temp] of written) rmSync(temp, { force: true });
+  }
+}
+
+/** Exits 0 whatever the score; 1 when the engine fails; 2 when the files cannot be written. `root`: where scratch/ is. */
 export async function run(args: string[], io: Io, root: string = REPO_ROOT): Promise<number> {
   const wanted = asked(args);
   if (!wanted) {
@@ -110,12 +133,19 @@ export async function run(args: string[], io: Io, root: string = REPO_ROOT): Pro
   }
   const text = reportText(input);
   const json = JSON.stringify(reportData(input), null, 2);
-  mkdirSync(join(root, OUT), { recursive: true });
   // A short trial never takes the place of a full run.
   const trial = wanted.seeds === SEEDS.length ? '' : `-${wanted.seeds}-seeds`;
   const file = join(root, OUT, wanted.name + trial);
-  writeFileAtomic(`${file}.txt`, `${text}\n`);
-  writeFileAtomic(`${file}.json`, `${json}\n`);
+  try {
+    mkdirSync(join(root, OUT), { recursive: true });
+    writeBoth([
+      [`${file}.txt`, `${text}\n`],
+      [`${file}.json`, `${json}\n`]
+    ]);
+  } catch (e) {
+    io.err(`cannot write ${file}.txt and .json: ${(e as Error).message}`);
+    return 2;
+  }
   io.out(wanted.json ? json : text);
   return 0;
 }

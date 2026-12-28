@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,7 +48,7 @@ vi.mock('../start/state', () => ({
     counts: { buildingsUnderWay: 0, carriedBack: 0, fromPlanning: 0, noSize: 0 }
   })
 }));
-vi.mock('./start-check', () => ({ startComparison: () => ({ gap: 0.5 }) }));
+vi.mock('./start-check', () => ({ startComparison: () => ({ gap: 0.5, causes: [] }) }));
 
 let root: string;
 beforeEach(() => {
@@ -99,6 +107,23 @@ describe('run', () => {
     expect(got.code).toBe(1);
     expect(got.err).toContain('engine tried, seed 2: broke');
     expect(existsSync(join(root, 'scratch'))).toBe(false);
+  });
+
+  it('could not run where scratch/ cannot be made, and says so in one line', async () => {
+    writeFileSync(join(root, 'scratch'), 'a file');
+    const got = await ran('tried', '--seeds', '2');
+    expect(got.code).toBe(2);
+    expect(got.err).toMatch(/^cannot write .*tried-2-seeds\.txt and \.json: [^\n]+$/);
+  });
+
+  it('replaces neither file when one cannot be written', async () => {
+    const out = join(root, 'scratch/replay');
+    mkdirSync(join(out, 'tried-2-seeds.json'), { recursive: true });
+    writeFileSync(join(out, 'tried-2-seeds.txt'), 'the run before');
+    const got = await ran('tried', '--seeds', '2');
+    expect(got.code).toBe(2);
+    expect(written('tried-2-seeds.txt')).toBe('the run before');
+    expect(readdirSync(out).sort()).toEqual(['tried-2-seeds.json', 'tried-2-seeds.txt']);
   });
 
   it('could not run what it was not asked rightly', async () => {
