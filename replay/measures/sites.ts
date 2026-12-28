@@ -1,4 +1,4 @@
-import { isWholeDay, monthsBetween, yearOf } from '../lib/days';
+import { firstDayOf, isWholeDay, monthsBetween, yearOf } from '../lib/days';
 import {
   eventOf,
   hasHomes,
@@ -13,7 +13,7 @@ import {
   type ReplayedHistory,
   type Thing
 } from '../lib/form';
-import { blockOf } from '../lots/parcels';
+import { blockOf } from '../lots/facts';
 import { failureOf, shareReached, type Spell } from './incidence';
 import {
   claimedEnd,
@@ -161,7 +161,10 @@ function blocks(buildings: Thing[], count: number): Reading[] {
 
 /**
  * The wait from the day a try ended to the next filing of another building with homes on one of its
- * lots. Null when a filing known only to its year cannot be ordered against the others.
+ * lots. A filing known only to a later year, not past the last watched, is not placed within it:
+ * the wait is watched to the start of that year. One known only to the year of the ending cannot be
+ * ordered against it, and the wait is null. (A building whose ending is known only to its year has
+ * no day to wait from, and is left out before this.)
  */
 function waitAfter(
   thing: Thing,
@@ -171,19 +174,22 @@ function waitAfter(
   claim: Claim
 ): Spell | null {
   let next: IsoDay | null = null;
-  const bareYears: number[] = [];
+  let until = watched;
   for (const other of others) {
     const filed = eventOf(other, 'permit-filed');
     if (other === thing || !filed) continue;
     const day = claimedEnd(filed, claim);
     if (!isWholeDay(day)) {
-      if (yearOf(day) >= yearOf(ended)) bareYears.push(yearOf(day));
+      const year = yearOf(day);
+      if (year === yearOf(ended)) return null;
+      if (year > yearOf(ended) && year <= yearOf(watched) && firstDayOf(day) < until)
+        until = firstDayOf(day);
     } else if (day > ended && day <= watched && (next === null || day < next)) next = day;
   }
-  if (bareYears.some((year) => next === null || year <= yearOf(next))) return null;
+  const reached = next !== null && (until === watched || next < until);
   return {
-    months: monthsBetween(ended, next ?? watched),
-    how: next === null ? 'unfinished' : 'reached'
+    months: monthsBetween(ended, reached ? next! : until),
+    how: reached ? 'reached' : 'unfinished'
   };
 }
 

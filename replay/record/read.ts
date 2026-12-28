@@ -161,16 +161,24 @@ function gather(repoRoot: string): Project[] {
   return [...grouped].sort(([a], [b]) => cmp(a, b)).map(([id, list]) => ({ id, things: list }));
 }
 
-/** Both history manifests' keys and the hashes of this file and the days it compares by. */
+/** What shapes the gathered record: this file, what it reads and keeps with, and the days. */
+const READER_CODE = [
+  'pipeline/lib/lock.ts',
+  'reference/history/store.ts',
+  'reference/lib/claim.ts',
+  'reference/lib/store.ts',
+  'replay/lib/days.ts',
+  'replay/lib/files.ts',
+  'replay/record/read.ts'
+];
+
+/** Both history manifests' keys and the hashes of READER_CODE. */
 export function recordKey(repoRoot: string): string {
   const data = dataDir(repoRoot);
   return keyOf({
     things: readThingsManifest(data).key,
     projects: readProjectsManifest(data).key,
-    reader: hashFiles(resolve(import.meta.dirname, '../..'), [
-      'replay/lib/days.ts',
-      'replay/record/read.ts'
-    ])
+    reader: hashFiles(resolve(import.meta.dirname, '../..'), READER_CODE)
   });
 }
 

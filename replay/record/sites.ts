@@ -9,6 +9,11 @@ import { readRecord, recordKey } from './read';
 
 const LOTS = 'replay/data/lots';
 
+const CODE_ROOT = resolve(import.meta.dirname, '../..');
+
+/** The code that shapes what is kept, besides what recordKey covers. */
+export const SITES_CODE = ['replay/lib/form.ts', 'replay/lots/facts.ts', 'replay/record/sites.ts'];
+
 type Held = Omit<ReplayedHistory, 'projects'> & { blocks: number };
 
 /** The record with the committed site of each thing that has one. */
@@ -23,23 +28,22 @@ function joined(repoRoot: string): { history: ReplayedHistory; blocks: number } 
   return { history: { ...record, projects }, blocks: blockCount(readData<LotRow>(dir, 'lots')) };
 }
 
-/**
- * The record with its sites, and what it is measured over. It is kept in the shared cache by
- * `key`: recordKey, the lot files joined and the code that joins them.
- */
+/** recordKey, the lot files joined and the code, read under `codeRoot`, that shapes the rest. */
+export function sitesKey(repoRoot: string, codeRoot: string = CODE_ROOT): string {
+  return keyOf({
+    record: recordKey(repoRoot),
+    lots: hashFiles(repoRoot, [`${LOTS}/before.ndjson.br`, `${LOTS}/lots.ndjson.br`]),
+    code: hashFiles(codeRoot, SITES_CODE)
+  });
+}
+
+/** The record with its sites, and what it is measured over, kept in the shared cache by `key`. */
 export function theRecord(repoRoot: string): {
   history: ReplayedHistory;
   context: MeasureContext;
   key: string;
 } {
-  const key = keyOf({
-    record: recordKey(repoRoot),
-    lots: hashFiles(repoRoot, [`${LOTS}/before.ndjson.br`, `${LOTS}/lots.ndjson.br`]),
-    code: hashFiles(resolve(import.meta.dirname, '../..'), [
-      'replay/lots/facts.ts',
-      'replay/record/sites.ts'
-    ])
-  });
+  const key = sitesKey(repoRoot);
   const cache = join(sharedCache().root, 'replay', 'sites', key);
   let history: ReplayedHistory;
   let blocks: number;

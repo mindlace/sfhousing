@@ -204,14 +204,23 @@ describe('a second try', () => {
     expect(one([first('2010-01-01', [])])).toMatchObject({ value: null, n: 0 });
   });
 
-  it('leaves out a wait when a filing known only to its year cannot be ordered', () => {
+  it('leaves out a wait when a filing known only to the year it ended cannot be ordered', () => {
     expect(one([first('2010-03-01'), next('2010')])).toMatchObject({ n: 0 });
-    expect(one([first('2010-03-01'), next('2012')])).toMatchObject({ n: 0 });
-    expect(one([first('2010-03-01'), next('2009')])).toMatchObject({ value: 0, n: 1 });
-    expect(one([first('2010-03-01'), next('2010-06-01'), next('2012')])).toMatchObject({
-      value: 1,
-      n: 1
-    });
+    expect(one([first('2010-03-01'), next('2010-06-01'), next('2010')])).toMatchObject({ n: 0 });
+  });
+
+  it('watches a wait to the start of a later year a filing is known only to', () => {
+    const later = [first('2010-03-01'), next('2012')];
+    expect(tried(...later)).toEqual([0, null, null]);
+    expect(one(later)).toMatchObject({ n: 1 });
+    expect(tried(...later, next('2013-06-01'))).toEqual([0, null, null]);
+    expect(tried(...later, next('2011-06-01'))).toEqual([0, 1, 1]);
+    expect(tried(...later, next('2014'))).toEqual([0, null, null]);
+  });
+
+  it('takes no account of a filing known only to a year before the ending or not watched', () => {
+    expect(tried(first('2010-03-01'), next('2009'))).toEqual([0, 0, 0]);
+    expect(tried(first('2010-03-01'), next('2026'))).toEqual([0, 0, 0]);
   });
 
   it('ranges over the claimed days of the ending', () => {

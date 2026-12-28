@@ -1,14 +1,11 @@
 import { parseCsvText } from '../../reference/lib/csv';
 import { lockedEntry, lockedFile } from '../lib/sources';
-import type { LotChange, LotRow } from './facts';
+import { blockOf, type LotChange, type LotRow } from './facts';
 
 /**
  * The City's parcel file as land lots and the changes among them, with today's height limits and
  * the ground area of today's outlines.
  */
-
-/** The block of a lot id; '' for the few ids that name none. */
-export const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';
 
 /** A row of datasf-parcel-attrs, as its CSV writes it. */
 export interface ParcelRow {

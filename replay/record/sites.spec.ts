@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { projectsDir, thingsDir } from '../../reference/history/output';
 import { dataDir, writeJson } from '../../reference/lib/store';
@@ -9,7 +9,7 @@ import type { Site } from '../lib/form';
 import type { LotRow, SiteBefore } from '../lots/facts';
 import { building } from '../test/make';
 import { recordKey } from './read';
-import { theRecord } from './sites';
+import { SITES_CODE, sitesKey, theRecord } from './sites';
 
 const site: Site = { combined: true, earlierUse: 'commercial', lotAreaSqft: 3000 };
 const built = building({ id: 'permit:1', homes: 4, events: { authorised: '2010-01-01' } });
@@ -29,6 +29,8 @@ const lot = (id: string, block: string, standing = true): LotRow => ({
   zoningToday: null,
   heightLimitTodayFt: null
 });
+
+const REPO = resolve(import.meta.dirname, '../..');
 
 describe('the record with its sites', () => {
   let root: string;
@@ -80,10 +82,16 @@ describe('the record with its sites', () => {
     expect(context).toEqual({ from: '2005-01-01', until: '2025-12-31', blocks: 2 });
   });
 
-  it('gives the same record from its cache, and a new one when the lot data changes', () => {
+  it('reads from its cache until the lot data changes', () => {
     writeLots([{ thing: 'permit:1', rollYear: 2009, lots: [], site }]);
     const first = theRecord(root);
-    expect(theRecord(root)).toEqual(first);
+    const cache = join(root, 'cache', 'replay', 'sites', first.key);
+    const cached = { id: 'cached', things: [other] };
+    const held = { from: '2001-01-01', until: '2025-12-31', cannotSay: [], blocks: 7 };
+    writeData(cache, { projects: [cached], record: [held] }, { sites: first.key });
+    expect(theRecord(root).history.projects).toEqual([cached]);
+    expect(theRecord(root).context.blocks).toBe(7);
+
     writeLots([
       { thing: 'permit:1', rollYear: 2009, lots: [], site: { ...site, combined: false } }
     ]);
@@ -93,5 +101,16 @@ describe('the record with its sites', () => {
       ...site,
       combined: false
     });
+  });
+
+  it('has another key when the code that shapes it changes', () => {
+    writeLots([]);
+    const code = join(root, 'code');
+    for (const path of SITES_CODE) cpSync(join(REPO, path), join(code, path));
+    expect(SITES_CODE).toContain('replay/lib/form.ts');
+    const key = sitesKey(root, code);
+    expect(key).toBe(theRecord(root).key);
+    appendFileSync(join(code, 'replay/lib/form.ts'), '// changed\n');
+    expect(sitesKey(root, code)).not.toBe(key);
   });
 });

@@ -46,11 +46,11 @@
       },
       {
         "path": "replay/lots/facts.ts",
-        "sha256": "d5e345258a8edac14e838ef1819d9c658553843527ee7d3f067d7ca9982b9ef1"
+        "sha256": "e963e52bb8d9de765cd19b74846fb85cbc08e5e67e58a413cb035eb3cc432e96"
       },
       {
         "path": "replay/lots/parcels.ts",
-        "sha256": "dabea940ce87f4a06b2ec63099837fdf6c0cc2d1515413e6127fa8412f874e1d"
+        "sha256": "1ca1430d2563f2fb097452b3578f7fdd90e3047845799776b1a3550a0286b227"
       },
       {
         "path": "replay/lots/roll.ts",
@@ -58,7 +58,7 @@
       },
       {
         "path": "replay/record/read.ts",
-        "sha256": "645fe69cc663320a7714a22ed96a215f38797c999a6e30e92ceabbf015766400"
+        "sha256": "e2d2ba4c5b141fc30f03f35c34c41cd6a9c327d292aebc16d1ecbaf6a0ed7e4e"
       }
     ],
     "history": {
@@ -178,6 +178,6 @@
       }
     ]
   },
-  "key": "f382d0f9b319d2ef",
+  "key": "e80a57d6cf66f1c0",
   "schema": 1
 }
