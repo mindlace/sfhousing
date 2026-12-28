@@ -7,6 +7,15 @@ import { lotsInputs, lotsProblems } from './lots';
 
 let root: string;
 
+/** The files outside replay/lots that the rows are made from. */
+const OTHER = [
+  'replay/record/read.ts',
+  'replay/commands/lots.ts',
+  'replay/lib/form.ts',
+  'replay/lib/days.ts',
+  'reference/lib/csv.ts'
+];
+
 const write = (path: string, text: string) => {
   mkdirSync(join(root, path, '..'), { recursive: true });
   writeFileSync(join(root, path), text);
@@ -41,8 +50,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'replay-lots-'));
   history('t');
   locks('a');
-  for (const file of ['replay/lots/facts.ts', 'replay/record/read.ts', 'replay/commands/lots.ts'])
-    write(file, 'export {};');
+  for (const file of ['replay/lots/facts.ts', ...OTHER]) write(file, 'export {};');
   writeData(join(root, 'replay/data/lots'), { lots: [] }, lotsInputs(root));
 });
 
@@ -78,8 +86,8 @@ describe("the lots' check", () => {
     expect(lotsProblems(root)).toEqual(changed);
   });
 
-  it('says when the record reader or the command has changed', () => {
-    for (const file of ['replay/record/read.ts', 'replay/commands/lots.ts']) {
+  it('says when other code the rows are made from has changed', () => {
+    for (const file of OTHER) {
       write(file, 'export const a = 1;');
       expect(lotsProblems(root)).toEqual([
         'replay/data/lots: made from other sources or code; run npx tsx replay/cli.ts lots'

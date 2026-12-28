@@ -84,6 +84,16 @@ describe("the replay's sources", () => {
     expect(io.outText).toContain('bls-rent: cached');
   });
 
+  it('says when a source fetched again has other bytes', async () => {
+    await fetchSources(options(good));
+    rmSync(sharedCache().raw, { recursive: true });
+    expect(await fetchSources(options(good))).toBe(0);
+    expect(io.outText).not.toContain('changed upstream');
+    rmSync(sharedCache().raw, { recursive: true });
+    expect(await fetchSources(options(`${good} `))).toBe(0);
+    expect(io.outText).toContain('bls-rent: changed upstream');
+  });
+
   it('locks nothing when an answer lacks the text it must hold', async () => {
     expect(await fetchSources(options('{"status":"REQUEST_NOT_PROCESSED"}'))).toBe(1);
     expect(io.errText).toContain('bls-rent');

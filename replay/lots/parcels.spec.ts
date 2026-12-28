@@ -79,6 +79,27 @@ describe('lots through time', () => {
     expect(merged(21)).toMatchObject([{ combined: false }]);
   });
 
+  it('counts a lot on both sides of a change on neither side', () => {
+    const { changes } = read([
+      parcel('0001001', retired),
+      parcel('0001002', { ...retired, ...added, east: 20 })
+    ]);
+    expect(changes).toEqual([
+      {
+        day: '2010-06-01',
+        dropped: ['0001001', '0001002'],
+        added: ['0001002'],
+        combined: false
+      }
+    ]);
+  });
+
+  it('gives only lots standing on the day', () => {
+    const { lots, changes } = read([parcel('0001001', retired)]);
+    expect(lotsOn('0001001', '2010-05-31', lots, changes)).toEqual(['0001001']);
+    expect(lotsOn('0001001', '2010-06-01', lots, changes)).toEqual([]);
+  });
+
   it('keeps changes to their block and day', () => {
     const { changes } = read([
       parcel('0001001', retired),
@@ -118,6 +139,7 @@ describe('lots through time', () => {
       block: '0001',
       added: null,
       dropped: null,
+      standing: true,
       centre: [-122.42, 37.77],
       zoningToday: 'NC',
       heightLimitTodayFt: null
@@ -151,6 +173,8 @@ describe('lots through time', () => {
         parcel('0001002'),
         parcel('0001A001'),
         parcel('0002001', retired),
+        // Retired with no day recorded.
+        parcel('0003001', { active: 'false' }),
         parcel('VACSTJES')
       ],
       []

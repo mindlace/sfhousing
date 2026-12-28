@@ -3,17 +3,17 @@
     {
       "bucket": "before",
       "items": 12764,
-      "sha256": "3215269311e2070d119656a4a2d8e7771037edc9ce546c3be99a6e929c4b1010"
+      "sha256": "6a58216bc30c40a56ad113ed18d1f430e8b23ff8cb429a8996f9d8111c74ba82"
     },
     {
       "bucket": "changes",
       "items": 6841,
-      "sha256": "d8113737b00bf222691841dbe704f6a3eb2110aaf706fabccfce7bd2af6631b6"
+      "sha256": "45125cd9ab15190609e43358fc59f4b0cd3bce58af7514a7e246f60a327f2a6f"
     },
     {
       "bucket": "lots",
       "items": 163289,
-      "sha256": "77f5466e6361bae459f960fb140458fed7cbb7afe072ada374edcb225fde62b0"
+      "sha256": "ffee1883a0792a4517d922937477c5097bdc27914152c9bf6dd6b4b6502ab8fc"
     },
     {
       "bucket": "roll-2007",
@@ -29,16 +29,28 @@
   "inputs": {
     "code": [
       {
+        "path": "reference/lib/csv.ts",
+        "sha256": "c47e294b7bfcef7e20dfa94bfb5a37d9cc2e47ec43d855ba58c2a215f404d94c"
+      },
+      {
         "path": "replay/commands/lots.ts",
-        "sha256": "97f8fe328b372f3e11fd9697004beb5700d62110c5c5313d7c144706b2e66c3c"
+        "sha256": "fab1b79e0ef3e8db9c480baf78bfda0ca6a9fdec9bdaf22c30f9030a365e9799"
+      },
+      {
+        "path": "replay/lib/days.ts",
+        "sha256": "901f2eaac0ca2e304d471e2cf891f06f71fbc0f926394ea3059da187e467a65b"
+      },
+      {
+        "path": "replay/lib/form.ts",
+        "sha256": "d8c8c452f207508fe75c9b4732548220c09fd07bbc3d1eaa107b49d6d1fd27ea"
       },
       {
         "path": "replay/lots/facts.ts",
-        "sha256": "a6a9fb6ade8d47c16fdf7cc8390ec10ad15e9f2677477044dd9ec4491f18d2c4"
+        "sha256": "701fc51245c312bab60de35183869136a8c38b45c8a90ad57283c53f7013502a"
       },
       {
         "path": "replay/lots/parcels.ts",
-        "sha256": "d55e166ea93fad10693511c970b78a5e13673713b3365a604c9a66cf9bcb3c00"
+        "sha256": "974ce2c1a4abdfdfc077b9d5c01f89119405c6881a63bf2ab2cc8227d9e12506"
       },
       {
         "path": "replay/lots/roll.ts",
@@ -166,6 +178,6 @@
       }
     ]
   },
-  "key": "360261c4adb2ccab",
+  "key": "88f161d7fd0dfa57",
   "schema": 1
 }

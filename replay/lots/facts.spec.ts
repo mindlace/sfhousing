@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { building } from '../test/make';
-import { combinedBy, rollYearOf, siteBefore, type LotChange, type LotRow } from './facts';
+import {
+  combinedBy,
+  lotsOn,
+  rollYearOf,
+  siteBefore,
+  withFormerLots,
+  type LotChange,
+  type LotRow
+} from './facts';
 import { MOST_LOTS_COMBINED } from './parcels';
 import { tallyRoll, type RawRoll } from './roll';
 
@@ -13,7 +21,16 @@ const permit = (filed: string, certificate?: string) =>
 
 const lotRow = (lot: string, added: string | null, dropped: string | null): [string, LotRow] => [
   lot,
-  { lot, block: '0001', added, dropped, centre: null, zoningToday: null, heightLimitTodayFt: null }
+  {
+    lot,
+    block: '0001',
+    added,
+    dropped,
+    standing: dropped === null,
+    centre: null,
+    zoningToday: null,
+    heightLimitTodayFt: null
+  }
 ];
 const lots = new Map([
   lotRow('0001001', null, '2010-06-01'),
@@ -101,7 +118,8 @@ describe('the site before a building', () => {
       thing: 'permit:a',
       rollYear: 2015,
       lots: ['0001001', '0001002'],
-      site: { combined: true, earlierUse: 'commercial', lotAreaSqft: 5000 }
+      // The area is the standing lot's own, which this one has nowhere.
+      site: { combined: true, earlierUse: 'commercial', lotAreaSqft: null }
     });
   });
 
@@ -181,51 +199,102 @@ describe('the site before a building', () => {
       expect(got.site.lotAreaSqft).toBe(5000);
     });
 
-    it("takes a lagging lot's own later area when a former lot has none", () => {
+    it("takes a lagging lot's own later area, not its former lots'", () => {
       const got = lateSite(on(2015, '0001001'), on(2018, '0001003', { lot_area: '6000' }));
       expect(got.site.lotAreaSqft).toBe(6000);
     });
   });
 
-  describe("the area, when the roll has none for the building's own lot", () => {
+  describe('the area of a lot that stands today', () => {
     const alone = new Map([lotRow('0001003', null, null)]);
     const outlines = new Map([
       ['0001001', 1111],
       ['0001003', 3333]
     ]);
-    const bare = on(2008, '0001003', { lot_area: '0.0' });
     const area = (o: Partial<Parameters<typeof siteBefore>[1]>) =>
       siteBefore(permit('2009-03-01'), {
         lots: alone,
         changes: [],
-        rolls: byYear(bare),
+        rolls: byYear(on(2008, '0001003', { lot_area: '8000' })),
         outlines,
         ...o
       }).site.lotAreaSqft;
 
-    it('takes the outline, only when no roll year has one', () => {
+    it("is its outline's, even over a roll area from before a split", () => {
       expect(area({})).toBe(3333);
-      expect(area({ rolls: byYear(bare, on(2012, '0001003')) })).toBe(2500);
-      expect(area({ outlines: new Map() })).toBeNull();
+      expect(area({ outlines: new Map() })).toBe(8000);
     });
 
-    it("takes the outline of the building's own lot where the way back parts", () => {
-      const split = {
-        lots: new Map([
-          lotRow('0001001', null, '2010-06-01'),
-          lotRow('0001003', '2010-06-01', null)
-        ]),
-        changes: [
-          {
-            day: '2010-06-01',
-            dropped: ['0001001'],
-            added: ['0001003', '0001004'],
-            combined: false
-          }
-        ],
-        rolls: byYear(on(2008, '0001001', { lot_area: '8000' }))
-      };
-      expect(area(split)).toBe(3333);
+    it("is not an outline's for a lot retired since", () => {
+      expect(area({ lots: new Map([lotRow('0001003', null, '2012-01-01')]) })).toBe(8000);
+    });
+
+    it("gives the building's own lot's where a former lot has none", () => {
+      const got = siteBefore(permit('2009-03-01'), {
+        lots,
+        changes,
+        rolls: byYear(rollRow('0001001')),
+        outlines: new Map([['0001003', 4444]])
+      });
+      expect(got).toMatchObject({ lots: ['0001001'], site: { lotAreaSqft: 4444 } });
+    });
+  });
+
+  describe('a building on several lots', () => {
+    const three = new Map([
+      lotRow('0001001', null, '2010-06-01'),
+      lotRow('0001003', '2010-06-01', null),
+      lotRow('0001004', '2010-06-01', null)
+    ]);
+    const split: LotChange[] = [
+      { day: '2010-06-01', dropped: ['0001001'], added: ['0001003', '0001004'], combined: false }
+    ];
+    const both = building({
+      id: 'permit:b',
+      lots: ['0001003', '0001004'],
+      events: { 'permit-filed': '2009-03-01' }
+    });
+    const rows = byYear(
+      on(2008, '0001001', { number_of_units: '3.0' }),
+      on(2012, '0001003', { lot_area: '1000' }),
+      on(2012, '0001004', { lot_area: '1500' })
+    );
+
+    it('sums its lots', () => {
+      const whole = new Map([lotRow('0001003', null, null), lotRow('0001004', null, null)]);
+      const got = siteBefore(both, { lots: whole, changes: [], rolls: rows, outlines: new Map() });
+      expect(got).toMatchObject({
+        lots: [],
+        site: { earlierUse: null, lotAreaSqft: 2500 }
+      });
+    });
+
+    it('reads a former lot they share once', () => {
+      const got = siteBefore(both, {
+        lots: three,
+        changes: split,
+        rolls: rows,
+        outlines: new Map()
+      });
+      expect(got).toMatchObject({
+        lots: ['0001001'],
+        site: { earlierUse: 'housing', lotAreaSqft: 2500 }
+      });
+    });
+
+    it('follows a change that drops and adds one lot only once', () => {
+      const day = '2010-06-01';
+      const kept = new Map([
+        lotRow('0001001', null, day),
+        lotRow('0001002', day, day),
+        lotRow('0001003', day, null)
+      ]);
+      const change: LotChange[] = [
+        { day, dropped: ['0001001', '0001002'], added: ['0001002', '0001003'], combined: false }
+      ];
+      expect(lotsOn('0001002', '2008-01-01', kept, change)).toEqual(['0001001']);
+      expect(combinedBy('0001002', change, '2000-01-01', '2025-12-31')).toBe(false);
+      expect(withFormerLots('0001002', change)).toEqual(['0001002', '0001001']);
     });
   });
 
@@ -246,11 +315,10 @@ describe('the site before a building', () => {
         outlines: new Map()
       });
 
-    it('does not sum the district, only lots up to the limit', () => {
-      expect(before('2010-06-01', '2009-03-01').site).toEqual({
-        combined: false,
-        earlierUse: 'commercial',
-        lotAreaSqft: null
+    it('reads nothing through it, and through one up to the limit', () => {
+      expect(before('2010-06-01', '2009-03-01')).toMatchObject({
+        lots: [],
+        site: { combined: false, earlierUse: null, lotAreaSqft: null }
       });
       expect(before('2010-06-01', '2009-03-01', MOST_LOTS_COMBINED).site.lotAreaSqft).toBe(
         2500 * MOST_LOTS_COMBINED

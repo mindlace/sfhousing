@@ -58,6 +58,10 @@ function lockAt(repoRoot: string, path: string): Lock {
 const cached = (entry: LockEntry, rawDir: string): boolean =>
   entry.files.every((file) => existsSync(rawPath(rawDir, file)));
 
+const sameBytes = (a: LockEntry, b: LockEntry): boolean =>
+  a.files.length === b.files.length &&
+  a.files.every((file, i) => file.sha256 === b.files[i].sha256);
+
 const holds = (rawDir: string, file: LockFile, text: string): boolean =>
   readFileSync(rawPath(rawDir, file)).includes(text);
 
@@ -91,7 +95,8 @@ export async function fetchSources(o: {
       if (lacking) throw new Error(`${lacking.name} does not hold ${mustHold}; nothing locked`);
       lock = { sources: [...lock.sources.filter((s) => s.id !== source.id), entry] };
       writeLock(join(o.repoRoot, LOCK_PATH), lock);
-      o.io.out(`${source.id}: fetched ${entry.files.length} files, ${entry.rowCount} rows`);
+      const how = old && !sameBytes(old, entry) ? 'changed upstream' : 'fetched';
+      o.io.out(`${source.id}: ${how}, ${entry.files.length} files, ${entry.rowCount} rows`);
     } catch (e) {
       failed = true;
       o.io.err(`${source.id}: ${e instanceof Error ? e.message : String(e)}`);

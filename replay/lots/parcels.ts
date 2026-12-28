@@ -32,7 +32,7 @@ export interface HeightDistrict {
 const NO_HEIGHT = new Set([0, 4444, 9999]);
 /**
  * A change that drops more lots than this is a district drawn again, not lots combined for one
- * project: it is no combination, and nothing of one site is read through it.
+ * project: it is no combination, and no walk back through the changes goes past it.
  */
 export const MOST_LOTS_COMBINED = 20;
 const APART_METRES = 2;
@@ -103,8 +103,9 @@ function heightFinder(districts: HeightDistrict[]) {
 
 /**
  * One row a land lot. It stands while any of its parcels does: added on its parcels' first day
- * (null when one has none), dropped on their last (null while one is active with no drop date).
- * Centre and zoning are its own parcel's.
+ * (null when one has none). It stands today while a parcel is active with no drop date; else it
+ * was dropped on their last drop date, null when none has one. Centre and zoning are its own
+ * parcel's.
  */
 export function landLots(rows: ParcelRow[], districts: HeightDistrict[]): LotRow[] {
   const byLot = Map.groupBy(
@@ -126,6 +127,7 @@ export function landLots(rows: ParcelRow[], districts: HeightDistrict[]): LotRow
         block: blockOf(lot),
         added: adds.includes(null) ? null : (adds as string[]).sort(cmp)[0],
         dropped: standing ? null : (drops.sort(cmp).at(-1) ?? null),
+        standing,
         centre,
         zoningToday: own.zoning_code || null,
         heightLimitTodayFt: centre && heightAt(centre)
@@ -142,7 +144,8 @@ function apart(a: [number, number], b: [number, number]): boolean {
 /**
  * The days a block's lots were dropped and others added. Combined: dropped lots stood apart, no
  * more than MOST_LOTS_COMBINED of them, and fewer lots were added than dropped, which a split into
- * condominiums or air space does not do.
+ * condominiums or air space does not do. A lot both dropped and added that day counts on neither
+ * side of the last two.
  */
 export function lotChanges(lots: LotRow[]): LotChange[] {
   const byDay = new Map<string, { day: string; dropped: LotRow[]; added: LotRow[] }>();
@@ -161,14 +164,16 @@ export function lotChanges(lots: LotRow[]): LotChange[] {
     .sort(([a], [b]) => cmp(a, b))
     .filter(([, c]) => c.dropped.length > 0 && c.added.length > 0)
     .map(([, { day, dropped, added }]) => {
-      const centres = dropped.flatMap((l) => (l.centre ? [l.centre] : []));
+      const gone = dropped.filter((l) => !added.includes(l));
+      const made = added.filter((l) => !dropped.includes(l));
+      const centres = gone.flatMap((l) => (l.centre ? [l.centre] : []));
       return {
         day,
         dropped: dropped.map((l) => l.lot).sort(cmp),
         added: added.map((l) => l.lot).sort(cmp),
         combined:
           dropped.length <= MOST_LOTS_COMBINED &&
-          added.length < dropped.length &&
+          made.length < gone.length &&
           centres.some((a) => centres.some((b) => apart(a, b)))
       };
     });
@@ -252,13 +257,9 @@ function heightDistricts(geojson: string): HeightDistrict[] {
       geometry: { type: string; coordinates: unknown } | null;
     }[];
   };
-  return features.flatMap(({ properties, geometry }) => {
-    if (!geometry) return [];
-    const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
-    return [
-      { gen_hght: properties.gen_hght ?? '', polygons: polygons as HeightDistrict['polygons'] }
-    ];
-  });
+  return features.flatMap(({ properties, geometry }) =>
+    geometry ? [{ gen_hght: properties.gen_hght ?? '', polygons: polygonsOf(geometry) }] : []
+  );
 }
 
 export function readParcelRows(repoRoot: string): ParcelRow[] {

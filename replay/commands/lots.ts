@@ -23,7 +23,13 @@ import { readRecord } from '../record/read';
 const FOLDER = 'replay/data/lots';
 const CODE = 'replay/lots';
 /** `before` is made from these too. */
-const OTHER_CODE = ['replay/record/read.ts', 'replay/commands/lots.ts'];
+const OTHER_CODE = [
+  'replay/record/read.ts',
+  'replay/commands/lots.ts',
+  'replay/lib/form.ts',
+  'replay/lib/days.ts',
+  'reference/lib/csv.ts'
+];
 const SOURCES = [
   'replay-assessor-roll',
   'datasf-parcel-attrs',
