@@ -13,6 +13,7 @@ const OTHER = [
   'replay/commands/lots.ts',
   'replay/lib/form.ts',
   'replay/lib/days.ts',
+  'replay/lib/order.ts',
   'reference/lib/csv.ts'
 ];
 

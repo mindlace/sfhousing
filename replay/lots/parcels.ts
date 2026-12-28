@@ -2,6 +2,7 @@ import { parseCsvText } from '../../reference/lib/csv';
 import { lockedEntry, lockedFile } from '../lib/sources';
 import { blockOf } from '../lib/form';
 import type { LotChange, LotRow } from './facts';
+import { cmp } from '../lib/order';
 
 /**
  * The City's parcel file as land lots and the changes among them, with today's height limits and
@@ -37,7 +38,6 @@ const APART_METRES = 2;
 const METRES_A_DEGREE = 111_320;
 const SQFT_A_SQUARE_METRE = 1 / 0.3048 ** 2;
 
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const dayOf = (stamp: string): string | null => (stamp === '' ? null : stamp.slice(0, 10));
 const rounded = (value: number): number => Math.round(value * 1e6) / 1e6;
 

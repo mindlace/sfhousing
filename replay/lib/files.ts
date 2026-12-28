@@ -6,6 +6,7 @@ import { canonicalJson } from '../../pipeline/lib/lock';
 import { CannotRun } from '../../reference/lib/cannot-run';
 import { keyOf } from '../../reference/lib/key';
 import { pack, readJson, unpack, writeJson, type FileEntry } from '../../reference/lib/store';
+import { cmp } from './order';
 
 /**
  * The replay's data folders: one brotli file of canonical JSON lines a name, the lines sorted, so
@@ -24,7 +25,6 @@ const SUFFIX = '.ndjson.br';
 const QUALITY = 5;
 
 const sha = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const fileOf = (dir: string, name: string): string => join(dir, name + SUFFIX);
 
 export function writeData(
