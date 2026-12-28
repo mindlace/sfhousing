@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Reading } from '../lib/form';
+import type { CannotSay, Reading } from '../lib/form';
 import { allLines } from '../measures';
 import { scoreRuns, type Runs } from '../score/score';
 import { reportData, reportText, type ReportInput } from './report';
@@ -26,7 +26,7 @@ const truth: Reading[] = [
   record('kinds/new-homes', '2005', 7)
 ];
 
-const runs = (id: string, cells: Record<string, (number | null)[]>, cannotSay: string[] = []) =>
+const runs = (id: string, cells: Record<string, (number | null)[]>, cannotSay: CannotSay[] = []) =>
   ({ id, cells: new Map(Object.entries(cells)), cannotSay }) satisfies Runs;
 
 const engine = runs(

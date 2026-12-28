@@ -3,6 +3,7 @@ import {
   figureOf,
   finishedOf,
   homesOf,
+  type CannotSay,
   type DatedEvent,
   type Family,
   type FamilyModule,
@@ -22,7 +23,7 @@ interface StepRule {
   titles: { homes: string; buildings: string };
   /** The first year the record can say it for. */
   since?: number;
-  needs?: string[];
+  needs?: CannotSay[];
 }
 
 /**
@@ -40,7 +41,8 @@ const STEPS: Record<Step, StepRule> = {
     kind: 'building',
     event: (t) => eventOf(t, 'permit-filed'),
     homes: homesOf,
-    titles: { homes: 'Homes filed for a permit', buildings: 'Buildings filed for a permit' }
+    titles: { homes: 'Homes filed for a permit', buildings: 'Buildings filed for a permit' },
+    needs: ['event:permit-filed']
   },
   authorised: {
     kind: 'building',

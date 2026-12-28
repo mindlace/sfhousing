@@ -16,6 +16,7 @@ import { STAGE_ORDER, type Stage } from '../../src/lib/timelapse/types';
 import {
   eventOf,
   finishedOf,
+  type CannotSay,
   type DatedEvent,
   type EngineLot,
   type EventName,
@@ -34,7 +35,7 @@ import type { UnderWayRows } from './projects';
 const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
 
 /** What the engine has no answer to. */
-export const CANNOT_SAY = [
+export const CANNOT_SAY: CannotSay[] = [
   'event:work-began',
   'kind:alteration',
   'buildings-without-homes',

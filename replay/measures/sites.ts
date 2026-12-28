@@ -4,6 +4,7 @@ import {
   eventOf,
   hasHomes,
   homesOf,
+  type CannotSay,
   type DatedEvent,
   type EarlierUse,
   type FamilyModule,
@@ -51,7 +52,7 @@ const PROJECT_SIZES: [name: string, most: number][] = [
 const TOP_PERCENTS = [1, 5, 10];
 const TRY_YEARS = [1, 2, 5];
 
-const line = (id: string, title: string, needs: string[] = []): Line => ({
+const line = (id: string, title: string, needs: CannotSay[] = []): Line => ({
   id: `sites/${id}`,
   family: 'sites',
   title,
@@ -73,6 +74,7 @@ const LINES: Line[] = [
     'lots'
   ]),
   line('second-try', 'Share of ended buildings whose lot saw another try, by years since', [
+    'event:permit-filed',
     'building-lives',
     'lots'
   ])

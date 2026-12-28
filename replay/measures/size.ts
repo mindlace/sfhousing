@@ -4,6 +4,7 @@ import {
   figureOf,
   hasHomes,
   homesOf,
+  type CannotSay,
   type FamilyModule,
   type Line,
   type Reading
@@ -28,7 +29,7 @@ const STORIES: Group[] = [
   ['25+', Infinity]
 ];
 
-const line = (id: string, title: string, needs: string[] = []): Line => ({
+const line = (id: string, title: string, needs: CannotSay[] = []): Line => ({
   id: `size/${id}`,
   family: 'size',
   title,

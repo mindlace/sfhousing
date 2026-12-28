@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { CannotSay } from '../lib/form';
 import { building, cellOf, CONTEXT, historyOf } from '../test/make';
-import { allLines, FAMILIES, measure } from './index';
+import { allLines, measure } from './index';
 
 const history = historyOf([
   building({ homes: 10, events: { authorised: '2010-01-01', 'work-began': '2016-01-01' } })
@@ -25,10 +26,6 @@ describe('the measures', () => {
     }
   });
 
-  it('has a module for every family', () => {
-    expect(Object.values(FAMILIES)).not.toContain(null);
-  });
-
   it('gives no reading for a line the history cannot say', () => {
     const readings = measure({ ...history, cannotSay: ['event:work-began'] }, CONTEXT);
     expect(readings.filter((r) => r.line.includes('work-began'))).toEqual([]);
@@ -36,7 +33,7 @@ describe('the measures', () => {
   });
 
   it('names what each line needs', () => {
-    const needing = (need: string) =>
+    const needing = (need: CannotSay) =>
       allLines()
         .filter((l) => l.needs.includes(need))
         .map((l) => l.id);
@@ -66,9 +63,19 @@ describe('the measures', () => {
       'kinds/demolition-then-building',
       'kinds/demolition-alone'
     ]);
-    expect(needing('kind:planning-case')).toEqual(
-      allLines().flatMap((l) => (l.family === 'affordable' ? [l.id] : []))
-    );
+    const affordable = allLines().flatMap((l) => (l.family === 'affordable' ? [l.id] : []));
+    expect(needing('kind:planning-case')).toEqual(affordable);
+    expect(needing('affordable-homes')).toEqual(affordable);
+    expect(needing('event:permit-filed')).toEqual([
+      'pace/homes-filed',
+      'pace/buildings-filed',
+      'time/filed-to-issued',
+      'endings/filed-finished',
+      'endings/filed-ended',
+      'endings/filed-open',
+      'sites/second-try'
+    ]);
+    expect(needing('event:issued')).toEqual(['time/filed-to-issued']);
     expect(needing('projects')).toEqual(['kinds/several-buildings', 'sites/combined']);
     expect(needing('building-lives')).toEqual([
       'kinds/building-ended',

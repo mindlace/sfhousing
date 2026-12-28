@@ -133,7 +133,10 @@ export function shuffledYears(record: ReplayedHistory): ListedEngine {
   // The record dates work begun only from about 2015, so a building moved from earlier years
   // would read as one where work never began.
   const moved = movedYears(record, wrongOrder);
-  const history = { ...moved, cannotSay: [...moved.cannotSay, 'event:work-began'] };
+  const history: ReplayedHistory = {
+    ...moved,
+    cannotSay: [...moved.cannotSay, 'event:work-began']
+  };
   return {
     id: 'shuffled-years',
     sameEveryRun: true,

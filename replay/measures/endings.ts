@@ -4,6 +4,7 @@ import {
   eventOf,
   finishedOf,
   hasHomes,
+  type CannotSay,
   type EventName,
   type FamilyModule,
   type Line,
@@ -13,9 +14,14 @@ import {
 import { firstOutcome } from './incidence';
 import { claimedEnd, claimedStart, ranged, reading, watchedUntil, type Claim } from './ranges';
 
-const STARTS: { id: string; event: EventName; whose: string }[] = [
-  { id: 'filed', event: 'permit-filed', whose: 'filed for a permit' },
-  { id: 'authorised', event: 'authorised', whose: 'authorised' }
+const STARTS: { id: string; event: EventName; whose: string; needs: CannotSay[] }[] = [
+  {
+    id: 'filed',
+    event: 'permit-filed',
+    whose: 'filed for a permit',
+    needs: ['event:permit-filed']
+  },
+  { id: 'authorised', event: 'authorised', whose: 'authorised', needs: [] }
 ];
 const HOWS = [
   { id: 'finished', says: 'finished' },
@@ -99,7 +105,7 @@ const lines: Line[] = STARTS.flatMap((start) =>
     title: `Share of buildings ${start.whose} that were ${says}, by years since`,
     yearly: false,
     manyRecords: true,
-    needs: ['building-lives']
+    needs: [...start.needs, 'building-lives']
   }))
 );
 

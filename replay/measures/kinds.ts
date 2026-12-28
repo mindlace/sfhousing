@@ -5,6 +5,7 @@ import {
   finishedOf,
   hasHomes,
   homesOf,
+  type CannotSay,
   type DatedEvent,
   type FamilyModule,
   type IsoDay,
@@ -15,11 +16,11 @@ import {
 } from '../lib/form';
 import { failureOf } from './incidence';
 import { netHomesOf } from './pace';
-import { reading, yearlyFlow, yearsOf, type Item } from './ranges';
+import { reading, watchedUntil, yearlyFlow, yearsOf, type Item } from './ranges';
 
 const YEARS_TO_STALL = 5;
 
-const line = (id: string, title: string, needs: string[] = [], yearly = true): Line => ({
+const line = (id: string, title: string, needs: CannotSay[] = [], yearly = true): Line => ({
   id: `kinds/${id}`,
   family: 'kinds',
   title,
@@ -50,8 +51,13 @@ const LINES: Line[] = [
     'demolitions-without-homes',
     'lots'
   ]),
-  line('building-ended', 'Buildings ended, by year', ['building-lives']),
-  line('stalled', 'Buildings neither finished nor ended five years on', ['building-lives'], false),
+  line('building-ended', 'Buildings with homes ended, by year', ['building-lives']),
+  line(
+    'stalled',
+    'Share neither finished nor ended, of buildings with homes authorised 5 years ago or more',
+    ['building-lives'],
+    false
+  ),
   line('lots-combined', 'Buildings with homes authorised on combined lots, by year', [
     'site:combined'
   ]),
@@ -92,14 +98,17 @@ function demolitions(all: Thing[], buildings: Thing[]): { then: Item[]; alone: I
   return { then, alone };
 }
 
-/** Of buildings authorised long enough before the last day watched, the share still under way. */
-function stalled(buildings: Thing[], until: IsoDay, years: Set<number>): Reading {
+/**
+ * Of the buildings with homes authorised five years or more before the last day they were watched,
+ * the share neither finished nor ended by that last day.
+ */
+function stalled(buildings: Thing[], history: ReplayedHistory, years: Set<number>): Reading {
   let watched = 0;
   let still = 0;
   for (const thing of buildings) {
     const authorised = eventOf(thing, 'authorised');
     if (!authorised || !hasHomes(thing) || !years.has(yearOf(authorised.when))) continue;
-    const last = thing.seenUntil && thing.seenUntil < until ? thing.seenUntil : until;
+    const last = watchedUntil(thing, history);
     if (lastDayOf(shiftYears(authorised.when, YEARS_TO_STALL)) > last) continue;
     watched += 1;
     if (!finishedOf(thing) && !endingOf(thing)) still += 1;
@@ -170,8 +179,8 @@ export const kinds: FamilyModule = {
       ...flow('alteration-removes', altered(-1)),
       ...flow('demolition-then-building', then),
       ...flow('demolition-alone', alone),
-      ...flow('building-ended', once(buildings, failureOf)),
-      stalled(buildings, history.until, new Set(years)),
+      ...flow('building-ended', once(buildings.filter(hasHomes), failureOf)),
+      stalled(buildings, history, new Set(years)),
       ...combined(buildings, years),
       ...flow('several-buildings', secondBuildings(history))
     ];

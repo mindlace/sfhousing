@@ -7,7 +7,7 @@ import type { ListedEngine, Reads } from '../engines';
 import { GUESS_IDS, GUESS_SAYS, type GuessId } from '../guesses/readings';
 import type { PaceFit } from '../guesses/pace-model';
 import { monthAt, yearOf } from '../lib/days';
-import type { Family, StartCounts } from '../lib/form';
+import type { CannotSay, Family, StartCounts } from '../lib/form';
 import { coverage, type CellScore, type LineScore, type Verdict } from '../score/score';
 import { START_BAR, type Comparison } from '../start/compare';
 import { SWING_YEARS, type SwingRow } from './swings';
@@ -23,7 +23,7 @@ export interface ReportInput {
   startYear: number;
   recordKey: string;
   /** What the engine's runs said they cannot say; the lines show only what leaves one out. */
-  cannotSay: string[];
+  cannotSay: CannotSay[];
   scores: LineScore[];
   startGap: number;
   startCauses: Comparison['causes'];
@@ -34,7 +34,9 @@ export interface ReportInput {
 const START_CHECK = 'npx tsx replay/cli.ts start-check';
 const FLOOR_AREA = 'a measure with no data';
 /** What each name of `cannotSay` (lib/form.ts) says, after "cannot say". */
-const UNSAID: Record<string, string> = {
+const UNSAID: Record<CannotSay, string> = {
+  'event:permit-filed': 'when a permit was filed',
+  'event:issued': 'when a permit was issued',
   'event:work-began': 'when work on a building began',
   'kind:alteration': 'which buildings were altered',
   'kind:demolition': 'what was demolished',
@@ -43,6 +45,7 @@ const UNSAID: Record<string, string> = {
   'building-lives': 'what became of a building',
   'buildings-without-homes': 'which buildings without homes were put up',
   'demolitions-without-homes': 'which buildings without homes were taken down',
+  'affordable-homes': 'how many homes are affordable',
   stories: 'how many stories a building has',
   lots: 'which lots a building stands on',
   'site:combined': 'whether a site was put together from several lots',
@@ -50,7 +53,7 @@ const UNSAID: Record<string, string> = {
   'site:lot-area': 'how large a site is',
   'floor-area': 'how much floor area a building has'
 };
-const unsaidWords = (names: string[]): string => names.map((n) => UNSAID[n] ?? n).join(' or ');
+const unsaidWords = (names: CannotSay[]): string => names.map((n) => UNSAID[n]).join(' or ');
 const PACE_NOTE = 'It is fitted on the same years it is scored on, so its scores flatter it.';
 const TERMS = [
   ['constant', 'constant'],
@@ -107,7 +110,7 @@ function lineData(score: LineScore) {
       : score.missing.length > 0
         ? { cannotSay: score.missing }
         : score.givesNothing
-          ? { cannotSay: [] as string[] }
+          ? { cannotSay: [] as CannotSay[] }
           : null;
   return {
     id: line.id,
@@ -174,7 +177,7 @@ function familyData(family: Family, of: LineScore[], guesses: string[]) {
 }
 
 /** The lines by what leaves them out: each thing that cannot be said, then lines given nothing. */
-function gaps(cannotSay: string[], lines: { id: string; needs: string[] | null }[]) {
+function gaps(cannotSay: CannotSay[], lines: { id: string; needs: CannotSay[] | null }[]) {
   return {
     cannotSay: cannotSay.map((what) => ({
       what,

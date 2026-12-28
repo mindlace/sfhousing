@@ -3,6 +3,7 @@ import {
   endingOf,
   eventOf,
   hasHomes,
+  type CannotSay,
   type EventName,
   type FamilyModule,
   type Line,
@@ -31,7 +32,7 @@ interface Wait {
   title: string;
   /** The first year a wait may start in. */
   since?: number;
-  needs?: string[];
+  needs?: CannotSay[];
 }
 
 const WAITS: Wait[] = [
@@ -39,7 +40,8 @@ const WAITS: Wait[] = [
     id: 'time/filed-to-issued',
     from: 'permit-filed',
     to: 'issued',
-    title: 'Share of buildings filed for a permit that had it issued, by months since'
+    title: 'Share of buildings filed for a permit that had it issued, by months since',
+    needs: ['event:permit-filed', 'event:issued']
   },
   {
     id: 'time/authorised-to-work-began',

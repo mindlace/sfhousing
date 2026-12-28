@@ -1,7 +1,7 @@
 /** Every year the same: the record's mean number of buildings, each of the mean size. */
 
 import { WINDOW, yearOf } from '../lib/days';
-import type { EventName, Project, ReplayedHistory } from '../lib/form';
+import type { CannotSay, EventName, Project, ReplayedHistory } from '../lib/form';
 import { stepItems, type Step } from '../measures/pace';
 import { yearsOf } from '../measures/ranges';
 import type { ListedEngine } from './listed';
@@ -19,7 +19,7 @@ const STEPS: { step: Step; event: EventName; since?: number }[] = [
  * What a history of average years does not hold. Each building has one step only, so nothing is
  * said of what becomes of one.
  */
-const LEFT_OUT = [
+const LEFT_OUT: CannotSay[] = [
   'kind:alteration',
   'kind:demolition',
   'kind:planning-case',

@@ -1,14 +1,14 @@
 /** A city of independent buildings, with the record's average number and sizes. */
 
 import { WINDOW } from '../lib/days';
-import type { ReplayedHistory, Thing } from '../lib/form';
+import type { CannotSay, ReplayedHistory, Thing } from '../lib/form';
 import { pick, poisson, seeded } from '../lib/random';
 import { yearsOf } from '../measures/ranges';
 import type { ListedEngine } from './listed';
 import { endedWith, movedThing, runYears, yearDrawn } from './moved-years';
 
 /** What a history of buildings drawn one by one does not hold. */
-const LEFT_OUT = [
+const LEFT_OUT: CannotSay[] = [
   // The record dates work begun only from about 2015, so a building moved from earlier years
   // would read as one where work never began.
   'event:work-began',

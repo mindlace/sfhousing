@@ -94,7 +94,7 @@ export function recordYearsGuess(
   const series = seriesOf(cut(record, context.until)).filter((s) => byLine.has(s.homes));
   const drawn = seeds.map((seed) => yearDraws(years, years, seeded(seed)));
 
-  function* moved() {
+  function* moved(): Generator<ReplayedHistory> {
     for (const drawnOf of drawn) {
       const history = movedYears(record, (year) => drawnOf(year, years));
       // The record dates work begun only from about 2015, so a building moved from earlier years

@@ -13,6 +13,7 @@ import { dataDir, readBuckets } from '../../reference/lib/store';
 import { dataProblems, readData, writeData } from '../lib/files';
 import {
   cut,
+  type CannotSay,
   type DatedEvent,
   type EventName,
   type Figure,
@@ -59,7 +60,7 @@ const EVENT_ORDER: readonly EventName[] = [
 ];
 
 /** The history holds no floor area. */
-const CANNOT_SAY = ['floor-area'];
+const CANNOT_SAY: CannotSay[] = ['floor-area'];
 
 const whenOf = (when: ClaimWhen): When => ('day' in when ? when.day : String(when.year));
 const keyOfItem = (item: Evidence): string => `${item.about.type}:${item.about.id}`;

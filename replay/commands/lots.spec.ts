@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeData } from '../lib/files';
 import { lotsInputs, lotsProblems } from './lots';
@@ -58,6 +58,10 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe("the lots' check", () => {
+  it('finds the committed lots current', () => {
+    expect(lotsProblems(resolve(import.meta.dirname, '../..'))).toEqual([]);
+  });
+
   it('finds nothing wrong with files made from what is there', () => {
     expect(lotsProblems(root)).toEqual([]);
     write('replay/lots/facts.spec.ts', 'a spec makes no row');

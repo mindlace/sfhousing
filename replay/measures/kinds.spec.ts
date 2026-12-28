@@ -95,20 +95,22 @@ describe('kinds', () => {
     expect(value(got, 'demolition-then-building', '2012')).toBe(1);
   });
 
-  it('counts a building ended by either word, whatever its homes', () => {
+  it('counts a building with homes ended by either word, and none without', () => {
     const got = readings(
-      building({ events: { ended: '2014-01-01' } }),
+      building({ homes: 1, events: { ended: '2014-01-01' } }),
       building({ homes: 3, events: { withdrawn: '2014-01-01' } }),
-      building({ kind: 'alteration', events: { ended: '2014-01-01' } })
+      building({ homes: 0, events: { ended: '2014-01-01' } }),
+      building({ events: { ended: '2014-01-01' } }),
+      building({ homes: 3, kind: 'alteration', events: { ended: '2014-01-01' } })
     );
     expect(value(got, 'building-ended', '2014')).toBe(2);
   });
 
-  it('does not count a building finished before it ended, or where the order cannot be told', () => {
+  it('leaves out a building finished before it ended, or whose order cannot be told', () => {
     const got = readings(
-      building({ events: { certificate: '2012-01-01', ended: '2014-01-01' } }),
-      building({ events: { ended: '2013-01-01', certificate: '2016-01-01' } }),
-      building({ events: { certificate: '2012', ended: '2012-06-01' } })
+      building({ homes: 1, events: { certificate: '2012-01-01', ended: '2014-01-01' } }),
+      building({ homes: 1, events: { ended: '2013-01-01', certificate: '2016-01-01' } }),
+      building({ homes: 1, events: { certificate: '2012', ended: '2012-06-01' } })
     );
     expect(value(got, 'building-ended', '2014')).toBe(0);
     expect(value(got, 'building-ended', '2013')).toBe(1);

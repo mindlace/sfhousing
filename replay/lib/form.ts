@@ -64,16 +64,31 @@ export interface Project {
   id: string;
   things: Thing[];
 }
+/** Something a history may be unable to say. A line that needs it is then reported as missing. */
+export type CannotSay =
+  | 'event:permit-filed'
+  | 'event:issued'
+  | 'event:work-began'
+  | 'kind:alteration'
+  | 'kind:demolition'
+  | 'kind:planning-case'
+  | 'projects' // several buildings as one
+  | 'building-lives' // what becomes of a building
+  | 'buildings-without-homes'
+  | 'demolitions-without-homes' // those of buildings that had none
+  | 'affordable-homes'
+  | 'stories'
+  | 'lots'
+  | 'site:combined'
+  | 'site:earlier-use'
+  | 'site:lot-area'
+  | 'floor-area';
 export interface ReplayedHistory {
   from: IsoDay;
   until: IsoDay;
   projects: Project[];
-  /** What this history cannot say: 'event:work-began', 'kind:alteration', 'kind:demolition',
-   *  'kind:planning-case', 'projects' (several buildings as one), 'building-lives' (what becomes of
-   *  a building), 'buildings-without-homes', 'demolitions-without-homes' (those of buildings
-   *  that had none), 'stories', 'lots', 'site:combined', 'site:earlier-use', 'site:lot-area',
-   *  'floor-area'. A line that needs one is reported as missing. */
-  cannotSay: string[];
+  /** All it leaves out. What it leaves out and does not name here is read as none. */
+  cannotSay: CannotSay[];
 }
 export interface CityTotals {
   homesAuthorised: number;
@@ -96,7 +111,7 @@ export interface Line {
   title: string; // plain words, as printed
   yearly: boolean; // one cell a calendar year
   manyRecords: boolean; // false for pace and irregularity
-  needs: string[]; // names from `cannotSay`
+  needs: CannotSay[];
 }
 /** `low` and `high`: the record's range. `n`: the records behind the value. */
 export interface Reading {

@@ -44,11 +44,12 @@ export const AFFORDABLE_GROUPS = (
 const STEPS = ['authorised', 'completed'] as const;
 
 export const affordable: FamilyModule = {
-  // A building can be affordable by a Planning case alone, so every line needs those.
+  // A building can be affordable by a Planning case alone, so every line needs those too. Without
+  // the affordable homes every building would be one of the rest.
   lines: AFFORDABLE_GROUPS.flatMap(({ whose, homes, irregularity }) => [
     ...STEPS.flatMap((step) => stepLines('affordable', homes, step, whose)),
     ...irregularityLines('affordable', irregularity, whose)
-  ]).map((line) => ({ ...line, needs: [...line.needs, 'kind:planning-case'] })),
+  ]).map((line) => ({ ...line, needs: [...line.needs, 'affordable-homes', 'kind:planning-case'] })),
   read(history, context) {
     const things = { mostly: [] as Thing[], rest: [] as Thing[] };
     for (const project of history.projects) {

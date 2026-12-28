@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Reading } from '../lib/form';
+import type { CannotSay, Reading } from '../lib/form';
 import { seeded } from '../lib/random';
 import { allLines } from '../measures';
 import { building, CONTEXT, historyOf } from '../test/make';
@@ -208,7 +208,7 @@ describe('a line given nothing', () => {
 
   it('is said with what cannot be said, where that is why', () => {
     const id = 'pace/homes-work-began';
-    const cannot = runs(id, {}, { id: 'guess', cannotSay: ['event:work-began', 'other'] });
+    const cannot = runs(id, {}, { id: 'guess', cannotSay: ['event:work-began', 'stories'] });
     const line = scoreOf([record(id, '2015', 5)], runs(id, {}), [cannot], id);
     expect(line.against.guess.cannotSay).toEqual(['event:work-began']);
   });
@@ -287,7 +287,7 @@ describe('coverage', () => {
 });
 
 describe('the runs of an engine', () => {
-  const made = (homes: number, cannotSay: string[] = []) =>
+  const made = (homes: number, cannotSay: CannotSay[] = []) =>
     historyOf([building({ homes, events: { authorised: '2010-03-01' } })], { cannotSay });
 
   it('holds one number a run for each cell, null where a run has none', () => {

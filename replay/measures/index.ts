@@ -16,7 +16,7 @@ import { sites } from './sites';
 import { size } from './size';
 import { time } from './time';
 
-export const FAMILIES: Record<Family, FamilyModule | null> = {
+export const FAMILIES: Record<Family, FamilyModule> = {
   pace,
   irregularity,
   kinds,
@@ -27,7 +27,7 @@ export const FAMILIES: Record<Family, FamilyModule | null> = {
   affordable
 };
 
-const families = (): FamilyModule[] => Object.values(FAMILIES).filter((f) => f !== null);
+const families = (): FamilyModule[] => Object.values(FAMILIES);
 
 export function allLines(): Line[] {
   return families().flatMap((family) => family.lines);

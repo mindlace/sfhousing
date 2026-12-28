@@ -1,6 +1,6 @@
 /** How close an engine's runs come to the record, line by line and cell by cell. */
 
-import type { Line, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
+import type { CannotSay, Line, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
 import { pick, seeded } from '../lib/random';
 import { allLines, measure } from '../measures';
 import { crps, quantile } from './crps';
@@ -18,7 +18,7 @@ const LEAST_RUNS = 5;
 export type Runs = {
   id: string;
   cells: Map<string, (number | null)[]>;
-  cannotSay: string[];
+  cannotSay: CannotSay[];
   /** Nothing is drawn at random: every run is the same. */
   sameEveryRun?: boolean;
 };
@@ -32,7 +32,7 @@ export interface Compared {
   verdict: Verdict;
   cells: number;
   /** What the line needs and the guess cannot say. */
-  cannotSay: string[];
+  cannotSay: CannotSay[];
   /** The record has values on the line and no run of the guess gives any of them. */
   givesNothing: boolean;
 }
@@ -52,7 +52,7 @@ export interface CellScore {
 export interface LineScore {
   line: Line;
   /** What the line needs and the engine cannot say. */
-  missing: string[];
+  missing: CannotSay[];
   /** The engine's runs. */
   runs: number;
   /** The cells the record has a value for, also on a line that is missing. */
@@ -249,7 +249,7 @@ export function runsOf(
 ): Runs {
   const measured = new WeakMap<ReplayedHistory, Reading[]>();
   const runs: Reading[][] = [];
-  const cannotSay = new Set<string>();
+  const cannotSay = new Set<CannotSay>();
   for (const history of histories) {
     const readings = measured.get(history) ?? measure(history, context);
     measured.set(history, readings);

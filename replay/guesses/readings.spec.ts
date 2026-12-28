@@ -23,7 +23,7 @@ const MADE: Runs[] = [
       ['b|2005', [1, null]],
       ['a|1', [2, 3]]
     ]),
-    cannotSay: ['z']
+    cannotSay: ['floor-area']
   },
   { id: 'pace-model', cells: new Map(), cannotSay: [] }
 ];
