@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { readData } from '../lib/files';
 import type { CityState, StartLot, UnderWay } from '../lib/form';
+import { cmp } from '../lib/order';
 import { lotsOn } from '../lots/facts';
 import { projectsUnderWay } from './sizes';
 import { startLots, type Undoing } from './undo';
@@ -25,8 +26,6 @@ export function buildStart(o: Undoing): CityState {
     counts: { ...counts, lotsNotOnRoll: lots.filter((l) => !l.onRoll).length }
   };
 }
-
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The committed state of 1 January `year`, its lots and projects in the order of their ids. */
 export function readStart(repoRoot: string, year: 2005): CityState {

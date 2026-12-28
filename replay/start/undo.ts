@@ -1,5 +1,6 @@
 import { firstDayOf, lastDayOf, yearOf } from '../lib/days';
 import {
+  eventOf,
   figureOf,
   finishedOf,
   homesOf,
@@ -11,6 +12,7 @@ import {
   type StartLot,
   type Thing
 } from '../lib/form';
+import { cmp } from '../lib/order';
 import { lotsOn, lotsOnRoll, type LotChange, type LotRow, type RollRow } from '../lots/facts';
 
 /**
@@ -18,38 +20,42 @@ import { lotsOn, lotsOnRoll, type LotChange, type LotRow, type RollRow } from '.
  * history dates between the two undone. A lot stands when it was added by the day, or has no day
  * added, and was not dropped by it.
  *
- * What a value's `from` says, when the roll is later than the day:
- * - 'undone': read from the roll with the later work taken off. A lot with no recorded work in
- *   between counts too, with nothing to undo.
- * - 'carried-back': today's height limit and zoning; and everything the roll says of a lot whose
- *   building it still dates after the day once the work is undone.
- * A value of the day's own roll, with nothing undone, is 'recorded'.
+ * What a value's `from` says:
+ * - 'undone': read from a roll later than the day, with the later work taken off. A lot with no
+ *   recorded work in between counts too, with nothing to undo.
+ * - 'recorded': read from the day's own roll.
+ * - 'carried-back': today's height limit and zoning. No value of the roll is.
  *
  * Work is undone when it finished after the day (a year counts as after until all of it is past)
- * and before the roll's day, last work first:
- * - A building: its homes come off its lots, those with most first, and never below 0; what the
- *   roll says of stories, floor area, year built and use is of the new building, so unknown.
+ * and before the roll's day: buildings and alterations first, then demolitions, which are often
+ * closed late; last work first within each. Each work is judged against the rows as the roll has
+ * them, whatever other work is undone on them.
+ * - A building: a row dated before the year its permit was filed (or first heard of) describes an
+ *   older building and keeps what it says of it. Any other row where the roll has the building is
+ *   of the new one: its stories, floor area, year built and use are unknown, and the new homes
+ *   come off these rows, those with most first, never below 0. With only older rows, the homes
+ *   come off them when together they hold more than the building, and not otherwise.
  * - An alteration: its net homes come off, or go back when negative; without the figure, nothing.
+ *   When the rows hold its homes before and not its homes after, the roll does not show it yet:
+ *   nothing.
  * - A demolition: the homes it removed go back, shared over the lots that stood on the day, the
  *   remainder to the first. Where the roll shows no building, or one put up after the day, what it
  *   says of a building is unknown, and a later building's homes with it. Where homes go back and
- *   no use is left, the use is housing.
+ *   no use is left, the use is housing. Nothing is done when the roll does not show it yet: every
+ *   row of the lots shows a building, built before the day's year or in no year given, and
+ *   together they hold at least the homes removed.
  *
- * Work the roll plainly does not show yet is not undone: nothing comes off or goes back, and
- * nothing is forgotten. Each work is judged against the rows as the roll has them, whatever other
- * work is undone on them.
- * - A demolition: every row of the lots that stood shows a building, built before the day's year
- *   or in no year given, and together they hold at least the homes removed.
- * - A building: every row where the roll has it dates a building before the day's year and counts
- *   its homes (housing with 0 homes is no count), and together they hold fewer than it does.
+ * Then, a row still dated in the day's year or later is of a building that was not there: its
+ * homes, use, stories, floor area and year built are unknown, and its lot area stays. Housing of 0
+ * homes is unknown.
  *
  * Nothing is read for a lot with no roll row, or for one combined into another before the roll's
  * day: only a demolition dates its homes. A 0 the roll writes where there is a building (no floor
  * area) or housing (no homes) is not a value.
  */
 
+/** The kinds of work to undo, and their order among those finished on one day. */
 const RANK: Record<string, number> = { building: 0, alteration: 1, demolition: 2 };
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 interface Draft {
   row: LotRow;
@@ -134,19 +140,31 @@ function behindDemolition(rows: RollRow[], removed: number | null, day: IsoDay):
       r.floorAreaSqft !== 0 &&
       (r.yearBuilt === null || r.yearBuilt < yearOf(day))
   );
-  return old && rows.reduce((sum, r) => sum + r.homes, 0) >= removed;
+  return old && homesIn(rows) >= removed;
 }
 
-/** The roll's 0 homes for housing: a count it does not have. */
-const uncounted = (use: EarlierUse, homes: number): boolean => use === 'housing' && homes === 0;
+/** 0 homes for housing: a count nobody has. */
+const uncounted = (use: EarlierUse | null, homes: number | null): boolean =>
+  use === 'housing' && homes === 0;
 
-/** The roll dates a building from before the day, with fewer homes than the new one. */
-function behindBuilding(rows: RollRow[], homes: number | null, day: IsoDay): boolean {
-  if (homes === null || rows.length === 0) return false;
-  const old = rows.every(
-    (r) => r.yearBuilt !== null && r.yearBuilt < yearOf(day) && !uncounted(r.use, r.homes)
-  );
-  return old && rows.reduce((sum, r) => sum + r.homes, 0) < homes;
+const homesIn = (rows: RollRow[]): number => rows.reduce((sum, r) => sum + r.homes, 0);
+
+/** The roll still holds the homes of before the alteration, and not those of after it. */
+function behindAlteration(rows: RollRow[], thing: Thing): boolean {
+  if (rows.length === 0) return false;
+  const held = homesIn(rows);
+  return held === figureOf(thing, 'homes-before') && held !== figureOf(thing, 'homes-after');
+}
+
+/** Takes a building off the lots where the roll has it, `rows` being theirs as the roll has them. */
+function unbuild(lots: Draft[], rows: RollRow[], thing: Thing): void {
+  const filed = yearOf((eventOf(thing, 'permit-filed') ?? thing.events[0]).when);
+  const homes = homesOf(thing);
+  const ofIt = lots.filter((_, i) => rows[i].yearBuilt === null || rows[i].yearBuilt! >= filed);
+  if (ofIt.length > 0) {
+    takeOff(ofIt, homes);
+    ofIt.forEach(forgetBuilding);
+  } else if (homes !== null && homesIn(rows) > homes) takeOff(lots, homes);
 }
 
 export interface Undoing {
@@ -158,7 +176,7 @@ export interface Undoing {
   roll: RollRow[];
 }
 
-/** The work to undo, last first; on one day a building before what made way for it. */
+/** The work to undo: demolitions after the rest, the last first; on one day, by kind. */
 function workToUndo(o: Undoing): { thing: Thing; finished: string }[] {
   const rollDay = `${o.rollYear}-01-01`;
   return o.record.projects
@@ -172,6 +190,7 @@ function workToUndo(o: Undoing): { thing: Thing; finished: string }[] {
     })
     .sort(
       (a, b) =>
+        Number(a.thing.kind === 'demolition') - Number(b.thing.kind === 'demolition') ||
         cmp(b.finished, a.finished) ||
         RANK[a.thing.kind] - RANK[b.thing.kind] ||
         cmp(a.thing.id, b.thing.id)
@@ -210,24 +229,26 @@ export function startLots(o: Undoing): StartLot[] {
       return (then.length > 0 ? then : [lot]).flatMap((l) => lotsOnRoll(l, roll, o.changes));
     });
     const holding = draftsOf(onRoll).filter((d) => d.onRoll);
-    if (thing.kind === 'alteration') {
+    if (thing.kind === 'building') unbuild(holding, rowsOf(holding), thing);
+    else {
       const net = figureOf(thing, 'net-homes');
-      if (net === null) continue;
-      takeOff(holding, net);
-    } else if (!behindBuilding(rowsOf(holding), homesOf(thing), o.day)) {
-      takeOff(holding, homesOf(thing));
-      holding.forEach(forgetBuilding);
+      if (net !== null && !behindAlteration(rowsOf(holding), thing)) takeOff(holding, net);
     }
+  }
+  for (const draft of drafts.values()) {
+    if (builtLater(draft, o.day)) {
+      draft.homes = null;
+      forgetBuilding(draft);
+    }
+    if (uncounted(draft.use, draft.homes)) draft.homes = null;
   }
 
   const rollFrom: From = rollDay <= o.day ? 'recorded' : 'undone';
   return [...drafts.values()]
     .sort((a, b) => cmp(a.row.lot, b.row.lot))
     .map((d) => {
-      // A year built after the day dates the whole row.
-      const from: From = builtLater(d, o.day) && rollFrom === 'undone' ? 'carried-back' : rollFrom;
       const read = <T>(value: T | null): Sourced<T> | null =>
-        value === null ? null : { value, from };
+        value === null ? null : { value, from: rollFrom };
       const today = <T>(value: T | null): Sourced<T> | null =>
         value === null ? null : { value, from: 'carried-back' };
       return {

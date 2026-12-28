@@ -3,7 +3,7 @@
     {
       "bucket": "lots",
       "items": 153686,
-      "sha256": "3dbc4b80213d582a8ae55bb188080052eca18b7222e93703ea7283f160ba081b"
+      "sha256": "d35776918be820024e78c63f1460c6fb15361f6fe546fb68df992d6acdefd888"
     },
     {
       "bucket": "state",
@@ -13,7 +13,7 @@
     {
       "bucket": "under-way",
       "items": 23628,
-      "sha256": "81d5bc7fcf7694ed3dffb85fb269489b72d2cdc8f51d6deb4d58b87451c7d5f2"
+      "sha256": "e1dc4c2fcc72f12f796ae3456e6e28cafd9ea5e5f77f81b17cac475443dd44b7"
     }
   ],
   "inputs": {

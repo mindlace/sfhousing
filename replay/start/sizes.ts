@@ -12,11 +12,13 @@ import {
   type Thing,
   type UnderWay
 } from '../lib/form';
+import { cmp } from '../lib/order';
 import { failureOf } from '../measures/incidence';
 
 /**
  * The projects under way on a day, and the homes of each building of theirs.
  *
+ * A thing filed after the day is not there, even when an event of it is wrongly dated before.
  * A building is under way when its permit was filed by the day and it was neither finished nor
  * ended by it. A Planning case is under way when filed by the day and not ended or withdrawn; it
  * brings its project only when the project has no building by the day. A project comes with what
@@ -31,8 +33,6 @@ import { failureOf } from '../measures/incidence';
 
 /** A project with no event in this long before the day is quiet. */
 const QUIET_YEARS = 5;
-
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** A thing as it was known on the day. */
 function asKnown(thing: Thing, day: IsoDay, lotsThen: LotsThen): Thing {
@@ -63,7 +63,8 @@ export function projectsUnderWay(
   const whole = new Map(record.projects.flatMap((p) => p.things).map((t) => [t.id, t]));
   const filedBy = (thing: Thing): boolean => {
     const all = whole.get(thing.id)!;
-    return lastDayOf((eventOf(all, 'permit-filed') ?? all.events[0]).when) <= day;
+    const filed = eventOf(all, 'permit-filed') ?? eventOf(all, 'filed') ?? all.events[0];
+    return lastDayOf(filed.when) <= day;
   };
   const quietBefore = shiftYears(day, -QUIET_YEARS);
   const counts: Counts = {
@@ -102,9 +103,10 @@ export function projectsUnderWay(
 
   const underWay = cut(record, day).projects.flatMap((project): UnderWay[] => {
     const things = project.things
+      .filter(filedBy)
       .map((t) => asKnown(t, day, lotsThen))
       .sort((a, b) => cmp(a.id, b.id));
-    const live = (t: Thing) => filedBy(t) && !finishedOf(t) && !failureOf(t);
+    const live = (t: Thing) => !finishedOf(t) && !failureOf(t);
     const buildings = things.filter((t) => t.kind === 'building' && live(t));
     const cases = things.filter((t) => t.kind === 'planning-case');
     const onlyACase = !things.some((t) => t.kind === 'building') && cases.some(live);

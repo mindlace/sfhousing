@@ -118,11 +118,18 @@ describe('the lots on the day', () => {
     expect(lotOf({ day: '2007-01-01' }).homes).toEqual({ value: 1, from: 'recorded' });
   });
 
-  it('marks what the roll says of a building put up after the day as carried back', () => {
+  it('knows nothing of a building the roll dates after the day, but the lot area', () => {
     const later = lotOf({ roll: [rollRow('0001001', { yearBuilt: 2005, homes: 9 })] });
-    expect(later.homes).toEqual({ value: 9, from: 'carried-back' });
-    expect(later.yearBuilt).toEqual({ value: 2005, from: 'carried-back' });
-    expect(lotOf({ roll: [rollRow('0001001', { yearBuilt: 2004 })] }).homes!.from).toBe('undone');
+    expect(later).toMatchObject({
+      onRoll: true,
+      use: null,
+      homes: null,
+      stories: null,
+      floorAreaSqft: null,
+      yearBuilt: null,
+      lotAreaSqft: undone(2500)
+    });
+    expect(lotOf({ roll: [rollRow('0001001', { yearBuilt: 2004 })] }).homes).toEqual(undone(1));
   });
 
   it('takes no 0 the roll writes for a value it does not have', () => {
@@ -202,7 +209,8 @@ describe('undoing the work of the years up to the roll', () => {
       lots: [lot('0001001'), lot('0001002')],
       roll: [rollRow('0001001', { homes: 2 }), rollRow('0001002', { homes: 11 })]
     });
-    expect(state.lots.map((l) => l.homes)).toEqual([undone(1), undone(0)]);
+    // The second lot is left with no home, which a lot of housing does not have.
+    expect(state.lots.map((l) => l.homes)).toEqual([undone(1), null]);
   });
 
   it('gives a demolished house back its homes', () => {
@@ -251,12 +259,48 @@ describe('undoing the work of the years up to the roll', () => {
     expect(lotOf({ things: [built('2006-05-01')], roll })).toMatchObject(untouched);
   });
 
-  it('takes a building off a row that holds its homes, or gives no year', () => {
-    const things = [built('2006-05-01')];
-    const holds = lotOf({ things, roll: [rollRow('0001001', { homes: 41 })] });
-    expect([holds.homes, holds.stories]).toEqual([undone(1), null]);
-    const noYear = lotOf({ things, roll: [rollRow('0001001', { homes: 2, yearBuilt: null })] });
-    expect([noYear.homes, noYear.stories]).toEqual([undone(0), null]);
+  it('keeps the facts of a row older than the permit, taking off only from more homes', () => {
+    const things = [built('2006-05-01', 1)];
+    const kept = lotOf({ things, roll: [rollRow('0001001', { yearBuilt: 2003 })] });
+    expect([kept.homes, kept.stories, kept.yearBuilt]).toEqual([
+      undone(1),
+      undone(2),
+      undone(2003)
+    ]);
+    const more = lotOf({ things, roll: [rollRow('0001001', { homes: 3 })] });
+    expect([more.homes, more.stories]).toEqual([undone(2), undone(2)]);
+    const none = lotOf({ things: [built('2006-05-01', 0)] });
+    expect([none.homes, none.use, none.floorAreaSqft]).toEqual([
+      undone(1),
+      undone('housing'),
+      undone(1500)
+    ]);
+  });
+
+  it('takes a row dated in the filing year or later, or in none, for the new building', () => {
+    for (const yearBuilt of [2004, null]) {
+      const roll = [rollRow('0001001', { homes: 41, yearBuilt })];
+      const lot = lotOf({ things: [built('2006-05-01')], roll });
+      expect([lot.homes, lot.stories, lot.yearBuilt]).toEqual([undone(1), null, null]);
+    }
+    // Filed in 1998, so a row of 2003 is of this building though it is older than the day.
+    const long = building({
+      lots: ['0001001'],
+      homes: 22,
+      events: { 'permit-filed': '1998-03-01', completed: '2005-12-02' }
+    });
+    const roll = [rollRow('0001001', { yearBuilt: 2003 })];
+    expect(lotOf({ things: [long], roll }).floorAreaSqft).toBeNull();
+  });
+
+  it('dates a permit with no filing day by the first day the history has for it', () => {
+    const thing = building({
+      lots: ['0001001'],
+      homes: 40,
+      events: { issued: '1998-03-01', completed: '2005-12-02' }
+    });
+    const roll = [rollRow('0001001', { yearBuilt: 2003 })];
+    expect(lotOf({ things: [thing], roll }).stories).toBeNull();
   });
 
   it('takes no unit count the roll leaves out for fewer homes', () => {
@@ -270,6 +314,14 @@ describe('undoing the work of the years up to the roll', () => {
     const things = [demolition(['0001001'], 2), built('2006-05-01')];
     const roll = [rollRow('0001001', { homes: 2 })];
     expect(lotOf({ things, roll })).toMatchObject(untouched);
+    const oneForOne = [demolition(['0001001'], 1), built('2006-05-01', 1)];
+    expect(lotOf({ things: oneForOne }).homes).toEqual(undone(1));
+  });
+
+  it('undoes a demolition closed after the new building was up last of all', () => {
+    const things = [demolition(['0001001'], 1, '2006-09-01'), built('2006-05-01', 1)];
+    const roll = [rollRow('0001001', { yearBuilt: 2006 })];
+    expect(lotOf({ things, roll }).homes).toEqual(undone(1));
   });
 
   it('counts no home of a later building beside the demolished ones', () => {
@@ -284,10 +336,10 @@ describe('undoing the work of the years up to the roll', () => {
     expect(lotOf({ things: [demolition(['0001001'], 0)], roll }).homes).toBeNull();
   });
 
-  it('marks a later building that an alteration changed as carried back', () => {
+  it('knows nothing of a later building that an alteration changed', () => {
     const roll = [rollRow('0001001', { homes: 9, yearBuilt: 2006 })];
     const changed = lotOf({ things: [alteration(['0001001'], 2)], roll });
-    expect(changed.homes).toEqual({ value: 7, from: 'carried-back' });
+    expect([changed.homes, changed.yearBuilt]).toEqual([null, null]);
   });
 
   it('undoes the last work first', () => {
@@ -304,6 +356,37 @@ describe('undoing the work of the years up to the roll', () => {
       homes: undone(5),
       stories: undone(2)
     });
+  });
+
+  /** An alteration from `before` homes to `after`, finished in 2006. */
+  const change = (before: number, after: number) =>
+    building({
+      kind: 'alteration',
+      lots: ['0001001'],
+      events: { 'permit-filed': '2005-02-01', completed: '2006-03-01' },
+      figures: (
+        [
+          ['homes-before', before],
+          ['homes-after', after],
+          ['net-homes', after - before]
+        ] as const
+      ).map(([name, value]) => ({ name, value, when: '2006-03-01' }))
+    });
+  const altered = (homes: number, before: number, after: number) =>
+    lotOf({ things: [change(before, after)], roll: [rollRow('0001001', { homes })] }).homes;
+
+  it('undoes no alteration the roll does not show yet', () => {
+    expect(altered(3, 3, 1)).toEqual(undone(3));
+    expect(altered(1, 1, 2)).toEqual(undone(1));
+  });
+
+  it('undoes an alteration the roll shows', () => {
+    expect(altered(1, 3, 1)).toEqual(undone(3));
+    expect(altered(4, 3, 4)).toEqual(undone(3));
+  });
+
+  it('leaves no lot of housing at 0 homes', () => {
+    expect(altered(1, 3, 4)).toBeNull();
   });
 
   const combined: Made = {
@@ -477,6 +560,18 @@ describe('the projects under way', () => {
     expect(state.underWay[0].project.things[0].events.map((e) => e.name)).toEqual(['permit-filed']);
   });
 
+  it('leaves out a thing filed after the day, whatever else is dated before it', () => {
+    const late = building({
+      id: 'permit:late',
+      kind: 'alteration',
+      events: { completed: '2000-09-22', 'permit-filed': '2006-10-05' }
+    });
+    const state = start({
+      projects: [{ id: 'case:1', things: [planning('case:1', 4), late] }]
+    });
+    expect(state.underWay[0].project.things.map((t) => t.id)).toEqual(['case:1']);
+  });
+
   it('names the lots of the day, and leaves out a lot with none', () => {
     const state = start({
       things: [planning('case:1', 4)].map((t) => ({
@@ -521,10 +616,12 @@ describe('the committed state of 2005', () => {
     ]);
     expect(days.filter((d) => !(d <= DAY))).toEqual([]);
     expect(things.filter((t) => t.site !== null || t.seenUntil !== undefined)).toEqual([]);
-    const late = state.lots.filter(
-      (l) => l.yearBuilt && l.yearBuilt.value >= 2005 && l.yearBuilt.from !== 'carried-back'
-    );
-    expect(late).toEqual([]);
+  });
+
+  it('holds no building the roll dates after the day, and no housing of 0 homes', () => {
+    expect(state.lots.filter((l) => (l.yearBuilt?.value ?? 0) >= 2005)).toEqual([]);
+    const none = state.lots.filter((l) => l.use?.value === 'housing' && l.homes?.value === 0);
+    expect(none.map((l) => l.lot)).toEqual([]);
   });
 
   it('names no lot that does not stand on the day', () => {
