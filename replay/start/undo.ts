@@ -146,6 +146,18 @@ function behindAlteration(rows: RollRow[], thing: Thing): boolean {
   return held === figureOf(thing, 'homes-before') && held !== figureOf(thing, 'homes-after');
 }
 
+/** The rows of a roll that stand for a lot id of the record: its lots on `day`, or what made them. */
+export function rollLotsOf(
+  lot: string,
+  day: IsoDay,
+  rows: Map<string, LotRow>,
+  changes: LotChange[],
+  roll: ReadonlyMap<string, unknown>
+): string[] {
+  const then = lotsOn(lot, day, rows, changes);
+  return (then.length > 0 ? then : [lot]).flatMap((l) => lotsOnRoll(l, roll, changes));
+}
+
 /**
  * Takes a building off the lots where the roll has it, `rows` being theirs as the roll has them.
  * A row not older than the permit is of the new building, and tells nothing of what stood there,
@@ -226,10 +238,7 @@ export function startLots(o: Undoing): StartLot[] {
       continue;
     }
     // Where the roll has the building: its lots on the roll's day, or those they came from.
-    const onRoll = thing.lots.flatMap((lot) => {
-      const then = lotsOn(lot, rollDay, rows, o.changes);
-      return (then.length > 0 ? then : [lot]).flatMap((l) => lotsOnRoll(l, roll, o.changes));
-    });
+    const onRoll = thing.lots.flatMap((lot) => rollLotsOf(lot, rollDay, rows, o.changes, roll));
     const holding = draftsOf(onRoll).filter((d) => d.onRoll);
     if (thing.kind === 'building') unbuild(holding, rowsOf(holding), thing);
     else {

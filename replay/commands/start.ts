@@ -21,7 +21,7 @@ const INPUT_FILES = ['lots', 'changes', `roll-${FIRST_ROLL}`].map((n) => `${LOTS
 const USAGE = `usage: npx tsx replay/cli.ts start [--year ${COMMITTED}..${yearOf(WINDOW.until)}]`;
 
 /** The state of 1 January `year`, read from the roll of that year, or the first roll there is. */
-function stateOf(repoRoot: string, year: number, roll: RollRow[]): CityState {
+export function stateOf(repoRoot: string, year: number, roll: RollRow[]): CityState {
   const dir = join(repoRoot, LOTS);
   return buildStart({
     day: `${year}-01-01`,
