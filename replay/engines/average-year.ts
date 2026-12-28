@@ -24,7 +24,11 @@ const LEFT_OUT = [
   'projects',
   'building-lives',
   'buildings-without-homes',
-  'site:combined'
+  'stories',
+  'lots',
+  'site:combined',
+  'site:earlier-use',
+  'site:lot-area'
 ];
 
 /**

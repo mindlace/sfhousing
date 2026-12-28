@@ -75,7 +75,10 @@ export function wrongOrder(year: number): number {
 }
 
 export function shuffledYears(record: ReplayedHistory): Engine {
-  const history = movedYears(record, wrongOrder);
+  // The record dates work begun only from about 2015, so a building moved from earlier years
+  // would read as one where work never began.
+  const moved = movedYears(record, wrongOrder);
+  const history = { ...moved, cannotSay: [...moved.cannotSay, 'event:work-began'] };
   return {
     id: 'shuffled-years',
     run: () => history,

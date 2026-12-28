@@ -80,6 +80,15 @@ describe('the measures', () => {
       'endings/authorised-open',
       'sites/second-try'
     ]);
+    expect(needing('stories')).toEqual(['size/stories']);
+    expect(needing('site:earlier-use')).toEqual(['sites/earlier-use']);
+    expect(needing('site:lot-area')).toEqual(['sites/lot-size']);
+    expect(needing('lots')).toEqual([
+      'kinds/demolition-then-building',
+      'kinds/demolition-alone',
+      'sites/blocks',
+      'sites/second-try'
+    ]);
     expect(needing('site:combined')).toEqual(['kinds/lots-combined', 'sites/combined']);
   });
 

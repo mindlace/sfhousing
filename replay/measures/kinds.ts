@@ -41,9 +41,13 @@ const LINES: Line[] = [
     'kind:alteration'
   ]),
   line('demolition-then-building', 'Demolitions with a building after, by year', [
-    'kind:demolition'
+    'kind:demolition',
+    'lots'
   ]),
-  line('demolition-alone', 'Demolitions with no building after, by year', ['kind:demolition']),
+  line('demolition-alone', 'Demolitions with no building after, by year', [
+    'kind:demolition',
+    'lots'
+  ]),
   line('building-ended', 'Buildings ended, by year', ['building-lives']),
   line('stalled', 'Buildings neither finished nor ended five years on', ['building-lives'], false),
   line('lots-combined', 'Buildings with homes authorised on combined lots, by year', [

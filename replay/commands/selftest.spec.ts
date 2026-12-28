@@ -1,8 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Reading } from '../lib/form';
+import { measure } from '../measures';
 import { scoreRuns } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
-import { checkLine, selftests, sizesNear } from './selftest';
+import { checkLine, run, selftests, sizesNear } from './selftest';
+
+// The command reads a record with nothing in it, on which no fault can show.
+vi.mock('../record/sites', async () => {
+  const { CONTEXT, historyOf } = await import('../test/make');
+  return { theRecord: () => ({ history: historyOf([]), context: CONTEXT, key: 'none' }) };
+});
 
 describe('selftest', () => {
   // One building: there is no other order to put its years in.
@@ -28,6 +35,36 @@ describe('selftest', () => {
       'waits  average-year'
     ]);
     expect(checkLine(checks[3])).toBe('waits  average-year: waits for the guesses');
+  });
+});
+
+describe('a check that does not hold', () => {
+  const made = (homes: number) =>
+    historyOf([building({ homes, events: { authorised: '2005-03-01' } })]);
+  const failed = (name: string, history = made(3), truth?: Reading[]) =>
+    selftests(history, CONTEXT, truth).find((c) => c.name === name)!;
+
+  it('fails the record when its score is not exact', () => {
+    expect(failed('record', made(3), measure(made(4), CONTEXT)).passed).toBe(false);
+  });
+
+  it('fails the record when a reading with a value is not scored', () => {
+    const truth = measure(made(3), CONTEXT);
+    const more = { line: 'size/buildings', cell: 'none such', value: 1, low: 1, high: 1, n: 1 };
+    const got = failed('record', made(3), [...truth, more]);
+    expect(got.passed).toBe(false);
+    expect(got.says).toMatch(/^\d+ of \d+ cells scored/);
+  });
+
+  it('fails independent projects on a record with no buildings', () => {
+    expect(failed('independent', historyOf([])).passed).toBe(false);
+  });
+
+  it('makes the command exit 1', async () => {
+    const out: string[] = [];
+    const code = await run([], { out: (l) => out.push(l), err: (l) => out.push(l) });
+    expect(code).toBe(1);
+    expect(out.filter((l) => l.startsWith('FAIL'))).not.toEqual([]);
   });
 });
 

@@ -7,7 +7,15 @@ import { yearsOf } from '../measures/ranges';
 import { movedThing, yearDrawn } from './moved-years';
 
 /** What a history of buildings drawn one by one does not hold. */
-const LEFT_OUT = ['kind:alteration', 'kind:demolition', 'kind:planning-case', 'projects'];
+const LEFT_OUT = [
+  // The record dates work begun only from about 2015, so a building moved from earlier years
+  // would read as one where work never began.
+  'event:work-began',
+  'kind:alteration',
+  'kind:demolition',
+  'kind:planning-case',
+  'projects'
+];
 
 const alone = (thing: Thing) => ({ id: thing.id, things: [thing] });
 
@@ -44,7 +52,10 @@ export function independent(record: ReplayedHistory): Engine {
       return { ...record, projects, cannotSay };
     },
     notes: {
-      concessions: ['draws its buildings from the record it is scored against'],
+      concessions: [
+        'draws its buildings from the record it is scored against',
+        'a building drawn again stands on the same lot, so copies pile up on a lot and its block'
+      ],
       setToMatchPace: ['the mean number of buildings a year'],
       eventsGiven: ['the events of each building drawn, moved by whole years']
     }

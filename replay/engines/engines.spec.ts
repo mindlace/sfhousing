@@ -77,6 +77,13 @@ describe('the years in the wrong order', () => {
   });
 });
 
+describe('a history of the record’s buildings moved or drawn', () => {
+  it('cannot say when work began, which the record dates only from about 2015', () => {
+    for (const engine of [shuffledYears(record), independent(record)])
+      expect(engine.run(NO_START, NO_MARKET, 252, 1).cannotSay).toContain('event:work-began');
+  });
+});
+
 describe('moving a project', () => {
   const to2008 = (year: number) => (year === 2008 ? 2020 : year);
   const moved = (things: Thing[], sourceOf = to2008) =>
@@ -138,6 +145,25 @@ describe('independent projects', () => {
     expect(histories(engine)[0]).not.toEqual(histories(engine)[1]);
   });
 
+  it('get a finding on at most 1 line in 10 against themselves under other seeds', () => {
+    const runs = (first: number) =>
+      runsOf(
+        `from ${first}`,
+        Array.from({ length: 100 }, (_, i) => engine.run(NO_START, NO_MARKET, 252, first + i)),
+        CONTEXT
+      );
+    const verdicts = scoreRuns(truth, runs(1), [runs(1001)])
+      .map((s) => s.against['from 1001'].verdict)
+      .filter((v) => v !== 'not compared');
+    expect(verdicts.length).toBeGreaterThan(20);
+    const findings = verdicts.filter((v) => v !== 'no finding');
+    expect(findings.length / verdicts.length).toBeLessThanOrEqual(0.1);
+  });
+
+  it('say that buildings drawn again pile up on a lot and its block', () => {
+    expect(engine.notes!.concessions.join(' ')).toMatch(/lot.*block/);
+  });
+
   it('are buildings only, and say what that leaves out', () => {
     const old = building({ events: { authorised: '2001-01-01' } });
     const withOthers = {
@@ -155,6 +181,7 @@ describe('independent projects', () => {
     expect(things).toContain(old);
     expect(new Set(things.map((t) => t.id)).size).toBe(things.length);
     expect(history.cannotSay).toEqual([
+      'event:work-began',
       'kind:alteration',
       'kind:demolition',
       'kind:planning-case',
@@ -185,6 +212,20 @@ describe('the average year', () => {
 
   it('draws nothing', () => {
     expect(averageYear(record).run(NO_START, NO_MARKET, 252, 99)).toEqual(history);
+  });
+
+  it('lists as missing every line it scores nothing on', () => {
+    const scores = scored(averageYear(record));
+    const silent = scores.filter((s) => s.recordCells > 0 && s.scored === 0 && !s.missing.length);
+    expect(silent.map((s) => s.line.id)).toEqual([]);
+    for (const id of [
+      'size/stories',
+      'sites/earlier-use',
+      'sites/lot-size',
+      'sites/blocks',
+      'sites/second-try'
+    ])
+      expect(scores.find((s) => s.line.id === id)!.missing).not.toEqual([]);
   });
 
   it('gives no reading for what becomes of a building', () => {

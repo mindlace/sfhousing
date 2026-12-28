@@ -28,13 +28,13 @@ const STORIES: Group[] = [
   ['25+', Infinity]
 ];
 
-const line = (id: string, title: string): Line => ({
+const line = (id: string, title: string, needs: string[] = []): Line => ({
   id: `size/${id}`,
   family: 'size',
   title,
   yearly: false,
   manyRecords: true,
-  needs: []
+  needs
 });
 
 /** The share of the total weight in each group, each thing in the group its size falls in. */
@@ -59,7 +59,7 @@ export const size: FamilyModule = {
   lines: [
     line('buildings', 'Share of buildings authorised, by homes'),
     line('homes', 'Share of homes authorised, by homes in the building'),
-    line('stories', 'Share of buildings authorised, by stories')
+    line('stories', 'Share of buildings authorised, by stories', ['stories'])
   ],
   read(history, context) {
     const years = new Set(yearsOf(context));

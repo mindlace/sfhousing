@@ -64,11 +64,16 @@ const LINES: Line[] = [
   line('combined', 'Share of projects on combined lots, by homes in the project', [
     'site:combined'
   ]),
-  line('earlier-use', 'Share of buildings authorised, by what stood on the site before'),
-  line('lot-size', 'Share of buildings authorised, by lot area in square feet'),
-  line('blocks', 'Share of homes authorised in the blocks with the most, by share of all blocks'),
+  line('earlier-use', 'Share of buildings authorised, by what stood on the site before', [
+    'site:earlier-use'
+  ]),
+  line('lot-size', 'Share of buildings authorised, by lot area in square feet', ['site:lot-area']),
+  line('blocks', 'Share of homes authorised in the blocks with the most, by share of all blocks', [
+    'lots'
+  ]),
   line('second-try', 'Share of ended buildings whose lot saw another try, by years since', [
-    'building-lives'
+    'building-lives',
+    'lots'
   ])
 ];
 

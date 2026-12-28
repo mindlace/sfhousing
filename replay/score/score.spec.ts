@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Reading } from '../lib/form';
+import { seeded } from '../lib/random';
 import { allLines } from '../measures';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { coverage, runsOf, scoreRuns, type Runs } from './score';
@@ -59,7 +60,7 @@ describe('a cell', () => {
     expect(line.cells.map((c) => [c.inside, c.crps])).toEqual(Array(3).fill([null, null]));
     expect(line.cells[0]).toMatchObject({ runsWithValue: 0, middle: null, low80: null });
     expect(line.cells[1]).toMatchObject({ runsWithValue: 2, middle: 1.5 });
-    expect(line.against.guess).toEqual({ meanCrps: null, verdict: 'not compared' });
+    expect(line.against.guess).toEqual({ meanCrps: null, verdict: 'not compared', cells: 0 });
     const numbers: number[] = [];
     JSON.stringify(scores, (_, v: unknown) => {
       if (typeof v === 'number') numbers.push(v);
@@ -110,8 +111,8 @@ describe('against a guess', () => {
   const verdict = (engine: Runs) => scoreOf(readings, engine, [guess]).against.guess;
 
   it('says better or worse of a difference as large as half the range', () => {
-    expect(verdict(at(12.5))).toEqual({ meanCrps: 4, verdict: 'better' });
-    expect(verdict(at(15.5))).toEqual({ meanCrps: 4, verdict: 'worse' });
+    expect(verdict(at(12.5))).toEqual({ meanCrps: 4, verdict: 'better', cells: 2 });
+    expect(verdict(at(15.5))).toEqual({ meanCrps: 4, verdict: 'worse', cells: 2 });
   });
 
   it("makes no finding of a difference smaller than the record's range", () => {
@@ -127,7 +128,82 @@ describe('against a guess', () => {
   it('compares over the cells both have', () => {
     const half = runs(PACE, { '2006': [10] }, { id: 'half' });
     const got = scoreOf(readings, at(14), [half]).against.half;
-    expect(got).toEqual({ meanCrps: 0, verdict: 'worse' });
+    expect(got).toEqual({ meanCrps: 0, verdict: 'worse', cells: 1 });
+  });
+});
+
+describe("a finding and the runs' own noise", () => {
+  const years = Array.from({ length: 21 }, (_, i) => String(2005 + i));
+  const truth = years.map((year) => record(PACE, year, 10));
+  /** 100 runs a year, each `middle` give or take 5. */
+  const noisy = (id: string, middle: number, seed: number): Runs => {
+    const draw = seeded(seed);
+    const cells = years.map((year) => [
+      year,
+      Array.from({ length: 100 }, () => middle - 5 + 10 * draw())
+    ]);
+    return runs(PACE, Object.fromEntries(cells), { id });
+  };
+  const verdict = (engine: Runs, guess: Runs) =>
+    scoreOf(truth, engine, [guess]).against[guess.id].verdict;
+
+  it('makes no finding between two sets of runs of one engine', () => {
+    for (let seed = 1; seed <= 9; seed += 2)
+      expect(verdict(noisy('a', 11, seed), noisy('b', 11, seed + 100))).toBe('no finding');
+  });
+
+  it('says worse of an engine that is plainly off, and better seen from the other side', () => {
+    const [off, near] = [noisy('off', 25, 1), noisy('near', 10, 2)];
+    expect(verdict(off, near)).toBe('worse');
+    expect(verdict(near, off)).toBe('better');
+  });
+
+  it('gives the same verdicts when run twice', () => {
+    const score = () => scoreRuns(truth, noisy('a', 10.6, 3), [noisy('b', 10, 4)]);
+    expect(score()).toEqual(score());
+  });
+});
+
+describe('an engine that says less', () => {
+  const size = 'size/buildings';
+  const truth = [record(size, '1', 0.5), record(size, '2-4', 0.5)];
+  const once = runs(size, { '1': [0.5, ...Array<null>(99).fill(null)] });
+  const full = runs(
+    size,
+    { '1': Array<number>(100).fill(0.6), '2-4': Array<number>(100).fill(0.4) },
+    { id: 'full' }
+  );
+
+  it('gets no score and no verdict from a cell 1 run in 100 has', () => {
+    const scores = scoreRuns(truth, once, [full]);
+    const line = scores.find((s) => s.line.id === size)!;
+    expect(line).toMatchObject({ runs: 100, recordCells: 2, inside: 0, scored: 0, meanCrps: null });
+    expect(line.cells.map((c) => c.runsWithValue)).toEqual([1, 0]);
+    expect(line.against.full).toEqual({ meanCrps: null, verdict: 'not compared', cells: 0 });
+    expect(coverage(scores)).toEqual({ inside: 0, scored: 0, recordCells: 2 });
+  });
+
+  it('is scored on a cell half the runs have, and not below', () => {
+    const scored = (values: (number | null)[]) =>
+      scoreOf(truth, runs(size, { '1': values }), [], size).scored;
+    expect(scored([0.5, null])).toBe(1);
+    expect(scored([0.5, null, null])).toBe(0);
+  });
+
+  it('is not compared on a cell few runs of the guess have', () => {
+    const rare = { ...once, id: 'rare' };
+    expect(scoreOf(truth, full, [rare], size).against.rare.cells).toBe(0);
+  });
+
+  it("shows the record's cells on a line it cannot say", () => {
+    const id = 'pace/homes-work-began';
+    const line = scoreOf(
+      [record(id, '2015', 5), record(id, '2016', null)],
+      runs(id, {}, { cannotSay: ['event:work-began'] }),
+      [],
+      id
+    );
+    expect(line.recordCells).toBe(1);
   });
 });
 
@@ -147,7 +223,7 @@ describe('coverage', () => {
       },
       []
     );
-    expect(coverage(scores)).toEqual({ inside: 1, scored: 2 });
+    expect(coverage(scores)).toEqual({ inside: 1, scored: 2, recordCells: 2 });
   });
 });
 

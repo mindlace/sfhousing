@@ -73,13 +73,18 @@ const share = ({ inside, scored }: LineScore): number => inside / scored;
 const count = (line: LineScore): string =>
   `${line.line.id} ${line.inside} of ${line.scored} inside`;
 
-export function selftests(record: ReplayedHistory, context: MeasureContext): Check[] {
-  const truth = measure(record, context);
+/** `truth`: the readings scored against, the record's own unless a test gives others. */
+export function selftests(
+  record: ReplayedHistory,
+  context: MeasureContext,
+  truth: Reading[] = measure(record, context)
+): Check[] {
   const run = (engine: Engine) => scored(engine, truth, context);
 
   const exact = run(recordEngine(record));
   const cells = exact.flatMap((s) => s.cells).filter((c) => c.crps !== null);
   const off = cells.filter((c) => c.crps !== 0 || !c.inside).length;
+  const valued = truth.filter((r) => r.value !== null).length;
 
   const shuffled = run(shuffledYears(record));
   const pace = lineOf(shuffled, 'pace/homes-authorised');
@@ -94,14 +99,19 @@ export function selftests(record: ReplayedHistory, context: MeasureContext): Che
   return [
     {
       name: 'record',
-      passed: cells.length > 0 && off === 0,
-      says: `${cells.length} cells scored, ${off} not exact and inside`
+      passed: cells.length > 0 && cells.length === valued && off === 0,
+      says: `${cells.length} of ${valued} cells scored, ${off} not exact and inside`
     },
     {
       name: 'shuffled-years',
-      passed: share(pace) < 0.5 && cellOf(shuffled, ...follows)?.inside === false && sizes.passed,
+      passed:
+        share(pace) < 0.5 &&
+        // A score that is 0 whatever it is given would pass the record, so this must cost.
+        pace.meanCrps! > Math.max(0, lineOf(exact, 'pace/homes-authorised').meanCrps!) &&
+        cellOf(shuffled, ...follows)?.inside === false &&
+        sizes.passed,
       says: [
-        count(pace),
+        `${count(pace)}, mean score ${shown(pace.meanCrps)}`,
         cellSays(shuffled, ...follows),
         `size/buildings largest difference ${shown(sizes.largest)}, limit ${SIZE_WITHIN}`
       ].join('; ')
