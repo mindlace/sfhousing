@@ -14,6 +14,13 @@ import { runsOf, scoreRuns, type LineScore } from '../score/score';
 const SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);
 const MONTHS = 252;
 
+/**
+ * How far a size share of the years in the wrong order may be from the record's. One history has no
+ * spread, the record's shares are points, and a few buildings of moved projects fall past the last
+ * day.
+ */
+const SIZE_WITHIN = 0.01;
+
 /** `passed` null: the check cannot be made yet. */
 export interface Check {
   name: string;
@@ -46,6 +53,22 @@ function cellSays(scores: LineScore[], id: string, cell: string): string {
   );
 }
 
+/**
+ * Whether every share the record has is within SIZE_WITHIN of the middle of the runs, and the
+ * largest difference; null when no share has both.
+ */
+export function sizesNear({ cells }: LineScore): { passed: boolean; largest: number | null } {
+  const held = cells.filter((c) => c.record.value !== null);
+  const apart = held.flatMap((c) =>
+    c.middle === null ? [] : Math.abs(c.middle - c.record.value!)
+  );
+  const largest = apart.length > 0 ? Math.max(...apart) : null;
+  return {
+    passed: largest !== null && apart.length === held.length && largest <= SIZE_WITHIN,
+    largest
+  };
+}
+
 const share = ({ inside, scored }: LineScore): number => inside / scored;
 const count = (line: LineScore): string =>
   `${line.line.id} ${line.inside} of ${line.scored} inside`;
@@ -61,7 +84,7 @@ export function selftests(record: ReplayedHistory, context: MeasureContext): Che
   const shuffled = run(shuffledYears(record));
   const pace = lineOf(shuffled, 'pace/homes-authorised');
   const follows = ['irregularity/homes-authorised', 'follows-last'] as const;
-  const sizes = lineOf(shuffled, 'size/buildings');
+  const sizes = sizesNear(lineOf(shuffled, 'size/buildings'));
 
   const drawn = run(independent(record));
   const drawnSizes = lineOf(drawn, 'size/buildings');
@@ -76,9 +99,12 @@ export function selftests(record: ReplayedHistory, context: MeasureContext): Che
     },
     {
       name: 'shuffled-years',
-      passed:
-        share(pace) < 0.5 && cellOf(shuffled, ...follows)?.inside === false && share(sizes) === 1,
-      says: [count(pace), cellSays(shuffled, ...follows), count(sizes)].join('; ')
+      passed: share(pace) < 0.5 && cellOf(shuffled, ...follows)?.inside === false && sizes.passed,
+      says: [
+        count(pace),
+        cellSays(shuffled, ...follows),
+        `size/buildings largest difference ${shown(sizes.largest)}, limit ${SIZE_WITHIN}`
+      ].join('; ')
     },
     {
       name: 'independent',
