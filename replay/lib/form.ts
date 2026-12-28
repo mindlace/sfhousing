@@ -82,7 +82,9 @@ export interface CityTotals {
 }
 export interface Engine {
   id: string;
-  run(start: CityState, market: Market, months: number, seed: number): ReplayedHistory;
+  run(start: EngineState, market: Market, months: number, seed: number): ReplayedHistory;
+  /** Set by an engine that draws nothing at random, so every seed gives the same history. */
+  sameEveryRun?: boolean;
   /** Printed beside the score. */
   notes?: { concessions: string[]; setToMatchPace: string[]; eventsGiven: string[] };
 }
@@ -184,6 +186,10 @@ export interface CityState {
   underWay: UnderWay[];
   counts: StartCounts;
 }
+
+/** A lot as an engine gets it: without `outline`, which tells which lots are retired later. */
+export type EngineLot = Omit<StartLot, 'outline'>;
+export type EngineState = Omit<CityState, 'lots'> & { lots: EngineLot[] };
 
 /** The block of a lot id; '' for the few ids that name none. */
 export const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';

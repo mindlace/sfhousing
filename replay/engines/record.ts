@@ -5,6 +5,7 @@ import type { Engine, ReplayedHistory } from '../lib/form';
 export function recordEngine(record: ReplayedHistory): Engine {
   return {
     id: 'record',
+    sameEveryRun: true,
     run: () => record,
     notes: {
       concessions: ['gives back the record it is scored against'],

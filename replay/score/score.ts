@@ -8,13 +8,34 @@ import { crps, quantile } from './crps';
 /** How often runs are drawn again to find a difference's noise, and from what seed. */
 const DRAWS = 200;
 const DRAW_SEED = 1;
+/** A side that draws at random says too little of itself in fewer runs than this. */
+const LEAST_RUNS = 5;
 
 /**
  * One number a run for each `${line}|${cell}`; null where that run has none. Every list is as long
  * as the runs are many.
  */
-export type Runs = { id: string; cells: Map<string, (number | null)[]>; cannotSay: string[] };
-export type Verdict = 'better' | 'worse' | 'no finding' | 'not compared';
+export type Runs = {
+  id: string;
+  cells: Map<string, (number | null)[]>;
+  cannotSay: string[];
+  /** Nothing is drawn at random: every run is the same. */
+  sameEveryRun?: boolean;
+};
+export type Verdict = 'better' | 'worse' | 'no finding' | 'too few runs' | 'not compared';
+
+/** A guess beside the runs on one line, over the cells both score. */
+export interface Compared {
+  /** The guess's mean score and the runs' over those cells; null when there are none. */
+  meanCrps: number | null;
+  ownCrps: number | null;
+  verdict: Verdict;
+  cells: number;
+  /** What the line needs and the guess cannot say. */
+  cannotSay: string[];
+  /** The record has values on the line and no run of the guess gives any of them. */
+  givesNothing: boolean;
+}
 
 export interface CellScore {
   line: string;
@@ -40,9 +61,10 @@ export interface LineScore {
   inside: number;
   scored: number;
   meanCrps: number | null;
-  /** By the guess's id, over the cells both score: how many, and the guess's mean score, null
-   *  when none. */
-  against: Record<string, { meanCrps: number | null; verdict: Verdict; cells: number }>;
+  /** The record has values on the line and no run gives any of them, for no reason it names. */
+  givesNothing: boolean;
+  /** By the guess's id. */
+  against: Record<string, Compared>;
 }
 
 const mean = (values: number[]): number => values.reduce((a, b) => a + b, 0) / values.length;
@@ -61,6 +83,14 @@ function valuesOf(runs: Runs, record: Reading, drawn?: number[]): number[] {
 /** A cell says something of an engine when at least half its runs have a value. */
 const enough = (values: number[], runs: number): boolean =>
   values.length > 0 && values.length * 2 >= runs;
+
+const tooFew = (runs: Runs): boolean => !runs.sameEveryRun && runsIn(runs) < LEAST_RUNS;
+
+/** Whether the record has values here and no run gives a value to any of those cells. */
+function nothingFor(readings: Reading[], runs: Runs): boolean {
+  const held = readings.filter((r) => r.value !== null);
+  return held.length > 0 && held.every((r) => valuesOf(runs, r).length === 0);
+}
 
 /** A cell scores when the record has a value and enough runs do. */
 function scoreCell(record: Reading, runs: Runs, count: number): CellScore {
@@ -119,7 +149,11 @@ function noiseOf(records: Reading[], runs: Runs, guess: Runs): number {
  * finding needs a difference at least half as wide as the record's ranges, and more than twice
  * what drawing the runs again moves it by.
  */
-function compare(cells: CellScore[], runs: Runs, guess: Runs): LineScore['against'][string] {
+function compare(
+  cells: CellScore[],
+  runs: Runs,
+  guess: Runs
+): Pick<Compared, 'meanCrps' | 'ownCrps' | 'verdict' | 'cells'> {
   const count = runsIn(guess);
   const shared = cells.flatMap((cell) => {
     const values = valuesOf(guess, cell.record);
@@ -128,9 +162,14 @@ function compare(cells: CellScore[], runs: Runs, guess: Runs): LineScore['agains
     const width = (high ?? value!) - (low ?? value!);
     return [{ record: cell.record, own: cell.crps, other: crps(values, value!), width }];
   });
-  if (shared.length === 0) return { meanCrps: null, verdict: 'not compared', cells: 0 };
+  if (shared.length === 0) {
+    return { meanCrps: null, ownCrps: null, verdict: 'not compared', cells: 0 };
+  }
   const other = mean(shared.map((s) => s.other));
-  const apart = mean(shared.map((s) => s.own)) - other;
+  const own = mean(shared.map((s) => s.own));
+  const both = { meanCrps: other, ownCrps: own, cells: shared.length };
+  if (tooFew(runs) || tooFew(guess)) return { ...both, verdict: 'too few runs' };
+  const apart = own - other;
   const size = Math.abs(apart);
   const finding =
     size > 0 &&
@@ -142,11 +181,7 @@ function compare(cells: CellScore[], runs: Runs, guess: Runs): LineScore['agains
           runs,
           guess
         );
-  return {
-    meanCrps: other,
-    verdict: !finding ? 'no finding' : apart < 0 ? 'better' : 'worse',
-    cells: shared.length
-  };
+  return { ...both, verdict: !finding ? 'no finding' : apart < 0 ? 'better' : 'worse' };
 }
 
 export function scoreRuns(record: Reading[], runs: Runs, guesses: Runs[]): LineScore[] {
@@ -166,7 +201,17 @@ export function scoreRuns(record: Reading[], runs: Runs, guesses: Runs[]): LineS
       inside: cells.filter((c) => c.inside === true).length,
       scored: scores.length,
       meanCrps: scores.length > 0 ? mean(scores) : null,
-      against: Object.fromEntries(guesses.map((guess) => [guess.id, compare(cells, runs, guess)]))
+      givesNothing: missing.length === 0 && nothingFor(readings, runs),
+      against: Object.fromEntries(
+        guesses.map((guess) => [
+          guess.id,
+          {
+            ...compare(cells, runs, guess),
+            cannotSay: line.needs.filter((need) => guess.cannotSay.includes(need)),
+            givesNothing: nothingFor(readings, guess)
+          }
+        ])
+      )
     };
   });
 }
@@ -190,7 +235,8 @@ export function coverage(scores: LineScore[]): {
 export function runsOf(
   id: string,
   histories: Iterable<ReplayedHistory>,
-  context: MeasureContext
+  context: MeasureContext,
+  sameEveryRun?: boolean
 ): Runs {
   const measured = new WeakMap<ReplayedHistory, Reading[]>();
   const runs: Reading[][] = [];
@@ -210,5 +256,5 @@ export function runsOf(
       values[run] = value;
     }
   });
-  return { id, cells, cannotSay: [...cannotSay] };
+  return { id, cells, cannotSay: [...cannotSay], ...(sameEveryRun && { sameEveryRun }) };
 }

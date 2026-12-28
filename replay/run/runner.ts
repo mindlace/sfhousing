@@ -1,0 +1,77 @@
+/** Runs an engine once a seed, from one start state through the market, and measures each run. */
+
+import type {
+  CityState,
+  Engine,
+  EngineState,
+  Market,
+  MeasureContext,
+  Month,
+  ReplayedHistory
+} from '../lib/form';
+import { runsOf, type Runs } from '../score/score';
+
+export const SEEDS: number[] = Array.from({ length: 100 }, (_, i) => i + 1);
+
+/** An engine threw, or gave a history that cannot be scored. */
+export class EngineFailed extends Error {}
+
+function freeze(value: unknown): void {
+  if (value === null || typeof value !== 'object') return;
+  for (const held of Object.values(value)) freeze(held);
+  Object.freeze(value);
+}
+
+/**
+ * The start state an engine gets: a copy without the lots' `outline`, frozen, so that no seed
+ * changes the start of the next.
+ */
+function givenTo(start: CityState): EngineState {
+  const given = structuredClone({
+    ...start,
+    lots: start.lots.map(({ outline: _outline, ...lot }) => lot)
+  });
+  freeze(given);
+  return given;
+}
+
+/** `market` gives a market not yet asked: each seed gets its own. */
+export function runEngine(o: {
+  engine: Engine;
+  start: CityState;
+  market: () => Market;
+  months: number;
+  seeds: number[];
+  context: MeasureContext;
+}): Runs {
+  const { engine, context } = o;
+  const start = givenTo(o.start);
+  function* histories() {
+    for (const seed of o.seeds) {
+      const market = o.market();
+      let asked: Month | null = null;
+      const watched: Market = {
+        month(at, city) {
+          asked = at;
+          return market.month(at, city);
+        }
+      };
+      let history: ReplayedHistory;
+      try {
+        history = engine.run(start, watched, o.months, seed);
+        if (history.from > context.from || history.until < context.until) {
+          throw new Error(
+            `its history runs from ${history.from} to ${history.until}, ` +
+              `not over ${context.from} to ${context.until}`
+          );
+        }
+      } catch (cause) {
+        const when = asked === null ? '' : `, last month asked for ${asked}`;
+        const said = cause instanceof Error ? cause.message : String(cause);
+        throw new EngineFailed(`engine ${engine.id}, seed ${seed}${when}: ${said}`, { cause });
+      }
+      yield history;
+    }
+  }
+  return runsOf(engine.id, histories(), context, engine.sameEveryRun);
+}

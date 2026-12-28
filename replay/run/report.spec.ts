@@ -1,0 +1,250 @@
+import { describe, expect, it } from 'vitest';
+import type { Reading } from '../lib/form';
+import { allLines } from '../measures';
+import { scoreRuns, type Runs } from '../score/score';
+import { reportData, reportText, type ReportInput } from './report';
+
+const PACE = 'pace/homes-authorised';
+const OF_100 = (...first: number[]): (number | null)[] => [
+  ...first,
+  ...Array<null>(100 - first.length).fill(null)
+];
+const all = (value: number) => Array<number>(100).fill(value);
+
+const record = (line: string, cell: string, value: number | null, low = value, high = value) =>
+  ({ line, cell, value, low, high, n: 1 }) satisfies Reading;
+
+const truth: Reading[] = [
+  record(PACE, '2005', 1000, 900, 1100),
+  record(PACE, '2006', 2000),
+  record(PACE, '2007', 3000),
+  record(PACE, '2008', null),
+  record('size/buildings', '1', 0.5),
+  record('size/buildings', '2-4', 0.5),
+  record('endings/filed-finished', '2005 to 2009 after 1', 0.25),
+  record('time/filed-to-issued', '6', 0.75),
+  record('kinds/new-homes', '2005', 7)
+];
+
+const runs = (id: string, cells: Record<string, (number | null)[]>, cannotSay: string[] = []) =>
+  ({ id, cells: new Map(Object.entries(cells)), cannotSay }) satisfies Runs;
+
+const engine = runs(
+  'tried',
+  {
+    [`${PACE}|2005`]: all(1000),
+    [`${PACE}|2006`]: [...Array<number>(63).fill(2500), ...Array<null>(37).fill(null)],
+    [`${PACE}|2007`]: OF_100(...Array<number>(37).fill(3000)),
+    [`${PACE}|2008`]: all(5),
+    'size/buildings|1': all(0.5),
+    'size/buildings|2-4': all(0.2)
+  },
+  ['building-lives', 'floor-area']
+);
+const guess = runs('record-years', {
+  [`${PACE}|2005`]: all(1400),
+  'kinds/new-homes|2005': all(7)
+});
+
+const FIT = { line: PACE, constant: 30, lastYear: 0.4, priceChange: 100, errors: [] };
+
+const input: ReportInput = {
+  engine: {
+    id: 'tried',
+    notes: { concessions: ['is told the answer'], setToMatchPace: [], eventsGiven: [] }
+  },
+  seeds: 100,
+  months: 252,
+  start: {
+    buildingsUnderWay: 100,
+    notIssued: 10,
+    carriedBack: 20,
+    carriedBackHomes: 345,
+    fromPlanning: 30,
+    noSize: 5,
+    quiet: 1,
+    lotsNotOnRoll: 2
+  },
+  startYear: 2005,
+  recordKey: '0123456789abcdef',
+  cannotSay: engine.cannotSay,
+  scores: scoreRuns(truth, engine, [guess]),
+  startGap: 0.471,
+  paceModel: [
+    {
+      fit: FIT,
+      without: [
+        { ...FIT, priceChange: -20 },
+        { ...FIT, lastYear: 0.6 }
+      ]
+    }
+  ]
+};
+
+const text = reportText(input);
+const rows = text.split('\n');
+/** The rows under a line's title, to the next line or blank. */
+function block(id: string): string {
+  const from = rows.findIndex((r) => r.startsWith(`${id}  `));
+  const rest = rows.slice(from + 1);
+  const to = rest.findIndex((r) => !r.startsWith(' '));
+  return rest.slice(0, to).join('\n');
+}
+const rowOf = (id: string, cell: string): string =>
+  block(id)
+    .split('\n')
+    .find((r) => r.startsWith(`  ${cell} `))!;
+
+describe('the report', () => {
+  it('begins with the run and the start', () => {
+    for (const said of [
+      'Engine: tried',
+      'seeds 1 to 100',
+      'January 2005 to December 2025 (252 months)',
+      '0123456789abcdef'
+    ])
+      expect(text).toContain(said);
+    expect(text).toMatch(/homes from the building's own figure +45\n/);
+    expect(text).toMatch(/homes taken from Planning +30\n/);
+    expect(text).toMatch(/carried back from later permits +20 buildings, 345 homes\n/);
+    expect(text).toMatch(/homes unknown +5\n/);
+    expect(text).toContain('missed (gap 0.471, bar 0.1)');
+    expect(text).toContain('npx tsx replay/cli.ts start-check');
+  });
+
+  it('says met of a gap within the bar', () => {
+    expect(reportText({ ...input, startGap: 0.1 })).toContain('met (gap 0.1, bar 0.1)');
+  });
+
+  it('prints what the engine was given, and none for nothing', () => {
+    expect(text).toContain('is told the answer');
+    expect(text).toContain('Settings chosen to match the yearly totals: none');
+    expect(text).toContain('Events given to the run: none');
+  });
+
+  it('prints a row a cell, and the guess over the cells both score', () => {
+    expect(rowOf(PACE, '2005')).toMatch(/1000 +900 to 1100 +1000 +1000 to 1000 +inside +0$/);
+    expect(block(PACE)).toContain('mean score 250 over 2 cells');
+    expect(block(PACE)).toContain(
+      'record-years: better. Over 1 cell both score: guess 400, tried 0.'
+    );
+  });
+
+  it('prints counts of runs when some had no value', () => {
+    expect(rowOf(PACE, '2006')).toContain('63 of 100 runs');
+    expect(rowOf(PACE, '2007')).toContain('no score: under half the runs, 37 of 100 runs');
+    expect(rowOf(PACE, '2008')).toContain('no score: the record has no value');
+  });
+
+  it('prints a family it cannot judge as missing, never as 0', () => {
+    expect(block('endings/filed-finished')).toBe(
+      '  missing: tried cannot say building-lives (the record has 1 cell)\n' +
+        '  record-years: not compared, it gives nothing'
+    );
+    expect(block('time/filed-to-issued')).toContain('missing: tried cannot say building-lives');
+  });
+
+  it('lists what neither the engine nor a guess gives', () => {
+    expect(block('kinds/new-homes')).toContain('missing: tried gives nothing');
+    expect(block('size/buildings')).toContain('record-years: not compared, it gives nothing');
+    const cannot = text.slice(text.indexOf('What cannot be said'));
+    expect(cannot).toMatch(
+      /tried cannot say building-lives, which leaves out:\n +time\/filed-to-issued/
+    );
+    expect(cannot).toContain('tried cannot say floor-area, which leaves out no line');
+    expect(cannot).toMatch(
+      /tried gives nothing, though the record has values, for:\n +kinds\/new-homes/
+    );
+    expect(cannot).toMatch(/record-years gives nothing, though [^\n]+:\n +size\/buildings/);
+  });
+
+  it('names what a guess cannot say', () => {
+    const silent = runs('silent', {}, ['building-lives']);
+    const got = reportText({ ...input, scores: scoreRuns(truth, engine, [silent]) });
+    expect(got).toContain('silent: not compared, it cannot say building-lives');
+  });
+
+  it('keeps the columns of a range of small shares apart', () => {
+    const small = [record('endings/filed-finished', '2005 to 2009 after 10', 0.00267)];
+    const got = reportText({
+      ...input,
+      scores: scoreRuns(
+        small,
+        runs('tried', { 'endings/filed-finished|2005 to 2009 after 10': all(0.00268) }),
+        []
+      )
+    });
+    expect(got).toMatch(
+      /2005 to 2009 after 10 +0\.00267 +0\.00267 to 0\.00267 +0\.00268 +0\.00268 to 0\.00268 +outside/
+    );
+  });
+
+  it('says when there are too few runs to compare', () => {
+    const few = runs('tried', { [`${PACE}|2005`]: [1000, 1000, 1000] });
+    const got = reportText({ ...input, seeds: 3, scores: scoreRuns(truth, few, [guess]) });
+    expect(got).toContain('record-years: too few runs to compare.');
+    expect(got).not.toContain('record-years: better');
+  });
+
+  it('counts the cells inside over the lines with many records', () => {
+    expect(text).toContain(
+      'Inside its 80% range: 1 of 2 cells with many records (about 8 in 10 is right)'
+    );
+  });
+
+  it('prints the pace count without a conclusion', () => {
+    expect(text).toContain('Pace: 1 of 2 years inside. Too few independent years to judge.');
+  });
+
+  it('prints no total over families', () => {
+    expect(text).not.toMatch(/total score|overall/i);
+  });
+
+  it('prints floor area as a measure with no data', () => {
+    expect(text).toContain('Floor area by use: a measure with no data.');
+  });
+
+  it('says how the pace model was fitted and which terms change sign', () => {
+    const model = text.slice(text.indexOf('The pace model'));
+    expect(model).toContain('fitted on the same years it is scored on, so its scores flatter it');
+    expect(model).toMatch(
+      /homes-authorised +30 \(30 to 30\) +0\.4 \(0\.4 to 0\.6\) +100 \(-20 to 100\)/
+    );
+    expect(model).toContain(
+      'Change sign when years are left out: price change (homes-authorised).'
+    );
+  });
+
+  it('has each line once, under its family', () => {
+    for (const line of allLines())
+      expect(rows.filter((r) => r.startsWith(`${line.id}  `))).toHaveLength(1);
+    expect(rows.filter((r) => r.startsWith('== '))).toContain('== affordable');
+  });
+
+  it('holds in its data what the text says', () => {
+    const data = reportData(input);
+    expect(JSON.parse(JSON.stringify(data))).toEqual(data);
+    expect(data.inside).toMatchObject({ inside: 1, scored: 2 });
+    expect(data.pace).toEqual({ inside: 1, scored: 2 });
+    expect(data.start.check).toEqual({
+      met: false,
+      gap: 0.471,
+      bar: 0.1,
+      command: 'npx tsx replay/cli.ts start-check'
+    });
+    const line = data.families.flatMap((f) => f.lines).find((l) => l.id === PACE)!;
+    expect(line.meanScore).toBe(250);
+    expect(line.cells.find((c) => c.cell === '2007')).toMatchObject({
+      runsWithValue: 37,
+      score: null,
+      noScore: 'under half the runs'
+    });
+    expect(line.against['record-years']).toMatchObject({
+      verdict: 'better',
+      cells: 1,
+      guessScore: 400,
+      engineScore: 0
+    });
+    expect(data.floorArea).toBe('a measure with no data');
+  });
+});

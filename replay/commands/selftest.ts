@@ -7,18 +7,13 @@ import { averageYear } from '../engines/average-year';
 import { independent } from '../engines/independent';
 import { shuffledYears } from '../engines/moved-years';
 import { recordEngine } from '../engines/record';
-import { paceModelGuess } from '../guesses/pace-model';
-import { recordYearsGuess } from '../guesses/years';
-import { yearOf } from '../lib/days';
+import { makeGuesses } from '../guesses/readings';
 import type { Engine, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
-import { recordedMarket } from '../market/recorded';
-import { readSeries } from '../market/series';
 import { measure } from '../measures';
-import { yearsOf } from '../measures/ranges';
 import { theRecord } from '../record/sites';
+import { SEEDS } from '../run/runner';
 import { runsOf, scoreRuns, type LineScore, type Runs } from '../score/score';
 
-const SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);
 const MONTHS = 252;
 
 /**
@@ -38,7 +33,7 @@ function scored(engine: Engine, truth: Reading[], context: MeasureContext): Line
   function* histories() {
     for (const seed of SEEDS) yield engine.run(NO_START, NO_MARKET, MONTHS, seed);
   }
-  return scoreRuns(truth, runsOf(engine.id, histories(), context), []);
+  return scoreRuns(truth, runsOf(engine.id, histories(), context, engine.sameEveryRun), []);
 }
 
 const lineOf = (scores: LineScore[], id: string): LineScore =>
@@ -79,23 +74,6 @@ const share = ({ inside, scored }: LineScore): number => inside / scored;
 const count = (line: LineScore): string =>
   `${line.line.id} ${line.inside} of ${line.scored} inside`;
 
-/** The two guesses an engine has to beat: the record's own years, and the pace model. */
-function guessesOf(
-  repoRoot: string,
-  record: ReplayedHistory,
-  context: MeasureContext,
-  truth: Reading[]
-): Runs[] {
-  const eve = yearOf(context.from) - 1;
-  const before = measure(record, { ...context, from: `${eve}-01-01`, until: `${eve}-12-31` });
-  const market = recordedMarket(readSeries(repoRoot), `${eve}-01`);
-  const first = context.from.slice(0, 7);
-  return [
-    recordYearsGuess(record, context, SEEDS),
-    paceModelGuess(truth, before, market, first, yearsOf(context).length, SEEDS)
-  ];
-}
-
 /**
  * The average year is better than no guess on any pace line: a score it could win by saying less
  * would be worth nothing. Each guess is compared on every pace line the average year scores.
@@ -111,7 +89,8 @@ function averageYearCheck(
   const runs = runsOf(
     engine.id,
     SEEDS.map(() => history),
-    context
+    context,
+    engine.sameEveryRun
   );
   const pace = scoreRuns(truth, runs, guesses).filter((s) => s.line.family === 'pace');
   const against = guesses.map(({ id }) => {
@@ -203,7 +182,7 @@ export const checkLine = ({ name, passed, says }: Check): string =>
 function committedChecks(repoRoot: string): Check[] {
   const { history, context } = theRecord(repoRoot);
   const truth = measure(history, context);
-  const guesses = guessesOf(repoRoot, history, context, truth);
+  const guesses = makeGuesses(repoRoot, history, context, SEEDS);
   return selftests(history, context, guesses, truth);
 }
 

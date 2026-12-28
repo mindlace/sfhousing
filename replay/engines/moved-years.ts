@@ -81,6 +81,7 @@ export function shuffledYears(record: ReplayedHistory): Engine {
   const history = { ...moved, cannotSay: [...moved.cannotSay, 'event:work-began'] };
   return {
     id: 'shuffled-years',
+    sameEveryRun: true,
     run: () => history,
     notes: {
       concessions: ['gives the record its own projects, the years in the wrong order'],

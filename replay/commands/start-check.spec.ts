@@ -8,7 +8,8 @@ const made = vi.hoisted(() => ({ gap: 0 }));
 vi.mock('../lib/files', () => ({ readData: () => [] }));
 vi.mock('../record/sites', () => ({ theRecord: () => ({ history: null }) }));
 vi.mock('./start', () => ({ stateOf: () => null }));
-vi.mock('../start/compare', () => ({
+vi.mock('../start/compare', async (original) => ({
+  ...(await original<typeof import('../start/compare')>()),
   compareWithRoll: (): Comparison => {
     const change = { lots: 0, rollChange: 0, historyChange: 0, gap: made.gap };
     const lost = { lots: 0, homes: 0 };

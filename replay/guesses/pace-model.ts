@@ -135,6 +135,36 @@ function changes(market: Market, from: number, until: number): Map<number, numbe
   return found;
 }
 
+/** The price changes a fit of these series and a run from `first` to `last` need. */
+function priceChanges(
+  series: Map<string, Point[]>,
+  market: Market,
+  first: number,
+  last: number
+): Map<number, number> {
+  const held = [...series.values()].flat().map((p) => p.year);
+  return changes(market, Math.min(first, Math.min(...held) + 1), Math.max(last, ...held));
+}
+
+/**
+ * Each pace line's terms as the guess fits them, and fitted again with years left out. `first`,
+ * `years` and `market` as for `paceModelGuess`.
+ */
+export function paceModelTerms(
+  record: Reading[],
+  market: Market,
+  first: Month,
+  years: number
+): { fit: PaceFit; without: PaceFit[] }[] {
+  const series = paceSeries(record);
+  const start = yearOf(first);
+  const change = priceChanges(series, market, start, start + years - 1);
+  return [...series].map(([line, points]) => ({
+    fit: fitPace(points, change, line),
+    without: steadiness(points, change, line)
+  }));
+}
+
 const STEPS = ['authorised', 'completed'] as const;
 /** The variance ratio needs the sizes of buildings, which the model does not have. */
 const SERIES_CELLS = IRREGULARITY_CELLS.filter(([cell]) => cell !== 'variance-ratio');
@@ -169,12 +199,7 @@ export function paceModelGuess(
   const start = yearOf(first);
   const targets = Array.from({ length: years }, (_, i) => start + i);
   const series = paceSeries(record);
-  const held = [...series.values()].flat().map((p) => p.year);
-  const change = changes(
-    market,
-    Math.min(start, Math.min(...held) + 1),
-    Math.max(targets.at(-1)!, ...held)
-  );
+  const change = priceChanges(series, market, start, targets.at(-1)!);
   const starts = paceSeries(before.filter((r) => Number(r.cell) === start - 1));
   if (starts.size === 0) throw new Error(`no pace of ${start - 1} to start from`);
   const lines = [...series].map(([line, points]) => {

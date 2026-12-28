@@ -70,6 +70,7 @@ export function averageYear(record: ReplayedHistory): Engine {
   const history = { ...record, projects, cannotSay: [...record.cannotSay, ...LEFT_OUT] };
   return {
     id: 'average-year',
+    sameEveryRun: true,
     run: () => history,
     notes: {
       concessions: ["is given the record's own means"],

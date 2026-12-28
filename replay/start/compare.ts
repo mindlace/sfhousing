@@ -31,6 +31,9 @@ import { rollLotsOf } from './undo';
  * here; what each roll loses to the second rule is returned.
  */
 
+/** The most the history's change may miss the roll's by, as a share of the roll's. */
+export const START_BAR = 0.1;
+
 export const CAUSES = [
   'finished within a year of a roll',
   'lot changed between the rolls',

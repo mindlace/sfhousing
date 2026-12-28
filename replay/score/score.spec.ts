@@ -60,7 +60,7 @@ describe('a cell', () => {
     expect(line.cells.map((c) => [c.inside, c.crps])).toEqual(Array(3).fill([null, null]));
     expect(line.cells[0]).toMatchObject({ runsWithValue: 0, middle: null, low80: null });
     expect(line.cells[1]).toMatchObject({ runsWithValue: 2, middle: 1.5 });
-    expect(line.against.guess).toEqual({ meanCrps: null, verdict: 'not compared', cells: 0 });
+    expect(line.against.guess).toMatchObject({ verdict: 'not compared', cells: 0 });
     const numbers: number[] = [];
     JSON.stringify(scores, (_, v: unknown) => {
       if (typeof v === 'number') numbers.push(v);
@@ -105,14 +105,14 @@ describe('a line', () => {
 describe('against a guess', () => {
   // The record's ranges are 4 and 2 wide, so a mean difference below 1.5 says nothing.
   const readings = [record(PACE, '2005', 10, 8, 12), record(PACE, '2006', 10, 9, 11)];
-  const at = (x: number) => runs(PACE, { '2005': [x], '2006': [x] });
+  const at = (x: number) => runs(PACE, { '2005': [x], '2006': [x] }, { sameEveryRun: true });
   const guess = { ...at(14), id: 'guess' };
 
   const verdict = (engine: Runs) => scoreOf(readings, engine, [guess]).against.guess;
 
   it('says better or worse of a difference as large as half the range', () => {
-    expect(verdict(at(12.5))).toEqual({ meanCrps: 4, verdict: 'better', cells: 2 });
-    expect(verdict(at(15.5))).toEqual({ meanCrps: 4, verdict: 'worse', cells: 2 });
+    expect(verdict(at(12.5))).toMatchObject({ meanCrps: 4, ownCrps: 2.5, verdict: 'better' });
+    expect(verdict(at(15.5))).toMatchObject({ meanCrps: 4, ownCrps: 5.5, verdict: 'worse' });
   });
 
   it("makes no finding of a difference smaller than the record's range", () => {
@@ -126,9 +126,9 @@ describe('against a guess', () => {
   });
 
   it('compares over the cells both have', () => {
-    const half = runs(PACE, { '2006': [10] }, { id: 'half' });
+    const half = runs(PACE, { '2006': [10] }, { id: 'half', sameEveryRun: true });
     const got = scoreOf(readings, at(14), [half]).against.half;
-    expect(got).toEqual({ meanCrps: 0, verdict: 'worse', cells: 1 });
+    expect(got).toMatchObject({ meanCrps: 0, ownCrps: 4, verdict: 'worse', cells: 1 });
   });
 });
 
@@ -164,6 +164,60 @@ describe("a finding and the runs' own noise", () => {
   });
 });
 
+describe('a verdict from few runs', () => {
+  const truth = [record(PACE, '2005', 10)];
+  const side = (id: string, count: number, value: number, sameEveryRun?: boolean) =>
+    runs(PACE, { '2005': Array<number>(count).fill(value) }, { id, sameEveryRun });
+  const verdict = (engine: Runs, guess: Runs) => scoreOf(truth, engine, [guess]).against[guess.id];
+
+  it('needs 5 runs of each side that draws at random', () => {
+    expect(verdict(side('a', 5, 10), side('b', 5, 20)).verdict).toBe('better');
+    for (const [own, other] of [
+      [4, 5],
+      [5, 4],
+      [1, 1]
+    ])
+      expect(verdict(side('a', own, 10), side('b', other, 20))).toMatchObject({
+        verdict: 'too few runs',
+        cells: 1,
+        ownCrps: 0,
+        meanCrps: 10
+      });
+  });
+
+  it('needs no number of runs of a side that draws nothing', () => {
+    expect(verdict(side('a', 1, 10, true), side('b', 5, 20)).verdict).toBe('better');
+    expect(verdict(side('a', 5, 10), side('b', 1, 20, true)).verdict).toBe('better');
+  });
+});
+
+describe('a line given nothing', () => {
+  const truth = [record(PACE, '2005', 10), record(PACE, '2006', null)];
+  const silent = runs(PACE, { '2006': [1] }, { id: 'silent' });
+
+  it('is said of the engine and of a guess', () => {
+    const line = scoreOf(truth, silent, [{ ...silent, id: 'guess' }]);
+    expect(line.givesNothing).toBe(true);
+    expect(line.against.guess).toMatchObject({ givesNothing: true, cannotSay: [] });
+    const full = runs(PACE, { '2005': [1] });
+    expect(scoreOf(truth, full, [{ ...full, id: 'guess' }])).toMatchObject({
+      givesNothing: false,
+      against: { guess: { givesNothing: false } }
+    });
+  });
+
+  it('is said with what cannot be said, where that is why', () => {
+    const id = 'pace/homes-work-began';
+    const cannot = runs(id, {}, { id: 'guess', cannotSay: ['event:work-began', 'other'] });
+    const line = scoreOf([record(id, '2015', 5)], runs(id, {}), [cannot], id);
+    expect(line.against.guess.cannotSay).toEqual(['event:work-began']);
+  });
+
+  it('is not said of a record with no value', () => {
+    expect(scoreOf([record(PACE, '2006', null)], silent).givesNothing).toBe(false);
+  });
+});
+
 describe('an engine that says less', () => {
   const size = 'size/buildings';
   const truth = [record(size, '1', 0.5), record(size, '2-4', 0.5)];
@@ -179,7 +233,12 @@ describe('an engine that says less', () => {
     const line = scores.find((s) => s.line.id === size)!;
     expect(line).toMatchObject({ runs: 100, recordCells: 2, inside: 0, scored: 0, meanCrps: null });
     expect(line.cells.map((c) => c.runsWithValue)).toEqual([1, 0]);
-    expect(line.against.full).toEqual({ meanCrps: null, verdict: 'not compared', cells: 0 });
+    expect(line.against.full).toMatchObject({
+      meanCrps: null,
+      ownCrps: null,
+      verdict: 'not compared',
+      cells: 0
+    });
     expect(coverage(scores)).toEqual({ inside: 0, scored: 0, recordCells: 2 });
   });
 

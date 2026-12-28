@@ -20,6 +20,7 @@ const COMMANDS: Record<string, () => Promise<Command>> = {
   selftest: () => import('./commands/selftest'),
   start: () => import('./commands/start'),
   'start-check': () => import('./commands/start-check'),
+  run: () => import('./commands/run'),
   check: () => import('./commands/check')
 };
 
