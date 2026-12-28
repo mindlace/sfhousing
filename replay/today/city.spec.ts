@@ -85,9 +85,4 @@ describe('the start on the lots of today', () => {
     expect(parcels.existingUnits[0] + parcels.existingUnits[1]).toBe(7);
     expect(parcels.lotAreaM2[0]).toBeGreaterThan(0);
   });
-
-  it('takes no height from the roll that no building has', () => {
-    const start = startOf([lotOf('3512014', { stories: 963 })]);
-    expect(cityOf(start, today, []).parcels.existingStories[at]).toBe(6);
-  });
 });

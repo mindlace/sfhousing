@@ -12,8 +12,6 @@ import { FIRST_ROLL, lotsOnRoll, type LotChange } from '../lots/facts';
 const M2_PER_SQFT = 0.09290304;
 export const sqftOf = (m2: number): number => m2 / M2_PER_SQFT;
 
-/** The engine masses nothing taller: a roll that says more has an error. */
-const MOST_STORIES = 80;
 /** Lots built before this year with two homes or more are taken to be under rent control. */
 const RENT_CONTROL_BEFORE = 1979;
 
@@ -55,9 +53,6 @@ function pickOf(
   if (known.length > 0) return pick(...known);
   return lots.every(isEmpty) ? 0 : null;
 }
-
-const storiesOf = (lot: EngineLot): number | null =>
-  lot.stories && lot.stories.value <= MOST_STORIES ? lot.stories.value : null;
 
 /** A floor area of 0 under a building is one the roll does not have. */
 const floorOf = (lot: EngineLot): number | null =>
@@ -148,7 +143,7 @@ export function cityOf(start: EngineState, today: ScenarioParcels, changes: LotC
       none.homes += today.existingUnits[i];
       return;
     }
-    const stories = pickOf(from, storiesOf, Math.max);
+    const stories = pickOf(from, (lot) => lot.stories?.value ?? null, Math.max);
     const year = pickOf(from, (lot) => lot.yearBuilt?.value ?? null, Math.min);
 
     if (homes[i] !== null) out.existingUnits[i] = homes[i]!;

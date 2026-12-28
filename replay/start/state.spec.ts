@@ -391,6 +391,14 @@ describe('undoing the work of the years up to the roll', () => {
     expect(lotOf({ things: [thing], roll }).stories).toBeNull();
   });
 
+  it('does not know the stories of a lot the roll gives more than any building has', () => {
+    const storiesOf = (stories: number) =>
+      lotOf({ roll: [rollRow('0001001', { stories })] }).stories;
+    expect(storiesOf(80)).toEqual(undone(80));
+    expect(storiesOf(81)).toBeNull();
+    expect(storiesOf(963)).toBeNull();
+  });
+
   it('takes no unit count the roll leaves out for fewer homes', () => {
     const roll = [rollRow('0001001', { homes: 0, yearBuilt: 2004 })];
     const lot = lotOf({ things: [built('2006-05-01')], roll });

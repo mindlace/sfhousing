@@ -50,9 +50,9 @@ import { homesOnRow, moreThanTheFloorHolds } from './count';
  *
  * Nothing is read for a lot with no roll row, or for one combined into another before the roll's
  * day: only a demolition dates its homes. A 0 the roll writes for the floor area of a lot that is
- * not vacant, or the homes of housing, is not a value. Nor is a count of homes the floor cannot
- * hold (count.ts): such a row adds nothing to what its lots hold, and a building is not taken off
- * it.
+ * not vacant, or the homes of housing, is not a value. Nor is a count of stories above 80, or a
+ * count of homes the floor cannot hold (count.ts): such a row adds nothing to what its lots hold,
+ * and a building is not taken off it.
  */
 
 /** The kinds of work to undo, and their order among those finished on one day. */
@@ -69,17 +69,21 @@ interface Draft {
   lotAreaSqft: number | null;
 }
 
+/** The City has never had a taller building: a roll that says more has an error. */
+const MOST_STORIES = 80;
+
 /** The roll's 0 homes for housing: a count it does not have. */
 const uncounted = (use: EarlierUse, homes: number): boolean => use === 'housing' && homes === 0;
 
 function draftOf(row: LotRow, roll: RollRow | undefined): Draft {
   const floor = roll?.floorAreaSqft ?? null;
+  const stories = roll?.stories ?? null;
   return {
     row,
     onRoll: !!roll,
     use: roll?.use ?? null,
     homes: !roll || uncounted(roll.use, roll.homes) ? null : homesOnRow(roll),
-    stories: roll?.stories ?? null,
+    stories: stories !== null && stories > MOST_STORIES ? null : stories,
     floorAreaSqft: floor === 0 && roll!.use !== 'vacant-or-parking' ? null : floor,
     yearBuilt: roll?.yearBuilt ?? null,
     lotAreaSqft: roll?.lotAreaSqft ?? null
