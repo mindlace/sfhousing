@@ -1,9 +1,10 @@
 /** Every year the same: the record's mean number of buildings, each of the mean size. */
 
 import { WINDOW, yearOf } from '../lib/days';
-import type { Engine, EventName, Project, ReplayedHistory } from '../lib/form';
+import type { EventName, Project, ReplayedHistory } from '../lib/form';
 import { stepItems, type Step } from '../measures/pace';
 import { yearsOf } from '../measures/ranges';
+import type { ListedEngine } from './index';
 import { madeByRun } from './moved-years';
 
 /** The steps of a new building that the record dates, and the first year it does. */
@@ -38,7 +39,7 @@ const LEFT_OUT = [
  * the middle of its year. Nothing is drawn. The means are the record's; the years that hold them
  * are those from the start's day.
  */
-export function averageYear(record: ReplayedHistory): Engine {
+export function averageYear(record: ReplayedHistory): ListedEngine {
   const years = yearsOf({ ...WINDOW, blocks: 0 });
   const things = record.projects.flatMap((p) => p.things);
   const projectsOf = (run: number[], shift: number) =>
@@ -76,6 +77,7 @@ export function averageYear(record: ReplayedHistory): Engine {
   return {
     id: 'average-year',
     sameEveryRun: true,
+    reads: { start: 'day', market: null },
     run: madeByRun((run) => ({
       ...record,
       from: run.from,

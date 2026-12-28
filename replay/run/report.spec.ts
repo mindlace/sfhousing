@@ -336,3 +336,19 @@ describe('the report', () => {
     expect(data.floorArea).toBe('a measure with no data');
   });
 });
+
+describe('what an engine reads', () => {
+  const reads = { start: 'day' as const, market: null };
+  const told = { ...input, engine: { ...input.engine, reads } };
+
+  it('is printed with the run, and held in its data', () => {
+    expect(reportText(told)).toContain(
+      '\nWhat it reads: of the start, only its day; of the market, nothing\n'
+    );
+    expect(reportData(told).reads).toEqual(reads);
+  });
+
+  it('is not said of a guess, which is no listed engine', () => {
+    expect(reportText(input)).not.toContain('What it reads');
+  });
+});

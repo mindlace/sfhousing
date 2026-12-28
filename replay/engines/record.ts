@@ -8,6 +8,7 @@ export function recordEngine(record: ReplayedHistory): ListedEngine {
     id: 'record',
     sameEveryRun: true,
     ownYearsOnly: true,
+    reads: { start: 'nothing', market: null },
     run: () => record,
     notes: {
       concessions: ['gives back the record it is scored against'],

@@ -1,4 +1,10 @@
-/** The engines that test the score, by name. Each reads the record itself. */
+/**
+ * The engines that test the score, by name. Each reads the record itself.
+ *
+ * The ids of things and projects hold the real years of their filing (`case:YYYY`,
+ * `permit:YYYYMM`), also in a start moved to other years: an id is opaque, and no engine may read
+ * a date from one.
+ */
 
 import { resolve } from 'node:path';
 import { WINDOW } from '../lib/days';
@@ -9,7 +15,16 @@ import { independent } from './independent';
 import { shuffledYears } from './moved-years';
 import { recordEngine } from './record';
 
+/** What an engine reads of what it is given. */
+export interface Reads {
+  /** Of the start state: nothing, the day it is of, or the city in it. */
+  start: 'nothing' | 'day' | 'city';
+  /** What of the market, in plain words; null for none of it. */
+  market: string | null;
+}
+
 export interface ListedEngine extends Engine {
+  reads: Reads;
   /** Set by an engine whose history is of the record's own years whatever the start's day. */
   ownYearsOnly?: boolean;
 }

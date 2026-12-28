@@ -4,7 +4,8 @@
  */
 
 import { shiftYears, yearOf } from '../lib/days';
-import type { CityState, IsoDay, MeasureContext, Reading, Thing, When } from '../lib/form';
+import type { CityState, IsoDay, MeasureContext, Reading, When } from '../lib/form';
+import { redated } from '../engines/moved-years';
 import { irregularityOf } from '../measures/irregularity';
 import { quantile } from '../score/crps';
 
@@ -17,14 +18,8 @@ export const SWING_YEARS: Pick<MeasureContext, 'from' | 'until'> = {
 const mean = (values: number[]): number => values.reduce((a, b) => a + b, 0) / values.length;
 const isFlat = (values: number[]): boolean => values.every((v) => v === values[0]);
 
-function movedThing(thing: Thing, when: (w: When) => When): Thing {
-  return {
-    ...thing,
-    events: thing.events.map((e) => ({ name: e.name, when: when(e.when), also: e.also.map(when) })),
-    figures: thing.figures.map((f) => ({ ...f, when: f.when === null ? null : when(f.when) })),
-    ...(thing.seenUntil !== undefined && { seenUntil: when(thing.seenUntil) })
-  };
-}
+/** The mean of the years that have a value. */
+export const usualOf = (years: Reading[]): number => mean(years.flatMap((y) => y.value ?? []));
 
 /**
  * The state with every day and year in it moved by the same whole years, so that it is the state
@@ -44,7 +39,7 @@ export function movedStart(start: CityState, day: IsoDay): CityState {
     ),
     underWay: start.underWay.map((held) => ({
       ...held,
-      project: { ...held.project, things: held.project.things.map((t) => movedThing(t, when)) }
+      project: { ...held.project, things: held.project.things.map((t) => redated(t, when)) }
     }))
   };
 }
@@ -108,26 +103,27 @@ export function inStep(one: number[], other: number[]): number | null {
 
 export interface SwingRow {
   cell: string;
-  record: number | null;
+  /** The figure of the Census count. */
+  census: number | null;
   /** The runs that have a value, of `runs`. */
   runsWithValue: number;
   runs: number;
   middle: number | null;
   low80: number | null;
   high80: number | null;
-  /** Null when the record has no value, or under half the runs do. */
+  /** Null when the Census has no value, or under half the runs do. */
   inside: boolean | null;
 }
 
-const valuesOf = (series: number[], record: number[]): [cell: string, value: number | null][] => [
+const valuesOf = (series: number[], census: number[]): [cell: string, value: number | null][] => [
   ...swingsOf(series).map((r): [string, number | null] => [r.cell, r.value]),
-  ['with-record', inStep(series, record)]
+  ['with-census', inStep(series, census)]
 ];
 
-/** The record's swings beside those of runs, each a series of homes by year. */
-export function swingsBeside(record: number[], runs: number[][]): SwingRow[] {
-  const got = runs.map((series) => new Map(valuesOf(series, record)));
-  return valuesOf(record, record).map(([cell, value]) => {
+/** The swings of the Census count beside those of runs, each a series of homes by year. */
+export function swingsBeside(census: number[], runs: number[][]): SwingRow[] {
+  const got = runs.map((series) => new Map(valuesOf(series, census)));
+  return valuesOf(census, census).map(([cell, value]) => {
     const values = got.flatMap((run) => run.get(cell) ?? []).sort((a, b) => a - b);
     const [low80, middle, high80] =
       values.length > 0
@@ -136,7 +132,7 @@ export function swingsBeside(record: number[], runs: number[][]): SwingRow[] {
     const judged = value !== null && values.length > 0 && values.length * 2 >= runs.length;
     return {
       cell,
-      record: value,
+      census: value,
       runsWithValue: values.length,
       runs: runs.length,
       middle,

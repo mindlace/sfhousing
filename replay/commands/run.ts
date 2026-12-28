@@ -18,7 +18,6 @@ import {
 } from '../guesses/readings';
 import { paceModelGuess } from '../guesses/pace-model';
 import { monthsBetween, WINDOW, yearOf } from '../lib/days';
-import type { Engine } from '../lib/form';
 import { recordedMarket } from '../market/recorded';
 import { readCityPermits, readSeries } from '../market/series';
 import { measure } from '../measures';
@@ -28,11 +27,12 @@ import {
   reportText,
   swingsData,
   swingsText,
+  type ReportedEngine,
   type ReportInput,
   type SwingsInput
 } from '../run/report';
 import { EngineFailed, runEngine, SEEDS } from '../run/runner';
-import { movedStart, SWING_YEARS, swingsBeside } from '../run/swings';
+import { inStep, movedStart, SWING_YEARS, swingsBeside, usualOf } from '../run/swings';
 import { scoreRuns, type Runs } from '../score/score';
 import { readStart } from '../start/state';
 import { startComparison } from './start-check';
@@ -88,7 +88,7 @@ async function reportOf({ name, seeds: count }: Asked): Promise<ReportInput> {
     make: () => makeGuesses(REPO_ROOT, history, context, seeds)
   });
   const start = readStart(REPO_ROOT, START_YEAR);
-  let engine: Pick<Engine, 'id' | 'notes'>;
+  let engine: ReportedEngine;
   let runs = guesses.find((g) => g.id === name);
   if (runs) engine = { id: name, notes: GUESS_NOTES[name as GuessId] };
   else {
@@ -151,7 +151,7 @@ async function swingsOfRun({ name, seeds: count }: Asked): Promise<SwingsInput> 
   // The pace model is fitted on the record and, the level not counting, starts at its mean. Its
   // market starts in the January before the first year, whose price its first change is from.
   const fitted = measure(history, context).filter((r) => r.line === SWING_LINE);
-  const usual = fitted.reduce((sum, r) => sum + r.value!, 0) / fitted.length;
+  const usual = usualOf(fitted);
   const before = { ...fitted[0], cell: String(first - 1), value: usual, low: usual, high: usual };
   const market = recordedMarket(points, `${first - 1}-01`);
   const guess = paceModelGuess(fitted, [before], market, `${first}-01`, years.length, seeds);
@@ -167,12 +167,19 @@ async function swingsOfRun({ name, seeds: count }: Asked): Promise<SwingsInput> 
     });
     sides.unshift(runs);
   }
+  // How far the history's own series is from the Census: no engine built on it can be expected
+  // to come closer.
+  const own = measure(history, window)
+    .filter((r) => r.line === SWING_LINE)
+    .flatMap((r) => r.value ?? []);
+  const historyInStep = own.length === census.length ? inStep(own, census) : null;
   return {
     // The pace model's notes are of the run of 2005: the report says what it is here itself.
     engine: tried ?? { id: name },
     seeds: count,
     recordKey: key,
     startYear: START_YEAR,
+    historyInStep,
     sides: sides.map((runs) => ({
       id: runs.id,
       rows: swingsBeside(census, seriesOf(runs, years, count))

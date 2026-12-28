@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Engine, ReplayedHistory, Thing } from '../lib/form';
+import type { Engine, EngineState, ReplayedHistory, Thing } from '../lib/form';
 import { measure } from '../measures';
 import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { averageYear } from './average-year';
 import { independent } from './independent';
-import { NO_MARKET, NO_START, type ListedEngine } from './index';
+import { NO_MARKET, NO_START } from './index';
 import { movedYears, shuffledYears, wrongOrder } from './moved-years';
 import { recordEngine } from './record';
 
@@ -200,11 +200,7 @@ describe('a run that starts in 1990', () => {
       .map((r) => r.value!);
 
   it('covers 1990 to 2004 in every engine that can start there', () => {
-    const starting: ListedEngine[] = [
-      independent(record),
-      shuffledYears(record),
-      averageYear(record)
-    ];
+    const starting = [independent(record), shuffledYears(record), averageYear(record)];
     for (const engine of starting) {
       const history = ran(engine);
       expect([history.from, history.until]).toEqual(['1990-01-01', '2004-12-31']);
@@ -232,6 +228,27 @@ describe('a run that starts in 1990', () => {
     const mean = drawn.reduce((a, b) => a + b, 0) / drawn.length;
     expect(mean / 15).toBeGreaterThan(55);
     expect(mean / 15).toBeLessThan(65);
+  });
+
+  it('holds nothing dated after its last year', () => {
+    // Built over 12 years, so every building moved near the end ends after the run does.
+    const long = historyOf(
+      YEARS.map((year) =>
+        building({
+          homes: 10,
+          events: { authorised: `${year}-03-01`, completed: `${year + 12}-03-01` },
+          seenUntil: `${year + 13}-01-01`
+        })
+      )
+    );
+    for (const engine of [independent(long), shuffledYears(long)]) {
+      const things = ran(engine).projects.flatMap((p) => p.things);
+      expect(things.length).toBeGreaterThan(0);
+      for (const thing of things) {
+        for (const event of thing.events) expect(event.when <= '2004-12-31').toBe(true);
+        expect((thing.seenUntil ?? '') < '2004-12-31').toBe(true);
+      }
+    }
   });
 
   it('moves what stood before the first day as far back as the start', () => {
@@ -291,5 +308,22 @@ describe('the average year', () => {
       'sites/second-try'
     ])
       expect(values(line)).toEqual([]);
+  });
+});
+
+describe('what a listed engine reads', () => {
+  const engines = [independent(record), shuffledYears(record), averageYear(record)];
+
+  it('says it reads the start’s day alone and no market, and does so', () => {
+    for (const engine of engines) {
+      expect(engine.reads).toEqual({ start: 'day', market: null });
+      // A start with a day only, and a market that throws when asked.
+      const start = { day: '1990-01-01' } as EngineState;
+      expect(engine.run(start, NO_MARKET, 180, 1).from).toBe('1990-01-01');
+    }
+  });
+
+  it('says the record engine reads nothing', () => {
+    expect(recordEngine(record).reads).toEqual({ start: 'nothing', market: null });
   });
 });

@@ -11,25 +11,31 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ListedEngine } from '../engines';
-import type { Engine } from '../lib/form';
+import { inStep } from '../run/swings';
 import { run } from './run';
 
 const made = vi.hoisted(() => ({
   broken: false,
   /** What the engine was last given. */
-  given: null as null | { day: string; months: number; at: string }
+  given: null as null | { day: string; months: number; at: string },
+  /** What the pace model was last given. */
+  fitted: null as null | { years: string[]; before: unknown; first: string }
 }));
 
 // The command's inputs, each small: the real ones take minutes and the shared cache.
 vi.mock('../record/sites', async () => {
   const { building, CONTEXT, historyOf } = await import('../test/make');
-  const history = historyOf([building({ homes: 3, events: { authorised: '2005-03-01' } })]);
+  const history = historyOf([
+    building({ homes: 3, events: { authorised: '2005-03-01' } }),
+    building({ homes: 8, events: { authorised: '1995-03-01' } })
+  ]);
   return { theRecord: () => ({ history, context: CONTEXT, key: 'a-record' }) };
 });
 vi.mock('../engines', async () => {
   const { historyOf } = await import('../test/make');
-  const engine: Engine = {
+  const engine: ListedEngine = {
     id: 'tried',
+    reads: { start: 'day', market: null },
     run(start, market, months, seed) {
       if (made.broken && seed === 2) throw new Error('broke');
       const at = start.day.slice(0, 7);
@@ -38,7 +44,8 @@ vi.mock('../engines', async () => {
     }
   };
   const NOTHING = { homesAuthorised: 0, homesCompleted: 0, homesRemoved: 0 };
-  const own: ListedEngine = { id: 'own', ownYearsOnly: true, run: () => historyOf([]) };
+  const reads = { start: 'nothing' as const, market: null };
+  const own: ListedEngine = { id: 'own', reads, ownYearsOnly: true, run: () => historyOf([]) };
   return { ENGINES: { tried: async () => engine, own: async () => own } };
 });
 vi.mock('../guesses/readings', async (original) => {
@@ -61,16 +68,24 @@ vi.mock('../market/series', async (original) => ({
     Array.from({ length: 20 }, (_, i) => ({ year: 1988 + i, homes: 1000 + 10 * ((i * 7) % 11) }))
 }));
 vi.mock('../guesses/pace-model', () => ({
-  paceModelGuess: (_record: unknown, before: { value: number }[]) => ({
-    id: 'pace-model',
-    cells: new Map(
-      Array.from({ length: 15 }, (_, i) => [
-        `pace/homes-authorised|${1990 + i}`,
-        [before[0].value + i, before[0].value + 2 * i]
-      ])
-    ),
-    cannotSay: []
-  })
+  paceModelGuess: (
+    record: { cell: string }[],
+    before: { cell: string; value: number }[],
+    _market: unknown,
+    first: string
+  ) => {
+    made.fitted = { years: record.map((r) => r.cell), before: before[0], first };
+    return {
+      id: 'pace-model',
+      cells: new Map(
+        Array.from({ length: 15 }, (_, i) => [
+          `pace/homes-authorised|${1990 + i}`,
+          [before[0].value + i, before[0].value + 2 * i]
+        ])
+      ),
+      cannotSay: []
+    };
+  }
 }));
 vi.mock('../start/state', () => ({
   readStart: () => ({
@@ -88,6 +103,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'replay-run-'));
   made.broken = false;
   made.given = null;
+  made.fitted = null;
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -190,6 +206,28 @@ describe('run --from 1990', () => {
     expect(`${got.out}\n`).toBe(written('tried-from-1990-2-seeds.txt'));
     const data = JSON.parse(written('tried-from-1990-2-seeds.json'));
     expect(data.sides.map((s: { id: string }) => s.id)).toEqual(['tried', 'pace-model']);
+  });
+
+  it('sets the Census count of 1990 to 2004 beside the runs', async () => {
+    const got = await ran('tried', '--from', '1990', '--seeds', '2', '--json');
+    const census = Array.from({ length: 15 }, (_, i) => 1000 + 10 * (((i + 2) * 7) % 11));
+    const average = census.reduce((a, b) => a + b, 0) / 15;
+    const data = JSON.parse(got.out);
+    const rows: { cell: string; census: number }[] = data.sides[0].rows;
+    const row = (cell: string) => rows.find((r) => r.cell === cell)!.census;
+    expect(row('highest-year')).toBeCloseTo(Math.max(...census) / average, 12);
+    expect(row('lowest-year')).toBeCloseTo(Math.min(...census) / average, 12);
+    // The history's own series has homes in 1995 alone.
+    const own = census.map((_, i) => (i === 5 ? 8 : 0));
+    expect(data.historyInStep).toBeCloseTo(inStep(own, census)!, 12);
+    expect(data.reads).toEqual({ start: 'day', market: null });
+  });
+
+  it('fits the pace model on 2005 to 2025 and starts it at their mean', async () => {
+    await ran('tried', '--from', '1990', '--seeds', '2');
+    expect(made.fitted!.years).toEqual(Array.from({ length: 21 }, (_, i) => String(2005 + i)));
+    expect(made.fitted!.first).toBe('1990-01');
+    expect(made.fitted!.before).toMatchObject({ cell: '1989', value: 3 / 21 });
   });
 
   it('leaves the main run’s files alone', async () => {

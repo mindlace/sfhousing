@@ -2,15 +2,18 @@
 
 import { shiftYears, WINDOW, yearOf } from '../lib/days';
 import {
+  cut,
   eventOf,
   type Engine,
   type EngineState,
   type IsoDay,
   type Project,
   type ReplayedHistory,
-  type Thing
+  type Thing,
+  type When
 } from '../lib/form';
 import { yearsOf } from '../measures/ranges';
+import type { ListedEngine } from './index';
 
 /**
  * The years a run of `months` from a start covers, whole years counted from the start's day, and
@@ -24,6 +27,24 @@ export function runYears({ day }: EngineState, months: number) {
     shift: first - yearOf(WINDOW.from),
     from: day,
     until: `${first + years.length - 1}-12-31`
+  };
+}
+
+/**
+ * The history of a run: from its start's day, and with nothing dated after its end. `history` runs
+ * on as far as what it was moved from was watched, and is left whole when the run goes as far.
+ */
+export function endedWith(
+  history: ReplayedHistory,
+  { from, until }: ReturnType<typeof runYears>
+): ReplayedHistory {
+  if (until >= history.until) return { ...history, from, until };
+  const held = cut({ ...history, from }, until);
+  const watched = ({ seenUntil, ...thing }: Thing): Thing =>
+    seenUntil !== undefined && seenUntil < until ? { ...thing, seenUntil } : thing;
+  return {
+    ...held,
+    projects: held.projects.map((p) => ({ ...p, things: p.things.map(watched) }))
   };
 }
 
@@ -49,6 +70,16 @@ export function yearDrawn(things: Thing[]): number | null {
   return events.length > 0 ? Math.min(...events.map((e) => yearOf(e.when))) : null;
 }
 
+/** A copy of the thing with every day and year on it as `when` gives it. */
+export function redated(thing: Thing, when: (w: When) => When): Thing {
+  return {
+    ...thing,
+    events: thing.events.map((e) => ({ name: e.name, when: when(e.when), also: e.also.map(when) })),
+    figures: thing.figures.map((f) => ({ ...f, when: f.when === null ? null : when(f.when) })),
+    ...(thing.seenUntil !== undefined && { seenUntil: when(thing.seenUntil) })
+  };
+}
+
 /**
  * A copy of the thing with all that is dated on it `years` later, under an id of its own, ending in
  * `tag`. Its watch ends as many years from where it did: `until`, when it has no earlier end.
@@ -59,18 +90,12 @@ export function movedThing(
   until: IsoDay,
   tag: string | number
 ): Thing {
-  const shift = (when: string) => shiftYears(when, years);
+  const shift = (when: When) => shiftYears(when, years);
   const { seenUntil = until, ...rest } = thing;
   const watched = shift(seenUntil);
   return {
-    ...rest,
+    ...redated(rest, shift),
     id: `${thing.id}@${tag}`,
-    events: thing.events.map((e) => ({
-      name: e.name,
-      when: shift(e.when),
-      also: e.also.map(shift)
-    })),
-    figures: thing.figures.map((f) => ({ ...f, when: f.when === null ? null : shift(f.when) })),
     ...(watched < until && { seenUntil: watched })
   };
 }
@@ -103,7 +128,7 @@ export function wrongOrder(year: number): number {
   return 2005 + ((10 * (year - 2005)) % 21);
 }
 
-export function shuffledYears(record: ReplayedHistory): Engine {
+export function shuffledYears(record: ReplayedHistory): ListedEngine {
   // The record dates work begun only from about 2015, so a building moved from earlier years
   // would read as one where work never began.
   const moved = movedYears(record, wrongOrder);
@@ -111,13 +136,15 @@ export function shuffledYears(record: ReplayedHistory): Engine {
   return {
     id: 'shuffled-years',
     sameEveryRun: true,
-    run: madeByRun(({ shift, from, until }) => {
+    reads: { start: 'day', market: null },
+    run: madeByRun((run) => {
+      const { shift, until } = run;
       if (shift === 0 && until === record.until) return history;
       const projects = history.projects.map((project) => ({
         ...project,
         things: project.things.map((t) => movedThing(t, shift, record.until, 'on'))
       }));
-      return { ...history, from, until, projects };
+      return endedWith({ ...history, projects }, run);
     }),
     notes: {
       concessions: ['gives the record its own projects, the years in the wrong order'],

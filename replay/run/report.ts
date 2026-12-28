@@ -3,16 +3,20 @@
  * two hold the same.
  */
 
+import type { ListedEngine, Reads } from '../engines';
 import { GUESS_IDS, GUESS_SAYS, type GuessId } from '../guesses/readings';
 import type { PaceFit } from '../guesses/pace-model';
 import { monthAt, yearOf } from '../lib/days';
-import type { Engine, Family, StartCounts } from '../lib/form';
+import type { Family, StartCounts } from '../lib/form';
 import { coverage, type CellScore, type LineScore, type Verdict } from '../score/score';
 import { START_BAR, type Comparison } from '../start/compare';
 import { SWING_YEARS, type SwingRow } from './swings';
 
+/** The engine a report is of; a guess is no listed engine and says nothing of what it reads. */
+export type ReportedEngine = Pick<ListedEngine, 'id' | 'notes'> & { reads?: Reads };
+
 export interface ReportInput {
-  engine: Pick<Engine, 'id' | 'notes'>;
+  engine: ReportedEngine;
   seeds: number;
   months: number;
   start: StartCounts;
@@ -192,6 +196,7 @@ export function reportData(r: ReportInput) {
   const families = grouped.map(([family, of]) => ({ family, lines: of.map(lineData) }));
   return {
     engine: r.engine.id,
+    reads: r.engine.reads,
     from: `${year}-01`,
     until: monthAt(`${year}-01`, r.months - 1),
     months: r.months,
@@ -360,6 +365,11 @@ function lineRows(engine: string, line: LineData): string[] {
     ...Object.entries(line.against).map(([id, a]) => againstRow(engine, id, a))
   ];
 }
+
+const START_READ = { nothing: 'nothing', day: 'only its day', city: 'its city' };
+
+const readsSaid = ({ start, market }: Reads): string =>
+  `of the start, ${START_READ[start]}; of the market, ${market ?? 'nothing'}`;
 
 const listed = (label: string, said: string[]): string[] =>
   said.length === 0 ? [`${label}: none`] : [`${label}:`, ...said.map((s) => `  ${s}`)];
@@ -531,6 +541,7 @@ export function reportText(r: ReportInput): string {
     '',
     ...startRows(d.start),
     '',
+    ...(d.reads ? [`What it reads: ${readsSaid(d.reads)}`] : []),
     ...listed('Concessions', d.concessions),
     ...listed('Settings chosen to match the yearly totals', d.setToMatchPace),
     ...listed('Events given to the run', d.eventsGiven),
@@ -562,11 +573,13 @@ export function reportText(r: ReportInput): string {
 }
 
 export interface SwingsInput {
-  engine: Pick<Engine, 'id' | 'notes'>;
+  engine: ReportedEngine;
   seeds: number;
   recordKey: string;
   /** The year whose city the runs start from, its dates moved to 1990. */
   startYear: number;
+  /** How far the history's own homes authorised are in step with the Census count. */
+  historyInStep: number | null;
   /** The engine, then the guess beside it. */
   sides: { id: string; rows: SwingRow[] }[];
 }
@@ -577,8 +590,8 @@ const SWING_FIGURES: [heading: string, figures: [cell: string, said: string][]][
     'Size',
     [
       ['spread', 'spread of the years'],
-      ['highest-year', 'highest year'],
-      ['lowest-year', 'lowest year']
+      ['highest-year', 'highest single year'],
+      ['lowest-year', 'lowest single year']
     ]
   ],
   [
@@ -591,9 +604,9 @@ const SWING_FIGURES: [heading: string, figures: [cell: string, said: string][]][
   [
     'Timing',
     [
-      ['low-at', 'year of the low'],
-      ['high-at', 'year of the high'],
-      ['with-record', 'in step with the record']
+      ['low-at', 'year of the low (3 years)'],
+      ['high-at', 'year of the high (3 years)'],
+      ['with-census', 'in step with the Census']
     ]
   ]
 ];
@@ -610,6 +623,8 @@ export function swingsData(r: SwingsInput) {
     seeds: r.seeds,
     recordKey: r.recordKey,
     startYear: r.startYear,
+    reads: r.engine.reads,
+    historyInStep: r.historyInStep,
     concessions: r.engine.notes?.concessions ?? [],
     setToMatchPace: r.engine.notes?.setToMatchPace ?? [],
     eventsGiven: r.engine.notes?.eventsGiven ?? [],
@@ -621,11 +636,11 @@ export function swingsData(r: SwingsInput) {
 const figure = (cell: string, value: number | null): string =>
   value !== null && YEAR_CELLS.includes(cell) ? String(Number(value.toFixed(1))) : shown(value);
 
-function swingRows(sides: SwingsInput['sides']): string[] {
-  const line = (said: string, record: string, id: string, rest: string[]) =>
-    `  ${said.padEnd(27)}${record.padStart(6)}  ${id.padEnd(16)}` +
+function swingRows({ sides, historyInStep }: SwingsInput): string[] {
+  const line = (said: string, census: string, id: string, rest: string[]) =>
+    `  ${said.padEnd(29)}${census.padStart(6)}  ${id.padEnd(16)}` +
     `${rest[0].padStart(6)}  ${rest[1].padEnd(20)}${rest[2]}`;
-  const rows = [line('figure', 'record', 'run by', ['middle', '80% of runs', 'record is'])];
+  const rows = [line('figure', 'Census', 'run by', ['middle', '80% of runs', 'Census is'])];
   for (const [heading, figures] of SWING_FIGURES) {
     rows.push(heading);
     for (const [cell, said] of figures) {
@@ -634,7 +649,7 @@ function swingRows(sides: SwingsInput['sides']): string[] {
         const range =
           got.low80 === null ? '-' : `${figure(cell, got.low80)} to ${figure(cell, got.high80)}`;
         rows.push(
-          line(side === 0 ? `  ${said}` : '', side === 0 ? figure(cell, got.record) : '', id, [
+          line(side === 0 ? `  ${said}` : '', side === 0 ? figure(cell, got.census) : '', id, [
             figure(cell, got.middle),
             range,
             got.inside === null ? '-' : got.inside ? 'inside' : 'outside'
@@ -648,6 +663,13 @@ function swingRows(sides: SwingsInput['sides']): string[] {
           rows.push(`      ${said} this figure`);
         }
       });
+      if (cell === 'with-census' && historyInStep !== null) {
+        rows.push(
+          `      the history itself is ${shown(Number(historyInStep.toFixed(2)))} in step ` +
+            'with the Census: an engine built on',
+          '      the history cannot be expected to pass it'
+        );
+      }
     }
   }
   return rows;
@@ -657,22 +679,41 @@ const SWING_KEY = [
   'How to read the table',
   '  Each series of 15 years is divided by its own mean first, so only its shape counts, not how',
   '  many homes. 1 is an average year.',
-  '  record       here, the Census count of homes permitted in the city',
+  '  Census       the Census count of homes permitted in the city',
   "  run by       whose runs; a run's series is its homes authorised in each year",
   '  middle       the middle run',
   '  80% of runs  from the run a tenth of the way up to the run nine tenths of the way up',
-  "  record is    inside when the record's figure is in the 80% of runs, else outside;",
+  '  Census is    inside when the Census figure is in the 80% of runs, else outside;',
   '               - when under half the runs have the figure',
+  '  A wide range holds almost anything: inside a wide range tells little.',
   '  spread of the years      how far a year is from the average year, as a typical distance',
   '                           (standard deviation)',
-  '  highest and lowest year  that year over the average year: 2 is twice the average',
+  '  single year              that year over the average year: 2 is twice the average',
   '  follows the year before  near 1: a high year comes after a high one; near 0: it does not',
-  '  low and high             the lowest and highest average of three years, named by the middle',
-  '                           year; of equal ones the first',
-  "  in step with the record  the correlation of the two series; the record's own is 1, so",
-  '                           outside only says the runs are not exactly in step with it; near 0',
-  '                           they do not rise and fall together at all'
+  '  low and high (3 years)   the lowest and highest average of three years, named by the middle',
+  '                           year, which need not be the single lowest or highest; of equal',
+  '                           ones the first',
+  '  in step with the Census  the correlation of the two series; the Census with itself is 1,',
+  '                           so outside only says the runs are not exactly in step with it;',
+  '                           near 0 they do not rise and fall together at all'
 ];
+
+/** What the engine is given, what it reads of it, and what that leaves to chance. */
+function givenRows(id: string, reads: Reads, startYear: number): string[] {
+  const { from, until } = SWING_YEARS;
+  const said =
+    `${id} is given the city of 1 January ${startYear}, its dates moved back ` +
+    `${startYear - yearOf(from)} years (not the city of ${yearOf(from)}), and the market of ` +
+    `${yearOf(from)} to ${yearOf(until)}, one month at a time. It reads of the start ` +
+    `${START_READ[reads.start]}, and of the market ${reads.market ?? 'nothing'}.`;
+  const chance =
+    reads.market === null
+      ? ` It reads no market, so any likeness of its ups and downs to those of ${yearOf(from)} ` +
+        `to ${yearOf(until)} is by chance alone: a year of the low or high inside its range is ` +
+        'no success.'
+      : '';
+  return wrapped(`${said}${chance}`.split(' '), 0);
+}
 
 export function swingsText(r: SwingsInput): string {
   const d = swingsData(r);
@@ -684,28 +725,26 @@ export function swingsText(r: SwingsInput): string {
     `History of 2005 to 2025: ${d.recordKey}`,
     '',
     `Swings, ${span}, from the ${d.startYear} city`,
-    ...swingRows(d.sides),
+    ...swingRows(r),
     '',
     'This is one stretch of 15 years: read it as a description. It gives no verdict and no total.',
-    `An engine starts from the city of 1 January ${d.startYear}, its dates moved back ` +
-      `${d.startYear - yearOf(d.from)} years,`,
-    `not the city of 1990, and sees the market of ${span}.`,
-    '',
-    ...SWING_KEY,
-    '',
-    ...(r.engine.notes
-      ? [
-          `About ${d.engine}, in its own words (written for the run of 2005 to 2025)`,
-          ...listed('Concessions', d.concessions),
-          ...listed('Settings chosen to match the yearly totals', d.setToMatchPace),
-          ...listed('Events given to the run', d.eventsGiven),
-          ''
-        ]
-      : []),
+    ...(d.reads ? givenRows(d.engine, d.reads, d.startYear) : []),
     ...(d.sides.some((s) => s.id === 'pace-model')
       ? [
           'pace-model is a guess: each year from the year before and the change in home price.',
-          'It is fitted on homes authorised, 2005 to 2025, and starts at their mean.'
+          'It is fitted on homes authorised, 2005 to 2025, and starts at their mean.',
+          'It starts from no city and reads of the market the county home price only.'
+        ]
+      : []),
+    '',
+    ...SWING_KEY,
+    ...(r.engine.notes
+      ? [
+          '',
+          `About ${d.engine}, in its own words (written for the run of 2005 to 2025)`,
+          ...listed('Concessions', d.concessions),
+          ...listed('Settings chosen to match the yearly totals', d.setToMatchPace),
+          ...listed('Events given to the run', d.eventsGiven)
         ]
       : [])
   ]

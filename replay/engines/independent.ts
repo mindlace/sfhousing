@@ -1,10 +1,11 @@
 /** A city of independent buildings, with the record's average number and sizes. */
 
 import { WINDOW } from '../lib/days';
-import type { Engine, ReplayedHistory, Thing } from '../lib/form';
+import type { ReplayedHistory, Thing } from '../lib/form';
 import { pick, poisson, seeded } from '../lib/random';
 import { yearsOf } from '../measures/ranges';
-import { movedThing, runYears, yearDrawn } from './moved-years';
+import type { ListedEngine } from './index';
+import { endedWith, movedThing, runYears, yearDrawn } from './moved-years';
 
 /** What a history of buildings drawn one by one does not hold. */
 const LEFT_OUT = [
@@ -25,7 +26,7 @@ const alone = (thing: Thing) => ({ id: thing.id, things: [thing] });
  * start's day. A building of no year replayed stays where it is, counted from the start: as many
  * years before it as it is before 2005.
  */
-export function independent(record: ReplayedHistory): Engine {
+export function independent(record: ReplayedHistory): ListedEngine {
   const years = yearsOf({ ...WINDOW, blocks: 0 });
   const replayed = new Set(years);
   const stay: Thing[] = [];
@@ -40,6 +41,7 @@ export function independent(record: ReplayedHistory): Engine {
   const cannotSay = [...record.cannotSay, ...LEFT_OUT];
   return {
     id: 'independent',
+    reads: { start: 'day', market: null },
     run(start, _market, months, seed) {
       const run = runYears(start, months);
       const draw = seeded(seed);
@@ -53,7 +55,7 @@ export function independent(record: ReplayedHistory): Engine {
           drawn += 1;
           projects.push(alone(movedThing(from.thing, year - from.year, record.until, drawn)));
         }
-      return { ...record, from: run.from, until: run.until, projects, cannotSay };
+      return endedWith({ ...record, projects, cannotSay }, run);
     },
     notes: {
       concessions: [

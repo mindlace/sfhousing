@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CityState, StartLot } from '../lib/form';
 import { building } from '../test/make';
 import { swingsText, type SwingsInput } from './report';
-import { inStep, movedStart, swingsBeside, swingsOf } from './swings';
+import { inStep, movedStart, swingsBeside, swingsOf, usualOf } from './swings';
 
 /** 15 years: low around 1992, high around 1999. */
 const HOMES = [900, 600, 300, 600, 700, 800, 1200, 1800, 2400, 3000, 2400, 1500, 1200, 1400, 2100];
@@ -87,10 +87,10 @@ describe('swingsBeside', () => {
   const rows = (runs: number[][]) =>
     Object.fromEntries(swingsBeside(HOMES, runs).map((r) => [r.cell, r]));
 
-  it('gives the record, the middle run, the 80% range and whether the record is in it', () => {
+  it('gives the Census figure, the middle run, the 80% range and whether it is in it', () => {
     const got = rows([HOMES, HOMES, [...HOMES].reverse()]);
-    expect(got['low-at']).toMatchObject({ record: 1992, middle: 1992, inside: true });
-    expect(got['with-record']).toMatchObject({ record: 1, middle: 1, runsWithValue: 3 });
+    expect(got['low-at']).toMatchObject({ census: 1992, middle: 1992, inside: true });
+    expect(got['with-census']).toMatchObject({ census: 1, middle: 1, runsWithValue: 3 });
   });
 
   it('counts the runs that have a value, and judges none under half of them', () => {
@@ -99,6 +99,20 @@ describe('swingsBeside', () => {
     expect([few.runsWithValue, few.inside]).toEqual([1, null]);
     const none = rows([flat])['low-at'];
     expect([none.middle, none.low80, none.high80, none.inside]).toEqual([null, null, null, null]);
+  });
+});
+
+describe('usualOf', () => {
+  it('is the mean of the years that have a value', () => {
+    const year = (value: number | null) => ({
+      line: 'pace/homes-authorised',
+      cell: '2005',
+      value,
+      low: value,
+      high: value,
+      n: 1
+    });
+    expect(usualOf([year(10), year(null), year(20)])).toBe(15);
   });
 });
 
@@ -164,22 +178,79 @@ describe('movedStart', () => {
 });
 
 describe('the 1990 section', () => {
+  const sides = ['tried', 'pace-model'].map((id) => ({
+    id,
+    rows: swingsBeside(HOMES, [HOMES.map((v) => v + 137), HOMES])
+  }));
   const input: SwingsInput = {
-    engine: { id: 'tried', notes: undefined },
+    engine: { id: 'tried', notes: undefined, reads: { start: 'day', market: null } },
     seeds: 2,
     recordKey: 'a-record',
     startYear: 2005,
-    sides: ['tried', 'pace-model'].map((id) => ({
-      id,
-      rows: swingsBeside(HOMES, [HOMES.map((v) => v + 137), HOMES])
-    }))
+    historyInStep: 0.684,
+    sides
   };
   const text = swingsText(input);
+  const said = (t: string) => t.replace(/\s+/g, ' ');
 
   it('prints no level', () => {
     for (const homes of HOMES) {
       expect(text).not.toMatch(new RegExp(`(^|[^0-9.])${homes}([^0-9]|$)`, 'm'));
     }
+  });
+
+  it('says what the engine is given and what it reads of it', () => {
+    expect(said(text)).toContain(
+      'tried is given the city of 1 January 2005, its dates moved back 15 years (not the city ' +
+        'of 1990), and the market of 1990 to 2004, one month at a time. ' +
+        'It reads of the start only its day, and of the market nothing.'
+    );
+    expect(said(text)).toContain('by chance alone');
+    expect(said(text)).toContain('a year of the low or high inside its range is no success');
+    expect(text).not.toContain('sees the market');
+  });
+
+  it('says nothing of chance of an engine that reads the market', () => {
+    const reads = { start: 'city' as const, market: 'every series' };
+    const got = said(swingsText({ ...input, engine: { ...input.engine, reads } }));
+    expect(got).toContain('It reads of the start its city, and of the market every series.');
+    expect(got).not.toContain('chance');
+  });
+
+  it('says the pace model starts from no city and reads the home price only', () => {
+    const alone = { ...input, engine: { id: 'pace-model' }, sides: [sides[1]] };
+    for (const got of [said(text), said(swingsText(alone))]) {
+      expect(got).toContain(
+        'It starts from no city and reads of the market the county home price only.'
+      );
+    }
+    expect(said(swingsText(alone))).not.toContain('is given the city');
+  });
+
+  it('keeps the single years and the years of three apart, and says wide ranges tell little', () => {
+    for (const label of [
+      'highest single year',
+      'lowest single year',
+      'year of the low (3 years)',
+      'year of the high (3 years)'
+    ]) {
+      expect(text).toContain(`    ${label} `);
+    }
+    expect(said(text)).toContain('inside a wide range tells little');
+  });
+
+  it('calls the count Census, and gives the history’s own step with it', () => {
+    expect(text).toMatch(/^ {2}figure +Census +run by .*Census is$/m);
+    expect(text).toContain('    in step with the Census ');
+    expect(text).not.toMatch(/the record's own|in step with the record/);
+    const lines = text.split('\n');
+    const at = lines.findIndex((l) => l.includes('the history itself is 0.68'));
+    expect(lines[at - 1]).toContain('pace-model');
+    expect(said(text)).toContain(
+      'the history itself is 0.68 in step with the Census: an engine built on the history ' +
+        'cannot be expected to pass it'
+    );
+    expect(swingsText({ ...input, historyInStep: null })).not.toContain('history itself');
   });
 
   it('says how many runs have a figure that some lack, and which way the years count', () => {
@@ -194,17 +265,16 @@ describe('the 1990 section', () => {
   it('keeps the columns apart when a range is wide', () => {
     const runs = [[...HOMES].reverse(), [...HOMES].reverse()];
     const rows = swingsBeside(HOMES, runs).map((r) =>
-      r.cell === 'with-record' ? { ...r, low80: -0.0391, high80: -0.0391 } : r
+      r.cell === 'with-census' ? { ...r, low80: -0.0391, high80: -0.0391 } : r
     );
     expect(swingsText({ ...input, sides: [{ id: 'tried', rows }] })).toContain(
       '-0.0391 to -0.0391  '
     );
   });
 
-  it('gives no verdict and no total, and says what city and years it reads', () => {
+  it('gives no verdict and no total, and says what years it reads', () => {
     expect(text).toContain('Swings, 1990 to 2004, from the 2005 city');
     expect(text).toContain('one stretch of 15 years');
-    expect(text).toContain('not the city of 1990');
     expect(text).not.toMatch(/better|worse|score/);
     expect(text.split('\n').filter((l) => l.length > 100)).toEqual([]);
   });
