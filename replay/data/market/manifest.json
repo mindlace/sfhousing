@@ -20,7 +20,7 @@
     "code": [
       {
         "path": "replay/commands/market.ts",
-        "sha256": "5b468c0b7455997164e51ef11ab299ab5ed2bb409563fbfe36192c43e2ef7a74"
+        "sha256": "bdab89677caa3112a96c2ceb186641b4e31e01f8098264e4fa0f4703280a0c36"
       },
       {
         "path": "replay/hand/asking-rent.json",
@@ -313,6 +313,6 @@
       }
     ]
   },
-  "key": "80517fdfc7371afa",
+  "key": "57d35de7c3cf87ed",
   "schema": 1
 }

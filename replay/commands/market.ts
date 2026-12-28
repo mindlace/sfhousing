@@ -15,14 +15,16 @@ import {
 
 const CODE = 'replay/market';
 
+/** These read the committed series and make none of them, so they are no input of the data. */
+const READERS = ['recorded.ts'];
+
 /**
  * What the files under replay/data/market/ are made from. The cost index goes in by its hash: the
  * manifest holds these inputs, and must hold no value of the index.
  */
 export function marketInputs(repoRoot: string) {
-  // recorded.ts reads the committed series and makes none of them.
   const code = readdirSync(join(repoRoot, CODE))
-    .filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts') && name !== 'recorded.ts')
+    .filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts') && !READERS.includes(name))
     .map((name) => `${CODE}/${name}`);
   // The reports are what the hand file was read from.
   const reports = [...new Set(readAskingRent(repoRoot).map((row) => row.source))];

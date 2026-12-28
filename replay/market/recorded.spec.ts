@@ -166,6 +166,29 @@ describe('what is beside the money', () => {
     expect(inflation!.value).toBeCloseTo(25, 9);
   });
 
+  it('marks inflation by whichever of its two months was not recorded', () => {
+    for (const [now, before] of [
+      ['filled', 'recorded'],
+      ['recorded', 'extended']
+    ] as const) {
+      const held = [
+        point('prices', '2025', 100),
+        point('prices', '2004', 50),
+        point('prices', '2004-12', 50, now),
+        point('prices', '2003-12', 40, before)
+      ];
+      const mark = now === 'recorded' ? before : now;
+      expect(at('2005-01', held).inflation).toMatchObject({ period: '2004-12', mark });
+    }
+  });
+
+  it('has no asking rent filled from the years around it', () => {
+    // A filled year is shaped by the next recorded one, which is not yet published when it is seen.
+    const rents = points.filter((p) => p.series === 'asking-rent');
+    expect(rents.length).toBeGreaterThan(0);
+    expect(rents.filter((p) => p.mark === 'filled')).toEqual([]);
+  });
+
   it('gives the last income there is when a year has none', () => {
     expect(at('1992-01').householdIncome!.period).toBe('1989');
   });
@@ -219,6 +242,18 @@ describe('month by month', () => {
     }
   });
 
+  it('lets no engine change a figure for its own later months', () => {
+    const market = recordedMarket(points, '2005-01');
+    const first = market.month('2005-01', none);
+    const figures = [first.askingRent!, first.inflation!, first.counties['06001'].jobs!];
+    for (const figure of figures) {
+      expect(() => {
+        figure.value = 1;
+      }).toThrow(TypeError);
+    }
+    expect(market.month('2005-02', none).askingRent).toEqual(at('2005-02').askingRent);
+  });
+
   it('answers the same whatever the city has built', () => {
     const built = { homesAuthorised: 9e5, homesCompleted: 8e5, homesRemoved: 7e5 };
     expect(recordedMarket(points, '2005-01').month('2005-01', built)).toEqual(at('2005-01'));
@@ -229,11 +264,16 @@ describe('month by month', () => {
     // real with December 2024's.
     const inBase = (p: SeriesPoint) =>
       p.period.startsWith('2025') || (p.series === 'prices' && p.period === '2024-12');
-    for (const month of ['1980-02', '1990-02', '2005-01', '2009-06', '2014-06', '2020-06']) {
-      const held = points.filter((p) => firstSeen(p.period) <= month || inBase(p));
-      expect(held.length).toBeLessThan(points.length);
-      expect(at(month, held)).toEqual(at(month));
+    const differing: string[] = [];
+    for (const month of months('1980-01', '2025-12')) {
+      const known = (p: SeriesPoint) => firstSeen(p.period) <= month || inBase(p);
+      const seen = JSON.stringify(at(month));
+      const dropped = points.filter(known);
+      const changed = points.map((p) => (known(p) ? p : { ...p, value: p.value * 3 + 7 }));
+      if (JSON.stringify(at(month, dropped)) !== seen) differing.push(`${month} dropped`);
+      if (JSON.stringify(at(month, changed)) !== seen) differing.push(`${month} changed`);
     }
+    expect(differing).toEqual([]);
   });
 
   it('has every citywide condition in every month from 1990-02 to 2025-12', () => {

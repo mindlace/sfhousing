@@ -41,6 +41,12 @@ interface Entry {
   known: Known;
 }
 
+/** A figure is handed out every month until the next is seen: frozen, no engine can change it. */
+const entry = (period: string, value: number, mark: Known['mark']): Entry => ({
+  seen: firstSeen(period),
+  known: Object.freeze({ value, period, mark })
+});
+
 /** One condition's figures as they come to be seen; `at` takes months in order. */
 function feed(entries: Entry[]): (at: Month) => Known | null {
   let next = 0;
@@ -58,10 +64,7 @@ const inOrderSeen = (points: SeriesPoint[]): SeriesPoint[] =>
   });
 
 const entriesOf = (points: SeriesPoint[], value: (p: SeriesPoint) => number): Entry[] =>
-  inOrderSeen(points).map((p) => ({
-    seen: firstSeen(p.period),
-    known: { value: value(p), period: p.period, mark: p.mark }
-  }));
+  inOrderSeen(points).map((p) => entry(p.period, value(p), p.mark));
 
 /** What a period's dollars are multiplied by to be 2025's. */
 function deflator(prices: SeriesPoint[]): (period: string) => number {
@@ -99,7 +102,7 @@ function inflation(prices: SeriesPoint[], kind: 0 | 2): Entry[] {
     if (!before) return [];
     const value = (p.value / before.value - 1) * 100;
     const mark = p.mark === 'recorded' ? before.mark : p.mark;
-    return [{ seen: firstSeen(p.period), known: { value, period: p.period, mark } }];
+    return [entry(p.period, value, mark)];
   });
 }
 
