@@ -33,7 +33,7 @@ const CLASS_OF: Record<EarlierUse, number> = {
 export interface City {
   /** New arrays for what changed; every other column is today's own. */
   parcels: ScenarioParcels;
-  /** The rows whose homes, floor area or stories are not today's: what its options are made from. */
+  /** The rows whose homes, floor area or stories are not today's: options are made from them. */
   changed: number[];
   /** What was left as it is today, one line each. */
   notes: string[];

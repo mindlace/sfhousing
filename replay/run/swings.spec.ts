@@ -237,7 +237,7 @@ describe('the 1990 section', () => {
     expect(said(swingsText(alone))).not.toContain('is given the city');
   });
 
-  it('keeps the single years and the years of three apart, and says wide ranges tell little', () => {
+  it('keeps single years and years of three apart, and says wide ranges tell little', () => {
     for (const label of [
       'highest single year',
       'lowest single year',

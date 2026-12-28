@@ -22,7 +22,7 @@ export function lastDayOf(when: When): IsoDay {
   return isWholeDay(when) ? when : `${when}-12-31`;
 }
 
-/** Whether `a` is the earlier. In one year a whole day beats the bare year, which is no day of it. */
+/** Whether `a` is the earlier. In one year a whole day beats the bare year, which has no day. */
 export function isEarlier(a: When, b: When): boolean {
   if (yearOf(a) === yearOf(b) && isWholeDay(a) !== isWholeDay(b)) return isWholeDay(a);
   return a < b;

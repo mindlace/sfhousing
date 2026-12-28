@@ -148,8 +148,8 @@ function behindDemolition(rows: RollRow[], removed: number | null, day: IsoDay):
 const homesIn = (rows: RollRow[]): number => rows.reduce((sum, r) => sum + (homesOnRow(r) ?? 0), 0);
 
 /**
- * The roll still holds the homes of before the alteration, and not those of after it. Said only when
- * every row has a count.
+ * The roll still holds the homes of before the alteration, and not those of after it. Said only
+ * when every row has a count.
  */
 function behindAlteration(rows: RollRow[], thing: Thing): boolean {
   if (rows.length === 0 || rows.some(moreThanTheFloorHolds)) return false;
@@ -157,7 +157,9 @@ function behindAlteration(rows: RollRow[], thing: Thing): boolean {
   return held === figureOf(thing, 'homes-before') && held !== figureOf(thing, 'homes-after');
 }
 
-/** The rows of a roll that stand for a lot id of the record: its lots on `day`, or what made them. */
+/**
+ * The rows of a roll that stand for a lot id of the record: its lots on `day`, or what made them.
+ */
 export function rollLotsOf(
   lot: string,
   day: IsoDay,

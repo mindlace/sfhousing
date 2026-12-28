@@ -1,4 +1,4 @@
-/** The buildings each lot could have had on the start day, made as the dataset's build makes them. */
+/** The buildings each lot could have had on the start day, as the dataset's build makes them. */
 
 import { optionTableOf, type OptionTable } from '../../src/lib/data/option-table';
 import type { ParcelRecord } from '../../src/lib/data/parcel';

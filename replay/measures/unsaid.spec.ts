@@ -51,7 +51,7 @@ const alteration = (net: number): Thing =>
 const things: Thing[] = [
   whole('0001001', 3),
   whole('0002001', 40, [figure('affordable-homes', 40)]),
-  // Ended, and its lot tried again; one that stands still; one that goes no further than its permit.
+  // Ended, and its lot tried again; one that stands still; one that got no further than its permit.
   building({
     homes: 5,
     lots: ['0001001'],

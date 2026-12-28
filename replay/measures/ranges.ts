@@ -27,8 +27,8 @@ export function reading(line: string, cell: string, value: number | null, n: num
 }
 
 /**
- * A flow by year with the record's range, for things each worth `amount`. Low is the value less what
- * another claimed day would move out of the year; high adds what another claimed day would move in.
+ * A flow by year with the record's range, for things each worth `amount`. Low is the value less
+ * what another claimed day would move out of the year; high adds what one would move in.
  */
 export function yearlyFlow(line: string, years: number[], items: Item[]): Reading[] {
   const cells = new Map(years.map((year) => [year, { value: 0, out: 0, into: 0, n: 0 }]));

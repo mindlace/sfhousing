@@ -78,7 +78,7 @@ describe('irregularity', () => {
     expect(cellOf(readings(things), 'irregularity/largest-share', '5%')!.value).toBe(10 / 106);
   });
 
-  it('gives the range of the largest share by the buildings certainly and possibly in the window', () => {
+  it('gives the range of the largest share by buildings surely and maybe in the window', () => {
     const got = readings([
       authorised(30, '2010-01-01'),
       authorised(10, '2010-01-01'),

@@ -18,7 +18,8 @@ export type SeriesId =
   | 'construction-cost'
   | 'jobs'
   | 'household-income'
-  | `${'homes-permitted' | 'county-jobs' | 'county-home-price'}:${string}`; // the county's five digits
+  // With the county's five digits.
+  | `${'homes-permitted' | 'county-jobs' | 'county-home-price'}:${string}`;
 
 /** `period`: '2004', '2004-Q4' or '2004-12'. */
 export interface SeriesPoint {
@@ -89,7 +90,7 @@ export function costPoints(
         value: (values[joinYear] * then) / joined,
         mark: 'extended',
         source: 'replay-census-house-cost',
-        note: `${joinYear}'s value moved as the Census price of a new house did, less consumer prices`
+        note: `${joinYear}'s value, moved as the Census price of a new house in constant dollars`
       };
     });
   return [...recorded, ...extended].sort((a, b) => (a.period < b.period ? -1 : 1));

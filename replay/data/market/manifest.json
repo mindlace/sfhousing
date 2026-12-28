@@ -32,7 +32,7 @@
       },
       {
         "path": "replay/market/series.ts",
-        "sha256": "d47a35df99e2a0282b77020c87cab88f3811ca2a6103918fe09d6cb442147a1b"
+        "sha256": "a437117a8a22d30ba194b5e81f360cbaf754788dd6051f41bca2edd610a3f897"
       },
       {
         "path": "replay/market/xlsx.ts",
@@ -313,6 +313,6 @@
       }
     ]
   },
-  "key": "57d35de7c3cf87ed",
+  "key": "2a3997df01ff6840",
   "schema": 1
 }

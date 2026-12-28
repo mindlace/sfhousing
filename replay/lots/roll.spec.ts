@@ -95,7 +95,7 @@ describe('the roll', () => {
     expect(rows).toMatchObject([{ use: 'commercial' }]);
   });
 
-  it('keeps each year apart, only what is asked for, and counts parcels not in the parcel file', () => {
+  it('keeps each year apart, only what is asked for, and counts parcels with no file', () => {
     const got = tallyRoll(
       [[row('0001001'), row('0001002')], [row('0001001', { closed_roll_year: '2015' })]],
       new Map([['0001002', '0001002']]),

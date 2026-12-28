@@ -114,7 +114,7 @@ describe('a run of the engine read back', () => {
     expect(history.projects[0].things).toHaveLength(1);
   });
 
-  it('gives an affordable building all its homes as affordable, at the size the engine changed it to', () => {
+  it('gives an affordable building all its homes as affordable, at its last size', () => {
     const days = {
       permitFiled: '2006-01-01',
       permitIssued: '2006-06-01',

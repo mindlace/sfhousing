@@ -134,7 +134,7 @@ export function recordYearsGuess(
       for (const [cell, key] of IRREGULARITY_CELLS) set(line, cell, run, read[key]);
     }
   });
-  // The yearly lines say when work began, so nothing is added to what the record cannot say. The two
-  // waits that need that day are measured on the moved projects, so they have no cells.
+  // The yearly lines say when work began, so nothing is added to what the record cannot say. The
+  // two waits that need that day are measured on the moved projects, so they have no cells.
   return { id: 'record-years', cells, cannotSay: record.cannotSay };
 }

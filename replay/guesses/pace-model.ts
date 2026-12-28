@@ -117,8 +117,8 @@ const NOTHING_BUILT = { homesAuthorised: 0, homesCompleted: 0, homesRemoved: 0 }
 
 /**
  * The change of each year from `from` to `until`: the county home price, in constant dollars, its
- * January sees over the one the January before saw, less 1. The market is asked every month from the January before
- * `from`.
+ * January sees over the one the January before saw, less 1. The market is asked every month from
+ * the January before `from`.
  */
 function changes(market: Market, from: number, until: number): Map<number, number> {
   const found = new Map<number, number>();

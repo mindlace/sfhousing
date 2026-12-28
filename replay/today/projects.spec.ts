@@ -41,7 +41,7 @@ describe('the projects under way as the engine loads them', () => {
     });
   });
 
-  it('loads a building with no Planning case on the permit alone, and one authorised as begun', () => {
+  it('loads a building with no Planning case by its permit, and one authorised as begun', () => {
     const building = permit('permit:b', { issued: '2004-06-15', authorised: '2004-06-15' });
     const [project] = load(underWayOf('project:b', [building], { 'permit:b': 3 })).projects;
     expect(project.pathway).toBe('permitOnly');
