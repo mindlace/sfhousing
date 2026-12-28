@@ -98,7 +98,7 @@ function guessesOf(
 
 /**
  * The average year is better than no guess on any pace line: a score it could win by saying less
- * would be worth nothing.
+ * would be worth nothing. Each guess is compared on every pace line the average year scores.
  */
 function averageYearCheck(
   record: ReplayedHistory,
@@ -115,21 +115,27 @@ function averageYearCheck(
   );
   const pace = scoreRuns(truth, runs, guesses).filter((s) => s.line.family === 'pace');
   const against = guesses.map(({ id }) => {
-    const compared = pace.filter((s) => s.against[id].verdict !== 'not compared');
-    return { id, compared, better: compared.filter((s) => s.against[id].verdict === 'better') };
+    const scored = pace.filter((s) => s.meanCrps !== null);
+    const compared = scored.filter((s) => s.against[id].verdict !== 'not compared');
+    const lost = scored.filter((s) => !compared.includes(s)).map((s) => s.line.id);
+    const better = compared.filter((s) => s.against[id].verdict === 'better');
+    return { id, compared, lost, better };
   });
-  const says = against.map(({ id, compared, better }) => {
+  const says = against.map(({ id, compared, lost, better }) => {
     const lines = better.map(
       (s) => `${s.line.id} ${shown(s.meanCrps)} against ${shown(s.against[id].meanCrps)}`
     );
-    const found = `better than ${id} on ${better.length} of ${compared.length} pace lines compared`;
+    let found = `better than ${id} on ${better.length} of ${compared.length} pace lines compared`;
+    if (lost.length > 0) found += `, not compared on ${lost.join(', ')}`;
     return lines.length > 0 ? `${found}: ${lines.join(', ')}` : found;
   });
   return {
     name: 'average-year',
     passed:
       against.length > 0 &&
-      against.every(({ compared, better }) => compared.length > 0 && better.length === 0),
+      against.every(
+        ({ compared, lost, better }) => compared.length > 0 && lost.length + better.length === 0
+      ),
     says: says.join('; ')
   };
 }

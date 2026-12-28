@@ -120,6 +120,12 @@ describe('the pace model', () => {
     expect(got.cells.get(`${LINE}|2005`)).toEqual([0, 0, 0]);
   });
 
+  it('refuses a year before that holds no pace of the year before the first', () => {
+    const wrong = readings([{ year: 2010, value: 900 }]);
+    expect(() => guess(readings(madeSeries()), wrong)).toThrow('2004');
+    expect(() => guess(readings(madeSeries()), [])).toThrow('2004');
+  });
+
   it('starts a line the record begins later from its own first year', () => {
     const begun = 'pace/homes-work-began';
     const record = [...readings(madeSeries()), ...readings(madeSeries().slice(10), begun)];

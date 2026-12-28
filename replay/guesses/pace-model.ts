@@ -176,6 +176,7 @@ export function paceModelGuess(
     Math.max(targets.at(-1)!, ...held)
   );
   const starts = paceSeries(before.filter((r) => Number(r.cell) === start - 1));
+  if (starts.size === 0) throw new Error(`no pace of ${start - 1} to start from`);
   const lines = [...series].map(([line, points]) => {
     const rows = rowsOf(points, change);
     const from = starts.get(line)?.[0] ?? [...points].sort((a, b) => a.year - b.year)[0];

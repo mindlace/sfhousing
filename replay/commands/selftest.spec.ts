@@ -5,10 +5,24 @@ import { scoreRuns, type Runs } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { checkLine, run, selftests, sizesNear } from './selftest';
 
-/** A guess of one pace line, the same in every run. */
-const guessing = (id: string, homes: number): Runs => ({
+/** The pace lines the average year can score: a new building's, of each step, homes and buildings. */
+const PACE_LINES = ['filed', 'authorised', 'work-began', 'completed'].flatMap((step) =>
+  ['homes', 'buildings'].map((what) => `pace/${what}-${step}`)
+);
+
+/**
+ * A guess of each pace line in one year, the same in every run: `homes` homes authorised, and on
+ * every other line the 0 that the record of one authorised building and the average year both give.
+ */
+const guessing = (id: string, homes: number, lines = PACE_LINES): Runs => ({
   id,
-  cells: new Map([['pace/homes-authorised|2005', Array<number>(10).fill(homes)]]),
+  cells: new Map(
+    lines.map((line) => {
+      const cell = line.endsWith('work-began') ? '2015' : '2005';
+      const value = line === 'pace/homes-authorised' ? homes : 0;
+      return [`${line}|${cell}`, Array<number>(10).fill(value)];
+    })
+  ),
   cannotSay: []
 });
 
@@ -45,7 +59,7 @@ describe('selftest', () => {
       'pass   average-year'
     ]);
     expect(checkLine(checks[3])).toBe(
-      'pass   average-year: better than record-years on 0 of 1 pace lines compared'
+      'pass   average-year: better than record-years on 0 of 8 pace lines compared'
     );
   });
 });
@@ -81,8 +95,18 @@ describe('a check that does not hold', () => {
     const got = failed('average-year', made(3), truth, guesses);
     expect(got.passed).toBe(false);
     expect(got.says).toBe(
-      'better than record-years on 0 of 1 pace lines compared; ' +
-        'better than pace-model on 1 of 1 pace lines compared: pace/homes-authorised 0 against 50'
+      'better than record-years on 0 of 8 pace lines compared; ' +
+        'better than pace-model on 1 of 8 pace lines compared: pace/homes-authorised 0 against 50'
+    );
+  });
+
+  it('fails the average year where a guess lost a pace line', () => {
+    const got = failed('average-year', made(3), undefined, [
+      guessing('record-years', 3, PACE_LINES.slice(1))
+    ]);
+    expect(got.passed).toBe(false);
+    expect(got.says).toBe(
+      'better than record-years on 0 of 7 pace lines compared, not compared on pace/homes-filed'
     );
   });
 
