@@ -18,9 +18,11 @@ import {
 } from '../guesses/readings';
 import { paceModelGuess } from '../guesses/pace-model';
 import { monthsBetween, WINDOW, yearOf } from '../lib/days';
+import type { ReplayedHistory } from '../lib/form';
 import { recordedMarket } from '../market/recorded';
 import { readCityPermits, readSeries } from '../market/series';
 import { measure } from '../measures';
+import { yearsOf } from '../measures/ranges';
 import { theRecord } from '../record/sites';
 import {
   reportData,
@@ -33,6 +35,7 @@ import {
 } from '../run/report';
 import { EngineFailed, runEngine, SEEDS } from '../run/runner';
 import { inStep, movedStart, SWING_YEARS, swingsBeside, usualOf } from '../run/swings';
+import { authorisedByOrigin, windowTotals, type ByOrigin } from '../run/totals';
 import { scoreRuns, type Runs } from '../score/score';
 import { readStart } from '../start/state';
 import { startComparison } from './start-check';
@@ -100,14 +103,21 @@ async function reportOf({ name, seeds: count, data }: Asked): Promise<ReportInpu
   const start = readStart(REPO_ROOT, START_YEAR);
   let engine: ReportedEngine;
   let runs = guesses.find((g) => g.id === name);
+  const originsOf = (of: ReplayedHistory) => authorisedByOrigin(of, start, yearsOf(context));
+  // Only an engine that reads the city has projects that go on from it.
+  let origins: ByOrigin[] | null = null;
   if (runs) engine = { id: name, notes: GUESS_NOTES[name as GuessId] };
   else {
     const tried = await ENGINES[name](data);
     const points = readSeries(REPO_ROOT);
     const market = () => recordedMarket(points, WINDOW.from.slice(0, 7));
     engine = tried;
-    runs = runEngine({ engine: tried, start, market, months: MONTHS, seeds, context });
+    const tallied: ByOrigin[] = [];
+    if (tried.reads.start === 'city') origins = tallied;
+    const each = (of: ReplayedHistory) => tallied.push(originsOf(of));
+    runs = runEngine({ engine: tried, start, market, months: MONTHS, seeds, context, each });
   }
+  const truth = measure(history, context);
   const check = startComparison(REPO_ROOT);
   return {
     engine,
@@ -118,10 +128,11 @@ async function reportOf({ name, seeds: count, data }: Asked): Promise<ReportInpu
     recordKey: key,
     cannotSay: runs.cannotSay,
     scores: scoreRuns(
-      measure(history, context),
+      truth,
       runs,
       guesses.filter((g) => g.id !== name)
     ),
+    totals: windowTotals({ truth, runs, record: originsOf(history), engine: origins }),
     startGap: check.gap,
     startCauses: check.causes,
     paceModel: paceTerms(REPO_ROOT, history, context)

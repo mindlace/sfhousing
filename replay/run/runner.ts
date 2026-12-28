@@ -36,7 +36,10 @@ function givenTo(start: CityState): EngineState {
   return given;
 }
 
-/** `market` gives a market not yet asked: each seed gets its own. */
+/**
+ * `market` gives a market not yet asked: each seed gets its own. `each` is shown every run's
+ * history, which is not kept.
+ */
 export function runEngine(o: {
   engine: Engine;
   start: CityState;
@@ -44,6 +47,7 @@ export function runEngine(o: {
   months: number;
   seeds: number[];
   context: MeasureContext;
+  each?: (history: ReplayedHistory) => void;
 }): Runs {
   const { engine, context } = o;
   const start = givenTo(o.start);
@@ -72,6 +76,7 @@ export function runEngine(o: {
             `not over ${context.from} to ${context.until}`
         );
       }
+      o.each?.(history);
       yield history;
     }
   }

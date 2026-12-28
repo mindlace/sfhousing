@@ -69,6 +69,10 @@ const input: ReportInput = {
   recordKey: '0123456789abcdef',
   cannotSay: engine.cannotSay,
   scores: scoreRuns(truth, engine, [guess]),
+  totals: [
+    { what: 'homes authorised', part: false, engine: 5500.4, record: 6000 },
+    { what: 'of projects begun later', part: true, engine: null, record: 2 }
+  ],
   startGap: 0.471,
   startCauses: [
     { cause: 'finished within a year of a roll', lots: 3, homes: -40, over: 9, under: -49 },
@@ -210,8 +214,8 @@ describe('the report', () => {
     const paceOnly = runs('tried', { [`${PACE}|2005`]: all(1000) });
     const got = reportText({ ...input, scores: scoreRuns(truth, paceOnly, [guess]) });
     expect(got).toContain(
-      'Inside its 80% range: nothing to count. tried has no score on any of the 5 cells with many\n' +
-        '  records that the record has.'
+      'Inside its 80% range: nothing to count. tried has no score on any of the 5 cells with ' +
+        'many\n  records that the record has.'
     );
     expect(got).not.toContain('0 of 0');
   });
@@ -324,6 +328,18 @@ describe('the report', () => {
 
   it('prints no total over families', () => {
     expect(text).not.toMatch(/total score|overall/i);
+  });
+
+  it('sets the totals over the years apart, as no sign of skill', () => {
+    const from = rows.indexOf('Totals over 2005 to 2025: no sign of skill');
+    expect(from).toBeGreaterThan(rows.findIndex((r) => r.startsWith('Inside its 80% range')));
+    const table = rows.slice(from, rows.indexOf('', from));
+    expect(table.join(' ')).toContain('can have the right total with every year, size and place');
+    expect(table.find((r) => r.startsWith('  homes authorised '))).toMatch(/ 5500 +6000$/);
+    expect(table.find((r) => r.startsWith('    of projects begun later '))).toMatch(/ - +2$/);
+    expect(table.at(-1)).toBe('  -: tried does not say.');
+    expect(reportData(input).totals.rows).toEqual(input.totals);
+    expect(reportData(input).totals.note).toContain('no sign of skill');
   });
 
   it('prints floor area as a measure with no data', () => {

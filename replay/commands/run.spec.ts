@@ -34,7 +34,7 @@ vi.mock('../record/sites', async () => {
   return { theRecord: () => ({ history, context: CONTEXT, key: 'a-record' }) };
 });
 vi.mock('../engines', async () => {
-  const { historyOf } = await import('../test/make');
+  const { building, historyOf } = await import('../test/make');
   const engine: ListedEngine = {
     id: 'tried',
     reads: { start: 'day', market: null },
@@ -48,9 +48,19 @@ vi.mock('../engines', async () => {
   const NOTHING = { homesAuthorised: 0, homesCompleted: 0, homesRemoved: 0 };
   const reads = { start: 'nothing' as const, market: null };
   const own: ListedEngine = { id: 'own', reads, ownYearsOnly: true, run: () => historyOf([]) };
-  const today = async (data: AskedData) => {
+  const today = async (data: AskedData): Promise<ListedEngine> => {
     made.data = data;
-    return engine;
+    return {
+      ...engine,
+      reads: { start: 'city', market: null },
+      run: (start) =>
+        historyOf(
+          [building({ homes: 2, events: { authorised: `${start.day.slice(0, 4)}-05-01` } })],
+          {
+            from: start.day
+          }
+        )
+    };
   };
   return {
     ENGINES: {
@@ -139,6 +149,20 @@ describe('run', () => {
     expect(JSON.parse(written('tried-3-seeds.json'))).toMatchObject({ engine: 'tried', seeds: 3 });
   });
 
+  it("sets the engine's totals beside the record's, in parts if it reads the city", async () => {
+    const got = await ran('today', '--seeds', '3', '--json');
+    const { rows } = JSON.parse(got.out).totals;
+    expect(rows[0]).toEqual({
+      what: 'buildings authorised',
+      part: false,
+      engine: 1,
+      record: 1
+    });
+    expect(rows[3]).toMatchObject({ what: 'of projects begun later', engine: 1, record: 1 });
+    const other = await ran('tried', '--seeds', '3', '--json');
+    expect(JSON.parse(other.out).totals.rows[3]).toMatchObject({ engine: null, record: 1 });
+  });
+
   it('keeps a short trial apart from a full run', async () => {
     const full = await ran('tried');
     const written100 = written('tried.txt');
@@ -209,12 +233,13 @@ describe('run', () => {
       const got = await ran(...args);
       expect(got.code).toBe(2);
       expect(got.err).toContain(
-        'run tried | own | today | today-without-cases | record-years | pace-model [--from 1990] [--seeds <n>] [--json]'
+        'run tried | own | today | today-without-cases | record-years | pace-model ' +
+          '[--from 1990] [--seeds <n>] [--json]'
       );
     }
   });
 
-  it("reads today's engine's dataset from a folder, a version or, unasked, the tree's", async () => {
+  it("reads today's engine's dataset from a folder, a version or else the tree's", async () => {
     await ran('today', '--dataset', 'a-folder', '--seeds', '2');
     expect(made.data).toEqual({ dir: 'a-folder' });
     await ran('today', '--from', '1990', '--seeds', '2', '--version', 'v');

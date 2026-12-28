@@ -11,6 +11,7 @@ import type { CannotSay, Family, StartCounts } from '../lib/form';
 import { coverage, type CellScore, type LineScore, type Verdict } from '../score/score';
 import { START_BAR, type Comparison } from '../start/compare';
 import { SWING_YEARS, type SwingRow } from './swings';
+import type { TotalRow } from './totals';
 
 /** The engine a report is of; a guess is no listed engine and says nothing of what it reads. */
 export type ReportedEngine = Pick<ListedEngine, 'id' | 'notes'> & { reads?: Reads };
@@ -25,6 +26,7 @@ export interface ReportInput {
   /** What the engine's runs said they cannot say; the lines show only what leaves one out. */
   cannotSay: CannotSay[];
   scores: LineScore[];
+  totals: TotalRow[];
   startGap: number;
   startCauses: Comparison['causes'];
   /** One for each pace line the model fits. */
@@ -55,6 +57,9 @@ const UNSAID: Record<CannotSay, string> = {
 };
 const unsaidWords = (names: CannotSay[]): string => names.map((n) => UNSAID[n]).join(' or ');
 const PACE_NOTE = 'It is fitted on the same years it is scored on, so its scores flatter it.';
+const TOTALS_NOTE =
+  'A run can have the right total with every year, size and place wrong, so a total is no sign ' +
+  'of skill. Each row takes its own middle run: parts need not add up.';
 const TERMS = [
   ['constant', 'constant'],
   ['lastYear', 'last year'],
@@ -272,6 +277,7 @@ export function reportData(r: ReportInput) {
         }))
       )
     })),
+    totals: { note: TOTALS_NOTE, rows: r.totals },
     floorArea: FLOOR_AREA,
     paceModel: paceData(r.paceModel)
   };
@@ -552,6 +558,21 @@ function insideRows(engine: string, { inside, scored, recordCells }: Report['ins
   ];
 }
 
+function totalRows(d: Report): string[] {
+  const { note, rows } = d.totals;
+  const row = (what: string, engine: string, record: string) =>
+    `  ${what.padEnd(54)}${engine.padStart(10)}${record.padStart(10)}`;
+  return [
+    `Totals over ${yearOf(d.from)} to ${yearOf(d.until)}: no sign of skill`,
+    ...wrapped(note.split(' '), 2),
+    row('', 'middle run', 'record'),
+    ...rows.map(({ what, part, engine, record }) =>
+      row(`${part ? '  ' : ''}${what}`, shown(engine), shown(record))
+    ),
+    ...(rows.some((r) => r.engine === null) ? [`  -: ${d.engine} does not say.`] : [])
+  ];
+}
+
 export function reportText(r: ReportInput): string {
   const d = reportData(r);
   const out = [
@@ -588,6 +609,8 @@ export function reportText(r: ReportInput): string {
     ...insideRows(d.engine, d.inside),
     `Pace: ${d.pace.inside} of ${d.pace.scored} years inside. Too few independent years to judge.`,
     '  A year of each pace line counts once.',
+    '',
+    ...totalRows(d),
     '',
     'What cannot be said, and the lines left out',
     ...gapRows(d.engine, d.gaps),
