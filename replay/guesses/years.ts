@@ -4,8 +4,8 @@ import { yearOf } from '../lib/days';
 import { cut, type MeasureContext, type ReplayedHistory, type Thing } from '../lib/form';
 import { pick, seeded } from '../lib/random';
 import { allLines, measure } from '../measures';
-import { mostlyAffordable } from '../measures/affordable';
-import { irregularityOf } from '../measures/irregularity';
+import { AFFORDABLE_GROUPS, mostlyAffordable } from '../measures/affordable';
+import { IRREGULARITY_CELLS, irregularityOf } from '../measures/irregularity';
 import { stepItems } from '../measures/pace';
 import { yearsOf } from '../measures/ranges';
 import { movedYears } from '../engines/moved-years';
@@ -58,16 +58,11 @@ function seriesOf(record: ReplayedHistory): Series[] {
   const mostly = new Set(record.projects.flatMap((p) => [...mostlyAffordable(p)]));
   const groups = [
     { prefix: 'irregularity/', homes: 'pace/', of: things },
-    {
-      prefix: 'affordable/mostly-irregularity-',
-      homes: 'affordable/mostly-',
-      of: things.filter((t) => mostly.has(t.id))
-    },
-    {
-      prefix: 'affordable/rest-irregularity-',
-      homes: 'affordable/rest-',
-      of: things.filter((t) => !mostly.has(t.id))
-    }
+    ...AFFORDABLE_GROUPS.map(({ id, homes, irregularity }) => ({
+      prefix: irregularity,
+      homes,
+      of: things.filter((t) => mostly.has(t.id) === (id === 'mostly'))
+    }))
   ];
   return groups.flatMap(({ prefix, homes, of }) =>
     (['authorised', 'completed'] as const).map((step) => ({
@@ -77,12 +72,6 @@ function seriesOf(record: ReplayedHistory): Series[] {
     }))
   );
 }
-
-const CELLS = [
-  ['variance-ratio', 'varianceRatio'],
-  ['year-on-year', 'yearOnYear'],
-  ['follows-last', 'followsLast']
-] as const;
 
 /**
  * A run draws, for each year of the window, one of the record's years. A yearly line takes that
@@ -142,9 +131,10 @@ export function recordYearsGuess(
       const own = byLine.get(homes)!.map((r) => Number(r.cell));
       const apart = [...got.keys()].map((year) => squares.get(drawnOf(year, own)) ?? 0);
       const read = irregularityOf([...got.values()], apart.reduce((a, b) => a + b, 0) / got.size);
-      for (const [cell, key] of CELLS) set(line, cell, run, read[key]);
+      for (const [cell, key] of IRREGULARITY_CELLS) set(line, cell, run, read[key]);
     }
   });
-  // The yearly lines say when work began, so the guess says all the record does.
+  // The yearly lines say when work began, so nothing is added to what the record cannot say. The two
+  // waits that need that day are measured on the moved projects, so they have no cells.
   return { id: 'record-years', cells, cannotSay: record.cannotSay };
 }

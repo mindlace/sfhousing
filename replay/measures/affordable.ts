@@ -29,17 +29,25 @@ export function mostlyAffordable(project: Project): Set<string> {
   );
 }
 
-const GROUPS = [
-  ['mostly', ', buildings at least half affordable'],
-  ['rest', ', the other buildings']
-] as const;
+/** The two groups of buildings, with what their homes and irregularity lines' ids begin with. */
+export const AFFORDABLE_GROUPS = (
+  [
+    ['mostly', ', buildings at least half affordable'],
+    ['rest', ', the other buildings']
+  ] as const
+).map(([id, whose]) => ({
+  id,
+  whose,
+  homes: `affordable/${id}-`,
+  irregularity: `affordable/${id}-irregularity-`
+}));
 const STEPS = ['authorised', 'completed'] as const;
 
 export const affordable: FamilyModule = {
   // A building can be affordable by a Planning case alone, so every line needs those.
-  lines: GROUPS.flatMap(([group, whose]) => [
-    ...STEPS.flatMap((step) => stepLines('affordable', `affordable/${group}-`, step, whose)),
-    ...irregularityLines('affordable', `affordable/${group}-irregularity-`, whose)
+  lines: AFFORDABLE_GROUPS.flatMap(({ whose, homes, irregularity }) => [
+    ...STEPS.flatMap((step) => stepLines('affordable', homes, step, whose)),
+    ...irregularityLines('affordable', irregularity, whose)
   ]).map((line) => ({ ...line, needs: [...line.needs, 'kind:planning-case'] })),
   read(history, context) {
     const things = { mostly: [] as Thing[], rest: [] as Thing[] };
@@ -49,9 +57,9 @@ export const affordable: FamilyModule = {
         if (thing.kind === 'building') things[counts.has(thing.id) ? 'mostly' : 'rest'].push(thing);
     }
     const years = yearsOf(context);
-    return GROUPS.flatMap(([group]) => [
-      ...STEPS.flatMap((step) => stepReadings(`affordable/${group}-`, step, things[group], years)),
-      ...irregularityReadings(`affordable/${group}-irregularity-`, things[group], years)
+    return AFFORDABLE_GROUPS.flatMap(({ id, homes, irregularity }) => [
+      ...STEPS.flatMap((step) => stepReadings(homes, step, things[id], years)),
+      ...irregularityReadings(irregularity, things[id], years)
     ]);
   }
 };

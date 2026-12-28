@@ -30,7 +30,8 @@ export function irregularityOf(series: number[], squaresPerYear: number): Irregu
   };
 }
 
-const MEASURES = [
+/** The cells of an irregularity line, and what of `Irregularity` each holds. */
+export const IRREGULARITY_CELLS = [
   ['variance-ratio', 'varianceRatio'],
   ['year-on-year', 'yearOnYear'],
   ['follows-last', 'followsLast']
@@ -72,7 +73,7 @@ function seriesReadings(line: string, years: number[], items: Item[]): Reading[]
       squares
     );
   const [value, low, high] = [read('value'), read('low'), read('high')];
-  return MEASURES.map(([cell, key]) =>
+  return IRREGULARITY_CELLS.map(([cell, key]) =>
     between(line, cell, value[key], [low[key], high[key]], counted.length)
   );
 }

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { allLines } from '../measures';
+import { AFFORDABLE_GROUPS } from '../measures/affordable';
 import { irregularityOf } from '../measures/irregularity';
 import type { Runs } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
@@ -87,5 +89,67 @@ describe('the record’s own years', () => {
   it('gives the same runs for the same seeds', () => {
     expect(recordYearsGuess(record, CONTEXT, SEEDS)).toEqual(runs);
     expect(runs.id).toBe('record-years');
+  });
+});
+
+/**
+ * Year `i` completes a building of 1 home, one of `i + 2` and one of 10 + `i` homes, all of them
+ * affordable.
+ */
+const sized = historyOf(
+  YEARS.slice(0, 19).flatMap((year, i) => {
+    const events = { authorised: `${year}-03-01`, completed: `${year + 2}-05-01` };
+    const affordable = 10 + i;
+    return [
+      building({ homes: 1, events }),
+      building({ homes: i + 2, events }),
+      building({
+        homes: affordable,
+        events,
+        figures: [{ name: 'affordable-homes', value: affordable, when: `${year}-03-01` }]
+      })
+    ];
+  })
+);
+
+describe('irregularity of buildings of different sizes', () => {
+  const got = recordYearsGuess(sized, CONTEXT, SEEDS);
+  // A year of the record is known by its total, and so are its buildings.
+  const squaresOf = {
+    'irregularity/': (total: number) => {
+      const i = (total - 13) / 2;
+      return total === 0 ? 0 : 1 + (i + 2) ** 2 + (10 + i) ** 2;
+    },
+    'affordable/mostly-irregularity-': (total: number) => total ** 2,
+    'affordable/rest-irregularity-': (total: number) => (total === 0 ? 0 : 1 + (total - 1) ** 2)
+  };
+  const homesOfLine = {
+    'irregularity/': 'pace/',
+    'affordable/mostly-irregularity-': 'affordable/mostly-',
+    'affordable/rest-irregularity-': 'affordable/rest-'
+  };
+
+  it.each(Object.keys(squaresOf) as (keyof typeof squaresOf)[])(
+    'divides by the squared sizes of the drawn years’ buildings: %s',
+    (prefix) => {
+      SEEDS.forEach((_, run) => {
+        const series = valuesOf(got, `${homesOfLine[prefix]}homes-completed`, run);
+        const squares = series.map(squaresOf[prefix]).reduce((a, b) => a + b, 0) / series.length;
+        const want = irregularityOf(series, squares).varianceRatio!;
+        expect(got.cells.get(`${prefix}homes-completed|variance-ratio`)![run]).toBeCloseTo(
+          want,
+          10
+        );
+      });
+    }
+  );
+
+  it('names series after lines the measures have', () => {
+    const lines = new Set(allLines().map((l) => l.id));
+    for (const { homes, irregularity } of AFFORDABLE_GROUPS)
+      for (const step of ['authorised', 'completed']) {
+        expect(lines).toContain(`${homes}homes-${step}`);
+        expect(lines).toContain(`${irregularity}homes-${step}`);
+      }
   });
 });

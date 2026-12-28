@@ -4,7 +4,7 @@ import { monthAt, yearOf } from '../lib/days';
 import type { Market, Month, Reading } from '../lib/form';
 import { seeded } from '../lib/random';
 import { allLines } from '../measures';
-import { irregularityOf } from '../measures/irregularity';
+import { IRREGULARITY_CELLS, irregularityOf } from '../measures/irregularity';
 import type { Runs } from '../score/score';
 import { cellSetter, yearDraws } from './years';
 
@@ -116,8 +116,8 @@ export function steadiness(
 const NOTHING_BUILT = { homesAuthorised: 0, homesCompleted: 0, homesRemoved: 0 };
 
 /**
- * The change of each year from `from` to `until`: the county home price its January sees over the
- * one the January before saw, less 1. The market is asked every month from the January before
+ * The change of each year from `from` to `until`: the county home price, in constant dollars, its
+ * January sees over the one the January before saw, less 1. The market is asked every month from the January before
  * `from`.
  */
 function changes(market: Market, from: number, until: number): Map<number, number> {
@@ -136,10 +136,8 @@ function changes(market: Market, from: number, until: number): Map<number, numbe
 }
 
 const STEPS = ['authorised', 'completed'] as const;
-const SERIES_CELLS = [
-  ['year-on-year', 'yearOnYear'],
-  ['follows-last', 'followsLast']
-] as const;
+/** The variance ratio needs the sizes of buildings, which the model does not have. */
+const SERIES_CELLS = IRREGULARITY_CELLS.filter(([cell]) => cell !== 'variance-ratio');
 
 /** Each pace line's values by year, of the readings that have one. */
 function paceSeries(readings: Reading[]): Map<string, Point[]> {
@@ -209,7 +207,6 @@ export function paceModelGuess(
     for (const step of STEPS) {
       const values = got.get(`pace/homes-${step}`);
       if (!values) continue;
-      // The variance ratio needs the sizes of buildings, which the model does not have.
       const read = irregularityOf(values, 0);
       for (const [cell, key] of SERIES_CELLS)
         set(`irregularity/homes-${step}`, cell, run, read[key]);
