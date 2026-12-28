@@ -12,6 +12,7 @@ import { endings } from './endings';
 import { irregularity } from './irregularity';
 import { kinds } from './kinds';
 import { pace } from './pace';
+import { sites } from './sites';
 import { size } from './size';
 import { time } from './time';
 
@@ -22,7 +23,7 @@ export const FAMILIES: Record<Family, FamilyModule | null> = {
   size,
   time,
   endings,
-  sites: null,
+  sites,
   affordable
 };
 

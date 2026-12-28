@@ -25,8 +25,8 @@ describe('the measures', () => {
     }
   });
 
-  it('leaves the families still to come empty', () => {
-    expect(FAMILIES.sites).toBeNull();
+  it('has a module for every family', () => {
+    expect(Object.values(FAMILIES)).not.toContain(null);
   });
 
   it('gives no reading for a line the history cannot say', () => {
@@ -53,7 +53,7 @@ describe('the measures', () => {
       'kinds/alteration-removes'
     ]);
     expect(needing('buildings-without-homes')).toEqual(['kinds/new-without-homes']);
-    expect(needing('site:combined')).toEqual(['kinds/lots-combined']);
+    expect(needing('site:combined')).toEqual(['kinds/lots-combined', 'sites/combined']);
   });
 
   it('reads nothing after the day the context ends on', () => {

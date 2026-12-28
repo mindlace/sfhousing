@@ -8,7 +8,7 @@ import type { LotChange, LotRow } from './facts';
  */
 
 /** The block of a lot id; '' for the few ids that name none. */
-const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';
+export const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';
 
 /** A row of datasf-parcel-attrs, as its CSV writes it. */
 export interface ParcelRow {

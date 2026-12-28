@@ -1,9 +1,8 @@
 import { resolve } from 'node:path';
 import type { Io } from '../cli';
-import { WINDOW } from '../lib/days';
 import type { Line, Reading } from '../lib/form';
 import { allLines, measure } from '../measures';
-import { readRecord } from '../record/read';
+import { theRecord } from '../record/sites';
 
 const shown = (value: number | null): string =>
   value === null ? '-' : String(Number(value.toFixed(3)));
@@ -30,7 +29,7 @@ export async function run(args: string[], io: Io): Promise<number> {
     io.err('measures takes nothing');
     return 2;
   }
-  const record = readRecord(resolve(import.meta.dirname, '../..'));
-  for (const line of tables(allLines(), measure(record, { ...WINDOW, blocks: 0 }))) io.out(line);
+  const { history, context } = theRecord(resolve(import.meta.dirname, '../..'));
+  for (const line of tables(allLines(), measure(history, context))) io.out(line);
   return 0;
 }
