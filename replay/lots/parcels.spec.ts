@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { blockCount, lotsOn } from './facts';
-import { landLots, lotChanges, type HeightDistrict, type ParcelRow } from './parcels';
+import {
+  landLots,
+  lotChanges,
+  MOST_LOTS_COMBINED,
+  type HeightDistrict,
+  type ParcelRow
+} from './parcels';
 
 /** A parcel `east` metres along from the others. */
 function parcel(blklot: string, o: Partial<ParcelRow> & { east?: number } = {}): ParcelRow {
@@ -57,6 +63,19 @@ describe('lots through time', () => {
       parcel('0001004', { ...added, east: 20 })
     ]);
     expect(changes).toMatchObject([{ combined: false }]);
+  });
+
+  it('calls a change that drops more than 20 lots a redrawn district, not a combination', () => {
+    const merged = (count: number) =>
+      read([
+        ...Array.from({ length: count }, (_, i) =>
+          parcel(`0001${String(i + 1).padStart(3, '0')}`, { ...retired, east: i * 20 })
+        ),
+        parcel('0001900', added)
+      ]).changes;
+    expect(MOST_LOTS_COMBINED).toBe(20);
+    expect(merged(20)).toMatchObject([{ combined: true }]);
+    expect(merged(21)).toMatchObject([{ combined: false }]);
   });
 
   it('keeps changes to their block and day', () => {

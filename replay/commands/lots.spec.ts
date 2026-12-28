@@ -39,7 +39,8 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'replay-lots-'));
   history('t');
   locks('a');
-  write('replay/lots/facts.ts', 'export {};');
+  for (const file of ['replay/lots/facts.ts', 'replay/record/read.ts', 'replay/commands/lots.ts'])
+    write(file, 'export {};');
   writeData(join(root, 'replay/data/lots'), { lots: [] }, lotsInputs(root));
 });
 
@@ -73,6 +74,16 @@ describe("the lots' check", () => {
     locks('a');
     write('replay/lots/facts.ts', 'export const a = 1;');
     expect(lotsProblems(root)).toEqual(changed);
+  });
+
+  it('says when the record reader or the command has changed', () => {
+    for (const file of ['replay/record/read.ts', 'replay/commands/lots.ts']) {
+      write(file, 'export const a = 1;');
+      expect(lotsProblems(root)).toEqual([
+        'replay/data/lots: made from other sources or code; run npx tsx replay/cli.ts lots'
+      ]);
+      write(file, 'export {};');
+    }
   });
 
   it('says when a file is not as written', () => {

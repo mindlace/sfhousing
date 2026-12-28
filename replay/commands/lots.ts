@@ -8,13 +8,22 @@ import { WINDOW } from '../lib/days';
 import { dataProblems, writeData, type DataManifest } from '../lib/files';
 import { eventOf, homesOf, type Thing } from '../lib/form';
 import { lockedEntry } from '../lib/sources';
-import { blockCount, siteBefore, siteLots, type LotRow, type SiteBefore } from '../lots/facts';
+import {
+  blockCount,
+  siteBefore,
+  siteLots,
+  withFormerLots,
+  type LotRow,
+  type SiteBefore
+} from '../lots/facts';
 import { readParcels } from '../lots/parcels';
 import { rollPages, rollRows, tallyRoll } from '../lots/roll';
 import { readRecord } from '../record/read';
 
 const FOLDER = 'replay/data/lots';
 const CODE = 'replay/lots';
+/** `before` is made from these too. */
+const OTHER_CODE = ['replay/record/read.ts', 'replay/commands/lots.ts'];
 const SOURCES = ['replay-assessor-roll', 'datasf-parcel-attrs', 'datasf-height-bulk'];
 /** The rolls committed whole: the start of the replay and its 2015 restart. */
 const WHOLE = [2007, 2015];
@@ -34,7 +43,7 @@ export function lotsInputs(repoRoot: string) {
       id,
       files: lockedEntry(repoRoot, id).files.map((f) => f.sha256)
     })),
-    code: hashFiles(repoRoot, code)
+    code: hashFiles(repoRoot, [...code, ...OTHER_CODE])
   };
 }
 
@@ -76,11 +85,13 @@ export async function run(args: string[], io: Io): Promise<number> {
     .projects.flatMap((p) => p.things)
     .filter((t) => t.kind === 'building');
 
-  // Only the lots a building stood on are kept of the years not committed whole.
+  // Of the years not committed whole, only a building's lots and their former lots are kept.
   const wanted = new Set<string>();
   for (const thing of buildings) {
     const site = siteLots(thing, byId, changes);
-    for (const lot of site.lots) wanted.add(`${site.rollYear} ${lot}`);
+    for (const lot of site.lots.flatMap((l) => withFormerLots(l, changes))) {
+      wanted.add(`${site.rollYear} ${lot}`);
+    }
   }
   const roll = tallyRoll(
     rollPages(repoRoot),

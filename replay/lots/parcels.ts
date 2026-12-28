@@ -27,6 +27,11 @@ export interface HeightDistrict {
 
 /** The height codes for open space and special height districts, which are no height. */
 const NO_HEIGHT = new Set([0, 4444, 9999]);
+/**
+ * A change that drops more lots than this is a district drawn again, not lots combined for one
+ * project: it is no combination, and nothing of one site is read through it.
+ */
+export const MOST_LOTS_COMBINED = 20;
 const APART_METRES = 2;
 const METRES_A_DEGREE = 111_320;
 
@@ -131,8 +136,9 @@ function apart(a: [number, number], b: [number, number]): boolean {
 }
 
 /**
- * The days a block's lots were dropped and others added. Combined: dropped lots stood apart, and
- * fewer lots were added than dropped, which a split into condominiums or air space does not do.
+ * The days a block's lots were dropped and others added. Combined: dropped lots stood apart, no
+ * more than MOST_LOTS_COMBINED of them, and fewer lots were added than dropped, which a split into
+ * condominiums or air space does not do.
  */
 export function lotChanges(lots: LotRow[]): LotChange[] {
   const byDay = new Map<string, { day: string; dropped: LotRow[]; added: LotRow[] }>();
@@ -157,7 +163,9 @@ export function lotChanges(lots: LotRow[]): LotChange[] {
         dropped: dropped.map((l) => l.lot).sort(cmp),
         added: added.map((l) => l.lot).sort(cmp),
         combined:
-          added.length < dropped.length && centres.some((a) => centres.some((b) => apart(a, b)))
+          dropped.length <= MOST_LOTS_COMBINED &&
+          added.length < dropped.length &&
+          centres.some((a) => centres.some((b) => apart(a, b)))
       };
     });
 }
