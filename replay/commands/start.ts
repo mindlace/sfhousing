@@ -8,7 +8,14 @@ import { dataDir, readJson } from '../../reference/lib/store';
 import type { Io } from '../cli';
 import { WINDOW, yearOf } from '../lib/days';
 import { dataProblems, readData, writeData } from '../lib/files';
-import type { CityState } from '../lib/form';
+import {
+  hasHomes,
+  homesOf,
+  type CityState,
+  type ReplayedHistory,
+  type Thing,
+  type UnderWay
+} from '../lib/form';
 import { FIRST_ROLL, type LotChange, type LotRow, type RollRow } from '../lots/facts';
 import { rollOf } from '../lots/roll';
 import { theRecord } from '../record/sites';
@@ -89,6 +96,55 @@ function yearAsked(args: string[]): number | null {
   return Number.isInteger(year) && year >= COMMITTED && year <= yearOf(WINDOW.until) ? year : null;
 }
 
+/** What the start knows of a project with only a Planning case. */
+const CASE_GROUPS = [
+  'no event in five years',
+  'homes on a case',
+  '0 homes on its cases',
+  'no count of homes'
+] as const;
+
+/**
+ * How many of the projects with only a Planning case hold a building with homes in the history, by
+ * what the start knows of them, and the buildings under way that name no lot.
+ */
+export function underWayLines({ underWay }: CityState, history: ReplayedHistory): string[] {
+  const projectOf = new Map(history.projects.flatMap((p) => p.things.map((t) => [t.id, p])));
+  const builtOf = ({ project }: UnderWay): Thing[] =>
+    [...new Set(project.things.flatMap((t) => projectOf.get(t.id) ?? []))]
+      .flatMap((p) => p.things)
+      .filter((t) => t.kind === 'building' && hasHomes(t));
+  const sum = (homes: number[]) => homes.reduce((a, b) => a + b, 0);
+
+  const cases = Map.groupBy(
+    underWay.filter((u) => u.sizes.length === 0),
+    ({ project, quiet }): (typeof CASE_GROUPS)[number] => {
+      if (quiet) return 'no event in five years';
+      const known = project.things.map(homesOf).filter((homes) => homes !== null);
+      if (known.length === 0) return 'no count of homes';
+      return known.some((homes) => homes > 0) ? 'homes on a case' : '0 homes on its cases';
+    }
+  );
+  const caseLines = CASE_GROUPS.map((group) => {
+    const held = cases.get(group) ?? [];
+    const built = held.map(builtOf).filter((things) => things.length > 0);
+    const homes = sum(built.flat().map((t) => homesOf(t)!));
+    const said = `  ${group}: ${built.length} of ${held.length}`;
+    return homes > 0 ? `${said}, with ${homes} homes` : said;
+  });
+
+  const unplaced = underWay.flatMap(({ project, sizes }) => {
+    const none = new Set(project.things.filter((t) => t.lots.length === 0).map((t) => t.id));
+    return sizes.filter((s) => none.has(s.building));
+  });
+  const homes = sum(unplaced.map((s) => s.homes?.value ?? 0));
+  return [
+    'projects with only a Planning case, and how many hold a building with homes in the history:',
+    ...caseLines,
+    `buildings under way that name no lot ${unplaced.length}, with ${homes} homes`
+  ];
+}
+
 /** Writes replay/data/start/; for another year than it holds, only prints the counts. */
 export async function run(args: string[], io: Io): Promise<number> {
   const year = yearAsked(args);
@@ -112,5 +168,6 @@ export async function run(args: string[], io: Io): Promise<number> {
   io.out(`lots with unknown homes ${state.lots.filter((l) => !l.homes).length}`);
   io.out(`projects under way ${state.underWay.length}, with only a Planning case ${caseOnly}`);
   for (const [name, value] of Object.entries(state.counts)) io.out(`${name} ${value}`);
+  for (const line of underWayLines(state, theRecord(repoRoot).history)) io.out(line);
   return 0;
 }
