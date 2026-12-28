@@ -5,21 +5,35 @@ import { scoreRuns, type Runs } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { checkLine, run, selftests, sizesNear } from './selftest';
 
-/** The pace lines the average year can score: a new building's, of each step, homes and buildings. */
+/** The pace lines of a new building, which the average year can score: homes and buildings. */
 const PACE_LINES = ['filed', 'authorised', 'work-began', 'completed'].flatMap((step) =>
   ['homes', 'buildings'].map((what) => `pace/${what}-${step}`)
 );
 
 /**
- * A guess of each pace line in one year, the same in every run: `homes` homes authorised, and on
- * every other line the 0 that the record of one authorised building and the average year both give.
+ * A record of `homes` homes in one building, and in another whose work alone is dated. The average
+ * of one building in so many years is none, so the average year misses each of them.
+ */
+const made = (homes: number) =>
+  historyOf([
+    building({
+      homes,
+      events: { 'permit-filed': '2005-01-01', authorised: '2005-03-01', completed: '2005-09-01' }
+    }),
+    building({ homes, events: { 'work-began': '2015-03-01' } })
+  ]);
+
+/**
+ * A guess of each pace line in the one year the record of 3 homes has something in, the same in
+ * every run: right on each line but homes authorised, where it says `homes`.
  */
 const guessing = (id: string, homes: number, lines = PACE_LINES): Runs => ({
   id,
   cells: new Map(
     lines.map((line) => {
       const cell = line.endsWith('work-began') ? '2015' : '2005';
-      const value = line === 'pace/homes-authorised' ? homes : 0;
+      const right = line.startsWith('pace/homes') ? 3 : 1;
+      const value = line === 'pace/homes-authorised' ? homes : right;
       return [`${line}|${cell}`, Array<number>(10).fill(value)];
     })
   ),
@@ -37,9 +51,9 @@ vi.mock('../record/sites', async () => {
 });
 
 describe('selftest', () => {
-  // One building: there is no other order to put its years in.
+  // One building: there is no other order to put its years in, and the average year is as right as
+  // the guess on the steps it never took.
   const one = historyOf([building({ homes: 3, events: { authorised: '2005-03-01' } })]);
-  // The average of one building in 21 years is none, further from 3 than the guess of 3.
   const checks = selftests(one, CONTEXT, [guessing('record-years', 3)]);
 
   it('says which check failed on a record that cannot show the fault', () => {
@@ -47,7 +61,7 @@ describe('selftest', () => {
       ['record', true],
       ['shuffled-years', false],
       ['independent', true],
-      ['average-year', true]
+      ['average-year', false]
     ]);
   });
 
@@ -56,17 +70,19 @@ describe('selftest', () => {
       'pass   record',
       'FAIL   shuffled-years',
       'pass   independent',
-      'pass   average-year'
+      'FAIL   average-year'
     ]);
-    expect(checkLine(checks[3])).toBe(
-      'pass   average-year: better than record-years on 0 of 8 pace lines compared'
+  });
+
+  it('passes the average year that every guess beats on every pace line', () => {
+    const got = selftests(made(3), CONTEXT, [guessing('record-years', 3)]);
+    expect(checkLine(got[3])).toBe(
+      'pass   average-year: worse than record-years on 8 of 8 pace lines compared'
     );
   });
 });
 
 describe('a check that does not hold', () => {
-  const made = (homes: number) =>
-    historyOf([building({ homes, events: { authorised: '2005-03-01' } })]);
   const failed = (name: string, history = made(3), truth?: Reading[], guesses: Runs[] = []) =>
     selftests(history, CONTEXT, guesses, truth).find((c) => c.name === name)!;
 
@@ -87,16 +103,23 @@ describe('a check that does not hold', () => {
   });
 
   it('fails the average year where it beats either guess', () => {
-    // No homes is what the average says of 2005, and the record has none there either.
-    const truth = measure(made(3), CONTEXT).map((r) =>
-      r.cell === '2005' ? { ...r, value: 0, low: 0, high: 0 } : r
-    );
-    const guesses = [guessing('record-years', 0), guessing('pace-model', 50)];
-    const got = failed('average-year', made(3), truth, guesses);
+    const guesses = [guessing('record-years', 3), guessing('pace-model', 50)];
+    const got = failed('average-year', made(3), undefined, guesses);
     expect(got.passed).toBe(false);
     expect(got.says).toBe(
-      'better than record-years on 0 of 8 pace lines compared; ' +
-        'better than pace-model on 1 of 8 pace lines compared: pace/homes-authorised 0 against 50'
+      'worse than record-years on 8 of 8 pace lines compared; ' +
+        'worse than pace-model on 7 of 8 pace lines compared, ' +
+        'but better on pace/homes-authorised (3 against 47)'
+    );
+  });
+
+  it('fails the average year where the score finds nothing', () => {
+    // As far from the record as the average year: a comparison that tells nothing apart.
+    const got = failed('average-year', made(3), undefined, [guessing('record-years', 0)]);
+    expect(got.passed).toBe(false);
+    expect(got.says).toBe(
+      'worse than record-years on 7 of 8 pace lines compared, ' +
+        'but no finding on pace/homes-authorised (3 against 3)'
     );
   });
 
@@ -106,7 +129,7 @@ describe('a check that does not hold', () => {
     ]);
     expect(got.passed).toBe(false);
     expect(got.says).toBe(
-      'better than record-years on 0 of 7 pace lines compared, not compared on pace/homes-filed'
+      'worse than record-years on 7 of 7 pace lines compared, not compared on pace/homes-filed'
     );
   });
 
