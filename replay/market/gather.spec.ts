@@ -9,13 +9,16 @@ import {
   cityHomes,
   costMonths,
   countyHomes,
+  countyPrices,
   fillAskingRent,
   medianIncome,
   metroPrices,
   monthlyRates,
   qcewJobs,
   rentPoints,
-  type AskingRent
+  requireWhole,
+  type AskingRent,
+  type Gathered
 } from './gather';
 import { costPoints, readCityPermits, readSeries } from './series';
 
@@ -62,6 +65,58 @@ describe('the permit files', () => {
 });
 
 describe('the other files', () => {
+  const priceRows = (hpi: string | null) => [
+    ['HPI for Counties'],
+    ['State', 'County', 'FIPS code', 'Year', 'Annual Change (%)', 'HPI'],
+    ['CA', 'San Francisco', '06075', '1980', null, '244.64'],
+    ['CA', 'San Francisco', '06075', '1981', '4.7', hpi],
+    ['CA', 'Alameda', '06001', '1980', null, '243.05']
+  ];
+
+  it("reads a county's home prices, without the years with no value", () => {
+    expect(countyPrices(priceRows('256.17'), '06075')).toEqual([
+      { period: '1980', value: 244.64 },
+      { period: '1981', value: 256.17 }
+    ]);
+    expect(countyPrices(priceRows('.'), '06075')).toEqual([{ period: '1980', value: 244.64 }]);
+  });
+
+  it('refuses a price file without its column, and an empty or unreadable price', () => {
+    const renamed = priceRows('1').map((row) => row.map((c) => (c === 'HPI' ? 'Index' : c)));
+    expect(() => countyPrices(renamed, '06075')).toThrow('no column HPI');
+    for (const bad of [null, '', 'n/a']) {
+      expect(() => countyPrices(priceRows(bad), '06075')).toThrow('06075 1981');
+    }
+  });
+
+  it('refuses an empty or unreadable field', () => {
+    expect(() => cityHomes(PLACE.replace(',190,190,', ',190,,'))).toThrow('not a number');
+    expect(() => countyHomes(COUNTY.replace(',1117,1117,', ',1117,,'), '06001')).toThrow(
+      'not a number'
+    );
+    expect(() => countyHomes(COUNTY.slice(0, COUNTY.indexOf(',5,17,')), '06001')).toThrow(
+      'not a number'
+    );
+    const bls = (value: string) =>
+      JSON.stringify({
+        Results: { series: [{ data: [{ year: '2024', period: 'M13', value }] }] }
+      });
+    expect(() => blsPoints([bls('')])).toThrow('not a number');
+    expect(() => blsPoints([bls('n/a')])).toThrow('not a number');
+    expect(() => metroPrices('"SF",41884,1975,3, ,-\n', '41884')).toThrow('not a number');
+    expect(() => monthlyRates('1953-04,\n')).toThrow('not a number');
+  });
+
+  it('reads the cost index by the heading of its column, and refuses a blank one', () => {
+    const rows = [
+      ['Month', null, 'Fisher\r\n (Deflator)', 'Laspeyres\r\n (Fixed)'],
+      ['23377', null, '11.8', '12.2']
+    ];
+    expect(costMonths(rows)).toEqual([{ period: '1964-01', value: 12.2 }]);
+    expect(() => costMonths([rows[0], ['23377', null, '11.8', null]])).toThrow('not a number');
+    expect(() => costMonths([['23377', null, '12.2']])).toThrow('no column Laspeyres');
+  });
+
   it('reads a county median income from both file forms', () => {
     const other = '06   1    99999 0 0\n';
     expect(medianIncome(other + SAIPE_1989)).toBe(30166);
@@ -241,11 +296,52 @@ describe('the construction cost', () => {
     const rows = readData<{ series: string }>(folder, 'series');
     expect(rows.filter((row) => row.series === 'construction-cost')).toEqual([]);
     // The manifest holds the index by its hash only.
-    expect(readFileSync(join(folder, 'manifest.json'), 'utf8')).not.toContain('116.8');
+    const manifest = readFileSync(join(folder, 'manifest.json'), 'utf8');
+    const leaves: unknown[] = [];
+    JSON.parse(manifest, (_, value) => (leaves.push(value), value));
+    const { costIndex } = JSON.parse(
+      readFileSync(join(repoRoot, 'pipeline/enrichment/market.json'), 'utf8')
+    ) as { costIndex: { values: Record<string, number> } };
+    const values = Object.values(costIndex.values);
+    expect(values.length).toBeGreaterThan(10);
+    for (const value of values) {
+      expect(leaves).not.toContain(value);
+      expect(leaves).not.toContain(String(value));
+      if (!Number.isInteger(value)) expect(manifest).not.toContain(String(value));
+    }
   });
 });
 
 describe('the committed market', () => {
+  const committed = (): Gathered => {
+    const folder = join(repoRoot, 'replay/data/market');
+    return {
+      series: readData<Gathered['series'][number]>(folder, 'series'),
+      cityPermits: readCityPermits(repoRoot),
+      nationalCost: readData<Gathered['nationalCost'][number]>(folder, 'national-cost')
+    };
+  };
+
+  it('holds every expected series up to the last year', () => {
+    expect(() => requireWhole(committed())).not.toThrow();
+  });
+
+  it('refuses a series that is empty or stops before the last year, by name', () => {
+    const whole = committed();
+    const without = (series: string, period = '') => ({
+      ...whole,
+      series: whole.series.filter((p) => p.series !== series || !p.period.startsWith(period))
+    });
+    for (const id of ['prices', 'asking-rent', 'county-jobs:06097', 'home-price-county']) {
+      expect(() => requireWhole(without(id))).toThrow(`${id}: no value`);
+      expect(() => requireWhole(without(id, '2025'))).toThrow(`${id}: stops before 2025`);
+    }
+    expect(() => requireWhole({ ...whole, cityPermits: [] })).toThrow('city permits: no value');
+    expect(() =>
+      requireWhole({ ...whole, nationalCost: whole.nationalCost.filter((p) => p.year < 2025) })
+    ).toThrow('national cost: stops before 2025');
+  });
+
   it("keeps the city's own permits out of the series", () => {
     const series = readSeries(repoRoot).map((p) => p.series);
     expect(series.filter((id) => id.startsWith('homes-permitted:')).length).toBeGreaterThan(0);

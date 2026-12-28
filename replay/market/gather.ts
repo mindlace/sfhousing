@@ -37,6 +37,13 @@ export interface AskingRent {
   note?: string;
 }
 
+/** A field as a number: an empty, absent or unreadable one stops the build. */
+function numberOf(field: string | null | undefined, where: string): number {
+  const value = field === null || field === undefined || !field.trim() ? NaN : Number(field);
+  if (!Number.isFinite(value)) throw new Error(`${where}: '${field ?? ''}' is not a number`);
+  return value;
+}
+
 /** The BLS responses of one series: each year's value and each published month's. */
 export function blsPoints(responses: string[]): Point[] {
   const years = new Map<string, { annual?: number; months: Map<string, number> }>();
@@ -45,8 +52,9 @@ export function blsPoints(responses: string[]): Point[] {
       Results: { series: { data: { year: string; period: string; value: string }[] }[] };
     };
     for (const row of Results.series[0].data) {
-      const value = Number(row.value);
-      if (!Number.isFinite(value)) continue;
+      // '-' marks a period the agency has not published.
+      if (row.value === '-') continue;
+      const value = numberOf(row.value, `BLS ${row.year} ${row.period}`);
       const held = years.get(row.year) ?? { months: new Map<string, number>() };
       years.set(row.year, held);
       if (row.period === 'M13') held.annual = value;
@@ -81,7 +89,10 @@ export function cityHomes(text: string): number {
   if (found.length !== 1) throw new Error(`${found.length} rows of San Francisco in a place file`);
   const [{ fields, name }] = found;
   // After the name, buildings, homes and value of each group.
-  return [2, 5, 8, 11].reduce((sum, at) => sum + Number(fields[name + at]), 0);
+  return [2, 5, 8, 11].reduce(
+    (sum, at) => sum + numberOf(fields[name + at], 'homes of San Francisco'),
+    0
+  );
 }
 
 /** Homes permitted in a county, in a county file; null when it has no row. */
@@ -92,7 +103,10 @@ export function countyHomes(text: string, fips: string): number | null {
       Number(fields[1]) === Number(fips.slice(0, 2)) &&
       Number(fields[2]) === Number(fips.slice(2))
     ) {
-      return [7, 10, 13, 16].reduce((sum, at) => sum + Number(fields[at]), 0);
+      return [7, 10, 13, 16].reduce(
+        (sum, at) => sum + numberOf(fields[at], `homes of county ${fips}`),
+        0
+      );
     }
   }
   return null;
@@ -108,30 +122,56 @@ export function medianIncome(text: string): number {
 
 /** The fixed (Laspeyres) index by month, from the rows of the Census sheet. */
 export function costMonths(rows: (string | null)[][]): Point[] {
-  return rows.flatMap(([day, ...rest]) => {
-    // A row of the table starts with a day number; its values may follow a flag letter.
+  const column = rows
+    .flatMap((row) => row.map((cell, at) => (cell?.trim().startsWith('Laspeyres') ? at : -1)))
+    .find((at) => at >= 0);
+  if (column === undefined) throw new Error('the cost index sheet has no column Laspeyres');
+  return rows.flatMap((row) => {
+    // A row of the table starts with a day number.
+    const day = row[0];
     if (!day || !/^\d{5}$/.test(day)) return [];
-    const value = rest.find((cell) => cell !== null && /^\d+(\.\d+)?$/.test(cell.trim()));
-    if (!value) return [];
-    const date = new Date(Date.UTC(1899, 11, 30) + Number(day) * 86_400_000);
-    return [{ period: date.toISOString().slice(0, 7), value: Number(value) }];
+    const period = new Date(Date.UTC(1899, 11, 30) + Number(day) * 86_400_000)
+      .toISOString()
+      .slice(0, 7);
+    return [{ period, value: numberOf(row[column], `cost index ${period}`) }];
   });
 }
 
 /** An area's quarters in the metro file; '-' is no value. */
 export function metroPrices(csv: string, area: string): Point[] {
   return csv.split('\n').flatMap((line) => {
-    const match = /^(?:"[^"]*"|[^,]*),(\d+),(\d{4}),([1-4]),([^,]+),/.exec(line);
-    if (!match || match[1] !== area || !Number.isFinite(Number(match[4]))) return [];
-    return [{ period: `${match[2]}-Q${match[3]}`, value: Number(match[4]) }];
+    const match = /^(?:"[^"]*"|[^,]*),(\d+),(\d{4}),([1-4]),([^,]*),/.exec(line);
+    if (!match || match[1] !== area || match[4] === '-') return [];
+    const period = `${match[2]}-Q${match[3]}`;
+    return [{ period, value: numberOf(match[4], `metro price ${period}`) }];
   });
+}
+
+/** A county's years in the rows of the FHFA county sheet; '.' is no value. */
+export function countyPrices(rows: (string | null)[][], fips: string): Point[] {
+  const head = rows.findIndex((row) => row.includes('FIPS code'));
+  const column = (name: string): number => {
+    const at = rows[head]?.indexOf(name) ?? -1;
+    if (at < 0) throw new Error(`the county price sheet has no column ${name}`);
+    return at;
+  };
+  const [code, year, index] = [column('FIPS code'), column('Year'), column('HPI')];
+  return rows
+    .slice(head + 1)
+    .filter((row) => row[code] === fips && row[index] !== '.')
+    .map((row) => ({
+      period: String(numberOf(row[year], `price year of county ${fips}`)),
+      value: numberOf(row[index], `county price ${fips} ${row[year]}`)
+    }));
 }
 
 /** The months of the Federal Reserve's file, under its heading rows. */
 export function monthlyRates(csv: string): Point[] {
   return csv.split('\n').flatMap((line) => {
-    const match = /^(\d{4}-\d{2}),\s*(\d+(?:\.\d+)?)\s*$/.exec(line);
-    return match ? [{ period: match[1], value: Number(match[2]) }] : [];
+    // 'ND' marks a month with no data.
+    const match = /^(\d{4}-\d{2}),(.*)$/.exec(line.trim());
+    if (!match || match[2].trim() === 'ND') return [];
+    return [{ period: match[1], value: numberOf(match[2], `ten-year rate ${match[1]}`) }];
   });
 }
 
@@ -239,6 +279,35 @@ export interface Gathered {
   nationalCost: NationalCost[];
 }
 
+const EXPECTED: SeriesId[] = [
+  'asking-rent',
+  'tenants-rent',
+  'prices',
+  'home-price-county',
+  'home-price-metro',
+  'ten-year-rate',
+  'jobs',
+  'household-income',
+  ...Object.keys(OTHER_COUNTIES).flatMap((fips): SeriesId[] => [
+    `homes-permitted:${fips}`,
+    `county-jobs:${fips}`,
+    `county-home-price:${fips}`
+  ])
+];
+
+/** Throws, naming it, on a series that is empty or stops before the last year. */
+export function requireWhole({ series, cityPermits, nationalCost }: Gathered): void {
+  const require = (name: string, years: number[]): void => {
+    if (years.length === 0) throw new Error(`${name}: no value`);
+    if (!years.includes(LAST_YEAR)) throw new Error(`${name}: stops before ${LAST_YEAR}`);
+  };
+  for (const id of EXPECTED) {
+    require(id, series.filter((p) => p.series === id).map((p) => yearOfPeriod(p.period)));
+  }
+  require('city permits', cityPermits.map((p) => p.year));
+  require('national cost', nationalCost.map((p) => p.year));
+}
+
 export function gather(repoRoot: string): Gathered {
   const series: SeriesPoint[] = [];
   const files = (id: string) =>
@@ -274,16 +343,7 @@ export function gather(repoRoot: string): Gathered {
   series.push(...fillAskingRent(readAskingRent(repoRoot), byYear(tenants)));
 
   const county = sheetRows(only('replay-fhfa-county'));
-  const head = county.findIndex((row) => row.includes('FIPS code'));
-  const column = (name: string) => county[head].indexOf(name);
-  const homePrices = (fips: string): Point[] =>
-    county
-      .slice(head + 1)
-      .filter((row) => row[column('FIPS code')] === fips)
-      .flatMap((row) => {
-        const value = Number(row[column('HPI')] ?? '');
-        return value > 0 ? [{ period: row[column('Year')]!, value }] : [];
-      });
+  const homePrices = (fips: string): Point[] => countyPrices(county, fips);
   add('home-price-county', 'replay-fhfa-county', homePrices(CITY_COUNTY));
   add(
     'home-price-metro',
@@ -347,5 +407,7 @@ export function gather(repoRoot: string): Gathered {
       return [{ year, real: mean / consumer.get(year)! }];
     });
 
-  return { series, cityPermits, nationalCost };
+  const gathered = { series, cityPermits, nationalCost };
+  requireWhole(gathered);
+  return gathered;
 }
