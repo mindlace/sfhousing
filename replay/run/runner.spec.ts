@@ -85,15 +85,19 @@ describe('running an engine', () => {
     expect([...first.cells.values()].some(([one, two]) => one !== two)).toBe(true);
   });
 
-  it('keeps from an engine which lots are retired later', () => {
+  it('keeps from an engine what tells which lots are retired later', () => {
     let seen: EngineState | null = null;
     ran(engine((given) => (seen = given)));
     const [given] = seen!.lots;
     expect(Object.keys(given)).not.toContain('outline');
+    // A lot off the first roll, of 2007, was most often redrawn in 2005 or 2006.
+    expect(Object.keys(given)).not.toContain('onRoll');
     // @ts-expect-error: the type an engine receives has no such field
     expect(given.outline).toBeUndefined();
+    // @ts-expect-error: nor this one
+    expect(given.onRoll).toBeUndefined();
     expect(given.homes).toEqual({ value: 3, from: 'recorded' });
-    expect(start.lots[0].outline).toBe(false);
+    expect(start.lots[0]).toMatchObject({ outline: false, onRoll: true });
   });
 
   it('does not let one seed change the start of the next', () => {

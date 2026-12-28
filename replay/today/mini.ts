@@ -51,7 +51,6 @@ export function lotOf(lot: string, given: Partial<LotValues> = {}): EngineLot {
   return {
     lot,
     centre: null,
-    onRoll: true,
     use: known(v.use),
     homes: known(v.homes),
     stories: known(v.stories),

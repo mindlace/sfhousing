@@ -150,11 +150,15 @@ export interface Sourced<T> {
   value: T;
   from: From;
 }
+/**
+ * A value that is null is not known. That is no fact about the lot: many are null because the lot
+ * was redrawn, or built on, soon after the day.
+ */
 export interface StartLot {
   lot: string; // the lot as it was on the day
   centre: [lng: number, lat: number] | null;
   outline: boolean; // false for a lot retired since
-  onRoll: boolean; // false: exempt land and other lots the roll leaves out; nothing is guessed
+  onRoll: boolean; // false: most were redrawn before the first roll; the others are exempt land
   use: Sourced<EarlierUse> | null;
   homes: Sourced<number> | null;
   stories: Sourced<number> | null;
@@ -187,8 +191,8 @@ export interface CityState {
   counts: StartCounts;
 }
 
-/** A lot as an engine gets it: without `outline`, which tells which lots are retired later. */
-export type EngineLot = Omit<StartLot, 'outline'>;
+/** A lot as an engine gets it: without what tells which lots are retired later. */
+export type EngineLot = Omit<StartLot, 'outline' | 'onRoll'>;
 export type EngineState = Omit<CityState, 'lots'> & { lots: EngineLot[] };
 
 /** The block of a lot id; '' for the few ids that name none. */

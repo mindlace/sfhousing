@@ -23,13 +23,14 @@ function freeze(value: unknown): void {
 }
 
 /**
- * The start state an engine gets: a copy without the lots' `outline`, frozen, so that no seed
- * changes the start of the next.
+ * The start state an engine gets: a copy, frozen, so that no seed changes the start of the next. It
+ * is without the lots' `outline`, false for those retired since, and `onRoll`: most lots that are
+ * not on the first roll, of 2007, were redrawn in the two years before it.
  */
 function givenTo(start: CityState): EngineState {
   const given = structuredClone({
     ...start,
-    lots: start.lots.map(({ outline: _outline, ...lot }) => lot)
+    lots: start.lots.map(({ outline: _outline, onRoll: _onRoll, ...lot }) => lot)
   });
   freeze(given);
   return given;
