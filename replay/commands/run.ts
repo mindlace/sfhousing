@@ -1,4 +1,7 @@
-/** Runs an engine, or one of the two guesses, and writes its score to scratch/replay/. */
+/**
+ * Runs an engine, or one of the two guesses, and writes its score to scratch/replay/. With
+ * `--from 1990` it writes instead the swings of 1990 to 2004 under that time's market.
+ */
 
 import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -13,39 +16,60 @@ import {
   paceTerms,
   type GuessId
 } from '../guesses/readings';
+import { paceModelGuess } from '../guesses/pace-model';
 import { monthsBetween, WINDOW, yearOf } from '../lib/days';
 import type { Engine } from '../lib/form';
 import { recordedMarket } from '../market/recorded';
-import { readSeries } from '../market/series';
+import { readCityPermits, readSeries } from '../market/series';
 import { measure } from '../measures';
 import { theRecord } from '../record/sites';
-import { reportData, reportText, type ReportInput } from '../run/report';
+import {
+  reportData,
+  reportText,
+  swingsData,
+  swingsText,
+  type ReportInput,
+  type SwingsInput
+} from '../run/report';
 import { EngineFailed, runEngine, SEEDS } from '../run/runner';
-import { scoreRuns } from '../score/score';
+import { movedStart, SWING_YEARS, swingsBeside } from '../run/swings';
+import { scoreRuns, type Runs } from '../score/score';
 import { readStart } from '../start/state';
 import { startComparison } from './start-check';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const OUT = 'scratch/replay';
 const NAMES = [...Object.keys(ENGINES), ...GUESS_IDS];
-const USAGE = `usage: npx tsx replay/cli.ts run ${NAMES.join(' | ')} [--seeds <n>] [--json]`;
+const USAGE =
+  `usage: npx tsx replay/cli.ts run ${NAMES.join(' | ')} ` + '[--from 1990] [--seeds <n>] [--json]';
 const START_YEAR = 2005;
 const MONTHS = Math.round(monthsBetween(WINDOW.from, WINDOW.until));
+const SWING_FROM = String(yearOf(SWING_YEARS.from));
+const SWING_MONTHS = Math.round(monthsBetween(SWING_YEARS.from, SWING_YEARS.until));
+/** The line both series of the swings are read from. */
+const SWING_LINE = 'pace/homes-authorised';
 
 interface Asked {
   name: string;
   seeds: number;
   json: boolean;
+  from1990: boolean;
 }
+
+/** An engine or guess that cannot be run as asked. */
+class Refused extends Error {}
 
 /** Null when the arguments are not a run. */
 function asked(args: string[]): Asked | null {
   const [name = '', ...rest] = args;
   if (!NAMES.includes(name)) return null;
-  const got = { name, seeds: SEEDS.length, json: false };
+  const got = { name, seeds: SEEDS.length, json: false, from1990: false };
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--json') got.json = true;
-    else if (rest[i] === '--seeds' && /^[1-9]\d*$/.test(rest[i + 1] ?? '')) {
+    else if (rest[i] === '--from' && rest[i + 1] === SWING_FROM) {
+      got.from1990 = true;
+      i++;
+    } else if (rest[i] === '--seeds' && /^[1-9]\d*$/.test(rest[i + 1] ?? '')) {
       got.seeds = Number(rest[++i]);
     } else return null;
   }
@@ -94,6 +118,81 @@ async function reportOf({ name, seeds: count }: Asked): Promise<ReportInput> {
   };
 }
 
+/** Homes by year, one series a run; empty for a run that lacks a year. */
+function seriesOf(runs: Runs, years: number[], count: number): number[][] {
+  return Array.from({ length: count }, (_, run) => {
+    const held = years.map((year) => runs.cells.get(`${SWING_LINE}|${year}`)?.[run] ?? null);
+    return held.every((v) => v !== null) ? held : [];
+  });
+}
+
+/**
+ * The swings of 1990 to 2004: the engine's runs and the pace model's beside the Census count of
+ * homes permitted in the city, which neither is shown.
+ */
+async function swingsOfRun({ name, seeds: count }: Asked): Promise<SwingsInput> {
+  const refused = (why: string) => new Refused(`${name} ${why}, so it cannot be run from 1990`);
+  if (name === 'record-years') throw refused('has no market');
+  const tried = name === 'pace-model' ? null : await ENGINES[name]();
+  if (tried?.ownYearsOnly) throw refused('gives only the years of its own record');
+  const { history, context, key } = theRecord(REPO_ROOT);
+  const seeds = Array.from({ length: count }, (_, i) => i + 1);
+  const window = { ...context, ...SWING_YEARS };
+  const first = yearOf(window.from);
+  const years = Array.from({ length: SWING_MONTHS / 12 }, (_, i) => first + i);
+  const permitted = new Map(readCityPermits(REPO_ROOT).map((p) => [p.year, p.homes]));
+  const census = years.map((year) => {
+    const homes = permitted.get(year);
+    if (homes === undefined) throw new Error(`no count of homes permitted in ${year}`);
+    return homes;
+  });
+  const points = readSeries(REPO_ROOT);
+
+  // The pace model is fitted on the record and, the level not counting, starts at its mean. Its
+  // market starts in the January before the first year, whose price its first change is from.
+  const fitted = measure(history, context).filter((r) => r.line === SWING_LINE);
+  const usual = fitted.reduce((sum, r) => sum + r.value!, 0) / fitted.length;
+  const before = { ...fitted[0], cell: String(first - 1), value: usual, low: usual, high: usual };
+  const market = recordedMarket(points, `${first - 1}-01`);
+  const guess = paceModelGuess(fitted, [before], market, `${first}-01`, years.length, seeds);
+  const sides = [guess];
+  if (tried) {
+    const runs = runEngine({
+      engine: tried,
+      start: movedStart(readStart(REPO_ROOT, START_YEAR), window.from),
+      market: () => recordedMarket(points, window.from.slice(0, 7)),
+      months: SWING_MONTHS,
+      seeds,
+      context: window
+    });
+    sides.unshift(runs);
+  }
+  return {
+    // The pace model's notes are of the run of 2005: the report says what it is here itself.
+    engine: tried ?? { id: name },
+    seeds: count,
+    recordKey: key,
+    startYear: START_YEAR,
+    sides: sides.map((runs) => ({
+      id: runs.id,
+      rows: swingsBeside(census, seriesOf(runs, years, count))
+    }))
+  };
+}
+
+/** The report asked for as text and as data, and the name of its files. */
+async function madeOf(wanted: Asked): Promise<{ text: string; data: object; name: string }> {
+  // A short trial never takes the place of a full run.
+  const trial = wanted.seeds === SEEDS.length ? '' : `-${wanted.seeds}-seeds`;
+  if (wanted.from1990) {
+    const input = await swingsOfRun(wanted);
+    const name = `${wanted.name}-from-${SWING_FROM}${trial}`;
+    return { text: swingsText(input), data: swingsData(input), name };
+  }
+  const input = await reportOf(wanted);
+  return { text: reportText(input), data: reportData(input), name: wanted.name + trial };
+}
+
 /**
  * Writes each file under a temporary name beside it, and renames them once all are written, so a
  * failure to write leaves the files that were there. A rename that fails after the first is done
@@ -126,20 +225,22 @@ export async function run(args: string[], io: Io, root: string = REPO_ROOT): Pro
     io.err(USAGE);
     return 2;
   }
-  let input: ReportInput;
+  let made: Awaited<ReturnType<typeof madeOf>>;
   try {
-    input = await reportOf(wanted);
+    made = await madeOf(wanted);
   } catch (e) {
+    if (e instanceof Refused) {
+      io.err(e.message);
+      return 2;
+    }
     if (!(e instanceof EngineFailed)) throw e;
     io.err(e.message);
     if (e.cause instanceof Error && e.cause.stack) io.err(e.cause.stack);
     return 1;
   }
-  const text = reportText(input);
-  const json = JSON.stringify(reportData(input), null, 2);
-  // A short trial never takes the place of a full run.
-  const trial = wanted.seeds === SEEDS.length ? '' : `-${wanted.seeds}-seeds`;
-  const file = join(root, OUT, wanted.name + trial);
+  const { text } = made;
+  const json = JSON.stringify(made.data, null, 2);
+  const file = join(root, OUT, made.name);
   try {
     mkdirSync(join(root, OUT), { recursive: true });
     writeBoth([

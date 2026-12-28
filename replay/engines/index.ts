@@ -9,6 +9,11 @@ import { independent } from './independent';
 import { shuffledYears } from './moved-years';
 import { recordEngine } from './record';
 
+export interface ListedEngine extends Engine {
+  /** Set by an engine whose history is of the record's own years whatever the start's day. */
+  ownYearsOnly?: boolean;
+}
+
 /** What an engine that reads neither is run with: a city with nothing in it. */
 export const NO_START: CityState = {
   day: WINDOW.from,
@@ -33,10 +38,10 @@ export const NO_MARKET: Market = {
   }
 };
 
-const from = (make: (record: ReplayedHistory) => Engine) => async (): Promise<Engine> =>
+const from = (make: (record: ReplayedHistory) => ListedEngine) => async (): Promise<ListedEngine> =>
   make(theRecord(resolve(import.meta.dirname, '../..')).history);
 
-export const ENGINES: Record<string, () => Promise<Engine>> = {
+export const ENGINES: Record<string, () => Promise<ListedEngine>> = {
   record: from(recordEngine),
   'shuffled-years': from(shuffledYears),
   independent: from(independent),

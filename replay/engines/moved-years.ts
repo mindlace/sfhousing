@@ -4,12 +4,41 @@ import { shiftYears, WINDOW, yearOf } from '../lib/days';
 import {
   eventOf,
   type Engine,
+  type EngineState,
   type IsoDay,
   type Project,
   type ReplayedHistory,
   type Thing
 } from '../lib/form';
 import { yearsOf } from '../measures/ranges';
+
+/**
+ * The years a run of `months` from a start covers, whole years counted from the start's day, and
+ * how many years they are on from the record's.
+ */
+export function runYears({ day }: EngineState, months: number) {
+  const first = yearOf(day);
+  const years = Array.from({ length: months / 12 }, (_, i) => first + i);
+  return {
+    years,
+    shift: first - yearOf(WINDOW.from),
+    from: day,
+    until: `${first + years.length - 1}-12-31`
+  };
+}
+
+/** `make`'s history for each stretch of years a run is asked over, made once. */
+export function madeByRun(
+  make: (run: ReturnType<typeof runYears>) => ReplayedHistory
+): Engine['run'] {
+  const made = new Map<string, ReplayedHistory>();
+  return (start, _market, months) => {
+    const run = runYears(start, months);
+    const key = `${run.from} ${run.until}`;
+    if (!made.has(key)) made.set(key, make(run));
+    return made.get(key)!;
+  };
+}
 
 /** The year of the first building authorised, else of the first event; null with no event. */
 export function yearDrawn(things: Thing[]): number | null {
@@ -82,7 +111,14 @@ export function shuffledYears(record: ReplayedHistory): Engine {
   return {
     id: 'shuffled-years',
     sameEveryRun: true,
-    run: () => history,
+    run: madeByRun(({ shift, from, until }) => {
+      if (shift === 0 && until === record.until) return history;
+      const projects = history.projects.map((project) => ({
+        ...project,
+        things: project.things.map((t) => movedThing(t, shift, record.until, 'on'))
+      }));
+      return { ...history, from, until, projects };
+    }),
     notes: {
       concessions: ['gives the record its own projects, the years in the wrong order'],
       setToMatchPace: [],

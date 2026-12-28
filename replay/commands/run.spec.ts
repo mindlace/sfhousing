@@ -10,10 +10,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ListedEngine } from '../engines';
 import type { Engine } from '../lib/form';
 import { run } from './run';
 
-const made = vi.hoisted(() => ({ broken: false }));
+const made = vi.hoisted(() => ({
+  broken: false,
+  /** What the engine was last given. */
+  given: null as null | { day: string; months: number; at: string }
+}));
 
 // The command's inputs, each small: the real ones take minutes and the shared cache.
 vi.mock('../record/sites', async () => {
@@ -25,12 +30,16 @@ vi.mock('../engines', async () => {
   const { historyOf } = await import('../test/make');
   const engine: Engine = {
     id: 'tried',
-    run(_start, _market, _months, seed) {
+    run(start, market, months, seed) {
       if (made.broken && seed === 2) throw new Error('broke');
-      return historyOf([]);
+      const at = start.day.slice(0, 7);
+      made.given = { day: start.day, months, at: market.month(at, NOTHING).at };
+      return historyOf([], { from: start.day });
     }
   };
-  return { ENGINES: { tried: async () => engine } };
+  const NOTHING = { homesAuthorised: 0, homesCompleted: 0, homesRemoved: 0 };
+  const own: ListedEngine = { id: 'own', ownYearsOnly: true, run: () => historyOf([]) };
+  return { ENGINES: { tried: async () => engine, own: async () => own } };
 });
 vi.mock('../guesses/readings', async (original) => {
   const runs = (id: string) => ({ id, cells: new Map(), cannotSay: [] });
@@ -40,9 +49,33 @@ vi.mock('../guesses/readings', async (original) => {
     paceTerms: () => []
   };
 });
+vi.mock('../market/recorded', () => ({
+  recordedMarket: (_points: unknown, first: string) => ({
+    month: (at: string) => ({ at: at === first ? at : 'another' })
+  })
+}));
+vi.mock('../market/series', async (original) => ({
+  ...(await original<typeof import('../market/series')>()),
+  readSeries: () => [],
+  readCityPermits: () =>
+    Array.from({ length: 20 }, (_, i) => ({ year: 1988 + i, homes: 1000 + 10 * ((i * 7) % 11) }))
+}));
+vi.mock('../guesses/pace-model', () => ({
+  paceModelGuess: (_record: unknown, before: { value: number }[]) => ({
+    id: 'pace-model',
+    cells: new Map(
+      Array.from({ length: 15 }, (_, i) => [
+        `pace/homes-authorised|${1990 + i}`,
+        [before[0].value + i, before[0].value + 2 * i]
+      ])
+    ),
+    cannotSay: []
+  })
+}));
 vi.mock('../start/state', () => ({
   readStart: () => ({
     day: '2005-01-01',
+    rollYear: 2007,
     lots: [],
     underWay: [],
     counts: { buildingsUnderWay: 0, carriedBack: 0, fromPlanning: 0, noSize: 0 }
@@ -54,6 +87,7 @@ let root: string;
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'replay-run-'));
   made.broken = false;
+  made.given = null;
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -134,11 +168,52 @@ describe('run', () => {
       ['tried', '--seeds'],
       ['tried', '--seeds', '0'],
       ['tried', '--seeds', '1.5'],
-      ['tried', 'more']
+      ['tried', 'more'],
+      ['tried', '--from'],
+      ['tried', '--from', '2005']
     ]) {
       const got = await ran(...args);
       expect(got.code).toBe(2);
-      expect(got.err).toContain('run tried | record-years | pace-model [--seeds <n>] [--json]');
+      expect(got.err).toContain(
+        'run tried | own | record-years | pace-model [--from 1990] [--seeds <n>] [--json]'
+      );
     }
+  });
+});
+
+describe('run --from 1990', () => {
+  it('starts the engine in 1990 for 180 months, beside the pace model', async () => {
+    const got = await ran('tried', '--from', '1990', '--seeds', '2');
+    expect(got.code).toBe(0);
+    expect(made.given).toEqual({ day: '1990-01-01', months: 180, at: '1990-01' });
+    expect(got.out).toContain('Swings, 1990 to 2004, from the 2005 city');
+    expect(`${got.out}\n`).toBe(written('tried-from-1990-2-seeds.txt'));
+    const data = JSON.parse(written('tried-from-1990-2-seeds.json'));
+    expect(data.sides.map((s: { id: string }) => s.id)).toEqual(['tried', 'pace-model']);
+  });
+
+  it('leaves the main run’s files alone', async () => {
+    await ran('tried');
+    const before = written('tried.txt');
+    await ran('tried', '--from', '1990');
+    expect(written('tried.txt')).toBe(before);
+    expect(written('tried-from-1990.txt')).toContain('seeds 1 to 100');
+  });
+
+  it('runs the pace model as the engine, once in the table', async () => {
+    const got = await ran('pace-model', '--from', '1990', '--seeds', '2', '--json');
+    expect(got.code).toBe(0);
+    expect(JSON.parse(got.out).sides.map((s: { id: string }) => s.id)).toEqual(['pace-model']);
+    // Its notes are of the run of 2005 and would say the wrong thing here.
+    expect(JSON.parse(got.out).concessions).toEqual([]);
+  });
+
+  it('refuses what has no market or only its own years, in one line', async () => {
+    for (const name of ['record-years', 'own']) {
+      const got = await ran(name, '--from', '1990');
+      expect(got.code).toBe(2);
+      expect(got.err).toMatch(new RegExp(`^${name} [^\\n]+ cannot be run from 1990$`));
+    }
+    expect(existsSync(join(root, 'scratch'))).toBe(false);
   });
 });

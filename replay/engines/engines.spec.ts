@@ -5,7 +5,7 @@ import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { averageYear } from './average-year';
 import { independent } from './independent';
-import { NO_MARKET, NO_START } from './index';
+import { NO_MARKET, NO_START, type ListedEngine } from './index';
 import { movedYears, shuffledYears, wrongOrder } from './moved-years';
 import { recordEngine } from './record';
 
@@ -187,6 +187,59 @@ describe('independent projects', () => {
       'kind:planning-case',
       'projects'
     ]);
+  });
+});
+
+describe('a run that starts in 1990', () => {
+  const start = { ...NO_START, day: '1990-01-01' };
+  const context = { from: '1990-01-01', until: '2004-12-31', blocks: 0 };
+  const ran = (engine: Engine, seed = 1) => engine.run(start, NO_MARKET, 180, seed);
+  const homes = (history: ReplayedHistory) =>
+    measure(history, context)
+      .filter((r) => r.line === 'pace/homes-authorised')
+      .map((r) => r.value!);
+
+  it('covers 1990 to 2004 in every engine that can start there', () => {
+    const starting: ListedEngine[] = [
+      independent(record),
+      shuffledYears(record),
+      averageYear(record)
+    ];
+    for (const engine of starting) {
+      const history = ran(engine);
+      expect([history.from, history.until]).toEqual(['1990-01-01', '2004-12-31']);
+      expect(homes(history).every((v) => v > 0)).toBe(true);
+      expect(engine.ownYearsOnly).toBeUndefined();
+    }
+    expect(recordEngine(record).ownYearsOnly).toBe(true);
+  });
+
+  it('gives the wrong order and the average year 15 years on, the same', () => {
+    const early = homes(ran(shuffledYears(record)));
+    const late = shuffledYears(record).run(NO_START, NO_MARKET, 252, 1);
+    expect(early).toEqual(
+      measure(late, CONTEXT).flatMap((r) =>
+        r.line === 'pace/homes-authorised' && Number(r.cell) < 2020 ? [r.value] : []
+      )
+    );
+    const mean = Math.round(HOMES.reduce((a, b) => a + b, 0) / 21);
+    expect(homes(ran(averageYear(record)))).toEqual(Array(15).fill(mean));
+  });
+
+  it('draws as many buildings a year as the record holds a year', () => {
+    const things = (seed: number) => ran(independent(record), seed).projects.length;
+    const drawn = SEEDS.slice(0, 10).map(things);
+    const mean = drawn.reduce((a, b) => a + b, 0) / drawn.length;
+    expect(mean / 15).toBeGreaterThan(55);
+    expect(mean / 15).toBeLessThan(65);
+  });
+
+  it('moves what stood before the first day as far back as the start', () => {
+    const old = building({ homes: 5000, events: { authorised: '2001-01-01' } });
+    const withOld = { ...record, projects: [...record.projects, { id: 'old', things: [old] }] };
+    const history = independent(withOld).run(start, NO_MARKET, 180, 1);
+    const moved = history.projects.map((p) => p.things[0]).find((t) => t.figures[0].value === 5000);
+    expect(moved!.events[0].when).toBe('1986-01-01');
   });
 });
 

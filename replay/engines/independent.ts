@@ -4,7 +4,7 @@ import { WINDOW } from '../lib/days';
 import type { Engine, ReplayedHistory, Thing } from '../lib/form';
 import { pick, poisson, seeded } from '../lib/random';
 import { yearsOf } from '../measures/ranges';
-import { movedThing, yearDrawn } from './moved-years';
+import { movedThing, runYears, yearDrawn } from './moved-years';
 
 /** What a history of buildings drawn one by one does not hold. */
 const LEFT_OUT = [
@@ -21,8 +21,9 @@ const alone = (thing: Thing) => ({ id: thing.id, things: [thing] });
 
 /**
  * Draws a Poisson number of buildings each year around the record's mean, and gives each the whole
- * life of a building drawn from the record, moved to that year. A building of no year replayed
- * stays where it is.
+ * life of a building drawn from the record, moved to that year. The years are those from the
+ * start's day. A building of no year replayed stays where it is, counted from the start: as many
+ * years before it as it is before 2005.
  */
 export function independent(record: ReplayedHistory): Engine {
   const years = yearsOf({ ...WINDOW, blocks: 0 });
@@ -39,17 +40,20 @@ export function independent(record: ReplayedHistory): Engine {
   const cannotSay = [...record.cannotSay, ...LEFT_OUT];
   return {
     id: 'independent',
-    run(_start, _market, _months, seed) {
+    run(start, _market, months, seed) {
+      const run = runYears(start, months);
       const draw = seeded(seed);
-      const projects = stay.map(alone);
+      const projects = stay.map((thing) =>
+        alone(run.shift === 0 ? thing : movedThing(thing, run.shift, record.until, 'stays'))
+      );
       let drawn = 0;
-      for (const year of years)
+      for (const year of run.years)
         for (let left = poisson(pool.length / years.length, draw); left > 0; left -= 1) {
           const from = pick(pool, draw);
           drawn += 1;
           projects.push(alone(movedThing(from.thing, year - from.year, record.until, drawn)));
         }
-      return { ...record, projects, cannotSay };
+      return { ...record, from: run.from, until: run.until, projects, cannotSay };
     },
     notes: {
       concessions: [

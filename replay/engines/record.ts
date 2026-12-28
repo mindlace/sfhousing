@@ -1,11 +1,13 @@
 /** The engine that is the record: it must score as exact. */
 
-import type { Engine, ReplayedHistory } from '../lib/form';
+import type { ReplayedHistory } from '../lib/form';
+import type { ListedEngine } from './index';
 
-export function recordEngine(record: ReplayedHistory): Engine {
+export function recordEngine(record: ReplayedHistory): ListedEngine {
   return {
     id: 'record',
     sameEveryRun: true,
+    ownYearsOnly: true,
     run: () => record,
     notes: {
       concessions: ['gives back the record it is scored against'],
