@@ -181,6 +181,19 @@ describe('a second try', () => {
     expect(tried(first('2010-01-01'), next('2010-01-01'))).toEqual([0, 0, 0]);
   });
 
+  it('counts no try after a building that finished before it ended', () => {
+    const done = (certificate: When, ended: When) =>
+      building({
+        homes: 10,
+        lots: ['0001001'],
+        events: { 'permit-filed': '2005-01-01', certificate, ended }
+      });
+    const after = next('2014-01-01');
+    expect(one([done('2008-01-01', '2012-06-01'), after])).toMatchObject({ n: 0 });
+    expect(one([done('2012', '2012-06-01'), after])).toMatchObject({ n: 0 });
+    expect(one([done('2015-01-01', '2012-06-01'), after])).toMatchObject({ n: 1 });
+  });
+
   it('waits no longer than the history watched', () => {
     expect(tried(first('2024-06-01'))).toEqual([0, null, null]);
   });

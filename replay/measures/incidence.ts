@@ -1,5 +1,5 @@
 import { isEarlier, isWholeDay, yearOf } from '../lib/days';
-import type { When } from '../lib/form';
+import { endingOf, finishedOf, type DatedEvent, type Thing, type When } from '../lib/form';
 
 /** One thing's wait for an event: how long it was, and what closed it. */
 export interface Spell {
@@ -23,6 +23,17 @@ export function firstOutcome(
   if (ended !== null && (reached === null || isEarlier(ended, reached)))
     return { when: ended, how: 'ended' };
   return reached === null ? null : { when: reached, how: 'reached' };
+}
+
+/**
+ * A building's ending when nothing finished it first: a permit ended after the building was up is
+ * no failure. Null too where the order cannot be told.
+ */
+export function failureOf(thing: Thing): DatedEvent | null {
+  const ended = endingOf(thing);
+  if (!ended) return null;
+  const outcome = firstOutcome(finishedOf(thing)?.when ?? null, ended.when);
+  return outcome?.how === 'ended' ? ended : null;
 }
 
 /**

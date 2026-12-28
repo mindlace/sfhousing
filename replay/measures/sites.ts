@@ -1,6 +1,5 @@
 import { isWholeDay, monthsBetween, yearOf } from '../lib/days';
 import {
-  endingOf,
   eventOf,
   hasHomes,
   homesOf,
@@ -15,7 +14,7 @@ import {
   type Thing
 } from '../lib/form';
 import { blockOf } from '../lots/parcels';
-import { shareReached, type Spell } from './incidence';
+import { failureOf, shareReached, type Spell } from './incidence';
 import {
   claimedEnd,
   claimedStart,
@@ -188,7 +187,7 @@ function waitAfter(
   };
 }
 
-/** Buildings with homes that ended in the window, on a day and on lots that are known. */
+/** Buildings with homes that failed in the window, on a day and on lots that are known. */
 function readTries(history: ReplayedHistory, context: MeasureContext, claim: Claim): Reading[] {
   const years = new Set(yearsOf(context));
   const buildings = history.projects
@@ -202,7 +201,7 @@ function readTries(history: ReplayedHistory, context: MeasureContext, claim: Cla
       else byLot.set(lot, [thing]);
     }
   const spells = buildings.flatMap((thing) => {
-    const ending = endingOf(thing);
+    const ending = failureOf(thing);
     if (!ending || thing.lots.length === 0) return [];
     const ended = claimedStart(ending, claim);
     if (!isWholeDay(ended) || !years.has(yearOf(ended))) return [];

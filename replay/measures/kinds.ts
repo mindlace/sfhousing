@@ -13,6 +13,7 @@ import {
   type ReplayedHistory,
   type Thing
 } from '../lib/form';
+import { failureOf } from './incidence';
 import { netHomesOf } from './pace';
 import { reading, yearlyFlow, yearsOf, type Item } from './ranges';
 
@@ -159,7 +160,7 @@ export const kinds: FamilyModule = {
       ...flow('alteration-removes', altered(-1)),
       ...flow('demolition-then-building', then),
       ...flow('demolition-alone', alone),
-      ...flow('building-ended', once(buildings, endingOf)),
+      ...flow('building-ended', once(buildings, failureOf)),
       stalled(buildings, history.until, new Set(years)),
       ...combined(buildings, years),
       ...flow('several-buildings', secondBuildings(history))

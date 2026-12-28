@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { firstOutcome, shareReached, type Spell } from './incidence';
+import { building } from '../test/make';
+import { failureOf, firstOutcome, shareReached, type Spell } from './incidence';
 
 describe('the share reached', () => {
   it('counts unfinished and ended spells apart', () => {
@@ -59,5 +60,22 @@ describe('the first outcome', () => {
     const unknown = { when: '2012', how: 'unknown' };
     expect(firstOutcome('2012', '2012-12-01')).toEqual(unknown);
     expect(firstOutcome('2012-12-01', '2012')).toEqual(unknown);
+  });
+});
+
+describe('a failure', () => {
+  const failed = (events: Parameters<typeof building>[0]['events']) =>
+    failureOf(building({ events }))?.when ?? null;
+
+  it('is an ending that nothing finished first', () => {
+    expect(failed({ ended: '2012-03-01' })).toBe('2012-03-01');
+    expect(failed({ ended: '2012-03-01', certificate: '2014-01-01' })).toBe('2012-03-01');
+    expect(failed({ certificate: '2010-01-01', ended: '2012-03-01' })).toBeNull();
+    expect(failed({ completed: '2012-03-01', ended: '2012-03-01' })).toBeNull();
+    expect(failed({ certificate: '2010-01-01' })).toBeNull();
+  });
+
+  it('is not told where the order cannot be', () => {
+    expect(failed({ certificate: '2012', ended: '2012-03-01' })).toBeNull();
   });
 });

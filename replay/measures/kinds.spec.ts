@@ -104,6 +104,17 @@ describe('kinds', () => {
     expect(value(got, 'building-ended', '2014')).toBe(2);
   });
 
+  it('does not count a building finished before it ended, or where the order cannot be told', () => {
+    const got = readings(
+      building({ events: { certificate: '2012-01-01', ended: '2014-01-01' } }),
+      building({ events: { ended: '2013-01-01', certificate: '2016-01-01' } }),
+      building({ events: { certificate: '2012', ended: '2012-06-01' } })
+    );
+    expect(value(got, 'building-ended', '2014')).toBe(0);
+    expect(value(got, 'building-ended', '2013')).toBe(1);
+    expect(value(got, 'building-ended', '2012')).toBe(0);
+  });
+
   it('shares out the buildings neither finished nor ended five years on', () => {
     const got = readings(
       building({ homes: 1, events: { authorised: '2006-01-01' } }),
