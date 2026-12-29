@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { unmatchedEdges } from '../../../../massing/test/mesh-checks';
 import type { ModelMesh } from '../mesh/lot-control';
 import { goldenGate } from './golden-gate';
-import { besideLine, onLine } from './golden-gate-ends';
 import { cableCentreZ, cableLine, ropeLines } from './golden-gate-spans';
 import { roadZ, SIZES } from './golden-gate-sizes';
+import { besideLine, onLine } from './golden-gate-viaducts';
 import type { Point } from './parts';
 import { isInside, onlyParts, volume } from './test/surface';
 
@@ -455,10 +455,95 @@ describe('the two ends of the Golden Gate', () => {
       ['pylon S1', -1090.05],
       ['pylon S2', -992.55]
     ] as const)
-      for (const y of [15.65, -15.65]) {
+      for (const y of [15.65, 6.475, -6.475, -15.65]) {
         const both = [onlyParts(mesh, ['arch']), onlyParts(mesh, [pylon])];
         for (const part of both) expect(isInside(part, [u, y, 9.2]), `${pylon} ${y}`).toBe(true);
       }
+  });
+
+  // GG 5, at the crown's south: a node's u, and the middles of the lower and the upper chord there
+  const ARCH_NODES = [
+    [-1090.05, 10, 27.7],
+    [-1082.55, 23.9, 34.2],
+    [-1075.05, 31.7, 39.5],
+    [-1067.55, 37.1, 43.1],
+    [-1060.05, 40.7, 45.7],
+    [-1052.55, 43, 47.5],
+    [-1045.05, 44.3, 48.4]
+  ] as const;
+  const ARCH_RIBS = [15.65, 6.475, -6.475, -15.65];
+  /** The same place at the arch's other end. */
+  const acrossCrown = (u: number): number => 2 * -1041.3 - u;
+
+  it('the arch has four ribs of one shape', () => {
+    const part = onlyParts(mesh, ['arch']);
+    const wrong: string[] = [];
+    const check = (at: Point, expected = true) => {
+      if (isInside(part, at) !== expected) wrong.push(`${at.map((x) => x.toFixed(2))}`);
+    };
+    for (const y of ARCH_RIBS)
+      for (const end of [(u: number) => u, acrossCrown])
+        ARCH_NODES.slice(1).forEach(([u1, low1, up1], i) => {
+          const [u0, low0, up0] = ARCH_NODES[i];
+          check([end((u0 + u1) / 2), y, (low0 + low1) / 2]);
+          check([end((u0 + u1) / 2), y, (up0 + up1) / 2]);
+          // the post, between the chords and over them
+          check([end(u1), y, (low1 + up1) / 2 + 0.8]);
+          check([end(u1), y, up1 + 1.5]);
+          // the bar falls towards the crown: a quarter along, on it and not on the other way
+          const quarter = end(u0 + (u1 - u0) / 4);
+          check([quarter, y, up0 + (low1 - up0) / 4]);
+          // (the end panel has more bars, below)
+          if (i > 0) check([quarter, y, low0 + (up1 - low0) / 4], false);
+        });
+    // the middle panel has both
+    for (const y of ARCH_RIBS)
+      for (const share of [0.25, 0.75])
+        check([-1045.05 + 7.5 * 0.25, y, 44.3 + (48.4 - 44.3) * share]);
+    expect(wrong).toEqual([]);
+  });
+
+  it("the arch's end panels have the bars that were read", () => {
+    const part = onlyParts(mesh, ['arch']);
+    for (const end of [(u: number) => u, acrossCrown])
+      for (const y of ARCH_RIBS) {
+        // from z 19.3 on the end post to the lower chord's first node
+        expect(isInside(part, [end(-1086.2), y, 21.5]), `low ${y}`).toBe(true);
+        expect(isInside(part, [end(-1088.6), y, 18.15]), `short ${y}`).toBe(true);
+        // from z 38.9 on the end post to the upper chord's, on the inner ribs alone
+        expect(isInside(part, [end(-1086.2), y, 36.85]), `high ${y}`).toBe(Math.abs(y) < 7);
+      }
+  });
+
+  it("the arch's end posts are as wide as they were read", () => {
+    const part = onlyParts(mesh, ['arch']);
+    for (const end of [(u: number) => u, acrossCrown])
+      for (const y of ARCH_RIBS) {
+        const [south, north] = Math.abs(y) > 10 ? [-1090.42, -1089.37] : [-1090.25, -1089.55];
+        const inside = [south - 0.05, south + 0.05, north - 0.05, north + 0.05].map((u) =>
+          isInside(part, [end(u), y, 45])
+        );
+        expect(inside, `${end(south)} ${y}`).toEqual([false, true, true, false]);
+      }
+  });
+
+  it("every post of the arch ends in the truss's bottom chord or a strut at its level", () => {
+    const loose: string[] = [];
+    for (let i = 0; i < 14; i++) {
+      const u = -1090.05 + 7.5 * i;
+      for (const y of ARCH_RIBS)
+        for (const part of ['arch', 'arch truss'])
+          if (!isInside(onlyParts(mesh, [part]), [u + (i < 13 ? 0.1 : -0.1), y, roadZ(u) - 9.05]))
+            loose.push(`${part} ${u} ${y}`);
+    }
+    expect(loose).toEqual([]);
+    // no side of a post lies in a side of the chord, where the two would flicker
+    const outer = partPoints('arch')
+      .filter(([x, y, z]) => Math.abs(y) > 10 && z > roadZ(x) - 9.5)
+      .map(([, y]) => Math.abs(y));
+    const [near, far] = span(outer);
+    expect(near).toBeGreaterThan(15.205);
+    expect(far).toBeLessThan(16.095);
   });
 
   it('the bars of the truss over the arch meet in its middle panel', () => {
@@ -489,6 +574,74 @@ describe('the two ends of the Golden Gate', () => {
     expect(isInside(s2, [-986, 0, 45])).toBe(true);
     expect(isInside(s2, [-986, 15.9, 72.2])).toBe(true);
     expect(isInside(s2, [-986, 13, 75])).toBe(false);
+  });
+
+  it("the truss's top chord runs on to the middle block of S2", () => {
+    const both = onlyParts(mesh, ['truss', 'truss ends at S2', 'pylon S2']);
+    for (const y of [13.83, -13.83])
+      for (let u = -980.5; u > -983; u -= 0.1)
+        expect(isInside(both, [u, y, roadZ(u) - 1.03]), `${u} ${y}`).toBe(true);
+    // the block's faces, GG 5
+    const s2 = onlyParts(mesh, ['pylon S2']);
+    const inside = [-990.3, -990.1, -982.6, -982.4].map((u) => isInside(s2, [u, 12.5, 73]));
+    expect(inside).toEqual([false, true, true, false]);
+  });
+
+  it('two blocks stand on the south housing against S1, and rise to it', () => {
+    const housing = onlyParts(mesh, ['south housing']);
+    // GG 5: how high they are at u
+    for (const [u, top] of [
+      [-1112.9, 29.3],
+      [-1110, 29.3],
+      [-1105.25, 30.6],
+      [-1102.3, 31.5]
+    ])
+      for (const side of [1, -1]) {
+        for (const y of [12.3, 15]) {
+          expect(isInside(housing, [u, side * y, top - 0.05]), `${u} ${side * y}`).toBe(true);
+          expect(isInside(housing, [u, side * y, top + 0.1]), `${u} ${side * y}`).toBe(false);
+        }
+        for (const y of [0, 12.1, 15.2])
+          expect(isInside(housing, [u, side * y, 28.5]), `${u} ${side * y}`).toBe(false);
+      }
+    expect(isInside(housing, [-1113.3, 13.5, 28.5])).toBe(false);
+  });
+
+  it('what lies close to the drawn ground is clear of it', () => {
+    // the highest of the drawn ground over the roof, and over the ledges at S1
+    const roof = heightsAt(onlyParts(mesh, ['south housing']), -1121.9, -11.9);
+    expect(Math.max(...roof)).toBeGreaterThan(28.2);
+    expect(Math.max(...roof)).toBeCloseTo(28.3, 3);
+    const s1 = onlyParts(mesh, ['pylon S1']);
+    for (const y of [-17, 17]) expect(Math.max(...heightsAt(s1, -1090, y))).toBeCloseTo(9.7, 3);
+  });
+
+  it("the north housing's top keeps to the road", () => {
+    const housing = onlyParts(mesh, ['north housing']);
+    for (let u = 1014; u < 1082; u += 4)
+      for (const y of [-19, 0.1, 19]) {
+        const under = roadZ(u) - Math.max(...heightsAt(housing, u, y));
+        expect(Math.abs(under - 1.8), `${u} ${y}`).toBeLessThan(0.01);
+      }
+  });
+
+  it('a wall on each side closes the way from N1 to the north housing', () => {
+    const walls = onlyParts(mesh, ['north walls']);
+    const all = onlyParts(mesh, ['north walls', 'pylon N1', 'north housing']);
+    const open: string[] = [];
+    for (const side of [1, -1]) {
+      for (let u = 990.5; u < 1013; u += 0.5)
+        for (const z of [side > 0 ? 55.3 : 33.1, 58, 63, roadZ(u) - 1.95])
+          if (!isInside(all, [u, side * 11.5, z])) open.push(`${u} ${side} ${z}`);
+      expect(isInside(walls, [1000, side * 11.6, 60])).toBe(true);
+      expect(isInside(walls, [1000, side * 11.66, 60])).toBe(false);
+      // and no slit where they meet N1's shafts, over its lower part
+      for (const z of [57.5, 60, 64])
+        for (const y of [11.65, 11.75, 11.85])
+          if (!isInside(all, [990.8, side * y, z])) open.push(`N1 ${side * y} ${z}`);
+    }
+    expect(open).toEqual([]);
+    expect(isInside(all, [998, 0, 60])).toBe(false);
   });
 
   it('the way over every pylon is clear', () => {
@@ -577,5 +730,149 @@ describe('the two ends of the Golden Gate', () => {
     expect(isInside(part, [1158.12 - 7.54 / 4, 14.35, quarterUp])).toBe(true);
     // no west truss between N2 and the first bent
     expect(partPoints('north viaduct truss').some(([x, y]) => x < 1142 && y > 8)).toBe(false);
+  });
+
+  it('the legs stand on the sides they were measured on', () => {
+    // GG 5c, the legs' centres
+    const south = onlyParts(mesh, ['south legs']);
+    for (const [u, v] of [
+      [-1138.48, 9.04],
+      [-1147.12, 8.34],
+      [-1138.55, -9.25],
+      [-1144.49, -9.72],
+      [-1184.79, 3.01],
+      [-1193.62, 1.05],
+      [-1182.3, -15.12],
+      [-1188.18, -16.41],
+      [-1252.74, -18.57],
+      [-1245.21, -35.18]
+    ])
+      expect(isInside(south, [u, v, 45]), `${u} ${v}`).toBe(true);
+    const north = onlyParts(mesh, ['north legs']);
+    for (const [u, v] of [
+      [1142.93, 14.3],
+      [1158.12, 6.95],
+      [1211.44, -8.3],
+      [1276.41, 13.13],
+      [1294.6, 1.71]
+    ])
+      expect(isInside(north, [u, v, 40]), `${u} ${v}`).toBe(true);
+  });
+
+  it('every truss has its bars the way they were read', () => {
+    /** The two chords' middles at a panel's south and north joints, so far under the road. */
+    const panel = (
+      south: readonly [number, number],
+      north: readonly [number, number],
+      top: number,
+      bottom: number
+    ) =>
+      [south, north].map(([u, v]) => {
+        const road = roadZ(besideLine(u, v).along);
+        return { top: [u, v, road - top] as Point, bottom: [u, v, road - bottom] as Point };
+      });
+    const quarter = (from: Point, to: Point): Point => [
+      from[0] + (to[0] - from[0]) / 4,
+      from[1] + (to[1] - from[1]) / 4,
+      from[2] + (to[2] - from[2]) / 4
+    ];
+    const wrong: string[] = [];
+    const check = (name: string, bar: 'R' | 'F', [south, north]: ReturnType<typeof panel>) => {
+      const part = onlyParts(mesh, [name]);
+      const rises = isInside(part, quarter(south.bottom, north.top));
+      const falls = isInside(part, quarter(south.top, north.bottom));
+      if (rises !== (bar === 'R') || falls !== (bar === 'F'))
+        wrong.push(`${name} ${bar} ${south.top[0]} ${south.top[1]}`);
+    };
+    // GG 5c, the third leg's west and east side: F, and no bottom chord
+    const south = 'south viaduct truss';
+    check(south, 'F', panel([-1252.74, -18.57], [-1244.4, -15.05], 1.6, 9.17));
+    check(south, 'F', panel([-1245.21, -35.18], [-1239.07, -32.64], 1.6, 9.17));
+    // the spans north of it, RFFXRRF from the third to B: the first two panels, a seventh long
+    const seventh = (from: readonly [number, number], to: readonly [number, number], i: number) =>
+      [i, i + 1].map((k): [number, number] => [
+        from[0] + ((to[0] - from[0]) * k) / 7,
+        from[1] + ((to[1] - from[1]) * k) / 7
+      ]) as [[number, number], [number, number]];
+    for (const [from, to] of [
+      [
+        [-1244.4, -15.05],
+        [-1193.66, 1.21]
+      ],
+      [
+        [-1239.07, -32.64],
+        [-1188.18, -16.41]
+      ]
+    ] as const) {
+      check(south, 'R', panel(...seventh(from, to, 0), 1.6, 9.17));
+      check(south, 'F', panel(...seventh(from, to, 1), 1.6, 9.17));
+      check(south, 'R', panel(...seventh(from, to, 5), 1.6, 9.17));
+    }
+    // the north west truss, by its joints: before, over and past the second bent
+    const north = 'north viaduct truss';
+    check(north, 'R', panel([1142.93, 14.35], [1150.58, 14.35], 1.3, 8.95));
+    check(north, 'F', panel([1165.8, 14.35], [1173.37, 14.35], 1.3, 8.98));
+    check(north, 'R', panel([1211.44, 14.35], [1219.19, 14.35], 1.4, 9.01));
+    check(north, 'F', panel([1231.48, 14.95], [1239.08, 15.93], 1.4, 9.04));
+    check(north, 'R', panel([1254.15, 17.87], [1261.75, 18.85], 1.4, 9.06));
+    check(north, 'F', panel([1282.01, 22.2], [1289.6, 23.96], 1.4, 9.1));
+    // the middle and the east one, RFFXRRF from N2 to the first bent, and RF over the second
+    for (const y of [6.95, -8.3]) {
+      const span = [
+        [1089.59, y],
+        [1142.93, y]
+      ] as const;
+      check(north, 'R', panel(...seventh(...span, 0), 1.3, 8.93));
+      check(north, 'F', panel(...seventh(...span, 1), 1.3, 8.93));
+      check(north, 'F', panel(...seventh(...span, 6), 1.3, 8.93));
+      check(north, 'R', panel([1211.44, y], [1219.115, y], 1.4, 9.01));
+      check(north, 'F', panel([1219.115, y], [1226.79, y], 1.4, 9.02));
+    }
+    // the one over the arch, GG 5
+    for (const y of [15.65, -15.65])
+      for (const [i, bar] of [
+        [0, 'R'],
+        [1, 'F'],
+        [5, 'F'],
+        [7, 'R'],
+        [11, 'R'],
+        [12, 'F']
+      ] as const) {
+        const [u0, u1] = [i, i + 1].map((k) => -1090.05 + 7.5 * k);
+        check('arch truss', bar, panel([u0, y], [u1, y], 1.35, 8.95));
+      }
+    expect(wrong).toEqual([]);
+  });
+
+  it('level members and bars brace the legs as they were read', () => {
+    const south = onlyParts(mesh, ['south leg members']);
+    // GG 5c: B's cross-member with its top at 42.8, on its west and south sides; A's at 36.5
+    for (const at of [
+      [-1191.41, 1.54, 42.65],
+      [-1192.26, -3.32, 42.65],
+      [-1144.96, 8.52, 36.35]
+    ] as Point[])
+      expect(isInside(south, at), `${at}`).toBe(true);
+    const north = onlyParts(mesh, ['north leg members']);
+    // the first bent's first cross-member, 25.0
+    expect(isInside(north, [1146.7, 14.3, 24.85])).toBe(true);
+    // GG 5b: a bar runs up from the thin post at the first cross-member to the leg at the
+    // second, and from the west leg to the middle one; a quarter along, and not the other way
+    const zig = (from: Point, to: Point) => {
+      const at = (share: number): Point => [
+        from[0] + (to[0] - from[0]) * share,
+        from[1] + (to[1] - from[1]) * share,
+        from[2] + (to[2] - from[2]) / 4
+      ];
+      expect([isInside(north, at(0.25)), isInside(north, at(0.75))], `${from}`).toEqual([
+        true,
+        false
+      ]);
+    };
+    zig([1150.53, 14.3, 24.85], [1142.93, 14.3, 31.45]);
+    zig([1150.53, 6.95, 24.85], [1158.12, 6.95, 31.45]);
+    zig([1219.115, -8.3, 23.15], [1211.44, -8.3, 30.35]);
+    zig([1142.93, 14.3, 24.85], [1142.93, 6.95, 31.45]);
+    zig([1142.93, -0.675, 24.85], [1142.93, -8.3, 31.45]);
   });
 });

@@ -549,19 +549,47 @@ export const SIZES = {
     lowerTops: [10.5, 24.4, 32.2, 37.6, 41.2, 43.5, 44.8],
     upperTops: [28.2, 34.7, 40, 43.6, 46.2, 48, 48.9]
   },
+  archInner: { source: 'scan', from: 'GG 5; the inner ribs, as the outer in all else', v: 6.475 },
   archMembers: {
     source: 'guess',
-    from: 'SK: depths along the rib, and how far under the road the posts end',
+    from: 'SK: depths along the rib, how far under the road the posts end, and a hair off their width',
     chordDeep: 1,
+    postAcross: 0.86,
     postAlong: 0.6,
     diagonalDeep: 0.7,
     postsEndBelow: 8.9
   },
   archBars: {
-    source: 'guess',
-    from: 'GG 5 gives none; the scan shows an X in the middle panel of the arch and of its truss',
+    source: 'scan',
+    from: 'GG 5: a letter a panel, south to north',
     arch: 'FFFFFFXRRRRRR',
     truss: 'RFRFRFXRFRFRF'
+  },
+  archEndPosts: {
+    source: 'scan',
+    from: 'GG 5: from and to at the south end; the north end mirrors it',
+    outer: [-1090.42, -1089.37] as Pair,
+    inner: [-1090.25, -1089.55] as Pair
+  },
+  archEndBars: {
+    source: 'scan',
+    from: 'GG 5: more bars of the south end panel as (u, z), run on into the chords; mirrored',
+    outer: [
+      [
+        [-1089.9, 19.2],
+        [-1082.55, 23.8]
+      ],
+      [
+        [-1089.9, 18.85],
+        [-1086.4, 17]
+      ]
+    ] as readonly (readonly Pair[])[],
+    inner: [
+      [
+        [-1089.9, 39],
+        [-1082.55, 34.7]
+      ]
+    ] as readonly (readonly Pair[])[]
   },
   archTruss: {
     source: 'scan',
@@ -570,14 +598,25 @@ export const SIZES = {
     bottomBelow: 8.45
   },
   archTrussChord: { source: 'guess', from: 'SK', deep: 1 },
-  archStruts: { source: 'guess', from: 'SK', side: 0.7 },
+  archStruts: { source: 'guess', from: 'SK; GG 5 says where they are', side: 0.7 },
   archFeet: {
-    source: 'guess',
-    from: 'GG 5 has the springing 1 m from the pylons; the ledge read by eye in the scan',
+    source: 'scan',
+    from: 'GG 5: the ledges the outer ribs stand on; the top falls to 8.2 at the edge',
     along: 2.1,
-    v: [13.6, 17.7] as Pair,
-    top: 9.3,
+    outerV: 17.7,
+    top: 9.3
+  },
+  archFeetUnseen: {
+    source: 'guess',
+    from: "the ledges' inner edge, |v| of those of the inner ribs, and where the end posts start",
+    innerV: 13.6,
+    innerRib: [5.4, 7.55] as Pair,
     postsFrom: 9
+  },
+  archFeetTop: {
+    source: 'fit',
+    from: '0.3 over the drawn ground at the ledges of S1, 9.38 at the highest',
+    s1: 9.7
   },
   pylonS1: {
     source: 'scan',
@@ -605,10 +644,15 @@ export const SIZES = {
     s2: { openTo: 40, closedTo: 64.6 }
   },
   pylonSouthMiddleBlock: {
-    source: 'guess',
-    from: 'SK: its outer |v|, and how far it stands in from the faces along u',
+    source: 'scan',
+    from: 'GG 5: its outer |v|, and how far it stands in from the faces along u',
     outerV: 15.2,
     inset: 1.2
+  },
+  trussIntoS2: {
+    source: 'fit',
+    from: "GG 5: the truss's top chord runs on to the middle block of S2; 0.2 into it",
+    toU: -982.7
   },
   pylonN1: {
     source: 'scan',
@@ -639,8 +683,8 @@ export const SIZES = {
     n2: { u: [1083.7, 1088.7] as Pair, v: [19.4, 22.4] as Pair }
   },
   pylonN2Seat: {
-    source: 'guess',
-    from: 'GG 5c reads its top, v out to 9.0 and u to 1091.4; its other half, and the wall under it',
+    source: 'scan',
+    from: 'GG 5b: the west half; the east half taken as it',
     v: 9,
     toU: 1091.4,
     top: 56.55,
@@ -654,10 +698,23 @@ export const SIZES = {
     westV: 16.9,
     stepU: -1159,
     stepped: { top: 21.4, foot: 22.5 },
-    eastV: -17,
-    againstS1: 31.5
+    eastV: -17
   },
-  southHousingStep: { source: 'guess', from: 'where the rise against S1 starts', fromU: -1104 },
+  southHousingRoof: {
+    source: 'fit',
+    from: 'over the drawn ground, which holds this roof too, to 28.2',
+    top: 28.3
+  },
+  southHousingBlocks: {
+    source: 'scan',
+    from: 'GG 5: a block on each side against S1, its top as (u, z)',
+    v: [12.2, 15.1] as Pair,
+    tops: [
+      [-1113.1, 29.3],
+      [-1109.5, 29.3],
+      [-1101, 31.9]
+    ] as readonly Pair[]
+  },
   northHousing: {
     source: 'scan',
     from: 'GG 5b: the leaning south face as (u, z)',
@@ -669,7 +726,23 @@ export const SIZES = {
     ] as readonly [Pair, Pair],
     ledge: { fromU: 1048, v: 22.9, top: 50.7 }
   },
-  northHousingTop: { source: 'fit', from: '0.3 under the drawn slab at its lowest', top: 64.1 },
+  northHousingTop: { source: 'fit', from: 'under the road, 0.3 under the drawn slab', below: 1.8 },
+  northWalls: {
+    source: 'scan',
+    from: 'GG 5b: the outer face of both, to z 63 in the west',
+    v: 11.63
+  },
+  northWallsUnseen: {
+    source: 'guess',
+    from: 'how thick they are, and how far they run on into N1 and the housing',
+    thick: 1,
+    into: 1
+  },
+  northWallsTop: {
+    source: 'fit',
+    from: "under the road, just under the housing's top; the scan has the west one to 3 under",
+    below: 1.85
+  },
   landFeet: {
     source: 'fit',
     from: 'every foot this far under the ground at its part (GG 5, 5b, 5c)',
@@ -681,6 +754,7 @@ export const SIZES = {
       n1: 24,
       n2: 20,
       northHousing: 20,
+      northWalls: { west: 55.2, east: 33 },
       southLegs: [39.9, 27.47, 27.55],
       northLegs: 14
     }
@@ -717,7 +791,7 @@ export const SIZES = {
   },
   southTrussHeights: {
     source: 'scan',
-    from: 'GG 5c, under the road from the third to S1: the top chord weak, the bottom at each end',
+    from: 'GG 5c, west, from the third to S1: the top chord weak; the east truss as it, a guess',
     topTop: 1.3,
     bottomTop: [9.05, 9.05, 9.05, 9.05, 8.8, 8.8, 8.8],
     bottomFoot: [9.3, 9.3, 9.2, 9.2, 9.1, 9.1, 9.1]
@@ -778,14 +852,15 @@ export const SIZES = {
   },
   northLegMembers: {
     source: 'guess',
-    from: 'GG 5b gives none: as the south ones',
+    from: 'GG 5b gives none: as the south ones; the midway posts a hair under 5c for the chords',
     leg: 0.8,
+    midwayPost: 0.61,
     cross: 0.3,
     bar: 0.3
   },
   northBracing: {
-    source: 'guess',
-    from: 'read by eye in the scan: where the lowest bars meet the legs, a pair (south, north) a row',
+    source: 'scan',
+    from: 'GG 5b: where the lowest bars meet the legs, a pair (south, north) a row',
     feet: [
       { west: [23.6, 20], middle: [21.1, 16.8], east: [16.8, 14.9] },
       { west: [18.7, 19.3], middle: [17.9, 17.8], east: [14.9, 14.9] },

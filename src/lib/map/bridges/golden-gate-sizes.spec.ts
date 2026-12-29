@@ -62,9 +62,13 @@ describe('the Golden Gate table of sizes', () => {
     for (const name of [
       'archStruts',
       'archMembers',
-      'archFeet',
+      'archFeetUnseen',
+      'archTrussChord',
+      'pylonSouthMiddle',
       'pylonN1Middle',
-      'southHousingStep',
+      'pylonNorthInner',
+      'northWallsUnseen',
+      'northThirdWestLegs',
       // GG 5c
       'southTrussAtA',
       'southTrussBars',
@@ -72,13 +76,22 @@ describe('the Golden Gate table of sizes', () => {
       'southWeb',
       'southBracingUnseen',
       'northTrussBars',
-      'northBracing',
       'northLegMembers'
     ])
       expect(guesses()).toContain(name);
     for (const name of [
       'arch',
+      'archInner',
+      'archBars',
+      'archEndBars',
+      'archEndPosts',
+      'archFeet',
       'archTruss',
+      'pylonSouthMiddleBlock',
+      'pylonN2Seat',
+      'southHousingBlocks',
+      'northWalls',
+      'northBracing',
       'pylonS1',
       'pylonS2',
       'pylonN1',
@@ -90,5 +103,15 @@ describe('the Golden Gate table of sizes', () => {
       'northTrussWest'
     ])
       expect(guesses()).not.toContain(name);
+    // fitted to the drawn road and ground, the scan's own figures kept beside them
+    for (const name of [
+      'archFeetTop',
+      'southHousingRoof',
+      'northHousingTop',
+      'northWallsTop'
+    ] as const)
+      expect(SIZES[name].source, name).toBe('fit');
+    expect([SIZES.southHousing.top, SIZES.archFeet.top]).toEqual([27.55, 9.3]);
+    expect(SIZES.southTrussHeights.from).toMatch(/east .* guess/);
   });
 });
