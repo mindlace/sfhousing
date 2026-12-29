@@ -2,14 +2,12 @@
 
 use std::num::NonZero;
 
-use rstar::RTree;
-use rstar::primitives::{GeomWithData, Line};
-
 use crate::chance::{Chance, sum_as_numpy};
 use crate::cloud::median;
 use crate::nearest::Places;
 use crate::triangles::{Spread, area, away, spread};
-use crate::{CELL_M, Cloud, Mask, Triangle, section, section_mask};
+use crate::walls::walls;
+use crate::{CELL_M, Cloud, Mask, Reading, Triangle, Unseen, Wall, section, section_mask};
 
 /// Between the heights plans are taken at.
 pub const STEP_M: f64 = 3.0;
@@ -34,25 +32,15 @@ pub const NEAREST_SAMPLES: usize = 8;
 
 /// The ways a wall can face.
 pub const SIDES: [&str; 4] = ["+x", "-x", "+y", "-y"];
-/// The parts a model's height is split into for its walls' offsets.
-pub const BANDS: usize = 6;
 
 /// The lowest point a surface's distance is taken to.
 const NEAR_LEAST_Z_M: f64 = 2.0;
 /// A wall point under this is near.
 const NEAR_M: f64 = 1.0;
-/// Shorter pieces of a section face nowhere sure.
 /// The share of a model's height at which its sides are looked at for neighbours.
 const LOW_SHARE: f64 = 0.3;
+/// Shorter pieces of a section face nowhere sure.
 const LEAST_PIECE_M: f64 = 0.05;
-/// A wall point this far from a section's height is held to it.
-const OFFSET_BAND_M: f64 = 1.0;
-/// The most points of one height the offsets are taken from, near enough.
-const OFFSET_POINTS: usize = 4000;
-/// A point further from every wall says nothing of one.
-const OFFSET_FAR_M: f64 = 3.0;
-/// An offset of no more points than this is not told.
-const OFFSET_FEW: usize = 40;
 
 /// Mean distance in metres of the wall and the roof points from the model, each point's capped at
 /// `ERROR_CAP_M`. None where no point measured it: an error with no points is not a good one.
@@ -69,26 +57,52 @@ pub struct Errors {
     pub surface_far: Option<f64>,
 }
 
-/// Median distance of the wall points from the model's nearest wall, by the way that wall faces (as
-/// `SIDES`): over 0 where the points stand outside and the model is too small. None of few points.
+/// Where the model's walls stand by the points.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SideOffsets {
-    pub sides: [Option<f64>; 4],
-    /// `BANDS` of them, the lowest first.
-    pub bands: Vec<BandOffsets>,
-    /// Whether a side stands against a neighbour for a third of its length or more: the points show
-    /// such a wall from inside alone.
-    pub by_neighbours: [bool; 4],
-    /// Whether 2 m or more of a side stand over a metre into a neighbour's ground.
+    /// The largest first.
+    pub walls: Vec<Wall>,
+    /// Whether 2 m or more of a side (as `SIDES`) stand over a metre into a neighbour's ground.
     pub over_line: [bool; 4],
 }
 
-/// The offsets of a part of a model's height.
-#[derive(Debug, Clone, PartialEq)]
-pub struct BandOffsets {
-    pub from: f64,
-    pub to: f64,
-    pub sides: [Option<f64>; 4],
+impl SideOffsets {
+    /// The wall that a side's number is of: of those whose line was found, the one at half their
+    /// area from the furthest in to the furthest out. None where none was.
+    pub fn of_side(&self, side: usize) -> Option<(f64, &Wall)> {
+        let on_side = self.walls.iter().filter(|wall| wall.side == side);
+        let seen = on_side.filter_map(|wall| match wall.reading {
+            Reading::At(off) => Some((off, wall)),
+            _ => None,
+        });
+        let mut seen: Vec<(f64, &Wall)> = seen.collect();
+        seen.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let all: f64 = seen.iter().map(|(_, wall)| wall.area_m2).sum();
+        let mut so_far = 0.0;
+        seen.into_iter().find(|(_, wall)| {
+            so_far += wall.area_m2;
+            so_far >= all / 2.0
+        })
+    }
+
+    /// How far in the largest wall of a side stands under an eave that is drawn right.
+    pub fn under_eave(&self, side: usize) -> Option<f64> {
+        let mut on_side = self.walls.iter().filter(|wall| wall.side == side);
+        on_side.find_map(|wall| match wall.reading {
+            Reading::UnderEave(off) => Some(off),
+            _ => None,
+        })
+    }
+
+    /// The walls of a side that were looked for, and those of them that have no line.
+    pub fn looked_for(&self, side: usize) -> [Vec<&Wall>; 2] {
+        let on_side = self.walls.iter().filter(|wall| wall.side == side);
+        let is_looked_for = |wall: &&Wall| wall.reading != Reading::Unseen(Unseen::NoWall);
+        let all: Vec<&Wall> = on_side.filter(is_looked_for).collect();
+        let has_none = |wall: &&Wall| wall.reading == Reading::Unseen(Unseen::NoLine);
+        let without = all.iter().copied().filter(has_none).collect();
+        [all, without]
+    }
 }
 
 /// The points every model of a building is measured against, sorted into walls and roofs.
@@ -98,8 +112,6 @@ pub struct WallsAndRoofs<'a> {
     pub(crate) heights: Vec<f64>,
     /// The building's plan at each height.
     pub(crate) plans: Vec<Mask>,
-    /// The points on walls, in the survey's order.
-    on_wall: Vec<[f64; 3]>,
     pub(crate) wall: Vec<[f64; 3]>,
     pub(crate) roof: Vec<[f64; 3]>,
     near: Places,
@@ -150,7 +162,6 @@ impl<'a> WallsAndRoofs<'a> {
             cloud,
             heights,
             plans,
-            on_wall,
             wall,
             roof,
             near,
@@ -209,87 +220,30 @@ impl<'a> WallsAndRoofs<'a> {
         }
     }
 
+    /// Where the walls stand. The model says which walls are looked for, from where to where, and the
+    /// points within a metre of each say where it stands.
     pub fn side_offsets(&self, triangles: &[Triangle]) -> SideOffsets {
-        let corners = triangles.iter().flatten();
-        let top = corners.map(|corner| corner[2]).fold(0.0, f64::max);
-        let (low, high) = (self.heights[0], top.max(6.0));
-        let bound = |k: usize| low + (high - low) * k as f64 / BANDS as f64;
-        // a wall point is by one height at most
-        let mut by_height = vec![Vec::new(); self.heights.len()];
-        for [x, y, z] in self.on_wall.iter().copied() {
-            let step = ((z - low) / STEP_M).round().max(0.0) as usize;
-            if let Some(height) = self.heights.get(step)
-                && (z - height).abs() < OFFSET_BAND_M
-            {
-                by_height[step].push([x, y]);
-            }
-        }
-
-        let mut found = vec![[const { Vec::new() }; 4]; BANDS];
-        for (z, points) in self.heights.iter().zip(by_height) {
-            if *z >= top {
-                break;
-            }
-            let pieces = section(triangles, *z)
-                .into_iter()
-                .filter(|[a, b]| (b[0] - a[0]).hypot(b[1] - a[1]) > LEAST_PIECE_M)
-                .zip(0..)
-                .map(|([a, b], place)| GeomWithData::new(Line::new(a, b), place))
-                .collect();
-            let walls = RTree::bulk_load(pieces);
-            let band = (1..BANDS).filter(|k| bound(*k) <= *z).count();
-            for at in points.iter().step_by((points.len() / OFFSET_POINTS).max(1)) {
-                // two walls are as near off their corner: the first of the section is taken
-                let near = walls.nearest_neighbors(at).into_iter();
-                let Some(wall) = near.min_by_key(|wall: &&GeomWithData<_, u32>| wall.data) else {
-                    break;
-                };
-                let (offset, side) = offset(wall.geom(), *at);
-                if offset.abs() < OFFSET_FAR_M {
-                    found[band][side].push(offset);
-                }
-            }
-        }
-        let told = |offsets: Vec<f64>| {
-            let enough = offsets.len() > OFFSET_FEW;
-            enough.then(|| median(offsets)).flatten()
-        };
-        let (by_neighbours, over_line) = self.sides_by_neighbours(triangles, top);
         SideOffsets {
-            sides: [0, 1, 2, 3].map(|side| {
-                let bands = found.iter().flat_map(|band| &band[side]);
-                told(bands.copied().collect())
-            }),
-            bands: found
-                .into_iter()
-                .enumerate()
-                .map(|(k, sides)| BandOffsets {
-                    from: bound(k),
-                    to: bound(k + 1),
-                    sides: sides.map(told),
-                })
-                .collect(),
-            by_neighbours,
-            over_line,
+            walls: walls(self.cloud, triangles),
+            over_line: self.sides_over_the_line(triangles),
         }
     }
 
-    /// Which sides stand against a neighbour, and which have a wall whose outer face is well into its
-    /// ground.
-    fn sides_by_neighbours(&self, triangles: &[Triangle], top: f64) -> ([bool; 4], [bool; 4]) {
-        const PAST_M: [f64; 2] = [0.5, 1.0];
+    /// Which sides have a wall whose outer face is well into a neighbour's ground.
+    fn sides_over_the_line(&self, triangles: &[Triangle]) -> [bool; 4] {
         const OVER_M: f64 = 1.0;
         const LEAST_OVER_M: f64 = 2.0;
-        const LEAST_SHARE: f64 = 1.0 / 3.0;
         let Cloud {
             grid,
             neighbours,
             mask,
             ..
         } = self.cloud;
+        let corners = triangles.iter().flatten();
+        let top = corners.map(|corner| corner[2]).fold(0.0, f64::max);
         let z = (top * LOW_SHARE).max(self.heights[0]);
         let model = section_mask(grid, triangles, z);
-        let (mut long, mut by, mut over) = ([0.0; 4], [0.0; 4], [0.0; 4]);
+        let mut over = [0.0; 4];
         for [from, to] in section(triangles, z) {
             let along = [to[0] - from[0], to[1] - from[1]];
             let length = along[0].hypot(along[1]);
@@ -315,27 +269,20 @@ impl<'a> WallsAndRoofs<'a> {
                     let mut own = cells.filter(|(_, cell)| mask.cells[*cell]);
                     own.next().map_or(f64::INFINITY, |(past, _)| past)
                 };
-                let is_by = PAST_M.into_iter().any(is_theirs);
                 // A wall thinner than that has none of the model there, so it goes by where its own
                 // face stands. Its inner face stands as far over: the building's ground is before it.
                 let is_thick = || cell(-OVER_M).is_some_and(|cell| model.cells[cell]);
                 let is_outer = || is_theirs(0.0) && to_own(-1.0) < to_own(1.0);
                 let is_over = is_theirs(-OVER_M) && (is_thick() || is_outer());
-                let step = length / steps as f64;
-                long[side] += step;
-                by[side] += f64::from(is_by) * step;
-                over[side] += f64::from(is_over) * step;
+                over[side] += f64::from(is_over) * length / steps as f64;
             }
         }
-        (
-            [0, 1, 2, 3].map(|side| by[side] > 0.0 && by[side] >= LEAST_SHARE * long[side]),
-            over.map(|over| over >= LEAST_OVER_M),
-        )
+        over.map(|over| over >= LEAST_OVER_M)
     }
 }
 
 /// Which of `SIDES` a wall that faces so is on.
-fn side_of(out: [f64; 2]) -> usize {
+pub(crate) fn side_of(out: [f64; 2]) -> usize {
     if out[0].abs() >= out[1].abs() {
         usize::from(out[0] <= 0.0)
     } else {
@@ -351,23 +298,6 @@ fn edge(plan: &Mask) -> Mask {
         *cell &= !within;
     }
     edge
-}
-
-/// The point's distance from the wall, over 0 outside it, and which of `SIDES` the wall faces.
-fn offset(wall: &Line<[f64; 2]>, at: [f64; 2]) -> (f64, usize) {
-    let Line { from, to } = wall;
-    let long = (to[0] - from[0]).hypot(to[1] - from[1]);
-    // the solid is on the left
-    let out = [(to[1] - from[1]) / long, (from[0] - to[0]) / long];
-    let nearest = wall.nearest_point(&at);
-    let away = (at[0] - nearest[0]).hypot(at[1] - nearest[1]);
-    let outward = (at[0] - from[0]) * out[0] + (at[1] - from[1]) * out[1];
-    let sign = if outward == 0.0 {
-        0.0
-    } else {
-        outward.signum()
-    };
-    (away * sign, side_of(out))
 }
 
 /// The first point in each cube of `THIN_M`, so that a wall flown over twice does not count twice.
@@ -410,18 +340,8 @@ mod tests {
     }
 
     #[test]
-    fn a_point_is_outside_on_the_right_of_a_wall() {
-        // the solid is on the left of a wall that runs up: it faces +x
-        let wall = Line::new([1.0, 0.0], [1.0, 5.0]);
-        assert_eq!(offset(&wall, [1.5, 2.0]), (0.5, 0));
-        assert_eq!(offset(&wall, [0.0, 2.0]), (-1.0, 0));
-        let sides = [
-            ([1.0, 5.0], [1.0, 0.0], 1),
-            ([5.0, 0.0], [0.0, 0.0], 2),
-            ([0.0, 0.0], [5.0, 0.0], 3),
-        ];
-        for (from, to, side) in sides {
-            assert_eq!(offset(&Line::new(from, to), [9.0, 9.0]).1, side);
-        }
+    fn a_side_is_named_by_the_way_it_faces() {
+        let ways = [[1.0, 0.0], [-0.8, 0.6], [0.6, 0.8], [0.0, -1.0]];
+        assert_eq!(ways.map(side_of), [0, 1, 2, 3]);
     }
 }

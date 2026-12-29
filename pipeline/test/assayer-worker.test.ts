@@ -20,7 +20,7 @@ import { GRID_SIZE } from '../../src/lib/data/mesh-grid';
 import { ringArea } from '../../src/lib/solids/rings';
 import { startWorker, workerArgs, type Worker } from '../../scripts/assay-load';
 import { answer, type Ask, type Checked, type WorkerOptions } from '../assayer/asks';
-import { readShape, replacements } from '../assayer/buildings';
+import { readShape, shapesIn } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
 import type { Measured } from '../assayer/score-file';
 import { readFrames, writeFrame } from '../assayer/worker';
@@ -165,9 +165,9 @@ describe('the process', () => {
     const [found, place, checked] = replies.map((r) => r.answer);
     expect(found).toEqual({ bid: 'b14', lots: ['3512014'], topM: 60, name: NAME });
     expect(place).toEqual(JSON.parse(JSON.stringify(site)));
-    expect(checked).toMatchObject({ ok: true, triangles: 12, frame: boxFile().frame });
+    expect(checked).toMatchObject({ ok: true, triangles: 12, joined: 12, frame: boxFile().frame });
     expect((checked as Checked).lines.at(-1)).toBe('check: ok');
-    expect(replies[2].data).toHaveLength(12 * 9 * 8);
+    expect(replies[2].data).toHaveLength((12 + 12) * 9 * 8);
     for (const { rssBytes } of replies) expect(rssBytes).toBeGreaterThan(50e6);
     expect(worker.child.exitCode).toBeNull();
     expect(await worker.end()).toBe(0);
@@ -281,10 +281,10 @@ describe('check', () => {
   };
 
   it('gives the finished pieces, not the shape', async () => {
-    const { ok, triangles, frame, replaces, data } = await check(folder(), boxFile());
+    const { ok, triangles, joined, frame, replaces, data } = await check(folder(), boxFile());
     expect({ ok, frame, replaces }).toEqual({ ok: true, frame: boxFile().frame, replaces: [] });
-    expect(data.length).toBe(triangles * 9 * 8);
-    const numbers = cornersIn(data);
+    expect(data.length).toBe((triangles + joined) * 9 * 8);
+    const numbers = cornersIn(data).slice(0, triangles * 9);
     const corners = Array.from({ length: numbers.length / 3 }, (_, i) =>
       numbers.slice(3 * i, 3 * i + 3)
     );
@@ -316,13 +316,35 @@ describe('check', () => {
     }
   });
 
+  it('gives the shape whole after its pieces, with no corner where two lots meet', async () => {
+    const { origin } = await siteOf(db, 'b10');
+    // the lots meet along x 0
+    const file = boxFile({
+      bid: 'b10',
+      lots: ['3512010', '3512011'],
+      frame: { crs: 'EPSG:7131', origin, angle: 0 },
+      shape: { solids: [{ name: 'box', box: [-5, -10, 0, 5, 10, 24] }] }
+    });
+    const ask = { ...checkOf(folder(), file), name: '3512010_b10.json' } as Ask;
+    const { answer: checked, data } = await answer(options, db, ask);
+    const { ok, triangles, joined } = checked as Checked;
+    expect({ ok, joined }).toEqual({ ok: true, joined: 12 });
+    expect(triangles).toBeGreaterThan(12);
+    const numbers = cornersIn(data!);
+    expect(numbers).toHaveLength((triangles + joined) * 9);
+    const isX = (_: number, i: number) => i % 3 === 0;
+    const [ofPieces, ofWhole] = [numbers.slice(0, triangles * 9), numbers.slice(triangles * 9)];
+    expect(ofPieces.filter(isX).some((x) => Math.abs(x) < 0.2)).toBe(true);
+    expect(new Set(ofWhole.filter(isX))).toEqual(new Set([-5, 5]));
+  });
+
   it('gives no pieces of a shape a fault stopped', async () => {
     const solids: ShapeFile['shape']['solids'] = [
       { name: 'box', box: [-3, -3, 0, 3, 3, 20] },
       { name: 'wing', box: [0, 0, 0, 1, 40, 5] }
     ];
     const checked = await check(folder(), boxFile({ shape: { solids } }));
-    expect(checked).toMatchObject({ ok: false, triangles: 0, frame: boxFile().frame });
+    expect(checked).toMatchObject({ ok: false, triangles: 0, joined: 0, frame: boxFile().frame });
     expect(checked.lines.at(-1)).toBe('check: 1 fault(s)');
     expect(checked.data).toHaveLength(0);
   });
@@ -335,7 +357,10 @@ describe('check', () => {
       lines: [expect.stringMatching(/^ {2}FAULT 3512014_b14\.json: /)],
       frame: null,
       replaces: [],
-      triangles: 0
+      triangles: 0,
+      joined: 0,
+      shared: [],
+      unread: []
     });
     expect(data).toBeUndefined();
   });
@@ -407,7 +432,8 @@ describe('check', () => {
       expect(await checkShape(db, boxFile(), site, [])).toEqual({
         ok: false,
         lines: ['  FAULT the solids do not join: NotManifold', 'check: 1 fault(s)'],
-        pieces: null
+        pieces: null,
+        mesh: null
       });
     } finally {
       broken.by = undefined;
@@ -427,7 +453,7 @@ describe('a shape file that is none', () => {
     expect(why('0000001_zz.json')).toThrow('0000001_zz.json: no shape file: it is no regular file');
     expect(why('0000002_zero.json')).toThrow('0000002_zero.json: no shape file: it is no regular');
     expect(why('0000003_large.json')).toThrow('0000003_large.json: no shape file: it has 16 MB');
-    expect([...replacements(towersDir).keys()]).toEqual(['b14']);
+    expect([...shapesIn(towersDir).files.keys()]).toEqual(['b14']);
   });
 });
 
@@ -512,14 +538,14 @@ describe('what else replaces a building', () => {
     const towersDir = folder();
     const path = join(towersDir, NAME);
     writeFileSync(path, formatShapeFile(boxFile()));
-    const [first, again] = [replacements(towersDir), replacements(towersDir)];
+    const [first, again] = [shapesIn(towersDir).files, shapesIn(towersDir).files];
     expect(again.get('b14')).toBe(first.get('b14'));
     expect(JSON.stringify(first.get('b14'))).not.toContain('solids');
     writeFileSync(path, formatShapeFile(boxFile({ replaces: [{ bid: 'b13' }] })));
-    expect(replacements(towersDir).get('b14')!.replaces).toEqual([{ bid: 'b13' }]);
+    expect(shapesIn(towersDir).files.get('b14')!.replaces).toEqual([{ bid: 'b13' }]);
     // a file being written is passed over until it is whole
     writeFileSync(path, '{');
-    expect([...replacements(towersDir).keys()]).toEqual([]);
+    expect([...shapesIn(towersDir).files.keys()]).toEqual([]);
   });
 });
 

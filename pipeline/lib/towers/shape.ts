@@ -138,17 +138,20 @@ function sideOf(a: Point2, b: Point2, c: Point2): number {
   return Math.abs(twiceArea) < ON_ONE_LINE ? 0 : Math.sign(twiceArea);
 }
 
-const within = (a: Point2, b: Point2, c: Point2): boolean =>
-  Math.min(a[0], b[0]) <= c[0] &&
-  c[0] <= Math.max(a[0], b[0]) &&
-  Math.min(a[1], b[1]) <= c[1] &&
-  c[1] <= Math.max(a[1], b[1]);
+/** Metres: a corner this far past an edge's bounds, by rounding, still touches the edge. */
+const WITHIN_M = 1e-9;
 
-/** Whether the edges a to b and c to d cross or touch. */
+/** Whether c, on the line a to b, is on the edge itself. */
+const within = (a: Point2, b: Point2, c: Point2): boolean =>
+  [0, 1].every(
+    (k) => Math.min(a[k], b[k]) - WITHIN_M <= c[k] && c[k] <= Math.max(a[k], b[k]) + WITHIN_M
+  );
+
+/** Whether the edges a to b and c to d cross or touch. Two on one line may do neither. */
 function edgesMeet(a: Point2, b: Point2, c: Point2, d: Point2): boolean {
   const [ofC, ofD, ofA, ofB] = [sideOf(a, b, c), sideOf(a, b, d), sideOf(c, d, a), sideOf(c, d, b)];
-  if (ofC !== ofD && ofA !== ofB && ofC * ofD <= 0 && ofA * ofB <= 0) return true;
   return (
+    (ofC * ofD < 0 && ofA * ofB < 0) ||
     (ofC === 0 && within(a, b, c)) ||
     (ofD === 0 && within(a, b, d)) ||
     (ofA === 0 && within(c, d, a)) ||

@@ -24,6 +24,7 @@ mod site;
 mod support;
 mod survey;
 mod triangles;
+mod walls;
 
 pub use cloud::{
     CLOSE_M, Cloud, OPEN_M, OUTLINE_REACH_M, STRAY_HEIGHT_SCALE, STRAY_LEAST_POINTS,
@@ -35,9 +36,9 @@ pub use draw::{
     round_the_building, sheet, sides, slices,
 };
 pub use errors::{
-    BANDS, BandOffsets, ERROR_CAP_M, Errors, LEAST_Z_M, MOST_NEAR_POINTS, MOST_POINTS,
-    MOST_SAMPLES, MOST_SURFACE_SAMPLES, NEAREST_SAMPLES, ROOF_BELOW_TOP_M, SAMPLES_PER_M2, SIDES,
-    STEP_M, SURFACE_FAR_M, SURFACE_LEAST_Z_M, SideOffsets, THIN_M, WALL_IN_CELLS, WALL_OUT_CELLS,
+    ERROR_CAP_M, Errors, LEAST_Z_M, MOST_NEAR_POINTS, MOST_POINTS, MOST_SAMPLES,
+    MOST_SURFACE_SAMPLES, NEAREST_SAMPLES, ROOF_BELOW_TOP_M, SAMPLES_PER_M2, SIDES, STEP_M,
+    SURFACE_FAR_M, SURFACE_LEAST_Z_M, SideOffsets, THIN_M, WALL_IN_CELLS, WALL_OUT_CELLS,
     WallsAndRoofs,
 };
 pub use frame::Frame;
@@ -64,3 +65,4 @@ pub use support::{
     past_support,
 };
 pub use survey::{Question, answer};
+pub use walls::{Reading, Unseen, Wall};

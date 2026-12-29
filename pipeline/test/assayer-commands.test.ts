@@ -50,12 +50,14 @@ interface Said {
 }
 
 /** Points on a box's walls and roof, every 0.25 m, in the building's own metres. */
-function pointsOnBox(half: number, top: number): number[][] {
-  const steps = Array.from({ length: 8 * half + 1 }, (_, i) => i / 4 - half);
-  const points = steps.flatMap((x) => steps.map((y) => [x, y, top]));
-  for (let z = 0; z < top; z += 0.25)
-    for (const along of steps)
-      points.push([along, -half, z], [along, half, z], [-half, along, z], [half, along, z]);
+function pointsOnBox([halfX, halfY]: [number, number], top: number): number[][] {
+  const steps = (half: number) => Array.from({ length: 8 * half + 1 }, (_, i) => i / 4 - half);
+  const [xs, ys] = [steps(halfX), steps(halfY)];
+  const points = xs.flatMap((x) => ys.map((y) => [x, y, top]));
+  for (let z = 0; z < top; z += 0.25) {
+    for (const x of xs) points.push([x, -halfY, z], [x, halfY, z]);
+    for (const y of ys) points.push([-halfX, y, z], [halfX, y, z]);
+  }
   return points;
 }
 
@@ -111,6 +113,8 @@ describe.skipIf(!cargo)('scripts/assay', () => {
   let tree: string;
   let env: NodeJS.ProcessEnv;
   let site: TowerSite;
+  /** b10's, on two lots that meet along x 0. */
+  let wide: TowerSite;
 
   /** A worktree of this code on the fixture's data. */
   function copyTree(to: string): void {
@@ -125,7 +129,7 @@ describe.skipIf(!cargo)('scripts/assay', () => {
     mkdirSync(join(to, TOWERS), { recursive: true });
   }
 
-  const assay = (words: string[], from = tree): Promise<Said> =>
+  const assay = (words: string[], from = tree, input = ''): Promise<Said> =>
     new Promise((done, failed) => {
       const child = spawn(join(from, 'scripts/assay'), words, { cwd: from, env });
       const said = { out: '', err: '' };
@@ -133,6 +137,8 @@ describe.skipIf(!cargo)('scripts/assay', () => {
       child.stderr.on('data', (part) => (said.err += part));
       child.on('error', failed);
       child.on('close', (code) => done({ code, ...said }));
+      // a program that reads nothing may be gone before it is written
+      child.stdin.on('error', () => {}).end(input);
     });
 
   /** b14's file, by default the box that the points are on. */
@@ -183,7 +189,11 @@ describe.skipIf(!cargo)('scripts/assay', () => {
       const survey = join(cache, 'ept');
       for (const folder of ['h', 'n']) mkdirSync(join(survey, folder), { recursive: true });
       cpSync(join(GOLDEN, 'ept.json'), join(survey, 'ept.json'));
-      const points = await surveyed(db, site, pointsOnBox(HALF_M, TOP_M));
+      wide = await siteOf(db, 'b10');
+      const points = [
+        ...(await surveyed(db, site, pointsOnBox([HALF_M, HALF_M], TOP_M))),
+        ...(await surveyed(db, wide, pointsOnBox([5, 10], 24)))
+      ];
       writeFileSync(join(survey, 'n/0-0-0-0.laz'), las(points));
       writeFileSync(join(survey, 'h/0-0-0-0.json'), `{"0-0-0-0": ${points.length}}`);
     } finally {
@@ -240,6 +250,55 @@ cp target/debug/assay "$7/release/assay"
     expect(wrong.out).toMatch(/^ {2}FAULT /);
     expect(wrong.out).toMatch(/nothing is measured/);
     expect(wrong.out).toContain(sheet);
+  });
+
+  it('measures a shape over two lots by its pieces, as they are drawn on the map', async () => {
+    const name = '3512010_b10.json';
+    const over: Partial<ShapeFile> = {
+      bid: 'b10',
+      lots: ['3512010', '3512011'],
+      frame: { crs: 'EPSG:7131', origin: wide.origin, angle: 0 }
+    };
+    write(fileOf([box('box', [-5, -10, 0, 5, 10, 24])], over), name);
+    try {
+      const { code, out } = await assay(['try', 'b10']);
+      expect(code, out).toBe(0);
+      const [shape, check, errors, sides] = out.split('\n');
+      expect(shape).toBe('closed, 12 triangles of at most 25000');
+      expect(check).toBe('check: ok');
+      expect([errors, sides]).toEqual([
+        'wall 0.04 m (median 0.04), roof 0.01 m (median 0.00), on 26,745 points',
+        'walls by side, m (+ the points stand outside): +x +0.03, -x +0.04, +y -0.05, -y +0.04'
+      ]);
+    } finally {
+      rmSync(join(tree, TOWERS, name));
+    }
+  });
+
+  it('tells the ground that a neighbour is drawn on too, and neither fault nor score goes by it', async () => {
+    const beside = '3512013_b13.json';
+    write(fileOf([SOUND]));
+    const [alone, score] = [await assay(['try', 'b14']), ['score', 'b14', '--dry-run']];
+    const scored = await assay(score);
+    const over = { bid: 'b13', lots: ['3512013'] };
+    write(fileOf([box('house', [2, -3, 0, 9, 3, 8])], over), beside);
+    try {
+      const both = await assay(['try', 'b14']);
+      expect(both.code, both.err).toBe(0);
+      expect(both.out).toMatch(
+        /^SHARED GROUND 6\.0 m2, 1\.0 m wide on average, with b13 \(3512013_b13\.json\): x 2\.0 to 3\.0, y -3\.0 to 3\.0; both stand there from z 0\.0 to 7\.4$/m
+      );
+      const rest = both.out.split('\n').filter((line) => !line.includes('SHARED GROUND'));
+      expect(rest.join('\n')).toBe(alone.out);
+      expect(await assay(score)).toEqual(scored);
+      // another agent is in the middle of writing it
+      writeFileSync(join(tree, TOWERS, beside), '{ "format": ');
+      const half = await assay(['try', 'b14']);
+      expect(half.code).toBe(0);
+      expect(half.out).toMatch(/^ {2}not held to 3512013_b13\.json, a neighbour's, /m);
+    } finally {
+      rmSync(join(tree, TOWERS, beside));
+    }
   });
 
   it('tells what is wrong with a file cut off in the middle', async () => {
@@ -307,6 +366,26 @@ cp target/debug/assay "$7/release/assay"
       expect(log).toMatch(
         new RegExp(`^job ${command} b14: code 0, \\d+\\.\\d\\d s: ${spent}$`, 'm')
       );
+  });
+
+  it('answers a list of questions from its standard input, and refuses too long a one whole', async () => {
+    write(fileOf([SOUND]));
+    const list = ['# where is the roof', '', 'height 0 0', 'height 0 nowhere', 'height 1 1', ''];
+    const { code, out } = await assay(['ask', 'b14', '-'], tree, list.join('\n'));
+    expect(code).toBe(2);
+    const answers = out
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(answers).toEqual([
+      expect.objectContaining({ highest: 20 }),
+      { asked: 'height 0 nowhere', error: 'height wants 2 numbers (x y), not nowhere' },
+      expect.objectContaining({ highest: 20 })
+    ]);
+    const long = await assay(['ask', 'b14', '-'], tree, 'height 0 0\n'.repeat(201));
+    expect(long).toMatchObject({ code: 2, out: '' });
+    expect(long.err).toMatch(/201 questions, and a call takes 200 at most/);
+    expect((await assay(['ask', 'b14', '-'])).err).toMatch(/no question/);
   });
 
   it('writes the scores with their hashes', async () => {

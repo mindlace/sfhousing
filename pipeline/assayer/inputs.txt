@@ -5,7 +5,10 @@ pipeline/assayer/buildings.ts
 pipeline/assayer/check.ts
 pipeline/assayer/city.ts
 pipeline/assayer/corners.ts
+pipeline/assayer/plans.ts
 pipeline/assayer/score-file.ts
+pipeline/assayer/shared-ground.ts
+pipeline/assayer/under-ground.ts
 pipeline/assayer/worker.ts
 pipeline/boxes-config.ts
 pipeline/config/map-sql-vars.ts

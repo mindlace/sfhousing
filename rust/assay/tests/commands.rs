@@ -7,10 +7,12 @@ mod scenes;
 
 use std::fs;
 use std::io::Cursor;
+use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use common::server::{Place, Server, last};
+use assay::Reply;
+use common::server::{Place, Server, fetching, last, next, waiting};
 use common::{Gate, lines, wait_until};
 use las::{Builder, Point, Transform, Vector, Writer};
 use scenes::{BOX, points_on};
@@ -152,6 +154,53 @@ fn a_large_building_has_one_slot_while_its_shape_is_checked() {
     line_of(&out, "sheet");
 }
 
+/// Every wait is told at once at these servers.
+#[test]
+fn what_is_in_memory_is_answered_while_another_has_every_slot() {
+    let place = Place::new(1);
+    write_survey(&place);
+    let server = place.server("a");
+    let list = "height 0 0\nbox -9 -9 45 9 9 55";
+    let questions = ["ask made height 0 0", "walls made 5 20", "profile made"];
+    // in the frame of its first draft, then in its file's
+    let of_draft = questions.map(|words| server.done(words));
+    place.write_shape(NAME, shape(&[BOX]));
+    let of_file = questions.map(|words| server.done(words));
+    let of_list = server.done_with("ask made -", list);
+
+    let gate = Gate(place.at("gate"));
+    let marks = place.at("marks");
+    place.write_shape("long", json!({ "mark": marks, "hold": gate.0 }));
+    let mut long = server.asked("try long");
+    wait_until(|| lines(&marks).len() == 1);
+    let at_once = |client: &mut UnixStream| match next(client) {
+        Reply::Done { code, out, err } => (code, out, err),
+        other => panic!("{other:?}"),
+    };
+    let again = questions.map(|words| at_once(&mut server.asked(words)));
+    assert_eq!(again, of_file);
+    let mut client = server.asked_with(&place.at("tree"), "ask made -", Some(list));
+    assert_eq!(at_once(&mut client), of_list);
+    fs::remove_file(place.at(FILE)).unwrap();
+    let again = questions.map(|words| at_once(&mut server.asked(words)));
+    assert_eq!(again, of_draft);
+    assert!(again.iter().all(|(code, ..)| *code == 0), "{again:?}");
+    let status = server.status();
+    assert!(status.contains("1 running  0 waiting"), "{status}");
+    let room = "  0 answered from memory  0 waiting for a place there  ";
+    assert!(status.contains(room), "{status}");
+
+    // the same building in a frame that nobody has asked about: its points have to be read
+    let mut turned = shape(&[BOX]);
+    turned["frame"]["angle"] = json!(number(&turned["frame"]["angle"]) + 1.0);
+    place.write_shape(NAME, turned);
+    let mut unread = server.asked("ask made height 0 0");
+    assert_eq!(waiting(&mut unread).0, 0);
+    gate.open();
+    assert_eq!(last(&mut long).0, 0);
+    assert_eq!(last(&mut unread).0, 0);
+}
+
 #[test]
 fn a_try_of_a_sound_box_tells_the_check_the_measures_and_the_sheet() {
     let (place, server) = place();
@@ -170,6 +219,84 @@ fn a_try_of_a_sound_box_tells_the_check_the_measures_and_the_sheet() {
     );
     assert!(sheet.is_absolute());
     assert_eq!(picture(&sheet).width, 1560);
+}
+
+#[test]
+fn a_try_tells_the_ground_that_another_file_stands_on_as_no_fault() {
+    let (place, server) = place();
+    let shared = |bid: &str, places: usize, heights: Value| {
+        json!({
+            "bid": bid, "name": format!("L2_{bid}.json"), "m2": 17.26, "widthM": 1.06,
+            "places": places, "bounds": [9.0, -10.04, 10.0, 6.26], "heights": heights
+        })
+    };
+    let mut with = shape(&[BOX]);
+    with["shared"] = json!([
+        shared("n1", 1, json!([0.0, 8.34])),
+        shared("n2", 3, Value::Null),
+        shared("n3", 1, json!([0.0, 8.0])),
+        shared("n4", 1, json!([0.0, 8.0])),
+        shared("n5", 1, json!([0.0, 8.0])),
+    ]);
+    with["unread"] = json!(["L3_half.json"]);
+    place.write_shape(NAME, with);
+    let (code, out, err) = server.done("try L1");
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    let first = line_of(&out, "SHARED GROUND ");
+    let lines: Vec<&str> = out.lines().skip(first).take(7).collect();
+    assert_eq!(
+        lines[..2],
+        [
+            "SHARED GROUND 17.3 m2, 1.1 m wide on average, with n1 (L2_n1.json): x 9.0 to 10.0, \
+             y -10.0 to 6.3; both stand there from z 0.0 to 8.3",
+            "SHARED GROUND 17.3 m2, 1.1 m wide on average, with n2 (L2_n2.json): 3 places in x 9.0 \
+             to 10.0, y -10.0 to 6.3; one stands over the other",
+        ]
+    );
+    assert_eq!(
+        lines[4],
+        "1 more SHARED GROUND: scripts/assay try made --all names them"
+    );
+    assert!(lines[5].starts_with("  SHARED GROUND: no fault, a place to settle. "));
+    assert!(lines[5].contains("say it in your report"), "{out}");
+    assert_eq!(
+        lines[6],
+        "  not held to L3_half.json, a neighbour's, which cannot be read as it is now"
+    );
+    assert!(line_of(&out, "check: ok") < first && first < line_of(&out, "wall 0.0"));
+    let (_, all, _) = server.done("try L1 --all");
+    assert_eq!(all.matches("\nSHARED GROUND ").count(), 5, "{all}");
+    assert!(!all.contains("more SHARED"), "{all}");
+
+    place.write_shape(NAME, shape(&[BOX]));
+    let (_, out, _) = server.done("try L1");
+    assert!(
+        !out.contains("SHARED") && !out.contains("not held"),
+        "{out}"
+    );
+}
+
+#[test]
+fn the_sheet_draws_a_shape_over_two_lots_whole() {
+    let (place, server) = place();
+    let sheet = |shape: Value| {
+        place.write_shape(NAME, shape);
+        let (code, out, _) = server.done("try L1");
+        assert_eq!(code, 0, "{out}");
+        (picture(&place.at(WORK).join("sheet.png")), out)
+    };
+    let (whole, _) = sheet(shape(&[BOX]));
+    // its pieces meet along x 0
+    let halves = [
+        [-10.0, -10.0, 0.0, 0.0, 10.0, 50.0],
+        [0.0, -10.0, 0.0, 10.0, 10.0, 50.0],
+    ];
+    let mut parted = shape(&halves);
+    parted["joined"] = json!([BOX]);
+    let (drawn, out) = sheet(parted);
+    line_of(&out, "wall 0.0");
+    let apart = whole.rgb.iter().zip(&drawn.rgb).filter(|(a, b)| a != b);
+    assert_eq!(apart.count(), 0);
 }
 
 #[test]
@@ -531,6 +658,44 @@ fn a_question_is_answered_in_one_line_of_json() {
 }
 
 #[test]
+fn a_list_of_questions_is_answered_line_by_line_and_a_bad_one_in_its_place() {
+    let (_place, server) = place();
+    let single = ["height 0 0", "section 25 --half 1"].map(|question| {
+        let (code, out, _) = server.done(&format!("ask made {question}"));
+        assert_eq!(code, 0);
+        out
+    });
+    let list = "# the roof\n\n  height 0 0\nheight 0\r\nbox 1 1 9 0 0 5\n   # and a plan\n\
+                section 25 --half 1\n";
+    let (code, out, err) = server.done_with("ask made -", list);
+    assert_eq!(code, 2, "{out}{err}");
+    assert_eq!(
+        err,
+        "2 of 4 questions have an error in place of an answer\n"
+    );
+    let lines: Vec<&str> = out.split_inclusive('\n').collect();
+    assert_eq!(lines.len(), 4, "{out}");
+    assert_eq!([lines[0], lines[3]], [&single[0], &single[1]]);
+    let error = |line: &str| -> Value { serde_json::from_str(line).unwrap() };
+    assert_eq!(
+        error(lines[1]),
+        json!({ "asked": "height 0", "error": "height wants 2 numbers (x y), not 1 of them" })
+    );
+    // one that only the points' answer refuses
+    let low = error(lines[2]);
+    assert_eq!(low["asked"], "box 1 1 9 0 0 5");
+    assert!(low["error"].as_str().unwrap().contains("low"), "{low}");
+    // one job each for the two before, and one for the list
+    assert!(server.status().contains("  3 done"), "{}", server.status());
+
+    let (code, out, err) = server.done_with("ask made -", "height 0 0");
+    assert_eq!((code, out, err), (0, single[0].clone(), String::new()));
+    let (code, out, err) = server.done_with("ask bare -", "height 0 0\nheight 0 0\n");
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(err.contains("no survey evidence (LiDAR)"), "{err}");
+}
+
+#[test]
 fn profile_and_walls_are_told_and_a_doubted_shift_with_them() {
     let (place, server) = place();
     place.write_shape(NAME, shape(&[BOX]));
@@ -585,10 +750,30 @@ fn a_photo_is_drawn_and_a_year_without_one_is_said() {
             .count()
     };
     let asked = count();
-    // a year is 2023 unless another is asked for, and its tiles are kept in the work folder
-    assert_eq!(server.done("photo made --margin 5").0, 0);
+    // both years are given unless one is asked for, and the tiles are kept for every worktree
+    let no_2025 = "the City has no 2025 photo here\n";
+    assert_eq!(
+        server.done("photo made --margin 5"),
+        (
+            0,
+            format!("photo-2023: {}\n{no_2025}", path.display()),
+            String::new()
+        )
+    );
+    let other = place.at("other");
+    fs::create_dir_all(other.join("pipeline/towers")).unwrap();
+    fs::copy(place.at(FILE), other.join("pipeline/towers/L1_made.json")).unwrap();
+    let mut client = server.asked_from(&other, "photo made --margin 5");
+    assert_eq!(last(&mut client).0, 0);
     assert_eq!(count(), asked);
-    assert!(place.at(WORK).join("tiles").read_dir().unwrap().count() > 0);
+    // a building's folder has the picture alone
+    let kept: Vec<_> = fs::read_dir(place.at(WORK)).unwrap().collect();
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    // beside the infrared tiles, whose place is the pipeline's
+    let tiles = place.at("imagery/sf-rgb-2023/19").read_dir().unwrap();
+    assert!(tiles.count() > 0);
+    // a year that the City does not have leaves nothing
+    assert!(!place.at("imagery/sf-rgb-2024").exists());
 }
 
 #[test]
@@ -660,11 +845,43 @@ fn a_photo_is_fetched_without_a_slot() {
     let photo = [("/p2023_rgb8cm/19/".to_owned(), grey_tile())];
     place.web.files.lock().unwrap().extend(photo);
     let mut photo = server.asked("photo made");
-    wait_until(|| place.at(WORK).join("tiles").is_dir());
+    wait_until(|| place.at("imagery/sf-rgb-2023").is_dir());
     assert!(!place.at(WORK).join("photo-2023.png").exists());
     gate.open();
     assert_eq!(last(&mut held).0, 0);
     assert_eq!(last(&mut photo).0, 0);
+}
+
+/// Every wait is told at once at these servers.
+#[test]
+fn a_call_that_waits_for_the_citys_photos_is_told_so_once_and_counted() {
+    let (place, server) = place();
+    place.write_shape(NAME, shape(&[BOX]));
+    // the city is there from here on
+    assert_eq!(server.done("try made").0, 0);
+    let photos = ["/p2023_rgb8cm/19/", "/p2025_rgb8cm/19/"];
+    let photos = photos.map(|at| (at.to_owned(), grey_tile()));
+    place.web.files.lock().unwrap().extend(photos);
+    let gate = Gate(place.at("gate"));
+    *place.web.gate.lock().unwrap() = Some(gate.0.clone());
+    assert!(server.status().contains("  0 waiting for photos  "));
+
+    let words = "photo made --year 2023 2025 --margin 60";
+    let mut client = server.asked(words);
+    // of both years, with none come yet
+    let left = fetching(&mut client);
+    let status = server.status();
+    assert!(status.contains("0 running  0 waiting  1 done"), "{status}");
+    assert!(status.contains("  1 waiting for photos  "), "{status}");
+    gate.open();
+    let end = next(&mut client);
+    assert!(matches!(end, Reply::Done { code: 0, .. }), "{end:?}");
+    assert_eq!(place.web.asked.lock().unwrap().len(), left);
+    assert!(server.status().contains("  0 waiting for photos  "));
+
+    // with every tile in the store there is no wait to tell of
+    let end = next(&mut server.asked(words));
+    assert!(matches!(end, Reply::Done { code: 0, .. }), "{end:?}");
 }
 
 #[test]

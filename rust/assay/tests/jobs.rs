@@ -141,6 +141,7 @@ fn status_does_not_wait_for_an_answer_that_trickles() {
         worktree: "/".into(),
         cwd: "/".into(),
         words: vec!["status".into()],
+        input: None,
         may_repeat: true,
     };
     assert_eq!(assay::status(&home, None, &request).unwrap(), 0);

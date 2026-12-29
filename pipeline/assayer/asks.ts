@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Duck } from '../lib/duck.js';
 import { shapeMesh } from '../lib/towers/join.js';
 import { staleScores } from '../lib/towers/scores.js';
-import { parseShapeFile, type ShapeFile } from '../lib/towers/shape.js';
+import { parseShapeFile, type DrawnBy, type ShapeFile } from '../lib/towers/shape.js';
 import {
   replacedBy,
   scoreHashes,
@@ -22,8 +22,8 @@ import {
   linesToModel,
   newFile,
   Refused,
-  replacements,
   shapeFileNames,
+  shapesIn,
   type Draft
 } from './buildings.js';
 import { checkShape } from './check.js';
@@ -35,6 +35,7 @@ import {
   type Measured,
   type ScoredTower
 } from './score-file.js';
+import { sharedGround, type SharedGround } from './shared-ground.js';
 
 export interface WorkerOptions extends RawFiles {
   /** The folder of the city's tables. */
@@ -87,8 +88,14 @@ export interface Checked {
   /** Null when the file cannot be read. */
   frame: ShapeFile['frame'] | null;
   replaces: string[];
-  /** Of the finished pieces; 0 when a fault left none. */
+  /** Of the finished pieces, whose corners come first; 0 when a fault left none. */
   triangles: number;
+  /** Of the shape before it is cut by lot, whose corners come after; 0 when a fault left no pieces. */
+  joined: number;
+  /** The other files whose shapes stand on ground of this one's, the widest first: no fault. */
+  shared: SharedGround[];
+  /** The names of the neighbours' files that could not be read, and so are not among those. */
+  unread: string[];
 }
 
 /** An answer, and triangle corners beside it: little-endian float64, nine a triangle. */
@@ -133,16 +140,18 @@ async function check(
     file = parseShapeFile(text, name);
   } catch (error) {
     const lines = unreadable(error as Error);
-    return { answer: { ok: false, lines, frame: null, replaces: [], triangles: 0 } };
+    const none = { frame: null, replaces: [], triangles: 0, joined: 0, shared: [], unread: [] };
+    return { answer: { ok: false, lines, ...none } };
   }
   const bid = bidOf(name);
+  const folder = shapesIn(towersDir);
   // as it is asked about, whatever the folder has
-  const files = new Map(replacements(towersDir)).set(bid, file);
+  const files = new Map<string, DrawnBy>(folder.files).set(bid, file);
   // one that is not there leaves the rest of the shape to be checked
   const there = await buildingsOf(db, replacedBy(file));
   const lost = replacedBy(file).filter((replaced) => !there.includes(replaced));
   const place = await siteOf(db, bid, there);
-  const { ok, lines, pieces } = await checkShape(db, file, place, [
+  const { ok, lines, pieces, mesh } = await checkShape(db, file, place, [
     ...lost.map(
       (replaced) =>
         `\`replaces\` names ${replaced}, and the data has no building of that id: ` +
@@ -150,9 +159,22 @@ async function check(
     ),
     ...alsoDrawn(files, bid)
   ]);
-  const data = bytesOf(pieces ?? new Float64Array());
-  const triangles = data.length / 8 / 9;
-  return { answer: { ok, lines, frame: file.frame, replaces: replacedBy(file), triangles }, data };
+  const [ofPieces, ofWhole] = [
+    pieces ?? new Float64Array(),
+    mesh ? cornersOf(mesh) : new Float64Array()
+  ];
+  return {
+    answer: {
+      ok,
+      lines,
+      frame: file.frame,
+      replaces: replacedBy(file),
+      triangles: ofPieces.length / 9,
+      joined: ofWhole.length / 9,
+      ...(await sharedGround(db, towersDir, folder, file, place))
+    },
+    data: Buffer.concat([ofPieces, ofWhole].map(bytesOf))
+  };
 }
 
 /**
@@ -212,7 +234,7 @@ async function scoreHold(
   { towersDir, name, text, stale }: AskOf<'score-hold'>
 ): Promise<Answered<{ why: string | null }>> {
   const file = parseShapeFile(text, name);
-  const files = new Map(replacements(towersDir)).set(file.bid, file);
+  const files = new Map<string, DrawnBy>(shapesIn(towersDir).files).set(file.bid, file);
   const twice = alsoDrawn(files, file.bid);
   if (twice.length) throw new Refused(`${twice.join('\n')}: no score`, 1);
   const why = stale ? staleScores(file, await towerOf(o, db, file).hashes()) : null;

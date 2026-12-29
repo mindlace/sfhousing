@@ -6,18 +6,8 @@
 // It works in a copy of this tree in the temporary folder, so that no committed file changes, and
 // needs the LiDAR of the buildings (fetched into the shared cache when it is not there). One line a
 // fault: what was done, and the answer. Exit 1 when a fault is not told, 2 when it cannot run.
-import { execFileSync, spawnSync } from 'node:child_process';
-import {
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync
-} from 'node:fs';
-import { join, resolve } from 'node:path';
-import { copyFiles } from '../pipeline/lib/copy-file.js';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   formatShapeFile,
   parseShapeFile,
@@ -25,9 +15,7 @@ import {
   type Point2,
   type ShapeSolid
 } from '../pipeline/lib/towers/shape.js';
-
-const ROOT = resolve(import.meta.dirname, '..');
-const TOWERS = 'pipeline/towers';
+import { ROOT, TOWERS, inCopy } from './assay-copy.js';
 
 /** A side of the building's own frame. */
 type Side = '+x' | '-x' | '+y' | '-y';
@@ -259,39 +247,9 @@ function notTold(text: string, good: string, told: Told): string | undefined {
   return undefined;
 }
 
-/** A copy of this tree in the temporary folder; `run` is given `try` in it. */
-function inCopy<T>(run: (tree: string, tryIt: (bid: string) => string) => T): T {
-  const tree = realpathSync(mkdtempSync('/tmp/assay-faults-'));
-  const assay = (...words: string[]) =>
-    spawnSync(join(tree, 'scripts/assay'), words, { cwd: tree, encoding: 'utf8' });
-  // it may serve another worktree with the same code
-  let ran = true;
-  try {
-    const paths = ['pipeline', 'src', 'scripts', 'rust', 'package.json', 'package-lock.json'];
-    const listed = execFileSync(
-      'git',
-      ['ls-files', '-coz', '--exclude-standard', ...paths, 'tsconfig.json', '.nvmrc', '.npmrc'],
-      { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }
-    );
-    copyFiles(ROOT, tree, listed.split('\0').filter(Boolean));
-    symlinkSync(join(ROOT, 'node_modules'), join(tree, 'node_modules'));
-    symlinkSync(join(ROOT, '.svelte-kit'), join(tree, '.svelte-kit'));
-    ran = assay('status').stdout.includes("(this worktree's)");
-    return run(tree, (bid) => {
-      const { status, stdout, stderr } = assay('try', bid, '--all');
-      if (status !== 0 && status !== 1)
-        throw new Error(`try ${bid} ended with ${status}: ${stderr}`);
-      return stdout;
-    });
-  } finally {
-    if (!ran) assay('stop');
-    rmSync(tree, { recursive: true, force: true });
-  }
-}
-
-function main(): number {
+function main(): Promise<number> {
   const names = readdirSync(join(ROOT, TOWERS)).filter((name) => name.endsWith('.json'));
-  return inCopy((tree, tryIt) => {
+  return inCopy(async (tree, tryIt) => {
     let missed = 0;
     for (const { id, what, change, told } of FAULTS) {
       const name = names.find((name) => name.includes(`_${id}`));
@@ -299,12 +257,12 @@ function main(): number {
       const path = join(tree, TOWERS, name);
       const text = readFileSync(path, 'utf8');
       const file = parseShapeFile(text, name);
-      const good = tryIt(file.bid);
+      const good = await tryIt(file.bid);
       writeFileSync(
         path,
         formatShapeFile({ ...file, shape: { solids: change(file.shape.solids) } })
       );
-      const answer = tryIt(file.bid);
+      const answer = await tryIt(file.bid);
       writeFileSync(path, text);
       const why = notTold(answer, good, told);
       if (why) missed += 1;
@@ -317,7 +275,7 @@ function main(): number {
 }
 
 try {
-  process.exitCode = main();
+  process.exitCode = await main();
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 2;

@@ -539,22 +539,6 @@ fn the_model_is_looked_into_when_there_is_one() {
     assert!(!text.contains("Where") && text.contains("run new"));
 }
 
-#[test]
-fn a_wall_out_of_place_shows_on_its_side() {
-    // the points' +x wall is 0.4 m outside the model's, their +y wall 0.2 m inside
-    let cloud = Cloud::of(surveyed(points_on(BOX)), &site(&[]), &[]);
-    let model = triangles([-10.0, -10.0, 0.0, 9.6, 10.2, 50.0]);
-    let offsets = WallsAndRoofs::of(&cloud).side_offsets(&model);
-    for (found, side) in offsets.sides.iter().zip([0.4, 0.0, -0.2, 0.0]) {
-        assert!(close(found.unwrap(), side, 0.01), "{offsets:?}");
-    }
-    assert_eq!(offsets.bands.len(), 6);
-    assert_eq!((offsets.bands[0].from, offsets.bands[5].to), (4.5, 50.0));
-    let roof = Cloud::of(surveyed(roof_only()), &site(&[]), &[]);
-    let offsets = WallsAndRoofs::of(&roof).side_offsets(&model);
-    assert_eq!(offsets.sides, [None; 4]);
-}
-
 /// A block of the box's plan from `[x0, y0, x1, y1]`, at height z.
 fn block([x0, y0, x1, y1]: [f64; 4], top: f64) -> Vec<Triangle> {
     triangles([x0, y0, 0.0, x1, y1, top])
@@ -885,14 +869,15 @@ fn a_side_by_a_neighbour_is_excused_only_by_the_thickness_of_a_wall() {
     let inner =
         "\n  +x: by a neighbour, so the points show the inner face: no reason to move the wall\n";
     let look = "\n  +x: by a neighbour: the wall may be off, or the points may be the neighbour's: settle it by a photo\n";
-    // how far the wall is out, and what is said: nothing of one in place or with no offset
+    // how far the wall is out, and what is said: nothing of one in place. One over the line by a metre
+    // is told whatever the points say
     for (out, told) in [
         (0.0, None),
         (0.3, Some(inner)),
         (0.5, Some(inner)),
         (0.8, Some(look)),
         (1.7, Some(look)),
-        (3.5, None),
+        (3.5, Some(look)),
         (-0.2, None),
         (-0.4, Some(look)),
     ] {
@@ -906,7 +891,7 @@ fn a_side_by_a_neighbour_is_excused_only_by_the_thickness_of_a_wall() {
             "{out}: {text}"
         );
     }
-    // half of the wall a wall's thickness out, and half 3 m over the line, where it has no offset
+    // half of the wall a wall's thickness out, and half 3 m over the line, where no point is
     let two = [to_east(9.8), block([9.0, -10.0, 13.0, 1.0], 50.0)].concat();
     let text = of_model(&two);
     assert!(text.contains(look) && !text.contains(inner), "{text}");
@@ -921,7 +906,7 @@ fn a_thin_wall_on_the_line_is_not_over_it() {
     let mut own = BOX;
     (own[0], own[3]) = (-9.8, 9.8);
     let neighbours = [TOUCHING, [-20.0, -10.0, -10.0, 10.0]];
-    let beside = neighbours.map(|[x0, y0, x1, y1]| points_on([x0, y0, 0.0, x1, y1, 5.0]));
+    let beside = neighbours.map(|[x0, y0, x1, y1]| points_on([x0, y0, 0.0, x1, y1, 30.0]));
     let points = [points_on(own), beside.concat()].concat();
     let model = |out: f64| {
         [
@@ -974,7 +959,14 @@ fn a_try_is_told_in_a_few_lines() {
         lines[1],
         "walls by side, m (+ the points stand outside): +x -0.50, -x -0.50, +y -0.50, -y -0.50"
     );
-    assert_eq!((found.len(), lines.len()), (0, 2), "{text}");
+    assert_eq!(found.len(), 0, "{text}");
+    let off = lines[2..6]
+        .iter()
+        .map(|line| &line[..20])
+        .collect::<Vec<_>>();
+    assert!(off.contains(&"WALL OFF +x -0.50 m:"), "{text}");
+    assert!(lines[6].starts_with("  WALL OFF: "), "{text}");
+    assert_eq!(lines.len(), 7, "{text}");
 
     let roof = Cloud::of(surveyed(roof_only()), &site(&[]), &[]);
     let text = try_report(&roof, &site(&[]), &triangles(BOX), false).text;
@@ -982,10 +974,12 @@ fn a_try_is_told_in_a_few_lines() {
     assert!(text.contains("+x none, -x none, +y none, -y none"));
     // a wall that nothing was found by is not a right one
     assert!(
-        text.lines()
-            .nth(2)
-            .unwrap()
-            .ends_with("not that it is right")
+        text.contains("  no line: +x 1 of 1 walls (20 m), -x 1 of 1 walls (20 m), "),
+        "{text}"
+    );
+    assert!(
+        text.contains("; nothing tells of these: slices, ask near\n"),
+        "{text}"
     );
 }
 
@@ -1029,4 +1023,55 @@ fn a_try_names_four_of_each_kind_and_counts_the_rest() {
     let text = try_report(&cloud, &site(&[]), &model, true).text;
     assert_eq!(named(&text), 6, "{text}");
     assert!(!text.contains("more EXTRA"), "{text}");
+}
+
+/// What `try` says of a 20 m square up to this height with a tree over its middle.
+fn under_a_tree(model: &[Triangle], top: f64) -> String {
+    let low = points_on([-10.0, -10.0, 0.0, 10.0, 10.0, top]);
+    let tree = points_on([-3.0, -3.0, 6.0, 3.0, 3.0, 9.0]);
+    tried([low, tree].concat(), &[], model)
+}
+
+const OUT_OF_REACH: &str = "points count over 4.0 m, so a number here would be of \
+                            something else: ask height, and look at the slices\n";
+
+#[test]
+fn a_model_too_low_for_the_errors_is_not_measured_on_the_tree_over_it() {
+    let low = |top| triangles([-10.0, -10.0, 0.0, 10.0, 10.0, top]);
+    for top in [0.12, 3.0, 4.0] {
+        let text = under_a_tree(&low(top), top);
+        assert!(
+            text.starts_with("wall not measured, roof not measured, on "),
+            "{text}"
+        );
+        let why = format!("  not measured: the model ends at z {top:.1}, and {OUT_OF_REACH}");
+        assert!(text.contains(&why), "{text}");
+    }
+    let text = under_a_tree(&low(4.2), 4.2);
+    assert!(!text.contains("not measured"), "{text}");
+    assert!(text.lines().next().unwrap().contains("roof 0."), "{text}");
+}
+
+#[test]
+fn walls_too_low_for_the_errors_are_not_measured_and_the_roof_over_them_is() {
+    // walls up to 3 m, and a roof that rises from them to a point
+    let block = triangles([-10.0, -10.0, 0.0, 10.0, 10.0, 3.0]);
+    let corners = [[-10.0, -10.0], [10.0, -10.0], [10.0, 10.0], [-10.0, 10.0]];
+    let tent = |to: f64| {
+        let slope = |k: usize| {
+            let [[ax, ay], [bx, by]] = [corners[k], corners[(k + 1) % 4]];
+            [[ax, ay, 3.0], [bx, by, 3.0], [0.0, 0.0, to]]
+        };
+        [block.clone(), (0..4).map(slope).collect()].concat()
+    };
+    let text = under_a_tree(&tent(7.0), 3.0);
+    assert!(text.starts_with("wall not measured, roof "), "{text}");
+    assert!(!text.contains("roof not measured"), "{text}");
+    let why = format!("  wall not measured: the model's walls end at z 3.0, and {OUT_OF_REACH}");
+    assert!(text.contains(&why), "{text}");
+    // too steep for a roof: its faces are walls
+    let text = under_a_tree(&tent(30.0), 3.0);
+    assert!(!text.starts_with("wall not measured"), "{text}");
+    let why = format!("  roof not measured: the model's roofs end at z 3.0, and {OUT_OF_REACH}");
+    assert!(text.contains(&why), "{text}");
 }

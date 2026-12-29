@@ -1,13 +1,19 @@
 //! The City's aerial photos of a building from above, turned into its frame. Only tile.sf.gov is
 //! asked for them.
+//!
+//! The machine keeps each tile once, for all buildings and worktrees, in the pipeline's cache of
+//! imagery: `sf-rgb-<year>/19/<x>/<y>.png`, an empty file where the City has no photo. The infrared
+//! photo of 2023 has the same form beside it (`sf-irg-2023`, pipeline/lidar-raster), and is never
+//! drawn here: its colours are not what the eye sees.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -29,43 +35,75 @@ pub const FETCHES: usize = 4;
 /// How often a fetch that waits looks whether it is still wanted.
 const LOOK_EVERY: Duration = Duration::from_millis(250);
 
-/// Leave to fetch, for `FETCHES` at once.
+/// Leave to fetch, for `FETCHES` tiles at once and each of them once.
 #[derive(Default)]
 pub struct Fetches {
-    running: Mutex<usize>,
-    freed: Condvar,
+    running: Mutex<HashSet<(u32, TileAt)>>,
+    ended: Condvar,
+    calls: AtomicUsize,
 }
 
-struct Leave<'a>(&'a Fetches);
+struct Leave<'a>(&'a Fetches, (u32, TileAt));
 
 impl Fetches {
-    /// None once the fetch is not wanted any more.
-    fn wait(&self, is_over: &dyn Fn() -> bool) -> Option<Leave<'_>> {
+    /// How many photos wait for their tiles now.
+    pub fn calls(&self) -> usize {
+        self.calls.load(Ordering::Relaxed)
+    }
+
+    /// Waits for room, and for whoever fetches the same tile: it may be in the store by then. None
+    /// once the fetch is not wanted any more.
+    fn wait(&self, year: u32, at: TileAt, is_over: &dyn Fn() -> bool) -> Option<Leave<'_>> {
+        let tile = (year, at);
         let mut running = self.running();
-        while *running >= FETCHES {
+        while running.len() >= FETCHES || running.contains(&tile) {
             if is_over() {
                 return None;
             }
-            let waited = self.freed.wait_timeout(running, LOOK_EVERY);
+            let waited = self.ended.wait_timeout(running, LOOK_EVERY);
             running = waited.unwrap_or_else(PoisonError::into_inner).0;
         }
-        *running += 1;
-        Some(Leave(self))
+        running.insert(tile);
+        Some(Leave(self, tile))
     }
 
-    fn running(&self) -> MutexGuard<'_, usize> {
+    fn running(&self) -> MutexGuard<'_, HashSet<(u32, TileAt)>> {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
 impl Drop for Leave<'_> {
     fn drop(&mut self) {
-        *self.0.running() -= 1;
-        self.0.freed.notify_all();
+        self.0.running().remove(&self.1);
+        self.0.ended.notify_all();
     }
 }
 
-/// The tiles of one photo, all in the folder.
+/// A photo that waits for its tiles, for as long as it does.
+struct Call<'a>(&'a Fetches);
+
+impl Call<'_> {
+    fn begin(fetches: &Fetches) -> Call<'_> {
+        fetches.calls.fetch_add(1, Ordering::Relaxed);
+        Call(fetches)
+    }
+}
+
+impl Drop for Call<'_> {
+    fn drop(&mut self) {
+        self.0.calls.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+/// Whoever waits for a photo.
+pub struct Caller<'a> {
+    /// Whether it has left.
+    pub gone: &'a (dyn Fn() -> bool + Sync),
+    /// After how long it is told, once, how many tiles are left, and what tells it.
+    pub notice: Option<(Duration, &'a dyn Fn(usize))>,
+}
+
+/// The tiles of one photo, all in the store.
 #[derive(Debug, PartialEq)]
 pub struct Fetched {
     year: u32,
@@ -76,21 +114,61 @@ pub struct Fetched {
     pub missing: usize,
 }
 
-/// Brings the tiles of the year's photo to `tiles`: the footprint and `margin` metres past it. It
-/// draws nothing and keeps nothing in memory. None when `gone` says that nobody waits for it.
+/// How many tiles of the year's photo the store lacks: what `fetch_tiles` would ask for.
+pub fn lacking(site: &SiteInMap, frame: &Frame, year: u32, store: &Path, margin: f64) -> usize {
+    Tally::of(site, frame, year, store, margin).lacking.len()
+}
+
+/// What the store has of a photo.
+struct Tally {
+    /// How many tiles its ground takes, and how many of them the store says the City has none of.
+    tiles: usize,
+    missing: usize,
+    /// Those that are to be asked for.
+    lacking: Vec<TileAt>,
+}
+
+impl Tally {
+    fn of(site: &SiteInMap, frame: &Frame, year: u32, store: &Path, margin: f64) -> Tally {
+        let mut lacking = tiles_under(&corners(site, frame, margin));
+        let tiles = lacking.len();
+        let mut missing = 0;
+        lacking.retain(|at| match kept_tile(year, *at, store) {
+            Some(kept) => {
+                missing += usize::from(kept.is_none());
+                false
+            }
+            None => true,
+        });
+        Tally {
+            tiles,
+            missing,
+            lacking,
+        }
+    }
+}
+
+/// Brings to the store what it lacks of the year's photo: the tiles of the footprint and `margin`
+/// metres past it. It draws nothing and keeps nothing in memory. None when the caller has left.
 ///
 /// The photo stands where the survey does, so the building's shift is taken off.
 pub fn fetch_tiles(
     site: &SiteInMap,
     frame: &Frame,
     year: u32,
-    tiles: &Path,
+    store: &Path,
     margin: f64,
     (fetch, fetches): (&dyn Fetch, &Fetches),
-    gone: &(dyn Fn() -> bool + Sync),
+    Caller { gone, notice }: Caller,
 ) -> Result<Option<Fetched>> {
-    let wanted = tiles_under(&corners(site, frame, margin));
-    let (next, missing) = (AtomicUsize::new(0), AtomicUsize::new(0));
+    let Tally {
+        tiles,
+        missing,
+        lacking,
+    } = Tally::of(site, frame, year, store, margin);
+    let _call = (!lacking.is_empty()).then(|| Call::begin(fetches));
+    let (next, missing) = (AtomicUsize::new(0), AtomicUsize::new(missing));
+    let done = AtomicUsize::new(0);
     let failed: Mutex<Option<Error>> = Mutex::default();
     let has_failed = || {
         let failed = failed.lock().unwrap_or_else(PoisonError::into_inner);
@@ -99,16 +177,12 @@ pub fn fetch_tiles(
     let is_over = || gone() || has_failed();
     let fetch_some = || {
         while !is_over()
-            && let Some(at) = wanted.get(next.fetch_add(1, Ordering::Relaxed))
+            && let Some(at) = lacking.get(next.fetch_add(1, Ordering::Relaxed))
         {
-            // one that is there needs no leave
-            if kept_tile(year, *at, tiles).is_some() {
-                continue;
-            }
-            let Some(_leave) = fetches.wait(&is_over) else {
+            let Some(_leave) = fetches.wait(year, *at, &is_over) else {
                 return;
             };
-            match tile(year, *at, tiles, fetch) {
+            match tile(year, *at, store, fetch) {
                 Ok(Some(_)) => {}
                 Ok(None) => {
                     missing.fetch_add(1, Ordering::Relaxed);
@@ -118,11 +192,23 @@ pub fn fetch_tiles(
                     failed.get_or_insert(why);
                 }
             }
+            done.fetch_add(1, Ordering::Relaxed);
         }
     };
     thread::scope(|scope| {
-        for _ in 0..FETCHES.min(wanted.len()) {
-            scope.spawn(fetch_some);
+        let (working, ended) = channel::<()>();
+        for _ in 0..FETCHES.min(lacking.len()) {
+            let working = working.clone();
+            scope.spawn(|| {
+                let _working = working;
+                fetch_some();
+            });
+        }
+        drop(working);
+        if let Some((after, tell)) = notice
+            && ended.recv_timeout(after) == Err(RecvTimeoutError::Timeout)
+        {
+            tell(lacking.len() - done.load(Ordering::Relaxed));
         }
     });
     if let Some(why) = failed.into_inner().unwrap_or_else(PoisonError::into_inner) {
@@ -134,17 +220,17 @@ pub fn fetch_tiles(
     Ok(Some(Fetched {
         year,
         margin,
-        tiles: wanted.len(),
+        tiles,
         missing: missing.into_inner(),
     }))
 }
 
-/// The photo with the footprint on it, from the tiles that were fetched to the folder.
-pub fn draw(site: &SiteInMap, frame: &Frame, fetched: &Fetched, tiles: &Path) -> Picture {
+/// The photo with the footprint on it, from the tiles that were fetched to the store.
+pub fn draw(site: &SiteInMap, frame: &Frame, fetched: &Fetched, store: &Path) -> Picture {
     let Fetched { year, margin, .. } = *fetched;
     let kept = Tiles {
         year,
-        folder: tiles,
+        store,
         read: RefCell::default(),
     };
     let title = format!("City and County of San Francisco aerial, p{year}_rgb8cm");
@@ -206,7 +292,7 @@ type TileAt = [u32; 2];
 /// The tiles of a year that a picture needs, each read when its first pixel is asked for.
 struct Tiles<'a> {
     year: u32,
-    folder: &'a Path,
+    store: &'a Path,
     /// None where the City has no photo.
     read: RefCell<HashMap<TileAt, Option<Rc<Picture>>>>,
 }
@@ -226,42 +312,50 @@ impl Tiles<'_> {
         if let Some(tile) = self.read.borrow().get(&at) {
             return tile.clone();
         }
-        let tile = kept_tile(self.year, at, self.folder).map(Rc::new);
+        let tile = kept_tile(self.year, at, self.store).flatten().map(Rc::new);
         self.read.borrow_mut().insert(at, tile.clone());
         tile
     }
 }
 
-fn path_of(year: u32, [x, y]: TileAt, folder: &Path) -> PathBuf {
-    folder.join(format!("p{year}_{ZOOM}_{x}_{y}"))
+fn path_of(year: u32, [x, y]: TileAt, store: &Path) -> PathBuf {
+    store.join(format!("sf-rgb-{year}/{ZOOM}/{x}/{y}.png"))
 }
 
-/// The pixels of a tile that is in the folder.
-fn kept_tile(year: u32, at: TileAt, folder: &Path) -> Option<Picture> {
-    let bytes = fs::read(path_of(year, at, folder)).ok()?;
-    pixels_of(&bytes)
-}
-
-/// The tile's pixels, kept in the folder once they are known to be an image; none where the City has
-/// no photo, which is asked again the next time.
-fn tile(year: u32, at: TileAt, folder: &Path, fetch: &dyn Fetch) -> Result<Option<Picture>> {
-    if let Some(kept) = kept_tile(year, at, folder) {
-        return Ok(Some(kept));
+/// What the store has of a tile: its pixels, or the word that the City has no photo there. None
+/// when it has nothing, or a file that is broken.
+fn kept_tile(year: u32, at: TileAt, store: &Path) -> Option<Option<Picture>> {
+    let bytes = fs::read(path_of(year, at, store)).ok()?;
+    if bytes.is_empty() {
+        return Some(None);
     }
-    let path = path_of(year, at, folder);
+    pixels_of(&bytes).map(Some)
+}
+
+/// The tile's pixels, kept in the store once they are known to be an image; none where the City has
+/// no photo, which is kept too, or not the year, which is not.
+fn tile(year: u32, at: TileAt, store: &Path, fetch: &dyn Fetch) -> Result<Option<Picture>> {
+    if let Some(kept) = kept_tile(year, at, store) {
+        return Ok(kept);
+    }
+    let path = path_of(year, at, store);
     let [x, y] = at;
     let url = format!("https://tile.sf.gov/api/tiles/p{year}_rgb8cm/{ZOOM}/{x}/{y}");
-    let bytes = match fetch.get(&url) {
-        Ok(bytes) => bytes,
+    let (bytes, pixels) = match fetch.get(&url) {
+        Ok(bytes) => match pixels_of(&bytes) {
+            Some(pixels) => (bytes, Some(pixels)),
+            None => {
+                let why = FetchError::Other("not an image: try again later".to_owned());
+                return Err(Error::Fetch { url, why });
+            }
+        },
+        Err(FetchError::Status(204)) => (Vec::new(), None),
+        // the City has no such year, and may have it later
         Err(FetchError::Status(404)) => return Ok(None),
         Err(why) => return Err(Error::Fetch { url, why }),
     };
-    let Some(pixels) = pixels_of(&bytes) else {
-        let why = FetchError::Other("not an image: try again later".to_owned());
-        return Err(Error::Fetch { url, why });
-    };
     write_whole(&path, &bytes).map_err(|why| Error::file(&path, why))?;
-    Ok(Some(pixels))
+    Ok(pixels)
 }
 
 /// None when the bytes are not a whole PNG.
@@ -341,19 +435,37 @@ mod tests {
         Ok(tile.map(|tile| [tile.rgb[0], tile.rgb[1], tile.rgb[2]]))
     }
 
-    fn count_in(folder: &Path) -> usize {
-        fs::read_dir(folder).unwrap().count()
+    /// The tile that `fetched` asks for, where the store has it.
+    fn stored(folder: &Path) -> PathBuf {
+        folder.join("sf-rgb-2023/19/1/2.png")
+    }
+
+    fn store(folder: &Path, bytes: &[u8]) {
+        fs::create_dir_all(stored(folder).parent().unwrap()).unwrap();
+        fs::write(stored(folder), bytes).unwrap();
     }
 
     #[test]
-    fn a_tile_is_fetched_once() {
+    fn a_tile_is_fetched_once_and_kept_beside_the_infrared_ones() {
         let folder = tempdir().unwrap();
         let city = City::of([Ok(of_colour(RED))]);
         for _ in 0..2 {
             assert_eq!(fetched(&city, folder.path()).unwrap(), Some(RED));
         }
-        assert_eq!(count_in(folder.path()), 1);
-        assert!(folder.path().join("p2023_19_1_2").exists());
+        assert_eq!(fs::read(stored(folder.path())).unwrap(), of_colour(RED));
+        // nothing is left of the writing
+        let beside = fs::read_dir(stored(folder.path()).parent().unwrap()).unwrap();
+        assert_eq!(beside.count(), 1);
+    }
+
+    #[test]
+    fn a_tile_of_the_store_makes_no_request() {
+        let folder = tempdir().unwrap();
+        store(folder.path(), &of_colour(BLUE));
+        assert_eq!(fetched(&City::of([]), folder.path()).unwrap(), Some(BLUE));
+        // and an empty file says that the City has none
+        store(folder.path(), b"");
+        assert_eq!(fetched(&City::of([]), folder.path()).unwrap(), None);
     }
 
     #[test]
@@ -369,27 +481,95 @@ mod tests {
             let city = City::of([Ok(answer), Ok(of_colour(RED))]);
             let why = fetched(&city, folder.path()).unwrap_err().to_string();
             assert!(why.contains("not an image"), "{why}");
-            assert_eq!(count_in(folder.path()), 0);
+            assert!(!stored(folder.path()).exists());
             assert_eq!(fetched(&city, folder.path()).unwrap(), Some(RED));
         }
     }
 
     #[test]
-    fn a_missing_tile_is_asked_for_again() {
+    fn a_place_without_a_photo_is_kept_as_an_empty_file_and_not_asked_again() {
+        let folder = tempdir().unwrap();
+        let city = City::of([Err(FetchError::Status(204))]);
+        for _ in 0..2 {
+            assert_eq!(fetched(&city, folder.path()).unwrap(), None);
+        }
+        assert_eq!(fs::read(stored(folder.path())).unwrap(), b"");
+        // a server that is ill says nothing of the photo
+        let folder = tempdir().unwrap();
+        let city = City::of([Err(FetchError::Status(503))]);
+        assert!(fetched(&city, folder.path()).is_err());
+        assert!(!stored(folder.path()).exists());
+    }
+
+    #[test]
+    fn a_year_the_city_does_not_have_yet_leaves_nothing_and_is_asked_again() {
         let folder = tempdir().unwrap();
         let city = City::of([Err(FetchError::Status(404)), Ok(of_colour(RED))]);
         assert_eq!(fetched(&city, folder.path()).unwrap(), None);
+        assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 0);
         assert_eq!(fetched(&city, folder.path()).unwrap(), Some(RED));
     }
 
     #[test]
-    fn a_broken_tile_in_the_folder_is_fetched_again() {
+    fn a_broken_tile_of_the_store_is_fetched_again() {
         let folder = tempdir().unwrap();
-        let city = City::of([Ok(of_colour(RED)), Ok(of_colour(BLUE))]);
-        fetched(&city, folder.path()).unwrap();
-        fs::write(folder.path().join("p2023_19_1_2"), "").unwrap();
+        store(folder.path(), &of_colour(RED)[..20]);
+        let city = City::of([Ok(of_colour(BLUE))]);
         assert_eq!(fetched(&city, folder.path()).unwrap(), Some(BLUE));
         assert_eq!(city.left(), 0);
+    }
+
+    #[test]
+    fn two_buildings_over_the_same_tiles_fetch_each_once() {
+        /// Answers once both calls have begun.
+        struct Counted {
+            asked: Mutex<Vec<String>>,
+            begun: Mutex<[bool; 2]>,
+            begins: Condvar,
+        }
+        impl Fetch for Counted {
+            fn get(&self, url: &str) -> std::result::Result<Vec<u8>, FetchError> {
+                self.asked.lock().unwrap().push(url.to_owned());
+                let begun = self.begun.lock().unwrap();
+                drop(self.begins.wait_while(begun, |begun| *begun != [true; 2]));
+                Ok(of_colour(RED))
+            }
+        }
+        let (site, frame) = building();
+        // the neighbour stands 5 m further on
+        let mut beside = site.clone();
+        beside.shift[0] += 5.0;
+        let web = Counted {
+            asked: Mutex::default(),
+            begun: Mutex::default(),
+            begins: Condvar::new(),
+        };
+        let (folder, fetches) = (tempdir().unwrap(), Fetches::default());
+        let tiles = |site| -> std::collections::BTreeSet<TileAt> {
+            let under = tiles_under(&corners(site, &frame, 90.0));
+            under.into_iter().collect()
+        };
+        thread::scope(|scope| {
+            for (k, site) in [&site, &beside].into_iter().enumerate() {
+                let (web, fetches, frame, folder) = (&web, &fetches, &frame, folder.path());
+                scope.spawn(move || {
+                    let gone = || {
+                        web.begun.lock().unwrap()[k] = true;
+                        web.begins.notify_all();
+                        false
+                    };
+                    let caller = Caller {
+                        gone: &gone,
+                        notice: None,
+                    };
+                    let with = (web as &dyn Fetch, fetches);
+                    let found = fetch_tiles(site, frame, 2023, folder, 90.0, with, caller);
+                    assert_eq!(found.unwrap().unwrap().missing, 0);
+                });
+            }
+        });
+        let asked = web.asked.into_inner().unwrap().len();
+        assert_eq!(asked, tiles(&site).union(&tiles(&beside)).count());
     }
 
     /// A building of 20 m on a side, whose photo stands 10 m to the east of its footprint.
@@ -417,6 +597,14 @@ mod tests {
         (site, frame)
     }
 
+    /// A caller that waits for its photo and is told nothing.
+    fn stays() -> Caller<'static> {
+        Caller {
+            gone: &|| false,
+            notice: None,
+        }
+    }
+
     /// The photo of 2023 to 2 m past the building, none when no tile has any.
     fn photo(
         site: &SiteInMap,
@@ -425,7 +613,7 @@ mod tests {
         fetch: &dyn Fetch,
     ) -> Result<(Option<Picture>, Fetched)> {
         let with = (fetch, &Fetches::default());
-        let fetched = fetch_tiles(site, frame, 2023, folder, 2.0, with, &|| false)?.unwrap();
+        let fetched = fetch_tiles(site, frame, 2023, folder, 2.0, with, stays())?.unwrap();
         let has_some = fetched.missing < fetched.tiles;
         let picture = has_some.then(|| draw(site, frame, &fetched, folder));
         Ok((picture, fetched))
@@ -489,16 +677,16 @@ mod tests {
         };
         let fetches = Fetches::default();
         // two photos that take as many tiles each: a whole number of rounds together
-        let folders = [tempdir().unwrap(), tempdir().unwrap()];
+        let folder = tempdir().unwrap();
         let margin = 90.0;
         let tiles = tiles_under(&corners(&site, &frame, margin)).len();
         assert_eq!((2 * tiles) % FETCHES, 0, "{tiles}");
         thread::scope(|scope| {
-            for folder in &folders {
+            for year in [2023, 2025] {
+                let path = folder.path();
                 let (site, frame, with) = (&site, &frame, (&web as &dyn Fetch, &fetches));
                 scope.spawn(move || {
-                    let path = folder.path();
-                    fetch_tiles(site, frame, 2023, path, margin, with, &|| false).unwrap()
+                    fetch_tiles(site, frame, year, path, margin, with, stays()).unwrap()
                 });
             }
         });
@@ -510,7 +698,11 @@ mod tests {
         let (site, frame) = building();
         let folder = tempdir().unwrap();
         let with = (&City::of([]) as &dyn Fetch, &Fetches::default());
-        let fetched = fetch_tiles(&site, &frame, 2023, folder.path(), 2.0, with, &|| true);
+        let caller = Caller {
+            gone: &|| true,
+            notice: None,
+        };
+        let fetched = fetch_tiles(&site, &frame, 2023, folder.path(), 2.0, with, caller);
         assert_eq!(fetched.unwrap(), None);
     }
 
@@ -530,7 +722,7 @@ mod tests {
         let folder = tempdir().unwrap();
         let tiles = Tiles {
             year: 2023,
-            folder: folder.path(),
+            store: folder.path(),
             read: RefCell::default(),
         };
         let (picture, fetched) = photo(&site, &frame, folder.path(), &Ruled).unwrap();
@@ -552,14 +744,13 @@ mod tests {
     #[test]
     fn no_photo_that_year_is_none_and_a_failure_is_told() {
         let (site, frame) = building();
-        let folder = tempdir().unwrap();
         struct Says(FetchError);
         impl Fetch for Says {
             fn get(&self, _: &str) -> std::result::Result<Vec<u8>, FetchError> {
                 Err(self.0.clone())
             }
         }
-        let asked = |why| photo(&site, &frame, folder.path(), &Says(why));
+        let asked = |why| photo(&site, &frame, tempdir().unwrap().path(), &Says(why));
         let (picture, fetched) = asked(FetchError::Status(404)).unwrap();
         assert_eq!((picture, fetched.missing), (None, fetched.tiles));
         let why = asked(FetchError::Status(500)).unwrap_err().to_string();
