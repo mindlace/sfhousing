@@ -66,7 +66,7 @@ const WIDEST_FOLD_M = 0.2;
  */
 const MOST_FOLDED_SHARE = 0.001;
 /** Degrees a stored normal may be off the unrounded face under it. Protects the light. */
-const MOST_NORMAL_OFF = 1;
+export const MOST_NORMAL_OFF = 1;
 
 /** Metres from a fault within which a solid is named. */
 const BESIDE_M = 0.03;

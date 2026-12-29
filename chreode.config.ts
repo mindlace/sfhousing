@@ -208,7 +208,7 @@ export default defineConfig({
     // reference/data.spec.ts holds it to the tree, so a change runs the unit specs, and
     // `group --check` holds the committed groups to what the committed inputs give. Before the
     // reference/** rule: the first matching rule wins.
-    { match: ['reference/data/**'], triggers: ['unit', 'reference'] },
+    { match: ['reference/data/**'], triggers: ['unit', 'reference', 'replay'] },
     // reference/ is outside the dataset version (pipeline/lib/version.ts); its specs run in the
     // server project. Before the **/*.md rule: the first matching rule wins.
     { match: ['reference/**'], triggers: ['lint', 'check', 'unit', 'reference'] },
@@ -218,6 +218,11 @@ export default defineConfig({
     // worker, and alone tests `score --stale` and `--all`, so a change also runs test:pipeline.
     // rust/golden is prettier-ignored. Before the **/*.md rule: the first matching rule wins.
     { match: ['rust/**'], triggers: ['rust', 'pipeline'] },
+    // replay/ is outside the dataset version too; its specs run in the server project, and
+    // `check` holds its committed data to its inputs. Before the **/*.md rule: the first matching
+    // rule wins.
+    { match: ['replay/data/**'], triggers: ['unit', 'replay'] },
+    { match: ['replay/**'], triggers: ['lint', 'check', 'unit', 'replay'] },
     // Any other markdown is format-only. After the pipeline and src rules above, which take their
     // own markdown: the first matching rule wins.
     { match: ['**/*.md'], triggers: ['format'] },
@@ -309,6 +314,9 @@ export default defineConfig({
       run: 'npx tsx reference/cli.ts history --check',
       when: ['reference']
     },
+    // The replay's committed files are what its commands give from their inputs, and its score
+    // tells the engines made to pass and to fail apart (`selftest`; about 40 seconds in all).
+    { label: 'replay:check', run: 'npx tsx replay/cli.ts check', when: ['replay'] },
     { label: 'rust', run: 'sh rust/check.sh', when: ['rust'], timeoutMs: 20 * 60_000 },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },
     // The ceiling allows for a small core allowance: fewer workers than the step can use.
@@ -372,7 +380,8 @@ export default defineConfig({
           'src/**/*.{test,spec}.ts',
           'scripts/**/*.spec.ts',
           'reference/**/*.spec.ts',
-          'massing/**/*.spec.ts'
+          'massing/**/*.spec.ts',
+          'replay/**/*.spec.ts'
         ],
         // Wall-clock budgets measure the machine as much as the code: they live in the perf
         // projects (`npm run test:perf`, run by hand on an idle machine), not in signoff.

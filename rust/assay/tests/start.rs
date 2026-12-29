@@ -379,6 +379,7 @@ fn a_request_that_may_not_be_sent_again_is_sent_once() {
         worktree: place.at("tree"),
         cwd: place.at("tree"),
         words: vec!["score".into()],
+        input: None,
         may_repeat: false,
     };
     let error = ask(&home, &Version(version.clone()), &request).unwrap_err();
@@ -484,6 +485,7 @@ fn a_server_refuses_another_versions_request() {
         worktree: place.at("tree"),
         cwd: place.at("tree"),
         words: vec!["stop".into()],
+        input: None,
         may_repeat: false,
     };
     write_frame(&mut server, &request, &[]).unwrap();
@@ -822,6 +824,7 @@ fn a_client_whose_answer_was_cut_is_told_what_is_true() {
             worktree: place.at("tree"),
             cwd: place.at("tree"),
             words: vec!["score".into()],
+            input: None,
             may_repeat,
         };
         let error = ask(&home, &Version(version.clone()), &request).unwrap_err();

@@ -14,13 +14,16 @@ pub struct Request {
     pub worktree: PathBuf,
     pub cwd: PathBuf,
     pub words: Vec<String>,
+    /// What the client had on its standard input, for a command that reads it.
+    #[serde(default)]
+    pub input: Option<String>,
     /// Whether the client may send it again when the server dies before it has answered. Not when
     /// doing the work twice differs from doing it once.
     #[serde(default)]
     pub may_repeat: bool,
 }
 
-/// Any number of `Waiting`, then one `Done`.
+/// Any number that tell of a wait, then one `Done`.
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub enum Reply {
     Waiting {
@@ -28,11 +31,36 @@ pub enum Reply {
         ahead: usize,
         why: String,
     },
+    /// It waits for the City's photos, of which so many tiles are left to fetch.
+    Fetching {
+        seconds: u32,
+        left: usize,
+    },
     Done {
         code: i32,
         out: String,
         err: String,
     },
+}
+
+impl Reply {
+    /// What whoever waits is told; none at the end.
+    pub(crate) fn told(&self) -> Option<String> {
+        match self {
+            Reply::Waiting {
+                seconds,
+                ahead,
+                why,
+            } => Some(format!("waiting for {seconds} s, {ahead} ahead: {why}")),
+            Reply::Fetching { seconds, left } => {
+                let tiles = if *left == 1 { "tile" } else { "tiles" };
+                Some(format!(
+                    "waiting for {seconds} s for the City's photo: {left} {tiles} left to fetch"
+                ))
+            }
+            Reply::Done { .. } => None,
+        }
+    }
 }
 
 pub fn write_frame(to: &mut impl Write, message: &impl Serialize, data: &[u8]) -> io::Result<()> {
@@ -116,6 +144,19 @@ mod tests {
             let error = read_frame::<Reply>(&mut &bytes[..end]).unwrap_err();
             assert_eq!(error.kind(), ErrorKind::UnexpectedEof, "cut at {end}");
         }
+    }
+
+    #[test]
+    fn a_wait_is_told_with_what_it_is_for() {
+        let fetching = |left| Reply::Fetching { seconds: 5, left }.told().unwrap();
+        assert_eq!(
+            fetching(12),
+            "waiting for 5 s for the City's photo: 12 tiles left to fetch"
+        );
+        assert_eq!(
+            fetching(1),
+            "waiting for 5 s for the City's photo: 1 tile left to fetch"
+        );
     }
 
     #[test]

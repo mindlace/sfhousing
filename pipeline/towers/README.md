@@ -8,20 +8,20 @@ This page is for whoever models a building. How a shape gets on to the map, what
 
 You model one building, whose id you are given. Someone else looks at the result and commits it.
 
-**Your files** are the building's one JSON file here and its work folder, `pipeline/.cache/towers/<building id>/`. You run no `git`, change no tool, edit no other file and start nothing in the background. Score your own building only, by its id: `score --stale` and `score --all` write into files others work on. Report a fault in a tool; do not work round it.
+**Your files** are the building's one JSON file here and its work folder, `pipeline/.cache/towers/<building id>/`. You run no `git`, change no tool, edit no other file and start nothing in the background. Score your own building only, by its id: `score --stale` and `score --all` write into files others work on. Report a fault in a tool; do not work round it. A script of your own goes into the building's work folder too, where `sheet.png` is, never into a folder that others use: they write scripts of the same name.
 
 **The tools** are the commands of `scripts/assay`. All of them take the building's id. A lot works too, unless two towers stand on it. `scripts/assay --help` tells every option. Others may use the tools at the same time: the jobs wait their turn, and a command that waits for long says so.
 
-| command                                     | gives                                                                                 |
-| ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `scripts/assay profile <id>`                | plan area and extents by height, the steps, the roofs' heights, the neighbours        |
-| `scripts/assay photo <id> --year 2023 2025` | the City's photos from above, the footprint in green                                  |
-| `scripts/assay look <id> slices`            | the points in plan at some heights. Also `sides`, `roof` and `3d`                     |
-| `scripts/assay walls <id> 20 60`            | the lines that the wall points gather on between two heights, to use as positions     |
-| `scripts/assay new <id>`                    | a file to start from, with its frame, and the building's space. Never writes over one |
-| `scripts/assay try <id>`                    | one round: what is wrong with the file and how it stands against the points           |
-| `scripts/assay ask <id> height 0 0`         | one question to the points, answered in one line                                      |
-| `scripts/assay score <id>`                  | the scores, written into the file                                                     |
+| command                             | gives                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------- |
+| `scripts/assay profile <id>`        | plan area and extents by height, the steps, the roofs' heights, the neighbours        |
+| `scripts/assay photo <id>`          | the City's photos of 2023 and 2025 from above, the footprint in green                 |
+| `scripts/assay look <id> slices`    | the points in plan at some heights. Also `sides`, `roof` and `3d`                     |
+| `scripts/assay walls <id> 20 60`    | the lines that the wall points gather on between two heights, to use as positions     |
+| `scripts/assay new <id>`            | a file to start from, with its frame, and the building's space. Never writes over one |
+| `scripts/assay try <id>`            | one round: what is wrong with the file and how it stands against the points           |
+| `scripts/assay ask <id> height 0 0` | one question to the points, answered in one line                                      |
+| `scripts/assay score <id>`          | the scores, written into the file                                                     |
 
 **The steps**
 
@@ -37,7 +37,7 @@ You model one building, whose id you are given. Someone else looks at the result
 **The bar**
 
 - `try` has no `FAULT`: closed solids, 25,000 triangles at most, nothing outside the space that `outside` does not name.
-- The shape beats today's on its walls and on its roofs (`score`). Aim for walls within 0.3 m on each side. Never add a corner only to win score.
+- The shape beats today's on its walls and on its roofs (`score`). Aim for walls within 0.3 m: `try` names a wall that is further off as `WALL OFF`, where the points show one. Never add a corner only to win score.
 - Points stand by its walls past the footprint: the last line of `score` does not name `support`. `try` does not tell this.
 - Every guess is in `guesses`. `name` is given only with an open source.
 - When the shape cannot meet the bar, leave the file at its best and say so: today's shape then stays on the map.
@@ -64,7 +64,7 @@ Points count within 1 m of the mapped footprint or of your own outline, less the
 
 ## A round of try
 
-First come the faults, each with its place and the solids there. Then how far the walls and roofs are off on average, and each side's own offset. Then where the shape and the points are apart, the largest first.
+First come the faults, each with its place and the solids there. Then how far the walls and roofs are off on average, and where the walls stand by the points. Then where the shape and the points are apart, the largest first.
 
 **A right model may leave every one of those places standing.** The points hold trees, cars, cranes, awnings and neighbours, and they lack what the beams did not reach. A line says what the points show and what the model has. You decide whose it is.
 
@@ -77,21 +77,38 @@ First come the faults, each with its place and the solids there. Then how far th
 | `WHOSE?`         | the points and the map do not agree on whose it is                   | look at a photo before you change anything. Add or keep it only if the photo shows it is this one's  |
 | `narrow`         | a word before the size: the place is under 2 m wide, a wall or a fin | look at the slices                                                                                   |
 
-- **A side** that stands against a neighbour shows its inner face, 0.1 to 0.6 m in. `try` says so, and it is no reason to move the wall. Where it says `settle it by a photo`, look. `none` means that no offset was found, not that the wall is right.
+- **`not measured`** in place of a wall or a roof error: the model's walls or roofs end at 4 m or lower, and only points over 4 m count, so a number would be of something else, such as a tree over it. `ask height` and the slices show whether it is right.
+- **`WALL OFF`** names one wall of yours that the points have 0.3 to 1 m further out (`+`) or in (`-`), with its place. A blind reader looked at 40 named walls and could settle 31: 27 of those were off. The line shows where points form a wall, not whose wall it is, so look at a slice through it before a move. When the line is the wall, move only the wall: the roof's edge stays where the points show it, also when that is further out than the wall. Then the wall and the roof are two solids, or two levels with a ledge. Leave the wall when the line is a screen, a row of columns, a rail or a neighbour's. A wall that is not named may still be off: of the walls known to be off, `try` named 4 in 10.
+- **`walls by side`** gives one number a side, that of about the middle wall there; a wall that is off has its own line. `none` means that the points form no one line within 1 m, which is common: it says neither right nor wrong, so look at the slices and `ask near`. The points there are few, or in two lines, or spread by a tree, a hedge or floors behind glass. The wall may also stand over 1 m off, and no patch need tell that. `no line` counts such walls on each side and gives their length, also where another wall gave the side its number. `no wall to look for` is a side on which no wall of yours is 3 m long and over 3 m high with 1.25 m free before it. `under an eave` is how far the wall stands in under a roof's edge that you drew right: do not pull the edge in.
+- **A wall against a neighbour** may show its inner face, 0.1 to 0.6 m in. `try` says so, and it is no reason to move the wall. Where it says `settle it by a photo`, look.
+- **`SHARED GROUND`** names another shape file whose solids stand on the same ground as yours at 2.5 m, from 4 m² on and 0.3 m wide on average. It gives the size, where it is in your frame, and the heights where both stand, over your ground. It is no fault, and the score does not go by it: it is a place to settle. Where the points show the shared wall, end your shape at that wall; where they do not, at the mapped line. The other file is another agent's, so never change it: when it is the one that should move, say in your report which file, where and why. A file that is being written cannot be read, and `try` says that your shape was not held to it.
 - **Glass is hard.** Beams go through it and hit floors inside. An EXTRA where the walls plainly stand in the slices is a hole in the LiDAR, not a fault of yours.
 - **A roof over a court** is told in a `note`: only the points there tell whether the court is open. Draw the roof only when they show one.
 - `try` names four places of a kind; `--all` names every one. It does not name a place under 1.2 m wide, nor a strip up to 2 m wide beside a wall of the same height: look at the slices for those.
 
 **Ask** when a number is missing, and write no program against the points. Give a place in the frame:
 
-| question                                               | answers                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------- |
-| `scripts/assay ask <id> near -18 -23 -18 15 --z 20 60` | where a wall is: how far the points stand from a line you give   |
-| `scripts/assay ask <id> height 0 0`                    | how high the roof is at a place                                  |
-| `scripts/assay ask <id> box -18 -23 20 -17 15 60`      | what is in a box: its bounds and heights                         |
-| `scripts/assay ask <id> section 100`                   | the plan of what is as high as that, as corners. It is not a cut |
+| question                                               | answers                                                                                         |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `scripts/assay ask <id> near -18 -23 -18 15 --z 20 60` | where a wall is: how far the points stand from a line you give                                  |
+| `scripts/assay ask <id> height 0 0`                    | how high the roof is at a place                                                                 |
+| `scripts/assay ask <id> box 11 -23 5 13 15 60`         | what is in a box, `x0 y0 z0 x1 y1 z1`, its low corner and then its high one: bounds and heights |
+| `scripts/assay ask <id> section 100`                   | the plan of what is as high as that, as corners. It is not a cut                                |
 
-`count` is how many points an answer rests on, and `null` means that none tells it. A height near `neighboursHighest` is likely the neighbour's. `scripts/assay ask --help` explains the rest.
+**More than two questions go in one call**, one a line. No loop of `ask` in the shell: each call is a turn of yours, and one whose building is not in the server's memory waits in the line.
+
+```bash
+scripts/assay ask <id> - <<'END'
+# the west wall, low and high
+near -18 -23 -18 15 --z 2 20
+near -18 -23 -18 15 --z 20 60
+height 0 0
+END
+```
+
+The answers come one a line, in the questions' order. A question asked wrongly has `{"asked": …, "error": …}` in its place, the rest are answered, and the exit code is 2. Empty lines and lines that start with `#` are passed over. A call takes 200 questions at most.
+
+`asked` says your question back: see there that it is the box you meant. `count` is how many points an answer rests on, and `null` means that none tells it. A height near `neighboursHighest` is likely the neighbour's. `scripts/assay ask --help` explains the rest.
 
 **Look at a photo** before you model, at every `NO POINTS`, `WHOSE?` and `settle it by a photo`, and where the building may have changed since 2023. Tall roofs lean away from their foot in it: read form from it, not positions.
 
@@ -152,6 +169,8 @@ A shape is a list of solids, each with a `name`. They are joined later, so they 
 ```
 
 A gable or a hip is a slope up to a strip about 0.1 m wide.
+
+The map draws nothing under z 0. Where the ground falls away, a wall's foot may be at z 0 or under it, but a slope ends at z 0 or higher: one that goes on below is drawn bent, and a flat roof below is raised to z 0. `try` says so.
 
 **`curved`**, beside `levels`, marks walls that are round in the building, so that their faces can be shaded as one surface. `true` marks every side wall, those of holes too. A list of pairs marks parts of the outline: `[[4, 10]]` is the walls from corner 4 on to corner 10, counted from 0, and a pair may run past the last corner to the first. Pairs count the corners of every outline the solid has, so the file is refused when its outlines differ in how many they have: split such a solid. Where the count stays the same, keep the numbering the same too. A shape may have 253 curved walls at most: a `true` is one, and so is each pair. `try` faults more.
 

@@ -165,6 +165,49 @@ fn a_court_is_a_hole_in_a_section() {
 }
 
 #[test]
+fn an_answer_says_back_what_was_asked() {
+    let cloud = cloud();
+    let banded = Question::Near {
+        from: [8.0, -6.0],
+        to: [8.0, 6.5],
+        z: Some([5.0, 40.0]),
+        within: 0.25,
+    };
+    let nothing_there = Question::Box {
+        low: [-2.0, -3.0, 60.0],
+        high: [4.0, 5.5, 70.0],
+    };
+    let height = Question::Height {
+        at: [1.0, -2.0],
+        radius: 0.75,
+    };
+    let asked = [
+        (
+            banded,
+            json!({ "from": [8.0, -6.0], "to": [8.0, 6.5], "z": [5.0, 40.0], "within": 0.25 }),
+        ),
+        (
+            near([8.0, -6.0], [8.0, 6.0]),
+            json!({ "from": [8.0, -6.0], "to": [8.0, 6.0], "z": null, "within": 0.5 }),
+        ),
+        // each axis from low to high, whatever order the words had
+        (
+            nothing_there,
+            json!({ "x": [-2.0, 4.0], "y": [-3.0, 5.5], "z": [60.0, 70.0] }),
+        ),
+        (height, json!({ "at": [1.0, -2.0], "radius": 0.75 })),
+        (
+            Question::Section { z: 20.0, half: 0.5 },
+            json!({ "z": 20.0, "half": 0.5 }),
+        ),
+    ];
+    for (question, said) in asked {
+        let told = answer(&cloud, &question).unwrap();
+        assert_eq!(told["asked"], said, "{question:?}");
+    }
+}
+
+#[test]
 fn strays_and_noise_are_in_no_answer() {
     let on_box = points_on(SMALL);
     let mut xyz = with_strays(&on_box, 20);
@@ -189,9 +232,46 @@ fn strays_and_noise_are_in_no_answer() {
         Question::Section { z: 20.0, half: 0.5 },
     ];
     for question in asked {
-        let answers = [&with, &without].map(|cloud| answer(cloud, &question).unwrap());
+        let answers = [&with, &without].map(|cloud| {
+            let mut told = answer(cloud, &question).unwrap();
+            told.as_object_mut().unwrap().remove("straysLeftOut");
+            told
+        });
         assert_eq!(answers[0], answers[1], "{question:?}");
     }
+}
+
+#[test]
+fn near_and_box_say_how_many_strays_they_left_out() {
+    // four lone points a metre apart before the +x wall, at the height the wall ends
+    let lone = |points: Vec<[f64; 3]>| {
+        let low = points.into_iter().filter(|at| at[2] < 30.0);
+        let lone = (0..4).map(|k| [8.0, f64::from(k), 40.0]);
+        Cloud::of(surveyed(low.chain(lone).collect()), &site(&[]), &[])
+    };
+    let cloud = lone(points_on(SMALL));
+    let line = |z| Question::Near {
+        from: [8.0, -6.0],
+        to: [8.0, 6.0],
+        z: Some(z),
+        within: 0.5,
+    };
+    let boxed = |[low, high]: [f64; 2]| Question::Box {
+        low: [7.5, -6.0, low],
+        high: [8.5, 6.0, high],
+    };
+    for (z, strays, has_points) in [([35.0, 45.0], 4, false), ([10.0, 20.0], 0, true)] {
+        for question in [line(z), boxed(z)] {
+            let told = answer(&cloud, &question).unwrap();
+            assert_eq!(told["straysLeftOut"], strays, "{question:?}: {told}");
+            assert_eq!(told["count"].as_u64().unwrap() > 0, has_points, "{told}");
+        }
+    }
+    // the ones over a neighbour's ground are among them
+    let beside = site(&[[7.9, -20.0, 20.0, 20.0]]);
+    let cloud = Cloud::of(cloud.points.clone(), &beside, &[]);
+    let told = answer(&cloud, &boxed([35.0, 45.0])).unwrap();
+    assert_eq!(told["straysLeftOut"], 4, "{told}");
 }
 
 #[test]
@@ -220,7 +300,8 @@ fn a_question_with_odd_numbers_is_refused_and_says_why() {
         (with(Some([f64::NAN, 10.0]), 0.5), "z is NaN"),
         (
             boxed([0.0, 5.0, 0.0], [1.0, 4.0, 1.0]),
-            "low 5 is above high 4 along y",
+            "low 5 is above high 4 along y: a box takes x0 y0 z0 x1 y1 z1, its low corner and then \
+             its high one",
         ),
         (boxed([0.0, 0.0, f64::NAN], [1.0; 3]), "low is NaN"),
         (height([0.0, 0.0], 0.0), "radius is 0"),

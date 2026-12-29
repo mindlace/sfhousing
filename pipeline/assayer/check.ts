@@ -23,6 +23,7 @@ import { solidMeshes, type LocalMesh, type NamedMesh } from '../lib/towers/solid
 import { TOWERS } from '../solids-config.js';
 import { FAR_ZOOMS, higherOf, isCutShort, NO_TOPS, onFarGrid } from '../steps/mesh-tile-checks.js';
 import { gridCorners } from '../steps/towers-building.js';
+import { sunkFaces, tellSunk } from './under-ground.js';
 
 /** A cleaned mesh is expected within this many times the fewest triangles its faces need. */
 const MOST_OVER_FEWEST = 1.05;
@@ -109,18 +110,24 @@ export function farFaults(pieces: ReadonlyMap<string, SolidMesh>): Fault[] {
 
 /**
  * What is wrong with the shape, whether nothing stops it being drawn, and the finished pieces: cut
- * by lot and rounded to the map's grid, as triangle corners in the file's frame. They are null when
- * a fault left none. `twice` is what else draws the building.
+ * by lot and rounded to the map's grid, as triangle corners in the file's frame. `mesh` is the shape
+ * they were cut from, joined and cleaned. Both are null when a fault left no pieces. `twice` is
+ * what else draws the building.
  */
 export async function checkShape(
   db: Duck,
   file: ShapeFile,
   site: TowerSite,
   twice: readonly string[]
-): Promise<{ ok: boolean; lines: string[]; pieces: Float64Array | null }> {
+): Promise<{
+  ok: boolean;
+  lines: string[];
+  pieces: Float64Array | null;
+  mesh: LocalMesh | null;
+}> {
   const { shape } = file;
   const lines: string[] = [];
-  let drawn: SolidMesh[] | undefined;
+  let drawn: { pieces: SolidMesh[]; mesh: LocalMesh } | undefined;
   const { faults, notes } = solidFindings(shape);
   const fault = (line: string) => faults.push(oneFault(line));
   const mesh = faults.length
@@ -180,21 +187,26 @@ export async function checkShape(
           'nothing else tells a roof over an open court'
       );
     }
+    const sunk = sunkFaces(mesh, solidMeshes(shape));
+    let ofPieces: Fault[] = [];
     if (!faults.length)
       try {
         const cut = await onLots(db, file, mesh, site);
-        if (!('fallback' in cut.built)) drawn = [...cut.built.pieces.values()];
-        faults.push(...pieceFaults(file.lots, solidMeshes(shape), mesh, cut));
-        if (!('fallback' in cut.built)) faults.push(...farFaults(cut.built.pieces));
+        if (!('fallback' in cut.built)) drawn = { pieces: [...cut.built.pieces.values()], mesh };
+        ofPieces = pieceFaults(file.lots, solidMeshes(shape), mesh, cut);
+        if (!('fallback' in cut.built)) ofPieces.push(...farFaults(cut.built.pieces));
       } catch (error) {
         throwOfRun(error);
         fault((error as Error).message);
       }
+    const told = tellSunk(sunk, ofPieces);
+    faults.push(...told.faults);
+    notes.push(...told.notes);
   } else lines.push('not joined');
   faults.push(...twice.map(oneFault));
   for (const note of notes) lines.push(`  note  ${note}`);
   for (const { line } of faults) lines.push(`  FAULT ${line}`);
   lines.push(faults.length ? `check: ${countOf(faults)} fault(s)` : 'check: ok');
-  const pieces = drawn ? await gridCorners(db, drawn, file.frame) : null;
-  return { ok: faults.length === 0, lines, pieces };
+  const pieces = drawn ? await gridCorners(db, drawn.pieces, file.frame) : null;
+  return { ok: faults.length === 0, lines, pieces, mesh: drawn?.mesh ?? null };
 }

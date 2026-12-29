@@ -35,7 +35,9 @@ order, wins or loses one bond draw, then builds. It never drops out
 
 ## How we know it is right
 
-Mostly we do not. No gate compares a dated simulated outcome with a dated record.
+Mostly we do not. Three reports compare dated simulated outcomes with a dated record: the
+start-model hold-out, the car back-cast and, for the whole city, the replay
+([replay.md](dev/replay.md)). No gate does.
 
 | Check                  | Compares                                                          | Kind                       | Result today                                                       |
 | ---------------------- | ----------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------ |
@@ -44,14 +46,22 @@ Mostly we do not. No gate compares a dated simulated outcome with a dated record
 | Reach check (gate)     | Each policy with the game's goal                                  | Game rule, not evidence    | not run for this page; passed at the last upload                   |
 | Start-model hold-out   | Fit to 2022, predict 2023 to 2025                                 | Out of sample, report only | 206 predicted, 125 recorded ([market.md](dev/market.md):172)       |
 | Car back-cast          | Car model from 2000 on recorded inputs with each ACS release      | Out of sample, report only | 31.9% predicted, 30.2% recorded ([cars.md](dev/cars.md))           |
+| Replay, 2005 to 2025   | Today's engine started in 2005 with the history, 100 seeds        | In-sample, report only     | worse than both simple guesses on 7 of 8 pace lines (2026-12-28)   |
 | Goldens, rules 1 to 22 | The engine with its own stored runs                               | Regression                 | pass                                                               |
 
 The two gates stay green by lengthening lists: the accepted misses went 10, 9, 11 and the audit
 verdicts 188 to 658 across three commits. On other seeds the record check passes on 2 of 12
 (verifiable-sim run records, `surveys/record-seeds.md`).
 
-The start-model hold-out is the one honest test of housing production, and it fails by 65%.
-`market.today` is then fitted on the same three years, which closes the gap by construction.
+The start-model hold-out is the one test of housing production on years it was not fitted on, and it
+fails by 65%. `market.today` is then fitted on the same three years, which closes the gap by
+construction.
+
+The replay of 28 December 2026 (dataset `2026-12-26-aa5f38e3`), without and with the Planning cases
+open in 2005: 59 and 68 of 168 pace cells hold the record inside 80% of the runs. On pace it is worse
+than drawing the record's years at random, and worse than last year's pace with the change in home
+price, on 7 of the 8 lines it gives; no finding on homes completed. Its homes do not fall with the
+market: about 1,900 or 3,200 authorised in 2009, where the record has 155.
 
 ## Where the model departs from the record
 
@@ -144,7 +154,7 @@ number that says why.
 The histories the stage tables are fitted on are not yet a record to score against (measured
 2026-12-11): the yearly gaps against the City's completions sum to 5,890 homes over 2015 to 2025,
 79 histories (6,009 homes) have permit days moved onto a late entitlement day, and nothing dates a
-construction start independently. So the record comes before the score. The design of the first
+construction start independently. So the record came before the score. The design of the first
 slice is `docs/superpowers/specs/2026-12-11-reference-record-design.html`.
 
 The record leads and the engine follows: nothing in the record is shaped by today's engine.
@@ -153,13 +163,14 @@ The record leads and the engine follows: nothing in the record is shaped by toda
    nothing chosen or repaired); a synthesized history derived from it in its own vocabulary, each
    value traceable to source rows; a `/history` page that replays it on the map; and a catalogue
    of the observables it supports, with the record's own range. The dataset does not change.
-   The evidence and the history are built: see [dev/reference-record.md](dev/reference-record.md).
-   The `/history` page and the catalogue are next. Images now date starts apart from the record:
+   All are built: see [dev/reference-record.md](dev/reference-record.md),
+   [dev/history-page.md](dev/history-page.md) and, for the observables as measures,
+   [dev/replay.md](dev/replay.md). Images date starts apart from the record:
    of 18 finished buildings, the first inspection falls inside the image range for 3, outside for
    2; the authorised day for 10 and 4 (the rest have no day or too wide a range).
 2. Past states: the 41 archived quarterly pipeline snapshots, 2012 to mid-2022, as evidence.
-3. Today's engine measured: an adapter maps its run into the history's form, and every observable
-   it can supply is read against the record. The spec of 2026-12-08 is parked.
+3. Today's engine measured: done, by the replay. What a new engine has to do better, from the
+   largest misses, is in [dev/replay.md](dev/replay.md).
 4. The engine reworked or rebuilt toward the observables, with the history as the baseline. The
    dataset build then takes the record as a locked input and its record-making is backed out.
 5. Other places' records where San Francisco stays thin: time to build larger buildings, the
@@ -167,11 +178,12 @@ The record leads and the engine follows: nothing in the record is shaped by toda
 
 What stands in the way of more: the build writes one input dated today and one calibration fitted
 through today. The past exists in the build cache (lot panel, histories, price indices) and is not
-shipped. Past heights and use districts do not exist, so a whole-city replay is not possible yet.
+shipped. Past heights and use districts do not exist, so the whole-city replay runs with today's
+height and use limits and scores nothing by place.
 
 ## Where the detail is
 
-- Mechanisms as built: the 42 pages under `docs/dev/`, indexed in `CLAUDE.md`.
+- Mechanisms as built: the 54 pages under `docs/dev/`, indexed in `CLAUDE.md`.
 - Evidence tiers: 0 a dated record per project, 1 an agency's own total or stated rule, 2 an
   inference with its method, 3 literature, 4 the model's own.
 - Every line the record check defines, every accepted miss and every stated limit: the
