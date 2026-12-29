@@ -11,8 +11,7 @@ import type { IsoDay, Month } from '../lib/form';
  * - The wording of Proposition C of June 1987 beyond the pamphlet's scan.
  *
  * The figure of the last reduction, 37,582, and that the reductions of 475,000 began with the first
- * period, are from Planning's office allocation list (sfplanning-office-allocations), which part 1
- * locks.
+ * period, are from Planning's office allocation list, the source sfplanning-office-allocations.
  *
  * Not counted by `officeLimit`, though the code takes it from the yearly figure: office space that
  * needs no approval but counts all the same (section 321(a)(2): on Port and redevelopment land,

@@ -23,7 +23,7 @@
       },
       {
         "path": "replay/lots/roll.ts",
-        "sha256": "3d05d13e4efcc0ca03ee69cf78eaa596d70bbf1da4123a29aaaf2d7ac74c6361"
+        "sha256": "392d04cd0f8de5a702b2551caa1c079b20e390a6bca2c66bbf1ea79531e82674"
       },
       {
         "path": "replay/sales/from-roll.ts",
@@ -127,6 +127,6 @@
       }
     ]
   },
-  "key": "de67c360fe097130",
+  "key": "544ea704a394db7a",
   "schema": 1
 }

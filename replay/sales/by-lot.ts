@@ -4,7 +4,8 @@ import { SALES_FOLDER, type Sale } from './from-roll';
 
 /**
  * The sales by lot, committed in replay/data/sales/: for learning rules from the record. No engine
- * may import it (replay/boundary.spec.ts).
+ * may reach this file by its imports (replay/boundary.spec.ts), nor read the data as it runs
+ * (replay/lib/during-run.ts).
  */
 
 export { SALES_FOLDER, type Sale };

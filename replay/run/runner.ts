@@ -1,9 +1,12 @@
 /** Runs an engine once a seed, from one start state through the market, and measures each run. */
 
+import { officeLawOf } from '../law/office-rules';
+import { duringRun } from '../lib/during-run';
 import type {
   CityState,
   Engine,
   EngineState,
+  Laws,
   Market,
   MeasureContext,
   Month,
@@ -36,6 +39,20 @@ function givenTo(start: CityState): EngineState {
   return given;
 }
 
+/** The law up to the month `reached` gives, null while the market has not been asked. */
+const lawsTo = (reached: () => Month | null): Laws => ({
+  officeLimit(at) {
+    const last = reached();
+    if (last === null || at > last) {
+      const so = last === null ? 'has not been asked' : `has been asked only to ${last}`;
+      throw new Error(`asked for the law of ${at}, but the market ${so}`);
+    }
+    const law = officeLawOf(at);
+    if (!law) throw new Error(`there was no limit on offices in ${at}`);
+    return law;
+  }
+});
+
 /**
  * `market` gives a market not yet asked: each seed gets its own. `each` is shown every run's
  * history, which is not kept.
@@ -63,13 +80,18 @@ export function runEngine(o: {
     for (seed of o.seeds) {
       const market = o.market();
       asked = null;
+      // The last month the market gave: one it refused is not one it has come to.
+      let given: Month | null = null;
       const watched: Market = {
         month(at, city) {
           asked = at;
-          return market.month(at, city);
+          const conditions = market.month(at, city);
+          given = at;
+          return conditions;
         }
       };
-      const history: ReplayedHistory = engine.run(start, watched, o.months, seed);
+      const laws = lawsTo(() => given);
+      const history = duringRun(() => engine.run(start, watched, o.months, seed, laws));
       if (history.from > context.from || history.until < context.until) {
         throw new Error(
           `its history runs from ${history.from} to ${history.until}, ` +

@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { keyFiles } from '../pipeline/lib/version';
@@ -45,6 +45,37 @@ const offending = (files: string[], text?: string): string[] =>
 const from = (file: string, spec: string): string[] =>
   offending([file], 'import { a } from ' + `'${spec}'`);
 
+/** The text without the imports and exports of types, which bring no data. */
+const valueImports = (text: string): string =>
+  text.replace(
+    /^(?:import|export)\s+type\s+(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?|\w+)\s+from\s+(['"])[^'"\n]+\1;?/gm,
+    ''
+  );
+
+/** The text without its block comments and the lines that are a comment. */
+const codeOf = (text: string): string => text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
+
+const read = (file: string): string => readFileSync(join(repoRoot, file), 'utf8');
+const isFile = (path: string): boolean =>
+  statSync(join(repoRoot, path), { throwIfNoEntry: false })?.isFile() ?? false;
+const isCode = (file: string): boolean => file.endsWith('.ts') && !file.endsWith('.spec.ts');
+
+/** The files under the folders and all they import of replay/, followed to the end. */
+function reachedBy(folders: string[]): string[] {
+  const reached = new Set(folders.flatMap(tsFilesUnder).filter(isCode));
+  // A set gives what is added to it as it is walked.
+  for (const file of reached) {
+    if (!isCode(file)) continue;
+    for (const target of importsOf(repoRoot, file, valueImports(read(file)))) {
+      if (!under(target, 'replay')) continue;
+      const found = [target, `${target}.ts`, `${target}/index.ts`].find(isFile);
+      if (!found) throw new Error(`${file}: an import of ${target} resolves to no file`);
+      reached.add(found);
+    }
+  }
+  return [...reached].sort();
+}
+
 describe("the replay's boundaries", () => {
   it('stays outside the dataset version', () => {
     expect(keyFiles(repoRoot).filter((f) => f.startsWith('replay/'))).toEqual([]);
@@ -76,5 +107,49 @@ describe("the replay's boundaries", () => {
       'replay/x.ts -> pipeline/lib/version'
     ]);
     expect(from('replay/x.ts', '../pipeline/enrichment/market.json')).toEqual([]);
+  });
+});
+
+describe('what an engine cannot reach', () => {
+  // Followed through imports of values; a type brings no data.
+  const reached = reachedBy([
+    'replay/engines',
+    'replay/today',
+    'replay/guesses',
+    'replay/law',
+    'replay/run'
+  ]);
+
+  it('is followed far enough to matter', () => {
+    expect(reached).toContain('replay/market/recorded.ts');
+    expect(reached).toContain('replay/lots/facts.ts');
+  });
+
+  it('has no sale by lot in it, nor the code that gathers the market', () => {
+    const kept = (f: string) => under(f, 'replay/sales') || f === 'replay/market/gather.ts';
+    expect(reached.filter(kept)).toEqual([]);
+  });
+
+  it('opens no file by its own hand', () => {
+    const own = ['replay/engines', 'replay/today', 'replay/law']
+      .flatMap(tsFilesUnder)
+      .filter(isCode);
+    expect(own.length).toBeGreaterThan(10);
+    const opens = /node:fs|data\/sales|history\/store|office-allocations/;
+    expect(own.filter((f) => opens.test(codeOf(read(f))))).toEqual([]);
+  });
+
+  it('would see a sale by lot brought in', () => {
+    const brought = 'import { readSales } from ' + "'../sales/by-lot'";
+    expect(importsOf(repoRoot, 'replay/engines/x.ts', valueImports(brought))).toEqual([
+      'replay/sales/by-lot'
+    ]);
+    expect(valueImports('import type { Sale } from ' + "'../sales/by-lot';")).not.toContain(
+      'by-lot'
+    );
+    // Only the import of a type goes, not a value's on the next line.
+    expect(valueImports('import type {\n  Sale\n} from ' + `'./x';\n${brought}`)).toBe(
+      `\n${brought}`
+    );
   });
 });

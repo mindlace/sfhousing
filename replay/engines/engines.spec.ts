@@ -9,7 +9,7 @@ import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { averageYear } from './average-year';
 import { independent } from './independent';
-import { ENGINES, NO_MARKET, NO_START } from './index';
+import { ENGINES, NO_LAWS, NO_MARKET, NO_START } from './index';
 import { movedYears, shuffledYears, wrongOrder } from './moved-years';
 import { recordEngine } from './record';
 
@@ -44,7 +44,7 @@ const record = historyOf(YEARS.flatMap((year, i) => yearOfBuildings(year, HOMES[
 const truth = measure(record, CONTEXT);
 
 const histories = (engine: Engine): ReplayedHistory[] =>
-  SEEDS.map((seed) => engine.run(NO_START, NO_MARKET, 252, seed));
+  SEEDS.map((seed) => engine.run(NO_START, NO_MARKET, 252, seed, NO_LAWS));
 const scored = (engine: Engine): LineScore[] =>
   scoreRuns(truth, runsOf(engine.id, histories(engine), CONTEXT), []);
 
@@ -100,7 +100,9 @@ describe('the years in the wrong order', () => {
 describe('a history of the record’s buildings moved or drawn', () => {
   it('cannot say when work began, which the record dates only from about 2015', () => {
     for (const engine of [shuffledYears(record), independent(record)])
-      expect(engine.run(NO_START, NO_MARKET, 252, 1).cannotSay).toContain('event:work-began');
+      expect(engine.run(NO_START, NO_MARKET, 252, 1, NO_LAWS).cannotSay).toContain(
+        'event:work-began'
+      );
   });
 });
 
@@ -169,7 +171,9 @@ describe('independent projects', () => {
     const runs = (first: number) =>
       runsOf(
         `from ${first}`,
-        Array.from({ length: 100 }, (_, i) => engine.run(NO_START, NO_MARKET, 252, first + i)),
+        Array.from({ length: 100 }, (_, i) =>
+          engine.run(NO_START, NO_MARKET, 252, first + i, NO_LAWS)
+        ),
         CONTEXT
       );
     const verdicts = scoreRuns(truth, runs(1), [runs(1001)])
@@ -194,7 +198,7 @@ describe('independent projects', () => {
         { id: 'd', things: [{ ...old, id: 'd', kind: 'demolition' as const }] }
       ]
     };
-    const history = independent(withOthers).run(NO_START, NO_MARKET, 252, 1);
+    const history = independent(withOthers).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
     const things = history.projects.flatMap((p) => p.things);
     expect(things.every((t) => t.kind === 'building')).toBe(true);
     expect(history.projects.every((p) => p.things.length === 1)).toBe(true);
@@ -213,7 +217,7 @@ describe('independent projects', () => {
 describe('a run that starts in 1990', () => {
   const start = { ...NO_START, day: '1990-01-01' };
   const context = { from: '1990-01-01', until: '2004-12-31', blocks: 0 };
-  const ran = (engine: Engine, seed = 1) => engine.run(start, NO_MARKET, 180, seed);
+  const ran = (engine: Engine, seed = 1) => engine.run(start, NO_MARKET, 180, seed, NO_LAWS);
   const homes = (history: ReplayedHistory) =>
     measure(history, context)
       .filter((r) => r.line === 'pace/homes-authorised')
@@ -232,7 +236,7 @@ describe('a run that starts in 1990', () => {
 
   it('gives the wrong order and the average year 15 years on, the same', () => {
     const early = homes(ran(shuffledYears(record)));
-    const late = shuffledYears(record).run(NO_START, NO_MARKET, 252, 1);
+    const late = shuffledYears(record).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
     expect(early).toEqual(
       measure(late, CONTEXT).flatMap((r) =>
         r.line === 'pace/homes-authorised' && Number(r.cell) < 2020 ? [r.value] : []
@@ -274,14 +278,14 @@ describe('a run that starts in 1990', () => {
   it('moves what stood before the first day as far back as the start', () => {
     const old = building({ homes: 5000, events: { authorised: '2001-01-01' } });
     const withOld = { ...record, projects: [...record.projects, { id: 'old', things: [old] }] };
-    const history = independent(withOld).run(start, NO_MARKET, 180, 1);
+    const history = independent(withOld).run(start, NO_MARKET, 180, 1, NO_LAWS);
     const moved = history.projects.map((p) => p.things[0]).find((t) => t.figures[0].value === 5000);
     expect(moved!.events[0].when).toBe('1986-01-01');
   });
 });
 
 describe('the average year', () => {
-  const history = averageYear(record).run(NO_START, NO_MARKET, 252, 1);
+  const history = averageYear(record).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
   const readings = measure(history, CONTEXT);
   const values = (line: string) => readings.filter((r) => r.line === line).map((r) => r.value);
   const mean = Math.round(HOMES.reduce((a, b) => a + b, 0) / 21);
@@ -301,7 +305,7 @@ describe('the average year', () => {
   });
 
   it('draws nothing', () => {
-    expect(averageYear(record).run(NO_START, NO_MARKET, 252, 99)).toEqual(history);
+    expect(averageYear(record).run(NO_START, NO_MARKET, 252, 99, NO_LAWS)).toEqual(history);
   });
 
   it('lists as missing every line it scores nothing on', () => {
@@ -339,7 +343,7 @@ describe('what a listed engine reads', () => {
       expect(engine.reads).toEqual({ start: 'day', market: null });
       // A start with a day only, and a market that throws when asked.
       const start = { day: '1990-01-01' } as EngineState;
-      expect(engine.run(start, NO_MARKET, 180, 1).from).toBe('1990-01-01');
+      expect(engine.run(start, NO_MARKET, 180, 1, NO_LAWS).from).toBe('1990-01-01');
     }
   });
 

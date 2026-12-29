@@ -3,6 +3,7 @@
  * under replay/ uses these names.
  */
 
+import type { OfficeLaw } from '../law/office-rules';
 import type { JobGroup } from '../market/space';
 import { isEarlier, lastDayOf } from './days';
 
@@ -98,7 +99,14 @@ export interface CityTotals {
 }
 export interface Engine {
   id: string;
-  run(start: EngineState, market: Market, months: number, seed: number): ReplayedHistory;
+  /** No data file can be read as it runs (during-run.ts): what it needs of one it reads before. */
+  run(
+    start: EngineState,
+    market: Market,
+    months: number,
+    seed: number,
+    laws: Laws
+  ): ReplayedHistory;
   /** Set by an engine that draws nothing at random, so every seed gives the same history. */
   sameEveryRun?: boolean;
   /** Printed beside the score. */
@@ -174,6 +182,10 @@ export interface Conditions {
 export interface Market {
   /** Called once a month, in order. `city` is what the run has built so far. */
   month(at: Month, city: CityTotals): Conditions;
+}
+/** The law month by month. Refuses a month the market has not been asked for yet. */
+export interface Laws {
+  officeLimit(at: Month): OfficeLaw;
 }
 
 export type From = 'recorded' | 'undone' | 'carried-back';

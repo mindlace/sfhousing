@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Dataset } from '../../src/lib/sim/world/runner/dataset';
 import { eventOf, figureOf, type EngineState, type ReplayedHistory, type Thing } from '../lib/form';
-import type { ListedEngine } from '../engines';
+import { NO_LAWS, type ListedEngine } from '../engines';
 import { givenOf, pricedInput, readMarket, sourceOf, todayEngine } from './engine';
 import { FIXTURE, lotOf, miniCity, startOf, steadyMarket, thingOf, underWayOf } from './mini';
 
@@ -45,7 +45,7 @@ describe("today's engine started in 2005", () => {
       underWayOf('case:b', [lone])
     ]);
     histories = Array.from({ length: 20 }, (_, i) => i + 1).map((seed) =>
-      engine.run(start, steadyMarket, MONTHS, seed)
+      engine.run(start, steadyMarket, MONTHS, seed, NO_LAWS)
     );
   });
 
@@ -139,7 +139,7 @@ describe("today's engine started in 2005", () => {
   it('gives the same history for the same seed', () => {
     // In another order than before, on a start and a market given anew.
     for (const seed of [3, 1])
-      expect(engine.run(structuredClone(start), steadyMarket, MONTHS, seed)).toEqual(
+      expect(engine.run(structuredClone(start), steadyMarket, MONTHS, seed, NO_LAWS)).toEqual(
         histories[seed - 1]
       );
     expect(histories[0]).not.toEqual(histories[1]);
@@ -187,7 +187,7 @@ describe("today's engine started in 2005", () => {
   it('runs as well with no Planning case that has no building', async () => {
     const without = await todayEngine(FIXTURE, { cases: false });
     expect(without.id).toBe('today-without-cases');
-    const h = without.run(start, steadyMarket, MONTHS, 1);
+    const h = without.run(start, steadyMarket, MONTHS, 1, NO_LAWS);
     expect(h.projects.some((p) => p.id === 'project:a')).toBe(true);
     expect(h.projects.some((p) => p.id === 'case:b')).toBe(false);
     const said = without.notes!.concessions.join('\n');
@@ -225,7 +225,7 @@ describe("today's engine started in 2005", () => {
 
   it('runs in a start moved to other years', () => {
     const moved = { ...start, day: '1990-01-01', rollYear: 1992, underWay: [] };
-    const h = engine.run(moved, steadyMarket, 180, 1);
+    const h = engine.run(moved, steadyMarket, 180, 1, NO_LAWS);
     expect([h.from, h.until]).toEqual(['1990-01-01', '2004-12-31']);
     const days = thingsOf(h).flatMap((t) => t.events.map((e) => e.when));
     expect(days.length).toBeGreaterThan(0);

@@ -10,6 +10,7 @@ import {
 import type { Evidence, When as ClaimWhen } from '../../reference/lib/claim';
 import { hashFiles, keyOf } from '../../reference/lib/key';
 import { dataDir, readBuckets } from '../../reference/lib/store';
+import { refuseDuringRun } from '../lib/during-run';
 import { dataProblems, readData, writeData } from '../lib/files';
 import {
   cut,
@@ -189,6 +190,7 @@ export function recordKey(repoRoot: string): string {
  * is gathered, before the cut, is kept in the shared cache by `recordKey` and read from there.
  */
 export function readRecord(repoRoot: string): ReplayedHistory {
+  refuseDuringRun('the record');
   const key = recordKey(repoRoot);
   const cache = join(sharedCache().root, 'replay', 'record', key);
   let projects: Project[];
