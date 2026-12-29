@@ -130,13 +130,20 @@ describe('what an engine cannot reach', () => {
     expect(reached.filter(kept)).toEqual([]);
   });
 
+  // What an engine's own text may not name: each is a way to a file of the record or of the sales.
+  const opens = /node:fs|data\/sales|history\/store|reference\/lib\/store|office-allocations/;
+
   it('opens no file by its own hand', () => {
     const own = ['replay/engines', 'replay/today', 'replay/law']
       .flatMap(tsFilesUnder)
       .filter(isCode);
     expect(own.length).toBeGreaterThan(10);
-    const opens = /node:fs|data\/sales|history\/store|office-allocations/;
     expect(own.filter((f) => opens.test(codeOf(read(f))))).toEqual([]);
+  });
+
+  it("would see the record's own reader named", () => {
+    const brought = 'import { readJson } from ' + "'../../reference/lib/store'";
+    expect(opens.test(codeOf(brought))).toBe(true);
   });
 
   it('would see a sale by lot brought in', () => {
