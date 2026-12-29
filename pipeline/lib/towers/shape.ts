@@ -415,7 +415,8 @@ function placedAreGood(
   }
   for (const [item, { faults, more }] of wrong) {
     problems.found.push(...faults);
-    if (more) problems.at(item).add(`${more} more of its copies are wrong too`);
+    if (more)
+      problems.at(item).add(`${more} more of its copies ${more > 1 ? 'are' : 'is'} wrong too`);
   }
   return !wrong.size;
 }

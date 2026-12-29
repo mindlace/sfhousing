@@ -1,7 +1,7 @@
 // Items written out as the flat list of solids that the rest of the code reads.
 import type { FromItems, Point3, Problems, Shape, ShapeLevel, ShapeSolid } from '../shape.js';
 import { mirrorSolid, placeSolid, toMillionth } from './place.js';
-import { floorHeights, numberOf, SumError, type Names } from './sums.js';
+import { floorHeights, numberOf, saidOf, SumError, type Names } from './sums.js';
 import {
   AXES,
   MOST_ITEMS,
@@ -32,46 +32,84 @@ type FaultsOf = (solid: ShapeSolid) => string[];
 /** What writing out tells, each item's first problem alone, and how it checks a solid. */
 interface Run {
   problems: Problems;
-  /** The items told of, by their names. */
-  told: Set<string>;
+  /** The items told of; two may have one path. The floors of the whole stand for themselves. */
+  told: Set<Item | Floors>;
   faultsOf: FaultsOf;
   /** The names each item that nothing is made of has been checked with. */
   checked: Map<Item, Set<string>>;
+  /** A number for the floors of each set of names, those of the same heights having the same. */
+  floorsNumbers: { byHeights: Map<string, number>; byList: WeakMap<number[], number> };
+  /** Items worked through so far, those that nothing is made of too. */
+  walked: number;
+  /** The item that a count of 0 leaves out which is being checked, and `walked` before it. */
+  leftOut: { path: string[]; from: number };
+}
+
+/** Too many items are worked through, those that nothing is made of too. */
+class TooManyWalked extends Error {
+  constructor(
+    readonly items: number,
+    /** The item that is alone too many. */
+    readonly path?: string[]
+  ) {
+    super();
+  }
+}
+
+/** Counts an item that nothing is made of; throws past the limit. */
+function countWalked(run: Run, path: string[], isLeftOut: boolean): void {
+  if (!isLeftOut) {
+    if (run.walked > MOST_ITEMS) throw new TooManyWalked(run.walked);
+    run.leftOut = { path, from: run.walked };
+  }
+  const items = ++run.walked - run.leftOut.from;
+  if (items > MOST_ITEMS) throw new TooManyWalked(items, run.leftOut.path);
+}
+
+/** Which floors these are. Told by their heights only once for each list, which may be long. */
+function floorsNumber({ floorsNumbers: { byHeights, byList } }: Run, floors: number[]): number {
+  let number = byList.get(floors);
+  if (number === undefined) {
+    const heights = floors.join();
+    number = byHeights.get(heights) ?? byHeights.size;
+    byHeights.set(heights, number);
+    byList.set(floors, number);
+  }
+  return number;
 }
 
 /** Whether the item is still to be checked with these names; from now on it has been. */
-function isUnchecked(run: Run, item: Item, names: Names): boolean {
+function isUnchecked(run: Run, item: Item, { floors, storey }: Names): boolean {
   const seen = run.checked.get(item) ?? new Set();
   run.checked.set(item, seen);
-  const key = JSON.stringify(names);
+  const key = `${floors && floorsNumber(run, floors)} ${storey}`;
   if (seen.has(key)) return false;
   seen.add(key);
   return true;
 }
 
-function tell(run: Run, items: string[], lines: () => void): void {
-  const key = items.join(' / ');
-  if (!run.told.has(key)) lines();
-  run.told.add(key);
+function tell(run: Run, about: Item | Floors, lines: () => void): void {
+  if (!run.told.has(about)) lines();
+  run.told.add(about);
 }
 
-/** What `work` gives; null when a sum in it is wrong, and that is told of the item at `path`. */
-function worked<T>(run: Run, items: string[], path: string[], work: () => T): T | null {
+/** What `work` gives; null when a sum in it is wrong, and that is told of the item, at `path`. */
+function worked<T>(run: Run, item: Item, path: string[], work: () => T): T | null {
   try {
     return work();
   } catch (e) {
     if (!(e instanceof SumError)) throw e;
-    tell(run, items, () => run.problems.at(path.join(' / ')).add(e.message));
+    tell(run, item, () => run.problems.at(path.join(' / ')).add(e.message));
     return null;
   }
 }
 
-/** The names for what is in a group: those of its own floors, if it has any. */
+/** The names for what is in a group, or in the whole, told of as `about`: with its own floors. */
 function insideNames(
   floors: Floors | undefined,
   names: Names,
   run: Run,
-  items: string[],
+  about: Item | Floors,
   path: string[]
 ): Names | null {
   if (!floors) return names;
@@ -80,7 +118,7 @@ function insideNames(
   } catch (e) {
     if (!(e instanceof SumError)) throw e;
     const here = path.length ? run.problems.at(path.join(' / ')) : run.problems;
-    tell(run, items, () => here.at('floors').add(e.message));
+    tell(run, about, () => here.at('floors').add(e.message));
     return null;
   }
 }
@@ -91,15 +129,14 @@ const isByFloor = <N>(repeat: Repeat<N> | undefined): repeat is ByFloor<N> =>
 function countOf(v: Num, names: Names): number {
   const count = numberOf(v, names);
   if (Number.isInteger(count) && count >= 0) return count;
-  const said = typeof v === 'string' ? ` comes to ${count},` : ' is';
-  throw new SumError(`the count ${JSON.stringify(v)}${said} not a whole number of 0 or more`);
+  throw new SumError(`the count ${saidOf(v, count)} not a whole number of 0 or more`);
 }
 
 /** A first or last floor. */
 function floorOf(v: Num, names: Names): number {
   const floor = numberOf(v, names);
   if (Number.isInteger(floor)) return floor;
-  throw new SumError(`the floor ${JSON.stringify(v)} comes to ${floor}, not a whole number`);
+  throw new SumError(`the floor ${saidOf(v, floor)} not a whole number`);
 }
 
 function floorRange({ floors }: ByFloor, names: Names): ByFloor<number> {
@@ -191,7 +228,7 @@ function sizeOfOne(item: Item, outer: Outer, run: Run): Size {
   const here = [...outer.items, item.name];
   const written = item.repeat;
   const repeat =
-    written && worked(run, here, [...outer.path, item.name], () => repeatOf(written, outer.names));
+    written && worked(run, item, [...outer.path, item.name], () => repeatOf(written, outer.names));
   if (repeat === null) return { solids: 0, items: 1 };
   const copies = copiesOf(item, repeat);
   if (!copies) return { solids: 0, items: 1 };
@@ -199,7 +236,7 @@ function sizeOfOne(item: Item, outer: Outer, run: Run): Size {
   const inside = (names: Names, copy: number): Size => {
     if (!('group' in item)) return { solids: 1, items: 0 };
     const path = [...outer.path, nameOf(item.name, copies, copy)];
-    const own = insideNames(item.floors, names, run, here, path);
+    const own = insideNames(item.floors, names, run, item, path);
     if (!own) return { solids: 0, items: 0 };
     return sizeOf(item.group, { items: here, path, names: own }, run);
   };
@@ -249,7 +286,7 @@ function tellTooMany(items: readonly Item[], outer: Outer, run: Run): boolean {
     if ('group' in item) {
       const names = { ...outer.names, storey: passesOf(repeat, outer.names)[0].storey };
       const path = [...outer.path, item.name];
-      const own = insideNames(item.floors, names, run, here, path)!;
+      const own = insideNames(item.floors, names, run, item, path)!;
       if (tellTooMany(item.group, { items: here, path, names: own }, run)) return true;
     }
     if (copies < 2) return false;
@@ -322,12 +359,13 @@ function solidsOf(item: Item, outer: Outer, run: Run, isLeftOut = false): ShapeS
   const { repeat: written, ...kind } = rest;
   const here = [...outer.items, name];
   const repeat =
-    written && worked(run, here, [...outer.path, name], () => repeatOf(written, outer.names));
+    written && worked(run, item, [...outer.path, name], () => repeatOf(written, outer.names));
   if (repeat === null) return [];
   const copies = copiesOf(item, repeat);
   const isMade = !isLeftOut && copies > 0;
   // once for each set of names, however many floors and copies are about it
   if (!isMade && !isUnchecked(run, item, outer.names)) return [];
+  if (!isMade) countWalked(run, [...outer.path, name], isLeftOut);
   const from: FromItems & Pick<Outer, 'items'> = {
     items: here,
     ...(label && { label }),
@@ -341,22 +379,22 @@ function solidsOf(item: Item, outer: Outer, run: Run, isLeftOut = false): ShapeS
     const names = { ...outer.names, storey };
     const copy = isByFloor(repeat) ? p * (mirror ? 2 : 1) : 0;
     const path = [...outer.path, isMade ? nameOf(name, copies, copy) : name];
-    const images = worked(run, here, path, () => imagesOf({ name, move, mirror }, names));
+    const images = worked(run, item, path, () => imagesOf({ name, move, mirror }, names));
     if (!images) return [];
     let solids: ShapeSolid[];
     if ('group' in kind) {
-      const own = insideNames(kind.floors, names, run, here, path);
+      const own = insideNames(kind.floors, names, run, item, path);
       if (!own) return [];
       const inner = { ...from, path, names: own };
       solids = kind.group.flatMap((one) => solidsOf(one, inner, run, !isMade));
     } else {
-      const numbers = worked(run, here, path, () => solidNumbers(kind, names));
+      const numbers = worked(run, item, path, () => solidNumbers(kind, names));
       if (!numbers) return [];
       // the numbers are as written, and are placed only once they are known to be good
       const solid = { name: path.join(' / '), ...numbers } as ShapeSolid;
       const faults = run.faultsOf(solid);
       if (faults.length) {
-        tell(run, here, () => run.problems.found.push(...faults));
+        tell(run, item, () => run.problems.found.push(...faults));
         return [];
       }
       solids = [{ ...solid, ...from }];
@@ -382,14 +420,36 @@ function solidsOf(item: Item, outer: Outer, run: Run, isLeftOut = false): ShapeS
   );
 }
 
+/** The solids of all the items; null when too many are worked through, and that is told. */
+function allOf(items: readonly Item[], top: Outer, run: Run): ShapeSolid[] | null {
+  try {
+    const solids = items.flatMap((item) => solidsOf(item, top, run));
+    if (run.walked > MOST_ITEMS) throw new TooManyWalked(run.walked);
+    return solids;
+  } catch (e) {
+    if (!(e instanceof TooManyWalked)) throw e;
+    const here = e.path ? run.problems.at(e.path.join(' / ')) : run.problems;
+    here.add(tooMany({ solids: 0, items: e.items, over: true })!);
+    return null;
+  }
+}
+
 /** The solids of a well-formed shape; null when it is told what is wrong with it. */
 export function writeOut(
   { floors, solids }: Described,
   problems: Problems,
   faultsOf: FaultsOf
 ): Shape | null {
-  const run: Run = { problems, told: new Set(), faultsOf, checked: new Map() };
-  const names = insideNames(floors, {}, run, [], []);
+  const run: Run = {
+    problems,
+    told: new Set(),
+    faultsOf,
+    checked: new Map(),
+    floorsNumbers: { byHeights: new Map(), byList: new WeakMap() },
+    walked: 0,
+    leftOut: { path: [], from: 0 }
+  };
+  const names = floors ? insideNames(floors, {}, run, floors, []) : {};
   if (!names) return null;
   const top: Outer = { items: [], path: [], names };
   const size = sizeOf(solids, top, run);
@@ -399,8 +459,9 @@ export function writeOut(
     if (!tellTooMany(solids, top, run)) problems.add(problem);
     return null;
   }
-  const written = solids.flatMap((item) => solidsOf(item, top, run));
-  if (run.told.size) return null;
+  run.walked = size.items;
+  const written = allOf(solids, top, run);
+  if (!written || run.told.size) return null;
   if (!written.length) problems.add('comes to no solids');
   return written.length ? { solids: written } : null;
 }

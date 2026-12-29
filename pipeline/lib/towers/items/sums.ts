@@ -18,6 +18,10 @@ export interface Names {
 /** What is wrong with a sum or with floors. */
 export class SumError extends Error {}
 
+/** What a number that will not do is, as it is written and as it comes to: `"5 / 2" comes to 2.5,`. */
+export const saidOf = (v: Num, value: number): string =>
+  typeof v === 'string' ? `${JSON.stringify(v)} comes to ${value},` : `${v} is`;
+
 /** A number, a name, or any other character. */
 const TOKEN = /\s*(?:((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)|([A-Za-z_]\w*)|(\S))/y;
 
@@ -130,7 +134,9 @@ export function floorHeights(floors: Floors, outer: Names): number[] {
   else {
     const [from, ground, height, count] = [floors.from, floors.ground, floors.height, floors.count].map(at); // prettier-ignore
     if (!Number.isInteger(count) || count < 1 || count > MOST_FLOORS)
-      throw new SumError(`the count ${count} is not a whole number from 1 to ${MOST_FLOORS}`);
+      throw new SumError(
+        `the count ${saidOf(floors.count, count)} not a whole number from 1 to ${MOST_FLOORS}`
+      );
     const above = Array.from({ length: count }, (_, n) => toMillionth(from + ground + n * height));
     heights = [from, ...above];
   }

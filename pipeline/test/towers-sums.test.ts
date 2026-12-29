@@ -373,6 +373,11 @@ const BAD: [string, object, string][] = [
     'shape, bay / slab: the floor "5 / 2" comes to 2.5, not a whole number'
   ],
   [
+    'half a floor as a number',
+    one({ repeat: { floors: [1.5, 2] } }),
+    'shape, bay / slab: the floor 1.5 is not a whole number'
+  ],
+  [
     'a repeat by floor with one floor',
     one({ repeat: { floors: [1] } }),
     'shape, bay / slab: the repeat by floor needs a first and a last floor'
@@ -402,6 +407,11 @@ const BAD: [string, object, string][] = [
     'floors without end',
     one({}, { ...EVEN, count: 1e9 }),
     `shape, floors: the count 1000000000 is not a whole number from 1 to ${MOST_FLOORS}`
+  ],
+  [
+    'floors of a sum that is no count',
+    one({}, { ...EVEN, count: '5 / 2' }),
+    `shape, floors: the count "5 / 2" comes to 2.5, not a whole number from 1 to ${MOST_FLOORS}`
   ],
   [
     'a list of one height',
@@ -467,6 +477,19 @@ describe('the problems', () => {
     expect(problemsOf({ solids })).toEqual([
       'shape, wing, floors: the floors do not rise: top is 0, not above f1 at 3'
     ]);
+  });
+
+  it('tells each of two items of one path', () => {
+    const [flat, bad] = [
+      { ...SLAB, box: [0, 0, 0, 0, 1, 1] },
+      { ...SLAB, box: [0, 0, 0, 1, 1, '1 / 0'] }
+    ];
+    expect(problemsOf({ solids: [flat, bad] })).toEqual([
+      'shape, slab: the box has no size',
+      'shape, slab: the sum "1 / 0": divides by zero'
+    ]);
+    const wing = (z: number[]) => ({ name: 'wing', floors: { z }, group: [SLAB] });
+    expect(problemsOf({ solids: [wing([3, 0]), wing([4, 1])] })).toHaveLength(2);
   });
 
   it('names the copy of a floor, and tells it once', () => {
@@ -581,6 +604,58 @@ describe('an item left out by a count of 0', () => {
   });
 });
 
+describe('the items walked where nothing is made', () => {
+  /** Groups `deep` deep, each with floors of heights that no other has, left out as a whole. */
+  const stacked = (deep: number, count: number, name = 'left') => {
+    const floors = {
+      z: Array.from(
+        { length: count + 1 },
+        (_, i) => `storey * ${i + (i * i) / 97} + ${i ** 3} / 1009`
+      )
+    };
+    const inner = Array.from({ length: deep }).reduce<object>(
+      (item, _, i) => ({ name: `g${i}`, floors, group: [item], repeat: { floors: [1, 'last'] } }),
+      { ...SLAB }
+    );
+    return { name, group: [inner], repeat: NONE };
+  };
+  const floors = { z: Array.from({ length: 13 }, (_, i) => i * 3 + i * i * 1e-2) };
+  const timed = (shape: object) => {
+    const started = performance.now();
+    const problems = problemsOf(shape);
+    expect(performance.now() - started).toBeLessThan(2000);
+    return problems;
+  };
+
+  it('are held to the limit of items, and the item left out is named', () => {
+    expect(timed({ floors, solids: [stacked(6, 12), SLAB] })).toEqual([
+      'shape, left: comes to at least 50001 items, those of no solid too, 50000 at most'
+    ]);
+    expect(timed({ floors, solids: [stacked(3, 12), SLAB] })).toEqual([]);
+  });
+
+  it('are held to it together, and then none is named', () => {
+    const many = Array.from({ length: 4 }, (_, i) => stacked(4, 12, `left ${i}`));
+    expect(timed({ floors, solids: [...many, SLAB] })).toEqual([
+      expect.stringMatching(
+        /^shape: comes to at least \d+ items, those of no solid too, 50000 at most$/
+      )
+    ]);
+  });
+
+  it('are walked as fast on the most floors there may be', () => {
+    const tall = { z: Array.from({ length: MOST_FLOORS + 1 }, (_, i) => i * 3 + i * i * 1e-4) };
+    const deep = Array.from({ length: 6 }).reduce<object>(
+      (inner, _, i) => ({ name: `g${i}`, group: [inner], repeat: { floors: [1, 'last'] } }),
+      { ...SLAB, repeat: NONE }
+    );
+    const left = { name: 'left', group: [deep], repeat: NONE };
+    const started = performance.now();
+    expect(problemsOf({ floors: tall, solids: [left, SLAB] })).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(10_000);
+  });
+});
+
 describe('a solid that goes wrong only once it is placed', () => {
   // so far out that a metre is nothing
   const far = (count: number) => ({ x: { step: 1e17, count } });
@@ -589,6 +664,13 @@ describe('a solid that goes wrong only once it is placed', () => {
     expect(problemsOf({ solids: [{ ...SLAB, repeat: far(50) }] })).toEqual([
       'shape, slab 2: the box has no size',
       'shape, slab: 48 more of its copies are wrong too'
+    ]);
+  });
+
+  it('is told in the singular of one more', () => {
+    expect(problemsOf({ solids: [{ ...SLAB, repeat: far(3) }] })).toEqual([
+      'shape, slab 2: the box has no size',
+      'shape, slab: 1 more of its copies is wrong too'
     ]);
   });
 

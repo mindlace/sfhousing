@@ -67,6 +67,12 @@ function withRings(level: ShapeLevel, change: (ring: Point2[]) => Point2[]): Sha
   };
 }
 
+/** Of the four ways the sides of a square post face, the one from x on to before y. */
+function firstQuarter([x, y]: Point3): Point3 {
+  const four: Point2[] = [[x, y], [y, 0 - x], [0 - x, 0 - y], [0 - y, x]]; // prettier-ignore
+  return [...(four.find((side) => side[0] > 0 && side[1] >= 0) ?? four[0]), 0];
+}
+
 /**
  * The bar with two of its sides facing this way. It says so only when `barMesh` would have them
  * face another: a square post turned by a quarter is the same post.
@@ -75,8 +81,8 @@ function facing({ from, to, width }: Bar, side: Point3): Bar {
   const along = to.map((v, k) => v - from[k]);
   const nearlyUpright = Math.abs(along[2]) / Math.hypot(...along) > NEARLY_UPRIGHT;
   const isUpright = along[0] === 0 && along[1] === 0;
-  const asGuessed = side[1] === 0 || (isUpright && side[0] === 0);
-  return { from, to, width, ...(nearlyUpright && !asGuessed && { side }) };
+  const own = isUpright ? firstQuarter(side) : side;
+  return { from, to, width, ...(nearlyUpright && own[1] !== 0 && { side: own }) };
 }
 
 /** Which way two sides of a nearly upright bar face when it does not say. */

@@ -329,14 +329,19 @@ describe('an upright bar', () => {
     )
   ];
 
-  /** Fails unless the solid has these corners at both ends, to 1e-6. */
+  /**
+   * How far a corner may be off along an axis, m: its middle is rounded to a millionth, half of one
+   * at most, and so is `side`, which moves a corner 1.42 m out by 1 millionth at most.
+   */
+  const OFF_M = 1.5e-6;
+  /** Fails unless the solid has these corners at both ends. */
   const expectCorners = (solid: ShapeSolid, plan: Point2[]) => {
     const corners = trianglesOf(meshOf(solid)).flat();
     expect(cornersOf(solid)).toHaveLength(8);
     for (const [x, y] of plan)
       for (const z of [0, 3]) {
         const off = corners.map((c) => Math.max(...[x, y, z].map((v, k) => Math.abs(v - c[k]))));
-        expect(Math.min(...off)).toBeLessThan(1.5e-6);
+        expect(Math.min(...off)).toBeLessThan(OFF_M);
       }
   };
 
@@ -375,6 +380,23 @@ describe('an upright bar', () => {
     const leaning = { ...post, bar: { ...post.bar, to: [4.1, 0.2, 3] } };
     expect(sideOf(leaning, 90)).toEqual([0, 1, 0]);
     expect(sideOf(leaning, 180)).toBeUndefined();
+  });
+
+  it('is one post however many quarters it is turned by, and has one hash', () => {
+    const turnedBy = (turn: number, item: object = post) =>
+      read({ name: 'porch', group: [item], move: { by: [0, 0, 0], turn } });
+    const upright = { name: 'post', bar: { from: [0, 0, 0], to: [0, 0, 3], width: 2 } };
+    for (const turn of [30, 45, 100]) {
+      const hash = shapeHash(turnedBy(turn, upright));
+      for (const quarter of [90, 180, 270, -90])
+        expect(shapeHash(turnedBy(turn + quarter, upright))).toBe(hash);
+    }
+    const [solid] = turnedBy(135, upright).shape.solids;
+    expect('bar' in solid && solid.bar.side).toEqual([0.707107, 0.707107, 0]);
+    // its image is the post turned the other way
+    const mirrored = { ...upright, move: { turn: 30 }, mirror: { x: 0 } };
+    const [, image] = read(mirrored).shape.solids;
+    expect('bar' in image && image.bar.side).toEqual([0.5, 0.866025, 0]);
   });
 
   it('keeps `side` out of a file', () => {
