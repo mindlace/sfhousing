@@ -46,6 +46,11 @@ pub enum Ask {
         measured: Measured,
         dry_run: bool,
     },
+    Fold {
+        towers_dir: PathBuf,
+        name: String,
+        text: String,
+    },
     New {
         towers_dir: PathBuf,
         bid: String,
@@ -68,6 +73,7 @@ impl Ask {
             Ask::Meshes { .. } => "the making of the meshes",
             Ask::ScoreHold { .. } => "the check of a file's scores",
             Ask::ScoreWrite { .. } => "the writing of the scores",
+            Ask::Fold { .. } => "the folding of a shape file",
             Ask::New { .. } => "the making of a shape file",
             Ask::List { .. } => "the list of buildings",
         }
@@ -142,6 +148,16 @@ mod tests {
                 "kind": "new", "towersDir": "/tree/pipeline/towers", "bid": "b1",
                 "draft": { "angle": 4.0, "topM": 9.5, "bounds": [0.0, 1.0, 2.0, 3.0] }
             })
+        );
+        let fold = Ask::Fold {
+            towers_dir: "/t".into(),
+            name: "a.json".into(),
+            text: "{}".into(),
+        };
+        assert_eq!(fold.work(), "the folding of a shape file");
+        assert_eq!(
+            to_value(fold).unwrap(),
+            json!({ "kind": "fold", "towersDir": "/t", "name": "a.json", "text": "{}" })
         );
         let hold = Ask::ScoreHold {
             towers_dir: "/t".into(),

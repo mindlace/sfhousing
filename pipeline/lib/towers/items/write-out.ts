@@ -64,6 +64,10 @@ function sizeOfOne(item: Item): Size {
   };
 }
 
+/** How many items a file is written with: a group is not one, but each in it is. */
+export const entriesOf = ({ solids }: Described): number =>
+  solids.reduce((sum, item) => sum + ('group' in item ? entriesOf({ solids: item.group }) : 1), 0);
+
 /** What is too many of the size; null when nothing is. */
 function tooMany({ solids, items }: Size): string | null {
   if (solids > MOST_SOLIDS) return `comes to ${solids} solids, ${MOST_SOLIDS} at most`;
@@ -93,7 +97,7 @@ const placesAlong = (places: Num[] | Steps): number[] =>
     : Array.from({ length: numberOf(places.count) }, (_, n) => n * numberOf(places.step));
 
 /** How far each copy is moved, along x first, then y, then z. */
-function placesOf(repeat: Repeat): Point3[] {
+export function placesOf(repeat: Repeat): Point3[] {
   if ('step' in repeat) {
     const [x, y, z] = repeat.step.map((step) => placesAlong({ step, count: repeat.count }));
     return x.map((_, n) => [x[n], y[n], z[n]]);

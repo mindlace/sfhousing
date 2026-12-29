@@ -98,6 +98,25 @@ describe('check', () => {
     );
   });
 
+  it('says how many solids a version 3 file comes to', async () => {
+    const slab = { name: 'slab', box: [-3, -3, 0, 3, 3, 1] };
+    const group = [slab, { name: 'post', box: [-1, -1, 1, 1, 1, 2] }];
+    const shape = { solids: [{ name: 'floor', group, repeat: { z: { step: 2, count: 7 } } }] };
+    const file = await fileOf('b14', ['3512014'], { solids: [] });
+    const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape });
+    const name = shapeFileName(file);
+    const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+    const { ok, lines } = asked.answer as Checked;
+    expect(ok, lines.join('\n')).toBe(true);
+    expect(lines[0]).toBe('14 solids from 2 entries');
+  });
+
+  it('says nothing new of a version 2 file', async () => {
+    const { out } = await readAndChecked([box(-3, -3, 0, 3, 3, 20)]);
+    expect(out).toMatch(/^closed, 12 triangles/);
+    expect(out).not.toMatch(/entr/);
+  });
+
   it('holds a landmark to the limit as it is, with no word on cleaning', async () => {
     const boxes = Array.from({ length: 2100 }, (_, i) => box(-3, -3, 0, 3, 3, 3 + 0.01 * i));
     const landmark = { join: false, accepted: 'owner, 2026-12-22' } as const;

@@ -193,6 +193,13 @@ const kinds = {
       writeFileSync(join(towersDir, name), JSON.stringify({ ...JSON.parse(text), scores }));
     return [{ line: `${name}: on ${points} points; draws the model: made` }];
   },
+  fold({ towersDir, name, text }) {
+    const file = parsed(name, text);
+    if (file.folded) throw new Refused(`${name}: is folded already`, 1);
+    writeFileSync(join(towersDir, name), JSON.stringify({ ...file, folded: true }));
+    const count = file.boxes.length;
+    return [{ line: `${name}: ${count} solids, now ${count} entries` }];
+  },
   new({ towersDir, bid, draft }) {
     const path = join(towersDir, `L1_${bid}.json`);
     const { angle, topM, bounds } = draft;

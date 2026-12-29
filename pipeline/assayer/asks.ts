@@ -28,6 +28,7 @@ import {
 } from './buildings.js';
 import { checkShape } from './check.js';
 import { bytesOf, cornersOf } from './corners.js';
+import { foldFile } from './fold-file.js';
 import {
   describeScores,
   withScores,
@@ -71,6 +72,7 @@ export type Ask =
       measured: Measured;
       dryRun: boolean;
     }
+  | { kind: 'fold'; towersDir: string; name: string; text: string }
   | { kind: 'new'; towersDir: string; bid: string; draft: Draft }
   | { kind: 'list'; towersDir: string; building: string | null; json: boolean };
 
@@ -252,6 +254,13 @@ async function scoreWrite(
   return { answer: { line: describeScores(scored) } };
 }
 
+async function fold(
+  db: Duck,
+  { towersDir, name, text }: AskOf<'fold'>
+): Promise<Answered<{ line: string }>> {
+  return { answer: { line: await foldFile(db, towersDir, parseShapeFile(text, name)) } };
+}
+
 async function newShape(
   db: Duck,
   { towersDir, bid, draft }: AskOf<'new'>
@@ -306,6 +315,8 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
       return scoreHold(await withFits(o), db, ask);
     case 'score-write':
       return scoreWrite(await withFits(o), db, ask);
+    case 'fold':
+      return fold(db, ask);
     case 'new':
       return newShape(db, ask);
     case 'list':

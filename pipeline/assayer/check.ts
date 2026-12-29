@@ -15,9 +15,11 @@ import {
 } from '../lib/towers/check.js';
 import { endsTheRun } from '../lib/towers/draw.js';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
+import type { Described } from '../lib/towers/items/types.js';
+import { entriesOf } from '../lib/towers/items/write-out.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
-import { toFrame, type Point2, type ShapeFile } from '../lib/towers/shape.js';
+import { toFrame, type Point2, type Shape, type ShapeFile } from '../lib/towers/shape.js';
 import type { TowerSite } from '../lib/towers/site.js';
 import { solidMeshes, type LocalMesh, type NamedMesh } from '../lib/towers/solids.js';
 import { TOWERS } from '../solids-config.js';
@@ -108,6 +110,15 @@ export function farFaults(pieces: ReadonlyMap<string, SolidMesh>): Fault[] {
   });
 }
 
+/** How many solids a version 3 file comes to, and from how many entries. */
+function describeSize({ solids }: Shape, described: Described): string {
+  const entries = entriesOf(described);
+  return (
+    `${solids.length} solid${solids.length === 1 ? '' : 's'} from ` +
+    `${entries} entr${entries === 1 ? 'y' : 'ies'}`
+  );
+}
+
 /**
  * What is wrong with the shape, whether nothing stops it being drawn, and the finished pieces: cut
  * by lot and rounded to the map's grid, as triangle corners in the file's frame. `mesh` is the shape
@@ -125,8 +136,8 @@ export async function checkShape(
   pieces: Float64Array | null;
   mesh: LocalMesh | null;
 }> {
-  const { shape } = file;
-  const lines: string[] = [];
+  const { shape, described } = file;
+  const lines = described ? [describeSize(shape, described)] : [];
   let drawn: { pieces: SolidMesh[]; mesh: LocalMesh } | undefined;
   const { faults, notes } = solidFindings(shape);
   const fault = (line: string) => faults.push(oneFault(line));
