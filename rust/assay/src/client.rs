@@ -162,10 +162,14 @@ pub fn review_each(
         let (code, why) = match asked(home, version, &request) {
             Ok(done) if done.code == 0 => {
                 errors = 0;
-                let folder = review::write(&done.out)?;
                 print(io::stderr(), &done.err);
-                print(io::stdout(), &format!("review: {}\n", folder.display()));
-                continue;
+                match review::write(&done.out) {
+                    Ok(folder) => {
+                        print(io::stdout(), &format!("review: {}\n", folder.display()));
+                        continue;
+                    }
+                    Err(why) => (1, format!("{building}: no packet: {why}")),
+                }
             }
             Ok(done) => {
                 errors = 0;

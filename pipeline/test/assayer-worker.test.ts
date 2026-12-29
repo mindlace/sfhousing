@@ -743,6 +743,9 @@ describe('a review', () => {
     const points = pointsHash({ lidar: entryHash(survey), ...site });
     expect([before.hashes.points, after.hashes.points]).toEqual([points, points]);
     expect(before).toMatchObject({ outside: [], guesses, sources: ['LiDAR'] });
+    expect(before.name).toBeUndefined();
+    const { answer: named } = await held({ name: { text: 'Four Winds Hall', source: 'a plan' } });
+    expect(named.name).toBe('Four Winds Hall');
     expect(after.outside).toEqual(outside);
   });
 

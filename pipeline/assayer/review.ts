@@ -17,6 +17,8 @@ export interface ReviewHeld {
   outside: { part: string; why: string }[];
   guesses: ShapeGuess[];
   sources: string[];
+  /** The building's own, which a packet under another name hides. */
+  name?: string;
 }
 
 export async function reviewHold(
@@ -30,7 +32,8 @@ export async function reviewHold(
     hashes: reviewHashes(o, file, site),
     outside: file.outside ?? [],
     guesses: file.guesses,
-    sources: file.sources
+    sources: file.sources,
+    name: file.name?.text
   };
 }
 

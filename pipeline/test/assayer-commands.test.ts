@@ -628,11 +628,13 @@ cp target/debug/assay "$7/release/assay"
 
     it('puts the name of --as on the packet and the id nowhere in review.txt', async () => {
       const sources = ['LiDAR', 'a plan of b14 on lot 3512014'];
-      write(fileOf([SOUND], { sources }));
+      const guesses = [{ what: 'the door of Four Winds Hall', why: 'b14 has it on lot 3512014' }];
+      const name = { text: 'Four Winds Hall', source: 'a plan' };
+      write(fileOf([SOUND], { sources, guesses, name }));
       expect((await review('b14', '--as', 'case-07')).code).toBe(0);
       expect(textOf('case-07')).toMatch(/^REVIEW of case-07$/m);
-      expect(textOf('case-07')).toContain('a plan of case-07 on lot case-07');
-      expect(textOf('case-07')).not.toMatch(/b14|3512014/);
+      expect(textOf('case-07')).toContain('the door of case-07: case-07 has it on lot case-07');
+      expect(textOf('case-07')).not.toMatch(/b14|3512014|Four Winds|plan/);
       expect(packetOf('case-07').bid).toBe('b14');
       const [named, plain] = [packets('case-07'), packets('b14')];
       expect((await review('b14')).code).toBe(0);
@@ -661,6 +663,28 @@ cp target/debug/assay "$7/release/assay"
       expect(err).toMatch(/^b10 has no shape file/m);
       expect(out).toBe(`review: ${packets('b14')}\n`);
       expect(existsSync(join(packets('b14'), 'review.json'))).toBe(true);
+    });
+
+    it('names a packet whose text cannot be written, goes on and exits 1', async () => {
+      const beside = '3512010_b10.json';
+      write(fileOf([SOUND]));
+      const frame = { crs: 'EPSG:7131', origin: wide.origin, angle: 0 } as const;
+      const over = { bid: 'b10', lots: ['3512010', '3512011'], frame };
+      write(fileOf([box('box', [-5, -10, 0, 5, 10, 24])], over), beside);
+      rmSync(packets('b14'), { recursive: true, force: true });
+      // a folder of that name is not the packet's own, so it stays in the way
+      mkdirSync(join(packets('b14'), 'review.txt'), { recursive: true });
+      try {
+        const { code, out, err } = await review('b14', 'b10');
+        expect(code, err).toBe(1);
+        expect(err).toMatch(/^b14: .*review\.txt: /m);
+        expect(out).toBe(`review: ${packets('b10')}\n`);
+        expect(existsSync(join(packets('b14'), 'review.json'))).toBe(false);
+        expect((await review('b14')).code).toBe(1);
+      } finally {
+        rmSync(join(tree, TOWERS, beside));
+        rmSync(packets('b14'), { recursive: true });
+      }
     });
 
     it('says "no survey evidence (LiDAR)" and exits 2 for a building with no points', async () => {

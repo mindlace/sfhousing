@@ -23,7 +23,9 @@ type Ring = Point2[];
  * In the points hash. The other hashes see a file's text and today's mesh, not the code, so raise
  * this when a change to the code can change a score: the mesh a file makes (solids.ts, join.ts), or
  * the point set or a measure (rust/measure, `pastFootprint` in check.ts). towers-scores.test.ts and
- * rust/measure/tests/measures.rs pin both on made shapes.
+ * rust/measure/tests/measures.rs pin both on made shapes. A review is held to this hash too: raise
+ * it when the limits or the measures of its packet (`REVIEW_LIMITS`, `patches` and the walls in
+ * rust/measure) change what a verdict rests on.
  */
 export const SCORE_RULES = 4;
 

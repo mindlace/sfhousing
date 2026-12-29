@@ -1129,6 +1129,43 @@ fn no_packet_is_made_of_a_shape_with_a_fault_or_without_a_survey_or_when_a_photo
     }
 }
 
+/// Whoever opens the folder would take the pictures there for those of the model as it is now.
+#[test]
+fn a_review_that_is_refused_or_fails_leaves_no_earlier_packet() {
+    let (place, server) = place();
+    let own = place.at(WORK).join("review");
+    let named = place.at("tree/packets/case-1");
+    let earlier = [
+        "review.json",
+        "review.txt",
+        "sheet.png",
+        "patch-3-aerial.png",
+        "photo-2023.png",
+    ];
+    let others = ["mine.png", "note.txt", "review.txt.old"];
+    let check = |folder: &Path, words: &str, code: i32| {
+        fs::create_dir_all(folder).unwrap();
+        for name in earlier.iter().chain(&others) {
+            fs::write(folder.join(name), "old").unwrap();
+        }
+        let (found, out, _) = server.done(words);
+        assert_eq!((found, out.as_str()), (code, ""), "{words}");
+        assert_eq!(in_folder(folder), others, "{words}");
+    };
+    let of_name = "review made --as case-1 --work packets";
+    check(&own, "review made", 2);
+    check(&named, "review 9 --as case-1 --work packets", 2);
+    fs::write(place.at(FILE), "{").unwrap();
+    check(&own, "review made", 1);
+    place.write_shape(NAME, shape(&[[-10.0, -10.0, 0.0, 15.0, 10.0, 50.0]]));
+    check(&own, "review made", 1);
+    check(&named, of_name, 1);
+    place.write_shape(NAME, shape(&[BOX]));
+    let page = [("tile.sf.gov".to_owned(), b"<html>".to_vec())];
+    place.web.files.lock().unwrap().extend(page);
+    check(&own, "review made", 2);
+}
+
 /// The checks of others go on while a review waits for the City.
 #[test]
 fn a_reviews_photos_are_fetched_without_a_slot() {

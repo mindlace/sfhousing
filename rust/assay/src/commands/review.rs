@@ -2,6 +2,7 @@
 //! draws; the text is written by the client (`crate::review`), which has what this answers.
 
 use std::fs;
+use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 use sfh_evidence::photo;
@@ -29,7 +30,13 @@ struct Beside {
 }
 
 pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop> {
+    // whatever stops the review from here on, no earlier packet is left that passes for its own
+    let of_name = name.and_then(|name| folder_in_work(job, name));
+    of_name.as_deref().map_or(Ok(()), clear)?;
     let found = job.find(building)?;
+    let label = name.unwrap_or(&found.bid);
+    let folder = folder_in_work(job, label).unwrap_or_else(|| job.work(&found.bid).join("review"));
+    clear(&folder)?;
     let Some(file) = job.file(&found)? else {
         let bid = &found.bid;
         let why = format!("{bid} has no shape file: run scripts/assay new {bid}");
@@ -153,10 +160,6 @@ pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop
         }
     });
 
-    let folder = match &job.asked.work {
-        Some(folder) => job.request.cwd.join(folder).join(label),
-        None => job.work(&placed.bid).join("review"),
-    };
     save(job, &folder, &pictures)?;
     let years = YEARS.into_iter().enumerate();
     let found = Found {
@@ -240,6 +243,12 @@ pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop
     Ok(Answer::of(out))
 }
 
+/// The packet's folder of that name in the one that `--work` gives.
+fn folder_in_work(job: &Job, label: &str) -> Option<PathBuf> {
+    let work = job.asked.work.as_ref()?;
+    Some(job.request.cwd.join(work).join(label))
+}
+
 /// The neighbours' shapes in the frame of the work, none of one that cannot be joined as it is now.
 fn neighbours(
     job: &Job,
@@ -273,7 +282,7 @@ fn neighbours(
 }
 
 /// Writes the pictures where nothing of an earlier packet is left.
-fn save(job: &Job, folder: &std::path::Path, pictures: &[(String, Picture)]) -> Result<(), Stop> {
+fn save(job: &Job, folder: &Path, pictures: &[(String, Picture)]) -> Result<(), Stop> {
     fs::create_dir_all(folder).map_err(Error::at(folder))?;
     clear(folder)?;
     job.times.of(Stage::Drawing, || {

@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -30,6 +31,9 @@ pub struct Held {
     outside: Vec<Outside>,
     guesses: Vec<Guess>,
     sources: Vec<String>,
+    /// The building's own, which --as hides.
+    #[serde(default)]
+    name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -166,11 +170,16 @@ pub fn is_of_packet(name: &str) -> bool {
             .is_some_and(|rest| is_numbered(rest, &["-survey.png", "-aerial.png"]))
 }
 
-/// Takes away what an earlier packet left in the folder: it may have had more places.
+/// Takes the files of an earlier packet away, and nothing else that is in the folder.
 pub fn clear(folder: &Path) -> Result<()> {
-    for entry in fs::read_dir(folder).map_err(Error::at(folder))? {
+    let entries = match fs::read_dir(folder) {
+        Err(why) if why.kind() == ErrorKind::NotFound => return Ok(()),
+        entries => entries.map_err(Error::at(folder))?,
+    };
+    for entry in entries {
         let entry = entry.map_err(Error::at(folder))?;
-        if is_of_packet(&entry.file_name().to_string_lossy()) {
+        let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        if !is_folder && is_of_packet(&entry.file_name().to_string_lossy()) {
             fs::remove_file(entry.path()).map_err(Error::at(&entry.path()))?;
         }
     }
@@ -247,19 +256,21 @@ impl Found {
         let is_unseen = self.unseen > MOSTLY;
         let mut out = format!("REVIEW of {label}\n\n");
         self.write_places(&mut out);
-        let own = |out: &mut String| {
-            section(out, "What the model's maker guessed", &self.guesses());
-            section(out, "The maker's sources", &self.held.sources);
-        };
         if is_unseen {
+            let of_photo = if self.photos.contains(&2025) {
+                "the photo of 2025 and "
+            } else {
+                ""
+            };
             out += &format!(
                 "\nTHE POINTS SHOW LITTLE OF THIS MODEL: over {:.0}% of its ground they have not \
-                 half of its height, so they are of the ground or of an older building. Then it is \
-                 likely newer than the survey of 2023, and places marked EXTRA do not tell against \
-                 it. Judge it by the latest photo, the guesses and the sources.\n",
+                 half of its height. Either the building is newer than the survey of 2023, or the \
+                 model is drawn too high: {of_photo}the sources settle it. Only if one of these \
+                 shows the building as newer do the places marked EXTRA not tell against the \
+                 model.\n",
                 (100.0 * self.unseen).floor()
             );
-            own(&mut out);
+            self.write_own(&mut out);
         }
         self.write_patches(&mut out);
         self.write_walls(&mut out);
@@ -267,7 +278,7 @@ impl Found {
         self.write_shared(&mut out);
         let outside = self.held.outside.iter();
         let outside: Vec<String> = outside
-            .map(|of| format!("{}: {}", of.part, of.why))
+            .map(|of| self.without_name(&format!("{}: {}", of.part, of.why)))
             .collect();
         section(
             &mut out,
@@ -275,7 +286,7 @@ impl Found {
             &outside,
         );
         if !is_unseen {
-            own(&mut out);
+            self.write_own(&mut out);
         }
         if let Some(why) = &self.unmeasured {
             section(&mut out, "Not measured", std::slice::from_ref(why));
@@ -283,6 +294,23 @@ impl Found {
         match &self.name {
             Some(name) => self.without_ids(&out, name),
             None => out,
+        }
+    }
+
+    /// What the maker says of the model. Under a name the sources are left out, whose addresses and
+    /// titles tell the building; of one that the points show little of, their kinds are told.
+    fn write_own(&self, out: &mut String) {
+        section(out, "What the model's maker guessed", &self.guesses());
+        if self.name.is_none() {
+            section(out, "The maker's sources", &self.held.sources);
+        } else if self.unseen > MOSTLY {
+            let mut kinds: Vec<String> = Vec::new();
+            for kind in self.held.sources.iter().map(|source| kind_of(source)) {
+                if !kinds.contains(&kind) {
+                    kinds.push(kind);
+                }
+            }
+            section(out, "The kinds of the maker's sources", &kinds);
         }
     }
 
@@ -450,9 +478,31 @@ impl Found {
     fn guesses(&self) -> Vec<String> {
         let told = |guess: &Guess| {
             let value = guess.value.as_ref().map(|value| format!(" ({value})"));
-            format!("{}{}: {}", guess.what, value.unwrap_or_default(), guess.why)
+            let value = value.unwrap_or_default();
+            self.without_name(&format!("{}{value}: {}", guess.what, guess.why))
         };
         self.held.guesses.iter().map(told).collect()
+    }
+
+    /// The maker's words with the packet's name in place of the building's own, where it has one. A
+    /// name of common words is told from them by its capitals.
+    fn without_name(&self, text: &str) -> String {
+        let (Some(name), Some(own)) = (&self.name, &self.held.name) else {
+            return text.to_owned();
+        };
+        let mut out = String::with_capacity(text.len());
+        let mut from = 0;
+        for (at, _) in text.match_indices(own.as_str()) {
+            let end = at + own.len();
+            let is_in_word = text[..at].ends_with(char::is_alphanumeric)
+                || text[end..].starts_with(char::is_alphanumeric);
+            if !is_in_word {
+                out += &text[from..at];
+                out += name;
+                from = end;
+            }
+        }
+        out + &text[from..]
     }
 
     /// The text without what would name the building or lead to it: its id and lots become `name`,
@@ -506,6 +556,64 @@ impl Found {
         }
         out
     }
+}
+
+/// What a source is, with the years it names, and nothing by which it could be found.
+fn kind_of(source: &str) -> String {
+    let lower = source.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|word| lower.contains(word));
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).collect();
+    let has_word = |of: &[&str]| words.iter().any(|word| of.contains(word));
+    let kind = if has(&[
+        "aerial",
+        "photo",
+        "imagery",
+        "commons.wikimedia",
+        ".jpg",
+        ".jpeg",
+        ".png",
+    ]) {
+        "photo"
+    } else if has(&["lidar"]) {
+        "survey"
+    } else if has_word(&["plan", "plans", "drawing", "drawings"]) {
+        "plans"
+    } else if has(&["sf.gov", "sfgov", "sfplanning"])
+        || has_word(&["permit", "permits", "record", "records", "assessor"])
+    {
+        "City record"
+    } else if has(&["openstreetmap"]) {
+        "map"
+    } else if has(&["http:", "https:"]) {
+        "web page"
+    } else {
+        "other"
+    };
+    let years = years_of(source);
+    if years.is_empty() {
+        kind.to_owned()
+    } else {
+        format!("{kind} ({})", years.join(", "))
+    }
+}
+
+/// The years in a text, without the numbers of streets: 2001 Union Street.
+fn years_of(text: &str) -> Vec<&str> {
+    let mut years = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(|c: char| c.is_ascii_digit()) {
+        let digits = &rest[start..];
+        let end = digits.find(|c: char| !c.is_ascii_digit());
+        let (number, after) = digits.split_at(end.unwrap_or(digits.len()));
+        let is_year = number.len() == 4 && ("1850"..="2029").contains(&number);
+        let next = after.trim_start_matches([' ', '_', '-']);
+        let is_street = next.len() < after.len() && next.starts_with(char::is_uppercase);
+        if is_year && !is_street && !years.contains(&number) {
+            years.push(number);
+        }
+        rest = after;
+    }
+    years
 }
 
 /// The letters by which people shorten an id.
@@ -566,8 +674,12 @@ mod tests {
                     points: hash(),
                 },
                 outside: vec![],
-                guesses: vec![guess("the shed", "427bb0ab has one on 3571/014")],
+                guesses: vec![
+                    guess("the shed", "427bb0ab has one on 3571/014"),
+                    guess("the door", "84cd9308 and 3571015 have one on Pine Street"),
+                ],
                 sources: vec!["a plan of 3571014 and 3571015, by 84cd9308".into()],
+                name: Some("Four Winds Hall".into()),
             },
             patches: vec![],
             walls_off: vec![],
@@ -593,13 +705,117 @@ mod tests {
         let text = named.text();
         assert!(text.starts_with("REVIEW of case-01\n"), "{text}");
         assert!(text.contains("the shed: case-01 has one on case-01\n"));
-        assert!(text.contains("a plan of case-01 and another lot, by neighbour 1\n"));
+        let door = "the door: neighbour 1 and another lot have one on Pine Street\n";
+        assert!(text.contains(door), "{text}");
         for id in ["427bb0ab", "3571", "84cd9308"] {
             assert!(!text.contains(id), "{id}: {text}");
         }
         assert!(found().text().contains(&format!("REVIEW of {BID}\n")));
         // for programs the id stays
         assert_eq!(named.data()["bid"], BID);
+    }
+
+    #[test]
+    fn a_name_hides_the_sources_and_the_buildings_own_name() {
+        let mut named = Found {
+            name: Some("case-01".into()),
+            ..found()
+        };
+        let guess = &mut named.held.guesses[0];
+        guess.what = "the wing of Four Winds Hall".into();
+        guess.value = Some("as Four Winds Hall's front".into());
+        guess.why = "Four Winds Hallway is another, and the four winds hall is a word".into();
+        named.held.outside = vec![Outside {
+            part: "Four Winds Hall, canopy".into(),
+            why: "Four Winds Hall has it over Pine Street".into(),
+        }];
+        let text = named.text();
+        for line in [
+            "the wing of case-01 (as case-01's front): Four Winds Hallway is another, and the four \
+             winds hall is a word\n",
+            "case-01, canopy: case-01 has it over Pine Street\n",
+        ] {
+            assert!(text.contains(line), "{line}: {text}");
+        }
+        assert!(
+            !text.contains("source") && !text.contains("a plan"),
+            "{text}"
+        );
+        let plain = Found {
+            name: None,
+            ..named
+        };
+        let plain = plain.text();
+        assert!(plain.contains("Four Winds Hall, canopy: "), "{plain}");
+        assert!(plain.contains("a plan of 3571014 and 3571015, by 84cd9308\n"));
+    }
+
+    #[test]
+    fn of_a_newer_building_a_name_leaves_the_kinds_and_years_of_the_sources() {
+        let mut named = Found {
+            name: Some("case-01".into()),
+            unseen: 0.97,
+            ..found()
+        };
+        let sources = [
+            "LiDAR",
+            "City aerial p2025_rgb8cm",
+            "City building permit 202102124635",
+            "City planning record 2021-000947PRJ",
+            "https://www.sf.gov/news-160-homes-at-730-stanyan (eight storeys)",
+            "https://commons.wikimedia.org/wiki/File:2001_Union_Street_2019.jpg by Someone",
+            "https://architect.example/project/600-7th-street/",
+            "the architect's plans of 2022, 600 7th Street",
+            "https://www.openstreetmap.org/way/20192020",
+            "City aerial p2025",
+            "a neighbour's word",
+        ];
+        named.held.sources = sources.map(str::to_owned).to_vec();
+        let text = named.text();
+        let (_, told) = text
+            .split_once("\nThe kinds of the maker's sources\n")
+            .unwrap();
+        let told = told.split("\n\n").next().unwrap();
+        let kinds = [
+            "survey",
+            "photo (2025)",
+            "City record",
+            "City record (2021)",
+            "photo (2019)",
+            "web page",
+            "plans (2022)",
+            "map",
+            "other",
+        ];
+        assert_eq!(told, kinds.join("\n"));
+        let plain = Found {
+            name: None,
+            ..named
+        };
+        assert!(plain.text().contains(&sources.join("\n")));
+    }
+
+    #[test]
+    fn a_model_far_too_high_is_not_excused_as_a_newer_building() {
+        let newer = Found {
+            unseen: 0.97,
+            photos: vec![2023, 2025],
+            ..found()
+        };
+        let text = newer.text();
+        for told in [
+            "Either the building is newer than the survey of 2023, or the model is drawn too high",
+            "the photo of 2025 and the sources settle it",
+            "Only if one of these shows the building as newer",
+        ] {
+            assert!(text.contains(told), "{told}: {text}");
+        }
+        assert!(!text.contains("it is likely newer"), "{text}");
+        let without = Found {
+            photos: vec![2023],
+            ..newer.clone()
+        };
+        assert!(!without.text().contains("photo of 2025"));
     }
 
     #[test]
