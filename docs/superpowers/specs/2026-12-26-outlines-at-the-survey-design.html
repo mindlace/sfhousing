@@ -4,7 +4,7 @@
     <p>Draw every building where the laser survey found it, instead of sliding the survey onto the mapped outline.</p>
   </header>
 
-  <aside data-kind="warning"><strong>Not ready to approve.</strong> A small trial comes first (<a href="#sec-trial">The trial</a>). Its counts go into this page, and then the owner decides.</aside>
+  <aside data-kind="question"><strong>For the owner to decide.</strong> The trial of 29 December is in (<a href="#sec-trial">Trial results</a>). The game barely changes. About 7,200 buildings (4%) still have no sure place and would stay as far off as they are today, North Beach's among them.</aside>
 
   <section id="sec-why">
     <h2>Why</h2>
@@ -33,7 +33,7 @@
     </figure>
     <figure id="fig-north-beach">
       <img src="assets/2026-12-26-outlines-at-the-survey-design/north-beach.jpg" alt="A North Beach block three times, in the same order">
-      <figcaption>North Beach. No building here has a sure fit. The middle picture is better than today but still a bit off. On the right, the neighbour rule pulls the right-hand block off its roofs: the neighbours disagree by 0.95 m, so the rule must not be used here.</figcaption>
+      <figcaption>North Beach. No building here has a sure fit. The middle picture is better than today but still a bit off. On the right, the neighbour rule pulls the right-hand block off its roofs: the neighbours disagree by 0.95 m, so the rule must not be used here. Neither the laser points nor the photo settles it either.</figcaption>
     </figure>
     <figure id="fig-mission">
       <img src="assets/2026-12-26-outlines-at-the-survey-design/mission.jpg" alt="A Mission block three times, in the same order">
@@ -53,21 +53,23 @@
 
   <section id="sec-doubtful">
     <h2>First: the buildings with no sure fit</h2>
-    <p>About 8,300 buildings (5%), in 3,606 groups, have a fallback shift instead of a measured one. Three ways to place them were considered; two were tried on 14,032 groups whose position is known.</p>
+    <p>About 8,300 buildings (5%), in 3,606 groups, have a fallback shift instead of a measured one. Four ways to place them were tried on buildings whose position is known.</p>
     <table id="tbl-doubtful">
       <caption>Distance from the known position</caption>
-      <thead><tr><th scope="col">Rule</th><th scope="col">Median</th><th scope="col">90th percentile</th></tr></thead>
+      <thead><tr><th scope="col">Rule</th><th scope="col">Median</th><th scope="col">90th percentile</th><th scope="col">Over 1 m</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Do not move</th><td>0.57 m</td><td>1.72 m</td></tr>
-        <tr><th scope="row">Best fit to the lot lines (330 groups)</th><td>0.6 to 1.4 m by group size</td><td>2.0 to 3.2 m</td></tr>
-        <tr><th scope="row">Median of the five nearest sure groups</th><td>0.16 m</td><td>0.79 m</td></tr>
-        <tr><th scope="row">The same, only where those five agree within 0.35 m</th><td>0.13 m</td><td>0.34 m</td></tr>
+        <tr><th scope="row">Do not move</th><td>0.57 m</td><td>1.72 m</td><td>not counted</td></tr>
+        <tr><th scope="row">Best fit to the lot lines</th><td>0.6 to 1.4 m</td><td>2.0 to 3.2 m</td><td>not counted</td></tr>
+        <tr><th scope="row">The five nearest sure groups, where they agree within 0.35 m</th><td>0.13 m</td><td>0.34 m</td><td>not counted</td></tr>
+        <tr><th scope="row">Each building alone against the laser points (85% that give a fit)</th><td>0.17 m</td><td>0.42 m</td><td>2.4%</td></tr>
+        <tr><th scope="row">Outline against roof edges in the 2023 photo (clearer half)</th><td>0.35 m</td><td>0.73 m</td><td>3.4%</td></tr>
+        <tr><th scope="row"><strong>Two of the last three agree within 0.6 m</strong></th><td>0.12 m</td><td>0.30 m</td><td>0 of 508</td></tr>
       </tbody>
     </table>
+    <p>Each method alone looks good on known buildings but not on the doubtful ones: there the laser fit and the photo fit each differ from agreeing neighbours by over 1 m in about 30% of cases. So one method is never enough.</p>
     <ol>
-      <li>Where the five nearest agree within 0.35 m, use them. That settles about 2,100 buildings.</li>
-      <li>For the other 6,200, fit each building alone instead of its whole group. The idea is that a group mixing both frames cannot be fitted as one. <strong>This is not tested yet.</strong> It is tried first on buildings with a known position, and used only if its 90th percentile is under 0.5 m.</li>
-      <li>What is still in doubt keeps the shift it has now, and is listed with its count.</li>
+      <li>Where two of the three agree within 0.6 m, use their place. That settles about 1,100 buildings.</li>
+      <li>The other 7,200 keep the shift they have now and are listed. Their models and points still fit each other as they do today; it is their place on the ground that stays unsure. North Beach's are among them.</li>
     </ol>
   </section>
 
@@ -87,26 +89,39 @@
 
   <section id="sec-simulation">
     <h2>What it does to the game</h2>
-    <aside data-kind="warning"><strong>The simulation's inputs change.</strong> In a query with today's shifts, 935 buildings get another main lot, 192 lots lose their buildings and 150 gain their first. What that does to the goal month and home totals is not known yet. Which lot a piece of a building falls on feeds existing height and floor area, whether a lot counts as built on, and whether a strip counts as a road. Recorded homes come from City land-use data and do not change.</aside>
-    <p>Before anything is uploaded, the plan reports how many lots change in each of those, and how far the goal month and home totals move. The record check, effect audit and reach check must pass as usual. If a change comes from slivers of a few square metres falling on a neighbour's lot, the sliver rule is fixed instead of accepting it.</p>
+    <table id="tbl-game">
+      <caption>The simulation run on both datasets, everything else equal</caption>
+      <thead><tr><th scope="col">Result</th><th scope="col">Today</th><th scope="col">Moved</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Goal month, current law</th><td>February 2051</td><td>March 2051</td></tr>
+        <tr><th scope="row">Goal month, every policy</th><td>May 2044</td><td>May 2044</td></tr>
+        <tr><th scope="row">Homes by November 2066, every policy</th><td>157,097</td><td>157,173</td></tr>
+        <tr><th scope="row">Largest change in a round's total</th><td>143,088 (round 2)</td><td>144,516 (+1.0%)</td></tr>
+        <tr><th scope="row">Affordable homes completed in ten years</th><td>7,239</td><td>7,158</td></tr>
+        <tr><th scope="row">Record check</th><td>no miss</td><td>no miss; one accepted miss now passes</td></tr>
+      </tbody>
+    </table>
+    <p>A single policy's effect moves by up to three months. Recorded homes come from City land-use data and do not change. Under this, many lots change a little: existing height by over 1 m on 8,550 lots, floor area by over 10% on 1,463; 9 lots stop being buildable and 1 starts.</p>
+    <p>192 lots lose their buildings and 150 gain a first one. Twenty of each were looked at on the photo. The lots that lose one are empty, or were touched only by a neighbour's edge: mistakes put right. The lots that gain one are now touched by a neighbour's edge in the same way: new mistakes, nearly all under 5% of the building. A sliver rule was tried and is left out, since a 5 m² rule alone would change 6,427 lots' heights.</p>
+    <p>The record check, effect audit and reach check must pass as usual before upload. The effect audit was not part of the trial.</p>
   </section>
 
   <section id="sec-trial">
-    <h2>The trial</h2>
-    <p>In a scratch copy, with nothing published:</p>
-    <ol>
-      <li>Move the outlines and boxes, run the lot steps of the build, and count the lots whose buildings, height, floor area or road-like mark change. Look at the 192 that lose their buildings and the 150 that gain one: are they mistakes put right, or new ones?</li>
-      <li>Run the simulation on both and compare the goal month and home totals.</li>
-      <li>Rebuild about 20 hand-made shapes at their new place: the two that replace several outlines, the landmarks, some whose lots change and some beside a group with another shift.</li>
-      <li>Try fitting each building alone on buildings with a known position.</li>
-      <li>Measure where the colour photos stand against the survey. Only the infrared photo of 2023 was measured (0.28 m off at the median), and the pictures above are on the colour one.</li>
-    </ol>
+    <h2>Trial results</h2>
+    <p>Run on 26 and 29 December in a scratch copy; nothing published. The unmoved copy gave the same simulation files as the published dataset.</p>
+    <ul>
+      <li>The game: see <a href="#sec-simulation">What it does to the game</a>.</li>
+      <li>Doubtful buildings: see the section above.</li>
+      <li>The colour photo of 2023 stands within 0.04 m of the survey at the median of 1,706 groups, so the pictures here can be trusted for low buildings.</li>
+      <li><strong>Not tried:</strong> rebuilding hand-made shapes at their new place. It is the first step of the work: about 20 shapes, among them the two that replace several outlines, the landmarks, and some whose lots change. If a shape no longer fits its points, the work stops there.</li>
+      <li>The trial used the shifts the build has now; the 1,100 newly placed buildings were not in it.</li>
+    </ul>
   </section>
 
   <section id="sec-order">
     <h2>Order</h2>
     <ol>
-      <li>The trial is run and the owner decides on this design.</li>
+      <li>The owner decides on this design.</li>
       <li>The new review tool is finished and tested (<code>model-assayer</code>).</li>
       <li>Doubtful buildings are placed.</li>
       <li>The outlines and hand-made shapes move, and everything made from them is made again.</li>
@@ -122,7 +137,7 @@
       <li>Within a building, nothing moves: its shape against its points is the same to the millimetre rounding.</li>
       <li>The three landmarks have not moved.</li>
       <li>No pair of hand-made shapes overlaps by more than 1 m that did not before, or it is settled.</li>
-      <li>The simulation's changes match what the trial showed the owner, and the three upload checks pass.</li>
+      <li>The goal months stay within a few months of the trial's, and the three upload checks pass.</li>
       <li>The same three blocks are drawn again from the built data and looked at.</li>
     </ul>
   </section>
