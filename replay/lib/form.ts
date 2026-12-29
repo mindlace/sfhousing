@@ -99,7 +99,12 @@ export interface CityTotals {
 }
 export interface Engine {
   id: string;
-  /** No data file can be read as it runs (during-run.ts): what it needs of one it reads before. */
+  /**
+   * What it is given is all it may know of the city, the market and the law. The record, a sale
+   * after the start, the market's series and a later law it may not read: not as it runs, where
+   * during-run.ts refuses, and not before, as its module loads or as it is made, where
+   * replay/boundary.spec.ts refuses the import.
+   */
   run(
     start: EngineState,
     market: Market,

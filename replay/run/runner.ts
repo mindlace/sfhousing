@@ -1,7 +1,7 @@
 /** Runs an engine once a seed, from one start state through the market, and measures each run. */
 
 import { officeLawOf } from '../law/office-rules';
-import { duringRun } from '../lib/during-run';
+import { duringRun, refuse } from '../lib/during-run';
 import type {
   CityState,
   Engine,
@@ -45,7 +45,7 @@ const lawsTo = (reached: () => Month | null): Laws => ({
     const last = reached();
     if (last === null || at > last) {
       const so = last === null ? 'has not been asked' : `has been asked only to ${last}`;
-      throw new Error(`asked for the law of ${at}, but the market ${so}`);
+      refuse(`asked for the law of ${at}, but the market ${so}`);
     }
     const law = officeLawOf(at);
     if (!law) throw new Error(`there was no limit on offices in ${at}`);
@@ -92,6 +92,7 @@ export function runEngine(o: {
       };
       const laws = lawsTo(() => given);
       const history = duringRun(() => engine.run(start, watched, o.months, seed, laws));
+      if (history instanceof Promise) throw new Error('its run may not be async');
       if (history.from > context.from || history.until < context.until) {
         throw new Error(
           `its history runs from ${history.from} to ${history.until}, ` +

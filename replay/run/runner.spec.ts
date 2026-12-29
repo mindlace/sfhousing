@@ -154,6 +154,29 @@ describe('running an engine', () => {
     }
   });
 
+  it('fails a run that catches a refusal, of a file or of a later law', () => {
+    const catching = (read: (laws: Laws) => void) =>
+      engine((_, market, __, laws) => {
+        market.month('2005-01', NOTHING);
+        try {
+          read(laws);
+        } catch {
+          // Goes on without it.
+        }
+      });
+    expect(() => ran(catching(() => readSales(repoRoot)))).toThrow(
+      /seed 1.*an engine may not read this as it runs/
+    );
+    expect(() => ran(catching((laws) => laws.officeLimit('2016-12')))).toThrow(
+      'asked for the law of 2016-12, but the market has been asked only to 2005-01'
+    );
+  });
+
+  it('says so of a run that is async', () => {
+    const late = { id: 'tried', run: async () => record } as unknown as Engine;
+    expect(() => ran(late)).toThrow('engine tried, seed 1: its run may not be async');
+  });
+
   it('lets the same files be read again after a run, also one that failed', () => {
     const broken = engine(() => {
       throw new Error('broke');

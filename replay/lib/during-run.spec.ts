@@ -19,6 +19,20 @@ describe('what is refused while an engine runs', () => {
     expect(() => refuseDuringRun('the record')).not.toThrow();
   });
 
+  it('fails the run of an engine that catches a refusal and goes on', () => {
+    const caught = () => {
+      try {
+        refuseDuringRun('the record');
+      } catch {
+        // Goes on as if there were nothing to read.
+      }
+      return 7;
+    };
+    expect(() => duringRun(caught)).toThrow(REFUSED);
+    // The next run starts with none.
+    expect(duringRun(() => 7)).toBe(7);
+  });
+
   it('goes on refusing after a run inside a run', () => {
     const outer = () => {
       duringRun(() => 7);
