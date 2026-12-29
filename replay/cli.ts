@@ -14,6 +14,7 @@ export interface Command {
 const COMMANDS: Record<string, () => Promise<Command>> = {
   fetch: () => import('./commands/fetch'),
   lots: () => import('./commands/lots'),
+  sales: () => import('./commands/sales'),
   market: () => import('./commands/market'),
   record: () => import('./commands/record'),
   measures: () => import('./commands/measures'),

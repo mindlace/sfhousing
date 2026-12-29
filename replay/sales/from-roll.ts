@@ -21,6 +21,7 @@ export interface Sale {
   lot: string;
   parcel: string;
   day: IsoDay;
+  /** The use on the roll of the next year, else on the first roll that shows the sale. */
   use: string;
   /** On the roll of the next year, when that roll shows this sale; from 2007 on. */
   value: number | null;
@@ -36,6 +37,9 @@ export interface HomeSales {
   valued: number;
   middleValue: number;
 }
+
+/** The committed sales, which by-lot.ts and by-year.ts read. */
+export const SALES_FOLDER = 'replay/data/sales';
 
 const FIRST_DAY = '2007';
 /** The sales of a later year have no roll to value them yet. */
@@ -110,7 +114,8 @@ export function salesOf(rows: RollSale[], landLotOf: Map<string, string>): Sale[
         lot: landLotOf.get(parcel) ?? parcel,
         parcel,
         day,
-        use: (valuing ?? shown).use,
+        // Whether or not the next roll still shows the sale.
+        use: (next ?? shown).use,
         value: valuing?.value ?? null,
         moved,
         undercounted

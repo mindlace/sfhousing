@@ -76,6 +76,18 @@ describe('sales from the rolls', () => {
     ]);
   });
 
+  it("takes the next roll's use also where it no longer shows the sale", () => {
+    const sales = of(
+      roll(2012, 'A', null, 500_000, 'MRES'),
+      roll(2013, 'A', '2011-03-01', 500_000),
+      roll(2013, 'B', '2011-03-01', 500_000)
+    );
+    expect(sales.map((s) => [s.parcel, s.use, s.value])).toEqual([
+      ['A', 'MRES', null],
+      ['B', 'SRES', null]
+    ]);
+  });
+
   it('counts homes only, without transfers that moved nothing, and stops at 2024', () => {
     const sale = (
       day: string,
