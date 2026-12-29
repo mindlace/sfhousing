@@ -4,7 +4,7 @@
     <p>One way to describe a building and one engine that builds it, used for hand modeling, ordinary homes, requests, developers' images and the simulation's new buildings. This is the whole scope. Each chunk gets its own spec.</p>
   </header>
 
-  <aside data-kind="decision"><strong>Amended 2026-12-29</strong> The engine stays in TypeScript, on Manifold, and is not ported to Rust. The present house fronts are to be replaced, so nothing here builds on them. Speeding up <code>solids</code> is a task of its own that starts with a profile. Whether the assayer stays in Rust is being looked at apart from this and changes nothing below. The description now has its spec: <code>2026-12-29-building-description-design.html</code>.</aside>
+  <aside data-kind="decision"><strong>Amended 2026-12-29</strong> The engine stays in TypeScript, on Manifold, and is not ported to Rust. The present house fronts are to be replaced, so nothing here builds on them. Speeding up <code>solids</code> is a task of its own that starts with a profile. Whether the assayer stays in Rust is being looked at apart from this and changes nothing below. Models are not made from a shared kit of parts: each is matched to its evidence, with its pieces grouped and labelled, and parts to use again are mined from the models later. The description now has its spec: <code>2026-12-29-building-description-design.html</code>.</aside>
 
   <section id="sec-intent">
     <h2>What this is for</h2>
@@ -66,12 +66,12 @@
       <li><strong>The space it may fill:</strong> its lots and mapped footprint, plus an allowance for bays and overhangs.</li>
       <li><strong>Masses and floors:</strong> volumes with floor heights, so "add a floor" is one change.</li>
       <li><strong>Roofs:</strong> flat, gable, hip, shed, and shaped ones.</li>
-      <li><strong>Parts from a shared kit:</strong> bays, entries, stairs, garages, balconies, cornices, window rows, roof equipment. The kit starts from the parts that the hand-made models use most, not from the fronts kit.</li>
-      <li><strong>Free solids,</strong> as today, for what no part covers. Towers and landmarks keep needing them.</li>
+      <li><strong>Groups and labels:</strong> which solids together are a bay, an entry, a stair or a balcony, in the modeler's own words. Nobody has to fit a building to shared parts.</li>
+      <li><strong>Free solids,</strong> as today, which everything is made of.</li>
       <li><strong>Two ways to place things:</strong> in metres for a real building, or along a labelled side of the lot (front, side, rear) for one that must fit any lot.</li>
       <li><strong>Where each thing comes from:</strong> measured, read from a photo or drawing, guessed, or generated. The app can then say so.</li>
     </ul>
-    <p>The shape files there now are read as they are, as free solids, and must draw as they do now. A file can then be refined into parts when someone works on it.</p>
+    <p>The shape files there now are read as they are, as free solids, and must draw as they do now. A file can then be grouped and labelled when someone works on it.</p>
   </section>
 
   <section id="sec-engine">
@@ -129,7 +129,7 @@
     </section>
     <section id="sec-c2">
       <h3>2. The description and the engine</h3>
-      <p>The shape files gain repeat, mirror and cut, floors, and named parts with sizes from one shared kit. The TypeScript that builds them learns to read these, and Manifold goes on joining the solids. <strong>Done when</strong> every file there is now gives the same pieces as before, and new files can be written in the new form. Spec: <code>2026-12-29-building-description-design.html</code>.</p>
+      <p>The shape files gain repeat, mirror and cut, floors, groups and labels. The TypeScript that builds them learns to read these, and Manifold goes on joining the solids. <strong>Done when</strong> every file there is now gives the same pieces as before, and new files can be written in the new form. Spec: <code>2026-12-29-building-description-design.html</code>.</p>
     </section>
     <section id="sec-c3">
       <h3>3. One building at a time, and requests</h3>
@@ -143,7 +143,7 @@
     </section>
     <section id="sec-c4">
       <h3>4. Homes, in the background</h3>
-      <p>There are about 145,000 residential buildings, so agents cannot do them one by one. Code does nearly all of it: it tries home types from the kit on each house, sets their sizes from the LiDAR, and keeps the best that fits.</p>
+      <p>There are about 145,000 residential buildings, so agents cannot do them one by one. Code does nearly all of it: it tries home types on each house, sets their sizes from the LiDAR, and keeps the best that fits.</p>
       <ul>
         <li>These homes replace the present house fronts, by a design of its own. Two faults of the fronts are its first questions: they look too much alike, and a body that is misshapen, because the LiDAR and the mapped footprint do not line up, stays so under any front.</li>
         <li>The outlines come first: a home is fitted only where its outline and the survey line up.</li>
@@ -156,7 +156,7 @@
     </section>
     <section id="sec-c5">
       <h3>5. The simulation's buildings</h3>
-      <p>The massing study waits until there are enough directly modeled buildings to learn from. How new buildings are made is then decided against that library: compared with it, and borrowing its parts. The study's layouts are one candidate. What is chosen replaces the boxes the simulation draws.</p>
+      <p>The massing study waits until there are enough directly modeled buildings to learn from. How new buildings are made is then decided against that library: compared with it, and borrowing from it. The first step is to mine the models for parts that can be used again. The study's layouts are one candidate. What is chosen replaces the boxes the simulation draws.</p>
       <ul>
         <li><strong>The number of homes does not move.</strong> The generator is given the homes, form and floors, and draws a building for them. Calibration and policy results stay the same.</li>
         <li><strong>New, not copied.</strong> What comes from real buildings is varied; the near-copy check keeps the same building from turning up down the street. Homes modeled in chunk 4 add to the library.</li>
@@ -204,7 +204,7 @@
       <caption>Risks and what limits them</caption>
       <thead><tr><th scope="col">Risk</th><th scope="col">What limits it</th></tr></thead>
       <tbody>
-        <tr><th scope="row">The description tries to cover everything and gets heavy</th><td>Free solids stay allowed, so a part is added only when many buildings need it</td></tr>
+        <tr><th scope="row">The description tries to cover everything and gets heavy</th><td>Free solids stay allowed, and labels are never required</td></tr>
         <tr><th scope="row">Code-fitted homes look worse than today's plain ones</th><td>Today's shape stays until the new one is as close to the survey; a street review before the city</td></tr>
         <tr><th scope="row">Detailed homes make the map heavy</th><td>The design of the homes sets a limit of triangles a house; speed is judged on staging</td></tr>
         <tr><th scope="row">Better-looking buildings are taken for real plans</th><td>Details says what a building's look rests on: measured, read, guessed or generated</td></tr>
