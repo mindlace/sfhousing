@@ -395,6 +395,31 @@ function asInFile(solid: ShapeSolid): object {
   return { ...written, bar };
 }
 
+/**
+ * Checks the solids where they ended up: a number can become too large, or a thin solid nothing.
+ * Of each item's copies the first that is wrong is told, and how many more are. False when any is.
+ */
+function placedAreGood(
+  solids: ShapeSolid[],
+  faultsOf: (solid: object) => string[],
+  problems: Problems
+): boolean {
+  const wrong = new Map<string, { faults: string[]; more: number }>();
+  for (const solid of solids) {
+    const faults = faultsOf(asInFile(solid));
+    if (!faults.length) continue;
+    const item = solid.items!.join(' / ');
+    const first = wrong.get(item);
+    if (first) first.more++;
+    else wrong.set(item, { faults, more: 0 });
+  }
+  for (const [item, { faults, more }] of wrong) {
+    problems.found.push(...faults);
+    if (more) problems.at(item).add(`${more} more of its copies are wrong too`);
+  }
+  return !wrong.size;
+}
+
 /** The items of a version 3 file as solids, once they are well formed and every solid is good. */
 function writtenOut(described: unknown, problems: Problems): Shape | null {
   const before = problems.found.length;
@@ -406,11 +431,7 @@ function writtenOut(described: unknown, problems: Problems): Shape | null {
   itemProblems(described, problems);
   if (problems.found.length > before) return null;
   const shape = writeOut(described as Described, problems, faultsOf);
-  if (!shape) return null;
-  // again where they ended up: a number can become too large, or a thin solid nothing
-  const bad = shape.solids.flatMap((solid) => faultsOf(asInFile(solid)));
-  problems.found.push(...bad);
-  return bad.length ? null : shape;
+  return shape && placedAreGood(shape.solids, faultsOf, problems) ? shape : null;
 }
 
 const isPositive = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;

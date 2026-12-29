@@ -7,8 +7,8 @@ import { placesOf } from './write-out.js';
 
 /** Fewer alike than this are left as they are. */
 const FEWEST = 3;
-/** How far a place may be from an even step's and still be written as one, metres. */
-const EVEN_M = 1.5e-6;
+/** How far a place, rounded to a millionth, may be from an even step's to be written as one, m. */
+const EVEN_M = 1e-6;
 
 const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] as const; // prettier-ignore
 

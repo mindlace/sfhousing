@@ -35,6 +35,18 @@ interface Run {
   /** The items told of, by their names. */
   told: Set<string>;
   faultsOf: FaultsOf;
+  /** The names each item that nothing is made of has been checked with. */
+  checked: Map<Item, Set<string>>;
+}
+
+/** Whether the item is still to be checked with these names; from now on it has been. */
+function isUnchecked(run: Run, item: Item, names: Names): boolean {
+  const seen = run.checked.get(item) ?? new Set();
+  run.checked.set(item, seen);
+  const key = JSON.stringify(names);
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
 }
 
 function tell(run: Run, items: string[], lines: () => void): void {
@@ -301,8 +313,11 @@ function solidNumbers(kind: object, names: Names): object {
   };
 }
 
-/** The item's solids, in the order of the file, named from the item on. */
-function solidsOf(item: Item, outer: Outer, run: Run): ShapeSolid[] {
+/**
+ * The item's solids, in the order of the file, named from the item on. Where a count of 0 leaves it
+ * or an item about it out, nothing is made of it, and its sums and numbers are checked all the same.
+ */
+function solidsOf(item: Item, outer: Outer, run: Run, isLeftOut = false): ShapeSolid[] {
   const { name, label = outer.label, basis = outer.basis, move, mirror, ...rest } = item;
   const { repeat: written, ...kind } = rest;
   const here = [...outer.items, name];
@@ -310,17 +325,22 @@ function solidsOf(item: Item, outer: Outer, run: Run): ShapeSolid[] {
     written && worked(run, here, [...outer.path, name], () => repeatOf(written, outer.names));
   if (repeat === null) return [];
   const copies = copiesOf(item, repeat);
-  if (!copies) return [];
+  const isMade = !isLeftOut && copies > 0;
+  // once for each set of names, however many floors and copies are about it
+  if (!isMade && !isUnchecked(run, item, outer.names)) return [];
   const from: FromItems & Pick<Outer, 'items'> = {
     items: here,
     ...(label && { label }),
     ...(basis && { basis })
   };
 
-  const made = passesOf(repeat, outer.names).flatMap((pass, p) => {
-    const names = { ...outer.names, storey: pass.storey };
+  let passes = passesOf(repeat, outer.names).map((pass, p) => ({ ...pass, p }));
+  // where nothing is made, a floor tells nothing that another of its height does not
+  if (!isMade) passes = [...new Map(passes.map((pass) => [pass.storey, pass])).values()];
+  const made = passes.flatMap(({ storey, z, p }) => {
+    const names = { ...outer.names, storey };
     const copy = isByFloor(repeat) ? p * (mirror ? 2 : 1) : 0;
-    const path = [...outer.path, nameOf(name, copies, copy)];
+    const path = [...outer.path, isMade ? nameOf(name, copies, copy) : name];
     const images = worked(run, here, path, () => imagesOf({ name, move, mirror }, names));
     if (!images) return [];
     let solids: ShapeSolid[];
@@ -328,7 +348,7 @@ function solidsOf(item: Item, outer: Outer, run: Run): ShapeSolid[] {
       const own = insideNames(kind.floors, names, run, here, path);
       if (!own) return [];
       const inner = { ...from, path, names: own };
-      solids = kind.group.flatMap((one) => solidsOf(one, inner, run));
+      solids = kind.group.flatMap((one) => solidsOf(one, inner, run, !isMade));
     } else {
       const numbers = worked(run, here, path, () => solidNumbers(kind, names));
       if (!numbers) return [];
@@ -341,10 +361,12 @@ function solidsOf(item: Item, outer: Outer, run: Run): ShapeSolid[] {
       }
       solids = [{ ...solid, ...from }];
     }
+    if (!isMade) return [];
     if (!isByFloor(repeat)) return images(solids);
-    const up: Point3 = [0, 0, pass.z];
+    const up: Point3 = [0, 0, z];
     return images(solids).map((image) => image.map((s) => placeSolid(s, { turn: 0, by: up })));
   });
+  if (!isMade) return [];
   const all =
     repeat && !isByFloor(repeat)
       ? placesOf(repeat).flatMap((by) =>
@@ -366,17 +388,19 @@ export function writeOut(
   problems: Problems,
   faultsOf: FaultsOf
 ): Shape | null {
-  const run: Run = { problems, told: new Set(), faultsOf };
+  const run: Run = { problems, told: new Set(), faultsOf, checked: new Map() };
   const names = insideNames(floors, {}, run, [], []);
   if (!names) return null;
   const top: Outer = { items: [], path: [], names };
   const size = sizeOf(solids, top, run);
   if (run.told.size) return null;
-  const problem = tooMany(size) ?? (size.solids ? null : 'comes to no solids');
+  const problem = tooMany(size);
   if (problem) {
     if (!tellTooMany(solids, top, run)) problems.add(problem);
     return null;
   }
   const written = solids.flatMap((item) => solidsOf(item, top, run));
-  return run.told.size ? null : { solids: written };
+  if (run.told.size) return null;
+  if (!written.length) problems.add('comes to no solids');
+  return written.length ? { solids: written } : null;
 }

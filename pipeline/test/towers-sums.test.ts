@@ -514,3 +514,92 @@ describe('the problems', () => {
     expect(performance.now() - started).toBeLessThan(2000);
   });
 });
+
+/** A count of 0, which leaves the item out. */
+const NONE = { x: { step: 1, count: 0 } };
+
+describe('an item left out by a count of 0', () => {
+  it.each<[string, object, string]>([
+    ['a box with no size', { box: [0, 0, 0, 0, 1, 1] }, 'the box has no size'],
+    [
+      'a bad sum',
+      { box: [0, 0, 0, 1, 1, 'f9'] },
+      'the sum "f9": no name "f9": the names are f1 to f5, top, last'
+    ],
+    [
+      'storey with no floor',
+      { box: [0, 0, 0, 1, 1, 'storey'] },
+      'the sum "storey": storey is only for a repeat by floor'
+    ]
+  ])('has its numbers checked: %s', (_, keys, message) => {
+    const solids = [{ ...SLAB, ...keys, repeat: NONE }, SLAB];
+    expect(problemsOf({ floors: EVEN, solids })).toEqual([`shape, slab: ${message}`]);
+    // in a group that is left out too, whose counts make no copy
+    const many = { ...SLAB, ...keys, repeat: { x: { step: 1, count: 1e9 } } };
+    const bay = { name: 'bay', group: [many], repeat: NONE };
+    expect(problemsOf({ floors: EVEN, solids: [bay, SLAB] })).toEqual([
+      `shape, bay / slab: ${message}`
+    ]);
+  });
+
+  it('is checked with the floors and the storey it would have', () => {
+    const tall = { name: 'tall', box: [0, 0, 0, 1, 1, 'storey - 3.5'], repeat: NONE };
+    const bay = (floors: number[]) => ({
+      floors: { z: floors },
+      solids: [{ name: 'bay', group: [tall, SLAB], repeat: { floors: [1, 'last'] } }]
+    });
+    expect(problemsOf(bay([0, 4, 8]))).toEqual([]);
+    expect(problemsOf(bay([0, 4, 7]))).toEqual(['shape, bay 2 / tall: the box has no size']);
+    const wing = {
+      name: 'wing',
+      floors: { z: [0, 3] },
+      group: [{ name: 'a', box: [0, 0, 0, 1, 1, 'top'] }],
+      repeat: NONE
+    };
+    expect(problemsOf({ solids: [wing, SLAB] })).toEqual([]);
+  });
+
+  it('is checked before a file is said to come to no solids', () => {
+    const flat = { ...SLAB, box: [0, 0, 0, 0, 1, 1], repeat: NONE };
+    expect(problemsOf({ solids: [flat] })).toEqual(['shape, slab: the box has no size']);
+    expect(problemsOf({ solids: [{ ...SLAB, repeat: NONE }] })).toEqual([
+      'shape: comes to no solids'
+    ]);
+  });
+
+  it('is checked once a storey, however many floors are stacked', () => {
+    const floors = { z: Array.from({ length: 200 }, (_, i) => i * 3 + i * i * 1e-4) };
+    const all = { floors: [1, 'last'] };
+    const deep = Array.from({ length: 5 }).reduce<object>(
+      (inner, _, i) => ({ name: `g${i}`, group: [inner], repeat: all }),
+      { ...SLAB, repeat: NONE }
+    );
+    const started = performance.now();
+    const left = { name: 'left', group: [deep], repeat: NONE };
+    expect(problemsOf({ floors, solids: [left, SLAB] })).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+});
+
+describe('a solid that goes wrong only once it is placed', () => {
+  // so far out that a metre is nothing
+  const far = (count: number) => ({ x: { step: 1e17, count } });
+
+  it('is told by its first copy, with how many more there are', () => {
+    expect(problemsOf({ solids: [{ ...SLAB, repeat: far(50) }] })).toEqual([
+      'shape, slab 2: the box has no size',
+      'shape, slab: 48 more of its copies are wrong too'
+    ]);
+  });
+
+  it('is told for each item, and one copy alone without a count', () => {
+    const group = [
+      { ...SLAB, name: 'a' },
+      { ...SLAB, name: 'b' }
+    ];
+    expect(problemsOf({ solids: [{ name: 'bay', group, repeat: far(2) }] })).toEqual([
+      'shape, bay 2 / a: the box has no size',
+      'shape, bay 2 / b: the box has no size'
+    ]);
+  });
+});
