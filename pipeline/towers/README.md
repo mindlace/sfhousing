@@ -95,7 +95,7 @@ First come the faults, each with its place and the solids there. Then how far th
 | `scripts/assay ask <id> box 11 -23 5 13 15 60`         | what is in a box, `x0 y0 z0 x1 y1 z1`, its low corner and then its high one: bounds and heights |
 | `scripts/assay ask <id> section 100`                   | the plan of what is as high as that, as corners. It is not a cut                                |
 
-**More than two questions go in one call**, one a line. No loop of `ask` in the shell: each call is a turn of yours and a job in the line.
+**More than two questions go in one call**, one a line. No loop of `ask` in the shell: each call is a turn of yours, and one whose building is not in the server's memory waits in the line.
 
 ```bash
 scripts/assay ask <id> - <<'END'

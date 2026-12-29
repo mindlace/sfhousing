@@ -67,7 +67,7 @@ A version nobody has called for 14 days is cleared when another is made, and a c
 
 A server has three workers. The mesh check, the slowest thing they do, takes a median of 0.13 s, and 22 s for the slowest good file (`4d399567`, the transit centre). **Two limits**, because each stops another fault. A loop without an end uses up its 60 s of processor time however busy the machine is, and a sound check never does, since it is not charged for waiting: the same file takes 37 to 43 s by the clock when the machine is full. A check that waits for something that never comes uses no processor time, and the 180 s stop that one.
 
-**The points kept** are the largest part of a server: with 3 GB of them it took 5.4 GB at the most, its workers too, in the replay [below](#many-agents-at-once). Fifty agents at large buildings ask about some 54 of them at a time, and with 1 GB each building was read over and over. Servers of two versions keep 3 GB each, so two that are both in full use can take about 11 GB of the machine's 24. They share the slots, but each has its own [places for what is in memory](#the-line). A server lets nothing go while it runs: the one that is called no more ends after its 15 minutes, and all its memory is free then.
+**The points kept** are the largest part of a server: with 3 GB of them it took 5.4 GB at the most, its workers too, in the replay [below](#many-agents-at-once). Fifty agents at large buildings ask about some 54 of them at a time, and with 1 GB each building was read over and over. The replay had one `try`, and by the limits a server can take more: 3 GB of points and 1 GB for each of its three workers. Two servers of two versions can so come to 12 GB of the machine's 24, and what their jobs use themselves comes on top, over 1.3 GB for the largest building. They share the slots, but each has its own [places for what is in memory](#the-line). A server lets nothing go while it runs: the one that is called no more ends after its 15 minutes, and all its memory is free then.
 
 Points are read within 12 m of the footprint. A shape is measured and drawn within 30 m of it; a part further off is left out, and the answer says so.
 
@@ -180,9 +180,9 @@ job try 4d399567-…: code 0, 24.10 s: line 0.50, worker wait 0.25, worker 23.00
 
 In each round an agent draws one of all the shape files, runs `try`, and in 40% of the rounds then `look`, in 25% `ask` and in 10% `profile` of the same building. Then it pauses, 48 s on average. The seed settles what is drawn. The agents write no shape file and no score; their pictures go to a temporary folder.
 
-It passes when `try` takes under 3 s at the median and under 10 s at the 95th percentile, at least half the cores are free on average, swap does not grow, the server with its workers stays under 6.5 GB, and every round has an answer. A fault of the model is an answer.
+It passes when `try` takes under 3 s at the median and under 10 s at the 95th percentile, at least half the cores are free on average, swap does not grow, the server with its workers stays under 7 GB, and every round has an answer. A fault of the model is an answer.
 
-**The limits are no longer a gate.** The last run, of 3 minutes, missed three of them and was accepted: `try` took 4.98 s at the median and 16.01 s at the 95th percentile, and the server with its workers had 4,598 MB, where the limit was 4.5 GB. That was with 1 GB of points kept; the limit rose by the same 2 GB as they did, and the simulator has not run since. The simulator still names each limit that a run misses, and exits 1.
+**The limits are no longer a gate.** The last run, of 3 minutes, missed three of them and was accepted: `try` took 4.98 s at the median and 16.01 s at the 95th percentile, and the server with its workers had 4,598 MB, where the limit was 4.5 GB. That was with 1 GB of points kept. The 7 GB are 3 GB of points, three workers of 1 GB and 1 GB for the jobs' own use; they have not been measured with `try` running and the 3 GB full. The simulator still names each limit that a run misses, and exits 1.
 
 **Large buildings.** The simulator draws from all buildings, and the worst wait was elsewhere: 50 agents that began on 477 large apartment buildings, whose calls waited about 6 s each. The order of buildings and commands of 1,500 of those calls was sent again by 50 callers, with plain questions (`height`, `near`), on a machine that others used too (a load of 14 to 26 on 15 processors):
 
@@ -200,7 +200,7 @@ All 5,990 calls of the stretch took 72.6 s with the second, and 5,357 MB at the 
 
 | figure            | what it is                                                                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| the first number  | resident memory (`ps`), of which the 6.5 GB are counted, every second                                                                       |
+| the first number  | resident memory (`ps`), of which the 7 GB are counted, every second                                                                         |
 | `footprint`       | what the system charges the process with, swapped memory too                                                                                |
 | `in use`          | the server's blocks of memory that it holds                                                                                                 |
 | `evidence`        | the server's own count of the points and clouds that it keeps, at most 3 GB. The rest in use is the jobs' own and what the count leaves out |
