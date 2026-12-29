@@ -1,4 +1,5 @@
 // The solids of the kinds of item that need computing: rim and roof.
+import { pointInRing } from '../../../../src/lib/solids/rings.js';
 import type { Point2, Point3, ShapeSolid } from '../shape.js';
 import { rectOutline } from './outlines.js';
 import { moved, toMillionth } from './place.js';
@@ -28,6 +29,13 @@ export const rimCount = ({ sides }: Pick<Rim, 'sides'>): number => sides?.length
 export const sideName = ({ sides }: Pick<Rim, 'sides'>, side: number): string =>
   sides ? `, side ${side + 1}` : '';
 
+/** Moved out so far, or in below 0, the wall between the corners has no place. */
+const tooFar = (outM: number, from: number, to: number): SumError =>
+  new SumError(
+    `goes ${outM < 0 ? 'in' : 'out'} ${Math.abs(outM)} m, too far for the wall ` +
+      `from corner ${from} to corner ${to}`
+  );
+
 /**
  * The walls through the corners, `at` those of an outline that runs anticlockwise, moved out by so
  * many metres, or in by so many below 0, and mitred. `isRing`: the last leads on to the first.
@@ -55,12 +63,90 @@ function shifted(outline: Point2[], at: number[], isRing: boolean, outM: number)
     const next = (i + 1) % count;
     const [[x, y], [toX, toY]] = [out[i], out[next]];
     if ((toX - x) * along + (toY - y) * up > ONE_POINT_M) return;
-    throw new SumError(
-      `goes ${outM < 0 ? 'in' : 'out'} ${Math.abs(outM)} m, too far for the wall ` +
-        `from corner ${at[i]} to corner ${at[next]}`
-    );
+    throw tooFar(outM, at[i], at[next]);
   });
   return out;
+}
+
+type Line = [Point2, Point2];
+
+const crossOf = (a: Point2, b: Point2): number => a[0] * b[1] - a[1] * b[0];
+const between = ([ax, ay]: Point2, [bx, by]: Point2): Point2 => [bx - ax, by - ay];
+
+/** How far a point is from a line's nearest point. */
+function distanceTo([a, b]: Line, p: Point2): number {
+  const [along, reach] = [between(a, b), between(a, p)];
+  const share =
+    (along[0] * reach[0] + along[1] * reach[1]) / (along[0] * along[0] + along[1] * along[1]);
+  const at = Math.max(0, Math.min(1, share));
+  return Math.hypot(reach[0] - at * along[0], reach[1] - at * along[1]);
+}
+
+/** Whether two lines cross or touch, but for rounding. */
+function meet(one: Line, other: Line): boolean {
+  const areApart = ([a, b]: Line, [c, d]: Line) =>
+    crossOf(between(a, b), between(a, c)) * crossOf(between(a, b), between(a, d)) >= 0;
+  if (!areApart(one, other) && !areApart(other, one)) return true;
+  return (
+    other.some((p) => distanceTo(one, p) <= ONE_POINT_M) ||
+    one.some((p) => distanceTo(other, p) <= ONE_POINT_M)
+  );
+}
+
+/** Where the line through `one` meets the line through `other`. */
+function crossing([a, b]: Line, [c, d]: Line): Point2 {
+  const along = between(a, b);
+  const share = crossOf(between(a, c), between(c, d)) / crossOf(along, between(c, d));
+  return [a[0] + share * along[0], a[1] + share * along[1]];
+}
+
+/** The sine of the most that a wall may turn from another and still be a piece of it, 6 degrees. */
+const STRAIGHT_ON = 0.1;
+
+/**
+ * Throws a SumError when the inner line of a rim along the walls through the corners `at` comes to
+ * another wall of the outline, or is past it. An end is square to its wall, so at a sharp corner it
+ * is past the wall beside it: there the line counts only from where it crosses that one.
+ */
+function checkInside(outline: Point2[], at: number[], inner: Point2[], inM: number): void {
+  const count = outline.length;
+  const wallFrom = (corner: number): Line => [outline[corner], outline[(corner + 1) % count]];
+  const own = at.slice(0, -1);
+  /** The wall beside an end, with the pieces that go straight on from it. */
+  const beside = (corner: number, step: 1 | -1): number[] => {
+    const wall = between(...wallFrom(corner));
+    const pieces: number[] = [];
+    for (let next = corner; !own.includes(next); next = (next + step + count) % count) {
+      const piece = between(...wallFrom(next));
+      const size = Math.hypot(...wall) * Math.hypot(...piece);
+      const goesOn = wall[0] * piece[0] + wall[1] * piece[1] > 0;
+      if (!goesOn || Math.abs(crossOf(wall, piece)) > STRAIGHT_ON * size) break;
+      pieces.push(next);
+    }
+    return pieces;
+  };
+  const before = beside((at[0] + count - 1) % count, -1);
+  const after = beside(at.at(-1)!, 1);
+  const last = inner.length - 2;
+  inner.slice(1).forEach((next, i) => {
+    const whole: Line = [inner[i], next];
+    const line: Line = [...whole];
+    const first = i === 0 ? before : [];
+    const end = i === last ? after : [];
+    const met = (walls: number[]) => walls.map(wallFrom).find((wall) => meet(whole, wall));
+    const [from, to] = [met(first), met(end)];
+    if (from) line[0] = crossing(whole, from);
+    if (to) line[1] = crossing(whole, to);
+    const [along, left] = [between(...whole), between(...line)];
+    const isLeft =
+      along[0] * left[0] + along[1] * left[1] > ONE_POINT_M * Math.hypot(along[0], along[1]);
+    const comesTo = outline.some(
+      (_, corner) =>
+        !first.includes(corner) && !end.includes(corner) && meet(line, wallFrom(corner))
+    );
+    const middle: Point2 = [(line[0][0] + line[1][0]) / 2, (line[0][1] + line[1][1]) / 2];
+    if (!isLeft || comesTo || !pointInRing(middle, outline)) throw tooFar(-inM, at[i], at[i + 1]);
+  });
 }
 
 /**
@@ -88,6 +174,7 @@ export function rimSolids(name: string, rim: PlainRim): ShapeSolid[] {
     const count = ((to - first + outline.length) % outline.length) + 1;
     const at = Array.from({ length: count }, (_, i) => (first + i) % outline.length);
     const [outer, inner] = [outM, -inM].map((by) => shifted(outline, at, false, by));
+    if (inM > 0) checkInside(outline, at, inner, inM);
     const ring = [...outer, ...inner.toReversed()];
     return {
       name: `${name}${sideName(rim, side)}`,

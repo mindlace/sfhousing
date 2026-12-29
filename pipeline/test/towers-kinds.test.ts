@@ -187,6 +187,65 @@ describe('a rim', () => {
         'shape, parapet: goes neither in nor out'
       ]);
   });
+
+  /** The outline of the one solid of a rim along some walls, or the problem. */
+  const along = (outline: Point2[], sides: [number, number], over: object) => {
+    const item = rim({ outline, sides: [sides], ...over });
+    const [problem] = problemsOf(item);
+    if (problem) return problem;
+    const [solid] = solidsOf(item);
+    expect(volumeOf([solid])).toBeGreaterThan(0);
+    return 'levels' in solid ? solid.levels[0].outline : undefined;
+  };
+  const tooFar = (inM: number, from: number, to: number) =>
+    `shape, parapet: goes in ${inM} m, too far for the wall from corner ${from} to corner ${to}`;
+
+  it('refuses one along some walls that comes to another wall or passes it', () => {
+    const rect: Point2[] = [[0, 0], [10, 0], [10, 6], [0, 6]]; // prettier-ignore
+    for (const inM of [6, 7, 20]) expect(along(rect, [0, 1], { in: inM })).toBe(tooFar(inM, 0, 1));
+    expect(along(rect, [0, 1], { in: 5.9 })).toEqual([[0, 0], [10, 0], [10, 5.9], [0, 5.9]]); // prettier-ignore
+    // all the walls but one
+    expect(along(rect, [0, 3], { in: 0.3 })).toHaveLength(8);
+    // an arm of the L is 2 m wide, whether another is behind it or not
+    for (const inM of [2, 3, 5, 6]) {
+      expect(along(L, [0, 1], { in: inM })).toBe(tooFar(inM, 0, 1));
+      expect(along(L, [4, 5], { in: inM === 2 ? 5 : inM + 3 })).toMatch(/too far for the wall/);
+    }
+    expect(along(L, [0, 1], { in: 1.9 })).toHaveLength(4);
+    // the far wall is 2 m away, on a slant whose numbers are rounded
+    const turned = L.map(([x, y]): Point2 => [0.8 * x - 0.6 * y, 0.6 * x + 0.8 * y]);
+    expect(along(turned, [0, 1], { in: 2 })).toBe(tooFar(2, 0, 1));
+  });
+
+  it('goes along two walls through an inner corner, and out only', () => {
+    expect(along(L, [2, 4], { in: 0.3 })).toEqual(
+      [[6, 2], [2, 2], [2, 5], [1.7, 5], [1.7, 1.7], [6, 1.7]] // prettier-ignore
+    );
+    expect(along(L, [2, 4], { in: 2 })).toMatch(/goes in 2 m, too far for the wall/);
+    expect(along(L, [0, 1], { out: 7 })).toEqual([[0, -7], [6, -7], [6, 0], [0, 0]]); // prettier-ignore
+  });
+
+  it('ends at a wall beside it that is written in several pieces', () => {
+    // the left wall has corners at 0.2 and 0.25 m, and the right one bends by a degree or so
+    const pieces: Point2[] = [[0, 0], [10, 0], [10, 0.2], [9.9, 6], [0, 6], [0, 0.25], [0, 0.2]]; // prettier-ignore
+    expect(along(pieces, [0, 1], { in: 0.3 })).toEqual([[0, 0], [10, 0], [10, 0.3], [0, 0.3]]); // prettier-ignore
+    for (const inM of [6, 7]) expect(along(pieces, [0, 1], { in: inM })).toBe(tooFar(inM, 0, 1));
+    // a step in the outline is no piece of the wall
+    const step: Point2[] = [[0, 0], [10, 0], [10, 6], [1, 6], [1, 0.2], [0, 0.2]]; // prettier-ignore
+    expect(along(step, [0, 1], { in: 0.3 })).toBe(tooFar(0.3, 0, 1));
+  });
+
+  it('is square at a corner that is not, over the wall beside it or short of it', () => {
+    // 45 degrees at corner 0 and 135 at corner 1
+    const skew: Point2[] = [[0, 0], [10, 0], [14, 4], [4, 4]]; // prettier-ignore
+    expect(along(skew, [0, 1], { in: 0.3 })).toEqual([[0, 0], [10, 0], [10, 0.3], [0, 0.3]]); // prettier-ignore
+    expect(along(skew, [0, 1], { in: 4 })).toBe(tooFar(4, 0, 1));
+    expect(along(skew, [0, 1], { in: 5 })).toBe(tooFar(5, 0, 1));
+    // both walls beside it lean over it and meet 3 m in
+    const gable: Point2[] = [[0, 0], [10, 0], [5, 3]]; // prettier-ignore
+    expect(along(gable, [0, 1], { in: 2 })).toHaveLength(4);
+    for (const inM of [3, 5]) expect(along(gable, [0, 1], { in: inM })).toBe(tooFar(inM, 0, 1));
+  });
 });
 
 const GABLE = { kind: 'gable', along: 'x' };
