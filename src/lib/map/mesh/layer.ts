@@ -15,7 +15,7 @@ import { FTF_M } from '$lib/generator/constants';
 import { groundAt } from '$lib/data/ground-codec';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
 import { DeckBatch, type DeckFrame } from '../decks/batch';
-import type { DeckMesh } from '../decks/build';
+import { structuresOf, type DeckMesh } from '../decks/build';
 import { deckPaint, deckPaintAt, type DeckPaintStyle } from '../decks/paint';
 import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, groundErrorM, nearerShare } from '../ground/depth';
 import { holdFarGround } from '../ground/far';
@@ -132,8 +132,8 @@ export interface MeshLayerOptions {
   onArchiveError?: (message: string) => void;
   /** The tiles the view wants and waits for; those ahead of it are not counted. */
   onPendingChange?: (pending: number) => void;
-  /** The bridge decks are in: called once, after the ground. */
-  onDecks?: () => void;
+  /** The bridge decks are in, with the structures they are of: called once, after the ground. */
+  onDecks?: (structures: ReadonlySet<string>) => void;
   /**
    * The decks failed for good, the ground being in: called once, after `onDecks` when it is their
    * programs that do not compile or a road of the style that cannot be read. With no ground, neither is.
@@ -1784,7 +1784,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       if (this.#decksOut) return;
       this.#deckMesh = m.mesh;
       this.#repaint();
-      return this.#opts.onDecks?.();
+      return this.#opts.onDecks?.(structuresOf(m.mesh));
     }
     if (m.type === 'decksFailed') return this.#dropDecks(m.message);
     const key = tileKey(m);

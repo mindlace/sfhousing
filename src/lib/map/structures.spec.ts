@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { STRUCTURES } from '../../../pipeline/structures';
 import { BridgeBuilder } from './bridges/parts';
 import type { ModelMesh } from './mesh/lot-control';
-import { placeInstance } from './mesh/models';
+import { refPlace } from './mesh/model-frame';
+import { modelToRef, placeInstance } from './mesh/models';
 import { MODEL_STRUCTURE_BIT } from './mesh/sim-buildings';
-import { laidOut } from './structures';
+import { laidOut, STRUCTURE_MODELS } from './structures';
 
 /** The Golden Gate's origin and bearing. */
 const AT: [lng: number, lat: number] = [-122.4785486, 37.8197541];
@@ -64,5 +66,32 @@ describe('laying a model out', () => {
     const positions = Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0]);
     const laid = lay({ positions, normals: positions, indices: Uint16Array.from([0, 1, 2]) });
     expect(laid.thin).toBeUndefined();
+  });
+});
+
+describe('the table of models', () => {
+  it('every model is of a structure the pipeline knows', () => {
+    const known = STRUCTURES.map((s) => s.id);
+    expect(STRUCTURE_MODELS.map((m) => m.structure)).toEqual(['golden-gate-bridge']);
+    for (const m of STRUCTURE_MODELS) expect(known).toContain(m.structure);
+  });
+
+  // worked out with PROJ from the frame of golden-gate.md; the last two catch a mirrored model
+  it.each([
+    ['south tower', [-640.21, 0], [-122.4778777, 37.8140107]],
+    ['north tower', [640.21, 0], [-122.4792196, 37.8254975]],
+    ['west cable at mid-span', [0, 13.71], [-122.4787036, 37.8197427]],
+    ["the south viaduct's curve", [-1262, -33.1], [-122.4768519, 37.80846]]
+  ] as const)("the Golden Gate's %s is where it stands", (_, [u, v], [lng, lat]) => {
+    const row = STRUCTURE_MODELS[0];
+    const stand = { baseM: row.baseM, footM: row.baseM };
+    const instance = placeInstance(row.at, row, MODEL_STRUCTURE_BIT, stand);
+    const point = Float32Array.from([u, v, 0]);
+    const mesh = { positions: point, normals: point, indices: new Uint16Array() };
+    const [x, y] = laidOut(mesh, row.at, instance).positions;
+    const got = modelToRef(instance, [x, y]);
+    const want = refPlace(lng, lat);
+    const offM = Math.hypot(got[0] - want[0], got[1] - want[1]) / instance.xyScale;
+    expect(offM).toBeLessThan(0.05);
   });
 });

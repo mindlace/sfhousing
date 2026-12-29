@@ -87,7 +87,6 @@
   import { useSystemTheme } from './system-theme.svelte';
   import { cellAt, chunkStatusCollection, resolveExistingHit, tooltipPosition } from './pick';
   import { MESH_LAYER_ID, MeshLotsLayer, type MeshHit } from './mesh/layer';
-  import { loadGlb } from './mesh/glb';
   import { createLotRuntime, type LotRuntime } from './mesh/lot-control';
   import {
     CARS_LAYER,
@@ -957,14 +956,14 @@
         if (n > 0) onDataLoading(l);
         else if (l.map && tilesLoaded(l.map)) clearLoading(l);
       },
-      onDecks: () => {
+      onDecks: (structures) => {
         // a layer added again after MapLibre restarts its workers tells it again
         if (l.dead || l.ground.state === 'flat' || l.undoStructures) return;
         l.undoStructures = placeStructures({
           models: STRUCTURE_MODELS,
+          structures,
           runtime,
-          layer: mesh,
-          load: loadGlb
+          layer: mesh
         });
       },
       onDecksFailed: (msg) => {

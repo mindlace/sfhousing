@@ -7,7 +7,7 @@ import { MODEL_STRUCTURE_BIT } from './mesh/sim-buildings';
 
 export interface StructureModel {
   structure: string; // a Deck's `structure`
-  glb: string; // a `?url` import
+  load: () => Promise<ModelMesh>;
   /** Whether its generated decks are drawn with it ('keep') or give way to it ('replace'). */
   generatedDecks: 'keep' | 'replace';
   at: Place; // the model's origin
@@ -17,8 +17,33 @@ export interface StructureModel {
 }
 type Place = [lng: number, lat: number];
 
-/** Bridges with a made model. None yet. */
-export const STRUCTURE_MODELS: readonly StructureModel[] = [];
+// Read by the bench: in dev and e2e builds only, as the generated controller's.
+const MEASURE = import.meta.env.DEV || import.meta.env.VITE_E2E === '1';
+
+function measured<T>(name: string, work: () => T): T {
+  if (!MEASURE) return work();
+  const start = performance.now();
+  const result = work();
+  performance.measure(name, { start, end: performance.now() });
+  return result;
+}
+
+/** Bridges with a made model. */
+export const STRUCTURE_MODELS: readonly StructureModel[] = [
+  {
+    structure: 'golden-gate-bridge',
+    load: async () => {
+      const { goldenGate } = await import('./bridges/golden-gate');
+      return measured('sfh-bridge-build', goldenGate);
+    },
+    generatedDecks: 'keep',
+    // mid-span; the model's x runs north along the bridge, to 354.7053, its y to the west
+    at: [-122.4785486, 37.8197541],
+    baseM: 0,
+    bearingDeg: 264.7053,
+    scale: 1
+  }
+];
 
 /** WGS84: the equator's radius, metres, and the ellipsoid's eccentricity squared. */
 const EQUATOR_M = 6_378_137;
@@ -86,14 +111,15 @@ export function laidOut(mesh: ModelMesh, at: Place, instance: ModelInstance): Mo
 }
 
 /**
- * Loads each model and, once it is in, draws it and hides the decks it replaces. One that fails
- * leaves its decks and warns. Returns the undo.
+ * Loads each model the dataset has decks for and, once it is in, draws it and hides the decks it
+ * replaces. One that cannot be loaded or drawn leaves its decks and warns. Returns the undo.
  */
 export function placeStructures(o: {
   models: readonly StructureModel[];
+  /** The structures the dataset has decks of; a model of another is not asked for. */
+  structures: ReadonlySet<string>;
   runtime: LotRuntime;
   layer: MeshLotsLayer;
-  load: (url: string) => Promise<ModelMesh>;
 }): () => void {
   const { control, models } = o.runtime;
   const placed: ModelId[] = [];
@@ -102,13 +128,17 @@ export function placeStructures(o: {
 
   async function place(m: StructureModel): Promise<void> {
     try {
-      const mesh = await o.load(m.glb);
+      const mesh = await m.load();
       if (undone) return;
-      const stand = { baseM: m.baseM, footM: m.baseM };
-      const instance = placeInstance(m.at, m, MODEL_STRUCTURE_BIT, stand);
-      const model = control.registerModel(laidOut(mesh, m.at, instance));
-      placed.push(model);
-      models.put(model, `s:${m.structure}`, instance);
+      // first, so that a model whose programs fail is never registered
+      if (mesh.thin) o.layer.prepareThin();
+      measured('sfh-bridge-place', () => {
+        const stand = { baseM: m.baseM, footM: m.baseM };
+        const instance = placeInstance(m.at, m, MODEL_STRUCTURE_BIT, stand);
+        const model = control.registerModel(laidOut(mesh, m.at, instance));
+        placed.push(model);
+        models.put(model, `s:${m.structure}`, instance);
+      });
     } catch (e) {
       const why = e instanceof Error ? e.message : String(e);
       if (!undone) console.warn(`map structures: ${m.structure}: ${why}; its decks stay`);
@@ -118,7 +148,7 @@ export function placeStructures(o: {
     replaced.add(m.structure);
     o.layer.replaceDecks(new Set(replaced));
   }
-  for (const m of o.models) void place(m);
+  for (const m of o.models) if (o.structures.has(m.structure)) void place(m);
 
   return () => {
     undone = true;
