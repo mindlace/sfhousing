@@ -60,6 +60,19 @@ describe('a year of the sequence files', () => {
     expect(() => sequenceYear(zipOf([wrong]), places, COUNTY)).toThrow('vacant');
   });
 
+  it("stops at the Census's code for a figure that is not available", () => {
+    const coded = estimates('0000037', [100, 95, 5], 5, -666666666);
+    expect(() => sequenceYear(zipOf([coded]), places, COUNTY)).toThrow('field 42');
+  });
+
+  it('stops when the zip holds two members of estimates', () => {
+    const two = zipSync({
+      'e20191ca0147000.txt': strToU8(county),
+      'e20191ca0148000.txt': strToU8(county)
+    });
+    expect(() => sequenceYear(Buffer.from(two), places, COUNTY)).toThrow('2 members of estimates');
+  });
+
   it('stops when the county is not there', () => {
     expect(() => sequenceYear(zipOf([county]), placeLine('0000036', '06001'), COUNTY)).toThrow(
       COUNTY
@@ -80,6 +93,11 @@ describe('a year of the tables', () => {
   it('stops when the county is not there', () => {
     const elsewhere = table('B25002', { E001: 100, E003: 5 }, '0500000US06085');
     expect(() => tableYear(elsewhere, b25004(5), COUNTY)).toThrow(COUNTY);
+  });
+
+  it("stops at the Census's code for a figure that is not available", () => {
+    const coded = table('B25004', { E001: 5, E002: -555555555 });
+    expect(() => tableYear(b25002, coded, COUNTY)).toThrow('B25004_E002');
   });
 
   it('stops when a column is not there', () => {
@@ -131,6 +149,30 @@ describe("the metro's rental vacancy", () => {
       [null, 'South San Francisco, CA', '9.9']
     ];
     expect(metroVacancy(near)).toEqual([{ year: 1996, percent: 3.1 }]);
+  });
+
+  it('stops at a year in a head with a mark it does not know', () => {
+    const marked = [
+      [null, null, '1996', '1996 (r)'],
+      [null, 'San Francisco, CA', '3.1', '3.2']
+    ];
+    expect(() => metroVacancy(marked)).toThrow('1996 (r)');
+    const alone = [
+      [null, null, '1996'],
+      [null, 'San Francisco, CA', '3.1'],
+      [null, null, '1997p'],
+      [null, 'San Francisco, CA', '1.7']
+    ];
+    expect(() => metroVacancy(alone)).toThrow('1997p');
+  });
+
+  it('stops at a second San Francisco row under one head', () => {
+    const twice = [
+      [null, null, '1996'],
+      [null, 'San Francisco, CA', '3.1'],
+      [null, 'San Francisco-Oakland, CA', '3.2']
+    ];
+    expect(() => metroVacancy(twice)).toThrow('second San Francisco row');
   });
 
   it('stops when there is no San Francisco row, or a year of it has no figure', () => {

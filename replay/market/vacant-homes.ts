@@ -11,10 +11,13 @@ export interface VacantHomes {
   forRent: number;
 }
 
-/** A figure of a file, which must be a number. */
+/**
+ * A figure of a file: a count or a percentage. The Census writes a figure that is not available as
+ * a negative code, -666666666 and the like.
+ */
 function figure(text: string | null | undefined, what: string): number {
   const value = text?.trim() ? Number(text) : NaN;
-  if (!Number.isFinite(value)) throw new Error(`${what}: no figure`);
+  if (!Number.isFinite(value) || value < 0) throw new Error(`${what}: no figure`);
   return value;
 }
 
@@ -43,8 +46,9 @@ export function sequenceYear(zip: Buffer, places: string, county: string): Vacan
   if (!place) throw new Error(`the places hold no county ${county}`);
   // Characters 14 to 20 of the geography line.
   const record = place.slice(13, 20);
-  const [bytes] = Object.values(unzipSync(zip, { filter: (file) => isEstimates(file.name) }));
-  if (!bytes) throw new Error('the zip holds no estimates');
+  const members = Object.values(unzipSync(zip, { filter: (file) => isEstimates(file.name) }));
+  if (members.length !== 1) throw new Error(`the zip holds ${members.length} members of estimates`);
+  const [bytes] = members;
   const fields = strFromU8(bytes, true)
     .split('\n')
     .map((line) => line.trim().split(','))
@@ -81,6 +85,9 @@ export function tableYear(b25002: string, b25004: string, county: string): Vacan
   });
 }
 
+/** A cell that starts with a year: in these sheets, only a column's head does. */
+const STARTS_WITH_YEAR = /^\s*(?:19|20)\d\d(?!\d)/;
+
 /** A year at a column's head, whatever mark of a note or revision follows it. */
 const YEAR_HEAD = /^\s*((?:19|20)\d\d)(?:\\r?\d+|\*+)?\s*$/;
 
@@ -88,14 +95,20 @@ const YEAR_HEAD = /^\s*((?:19|20)\d\d)(?:\\r?\d+|\*+)?\s*$/;
 export function metroVacancy(rows: (string | null)[][]): { year: number; percent: number }[] {
   const byYear = new Map<number, number>();
   let years: (number | undefined)[] = [];
+  let taken = false;
   for (const row of rows) {
     // A sheet has several blocks, each under its own row of years.
-    const head = row.map((cell) => {
-      const year = YEAR_HEAD.exec(cell ?? '')?.[1];
-      return year ? Number(year) : undefined;
-    });
-    if (head.some((year) => year !== undefined)) years = head;
-    else if (row[1]?.startsWith('San Francisco')) {
+    if (row.some((cell) => STARTS_WITH_YEAR.test(cell ?? ''))) {
+      years = row.map((cell) => {
+        if (!STARTS_WITH_YEAR.test(cell ?? '')) return undefined;
+        const year = YEAR_HEAD.exec(cell!)?.[1];
+        if (!year) throw new Error(`a head of years holds '${cell}', a mark not known`);
+        return Number(year);
+      });
+      taken = false;
+    } else if (row[1]?.startsWith('San Francisco')) {
+      if (taken) throw new Error(`a second San Francisco row under one head: '${row[1]}'`);
+      taken = true;
       years.forEach((year, column) => {
         if (year === undefined) return;
         const percent = figure(row[column], `San Francisco's rental vacancy of ${year}`);
