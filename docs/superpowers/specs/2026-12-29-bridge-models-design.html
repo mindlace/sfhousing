@@ -153,6 +153,10 @@
             more than 8 m outside it</td></tr>
       </tbody>
     </table>
+    <aside data-kind="decision"><strong>Decided by the owner, 2026-12-29</strong> The bridges are
+      built in the browser. The building-models plan makes meshes ahead of time and leaves only the
+      simulation's to the browser; the bridges are an exception to it, as the road decks already
+      are.</aside>
   </section>
 
   <section id="sec-build">
@@ -172,6 +176,9 @@
           shows no bridges. A test holds every id in the table to those the pipeline knows, so a
           mistyped one is caught.</li>
         <li>About 28,000 triangles each in the sketch. The limit is 40,000 each.</li>
+        <li>Building runs once a bridge, when the map opens. It is timed on the Golden Gate, on this
+          machine and with the processor slowed six times. Over 50 ms at full speed, it moves to
+          the mesh worker, or the same builder writes a file ahead of time.</li>
       </ul>
     </section>
     <section id="sec-thin">
