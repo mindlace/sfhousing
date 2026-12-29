@@ -20,7 +20,7 @@
 
   <section id="sec-today">
     <h2>What there is</h2>
-    <p>2,375 files in the format <code>sfh-shape/2</code> hold 94,822 solids of three kinds: <code>box</code>, <code>levels</code> (outlines at heights) and <code>bar</code>. The <code>solids</code> step makes a mesh of each, joins them with Manifold, cleans the result, cuts it by lot and rounds it to the map's grid.</p>
+    <p>2,375 files in the format <code>sfh-shape/2</code> hold 94,822 solids of three kinds: <code>box</code>, <code>levels</code> (outlines at heights) and <code>bar</code>. An <strong>outline</strong> here is always the plan of one solid at one height, seen from above. The City's or Overture's ground shape of a whole building is its <strong>mapped footprint</strong>, and is not in <code>shape</code>. The <code>solids</code> step makes a mesh of each, joins them with Manifold, cleans the result, cuts it by lot and rounds it to the map's grid.</p>
     <table id="tbl-counts">
       <caption>What the files repeat, counted 29 December 2026</caption>
       <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
@@ -227,7 +227,7 @@
       <li><strong>The checks</strong> run on the solids as written out. A fault names the copy and its place: <code>balcony 2 / rail</code> is the rail of the second balcony.</li>
       <li><strong><code>outside</code></strong> may name any item. It then covers all that is in it, copies too.</li>
       <li><strong>Limits:</strong> 5,000 solids once written out (the largest file has 1,646), and items nested 8 deep. The 25,000 triangles stay.</li>
-      <li><strong>The hash of a version 3 shape</strong> is taken over the solids as written out, with cuts, sorted, and without names, labels and basis. Labels can be added to a file later without a new review. A tidier file for the same building keeps its review. The order of the solids can move the mesh by no more than the clean-up may, 5 mm.</li>
+      <li><strong>The hash of a version 3 shape</strong> is taken over the solids as written out, with cuts, sorted, and without names, labels and basis. Labels can be added to a file later without a new review. A tidier file for the same building keeps its scores and its review. The order of the solids can move the mesh by no more than the clean-up may, 5 mm.</li>
     </ul>
     <p><strong>New in <code>scripts/assay</code>:</strong> <code>new</code> writes version 3. <code>try</code> says how many solids the file comes to.</p>
   </section>
@@ -235,8 +235,8 @@
   <section id="sec-old">
     <h2>The files there are</h2>
     <p>The reader takes versions 2 and 3, for good. Nothing is converted at once, and the 1,708 shapes that wait to be published go in as they are.</p>
-    <p><code>scripts/assay fold &lt;id&gt;</code> rewrites one file as version 3 with its copies as repeats. It changes no solid. A repeat stands where its first copy stood, so the order of the solids can change, and with it the triangles a little. The new file is written only when it gives the same solids as the old, in any order, has no fault, and its surface is within 5 mm of the old one's. Fold then renews the shape's hash in the file, so a review stays in date. It finds repeats and gives no labels.</p>
-    <p>The 279 files with over 50 solids hold 74% of all solids and are folded first. The others are left until someone works on them.</p>
+    <p><code>scripts/assay fold &lt;id&gt;</code> rewrites one file as version 3 with its copies as repeats. It changes no solid. A repeat stands where its first copy stood, so the order of the solids can change, and with it the triangles a little. The new file is written only when it gives the same solids as the old, in any order, has no fault, and its surface is within 5 mm of the old one's. Fold then renews the shape's hash in the file, so its scores, and later its review, stay in date. It finds repeats and gives no labels.</p>
+    <p>The 279 files with over 50 solids hold 74% of all solids and are folded first, once the mapped footprints have been changed and the shapes moved to fit (<code>2026-12-29-city-outlines-design.html</code>, another branch). That move writes to every shape file too, and doing both at once would only make conflicts. The others are left until someone works on them.</p>
   </section>
 
   <section id="sec-errors">
@@ -268,8 +268,8 @@
   <section id="sec-done">
     <h2>Done when</h2>
     <ol>
-      <li>Before any file is folded, all files give the same pieces as before, byte for byte.</li>
-      <li>The 279 files are folded, but for those that <code>fold</code> refuses, which are named.</li>
+      <li>All files give the same pieces as before, byte for byte.</li>
+      <li><code>fold</code> gives back the same solids for every file, run on copies. No committed file is changed.</li>
       <li><strong>A trial says whether it helps.</strong> Ten buildings that have a file, five of them with over 50 solids, are each modeled anew by two agents that have not seen it: one with version 2, one with version 3. We compare time, tokens, rounds of <code>try</code>, faults and errors against the LiDAR, and look at how the things in the version 3 files were grouped and labelled. The owner sees each pair without being told which is which. If version 3 is slower or worse, the README is mended before agents are told to use it. There is no target number.</li>
     </ol>
   </section>
@@ -277,7 +277,9 @@
   <section id="sec-order">
     <h2>Order</h2>
     <ul>
-      <li><strong>After the review branch</strong> (<code>worktree-model-review</code>) is merged. It changes the same files. The review it will keep in a shape file is planned there and not built yet; <code>fold</code> and the hash need it.</li>
+      <li><strong>Now, before any large remodel.</strong> The mapped footprints are about to be replaced, and buildings will be modeled anew after that. They should be modeled in this format.</li>
+      <li><strong>It does not wait for the review branch</strong> (<code>worktree-model-review</code>), whose review is planned and not built yet. The shape's hash is kept where it is today, in <code>scores.hashes.shape</code>. Both branches change <code>shape.ts</code>, so whichever comes second merges the other's.</li>
+      <li><strong>The new footprints do not touch the format.</strong> A shape moves by its <code>frame</code>, and everything in <code>shape</code> stays as it is.</li>
       <li><strong>Before</strong> the homes that replace the house fronts, and before any mining for parts.</li>
       <li>Useful in steps: groups, labels, repeat, mirror and move, with <code>fold</code>; then sums, floors, rim and roof; then cut; then <code>on</code>; then the trial.</li>
     </ul>
@@ -289,7 +291,7 @@
     <ul>
       <li>Shared parts, the mining for them, any generator, and any change to the massing study, which is paused until the library is large enough.</li>
       <li>The homes, and what becomes of the house fronts. Whoever designs them can use this format.</li>
-      <li>Moving outlines to the survey. Items that name their wall make it easier.</li>
+      <li>Moving footprints to the survey. Items that name their wall make it easier.</li>
       <li>Colours and materials.</li>
       <li>Copies around a circle. A round building's fins stay as they are written now, until enough buildings need it.</li>
       <li>The assayer's language, and the speed of <code>solids</code>.</li>
@@ -302,8 +304,8 @@
       <li>A cut belongs to one item or group, never to the whole building.</li>
       <li>Labels are free words with a list of common ones, and are never required.</li>
       <li>There are no named sizes in a file. They served the kit, and floors are the one number that many things share.</li>
-      <li>Version 2 files are read for good, and only the 279 large ones are folded now.</li>
-      <li>The review branch goes first.</li>
+      <li>Version 2 files are read for good, and only the 279 large ones are folded, later.</li>
+      <li>This lands before the new footprints and the review, and no committed file is folded until the shapes have moved.</li>
     </ul>
   </section>
 </article>

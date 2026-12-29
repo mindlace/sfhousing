@@ -116,7 +116,7 @@
         <tr><th scope="row">1. The assayer</th><td>200 agents at once; review in place of the score</td><td>Nothing</td></tr>
         <tr><th scope="row">2. Description and engine</th><td>One description, read by the engine there is</td><td>1</td></tr>
         <tr><th scope="row">3. One building at a time</th><td>A changed model on the map in minutes; requests</td><td>2</td></tr>
-        <tr><th scope="row">4. Homes</th><td>Ordinary homes remodeled in the background</td><td>2 and 3, and outlines that line up with the survey</td></tr>
+        <tr><th scope="row">4. Homes</th><td>Ordinary homes remodeled in the background</td><td>2 and 3, and mapped footprints that line up with the survey</td></tr>
         <tr><th scope="row">5. The simulation's buildings</th><td>Generated housing with real layouts, roofs and fronts</td><td>2, and a large enough library of models</td></tr>
         <tr><th scope="row">6. Developers' images</th><td>Proposed buildings as their designers drew them</td><td>3</td></tr>
         <tr><th scope="row">7. The other slow build steps</th><td><code>solids</code>, then building boxes, ground and decks</td><td>1; any time after</td></tr>
@@ -146,7 +146,7 @@
       <p>There are about 145,000 residential buildings, so agents cannot do them one by one. Code does nearly all of it: it tries home types on each house, sets their sizes from the LiDAR, and keeps the best that fits.</p>
       <ul>
         <li>These homes replace the present house fronts, by a design of its own. Two faults of the fronts are its first questions: they look too much alike, and a body that is misshapen, because the LiDAR and the mapped footprint do not line up, stays so under any front.</li>
-        <li>The outlines come first: a home is fitted only where its outline and the survey line up.</li>
+        <li>The mapped footprints come first: a home is fitted only where its footprint and the survey line up.</li>
         <li>A house keeps today's shape until the new one is at least as close to the LiDAR, trees left out.</li>
         <li>What code cannot fit goes on a list, worst first. Agents take from it, up to a number the owner sets.</li>
         <li>It runs at low priority, can stop at any time, and picks up where it was.</li>
