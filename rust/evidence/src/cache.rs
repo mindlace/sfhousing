@@ -124,6 +124,16 @@ impl EvidenceCache {
         made.clone()
     }
 
+    /// What is kept under the key, now the last one asked for. None when there is nothing, or it is
+    /// still being made.
+    pub fn kept<E: Evidence>(&self, key: &E::Key) -> Option<Arc<E>> {
+        let mut entries = self.entries();
+        let (at, making) = found::<E>(&entries, key)?;
+        let kept = making.get()?.clone().ok()?;
+        entries[at..].rotate_left(1);
+        Some(kept)
+    }
+
     /// How many things are kept, and the bytes they take.
     pub fn held(&self) -> (usize, usize) {
         let entries = self.entries();
@@ -141,12 +151,7 @@ impl EvidenceCache {
     /// The entry of the key, there already or new, now the last one asked for.
     fn making<E: Evidence>(&self, key: E::Key) -> Arc<Making<E>> {
         let mut entries = self.entries();
-        // the kind is told by the type of `making`: two kinds may have one type of key
-        let found = entries.iter().enumerate().find_map(|(at, entry)| {
-            let making = Arc::clone(&entry.making).downcast::<Making<E>>().ok()?;
-            (entry.key.downcast_ref() == Some(&key)).then_some((at, making))
-        });
-        if let Some((at, making)) = found {
+        if let Some((at, making)) = found::<E>(&entries, &key) {
             entries[at..].rotate_left(1);
             return making;
         }
@@ -197,6 +202,15 @@ impl EvidenceCache {
     fn entries(&self) -> MutexGuard<'_, Vec<Entry>> {
         self.entries.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// The entry of the key, and where it is.
+fn found<E: Evidence>(entries: &[Entry], key: &E::Key) -> Option<(usize, Arc<Making<E>>)> {
+    // the kind is told by the type of `making`: two kinds may have one type of key
+    entries.iter().enumerate().find_map(|(at, entry)| {
+        let making = Arc::clone(&entry.making).downcast::<Making<E>>().ok()?;
+        (entry.key.downcast_ref() == Some(key)).then_some((at, making))
+    })
 }
 
 #[cfg(test)]
@@ -302,6 +316,36 @@ mod tests {
         // one over the limit is given and not kept, and sends out no other
         assert_eq!(was_made("e", 101).0.xyz.len(), 101);
         assert_eq!(cache.held(), (1, 90 * 25));
+    }
+
+    #[test]
+    fn what_is_looked_for_is_not_made_and_is_held_past_its_time_here() {
+        let cache = EvidenceCache::new(100 * 25);
+        assert!(cache.kept::<Points>(&key("a")).is_none());
+        assert!(cache.entries().is_empty(), "looking leaves nothing");
+        cache.get(key("a"), || Ok(points(40))).unwrap();
+        cache.get(key("b"), || Ok(points(40))).unwrap();
+        let a = cache.kept::<Points>(&key("a")).unwrap();
+        // it was asked for after b
+        cache.get(key("c"), || Ok(points(40))).unwrap();
+        assert!(cache.kept::<Points>(&key("b")).is_none());
+        assert!(cache.kept::<Points>(&key("a")).is_some());
+        cache.get(key("d"), || Ok(points(100))).unwrap();
+        assert!(cache.kept::<Points>(&key("a")).is_none());
+        assert_eq!(cache.held(), (1, 100 * 25), "not over the limit");
+        assert_eq!(a.xyz.len(), 40, "whoever holds it still has it");
+    }
+
+    #[test]
+    fn what_is_being_made_is_not_waited_for() {
+        let cache = EvidenceCache::new(1_000_000);
+        let made = cache.get(key("a"), || {
+            // a look that waited for the maker would hang here
+            assert!(cache.kept::<Points>(&key("a")).is_none());
+            Ok(points(1))
+        });
+        made.unwrap();
+        assert!(cache.kept::<Points>(&key("a")).is_some());
     }
 
     #[test]

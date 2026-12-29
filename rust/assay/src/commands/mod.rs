@@ -34,7 +34,8 @@ use sfh_measure::{
 
 use crate::shape_file::{self, Head, Text, Texts};
 use crate::{
-    Ask, City, Error, Line, Reply, Request, Turn, Which, WorkerError, Workers, weight_of, write_png,
+    Ask, City, Error, Line, Reply, Request, Room, Seat, Turn, Which, WorkerError, Workers,
+    weight_of, write_png,
 };
 use times::{Stage, Times};
 use words::{Asked, Command, Score};
@@ -48,6 +49,8 @@ const REACH_M: f64 = 30.0;
 pub struct Tools {
     pub city: City,
     pub line: Line,
+    /// For the calls whose evidence is in memory, which do not take the line.
+    pub room: Room,
     pub workers: Workers,
     pub evidence: EvidenceCache,
     /// The folder of the survey's files, and where one that it lacks comes from.
@@ -116,6 +119,19 @@ impl<K: Clone + Eq + Hash, V> Kept<K, V> {
         let made = Arc::new(make()?);
         *slot = Some(Arc::clone(&made));
         Ok(made)
+    }
+
+    /// What is kept under the key, now the last one asked for. None when there is nothing, or it is
+    /// still being made.
+    fn kept(&self, key: &K) -> Option<Arc<V>> {
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let Slots { asked, slots, .. } = &mut *all;
+        let (at, slot) = slots.get_mut(key)?;
+        // whoever makes it holds the lock meanwhile
+        let kept = slot.try_lock().ok()?.clone()?;
+        *asked += 1;
+        *at = *asked;
+        Some(kept)
     }
 
     fn slot(&self, key: K) -> Arc<Slot<V>> {
@@ -249,6 +265,13 @@ struct Placed<'a> {
     frame: Frame,
     /// In the frame.
     site: Site,
+}
+
+/// Leave to work on a building's points: slots of the machine's, or a place in the server's room when
+/// they are in memory. Dropping it gives them up.
+enum Leave<'a> {
+    Turn { _turn: Turn<'a> },
+    Seat { _seat: Seat<'a> },
 }
 
 /// A shape without its part that is too far off to be drawn.
@@ -411,6 +434,47 @@ impl Job<'_> {
         self.place(found, file)
     }
 
+    /// The building with its cloud, whatever its file has, for a command that needs no more. When both
+    /// are in memory it takes no slots, which are for reading them.
+    fn with_cloud(&self, building: &str) -> Result<(Placed<'_>, Arc<Cloud>, Leave<'_>), Stop> {
+        let found = self.find(building)?;
+        let file = self.file(&found)?;
+        let (head, in_map) = self.stand(&found.bid, file.as_ref())?;
+        if let Some(frame) = self.kept_frame(head.as_ref(), &in_map) {
+            let replaces = head.as_ref().map_or(&[][..], |head| &head.replaces);
+            let key = PointsKey::new(&found.bid, replaces, &frame);
+            if let Some((cloud, seat)) = self.kept_cloud(&key)? {
+                let placed = Placed::of(found.bid, file, in_map, frame);
+                let cloud = placed.surveyed(cloud)?;
+                return Ok((placed, cloud, Leave::Seat { _seat: seat }));
+            }
+        }
+        let (placed, turn) = self.place(found, file)?;
+        let (cloud, _) = self.cloud(&placed, None)?;
+        Ok((placed, cloud, Leave::Turn { _turn: turn }))
+    }
+
+    /// The cloud of no model, with a place in the room, when it and its points are kept. Nothing is
+    /// read, and nobody who reads is waited for.
+    fn kept_cloud(&self, key: &PointsKey) -> Result<Option<(Arc<Cloud>, Seat<'_>)>, Stop> {
+        let evidence = &self.tools.evidence;
+        let cloud_key = CloudKey::new(key, &[]);
+        // the points last, as in `cloud`: they never go while a cloud that holds them stays
+        let look = || {
+            let cloud = evidence.kept::<Cloud>(&cloud_key)?;
+            evidence.kept::<Points>(key).map(|_| cloud)
+        };
+        if look().is_none() {
+            return Ok(None);
+        }
+        let mut say = |reply| (self.say)(reply);
+        let enter = || self.tools.room.enter(self.gone, &mut say);
+        let seat = self.times.of(Stage::Line, enter).ok_or(Stop::Gone)?;
+        // They may have gone meanwhile. Only who has a place holds what is no longer kept, so that
+        // those who wait take no memory past the limit.
+        Ok(look().map(|cloud| (cloud, seat)))
+    }
+
     fn place<'a>(
         &'a self,
         found: Found,
@@ -467,14 +531,19 @@ impl Job<'_> {
     fn frame(&self, head: Option<Head>, in_map: &SiteInMap) -> Result<Frame, Stop> {
         Ok(match head {
             Some(head) => head.frame,
-            None => match self.draft(in_map)? {
-                Some(draft) => Frame {
-                    origin: in_map.origin,
-                    angle_deg: draft.angle,
-                },
-                None => level(in_map),
-            },
+            None => frame_of(self.draft(in_map)?.as_ref(), in_map),
         })
+    }
+
+    /// As `frame`, when no points have to be read to tell it.
+    fn kept_frame(&self, head: Option<&Head>, in_map: &SiteInMap) -> Option<Frame> {
+        match head {
+            Some(head) => Some(head.frame),
+            None => {
+                let draft = self.tools.drafts.kept(&in_map.bid)?;
+                Some(frame_of(Option::as_ref(&draft), in_map))
+            }
+        }
     }
 
     /// The points about the building and what is the building's of them, on the ground of its
@@ -498,10 +567,7 @@ impl Job<'_> {
             evidence.get(CloudKey::new(&key, &outlines), of)
         })?;
         points()?;
-        if !cloud.has_points() {
-            return Err(Stop::cannot_run(format!("{}: {NO_EVIDENCE}", placed.bid)));
-        }
-        Ok((cloud, all))
+        Ok((placed.surveyed(cloud)?, all))
     }
 
     /// The shape as the file has it, joined and not cut yet, within reach.
@@ -586,6 +652,14 @@ impl<'a> Placed<'a> {
         head.map_or(&[], |head| &head.replaces)
     }
 
+    /// The cloud, refused when the survey has no point of the building.
+    fn surveyed(&self, cloud: Arc<Cloud>) -> Result<Arc<Cloud>, Stop> {
+        if cloud.has_points() {
+            return Ok(cloud);
+        }
+        Err(Stop::cannot_run(format!("{}: {NO_EVIDENCE}", self.bid)))
+    }
+
     fn points_key(&self) -> PointsKey {
         PointsKey::new(&self.bid, self.replaces(), &self.frame)
     }
@@ -607,6 +681,17 @@ fn frame_problem(site: &SiteInMap, frame: &Frame) -> Option<String> {
     }
     let is_turned_over = frame.angle_deg.abs() > 360.0;
     is_turned_over.then(|| "the frame is turned by over 360 degrees: turn it by less".to_owned())
+}
+
+/// The frame of a building without a shape file: its first draft's, or one that is not turned.
+fn frame_of(draft: Option<&Draft>, in_map: &SiteInMap) -> Frame {
+    draft.map_or_else(
+        || level(in_map),
+        |draft| Frame {
+            origin: in_map.origin,
+            angle_deg: draft.angle,
+        },
+    )
 }
 
 /// The frame at a building's site that is not turned.
@@ -678,6 +763,19 @@ mod tests {
         });
         assert_eq!(made.into_inner(), 1);
         assert_eq!(kept.get("b", || Ok::<_, ()>(7)), Ok(Arc::new(7)));
+    }
+
+    #[test]
+    fn a_look_at_what_is_kept_makes_nothing_and_waits_for_nobody() {
+        let kept: Kept<&str, usize> = Kept::at_most(1);
+        assert_eq!(kept.kept(&"a"), None);
+        let make = || {
+            assert_eq!(kept.kept(&"a"), None, "it is being made");
+            Ok::<_, ()>(1)
+        };
+        kept.get("a", make).unwrap();
+        assert_eq!(kept.kept(&"b"), None);
+        assert_eq!(kept.kept(&"a"), Some(Arc::new(1)));
     }
 
     #[test]

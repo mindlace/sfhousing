@@ -26,7 +26,7 @@ use crate::process::taken;
 use crate::shape_file::Texts;
 use crate::until::Until;
 use crate::{
-    City, Error, Home, Line, Reply, Request, Result, Slots, Version, WorkerLimits, Workers,
+    City, Error, Home, Line, Reply, Request, Result, Room, Slots, Version, WorkerLimits, Workers,
     read_frame, write_frame,
 };
 
@@ -36,8 +36,11 @@ pub(crate) const SAYS_READY: &str = "ready";
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 /// Enough for 200 clients at once with their files, where a shell allows 256.
 const OPEN_FILES: u64 = 4096;
-/// The evidence kept in memory: some 60 buildings' points, with a cloud or two of each.
-const EVIDENCE_BYTES: usize = 1_000_000_000;
+/// The evidence kept in memory: points, with a cloud or two of each building. Fifty agents at large
+/// buildings ask about some 54 of them at a time, which 1 GB does not hold.
+const EVIDENCE_BYTES: usize = 3_000_000_000;
+/// The processors left to all else by the calls that are answered from memory.
+const PROCESSORS_LEFT: usize = 4;
 /// Buildings whose mesh of today is kept: 1.8 MB for one of 25,000 triangles.
 const TODAY_KEPT: usize = 50;
 /// Buildings whose first draft is kept: six numbers each.
@@ -115,6 +118,11 @@ pub fn serve(options: ServerOptions) -> Result<()> {
                 CITY_LIMIT,
             ),
             line: Line::new(slots, options.say_after),
+            room: Room::new(
+                thread::available_parallelism()
+                    .map_or(1, |all| all.get().saturating_sub(PROCESSORS_LEFT)),
+                options.say_after,
+            ),
             workers: Workers::new(options.worker.clone(), code, options.limits.clone()),
             evidence: EvidenceCache::new(EVIDENCE_BYTES),
             survey: options.survey.clone(),
@@ -413,6 +421,7 @@ impl Server {
         let kept = self.tools.evidence.count_of::<Points>();
         let (_, kept_bytes) = self.tools.evidence.held();
         let photos = self.tools.photo_fetches.calls();
+        let from_memory = self.tools.room.inside();
         let state = self.state();
         let idle = if state.in_use > 0 {
             Duration::ZERO
@@ -421,7 +430,7 @@ impl Server {
         };
         format!(
             "{}  pid {}  {memory} MB with {workers}  {} running  {} waiting  {} done  \
-             longest wait {} s  {kept} buildings' evidence, {} MB  {photos} waiting for photos  idle {} min\n",
+             longest wait {} s  {kept} buildings' evidence, {} MB  {photos} waiting for photos  {from_memory} answered from memory  idle {} min\n",
             self.options.version,
             process::id(),
             line.running,

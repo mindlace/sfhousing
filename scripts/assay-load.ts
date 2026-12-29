@@ -19,7 +19,7 @@
 // the free cores and the memory of the server and its workers, also after two minutes without
 // load, and writes every round to `--out`. Exit 1 when `try` takes 3 s or more at the median or 10 s
 // at the 95th percentile, under half the cores are free, swap grows, the server and its workers
-// reach 4.5 GB, or a round has no answer.
+// reach 6.5 GB, or a round has no answer.
 //
 // Exit 2 when it is asked wrongly or cannot run.
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';

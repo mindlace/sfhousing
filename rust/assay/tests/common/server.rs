@@ -131,7 +131,7 @@ impl Server {
         last(&mut self.asked_with(&self.worktree, words, Some(input)))
     }
 
-    fn asked_with(&self, worktree: &Path, words: &str, input: Option<&str>) -> UnixStream {
+    pub fn asked_with(&self, worktree: &Path, words: &str, input: Option<&str>) -> UnixStream {
         let mut client = UnixStream::connect(&self.socket).unwrap();
         client.set_read_timeout(Some(PATIENCE)).unwrap();
         let request = Request {

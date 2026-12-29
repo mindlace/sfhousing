@@ -7,11 +7,12 @@ mod scenes;
 
 use std::fs;
 use std::io::Cursor;
+use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use assay::Reply;
-use common::server::{Place, Server, fetching, last, next};
+use common::server::{Place, Server, fetching, last, next, waiting};
 use common::{Gate, lines, wait_until};
 use las::{Builder, Point, Transform, Vector, Writer};
 use scenes::{BOX, points_on};
@@ -151,6 +152,51 @@ fn a_large_building_has_one_slot_while_its_shape_is_checked() {
     let (code, out, err) = last(&mut large);
     assert_eq!((code, err.as_str()), (0, ""), "{out}");
     line_of(&out, "sheet");
+}
+
+/// Every wait is told at once at these servers.
+#[test]
+fn what_is_in_memory_is_answered_while_another_has_every_slot() {
+    let place = Place::new(1);
+    write_survey(&place);
+    let server = place.server("a");
+    let list = "height 0 0\nbox -9 -9 45 9 9 55";
+    let questions = ["ask made height 0 0", "walls made 5 20", "profile made"];
+    // in the frame of its first draft, then in its file's
+    let of_draft = questions.map(|words| server.done(words));
+    place.write_shape(NAME, shape(&[BOX]));
+    let of_file = questions.map(|words| server.done(words));
+    let of_list = server.done_with("ask made -", list);
+
+    let gate = Gate(place.at("gate"));
+    let marks = place.at("marks");
+    place.write_shape("long", json!({ "mark": marks, "hold": gate.0 }));
+    let mut long = server.asked("try long");
+    wait_until(|| lines(&marks).len() == 1);
+    let at_once = |client: &mut UnixStream| match next(client) {
+        Reply::Done { code, out, err } => (code, out, err),
+        other => panic!("{other:?}"),
+    };
+    let again = questions.map(|words| at_once(&mut server.asked(words)));
+    assert_eq!(again, of_file);
+    let mut client = server.asked_with(&place.at("tree"), "ask made -", Some(list));
+    assert_eq!(at_once(&mut client), of_list);
+    fs::remove_file(place.at(FILE)).unwrap();
+    let again = questions.map(|words| at_once(&mut server.asked(words)));
+    assert_eq!(again, of_draft);
+    assert!(again.iter().all(|(code, ..)| *code == 0), "{again:?}");
+    let status = server.status();
+    assert!(status.contains("1 running  0 waiting"), "{status}");
+
+    // the same building in a frame that nobody has asked about: its points have to be read
+    let mut turned = shape(&[BOX]);
+    turned["frame"]["angle"] = json!(number(&turned["frame"]["angle"]) + 1.0);
+    place.write_shape(NAME, turned);
+    let mut unread = server.asked("ask made height 0 0");
+    assert_eq!(waiting(&mut unread).0, 0);
+    gate.open();
+    assert_eq!(last(&mut long).0, 0);
+    assert_eq!(last(&mut unread).0, 0);
 }
 
 #[test]

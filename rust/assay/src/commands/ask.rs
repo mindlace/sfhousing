@@ -12,9 +12,8 @@ use super::{Answer, Job, Stop};
 const RINGS_BYTES: usize = 4000;
 
 pub fn run(job: &Job, building: &str, question: &Question, all: bool) -> Result<Answer, Stop> {
-    let (placed, _turn) = job.placed(building)?;
     // the points alone: an answer does not turn on what the file has
-    let (cloud, _) = job.cloud(&placed, None)?;
+    let (_, cloud, _leave) = job.with_cloud(building)?;
     let found = answered(job, &cloud, question, all)?;
     Ok(Answer::of(format!("{found}\n")))
 }
@@ -24,8 +23,7 @@ pub fn run(job: &Job, building: &str, question: &Question, all: bool) -> Result<
 pub fn run_each(job: &Job, building: &str) -> Result<Answer, Stop> {
     let list = job.request.input.as_deref().unwrap_or_default();
     let list = questions(list).map_err(Stop::asked_wrongly)?;
-    let (placed, _turn) = job.placed(building)?;
-    let (cloud, _) = job.cloud(&placed, None)?;
+    let (_, cloud, _leave) = job.with_cloud(building)?;
     let mut said = Answer::default();
     let mut bad = 0;
     for Listed { line, asked } in &list {

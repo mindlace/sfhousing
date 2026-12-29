@@ -227,7 +227,7 @@ describe('the pass rule', () => {
     freeShare: 0.6,
     swapStart: 100,
     swapMost: 100,
-    treeMost: 4.4e9,
+    treeMost: 6.4e9,
     failed: 0,
     serversLost: 0
   };
@@ -242,7 +242,7 @@ describe('the pass rule', () => {
     expect(of({ trySeconds: [1, 1, 10] })).toEqual([expect.stringMatching(/95th/)]);
     expect(of({ freeShare: 0.49 })).toEqual([expect.stringMatching(/cores/)]);
     expect(of({ swapMost: 101 })).toEqual([expect.stringMatching(/swap/)]);
-    expect(of({ treeMost: 4.5e9 })).toEqual([expect.stringMatching(/4\.5 GB/)]);
+    expect(of({ treeMost: 6.5e9 })).toEqual([expect.stringMatching(/6\.5 GB/)]);
     expect(of({ failed: 1 })).toEqual([expect.stringMatching(/1 .*no answer/)]);
     expect(of({ serversLost: 1 })).toEqual([expect.stringMatching(/server/)]);
     expect(of({ trySeconds: [] })).toEqual([expect.stringMatching(/no try/)]);
