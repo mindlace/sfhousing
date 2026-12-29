@@ -30,11 +30,22 @@ export interface ComposedLotState {
 
 export type ModelId = string & { readonly __model: unique symbol };
 
+/** What lets a mesh's thin parts be drawn wider than they are. */
+export interface ThinParts {
+  /** Four a vertex: its offset from the part's axis, and the part's half width; 0 for no thin part. */
+  axis: Float32Array;
+  /** One a vertex: the least width on the screen, device pixels. */
+  leastPx: Float32Array;
+  /** Indices from here on are the parts that also grow fainter. */
+  faintFrom: number;
+}
+
 /** A mesh in local metres: x east, y north, z up, origin on the ground at the anchor. */
 export interface ModelMesh {
   positions: Float32Array; // xyz per vertex
   normals: Float32Array; // xyz per vertex, unit length
   indices: Uint16Array | Uint32Array;
+  thin?: ThinParts;
 }
 
 export interface ModelPlacement {
