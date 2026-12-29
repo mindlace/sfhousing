@@ -27,14 +27,44 @@ export interface ShortReading {
 
 export type ShortPoint = Omit<SeriesPoint, 'series'> & { series: ShortReading['measure'] };
 
+const HOTEL_PUBLISHERS = [
+  'San Francisco Planning, Downtown Plan report',
+  'San Francisco Convention & Visitors Bureau',
+  'Cushman & Wakefield',
+  'San Francisco Center for Economic Development',
+  'San Francisco Office of the Controller'
+];
+/** Who may have published each measure; a misspelled one would pass for another series. */
+const PUBLISHERS: Record<ShortReading['measure'], string[]> = {
+  'hotel-occupancy': HOTEL_PUBLISHERS,
+  'hotel-rate': HOTEL_PUBLISHERS,
+  'shop-vacancy': ['CoStar', 'Terranomics', 'Cushman & Wakefield']
+};
+
 export function readHotelsAndShops(repoRoot: string): ShortReading[] {
-  return JSON.parse(readFileSync(join(repoRoot, HOTELS_PATH), 'utf8')) as ShortReading[];
+  const rows = JSON.parse(readFileSync(join(repoRoot, HOTELS_PATH), 'utf8')) as ShortReading[];
+  rows.forEach((row, i) => {
+    const unknown = (key: 'measure' | 'series') =>
+      new Error(`${HOTELS_PATH} row ${i + 1} (${row.year}): unknown ${key} '${row[key]}'`);
+    if (!Object.hasOwn(PUBLISHERS, row.measure)) throw unknown('measure');
+    if (!PUBLISHERS[row.measure].includes(row.series)) throw unknown('series');
+  });
+  return rows;
 }
 
 /** The year the reports print both CoStar's and Terranomics' shop vacancy. */
 const SHOPS_JOIN_YEAR = 2009;
-/** The publisher of the 2012 report's hotel figures, which stand apart from the other reports'. */
+/** Shop vacancy is Cushman & Wakefield's from this year, Terranomics' before. */
+const SHOPS_SOURCE_CHANGE_YEAR = 2013;
+/**
+ * The publisher of the 2012 report's hotel figures, which stand apart from the other reports'.
+ * The 2013 report puts 2013's under this name too, but its level is the city's, not the wider
+ * area's: the hand file takes 2013 from the 2015 report, so it stays in the main series.
+ */
 const HOTELS_ASIDE = 'Cushman & Wakefield';
+/** The years every measure must have; a later reading may go past the last. */
+const FIRST_YEAR = 2007;
+const LAST_YEAR = 2018;
 
 /** A year once: two readings of it are a fault. */
 function byYear(readings: ShortReading[]): Map<number, ShortReading> {
@@ -92,14 +122,15 @@ function hotelPoints(
         reading,
         rate ? reading.value * by : reading.value + by,
         'extended',
-        `${reading.series}; ${how}, joined on ${shared.join(' and ')}`
+        `${reading.series}, of San Francisco and San Mateo together by its level; ` +
+          `${how}, joined on ${shared.join(' and ')}`
       );
     });
   return [...[...main.values()].map((r) => pointOf(r, r.value, 'recorded')), ...moved];
 }
 
 /**
- * Shop vacancy before 2009 is CoStar's and NAIBT's, moved by Terranomics' gap over CoStar in 2009.
+ * Shop vacancy before 2009 is CoStar's, moved by Terranomics' gap over CoStar in 2009.
  * Cushman & Wakefield's name is on the reports from 2013, and the 2013 figure is the one the 2013
  * report gives from Terranomics, so nothing is moved there.
  */
@@ -117,22 +148,31 @@ function shopPoints(readings: ShortReading[]): ShortPoint[] {
     if (reading.year < SHOPS_JOIN_YEAR) {
       const note =
         `${reading.series}; plus ${gap.toFixed(1)}, the gap of Terranomics and CoStar in ` +
-        `${SHOPS_JOIN_YEAR}${reading.series === 'NAIBT' ? ', given to NAIBT too' : ''}`;
+        `${SHOPS_JOIN_YEAR}`;
       return pointOf(reading, reading.value + gap, 'extended', note);
     }
     const note =
-      reading.year === 2013
+      reading.year === SHOPS_SOURCE_CHANGE_YEAR
         ? `the source changes here, from Terranomics to ${reading.series}; not moved`
         : reading.note;
     return pointOf(reading, reading.value, 'recorded', note);
   });
 }
 
-/** Every year once a measure. */
+/** Throws, naming the first year of the range a measure has no point for. */
+function everyYear(points: ShortPoint[], measure: ShortReading['measure']): ShortPoint[] {
+  const held = new Set(points.map((point) => Number(point.period)));
+  for (let year = FIRST_YEAR; year <= Math.max(LAST_YEAR, ...held); year++) {
+    if (!held.has(year)) throw new Error(`${measure}: no ${year}`);
+  }
+  return points.sort((a, b) => Number(a.period) - Number(b.period));
+}
+
+/** Every year from 2007 to at least 2018 once a measure. */
 export function shortPoints(readings: ShortReading[]): ShortPoint[] {
   return [
-    hotelPoints(readings, 'hotel-occupancy'),
-    hotelPoints(readings, 'hotel-rate'),
-    shopPoints(readings)
-  ].flatMap((points) => points.sort((a, b) => Number(a.period) - Number(b.period)));
+    ...everyYear(hotelPoints(readings, 'hotel-occupancy'), 'hotel-occupancy'),
+    ...everyYear(hotelPoints(readings, 'hotel-rate'), 'hotel-rate'),
+    ...everyYear(shopPoints(readings), 'shop-vacancy')
+  ];
 }

@@ -7,7 +7,8 @@
     "series": "San Francisco Planning, Downtown Plan report",
     "source": "replay-downtown-plan",
     "file": "downtown-2008.pdf",
-    "page": "p. 4"
+    "page": "p. 4",
+    "note": "the page names no source"
   },
   {
     "year": 2008,
@@ -18,7 +19,7 @@
     "source": "replay-downtown-plan",
     "file": "downtown-2008.pdf",
     "page": "p. 4",
-    "note": "the 2009 report restates it as 78.9"
+    "note": "the page names no source; the 2009 report restates it as 78.9"
   },
   {
     "year": 2009,
@@ -119,7 +120,7 @@
     "measure": "hotel-occupancy",
     "value": 87.6,
     "second": 87.6,
-    "series": "San Francisco Travel Association",
+    "series": "San Francisco Office of the Controller",
     "source": "replay-downtown-plan",
     "file": "downtown-2018.pdf",
     "page": "p. 13"
@@ -129,7 +130,7 @@
     "measure": "hotel-occupancy",
     "value": 83.3,
     "second": 83.3,
-    "series": "San Francisco Travel Association",
+    "series": "San Francisco Office of the Controller",
     "source": "replay-downtown-plan",
     "file": "downtown-2018.pdf",
     "page": "p. 13"
@@ -139,7 +140,7 @@
     "measure": "hotel-occupancy",
     "value": 85.4,
     "second": 85.4,
-    "series": "San Francisco Travel Association",
+    "series": "San Francisco Office of the Controller",
     "source": "replay-downtown-plan",
     "file": "downtown-2018.pdf",
     "page": "p. 13"
@@ -152,7 +153,8 @@
     "series": "San Francisco Planning, Downtown Plan report",
     "source": "replay-downtown-plan",
     "file": "downtown-2008.pdf",
-    "page": "p. 4"
+    "page": "p. 4",
+    "note": "the page names no source"
   },
   {
     "year": 2008,
@@ -162,7 +164,8 @@
     "series": "San Francisco Planning, Downtown Plan report",
     "source": "replay-downtown-plan",
     "file": "downtown-2008.pdf",
-    "page": "p. 4"
+    "page": "p. 4",
+    "note": "the page names no source"
   },
   {
     "year": 2009,
@@ -263,7 +266,7 @@
     "measure": "hotel-rate",
     "value": 276.43,
     "second": 276.43,
-    "series": "San Francisco Travel Association",
+    "series": "San Francisco Office of the Controller",
     "source": "replay-downtown-plan",
     "file": "downtown-2018.pdf",
     "page": "p. 13"
@@ -273,7 +276,7 @@
     "measure": "hotel-rate",
     "value": 249.49,
     "second": 249.49,
-    "series": "San Francisco Travel Association",
+    "series": "San Francisco Office of the Controller",
     "source": "replay-downtown-plan",
     "file": "downtown-2018.pdf",
     "page": "p. 13"
@@ -283,7 +286,7 @@
     "measure": "hotel-rate",
     "value": 287.71,
     "second": 287.71,
-    "series": "San Francisco Travel Association",
+    "series": "San Francisco Office of the Controller",
     "source": "replay-downtown-plan",
     "file": "downtown-2018.pdf",
     "page": "p. 13"
@@ -293,10 +296,11 @@
     "measure": "shop-vacancy",
     "value": 2.3,
     "second": 2.3,
-    "series": "NAIBT",
+    "series": "CoStar",
     "source": "replay-downtown-plan",
     "file": "downtown-2007.pdf",
-    "page": "p. 4"
+    "page": "p. 4",
+    "note": "p. 4 of the 2007 report names no source; the five-year report's table 2.9 (PDF p. 21) gives this 2.3 as estimated from Co-Star data"
   },
   {
     "year": 2008,
