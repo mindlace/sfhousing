@@ -10,8 +10,8 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use assay::{
-    Home, Reply, Request, Result, ServerOptions, Version, WorkerLimits, read_frame, serve,
-    write_frame,
+    Home, Reply, Request, Result, ServerOptions, Version, WorkerLimits, find_node, read_frame,
+    serve, version_of, write_frame,
 };
 use serde_json::Value;
 use sfh_evidence::{Fetch, FetchError};
@@ -69,16 +69,32 @@ impl Place {
         fs::write(file, does.to_string()).unwrap();
     }
 
+    /// The server that the real client finds for the worktree: the cache is the place's folder.
+    pub fn server_for_client(&self) -> Server {
+        fs::write(self.at("tree/.nvmrc"), "24\n").unwrap();
+        fs::create_dir_all(self.at("tree/pipeline/assayer")).unwrap();
+        fs::write(self.at("tree/pipeline/assayer/inputs.txt"), "").unwrap();
+        let tree = self.at("tree");
+        let version = version_of(&tree, &find_node(&tree).unwrap()).unwrap();
+        let ready = self.at("assayer").join(&version.0).join("ready");
+        fs::create_dir_all(ready.parent().unwrap()).unwrap();
+        fs::write(ready, "").unwrap();
+        self.server_of(version, "echo made >> \"$0\"; echo \"$0\"")
+    }
+
     pub fn server(&self, version: &str) -> Server {
         self.server_with(version, "echo made >> \"$0\"; echo \"$0\"")
     }
 
     /// A server whose city is made by the script, which is given the path of a file for its marks.
     pub fn server_with(&self, version: &str, city: &str) -> Server {
+        self.server_of(Version(version.repeat(16)), city)
+    }
+
+    fn server_of(&self, version: Version, city: &str) -> Server {
         let home = Home {
             root: self.at("assayer"),
         };
-        let version = Version(version.repeat(16));
         let dir = home.version_dir(&version);
         fs::create_dir_all(dir.join("code")).unwrap();
         let mut city: Vec<_> = ["/bin/sh", "-c", city].map(Into::into).into();

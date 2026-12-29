@@ -116,9 +116,10 @@ pub struct Patch {
 }
 
 impl Patch {
-    /// Whether the points stand over the model there.
-    pub fn survey_is_higher(&self) -> bool {
-        self.survey_top.is_some_and(|top| top > self.model_top)
+    /// Whether the points stand over the model there by so much or more, from top to top.
+    pub fn survey_is_higher(&self, by_m: f64) -> bool {
+        self.survey_top
+            .is_some_and(|top| top - self.model_top >= by_m)
     }
 }
 

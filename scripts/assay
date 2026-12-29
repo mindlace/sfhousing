@@ -71,6 +71,8 @@ key_of() (
 # times, not their bytes, and the tree may be edited or built meanwhile: so it is given a copy of
 # its own with new times, whose key is checked, and an empty folder to build in.
 build() (
+  # what is built has no use for the image model's key, which a review is run with
+  unset TYPESAFE_API_KEY
   key=$1
   place=$2
   [ ! -x "$place/assay" ] || exit 0

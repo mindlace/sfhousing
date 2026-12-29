@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use sfh_evidence::photo;
 use sfh_measure::{
-    Picture, Scene, SiteInMap, Triangle, patch_half_m, patch_on_photo, patch_on_survey, read_mesh,
-    round_beside, sheet_to_review, street, to_review,
+    Picture, REVIEW_LIMITS, Scene, SiteInMap, Triangle, patch_half_m, patch_on_photo,
+    patch_on_survey, read_mesh, round_beside, sheet_to_review, street, to_review,
 };
 
 use super::photo::{Wait, fetched};
@@ -182,7 +182,8 @@ pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop
                 survey_top_m: patch.survey_top.map(hundredths),
                 model_top_m: hundredths(patch.model_top),
                 bounds: patch.bounds.map(hundredths),
-                asked: patch.survey_is_higher() && has_photo(0),
+                asked: patch.survey_is_higher(REVIEW_LIMITS.apart_m) && has_photo(0),
+                named: None,
                 on_neighbours_ground: patch.on_neighbours_ground,
                 neighbour: patch.neighbour.clone(),
             })

@@ -1116,11 +1116,15 @@ fn a_patch_says_which_is_the_higher() {
             bounds: [0.0, 0.0, 2.0, 5.0],
             cells: vec![],
         };
-        patch.survey_is_higher()
+        patch.survey_is_higher(REVIEW_LIMITS.apart_m)
     };
     assert!(higher(PatchKind::Missing, Some(9.0), 4.0));
     assert!(!higher(PatchKind::Extra, Some(4.0), 9.0));
     assert!(!higher(PatchKind::NoPoints, None, 9.0));
     assert!(higher(PatchKind::Whose, Some(9.0), 4.0));
     assert!(!higher(PatchKind::Whose, Some(4.0), 9.0));
+    // of the same height but for the way it is measured
+    assert!(!higher(PatchKind::Whose, Some(4.02), 4.0));
+    assert!(!higher(PatchKind::Whose, Some(5.49), 4.0));
+    assert!(higher(PatchKind::Whose, Some(5.5), 4.0));
 }

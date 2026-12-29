@@ -8,118 +8,18 @@
 // fault: what was done, and the answer. Exit 1 when a fault is not told, 2 when it cannot run.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { formatShapeFile, parseShapeFile } from '../pipeline/lib/towers/shape.js';
+import { ROOT, TOWERS } from './assay-copy.js';
 import {
-  formatShapeFile,
-  parseShapeFile,
-  rectOutline,
-  type Point2,
-  type ShapeSolid
-} from '../pipeline/lib/towers/shape.js';
-import { ROOT, TOWERS, inCopy } from './assay-copy.js';
-
-/** A side of the building's own frame. */
-type Side = '+x' | '-x' | '+y' | '-y';
-type Change = (solids: ShapeSolid[]) => ShapeSolid[];
-
-const isBox = (s: ShapeSolid): s is Extract<ShapeSolid, { box: unknown }> => 'box' in s;
-const hasLevels = (s: ShapeSolid): s is Extract<ShapeSolid, { levels: unknown }> => 'levels' in s;
-
-/** Every height over the ground changed so; a part with nothing left between its ends goes. */
-const heights = (to: (z: number) => number): Change => {
-  const of = (z: number) => (z > 0 ? Math.max(to(z), 0) : z);
-  return (solids) =>
-    solids.flatMap((s): ShapeSolid[] => {
-      if (isBox(s)) {
-        const [x0, y0, z0, x1, y1, z1] = s.box;
-        return of(z1) > of(z0) ? [{ ...s, box: [x0, y0, of(z0), x1, y1, of(z1)] }] : [];
-      }
-      if (hasLevels(s)) {
-        const levels = s.levels.map((level) => ({ ...level, z: of(level.z) }));
-        return levels[0].z < levels.at(-1)!.z && levels.filter(({ z }) => z === 0).length < 2
-          ? [{ ...s, levels }]
-          : [];
-      }
-      const [from, to_] = [s.bar.from, s.bar.to].map(([x, y, z]) => [x, y, of(z)] as const);
-      return [{ ...s, bar: { ...s.bar, from: [...from], to: [...to_] } }];
-    });
-};
-
-const axisOf = (side: Side): 0 | 1 => (side[1] === 'x' ? 0 : 1);
-const signOf = (side: Side): 1 | -1 => (side[0] === '+' ? 1 : -1);
-
-/** A ring's part that is not past `at` towards the side. */
-function cutRing(ring: Point2[], side: Side, at: number): Point2[] {
-  const [axis, sign] = [axisOf(side), signOf(side)];
-  const past = (p: Point2) => sign * (p[axis] - at);
-  return ring.flatMap((p, i) => {
-    const next = ring[(i + 1) % ring.length];
-    const [a, b] = [past(p), past(next)];
-    const kept: Point2[] = a <= 0 ? [p] : [];
-    if (a * b < 0) {
-      const share = a / (a - b);
-      kept.push([0, 1].map((k) => p[k] + share * (next[k] - p[k])) as Point2);
-    }
-    return kept;
-  });
-}
-
-/** Everything past `at` towards the side is gone. */
-const without =
-  (side: Side, at: number): Change =>
-  (solids) =>
-    solids.flatMap((s): ShapeSolid[] => {
-      const [axis, sign] = [axisOf(side), signOf(side)];
-      if (isBox(s)) {
-        const box = [...s.box] as typeof s.box;
-        const [low, high] = [axis, axis + 3];
-        if (sign > 0) box[high] = Math.min(box[high], at);
-        else box[low] = Math.max(box[low], at);
-        return box[low] < box[high] ? [{ ...s, box }] : [];
-      }
-      if (!hasLevels(s)) return [];
-      const levels = s.levels.map(({ z, outline, rect, holes }) => {
-        if (holes) throw new Error(`${s.name} has holes: take another model`);
-        const ring = outline ?? (rect && rectOutline(rect));
-        return ring ? { z, outline: cutRing(ring, side, at) } : { z };
-      });
-      if (levels[0].outline!.length < 3) return [];
-      const end = levels.findIndex(({ outline }) => outline && outline.length < 3);
-      return [{ name: s.name, levels: end < 0 ? levels : levels.slice(0, end) }];
-    });
-
-/** Every corner past `at` towards the side stands so much further out. */
-const moved =
-  (side: Side, at: number, out: number): Change =>
-  (solids) => {
-    const [axis, sign] = [axisOf(side), signOf(side)];
-    const to = (v: number) => (sign * (v - at) > 0 ? v + sign * out : v);
-    const point = (p: Point2) => p.map((v, k) => (k === axis ? to(v) : v)) as Point2;
-    return solids.map((s) => {
-      if (isBox(s))
-        return { ...s, box: s.box.map((v, k) => (k % 3 === axis ? to(v) : v)) as typeof s.box };
-      if (!hasLevels(s)) return s;
-      const levels = s.levels.map(({ z, outline, rect, holes }) => {
-        const ring = outline ?? (rect && rectOutline(rect));
-        return {
-          z,
-          ...(ring && { outline: ring.map(point) }),
-          ...(holes && { holes: holes.map((hole) => hole.map(point)) })
-        };
-      });
-      return { ...s, levels };
-    });
-  };
-
-const gone =
-  (part: string): Change =>
-  (solids) => {
-    if (!solids.some(({ name }) => name === part)) throw new Error(`no part is named ${part}`);
-    return solids.filter(({ name }) => name !== part);
-  };
-
-const added =
-  (box: [number, number, number, number, number, number]): Change =>
-  (solids) => [...solids, { name: 'made part', box }];
+  added,
+  gone,
+  heights,
+  inCopy,
+  moved,
+  without,
+  type Change,
+  type Side
+} from './assay-damage.js';
 
 /** What the answer has to say. */
 interface Told {

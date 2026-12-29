@@ -155,7 +155,7 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 
 ## A packet to judge a model by
 
-`scripts/assay review <id>…` writes a folder from which someone who did not make a model says whether it is right: `pipeline/.cache/towers/<id>/review/`, or with `--work <dir>` a folder a building in it. It takes about 1 to 7 seconds a building and changes no shape file. The server draws; the client asks for one building after the other and writes the text.
+`scripts/assay review <id>…` writes a folder from which someone who did not make a model says whether it is right: `pipeline/.cache/towers/<id>/review/`, or with `--work <dir>` a folder a building in it. It takes about 1 to 7 seconds a building and changes no shape file. The server draws; the client asks for one building after the other and writes the text. Run it as `jev with-key -- scripts/assay review <id>…`, so that it can ask [what stands at a place](#what-stands-at-a-place).
 
 | File                                           | What it shows                                                                                                                           |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -177,6 +177,30 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 
 It takes its turns in [the line](#the-line) as `try` does, and gives them back while it fetches photos.
 
+### What stands at a place
+
+A tree over a roof leaves a place where the model is lower than the points, and so does a wing that the model lacks. The client asks Jev, an image model, which it is (`rust/assay/src/jev.rs`): one request a place, 10 at once, for each place where the top of the points is 1.5 m or more over the model's and there is a photo of 2023 (`asked`).
+
+- **What excuses a place** is a tree, a bridge or freeway, or a crane, ship or vehicle, with a share of 0.7 or more. A roof or open ground does not, and a place where the model is the higher is never asked about nor excused. An excuse is for the points there and no more: over a building newer than the survey a tree says nothing for the model, and the text says so.
+- **Where it is told**: at the end of the place's line in `review.txt`, such as `: excused, tree (0.97)` or `: unexplained, roof (0.99)`, and as `named` (`what`, `share`) and `excused` in `review.json`.
+- **What goes out** is the place's two pictures and fixed words: no id, lot, address or path, and no picture of the whole building. The question's words, their order and the model were tested together: a change of any of them needs the study again.
+- **The key** is `TYPESAFE_API_KEY`, and `jev with-key` sets it. The client alone has it: the build, the copy of the code, the server and its workers are started without it, and no message holds it.
+- **Without a key or an answer** the packet is whole, the place says `unexplained, not asked`, the reason is on standard error and the exit code is 2. A busy service or a lost connection is tried 5 times, with a wait that doubles from a second; a refusal is not tried again. A building with nothing to ask about needs no key.
+- `SFH_ASSAY_JEV_PORT` is a port of this machine that stands in for the service, for the tests and the study. It is a port and no address, so that the key and the pictures can go nowhere else.
+
+**The study.** `jev with-key -- npx tsx scripts/review-cases.ts study --out <dir>` runs the cases of `scripts/review-cases.json` through `review` in a copy of the tree, 6 at once, and prints a table: 40 sound models, 83 that the owner accepted, and 122 copies of the 40 with a wall moved in, a part gone, a roof made flat or a block added (`scripts/assay-damage.ts`). It takes about 6 minutes. A second call goes on where the first stopped, and asks nothing again that has its answer under `<dir>/answers`; `--minutes <n>` takes no new case after so long. Exit 1 when a bar is missed, 3 when cases are left. Run it after a change to the question, the limits, the patches or their pictures. On 29 December 2026, with 241 requests:
+
+| What                                               | Found          | Bar         |
+| -------------------------------------------------- | -------------- | ----------- |
+| places that the damage made and Jev excused        | 1 of 111 asked | at most 2   |
+| sound models with nothing wide left unexplained    | 36 of 40       | at least 26 |
+| accepted models with nothing wide left unexplained | 76 of 83       | at least 60 |
+| copies with a new place or a fault of the check    | 110 of 122     | none        |
+
+Asked all over again the same day, the table was the same. An answer is not: of the 241 places 89 got another share, by up to 0.10, and 2 another answer, but none another excuse.
+
+The one that was excused is a tree: with the wall 2 m in, its leaves at the building's edge stand over no model. Nothing in the list tells 12 copies. Six have a side wall 2 m in: a strip has to be a little over 2 m wide to be told as a place, and `WALL OFF` looks no further than 1 m, so that `review.txt` says only that the points tell nothing of that side, while `sheet.png` shows the strip in red. The other six are thin or small parts and a low gable, which change too little in one place.
+
 ## The log
 
 `<version>/server.log` has a line when the server starts and one when it ends, what the making of the city said, and what went wrong with a client, a slot or a worker. An error that the server caused names the log.
@@ -194,6 +218,7 @@ job try 4d399567-…: code 0, 24.10 s: line 0.50, worker wait 0.25, worker 23.00
 - `sh rust/check.sh`: the Rust tests. Twelve small buildings of `rust/golden` are among them.
 - `npm run test:pipeline -- pipeline/test/assayer`: the workers, and the commands against a real server on the mini fixture (left out where there is no `cargo`).
 - `npx tsx scripts/assay-faults.ts` makes 13 faults on copies of good models, such as a wing gone, a wall moved out or a roof too low, and says whether `try` tells each. Exit 1 when one is not told. Run it after a change to what `try` tells. It works in a copy of the tree and needs the LiDAR.
+- `jev with-key -- npx tsx scripts/review-cases.ts study --out <dir>` holds `review` to its bars ([the study](#what-stands-at-a-place)).
 - `npx tsx scripts/assay-walls.ts <sides.tsv> --towers <folder>` compares what `try` says of the walls of many finished buildings with what a reader said of them, 5 at once, and lists each side on which they differ and each call (`scripts/assay-sides.ts` holds the comparison). Run it after a change to `walls.rs`. A report, never a gate.
 - `npx tsx scripts/assay-load.ts worker` drives one worker through a thousand checks and prints its memory and times: exit 1 when it grows past 1 GB or gets slower. `npx tsx scripts/assay-load.ts overhead` times a call with no work, 50 ms at most.
 - `npx tsx scripts/assay-load.ts agents` simulates 200 modeling agents for 10 minutes ([below](#many-agents-at-once)).

@@ -28,6 +28,7 @@ const CARGO: &str = r#"#!/bin/sh
 set -eu
 [ "$(basename "$PWD")" = rust ]
 echo "$@" >> "$HOME/builds"
+env >> "$HOME/seen-by-children"
 [ "$6" = --target-dir ]
 mkdir -p "$7/release"
 rm -f "$7/release/assay"
@@ -39,11 +40,12 @@ cp "$HOME/program" "$7/release/assay"
 const NODE: &str = r#"#!/bin/sh
 set -eu
 case "$*" in
-  *worker.ts*) exec "$(cat "$HOME/real-node")" "$HOME/fake-worker.mjs" ;;
+  *worker.ts*) env >> "$HOME/seen-by-workers"; exec "$(cat "$HOME/real-node")" "$HOME/fake-worker.mjs" ;;
   *city.ts*) echo "$HOME/city"; exit ;;
 esac
 [ "$3" = "$4/pipeline/assayer/prepare.ts" ]
 echo "$6" >> "$HOME/copies"
+env >> "$HOME/seen-by-children"
 cd "$4"
 [ ! -e "$HOME/edit-in-copy" ] || echo '// more' >> pipeline/assayer/worker.ts
 for path in pipeline/assayer/inputs.txt $(cat pipeline/assayer/inputs.txt); do
@@ -424,6 +426,23 @@ fn a_server_that_cannot_start_is_an_error_and_sees_no_key() {
     assert!(seen.contains("SFH_CACHE_DIR="), "{seen}");
     assert!(!seen.contains("secret"), "{seen}");
     assert!(!seen.contains("NODE_OPTIONS"), "{seen}");
+}
+
+/// A review is run with the key of the image model, and it is the client alone that asks it.
+#[test]
+fn no_program_that_a_client_with_a_key_starts_has_the_key() {
+    let place = Place::new();
+    let mut command = place.command("list");
+    command.env("TYPESAFE_API_KEY", "secret");
+    Said::of(command.output().unwrap()).ok();
+    for (file, programs) in [("seen-by-children", 2), ("seen-by-workers", 1)] {
+        let seen = fs::read_to_string(place.at(file)).unwrap_or_else(|_| panic!("no {file}"));
+        // the build and the copy; the worker
+        let paths = seen.lines().filter(|line| line.starts_with("PATH="));
+        assert_eq!(paths.count(), programs, "{file}: {seen}");
+        assert!(!seen.contains("secret"), "{file}: {seen}");
+        assert!(!seen.contains("TYPESAFE"), "{file}: {seen}");
+    }
 }
 
 #[test]

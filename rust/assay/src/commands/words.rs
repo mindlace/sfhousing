@@ -40,7 +40,12 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  the one building's id, lots and own name and leaves the sources out, or tells their
                  kinds alone where the points show little of the model. It hides no street in a
                  guess, no photo and nothing of review.json. --work holds a folder a building.
-                 Exit 1 on a shape with a fault: try says why
+                 Exit 1 on a shape with a fault: try says why.
+                 Run as jev with-key -- scripts/assay review <id>... it asks Jev, an image model,
+                 what stands at each place where the points are the higher: a tree, a bridge or a
+                 crane excuses it. Jev gets the place's two pictures and nothing of whose it is.
+                 Without a key or an answer the packet is whole, the place not explained, and the
+                 exit 2
   new <id>       a shape file to start from: a box in the building's own frame
   list [--json]  the buildings still to model, the tallest first
   list <id>      the buildings on a lot, each with its shape file

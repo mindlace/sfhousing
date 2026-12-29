@@ -7,16 +7,22 @@ use std::fmt::Write;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::jev::{Named, Service, excuses, name_patch};
 use crate::{Error, Result};
 
 pub const TEXT_FILE: &str = "review.txt";
 pub const DATA_FILE: &str = "review.json";
 /// The photos of a packet. The patches are shown on the first: it is of the survey's year.
 pub const YEARS: [u32; 2] = [2023, 2025];
+/// How many places are asked about at once.
+const AT_ONCE: usize = 10;
 
 /// `ReviewHashes` in pipeline/lib/towers/review-hashes.ts.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -61,11 +67,23 @@ pub struct Apart {
     pub survey_top_m: Option<f64>,
     pub model_top_m: f64,
     pub bounds: [f64; 4],
-    /// Whether the points are the higher and there is a photo.
+    /// Whether it is to be asked what stands there: the points are the higher by the review's
+    /// limit, and there is a photo.
     pub asked: bool,
+    /// The answer, which the client adds.
+    #[serde(default)]
+    pub named: Option<Named>,
     /// Whether its ground is a neighbour's on the map, and whose.
     pub on_neighbours_ground: bool,
     pub neighbour: Option<String>,
+}
+
+impl Apart {
+    /// Whether what the points show there is no part of a building. Only a place that was to be
+    /// asked about can be: where the model is the higher, nothing excuses it.
+    fn is_excused(&self) -> bool {
+        self.asked && self.named.as_ref().is_some_and(excuses)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -142,19 +160,39 @@ pub struct Found {
     pub photos: Vec<u32>,
 }
 
-/// Writes the packet's text and its data beside the pictures; the data last, so that a folder that
-/// has it is whole. `found` is the server's.
-pub fn write(found: &str) -> Result<PathBuf> {
-    let found: Found = serde_json::from_str(found)
+/// What became of the places that were to be asked about.
+#[derive(Debug, PartialEq)]
+pub enum Asking {
+    /// Each has its answer, or there was none to ask about.
+    Done,
+    NoKey,
+    /// Some have none, and the first reason.
+    Failed(String),
+}
+
+/// Asks what stands at each place where the points are the higher, then writes the packet's text and
+/// its data beside the pictures; the data last, so that a folder that has it is whole. `found` is
+/// the server's.
+pub fn write(found: &str, service: &Service) -> Result<(PathBuf, Asking)> {
+    let mut found: Found = serde_json::from_str(found)
         .map_err(|why| Error::new(format!("the packet cannot be read: {why}")))?;
-    let write = |name: &str, text: String| {
-        let path = found.folder.join(name);
-        fs::write(&path, text).map_err(Error::at(&path))
-    };
-    write(TEXT_FILE, found.text())?;
+    let asking = found.ask(service);
+    let path = found.folder.join(TEXT_FILE);
+    fs::write(&path, found.text()).map_err(Error::at(&path))?;
     let data = serde_json::to_string_pretty(&found.data()).map_err(Error::new)?;
-    write(DATA_FILE, data + "\n")?;
-    Ok(found.folder)
+    write_whole(&found.folder.join(DATA_FILE), &(data + "\n"))?;
+    Ok((found.folder, asking))
+}
+
+/// Writes the file beside its name and renames it, so that no one reads half of it.
+fn write_whole(path: &Path, text: &str) -> Result<()> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let beside = path.with_file_name(format!(".{name}.{}", std::process::id()));
+    let written = fs::write(&beside, text).and_then(|()| fs::rename(&beside, path));
+    written.map_err(|why| {
+        let _ = fs::remove_file(&beside);
+        Error::at(path)(why)
+    })
 }
 
 /// Whether a packet has a file of that name, which an earlier one may have left. A name that only
@@ -232,10 +270,61 @@ fn ground([x0, y0, x1, y1]: [f64; 4]) -> String {
 const MOSTLY: f64 = 0.5;
 
 impl Found {
+    /// Asks about each place of its own, some at once. One without an answer stays unexplained.
+    fn ask(&mut self, service: &Service) -> Asking {
+        let all = self.patches.iter().enumerate();
+        let places: Vec<usize> = all.filter(|(_, of)| of.asked).map(|(k, _)| k).collect();
+        if places.is_empty() {
+            return Asking::Done;
+        }
+        let Some(key) = &service.key else {
+            return Asking::NoKey;
+        };
+        let ask = |place: usize| {
+            let [aerial, survey] = ["aerial", "survey"].map(|of| {
+                let path = self.folder.join(format!("patch-{}-{of}.png", place + 1));
+                fs::read(&path).map_err(|why| format!("{}: {why}", path.display()))
+            });
+            name_patch(&service.url, key, &aerial?, &survey?)
+        };
+        let next = AtomicUsize::new(0);
+        let answers = Mutex::new(Vec::new());
+        thread::scope(|scope| {
+            for _ in 0..AT_ONCE.min(places.len()) {
+                scope.spawn(|| {
+                    while let Some(place) = places.get(next.fetch_add(1, Ordering::Relaxed)) {
+                        let answer = ask(*place);
+                        answers
+                            .lock()
+                            .expect("no asker panics")
+                            .push((*place, answer));
+                    }
+                });
+            }
+        });
+        let mut answers = answers.into_inner().expect("no asker panics");
+        answers.sort_by_key(|(place, _)| *place);
+        let mut failed = Vec::new();
+        for (place, answer) in answers {
+            match answer {
+                Ok(named) => self.patches[place].named = Some(named),
+                Err(why) => failed.push(why),
+            }
+        }
+        match failed.first() {
+            None => Asking::Done,
+            Some(why) => Asking::Failed(format!(
+                "{} of {} places not asked: {why}",
+                failed.len(),
+                places.len()
+            )),
+        }
+    }
+
     /// `Packet` for programs: the ids are in it whatever the name.
     fn data(&self) -> Value {
         let patches = self.patches.iter().map(|patch| {
-            json!({
+            let mut told = json!({
                 "kind": patch.kind,
                 "narrow": patch.narrow,
                 "areaM2": patch.area_m2,
@@ -243,8 +332,12 @@ impl Found {
                 "modelTopM": patch.model_top_m,
                 "bounds": patch.bounds,
                 "asked": patch.asked,
-                "excused": false,
-            })
+                "excused": patch.is_excused(),
+            });
+            if let Some(named) = &patch.named {
+                told["named"] = json!(named);
+            }
+            told
         });
         json!({
             "bid": self.bid,
@@ -280,6 +373,10 @@ impl Found {
                  building as newer do the places marked EXTRA not tell against the model.\n",
                 (100.0 * self.unseen).floor()
             );
+            if self.patches.iter().any(Apart::is_excused) {
+                out += "A place that is excused below had a tree or the like in 2023: that says \
+                        nothing for the model there.\n";
+            }
             self.write_own(&mut out);
         }
         self.write_patches(&mut out);
@@ -377,9 +474,22 @@ impl Found {
                 ("on-neighbour", _) => format!("; the ground is {beside}'s"),
                 _ => String::new(),
             };
+            let answer = match &patch.named {
+                _ if !patch.asked => String::new(),
+                None => ": unexplained, not asked".to_owned(),
+                Some(Named { what, share }) => {
+                    let is = if patch.is_excused() {
+                        "excused"
+                    } else {
+                        "unexplained"
+                    };
+                    let what = what.replace('_', " ");
+                    format!(": {is}, {what} ({share:.2})")
+                }
+            };
             let _ = writeln!(
                 out,
-                "{}  {}{narrow} {:.0} m2: tops, m: {points}, {model}; {}{whose}",
+                "{}  {}{narrow} {:.0} m2: tops, m: {points}, {model}; {}{whose}{answer}",
                 k + 1,
                 title(&patch.kind),
                 patch.area_m2,
@@ -388,6 +498,13 @@ impl Found {
         }
         if self.patches.is_empty() {
             *out += "none. Narrower or smaller things are not looked for: see the pictures\n";
+        }
+        if self.patches.iter().any(|patch| patch.asked) {
+            *out += "Where the points are the higher, an image model was shown the place's two \
+                     pictures and asked what fills it. excused: a tree, a bridge or freeway, or a \
+                     crane, ship or vehicle, with the share of the answer that is on it, 0.70 or \
+                     more. An excuse is for the points there and no more: the building under them \
+                     may still be wrong. unexplained: anything else, and it is for you to say\n";
         }
         let mut kinds: Vec<&str> = Vec::new();
         for patch in &self.patches {
@@ -723,6 +840,77 @@ mod tests {
         assert!(found().text().contains(&format!("REVIEW of {BID}\n")));
         // for programs the id stays
         assert_eq!(named.data()["bid"], BID);
+    }
+
+    fn apart(survey: f64, asked: bool, named: Option<(&str, f64)>) -> Apart {
+        Apart {
+            kind: "missing".into(),
+            narrow: false,
+            area_m2: 34.2,
+            survey_top_m: Some(survey),
+            model_top_m: 0.0,
+            bounds: [1.0, 2.0, 3.0, 4.0],
+            asked,
+            named: named.map(|(what, share)| Named {
+                what: what.to_owned(),
+                share,
+            }),
+            on_neighbours_ground: false,
+            neighbour: None,
+        }
+    }
+
+    #[test]
+    fn a_place_is_told_with_what_stands_there() {
+        let of = |patches| Found { patches, ..found() };
+        let told = of(vec![
+            apart(14.2, true, Some(("tree", 0.97))),
+            apart(9.0, true, Some(("roof", 0.8))),
+            apart(8.0, true, None),
+            apart(1.0, false, None),
+            // an answer to what was not asked excuses nothing
+            apart(1.0, false, Some(("tree", 1.0))),
+        ]);
+        let text = told.text();
+        let line = "1  MISSING 34 m2: tops, m: points 14.2, no model; x 1.0 to 3.0, y 2.0 to 4.0";
+        for line in [
+            &format!("{line}: excused, tree (0.97)\n"),
+            "to 4.0: unexplained, roof (0.80)\n",
+            "to 4.0: unexplained, not asked\n",
+            "to 4.0\n",
+            "An excuse is for the points there and no more",
+        ] {
+            assert!(text.contains(line), "{line}: {text}");
+        }
+        let data = told.data();
+        let excused: Vec<bool> = data["patches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|patch| patch["excused"].as_bool().unwrap())
+            .collect();
+        assert_eq!(excused, [true, false, false, false, false]);
+        assert_eq!(
+            data["patches"][0]["named"],
+            json!({ "what": "tree", "share": 0.97 })
+        );
+        assert!(data["patches"][2].get("named").is_none());
+        let none = of(vec![apart(1.0, false, None)]).text();
+        assert!(!none.contains("excuse"), "{none}");
+    }
+
+    #[test]
+    fn a_tree_over_a_newer_building_says_nothing_for_the_model() {
+        let newer = |named| Found {
+            unseen: 0.97,
+            patches: vec![apart(9.0, true, Some(named))],
+            ..found()
+        };
+        let told = "A place that is excused below had a tree or the like in 2023: that says \
+                    nothing for the model there";
+        let text = newer(("tree", 0.9)).text();
+        assert!(text.contains(told), "{text}");
+        assert!(!newer(("roof", 0.9)).text().contains(told));
     }
 
     #[test]

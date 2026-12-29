@@ -6,10 +6,13 @@ mod common;
 mod scenes;
 
 use std::fs;
-use std::io::Cursor;
+use std::io::{BufRead, BufReader, Cursor, Read, Write};
+use std::net::TcpListener;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::OnceLock;
+use std::thread;
 
 use assay::Reply;
 use common::server::{Place, Server, fetching, last, next, waiting};
@@ -887,9 +890,7 @@ fn a_call_that_waits_for_the_citys_photos_is_told_so_once_and_counted() {
 #[test]
 fn a_shape_file_that_is_no_regular_file_is_refused_by_its_name() {
     let (place, server) = place();
-    let made = std::process::Command::new("mkfifo")
-        .arg(place.at(FILE))
-        .status();
+    let made = Command::new("mkfifo").arg(place.at(FILE)).status();
     assert!(made.unwrap().success());
     for words in ["try made", "look made slices", "score made", "photo made"] {
         let (code, _, err) = server.done(words);
@@ -1189,4 +1190,144 @@ fn a_reviews_photos_are_fetched_without_a_slot() {
     assert_eq!(server.done("try made").0, 0);
     gate.open();
     assert_eq!(last(&mut review).0, 0);
+}
+
+/// What the program itself ends with, prints and says but for its waits, run in the worktree of the
+/// place. It finds the server of `Place::server_for_client`.
+fn client(
+    place: &Place,
+    words: &str,
+    key: Option<&str>,
+    port: Option<u16>,
+) -> (i32, String, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_assay"));
+    command
+        .arg("--worktree")
+        .arg(place.at("tree"))
+        .args(words.split(' '))
+        .current_dir(place.at("tree"))
+        .env("SFH_CACHE_DIR", place.folder.path())
+        .env_remove("TYPESAFE_API_KEY")
+        .env_remove("SFH_ASSAY_JEV_PORT")
+        .envs(key.map(|key| ("TYPESAFE_API_KEY", key)))
+        .envs(port.map(|port| ("SFH_ASSAY_JEV_PORT", port.to_string())));
+    let said = command.output().unwrap();
+    let [out, err] = [said.stdout, said.stderr].map(|text| String::from_utf8(text).unwrap());
+    // the made server tells of a wait at once
+    let told = err.split_inclusive('\n');
+    let err = told
+        .filter(|line| !line.starts_with("waiting for"))
+        .collect();
+    (said.status.code().unwrap(), out, err)
+}
+
+/// A service on a port of its own that gives every request this answer, for as long as the test runs.
+fn jev(status: u16, answer: &str) -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let long = answer.len();
+    let head = format!("HTTP/1.1 {status} So\r\nContent-Length: {long}\r\nConnection: close");
+    let answer = format!("{head}\r\n\r\n{answer}");
+    thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut length = 0;
+            loop {
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                let line = line.trim_end().to_lowercase();
+                if let Some(given) = line.strip_prefix("content-length: ") {
+                    length = given.parse().unwrap();
+                }
+                if line.is_empty() {
+                    break;
+                }
+            }
+            reader.read_exact(&mut vec![0; length]).unwrap();
+            stream.write_all(answer.as_bytes()).unwrap();
+        }
+    });
+    port
+}
+
+fn packet(place: &Place, name: &str) -> (Value, String) {
+    let read = |file: &str| {
+        let path = place.at("tree/packets").join(name).join(file);
+        fs::read_to_string(&path).unwrap_or_else(|why| panic!("{}: {why}", path.display()))
+    };
+    let data = serde_json::from_str(&read("review.json")).unwrap();
+    (data, read("review.txt"))
+}
+
+#[test]
+fn a_place_that_cannot_be_asked_about_stays_unexplained_in_a_whole_packet() {
+    let place = Place::new(6);
+    write_survey(&place);
+    let _server = place.server_for_client();
+    place.write_shape(NAME, shape(&[HALF, LOW]));
+    serve_photos(&place);
+    let words = "review made --as case-1 --work packets";
+    let tree = fs::canonicalize(place.at("tree")).unwrap();
+    let folder = tree.join("packets/case-1");
+    let whole = format!("review: {}\n", folder.display());
+    let (code, out, err) = client(&place, words, None, None);
+    assert_eq!((code, &out), (2, &whole), "{err}");
+    let told = format!("not asked: run it as jev with-key -- scripts/assay {words}\n");
+    assert_eq!(err, told);
+    let (data, text) = packet(&place, "case-1");
+    let patch = &data["patches"][0];
+    assert_eq!(
+        (&patch["asked"], &patch["excused"]),
+        (&json!(true), &json!(false))
+    );
+    assert!(patch.get("named").is_none(), "{patch}");
+    assert!(text.contains(": unexplained, not asked\n"), "{text}");
+    assert!(folder.join("patch-1-aerial.png").exists());
+
+    // refused: the same, with the reason and without the key
+    let port = jev(401, "the key made-key-1 is of nobody");
+    let (code, out, err) = client(&place, words, Some("made-key-1"), Some(port));
+    assert_eq!((code, &out), (2, &whole), "{err}");
+    assert!(
+        err.contains("made: 1 of 1 places not asked: it answered 401"),
+        "{err}"
+    );
+    assert!(!err.contains("made-key-1"), "{err}");
+    let (data, _) = packet(&place, "case-1");
+    assert_eq!(data["patches"][0]["excused"], false);
+    assert!(data["patches"][0].get("named").is_none());
+
+    // nothing to ask
+    place.write_shape(NAME, shape(&[BOX]));
+    let (code, out, err) = client(&place, words, None, None);
+    assert_eq!((code, &out, err.as_str()), (0, &whole, ""));
+}
+
+#[test]
+fn what_stands_at_a_place_is_in_the_packet_and_may_excuse_it() {
+    let place = Place::new(6);
+    write_survey(&place);
+    let _server = place.server_for_client();
+    place.write_shape(NAME, shape(&[HALF, LOW]));
+    serve_photos(&place);
+    for (what, share, is_excused, told) in [
+        ("tree", 0.97, true, ": excused, tree (0.97)\n"),
+        ("tree", 0.55, false, ": unexplained, tree (0.55)\n"),
+        ("roof", 1.0, false, ": unexplained, roof (1.00)\n"),
+    ] {
+        let answer = json!({ "answers": { "what": {
+            "choice": what, "probabilities": { what: share }
+        } } });
+        let port = jev(200, &answer.to_string());
+        let words = "review made --work packets";
+        let (code, _, err) = client(&place, words, Some("made-key-1"), Some(port));
+        assert_eq!((code, err.as_str()), (0, ""));
+        let (data, text) = packet(&place, "made");
+        let patch = &data["patches"][0];
+        assert_eq!(patch["named"], json!({ "what": what, "share": share }));
+        assert_eq!(patch["excused"], is_excused);
+        assert!(text.contains(told), "{told}: {text}");
+        assert!(!format!("{data}{text}").contains("made-key-1"));
+    }
 }
