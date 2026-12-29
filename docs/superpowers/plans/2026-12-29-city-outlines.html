@@ -42,7 +42,7 @@
     <p>The counts of cuts and splits below were measured for this plan with the look's answers applied to the trial's outlines. Task 12 gives the final ones.</p>
     <ul>
       <li><strong>Outlines from two sources overlap.</strong> With all answers applied, about 1,100 pairs share over 5 m²; today there are 91. A kept Overture outline is cut by the City's (Task 4): 1,843 are cut, most by under 10%, 160 are dropped, 76 need a look. After that, two pairs with a City outline are left, and the same step cuts those too. The rest are Overture's own.</li>
-      <li><strong>Pieces of one Overture outline are joined only when they touch and stand mainly on the same lot.</strong> Of 3,646 buildings with several City pieces, 1,055 are joined and 2,282 are split, which adds 2,667 buildings. In about 2,000 of the 2,282 the pieces touch, and only the lot line parts them; so some large buildings over several lots become one building a lot.</li>
+      <li><strong>Pieces of one Overture outline are joined only when they touch and stand mainly on the same lot.</strong> Of 3,646 buildings with several City pieces, 1,055 are joined and 2,282 are split, which adds 2,667 buildings. In about 2,000 of the 2,282 the pieces touch, and only the lot line parts them. This rule is settled: of 16 such splits drawn at random with heights, about 13 are really separate buildings, 2 are one building cut in half and 1 is a shed. The large ones of even height (about 140) are looked at one by one, and the answer <code>join</code> keeps such a building whole (Tasks 3 and 12).</li>
       <li><strong>Splits touch hand-made shapes.</strong> 111 shapes on main (207 with those waiting) model a building that is split. Without more, the split-off pieces would be drawn inside the model. The move adds them to the file's <code>replaces</code> (Task 10).</li>
       <li><strong>Building parts must move too.</strong> 210 buildings are drawn from Overture's parts, which are "never shifted" (<code>docs/dev/building-boxes.md</code>). Each part moves by the shift found for its building's Overture outline, also where the City's outline is used (Task 7).</li>
       <li><strong>The road list stops the build.</strong> <code>runShared</code> throws when <code>road-lots.json</code> does not fit the new cover (<code>pipeline/groups/shared.ts:41</code>). The trial switched this off. About 11 lots become road-like and 1 stops being so; each needs a look (Task 14).</li>
@@ -147,7 +147,8 @@
       <li>Produces:
         <pre><code data-lang="ts">export type Choice = 'city' | 'overture' | 'same' | 'neither' | 'gone' | 'unclear'
   | 'add' | 'not-add'            // a building only the City has
-  | 'drop';                      // an Overture outline that is no building of its own
+  | 'drop'                       // an Overture outline that is no building of its own
+  | 'join' | 'split';            // the City's, its touching pieces one building, or one a lot
 export interface OutlineAnswer {
   overture: string[];            // ids, sorted; [] for a building only the City has
   city: string[];                // sf16_bldgid, sorted, those of 10 m2 or more
@@ -180,7 +181,8 @@ it.each([
   ['a choice it does not know', { choice: 'maybe' }],
   ['neither without the better one', { choice: 'neither', better: '' }],
   ['add with an Overture building', { choice: 'add', overture: ['x'] }],
-  ['city for a building only the City has', { choice: 'city', overture: [] }]
+  ['city for a building only the City has', { choice: 'city', overture: [] }],
+  ['join with one City piece', { choice: 'join', city: ['201006.0000001'] }]
 ])('refuses %s, naming the line', (_, change) =&gt; {
   expect(() =&gt; parseAnswers(tsvOf({ ...a, ...change }))).toThrow(/^answers.tsv line 2: /);
 });
@@ -219,7 +221,7 @@ it('takes unclear as not-add for a building only the City has', () =&gt; {
   startOffsetM: [1.15, -0.28], linkShare: 0.5, smallCityM2: 10, touchM: 0.1,
   nearest: 150, sureShare: 0.8, matchShareMin: 0.5, sureRatioMax: 0.6,
   builtM: 2.5, clearM2: 10, clearShare: 0.08, lookM2: 40, lookShare: 0.3,
-  addMinM2: 50,
+  addMinM2: 50, joinLookM2: 500, joinLookStepM: 0.5,
   cutFromM2: 1, stripM: 1, restMinM2: 10, cutLookShare: 0.3, openShare: 0.5, rowGapM: 1.5,
   overlapMaxM2: 5
 } as const;
@@ -237,10 +239,11 @@ export function groupOutlines(
 
 /** City pieces of one group as buildings: joined when they touch and have the same main lot.
  *  The first shares the most ground with the group's Overture outline. A building under
- *  smallCityM2 that is not the first is left out. */
+ *  smallCityM2 that is not the first is left out. `acrossLots` joins touching pieces whatever
+ *  their lots. */
 export interface CityPiece { id: string; areaM2: number; lot: string | null; sharedM2: number }
 export function buildingsOf(pieces: readonly CityPiece[],
-  touching: readonly (readonly [string, string])[]): string[][];
+  touching: readonly (readonly [string, string])[], acrossLots?: boolean): string[][];
 
 export type Vec = [east: number, north: number];
 /** The move of `overture` that gives the most common ground with `city`, and the shares (common
@@ -273,6 +276,8 @@ it('makes a corner building and the garage building beside it two', () =&gt; {
   expect(buildingsOf([garage, house], [])).toEqual([['a'], ['b']]);
   expect(buildingsOf([garage, house], [['a', 'b']])).toEqual([['a', 'b']]);
   expect(buildingsOf([{ ...garage, lot: '2' }, house], [['a', 'b']])).toEqual([['a'], ['b']]);
+  expect(buildingsOf([{ ...garage, lot: '2' }, house], [['a', 'b']], true)).toEqual([['a', 'b']]);
+  expect(buildingsOf([garage, house], [], true)).toEqual([['a'], ['b']]);
   expect(buildingsOf([{ ...garage, areaM2: 9.9 }, house], [])).toEqual([['a']]);
 });
 it('finds a move of 0.8 m east and 0.35 m south to 5 cm', () =&gt; {
@@ -324,6 +329,8 @@ export function groundOfGroup(w: RasterWindow | null,
   others: { city: MultiPoly[]; overture: MultiPoly[] }): GroupGround;
 /** Built cells over the cells that can be read; null when none can. */
 export function builtShare(w: RasterWindow | null, outline: MultiPoly): number | null;
+/** Median height above ground of the cells with a height, 0.6 m or more inside; null when none. */
+export function medianHeight(w: RasterWindow | null, outline: MultiPoly): number | null;
 
 export type Rule = 'city-alike' | 'city-clearly' | 'overture-clearly' | 'look' | 'overture-kept'
   | 'city-only';
@@ -339,11 +346,13 @@ export interface Chosen {
 export interface ChoiceReport {
   rules: Record&lt;Rule, number&gt;; staleAnswers: string[]; unanswered: string[]; toDraw: string[];
   notAdded: { city: string; why: string }[]; low: string[];
+  splitsToLook: string[];        // answer keys
 }
 export function chooseOutlines(i: {
   groups: readonly OutlineGroup[]; ground: ReadonlyMap&lt;number, GroupGround&gt;;
   answers: readonly OutlineAnswer[]; seen: (g: OutlineGroup) =&gt; string;
-  buildings: (g: OutlineGroup) =&gt; string[][];          // buildingsOf, Task 2
+  buildings: (g: OutlineGroup, acrossLots: boolean) =&gt; string[][];   // buildingsOf, Task 2
+  heightM: (cityId: string) =&gt; number | null;          // medianHeight
   mostShared: (g: OutlineGroup) =&gt; string;             // the Overture id with the most common ground
   cityAreaM2: ReadonlyMap&lt;string, number&gt;;
 }): { chosen: Chosen[]; report: ChoiceReport };
@@ -364,6 +373,7 @@ export function cityBid(sf16: string): string;   // '201006.0143795' -&gt; 'city
       </tbody>
     </table>
     <p>"The City's" means: the first building of <code>buildingsOf</code> goes under the Overture id (<code>city</code>, or <code>city-joined</code> for several pieces), or under <code>mostShared</code> when there are several ids, and the other ids get <code>none</code>, <code>taken-in</code>. Every further building gets its own id from its largest piece, source <code>city-only</code>, why <code>split</code>. Every <code>neither</code> is listed in <code>toDraw</code>.</p>
+    <p><strong>One building over several lots.</strong> The answer <code>join</code> asks <code>buildings</code> with <code>acrossLots</code>, so pieces that touch stay one building under the Overture id; pieces that stand apart are still split off. <code>split</code> is the City's as the rule has it, and records that somebody looked. <code>splitsToLook</code> lists each group that takes the City's outlines, has a split between touching pieces, covers over 500 m² with its pieces of 10 m² or more, and whose two largest pieces differ by under 0.5 m in median height. A group with a fresh <code>join</code> or <code>split</code> is not listed; any other stays split and listed.</p>
     <p><em>Builder's call:</em> an answer counts whatever <code>sure</code> says, as in the counts the look was judged by. The 275 low ones are listed in <code>low</code>.</p>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Write the failing tests: one for each row of the table on made groups, and
@@ -391,6 +401,22 @@ it('splits a garage building off and says where it comes from', () =&gt; {
     { bid: 'o1', source: 'city', why: 'city-alike', cityIds: ['201006.0000001'], splitFrom: null },
     { bid: 'city-0000002', source: 'city-only', why: 'split', cityIds: ['201006.0000002'], splitFrom: 'o1' }
   ]);
+});
+it('keeps a building over two lots whole when somebody says so', () =&gt; {
+  expect(chooseOutlines(twoLots({ answer: 'join' })).chosen).toEqual([
+    { bid: 'o1', source: 'city-joined', why: 'answer:join',
+      cityIds: ['201006.0000001', '201006.0000002'], splitFrom: null }]);
+});
+it('lists a large split of even height, and splits it until somebody answers', () =&gt; {
+  const listed = (o: object) =&gt; chooseOutlines(twoLots(o)).report.splitsToLook.length;
+  expect(chooseOutlines(twoLots({ m2: 501, heights: [12, 12.4] })).chosen).toHaveLength(2);
+  expect(listed({ m2: 501, heights: [12, 12.4] })).toBe(1);
+  expect(listed({ m2: 500, heights: [12, 12.4] })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, 12.5] })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, null] })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, 12.4], touching: false })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, 12.4], answer: 'split' })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, 12.4], answer: 'city' })).toBe(1);
 });
 it('takes the other ids in when the City was picked over several', () =&gt; {
   expect(chooseOutlines(cityOverThree).chosen.map((c) =&gt; [c.bid, c.source, c.why])).toEqual([
@@ -862,11 +888,12 @@ it('stops on a building that has no lot or is gone, naming the file', () =&gt; {
             <tr><th scope="row">Overture outlines cut</th><td>1,843</td></tr>
             <tr><th scope="row">dropped: rest, open, row</th><td>37, 123 and 8</td></tr>
             <tr><th scope="row">to look at after the cut</th><td>76</td></tr>
+            <tr><th scope="row">splits to look at</th><td>about 140, estimated from a sample of 400</td></tr>
           </tbody>
         </table>
         A count over 1,000 that is off by over 2%, or a smaller one by over 15%, is a difference between the two programs: find it before going on.</li>
       <li id="t12-s4"><input type="checkbox"> Compare each outline with the trial's <code>chosen-field.csv</code> where no answer, cut or split decides: the middle of the building within 0.05 m for 99%. Say in the report what the rest are.</li>
-      <li id="t12-s5"><input type="checkbox"> Look by eye, on the 2023 photo with the outlines drawn, at all of <code>toLook</code>, all of <code>cut:row</code>, 40 of <code>cut:open</code>, and 40 splits whose pieces touch. An outline of <code>toLook</code> that is a building of its own gets the answer <code>overture</code>, one that is not gets <code>drop</code>. A wrong drop gets <code>overture</code>. When over 4 of the 40 drops or splits are wrong, stop and tell the coordinator: the rule needs a change. Run <code>outlines</code> again.</li>
+      <li id="t12-s5"><input type="checkbox"> Look by eye, on the 2023 photo with the outlines drawn, at all of <code>toLook</code>, all of <code>cut:row</code>, 40 of <code>cut:open</code>, and all of <code>splitsToLook</code>, these with the heights beside the photo. An outline of <code>toLook</code> that is a building of its own gets the answer <code>overture</code>, one that is not gets <code>drop</code>. A wrong drop gets <code>overture</code>. A split gets <code>join</code> when its touching pieces are one building, else <code>split</code>; either takes the place of an earlier answer for the group. When over 4 of the 40 drops are wrong, stop and tell the coordinator: the rule needs a change. Run <code>outlines</code> again. Expected: <code>splitsToLook</code> is empty, and the splits are fewer by the joined ones.</li>
       <li id="t12-s6"><input type="checkbox"> Commit the answers and the lock: <code>git commit -m "data(pipeline): the chosen outline of every building"</code></li>
     </ol>
   </section>
