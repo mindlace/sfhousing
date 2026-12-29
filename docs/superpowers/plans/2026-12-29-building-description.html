@@ -1,0 +1,513 @@
+<article>
+  <header>
+    <h1>One description of a building: Implementation Plan</h1>
+    <p>Shape files that can group, label, repeat, mirror, cut and stand on a wall, beside the files there are, which stay as they are.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> the tools read and write <code>sfh-shape/3</code>, and every <code>sfh-shape/2</code> file gives the pieces it gives now, byte for byte.</p>
+    <p><strong>Architecture:</strong> <code>parseShapeFile</code> writes a version 3 file out at once: <code>file.shape</code> is always the flat list of solids, so every reader goes on as it is. What was written stays beside it in <code>file.described</code>, for <code>formatShapeFile</code> and <code>fold</code>. The new code is a folder, <code>pipeline/lib/towers/items/</code>, that imports nothing of Node.</p>
+    <p><strong>Tech stack:</strong> TypeScript, manifold-3d, Vitest, the assayer's Rust client. No new dependency.</p>
+    <p><strong>Spec:</strong> <a href="../specs/2026-12-29-building-description-design.html">docs/superpowers/specs/2026-12-29-building-description-design.html</a>. Read it with your task. Line numbers here are those of commit <code>783b6b501</code>.</p>
+    <table id="tbl-tasks">
+      <caption>Tasks and what each needs first</caption>
+      <thead><tr><th scope="col">Task</th><th scope="col">Needs</th><th scope="col">Can run beside</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1. Starting point, and a hash of every file's pieces</th><td>none</td><td>none</td></tr>
+        <tr><th scope="row">2. Version 3 read: groups, labels, basis</th><td>1</td><td>none</td></tr>
+        <tr><th scope="row">3. Move, mirror, repeat</th><td>2</td><td>none</td></tr>
+        <tr><th scope="row">4. <code>fold</code>, <code>new</code> and <code>try</code></th><td>3</td><td>5, 6</td></tr>
+        <tr><th scope="row">5. Sums and floors</th><td>3</td><td>4</td></tr>
+        <tr><th scope="row">6. Rim and roof</th><td>5</td><td>4</td></tr>
+        <tr><th scope="row">7. Cut</th><td>3, 6</td><td>4</td></tr>
+        <tr><th scope="row">8. Standing on a wall</th><td>5, 7</td><td>none</td></tr>
+        <tr><th scope="row">9. README and docs</th><td>4, 8</td><td>none</td></tr>
+        <tr><th scope="row">10. The comparison and the merge</th><td>9</td><td>none</td></tr>
+        <tr><th scope="row">11. The trial (run by the conductor)</th><td>10</td><td>none</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li><strong>The dataset's version stays what main's is.</strong> Do not edit <code>pipeline/lib/towers/drawn.ts</code>, <code>pipeline/solids-config.ts</code>, <code>pipeline/lib/lock.ts</code>, <code>pipeline/lib/solids/</code>, <code>pipeline/sources.lock.json</code> or any file of <code>pipeline/towers/*.json</code>. The first four are in the map's key; the rest of the towers' code is not (docs/dev/pipeline.md:92, 372). New limits go in <code>items/types.ts</code>, which is in no key.</li>
+      <li><strong>Every task ends with</strong> <code>npx tsx scripts/dataset-version.ts --check</code>, run after the commit, exit 0. If it moves, find the file that moved it; never build for it.</li>
+      <li><strong>No <code>fronts</code>, <code>solids</code>, <code>build</code>, <code>checks</code> or <code>upload</code> on live data.</strong> Until somebody's next <code>solids</code> run, <code>build</code> warns that <code>building-solids</code> and <code>building-fronts</code> were made by other code. That is expected (pipeline.md:300).</li>
+      <li>A version 2 file's solids are passed on as parsed: no copy, no rounding. Its <code>shapeHash</code> does not change.</li>
+      <li>In <code>shape.ts</code>, edit only the types, the parser, the writer of <code>shape</code> and <code>shapeHash</code>. The review branch replaces <code>scores</code>, <code>accepted</code> and <code>pastFootprintM</code> there, and whichever comes second merges.</li>
+      <li>Nothing under <code>items/</code> imports Node or a file that does. <code>import type</code> from <code>shape.ts</code> is fine.</li>
+      <li>Limits: 5,000 solids once written out, cutters counted; items nested 8 deep; both told before any mesh is made. 25,000 triangles stay.</li>
+      <li>Results are rounded to a millionth of a metre; a plain number that is not moved is untouched; quarter turns are exact.</li>
+      <li>Every problem names its item by its path, copies counted: <code>balcony 2 / rail</code>.</li>
+      <li>Heavy commands go through chreode: <code>npm run test:unit -- &lt;files&gt;</code>, <code>npm run test:pipeline -- &lt;files&gt;</code>, <code>npm run test:towers</code>, <code>npx chreode run -- &lt;command&gt;</code>. Conventional Commits, with no attribution to any tool.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li><code>score</code> on a version 3 file has to write the items back, not the flat solids: it prints the parsed file (score-file.ts:108). Pinned in Task 2.</li>
+      <li>A count of a billion, or groups of repeats in repeats, or many copies of an item whose count is 0: a problem at once, never a hang. Pinned in Task 3.</li>
+      <li>A sum with ten thousand brackets, or <code>1e999</code>: a problem with the item's name, no stack overflow. Pinned in Task 5.</li>
+      <li>A rim that goes in further than half the roof is wide: a problem, not a wall turned inside out. Pinned in Task 6.</li>
+      <li>A solid that slopes from a <code>rect</code> to an <code>outline</code>, mirrored or turned: corner still meets corner, with no twist. Pinned in Task 3.</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <h3>New, in <code>pipeline/lib/towers/items/</code></h3>
+    <ul>
+      <li><code>types.ts</code>: the items as written, and the limits.</li>
+      <li><code>form.ts</code>: is it well formed: kinds, keys, shapes of values.</li>
+      <li><code>outlines.ts</code>: <code>rectOutline</code>, moved from shape.ts:128, which exports it again.</li>
+      <li><code>place.ts</code>: turn, move and mirror a written-out solid.</li>
+      <li><code>sums.ts</code>: the sums and the floors.</li>
+      <li><code>kinds.ts</code>: rim and roof. <code>walls.ts</code>: <code>on</code>.</li>
+      <li><code>write-out.ts</code>: items to solids and cuts. <code>text.ts</code>: items to file text. <code>fold.ts</code>: solids to items.</li>
+    </ul>
+    <p>Elsewhere: <code>pipeline/assayer/fold-file.ts</code>, <code>rust/assay/src/commands/fold.rs</code>, <code>scripts/tower-digest.ts</code>, and the tests that the tasks name.</p>
+    <table id="tbl-readers">
+      <caption>Who reads <code>shape.solids</code>, and what each needs</caption>
+      <thead><tr><th scope="col">Reader</th><th scope="col">Gets written-out solids by</th><th scope="col">Change</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>solids.ts:364</code> <code>solidMeshes</code>; <code>join.ts:328</code> <code>shapeMesh</code>; <code>draw.ts</code></th><td><code>file.shape</code></td><td>bar's side (3), <code>faces</code> (6), cuts (7)</td></tr>
+        <tr><th scope="row"><code>check.ts:293</code> <code>solidFindings</code></th><td><code>file.shape</code></td><td><code>isThin</code> and <code>twists</code> of <code>faces</code> (6)</td></tr>
+        <tr><th scope="row"><code>boundary.ts:112</code></th><td><code>file.shape</code></td><td><code>outside</code> names items (2)</td></tr>
+        <tr><th scope="row"><code>assayer/check.ts:149-196</code></th><td><code>file.shape</code></td><td>count line (4), cuts (7)</td></tr>
+        <tr><th scope="row"><code>assayer/plans.ts</code> <code>solidAt</code>, <code>planAt</code></th><td><code>readShape</code> (buildings.ts:98) parses</td><td><code>faces</code> (6)</td></tr>
+        <tr><th scope="row"><code>assayer/shared-ground.ts:65</code> <code>heightsOf</code></th><td><code>readShape</code></td><td><code>faces</code> (6)</td></tr>
+        <tr><th scope="row"><code>assayer/under-ground.ts</code> <code>sunkFaces</code></th><td>meshes of <code>file.shape</code></td><td>cutters' meshes too (7)</td></tr>
+        <tr><th scope="row"><code>assayer/asks.ts:140, 189, 236, 249</code>; <code>steps/fronts.ts:383</code>; <code>steps/solids.ts:524</code>; <code>scripts/tower-views.ts</code>, <code>tower-report.ts</code></th><td><code>parseShapeFile</code>, <code>readShapeFiles</code></td><td>none</td></tr>
+        <tr><th scope="row"><code>scripts/assay-faults.ts:259</code></th><td><code>parseShapeFile</code></td><td>it changes solids and writes them back: it refuses version 3 (2)</td></tr>
+        <tr><th scope="row"><code>formatShapeFile</code>, so <code>score-file.ts:108</code> and <code>newFile</code> (buildings.ts:240); <code>fold</code></th><td>not these: <code>file.described</code></td><td>2, 4</td></tr>
+      </tbody>
+    </table>
+    <p>The Rust reads no solids (<code>shape_file.rs</code> takes the frame and <code>replaces</code>).</p>
+  </section>
+
+  <section id="sec-rulings">
+    <h2>Rulings</h2>
+    <p>Where the spec is silent or the code says otherwise. Each is a builder's call.</p>
+    <ul>
+      <li id="r-mini"><strong>The mini fixture is made again, once, in Task 10.</strong> Two tests hold its code hashes to this tree (<code>fronts-artifact.test.ts</code> and <code>solids-command.test.ts</code>, both "is current"), so signoff fails without it. It is a test's lock, not the dataset's. Until Task 10 those two tests fail, and that is expected.</li>
+      <li id="r-outside"><strong><code>outside</code> stays out of the hash, in both versions.</strong> <code>shapeHash</code> leaves it out today (shape.ts:552), on purpose: it moves no wall, and every check reads it anew. So a changed <code>outside</code> is no less noticed than now, and copies' names cannot reach the hash through it.</li>
+      <li id="r-hash"><strong>The rest of the hash is as today:</strong> bid, lots, frame, guesses, sources and so on stay in it. Only <code>shape</code> is replaced by the written-out solids.</li>
+      <li id="r-names"><strong>Copies are numbered from 1</strong>, only when there is more than one: x fastest, then y, then z, each mirror image right after its original.</li>
+      <li id="r-outside-name"><strong><code>outside.part</code></strong> matches the name of any item, or a path without numbers, <code>balcony / rail</code>.</li>
+      <li id="r-outline"><strong>A <code>levels</code> that is turned or mirrored gets outlines in place of rects,</strong> so that corners keep their order on a slope. A box stays a box under a quarter turn and a mirror.</li>
+      <li id="r-one-way"><strong>A repeat goes one way:</strong> axes, line or floors. To combine two, put the item in a group.</li>
+      <li id="r-empty"><strong>An empty list is a problem</strong> (solids, group, cut, places). A <code>count</code> of 0 is not.</li>
+      <li id="r-items"><strong>At most 50,000 items are worked through,</strong> beside the 5,000 solids, so that copies of nothing also end.</li>
+      <li id="r-faces"><strong>A roof is worked out in <code>items/kinds.ts</code> as flat faces,</strong> and <code>solids.ts</code> learns to mesh flat faces, not four roofs. The shapes can then be tested, and run in a browser, with no mesh.</li>
+      <li id="r-rim"><strong><code>curved</code> is not offered on a rim.</strong> The spec gives it none.</li>
+      <li id="r-measured"><strong>Solids are checked and held to the building's space before they are cut.</strong> A cut only takes away.</li>
+      <li id="r-triangles"><strong><code>fold</code> also renews <code>scores.model.triangles</code>.</strong> <code>towers-scores.test.ts</code> holds it to the mesh, and the order of the solids can change it.</li>
+      <li id="r-fold-names"><strong><code>fold</code> joins only solids whose names are the same but for numbers,</strong> and three or more. "west, pier 1" and "vent 1" of one size are not one thing, and a miner has only names to go by. Counted on today's files with a quick version of the rule: 94,822 solids become about 55,900 entries, and the 70,461 of the large files about 32,800. Joining across names would save about 3% more.</li>
+      <li id="r-floor-basis"><strong>What an item says of <code>basis</code> goes to its solids; that of <code>floors</code> stays in <code>described</code>.</strong> No solid is made of it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Starting point, and a hash of every file's pieces</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>scripts/tower-digest.ts</code>, <code>scripts/tower-digest.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>readShapeFiles</code>, <code>shapeHash</code>, <code>solidMeshes</code>, <code>shapeMesh</code>, <code>siteOf</code>, <code>replacedBy</code>, <code>onLots</code>, <code>openCity</code>. The first commit of the branch and the last both have them.</li>
+      <li>Produces: <code>npx tsx scripts/tower-digest.ts &lt;out.json&gt; [--quick] [--sample &lt;n&gt;] [--part &lt;i&gt;/&lt;n&gt;] [--against &lt;old.json&gt;]</code>, and
+        <pre><code data-lang="ts">export interface TowerDigest { shape: string; solids: string; mesh?: string; pieces?: string } // sha256 each
+export function digestOf(parts: readonly (string | ArrayBufferView)[]): string; // each part's length goes in before it
+export function differences(old: Record&lt;string, TowerDigest&gt;, now: Record&lt;string, TowerDigest&gt;): string[];</code></pre></li>
+    </ul>
+    <ul>
+      <li id="t1-s1"><input type="checkbox"> <strong>Merge the starting point.</strong> <code>git fetch origin</code>. If <code>git merge-base --is-ancestor 783b6b501 origin/main</code> exits 0, merge <code>origin/main</code>. If not, merge <code>origin/main</code> and then <code>783b6b501</code> itself; tell the conductor that our PR then waits until those fixes are on main. Merge nothing later of <code>worktree-model-review</code>.</li>
+      <li id="t1-s2"><input type="checkbox"> <strong>Install.</strong> <code>nvm use &amp;&amp; npm ci</code>, then <code>npx tsx scripts/dataset-version.ts --check</code>. Expect exit 0. If it is not, stop and tell the conductor: the branch cannot start from a moved version.</li>
+      <li id="t1-s3"><input type="checkbox"> <strong>Write the failing tests</strong> in <code>scripts/tower-digest.spec.ts</code>.
+        <pre><code data-lang="ts">it('tells two lists apart that join to the same bytes'); // digestOf(['ab','c']) !== digestOf(['a','bc'])
+it('names a file whose pieces differ, one that is new and one that is gone');
+// ['a.json: pieces', 'b.json: new', 'c.json: gone'], and [] for the same
+it('compares only what both have'); // a --quick digest against a full one: shape and solids</code></pre></li>
+      <li id="t1-s4"><input type="checkbox"> <strong>Run them, see them fail, implement.</strong> <code>npm run test:unit -- scripts/tower-digest.spec.ts</code>.
+        <ul>
+          <li><code>solids</code> hashes each solid's name, positions, indices and groups from <code>solidMeshes(file.shape)</code>, in order. <code>--quick</code> stops here and needs no city.</li>
+          <li><code>mesh</code> hashes <code>shapeMesh(file)</code>. <code>pieces</code> hashes <code>onLots(…).built</code>: each lot with its rounded piece's arrays, lots sorted, or <code>fallback</code> and <code>why</code>.</li>
+          <li>The city is opened as <code>pipeline/test/tower-files.ts</code> does, in this worktree's <code>pipeline/.cache/towers</code>. Its key holds no towers' code, so old and new code read the same tables.</li>
+          <li>One failed file is written as <code>failed: &lt;message&gt;</code> and the run goes on. <code>--against</code> prints the differences, or <code>2375 files, all as they were</code>; exit 1 on a difference, 2 when it cannot run.</li>
+        </ul></li>
+      <li id="t1-s5"><input type="checkbox"> <strong>Commit,</strong> <code>test: a hash of what every shape file draws</code>. No code of the towers has changed yet, so this commit is the old code.</li>
+      <li id="t1-s6"><input type="checkbox"> <strong>Time a sample.</strong> <code>npx chreode run -- npx tsx scripts/tower-digest.ts scratch/digest-sample.json --sample 60</code>, the sample evenly spaced over the files by size. The script prints the time and what all files would take. Over 20 minutes: use <code>--part</code>, four at once.</li>
+      <li id="t1-s7"><input type="checkbox"> <strong>Make the baseline</strong> of all 2,375 files, <code>scratch/digest-before.json</code> (<code>scratch/</code> is ignored by git), and run it a second time on the sample with <code>--against</code>. Expect no difference: a hash that differs by itself is no measure. Write the commit and the time in the ledger.</li>
+    </ul>
+    <p>From here on every task runs <code>npx chreode run -- npx tsx scripts/tower-digest.ts scratch/now.json --quick --against scratch/digest-before.json</code> before its commit. Tasks 3, 6 and 7, which change <code>solids.ts</code> or <code>join.ts</code>, run it on <code>--sample 60</code> in full as well.</p>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Version 3 read: groups, labels, basis</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>items/types.ts</code>, <code>items/outlines.ts</code>, <code>items/form.ts</code>, <code>items/write-out.ts</code>, <code>items/text.ts</code>; <code>pipeline/test/towers-items.test.ts</code></li>
+      <li>Modify: <code>pipeline/lib/towers/shape.ts</code>, <code>solids.ts</code> (<code>NamedMesh</code>), <code>boundary.ts</code>, <code>pipeline/lib/version.ts</code> (<code>FRONTS_CODE_PATHS</code>), <code>pipeline/test/version.test.ts</code>, <code>pipeline/test/towers-shape.test.ts</code>, <code>towers-boundary.test.ts</code>, <code>assayer-check.test.ts</code>, <code>scripts/assay-faults.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces, in <code>items/types.ts</code>. Later tasks add their keys; until then <code>form.ts</code> refuses them as unknown.
+        <pre><code data-lang="ts">export type Num = number | string; // a string is a sum, from Task 5
+export type Basis = 'measured' | 'photo' | 'drawing' | 'guess' | 'generated';
+export interface ItemKeys { name: string; label?: string; basis?: Basis }
+export type Item = ItemKeys &amp; (LevelsItem | BoxItem | BarItem | { group: Item[] });
+export interface Described { solids: Item[] }   // `shape` as a version 3 file has it
+export const MOST_SOLIDS = 5000;
+export const MOST_DEEP = 8;      // a solid in shape.solids is 1 deep
+export const MOST_ITEMS = 50_000;</code></pre></li>
+      <li>Produces, in <code>shape.ts</code>:
+        <pre><code data-lang="ts">export const SHAPE_FORMAT_2 = 'sfh-shape/2';
+export const SHAPE_FORMAT = 'sfh-shape/3';     // what is written from now on
+/** What writing out says of a solid. A file never has these. */
+export interface FromItems { items?: string[]; label?: string; basis?: Basis }
+export type ShapeSolid = FromItems &amp; ( /* as today */ );
+export interface ShapeFile { /* as today */ format: typeof SHAPE_FORMAT_2 | typeof SHAPE_FORMAT; described?: Described }</code></pre>
+        <code>items</code> are the names on the way down, the solid's own last, without copies' numbers. <code>described</code> is there for version 3 only, is no key of the file, and is in neither <code>FILE_KEYS</code> nor the hash.</li>
+      <li>Produces: <code>itemProblems(shape: unknown, problems: Problems): void</code>; <code>writeOut(described: Described): { shape: Shape; problems: string[] }</code>; <code>describedText(described: Described): string</code>. <code>NamedMesh</code> gains <code>items?: string[]</code>.</li>
+    </ul>
+    <ul>
+      <li id="t2-s1"><input type="checkbox"> <strong>Write the failing tests of old files.</strong> In <code>towers-shape.test.ts</code>: <code>it('gives every committed file its solids as they are written, and its hash as before')</code>. For every file of version 2: <code>file.shape</code> equals <code>JSON.parse(text).shape</code>, <code>described</code> is undefined, and <code>shapeHash(file)</code> equals the sha256 of <code>canonicalJson</code> of the raw JSON without <code>scores</code> and <code>outside</code>. It passes already; keep it green from here on.</li>
+      <li id="t2-s2"><input type="checkbox"> <strong>Write the failing tests of version 3</strong> in <code>towers-items.test.ts</code>.
+        <pre><code data-lang="ts">it('reads a version 2 shape under version 3 as the same solids');
+it('writes a group out flat, in the order of the file, each solid under its path');
+// 'balcony / slab', items ['balcony', 'slab']
+it('hands label and basis down, and the nearer one wins');
+it('leaves the hash as it was when a name, a label, a basis or a grouping changes');
+it('gives another hash when a solid moves by a millimetre');
+it('gives the same hash for the solids in another order');
+it('gives the same hash whatever `outside` says');
+it('prints what it reads: format(parse(text)) is text'); // a file with groups in groups
+it('writes the items back when the file is scored'); // formatShapeFile({ ...file, scores }) has "group"
+it.each(BAD)('names the problem: %s');
+// two kinds in one item; no kind; an unknown key; an empty group; a label that is not a text;
+// basis "seen"; 9 deep; 5,001 solids; a box with no size in a group: 'bay / slab: the box has no size'
+it('refuses version 1, and names both versions it reads');
+it('imports nothing of Node'); // importClosure(root, items/write-out.ts, items/fold.ts later) is only items/** and src/**</code></pre>
+        In <code>towers-boundary.test.ts</code>: an <code>outside</code> of <code>balcony</code>, and of <code>balcony / rail</code>, covers the rail of the group. In <code>assayer-check.test.ts</code>: <code>try</code>'s check prints the problem of an item as <code>FAULT</code>.</li>
+      <li id="t2-s3"><input type="checkbox"> <strong>Run them and see them fail.</strong> <code>npm run test:pipeline -- pipeline/test/towers-items.test.ts pipeline/test/towers-shape.test.ts pipeline/test/towers-boundary.test.ts</code></li>
+      <li id="t2-s4"><input type="checkbox"> <strong>Implement.</strong>
+        <ul>
+          <li>For version 3, <code>shapeProblems</code> and <code>parseShapeFile</code> go through one inner function: form, then write out, then today's <code>solidProblems</code> on each written-out solid, led by its path. Each stage runs only when the one before found nothing. A file is written out once a parse.</li>
+          <li><code>shapeHash</code> of version 3: today's object with <code>described</code> left out and <code>shape</code> replaced by the solids without name, items, label and basis, every number rounded to 1e-6 with no negative zero, sorted by their canonical JSON.</li>
+          <li><code>boundary.ts</code> keeps its fault text; the name in it is the copy's full path.</li>
+          <li><code>describedText</code>: an item on one line when it fits in 100 columns, otherwise its members one a line, indented.</li>
+          <li><code>assay-faults.ts</code> throws <code>&lt;name&gt;: made for version 2 files</code> on any other.</li>
+          <li><code>FRONTS_CODE_PATHS</code> and its test gain <code>'pipeline/lib/towers/items'</code>, once for all later files. <code>version.ts</code> is in no key.</li>
+          <li><code>newFile</code> and <code>make-towers.ts</code> go on writing version 2 for now: give them <code>SHAPE_FORMAT_2</code>.</li>
+        </ul></li>
+      <li id="t2-s5"><input type="checkbox"> <strong>Run</strong> the same files, <code>pipeline/test/version.test.ts</code>, <code>pipeline/test/assayer-check.test.ts</code> and <code>npm run check</code>; the quick digest; commit <code>feat(pipeline): shape files with groups and labels</code>; the version check.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Move, mirror, repeat</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>items/place.ts</code>, <code>pipeline/test/towers-repeat.test.ts</code></li>
+      <li>Modify: <code>items/{types,form,write-out,text}.ts</code>, <code>solids.ts</code> (<code>barMesh</code>), <code>shape.ts</code> (the bar's type)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: the item's keys
+        <pre><code data-lang="ts">move?: { by?: [Num, Num, Num]; turn?: Num };
+mirror?: { x: Num } | { y: Num };
+repeat?: Partial&lt;Record&lt;'x' | 'y' | 'z', Num[] | { step: Num; count: Num }&gt;&gt;
+  | { step: [Num, Num, Num]; count: Num };</code></pre>
+        and, in <code>place.ts</code>, on written-out solids and never on their input:
+        <pre><code data-lang="ts">export interface Placement { turn: number; by: Point3 }        // turned about the origin, then moved
+export function placeSolid(solid: ShapeSolid, at: Placement): ShapeSolid;
+export function mirrorSolid(solid: ShapeSolid, axis: 'x' | 'y', at: number): ShapeSolid;</code></pre></li>
+      <li>A written-out bar may have <code>side?: Point3</code>: the direction two of its sides face. It is set only for a bar that is turned and so nearly upright that <code>barMesh</code> would take its side from x (|z| of its axis over 0.99). <code>barMesh</code> uses it in place of its own guess.</li>
+    </ul>
+    <ul>
+      <li id="t3-s1"><input type="checkbox"> <strong>Write the failing tests.</strong> Each operation against the same solids written by hand, as solids and in volume.
+        <pre><code data-lang="ts">it('turns by 90, 180, 270 and 360 with no error at all'); // [3, 1] about 0 at 90 is exactly [-1, 3]; a box stays a box
+it('turns about the item’s own origin before it moves');
+it('moves by 0 and leaves the number untouched'); // 17 decimals survive
+it('puts copy n at n times the step'); // step 0.1, count 4: the last at 0.3, not 0.30000000000000004
+it('makes a grid of 2 by 3, numbered x first');
+it('takes a list of places, and leaves the item out when 0 is not in it');
+it('repeats along a line'); // { step: [0, 0.28, 0.18], count: 12 }
+it('keeps the item and adds its image, wound anticlockwise');
+it('renumbers the curved pairs and the holes of a mirrored outline'); // the same walls curved in the mesh's groups
+it('keeps corner to corner on a slope from a rect to an outline, mirrored and turned 30 degrees'); // twists() is empty
+it('turns a post’s sides with its group'); // an upright bar at 45 degrees: its corners, to 1e-6
+it('mirrors before it repeats, and numbers four copies of a group'); // 'bay 1 / slab' … 'bay 4 / slab'
+it('gives one name to one copy'); // count 1: 'bay / slab'
+it('leaves an item with a count of 0 out'); // and problems for -1, 1.5
+it('gives a turned and moved item the hash of the same thing written by hand');
+it('is told of a count of 1e9, of repeats 8 deep and of 1e9 copies of nothing, at once'); // under 1 s, a problem with the name
+it('writes the west face of 706 Mission from the spec’s two entries'); // 1 + 13 solids, numbers those of the file</code></pre></li>
+      <li id="t3-s2"><input type="checkbox"> <strong>Run, see them fail, implement.</strong> <code>npm run test:pipeline -- pipeline/test/towers-repeat.test.ts</code>. The order is move, mirror, repeat, as the spec's table. Work out how many solids an item comes to before any copy is made, from the counts. A mirrored ring runs backwards: corner k becomes n − 1 − k, and a curved pair <code>[a, b]</code> becomes <code>[n − 1 − b, n − 1 − a]</code>. Turn and move are rounded once, together.</li>
+      <li id="t3-s3"><input type="checkbox"> <strong>Run</strong> it again with <code>towers-items</code> and <code>towers-solids</code>; the quick digest, and the full one on the sample; commit <code>feat(pipeline): shape files can move, mirror and repeat an item</code>; the version check.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: <code>fold</code>, <code>new</code> and <code>try</code></h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>items/fold.ts</code>, <code>pipeline/assayer/fold-file.ts</code>, <code>rust/assay/src/commands/fold.rs</code>, <code>pipeline/test/towers-fold.test.ts</code></li>
+      <li>Modify: <code>pipeline/assayer/{asks,buildings,check}.ts</code>, <code>pipeline/assayer/inputs.txt</code>, <code>rust/assay/src/{asks.rs,commands/words.rs,commands/mod.rs}</code>, <code>rust/assay/tests/{commands.rs,fake-worker.mjs}</code>, <code>pipeline/test/{assayer-buildings,assayer-check,assayer-commands}.test.ts</code>, <code>vite.config.tower-tests.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export function foldSolids(solids: readonly ShapeSolid[], outside?: readonly string[]): Item[]; // items/fold.ts
+export function entriesOf(described: Described): number; // write-out.ts: items that are no group, those in groups and cuts too
+export async function foldFile(db: Duck, towersDir: string, file: ShapeFile): Promise&lt;string&gt;; // the line that is printed
+// asks.ts: | { kind: 'fold'; towersDir: string; name: string; text: string }   answer: { line: string }</code></pre></li>
+      <li>Rust: <code>Ask::Fold { towers_dir, name, text }</code> ("the folding of a shape file") and <code>Command::Fold { building }</code>. <code>fold</code> takes no flag, asks for the slots that <code>try</code> does, and <code>may_repeat()</code> is false for it as for <code>new</code>.</li>
+    </ul>
+    <ul>
+      <li id="t4-s1"><input type="checkbox"> <strong>Write the failing tests</strong> of <code>foldSolids</code> in <code>towers-fold.test.ts</code>.
+        <pre><code data-lang="ts">it('finds an even row, an uneven one, a grid and a stair'); // step and count; a list; two axes; a line
+it('puts a repeat where its first copy stood');
+it('leaves two alike as they are'); // three or more
+it('joins no solids whose names differ but for numbers');
+it('keeps a solid that `outside` names apart from its like'); // unless the names are equal
+it('leaves a copy that would not come back number for number');
+it('makes at most 25 entries of the west face of 706 Mission'); // the 100 solids whose names start with 'west, '
+it('gives every committed file its solids back'); // as sorted canonical JSON, names left out; 2,375 files</code></pre>
+        Put this file in <code>TOWER_TESTS</code>, since it reads every shape file; <code>version-paths.test.ts</code> must pass.</li>
+      <li id="t4-s2"><input type="checkbox"> <strong>Run, see them fail, implement.</strong> <code>npm run test:towers -- pipeline/test/towers-fold.test.ts</code>. Sort the solids into groups of one form (its numbers less its first corner, rounded to 1e-6) and one name but for digits. In each, take the largest repeat that starts at the first solid left, as a full grid, one axis or a line; write a list that is even within 1e-6 as step and count; go on with the rest. Test each copy by writing it out.</li>
+      <li id="t4-s3"><input type="checkbox"> <strong>Write the failing tests of the commands.</strong>
+        <pre><code data-lang="ts">// assayer-commands.test.ts, in a temporary towers folder
+it('folds a file: version 3, the same solids, its scores in date'); // hashes.shape is the new file's, triangles the new mesh's
+it('leaves scores that were old as old');
+it('refuses a version 3 file, one with a fault and one that changed meanwhile, and writes nothing'); // exit 1
+it('makes a version 3 file with new');
+// assayer-check.test.ts
+it('says how many solids a version 3 file comes to'); // '14 solids from 2 entries', first line
+it('says nothing new of a version 2 file');</code></pre>
+        In Rust: <code>fold</code> parses, is refused without a building and with a flag, may not be asked twice, and prints the line that the worker answers.</li>
+      <li id="t4-s4"><input type="checkbox"> <strong>Implement.</strong>
+        <ul>
+          <li><code>foldFile</code> writes only when the written-out solids are the old ones in some order, <code>checkShape</code> finds no fault, and <code>movedDeeper(newMesh, oldMesh, 0.005)</code> (surface.ts:255) is empty. For a <code>join: false</code> file the equal solids are enough. It writes as <code>writeScored</code> does (score-file.ts:104): refuse if the file has changed, then <code>writeFileAtomic</code>.</li>
+          <li>It sets <code>scores.hashes.shape</code> and <code>scores.model.triangles</code>, the first only when it matched the old file.</li>
+          <li>It prints <code>&lt;name&gt;: 809 solids, now 275 entries</code>, or <code>…: no repeats found, now version 3</code>.</li>
+          <li><code>USAGE</code>: <code>fold &lt;id&gt;      rewrites the shape file as version 3 with its copies as repeats; the same solids</code>.</li>
+        </ul></li>
+      <li id="t4-s5"><input type="checkbox"> <strong>Run.</strong> <code>npx tsx pipeline/assayer/inputs.ts --write</code>; <code>npm run test:pipeline -- pipeline/test/assayer</code>; <code>npm run test:towers -- pipeline/test/towers-fold.test.ts</code>; <code>npx chreode run -- sh rust/check.sh</code>.</li>
+      <li id="t4-s6"><input type="checkbox"> <strong>Fold ten real files in a copy.</strong> With <code>inCopy</code> (scripts/assay-copy.ts) from a script in <code>scratch/</code>: ten files with over 50 solids, evenly spaced by size, 706 Mission among them. Record in the ledger for each: solids, entries, triangles before and after, or why it was refused. A refusal is a finding, not a failure; more than two is told to the conductor. No committed file changes: <code>git status</code> is clean.</li>
+      <li id="t4-s7"><input type="checkbox"> <strong>The quick digest; commit</strong> <code>feat(assay): fold writes a shape file's copies as repeats</code>; the version check.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Sums and floors</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>items/sums.ts</code>, <code>pipeline/test/towers-sums.test.ts</code></li>
+      <li>Modify: <code>items/{types,form,write-out,text}.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export type Floors = ({ from: Num; ground: Num; height: Num; count: Num } | { z: Num[] }) &amp; { basis?: Basis };
+export interface Names { floors?: number[]; storey?: number } // floors: f1 … then the top
+export function sumOf(text: string, names: Names): number;   // throws a SumError with what is wrong
+export function floorHeights(floors: Floors, outer: Names): number[];
+export const MOST_SUM = 200; // characters</code></pre>
+        <code>Described</code> and a group gain <code>floors?</code>; <code>repeat</code> gains <code>{ floors: [Num, Num] }</code>.</li>
+      <li>A sum may stand wherever the spec has metres, degrees or copies. Not for corners' numbers or a curved pair.</li>
+    </ul>
+    <ul>
+      <li id="t5-s1"><input type="checkbox"> <strong>Write the failing tests.</strong>
+        <pre><code data-lang="ts">it.each([['top - 0.1', 16.5], ['2 * (f2 + 1) / 4', 2.6], ['-storey + 4', 0.9], ['last', 5]])('works out %s');
+// floors from 0, ground 4.2, height 3.1, count 5: f1 0, f2 4.2, top 16.6; storey 3.1
+it('takes a list of heights'); // z [0, 4.2, 7.3, 10.4]: last 3, f3 7.3, top 10.4
+it('rounds a sum to a millionth and leaves a plain number alone');
+it.each(['', '1 +', '2 3', '1 / 0', '1e999', 'f9', 'Top', 'storey'])('says what is wrong with %s');
+// 'f9' lists 'f1 to f5, top, last'; 'storey' says it is only for a repeat by floor
+it('refuses 10,000 brackets without falling over');
+it('repeats by floor, with the storey of each'); // floors of 4.2, 3, 5: a glass 'storey - 0.5' high on each
+it('works a group’s own floors out by the outer ones, and uses its own inside only');
+it('adds a floor to the spec’s apartment house when count goes from 5 to 6'); // without its bay's `on`: body, parapet's stand-in, bays
+it.each(BAD)('names the problem: %s');
+// a repeat by floor with no floors; past the last; 3 to 2; heights that do not rise; count 0 of floors; count '2.5'</code></pre></li>
+      <li id="t5-s2"><input type="checkbox"> <strong>Run, see them fail, implement.</strong> <code>npm run test:pipeline -- pipeline/test/towers-sums.test.ts</code>. A parser of its own, with a limit on length before it reads; no <code>eval</code>, no <code>Function</code>. A group's own <code>on</code>, <code>move</code>, <code>mirror</code> and <code>repeat</code> use the outer floors. An item repeated by floor is worked out once a floor, then moved up by that floor's height.</li>
+      <li id="t5-s3"><input type="checkbox"> <strong>Run</strong> it with <code>towers-items</code> and <code>towers-repeat</code>; the quick digest; commit <code>feat(pipeline): shape files know their floors</code>; the version check.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Rim and roof</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>items/kinds.ts</code>, <code>pipeline/test/towers-kinds.test.ts</code></li>
+      <li>Modify: <code>items/{types,form,write-out,place,text}.ts</code>, <code>shape.ts</code> (a solid's type), <code>solids.ts</code>, <code>check.ts</code>, <code>pipeline/assayer/{plans,shared-ground}.ts</code>, <code>pipeline/assayer/inputs.txt</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">rim: { z: [Num, Num]; in?: Num; out?: Num; sides?: [number, number][] } &amp; ({ outline: [Num, Num][] } | { rect: Num4 });
+roof: { rect: Num4; base: Num; eave: Num; ridge: Num; eaves?: { out: Num; thick: Num } } &amp; (
+  | { kind: 'gable'; along: 'x' | 'y' } | { kind: 'hip'; along: 'x' | 'y'; slope: Num }
+  | { kind: 'shed'; high: '+x' | '-x' | '+y' | '-y' } | { kind: 'vault'; along: 'x' | 'y'; steps: Num });
+// a written-out solid only; a file that has it is refused
+| { name: string; faces: { ring: Point3[]; curved?: true }[] }   // closed, each ring flat and anticlockwise from outside
+export function rimSolids(name: string, rim: PlainRim): ShapeSolid[];
+export function roofSolid(name: string, roof: PlainRoof): ShapeSolid;</code></pre></li>
+      <li>A whole rim is one <code>levels</code> with a hole. With <code>sides</code> it is one <code>levels</code> a pair, named <code>&lt;name&gt;, side 1</code> and on, its ends square to the wall.</li>
+    </ul>
+    <ul>
+      <li id="t6-s1"><input type="checkbox"> <strong>Write the failing tests.</strong> Every solid is closed (<code>openEdges</code> 0) and its volume is right to 1e-6 m³.
+        <pre><code data-lang="ts">it('mitres a rim on a rect, in, out and both'); // rect 15 by 22, in 0.3, 1.1 high: (330 - 14.4 * 21.4) * 1.1
+it('mitres a rim on an L, at its inner corner too');
+it('runs a rim along two sides only');
+it('refuses a rim that goes in further than the outline is wide, or neither in nor out');
+it.each(['gable', 'hip', 'shed', 'vault'])('makes a closed %s of the right volume, along x and y');
+// on 10 by 6, base 0, eave 3, ridge 5: gable 240, hip with slope 3 228, shed 240
+it('ends the ridge in one edge'); // two corners at the ridge's height, none doubled
+it('makes a pyramid of a hip whose slope is half its length');
+it('marks a vault’s flats as one curved wall and its ends as flat'); // groups: one number over 0
+it('carries the slopes on past the walls'); // eaves out 0.5, thick 0.2: lowest edge below the eave by the slope's fall
+it('repeats a shed as a sawtooth, turns and mirrors a roof'); // faces wound outward still
+it('finds the plan and the heights of a roof'); // solidAt at half height, heightsOf
+it.each(BAD)('names the problem: %s'); // steps 3, 13; ridge not over eave; base over eave; slope over half; `faces` in a file</code></pre></li>
+      <li id="t6-s2"><input type="checkbox"> <strong>Run, see them fail, implement.</strong> <code>npm run test:pipeline -- pipeline/test/towers-kinds.test.ts</code>
+        <ul>
+          <li>A roof's top is the lowest of its slopes' planes over the rect. Cut the plan along the rect's lines and the lines where two planes meet, so that every face's ring holds each corner that lies on its edges; without that the mesh is open.</li>
+          <li>Eaves reach out on all four sides, <code>thick</code> measured straight down; the underside of the eaves has to stay above <code>base</code>. A vault's points stand at equal angles on the arc through eaves and ridge, which rises at most half its width.</li>
+          <li><code>solids.ts</code> meshes <code>faces</code> with <code>earcutInPlane</code> (lib/solids/repair.ts:170), corners shared by exact numbers as its mesh writer does, all <code>curved</code> faces in one group. Use that file; do not edit it.</li>
+          <li>The new member of <code>ShapeSolid</code> makes <code>npm run check</code> name each reader that needs a branch: <code>isThin</code> by its extents, <code>twists</code> none, <code>solidAt</code> by crossing triangles (only a hull for bars, so take rings from the joined segments), <code>heightsOf</code> by its corners' heights.</li>
+        </ul></li>
+      <li id="t6-s3"><input type="checkbox"> <strong>Run</strong> it with <code>towers-solids</code>, <code>towers-repeat</code>, <code>pipeline/test/assayer</code>, <code>npm run check</code>; <code>npx tsx pipeline/assayer/inputs.ts --write</code>; the quick digest and the full one on the sample; commit <code>feat(pipeline): rims and roofs in shape files</code>; the version check.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Cut</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/test/towers-cut.test.ts</code></li>
+      <li>Modify: <code>items/{types,form,write-out,place,text}.ts</code>, <code>shape.ts</code> (<code>Shape</code>, <code>shapeHash</code>), <code>solids.ts</code>, <code>join.ts</code>, <code>check.ts</code>, <code>pipeline/assayer/check.ts</code>, <code>pipeline/test/tower-files.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: the item's key <code>cut?: Item[]</code>, and
+        <pre><code data-lang="ts">// shape.ts: `count` solids from `first` on are joined, less `away`. Inner cuts come before outer ones.
+export interface Cut { name: string; first: number; count: number; away: Shape }
+export interface Shape { solids: ShapeSolid[]; cuts?: Cut[] } // no key when there is none
+// solids.ts
+export interface CutMesh { name: string; first: number; count: number; away: NamedMesh[]; cuts: CutMesh[] }
+export function cutMeshes(shape: Shape): CutMesh[];
+export function allMeshes(shape: Shape): NamedMesh[]; // the solids and every cutter's
+// join.ts
+export async function joinSolids(solids: LocalMesh[], cuts?: readonly CutMesh[]): Promise&lt;LocalMesh&gt;;</code></pre>
+        With no cuts <code>joinSolids</code> does exactly what it does today.</li>
+      <li>In the hash, a version 3 shape's sorted list has, for a cut, <code>{ of: […], away: […] }</code>, both sorted, in place of the solids it cuts. Other solids are entries as before.</li>
+    </ul>
+    <ul>
+      <li id="t7-s1"><input type="checkbox"> <strong>Write the failing tests.</strong>
+        <pre><code data-lang="ts">it('cuts an opening through a wall'); // 10 x 1 x 10 less 2 x 1 x 3, the cutter 0.1 past both faces: 94 m3, no open edge
+it('cuts through all of a group and nothing outside it'); // a neighbour overlapping the hole fills it
+it('moves, turns, mirrors and repeats the cut with its item'); // four windows, volume to 1e-4
+it('cuts a cut'); // a group with a cut that holds an item with one
+it('keeps a round hole’s wall curved'); // cutter curved: true; its triangles share one group over 0 after cleanFaces
+it('counts cutters among the solids of the limit, and nesting through them');
+it('puts items without a cut in the join in the order of the file');
+it('tells a cut that takes under 0.01 m3, and one that leaves nothing, by its item'); // 'wall 2 / slot: the cut takes away 0.004 m3'
+it('refuses a cut in a join: false file, and an empty one');
+it('gives another hash when the cutter moves, and none when it is renamed');
+it('names the cutter when a face it made is at fault'); // placeAmong given allMeshes</code></pre></li>
+      <li id="t7-s2"><input type="checkbox"> <strong>Run, see them fail, implement.</strong> <code>npm run test:pipeline -- pipeline/test/towers-cut.test.ts</code>
+        <ul>
+          <li>Take <code>Manifold.difference(joined, cutter)</code> with an original id for each solid and each cutter. Tried with the installed library: <code>runOriginalID</code> and <code>faceID</code> come through a difference and the union after it.</li>
+          <li>The volumes before and after tell both faults. They are thrown by the join, so <code>checkShape</code> prints them as a fault and <code>solids</code> notes the shape as not drawn. Export <code>LEAST_VOLUME_M3</code> from <code>check.ts</code>.</li>
+          <li><code>solidFindings</code> checks <code>allMeshes</code>. <code>cleaningFaults</code>, <code>pieceFaults</code> and <code>sunkFaces</code> get <code>allMeshes</code>, to name a place by. <code>boundaryFindings</code> and <code>originOff</code> get the solids only.</li>
+          <li><code>checkShape</code> and <code>tower-files.ts</code> pass <code>cutMeshes(file.shape)</code> to <code>joinSolids</code>.</li>
+        </ul></li>
+      <li id="t7-s3"><input type="checkbox"> <strong>Run</strong> it with <code>towers-join</code>, <code>towers-faults</code>, <code>towers-items</code>, <code>pipeline/test/assayer</code>; the quick digest and the full one on the sample; commit <code>feat(pipeline): an item of a shape file can be cut</code>; the version check.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Standing on a wall</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>items/walls.ts</code>, <code>pipeline/test/towers-walls.test.ts</code></li>
+      <li>Modify: <code>items/{types,form,write-out,text}.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: the item's key
+        <pre><code data-lang="ts">on?: { of: string; corner: number; along?: Num; z?: Num } | { line: [[Num, Num], [Num, Num]]; along?: Num; z?: Num }; // along and z: 0
+export function wallOf(solid: ShapeSolid, corner: number, z: number): [Point2, Point2]; // throws what is wrong
+export function onWall([from, to]: [Point2, Point2], along: number, z: number): Placement;</code></pre></li>
+      <li><code>corner</code> counts as in the file, before the body is turned. The body may be moved, may be cut, and may itself stand on another; it may not be mirrored or repeated.</li>
+    </ul>
+    <ul>
+      <li id="t8-s1"><input type="checkbox"> <strong>Write the failing tests.</strong>
+        <pre><code data-lang="ts">it.each([0, 1, 2, 3])('stands an item outside wall %i of a box, the right way round');
+// a box [0,0,0,10,6,9]; the item an L, x 0 to 2 with its tall end at x 0, y -1 to 0. Every corner outside the box or on
+// its wall, and the tall end at the left as seen from outside
+it('stands on a line with outside on its right');
+it('follows a body that was moved and turned'); // body turned 90: the numbers exact
+it('stands upright on a sloping wall, where the wall is at z');
+it('takes the wall that goes up from a setback'); // and the wall that ends there at the very top
+it('puts balconies by floor on a podium, a tower and a setback, each on its own floor’s wall');
+it('mirrors and repeats after it stands'); // the spec's order
+it('writes the spec’s apartment house'); // 2 bays of 2 solids, body, parapet; the first bay's body starts at x 1.5, y 0.1
+it('adds a floor to all of it when count goes from 5 to 6');
+it.each(BAD)('names the problem: %s');
+// no such solid; twice in the list; of a bar, a group, a repeated body; corner 4 of a box; z over its top, 'on floor 7';
+// with move; two bodies that stand on each other</code></pre></li>
+      <li id="t8-s2"><input type="checkbox"> <strong>Run, see them fail, implement.</strong> <code>npm run test:pipeline -- pipeline/test/towers-walls.test.ts</code>. A wall runs from its corner to the next, and a written item's x runs the same way, so the item is turned by the wall's direction and moved to the point <code>along</code> it. A quarter turn is taken from the wall's direction without an angle, so it is exact. In a repeat by floor the wall is found at <code>f</code> of the floor plus <code>z</code>, and the item is not raised a second time.</li>
+      <li id="t8-s3"><input type="checkbox"> <strong>Run</strong> all of <code>npm run test:pipeline -- pipeline/test/towers-items.test.ts pipeline/test/towers-repeat.test.ts pipeline/test/towers-sums.test.ts pipeline/test/towers-kinds.test.ts pipeline/test/towers-cut.test.ts pipeline/test/towers-walls.test.ts</code>; the quick digest; commit <code>feat(pipeline): an item can stand on a wall</code>; the version check.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: README and docs</h2>
+    <p><strong>Files:</strong> <code>pipeline/towers/README.md</code>, <code>docs/dev/{towers,assayer,lot-solids}.md</code>, <code>CLAUDE.md</code> (the <code>scripts/assay</code> row; a row for <code>tower-digest.ts</code>; the scoped line of towers.md), <code>pipeline/test/towers-readme.test.ts</code> (create).</p>
+    <ul>
+      <li id="t9-s1"><input type="checkbox"> <strong>Write the failing test:</strong> <code>it('has examples that are read')</code>. Every <code>json</code> block of the README's sections "The file", "Solids" and "Items" is a whole file, a <code>shape</code> or an item, and parses once put in a small file around it.</li>
+      <li id="t9-s2"><input type="checkbox"> <strong>Write the README's part,</strong> for a modeler who has not seen the spec. In this order: match the evidence first, and never make two things equal to share a repeat; the items and what can be done to them, in the table's order; repeat; floors and sums; <code>on</code>; cut, with the 0.1 m past the face; rim and roof; groups and labels with the spec's list of common labels, word for word, and "try neither asks for one nor judges it"; <code>basis</code>. The spec's two examples, whole. "Nothing can be cut away" goes. Say that <code>outside</code> may name a group, and what a copy is called.</li>
+      <li id="t9-s3"><input type="checkbox"> <strong>Write the docs.</strong> towers.md: written out at parse, <code>described</code>, what the hash of each version covers, the limits, the join with cuts, <code>fold</code> and that the 279 large files are folded after the shapes have moved to the new footprints. assayer.md: <code>fold</code> and <code>try</code>'s line. lot-solids.md: that an edit of this code moves no version, and how <code>tower-digest.ts</code> shows that nothing moved. State what is, with no history.</li>
+      <li id="t9-s4"><input type="checkbox"> <strong>Run</strong> <code>npm run test:pipeline -- pipeline/test/towers-readme.test.ts</code>, <code>npm run test:unit -- scripts/docs-index.spec.ts</code>, <code>npm run lint</code>; commit <code>docs: how to write a shape file in version 3</code>; the version check.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: The comparison and the merge</h2>
+    <ul>
+      <li id="t10-s1"><input type="checkbox"> <strong>Merge <code>origin/main</code>.</strong> 783b6b501 has to be in it by now; if not, the PR waits. If the merge changed anything under <code>pipeline/lib/towers</code>, <code>pipeline/lib/solids</code>, <code>pipeline/towers</code> or the lock, the baseline is old: make it again with main's code. Put <code>git archive origin/main</code> in a folder of the scratchpad, link <code>node_modules</code> and <code>.svelte-kit</code> as <code>scripts/assay-copy.ts</code> does, copy <code>scripts/tower-digest.ts</code> in and run it there.</li>
+      <li id="t10-s2"><input type="checkbox"> <strong>Compare every file.</strong> <code>npx chreode run -- npx tsx scripts/tower-digest.ts scratch/digest-after.json --against scratch/digest-before.json</code>, in parts if Task 1 found it slow. Expect <code>2375 files, all as they were</code>, or main's count. A difference is a bug of this branch: find it, do not explain it away. Put the line, both commits and the time in the PR.</li>
+      <li id="t10-s3"><input type="checkbox"> <strong>Run fold's check on all 279 large files</strong> in a copy, with the script of Task 4. Put in the PR how many fold, how many are refused and why, and entries for solids. Files may be refused; a changed solid may not happen.</li>
+      <li id="t10-s4"><input type="checkbox"> <strong>Make the mini fixture again,</strong> on committed code (<a href="#r-mini">ruling</a>): <code>npm run pipeline -- fronts --fixture</code>, <code>npm run pipeline -- solids --fixture</code>, <code>npm run pipeline -- fixture --update-golden</code>, each through chreode. Expect only hashes to move, in the five files that commit <code>d90265f2c</code> changed. A changed parquet or golden mesh is a bug. Commit <code>test(pipeline): the mini fixture's hashes follow the shape reader</code>.</li>
+      <li id="t10-s5"><input type="checkbox"> <strong>Look before you sign off.</strong> The version check exits 0. <code>git diff --stat origin/main -- pipeline/sources.lock.json 'pipeline/towers/*.json' pipeline/lib/towers/drawn.ts pipeline/solids-config.ts pipeline/lib/solids</code> is empty.</li>
+      <li id="t10-s6"><input type="checkbox"> <strong>Final whole-branch review, then</strong> <code>npm run signoff</code>, which runs the suites, <code>test:towers</code> and the Rust. Do not run them all before it. Open the PR and merge it; tell the sessions <code>model-assayer</code> and <code>better-non-housing</code> that version 3 is on main and that their next <code>solids</code> run takes in this code. Keep the worktree until the trial is done.</li>
+    </ul>
+    <p>No live <code>fronts</code>, <code>solids</code>, <code>build</code>, <code>checks</code> or <code>upload</code> is run, so there is no run to share. The first comes when a version 3 file is to be drawn, outside this plan.</p>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The trial</h2>
+    <p>Run by the conductor with twenty modeling agents, not by an implementer, once Task 10 is ready to merge or merged. Nothing of it is committed to <code>pipeline/towers</code>.</p>
+    <ul>
+      <li id="t11-s1"><input type="checkbox"> <strong>Pick the ten.</strong> Leave out files with <code>accepted</code>, <code>replaces</code> or <code>join</code>, and any building the README or towers.md speaks of. Sort the rest by sha256 of <code>trial-2026-12-29</code> and the building's id. Take the first five with over 50 solids and the first five with 10 to 50. (Builder's call: under 10 solids there is little to repeat or group.) Write the ten down before any agent starts, and swap none afterwards.</li>
+      <li id="t11-s2"><input type="checkbox"> <strong>Make the trees.</strong> Two folders in the scratchpad a building, from <code>git archive</code>, so with no history: version 2 from the last commit of <code>main</code> before this branch, with its README and its <code>new</code>; version 3 from this branch. Link <code>node_modules</code> and <code>.svelte-kit</code>. Delete the building's file from both, and any <code>pipeline/.cache/towers/&lt;id&gt;</code>.</li>
+      <li id="t11-s3"><input type="checkbox"> <strong>Send the agents.</strong> One prompt for both, the README's work order, with only the folder's path and the building's id changed; the same model and effort; at most six at once, a building's two together. They may read their folder and the evidence tools only. No <code>--today</code>, since today's shape may be the hand-made one. Neither is told of a trial, of the other or of a version. Afterwards search each transcript for the building's file name, <code>.claude/worktrees</code> and <code>git </code>: an agent that read the old file is run again in a new folder, and that is recorded.</li>
+      <li id="t11-s4"><input type="checkbox"> <strong>Record,</strong> a line an agent: time and tokens from its end notice; rounds of <code>try</code> and faults of each, counted in the transcript; solids and entries; wall and roof error against the LiDAR from <code>scripts/assay score &lt;id&gt; --dry-run</code>, run for both files in the version 3 tree, on the same points. For version 3 also the groups, labels and bases it wrote, and whether each group is one thing. Compare by building, not only by mean: ten pairs show a large difference and no small one, and the write-up says so.</li>
+      <li id="t11-s5"><input type="checkbox"> <strong>Show the owner the pairs.</strong> A page of its own with ten rows, "left" and "right": <code>look 3d</code>, <code>look sides</code> and <code>look roof</code> of each, and the City's photo between. The side is drawn by the same hash. No file names, solid counts or versions on the page; the key stays in another file until the owner has said for each row which is better, or neither.</li>
+      <li id="t11-s6"><input type="checkbox"> <strong>Decide.</strong> If version 3 is slower or worse, find in the transcripts where the time or the error came from, mend the README in a PR of its own and try the same step again on two buildings. Until then the work order tells agents to go on with version 2. If it is not, say so to the owner with the table, and the README stands.</li>
+    </ul>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <aside data-kind="question"><strong>What should <code>new</code> write between the merge and the trial?</strong> The spec has it write version 3 at once, and also has the README mended before agents are told to use version 3 if it does worse. I recommend version 3 from <code>new</code> as the spec says: a version 2 shape under version 3 means the same, so a modeler who uses nothing new loses nothing. The plan does this.</aside>
+  </section>
+</article>
