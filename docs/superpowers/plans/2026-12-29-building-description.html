@@ -108,6 +108,7 @@
       <li id="r-triangles"><strong><code>fold</code> also renews <code>scores.model.triangles</code>.</strong> <code>towers-scores.test.ts</code> holds it to the mesh, and the order of the solids can change it.</li>
       <li id="r-fold-names"><strong><code>fold</code> joins only solids whose names are the same but for numbers,</strong> and three or more. "west, pier 1" and "vent 1" of one size are not one thing, and a miner has only names to go by. Counted on today's files with a quick version of the rule: 94,822 solids become about 55,900 entries, and the 70,461 of the large files about 32,800. Joining across names would save about 3% more.</li>
       <li id="r-floor-basis"><strong>What an item says of <code>basis</code> goes to its solids; that of <code>floors</code> stays in <code>described</code>.</strong> No solid is made of it.</li>
+      <li><strong><code>new</code> writes version 3 from the merge on</strong>, before the trial has reported, as the spec has it. A version 2 shape means the same under version 3, so a modeler who uses nothing new loses nothing.</li>
     </ul>
   </section>
 
@@ -504,10 +505,5 @@ it.each(BAD)('names the problem: %s');
       <li id="t11-s5"><input type="checkbox"> <strong>Show the owner the pairs.</strong> A page of its own with ten rows, "left" and "right": <code>look 3d</code>, <code>look sides</code> and <code>look roof</code> of each, and the City's photo between. The side is drawn by the same hash. No file names, solid counts or versions on the page; the key stays in another file until the owner has said for each row which is better, or neither.</li>
       <li id="t11-s6"><input type="checkbox"> <strong>Decide.</strong> If version 3 is slower or worse, find in the transcripts where the time or the error came from, mend the README in a PR of its own and try the same step again on two buildings. Until then the work order tells agents to go on with version 2. If it is not, say so to the owner with the table, and the README stands.</li>
     </ul>
-  </section>
-
-  <section id="sec-open-questions">
-    <h2>Open questions</h2>
-    <aside data-kind="question"><strong>What should <code>new</code> write between the merge and the trial?</strong> The spec has it write version 3 at once, and also has the README mended before agents are told to use version 3 if it does worse. I recommend version 3 from <code>new</code> as the spec says: a version 2 shape under version 3 means the same, so a modeler who uses nothing new loses nothing. The plan does this.</aside>
   </section>
 </article>
