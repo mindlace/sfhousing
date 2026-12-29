@@ -12,6 +12,7 @@ mod log;
 mod node;
 mod png;
 mod process;
+mod review;
 mod room;
 mod server;
 mod shape_file;
@@ -25,7 +26,7 @@ mod workers;
 
 pub use asks::{Ask, AskedFrame, Which};
 pub use city::City;
-pub use client::{ask, score_each, status, stop};
+pub use client::{ask, review_each, score_each, status, stop};
 pub use commands::words;
 pub use error::{Error, Result};
 pub use home::Home;

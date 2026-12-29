@@ -13,6 +13,22 @@ use crate::{CELL_M, Cloud, EMPTY, Mask, OPEN_M, Site, Triangle, height_map};
 pub const AGREE_M: f64 = 1.0;
 /// Smaller patches are not told.
 pub const LEAST_PATCH_M2: f64 = 4.0;
+/// What is told: tops further apart than `apart_m`, and patches of `least_m2` or more.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PatchLimits {
+    pub apart_m: f64,
+    pub least_m2: f64,
+}
+/// For who makes the model.
+pub const TRY_LIMITS: PatchLimits = PatchLimits {
+    apart_m: AGREE_M,
+    least_m2: LEAST_PATCH_M2,
+};
+/// For who judges it: a difference that is seen on the map.
+pub const REVIEW_LIMITS: PatchLimits = PatchLimits {
+    apart_m: 1.5,
+    least_m2: 8.0,
+};
 /// A narrow part is told when it is this far apart in height.
 pub const NARROW_APART_M: f64 = 2.5;
 /// A narrow part is 1.2 m wide or more: twice this and the grid's cell. Of 198 finished models 5 have
@@ -99,6 +115,13 @@ pub struct Patch {
     pub cells: Vec<(usize, usize)>,
 }
 
+impl Patch {
+    /// Whether the points stand over the model there.
+    pub fn survey_is_higher(&self) -> bool {
+        self.survey_top.is_some_and(|top| top > self.model_top)
+    }
+}
+
 /// What each cell of the cloud's grid holds.
 struct Cells<'a> {
     cloud: &'a Cloud,
@@ -107,6 +130,7 @@ struct Cells<'a> {
     /// The highest point, on a neighbour's ground the neighbour's; none where no point is near.
     survey: Vec<Option<f64>>,
     kinds: Vec<Option<PatchKind>>,
+    limits: PatchLimits,
 }
 
 /// The ground by the neighbours' that their buildings may reach over.
@@ -119,8 +143,13 @@ struct Reached {
 
 /// The patches where the model and the survey are apart, or do not agree on whose the ground is, the
 /// largest volume first.
-pub fn patches(cloud: &Cloud, site: &Site, triangles: &[Triangle]) -> Vec<Patch> {
-    let mut cells = Cells::of(cloud, site, triangles);
+pub fn patches(
+    cloud: &Cloud,
+    site: &Site,
+    triangles: &[Triangle],
+    limits: PatchLimits,
+) -> Vec<Patch> {
+    let mut cells = Cells::of(cloud, site, triangles, limits);
     let reached = cells.reached_over();
     let mut found = Vec::new();
     // what is over the model and what is under it, and what is on other ground
@@ -160,7 +189,12 @@ pub fn patches(cloud: &Cloud, site: &Site, triangles: &[Triangle]) -> Vec<Patch>
 }
 
 impl<'a> Cells<'a> {
-    fn of(cloud: &'a Cloud, site: &'a Site, triangles: &[Triangle]) -> Cells<'a> {
+    fn of(
+        cloud: &'a Cloud,
+        site: &'a Site,
+        triangles: &[Triangle],
+        limits: PatchLimits,
+    ) -> Cells<'a> {
         let model = height_map(&cloud.grid, triangles);
         let tops = cloud.grid.tops_of(chosen(&cloud.points.xyz, &cloud.kept));
         let mask = |cells: Vec<bool>| Mask {
@@ -180,6 +214,7 @@ impl<'a> Cells<'a> {
             model,
             survey,
             kinds: Vec::new(),
+            limits,
         };
         cells.kinds = cells.of_ground();
         cells
@@ -195,28 +230,29 @@ impl<'a> Cells<'a> {
     /// Each cell's kind by the ground it is on and the two tops.
     fn of_ground(&self) -> Vec<Option<PatchKind>> {
         let drawn = self.drawn_tops();
+        let apart_m = self.limits.apart_m;
         let kind = |cell: usize| {
             let (survey, model) = (self.survey[cell], self.model[cell]);
             if self.cloud.mask.cells[cell] {
                 return match survey {
-                    None => (model > AGREE_M).then_some(PatchKind::NoPoints),
+                    None => (model > apart_m).then_some(PatchKind::NoPoints),
                     // lower tops with no model are street
-                    Some(top) if top >= LEAST_TOP_M && top - model > AGREE_M => {
+                    Some(top) if top >= LEAST_TOP_M && top - model > apart_m => {
                         Some(PatchKind::Missing)
                     }
                     Some(top) => {
-                        (model > 0.0 && model - top.max(0.0) > AGREE_M).then_some(PatchKind::Extra)
+                        (model > 0.0 && model - top.max(0.0) > apart_m).then_some(PatchKind::Extra)
                     }
                 };
             }
-            if !self.cloud.neighbours.cells[cell] || model <= AGREE_M {
+            if !self.cloud.neighbours.cells[cell] || model <= apart_m {
                 return None;
             }
             Some(match survey {
                 None => PatchKind::OnNeighbour,
-                Some(top) if model - top > AGREE_M => PatchKind::OnNeighbour,
+                Some(top) if model - top > apart_m => PatchKind::OnNeighbour,
                 // the model is inside what the map and the points both say is the neighbour's
-                Some(top) if top - model > AGREE_M && (top - drawn[cell]).abs() <= AGREE_M => {
+                Some(top) if top - model > apart_m && (top - drawn[cell]).abs() <= apart_m => {
                     PatchKind::OnNeighbour
                 }
                 Some(_) => PatchKind::Whose,
@@ -240,6 +276,7 @@ impl<'a> Cells<'a> {
     /// Where a neighbour's building may reach over the line onto the building's own ground.
     fn reached_over(&self) -> Reached {
         let theirs = &self.cloud.neighbours;
+        let apart_m = self.limits.apart_m;
         // the building's own wall points lie a little over the line too
         let own = self.mask(|cell| !theirs.cells[cell]).grown(LINE_CELLS);
         let surveyed = |cell: usize| self.survey[cell].filter(|_| !own.cells[cell]);
@@ -253,7 +290,7 @@ impl<'a> Cells<'a> {
             within.cells[cell]
                 && self.survey[cell].is_some_and(|top| {
                     let over = drawn[cell] - top;
-                    surveyed[cell] >= top - AGREE_M || (-AGREE_M..=DRAWN_OVER_M).contains(&over)
+                    surveyed[cell] >= top - apart_m || (-apart_m..=DRAWN_OVER_M).contains(&over)
                 })
         });
         Reached {
@@ -269,7 +306,7 @@ impl<'a> Cells<'a> {
         let columns = self.cloud.mask.columns;
         let cells: Vec<usize> = patch.iter().map(|(r, c)| r * columns + c).collect();
         let deep = cells.iter().filter(|cell| !reached.within.cells[**cell]);
-        let is_deep = deep.count() as f64 * CELL_M * CELL_M >= LEAST_PATCH_M2;
+        let is_deep = deep.count() as f64 * CELL_M * CELL_M >= self.limits.least_m2;
         if is_deep || !cells.iter().any(|cell| reached.by_line.cells[*cell]) {
             return;
         }
@@ -315,7 +352,7 @@ impl<'a> Cells<'a> {
     /// the kind that has the most of it.
     fn split(&self, patch: Vec<(usize, usize)>) -> Vec<(PatchKind, Vec<(usize, usize)>)> {
         let ground = |cells: usize| cells as f64 * CELL_M * CELL_M;
-        if ground(patch.len()) < LEAST_PATCH_M2 {
+        if ground(patch.len()) < self.limits.least_m2 {
             return Vec::new();
         }
         let columns = self.cloud.mask.columns;
@@ -339,7 +376,7 @@ impl<'a> Cells<'a> {
             let of_kind = self.mask(|cell| left[cell] && self.kinds[cell] == Some(kind));
             // a line of cells by an edge is the edge's
             for part in of_kind.opened(PART_OPEN_M).patches() {
-                if ground(part.len()) >= LEAST_PATCH_M2 {
+                if ground(part.len()) >= self.limits.least_m2 {
                     for at in &part {
                         left[index(*at)] = false;
                     }
@@ -349,7 +386,7 @@ impl<'a> Cells<'a> {
         }
         let rest = self.mask(|cell| left[cell]).patches().into_iter();
         parts.extend(
-            rest.filter(|part| ground(part.len()) >= LEAST_PATCH_M2)
+            rest.filter(|part| ground(part.len()) >= self.limits.least_m2)
                 .map(|part| (most, part)),
         );
         parts

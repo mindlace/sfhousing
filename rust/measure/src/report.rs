@@ -10,7 +10,8 @@ use crate::triangles::{length, normal};
 use crate::walls::{in_cm, is_off};
 use crate::{
     CELL_M, Cloud, Errors, LEAST_PATCH_M2, Mask, Patch, PatchKind, Points, Reading, SideOffsets,
-    Site, Support, Triangle, Wall, WallsAndRoofs, differences, past_support, patches, section_mask,
+    Site, Support, TRY_LIMITS, Triangle, Wall, WallsAndRoofs, differences, past_support, patches,
+    section_mask,
 };
 
 /// Tops nearer than this are no difference.
@@ -312,7 +313,7 @@ pub fn try_report(cloud: &Cloud, site: &Site, triangles: &[Triangle], all: bool)
     for told in walls_told(&offsets, &site.bid, all).iter().chain(&notes) {
         line(&mut out, format_args!("{told}"));
     }
-    let found = patches(cloud, site, triangles);
+    let found = patches(cloud, site, triangles, TRY_LIMITS);
     patches_told(&mut out, &site.bid, &found, all);
     Tried {
         text: out,
@@ -322,9 +323,9 @@ pub fn try_report(cloud: &Cloud, site: &Site, triangles: &[Triangle], all: bool)
 }
 
 /// How high a model's walls and its roofs go; `-INFINITY` where it has none.
-struct Ends {
-    walls: f64,
-    roofs: f64,
+pub(crate) struct Ends {
+    pub walls: f64,
+    pub roofs: f64,
 }
 
 /// Whether what ends there is under every point that the errors take. They would then be the
@@ -335,7 +336,7 @@ fn is_too_low(end: f64) -> bool {
 }
 
 impl Ends {
-    fn of(triangles: &[Triangle]) -> Ends {
+    pub fn of(triangles: &[Triangle]) -> Ends {
         let mut ends = Ends {
             walls: f64::NEG_INFINITY,
             roofs: f64::NEG_INFINITY,
@@ -356,8 +357,13 @@ impl Ends {
         ends
     }
 
+    /// Whether the walls, and the roofs, are too low to be measured.
+    pub fn too_low(&self) -> (bool, bool) {
+        (is_too_low(self.walls), is_too_low(self.roofs))
+    }
+
     fn not_measured(&self) -> Option<String> {
-        let (what, whose, end) = match (is_too_low(self.walls), is_too_low(self.roofs)) {
+        let (what, whose, end) = match self.too_low() {
             (true, true) => ("", "model ends", self.walls.max(self.roofs)),
             (true, false) => ("wall ", "model's walls end", self.walls),
             (false, true) => ("roof ", "model's roofs end", self.roofs),
@@ -564,14 +570,17 @@ fn is_inner(offsets: &SideOffsets, wall: &Wall, off: f64) -> bool {
     wall.by_neighbour && !offsets.over_line[wall.side] && INNER_M.contains(&in_cm(off))
 }
 
-/// The line of a wall that is off: how far, its size and its place.
-fn wall_off(offsets: &SideOffsets, wall: &Wall) -> Option<String> {
+/// How far off a wall is, when that is told.
+pub(crate) fn told_off(offsets: &SideOffsets, wall: &Wall) -> Option<f64> {
     let Reading::At(off) = wall.reading else {
         return None;
     };
-    if !is_off(off) || is_inner(offsets, wall, off) {
-        return None;
-    }
+    (is_off(off) && !is_inner(offsets, wall, off)).then_some(off)
+}
+
+/// The line of a wall that is off: how far, its size and its place.
+fn wall_off(offsets: &SideOffsets, wall: &Wall) -> Option<String> {
+    let off = told_off(offsets, wall)?;
     let [[x0, y0], [x1, y1]] = wall.ends;
     Some(format!(
         "WALL OFF {} {off:+.2} m: {:.1} m long, z {:.1} to {:.1}; x {:.1} to {:.1}, y {:.1} to {:.1}",
@@ -589,7 +598,7 @@ fn wall_off(offsets: &SideOffsets, wall: &Wall) -> Option<String> {
 /// What the offsets of the walls against a neighbour say, one line for each answer: the points show
 /// such a wall from inside, which excuses the thickness of a wall and no more, and no wall that
 /// stands on the neighbour's ground.
-fn by_neighbours(offsets: &SideOffsets) -> Vec<String> {
+pub(crate) fn by_neighbours(offsets: &SideOffsets) -> Vec<String> {
     let inner = "by a neighbour, so the points show the inner face: no reason to move the wall";
     let look = "by a neighbour: the wall may be off, or the points may be the neighbour's: settle it \
                 by a photo";

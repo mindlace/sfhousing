@@ -27,10 +27,26 @@ const TOLD_A_LINE: usize = 3;
 /// `patches` are numbered from 1 on both maps and told in the foot, the first nine of them, after
 /// the `offsets` of the model's walls. `try_report` gives both.
 pub fn sheet(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>) -> Picture {
+    drawn(scene, patches, offsets, For::Maker)
+}
+
+/// The same sheet for who judges the model, and has a text beside it in place of the command.
+pub fn sheet_to_review(scene: &Scene, patches: &[Patch], offsets: &SideOffsets) -> Picture {
+    drawn(scene, patches, Some(offsets), For::Reviewer)
+}
+
+/// Whom the foot tells where to read more.
+#[derive(Clone, Copy, PartialEq)]
+enum For {
+    Maker,
+    Reviewer,
+}
+
+fn drawn(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>, reader: For) -> Picture {
     let ready = Ready::new(scene);
     let relief = ready.relief();
     let numbered = &patches[..patches.len().min(MOST_NUMBERED)];
-    let foot = foot_of(&ready, &relief, patches, offsets);
+    let foot = foot_of(&ready, &relief, patches, offsets, reader);
     let room = SIDE - foot.height(SIDE);
     let [maps, slices, sides, solid] = placed(&ready, room);
 
@@ -66,12 +82,15 @@ pub fn sheet(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>) ->
 const NOTES: &str =
     "what to do about them, and why none is not right, nor wrong: read what try says";
 
+const NOTES_TO_REVIEW: &str = "none is not right, nor wrong: review.txt says what these lines mean";
+
 /// The lines and the legend under the parts.
 fn foot_of(
     ready: &Ready,
     relief: &Relief,
     patches: &[Patch],
     offsets: Option<&SideOffsets>,
+    reader: For,
 ) -> Foot {
     let numbered = &patches[..patches.len().min(MOST_NUMBERED)];
     let mut lines = ready.told();
@@ -84,10 +103,19 @@ fn foot_of(
         of_model.push_str(&format!("; patches on the maps: {count}"));
     }
     if let Some(offsets) = offsets {
-        let told = walls_told(offsets, ready.scene.bid, false);
+        let mut told = walls_told(offsets, ready.scene.bid, false);
+        let mut notes = NOTES;
+        if reader == For::Reviewer {
+            notes = NOTES_TO_REVIEW;
+            for line in &mut told {
+                if let Some((more, _)) = line.split_once(": scripts/assay") {
+                    *line = format!("{more}: review.txt names them");
+                }
+            }
+        }
         lines.extend(told.iter().flat_map(|line| folded(line)));
         if !walls_notes(offsets).is_empty() {
-            lines.push(NOTES.to_owned());
+            lines.push(notes.to_owned());
         }
     }
     lines.extend(told(numbered));
@@ -230,7 +258,7 @@ fn told(numbered: &[Patch]) -> Vec<String> {
 #[cfg(test)]
 pub(super) fn maps_of_sheet(scene: &Scene, patches: &[Patch]) -> Vec<Rect> {
     let ready = Ready::new(scene);
-    let room = SIDE - foot_of(&ready, &ready.relief(), patches, None).height(SIDE);
+    let room = SIDE - foot_of(&ready, &ready.relief(), patches, None, For::Maker).height(SIDE);
     let [maps, ..] = placed(&ready, room);
     maps.cells
 }
@@ -247,7 +275,7 @@ mod tests {
     fn foot_lines(ready: &Ready) -> Vec<String> {
         let model = ready.model.unwrap();
         let offsets = WallsAndRoofs::of(ready.scene.cloud).side_offsets(model);
-        foot_of(ready, &ready.relief(), &[], Some(&offsets)).lines
+        foot_of(ready, &ready.relief(), &[], Some(&offsets), For::Maker).lines
     }
 
     #[test]
@@ -273,7 +301,7 @@ mod tests {
             over_line: [false; 4],
         };
         with_box(BOX, |ready| {
-            let foot = foot_of(ready, &ready.relief(), &[], Some(&offsets));
+            let foot = foot_of(ready, &ready.relief(), &[], Some(&offsets), For::Maker);
             // the plans keep most of the sheet
             assert!(foot.height(SIDE) <= SIDE / 3, "{}", foot.height(SIDE));
             let lines = foot.lines;

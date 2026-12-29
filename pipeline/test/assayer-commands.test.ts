@@ -9,6 +9,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -16,6 +17,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { filesUnder, INPUTS_FILE } from '../assayer/inputs';
 import { copyFiles } from '../lib/copy-file';
@@ -42,6 +44,13 @@ const RUST = resolve('rust');
 /** The box about b14's middle that the survey has its points on. */
 const HALF_M = 3;
 const TOP_M = 20;
+
+/** What `review.json` holds. */
+interface Packet {
+  bid: string;
+  patches: Record<string, unknown>[];
+  shared: Record<string, unknown>[];
+}
 
 interface Said {
   code: number | null;
@@ -107,6 +116,44 @@ async function surveyed(db: Duck, site: TowerSite, points: number[][]): Promise<
   return rows.map(({ x, y }, i) => [x, y, points[i][2] + groundM]);
 }
 
+/** A grey picture of 2 by 2 pixels. */
+function greyTile(): Buffer {
+  const chunk = (name: string, data: Buffer): Buffer => {
+    const body = Buffer.concat([Buffer.from(name, 'latin1'), data]);
+    const [long, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    long.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([long, body, sum]);
+  };
+  const head = Buffer.from([0, 0, 0, 2, 0, 0, 0, 2, 8, 2, 0, 0, 0]);
+  const row = [0, ...Array<number>(6).fill(120)];
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', head),
+    chunk('IDAT', deflateSync(Buffer.from([...row, ...row]))),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+/**
+ * The City's photos about a place in EPSG:3857, as the machine's store keeps them, so that none is
+ * asked for: grey ones of 2023, and of 2025 the word that there is none.
+ */
+function storePhotos(cache: string, [x, y]: number[]): void {
+  const half = 20037508.342789244;
+  const tileM = (2 * half) / 2 ** 19;
+  const [column, row] = [(x + half) / tileM, (half - y) / tileM].map(Math.floor);
+  for (const [year, tile] of [
+    ['2023', greyTile()],
+    ['2025', Buffer.alloc(0)]
+  ] as const)
+    for (let dx = -4; dx <= 4; dx++) {
+      const folder = join(cache, `imagery/sf-rgb-${year}/19/${column + dx}`);
+      mkdirSync(folder, { recursive: true });
+      for (let dy = -4; dy <= 4; dy++) writeFileSync(join(folder, `${row + dy}.png`), tile);
+    }
+}
+
 describe.skipIf(!cargo)('scripts/assay', () => {
   // a socket's path has to be short
   let root: string;
@@ -115,6 +162,8 @@ describe.skipIf(!cargo)('scripts/assay', () => {
   let site: TowerSite;
   /** b10's, on two lots that meet along x 0. */
   let wide: TowerSite;
+  /** b01's, where the survey has no point. */
+  let far: TowerSite;
 
   /** A worktree of this code on the fixture's data. */
   function copyTree(to: string): void {
@@ -189,7 +238,9 @@ describe.skipIf(!cargo)('scripts/assay', () => {
       const survey = join(cache, 'ept');
       for (const folder of ['h', 'n']) mkdirSync(join(survey, folder), { recursive: true });
       cpSync(join(GOLDEN, 'ept.json'), join(survey, 'ept.json'));
+      storePhotos(cache, (await surveyed(db, site, [[0, 0, 0]]))[0]);
       wide = await siteOf(db, 'b10');
+      far = await siteOf(db, 'b01');
       const points = [
         ...(await surveyed(db, site, pointsOnBox([HALF_M, HALF_M], TOP_M))),
         ...(await surveyed(db, wide, pointsOnBox([5, 10], 24)))
@@ -499,6 +550,158 @@ cp target/debug/assay "$7/release/assay"
     expect(code).toBe(2);
     expect(err).toMatch(/b10 has no shape file/);
     expect(out).not.toMatch(/to score/);
+  });
+
+  describe('review', () => {
+    /** A block on the box that the points do not have, and a part of the box left out. */
+    const APART = [
+      box('box', [-HALF_M, -HALF_M, 0, HALF_M, HALF_M, TOP_M]),
+      box('block', [-3, -3, TOP_M, 1, 3, TOP_M + 4])
+    ];
+    const packets = (name: string): string => join(tree, 'packets', name);
+    const review = (...words: string[]) => assay(['review', ...words, '--work', 'packets']);
+    const textOf = (name: string): string =>
+      readFileSync(join(packets(name), 'review.txt'), 'utf8');
+    const packetOf = (name: string): Packet =>
+      JSON.parse(readFileSync(join(packets(name), 'review.json'), 'utf8')) as Packet;
+
+    it('makes a packet: the pictures, the patches and the hashes, and leaves the shape file alone', async () => {
+      const guesses = [{ what: 'the block', why: 'no source tells of it' }];
+      const outside = [{ part: 'block', why: 'a made reason' }];
+      write(fileOf(APART, { guesses, outside }));
+      const before = read();
+      // of an earlier review, with more places
+      mkdirSync(packets('b14'), { recursive: true });
+      writeFileSync(join(packets('b14'), 'patch-7-survey.png'), 'old');
+      writeFileSync(join(packets('b14'), 'notes.txt'), "not the tool's");
+      const { code, out, err } = await review('b14');
+      expect(code, err).toBe(0);
+      expect(out).toBe(`review: ${packets('b14')}\n`);
+      expect(readdirSync(packets('b14')).sort()).toEqual([
+        'notes.txt',
+        'patch-1-aerial.png',
+        'patch-1-survey.png',
+        'photo-2023.png',
+        'review.json',
+        'review.txt',
+        'round.png',
+        'sheet.png',
+        'street.png'
+      ]);
+      expect(read()).toBe(before);
+
+      const packet = packetOf('b14');
+      const hash = expect.stringMatching(/^[0-9a-f]{64}$/);
+      expect(packet).toMatchObject({
+        bid: 'b14',
+        evidence: 'lidar',
+        hashes: { shape: hash, outside: hash, points: hash },
+        walls_off: [],
+        shared: []
+      });
+      expect(packet.patches).toEqual([
+        {
+          kind: 'extra',
+          narrow: false,
+          // by cells whose middle is the block's
+          areaM2: 22,
+          surveyTopM: 20,
+          modelTopM: 24,
+          bounds: [-3, -3, 1, 3].map((along) => expect.closeTo(along, 0)),
+          asked: false,
+          excused: false
+        }
+      ]);
+      const text = textOf('b14');
+      const order = [
+        /^1 {2}EXTRA .*points 20\.0, model 24\.0/m,
+        /^by side.*\+x \+0\.0/m,
+        /^Nothing told of a wall does not mean that it is right/m,
+        /^block: a made reason/m,
+        /^the block: no source tells of it/m,
+        /no 2025 photo/
+      ].map((line) => text.search(line));
+      expect(order, text).not.toContain(-1);
+      expect(order.slice(0, 5)).toEqual(order.slice(0, 5).toSorted((a, b) => a - b));
+      expect(text).not.toMatch(/error|scripts\/assay|today's shape is/i);
+    });
+
+    it('puts the name of --as on the packet and the id nowhere in review.txt', async () => {
+      const sources = ['LiDAR', 'a plan of b14 on lot 3512014'];
+      write(fileOf([SOUND], { sources }));
+      expect((await review('b14', '--as', 'case-07')).code).toBe(0);
+      expect(textOf('case-07')).toMatch(/^REVIEW of case-07$/m);
+      expect(textOf('case-07')).toContain('a plan of case-07 on lot case-07');
+      expect(textOf('case-07')).not.toMatch(/b14|3512014/);
+      expect(packetOf('case-07').bid).toBe('b14');
+      const [named, plain] = [packets('case-07'), packets('b14')];
+      expect((await review('b14')).code).toBe(0);
+      for (const picture of ['sheet', 'street', 'round', 'photo-2023'])
+        expect(readFileSync(join(named, `${picture}.png`))).not.toEqual(
+          readFileSync(join(plain, `${picture}.png`))
+        );
+      const two = await review('b14', 'b10', '--as', 'case-08');
+      expect(two).toMatchObject({ code: 2, out: '' });
+      expect(two.err).toMatch(/--as names one building/);
+    });
+
+    it('refuses a shape with a fault, exit 1, and makes no packet: scripts/assay try says why', async () => {
+      write(fileOf([SOUND, box('wing', [0, 0, 0, 40, 2, 9])]));
+      const { code, out, err } = await review('b14', '--as', 'faulty');
+      expect([code, out]).toEqual([1, '']);
+      expect(err).toMatch(/3512014_b14\.json: .*fault.*scripts\/assay try b14 says why/);
+      expect(existsSync(packets('faulty'))).toBe(false);
+    });
+
+    it('goes on after a building that fails, names it and exits 1', async () => {
+      write(fileOf([SOUND]));
+      rmSync(packets('b14'), { recursive: true, force: true });
+      const { code, out, err } = await review('b10', 'b14');
+      expect(code).toBe(1);
+      expect(err).toMatch(/^b10 has no shape file/m);
+      expect(out).toBe(`review: ${packets('b14')}\n`);
+      expect(existsSync(join(packets('b14'), 'review.json'))).toBe(true);
+    });
+
+    it('says "no survey evidence (LiDAR)" and exits 2 for a building with no points', async () => {
+      const name = '3512001_b01.json';
+      const frame = { crs: 'EPSG:7131', origin: far.origin, angle: 0 } as const;
+      const small = box('box', [-1, -1, 0, 1, 1, 6]);
+      write(fileOf([small], { bid: 'b01', lots: ['3512001'], frame }), name);
+      try {
+        const { code, out, err } = await review('b01');
+        expect([code, out], err).toEqual([2, '']);
+        expect(err).toBe('b01: no survey evidence (LiDAR)\n');
+      } finally {
+        rmSync(join(tree, TOWERS, name));
+      }
+    });
+
+    it("tells the ground that a neighbour's shape stands on too", async () => {
+      write(fileOf([SOUND]));
+      const beside = '3512013_b13.json';
+      const over = { bid: 'b13', lots: ['3512013'] };
+      write(fileOf([box('house', [2, -3, 0, 9, 3, 8])], over), beside);
+      try {
+        expect((await review('b14')).code).toBe(0);
+        expect(packetOf('b14').shared).toEqual([
+          {
+            bid: 'b13',
+            file: beside,
+            areaM2: 6,
+            widthM: 1,
+            bounds: [2, -3, 3, 3],
+            z: [0, expect.closeTo(7.4, 1)]
+          }
+        ]);
+        expect(textOf('b14')).toMatch(/^b13 \(3512013_b13\.json\): 6\.0 m2, 1\.0 m wide/m);
+        expect((await review('b14', '--as', 'case-09')).code).toBe(0);
+        expect(textOf('case-09')).toMatch(/^neighbour 1: 6\.0 m2, 1\.0 m wide/m);
+        expect(textOf('case-09')).not.toMatch(/b13|3512013/);
+      } finally {
+        rmSync(join(tree, TOWERS, beside));
+      }
+    });
   });
 
   it('says what is wrong with words it cannot take', async () => {

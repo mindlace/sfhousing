@@ -153,6 +153,30 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 
 **The evidence.** `evidence` in an answer names what it rests on. There is one kind today, `lidar`: the 2023 survey, moved on to the mapped footprint. The City's photos are only drawn, never measured. Each answer has the `count` of points it rests on, and `null` where none tells it. A building that the survey does not cover is still checked: `try` says `no survey evidence (LiDAR)` in place of the measures.
 
+## A packet to judge a model by
+
+`scripts/assay review <id>…` writes a folder from which someone who did not make a model says whether it is right: `pipeline/.cache/towers/<id>/review/`, or with `--work <dir>` a folder a building in it. It takes about 1 to 7 seconds a building and changes no shape file. The server draws; the client asks for one building after the other and writes the text.
+
+| File                                           | What it shows                                                                                                                           |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `street.png`                                   | the points, the model (sand) and what is drawn today (blue), each from the four sides at one scale                                      |
+| `round.png`                                    | the same from above, the points on the model, and in purple the hand-made shape of a neighbour that stands on the same ground           |
+| `sheet.png`                                    | the sheet of `try`, with the packet's own places numbered                                                                               |
+| `photo-2023.png`, `photo-2025.png`             | the City's photos, as `photo` draws them                                                                                                |
+| `patch-<n>-survey.png`, `patch-<n>-aerial.png` | one place where the model and the points are apart, outlined in red, on the points' heights and on the photo of 2023, the survey's year |
+| `review.txt`                                   | the places, the walls, the ground shared with a neighbour, the parts outside, the maker's guesses and sources, what was not measured    |
+| `review.json`                                  | the same for programs, with three hashes; it is written last, so a folder that has it is whole                                          |
+
+- **No error is told**, neither the model's nor that of today's shape: whoever judged by those was often wrong.
+- **The places are larger than those of `try`**: 1.5 m apart and 8 m² (`REVIEW_LIMITS` in `rust/measure/src/patches.rs`), not 1 m and 4 m².
+- **A wall that nothing is told of may still be wrong.** The text says so and counts such walls by side.
+- **A building newer than the survey gets a packet too.** Where the points have not half of the model's height on over half of its ground, the text says that they show little of it and gives the guesses and the sources first. Only a building with no points at all about it is refused (`no survey evidence (LiDAR)`, exit 2).
+- **`--as <name>`** puts a name in place of one building's id and lots on every picture and in the text, and numbers the neighbours, for a blind test. `review.json` keeps the ids: do not hand it on. The maker's guesses and sources are given as they are, so an address or a name in them stays.
+- **The hashes** (`pipeline/lib/towers/review-hashes.ts`): `shape` is of the file without its scores and `outside`, `outside` of that list, `points` of the survey, the building's place in it and the ground about it. A review is old when one moves.
+- A shape with a fault gets no packet and exit 1. Of several buildings, one that fails is named, the rest go on and the exit code is 1.
+
+It takes its turns in [the line](#the-line) as `try` does, and gives them back while it fetches photos.
+
 ## The log
 
 `<version>/server.log` has a line when the server starts and one when it ends, what the making of the city said, and what went wrong with a client, a slot or a worker. An error that the server caused names the log.

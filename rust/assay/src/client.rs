@@ -14,7 +14,8 @@ use std::time::{Duration, SystemTime};
 use rustix::io::Errno;
 use rustix::process::{Pid, test_kill_process};
 
-use crate::commands::words::Score;
+use crate::commands::words::{Review, Score};
+use crate::review;
 use crate::server::SAYS_READY;
 use crate::shape_file;
 use crate::until::Until;
@@ -127,6 +128,66 @@ pub fn score_each(home: &Home, version: &Version, request: &Request, score: &Sco
             if code != 0 {
                 return Ok(code);
             }
+        }
+    }
+    Ok(i32::from(failed > 0))
+}
+
+/// Makes a packet of each building, one after the other, so that others get their turns in between:
+/// the server draws it, and its text is written here. One that fails is named and the rest go on;
+/// the exit code is then 1, or of a single building its own.
+pub fn review_each(
+    home: &Home,
+    version: &Version,
+    request: &Request,
+    review: &Review,
+    work: Option<&Path>,
+) -> Result<i32> {
+    let is_one = review.buildings.len() == 1;
+    let work = work.map(|folder| folder.to_string_lossy().into_owned());
+    let mut errors = 0;
+    let mut failed = 0;
+    for building in &review.buildings {
+        let mut words = vec!["review".to_owned(), building.clone()];
+        for (flag, value) in [("--as", &review.name), ("--work", &work)] {
+            let value = value
+                .iter()
+                .flat_map(|value| [flag.to_owned(), value.clone()]);
+            words.extend(value);
+        }
+        let request = Request {
+            words,
+            ..request.clone()
+        };
+        let (code, why) = match asked(home, version, &request) {
+            Ok(done) if done.code == 0 => {
+                errors = 0;
+                let folder = review::write(&done.out)?;
+                print(io::stderr(), &done.err);
+                print(io::stdout(), &format!("review: {}\n", folder.display()));
+                continue;
+            }
+            Ok(done) => {
+                errors = 0;
+                (done.code, done.err)
+            }
+            // two servers in a row that end are no building's fault
+            Err(why) if errors > 0 || is_one => return Err(why),
+            Err(why) => {
+                errors += 1;
+                (1, why.to_string())
+            }
+        };
+        failed += 1;
+        let why = why.trim_end();
+        let named = if is_one || why.contains(building.as_str()) {
+            ""
+        } else {
+            &format!("{building}: ")
+        };
+        print(io::stderr(), &format!("{named}{why}\n"));
+        if is_one {
+            return Ok(code);
         }
     }
     Ok(i32::from(failed > 0))

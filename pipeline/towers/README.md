@@ -16,6 +16,7 @@ You model one building, whose id you are given. Someone else looks at the result
 | ----------------------------------- | ------------------------------------------------------------------------------------- |
 | `scripts/assay profile <id>`        | plan area and extents by height, the steps, the roofs' heights, the neighbours        |
 | `scripts/assay photo <id>`          | the City's photos of 2023 and 2025 from above, the footprint in green                 |
+| `scripts/assay review <id>`         | a folder from which someone who did not make the model judges it                      |
 | `scripts/assay look <id> slices`    | the points in plan at some heights. Also `sides`, `roof` and `3d`                     |
 | `scripts/assay walls <id> 20 60`    | the lines that the wall points gather on between two heights, to use as positions     |
 | `scripts/assay new <id>`            | a file to start from, with its frame, and the building's space. Never writes over one |
