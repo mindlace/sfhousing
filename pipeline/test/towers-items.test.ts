@@ -284,7 +284,7 @@ describe('the problems of version 3', () => {
 
 it('imports nothing of Node', () => {
   const folder = 'pipeline/lib/towers/items';
-  const entries = ['form', 'write-out', 'text'].map((name) => `${folder}/${name}.ts`);
+  const entries = ['form', 'write-out', 'text', 'place'].map((name) => `${folder}/${name}.ts`);
   const files = importClosure(ROOT, entries);
   expect(files.filter((file) => !/^(pipeline\/lib\/towers\/items|src)\//.test(file))).toEqual([]);
   // a built-in is in no closure

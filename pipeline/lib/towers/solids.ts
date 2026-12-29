@@ -2,6 +2,7 @@
 import { booleanOpD, ClipType, FillRule } from 'clipper2-ts';
 import { fromPath, polygonsOfTree, ringArea, toPath } from '../../../src/lib/solids/rings.js';
 import { earcutInPlane } from '../solids/repair.js';
+import { NEARLY_UPRIGHT } from './items/place.js';
 import {
   rectOutline,
   type Point2,
@@ -310,17 +311,16 @@ function unit(a: Point3): Point3 {
   return [a[0] / length, a[1] / length, a[2] / length];
 }
 
-/** Past this much of a bar's direction being up, its sides turn by the x axis instead. */
-const NEARLY_UPRIGHT = 0.99;
-
 /**
  * A square beam from point to point, its ends cut square to it. Two of its sides are upright
- * planes; a bar that stands nearly upright has no such direction, so two of its sides face x.
+ * planes; a bar that stands nearly upright has no such direction, so two of its sides face its
+ * `side`, or x.
  */
-function barMesh({ name, bar: { from, to, width } }: BarSolid): LocalMesh {
+function barMesh({ name, bar: { from, to, width, side } }: BarSolid): LocalMesh {
   const out = new MeshWriter();
   const axis = unit([to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
-  const across = unit(cross(axis, Math.abs(axis[2]) > NEARLY_UPRIGHT ? [1, 0, 0] : [0, 0, 1]));
+  const guess: Point3 = Math.abs(axis[2]) > NEARLY_UPRIGHT ? [1, 0, 0] : [0, 0, 1];
+  const across = unit(cross(axis, side ?? guess));
   const upward = cross(across, axis);
   // anticlockwise seen from `from`, looking along the bar
   const section: Point2[] = [

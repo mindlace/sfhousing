@@ -8,6 +8,7 @@ import { canonicalJson } from '../lock.js';
 import { shapeFileName } from './drawn.js';
 import { isFields, isText, itemProblems, type Fields } from './items/form.js';
 import { rectOutline } from './items/outlines.js';
+import { toMillionth } from './items/place.js';
 import { describedText } from './items/text.js';
 import type { Basis, Described } from './items/types.js';
 import { writeOut } from './items/write-out.js';
@@ -47,7 +48,11 @@ export type ShapeSolid = FromItems &
         name: string;
         box: [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number];
       }
-    | { name: string; bar: { from: Point3; to: Point3; width: number } }
+    | {
+        name: string;
+        /** `side`: which way two sides face. Writing out says it of a turned post, never a file. */
+        bar: { from: Point3; to: Point3; width: number; side?: Point3 };
+      }
   );
 
 export interface Shape {
@@ -107,7 +112,10 @@ export interface ShapeFile {
   pastFootprintM: number;
   /** Buildings the model stands in for; `alsoOn` names their lots outside `lots`. */
   replaces?: { bid: string; alsoOn?: string[] }[];
-  /** Parts that have to stand past the building's space, by their solids' name (boundary.ts). */
+  /**
+   * Parts that have to stand past the building's space, by their solids' name; of a version 3 file
+   * also by the name of any item, or its path without copies' numbers (boundary.ts).
+   */
   outside?: { part: string; why: string }[];
   /** Who accepted a landmark, and when; it skips the contest with today's shape. */
   accepted?: string;
@@ -379,16 +387,28 @@ function asWritten({ items: _items, label: _label, basis: _basis, ...solid }: Sh
   return solid;
 }
 
+/** The solid as a file could have it. */
+function asInFile(solid: ShapeSolid): object {
+  const written = asWritten(solid);
+  if (!('bar' in written)) return written;
+  const { side: _side, ...bar } = written.bar;
+  return { ...written, bar };
+}
+
 /** The items of a version 3 file as solids, once they are well formed and every solid is good. */
 function writtenOut(described: unknown, problems: Problems): Shape | null {
   const before = problems.found.length;
+  const isGood = (solid: object): boolean => {
+    const told = problems.found.length;
+    solidProblems(solid, 1, problems);
+    return problems.found.length === told;
+  };
   itemProblems(described, problems);
   if (problems.found.length > before) return null;
-  const { shape, problems: untold } = writeOut(described as Described);
-  for (const problem of untold) problems.add(problem);
-  if (untold.length) return null;
-  shape.solids.forEach((solid, i) => solidProblems(asWritten(solid), i + 1, problems));
-  return problems.found.length > before ? null : shape;
+  const shape = writeOut(described as Described, problems, isGood);
+  // again where they ended up: a number can become too large, or a thin solid nothing
+  const bad = shape?.solids.filter((solid) => !isGood(asInFile(solid)));
+  return bad?.length === 0 ? shape : null;
 }
 
 const isPositive = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;
@@ -588,7 +608,7 @@ export function readShapeFiles(dir: string): Map<string, ShapeFile> {
 
 /** Every number in the value to a millionth, none of them a negative zero. */
 function toMillionths(value: unknown): unknown {
-  if (typeof value === 'number') return Math.round(value * 1e6) / 1e6 + 0;
+  if (typeof value === 'number') return toMillionth(value);
   if (Array.isArray(value)) return value.map(toMillionths);
   if (!isFields(value)) return value;
   return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, toMillionths(v)]));

@@ -15,7 +15,25 @@ export interface ItemKeys {
   label?: string;
   /** What is inside an item has the item's, unless it says otherwise; so has `label`. */
   basis?: Basis;
+  /** Turned about its own origin, `turn` degrees anticlockwise, then moved. */
+  move?: { by?: [Num, Num, Num]; turn?: Num };
+  /** The item, and its image across the line where x or y is this. */
+  mirror?: { x: Num } | { y: Num };
+  repeat?: Repeat;
 }
+
+/** Copy n, from 0, is n times the step away. */
+export interface Steps<Step = Num> {
+  step: Step;
+  count: Num;
+}
+/**
+ * Copies of an item and its image: a grid of the places along each axis, from where the item is
+ * written, or a line of steps.
+ */
+export type Repeat = Partial<Record<Axis, Num[] | Steps>> | Steps<[Num, Num, Num]>;
+export const AXES = ['x', 'y', 'z'] as const;
+export type Axis = (typeof AXES)[number];
 
 export interface ItemLevel {
   z: Num;

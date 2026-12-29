@@ -54,7 +54,7 @@ const namesOf = ({ name, items = [] }: Pick<NamedMesh, 'name' | 'items'>): strin
   ...items.flatMap((item, i) => [item, items.slice(0, i + 1).join(' / ')]).toReversed()
 ];
 
-/** A part past the space: every solid of one name. */
+/** A part past the space: every solid of one name in the same items. */
 export interface PartOutside {
   part: string;
   items?: string[];
@@ -72,7 +72,9 @@ export function partsOutside(solids: readonly NamedMesh[], space: Ring[]): PartO
       const [x, y, z] = mesh.positions.subarray(v, v + 3);
       const past = distancePast(space, [x, y]);
       if (past <= TOWERS.boundaryM + SPARE_M) continue;
-      const part = parts.get(name) ?? {
+      // a solid named `a / b` is no part of the b in group a
+      const key = JSON.stringify([name, items]);
+      const part = parts.get(key) ?? {
         part: name,
         ...(items && { items }),
         corners: 0,
@@ -81,7 +83,7 @@ export function partsOutside(solids: readonly NamedMesh[], space: Ring[]): PartO
       };
       part.corners++;
       if (past > part.furthestM) [part.furthestM, part.at] = [past, [x, y, z]];
-      parts.set(name, part);
+      parts.set(key, part);
     }
   return [...parts.values()].sort((a, b) => b.furthestM - a.furthestM);
 }

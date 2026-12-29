@@ -322,6 +322,22 @@ describe('what check says of them', () => {
     });
   });
 
+  it.each([[false], [true]])('tells `a / b` from the b in group a, reversed %s', (reversed) => {
+    const solids = [{ name: 'a', group: [block('b', 12, 5, 23, 8)] }, block('a / b', 12, 5, 24, 8)];
+    const file = {
+      ...fileWith([]),
+      format: 'sfh-shape/3',
+      outside: [{ part: 'a', why: WHY }],
+      shape: { solids: reversed ? solids.toReversed() : solids }
+    };
+    const { shape, outside } = parseShapeFile(JSON.stringify(file), 'x.json');
+    const { faults, notes } = boundaryFindings({ shape, outside }, solidMeshes(shape), SPACE);
+    expect(faults.map((f) => f.line)).toEqual([
+      expect.stringMatching(/^a \/ b: 4 corner.*the furthest 4\.00 m past/)
+    ]);
+    expect(notes).toEqual([`a / b stands 3.00 m past the building's space: ${WHY}`]);
+  });
+
   it('gives four of each kind in full, then how many more', () => {
     const many = [1, 2, 3, 4, 5, 6].map((n) => block(`bay ${n}`, 12, 5, 22 + n / 2, 8));
     const unnamed = found(many);
