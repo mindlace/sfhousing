@@ -9,15 +9,20 @@ import type { IsoDay, Month } from '../lib/form';
  * - The days the measures of 1987 to 2024 took legal effect. Each `from` is the day the rule is
  *   applied here.
  * - The wording of Proposition C of June 1987 beyond the pamphlet's scan.
- * - The figure of the last reduction, 37,582, and that the first reductions began with the first
- *   period: both are from the City's table of allocations (17 October 2026), which is not locked.
+ *
+ * The figure of the last reduction, 37,582, and that the reductions of 475,000 began with the first
+ * period, are from Planning's office allocation list (sfplanning-office-allocations), which part 1
+ * locks.
  *
  * Not counted by `officeLimit`, though the code takes it from the yearly figure: office space that
  * needs no approval but counts all the same (section 321(a)(2): on Port and redevelopment land,
  * governments' own buildings, and structures exempt under section 320(g)(4) or (6)).
  */
 
-/** The law as it stands in a month. Square feet of new office space, less what the work removes. */
+/**
+ * The law as it stands in a month. Square feet are of new office space, less the office space the
+ * work converts or modifies away, and from April 2024 also what it demolishes.
+ */
 export interface OfficeLaw {
   at: Month;
   yearlySqft: number; // for each period, 17 October to 16 October
@@ -32,6 +37,8 @@ export interface OfficeLaw {
   homesTest: { goalHomes: number; years: 1 | 5 } | null;
   /** From this size, office space converted or demolished comes back to the large part. */
   lostSpaceFromSqft: number | null;
+  /** Office space demolished for a project is taken off its new office space, as converted is. */
+  demolishedSpaceComesOff: boolean;
   exemptPlaces: string[];
 }
 
@@ -81,6 +88,7 @@ export const OFFICE_RULES: OfficeRule[] = [
       reductionSqft: 475_000,
       homesTest: null,
       lostSpaceFromSqft: null,
+      demolishedSpaceComesOff: false,
       exemptPlaces: []
     }
   },
@@ -95,7 +103,8 @@ export const OFFICE_RULES: OfficeRule[] = [
       'A planned unit development of 500 or more added homes, first authorised before ' +
       '4 November 1986, needs no approval under the limit, and may not be amended to hold more ' +
       'office space: one project, Executive Park. Section 321(a)(2)(D), as the code is later ' +
-      'printed, still counts its space against the yearly figure; officeLimit does not.',
+      "printed, still counts its space against the yearly figure; the City's table never lists " +
+      'it, and officeLimit does not count it.',
     counted: true,
     set: { exemptPlaces: ['executive-park'] }
   },
@@ -176,6 +185,20 @@ export const OFFICE_RULES: OfficeRule[] = [
     set: { homesTest: { goalHomes: 2_042, years: 1 } }
   },
   {
+    id: 'demolished-space-comes-off',
+    from: '2024-04-01',
+    measure: proposition.march2024,
+    source,
+    file: 'march-2024.pdf',
+    page: '110',
+    what:
+      'Office space demolished for a project is taken off its new office space, as space ' +
+      'converted or modified already was (section 320(a), which adds "or demolition"). The ' +
+      'measure gives no day for this; applied from the first of the month after the election.',
+    counted: true,
+    set: { demolishedSpaceComesOff: true }
+  },
+  {
     id: 'homes-goal-2023',
     from: '2024-10-17',
     measure: proposition.e,
@@ -199,8 +222,8 @@ export const OFFICE_RULES: OfficeRule[] = [
     what:
       'Office space of 10,000 square feet or more in a project, converted or demolished since ' +
       '1 January 1986, comes back to the large part, and the homes test does not reduce it ' +
-      '(section 321.4). Space demolished is from now also taken off what a new project on the ' +
-      'site needs, unless it has come back already.',
+      '(section 321.4). What has come back is not taken off a later project on the site again ' +
+      '(section 321.4(d)).',
     counted: true,
     set: { lostSpaceFromSqft: 10_000 }
   }
@@ -210,5 +233,5 @@ export const OFFICE_RULES: OfficeRule[] = [
 export function officeLawOf(at: Month): OfficeLaw | null {
   const inForce = OFFICE_RULES.filter((rule) => rule.counted && rule.from.slice(0, 7) <= at);
   if (inForce.length === 0) return null;
-  return Object.assign({ at }, ...inForce.map((rule) => rule.set)) as OfficeLaw;
+  return structuredClone(Object.assign({ at }, ...inForce.map((rule) => rule.set))) as OfficeLaw;
 }

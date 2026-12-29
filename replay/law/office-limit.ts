@@ -1,6 +1,6 @@
 import { monthAt, yearOf } from '../lib/days';
 import type { IsoDay, Month } from '../lib/form';
-import { officeLawOf, type OfficeLaw } from './office-rules';
+import { OFFICE_RULES, officeLawOf, type OfficeLaw } from './office-rules';
 
 /**
  * The count one run keeps under the office limit. A period opens in the month of October, not on
@@ -19,12 +19,19 @@ export interface OfficeLeft {
 export interface OfficeOpening extends OfficeLeft {
   day: IsoDay;
   lostSqft: number;
+  /** Approved before the start and not built; their space is already out of the balance. */
+  approved: { id: string; netSqft: number; part: 'small' | 'large' }[];
 }
 
 type Part = 'small' | 'large' | 'exempt';
 
 export interface OfficeProject {
   id: string;
+  /**
+   * Square feet of new office space, less the office space the work converts or modifies away
+   * and, under a law with `demolishedSpaceComesOff`, demolishes. Space already returned to the
+   * large part (`lose`) is not taken off again (section 321.4(d)).
+   */
   netSqft: number;
   place?: string;
 }
@@ -60,16 +67,24 @@ export interface OfficeLimit {
   approve(project: OfficeProject): void;
   /** Gives the space back; throws for an id not approved. */
   revoke(id: string): void;
-  /** One project's office space converted or demolished. */
+  /**
+   * One project's office space lost: called for a conversion at its first certificate of
+   * occupancy, and for a demolition at its completed permit.
+   */
   lose(sqft: number): void;
 }
 
 export function officeLimit(opening: OfficeOpening): OfficeLimit {
+  if (opening.day < OFFICE_RULES[0].from) {
+    throw new Error(`office limit: there is none on ${opening.day}`);
+  }
   let left: OfficeLeft = { smallSqft: opening.smallSqft, largeSqft: opening.largeSqft };
   let next = opening.day.slice(0, 7);
   // The law of the last month stepped, or of the opening's before the first.
   let law = officeLawOf(next)!;
-  const approved = new Map<string, { part: Part; sqft: number }>();
+  const approved = new Map<string, { part: Part; sqft: number }>(
+    opening.approved.map(({ id, part, netSqft }) => [id, { part, sqft: netSqft }])
+  );
   // Lost space not yet back: the opening's, and each project's since.
   let openingLost = opening.lostSqft;
   let lost: number[] = [];

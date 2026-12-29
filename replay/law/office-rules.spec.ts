@@ -17,6 +17,7 @@ describe('the office limit as dated rules', () => {
       reductionSqft: 0,
       homesTest: null,
       lostSpaceFromSqft: null,
+      demolishedSpaceComesOff: false,
       exemptPlaces: ['executive-park']
     });
     expect(officeLawOf('2016-11')!.exemptPlaces).toEqual(['executive-park']);
@@ -36,6 +37,23 @@ describe('the office limit as dated rules', () => {
     expect(officeLawOf('1998-10')!.reductionSqft).toBe(0);
     expect(officeLawOf('1985-10')!.reductionSqft).toBe(475_000);
     expect(officeLawOf('1985-09')).toBeNull();
+  });
+
+  it('takes demolished office space off a new project from April 2024', () => {
+    expect(officeLawOf('2024-03')!.demolishedSpaceComesOff).toBe(false);
+    expect(officeLawOf('2024-04')!.demolishedSpaceComesOff).toBe(true);
+    expect(officeLawOf('2024-04')!.lostSpaceFromSqft).toBeNull();
+  });
+
+  it("never hands out the rules' own arrays or objects", () => {
+    const law = officeLawOf('2024-10')!;
+    law.exemptPlaces.push('elsewhere');
+    law.homesTest!.goalHomes = 0;
+    expect(officeLawOf('2024-10')!.exemptPlaces).toEqual([
+      'executive-park',
+      'hunters-point-candlestick'
+    ]);
+    expect(officeLawOf('2024-10')!.homesTest).toEqual({ goalHomes: 5_825, years: 1 });
   });
 
   it('lists its rules in the order they came into force, each read in a locked file', () => {

@@ -71,7 +71,8 @@ const opening: OfficeOpening = {
   day: '2005-01-01',
   smallSqft: 100_000,
   largeSqft: 200_000,
-  lostSqft: 40_000
+  lostSqft: 40_000,
+  approved: []
 };
 
 /** Steps a count month by month from `from` through `to`. */
@@ -110,6 +111,43 @@ describe("one run's count", () => {
     limit.revoke('b');
     expect(limit.left()).toEqual({ smallSqft: 100_000, largeSqft: 200_000 });
     expect(() => limit.revoke('a')).toThrow('not approved');
+  });
+
+  it('revokes into a later period, and a project whose place has since become exempt', () => {
+    const limit = countAt('2016-11');
+    const before = limit.left();
+    limit.approve(project(60_000, 'shipyard', 'hunters-point-candlestick'));
+    step(limit, '2016-12', '2016-12');
+    limit.revoke('shipyard');
+    expect(limit.left()).toEqual(before);
+
+    limit.approve(project(70_000, 'tower'));
+    step(limit, '2017-01', '2017-10');
+    const opened = limit.left();
+    limit.revoke('tower');
+    expect(limit.left()).toEqual({ ...opened, largeSqft: opened.largeSqft + 70_000 });
+  });
+
+  it('gives back, once, what a project approved before the start held', () => {
+    const limit = officeLimit({
+      ...opening,
+      approved: [
+        { id: 'held-small', netSqft: 30_000, part: 'small' },
+        { id: 'held-large', netSqft: 80_000, part: 'large' }
+      ]
+    });
+    step(limit, '2005-01', '2005-01');
+    expect(limit.left()).toEqual({ smallSqft: 100_000, largeSqft: 200_000 });
+    expect(() => limit.approve(project(30_000, 'held-small'))).toThrow('approved already');
+    limit.revoke('held-small');
+    limit.revoke('held-large');
+    expect(limit.left()).toEqual({ smallSqft: 130_000, largeSqft: 280_000 });
+    expect(() => limit.revoke('held-large')).toThrow('not approved');
+  });
+
+  it('refuses an opening before the limit began', () => {
+    expect(() => officeLimit({ ...opening, day: '1985-10-16' })).toThrow('1985-10-16');
+    expect(() => officeLimit({ ...opening, day: '1985-10-17' })).not.toThrow();
   });
 
   it('counts no project under 25,000, nor one in an exempt place', () => {
