@@ -1142,7 +1142,15 @@ fn a_review_that_is_refused_or_fails_leaves_no_earlier_packet() {
         "patch-3-aerial.png",
         "photo-2023.png",
     ];
-    let others = ["mine.png", "note.txt", "review.txt.old"];
+    let others = [
+        "mine.png",
+        "note.txt",
+        "patch-01-survey.png",
+        "patch-1-survey copy.png",
+        "photo-1.png",
+        "photo-20260101.png",
+        "review.txt.old",
+    ];
     let check = |folder: &Path, words: &str, code: i32| {
         fs::create_dir_all(folder).unwrap();
         for name in earlier.iter().chain(&others) {

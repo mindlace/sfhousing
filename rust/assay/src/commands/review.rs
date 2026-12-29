@@ -15,11 +15,9 @@ use super::photo::{Wait, fetched};
 use super::times::Stage;
 use super::try_shape::{Meshes, checked_and_read};
 use super::{Answer, Job, NO_EVIDENCE, Placed, Stop, within_reach};
-use crate::review::{Apart, Found, Held, NoLine, Past, Shared, WallOff, clear};
+use crate::review::{Apart, Found, Held, NoLine, Past, Shared, WallOff, YEARS, clear};
 use crate::{Ask, Error, write_png};
 
-/// The photos of a packet. The patches are shown on the first: it is of the survey's year.
-const YEARS: [u32; 2] = [2023, 2025];
 /// Metres past the footprint on a photo, as `photo` has it.
 const MARGIN_M: f64 = 12.0;
 

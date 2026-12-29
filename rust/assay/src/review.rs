@@ -15,6 +15,8 @@ use crate::{Error, Result};
 
 pub const TEXT_FILE: &str = "review.txt";
 pub const DATA_FILE: &str = "review.json";
+/// The photos of a packet. The patches are shown on the first: it is of the survey's year.
+pub const YEARS: [u32; 2] = [2023, 2025];
 
 /// `ReviewHashes` in pipeline/lib/towers/review-hashes.ts.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -155,19 +157,22 @@ pub fn write(found: &str) -> Result<PathBuf> {
     Ok(found.folder)
 }
 
-/// Whether a packet has a file of that name, which an earlier one may have left.
+/// Whether a packet has a file of that name, which an earlier one may have left. A name that only
+/// looks like one is a person's own.
 pub fn is_of_packet(name: &str) -> bool {
-    let is_numbered = |rest: &str, ends: &[&str]| {
-        let end = rest.trim_start_matches(|c: char| c.is_ascii_digit());
-        end.len() < rest.len() && ends.contains(&end)
+    let is_patch = |rest: &str| {
+        let number = rest
+            .strip_suffix("-survey.png")
+            .or_else(|| rest.strip_suffix("-aerial.png"));
+        number.is_some_and(|number| {
+            number.bytes().all(|c| c.is_ascii_digit())
+                && !number.is_empty()
+                && !number.starts_with('0')
+        })
     };
     [TEXT_FILE, DATA_FILE, "sheet.png", "street.png", "round.png"].contains(&name)
-        || name
-            .strip_prefix("photo-")
-            .is_some_and(|rest| is_numbered(rest, &[".png"]))
-        || name
-            .strip_prefix("patch-")
-            .is_some_and(|rest| is_numbered(rest, &["-survey.png", "-aerial.png"]))
+        || YEARS.iter().any(|year| name == format!("photo-{year}.png"))
+        || name.strip_prefix("patch-").is_some_and(is_patch)
 }
 
 /// Takes the files of an earlier packet away, and nothing else that is in the folder.
@@ -262,12 +267,17 @@ impl Found {
             } else {
                 ""
             };
+            // under a name the reader has no more of the sources than that
+            let of_sources = if self.name.is_some() {
+                "the kinds of the maker's sources are what there is to settle it"
+            } else {
+                "the sources settle it"
+            };
             out += &format!(
                 "\nTHE POINTS SHOW LITTLE OF THIS MODEL: over {:.0}% of its ground they have not \
                  half of its height. Either the building is newer than the survey of 2023, or the \
-                 model is drawn too high: {of_photo}the sources settle it. Only if one of these \
-                 shows the building as newer do the places marked EXTRA not tell against the \
-                 model.\n",
+                 model is drawn too high: {of_photo}{of_sources}. Only if one of these shows the \
+                 building as newer do the places marked EXTRA not tell against the model.\n",
                 (100.0 * self.unseen).floor()
             );
             self.write_own(&mut out);
@@ -811,6 +821,23 @@ mod tests {
             assert!(text.contains(told), "{told}: {text}");
         }
         assert!(!text.contains("it is likely newer"), "{text}");
+        let named = |photos: &[u32]| {
+            let photos = photos.to_vec();
+            let name = Some("case-01".into());
+            Found {
+                name,
+                photos,
+                ..newer.clone()
+            }
+            .text()
+        };
+        let both = named(&[2023, 2025]);
+        let told = "the photo of 2025 and the kinds of the maker's sources are what there is to \
+                    settle it";
+        assert!(both.contains(told), "{both}");
+        let one = named(&[2023]);
+        let told = "too high: the kinds of the maker's sources are what there is to settle it";
+        assert!(one.contains(told), "{one}");
         let without = Found {
             photos: vec![2023],
             ..newer.clone()
@@ -849,6 +876,13 @@ mod tests {
             "photo.png",
             "patch-survey.png",
             "patch-1-mine.png",
+            "patch-0-survey.png",
+            "patch-01-survey.png",
+            "patch-+1-survey.png",
+            "patch-1-survey copy.png",
+            "photo-1.png",
+            "photo-2024.png",
+            "photo-02023.png",
             "slices.png",
             "a.txt",
         ] {
