@@ -229,15 +229,18 @@ run(start: EngineState, market: Market, months: number, seed: number, laws: Laws
    1985, when there was no limit.
 6. A start lot's `lastSale` is the latest sale before the start that is
    [known](#the-start-the-city-on-1-january-2005). Do not learn from the day being known.
-7. **An engine does not open the answers**, as it runs or before, as a module loads: the record,
-   the sales after the start, the market's series and the office rules. It gets what it may know of
-   them from its `start`, its `market` and `laws`, and a test holds the engine folders to it. As it
-   runs, the replay's readers of the committed files, the hand files, the cost index, the raw cache
-   and the record throw (`replay/lib/during-run.ts`), and a refusal that an engine catches still
-   fails its run. What else it needs it reads when it is made. `boundary.spec.ts` also refuses an
-   engine, `replay/today/` or `replay/law/` whose own code names `node:fs` or a way to the history,
-   the sales by lot or the City's list of office approvals, and any import that reaches
-   `replay/sales/` or `replay/market/gather.ts`.
+7. **An engine does not open the answers**, as it runs or before, as its module loads or it is made:
+   the record, the sales after the start, the market's series and the office rules. It gets what it
+   may know of them from its `start`, its `market` and `laws`.
+   - As it runs, the replay's readers of the committed files, the hand files, the cost index, the
+     raw cache and the record throw (`replay/lib/during-run.ts`). A refusal that an engine catches,
+     of a file or of a later law, still fails its run. A run may not be async.
+   - Before that, `boundary.spec.ts` holds `replay/engines/` and `replay/today/` to it: they import
+     no value from the readers of those, nor a data file. Today's engine reads one, how lots were
+     redrawn. A new folder of engines goes into the test's list.
+   - The code of those folders and of `replay/law/` may not name `node:fs` or a way to the history,
+     the sales by lot or the City's list of office approvals, and nothing an engine imports may lead
+     to `replay/sales/` or `replay/market/gather.ts`.
 8. List in `cannotSay` what it leaves out, by the names of the type `CannotSay`. Never fill in a 0.
    **What it leaves out and does not name is read as none.**
 9. Add `notes`: concessions, settings that match pace (`setToMatchPace`), events given. Add `reads`:
