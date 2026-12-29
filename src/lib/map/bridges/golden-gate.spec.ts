@@ -64,7 +64,7 @@ describe('the Golden Gate model', () => {
       );
       expectSpan(
         legs.map(([, , z]) => z),
-        13.3,
+        13.2,
         223.7
       );
       expectSpan(
@@ -111,6 +111,41 @@ describe('the Golden Gate model', () => {
         [3, 15.6, 195]
       ])
         expect(isInside(legs, [u + du, y, z]), `${side} z ${z}`).toBe(false);
+    }
+  });
+
+  it('the legs stand on the piers, with no slit between', () => {
+    for (const { side, u } of TOWERS) {
+      const both = onlyParts(mesh, [`${side} tower legs`, `${side} pier`]);
+      for (const y of [13.7, -13.7])
+        expect(isInside(both, [u + 1, y, 13.25]), `${side} y ${y}`).toBe(true);
+    }
+  });
+
+  it('each pier has the half sizes measured at its top and at the water', () => {
+    for (const { side, u } of TOWERS) {
+      const pier = verticesOf(onlyParts(mesh, [`${side} pier`]));
+      for (const [z, along, across] of [
+        [13.2, 9.9, 20.4],
+        [1, 10.8, 21.2]
+      ]) {
+        const ring = pier.filter((p) => Math.abs(p[2] - z) < 1e-3);
+        expect(Math.max(...ring.map(([x]) => Math.abs(x - u)))).toBeCloseTo(along, 3);
+        expect(Math.max(...ring.map(([, y]) => Math.abs(y)))).toBeCloseTo(across, 3);
+      }
+    }
+  });
+
+  it('the level struts below the road end inside the legs', () => {
+    for (const { side, u } of TOWERS) {
+      const bracing = onlyParts(mesh, [`${side} tower bracing`]);
+      const legs = onlyParts(mesh, [`${side} tower legs`]);
+      for (const z of [23.2, 47.7, 72.2])
+        for (const y of [11.2, -11.2]) {
+          // past the inner face of the leg's middle step, 11.03
+          expect(isInside(bracing, [u + 1.65, y, z]), `${side} z ${z}`).toBe(true);
+          expect(isInside(legs, [u + 1.65, y, z]), `${side} z ${z}`).toBe(true);
+        }
     }
   });
 

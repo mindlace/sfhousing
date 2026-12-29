@@ -25,6 +25,22 @@ describe('the Golden Gate table of sizes', () => {
     for (const [u, z] of scan) expect(Math.abs(roadZ(u) - z), `u ${u}`).toBeLessThan(0.3);
   });
 
+  it('names the tower sizes that GG and PUB do not state as guesses', () => {
+    for (const name of [
+      'platformWidth',
+      'bracingStrutEnds',
+      'pierOutline',
+      'haunchPairing',
+      'lightPlan',
+      'capHousing'
+    ])
+      expect(guesses()).toContain(name);
+    for (const name of ['platform', 'caps', 'struts', 'piers', 'bracingCrossEnds'])
+      expect(guesses()).not.toContain(name);
+    expect([SIZES.lightFoot.source, SIZES.pierFoot.source]).toEqual(['fit', 'fit']);
+    expect(SIZES.bracingCrossEnds.from).toContain('GG 1');
+  });
+
   it('names its guesses', () => {
     expect(guesses()).toContain('bracingMembers');
     expect(guesses()).not.toContain('legs');

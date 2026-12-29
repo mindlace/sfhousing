@@ -14,6 +14,8 @@ interface Step {
   du: number;
   v0: number;
   v1: number;
+  /** A step that ends above its row slopes from the first height to the second. */
+  slope?: Pair;
 }
 
 /** A row of the leg table, over z. */
@@ -40,8 +42,9 @@ export interface Strut {
   flangeDu: number;
   /** The |v| where the top steps up, in equal rises. */
   stepsAt: readonly number[];
-  /** Under it: (|v|, z). */
-  haunch: readonly Pair[];
+  /** Under it, one of the two: the points, (|v|, z), or only the ranges they lie in. */
+  haunch?: readonly Pair[];
+  haunchWithin?: { v: Pair; z: Pair };
 }
 
 const line: readonly Pair[] = [
@@ -93,12 +96,12 @@ const upperRows: readonly LegRow[] = [
     z: [122.5, 161.4],
     core: { du: 5.86, v0: 12.07, v1: 15.34 },
     middle: { du: 2.65, v0: 11, v1: 16.42 },
-    outer: { du: 1.6, v0: 10, v1: 17.44 }
+    outer: { du: 1.6, v0: 10, v1: 17.44, slope: [162.4, 163.2] }
   },
   {
     z: [162.2, 193.8],
     core: { du: 4.79, v0: 12.07, v1: 15.36 },
-    middle: { du: 2.66, v0: 11.05, v1: 16.43 }
+    middle: { du: 2.66, v0: 11.05, v1: 16.43, slope: [194.6, 195.4] }
   },
   {
     z: [194.6, 223.7],
@@ -143,10 +146,7 @@ const struts: readonly Strut[] = [
     webDu: 2.2,
     flangeDu: 2.3,
     stepsAt: [5.5, 8, 9.5],
-    haunch: [
-      [10.2, 181],
-      [12, 178]
-    ]
+    haunchWithin: { v: [10.2, 12], z: [178, 181] }
   },
   {
     bottom: 214.4,
@@ -155,14 +155,11 @@ const struts: readonly Strut[] = [
     webDu: 2.2,
     flangeDu: 2.3,
     stepsAt: [7.5, 11],
-    haunch: [
-      [11.4, 212],
-      [12, 207]
-    ]
+    haunchWithin: { v: [11.4, 12], z: [207, 212] }
   }
 ];
 
-// (du, v) from the middle of the pier, at the top's half sizes
+// (du, v) from the middle of the pier, in its own measure: it is scaled to the half sizes
 const pierOutline: readonly Pair[] = [
   [10, -16.5],
   [10, 16.5],
@@ -206,15 +203,12 @@ const fenderInner: readonly Pair[] = [
 
 export const SIZES = {
   road: { source: 'decks', from: 'GG "Frame": mean of the two drawn carriageways', line },
-  towers: { source: 'scan', from: 'GG "Frame"', u: 640.21, v: 0 },
+  towers: { source: 'scan', from: 'GG "Frame"', u: 640.21 },
   legs: {
     source: 'scan',
     from: 'GG 1',
     base: baseRow,
     rows: upperRows,
-    // two steps end above their rows: each slopes from the first height to the second
-    outerStepOfRow3: [162.4, 163.2] as Pair,
-    middleStepOfRow4: [194.6, 195.4] as Pair,
     // row 4's middle step starts farther out above this
     innerStepStops: { z: 178, v0: 12.07 }
   },
@@ -237,14 +231,17 @@ export const SIZES = {
     source: 'scan',
     from: 'GG 1',
     block: { du: 4.4, v: [11.5, 16] as Pair, z: [223.7, 225.1] as Pair },
-    light: { du: 0.4, v: [13.4, 14.1] as Pair, z: [227, 230.2] as Pair }
+    housing: { z: [225.1, 227.4] as Pair },
+    lightTop: 230.2
   },
   capHousing: {
     source: 'guess',
-    from: 'plan from SK; GG 1 gives only the height it rises to, 227.4',
-    foot: { du: 3.2, v: [12.6, 14.9] as Pair, z: 225.1 },
-    head: { du: 1.2, v: [13, 14.5] as Pair, z: 227.4 }
+    from: 'SK: the plan of the cable housing; its heights are in caps',
+    foot: { du: 3.2, v: [12.6, 14.9] as Pair },
+    head: { du: 1.2, v: [13, 14.5] as Pair }
   },
+  lightPlan: { source: 'guess', from: 'SK', du: 0.4, v: [13.4, 14.1] as Pair },
+  lightFoot: { source: 'fit', from: 'inside the cable housing, so the two meet', z: 227 },
   struts: { source: 'scan', from: 'GG 1', rows: struts },
   strutFlanges: {
     source: 'guess',
@@ -252,32 +249,46 @@ export const SIZES = {
     deep: 0.9,
     endsAt: 12.1
   },
+  haunchPairing: {
+    source: 'guess',
+    from: 'SK; GG 1 gives struts 3 and 4 ranges only: the haunch is high at its inner |v|',
+    highAtInner: true
+  },
   haunchWidth: { source: 'guess', from: 'SK; the haunch points are in struts (GG 1)', du: 1.6 },
   bracing: {
     source: 'drawing',
-    from: 'PUB P4: the heights and two X panels; where the members end is from SK',
-    strutsAt: [72.2, 47.7, 23.2],
-    strutEndsAt: 10.6,
-    crossEndsAt: 13.7
+    from: 'PUB P4: the heights and two X panels',
+    strutsAt: [72.2, 47.7, 23.2]
   },
+  bracingCrossEnds: { source: 'scan', from: 'GG 1: the leg centres', v: 13.7 },
+  bracingStrutEnds: { source: 'guess', from: 'fit: inside the leg, past its middle step', v: 12.1 },
   bracingMembers: {
     source: 'guess',
     from: 'SK',
     strut: { along: 3.4, deep: 2.4 },
     cross: { along: 3, deep: 1.9 }
   },
-  platform: { source: 'scan', from: 'GG 1', du: 11.5, v: 18.5, underside: 64.9 },
+  platform: { source: 'scan', from: 'GG 1', du: 11.5, underside: 64.9 },
+  platformWidth: { source: 'guess', from: 'SK: |v| of the platform', v: 18.5 },
   platformTop: { source: 'guess', from: 'thickness from SK', top: 66.2 },
   piers: {
     source: 'scan',
-    from: 'GG 1; the points of the outline from SK',
-    outline: pierOutline,
+    from: 'GG 1',
     topHalf: { du: 9.9, v: 20.4 },
     footHalf: { du: 10.8, v: 21.2 },
-    topZ: 13.2,
-    waterZ: 1
+    topZ: 13.2
   },
-  pierFoot: { source: 'fit', from: 'under the map sea, straight down', z: -11 },
+  pierOutline: {
+    source: 'guess',
+    from: 'SK: the points; GG 1 gives only the chamfer levels',
+    points: pierOutline
+  },
+  pierFoot: {
+    source: 'fit',
+    from: 'the height taken for "at the water"; under the map sea, straight down',
+    waterZ: 1,
+    z: -11
+  },
   fender: {
     source: 'scan',
     from: 'GG 1',

@@ -18,7 +18,7 @@ function legRows(): LegRow[] {
 
 /** One leg, on the side `side` of the axis, of the tower at u = `at`. */
 function leg(b: BridgeBuilder, at: number, side: number): void {
-  const { outerStepOfRow3, middleStepOfRow4, innerStepStops } = SIZES.legs;
+  const { innerStepStops } = SIZES.legs;
   const rows = legRows();
   const rect = (du: number, v0: number, v1: number) => ({
     x: [at - du, at + du] as Pair,
@@ -29,13 +29,9 @@ function leg(b: BridgeBuilder, at: number, side: number): void {
     for (const name of STEPS) {
       const step = row[name];
       if (!step) continue;
-      const late =
-        name === 'outer' && i === 2
-          ? outerStepOfRow3
-          : name === 'middle' && i === 3
-            ? middleStepOfRow4
-            : undefined;
-      const [from, to] = [row.z[0], late ? late[0] : row.z[1]];
+      // the base's shafts reach down to the pier's top
+      const from = i === 0 ? SIZES.piers.topZ : row.z[0];
+      const to = step.slope?.[0] ?? row.z[1];
       let { v0 } = step;
       let foot = from;
       if (from < innerStepStops.z && to > innerStepStops.z && name === 'middle') {
@@ -50,7 +46,7 @@ function leg(b: BridgeBuilder, at: number, side: number): void {
       // one inside it, so it keeps its own du
       const inner = next.middle ?? next.core;
       const onto = next[name] ?? { du: step.du, v0: inner.v0, v1: inner.v1 };
-      b.taper(shaft, to, rect(onto.du, onto.v0, onto.v1), late ? late[1] : next.z[0]);
+      b.taper(shaft, to, rect(onto.du, onto.v0, onto.v1), step.slope?.[1] ?? next.z[0]);
     }
   });
   const { proud, z } = SIZES.collars;
@@ -67,18 +63,19 @@ function leg(b: BridgeBuilder, at: number, side: number): void {
 
 /** The leg's cap, the cable housing on it and the light on top. */
 function cap(b: BridgeBuilder, at: number, side: number): void {
-  const { block, light } = SIZES.caps;
+  const { block, housing, lightTop } = SIZES.caps;
   const { foot, head } = SIZES.capHousing;
+  const light = SIZES.lightPlan;
   const span = (du: number): Pair => [at - du, at + du];
   const across = ([v0, v1]: Pair): Pair => [side * v0, side * v1];
   b.box(span(block.du), across(block.v), block.z);
   b.taper(
     { x: span(foot.du), y: across(foot.v) },
-    foot.z,
+    housing.z[0],
     { x: span(head.du), y: across(head.v) },
-    head.z
+    housing.z[1]
   );
-  b.box(span(light.du), across(light.v), light.z);
+  b.box(span(light.du), across(light.v), [SIZES.lightFoot.z, lightTop]);
 }
 
 /** A strut's web, stepped up towards the legs, and its two flanges. */
@@ -102,7 +99,15 @@ function strut(b: BridgeBuilder, at: number, s: Strut): void {
 function haunch(b: BridgeBuilder, at: number, side: number, s: Strut): void {
   const { endsAt } = SIZES.strutFlanges;
   const { du } = SIZES.haunchWidth;
-  const points = s.haunch;
+  let points = s.haunch;
+  if (!points) {
+    const { v, z } = s.haunchWithin!;
+    const [inner, outer] = SIZES.haunchPairing.highAtInner ? [z[1], z[0]] : z;
+    points = [
+      [v[0], inner],
+      [v[1], outer]
+    ];
+  }
   const profile: Pair[] = [
     [points[0][0], s.bottom],
     ...points,
@@ -118,7 +123,9 @@ function haunch(b: BridgeBuilder, at: number, side: number, s: Strut): void {
 
 /** The struts and X bars below the road. */
 function bracing(b: BridgeBuilder, at: number): void {
-  const { strutsAt, strutEndsAt, crossEndsAt } = SIZES.bracing;
+  const { strutsAt } = SIZES.bracing;
+  const strutEndsAt = SIZES.bracingStrutEnds.v;
+  const crossEndsAt = SIZES.bracingCrossEnds.v;
   const { strut: level, cross } = SIZES.bracingMembers;
   const node = (y: number, z: number): Point => [at, y, z];
   for (const z of strutsAt)
@@ -134,14 +141,18 @@ function bracing(b: BridgeBuilder, at: number): void {
 }
 
 function platform(b: BridgeBuilder, at: number): void {
-  const { du, v, underside } = SIZES.platform;
+  const { du, underside } = SIZES.platform;
+  const { v } = SIZES.platformWidth;
   b.box([at - du, at + du], [-v, v], [underside, SIZES.platformTop.top]);
 }
 
 function pier(b: BridgeBuilder, at: number): void {
-  const { outline, topHalf, footHalf, topZ, waterZ } = SIZES.piers;
+  const { topHalf, footHalf, topZ } = SIZES.piers;
+  const { waterZ } = SIZES.pierFoot;
+  const { points } = SIZES.pierOutline;
+  const reach = [0, 1].map((c) => Math.max(...points.map((p) => Math.abs(p[c]))));
   const loop = (du: number, v: number, z: number): Point[] =>
-    outline.map(([x, y]): Point => [at + (x * du) / topHalf.du, (y * v) / topHalf.v, z]);
+    points.map(([x, y]): Point => [at + (x * du) / reach[0], (y * v) / reach[1], z]);
   const water = loop(footHalf.du, footHalf.v, waterZ);
   b.loft(loop(footHalf.du, footHalf.v, SIZES.pierFoot.z), water);
   b.loft(water, loop(topHalf.du, topHalf.v, topZ));
