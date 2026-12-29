@@ -40,19 +40,19 @@
       },
       {
         "path": "replay/market/gather.ts",
-        "sha256": "8c338dd220d5eaf146038cb7c39a385c3fcc823950b3a1331188c3ecfbb52faa"
+        "sha256": "a38595bd780afd0b96056f7e8edc6a8336e8ca1b8a457541e00ddb095404210f"
       },
       {
         "path": "replay/market/hotels-and-shops.ts",
-        "sha256": "ca5d0247b955eb2701eee23fac470b05936d628ecc3eda4c423c609a1206bcb8"
+        "sha256": "b7f8f71af17586eca6b3cc0b8f7a19a4e407aea59773a3039292e00e1a2535bd"
       },
       {
         "path": "replay/market/office.ts",
-        "sha256": "d56ea395b246e65f26fa9b56a3ecac46c59af40907dfea282d1c05cfbcb236ef"
+        "sha256": "e242849985ef12978ac04e2e391041538424154f2c5ec8bea2452e7a12a8fe1c"
       },
       {
         "path": "replay/market/series.ts",
-        "sha256": "e5e4c99b6932da98374b64453fdf9948a6296b89cfae89a8cc7f2cdcd8283291"
+        "sha256": "801e063a8ce5c62f760523a99e88aaf07297bec5a68eb689702a3debf20e5c4a"
       },
       {
         "path": "replay/market/space.ts",
@@ -435,6 +435,6 @@
       }
     ]
   },
-  "key": "42d066172682b4b3",
+  "key": "a19682d1ca4b171c",
   "schema": 1
 }

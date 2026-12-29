@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { refuseDuringRun } from '../lib/during-run';
 import { lockedEntry, lockedFile } from '../lib/sources';
 import { readHomeSales, type HomeSales } from '../sales/by-year';
 import { readHotelsAndShops, shortPoints } from './hotels-and-shops';
@@ -301,6 +302,7 @@ export function fillAskingRent(rows: AskingRent[], index: Map<number, number>): 
 }
 
 export function readAskingRent(repoRoot: string): AskingRent[] {
+  refuseDuringRun(HAND_PATH);
   return JSON.parse(readFileSync(join(repoRoot, HAND_PATH), 'utf8')) as AskingRent[];
 }
 

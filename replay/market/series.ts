@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { refuseDuringRun } from '../lib/during-run';
 import { readData } from '../lib/files';
 import type { JobGroup } from './space';
 
@@ -66,6 +67,7 @@ export interface NationalCost {
 }
 
 export function costIndexValues(repoRoot: string): Record<string, number> {
+  refuseDuringRun(COST_INDEX_PATH);
   const file = JSON.parse(readFileSync(join(repoRoot, COST_INDEX_PATH), 'utf8')) as {
     costIndex: { values: Record<string, number> };
   };

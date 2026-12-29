@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { refuseDuringRun } from '../lib/during-run';
 import type { SeriesPoint } from './series';
 
 /**
@@ -42,6 +43,7 @@ const PUBLISHERS: Record<ShortReading['measure'], string[]> = {
 };
 
 export function readHotelsAndShops(repoRoot: string): ShortReading[] {
+  refuseDuringRun(HOTELS_PATH);
   const rows = JSON.parse(readFileSync(join(repoRoot, HOTELS_PATH), 'utf8')) as ShortReading[];
   rows.forEach((row, i) => {
     const unknown = (key: 'measure' | 'series') =>

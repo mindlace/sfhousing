@@ -4,8 +4,11 @@ import { independent } from '../engines/independent';
 import { officeLawOf } from '../law/office-rules';
 import type { CityState, Engine, EngineState, Laws, Market, StartLot } from '../lib/form';
 import { rollPages } from '../lots/roll';
+import { readAskingRent } from '../market/gather';
+import { readHotelsAndShops } from '../market/hotels-and-shops';
+import { readOffice } from '../market/office';
 import { recordedMarket } from '../market/recorded';
-import { readSeries, type SeriesPoint } from '../market/series';
+import { costIndexValues, readSeries, type SeriesPoint } from '../market/series';
 import { readRecord } from '../record/read';
 import { readSales } from '../sales/by-lot';
 import { building, CONTEXT, historyOf } from '../test/make';
@@ -139,6 +142,10 @@ describe('running an engine', () => {
       () => readSales(repoRoot),
       () => readRecord(repoRoot),
       () => readSeries(repoRoot),
+      () => costIndexValues(repoRoot),
+      () => readAskingRent(repoRoot),
+      () => readOffice(repoRoot),
+      () => readHotelsAndShops(repoRoot),
       () => [...rollPages(repoRoot)]
     ]) {
       expect(() => ran(engine(() => void read()))).toThrow(

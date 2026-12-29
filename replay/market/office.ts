@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { refuseDuringRun } from '../lib/during-run';
 import type { SeriesPoint } from './series';
 
 /**
@@ -54,6 +55,7 @@ const KNOWN = {
 } as const;
 
 export function readOffice(repoRoot: string): OfficeReading[] {
+  refuseDuringRun(OFFICE_PATH);
   const rows = JSON.parse(readFileSync(join(repoRoot, OFFICE_PATH), 'utf8')) as OfficeReading[];
   rows.forEach((row, i) => {
     for (const key of ['series', 'measure', 'reading'] as const) {

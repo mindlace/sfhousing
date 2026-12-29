@@ -1,5 +1,7 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CityState, StartLot } from '../lib/form';
+import { readStart } from '../start/state';
 import { building } from '../test/make';
 import { swingsText, type SwingsInput } from './report';
 import { inStep, movedStart, swingsBeside, swingsOf, usualOf } from './swings';
@@ -142,7 +144,7 @@ describe('movedStart', () => {
   const start: CityState = {
     day: '2005-01-01',
     rollYear: 2007,
-    lots: [lot, { ...lot, lot: '0001002', yearBuilt: null }],
+    lots: [lot, { ...lot, lot: '0001002', yearBuilt: null, lastSale: '2004-02-29' }],
     underWay: [{ project: { id: 'p', things: [thing] }, quiet: false, sizes: [] }],
     counts: {
       buildingsUnderWay: 1,
@@ -161,6 +163,7 @@ describe('movedStart', () => {
   it('moves every day of the start state by 15 years', () => {
     expect([moved.day, moved.rollYear]).toEqual(['1990-01-01', 1992]);
     expect(moved.lots.map((l) => l.yearBuilt?.value ?? null)).toEqual([1913, null]);
+    expect(moved.lots.map((l) => l.lastSale)).toEqual([null, '1989-02-28']);
     const [{ things }] = [moved.underWay[0].project];
     expect(things[0].events).toEqual([
       { name: 'permit-filed', when: '1985-02-28', also: [] },
@@ -168,6 +171,27 @@ describe('movedStart', () => {
     ]);
     expect(things[0].figures.map((f) => f.when)).toEqual(['1985-02-28', null]);
     expect(things[0].seenUntil).toBe('1989-06-30');
+  });
+
+  it('leaves no day of the committed start behind, whatever field holds it', () => {
+    const committed = readStart(resolve(import.meta.dirname, '../..'), 2005);
+    /** Where a state holds a day or year not before its own day. */
+    const later = (state: CityState): string[] => {
+      const found: string[] = [];
+      const walk = (value: unknown, path: string): void => {
+        if (typeof value === 'string') {
+          if (/^\d{4}(-\d{2}-\d{2})?$/.test(value) && value >= state.day) found.push(path);
+        } else if (value !== null && typeof value === 'object') {
+          for (const [key, held] of Object.entries(value)) walk(held, `${path}/${key}`);
+        }
+      };
+      walk(state, '');
+      return found;
+    };
+    const first = new Set(later(committed));
+    expect(first).toContain('/day');
+    const behind = later(movedStart(committed, '1990-01-01')).filter((path) => !first.has(path));
+    expect(behind.length, behind.slice(0, 3).join(', ')).toBe(0);
   });
 
   it('keeps all else, and changes nothing it is given', () => {
