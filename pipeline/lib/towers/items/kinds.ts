@@ -3,7 +3,7 @@ import { pointInRing } from '../../../../src/lib/solids/rings.js';
 import type { Point2, Point3, ShapeSolid } from '../shape.js';
 import { rectOutline } from './outlines.js';
 import { moved, toMillionth } from './place.js';
-import { SumError } from './sums.js';
+import { saidOf, SumError } from './sums.js';
 import type { Rim, Roof } from './types.js';
 
 /** With their sums worked out. */
@@ -16,9 +16,13 @@ const ONE_POINT_M = 2e-6;
 const outlineOf = (rim: PlainRim): Point2[] =>
   'rect' in rim ? rectOutline(rim.rect) : rim.outline;
 
-/** The block on a rim's outline, as high as the rim: its numbers are wrong where the rim's are. */
+/**
+ * The block on a rim's outline, as high as the rim: its numbers are wrong where the rim's are. Throws
+ * a SumError when it has no height, which a block would be told of at both its ends.
+ */
 export function blockOf(name: string, rim: PlainRim): ShapeSolid {
   const { z, in: _in, out: _out, sides: _sides, ...ground } = rim;
+  if (z[0] === z[1]) throw new SumError(`the rim has no height, from z ${z[0]} to z ${z[1]}`);
   return { name, levels: [{ z: z[0], ...ground }, { z: z[1] }] };
 }
 
@@ -329,8 +333,8 @@ function arc({ v0, v1 }: Ground, eave: number, ridge: number, steps: number): Po
   return [[v0, eave], ...between, [v1, eave]];
 }
 
-/** Throws a SumError with what is wrong with the roof's heights and lengths. */
-function checkRoof(roof: PlainRoof, { u0, u1, v0, v1 }: Ground): void {
+/** Throws a SumError with what is wrong with the roof's heights and lengths, `written` in the file. */
+function checkRoof(roof: PlainRoof, { u0, u1, v0, v1 }: Ground, written: Roof): void {
   const wrong = (why: string) => new SumError(why);
   const { base, eave, ridge, eaves } = roof;
   if (!(u0 < u1 && v0 < v1)) throw wrong('the rect has no size');
@@ -341,15 +345,19 @@ function checkRoof(roof: PlainRoof, { u0, u1, v0, v1 }: Ground): void {
   if (roof.kind === 'hip') {
     const { slope } = roof;
     const half = (u1 - u0) / 2;
-    if (slope <= 0) throw wrong(`the slope ${slope} is not over 0`);
+    const said = saidOf((written as Extract<Roof, { kind: 'hip' }>).slope, slope);
+    if (slope <= 0) throw wrong(`the slope ${said} not over 0`);
     if (slope > half + ONE_POINT_M)
-      throw wrong(`the slope ${slope} is over half the length, ${toMillionth(half)}`);
+      throw wrong(`the slope ${said} over half the length, ${toMillionth(half)}`);
   }
   if (roof.kind === 'vault') {
     const { steps } = roof;
     const [rise, half] = [ridge - eave, (v1 - v0) / 2];
-    if (!Number.isInteger(steps) || steps < FEWEST_STEPS || steps > MOST_STEPS)
-      throw wrong(`steps is ${steps}, not a whole number from ${FEWEST_STEPS} to ${MOST_STEPS}`);
+    if (!Number.isInteger(steps) || steps < FEWEST_STEPS || steps > MOST_STEPS) {
+      const inFile = (written as Extract<Roof, { kind: 'vault' }>).steps;
+      const said = typeof inFile === 'string' ? saidOf(inFile, steps) : `is ${steps},`;
+      throw wrong(`steps ${said} not a whole number from ${FEWEST_STEPS} to ${MOST_STEPS}`);
+    }
     if (rise > half + ONE_POINT_M)
       throw wrong(
         `the vault rises ${toMillionth(rise)}, over half its width, ${toMillionth(half)}`
@@ -372,16 +380,16 @@ function topOf(roof: PlainRoof, ground: Ground, outM: number): Top {
 
 /**
  * A roof, solid from its base up, as closed faces: no corner of one lies on an edge of another but at
- * its ends. Throws a SumError when it cannot be.
+ * its ends. Throws a SumError when it cannot be, with its numbers as `written` in the file.
  */
-export function roofSolid(name: string, roof: PlainRoof): ShapeSolid {
+export function roofSolid(name: string, roof: PlainRoof, written: Roof): ShapeSolid {
   const { rect, base, eaves = { out: 0, thick: 0 } } = roof;
   const [x0, y0, x1, y1] = rect;
   const isAlongX = roof.kind === 'shed' ? roof.high.endsWith('y') : roof.along === 'x';
   const ground = isAlongX
     ? { u0: x0, u1: x1, v0: y0, v1: y1 }
     : { u0: y0, u1: y1, v0: 0 - x1, v1: 0 - x0 };
-  checkRoof(roof, ground);
+  checkRoof(roof, ground, written);
   const { outer, walls, across, slopes } = topOf(roof, ground, eaves.out);
   /** The underside of the eaves, or the top itself when there are none. */
   const under = ([u, v, z]: Point3): Point3 => [u, v, moved(z, -eaves.thick)];

@@ -14,6 +14,7 @@ import {
   rectOutline,
   SHAPE_FORMAT_2,
   type Point2,
+  type Point3,
   type ShapeSolid
 } from '../pipeline/lib/towers/shape.js';
 import { ROOT, TOWERS, inCopy } from './assay-copy.js';
@@ -41,7 +42,15 @@ const heights = (to: (z: number) => number): Change => {
           : [];
       }
       // a roof, which only the items of a later version come to
-      if ('faces' in s) return [s];
+      if ('faces' in s) {
+        const before = new Set(s.faces.flatMap(({ ring }) => ring.map(([, , z]) => z)));
+        const faces = s.faces.map((face) => ({
+          ...face,
+          ring: face.ring.map(([x, y, z]): Point3 => [x, y, of(z)])
+        }));
+        // two heights that become one leave a face with nothing between its ends
+        return new Set([...before].map(of)).size === before.size ? [{ ...s, faces }] : [];
+      }
       const [from, to_] = [s.bar.from, s.bar.to].map(([x, y, z]) => [x, y, of(z)] as const);
       return [{ ...s, bar: { ...s.bar, from: [...from], to: [...to_] } }];
     });

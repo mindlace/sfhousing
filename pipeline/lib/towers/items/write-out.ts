@@ -23,6 +23,7 @@ import {
   type Num,
   type Places,
   type Repeat,
+  type RoofItem,
   type Steps
 } from './types.js';
 
@@ -50,7 +51,7 @@ interface Run {
   floorsNumbers: { byHeights: Map<string, number>; byList: WeakMap<number[], number> };
   /** Items worked through so far, those that nothing is made of too. */
   walked: number;
-  /** The item that a count of 0 leaves out which is being checked, and `walked` before it. */
+  /** The item that a count of 0 leaves out which is being checked, and `walked` without it. */
   leftOut: { path: string[]; from: number };
 }
 
@@ -65,11 +66,15 @@ class TooManyWalked extends Error {
   }
 }
 
-/** Counts an item that nothing is made of; throws past the limit. */
+/**
+ * Counts an item inside one that a count of 0 leaves out; throws past the limit. The item left out
+ * is counted already, in the size of the whole.
+ */
 function countWalked(run: Run, path: string[], isLeftOut: boolean): void {
   if (!isLeftOut) {
     if (run.walked > MOST_ITEMS) throw new TooManyWalked(run.walked);
-    run.leftOut = { path, from: run.walked };
+    run.leftOut = { path, from: run.walked - 1 };
+    return;
   }
   const items = ++run.walked - run.leftOut.from;
   if (items > MOST_ITEMS) throw new TooManyWalked(items, run.leftOut.path);
@@ -394,7 +399,8 @@ function solidsHere(
   if (!numbers) return null;
   if ('rim' in numbers) {
     const rim = numbers.rim as PlainRim;
-    if (!areGood([blockOf(name, rim)])) return null;
+    const block = worked(run, item, path, () => blockOf(name, rim));
+    if (!block || !areGood([block])) return null;
     return worked(run, item, path, () => {
       const solids = rimSolids(name, rim);
       if (solids.some((solid) => run.faultsOf(solid).length))
@@ -404,7 +410,9 @@ function solidsHere(
   }
   const solids =
     'roof' in numbers
-      ? worked(run, item, path, () => [roofSolid(name, numbers.roof as PlainRoof)])
+      ? worked(run, item, path, () => [
+          roofSolid(name, numbers.roof as PlainRoof, (kind as RoofItem).roof)
+        ])
       : [{ name, ...numbers } as ShapeSolid];
   return solids && areGood(solids) ? solids : null;
 }

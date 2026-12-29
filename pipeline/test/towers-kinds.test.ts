@@ -445,8 +445,7 @@ describe('a roof', () => {
       const mesh = await shapeMesh(file);
       expect(openEdgeCount(mesh)).toBe(0);
       const m3 = KINDS.find(([name]) => name === kind.kind)![2] + EAVES_M3;
-      // the clean-up may move a surface by 5 mm
-      expect(Math.abs(volume(mesh) - m3)).toBeLessThan(0.5);
+      expect(Math.abs(volume(mesh) - m3)).toBeLessThan(0.01);
     }
   });
 
@@ -523,6 +522,7 @@ const BAD: [string, object, string][] = [
   ['a rim that is none', { rim: 7 }, 'the rim is not an object'],
   ['a rim of one height', { rim: { rect: RECT, in: 1, z: [3] } }, 'z is not two heights, from and to'], // prettier-ignore
   ['a rim that goes down', rim({ rect: RECT, in: 1, z: [3, 1] }), 'z 1 is lower than the level before, 3'], // prettier-ignore
+  ['a rim of no height', rim({ rect: RECT, in: 1, z: [3, 3] }), 'the rim has no height, from z 3 to z 3'], // prettier-ignore
   ['a rim that goes in by a word', rim({ rect: RECT, in: true }), 'in is not a number'],
   ['a rim that goes in under 0', rim({ rect: RECT, in: -1, out: 2 }), 'in is under 0'],
   ['a rim with an unknown key', rim({ rect: RECT, in: 1, up: 1 }), 'unknown key "up"'],
@@ -541,10 +541,13 @@ const BAD: [string, object, string][] = [
   ['3 steps', roof({ ...VAULT, steps: 3 }), 'steps is 3, not a whole number from 4 to 12'],
   ['13 steps', roof({ ...VAULT, steps: 13 }), 'steps is 13, not a whole number from 4 to 12'],
   ['half a step', roof({ ...VAULT, steps: 4.5 }), 'steps is 4.5, not a whole number from 4 to 12'], // prettier-ignore
+  ['half a step as a sum', roof({ ...VAULT, steps: '5 / 2' }), 'steps "5 / 2" comes to 2.5, not a whole number from 4 to 12'], // prettier-ignore
   ['a ridge not over the eave', roof({ ...GABLE, ridge: 3 }), 'the ridge at 3 is not over the eave at 3'], // prettier-ignore
   ['a base over the eave', roof({ ...GABLE, base: 4 }), 'the base at 4 is over the eave at 3'],
   ['a slope over half', roof({ ...HIP, slope: 5.1 }), 'the slope 5.1 is over half the length, 5'],
   ['a slope of 0', roof({ ...HIP, slope: 0 }), 'the slope 0 is not over 0'],
+  ['a slope over half as a sum', roof({ ...HIP, slope: '3 * 2' }), 'the slope "3 * 2" comes to 6, over half the length, 5'], // prettier-ignore
+  ['a slope of 0 as a sum', roof({ ...HIP, slope: '3 - 3' }), 'the slope "3 - 3" comes to 0, not over 0'], // prettier-ignore
   ['a vault too high', roof({ ...VAULT, ridge: 6.1 }), 'the vault rises 3.1, over half its width, 3'], // prettier-ignore
   ['eaves that are none', roof({ ...GABLE, eaves: 0.5 }), 'the eaves need out and thick, two numbers'], // prettier-ignore
   ['eaves with another key', roof({ ...GABLE, eaves: { ...EAVES, up: 1 } }), 'unknown key "up"'],

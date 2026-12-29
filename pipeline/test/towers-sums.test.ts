@@ -643,6 +643,14 @@ describe('the items walked where nothing is made', () => {
     ]);
   });
 
+  it('are counted once each', () => {
+    const tall = { z: Array.from({ length: MOST_FLOORS + 1 }, (_, i) => i * 3 + i * i * 1e-4) };
+    const left = Array.from({ length: 30 }, (_, i) => ({ ...SLAB, name: `s${i}`, repeat: NONE }));
+    const bay = { name: 'bay', group: left, repeat: { floors: [1, 'last'] } };
+    // 31 items a floor and the slab, 31,001 of the 50,000
+    expect(problemsOf({ floors: tall, solids: [bay, SLAB] })).toEqual([]);
+  });
+
   it('are walked as fast on the most floors there may be', () => {
     const tall = { z: Array.from({ length: MOST_FLOORS + 1 }, (_, i) => i * 3 + i * i * 1e-4) };
     const deep = Array.from({ length: 6 }).reduce<object>(
