@@ -14,10 +14,12 @@ import { JOB_GROUPS, type JobGroup } from './space';
  * Sales, hotels and shops stop before the replay does. Each of their figures is shown for a year
  * and then no more, so that none stands for a year nothing is known of.
  *
- * Three things in a month's figures come from later periods: the 2025 base; in the construction
- * cost the factor that joins the years before the cost index to its first year (series.ts); and the
- * moves that join older office and shop figures to the newest series, a level and no change
- * (office.ts, hotels-and-shops.ts).
+ * Four things in a month's figures come from later periods: the 2025 base; in the construction
+ * cost the factor that joins the years before the cost index to its first year (series.ts); the
+ * moves that join older office and shop figures to a newer series, a level; the change is touched
+ * only where two series meet (office.ts, hotels-and-shops.ts); and a year's count of sales, which
+ * comes from every later roll (sales/from-roll.ts). Late years grow as rolls are added: 2024 has
+ * only one roll after it and may be short by up to a fifth.
  */
 
 /** A dollar or index of a period is turned into one of 2025 prices. */

@@ -154,11 +154,15 @@ export interface Conditions {
   officeVacancy: Known | null; // the whole city at the year's end, percent
   officeRent: Known | null; // asked a square foot a year
   cityJobs: Record<JobGroup, Known | null>; // the city's, thousands
-  homesVacant: Known | null; // percent of the city's homes
-  homesForRent: Known | null; // percent of the city's homes
+  homesVacant: Known | null; // percent of the city's homes; null before 2006; 2019's through 2021
+  homesForRent: Known | null; // the same, of homes for rent
   rentalVacancyMetro: Known | null; // percent of the metro's rented homes
-  homeSales: Known | null; // homes sold in a year
-  homeSaleValue: Known | null; // the middle one
+  /**
+   * Homes sold in a year; null before 2008 and from 2026. The count comes from every later roll, so
+   * late years grow as rolls are added: 2024 has one roll after it, may be short by up to a fifth.
+   */
+  homeSales: Known | null;
+  homeSaleValue: Known | null; // the middle one; null as homeSales
   hotelOccupancy: Known | null; // percent; null outside 2008 to 2019, as the next two
   hotelRate: Known | null; // a night
   shopVacancy: Known | null; // percent

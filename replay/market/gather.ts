@@ -368,6 +368,11 @@ const OWN_LAST_YEAR: Partial<Record<SeriesId, number>> = {
   'shop-vacancy': 2018
 };
 
+/** Years of the city's industrial jobs that are a known fault of the source, kept as it has them. */
+const JOBS_FAULTS: Partial<Record<number, string>> = {
+  1991: 'the file counts airline jobs in the city for this year'
+};
+
 /** Throws, naming it, on a series that is empty or stops before its last year. */
 export function requireWhole({ series, cityPermits, nationalCost }: Gathered): void {
   const require = (name: string, years: number[], last = LAST_YEAR): void => {
@@ -475,7 +480,9 @@ export function gather(repoRoot: string): Gathered {
       'replay-qcew',
       jobFiles.flatMap(({ year, city }) => {
         const value = city[group];
-        return value === null ? [] : [{ period: String(year), value }];
+        if (value === null) return [];
+        const note = group === 'industrial' ? JOBS_FAULTS[year] : undefined;
+        return [{ period: String(year), value, ...(note && { note }) }];
       })
     );
   }

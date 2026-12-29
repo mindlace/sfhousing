@@ -264,6 +264,15 @@ describe('the asking rent', () => {
     for (const year of [1994, 1995, 2005, 2021]) expect(changes).toContain(year);
   });
 
+  it("notes the industrial jobs of 1991 that are the file's fault", () => {
+    const noted = readSeries(repoRoot).filter(
+      (p) => p.series === 'city-jobs:industrial' && p.note !== undefined
+    );
+    expect(noted.map((p) => [p.period, p.note])).toEqual([
+      ['1991', 'the file counts airline jobs in the city for this year']
+    ]);
+  });
+
   it('has a rent in every year from 1980 to 2025', () => {
     const years = readSeries(repoRoot)
       .filter((p) => p.series === 'asking-rent')
