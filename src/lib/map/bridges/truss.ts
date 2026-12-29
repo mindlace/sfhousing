@@ -21,6 +21,11 @@ export function truss(
     topAt(u: number): Point; // chord centres
     bottomAt(u: number): Point;
     section: TrussSection;
+    /**
+     * The u of the chords' points, in order and from the first node to the last, `topAt` and
+     * `bottomAt` straight between them; without it, one at every node.
+     */
+    chordJoints?: readonly number[];
     /** Draws the top chord, through `tops`, in place of its one bar. */
     topChord?(tops: readonly Point[]): void;
   }
@@ -28,9 +33,12 @@ export function truss(
   const { chordAcrossM, topDeepM, bottomDeepM, webAcrossM, postM, diagonalM } = o.section;
   const tops = o.nodes.map((n) => o.topAt(n.u));
   const bottoms = o.nodes.map((n) => o.bottomAt(n.u));
-  if (o.topChord) o.topChord(tops);
-  else b.bar(tops, chordAcrossM, topDeepM);
-  b.bar(bottoms, chordAcrossM, bottomDeepM);
+  const [topLine, bottomLine] = o.chordJoints
+    ? [o.chordJoints.map((u) => o.topAt(u)), o.chordJoints.map((u) => o.bottomAt(u))]
+    : [tops, bottoms];
+  if (o.topChord) o.topChord(topLine);
+  else b.bar(topLine, chordAcrossM, topDeepM);
+  b.bar(bottomLine, chordAcrossM, bottomDeepM);
   const [start, end] = [tops[0], tops[tops.length - 1]];
   // as a bar's `up`, the way the truss runs turns a post's `deepM` along it
   const along: Point = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];

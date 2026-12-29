@@ -50,9 +50,8 @@ describe('the Golden Gate model', () => {
     expect(kinds.fender).toBe('solid');
   });
 
-  // 40,000 is the limit; the main truss's chords are to be slimmed for it
-  it('stays under 41,000 triangles', () => {
-    expect(mesh.indices.length / 3).toBeLessThan(41_000);
+  it('stays under 40,000 triangles', () => {
+    expect(mesh.indices.length / 3).toBeLessThan(40_000);
   });
 
   it('the towers stand where they were measured', () => {
@@ -182,6 +181,28 @@ const lineZ = (line: readonly Point[], u: number): number => {
   return a[2] + ((b[2] - a[2]) * (u - a[0])) / (b[0] - a[0]);
 };
 
+/** The heights at which a mesh's faces lie over or under (u, v), upright ones apart. */
+const heightsAt = (part: ModelMesh, u: number, v: number): number[] => {
+  const points = verticesOf(part);
+  const heights: number[] = [];
+  for (let t = 0; t < part.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((i) => points[part.indices[t + i]]);
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+    if (Math.abs(area) < 1e-6) continue;
+    const first = ((u - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (v - a[1])) / area;
+    const second = ((b[0] - a[0]) * (v - a[1]) - (u - a[0]) * (b[1] - a[1])) / area;
+    if (first < -1e-6 || second < -1e-6 || first + second > 1 + 1e-6) continue;
+    heights.push(a[2] + first * (b[2] - a[2]) + second * (c[2] - a[2]));
+  }
+  return heights;
+};
+
+/** The stiffening truss's panel points, GG 3 and 4, short of its ends. */
+const TRUSS_NODES = [
+  ...Array.from({ length: 165 }, (_, i) => 7.6085 * (i - 82) - 0.1),
+  ...[1, -1].flatMap((side) => Array.from({ length: 43 }, (_, k) => side * (656.2 + 7.6 * k)))
+];
+
 describe('the Golden Gate spans', () => {
   it('has two cables, two sets of ropes and the truss', () => {
     const kinds = Object.fromEntries(mesh.parts.map((p) => [p.name, p.kind]));
@@ -212,6 +233,9 @@ describe('the Golden Gate spans', () => {
     ];
     for (const [u, z] of scan)
       expect(Math.abs(cableCentreZ(u) + 0.462 - z), `u ${u}`).toBeLessThan(0.15);
+    // the north side span reads 0.1 to 0.2 over the south one mirrored
+    for (const [u, z] of scan.filter(([at]) => at < -640))
+      expect(Math.abs(cableCentreZ(-u) + 0.462 - (z + 0.15)), `u ${-u}`).toBeLessThan(0.2);
   });
 
   it('each cable runs south to north, on its own side, into the ends it was measured to', () => {
@@ -270,15 +294,46 @@ describe('the Golden Gate spans', () => {
   });
 
   it('the truss follows the road', () => {
-    const points = verticesOf(onlyParts(mesh, ['truss']));
-    for (let k = -80; k <= 80; k += 2) {
-      const u = 7.6085 * k - 0.1;
-      const zs = points.filter(([x]) => Math.abs(x - u) < 0.1).map(([, , z]) => z);
-      expect(Math.abs(Math.max(...zs) - (roadZ(u) - 0.45)), `top ${u}`).toBeLessThan(0.06);
-      expect(Math.abs(Math.min(...zs) - (roadZ(u) - 9.3)), `bottom ${u}`).toBeLessThan(0.06);
-    }
+    const chords = onlyParts(mesh, ['truss']);
+    const off: string[] = [];
+    // 13.33 out: inside the chords' inner face, clear of the posts and diagonals
+    for (const u of TRUSS_NODES)
+      for (const y of [13.33, -13.33]) {
+        const zs = heightsAt(chords, u, y);
+        if (!(Math.abs(Math.max(...zs) - (roadZ(u) - 0.45)) < 0.06)) off.push(`top ${u} ${y}`);
+        if (!(Math.abs(Math.min(...zs) - (roadZ(u) - 9.3)) < 0.06)) off.push(`bottom ${u} ${y}`);
+      }
+    expect(off).toEqual([]);
+  });
+
+  it('the truss stops short of each tower', () => {
+    const part = onlyParts(mesh, ['truss']);
+    const points = verticesOf(part);
     // the square end of the diagonal from the side span's end node, 651.2, reaches 10.675
     expect(points.filter(([x]) => Math.abs(Math.abs(x) - 640.21) < 10.65)).toEqual([]);
+    const across: number[][] = [];
+    for (let t = 0; t < part.indices.length; t += 3) {
+      const us = [0, 1, 2].map((i) => points[part.indices[t + i]][0]);
+      for (const tower of [-640.21, 640.21])
+        if (Math.min(...us) < tower && Math.max(...us) > tower) across.push(us);
+    }
+    expect(across).toEqual([]);
+  });
+
+  it('the truss ends inside the pylons S2 and N1', () => {
+    const chords = onlyParts(mesh, ['truss']);
+    // 0.1 past the faces: S2's at -981.3, N1's at 982.0
+    for (const [pylon, u] of [
+      ['pylon S2', -981.4],
+      ['pylon N1', 982.1]
+    ] as const)
+      for (const y of [13.83, -13.83]) {
+        const [top, bottom]: Point[] = [1.03, 8.76].map((below) => [u, y, roadZ(u) - below]);
+        expect(isInside(chords, top), `${pylon} ${y} top`).toBe(true);
+        expect(isInside(chords, bottom), `${pylon} ${y} bottom`).toBe(true);
+        // S2's upper block stands back from its face: the top chord enters it farther in
+        expect(isInside(onlyParts(mesh, [pylon]), bottom), `${pylon} ${y}`).toBe(true);
+      }
   });
 
   it('the truss stands clear of the west walk', () => {
@@ -292,6 +347,15 @@ describe('the Golden Gate spans', () => {
     expect(Math.abs(outermost(1, (u) => u < 91.1) - 14.355)).toBeLessThan(0.01);
     expect(Math.abs(outermost(1, (u) => u > 228.3) - 14.355)).toBeLessThan(0.01);
     expect(Math.abs(outermost(-1, () => true) - -14.355)).toBeLessThan(0.01);
+    // at every node of the step, not only where it is widest
+    const chords = onlyParts(mesh, ['truss']);
+    const atTop = (u: number, y: number): boolean =>
+      heightsAt(chords, u, y).some((z) => z > roadZ(u) - 1.7);
+    for (let k = 12; k <= 30; k++) {
+      // just inside the step at its two ends
+      const u = Math.min(Math.max(7.6085 * k - 0.1, 91.25), 228.1);
+      expect([k, atTop(u, 14.615), atTop(u, 14.625)]).toEqual([k, true, false]);
+    }
   });
 });
 

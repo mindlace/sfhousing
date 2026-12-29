@@ -519,10 +519,11 @@ export const SIZES = {
   },
   trussEnds: {
     source: 'guess',
-    from: 'SK; GG 4 says only that it ends at the pylons and about 11 short of each tower',
+    from: 'SK; GG 4: ends at S2 and N1, about 11 short of each tower. North: N1 face at 982, GG 5b',
     main: 629.2,
     sideTower: 651.2,
-    sidePylon: 981.5
+    southPylon: 981.5,
+    northPylon: 982.2
   },
   trussWeb: {
     source: 'guess',

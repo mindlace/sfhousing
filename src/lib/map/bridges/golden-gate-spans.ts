@@ -78,7 +78,7 @@ interface Node {
 /** The panel points of the main span and of the south and north side spans. */
 function trussNodes(): { main: Node[]; south: Node[]; north: Node[] } {
   const { mainSpacing, offset, mainLast, sideFirst, sideSpacing, sideLast } = SIZES.trussNodes;
-  const { main: mainEnd, sideTower, sidePylon } = SIZES.trussEnds;
+  const { main: mainEnd, sideTower, southPylon, northPylon } = SIZES.trussEnds;
   const end = (u: number): Node => ({ u, top: false });
   const node = (u: number, k: number): Node => ({ u, top: k % 2 === 0 });
   const main = [
@@ -86,13 +86,37 @@ function trussNodes(): { main: Node[]; south: Node[]; north: Node[] } {
     ...range(-mainLast, mainLast).map((k) => node(mainSpacing * k + offset, k)),
     end(mainEnd)
   ];
-  const north = [
+  const sideSpan = (pylon: number): Node[] => [
     end(sideTower),
     ...range(0, sideLast).map((k) => node(sideFirst + sideSpacing * k, k)),
-    end(sidePylon)
+    end(pylon)
   ];
-  const south = [...north].reverse().map((n) => ({ u: -n.u, top: n.top }));
-  return { main, south, north };
+  const south = sideSpan(southPylon)
+    .reverse()
+    .map((n) => ({ u: -n.u, top: n.top }));
+  return { main, south, north: sideSpan(northPylon) };
+}
+
+/**
+ * Where a span's chords have a point: where they bend (the road's points, the ends, `also`) and
+ * at every fourth node, as the least width and faintness are worked out at the points.
+ */
+function chordJoints(nodes: readonly Node[], also: readonly number[]): number[] {
+  const [first, last] = [nodes[0].u, nodes[nodes.length - 1].u];
+  const joints = [
+    ...nodes.filter((_, i) => i % 4 === 0).map((n) => n.u),
+    ...SIZES.road.line.map(([u]) => u).filter((u) => u > first && u < last),
+    ...also,
+    last
+  ];
+  return [...new Set(joints)].sort((a, b) => a - b);
+}
+
+/** The u of the two nodes between which the west top chord reaches out. */
+function westStep(): number[] {
+  const { fromNode, toNode } = SIZES.trussWestOut;
+  const { mainSpacing, offset } = SIZES.trussNodes;
+  return [fromNode, toNode].map((k) => mainSpacing * k + offset);
 }
 
 /** The west top chord of the main span: three bars, the middle one reaching out under the walk. */
@@ -101,9 +125,8 @@ function westTopChord(
   tops: readonly Point[],
   { chordAcrossM, topDeepM }: TrussSection
 ): void {
-  const { outer, fromNode, toNode } = SIZES.trussWestOut;
-  // the node k = -mainLast is the second of the main span's
-  const [from, to] = [fromNode, toNode].map((k) => k + SIZES.trussNodes.mainLast + 1);
+  const [from, to] = westStep().map((u) => tops.findIndex(([x]) => x === u));
+  const { outer } = SIZES.trussWestOut;
   const inner = SIZES.truss.v - chordAcrossM / 2;
   const wide = tops.slice(from, to + 1).map(([x, , z]): Point => [x, (inner + outer) / 2, z]);
   b.bar(tops.slice(0, from + 1), chordAcrossM, topDeepM);
@@ -130,6 +153,7 @@ function stiffeningTruss(b: BridgeBuilder): void {
         topAt: (u) => [u, side * v, roadZ(u) - topBelow],
         bottomAt: (u) => [u, side * v, roadZ(u) - bottomBelow],
         section,
+        chordJoints: chordJoints(nodes, nodes === main ? westStep() : []),
         topChord:
           side === 1 && nodes === main ? (tops) => westTopChord(b, tops, section) : undefined
       });
