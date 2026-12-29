@@ -357,10 +357,16 @@ function solidMesh(solid: ShapeSolid): LocalMesh {
 
 export interface NamedMesh {
   name: string;
+  /** The names of the items it is in, its own last, when the file has items. */
+  items?: string[];
   mesh: LocalMesh;
 }
 
 /** Each of the shape's solids as a closed mesh, in the file's order; they may overlap. */
 export function solidMeshes(shape: Shape): NamedMesh[] {
-  return shape.solids.map((solid) => ({ name: solid.name, mesh: solidMesh(solid) }));
+  return shape.solids.map((solid) => ({
+    name: solid.name,
+    ...(solid.items && { items: solid.items }),
+    mesh: solidMesh(solid)
+  }));
 }

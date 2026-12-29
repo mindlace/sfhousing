@@ -45,9 +45,19 @@ export function spaceOf(
   );
 }
 
+/**
+ * What the file's `outside` may call a solid, the nearest first: its name, and each item it is in,
+ * by the item's name or by its path without copies' numbers.
+ */
+const namesOf = ({ name, items = [] }: Pick<NamedMesh, 'name' | 'items'>): string[] => [
+  name,
+  ...items.flatMap((item, i) => [item, items.slice(0, i + 1).join(' / ')]).toReversed()
+];
+
 /** A part past the space: every solid of one name. */
 export interface PartOutside {
   part: string;
+  items?: string[];
   /** Corners over `TOWERS.boundaryM` past. */
   corners: number;
   furthestM: number;
@@ -57,12 +67,18 @@ export interface PartOutside {
 /** The parts with a corner over `TOWERS.boundaryM` from the space, the furthest first. */
 export function partsOutside(solids: readonly NamedMesh[], space: Ring[]): PartOutside[] {
   const parts = new Map<string, PartOutside>();
-  for (const { name, mesh } of solids)
+  for (const { name, items, mesh } of solids)
     for (let v = 0; v < mesh.positions.length; v += 3) {
       const [x, y, z] = mesh.positions.subarray(v, v + 3);
       const past = distancePast(space, [x, y]);
       if (past <= TOWERS.boundaryM + SPARE_M) continue;
-      const part = parts.get(name) ?? { part: name, corners: 0, furthestM: 0, at: [x, y, z] };
+      const part = parts.get(name) ?? {
+        part: name,
+        ...(items && { items }),
+        corners: 0,
+        furthestM: 0,
+        at: [x, y, z]
+      };
       part.corners++;
       if (past > part.furthestM) [part.furthestM, part.at] = [past, [x, y, z]];
       parts.set(name, part);
@@ -89,27 +105,31 @@ export function boundaryFindings(
   solids: readonly NamedMesh[],
   space: Ring[]
 ): Findings {
-  const why = new Map(outside.map((entry) => [entry.part, entry.why]));
+  const entries = new Map(outside.map((entry) => [entry.part, entry.why]));
+  /** Why the part may stand past the space, by the nearest entry for it; undefined with none. */
+  const whyOf = ({ part, items }: PartOutside): string | undefined => {
+    const named = namesOf({ name: part, items }).find((name) => entries.has(name));
+    return named === undefined ? undefined : entries.get(named);
+  };
   const past = partsOutside(solids, space);
-  const mayStand = ({ part, furthestM }: PartOutside) => why.has(part) && furthestM <= FURTHEST_M;
+  const mayStand = (p: PartOutside) => whyOf(p) !== undefined && p.furthestM <= FURTHEST_M;
   const faults = fewOf(
     past.filter((p) => !mayStand(p)),
-    ({ part, corners, furthestM, at }) =>
-      `${part}: ${corners} corner(s) outside the building's space, the furthest ` +
-      `${furthestM.toFixed(2)} m past its lots and footprint at ${placeOf(at)} (` +
-      (why.has(part)
+    (p) =>
+      `${p.part}: ${p.corners} corner(s) outside the building's space, the furthest ` +
+      `${p.furthestM.toFixed(2)} m past its lots and footprint at ${placeOf(p.at)} (` +
+      (whyOf(p) !== undefined
         ? `${TOWERS.pastFootprintM} m is the most for a part named in "outside")`
         : `${TOWERS.boundaryM} m is the most; name the part in "outside" and say why, ` +
           `up to ${TOWERS.pastFootprintM} m)`)
   );
   const standing = fewOf(
     past.filter(mayStand),
-    ({ part, furthestM }) =>
-      `${part} stands ${furthestM.toFixed(2)} m past the building's space: ${why.get(part)}`,
+    (p) => `${p.part} stands ${p.furthestM.toFixed(2)} m past the building's space: ${whyOf(p)}`,
     (more) => `${more} more stand past the building's space`
   );
-  const isPast = new Set(past.map((p) => p.part));
-  const names = new Set(shape.solids.map((solid) => solid.name));
+  const isPast = new Set(past.flatMap(({ part, items }) => namesOf({ name: part, items })));
+  const names = new Set(shape.solids.flatMap(namesOf));
   const forNothing = fewOf(
     outside.filter(({ part }) => !isPast.has(part)),
     ({ part }) =>

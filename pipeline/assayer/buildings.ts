@@ -17,7 +17,7 @@ import {
   drawnTwice,
   formatShapeFile,
   parseShapeFile,
-  SHAPE_FORMAT,
+  SHAPE_FORMAT_2,
   shapeFileName,
   type DrawnBy,
   type Point2,
@@ -251,7 +251,7 @@ export function newFile(
 ): string {
   refuseNoLot(building);
   const file: ShapeFile = {
-    format: SHAPE_FORMAT,
+    format: SHAPE_FORMAT_2,
     bid: building.bid,
     lots: building.lots,
     sources: ['LiDAR'],

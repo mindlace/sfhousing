@@ -185,6 +185,7 @@ export const FRONTS_CODE_PATHS = [
   'pipeline/towers',
   'pipeline/lib/towers/drawn.ts',
   'pipeline/lib/towers/shape.ts',
+  'pipeline/lib/towers/items',
   'pipeline/steps/render-boxes.ts',
   'pipeline/sql/76_render_boxes.sql',
   'pipeline/config/map-sql-vars.ts',

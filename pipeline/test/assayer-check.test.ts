@@ -84,6 +84,20 @@ describe('check', () => {
     expect(out).toMatch(/check: ok/);
   });
 
+  it('prints the problem of an item, by its path', async () => {
+    const group = [{ name: 'slab', box: [0, 0, 5, 1, 1, 5] }];
+    const shape = { solids: [{ name: 'bay', group }] };
+    const file = await fileOf('b14', ['3512014'], { solids: [] });
+    const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape });
+    const name = shapeFileName(file);
+    const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+    const { ok, lines } = asked.answer as Checked;
+    expect(ok).toBe(false);
+    expect(lines).toContainEqual(
+      expect.stringMatching(/FAULT .*bay \/ slab: the box has no size$/)
+    );
+  });
+
   it('holds a landmark to the limit as it is, with no word on cleaning', async () => {
     const boxes = Array.from({ length: 2100 }, (_, i) => box(-3, -3, 0, 3, 3, 3 + 0.01 * i));
     const landmark = { join: false, accepted: 'owner, 2026-12-22' } as const;

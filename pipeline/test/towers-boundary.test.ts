@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { area, ringArea } from '../../src/lib/solids/rings';
 import { boundaryFindings, partsOutside, pastFallback, spaceOf } from '../lib/towers/boundary';
 import { pastFootprint, roofedCourts } from '../lib/towers/check';
-import type { Point2, ShapeFile, ShapeSolid } from '../lib/towers/shape';
+import { parseShapeFile, type Point2, type ShapeFile, type ShapeSolid } from '../lib/towers/shape';
 import type { TowerSite } from '../lib/towers/site';
 import { solidMeshes } from '../lib/towers/solids';
 
@@ -274,6 +274,51 @@ describe('what check says of them', () => {
         '"outside" names tower, which stands inside',
         '"outside" names spire, which the shape does not have'
       ]
+    });
+  });
+
+  describe('of a group', () => {
+    const balcony = {
+      name: 'balcony',
+      group: [block('slab', 12, 5, 21, 8), block('rail', 12, 5, 23, 8)]
+    };
+    const foundIn = (...named: [part: string, why: string][]) => {
+      const file = {
+        ...fileWith([]),
+        format: 'sfh-shape/3',
+        ...(named.length ? { outside: named.map(([part, why]) => ({ part, why })) } : {}),
+        shape: { solids: [block('tower', 0, 5, 10, 15), balcony] }
+      };
+      const { shape, outside } = parseShapeFile(JSON.stringify(file), 'x.json');
+      const { faults, notes } = boundaryFindings({ shape, outside }, solidMeshes(shape), SPACE);
+      return { faults: faults.map((f) => f.line), notes };
+    };
+
+    it('names the part by its path', () => {
+      expect(foundIn().faults).toEqual([
+        expect.stringMatching(/^balcony \/ rail: 4 corner\(s\) outside the building's space/)
+      ]);
+    });
+
+    it.each(['balcony', 'balcony / rail', 'rail'])('lets the rail stand past for %s', (part) => {
+      expect(foundIn([part, WHY])).toEqual({
+        faults: [],
+        notes: [`balcony / rail stands 3.00 m past the building's space: ${WHY}`]
+      });
+    });
+
+    it('gives the reason of the nearest item that is named', () => {
+      const { notes } = foundIn(['balcony', WHY], ['balcony / rail', 'a wide rail']);
+      expect(notes).toEqual([expect.stringMatching(/^balcony \/ rail .*: a wide rail$/)]);
+    });
+
+    it('says when a named item stands inside, or is not there', () => {
+      const { faults, notes } = foundIn(['balcony / slab', WHY], ['balcony / post', WHY]);
+      expect(faults).toHaveLength(1);
+      expect(notes).toEqual([
+        '"outside" names balcony / slab, which stands inside',
+        '"outside" names balcony / post, which the shape does not have'
+      ]);
     });
   });
 

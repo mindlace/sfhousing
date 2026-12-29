@@ -12,6 +12,7 @@ import {
   formatShapeFile,
   parseShapeFile,
   rectOutline,
+  SHAPE_FORMAT_2,
   type Point2,
   type ShapeSolid
 } from '../pipeline/lib/towers/shape.js';
@@ -257,6 +258,8 @@ function main(): Promise<number> {
       const path = join(tree, TOWERS, name);
       const text = readFileSync(path, 'utf8');
       const file = parseShapeFile(text, name);
+      // its changes are made to solids, and a later version's file is written from its items
+      if (file.format !== SHAPE_FORMAT_2) throw new Error(`${name}: made for version 2 files`);
       const good = await tryIt(file.bid);
       writeFileSync(
         path,
