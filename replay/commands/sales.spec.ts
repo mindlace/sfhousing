@@ -50,7 +50,7 @@ describe('the committed sales by year', () => {
         .filter((p) => p.series === 'home-price-county')
         .map((p) => [Number(p.period), p.value])
     );
-    const middle = sales.map((s) => s.middleValue);
+    const middle = sales.map((s) => s.middleValue!);
     const price = sales.map((s) => index.get(s.year)!);
     expect(correlation(middle, price)).toBeGreaterThanOrEqual(0.95);
     expect(correlation(changes(middle), changes(price))).toBeGreaterThanOrEqual(0.7);

@@ -7,17 +7,26 @@ const roll = (
   day: string | null,
   value: number,
   use = 'SRES',
-  propertyClass = ''
-): RollSale => ({ roll: year, parcel, day, use, propertyClass, value });
+  propertyClass = '',
+  homes = 0
+): RollSale => ({ roll: year, parcel, day, use, propertyClass, homes, value });
 
 const quiet = Array.from({ length: 10 }, (_, i) => [
   roll(2012, `Q${i}`, '1995-01-01', 100_000),
   roll(2013, `Q${i}`, '1995-01-01', 102_000)
 ]).flat();
+/** A, B and C are units of one land lot. */
+const lots = new Map([
+  ['0114101', '0114053'],
+  ['A', 'L'],
+  ['B', 'L'],
+  ['C', 'L']
+]);
 const of = (...rows: RollSale[]) =>
-  salesOf([...quiet, ...rows], new Map([['0114101', '0114053']])).filter(
-    (s) => !s.parcel.startsWith('Q')
-  );
+  salesOf([...quiet, ...rows], lots).filter((s) => !s.parcel.startsWith('Q'));
+/** A land lot of this many parcels. */
+const lotOf = (lot: string, parcels: string[]) =>
+  new Map(parcels.map((p): [string, string] => [p, lot]));
 
 describe('sales from the rolls', () => {
   it('finds the growth of quiet parcels', () => {
@@ -37,7 +46,8 @@ describe('sales from the rolls', () => {
       use: 'SRES',
       value: 1_550_000,
       moved: true,
-      undercounted: false
+      undercounted: false,
+      soldTogether: 1
     });
   });
 
@@ -104,18 +114,64 @@ describe('sales from the rolls', () => {
   });
 
   // As lot 3746008: no roll ever calls the units condominiums.
-  it('counts an apartment class as a home where its land lot holds many parcels', () => {
-    const units = ['U1', 'U2', 'U3', 'U4', 'U5'];
+  it('counts an apartment class as a home on a land lot of 5 parcels, not of 4', () => {
+    const unit = (parcel: string) => roll(2017, parcel, '2016-01-04', 1_100_000, 'MRES', 'A15', 1);
+    const sales = salesOf(
+      [unit('U1'), unit('V1'), roll(2017, 'U2', '2016-02-04', 1_100_000, 'MRES', 'F', 1)],
+      new Map([
+        ...lotOf('L5', ['U1', 'U2', 'U3', 'U4', 'U5']),
+        ...lotOf('L4', ['V1', 'V2', 'V3', 'V4'])
+      ])
+    );
+    expect(sales.map((s) => `${s.parcel} ${s.use}`).sort()).toEqual([
+      'U1 SRES',
+      'U2 MRES',
+      'V1 MRES'
+    ]);
+  });
+
+  // As 0716012: a whole building of 262 homes on a land lot of many parcels.
+  it('keeps the use of a parcel of more than one home', () => {
     const rows = [
-      roll(2017, 'U1', '2016-01-04', 1_100_000, 'MRES', 'A15'),
-      roll(2017, 'W', '2016-01-04', 9_000_000, 'MRES', 'A15'),
-      roll(2017, 'F1', '2016-01-04', 1_100_000, 'MRES', 'F')
+      roll(2017, 'U1', '2016-11-28', 90_000_000, 'MRES', 'A15', 262),
+      roll(2010, 'U2', '2000-01-01', 500_000, 'SRES', 'Z', 1),
+      roll(2012, 'U2', '2011-04-15', 72_281_688, 'MRES', 'A', 181)
     ];
-    const lots = new Map([...units, 'F1'].map((p): [string, string] => [p, 'L']));
-    expect(salesOf(rows, lots).map((s) => [s.parcel, s.use])).toEqual([
-      ['U1', 'SRES'],
-      ['W', 'MRES'],
-      ['F1', 'MRES']
+    const sales = salesOf(rows, lotOf('L', ['U1', 'U2', 'U3', 'U4', 'U5']));
+    expect(sales.filter((s) => s.day > '2007').map((s) => s.use)).toEqual(['MRES', 'MRES']);
+  });
+
+  // As 1101047: ground, once a condominium, alone on its lot.
+  it('keeps the use of a parcel alone on its land lot', () => {
+    const sales = of(
+      roll(2007, 'W', '1990-01-01', 500_000, 'SRES', 'Z'),
+      roll(2012, 'W', '2011-03-01', 1_278_240, 'MISC', 'V')
+    );
+    expect(sales.find((s) => s.day === '2011-03-01')?.use).toBe('MISC');
+  });
+
+  // As 0247C060: the roll gives a co-operative apartment the homes of its whole building.
+  it('counts a co-operative apartment as a home', () => {
+    const sales = of(
+      roll(2016, 'A', '2015-03-30', 2_634_572, 'MRES', 'CO', 92),
+      roll(2016, 'W', '2015-03-30', 2_000_000, 'MRES', 'CO'),
+      roll(2016, 'B', '2015-04-30', 3_000_000, 'MRES', 'TIC', 1)
+    );
+    expect(sales.map((s) => `${s.parcel} ${s.use}`).sort()).toEqual(['A SRES', 'B MRES', 'W MRES']);
+  });
+
+  it('counts the parcels of a land lot sold on one day', () => {
+    const sales = of(
+      roll(2013, 'A', '2012-03-01', 500_000),
+      roll(2013, 'B', '2012-03-01', 600_000, 'COMO'),
+      roll(2013, 'C', '2012-04-01', 700_000),
+      roll(2013, 'W', '2012-03-01', 800_000)
+    );
+    expect(sales.map((s) => `${s.parcel} ${s.soldTogether}`).sort()).toEqual([
+      'A 2',
+      'B 2',
+      'C 1',
+      'W 1'
     ]);
   });
 
@@ -124,7 +180,8 @@ describe('sales from the rolls', () => {
       day: string,
       value: number | null,
       moved: boolean | null,
-      use = 'SRES'
+      use = 'SRES',
+      soldTogether = 1
     ): Sale => ({
       lot: 'L',
       parcel: 'P',
@@ -132,7 +189,8 @@ describe('sales from the rolls', () => {
       use,
       value,
       moved,
-      undercounted: day < '2007'
+      undercounted: day < '2007',
+      soldTogether
     });
     expect(
       homeSales([
@@ -145,5 +203,36 @@ describe('sales from the rolls', () => {
         sale('2025-02-01', null, null)
       ])
     ).toEqual([{ year: 2012, sales: 3, valued: 2, middleValue: 800_000 }]);
+  });
+
+  // As 3747094: 221 units of one land lot on one day.
+  it('leaves out 20 or more parcels of a land lot sold on one day, not 19', () => {
+    const sale = (day: string, soldTogether: number): Sale => ({
+      lot: 'L',
+      parcel: 'P',
+      day,
+      use: 'SRES',
+      value: 500_000,
+      moved: true,
+      undercounted: false,
+      soldTogether
+    });
+    expect(homeSales([sale('2012-01-05', 19), sale('2012-02-05', 20)])).toEqual([
+      { year: 2012, sales: 1, valued: 1, middleValue: 500_000 }
+    ]);
+  });
+
+  it('gives no middle value to a year of sales with no value', () => {
+    const unvalued: Sale = {
+      lot: 'L',
+      parcel: 'P',
+      day: '2012-01-05',
+      use: 'SRES',
+      value: null,
+      moved: null,
+      undercounted: false,
+      soldTogether: 1
+    };
+    expect(homeSales([unvalued])).toEqual([{ year: 2012, sales: 1, valued: 0, middleValue: null }]);
   });
 });

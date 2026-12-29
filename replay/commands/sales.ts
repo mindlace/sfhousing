@@ -56,6 +56,7 @@ function rollSales(repoRoot: string): RollSale[] {
         day: row.current_sales_date?.slice(0, 10) ?? null,
         use: row.use_code ?? '',
         propertyClass: row.property_class_code ?? '',
+        homes: Number(row.number_of_units ?? 0),
         value: Number(row.assessed_land_value ?? 0) + Number(row.assessed_improvement_value ?? 0)
       });
     }
