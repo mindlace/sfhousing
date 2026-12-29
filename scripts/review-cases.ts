@@ -50,16 +50,57 @@ export interface PacketPatch {
   excused: boolean;
 }
 
+/** A guess that is left in a copy and tells which part was taken out of it. */
+interface GivenAway {
+  /** The guess as `what: value`. */
+  guess: string;
+  why: string;
+}
+
 export interface Cases {
   sound: string[];
-  copies: { bid: string; damage: Damage }[];
+  /** One with `notBlind` is no case for a judge who is not to know what was done. */
+  copies: { bid: string; damage: Damage; notBlind?: GivenAway }[];
   accepted: string[];
   /** Buildings whose walls stand under wide eaves. */
   eaves: string[];
 }
 
-export const readCases = (): Cases =>
-  JSON.parse(readFileSync(join(import.meta.dirname, 'review-cases.json'), 'utf8')) as Cases;
+/**
+ * Copies with a part taken out whose guesses still tell of it. `damaged` takes out each guess that
+ * has the part's name; these have it in other words, and a rule for such words would also take out
+ * what is said of parts that still stand.
+ */
+const GIVEN_AWAY: Record<string, GivenAway> = {
+  '11d37003-2173-4ab5-a66f-61632df8ad19': {
+    guess: 'cornice depth from top to bottom: 0.6 m',
+    why: 'the front cornice is gone; the guess is of the rear cornice too'
+  },
+  '4573745f-e539-4561-a3b1-1df8b12d18ff': {
+    guess: 'light well: roofed at 9.7 m, solid below',
+    why: 'the light well roof is gone; the well has a parapet that still stands'
+  },
+  '82e91257-3382-4c72-863d-cf550537c8fa': {
+    guess: 'canopy undersides: flat, 0.2 m under the outer edge',
+    why: 'the low canopy is gone; the guess is of the high canopy too'
+  },
+  'b2276fa8-d3d1-4ef2-b8d7-595b89578720': {
+    guess: 'underside of the west and south parapets: 6.8 m',
+    why: 'the south parapet is gone; the guess is of the west parapet too'
+  }
+};
+
+export function readCases(): Cases {
+  const text = readFileSync(join(import.meta.dirname, 'review-cases.json'), 'utf8');
+  const { copies, ...others } = JSON.parse(text) as Cases;
+  return {
+    ...others,
+    copies: copies.map((copy) => {
+      const notBlind = copy.damage.what === 'part removed' && GIVEN_AWAY[copy.bid];
+      return notBlind ? { ...copy, notBlind } : copy;
+    })
+  };
+}
 
 const areaOf = ([x0, y0, x1, y1]: PacketPatch['bounds']) =>
   Math.max(x1 - x0, 0) * Math.max(y1 - y0, 0);
@@ -100,9 +141,33 @@ const sha256 = (...parts: string[]) => {
   return hash.digest('hex');
 };
 
+/** Whether the review takes `said` for an answer to the request `body`: `read` in rust/assay/src/jev.rs. */
+export function isAnswer(said: string, body: string): boolean {
+  const { model, questions } = JSON.parse(body) as {
+    model: string;
+    questions: { what: { type: string; criteria: Record<string, string> } };
+  };
+  try {
+    const answer = JSON.parse(said);
+    const { type, choice, probabilities } = answer.answers.what;
+    const shares: unknown[] = Object.values(probabilities);
+    return (
+      answer.model === model &&
+      type === questions.what.type &&
+      Object.hasOwn(questions.what.criteria, choice) &&
+      Object.hasOwn(probabilities, choice) &&
+      shares.every((share) => typeof share === 'number' && share >= 0 && share <= 1) &&
+      Math.max(...(shares as number[])) === probabilities[choice]
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * A port of this machine that stands in for the service: it asks with the key, which the reviews are
- * not given, and keeps each answer in `folder` by the sha256 of the request's body.
+ * not given, and keeps each answer in `folder` by the sha256 of the request's body. What is no answer
+ * is handed on, for the review to say why, and not kept.
  */
 export async function keptAnswers(url: string, key: string, folder: string) {
   mkdirSync(folder, { recursive: true });
@@ -114,7 +179,9 @@ export async function keptAnswers(url: string, key: string, folder: string) {
       const body = Buffer.concat(parts).toString();
       const file = join(folder, `${sha256(body)}.json`);
       try {
-        if (!existsSync(file)) {
+        const kept = existsSync(file) ? readFileSync(file, 'utf8') : '';
+        let text = kept;
+        if (!isAnswer(kept, body)) {
           sent += 1;
           const { 'content-type': type, 'user-agent': agent, ...given } = request.headers;
           const images = given['typesafe-danger-zone-images'];
@@ -129,14 +196,14 @@ export async function keptAnswers(url: string, key: string, folder: string) {
             },
             body
           });
-          const text = await heard.text();
+          text = await heard.text();
           if (heard.status !== 200) {
             answer.writeHead(heard.status).end(text.replaceAll(key, '(the key)'));
             return;
           }
-          writeWhole(file, text);
+          if (isAnswer(text, body)) writeWhole(file, text);
         }
-        answer.writeHead(200).end(readFileSync(file));
+        answer.writeHead(200).end(text.replaceAll(key, '(the key)'));
       } catch {
         // as a lost connection to the service: the review asks again
         request.socket.destroy();
@@ -198,7 +265,7 @@ const oneLine = ({
   (excused ? ', excused' : '');
 
 /** The table, and whether every bar is met. */
-function told(cases: ReturnType<typeof casesOf>, resultOf: (name: string) => Result) {
+export function told(cases: ReturnType<typeof casesOf>, resultOf: (name: string) => Result) {
   const lines: string[] = [];
   const say = (line = '') => lines.push(line);
   let isMet = true;
@@ -222,7 +289,15 @@ function told(cases: ReturnType<typeof casesOf>, resultOf: (name: string) => Res
   const excused = damage.flatMap(({ one, found }) =>
     found.filter((patch) => patch.excused).map((patch) => ({ one, patch }))
   );
+  const all = damage.flatMap(({ found }) => found);
+  const notAsked = Map.groupBy(
+    all.filter((patch) => !patch.asked),
+    ({ kind }) => kind
+  );
   const seen = damage.filter(({ isFault, found }) => isFault || found.length);
+  const byWhoseAlone = seen.filter(
+    ({ isFault, found }) => !isFault && found.every(({ kind }) => kind === 'whose')
+  );
   isMet &&= excused.length <= 2;
 
   say('| What | Found | Bar | |');
@@ -231,6 +306,11 @@ function told(cases: ReturnType<typeof casesOf>, resultOf: (name: string) => Res
     `| damage patches excused | ${excused.length} of ${asked.length} asked about | at most 2 | ` +
       `${excused.length <= 2 ? 'met' : 'MISSED'} |`
   );
+  const kindsNotAsked = [...notAsked].map(([kind, { length }]) => `${kind} ${length}`).join(', ');
+  say(
+    `| damage patches not asked about | ${all.length - asked.length} of ${all.length} ` +
+      `(${kindsNotAsked}) | | |`
+  );
   say(bar('sound, nothing unexplained', clear(cases.sound), cases.sound.length, 26));
   say(bar('accepted, nothing unexplained', clear(cases.accepted), cases.accepted.length, 60));
   // a warning of the change of tools and no bar
@@ -238,6 +318,9 @@ function told(cases: ReturnType<typeof casesOf>, resultOf: (name: string) => Res
   say(
     `| copies with a damage patch or a fault | ${seen.length} of ${damage.length} | 111 (a warning) | ` +
       `${isWarned ? 'WARNING' : 'met'} |`
+  );
+  say(
+    `| copies that only a WHOSE? place tells | ${byWhoseAlone.length} of those ${seen.length} | | |`
   );
   say(`| sound, every place of every kind excused | ${clearOfAll(cases.sound)} | | |`);
   say(`| accepted, every place of every kind excused | ${clearOfAll(cases.accepted)} | | |`);
@@ -250,6 +333,10 @@ function told(cases: ReturnType<typeof casesOf>, resultOf: (name: string) => Res
     );
   say('\nCopies that nothing tells');
   for (const { one } of damage.filter((of) => !seen.includes(of))) say(`- ${one.name}`);
+
+  // the lines on the sound and the accepted models leave this kind out
+  say('\nCopies that only a WHOSE? place tells');
+  for (const { one } of byWhoseAlone) say(`- ${one.name}`);
 
   say('\nDamage patches that were excused');
   for (const { one, patch } of excused) say(`- ${one.name}: ${oneLine(patch)}`);
@@ -327,8 +414,7 @@ async function study(out: string, minutes: number, key: string): Promise<number>
               ['review', one.bid, '--work', folder],
               {
                 cwd: tree,
-                // the service has the key; this only says that there is one
-                env: { ...process.env, [KEY]: 'none', SFH_ASSAY_JEV_PORT: String(service.port) }
+                env: { ...process.env, SFH_ASSAY_JEV_PORT: String(service.port) }
               },
               (error, _, stderr) => {
                 writeFileSync(path, text);

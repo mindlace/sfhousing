@@ -445,6 +445,63 @@ fn no_program_that_a_client_with_a_key_starts_has_the_key() {
     }
 }
 
+/// The script starts programs of its own before the client: those too have no use for the key.
+#[test]
+fn of_what_the_script_starts_the_client_alone_has_the_key() {
+    let place = Place::new();
+    place.write_program("program", "#!/bin/sh\nenv > \"$HOME/seen-by-client\"\n");
+    let mut stubs = 0;
+    for name in [
+        "find",
+        "sort",
+        "xargs",
+        "sha256sum",
+        "shasum",
+        "readlink",
+        "mkdir",
+        "chmod",
+        "cp",
+        "mv",
+        "rm",
+        "flock",
+        "lockf",
+    ] {
+        let folders = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
+        let own = folders.map(|folder| Path::new(folder).join(name));
+        if let Some(own) = own.iter().find(|own| own.exists()) {
+            let own = own.display();
+            let stub = format!("#!/bin/sh\nenv >> \"$HOME/seen-by-tools\"\nexec {own} \"$@\"\n");
+            place.write_program(&format!("bin/{name}"), &stub);
+            stubs += 1;
+        }
+    }
+    assert!(stubs > 8);
+    symlink("assay", place.at("tree/scripts/link")).unwrap();
+    // to build, and then with the program there
+    for _ in 0..2 {
+        let mut command = Command::new(place.at("tree/scripts/link"));
+        place.set_env(&mut command);
+        command.env("TYPESAFE_API_KEY", "secret").arg("list");
+        Said::of(command.output().unwrap()).ok();
+        let client = fs::read_to_string(place.at("seen-by-client")).unwrap();
+        let key: Vec<&str> = client
+            .lines()
+            .filter(|line| line.contains("secret"))
+            .collect();
+        assert_eq!(key, ["TYPESAFE_API_KEY=secret"]);
+        fs::remove_file(place.at("seen-by-client")).unwrap();
+    }
+    for file in ["seen-by-tools", "seen-by-children"] {
+        let seen = fs::read_to_string(place.at(file)).unwrap();
+        assert!(seen.contains("PATH="));
+        assert!(!seen.contains("secret"), "{file}: {seen}");
+    }
+    // without one there is none
+    Said::of(place.command("list").output().unwrap()).ok();
+    let client = fs::read_to_string(place.at("seen-by-client")).unwrap();
+    assert!(!client.contains("TYPESAFE"), "{client}");
+}
+
 #[test]
 fn an_idle_server_ends_and_leaves_no_socket() {
     let place = Place::new();

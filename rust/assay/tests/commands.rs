@@ -12,6 +12,7 @@ use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
+use std::sync::mpsc::{Receiver, channel};
 use std::thread;
 
 use assay::Reply;
@@ -1200,6 +1201,17 @@ fn client(
     key: Option<&str>,
     port: Option<u16>,
 ) -> (i32, String, String) {
+    client_with(place, words, key, port, &[])
+}
+
+/// The same with more in its environment.
+fn client_with(
+    place: &Place,
+    words: &str,
+    key: Option<&str>,
+    port: Option<u16>,
+    more: &[(&str, String)],
+) -> (i32, String, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_assay"));
     command
         .arg("--worktree")
@@ -1210,7 +1222,8 @@ fn client(
         .env_remove("TYPESAFE_API_KEY")
         .env_remove("SFH_ASSAY_JEV_PORT")
         .envs(key.map(|key| ("TYPESAFE_API_KEY", key)))
-        .envs(port.map(|port| ("SFH_ASSAY_JEV_PORT", port.to_string())));
+        .envs(port.map(|port| ("SFH_ASSAY_JEV_PORT", port.to_string())))
+        .envs(more.iter().cloned());
     let said = command.output().unwrap();
     let [out, err] = [said.stdout, said.stderr].map(|text| String::from_utf8(text).unwrap());
     // the made server tells of a wait at once
@@ -1221,8 +1234,31 @@ fn client(
     (said.status.code().unwrap(), out, err)
 }
 
-/// A service on a port of its own that gives every request this answer, for as long as the test runs.
+/// What is said while something stands in for the service.
+fn stands_in(port: u16) -> String {
+    format!(
+        "SFH_ASSAY_JEV_PORT is set: port {port} of this machine answers what stands at a place, not \
+         Jev\n"
+    )
+}
+
+/// The service's answer, with what is left of the share on another choice.
+fn answer(what: &str, share: f64) -> String {
+    let other = if what == "roof" { "tree" } else { "roof" };
+    json!({ "model": "jev-1.16.0", "answers": { "what": {
+        "type": "choice", "choice": what, "probabilities": { what: share, other: 1.0 - share }
+    } } })
+    .to_string()
+}
+
 fn jev(status: u16, answer: &str) -> u16 {
+    heard_jev(status, answer).0
+}
+
+/// A service on a port of its own that gives every request this answer, for as long as the test
+/// runs, and the head of each request.
+fn heard_jev(status: u16, answer: &str) -> (u16, Receiver<String>) {
+    let (heard, heads) = channel();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let long = answer.len();
@@ -1233,9 +1269,11 @@ fn jev(status: u16, answer: &str) -> u16 {
             let mut stream = stream.unwrap();
             let mut reader = BufReader::new(stream.try_clone().unwrap());
             let mut length = 0;
+            let mut head = String::new();
             loop {
                 let mut line = String::new();
                 reader.read_line(&mut line).unwrap();
+                head += &line;
                 let line = line.trim_end().to_lowercase();
                 if let Some(given) = line.strip_prefix("content-length: ") {
                     length = given.parse().unwrap();
@@ -1245,10 +1283,12 @@ fn jev(status: u16, answer: &str) -> u16 {
                 }
             }
             reader.read_exact(&mut vec![0; length]).unwrap();
+            // the test may be done with them
+            let _ = heard.send(head);
             stream.write_all(answer.as_bytes()).unwrap();
         }
     });
-    port
+    (port, heads)
 }
 
 fn packet(place: &Place, name: &str) -> (Value, String) {
@@ -1286,14 +1326,17 @@ fn a_place_that_cannot_be_asked_about_stays_unexplained_in_a_whole_packet() {
     assert!(folder.join("patch-1-aerial.png").exists());
 
     // refused: the same, with the reason and without the key
-    let port = jev(401, "the key made-key-1 is of nobody");
+    let port = jev(401, "the key stand-in is of nobody");
     let (code, out, err) = client(&place, words, Some("made-key-1"), Some(port));
     assert_eq!((code, &out), (2, &whole), "{err}");
     assert!(
         err.contains("made: 1 of 1 places not asked: it answered 401"),
         "{err}"
     );
-    assert!(!err.contains("made-key-1"), "{err}");
+    assert!(
+        !err.contains("made-key-1") && !err.contains("stand-in"),
+        "{err}"
+    );
     let (data, _) = packet(&place, "case-1");
     assert_eq!(data["patches"][0]["excused"], false);
     assert!(data["patches"][0].get("named").is_none());
@@ -1316,13 +1359,10 @@ fn what_stands_at_a_place_is_in_the_packet_and_may_excuse_it() {
         ("tree", 0.55, false, ": unexplained, tree (0.55)\n"),
         ("roof", 1.0, false, ": unexplained, roof (1.00)\n"),
     ] {
-        let answer = json!({ "answers": { "what": {
-            "choice": what, "probabilities": { what: share }
-        } } });
-        let port = jev(200, &answer.to_string());
+        let port = jev(200, &answer(what, share));
         let words = "review made --work packets";
         let (code, _, err) = client(&place, words, Some("made-key-1"), Some(port));
-        assert_eq!((code, err.as_str()), (0, ""));
+        assert_eq!((code, err), (0, stands_in(port)));
         let (data, text) = packet(&place, "made");
         let patch = &data["patches"][0];
         assert_eq!(patch["named"], json!({ "what": what, "share": share }));
@@ -1330,4 +1370,56 @@ fn what_stands_at_a_place_is_in_the_packet_and_may_excuse_it() {
         assert!(text.contains(told), "{told}: {text}");
         assert!(!format!("{data}{text}").contains("made-key-1"));
     }
+}
+
+#[test]
+fn an_answer_of_another_model_leaves_the_place_unexplained() {
+    let place = Place::new(6);
+    write_survey(&place);
+    let _server = place.server_for_client();
+    place.write_shape(NAME, shape(&[HALF, LOW]));
+    serve_photos(&place);
+    let port = jev(200, &answer("tree", 0.97).replace("1.16", "1.17"));
+    let words = "review made --work packets";
+    let (code, _, err) = client(&place, words, Some("made-key-1"), Some(port));
+    assert_eq!(code, 2, "{err}");
+    let why = "made: 1 of 1 places not asked: its answer cannot be read";
+    assert!(err.contains(why), "{err}");
+    let (data, text) = packet(&place, "made");
+    assert_eq!(data["patches"][0]["excused"], false);
+    assert!(text.contains(": unexplained, not asked\n"), "{text}");
+}
+
+#[test]
+fn what_stands_in_for_the_service_gets_no_key_and_is_told_of() {
+    let place = Place::new(6);
+    write_survey(&place);
+    let _server = place.server_for_client();
+    place.write_shape(NAME, shape(&[HALF, LOW]));
+    serve_photos(&place);
+    let words = "review made --work packets";
+    let not_jevs = "The answers are not Jev's: something on this machine stood in for it";
+    let (port, heard) = heard_jev(200, &answer("tree", 0.97));
+    let (proxy, proxied) = heard_jev(200, "");
+    let to_proxy = ["ALL_PROXY", "HTTPS_PROXY", "HTTP_PROXY", "http_proxy"]
+        .map(|name| (name, format!("http://127.0.0.1:{proxy}")));
+    let (code, _, err) = client_with(&place, words, Some("made-key-1"), Some(port), &to_proxy);
+    assert_eq!((code, err), (0, stands_in(port)));
+    let head = heard.try_recv().unwrap().to_lowercase();
+    assert!(
+        head.contains("authorization: bearer stand-in\r\n"),
+        "{head}"
+    );
+    assert!(!head.contains("made-key-1"), "{head}");
+    assert!(proxied.try_recv().is_err());
+    let (data, text) = packet(&place, "made");
+    assert!(text.contains(not_jevs), "{text}");
+    assert_eq!(data["standIn"], true);
+
+    // without it the packet says no such thing
+    let (code, _, _) = client(&place, words, None, None);
+    let (data, text) = packet(&place, "made");
+    assert_eq!(code, 2);
+    assert!(!text.contains("not Jev's"), "{text}");
+    assert!(data.get("standIn").is_none(), "{data}");
 }

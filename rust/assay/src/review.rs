@@ -14,7 +14,7 @@ use std::thread;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::jev::{Named, Service, excuses, name_patch};
+use crate::jev::{Named, Service, excuses, name_patch, share_told};
 use crate::{Error, Result};
 
 pub const TEXT_FILE: &str = "review.txt";
@@ -158,6 +158,9 @@ pub struct Found {
     pub notes: Vec<String>,
     /// The years whose photo is there.
     pub photos: Vec<u32>,
+    /// Whether something on this machine was asked in Jev's place, which the client adds.
+    #[serde(default)]
+    pub stand_in: bool,
 }
 
 /// What became of the places that were to be asked about.
@@ -277,15 +280,16 @@ impl Found {
         if places.is_empty() {
             return Asking::Done;
         }
-        let Some(key) = &service.key else {
+        if service.key.is_none() {
             return Asking::NoKey;
-        };
+        }
+        self.stand_in = service.is_stand_in;
         let ask = |place: usize| {
             let [aerial, survey] = ["aerial", "survey"].map(|of| {
                 let path = self.folder.join(format!("patch-{}-{of}.png", place + 1));
                 fs::read(&path).map_err(|why| format!("{}: {why}", path.display()))
             });
-            name_patch(&service.url, key, &aerial?, &survey?)
+            name_patch(service, &aerial?, &survey?)
         };
         let next = AtomicUsize::new(0);
         let answers = Mutex::new(Vec::new());
@@ -339,14 +343,18 @@ impl Found {
             }
             told
         });
-        json!({
+        let mut data = json!({
             "bid": self.bid,
             "evidence": "lidar",
             "hashes": self.held.hashes,
             "patches": patches.collect::<Vec<Value>>(),
             "walls_off": self.walls_off,
             "shared": self.shared,
-        })
+        });
+        if self.stand_in {
+            data["standIn"] = json!(true);
+        }
+        data
     }
 
     fn text(&self) -> String {
@@ -484,7 +492,7 @@ impl Found {
                         "unexplained"
                     };
                     let what = what.replace('_', " ");
-                    format!(": {is}, {what} ({share:.2})")
+                    format!(": {is}, {what} ({})", share_told(*share))
                 }
             };
             let _ = writeln!(
@@ -497,14 +505,22 @@ impl Found {
             );
         }
         if self.patches.is_empty() {
-            *out += "none. Narrower or smaller things are not looked for: see the pictures\n";
+            *out += "none large enough to number\n";
         }
+        *out += "A band along a wall under about 2 m wide gets no number, however long it is. Look \
+                 along the walls for a long red or blue band on the right map of sheet.png (survey \
+                 less model; under the other map where the building is wide): red where the points \
+                 are the higher, blue where the model is\n";
         if self.patches.iter().any(|patch| patch.asked) {
             *out += "Where the points are the higher, an image model was shown the place's two \
                      pictures and asked what fills it. excused: a tree, a bridge or freeway, or a \
                      crane, ship or vehicle, with the share of the answer that is on it, 0.70 or \
                      more. An excuse is for the points there and no more: the building under them \
                      may still be wrong. unexplained: anything else, and it is for you to say\n";
+        }
+        if self.stand_in {
+            *out += "The answers are not Jev's: something on this machine stood in for it \
+                     (SFH_ASSAY_JEV_PORT)\n";
         }
         let mut kinds: Vec<&str> = Vec::new();
         for patch in &self.patches {
@@ -820,6 +836,7 @@ mod tests {
             unread: vec![],
             notes: vec![],
             photos: vec![2023],
+            stand_in: false,
         }
     }
 
@@ -897,6 +914,39 @@ mod tests {
         assert!(data["patches"][2].get("named").is_none());
         let none = of(vec![apart(1.0, false, None)]).text();
         assert!(!none.contains("excuse"), "{none}");
+    }
+
+    #[test]
+    fn a_share_is_never_told_as_more_than_it_is() {
+        for (share, told) in [
+            (0.697, "unexplained, tree (0.69)"),
+            (0.699999, "unexplained, tree (0.69)"),
+            (0.7, "excused, tree (0.70)"),
+            (0.999, "excused, tree (0.99)"),
+            (1.0, "excused, tree (1.00)"),
+            // times 100 these two are a little under and a little over
+            (0.29, "unexplained, tree (0.29)"),
+            (0.55, "unexplained, tree (0.55)"),
+            (0.0, "unexplained, tree (0.00)"),
+        ] {
+            let patches = vec![apart(9.0, true, Some(("tree", share)))];
+            let text = Found { patches, ..found() }.text();
+            assert!(text.contains(told), "{told}: {text}");
+        }
+    }
+
+    #[test]
+    fn every_packet_tells_of_the_bands_that_get_no_number() {
+        for patches in [vec![], vec![apart(9.0, false, None)]] {
+            let text = Found { patches, ..found() }.text();
+            assert!(
+                text.contains("A band along a wall under about 2 m wide gets no number"),
+                "{text}"
+            );
+            assert!(text.contains("long red or blue band on the right map of sheet.png"));
+        }
+        let none = found().text();
+        assert!(none.contains("none large enough to number\n"), "{none}");
     }
 
     #[test]

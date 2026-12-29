@@ -31,7 +31,7 @@ pub use client::{KEY_NAME, ask, review_each, score_each, status, stop};
 pub use commands::words;
 pub use error::{Error, Result};
 pub use home::Home;
-pub use jev::{Named, Service, excuses, name_patch};
+pub use jev::{Named, Service, excuses, name_patch, share_told};
 pub use line::{Counts, Line, Turn, weight_of};
 pub use node::{choose_node, find_node};
 pub use png::write_png;

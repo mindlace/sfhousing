@@ -236,6 +236,7 @@ pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop
             .filter(|(k, _)| has_photo(*k))
             .map(|(_, year)| year)
             .collect(),
+        stand_in: false,
         bid: placed.bid,
     };
     let out = serde_json::to_string(&found).map_err(Error::new)?;

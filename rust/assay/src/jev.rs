@@ -12,6 +12,7 @@ use std::time::Duration;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ureq::Agent;
 
 /// The least share of the answer that excuses a place.
@@ -20,6 +21,8 @@ pub const EXCUSED_FROM: f64 = 0.7;
 pub const EXCUSING: [&str; 3] = ["tree", "bridge_or_freeway", "crane_ship_or_vehicle"];
 
 const PATH: &str = "/v1/systemone";
+/// What stands in for the service gets this for a key.
+const STAND_IN_KEY: &str = "stand-in";
 const TRIES: usize = 5;
 const FIRST_WAIT: Duration = Duration::from_secs(1);
 const TIMEOUT: Duration = Duration::from_secs(90);
@@ -54,6 +57,10 @@ const QUESTION: &str = r#"{
   }
 }"#;
 
+/// The question for the program, which holds the answers to it.
+static ASKED: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(QUESTION).expect("the question is JSON"));
+
 /// What fills a place, and the share of the answer that is on it, 0 to 1.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Named {
@@ -67,17 +74,25 @@ pub struct Service {
     pub url: String,
     /// None: nothing is asked.
     pub key: Option<String>,
+    /// Whether something on this machine answers in the service's place.
+    pub is_stand_in: bool,
 }
 
 impl Service {
-    /// The service itself, or with a port one on this machine that stands in for it.
+    /// The service itself, or with a port what stands in for it on this machine. That never gets the
+    /// key, whoever left the port set.
     pub fn new(key: Option<String>, port: Option<u16>) -> Service {
-        let host = port.map_or("https://api.typesafe.ai".to_owned(), |port| {
-            format!("http://127.0.0.1:{port}")
-        });
-        Service {
-            url: host + PATH,
-            key: key.filter(|key| !key.is_empty()),
+        match port {
+            Some(port) => Service {
+                url: format!("http://127.0.0.1:{port}{PATH}"),
+                key: Some(STAND_IN_KEY.to_owned()),
+                is_stand_in: true,
+            },
+            None => Service {
+                url: format!("https://api.typesafe.ai{PATH}"),
+                key: key.filter(|key| !key.is_empty()),
+                is_stand_in: false,
+            },
         }
     }
 }
@@ -87,10 +102,18 @@ pub fn excuses(named: &Named) -> bool {
     EXCUSING.contains(&named.what.as_str()) && named.share >= EXCUSED_FROM
 }
 
-/// What fills the place that is outlined in the two pictures, which are PNG files. `url` is the
-/// service's, or a test's own.
-pub fn name_patch(url: &str, key: &str, aerial: &[u8], survey: &[u8]) -> Result<Named, String> {
-    asked(url, key, &request(aerial, survey), FIRST_WAIT)
+/// The share to two places, never as more than it is: one under the bar is not shown as at it.
+pub fn share_told(share: f64) -> String {
+    let mut hundredths = (share * 100.0).round();
+    if hundredths / 100.0 > share {
+        hundredths -= 1.0;
+    }
+    format!("{:.2}", hundredths / 100.0)
+}
+
+/// What fills the place that is outlined in the two pictures, which are PNG files.
+pub fn name_patch(service: &Service, aerial: &[u8], survey: &[u8]) -> Result<Named, String> {
+    asked(service, &request(aerial, survey), FIRST_WAIT)
 }
 
 fn request(aerial: &[u8], survey: &[u8]) -> String {
@@ -103,10 +126,13 @@ fn request(aerial: &[u8], survey: &[u8]) -> String {
 
 /// Asks until there is an answer, and waits twice as long after each try that the service was too
 /// busy for or the connection was lost in.
-fn asked(url: &str, key: &str, body: &str, mut wait: Duration) -> Result<Named, String> {
+fn asked(service: &Service, body: &str, mut wait: Duration) -> Result<Named, String> {
+    let Some(key) = &service.key else {
+        return Err("there is no key".to_owned());
+    };
     let mut tries = 1;
     loop {
-        match asked_once(url, key, body) {
+        match asked_once(service, key, body) {
             Ok(named) => return Ok(named),
             Err(failed) if failed.may_pass && tries < TRIES => {
                 thread::sleep(wait);
@@ -135,14 +161,18 @@ static AGENT: LazyLock<Agent> = LazyLock::new(|| {
         .new_agent()
 });
 
-fn asked_once(url: &str, key: &str, body: &str) -> Result<Named, Failed> {
+fn asked_once(service: &Service, key: &str, body: &str) -> Result<Named, Failed> {
     let lost = |why: ureq::Error| Failed {
         // what is wrong with the request itself stays wrong
         may_pass: !matches!(why, ureq::Error::Http(_) | ureq::Error::BadUri(_)),
         why: why.to_string(),
     };
-    let mut answer = AGENT
-        .post(url)
+    let mut request = AGENT.post(&service.url);
+    if service.is_stand_in {
+        // the environment may name a proxy, also for this machine
+        request = request.config().proxy(None).build();
+    }
+    let mut answer = request
         .header("Authorization", format!("Bearer {key}"))
         .header("Content-Type", "application/json")
         .header("TypeSafe-Danger-Zone-Images", "true")
@@ -162,9 +192,12 @@ fn asked_once(url: &str, key: &str, body: &str) -> Result<Named, Failed> {
     })
 }
 
+/// An answer counts when it is of the model that was asked, to this question, and says one thing.
+/// The study keeps no other (`isAnswer` in scripts/review-cases.ts).
 fn read(said: &str) -> Result<Named, String> {
     #[derive(Deserialize)]
     struct Answer {
+        model: String,
         answers: Answers,
     }
     #[derive(Deserialize)]
@@ -173,16 +206,38 @@ fn read(said: &str) -> Result<Named, String> {
     }
     #[derive(Deserialize)]
     struct Choice {
+        #[serde(rename = "type")]
+        kind: String,
         choice: String,
         probabilities: BTreeMap<String, f64>,
     }
     let answer: Answer = serde_json::from_str(said).map_err(|why| why.to_string())?;
+    if ASKED["model"] != answer.model {
+        return Err(format!("it is of the model {}", answer.model));
+    }
+    let asked = &ASKED["questions"]["what"];
     let Choice {
+        kind,
         choice,
         probabilities,
     } = answer.answers.what;
+    if asked["type"] != kind {
+        return Err(format!("it is of the type {kind}"));
+    }
+    if asked["criteria"].get(&choice).is_none() {
+        return Err(format!("{choice} was no choice"));
+    }
+    if let Some((of, share)) = probabilities
+        .iter()
+        .find(|(_, share)| !(0.0..=1.0).contains(*share))
+    {
+        return Err(format!("the share for {of} is {share}"));
+    }
     let share = probabilities.get(&choice).copied();
     let share = share.ok_or_else(|| format!("it gives no share for {choice}"))?;
+    if let Some((of, _)) = probabilities.iter().find(|(_, other)| **other > share) {
+        return Err(format!("it says {choice}, and gives {of} a larger share"));
+    }
     Ok(Named {
         what: choice,
         share,
@@ -202,7 +257,7 @@ mod tests {
     use std::net::TcpListener;
     use std::thread::JoinHandle;
 
-    use serde_json::{Value, json};
+    use serde_json::json;
 
     use super::*;
 
@@ -249,8 +304,17 @@ mod tests {
         (url, serving)
     }
 
+    /// A listener here with a key, and whatever proxy the environment names left out.
+    fn at(url: &str) -> Service {
+        Service {
+            url: url.to_owned(),
+            key: Some(KEY.to_owned()),
+            is_stand_in: true,
+        }
+    }
+
     fn tree(share: f64) -> String {
-        json!({ "answers": { "what": {
+        json!({ "model": "jev-1.16.0", "answers": { "what": {
             "type": "choice", "choice": "tree", "confidence": 0.5,
             "probabilities": { "tree": share, "roof": 1.0 - share }
         } }, "usage": { "input_tokens": 9 } })
@@ -268,13 +332,33 @@ mod tests {
     fn tree_at_0_70_excuses_and_at_0_69_does_not() {
         for (share, is_excused) in [(0.70, true), (0.69, false)] {
             let (url, serving) = service(vec![(200, tree(share))]);
-            let found = name_patch(&url, KEY, b"photo", b"heights").unwrap();
+            let found = name_patch(&at(&url), b"photo", b"heights").unwrap();
             assert_eq!(found, named("tree", share));
             assert_eq!(excuses(&found), is_excused);
             assert_eq!(serving.join().unwrap().len(), 1);
         }
         assert!(excuses(&named("bridge_or_freeway", 0.7)));
         assert!(excuses(&named("crane_ship_or_vehicle", 0.7)));
+    }
+
+    /// The study reads the same list (scripts/review-cases.spec.ts).
+    #[test]
+    fn an_answer_that_is_not_the_questions_own_is_none() {
+        let all: Vec<Value> = serde_json::from_str(include_str!("../tests/answers.json")).unwrap();
+        for one in &all {
+            let found = read(&one["answer"].to_string());
+            assert_eq!(
+                found.is_ok(),
+                one["counts"] == true,
+                "{}: {found:?}",
+                one["why"]
+            );
+        }
+        assert!(read("tree").is_err());
+        let (url, serving) = service(vec![(200, all[3]["answer"].to_string())]);
+        let why = name_patch(&at(&url), b"photo", b"heights").unwrap_err();
+        assert!(why.contains("its answer cannot be read"), "{why}");
+        assert_eq!(serving.join().unwrap().len(), 1);
     }
 
     #[test]
@@ -285,7 +369,7 @@ mod tests {
 
     #[test]
     fn a_busy_service_is_asked_again_and_a_refusal_is_not() {
-        let ask = |url: &str| asked(url, KEY, &request(b"photo", b"heights"), SOON);
+        let ask = |url: &str| asked(&at(url), &request(b"photo", b"heights"), SOON);
         let busy = |status: u16| (status, "busy".to_owned());
         for status in [429, 500, 502, 503, 529, 0] {
             let (url, serving) = service(vec![busy(status), (200, tree(0.9))]);
@@ -306,7 +390,7 @@ mod tests {
     #[test]
     fn a_request_says_nothing_of_whose_building_it_is() {
         let (url, serving) = service(vec![(200, tree(0.9))]);
-        name_patch(&url, KEY, b"photo", b"heights").unwrap();
+        name_patch(&at(&url), b"photo", b"heights").unwrap();
         let heard = serving.join().unwrap().remove(0);
         let body: Value = serde_json::from_str(&heard.body).unwrap();
         let [photo, heights] = ["aerial", "survey"].map(|name| {
@@ -373,29 +457,37 @@ mod tests {
         let echo = |status: u16| (status, format!("{} {KEY} is refused", "long ".repeat(57)));
         for (answers, tries) in [(vec![echo(401)], 1), (vec![echo(500); 5], 5)] {
             let (url, serving) = service(answers);
-            let why = asked(&url, KEY, "{}", SOON).unwrap_err();
+            let why = asked(&at(&url), "{}", SOON).unwrap_err();
             assert!(why.contains("long"), "{why}");
             // nor a part of it, where the text is cut
             assert!(!why.contains(&KEY[..6]), "{why}");
             assert_eq!(serving.join().unwrap().len(), tries);
         }
         // one that no header can hold
-        let why = asked("http://127.0.0.1:1/", "made\nkey", "{}", SOON).unwrap_err();
+        let bad = Service {
+            key: Some("made\nkey".to_owned()),
+            ..at("http://127.0.0.1:1/")
+        };
+        let why = asked(&bad, "{}", SOON).unwrap_err();
         assert!(!why.contains("made"), "{why}");
         // an answer that is none
         let (url, serving) = service(vec![(200, format!("{{\"answers\": \"{KEY}\"}}"))]);
-        let why = asked(&url, KEY, "{}", SOON).unwrap_err();
+        let why = asked(&at(&url), "{}", SOON).unwrap_err();
         assert!(!why.contains(&KEY[..6]), "{why}");
         serving.join().unwrap();
     }
 
     #[test]
     fn a_service_on_this_machine_is_named_by_its_port_alone() {
-        let own = Service::new(Some(String::new()), Some(4321));
-        assert_eq!(own.url, "http://127.0.0.1:4321/v1/systemone");
-        assert!(own.key.is_none());
+        // with a key or without, it gets the same word for one
+        for key in [Some(KEY.to_owned()), None] {
+            let own = Service::new(key, Some(4321));
+            assert_eq!(own.url, "http://127.0.0.1:4321/v1/systemone");
+            assert_eq!(own.key.as_deref(), Some("stand-in"));
+        }
         let real = Service::new(Some(KEY.to_owned()), None);
         assert_eq!(real.url, "https://api.typesafe.ai/v1/systemone");
-        assert!(real.key.is_some());
+        assert_eq!(real.key.as_deref(), Some(KEY));
+        assert!(Service::new(Some(String::new()), None).key.is_none());
     }
 }

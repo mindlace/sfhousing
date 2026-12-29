@@ -1,10 +1,12 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  parseShapeFile,
   rectOutline,
   TOWERS_DIR,
   type ShapeFile,
@@ -13,8 +15,10 @@ import {
 import { damaged } from './assay-damage';
 import {
   damagePatches,
+  isAnswer,
   keptAnswers,
   readCases,
+  told,
   unexplained,
   type PacketPatch
 } from './review-cases';
@@ -225,16 +229,106 @@ describe('the study', () => {
     expect(lost).toEqual([]);
   });
 
+  it('says which copies a text would give away', () => {
+    const files = readdirSync(TOWERS_DIR);
+    const unfit = readCases().copies.filter(({ notBlind }) => notBlind);
+    expect(unfit.map(({ bid }) => bid.slice(0, 8)).sort()).toEqual([
+      '11d37003',
+      '4573745f',
+      '82e91257',
+      'b2276fa8'
+    ]);
+    for (const { bid, damage, notBlind } of unfit) {
+      expect(damage.what).toBe('part removed');
+      const name = files.find((file) => file.endsWith(`_${bid}.json`))!;
+      const file = parseShapeFile(readFileSync(join(TOWERS_DIR, name), 'utf8'), name);
+      // when the maker's words change, so may the reason
+      const said = damaged(file, damage).guesses.map(({ what, value }) => `${what}: ${value}`);
+      expect(said).toContain(notBlind!.guess);
+      expect(notBlind!.why).not.toBe('');
+    }
+  });
+
+  it('tells of the damage that was not asked about, and of what only a WHOSE? place tells', () => {
+    const cases = {
+      sound: [{ name: 'sound/a', bid: 'a' }],
+      accepted: [],
+      copies: ['added', 'whose', 'both', 'none', 'fault'].map((name) => ({
+        name: `copy/${name}`,
+        bid: 'a',
+        damage: { what: 'roof flattened' as const }
+      }))
+    };
+    const named = { what: 'roof', share: 1 };
+    const block = patch({ kind: 'extra', asked: false });
+    const whose = patch({ kind: 'whose', asked: false });
+    const found: Record<string, PacketPatch[] | null> = {
+      'sound/a': [],
+      'copy/added': [block, patch({ named })],
+      'copy/whose': [whose],
+      'copy/both': [whose, block],
+      'copy/none': [],
+      'copy/fault': null
+    };
+    const { text } = told(cases, (name) => ({ key: '', patches: found[name] }));
+    const lines = text.split('\n');
+    expect(lines).toContain('| damage patches excused | 0 of 1 asked about | at most 2 | met |');
+    expect(lines).toContain('| damage patches not asked about | 4 of 5 (extra 2, whose 2) | | |');
+    expect(lines).toContain('| copies that only a WHOSE? place tells | 1 of those 4 | | |');
+    const from = lines.indexOf('Copies that only a WHOSE? place tells');
+    expect(lines.slice(from + 1, from + 3)).toEqual(['- copy/whose', '']);
+  });
+
+  const MODEL = 'jev-1.16.0';
+  const body = (words: string) =>
+    JSON.stringify({
+      model: MODEL,
+      questions: {
+        what: {
+          type: 'choice',
+          instructions: words,
+          criteria: {
+            tree: '',
+            roof: '',
+            open_ground: '',
+            bridge_or_freeway: '',
+            crane_ship_or_vehicle: ''
+          }
+        }
+      }
+    });
+
+  it('takes for an answer what the review does, and nothing else', () => {
+    // rust/assay/src/jev.rs reads the same list
+    const list = join(import.meta.dirname, '../rust/assay/tests/answers.json');
+    const all: { why: string; counts: boolean; answer: unknown }[] = JSON.parse(
+      readFileSync(list, 'utf8')
+    );
+    expect(all.length).toBeGreaterThan(10);
+    for (const { why, counts, answer } of all)
+      expect(isAnswer(JSON.stringify(answer), body('')), why).toBe(counts);
+    expect(isAnswer('tree', body(''))).toBe(false);
+  });
+
   it('keeps an answer and does not ask the same again', async () => {
     const out = mkdtempSync(join(tmpdir(), 'review-cases-'));
     const heard: { key?: string; body: string }[] = [];
+    const [one, odd, refused] = ['one', 'odd', 'refused'].map(body);
+    const answerOf = (model: string) =>
+      JSON.stringify({
+        model,
+        answers: { what: { type: 'choice', choice: 'tree', probabilities: { tree: 1, roof: 0 } } }
+      });
+    const [tree, otherModels] = [MODEL, 'jev-1.17.0'].map(answerOf);
+    const fileOf = (body: string) =>
+      join(out, `${createHash('sha256').update(body).digest('hex')}.json`);
     const service = createServer((request, answer) => {
       let body = '';
       request.on('data', (part) => (body += part));
       request.on('end', () => {
         heard.push({ key: request.headers.authorization, body });
-        answer.statusCode = body === 'refused' ? 400 : 200;
-        answer.end(`answer to ${body}`);
+        answer.statusCode = body === refused ? 400 : 200;
+        answer.end(body === one ? tree : body === odd ? otherModels : `answer to ${body}`);
       });
     });
     await new Promise<void>((done) => service.listen(0, '127.0.0.1', done));
@@ -250,16 +344,21 @@ describe('the study', () => {
     };
     try {
       for (let i = 0; i < 2; i++) {
-        expect(await ask('one')).toEqual([200, 'answer to one']);
-        expect(await ask('refused')).toEqual([400, 'answer to refused']);
+        expect(await ask(one)).toEqual([200, tree]);
+        // the review refuses it and says why, and a later call asks again
+        expect(await ask(odd)).toEqual([200, otherModels]);
+        expect(await ask(refused)).toEqual([400, `answer to ${refused}`]);
       }
-      expect(heard.map(({ body }) => body)).toEqual(['one', 'refused', 'refused']);
+      expect(heard.map(({ body }) => body)).toEqual([one, odd, refused, odd, refused]);
       expect(new Set(heard.map(({ key }) => key))).toEqual(new Set(['Bearer made-key']));
-      expect(kept.sent()).toBe(3);
-      const files = readdirSync(out);
-      expect(files).toHaveLength(1);
-      expect(files[0]).toMatch(/^[0-9a-f]{64}\.json$/);
-      expect(readFileSync(join(out, files[0]), 'utf8')).toBe('answer to one');
+      expect(kept.sent()).toBe(5);
+      expect(readdirSync(out)).toEqual([basename(fileOf(one))]);
+      expect(readFileSync(fileOf(one), 'utf8')).toBe(tree);
+      // one that an earlier call kept is asked again
+      writeFileSync(fileOf(one), otherModels);
+      expect(await ask(one)).toEqual([200, tree]);
+      expect(kept.sent()).toBe(6);
+      expect(readFileSync(fileOf(one), 'utf8')).toBe(tree);
     } finally {
       kept.close();
       service.close();
