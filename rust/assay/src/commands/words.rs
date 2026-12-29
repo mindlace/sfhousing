@@ -41,7 +41,7 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  only files changed since they were scored. --dry-run: writes nothing
   status         a line for each server that runs: version, pid, memory with its workers, jobs that
                  run, wait and are done, the longest wait, the evidence kept in memory, calls that
-                 wait for the City's photos, minutes idle
+                 wait for the City's photos and that are answered from memory, minutes idle
   stop           ends the server of this worktree's tools
 
 Every place is in the shape file's own frame, in metres, heights over the building's ground; without
@@ -50,8 +50,9 @@ the folder of --work. Exit 0 when it is done, 1 on a fault of the shape or its f
 asked wrongly or cannot run: a building with no LiDAR, a tile that does not come.
 
 At most 6 jobs run at once on the machine, whatever server they ask; the others wait in line.
-SFH_ASSAY_JOBS changes the 6 for a server that it starts. A server ends by itself after 15 minutes
-with no request.
+SFH_ASSAY_JOBS changes the 6 for a server that it starts. ask, walls and profile are none of these
+while the server has the building's points in memory. A server ends by itself after 15 minutes with
+no request.
 ";
 
 pub const ASK_USAGE: &str = "\

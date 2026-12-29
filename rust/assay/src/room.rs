@@ -133,73 +133,84 @@ impl Drop for Seat<'_> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::mpsc::channel;
+    use std::cell::Cell;
+    use std::sync::mpsc::{RecvTimeoutError, channel};
     use std::thread;
 
     use super::*;
 
+    /// How long a test waits for what is about to happen before it fails.
+    const PATIENCE: Duration = Duration::from_secs(20);
     const STAYS: &dyn Fn() -> bool = &|| false;
 
-    fn ahead(reply: Reply) -> usize {
-        match reply {
-            Reply::Waiting { ahead, .. } => ahead,
-            other => panic!("{other:?}"),
-        }
-    }
-
-    #[test]
-    fn no_more_are_inside_than_there_are_places_and_who_came_first_goes_first() {
-        let room = Room::new(2, Duration::ZERO);
-        let first = room.enter(STAYS, &mut |_| panic!("no wait"));
-        let second = room.enter(STAYS, &mut |_| panic!("no wait"));
-        assert_eq!(room.inside(), 2);
+    /// Runs the test on a thread, so that a call that never ends is a failure and no hang.
+    fn ends(test: impl FnOnce() + Send + 'static) {
         let (tell, told) = channel();
-        thread::scope(|scope| {
-            // each comes once the one before it is told of its wait
-            let waiters = [0, 1].map(|nth| {
-                let (room, say) = (&room, tell.clone());
-                let waiter = scope.spawn(move || {
-                    let mut wait = |reply| say.send((nth, ahead(reply))).unwrap();
-                    let seat = room.enter(STAYS, &mut wait);
-                    let inside = room.inside();
-                    // the order in which they go in
-                    say.send((nth, 10)).unwrap();
-                    drop(seat);
-                    inside
-                });
-                assert_eq!(told.recv().unwrap(), (nth, nth));
-                waiter
-            });
-            assert_eq!(room.inside(), 2);
-            drop(first);
-            assert_eq!(told.recv().unwrap(), (0, 10));
-            assert_eq!(told.recv().unwrap(), (1, 10));
-            assert!(
-                waiters
-                    .map(|one| one.join().unwrap())
-                    .iter()
-                    .all(|n| *n <= 2)
-            );
+        let running = thread::spawn(move || {
+            test();
+            tell.send(()).unwrap();
         });
-        drop(second);
-        assert_eq!(room.inside(), 0);
+        // a test that failed has dropped `tell`, and ends with its own message
+        let end = told.recv_timeout(PATIENCE);
+        assert_ne!(end, Err(RecvTimeoutError::Timeout), "a call waits for ever");
+        running.join().unwrap();
+    }
+
+    /// A client that leaves once it is told of a wait: how many were before it, when it was.
+    fn leaves_when_told(room: &Room) -> (Option<Seat<'_>>, Option<usize>) {
+        let told = Cell::new(None);
+        let seat = room.enter(&|| told.get().is_some(), &mut |reply| match reply {
+            Reply::Waiting { ahead, .. } => told.set(Some(ahead)),
+            other => panic!("{other:?}"),
+        });
+        (seat, told.get())
     }
 
     #[test]
-    fn one_that_leaves_while_it_waits_or_inside_frees_its_place() {
-        let room = Room::new(1, Duration::ZERO);
-        let seat = room.enter(STAYS, &mut |_| ());
-        let has_left = AtomicBool::new(false);
-        // told of its wait, it leaves
-        let left = room.enter(&|| has_left.load(Ordering::Relaxed), &mut |_| {
-            has_left.store(true, Ordering::Relaxed);
+    fn no_more_are_inside_than_there_are_places_and_one_that_leaves_lets_the_next_in() {
+        ends(|| {
+            let room = Room::new(2, Duration::ZERO);
+            let mut seats = [(); 2].map(|()| room.enter(STAYS, &mut |_| panic!("no wait")));
+            assert_eq!(room.inside(), 2);
+            let mut waits = 0;
+            let next = room.enter(STAYS, &mut |_| {
+                waits += 1;
+                assert_eq!(room.inside(), 2);
+                seats[0] = None;
+            });
+            assert!(next.is_some());
+            assert_eq!((waits, room.inside()), (1, 2));
+            drop((next, seats));
+            assert_eq!(room.inside(), 0);
         });
-        assert!(left.is_none());
-        assert!(room.calls().waiting.is_empty());
-        drop(seat);
-        // a wait would be told, and fail
-        let next = room.enter(STAYS, &mut |_| panic!("the place is free"));
-        assert!(next.is_some());
+    }
+
+    #[test]
+    fn who_came_first_goes_first_though_a_place_is_free() {
+        ends(|| {
+            let room = Room::new(1, Duration::ZERO);
+            let first = Waits::begin(&room);
+            let (second, ahead) = leaves_when_told(&room);
+            assert!(second.is_none(), "it went in before the first");
+            assert_eq!(ahead, Some(1));
+            drop(first);
+            assert!(leaves_when_told(&room).0.is_some());
+        });
+    }
+
+    #[test]
+    fn one_that_leaves_while_it_waits_frees_its_place_in_the_line() {
+        ends(|| {
+            let room = Room::new(1, Duration::ZERO);
+            let seat = room.enter(STAYS, &mut |_| ());
+            let (left, ahead) = leaves_when_told(&room);
+            assert!(left.is_none());
+            assert_eq!(ahead, Some(0));
+            assert!(room.calls().waiting.is_empty());
+            drop(seat);
+            // a wait would be told, and fail
+            let next = room.enter(STAYS, &mut |_| panic!("the place is free"));
+            assert!(next.is_some());
+        });
     }
 }

@@ -18,7 +18,7 @@ use std::fmt::Display;
 use std::fs;
 use std::hash::Hash;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
@@ -127,8 +127,13 @@ impl<K: Clone + Eq + Hash, V> Kept<K, V> {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let Slots { asked, slots, .. } = &mut *all;
         let (at, slot) = slots.get_mut(key)?;
-        // whoever makes it holds the lock meanwhile
-        let kept = slot.try_lock().ok()?.clone()?;
+        let kept = match slot.try_lock() {
+            Ok(slot) => slot.clone(),
+            // as in `get`: whoever panicked while making one left nothing, and another may have come
+            Err(TryLockError::Poisoned(slot)) => slot.into_inner().clone(),
+            // it is being made
+            Err(TryLockError::WouldBlock) => None,
+        }?;
         *asked += 1;
         *at = *asked;
         Some(kept)
@@ -454,25 +459,14 @@ impl Job<'_> {
         Ok((placed, cloud, Leave::Turn { _turn: turn }))
     }
 
-    /// The cloud of no model, with a place in the room, when it and its points are kept. Nothing is
-    /// read, and nobody who reads is waited for.
+    /// The cloud of no model, with a place in the room, when it and its points are kept.
     fn kept_cloud(&self, key: &PointsKey) -> Result<Option<(Arc<Cloud>, Seat<'_>)>, Stop> {
-        let evidence = &self.tools.evidence;
-        let cloud_key = CloudKey::new(key, &[]);
-        // the points last, as in `cloud`: they never go while a cloud that holds them stays
-        let look = || {
-            let cloud = evidence.kept::<Cloud>(&cloud_key)?;
-            evidence.kept::<Points>(key).map(|_| cloud)
-        };
-        if look().is_none() {
-            return Ok(None);
-        }
+        let Tools { evidence, room, .. } = self.tools;
+        let key = CloudKey::new(key, &[]);
         let mut say = |reply| (self.say)(reply);
-        let enter = || self.tools.room.enter(self.gone, &mut say);
-        let seat = self.times.of(Stage::Line, enter).ok_or(Stop::Gone)?;
-        // They may have gone meanwhile. Only who has a place holds what is no longer kept, so that
-        // those who wait take no memory past the limit.
-        Ok(look().map(|cloud| (cloud, seat)))
+        self.times.of(Stage::Line, || {
+            seated_with(evidence, room, &key, self.gone, &mut say)
+        })
     }
 
     fn place<'a>(
@@ -632,6 +626,24 @@ impl Job<'_> {
     }
 }
 
+/// The cloud and a place in the room, when the cloud and its points are kept. Nothing is read, and
+/// nobody who reads is waited for.
+fn seated_with<'a>(
+    evidence: &EvidenceCache,
+    room: &'a Room,
+    key: &CloudKey,
+    gone: &dyn Fn() -> bool,
+    said: &mut dyn FnMut(Reply),
+) -> Result<Option<(Arc<Cloud>, Seat<'a>)>, Stop> {
+    if evidence.kept_cloud(key).is_none() {
+        return Ok(None);
+    }
+    let seat = room.enter(gone, said).ok_or(Stop::Gone)?;
+    // They may have gone meanwhile. Only who has a place holds what is no longer kept, so that those
+    // who wait take no memory past the limit.
+    Ok(evidence.kept_cloud(key).map(|cloud| (cloud, seat)))
+}
+
 /// What `meshes` answers is known by the bytes: one mesh is asked for at a time.
 #[derive(Deserialize)]
 struct Corners {}
@@ -743,6 +755,7 @@ impl Cut {
 
 #[cfg(test)]
 mod tests {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::thread;
 
@@ -776,6 +789,57 @@ mod tests {
         kept.get("a", make).unwrap();
         assert_eq!(kept.kept(&"b"), None);
         assert_eq!(kept.kept(&"a"), Some(Arc::new(1)));
+    }
+
+    #[test]
+    fn what_is_made_after_a_panic_is_seen() {
+        let kept: Kept<&str, usize> = Kept::default();
+        let panics = || kept.get("a", || -> Result<usize, ()> { panic!("in a test") });
+        assert!(catch_unwind(AssertUnwindSafe(panics)).is_err());
+        assert_eq!(kept.kept(&"a"), None);
+        kept.get("a", || Ok::<_, ()>(1)).unwrap();
+        assert_eq!(kept.kept(&"a"), Some(Arc::new(1)));
+    }
+
+    #[test]
+    fn evidence_that_goes_while_a_call_waits_leaves_it_without_a_place() {
+        let points = |count: usize| Points {
+            xyz: vec![[0.0; 3]; count],
+            noise: vec![false; count],
+        };
+        let key = |bid: &str| {
+            let frame = Frame {
+                origin: [0.0; 2],
+                angle_deg: 0.0,
+            };
+            PointsKey::new(bid, &[], &frame)
+        };
+        let nowhere = Site {
+            bid: "a".into(),
+            footprint: Ground::from_rings(&[]),
+            neighbours: vec![],
+            lots: Ground::from_rings(&[]),
+        };
+        let evidence = EvidenceCache::new(100_000);
+        let all = evidence.get(key("a"), || Ok(points(10))).unwrap();
+        let cloud_key = CloudKey::new(&key("a"), &[]);
+        let cloud = || Ok(Cloud::of(all, &nowhere, &[]));
+        evidence.get(cloud_key.clone(), cloud).unwrap();
+        let room = Room::new(1, Duration::ZERO);
+        let look = |said: &mut dyn FnMut(Reply)| {
+            let found = seated_with(&evidence, &room, &cloud_key, &|| false, said);
+            found.unwrap().is_some()
+        };
+        assert!(look(&mut |_| panic!("no wait")));
+        // told of its wait, another building takes all there is, and the place is free
+        let mut seat = room.enter(&|| false, &mut |_| ());
+        let mut waits = 0;
+        let found = look(&mut |_| {
+            waits += 1;
+            evidence.get(key("b"), || Ok(points(4000))).unwrap();
+            seat = None;
+        });
+        assert_eq!((found, waits, room.inside()), (false, 1, 0));
     }
 
     #[test]
