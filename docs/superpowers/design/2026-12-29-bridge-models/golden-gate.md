@@ -88,8 +88,9 @@ It is a Warren truss with verticals, and the diagonals are clear. Same section i
 | S1 | -1101.1..-1091.2 | 18.6 at z 8 to 17.6 at z 62 | 69.1 / 70.9 / 72.6 | u -1098.7..-1093.6, \|v\| 13.6-16.2 |
 | S2 | -991.4..-981.3 | 18.9 at z 8 to 17.6 at z 62 | 72.3 / 74.2 / 75.9 | u -988.9..-983.8, \|v\| 13.6-16.2 |
 
-- The low blocks lie at |v| 14.5-17.4. The middle block reaches in to |v| 12.2. S2's base is at z 5. S2 has an opening between v -6 and 6 at least below z 28; S1's middle is hidden.
-- **Arch:** two ribs at |v| 15.2-16.1, 13 panels of 7.5 between u -1090.05 and -992.55. The springing is at about z 10.5, 1 m from the pylon faces. Tops of the chords at nodes 0-6 (the other half mirrors):
+- The low blocks lie at |v| 14.5-17.4. The middle block runs from |v| 12.2 to 15.2 and stands 1.2 in from both faces: u -990.2..-982.5 on S2, -1099.9..-1092.4 on S1. S2's base is at z 5. S2 has an opening between v -6 and 6 at least below z 28; S1's middle is hidden.
+- **Where the truss meets S2:** its top chord runs on past the face, to the middle block (195 points at |v| 13.3-14.35, to u -982.3). Its bottom chord ends in the shaft.
+- **Arch:** four ribs. The outer two are at |v| 15.2-16.1; the inner two have their middle at |v| 6.475 (published 12.95 apart; 6,943 points, densest at 6.4 to 6.8), and their chords, posts and diagonals at the outer ribs' heights. All have 13 panels of 7.5 between u -1090.05 and -992.55. The springing is at about z 10.5, 1 m from the pylon faces. Tops of the chords at nodes 0-6 (the other half mirrors):
 
 | node | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|
@@ -97,13 +98,28 @@ It is a Warren truss with verticals, and the diagonals are clear. Same section i
 | upper | 28.2 | 34.7 | 40.0 | 43.6 | 46.2 | 48.0 | 48.9 |
 
 - The crown is 16 below the road. Verticals stand at every node up to the deck truss (|v| 15.2-16.1, top -0.85, bottom chord top -8.45). The deck is wider here, |v| to 15.
+- **The arch's bars:** south to north, with 5c's letters, `FFFFFFXRRRRRR`: each falls towards the crown, and the middle panel has both. A panel has 180 to 316 points on its bar on an outer rib and 15 to 124 on an inner one; in the middle one 230 and 231. The truss over the arch has `RFRFRFXRFRFRF`: 65 to 219 points on each bar, 168 and 103 in the middle.
+- **The arch's end panels** have more, mirrored at the north end. All four ribs: a bar from the end post at z 19.3 to node 1's lower chord (260 and 305 points outside, 129 and 137 inside) and a short one from z 18.7 on the post down to the lower chord at about u -1087, z 17.3 (85 and 84 outside, 14 and 36 inside). The inner ribs alone: a bar from the post at z 38.9 to node 1's upper chord at z 34.8 (45 and 32 points; none on the outer ribs).
+- **The arch's end posts** are wider than the others (about 0.6): u -1090.42..-1089.37 outside (491 points), -1090.25..-1089.55 inside (70), mirrored at the north end.
+- **Level struts** cross from rib to rib at both chords' nodes, and at the bottom chord of the truss over the arch: top at road -8.7, seen from |v| 11 to 14 at nodes 1 to 8, 11 and 12 (10 to 24 points each).
+- **Ledges** carry the outer ribs' feet, against S1 (u to -1089.1) and S2 (u from -993.5): |v| out to 17.7, top 9.3 at the pylon and 8.2 at the edge (175 and 162 points).
 - **South legs** A and B stand on this housing, a third on the hill behind it. They and the road's truss are in 5c.
-- **South anchorage housing:** flat top 27.55 (82k points) from u -1200 to -1101, rising to 31.5 against S1. West wall at v 16.9; from u -1159 to -1200 it steps out to 21.4 (22.5 at the foot). East wall at v -17, buried in the hill south of about u -1175.
+- **South anchorage housing:** flat top 27.55 (82k points) from u -1200 to -1101. Two blocks stand on it against S1, at |v| 12.2-15.1: level at 29.3 from u -1113.1, then rising 0.306 a metre from u -1109.5 to 31.9 at S1's face (1,993 points in the west, 806 in the east; between u -1103.6 and -1101 the mean is 31.5). The roof between the blocks stays at 27.55. West wall at v 16.9; from u -1159 to -1200 it steps out to 21.4 (22.5 at the foot). East wall at v -17, buried in the hill south of about u -1175.
 
 ## 5b. North end
 - **N1:** u 982.0..991.1, |v| 11.8-16.3 above z 57 and 17.5 below, tops 72.2 / 74.1.
 - **N2:** u 1081.7..1090.7, |v| 18.3-23.4, tops 72.8 / 74.7.
 - **Housing** between them: walls |v| 19.24 up to the road. Its south face leans from u 998.5 at z 34 to 1011.6 at z 63. A lower ledge at z 50.7, |v| 22.9, runs u 1048-1082.
+- **Two walls between N1 and the housing:** flat outer faces at |v| 11.63, from N1's north face (u 991.1) to the housing's leaning one. The west one shows from the ground (55.2) to its top edge, z 63.2 at u 992 and 62.9 at 1008, 3.0 under the road all the way (1,215 points). The east one shows from 33 to 54.2, and at 60.4 beside N1 (757 points). No point lies between them.
+- **N2's seat:** a block between the shafts, top z 56.55, v out to 9.0 in the west, u to 1091.4 (29 points). The wall under it has its face at u 1089.5-1090.6, seen from z 27 to 46, and a ledge at 50.6.
+- **The bents' zigzags:** on each side of a bent, one line of bars runs up between a leg and the thinner post beside it and turns at every cross-member: at the post at the 1st, 3rd and 5th, at the leg at the 2nd, 4th and 6th. Between the west and the middle legs they turn at the west leg at the odd ones. Each lowest bar was fitted, 55 to 337 points. It meets its leg at (south leg, north leg):
+
+| bent | west | middle | east |
+|---|---|---|---|
+| first | 23.6, 20.0 | 21.1, 16.8 | 16.8, 14.9 |
+| second | 18.7, 19.3 | 17.9, 17.8 | 14.9, 14.9 |
+| third | 22.5, 23.6 | 21.7, 23.2 | 20.5, 23.1 |
+
 - **Bents,** 16.0 by 23.55, turned 0°, 0° and 13°: u 1142.5-1158.5; u 1211.1-1227.2; and corners (1279.4, -2.3) (1274.1, 20.7) (1289.7, 24.3) (1295.0, 1.3). The first two span v -8.7..14.8 with leg lines at -8.5, 7.1 and 14.4 (the legs' own centres: -8.3, 6.95 and 14.3, see 5c). That is **off centre under a deck centred on v 0**; I checked it in plan.
 - Their cross-members, first bent 25.0, 31.6, 38.0, 44.5, 50.9, 57.4; second 23.3, 30.5, 37.5, 44.7, 51.7, 58.8; third 27.7, 34.2, 40.6, 47.2, 53.6, 60.1. Ground 14-24.
 
@@ -284,4 +300,4 @@ What a face shows is read; the depth behind it never is.
 - **Lamps** are real: every 45.6 at u = ±22.8, ±68.5 and so on, |v| 13 with arms in to 10.7, top road + 7.9.
 
 ## What the scan does not show
-Tower bracing below the deck, single ropes, true cable thickness, the truss's inside and the floor beams (3 points a metre), and S1's middle. On the viaducts: the posts and diagonals of the south truss, its east bottom chord, both trusses between N2 and the first north bent, the north truss's middle line, and the upper 7 m of leg A (5c says what stands in for each).
+The inner ribs' posts above z 47 (the deck hides them) and what they and the outer ribs' feet stand on inside |v| 13.6. **Seen but not built:** the sway bracing between the ribs, X bars and struts at both ends of the arch and single struts and bars at the other nodes. Tower bracing below the deck, single ropes, true cable thickness, the truss's inside and the floor beams (3 points a metre), and S1's middle. On the viaducts: the posts and diagonals of the south truss, its east bottom chord, both trusses between N2 and the first north bent, the north truss's middle line, and the upper 7 m of leg A (5c says what stands in for each).
