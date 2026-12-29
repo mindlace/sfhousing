@@ -1,5 +1,14 @@
 // Items written out as the flat list of solids that the rest of the code reads.
 import type { FromItems, Point3, Problems, Shape, ShapeLevel, ShapeSolid } from '../shape.js';
+import {
+  blockOf,
+  rimCount,
+  rimSolids,
+  roofSolid,
+  sideName,
+  type PlainRim,
+  type PlainRoof
+} from './kinds.js';
 import { mirrorSolid, placeSolid, toMillionth } from './place.js';
 import { floorHeights, numberOf, saidOf, SumError, type Names } from './sums.js';
 import {
@@ -234,7 +243,7 @@ function sizeOfOne(item: Item, outer: Outer, run: Run): Size {
   if (!copies) return { solids: 0, items: 1 };
 
   const inside = (names: Names, copy: number): Size => {
-    if (!('group' in item)) return { solids: 1, items: 0 };
+    if (!('group' in item)) return { solids: 'rim' in item ? rimCount(item.rim) : 1, items: 0 };
     const path = [...outer.path, nameOf(item.name, copies, copy)];
     const own = insideNames(item.floors, names, run, item, path);
     if (!own) return { solids: 0, items: 0 };
@@ -289,7 +298,8 @@ function tellTooMany(items: readonly Item[], outer: Outer, run: Run): boolean {
       const own = insideNames(item.floors, names, run, item, path)!;
       if (tellTooMany(item.group, { items: here, path, names: own }, run)) return true;
     }
-    if (copies < 2) return false;
+    // without copies only a rim is too many by itself, by its sides
+    if (copies < 2 && !('rim' in item)) return false;
     run.problems.at([...outer.path, item.name].join(' / ')).add(problem);
     return true;
   });
@@ -337,7 +347,13 @@ function solidNumbers(kind: object, names: Names): object {
       Object.entries(v).map(([key, value]) => [key, keys.includes(key) ? numbers(value) : value])
     );
   };
-  const { levels, box, bar } = kind as { levels?: ShapeLevel[]; box?: unknown; bar?: unknown };
+  const { levels, box, bar, rim, roof } = kind as {
+    levels?: ShapeLevel[];
+    box?: unknown;
+    bar?: unknown;
+    rim?: object;
+    roof?: { eaves?: unknown };
+  };
   return {
     ...kind,
     ...(levels !== undefined && {
@@ -346,8 +362,51 @@ function solidNumbers(kind: object, names: Names): object {
         : levels
     }),
     ...(box !== undefined && { box: numbers(box) }),
-    ...(bar !== undefined && { bar: fields(bar, ['from', 'to', 'width']) })
+    ...(bar !== undefined && { bar: fields(bar, ['from', 'to', 'width']) }),
+    ...(rim && { rim: fields(rim, ['z', 'outline', 'rect', 'in', 'out']) }),
+    ...(roof && {
+      roof: {
+        ...(fields(roof, ['rect', 'base', 'eave', 'ridge', 'slope', 'steps']) as object),
+        ...(roof.eaves !== undefined && { eaves: fields(roof.eaves, ['out', 'thick']) })
+      }
+    })
   };
+}
+
+/**
+ * The solids an item of any kind but a group comes to, where it is written; null when its sums or its
+ * numbers are wrong, and that is told.
+ */
+function solidsHere(
+  run: Run,
+  item: Item,
+  path: string[],
+  kind: object,
+  names: Names
+): ShapeSolid[] | null {
+  const name = path.join(' / ');
+  const areGood = (solids: ShapeSolid[]): boolean => {
+    const faults = solids.flatMap(run.faultsOf);
+    if (faults.length) tell(run, item, () => run.problems.found.push(...faults));
+    return !faults.length;
+  };
+  const numbers = worked(run, item, path, () => solidNumbers(kind, names));
+  if (!numbers) return null;
+  if ('rim' in numbers) {
+    const rim = numbers.rim as PlainRim;
+    if (!areGood([blockOf(name, rim)])) return null;
+    return worked(run, item, path, () => {
+      const solids = rimSolids(name, rim);
+      if (solids.some((solid) => run.faultsOf(solid).length))
+        throw new SumError('goes further in or out than the outline has room for');
+      return solids;
+    });
+  }
+  const solids =
+    'roof' in numbers
+      ? worked(run, item, path, () => [roofSolid(name, numbers.roof as PlainRoof)])
+      : [{ name, ...numbers } as ShapeSolid];
+  return solids && areGood(solids) ? solids : null;
 }
 
 /**
@@ -388,16 +447,10 @@ function solidsOf(item: Item, outer: Outer, run: Run, isLeftOut = false): ShapeS
       const inner = { ...from, path, names: own };
       solids = kind.group.flatMap((one) => solidsOf(one, inner, run, !isMade));
     } else {
-      const numbers = worked(run, item, path, () => solidNumbers(kind, names));
-      if (!numbers) return [];
       // the numbers are as written, and are placed only once they are known to be good
-      const solid = { name: path.join(' / '), ...numbers } as ShapeSolid;
-      const faults = run.faultsOf(solid);
-      if (faults.length) {
-        tell(run, item, () => run.problems.found.push(...faults));
-        return [];
-      }
-      solids = [{ ...solid, ...from }];
+      const own = solidsHere(run, item, path, kind, names);
+      if (!own) return [];
+      solids = own.map((solid) => ({ ...solid, ...from }));
     }
     if (!isMade) return [];
     if (!isByFloor(repeat)) return images(solids);
@@ -411,11 +464,14 @@ function solidsOf(item: Item, outer: Outer, run: Run, isLeftOut = false): ShapeS
           made.map((image) => image.map((solid) => placeSolid(solid, { turn: 0, by })))
         )
       : made;
-  const inGroup = 'group' in kind;
+  const addition = (solid: ShapeSolid, i: number): string => {
+    if ('group' in kind) return ` / ${solid.name}`;
+    return 'rim' in kind ? sideName(kind.rim, i) : '';
+  };
   return all.flatMap((copy, n) =>
-    copy.map((solid) => ({
+    copy.map((solid, i) => ({
       ...solid,
-      name: inGroup ? `${nameOf(name, copies, n)} / ${solid.name}` : nameOf(name, copies, n)
+      name: `${nameOf(name, copies, n)}${addition(solid, i)}`
     }))
   );
 }

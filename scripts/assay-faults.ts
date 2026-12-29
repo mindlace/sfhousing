@@ -40,6 +40,8 @@ const heights = (to: (z: number) => number): Change => {
           ? [{ ...s, levels }]
           : [];
       }
+      // a roof, which only the items of a later version come to
+      if ('faces' in s) return [s];
       const [from, to_] = [s.bar.from, s.bar.to].map(([x, y, z]) => [x, y, of(z)] as const);
       return [{ ...s, bar: { ...s.bar, from: [...from], to: [...to_] } }];
     });

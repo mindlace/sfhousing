@@ -16,6 +16,7 @@ const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]
 function cornerOf(solid: ShapeSolid): Point3 {
   if ('bar' in solid) return solid.bar.from;
   if ('box' in solid) return [solid.box[0], solid.box[1], solid.box[2]];
+  if ('faces' in solid) return solid.faces[0].ring[0];
   const { z, rect, outline } = solid.levels[0];
   const [x, y] = rect ?? outline![0];
   return [x, y, z];

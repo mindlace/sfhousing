@@ -18,7 +18,7 @@ export const NEARLY_UPRIGHT = 0.99;
 export const toMillionth = (v: number): number => Math.round(v * 1e6) / 1e6 + 0;
 
 /** The number moved; untouched when it is moved by 0. */
-const moved = (v: number, by: number): number => (by === 0 ? v + 0 : toMillionth(v + by));
+export const moved = (v: number, by: number): number => (by === 0 ? v + 0 : toMillionth(v + by));
 
 /** Cosine and sine of 0, 90, 180 and 270 degrees. */
 const QUARTERS: readonly Point2[] = [
@@ -98,6 +98,11 @@ export function placeSolid(solid: ShapeSolid, at: Placement): ShapeSolid {
     const turned = placer({ turn: at.turn, by: [0, 0, 0] })([side[0], side[1]]);
     return { ...solid, bar: facing({ from: place3(from), to: place3(to), width }, [...turned, 0]) };
   }
+  if ('faces' in solid)
+    return {
+      ...solid,
+      faces: solid.faces.map((face) => ({ ...face, ring: face.ring.map(place3) }))
+    };
   if ('levels' in solid)
     return {
       ...solid,
@@ -143,6 +148,11 @@ export function mirrorSolid(solid: ShapeSolid, axis: 'x' | 'y', at: number): Sha
     const turned: Point3 = axis === 'x' ? [0 - side[0], side[1], 0] : [side[0], 0 - side[1], 0];
     return { ...solid, bar: facing({ from: image3(from), to: image3(to), width }, turned) };
   }
+  if ('faces' in solid)
+    return {
+      ...solid,
+      faces: solid.faces.map((face) => ({ ...face, ring: face.ring.map(image3).toReversed() }))
+    };
   if ('levels' in solid) {
     const curved = pairsBackwards(solid);
     return {

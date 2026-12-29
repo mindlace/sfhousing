@@ -99,6 +99,7 @@ pipeline/lib/towers/drawn.ts
 pipeline/lib/towers/faults.ts
 pipeline/lib/towers/items/fold.ts
 pipeline/lib/towers/items/form.ts
+pipeline/lib/towers/items/kinds.ts
 pipeline/lib/towers/items/outlines.ts
 pipeline/lib/towers/items/place.ts
 pipeline/lib/towers/items/sums.ts

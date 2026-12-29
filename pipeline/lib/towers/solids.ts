@@ -22,6 +22,7 @@ export interface LocalMesh {
 
 type LevelSolid = Extract<ShapeSolid, { levels: ShapeLevel[] }>;
 type BarSolid = Extract<ShapeSolid, { bar: unknown }>;
+type FacesSolid = Extract<ShapeSolid, { faces: unknown }>;
 
 /** Clipper works to this many decimals of a metre. */
 const DECIMALS = 6;
@@ -173,6 +174,21 @@ class MeshWriter {
     }
   }
 
+  /** A flat face of any slope, its ring anticlockwise from the side it faces. */
+  flat(ring: readonly Point3[], group: number): void {
+    const cut = earcutInPlane(ring, []);
+    const facing = sumOf(ring.map((p, i) => cross(p, ring[(i + 1) % ring.length])));
+    const triangles: Point3[][] = [];
+    for (let t = 0; t < cut.length; t += 3)
+      triangles.push([ring[cut[t]], ring[cut[t + 1]], ring[cut[t + 2]]]);
+    // the cuts all run one way, and a sliver alone does not tell which
+    const cutFacing = sumOf(triangles.flatMap(([a, b, c]) => [cross(a, b), cross(b, c), cross(c, a)])); // prettier-ignore
+    const isSame = facing.reduce((sum, v, k) => sum + v * cutFacing[k], 0) > 0;
+    for (const [a, b, c] of triangles)
+      if (isSame) this.triangle(a, b, c, group);
+      else this.triangle(a, c, b, group);
+  }
+
   /**
    * Splits each triangle with a level edge that another corner lies on, until none has one: a
    * corner of the wall above in the middle of the wall below's edge, or a corner on a straight
@@ -306,6 +322,9 @@ const cross = (a: Point3, b: Point3): Point3 => [
   a[0] * b[1] - a[1] * b[0]
 ];
 
+const sumOf = (vectors: readonly Point3[]): Point3 =>
+  vectors.reduce(([x, y, z], [dx, dy, dz]) => [x + dx, y + dy, z + dz], [0, 0, 0]);
+
 function unit(a: Point3): Point3 {
   const length = Math.hypot(...a);
   return [a[0] / length, a[1] / length, a[2] / length];
@@ -348,7 +367,14 @@ function barMesh({ name, bar: { from, to, width, side } }: BarSolid): LocalMesh 
   return out.build(name);
 }
 
+function facesMesh({ name, faces }: FacesSolid): LocalMesh {
+  const out = new MeshWriter();
+  for (const { ring, curved } of faces) out.flat(ring, curved ? 1 : 0);
+  return out.build(name);
+}
+
 function solidMesh(solid: ShapeSolid): LocalMesh {
+  if ('faces' in solid) return facesMesh(solid);
   if ('levels' in solid) return levelsMesh(solid);
   if ('bar' in solid) return barMesh(solid);
   const [x0, y0, z0, x1, y1, z1] = solid.box;

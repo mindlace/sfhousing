@@ -65,6 +65,42 @@ export interface BoxItem {
 export interface BarItem {
   bar: { from: [Num, Num, Num]; to: [Num, Num, Num]; width: Num };
 }
+/** A wall that follows an outline, from one height to another: so far in and out from it. */
+export type Rim<N = Num> = {
+  z: [from: N, to: N];
+  in?: N;
+  out?: N;
+  /** Along the walls from corner `first` on to corner `last` alone. */
+  sides?: [first: number, last: number][];
+} & ({ outline: [N, N][] } | { rect: [N, N, N, N] });
+export interface RimItem {
+  rim: Rim;
+}
+
+export const ROOF_KINDS = ['gable', 'hip', 'shed', 'vault'] as const;
+/** The ways a ridge may run. */
+export const ALONG = ['x', 'y'] as const;
+/** The sides a shed may be high on. */
+export const HIGH = ['+x', '-x', '+y', '-y'] as const;
+/** A roof on a rect, solid from `base` up. The rest are heights too, but for `slope` and `steps`. */
+export type Roof<N = Num> = {
+  rect: [N, N, N, N];
+  base: N;
+  eave: N;
+  ridge: N;
+  /** Its slopes go on past the walls, `thick` straight down. */
+  eaves?: { out: N; thick: N };
+} & (
+  | { kind: 'gable'; along: (typeof ALONG)[number] }
+  /** The ridge's ends stand `slope` metres in from the rect's. */
+  | { kind: 'hip'; along: (typeof ALONG)[number]; slope: N }
+  | { kind: 'shed'; high: (typeof HIGH)[number] }
+  /** `steps` flats make the curve. */
+  | { kind: 'vault'; along: (typeof ALONG)[number]; steps: N }
+);
+export interface RoofItem {
+  roof: Roof;
+}
 /** Items handled as one. */
 export interface GroupItem {
   group: Item[];
@@ -72,7 +108,7 @@ export interface GroupItem {
   floors?: Floors;
 }
 
-export type Item = ItemKeys & (LevelsItem | BoxItem | BarItem | GroupItem);
+export type Item = ItemKeys & (LevelsItem | BoxItem | BarItem | RimItem | RoofItem | GroupItem);
 
 /** `shape` as a version 3 file has it. */
 export interface Described {

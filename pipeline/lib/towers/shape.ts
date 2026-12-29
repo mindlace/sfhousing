@@ -53,6 +53,14 @@ export type ShapeSolid = FromItems &
         /** `side`: which way two sides face. Writing out says it of a turned post, never a file. */
         bar: { from: Point3; to: Point3; width: number; side?: Point3 };
       }
+    | {
+        name: string;
+        /**
+         * Closed: each ring flat and anticlockwise from outside, the curved ones one curved wall.
+         * Writing a roof out gives it, never a file.
+         */
+        faces: { ring: Point3[]; curved?: true }[];
+      }
   );
 
 export interface Shape {
@@ -382,6 +390,20 @@ function shapeSolidsProblems(shape: unknown, problems: Problems): void {
   shape.solids.forEach((solid, i) => solidProblems(solid, i + 1, problems));
 }
 
+/** Problems of a solid that writing out made of faces, where it is placed. */
+function facesProblems(
+  { name, faces }: Extract<ShapeSolid, { faces: unknown }>,
+  problems: Problems
+): void {
+  const here = problems.at(name);
+  if (!faces.every(({ ring }) => ring.every((corner) => isNumbers(corner, 3))))
+    here.add('the roof has a corner that is not three numbers');
+  else if (
+    faces.some(({ ring }) => new Set(ring.map((corner) => corner.join())).size < ring.length)
+  )
+    here.add('the roof has no size');
+}
+
 /** A solid without what writing out says of it. */
 function asWritten({ items: _items, label: _label, basis: _basis, ...solid }: ShapeSolid) {
   return solid;
@@ -426,7 +448,9 @@ function writtenOut(described: unknown, problems: Problems): Shape | null {
   const before = problems.found.length;
   const faultsOf = (solid: object): string[] => {
     const own = new Problems('shape');
-    solidProblems(solid, 1, own);
+    // no item has `faces`: the form of each has been checked
+    if ('faces' in solid) facesProblems(solid as Extract<ShapeSolid, { faces: unknown }>, own);
+    else solidProblems(solid, 1, own);
     return own.found;
   };
   itemProblems(described, problems);

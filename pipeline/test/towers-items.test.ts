@@ -197,9 +197,13 @@ const BAD: [string, unknown, RegExp][] = [
   [
     'two kinds in one item',
     bay({ ...SLAB, ...RAIL, name: 'slab' }),
-    /bay \/ slab: needs one of levels, box, bar or group$/m
+    /bay \/ slab: needs one of levels, box, bar, rim, roof or group$/m
   ],
-  ['no kind', bay({ name: 'slab' }), /bay \/ slab: needs one of levels, box, bar or group$/m],
+  [
+    'no kind',
+    bay({ name: 'slab' }),
+    /bay \/ slab: needs one of levels, box, bar, rim, roof or group$/m
+  ],
   ['an unknown key', bay({ ...SLAB, colour: 'red' }), /bay \/ slab: unknown key "colour"/],
   ['a key of another kind', bay({ ...SLAB, curved: true }), /bay \/ slab: unknown key "curved"/],
   [

@@ -1,7 +1,7 @@
 // Whether the items of a version 3 shape are well formed: their kinds and their keys. The numbers
 // of a solid are checked where it is written out.
 import type { Problems } from '../shape.js';
-import { AXES, BASES, MOST_DEEP } from './types.js';
+import { ALONG, AXES, BASES, HIGH, MOST_DEEP, ROOF_KINDS } from './types.js';
 
 export type Fields = Record<string, unknown>;
 
@@ -14,6 +14,8 @@ const KINDS: Readonly<Record<string, readonly string[]>> = {
   levels: ['levels', 'curved'],
   box: ['box'],
   bar: ['bar'],
+  rim: ['rim'],
+  roof: ['roof'],
   group: ['group', 'floors']
 };
 /** The keys that any item may have. */
@@ -102,6 +104,63 @@ function repeatProblems(repeat: unknown, here: Problems): void {
   }
 }
 
+const isCorner = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0;
+
+/** What is wrong with its outline is told where it is written out, as of a solid's. */
+function rimProblems(rim: unknown, here: Problems): void {
+  if (!isFields(rim)) {
+    here.add('the rim is not an object');
+    return;
+  }
+  here.keys(rim, ['z', 'outline', 'rect', 'in', 'out', 'sides']);
+  const { z, sides } = rim;
+  if (!Array.isArray(z) || z.length !== 2 || !z.every(isNumber))
+    here.add('z is not two heights, from and to');
+  for (const key of ['in', 'out'])
+    if (rim[key] !== undefined && !isNumber(rim[key])) here.add(`${key} is not a number`);
+  const isPair = (v: unknown): boolean =>
+    Array.isArray(v) && v.length === 2 && v.every(isCorner) && v[0] !== v[1];
+  if (sides !== undefined && !(Array.isArray(sides) && sides.length && sides.every(isPair)))
+    here.add('sides is not a list of pairs of two different corners');
+}
+
+/** What each kind of roof has beside the keys of all. */
+const ROOFS: Readonly<Record<string, readonly string[]>> = {
+  gable: ['along'],
+  hip: ['along', 'slope'],
+  shed: ['high'],
+  vault: ['along', 'steps']
+} satisfies Record<(typeof ROOF_KINDS)[number], string[]>;
+
+function roofProblems(roof: unknown, here: Problems): void {
+  if (!isFields(roof)) {
+    here.add('the roof is not an object');
+    return;
+  }
+  const kind = ROOF_KINDS.find((known) => known === roof.kind);
+  if (!kind) {
+    here.add(`the kind ${JSON.stringify(roof.kind)} is not one of ${ROOF_KINDS.join(', ')}`);
+    return;
+  }
+  const heights = ['base', 'eave', 'ridge'];
+  here.keys(roof, ['kind', 'rect', ...heights, 'eaves', ...ROOFS[kind]]);
+  const { rect, eaves } = roof;
+  if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(isNumber))
+    here.add('the rect is not four numbers');
+  for (const key of heights) if (!isNumber(roof[key])) here.add(`${key} is not a number`);
+  for (const key of ROOFS[kind]) {
+    const known: readonly string[] | null = key === 'along' ? ALONG : key === 'high' ? HIGH : null;
+    if (!known) {
+      if (!isNumber(roof[key])) here.add(`${key} is not a number`);
+    } else if (!known.some((one) => one === roof[key]))
+      here.add(`${key} is not one of ${known.join(', ')}`);
+  }
+  if (eaves === undefined) return;
+  if (!isFields(eaves) || !isNumber(eaves.out) || !isNumber(eaves.thick))
+    here.add('the eaves need out and thick, two numbers');
+  else here.keys(eaves, ['out', 'thick']);
+}
+
 /** Problems of the items of one list, `inside` the items of these names. */
 function listProblems(items: readonly unknown[], inside: string[], problems: Problems): void {
   items.forEach((item, i) => {
@@ -128,7 +187,10 @@ function oneProblems(item: Fields, path: string[], here: Problems, problems: Pro
   const isOne = kinds.length === 1;
   if (!isOne) here.add(`needs one of ${all.slice(0, -1).join(', ')} or ${all.at(-1)}`);
   here.keys(item, [...ANY_ITEM, ...(isOne ? kinds : all).flatMap((kind) => KINDS[kind])]);
-  if (!isOne || kinds[0] !== 'group') return;
+  if (!isOne) return;
+  if (kinds[0] === 'rim') rimProblems(item.rim, here);
+  if (kinds[0] === 'roof') roofProblems(item.roof, here);
+  if (kinds[0] !== 'group') return;
   if (item.floors !== undefined) floorsProblems(item.floors, here.at('floors'));
   if (!Array.isArray(item.group)) here.add('the group is not a list');
   else if (!item.group.length) here.add('the group is empty');

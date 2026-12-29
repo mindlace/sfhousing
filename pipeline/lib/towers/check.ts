@@ -232,6 +232,14 @@ function isThin(solid: ShapeSolid): boolean {
     // to a hundredth of a millimetre: 0.3 m is not thin for how it is stored
     return Math.min(x1 - x0, y1 - y0, z1 - z0) < LEAST_THICKNESS_M - 1e-5;
   }
+  if ('faces' in solid) {
+    const corners = solid.faces.flatMap(({ ring }) => ring);
+    const extents = [0, 1, 2].map((k) => {
+      const along = corners.map((corner) => corner[k]);
+      return Math.max(...along) - Math.min(...along);
+    });
+    return Math.min(...extents) < LEAST_THICKNESS_M - 1e-5;
+  }
   const stages = stagesOf(solid.levels);
   const height = stages[stages.length - 1].z - stages[0].z;
   return height < LEAST_THICKNESS_M - 1e-5 || stages.every(({ rings }) => thinRings(rings));

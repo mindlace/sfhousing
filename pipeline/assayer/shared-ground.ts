@@ -62,9 +62,10 @@ function widthOf(rings: readonly Point2[][], m2: number): number {
 }
 
 /** The heights at which a solid begins, ends or has a level. */
-function heightsOf(solid: Shape['solids'][number]): number[] {
+export function heightsOf(solid: Shape['solids'][number]): number[] {
   if ('box' in solid) return [solid.box[2], solid.box[5]];
   if ('bar' in solid) return [solid.bar.from[2], solid.bar.to[2]];
+  if ('faces' in solid) return solid.faces.flatMap(({ ring }) => ring.map((corner) => corner[2]));
   return solid.levels.map((level) => level.z);
 }
 
