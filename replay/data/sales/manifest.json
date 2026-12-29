@@ -15,7 +15,7 @@
     "code": [
       {
         "path": "replay/commands/sales.ts",
-        "sha256": "3c2c7473d80c81ccb274df944e0fe387f96a3ee90d086a08b9e99227d0aaadb8"
+        "sha256": "d10f706767919a9301b238a626773074d8f09e8591f436bcc370958c6b962ec4"
       },
       {
         "path": "replay/lots/parcels.ts",
@@ -23,11 +23,11 @@
       },
       {
         "path": "replay/lots/roll.ts",
-        "sha256": "cacee7c9e1ca5ec70dbe8d79ba673a0b7b77e2abfcfb23410e75a581c1ce14c4"
+        "sha256": "3d05d13e4efcc0ca03ee69cf78eaa596d70bbf1da4123a29aaaf2d7ac74c6361"
       },
       {
         "path": "replay/sales/from-roll.ts",
-        "sha256": "6696d46c078508904b3f278565dd3b679a796d1b14cc99904f5054a63aa1a28e"
+        "sha256": "57fc9b88f915ef9ae4659f724d9822531425c31af97432bc0b9a377b9677e882"
       }
     ],
     "sources": [
@@ -127,6 +127,6 @@
       }
     ]
   },
-  "key": "92c9506e29ba988c",
+  "key": "de67c360fe097130",
   "schema": 1
 }

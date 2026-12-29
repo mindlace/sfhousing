@@ -27,7 +27,8 @@ const lot: StartLot = {
   yearBuilt: null,
   lotAreaSqft: null,
   heightLimitFt: null,
-  zoning: null
+  zoning: null,
+  lastSale: null
 };
 const start: CityState = {
   day: '2005-01-01',

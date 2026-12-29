@@ -194,6 +194,13 @@ export interface StartLot {
   lotAreaSqft: Sourced<number> | null;
   heightLimitFt: Sourced<number> | null; // always 'carried-back': today's map
   zoning: Sourced<string> | null; // the same
+  /**
+   * The day of the lot's last sale before the start, as the first roll shows it. Null: not known.
+   * A null also hides a later sale: of the 101,370 parcels with a sale on the roll of 2007, 23,793
+   * had sold again since 2005 by then, so a known day tells that the lot had not sold in 2005 or
+   * 2006. The other values of the start have this weakness too.
+   */
+  lastSale: IsoDay | null;
 }
 export interface UnderWay {
   project: Project; // only events and figures dated on or before the day

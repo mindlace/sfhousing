@@ -128,7 +128,8 @@ const lot: StartLot = {
   yearBuilt: { value: 1928, from: 'recorded' },
   lotAreaSqft: null,
   heightLimitFt: null,
-  zoning: null
+  zoning: null,
+  lastSale: null
 };
 
 describe('movedStart', () => {

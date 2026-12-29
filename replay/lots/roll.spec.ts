@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rollRows, tallyRoll, type RawRoll } from './roll';
+import { lastSales, rollRows, tallyRoll, type RawRoll } from './roll';
 
 function row(parcel_number: string, o: Partial<RawRoll> = {}): RawRoll {
   return {
@@ -13,6 +13,7 @@ function row(parcel_number: string, o: Partial<RawRoll> = {}): RawRoll {
     property_area: '1000.0',
     assessed_improvement_value: '5000.0',
     lot_area: '2500.0',
+    current_sales_date: undefined,
     ...o
   };
 }
@@ -104,5 +105,44 @@ describe('the roll', () => {
     expect([...got.rolls.keys()]).toEqual([2007, 2015]);
     expect(rollRows(got.rolls.get(2007)!)).toHaveLength(1);
     expect(got.unmatched).toBe(2);
+  });
+});
+
+/** A parcel of the roll of `roll` whose latest sale was on `day`. */
+const sold = (parcel: string, day: string, roll = '2007') =>
+  row(parcel, { closed_roll_year: roll, current_sales_date: `${day}T00:00:00.000` });
+
+describe('the last sale before a day', () => {
+  const landLotOf = new Map([
+    ['0001101', '0001001'],
+    ['0001102', '0001001']
+  ]);
+  const of = (rows: RawRoll[]) => lastSales([rows], landLotOf, 2007, '2005-01-01');
+
+  it('gives the last sale before the day, over the parcels of a lot', () => {
+    expect(of([sold('0001101', '1999-02-01'), sold('0001102', '2003-07-30')])).toEqual(
+      new Map([['0001001', '2003-07-30']])
+    );
+    expect(of([sold('0001101', '2003-07-30'), sold('0001102', '1999-02-01')])).toEqual(
+      new Map([['0001001', '2003-07-30']])
+    );
+  });
+
+  it('says nothing of a parcel sold again after the day', () => {
+    expect(of([sold('0001101', '2006-03-01')])).toEqual(new Map());
+    expect(of([sold('0001101', '2005-01-01')])).toEqual(new Map());
+  });
+
+  it('reads only the roll asked for', () => {
+    expect(of([sold('0001101', '2003-07-30', '2012')])).toEqual(new Map());
+    expect(of([sold('0001101', '1999-02-01'), sold('0001101', '2004-05-05', '2012')])).toEqual(
+      new Map([['0001001', '1999-02-01']])
+    );
+  });
+
+  it('knows nothing of a parcel with no sale day, and takes one with no file as its lot', () => {
+    expect(of([row('0001101'), sold('0009001', '2001-01-02')])).toEqual(
+      new Map([['0009001', '2001-01-02']])
+    );
   });
 });

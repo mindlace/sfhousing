@@ -1,4 +1,4 @@
-import type { EarlierUse } from '../lib/form';
+import type { EarlierUse, IsoDay } from '../lib/form';
 import { lockedEntry, lockedFile } from '../lib/sources';
 import type { RollRow } from './facts';
 import { landLotOf, readParcelRows } from './parcels';
@@ -19,6 +19,8 @@ export interface RawRoll {
   property_area?: string;
   assessed_improvement_value?: string;
   lot_area?: string;
+  /** The day of the parcel's latest sale when the roll was closed, with a time. */
+  current_sales_date?: string;
 }
 
 /** A land lot's parcels of one year, summed. */
@@ -135,6 +137,28 @@ export function tallyRoll(
       tallies.set(lot, held ? add(held, tally) : tally);
     }
   return { rolls, rows, unmatched };
+}
+
+/**
+ * By land lot, the latest sale day before `day` on one year's roll. A lot whose parcels all sold
+ * again since is left out.
+ */
+export function lastSales(
+  pages: Iterable<RawRoll[]>,
+  landLotOf: Map<string, string>,
+  rollYear: number,
+  day: IsoDay
+): Map<string, IsoDay> {
+  const sales = new Map<string, IsoDay>();
+  for (const page of pages)
+    for (const row of page) {
+      const sold = row.current_sales_date?.slice(0, 10);
+      if (Number(row.closed_roll_year) !== rollYear || !sold || sold >= day) continue;
+      const lot = landLotOf.get(row.parcel_number) ?? row.parcel_number;
+      const held = sales.get(lot);
+      if (!held || sold > held) sales.set(lot, sold);
+    }
+  return sales;
 }
 
 /** The locked roll, a page at a time. */

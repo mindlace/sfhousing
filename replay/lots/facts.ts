@@ -30,6 +30,10 @@ export interface LotChange {
   added: string[];
   combined: boolean;
 }
+export interface LastSale {
+  lot: string;
+  day: IsoDay;
+}
 export interface RollRow {
   lot: string;
   homes: number;
@@ -50,7 +54,7 @@ export interface SiteBefore {
   lots: string[];
   site: Site;
 }
-export type LotsFile = 'lots' | 'changes' | 'roll-2007' | 'roll-2015' | 'before';
+export type LotsFile = 'lots' | 'changes' | 'roll-2007' | 'roll-2015' | 'before' | 'last-sales';
 
 export const FIRST_ROLL = 2007;
 /** How long before a permit a combination still counts as this building's. */

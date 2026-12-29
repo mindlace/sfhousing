@@ -57,8 +57,9 @@ const LAST_HOME_YEAR = 2024;
  * and days of 10 to 60 parcels with homes. Under 20 there are new buildings closing many units on a
  * day, among 10 or more days of sales on the lot within 90 days (0854011: 18 units, 11 days). At 20
  * and over none has more than 4 such days, and most have 1, with values in proportion to floor
- * area. 0330027 had 24 on 17 December 2020, left out, then 11 and 9, which stay in. The roll names
- * no buyer: this is evidence, not proof.
+ * area. 0330027 had 24 on 17 December 2020, left out, then 11 and 9, which stay in. 0688042 had 133
+ * on 25 October 2019, left out, then 12 on 28 October and 15 on 31 October, which stay in, very
+ * likely one transaction with them. The roll names no buyer: this is evidence, not proof.
  */
 const SOLD_AS_A_WHOLE = 20;
 /** A parcel worth less says little of the year's growth. */

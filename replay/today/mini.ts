@@ -58,7 +58,8 @@ export function lotOf(lot: string, given: Partial<LotValues> = {}): EngineLot {
     yearBuilt: known(v.yearBuilt),
     lotAreaSqft: known(v.lotAreaSqft),
     heightLimitFt: null,
-    zoning: null
+    zoning: null,
+    lastSale: null
   };
 }
 

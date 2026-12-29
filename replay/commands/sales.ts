@@ -18,8 +18,8 @@ const CODE = [
   'replay/lots/parcels.ts'
 ];
 
-/** The roll's row with two columns of the file that RawRoll does not name. */
-type SoldRow = RawRoll & { current_sales_date?: string; assessed_land_value?: string };
+/** The roll's row with a column of the file that RawRoll does not name. */
+type SoldRow = RawRoll & { assessed_land_value?: string };
 
 /** What the files under replay/data/sales/ are made from. */
 export function salesInputs(repoRoot: string) {

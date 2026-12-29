@@ -141,7 +141,7 @@ describe('sales from the rolls', () => {
     expect(sales.filter((s) => s.day > '2007').map((s) => s.use)).toEqual(['MRES', 'MRES']);
   });
 
-  // As 1101047: ground, once a condominium, alone on its lot.
+  // As 4045003: a condominium first, then ground, alone on its lot.
   it('keeps the use of a parcel alone on its land lot', () => {
     const sales = of(
       roll(2007, 'W', '1990-01-01', 500_000, 'SRES', 'Z'),

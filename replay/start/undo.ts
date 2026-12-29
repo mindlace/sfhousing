@@ -201,6 +201,7 @@ export interface Undoing {
   lots: LotRow[];
   changes: LotChange[];
   roll: RollRow[];
+  lastSales: Map<string, IsoDay>;
 }
 
 /** The work to undo: demolitions after the rest, the last first; on one day, by kind. */
@@ -287,7 +288,8 @@ export function startLots(o: Undoing): StartLot[] {
         yearBuilt: read(d.yearBuilt),
         lotAreaSqft: read(d.lotAreaSqft),
         heightLimitFt: today(d.row.heightLimitTodayFt),
-        zoning: today(d.row.zoningToday)
+        zoning: today(d.row.zoningToday),
+        lastSale: o.lastSales.get(d.row.lot) ?? null
       };
     });
 }
