@@ -21,12 +21,15 @@ export function truss(
     topAt(u: number): Point; // chord centres
     bottomAt(u: number): Point;
     section: TrussSection;
+    /** Draws the top chord, through `tops`, in place of its one bar. */
+    topChord?(tops: readonly Point[]): void;
   }
 ): void {
   const { chordAcrossM, topDeepM, bottomDeepM, webAcrossM, postM, diagonalM } = o.section;
   const tops = o.nodes.map((n) => o.topAt(n.u));
   const bottoms = o.nodes.map((n) => o.bottomAt(n.u));
-  b.bar(tops, chordAcrossM, topDeepM);
+  if (o.topChord) o.topChord(tops);
+  else b.bar(tops, chordAcrossM, topDeepM);
   b.bar(bottoms, chordAcrossM, bottomDeepM);
   const [start, end] = [tops[0], tops[tops.length - 1]];
   // as a bar's `up`, the way the truss runs turns a post's `deepM` along it

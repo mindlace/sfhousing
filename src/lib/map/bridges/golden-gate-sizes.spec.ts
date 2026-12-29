@@ -28,5 +28,17 @@ describe('the Golden Gate table of sizes', () => {
   it('names its guesses', () => {
     expect(guesses()).toContain('bracingMembers');
     expect(guesses()).not.toContain('legs');
+    // sizes of the spans that neither GG nor PUB states
+    for (const name of [
+      'cableHousingEnds',
+      'cableStations',
+      'ropeFoot',
+      'trussEnds',
+      'trussWeb',
+      'trussWestOut'
+    ])
+      expect(guesses()).toContain(name);
+    for (const name of ['cableCurve', 'cable', 'cableWidth', 'cableEnds', 'ropes', 'truss'])
+      expect(guesses()).not.toContain(name);
   });
 });

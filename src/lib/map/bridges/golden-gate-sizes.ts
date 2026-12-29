@@ -301,7 +301,93 @@ export const SIZES = {
     v: 1.5,
     z: [3.6, 4.4] as Pair
   },
-  fenderFoot: { source: 'fit', from: 'under the map sea', z: -11 }
+  fenderFoot: { source: 'fit', from: 'under the map sea', z: -11 },
+  cableCurve: {
+    source: 'scan',
+    from: 'GG 2 fits, the top of the cable: main by powers of u / towers.u, sides by powers of u',
+    main: [84.97, 0.37, 139.91, -0.29, 2.91],
+    south: [746.95, 1.0363, 3.52e-4],
+    north: [744.9, -1.031, 3.488e-4]
+  },
+  cable: { source: 'scan', from: 'GG 2', v: 13.71 },
+  cableWidth: { source: 'drawing', from: 'PUB STATS: 0.924 across', radius: 0.462 },
+  cableEnds: {
+    source: 'scan',
+    from: 'GG 2: the side curves end at the pylons; then two points (u, z) of the straight centre',
+    pylonU: 981,
+    south: [
+      [-992, 65],
+      [-1091, 33.5]
+    ] as readonly [Pair, Pair],
+    north: [
+      [992, 65.4],
+      [1010, 59.6]
+    ] as readonly [Pair, Pair]
+  },
+  cableHousingEnds: {
+    source: 'guess',
+    from: 'fit: 3 m on in the same line, to end inside S1 and the north housing',
+    south: -1094,
+    north: 1013
+  },
+  cableStations: {
+    source: 'guess',
+    from: 'equal steps of each side curve; the main span has a point at each rope spacing',
+    sideSteps: 22
+  },
+  ropes: {
+    source: 'scan',
+    from: 'GG 3: main at spacing * i + offset, i up to mainLast each way; sides mirrored',
+    spacing: 15.217,
+    offset: -0.1,
+    mainLast: 41,
+    sideFirst: 656.2,
+    sideSpacing: 15.2,
+    sideCount: 20
+  },
+  ropeWidth: { source: 'drawing', from: 'PUB SEIS: a group of 4 ropes of 0.068', across: 0.272 },
+  ropeFoot: { source: 'guess', from: 'SK: how far under the road a rope starts', below: 0.5 },
+  truss: {
+    source: 'scan',
+    from: 'GG 4: chord faces |v| 13.3 and 14.35, top chord road -0.45 to -1.6, bottom -8.22 to -9.3',
+    v: 13.83,
+    topBelow: 1.03,
+    bottomBelow: 8.76,
+    chordAcross: 1.05,
+    topDeep: 1.15,
+    bottomDeep: 1.08
+  },
+  trussNodes: {
+    source: 'scan',
+    from: 'GG 3 and 4: half the rope spacings, a top node at each rope',
+    mainSpacing: 7.6085,
+    offset: -0.1,
+    mainLast: 82,
+    sideFirst: 656.2,
+    sideSpacing: 7.6,
+    sideLast: 42
+  },
+  trussEnds: {
+    source: 'guess',
+    from: 'SK; GG 4 says only that it ends at the pylons and about 11 short of each tower',
+    main: 629.2,
+    sideTower: 651.2,
+    sidePylon: 981.5
+  },
+  trussWeb: {
+    source: 'guess',
+    from: 'SK; GG 4 names posts and diagonals and gives no size',
+    postAlong: 0.5,
+    diagonalDeep: 0.75,
+    across: 0.9
+  },
+  trussWestOut: {
+    source: 'guess',
+    from: 'fit to the drawn west walk: the top chord out to |v| outer between two main nodes k',
+    outer: 14.62,
+    fromNode: 12,
+    toNode: 30
+  }
 } satisfies Record<string, Sized & Record<string, unknown>>;
 
 /** The road at u, straight between the table's points and level past its ends. */

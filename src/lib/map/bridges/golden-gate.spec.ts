@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { unmatchedEdges } from '../../../../massing/test/mesh-checks';
 import type { ModelMesh } from '../mesh/lot-control';
 import { goldenGate } from './golden-gate';
+import { cableCentreZ, cableLine, ropeLines } from './golden-gate-spans';
+import { roadZ } from './golden-gate-sizes';
 import type { Point } from './parts';
 import { isInside, onlyParts, volume } from './test/surface';
 
@@ -129,5 +131,129 @@ describe('the Golden Gate model', () => {
             if (isInside(mesh, [u + du, y, z])) inside.push([u + du, y, z]);
       expect(inside, side).toEqual([]);
     }
+  });
+});
+
+const SIDES = [
+  { name: 'west', side: 1 },
+  { name: 'east', side: -1 }
+] as const;
+/** The height of the cable's line at u, straight between its points. */
+const lineZ = (line: readonly Point[], u: number): number => {
+  const next = line.findIndex(([x]) => x >= u);
+  const [a, b] = [line[next - 1], line[next]];
+  return a[2] + ((b[2] - a[2]) * (u - a[0])) / (b[0] - a[0]);
+};
+
+describe('the Golden Gate spans', () => {
+  it('has two cables, two sets of ropes and the truss', () => {
+    const kinds = Object.fromEntries(mesh.parts.map((p) => [p.name, p.kind]));
+    expect(kinds).toMatchObject({
+      'west cable': 'cable',
+      'east cable': 'cable',
+      'west ropes': 'rope',
+      'east ropes': 'rope',
+      truss: 'truss'
+    });
+  });
+
+  it('the cables hang as the scan has them', () => {
+    // GG 2, tops
+    const scan: [u: number, z: number][] = [
+      [-980, 69.39],
+      [-940, 83.83],
+      [-900, 99.42],
+      [-820, 133.9],
+      [-740, 172.8],
+      [-660, 216.4],
+      [-600, 210],
+      [-480, 164.3],
+      [-360, 129.3],
+      [-240, 104.6],
+      [-120, 89.8],
+      [0, 84.9]
+    ];
+    for (const [u, z] of scan)
+      expect(Math.abs(cableCentreZ(u) + 0.462 - z), `u ${u}`).toBeLessThan(0.15);
+  });
+
+  it('each cable runs south to north, on its own side, into the ends it was measured to', () => {
+    for (const { name, side } of SIDES) {
+      const line = cableLine(side);
+      expect(line.every(([, y]) => y === side * 13.71)).toBe(true);
+      expect(line.every(([x], i) => i === 0 || x > line[i - 1][0])).toBe(true);
+      expect(line[0][0]).toBe(-1094);
+      expect(line[line.length - 1][0]).toBe(1013);
+      // GG 2
+      expect(lineZ(line, -1091)).toBeCloseTo(33.5, 6);
+      expect(lineZ(line, -992)).toBeCloseTo(65, 6);
+      expect(lineZ(line, 992)).toBeCloseTo(65.4, 6);
+      expect(lineZ(line, 1010)).toBeCloseTo(59.6, 6);
+      const cable = onlyParts(mesh, [`${name} cable`]);
+      for (const [x, y, z] of [line[10], line[60]])
+        expect(isInside(cable, [x, y, z]), `${name} u ${x}`).toBe(true);
+    }
+  });
+
+  it('a rope group hangs at every measured place', () => {
+    const lines = ropeLines();
+    expect(lines).toHaveLength(246);
+    for (const { side } of SIDES) {
+      const us = lines.filter((r) => r.side === side).map((r) => r.foot[0]);
+      expect(us.filter((u) => Math.abs(u) < 640)).toHaveLength(83);
+      expect(us.filter((u) => u < -640)).toHaveLength(20);
+      expect(us.filter((u) => u > 640)).toHaveLength(20);
+    }
+  });
+
+  it('every rope reaches from the truss to the cable', () => {
+    const truss = onlyParts(mesh, ['truss']);
+    const ropes = {
+      [1]: onlyParts(mesh, ['west ropes']),
+      [-1]: onlyParts(mesh, ['east ropes'])
+    };
+    const loose: string[] = [];
+    for (const { side, foot, head } of ropeLines()) {
+      const [u, y, z] = foot;
+      if (!isInside(truss, [u, y, z - 0.3])) loose.push(`${side} ${u} foot`);
+      if (Math.abs(head[2] - lineZ(cableLine(side), u)) > 0.05) loose.push(`${side} ${u} head`);
+      if (!isInside(ropes[side], [u, y, (z + head[2]) / 2])) loose.push(`${side} ${u} not drawn`);
+    }
+    expect(loose).toEqual([]);
+  });
+
+  it('the cables pass through the tower tops', () => {
+    for (const { side: tower, u } of TOWERS) {
+      const top = onlyParts(mesh, [`${tower} tower top`, `${tower} tower legs`]);
+      for (const { side } of SIDES) {
+        const node = cableLine(side).find(([x]) => x === u)!;
+        expect(isInside(top, node), `${tower} ${side}`).toBe(true);
+      }
+    }
+  });
+
+  it('the truss follows the road', () => {
+    const points = verticesOf(onlyParts(mesh, ['truss']));
+    for (let k = -80; k <= 80; k += 2) {
+      const u = 7.6085 * k - 0.1;
+      const zs = points.filter(([x]) => Math.abs(x - u) < 0.1).map(([, , z]) => z);
+      expect(Math.abs(Math.max(...zs) - (roadZ(u) - 0.45)), `top ${u}`).toBeLessThan(0.06);
+      expect(Math.abs(Math.min(...zs) - (roadZ(u) - 9.3)), `bottom ${u}`).toBeLessThan(0.06);
+    }
+    // the square end of the diagonal from the side span's end node, 651.2, reaches 10.675
+    expect(points.filter(([x]) => Math.abs(Math.abs(x) - 640.21) < 10.65)).toEqual([]);
+  });
+
+  it('the truss stands clear of the west walk', () => {
+    const top = verticesOf(onlyParts(mesh, ['truss'])).filter(
+      ([x, , z]) => Math.abs(x) < 640 && z > roadZ(x) - 1.7
+    );
+    const outermost = (side: number, keep: (u: number) => boolean): number =>
+      side * Math.max(...top.filter(([x]) => keep(x)).map(([, y]) => side * y));
+    const within = (u: number) => u > 91.1 && u < 228.3;
+    expect(Math.abs(outermost(1, within) - 14.62)).toBeLessThan(0.01);
+    expect(Math.abs(outermost(1, (u) => u < 91.1) - 14.355)).toBeLessThan(0.01);
+    expect(Math.abs(outermost(1, (u) => u > 228.3) - 14.355)).toBeLessThan(0.01);
+    expect(Math.abs(outermost(-1, () => true) - -14.355)).toBeLessThan(0.01);
   });
 });
