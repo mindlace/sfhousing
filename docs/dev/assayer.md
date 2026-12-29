@@ -60,12 +60,14 @@ A version nobody has called for 14 days is cleared when another is made, and a c
 | a worker's one answer | 60 s of processor time, 180 s by the clock | the worker is stopped, and the command says so with code 2 |
 | a worker's memory     | 1 GB while it works, 0.9 GB after it       | stopped, or replaced before the next answer                |
 | making the city       | 600 s                                      | stopped                                                    |
-| points kept in memory | 1 GB a server                              | the ones used longest ago go                               |
+| points kept in memory | 3 GB a server                              | the ones used longest ago go                               |
 | meshes of today kept  | 50 buildings a server                      | the ones used longest ago go                               |
 | first drafts kept     | 1,000 buildings a server                   | the ones used longest ago go                               |
 | a shape file          | 16 MB                                      | refused                                                    |
 
 A server has three workers. The mesh check, the slowest thing they do, takes a median of 0.13 s, and 22 s for the slowest good file (`4d399567`, the transit centre). **Two limits**, because each stops another fault. A loop without an end uses up its 60 s of processor time however busy the machine is, and a sound check never does, since it is not charged for waiting: the same file takes 37 to 43 s by the clock when the machine is full. A check that waits for something that never comes uses no processor time, and the 180 s stop that one.
+
+**The points kept** are the largest part of a server: with 3 GB of them it took 5.4 GB at the most, its workers too, in the replay [below](#many-agents-at-once). Fifty agents at large buildings ask about some 54 of them at a time, and with 1 GB each building was read over and over. Servers of two versions keep 3 GB each, so two that are both in full use can take about 11 GB of the machine's 24. They share the slots, but each has its own [places for what is in memory](#the-line). A server lets nothing go while it runs: the one that is called no more ends after its 15 minutes, and all its memory is free then.
 
 Points are read within 12 m of the footprint. A shape is measured and drawn within 30 m of it; a part further off is left out, and the answer says so.
 
@@ -77,7 +79,11 @@ At most 6 jobs run at once on the machine, whatever server they ask. The slots a
 
 **A large `try` has two parts.** The mesh check reads no points and can take 20 s, so it runs with one slot. Then the job gives that slot back and waits for all it needs for the points. It keeps the place it had when it came, before the jobs in its server's line that came later. One of those that takes its slots just as they come free goes first, and so does one of another server that is already gathering slots; neither can hold it up for more than its own turn. It never waits with a slot in its hand, so no two jobs wait for each other, in one server or in two. A `try` that needs one slot reads its points while the check runs.
 
-`photo` fetches the tiles that the machine lacks outside the line, 4 at a time for each server and each once, whoever asks, and takes a slot only to draw. A request may take 20 s, and is tried four times. A call that waits over 5 seconds for them says once how many tiles are left, of all the years it was asked for, and `status` tells how many calls wait for photos: they are in neither its `running` nor its `waiting`, which are jobs in the line.
+**What is in memory takes no slot.** Slots are for reading points. `ask`, one question or a list, `walls` and `profile` first look whether the server keeps both the building's points and its cloud, which reads nothing and waits for nobody. When it does, the call takes a place in the server's own room (`room.rs`) in place of slots: as many places as the machine has processors, less four, first come first served. It looks again once it has the place, and holds both from then on, so that they stay whole to its end. If they went while it waited, it takes the line like any other. A call that waits holds nothing, so what is held past the 3 GB is at most what the calls in the room work on. A building with no shape file goes the same way once its first draft is kept, which tells its frame.
+
+`look`, `try` and `score` always take slots. Their cloud goes by the model's outline too, so whether it is kept is known only when a worker has made the mesh, and it is mostly not kept after an edit; and they draw or measure besides.
+
+`photo` fetches the tiles that the machine lacks outside the line, 4 at a time for each server and each once, whoever asks, and takes a slot only to draw. A request may take 20 s, and is tried four times. A call that waits over 5 seconds for them says once how many tiles are left, of all the years it was asked for, and `status` tells how many calls wait for photos: they are in neither its `running` nor its `waiting`, which are jobs in the line. Nor are the calls in the room, which it tells as `answered from memory`.
 
 `score --all` and `score --stale` are one job a building, so that others get their turns between.
 
@@ -157,7 +163,7 @@ Each job leaves a line with its exit code, how long it took and the seconds of e
 job try 4d399567-…: code 0, 24.10 s: line 0.50, worker wait 0.25, worker 23.00, points 1.20, measuring 0.10, drawing 0.05
 ```
 
-`line` is the wait for slots and `worker wait` the wait for one of the three workers. The stages do not add up to the whole: a `try` with one slot reads the points while a worker checks the mesh, and some of a job is in no stage. A large `try` waits in the line twice, and `line` is both waits. A job whose client left while it waited has no line. That can be in the middle of a large `try`, between its two parts, and the check of its mesh may then have taken 20 s of a worker that the log does not show.
+`line` is the wait for slots, or for a place in the room, and `worker wait` the wait for one of the three workers. The stages do not add up to the whole: a `try` with one slot reads the points while a worker checks the mesh, and some of a job is in no stage. A large `try` waits in the line twice, and `line` is both waits. A job whose client left while it waited has no line. That can be in the middle of a large `try`, between its two parts, and the check of its mesh may then have taken 20 s of a worker that the log does not show.
 
 ## Testing the tools
 
@@ -174,18 +180,30 @@ job try 4d399567-…: code 0, 24.10 s: line 0.50, worker wait 0.25, worker 23.00
 
 In each round an agent draws one of all the shape files, runs `try`, and in 40% of the rounds then `look`, in 25% `ask` and in 10% `profile` of the same building. Then it pauses, 48 s on average. The seed settles what is drawn. The agents write no shape file and no score; their pictures go to a temporary folder.
 
-It passes when `try` takes under 3 s at the median and under 10 s at the 95th percentile, at least half the cores are free on average, swap does not grow, the server with its workers stays under 4.5 GB, and every round has an answer. A fault of the model is an answer.
+It passes when `try` takes under 3 s at the median and under 10 s at the 95th percentile, at least half the cores are free on average, swap does not grow, the server with its workers stays under 6.5 GB, and every round has an answer. A fault of the model is an answer.
 
-**The limits are no longer a gate.** The last run, of 3 minutes, missed three of them and was accepted: `try` took 4.98 s at the median and 16.01 s at the 95th percentile, and the server with its workers had 4,598 MB. The simulator still names each limit that a run misses, and exits 1.
+**The limits are no longer a gate.** The last run, of 3 minutes, missed three of them and was accepted: `try` took 4.98 s at the median and 16.01 s at the 95th percentile, and the server with its workers had 4,598 MB, where the limit was 4.5 GB. That was with 1 GB of points kept; the limit rose by the same 2 GB as they did, and the simulator has not run since. The simulator still names each limit that a run misses, and exits 1.
+
+**Large buildings.** The simulator draws from all buildings, and the worst wait was elsewhere: 50 agents that began on 477 large apartment buildings, whose calls waited about 6 s each. The order of buildings and commands of 1,500 of those calls was sent again by 50 callers, with plain questions (`height`, `near`), on a machine that others used too (a load of 14 to 26 on 15 processors):
+
+|                                           | 1 GB, slots for every call | 3 GB, none for what is in memory |
+| ----------------------------------------- | -------------------------- | -------------------------------- |
+| the whole time                            | 135.5 s                    | 23.5 s                           |
+| time in line, all calls together          | 5,832 s                    | 625 s                            |
+| a call, median and 95th percentile        | 3.49 s, 9.33 s             | 0.24 s, 3.01 s                   |
+| calls that read points or waited for them | 818                        | 117                              |
+| most memory, server and workers           | 3,613 MB                   | 4,266 MB                         |
+
+All 5,990 calls of the stretch took 72.6 s with the second, and 5,357 MB at the most.
 
 **Reading the memory.** Once a minute, at the end of the load and after two minutes without any, it prints:
 
 | figure            | what it is                                                                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| the first number  | resident memory (`ps`), of which the 4.5 GB are counted, every second                                                                       |
+| the first number  | resident memory (`ps`), of which the 6.5 GB are counted, every second                                                                       |
 | `footprint`       | what the system charges the process with, swapped memory too                                                                                |
 | `in use`          | the server's blocks of memory that it holds                                                                                                 |
-| `evidence`        | the server's own count of the points and clouds that it keeps, at most 1 GB. The rest in use is the jobs' own and what the count leaves out |
+| `evidence`        | the server's own count of the points and clouds that it keeps, at most 3 GB. The rest in use is the jobs' own and what the count leaves out |
 | `let go but kept` | memory that the server has freed and the system's allocator keeps for its next blocks                                                       |
 
 What the simulator itself takes is told apart. Every call, second and job is in `scratch/assay-load/agents.json`, or the file of `--out`.
