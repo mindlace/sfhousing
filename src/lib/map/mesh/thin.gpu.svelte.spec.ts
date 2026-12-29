@@ -39,15 +39,17 @@ interface Bar {
   acrossM: number;
   zM?: number;
   northM?: number;
+  westM?: number;
+  eastM?: number;
 }
 /** Bars lying east to west, 400 m long, at z 60 unless told. */
 function bars(...all: Bar[]): BridgeMesh {
   const b = new BridgeBuilder();
-  all.forEach(({ kind, acrossM, zM = 60, northM = 0 }, i) => {
+  all.forEach(({ kind, acrossM, zM = 60, northM = 0, westM = -200, eastM = 200 }, i) => {
     b.part(`bar ${i}`, kind).bar(
       [
-        [-200, northM, zM],
-        [200, northM, zM]
+        [westM, northM, zM],
+        [eastM, northM, zM]
       ],
       acrossM,
       acrossM
@@ -189,15 +191,15 @@ describe('the thin parts of a model', () => {
     expectMixed(before, column(m), overGround);
   });
 
-  it('of two faint parts one over the other only the nearer shows', async () => {
+  it.each([
+    ['the nearer first', [60, 59]],
+    ['the farther first', [59, 60]]
+  ])('of two faint parts one over the other only the nearer shows, %s', async (_, heights) => {
     const m = await mount();
     const undo = await put(m, ROPE);
     const alone = column(m);
     await undo();
-    await put(
-      m,
-      bars({ kind: 'rope', acrossM: ROPE_M }, { kind: 'rope', acrossM: ROPE_M, zM: 59 })
-    );
+    await put(m, bars(...heights.map((zM): Bar => ({ kind: 'rope', acrossM: ROPE_M, zM }))));
     const both = column(m);
     expect(Math.max(...alone.map((pixel) => diff(pixel, LAND)))).toBeGreaterThan(2);
     both.forEach((pixel, row) => expect(diff(pixel, alone[row])).toBeLessThanOrEqual(2));
@@ -220,13 +222,19 @@ describe('the thin parts of a model', () => {
   });
 
   it('a bar that passes the camera stays narrow', async () => {
-    // the camera is 73 m up and 200 m west of the middle: over the cable, whose west end is behind
+    // the camera is 73 m up and 200 m west of the middle: over the bar, whose west end is behind
     const camera = { center: offset(100, 0, AT), zoom: 18, pitch: 70, bearing: 90 };
     const m = await mount({ camera, size: [600, 600] });
     const without = m.pixels();
-    await put(m, CABLE);
-    expect(m.clipW(offset(-200, 0, AT), 60)).toBeLessThan(0);
-    expect(m.clipW(offset(200, 0, AT), 60)).toBeGreaterThan(0);
+    const acrossM = 0.05;
+    const [westM, eastM] = [-3100, 450];
+    await put(m, bars({ kind: 'cable', acrossM, westM, eastM }));
+    // so thin that at either end's distance from the camera it is under its least width
+    const [behind, ahead] = [westM, eastM].map((e) => m.centreMultiple(offset(e, 0, AT), 60));
+    expect(behind).toBeLessThan(0);
+    expect(ahead).toBeGreaterThan(0);
+    for (const far of [-behind, ahead])
+      expect(1.5 * metersPerPixel(18) * far).toBeGreaterThan(2 * acrossM);
     const share = changed(without, m.pixels());
     expect(share).toBeGreaterThan(0.002);
     expect(share).toBeLessThan(0.05);
@@ -247,6 +255,38 @@ describe('the thin parts of a model', () => {
     expect(changed(alone, m.pixels())).toBe(0);
     await undo();
     expect(changed(alone, m.pixels())).toBeGreaterThan(0);
+  });
+
+  it('a plain model keeps the programs it has without thin parts on the map', async () => {
+    const sources = vi.spyOn(WebGL2RenderingContext.prototype, 'shaderSource');
+    const thinSources = () => sources.mock.calls.filter(([, text]) => /#define THIN/.test(text));
+    const m = await mount({ camera: NEAR });
+    const boxes = await loadGlb(twoBoxesUrl);
+    await put(m, boxes, { scale: 10 });
+    const gl = glOf(m);
+    const draw = gl.drawElementsInstanced.bind(gl);
+    let programs: (WebGLProgram | null)[] = [];
+    vi.spyOn(gl, 'drawElementsInstanced').mockImplementation((mode, count, ...rest) => {
+      if (count === boxes.indices.length) programs.push(gl.getParameter(gl.CURRENT_PROGRAM));
+      draw(mode, count, ...rest);
+    });
+    /** What draws the plain model, in a frame and in a pick. */
+    const drawnWith = async () => {
+      programs = [];
+      await m.frame();
+      m.layer!.pick(128, 128, null);
+      return programs;
+    };
+    const alone = await drawnWith();
+    expect(alone).toHaveLength(2);
+    expect(sources).toHaveBeenCalled();
+    expect(thinSources()).toEqual([]);
+    expect(CABLE.indices.length).not.toBe(boxes.indices.length);
+    await put(m, CABLE);
+    expect(thinSources().length).toBeGreaterThan(0);
+    const beside = await drawnWith();
+    expect(beside).toHaveLength(2);
+    beside.forEach((program, i) => expect(program === alone[i], `draw ${i}`).toBe(true));
   });
 
   it('a press on the widened part finds the bridge', async () => {
@@ -352,6 +392,8 @@ describe('the thin parts of a model', () => {
       inOrder([
         [boxes.indices.length, 0],
         [faintFrom, 0],
+        // its depth, then its colour
+        [thin.indices.length - faintFrom, 4 * faintFrom],
         [thin.indices.length - faintFrom, 4 * faintFrom]
       ])
     );

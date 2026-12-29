@@ -1187,8 +1187,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /**
-   * The models' faint parts, blended by real width over drawn width. They leave depth, so what is
-   * drawn after a faint part does not show behind it; one drawn before it does.
+   * The models' faint parts, blended by real width over drawn width. Their depth goes first, all of
+   * it, so only the nearest of them shows, whatever their order.
    */
   #drawFaint(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
     if (!this.#thinPrograms || this.#ground.state !== 'ready') return;
@@ -1196,13 +1196,20 @@ export class MeshLotsLayer implements CustomLayerInterface {
       (m) => m.faintFrom !== null && m.faintFrom < m.indexCount && this.#isDrawn(m)
     );
     if (faint.length === 0) return;
+    const { faint: program } = this.#thinPrograms;
+    const draw = () =>
+      this.#drawInstances(gl, input, program, faint, (m) => [m.faintFrom!, m.indexCount]);
     this.#opaque(gl);
-    this.#blend(gl);
     gl.frontFace(MODEL_FRONT);
-    this.#drawInstances(gl, input, this.#thinPrograms.faint, faint, (m) => [
-      m.faintFrom!,
-      m.indexCount
-    ]);
+    gl.colorMask(false, false, false, false);
+    try {
+      draw();
+    } finally {
+      gl.colorMask(true, true, true, true);
+    }
+    // `#opaque`'s depth test lets an equal depth through: the nearest part's own.
+    this.#blend(gl);
+    draw();
     gl.disable(gl.BLEND);
   }
 

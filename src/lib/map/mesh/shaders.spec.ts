@@ -71,7 +71,12 @@ describe('the mesh shaders', () => {
   });
 
   it('a model with no thin parts reads no thin attribute', () => {
-    for (const defines of [['MODEL'], ['MODEL', 'PICK'], ['MODEL', 'GHOST']]) {
+    for (const defines of [
+      ['MODEL'],
+      ['MODEL', 'PICK'],
+      ['MODEL', 'GHOST'],
+      ['MODEL', 'GHOST', 'PICK']
+    ]) {
       expect(activeSource(VERTEX_SHADER, defines)).not.toMatch(/a_thin|a_leastPx|u_pixelAtW1/);
       for (const source of [VERTEX_SHADER, FRAGMENT_SHADER])
         expect(activeSource(source, defines)).not.toMatch(/v_share/);
