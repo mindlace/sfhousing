@@ -13,6 +13,8 @@ export interface RollSale {
   day: IsoDay | null;
   /** The roll's use code: SRES, MRES, COMO, IND, ... */
   use: string;
+  /** The roll's property class code: D, Z, A15, VA15, ... */
+  propertyClass: string;
   value: number;
 }
 
@@ -21,7 +23,7 @@ export interface Sale {
   lot: string;
   parcel: string;
   day: IsoDay;
-  /** The use on the roll of the next year, else on the first roll that shows the sale. */
+  /** The roll's use code for what was sold (see useSold). */
   use: string;
   /** On the roll of the next year, when that roll shows this sale; from 2007 on. */
   value: number | null;
@@ -48,6 +50,30 @@ const LAST_HOME_YEAR = 2024;
 const GROWTH_ABOVE = 50_000;
 /** How near the year's growth a value's ratio is when nothing but the year moved it. */
 const NEAR_GROWTH = 0.0015;
+
+/** The classes a home condominium has, live-work and tenancy in common lots among them. */
+const HOME_UNIT = new Set(['Z', 'ZBM', 'ZEU', 'LZ', 'LZBM', 'THBM']);
+/** The classes of a whole apartment building, which a new unit keeps until it is classed anew. */
+const APARTMENTS = new Set(['A', 'A5', 'A15']);
+/** Those and the rest a unit is found under: apartments with shops, vacant ground. */
+const NOT_YET_CLASSED = new Set([...APARTMENTS, 'AC', 'V', 'VA15', 'X']);
+/** A lot of so many parcels has been divided into units; an apartment building's has one. */
+const DIVIDED_LOT = 5;
+
+/**
+ * What was sold, from the roll that shows the sale: the next year's if it does, else the first that
+ * does. (The next year's may show none of a new unit's sale and still describe the whole building:
+ * MRES, A15.) A unit is a home whatever that roll calls it before it is classed: where a roll calls
+ * the parcel a home condominium, or, for the units no roll ever does, where it is classed as
+ * apartments on a divided land lot. A condominium for trade keeps its use.
+ */
+function useSold(shown: RollSale, rolls: RollSale[], parcelsOnLot: number): string {
+  const unit =
+    NOT_YET_CLASSED.has(shown.propertyClass) &&
+    rolls.some((r) => r.use === 'SRES' && HOME_UNIT.has(r.propertyClass));
+  const dividedApartments = APARTMENTS.has(shown.propertyClass) && parcelsOnLot >= DIVIDED_LOT;
+  return unit || dividedApartments ? 'SRES' : shown.use;
+}
 
 /** Each parcel's rows by roll, in the rolls' order. */
 function byParcel(rows: RollSale[]): Map<string, Map<number, RollSale>> {
@@ -91,13 +117,15 @@ export function yearlyGrowth(rows: RollSale[]): Map<number, number> {
 export function salesOf(rows: RollSale[], landLotOf: Map<string, string>): Sale[] {
   const parcels = byParcel(rows);
   const growth = growthOf(parcels);
+  const parcelsOn = new Map<string, number>();
+  for (const lot of landLotOf.values()) parcelsOn.set(lot, (parcelsOn.get(lot) ?? 0) + 1);
   const sales: Sale[] = [];
   for (const [parcel, rolls] of parcels) {
     const first = new Map<IsoDay, RollSale>();
     for (const row of rolls.values()) {
       if (row.day !== null && !first.has(row.day)) first.set(row.day, row);
     }
-    for (const [day, shown] of first) {
+    for (const [day, firstShown] of first) {
       const undercounted = day < FIRST_DAY;
       const nextYear = Number(day.slice(0, 4)) + 1;
       const next = rolls.get(nextYear);
@@ -110,12 +138,13 @@ export function salesOf(rows: RollSale[], landLotOf: Map<string, string>): Sale[
           grown !== undefined && Math.abs(valuing.value / before - grown) <= NEAR_GROWTH;
         moved = !(onlyGrown || valuing.value === before);
       }
+      const lot = landLotOf.get(parcel) ?? parcel;
+      const shown = next?.day === day ? next : firstShown;
       sales.push({
-        lot: landLotOf.get(parcel) ?? parcel,
+        lot,
         parcel,
         day,
-        // Whether or not the next roll still shows the sale.
-        use: (next ?? shown).use,
+        use: useSold(shown, [...rolls.values()], parcelsOn.get(lot) ?? 1),
         value: valuing?.value ?? null,
         moved,
         undercounted
