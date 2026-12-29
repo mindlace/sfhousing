@@ -40,7 +40,8 @@ const stateOf = (homes: [string, number | null][]): CityState => ({
       ({
         lot: id,
         onRoll: true,
-        homes: n === null ? null : { value: n, from: 'recorded' }
+        homes: n === null ? null : { value: n, from: 'recorded' },
+        lastSale: null
       }) as StartLot
   ),
   underWay: [],

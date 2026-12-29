@@ -70,6 +70,7 @@ interface Made {
   roll?: RollRow[];
   day?: IsoDay;
   rollYear?: number;
+  lastSales?: Map<string, IsoDay>;
 }
 const start = (o: Made = {}) =>
   buildStart({
@@ -78,7 +79,8 @@ const start = (o: Made = {}) =>
     record: historyOf(o.things ?? [], o.projects ? { projects: o.projects } : {}),
     lots: o.lots ?? [lot('0001001')],
     changes: o.changes ?? [],
-    roll: o.roll ?? [rollRow('0001001')]
+    roll: o.roll ?? [rollRow('0001001')],
+    lastSales: o.lastSales ?? new Map()
   });
 const lotOf = (o: Made, id = '0001001'): StartLot => start(o).lots.find((l) => l.lot === id)!;
 const undone = <T>(value: T) => ({ value, from: 'undone' });
@@ -112,6 +114,15 @@ describe('the lots on the day', () => {
       yearBuilt: undone(1920),
       lotAreaSqft: undone(2500)
     });
+  });
+
+  it('gives a lot its last sale, and null where none is known', () => {
+    const state = start({
+      lots: [lot('0001001'), lot('0001002')],
+      roll: [],
+      lastSales: new Map([['0001001', '2003-07-30']])
+    });
+    expect(state.lots.map((l) => l.lastSale)).toEqual(['2003-07-30', null]);
   });
 
   it("counts a value of the day's own roll as recorded", () => {
@@ -770,5 +781,11 @@ describe('the committed state of 2005', () => {
     const inOrder = (ids: string[]) => ids.every((id, i) => i === 0 || ids[i - 1] < id);
     expect(inOrder(state.lots.map((l) => l.lot))).toBe(true);
     expect(inOrder(state.underWay.map((u) => u.project.id))).toBe(true);
+  });
+
+  it('holds no sale on or after the start', () => {
+    const days = state.lots.flatMap((l) => l.lastSale ?? []);
+    expect(days.length).toBeGreaterThan(60_000);
+    expect(days.filter((day) => day >= '2005-01-01')).toEqual([]);
   });
 });

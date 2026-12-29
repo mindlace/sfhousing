@@ -6,6 +6,7 @@ import { canonicalJson } from '../../pipeline/lib/lock';
 import { CannotRun } from '../../reference/lib/cannot-run';
 import { keyOf } from '../../reference/lib/key';
 import { pack, readJson, unpack, writeJson, type FileEntry } from '../../reference/lib/store';
+import { refuseDuringRun } from './during-run';
 import { cmp } from './order';
 
 /**
@@ -64,6 +65,7 @@ function linesOf(dir: string, entry: FileEntry): string {
 }
 
 export function readData<T>(dir: string, name: string): T[] {
+  refuseDuringRun(`${dir}, ${name}`);
   const entry = readJson<DataManifest>(join(dir, MANIFEST))?.files.find((f) => f.bucket === name);
   if (!entry) throw new CannotRun(`${dir}: holds no ${name}`);
   return linesOf(dir, entry)

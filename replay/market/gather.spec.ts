@@ -17,6 +17,7 @@ import {
   qcewJobs,
   rentPoints,
   requireWhole,
+  salePoints,
   type AskingRent,
   type Gathered
 } from './gather';
@@ -189,6 +190,38 @@ describe('the other files', () => {
   });
 });
 
+describe('the sales of homes', () => {
+  const year = { sales: 4, valued: 3, middleValue: 700_000 };
+
+  it('gives a number and a middle value a year, and says the last may still grow', () => {
+    const note = 'the last roll: a later one may add sales';
+    expect(
+      salePoints([
+        { year: 2023, ...year },
+        { year: 2024, ...year, sales: 5 }
+      ])
+    ).toEqual({
+      sales: [
+        { period: '2023', value: 4 },
+        { period: '2024', value: 5, note }
+      ],
+      middle: [
+        { period: '2023', value: 700_000 },
+        { period: '2024', value: 700_000, note }
+      ]
+    });
+  });
+
+  it('gives no middle value for a year with none', () => {
+    const { sales, middle } = salePoints([
+      { year: 2023, sales: 2, valued: 0, middleValue: null },
+      { year: 2024, ...year }
+    ]);
+    expect(sales.map((p) => p.period)).toEqual(['2023', '2024']);
+    expect(middle.map((p) => p.period)).toEqual(['2024']);
+  });
+});
+
 describe('the asking rent', () => {
   const hand = (year: number, dollars: number, series = 'a'): AskingRent => ({
     year,
@@ -229,6 +262,15 @@ describe('the asking rent', () => {
       .map((row) => row.year);
     expect(changes).toEqual(handChanges);
     for (const year of [1994, 1995, 2005, 2021]) expect(changes).toContain(year);
+  });
+
+  it("notes the industrial jobs of 1991 that are the file's fault", () => {
+    const noted = readSeries(repoRoot).filter(
+      (p) => p.series === 'city-jobs:industrial' && p.note !== undefined
+    );
+    expect(noted.map((p) => [p.period, p.note])).toEqual([
+      ['1991', 'the file counts airline jobs in the city for this year']
+    ]);
   });
 
   it('has a rent in every year from 1980 to 2025', () => {
@@ -326,6 +368,11 @@ describe('the committed market', () => {
     expect(() => requireWhole(committed())).not.toThrow();
   });
 
+  it('holds a period of a series once', () => {
+    const held = committed().series.map((p) => `${p.series} ${p.period}`);
+    expect(new Set(held).size).toBe(held.length);
+  });
+
   it('refuses a series that is empty or stops before the last year, by name', () => {
     const whole = committed();
     const without = (series: string, period = '') => ({
@@ -340,6 +387,26 @@ describe('the committed market', () => {
     expect(() =>
       requireWhole({ ...whole, nationalCost: whole.nationalCost.filter((p) => p.year < 2025) })
     ).toThrow('national cost: stops before 2025');
+  });
+
+  it('asks each new series for its own last year', () => {
+    const whole = committed();
+    const stopping = (series: string, last: number) => ({
+      ...whole,
+      series: whole.series.filter((p) => p.series !== series || Number(p.period) <= last)
+    });
+    expect(() => requireWhole(stopping('office-rent', 2024))).toThrow(
+      'office-rent: stops before 2025'
+    );
+    expect(() => requireWhole(stopping('city-jobs:hotel', 0))).toThrow('city-jobs:hotel: no value');
+    expect(() => requireWhole(stopping('hotel-rate', 2017))).toThrow(
+      'hotel-rate: stops before 2018'
+    );
+    expect(() => requireWhole(stopping('home-sale-value', 2023))).toThrow(
+      'home-sale-value: stops before 2024'
+    );
+    expect(() => requireWhole(stopping('hotel-rate', 2018))).not.toThrow();
+    expect(() => requireWhole(stopping('home-sales', 2024))).not.toThrow();
   });
 
   it("keeps the city's own permits out of the series", () => {

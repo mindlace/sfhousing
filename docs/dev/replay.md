@@ -5,7 +5,9 @@ month, and scores what it builds by December 2025 against the committed history
 ([reference-record.md](reference-record.md)). It exists to tell whether a rule is better than the
 one before it, for the engine whose rules will be learned from that history. The score gates no
 upload and no merge. The replay is outside the dataset version, and nothing in `src/`, `pipeline/`
-or `reference/` imports it. The design is `docs/superpowers/specs/2026-12-27-replay-design.html`.
+or `reference/` imports it. The design is `docs/superpowers/specs/2026-12-27-replay-design.html`;
+the market's offices, jobs, vacant homes and sales, and the office limit, are designed in
+`docs/superpowers/specs/2026-12-28-all-construction-record-design.html`.
 
 ```bash
 npx tsx replay/cli.ts run pace-model    # a guess: a few seconds, about 35 the first time
@@ -206,12 +208,12 @@ none yet.
 An engine is an object with an `id` and one function (`replay/lib/form.ts`):
 
 ```ts
-run(start: EngineState, market: Market, months: number, seed: number): ReplayedHistory
+run(start: EngineState, market: Market, months: number, seed: number, laws: Laws): ReplayedHistory
 ```
 
-1. Write it in `replay/engines/`. It may import from `replay/`, `reference/lib/`,
-   `reference/history/` and a few shared files; only `replay/today/` may import `src/`
-   (`replay/boundary.spec.ts`).
+1. Write it in `replay/engines/`. It may import from `replay/`, `reference/lib/` and a few shared
+   files, but no reader of the answers (step 7). Only types may come from `reference/history/`, and
+   only `replay/today/` may import `src/` (`replay/boundary.spec.ts`).
 2. Return a history: `from` (`start.day`), `until` (the last day of the run, `2025-12-31` here),
    `projects` and `cannotSay`. A run that covers less than the window is refused.
 3. A project is made of buildings, alterations, demolitions and Planning cases, each with dated
@@ -219,13 +221,33 @@ run(start: EngineState, market: Market, months: number, seed: number): ReplayedH
    Take the years from `start.day`, so that it also runs from 1990. A project under way that goes on
    keeps the ids of its things: the totals tell by them what the start had.
 4. Ask `market.month(at, city)` once a month, in order. `city` is what the run has built so far. The
-   recorded market ignores it; a market that answers building can use it later.
-5. List in `cannotSay` what it leaves out, by the names of the type `CannotSay`. Never fill in a 0.
+   recorded market ignores it; a market that answers building can use it later. **Asking for later
+   months ahead of time is looking ahead**: the law follows the last month asked for. Today's engine
+   asks for the whole market first.
+5. `laws.officeLimit(at)` gives [the office limit](#the-office-limit) in force in a month. Ask for a
+   month after the market has given it: a later month is refused, and so is any month before October
+   1985, when there was no limit.
+6. A start lot's `lastSale` is the latest sale before the start that is
+   [known](#the-start-the-city-on-1-january-2005). Do not learn from the day being known.
+7. **An engine does not open the answers**, as it runs or before, as its module loads or it is made:
+   the record, the sales after the start, the market's series and the office rules. It gets what it
+   may know of them from its `start`, its `market` and `laws`.
+   - As it runs, the replay's readers of the committed files, the hand files, the cost index, the
+     raw cache and the record throw (`replay/lib/during-run.ts`). A refusal that an engine catches,
+     of a file or of a later law, still fails its run. A run may not be async.
+   - Before that, `boundary.spec.ts` holds `replay/engines/` and `replay/today/` to it: they import
+     no value from the readers of those, nor a data file. Two files may each do one thing:
+     `engines/index.ts` hands the record to the engines that test the score, and `today/engine.ts`
+     reads how lots were redrawn. A new folder of engines goes into the test's list.
+   - The code of those folders and of `replay/law/` may not name `node:fs` or a way to the history,
+     the sales by lot or the City's list of office approvals, and nothing an engine imports may lead
+     to `replay/sales/` or `replay/market/gather.ts`.
+8. List in `cannotSay` what it leaves out, by the names of the type `CannotSay`. Never fill in a 0.
    **What it leaves out and does not name is read as none.**
-6. Add `notes`: concessions, settings that match pace (`setToMatchPace`), events given. Add `reads`:
+9. Add `notes`: concessions, settings that match pace (`setToMatchPace`), events given. Add `reads`:
    what it takes of the start and the market. `sameEveryRun` if it draws nothing at random.
-7. Register it in `ENGINES` (`replay/engines/index.ts`) as a function that gives a promise of it:
-   `'my-engine': async () => myEngine()`. Then `run my-engine --seeds 5` for a trial.
+10. Register it in `ENGINES` (`replay/engines/index.ts`) as a function that gives a promise of it:
+    `'my-engine': async () => myEngine()`. Then `run my-engine --seeds 5` for a trial.
 
 The same start, market and seed must give the same history.
 
@@ -276,11 +298,12 @@ touches the replay or the committed record.
 ## 1990 to 2004
 
 `run <engine> --from 1990` runs the city of 2005, its dates moved back 15 years, under the market of
-1990 to 2004. It compares the shape of the swings with the Census count of homes permitted, which is
-not in the history. The level says nothing: the city is the wrong one. **It is a description of one
-stretch of 15 years, with no verdict.** The history itself is only 0.68 in step with the Census (1
-is perfect), so no engine built on it can be expected to do better. The low and the high are the
-three years with the lowest and the highest average, named by the middle one.
+1990 to 2004. Every day of the start moves by whole years, a lot's `lastSale` too. It compares the
+shape of the swings with the Census count of homes permitted, which is not in the history. The level
+says nothing: the city is the wrong one. **It is a description of one stretch of 15 years, with no
+verdict.** The history itself is only 0.68 in step with the Census (1 is perfect), so no engine
+built on it can be expected to do better. The low and the high are the three years with the lowest
+and the highest average, named by the middle one.
 
 | Figure (Census)                                                   | `today`       | Without cases             | `pace-model`  |
 | ----------------------------------------------------------------- | ------------- | ------------------------- | ------------- |
@@ -298,8 +321,14 @@ run still has the high first, but the runs are wide enough to hold the Census.
 
 `replay/data/start/`: 153,686 lots with 359,482 homes, and 23,628 projects under way, 22,644 of them
 with only a Planning case. The first tax roll is of 2007, so the start is that roll with the work
-the history dates in 2005 and 2006 undone. Each value says whether it is recorded, undone, or
-carried back from a later day.
+the history dates in 2005 and 2006 undone. Each value of a lot but its place and `lastSale` says
+whether it is recorded, undone, or carried back from a later day.
+
+**A lot's last sale.** `lastSale` is the latest sale before the start among a lot's parcels as the
+first roll (2007) shows them. A parcel sold again since shows only its later sale, so on a lot of
+several parcels the last sale may be later than this. Null: none known. On a lot of one parcel a
+known day tells that it had not sold between the start and that roll: a small look ahead, which no
+engine should learn from. 61,039 of the 153,686 lots have a day.
 
 **The start check fails.** `start-check` builds the state of 2007 the same way, adds the history's
 work, and compares the homes added by 2015 with the 2015 roll. The bar is a gap of 0.1; the gap is
@@ -363,29 +392,162 @@ What the start does not know, or has wrong:
 
 ## The market
 
-Each month an engine sees, of each series, the last period that was over by then, in 2025 dollars.
-The count of homes permitted in the city is kept apart and no engine sees it. Every series is a
-federal one in the public domain, but for the rents (figures read from City reports) and the
-construction cost.
+Each month an engine sees, of each series, the last period that was over by then. Rents, household
+income, a home's sale value and a hotel's rate are in 2025 dollars; price, rent and cost indexes are
+real, with 2025 as 100. The count of homes permitted in the city is kept apart and no engine sees
+it. Most series are federal and in the public domain. The others are the construction cost, the
+sales (the assessor's rolls), and figures read by hand from City and broker reports: the apartment
+rents, offices, hotels and shops.
 
-| Series                        | From | Known weakness                                                                                                                                                                                                                          |
-| ----------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Asking rent                   | 1980 | Read by hand from the City's housing reports (`replay/hand/asking-rent.json`: figures only). The City changed its source in 1994, 1995, 2005 and 2021. **The jump of 39% from 2013 to 2014 is unexplained** and marked "possible break" |
-| Construction cost             | 1980 | The weakest. 2005 to 2023 is the City Controller's index, read from a chart (`pipeline/enrichment/market.json`). **Before 2005 and after 2023 it is extended** by the Census price of a new house, a national figure                    |
-| Rent paid by tenants          | 1980 | Mostly sitting tenants; the metro area                                                                                                                                                                                                  |
-| Home price, county and metro  | 1980 | County by year, metro division by quarter                                                                                                                                                                                               |
-| Ten-year interest rate        | 1980 | As published, not adjusted for inflation                                                                                                                                                                                                |
-| Jobs                          | 1990 | The metro division, not the city                                                                                                                                                                                                        |
-| Household income              | 1989 | None for 1990 to 1992, 1994 and 1996                                                                                                                                                                                                    |
-| Other eight Bay Area counties | 1980 | Home prices from 1980; jobs and homes permitted from 1990                                                                                                                                                                               |
+| Series                                 | From | Known weakness                                                                                                                                                                                                                          |
+| -------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Asking rent                            | 1980 | Read by hand from the City's housing reports (`replay/hand/asking-rent.json`: figures only). The City changed its source in 1994, 1995, 2005 and 2021. **The jump of 39% from 2013 to 2014 is unexplained** and marked "possible break" |
+| Construction cost                      | 1980 | The weakest. 2005 to 2023 is the City Controller's index, read from a chart (`pipeline/enrichment/market.json`). **Before 2005 and after 2023 it is extended** by the Census price of a new house, a national figure                    |
+| Rent paid by tenants                   | 1980 | Mostly sitting tenants; the metro area                                                                                                                                                                                                  |
+| Home price, county and metro           | 1980 | County by year, metro division by quarter                                                                                                                                                                                               |
+| Ten-year interest rate                 | 1980 | As published, not adjusted for inflation                                                                                                                                                                                                |
+| Jobs                                   | 1990 | The metro division, not the city                                                                                                                                                                                                        |
+| Household income                       | 1989 | None for 1990 to 1992, 1994 and 1996                                                                                                                                                                                                    |
+| Other eight Bay Area counties          | 1980 | Home prices from 1980; jobs and homes permitted from 1990                                                                                                                                                                               |
+| Office vacancy, the city               | 1990 | [Four reports' series joined](#offices). Much is read off charts. They do not count the same buildings                                                                                                                                  |
+| Office asking rent                     | 1990 | The same, and a fifth series. 1999 to 2001 and 2003 to 2006 are the rent of class A alone                                                                                                                                               |
+| City jobs, by the space they use       | 1990 | [Eight groups](#jobs-by-space). Industrial of 1991 holds airline jobs filed in the city, a fault of the file, kept with a note                                                                                                          |
+| Homes vacant; homes for rent (percent) | 2005 | The one-year American Community Survey, a sample. None for 2020: 2019's figure shows through 2021. The survey's count of homes jumps by 15,000 from 2009 to 2010                                                                        |
+| Rental vacancy, metro                  | 1986 | The metro area, not the city, and its bounds change over the years (the Housing Vacancy Survey)                                                                                                                                         |
+| Homes sold; their middle value         | 2007 | Counted from the tax rolls ([sales by lot](#sales-by-lot)). A year's count rests on every later roll, so late years grow: 2024 has one roll after it and may be short by up to a fifth                                                  |
+| Hotel occupancy and rate               | 2007 | The Downtown Plan reports, which name several publishers and for 2007 and 2008 none. 2012 is moved from a figure of a wider area                                                                                                        |
+| Shop vacancy                           | 2007 | The same reports. 2007 and 2008 are moved to the next publisher's level; the publisher changes again in 2013, not moved                                                                                                                 |
+
+**The short series.** Each of their figures shows for 12 months and then no more, so that none
+stands for a year nothing is known of. Sales and their value are null before 2008 and from 2026;
+hotels and shops are null before 2008 and from 2020.
+
+**How a value was read.** The hand files of offices, hotels and shops give each figure's document
+and page, and a second reading, made without sight of the first. An office row says `printed` or
+`chart`, and the point made from a chart says "read off a chart" in its note. A point moved to
+another series' level is marked `extended`, with the move in its note. An engine sees the mark, not
+the note.
 
 - **What comes from a later period.** Values are as published today, so a figure later revised is
-  seen revised. Dollars are those of 2025, and price, rent and cost indexes are set so that 2025 is
-  100: the level of an index holds 2025, its changes do not. The construction cost before 2005 is
-  joined to the index by a factor of 2005.
+  seen revised. Four things more: the 2025 base of dollars and indexes (the level of an index holds
+  2025, its changes do not); the factor that joins the construction cost before 2005 to the index;
+  the moves that join older office and shop figures to a newer series, which set a level, and where
+  two series meet touch the change too; and a year's count of sales, which comes from every later
+  roll.
 - Consumer prices come every other month, and there is none for October 2025.
 - The State's construction cost index (DGS) states no terms of use. The market does not use it and
   none of its values is committed.
+
+### Offices
+
+One series does not cover 1990 to 2025. A year comes from the newest series that has it, and an older
+one is moved to the level of the next on the years they share: **vacancy is shifted** by the mean
+gap, since a scale means nothing near 3%, and **rent is scaled** by the geometric mean of the ratios.
+
+| Join                                                    | Vacancy, points     | Rent, factor        |
+| ------------------------------------------------------- | ------------------- | ------------------- |
+| City planning, to Grubb & Ellis                         | +0.80 on 1999, 2000 | 1.047 on 1999, 2000 |
+| Grubb & Ellis, to the Downtown Plan reports             | -2.30 on 2006       | 0.919 on 2002       |
+| Downtown Plan reports, to Cushman & Wakefield           | +1.05 on 2012-2015  |                     |
+| Downtown Plan reports, to the City's Downtown rents [4] |                     | 1.113 on 2011       |
+| Downtown rents, to Cushman & Wakefield                  |                     | 0.977 on 2012, 2013 |
+
+[4] The broker's rents as the City's reports print them for 2011 to 2013, under the name Downtown.
+
+What each year's value is moved by in all, after every later join:
+
+| Years                    | Vacancy from, moved by    | Rent from, times          |
+| ------------------------ | ------------------------- | ------------------------- |
+| 1990 to 1998             | City planning, -0.45      | City planning, 1.046      |
+| 1999 to 2001, 2003 to 05 | Grubb & Ellis, -1.25      | Grubb & Ellis, 0.999      |
+| 2002                     | Grubb & Ellis, -1.25      | Downtown Plan, 1.087      |
+| 2006                     | Downtown Plan, +1.05      | Grubb & Ellis, 0.999      |
+| 2007 to 2010             | Downtown Plan, +1.05      | Downtown Plan, 1.087      |
+| 2011                     | Downtown Plan, +1.05      | Downtown rents, 0.977     |
+| 2012 to 2025             | Cushman & Wakefield, none | Cushman & Wakefield, none |
+
+`market` holds the year ends against the City's own scorecard from 2017 and fails over 5 points
+apart; the most is 3.7, in 2021.
+
+### Jobs by space
+
+The federal quarterly census of employment, its yearly county files, in today's industry codes for
+every year. Six groups are of private jobs, by industry: office, retail, hotel, industrial, medical
+and institutional (`replay/market/space.ts`). **Government jobs are one group**: the files cannot
+split them by use. `unplaced` is the total less the other seven.
+
+**2013 has a break in home care.** Its workers moved from private households (20,394 jobs in 2012,
+2,273 in 2013) to social assistance (11,650, then 33,851). Both industries are in `unplaced`, so no
+other group jumps.
+
+An industry hidden for privacy is unknown, never 0: its group is null, and then so is `unplaced`. No
+group is null in any year of the files held.
+
+## Sales by lot
+
+`replay/data/sales/by-lot.ndjson.br` holds 224,871 sales, one a parcel and day, as the assessor's
+rolls of 2007 to 2025 show them (`replay/sales/from-roll.ts`). Each has its land lot, parcel, day
+and:
+
+- `value`: land and building on the roll of the next year, when that roll shows the sale; none
+  before 2007.
+- `use`: the roll's code for what was sold. Three are homes though that code is another: a new
+  condominium the roll has not yet classed, a co-operative apartment, and a parcel of at most one
+  home classed as apartments on a lot of 5 parcels or more, which no roll need call a condominium.
+- `moved`: whether the sale moved the value. `false`: the value stayed, or grew only as most unsold
+  parcels' did that year, so it was probably not a sale at market. `null`: cannot be said.
+- `undercounted`: before 2007, when only a parcel's latest sale is left (95,212 sales).
+- `soldTogether`: the parcels of its land lot sold that day. **A building sold whole is still in
+  the file**: whoever learns from it uses this.
+
+**It is for learning rules only.** No engine can reach it: nothing an engine imports may lead to
+`replay/sales/`, and its reader throws while an engine runs.
+
+`by-year.ndjson.br`, beside it, is what the market reads: homes only, sold one by one (fewer than 20
+of the lot that day), 2007 to 2024, without sales that did not move the value. Two limits: **shares
+in a tenancy in common** are homes sold one by one that the roll cannot show. And a year's count
+rests on every later roll, since many sales show first two rolls on: late years grow as rolls are
+added, and 2024, with one roll after it, may be short by up to a fifth.
+
+## The office limit
+
+The City's yearly limit on new office space (Planning Code sections 320 to 325) as rules with dates,
+each read at its page in the voter pamphlets or, for the goal of 5,825, the region's housing needs
+report (`replay/law/office-rules.ts`). The last reduction's figure is from Planning's list of office
+approvals. Space is in square feet of new office space, less what the work takes away.
+
+| From       | Rule                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1985-10-17 | 950,000 a period (17 October to 16 October), at least 75,000 of it for small projects (25,000 to 49,999); large from 50,000; under 25,000 exempt. What is not approved carries over. 475,000 less each period |
+| 1987-07-01 | Executive Park needs no approval                                                                                                                                                                              |
+| 1997-10-17 | The last reduction, 37,582                                                                                                                                                                                    |
+| 1998-10-17 | No reduction any more                                                                                                                                                                                         |
+| 2016-12-01 | Hunters Point Shipyard phase 2 and Candlestick Point are exempt                                                                                                                                               |
+| 2020-04-01 | Central SoMa's cap on large projects and its reserve. **Held as text, not counted**                                                                                                                           |
+| 2020-10-17 | The large part falls by the share by which affordable homes of 2015 to 2019 fall short of 10,210                                                                                                              |
+| 2021-10-17 | The same by the last calendar year, against 2,042                                                                                                                                                             |
+| 2024-04-01 | Office space demolished for a project comes off its new space, as converted space did already                                                                                                                 |
+| 2024-10-17 | The goal is 5,825                                                                                                                                                                                             |
+| 2024-10-17 | Office space of 10,000 or more converted or demolished since 1986 comes back to the large part                                                                                                                |
+
+The days the measures of 1987 to 2024 took legal effect are not established: each `from` is the day
+the rule is applied.
+
+**The count.** A run keeps its own, `officeLimit(opening)` of `replay/law/office-limit.ts`. It is
+stepped once a month with the law of that month, and a period opens in October. It says which part a
+project falls in (small, large or exempt) and whether there is room, approves it, gives the space
+back when an approval is revoked, at any time, and takes in office space lost, which returns when the
+law allows. The affordable homes it is given are those with a **first construction document** that
+year, not those finished. Its spec holds the opening of a period (`openPeriod`) to the City's own
+balances, in six years from 1985 to 2026. From April 2024 a demolition may be taken off a project's
+new space or passed to the count as space lost: the caller chooses one, or it is credited twice.
+
+**It does not count** office space that needs no approval though the code takes it from the yearly
+figure (section 321(a)(2): on Port and redevelopment land, governments' own buildings, some exempt
+structures), Executive Park, or Central SoMa's cap and reserve.
+
+No opening balance for 2005 is held, nor the projects approved and not built by then: they come with
+part 4 of the construction record's spec.
 
 ## The record's weaknesses
 
@@ -397,17 +559,20 @@ construction cost.
 
 ## The files
 
-| Folder or file                             | Holds                                                       | Stale when                                                                                                 | Renew with                     |
-| ------------------------------------------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `replay/sources.json`, `sources.lock.json` | The replay's own sources and the hashes of what was fetched | A source is added or should be newer                                                                       | `fetch`                        |
-| `replay/data/lots/`                        | Lots, their changes, the rolls of 2007 and 2015, sites      | The history changes, a source's lock changes, or `replay/lots/`, `lib/form.ts`, `lib/days.ts` and the like | `lots` (needs the raw cache)   |
-| `replay/data/start/`                       | The state of 1 January 2005                                 | The history, `replay/data/lots/`, or the code that builds it gives another result                          | `start`                        |
-| `replay/data/market/`                      | The series                                                  | A source's lock, the asking rents, the cost index or `replay/market/` changes                              | `market` (needs the raw cache) |
+| Folder or file                             | Holds                                                              | Stale when                                                                                                                                     | Renew with                     |
+| ------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `replay/sources.json`, `sources.lock.json` | The replay's own sources and the hashes of what was fetched        | A source is added or should be newer                                                                                                           | `fetch`                        |
+| `replay/hand/`                             | Figures read by hand: asking rent, offices, hotels and shops       | A new report                                                                                                                                   | by hand                        |
+| `replay/data/lots/`                        | Lots, their changes, the rolls of 2007 and 2015, sites, last sales | The history changes, a source's lock changes, or `replay/lots/`, `lib/form.ts`, `lib/days.ts` and the like                                     | `lots` (needs the raw cache)   |
+| `replay/data/sales/`                       | Sales by lot and homes sold by year                                | A source's lock, or `sales/from-roll.ts`, `commands/sales.ts`, `lots/roll.ts` or `lots/parcels.ts` changes                                     | `sales` (needs the raw cache)  |
+| `replay/data/market/`                      | The series                                                         | A source's lock, the three hand files, the sales by year, the cost index, `replay/market/` (but `recorded.ts`) or `commands/market.ts` changes | `market` (needs the raw cache) |
+| `replay/data/start/`                       | The state of 1 January 2005                                        | The history, `replay/data/lots/`, or the code that builds it gives another result                                                              | `start`                        |
 
-After a change to the history run `lots`, then `start`, and commit both. `check` says which file is
-stale and what to run; signoff runs it (`replay:check`). The record as read, and the guesses, are
-kept in the shared cache under a key of what they are made from, and renew themselves. The raw files
-are in the shared raw cache only, not in the R2 archive. The assessor's roll is open data (PDDL).
+Renew what is stale in this order: `lots`, `sales`, `market`, `start`, and commit them together.
+`check` says which file is stale and what to run; signoff runs it (`replay:check`). The record as
+read, and the guesses, are kept in the shared cache under a key of what they are made from, and
+renew themselves. The raw files are in the shared raw cache only, not in the R2 archive. The
+assessor's roll is open data (PDDL).
 
 ## Commands
 
@@ -423,7 +588,7 @@ All are `npx tsx replay/cli.ts <command>`. Exit 0: ran. 1: failed. 2: could not 
 | `record`                                          | How many projects and things the record holds                                                                                                                                                                                                                                                                              |
 | `measures`                                        | Every measure of the record, with its range and the records behind it                                                                                                                                                                                                                                                      |
 | `fetch [<id>...]`                                 | Fetches the sources, or those named, into the shared raw cache                                                                                                                                                                                                                                                             |
-| `lots`, `market`                                  | Write their folder of `replay/data/`                                                                                                                                                                                                                                                                                       |
+| `lots`, `sales`, `market`                         | Write their folder of `replay/data/`, in this order, and `start` after them                                                                                                                                                                                                                                                |
 | `start [--year <y>]`                              | Writes `replay/data/start/`, and prints its counts and what became of the projects under way; for a later year only prints them                                                                                                                                                                                            |
 
 Run the two engines of today through the test queue:

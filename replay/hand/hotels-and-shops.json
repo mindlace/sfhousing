@@ -1,0 +1,427 @@
+[
+  {
+    "year": 2007,
+    "measure": "hotel-occupancy",
+    "value": 79.0,
+    "second": 79.0,
+    "series": "San Francisco Planning, Downtown Plan report",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2008.pdf",
+    "page": "p. 4",
+    "note": "the page names no source"
+  },
+  {
+    "year": 2008,
+    "measure": "hotel-occupancy",
+    "value": 79.2,
+    "second": 79.2,
+    "series": "San Francisco Planning, Downtown Plan report",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2008.pdf",
+    "page": "p. 4",
+    "note": "the page names no source; the 2009 report restates it as 78.9"
+  },
+  {
+    "year": 2009,
+    "measure": "hotel-occupancy",
+    "value": 75.5,
+    "second": 75.5,
+    "series": "San Francisco Convention & Visitors Bureau",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2009.pdf",
+    "page": "p. 5"
+  },
+  {
+    "year": 2010,
+    "measure": "hotel-occupancy",
+    "value": 79.5,
+    "second": 79.5,
+    "series": "San Francisco Convention & Visitors Bureau",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2011.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2010,
+    "measure": "hotel-occupancy",
+    "value": 76.0,
+    "second": 76.0,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2012.pdf",
+    "page": "p. 13",
+    "note": "San Francisco and San Mateo together, by its level; the page does not say so"
+  },
+  {
+    "year": 2011,
+    "measure": "hotel-occupancy",
+    "value": 81.9,
+    "second": 81.9,
+    "series": "San Francisco Convention & Visitors Bureau",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2011.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2011,
+    "measure": "hotel-occupancy",
+    "value": 79.0,
+    "second": 79.0,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2012.pdf",
+    "page": "p. 13",
+    "note": "San Francisco and San Mateo together, by its level; the page does not say so"
+  },
+  {
+    "year": 2012,
+    "measure": "hotel-occupancy",
+    "value": 80.5,
+    "second": 80.5,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2012.pdf",
+    "page": "p. 13",
+    "note": "San Francisco and San Mateo together, by its level; the page does not say so"
+  },
+  {
+    "year": 2013,
+    "measure": "hotel-occupancy",
+    "value": 83.0,
+    "second": 83.0,
+    "series": "San Francisco Center for Economic Development",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2015.pdf",
+    "page": "p. 13",
+    "note": "the 2013 report prints it beside figures of the wider area"
+  },
+  {
+    "year": 2014,
+    "measure": "hotel-occupancy",
+    "value": 86.5,
+    "second": 86.5,
+    "series": "San Francisco Center for Economic Development",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2015.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2015,
+    "measure": "hotel-occupancy",
+    "value": 86.6,
+    "second": 86.6,
+    "series": "San Francisco Center for Economic Development",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2015.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2016,
+    "measure": "hotel-occupancy",
+    "value": 87.6,
+    "second": 87.6,
+    "series": "San Francisco Office of the Controller",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2018.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2017,
+    "measure": "hotel-occupancy",
+    "value": 83.3,
+    "second": 83.3,
+    "series": "San Francisco Office of the Controller",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2018.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2018,
+    "measure": "hotel-occupancy",
+    "value": 85.4,
+    "second": 85.4,
+    "series": "San Francisco Office of the Controller",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2018.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2007,
+    "measure": "hotel-rate",
+    "value": 181.22,
+    "second": 181.22,
+    "series": "San Francisco Planning, Downtown Plan report",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2008.pdf",
+    "page": "p. 4",
+    "note": "the page names no source"
+  },
+  {
+    "year": 2008,
+    "measure": "hotel-rate",
+    "value": 190.28,
+    "second": 190.28,
+    "series": "San Francisco Planning, Downtown Plan report",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2008.pdf",
+    "page": "p. 4",
+    "note": "the page names no source"
+  },
+  {
+    "year": 2009,
+    "measure": "hotel-rate",
+    "value": 160.27,
+    "second": 160.27,
+    "series": "San Francisco Convention & Visitors Bureau",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2009.pdf",
+    "page": "p. 5"
+  },
+  {
+    "year": 2010,
+    "measure": "hotel-rate",
+    "value": 161.99,
+    "second": 161.99,
+    "series": "San Francisco Convention & Visitors Bureau",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2011.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2010,
+    "measure": "hotel-rate",
+    "value": 137,
+    "second": 137,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2012.pdf",
+    "page": "p. 13",
+    "note": "San Francisco and San Mateo together, by its level; the page does not say so"
+  },
+  {
+    "year": 2011,
+    "measure": "hotel-rate",
+    "value": 187.9,
+    "second": 187.9,
+    "series": "San Francisco Convention & Visitors Bureau",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2011.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2011,
+    "measure": "hotel-rate",
+    "value": 155,
+    "second": 155,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2012.pdf",
+    "page": "p. 13",
+    "note": "San Francisco and San Mateo together, by its level; the page does not say so"
+  },
+  {
+    "year": 2012,
+    "measure": "hotel-rate",
+    "value": 175,
+    "second": 175.0,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2012.pdf",
+    "page": "p. 13",
+    "note": "San Francisco and San Mateo together, by its level; the page does not say so"
+  },
+  {
+    "year": 2013,
+    "measure": "hotel-rate",
+    "value": 213.81,
+    "second": 213.81,
+    "series": "San Francisco Center for Economic Development",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2015.pdf",
+    "page": "p. 13",
+    "note": "the 2013 report prints it beside figures of the wider area"
+  },
+  {
+    "year": 2014,
+    "measure": "hotel-rate",
+    "value": 254,
+    "second": 254.0,
+    "series": "San Francisco Center for Economic Development",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2015.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2015,
+    "measure": "hotel-rate",
+    "value": 268.17,
+    "second": 268.17,
+    "series": "San Francisco Center for Economic Development",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2015.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2016,
+    "measure": "hotel-rate",
+    "value": 276.43,
+    "second": 276.43,
+    "series": "San Francisco Office of the Controller",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2018.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2017,
+    "measure": "hotel-rate",
+    "value": 249.49,
+    "second": 249.49,
+    "series": "San Francisco Office of the Controller",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2018.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2018,
+    "measure": "hotel-rate",
+    "value": 287.71,
+    "second": 287.71,
+    "series": "San Francisco Office of the Controller",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2018.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2007,
+    "measure": "shop-vacancy",
+    "value": 2.3,
+    "second": 2.3,
+    "series": "CoStar",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2007.pdf",
+    "page": "p. 4",
+    "note": "p. 4 of the 2007 report names no source; the five-year report's table 2.9 (PDF p. 21) gives this 2.3 as estimated from Co-Star data"
+  },
+  {
+    "year": 2008,
+    "measure": "shop-vacancy",
+    "value": 2.8,
+    "second": 2.8,
+    "series": "CoStar",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2009.pdf",
+    "page": "p. 4",
+    "note": "revised from the 2.6 the 2008 report printed from NAIBT"
+  },
+  {
+    "year": 2009,
+    "measure": "shop-vacancy",
+    "value": 3.2,
+    "second": 3.2,
+    "series": "CoStar",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2009.pdf",
+    "page": "p. 4"
+  },
+  {
+    "year": 2009,
+    "measure": "shop-vacancy",
+    "value": 6.8,
+    "second": 6.8,
+    "series": "Terranomics",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2011.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2010,
+    "measure": "shop-vacancy",
+    "value": 6.6,
+    "second": 6.6,
+    "series": "Terranomics",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2011.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2011,
+    "measure": "shop-vacancy",
+    "value": 5.1,
+    "second": 5.1,
+    "series": "Terranomics",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2011.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2012,
+    "measure": "shop-vacancy",
+    "value": 4.3,
+    "second": 4.3,
+    "series": "Terranomics",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2012.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2013,
+    "measure": "shop-vacancy",
+    "value": 4.5,
+    "second": 4.5,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2015.pdf",
+    "page": "p. 13",
+    "note": "the 2013 report gives the same 4.5 from Terranomics"
+  },
+  {
+    "year": 2014,
+    "measure": "shop-vacancy",
+    "value": 3.1,
+    "second": 3.1,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2015.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2015,
+    "measure": "shop-vacancy",
+    "value": 1.9,
+    "second": 1.9,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2015.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2016,
+    "measure": "shop-vacancy",
+    "value": 1.9,
+    "second": 1.9,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2018.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2017,
+    "measure": "shop-vacancy",
+    "value": 3.2,
+    "second": 3.2,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2018.pdf",
+    "page": "p. 13"
+  },
+  {
+    "year": 2018,
+    "measure": "shop-vacancy",
+    "value": 3.0,
+    "second": 3.0,
+    "series": "Cushman & Wakefield",
+    "source": "replay-downtown-plan",
+    "file": "downtown-2018.pdf",
+    "page": "p. 13"
+  }
+]

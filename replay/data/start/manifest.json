@@ -3,7 +3,7 @@
     {
       "bucket": "lots",
       "items": 153686,
-      "sha256": "41d83e11adc27abb8ec2ca353bb339453ce7d1c83a305b0714d3eaa6b18dd418"
+      "sha256": "9cbceaaa392de02e79f025797d4655176fd15ef38c69096ad4ba64e33593f254"
     },
     {
       "bucket": "state",
@@ -28,6 +28,10 @@
         "sha256": "11732a6cf50bb46b4cb80adbfc16a01edc234869954523b006767d876353bfdd"
       },
       {
+        "path": "replay/data/lots/last-sales.ndjson.br",
+        "sha256": "07892cf1020d66442cb8fe06c7bc130da30e9103ac4d2213346aaba143a4ab90"
+      },
+      {
         "path": "replay/data/lots/lots.ndjson.br",
         "sha256": "9d2c643e2eca766a6f0f8d278f1f739b2f37d100c7d388285d3df3904d65e623"
       },
@@ -38,6 +42,6 @@
     ],
     "rollYear": 2007
   },
-  "key": "38ac29aaf1930c74",
+  "key": "b0c069d2f46a18ac",
   "schema": 1
 }

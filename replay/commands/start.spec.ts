@@ -23,7 +23,8 @@ const state = (homes: number): CityState => ({
       yearBuilt: null,
       lotAreaSqft: null,
       heightLimitFt: null,
-      zoning: null
+      zoning: null,
+      lastSale: null
     }
   ],
   underWay: [],

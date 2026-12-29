@@ -11,6 +11,11 @@
       "sha256": "41f516f3724e91272f51e3abaf590edb348032fd64da6ddb22c42861de5bf162"
     },
     {
+      "bucket": "last-sales",
+      "items": 61431,
+      "sha256": "e41115070fd337b0a9f60c29e853a6b348d3607366c0e3e1d403ed35405dfc9d"
+    },
+    {
       "bucket": "lots",
       "items": 163289,
       "sha256": "ffee1883a0792a4517d922937477c5097bdc27914152c9bf6dd6b4b6502ab8fc"
@@ -34,7 +39,7 @@
       },
       {
         "path": "replay/commands/lots.ts",
-        "sha256": "4522b7d2c87d7c9a602e253f58cc2da7b92a5125f6b9bf8e6ce5fceedbd7073e"
+        "sha256": "27181b4ca8513664d73f38df487094c7b79bdde022d1ead9d29954c6b49ce8f3"
       },
       {
         "path": "replay/lib/days.ts",
@@ -42,7 +47,7 @@
       },
       {
         "path": "replay/lib/form.ts",
-        "sha256": "6d231e4d9b118f5b47f53f58c075508272078addb1e7e8ebef479aac7f30e190"
+        "sha256": "2efc8d219ed3f31e9e008d40595e4cdcc718999bcb46b67be3e5ece208ba7bc7"
       },
       {
         "path": "replay/lib/order.ts",
@@ -50,7 +55,7 @@
       },
       {
         "path": "replay/lots/facts.ts",
-        "sha256": "842b0900220d0ac2668327088d0a2fe4d3f1eb50615cade7e255a0917f65ee6a"
+        "sha256": "0738cb33499c4f364b654e3f6e9c6a7235ae03f489e29499b0f889002de1aff3"
       },
       {
         "path": "replay/lots/parcels.ts",
@@ -58,11 +63,11 @@
       },
       {
         "path": "replay/lots/roll.ts",
-        "sha256": "cacee7c9e1ca5ec70dbe8d79ba673a0b7b77e2abfcfb23410e75a581c1ce14c4"
+        "sha256": "392d04cd0f8de5a702b2551caa1c079b20e390a6bca2c66bbf1ea79531e82674"
       },
       {
         "path": "replay/record/read.ts",
-        "sha256": "e117a93f2931b9501d4fd3ef8fd34a8b14bd154575175e304cfc876a9e0dcd66"
+        "sha256": "879ca603dc0afe2086b2051d8ea5de2887905a858fa7087decee23a85a23334a"
       }
     ],
     "history": {
@@ -182,6 +187,6 @@
       }
     ]
   },
-  "key": "1e2ccd37fa2c7fbe",
+  "key": "f5aa5acbfb868be0",
   "schema": 1
 }

@@ -2,7 +2,7 @@
 
 import { resolve } from 'node:path';
 import type { Io } from '../cli';
-import { NO_MARKET, NO_START } from '../engines';
+import { NO_LAWS, NO_MARKET, NO_START } from '../engines';
 import { averageYear } from '../engines/average-year';
 import { independent } from '../engines/independent';
 import { shuffledYears } from '../engines/moved-years';
@@ -31,7 +31,7 @@ export interface Check {
 
 function scored(engine: Engine, truth: Reading[], context: MeasureContext): LineScore[] {
   function* histories() {
-    for (const seed of SEEDS) yield engine.run(NO_START, NO_MARKET, MONTHS, seed);
+    for (const seed of SEEDS) yield engine.run(NO_START, NO_MARKET, MONTHS, seed, NO_LAWS);
   }
   return scoreRuns(truth, runsOf(engine.id, histories(), context, engine.sameEveryRun), []);
 }
@@ -85,7 +85,7 @@ function averageYearCheck(
   guesses: Runs[]
 ): Check {
   const engine = averageYear(record);
-  const history = engine.run(NO_START, NO_MARKET, MONTHS, SEEDS[0]);
+  const history = engine.run(NO_START, NO_MARKET, MONTHS, SEEDS[0], NO_LAWS);
   const runs = runsOf(
     engine.id,
     SEEDS.map(() => history),

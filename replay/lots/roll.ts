@@ -1,4 +1,4 @@
-import type { EarlierUse } from '../lib/form';
+import type { EarlierUse, IsoDay } from '../lib/form';
 import { lockedEntry, lockedFile } from '../lib/sources';
 import type { RollRow } from './facts';
 import { landLotOf, readParcelRows } from './parcels';
@@ -19,6 +19,8 @@ export interface RawRoll {
   property_area?: string;
   assessed_improvement_value?: string;
   lot_area?: string;
+  /** The day of the parcel's latest sale when the roll was closed, with a time. */
+  current_sales_date?: string;
 }
 
 /** A land lot's parcels of one year, summed. */
@@ -137,15 +139,48 @@ export function tallyRoll(
   return { rolls, rows, unmatched };
 }
 
+/**
+ * By land lot, the latest sale day before `day` among its parcels on one year's roll. A parcel sold
+ * again since shows only its later sale: a lot of which every parcel did is left out, and one of
+ * which some did may have been sold later than the day given.
+ */
+export function lastSales(
+  pages: Iterable<RawRoll[]>,
+  landLotOf: Map<string, string>,
+  rollYear: number,
+  day: IsoDay
+): Map<string, IsoDay> {
+  const sales = new Map<string, IsoDay>();
+  for (const page of pages)
+    for (const row of page) {
+      const sold = row.current_sales_date?.slice(0, 10);
+      if (Number(row.closed_roll_year) !== rollYear || !sold || sold >= day) continue;
+      const lot = landLotOf.get(row.parcel_number) ?? row.parcel_number;
+      const held = sales.get(lot);
+      if (!held || sold > held) sales.set(lot, sold);
+    }
+  return sales;
+}
+
 /** The locked roll, a page at a time. */
 export function* rollPages(repoRoot: string): Generator<RawRoll[]> {
   for (const file of lockedEntry(repoRoot, SOURCE).files)
     yield JSON.parse(lockedFile(repoRoot, SOURCE, file.name).toString('utf8')) as RawRoll[];
 }
 
-/** One year's roll by land lot, from the raw cache. */
-export function rollOf(repoRoot: string, year: number): RollRow[] {
+/** One year's roll by land lot and its last sales before `day`, in one pass of the raw cache. */
+export function rollOf(
+  repoRoot: string,
+  year: number,
+  day: IsoDay
+): { roll: RollRow[]; sales: Map<string, IsoDay> } {
   const lots = landLotOf(readParcelRows(repoRoot));
-  const { rolls } = tallyRoll(rollPages(repoRoot), lots, (y) => y === year);
-  return rollRows(rolls.get(year) ?? new Map());
+  const rows = rollPages(repoRoot)
+    .flatMap((page) => page.filter((row) => Number(row.closed_roll_year) === year))
+    .toArray();
+  const { rolls } = tallyRoll([rows], lots, () => true);
+  return {
+    roll: rollRows(rolls.get(year) ?? new Map()),
+    sales: lastSales([rows], lots, year, day)
+  };
 }

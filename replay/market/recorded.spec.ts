@@ -27,7 +27,21 @@ const CITYWIDE = [
   'inflation',
   'constructionCost',
   'jobs',
-  'householdIncome'
+  'householdIncome',
+  'officeRent',
+  'officeVacancy',
+  'rentalVacancyMetro'
+] as const;
+const OFFICES: readonly string[] = ['officeRent', 'officeVacancy'];
+const JOB_GROUPS = [
+  'office',
+  'retail',
+  'hotel',
+  'industrial',
+  'medical',
+  'institutional',
+  'government',
+  'unplaced'
 ] as const;
 const point = (
   series: SeriesId,
@@ -220,6 +234,98 @@ describe('what is beside the money', () => {
   });
 });
 
+describe('offices, jobs by space, vacant homes, sales, hotels and shops', () => {
+  it('gives office vacancy as published and office rent in 2025 dollars', () => {
+    expect(at('2005-01').officeVacancy!.period).toBe('2004');
+    expect(at('2025-01').officeVacancy).toEqual({ value: 34.2, period: '2024', mark: 'recorded' });
+    expect(at('2005-01').officeRent!.value).toBeCloseTo(
+      (published('office-rent', '2004') * prices(2025)) / prices(2004),
+      6
+    );
+  });
+
+  it("gives the city's jobs in thousands, adding up to the county's total", () => {
+    const jobs = at('2006-01').cityJobs;
+    expect(jobs.office).toEqual({ value: 180.731, period: '2005', mark: 'recorded' });
+    expect(JOB_GROUPS.reduce((sum, g) => sum + jobs[g]!.value, 0)).toBeCloseTo(524.94, 6);
+  });
+
+  it("sees last year's sales in January and none before 2008", () => {
+    expect(at('2007-12').homeSales).toBeNull();
+    expect(at('2013-01').homeSales).toMatchObject({ value: 5_499, period: '2012' });
+    expect(at('2013-01').homeSaleValue!.value).toBeCloseTo(
+      (770_100 * prices(2025)) / prices(2012),
+      4
+    );
+  });
+
+  it('shows a short series for a year after its last value and then nothing', () => {
+    expect(at('2007-12').hotelRate).toBeNull();
+    expect(at('2019-12').hotelOccupancy).toMatchObject({ value: 85.4, period: '2018' });
+    for (const key of ['hotelOccupancy', 'hotelRate', 'shopVacancy'] as const) {
+      expect(at('2020-01')[key]).toBeNull();
+      expect(at('2023-06')[key]).toBeNull();
+    }
+    for (const key of ['homeSales', 'homeSaleValue'] as const) {
+      expect(at('2025-12')[key]!.period).toBe('2024');
+      expect(at('2026-01')[key]).toBeNull();
+    }
+  });
+
+  it('shows nothing for a year inside a short series that has no value', () => {
+    const held = [
+      point('prices', '2025', 100),
+      point('prices', '2010', 50),
+      point('prices', '2012', 50),
+      point('home-sale-value', '2010', 7),
+      point('home-sale-value', '2012', 8)
+    ];
+    expect(at('2011-12', held).homeSaleValue).toMatchObject({ value: 14, period: '2010' });
+    expect(at('2012-01', held).homeSaleValue).toBeNull();
+    expect(at('2013-01', held).homeSaleValue).toMatchObject({ value: 16, period: '2012' });
+  });
+
+  it('keeps the last share of homes for rent through the year the Census did not publish', () => {
+    expect(at('2021-12').homesForRent!.period).toBe('2019');
+    expect(at('2025-01').homesForRent!.value).toBeCloseTo((16_929 / 420_054) * 100, 9);
+    expect(at('2025-01').homesVacant!.value).toBeCloseTo((48_213 / 420_054) * 100, 9);
+  });
+
+  it("gives the metro's rental vacancy as published", () => {
+    expect(at('2005-01').rentalVacancyMetro).toEqual({
+      value: 6.9,
+      period: '2004',
+      mark: 'recorded'
+    });
+  });
+
+  it('is null in each before its first year is over, and never 0', () => {
+    const early = at('1985-12');
+    for (const key of [
+      'officeVacancy',
+      'officeRent',
+      'homesVacant',
+      'homesForRent',
+      'rentalVacancyMetro',
+      'homeSales',
+      'homeSaleValue',
+      'hotelOccupancy',
+      'hotelRate',
+      'shopVacancy'
+    ] as const) {
+      expect(early[key]).toBeNull();
+    }
+    expect(Object.keys(early.cityJobs).sort()).toEqual([...JOB_GROUPS].sort());
+    expect(Object.values(early.cityJobs).filter((known) => known !== null)).toEqual([]);
+  });
+
+  it('has no office value filled from the years around it', () => {
+    const offices = points.filter((p) => p.series.startsWith('office-'));
+    expect(offices.length).toBeGreaterThan(0);
+    expect(offices.filter((p) => p.mark === 'filled')).toEqual([]);
+  });
+});
+
 describe('month by month', () => {
   it('refuses a month out of order', () => {
     const market = recordedMarket(points, '2005-01');
@@ -276,11 +382,12 @@ describe('month by month', () => {
     expect(differing).toEqual([]);
   });
 
-  it('has every citywide condition in every month from 1990-02 to 2025-12', () => {
+  it('has each long citywide condition in every month to 2025-12: offices from 1991-01, the others from 1990-02', () => {
     const market = recordedMarket(points, '1990-02');
     const missing = months('1990-02', '2025-12').flatMap((month) => {
       const seen = market.month(month, none);
-      return CITYWIDE.filter((key) => seen[key] === null).map((key) => `${month} ${key}`);
+      const keys = CITYWIDE.filter((key) => month >= '1991-01' || !OFFICES.includes(key));
+      return keys.filter((key) => seen[key] === null).map((key) => `${month} ${key}`);
     });
     expect(missing).toEqual([]);
   });

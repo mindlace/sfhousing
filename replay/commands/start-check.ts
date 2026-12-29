@@ -49,7 +49,8 @@ export function startComparison(repoRoot: string): Comparison {
   const read = <T>(name: string) => readData<T>(join(repoRoot, LOTS), name);
   const earlier = read<RollRow>(`roll-${FROM}`);
   return compareWithRoll(
-    stateOf(repoRoot, FROM, earlier),
+    // The comparison reads no sale, and those before 2007 are not committed.
+    stateOf(repoRoot, FROM, earlier, new Map()),
     theRecord(repoRoot).history,
     read<RollRow>(`roll-${LATER}`),
     `${LATER}-01-01`,

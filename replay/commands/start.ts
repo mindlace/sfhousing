@@ -12,11 +12,18 @@ import {
   hasHomes,
   homesOf,
   type CityState,
+  type IsoDay,
   type ReplayedHistory,
   type Thing,
   type UnderWay
 } from '../lib/form';
-import { FIRST_ROLL, type LotChange, type LotRow, type RollRow } from '../lots/facts';
+import {
+  FIRST_ROLL,
+  type LastSale,
+  type LotChange,
+  type LotRow,
+  type RollRow
+} from '../lots/facts';
 import { rollOf } from '../lots/roll';
 import { theRecord } from '../record/sites';
 import { buildStart, START_FOLDER } from '../start/state';
@@ -24,11 +31,18 @@ import { buildStart, START_FOLDER } from '../start/state';
 const LOTS = 'replay/data/lots';
 /** The year whose state is committed. */
 const COMMITTED = yearOf(WINDOW.from);
-const INPUT_FILES = ['lots', 'changes', `roll-${FIRST_ROLL}`].map((n) => `${LOTS}/${n}.ndjson.br`);
+const INPUT_FILES = ['lots', 'changes', `roll-${FIRST_ROLL}`, 'last-sales'].map(
+  (n) => `${LOTS}/${n}.ndjson.br`
+);
 const USAGE = `usage: npx tsx replay/cli.ts start [--year ${COMMITTED}..${yearOf(WINDOW.until)}]`;
 
 /** The state of 1 January `year`, read from the roll of that year, or the first roll there is. */
-export function stateOf(repoRoot: string, year: number, roll: RollRow[]): CityState {
+export function stateOf(
+  repoRoot: string,
+  year: number,
+  roll: RollRow[],
+  sales: Map<string, IsoDay>
+): CityState {
   const dir = join(repoRoot, LOTS);
   return buildStart({
     day: `${year}-01-01`,
@@ -36,16 +50,19 @@ export function stateOf(repoRoot: string, year: number, roll: RollRow[]): CitySt
     record: theRecord(repoRoot).history,
     lots: readData<LotRow>(dir, 'lots'),
     changes: readData<LotChange>(dir, 'changes'),
-    roll
+    roll,
+    lastSales: sales
   });
 }
 
 function committed(repoRoot: string): { state: CityState; inputs: unknown } {
   const data = dataDir(repoRoot);
+  const sold = readData<LastSale>(join(repoRoot, LOTS), 'last-sales');
   const state = stateOf(
     repoRoot,
     COMMITTED,
-    readData<RollRow>(join(repoRoot, LOTS), `roll-${FIRST_ROLL}`)
+    readData<RollRow>(join(repoRoot, LOTS), `roll-${FIRST_ROLL}`),
+    new Map(sold.map((s) => [s.lot, s.day]))
   );
   return {
     state,
@@ -159,7 +176,8 @@ export async function run(args: string[], io: Io): Promise<number> {
     state = built.state;
     writeData(join(repoRoot, START_FOLDER), startRows(state), built.inputs);
   } else {
-    state = stateOf(repoRoot, year, rollOf(repoRoot, Math.max(year, FIRST_ROLL)));
+    const { roll, sales } = rollOf(repoRoot, Math.max(year, FIRST_ROLL), `${year}-01-01`);
+    state = stateOf(repoRoot, year, roll, sales);
   }
   const caseOnly = state.underWay.filter((u) => u.sizes.length === 0).length;
   io.out(`day ${state.day}, roll ${state.rollYear}`);

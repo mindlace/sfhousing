@@ -8,7 +8,7 @@
 
 import { resolve } from 'node:path';
 import { WINDOW } from '../lib/days';
-import type { CityState, Market, ReplayedHistory } from '../lib/form';
+import type { CityState, Laws, Market, ReplayedHistory } from '../lib/form';
 import { theRecord } from '../record/sites';
 import { averageYear } from './average-year';
 import { independent } from './independent';
@@ -39,6 +39,12 @@ export const NO_START: CityState = {
 export const NO_MARKET: Market = {
   month() {
     throw new Error('this engine is given no market');
+  }
+};
+
+export const NO_LAWS: Laws = {
+  officeLimit() {
+    throw new Error('this engine is given no law');
   }
 };
 

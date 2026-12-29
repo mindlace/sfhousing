@@ -32,11 +32,11 @@ export function movedStart(start: CityState, day: IsoDay): CityState {
     ...start,
     day: when(start.day),
     rollYear: start.rollYear + years,
-    lots: start.lots.map((lot) =>
-      lot.yearBuilt === null
-        ? lot
-        : { ...lot, yearBuilt: { ...lot.yearBuilt, value: lot.yearBuilt.value + years } }
-    ),
+    lots: start.lots.map((lot) => ({
+      ...lot,
+      yearBuilt: lot.yearBuilt && { ...lot.yearBuilt, value: lot.yearBuilt.value + years },
+      lastSale: lot.lastSale && when(lot.lastSale)
+    })),
     underWay: start.underWay.map((held) => ({
       ...held,
       project: { ...held.project, things: held.project.things.map((t) => redated(t, when)) }

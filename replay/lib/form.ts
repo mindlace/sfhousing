@@ -3,6 +3,8 @@
  * under replay/ uses these names.
  */
 
+import type { OfficeLaw } from '../law/office-rules';
+import type { JobGroup } from '../market/space';
 import { isEarlier, lastDayOf } from './days';
 
 /** 'YYYY-MM-DD', or 'YYYY' when only the year is known. */
@@ -97,7 +99,19 @@ export interface CityTotals {
 }
 export interface Engine {
   id: string;
-  run(start: EngineState, market: Market, months: number, seed: number): ReplayedHistory;
+  /**
+   * What it is given is all it may know of the city, the market and the law. The record, a sale
+   * after the start, the market's series and a later law it may not read: not as it runs, where
+   * during-run.ts refuses, and not before, as its module loads or as it is made, where
+   * replay/boundary.spec.ts refuses the import.
+   */
+  run(
+    start: EngineState,
+    market: Market,
+    months: number,
+    seed: number,
+    laws: Laws
+  ): ReplayedHistory;
   /** Set by an engine that draws nothing at random, so every seed gives the same history. */
   sameEveryRun?: boolean;
   /** Printed beside the score. */
@@ -150,6 +164,21 @@ export interface Conditions {
   constructionCost: Known | null;
   jobs: Known | null; // thousands
   householdIncome: Known | null;
+  officeVacancy: Known | null; // the whole city at the year's end, percent
+  officeRent: Known | null; // asked a square foot a year
+  cityJobs: Record<JobGroup, Known | null>; // the city's, thousands
+  homesVacant: Known | null; // percent of the city's homes; null before 2006; 2019's through 2021
+  homesForRent: Known | null; // the same, of homes for rent
+  rentalVacancyMetro: Known | null; // percent of the metro's rented homes
+  /**
+   * Homes sold in a year; null before 2008 and from 2026. The count comes from every later roll, so
+   * late years grow as rolls are added: 2024 has one roll after it, may be short by up to a fifth.
+   */
+  homeSales: Known | null;
+  homeSaleValue: Known | null; // the middle one; null as homeSales
+  hotelOccupancy: Known | null; // percent; null outside 2008 to 2019, as the next two
+  hotelRate: Known | null; // a night
+  shopVacancy: Known | null; // percent
   counties: Record<
     string,
     { homesPermitted: Known | null; jobs: Known | null; homePrice: Known | null }
@@ -158,6 +187,10 @@ export interface Conditions {
 export interface Market {
   /** Called once a month, in order. `city` is what the run has built so far. */
   month(at: Month, city: CityTotals): Conditions;
+}
+/** The law month by month. Refuses a month the market has not been asked for yet. */
+export interface Laws {
+  officeLimit(at: Month): OfficeLaw;
 }
 
 export type From = 'recorded' | 'undone' | 'carried-back';
@@ -182,6 +215,16 @@ export interface StartLot {
   lotAreaSqft: Sourced<number> | null;
   heightLimitFt: Sourced<number> | null; // always 'carried-back': today's map
   zoning: Sourced<string> | null; // the same
+  /**
+   * The latest sale before the start among the lot's parcels as the first roll shows them. A parcel
+   * sold again since shows only its later sale (23,793 of the 101,370 with a sale on the roll of
+   * 2007), so on a lot of several parcels the last sale may be later than this. Null: none known,
+   * which is no sale on the roll, not on the roll, or sold again since.
+   *
+   * It tells of the time after the start, as the other values do: on a lot of one parcel a known
+   * day says that it had not sold between the start and that roll.
+   */
+  lastSale: IsoDay | null;
 }
 export interface UnderWay {
   project: Project; // only events and figures dated on or before the day

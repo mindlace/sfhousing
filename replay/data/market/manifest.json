@@ -12,27 +12,55 @@
     },
     {
       "bucket": "series",
-      "items": 3228,
-      "sha256": "1738a560481055cfd1abcee7640cae8b49f86b6924035375e0b2eb06024dca6b"
+      "items": 3740,
+      "sha256": "d84f6e776883ec1c6dc70911db80f19df313c6ccd7497017e5ea7d45a7f0ccf1"
     }
   ],
   "inputs": {
     "code": [
       {
         "path": "replay/commands/market.ts",
-        "sha256": "bdab89677caa3112a96c2ceb186641b4e31e01f8098264e4fa0f4703280a0c36"
+        "sha256": "18493f18cc3478b99475b50960c6b099c32f26c816763dda9bea772b626744f7"
+      },
+      {
+        "path": "replay/data/sales/by-year.ndjson.br",
+        "sha256": "cbfbae2b8d043141529fb5ced4bf583cc4d3a4abaaab912caf8688d30771b810"
       },
       {
         "path": "replay/hand/asking-rent.json",
         "sha256": "597ac548bdb05bfd652610fc1bc3bb064406b7baed460bc47bc35b2840d6d282"
       },
       {
+        "path": "replay/hand/hotels-and-shops.json",
+        "sha256": "6659c68c702da6f27459f35213ab12530a67d5a1e897c12804d801bea5ad8142"
+      },
+      {
+        "path": "replay/hand/office-market.json",
+        "sha256": "fe75178a150cbaa0fa661fdb5e44c458f486d0773a7ec2da626905031926b933"
+      },
+      {
         "path": "replay/market/gather.ts",
-        "sha256": "f418c89a1f14a21679d2354d97a68edf6a2a2e8b978187a17ee8bab6450c515e"
+        "sha256": "a38595bd780afd0b96056f7e8edc6a8336e8ca1b8a457541e00ddb095404210f"
+      },
+      {
+        "path": "replay/market/hotels-and-shops.ts",
+        "sha256": "b7f8f71af17586eca6b3cc0b8f7a19a4e407aea59773a3039292e00e1a2535bd"
+      },
+      {
+        "path": "replay/market/office.ts",
+        "sha256": "e242849985ef12978ac04e2e391041538424154f2c5ec8bea2452e7a12a8fe1c"
       },
       {
         "path": "replay/market/series.ts",
-        "sha256": "a437117a8a22d30ba194b5e81f360cbaf754788dd6051f41bca2edd610a3f897"
+        "sha256": "801e063a8ce5c62f760523a99e88aaf07297bec5a68eb689702a3debf20e5c4a"
+      },
+      {
+        "path": "replay/market/space.ts",
+        "sha256": "e876834e66627735401abaa777bb3a5ede3924c75fc356ef85480930c6cceb5f"
+      },
+      {
+        "path": "replay/market/vacant-homes.ts",
+        "sha256": "7c4546f6f94bd911fafa87ccb652b37e546324d2d7f4d1ca80fb7c0eb606dfb8"
       },
       {
         "path": "replay/market/xlsx.ts",
@@ -271,6 +299,65 @@
       },
       {
         "files": [
+          "807d2bc24f5301b35372c219b06a77c821227d6660402ff209a4602a2dbe4a47"
+        ],
+        "id": "replay-office-scorecard"
+      },
+      {
+        "files": [
+          "a429e65232a81b70d1b3ce1ee48c218161c5da0f59464a14910aacef5994d25d",
+          "24fbfc0d57d0987a87e3f563f1b6bd8d648494fe6122d649f916e76af78cdccf",
+          "e90cb50ecc4a237d66efd824503a94c69b7cffffd8bb2211dfdeda7c3b5d7b3c",
+          "e766b7ba2c31815c13d224bad7d0dbedd22cdd4cf7eefeb554b82ec27925ea31",
+          "1f09d9d82bcf092363de1ba05937acbf4da2122aaf7e24102c0b18a3efcc213f",
+          "01298c6e27b7448a61d937153bb76300c08253668822548b9e32a7cd6f19aa9e",
+          "b10bb167845426a5effdc795e995a0067cdeb19d05e9a3bf44a924cc3e16b555",
+          "5372483fe6a11a203407806d6ece1ab253e685ad43a340e8d71cc25f6cb872ff",
+          "0d46cf9161bf352cea448b447cee4d9be9ec0ba12621ff284c774c28bb5c7e1e",
+          "cca99ace27f3c8bdba3b762742a500f0ac402dc6de938314cc0ba85a73eb2ba4",
+          "8fe930d75eb112749eaf1ac0ece6173219e199774bc7a66933df0f16117df16c",
+          "fb3f6e3991fff7029d31528beec7531c5778b234acd49e97b744990b28415724",
+          "6f66a0624da3a30f074c2f8d868214b259d0a97f81bf11cdb3f64fe653ee5157",
+          "41f1822baaf2941bf2bb7059af863806b11a1f3b3aff2a8bab757ccd5444b8d1",
+          "b5aa0bb505867eb7b5d13e205dd5c5e07cf75f7bc1ea7ce977fc243e128f9198",
+          "aabac639e35cf1eb3849747f20bf512e2afa589f5dffb5c1118e4f5c7b3afdcc",
+          "e4c9ac2b12ec5b48e951a009802c4e12dcadf3eb15e0a0b3f0fddef4ce5ded6a",
+          "e4bad96a8ad6e03ec31660a0f74d80f76922a876edc2287d6e3f06cc6600f152",
+          "1b8e851ee2e8783707a2c5157c03f8f0f6d976a685d0df48ff5b3ede4022086e",
+          "d36537dfcbc1037a85eb0b46a4ebf710e4d233393bbb52e3e668ebdb0a61cea9",
+          "8bfde2b1057199df7751d422119fa0fa1f768ccfe63debd5ceb11607d31268d5",
+          "d40a6739061965142d6ba984407137b781f7b58d374eb6582afe2ca2ca7c9ddd",
+          "8c425780cfd07bcb061dfbe70c5fc72ac5e403cd8792c1154723f5909248445c",
+          "a4a3aeae00364fe599669c90d70e1d165f3edfc0351b4b0eab76eecdb196c924",
+          "da35bc7d21efb8cc0511e9b023db884a43ae75ff1c10c65940f7aa6020923d60",
+          "96370c2e2e656a331f78ad25340812c90090345baa2a73cfa44c5c26452d3298",
+          "3dea77e850b2b129d05acaf7972207ddd49fd7440400a90e43cd8726eae7a308",
+          "41eb383b77658484e2b6a20941bbec4b16d1583853a11a187d20016a76abb32f",
+          "010b97203d410219611d920eba9fa15bf08a0af59ab75d33982cbaafa3228261",
+          "fd2f12c7e87ee96a1c210f85d83c5ae2cba8932c79552532f983fedf5633cfd0",
+          "450673919b4d6ecf10a0d40791e0d5cc7042e16c5d1b2c14e7115ab4c2463747",
+          "36f3dc2836c0ebe51c0782271ed44f02fbd042dfb621a58c2afd88b4add56344",
+          "d2ccf9f4bbee0c78149cbf45aa1f4d6739954f89c3a34e533930b7eeb4d9ee67",
+          "b6584a4a9ee165bd64f2074579a1e162330feb3fa4014b35db150ac90fe1123d",
+          "f3304809e2cde465944db94928f70a13e2c12f4d05b7b08b550c31b4f95af9ee",
+          "5c52af7617c2eddde428b61cfeeeb58bebc126fa876fa305723bd26e7ada5e85",
+          "0bd1e4dd51f8380cd6feaf223b2c1f6c3c3ab6178224be5febde9764e6afe877",
+          "f36dc16e4e8e351cb50ad0d611f4b6e6004ab8445c86216b669d4c0fb3c4d3c7",
+          "5242151a95b1b6a7923cdfd82aadc5bea83a905cdf09648afa96967a73a5c1ca",
+          "924079d7fc8c7b13b5d7cd8b37863556c0e572c049aebad0d0459a15e2044d5e"
+        ],
+        "id": "replay-acs-vacant-homes"
+      },
+      {
+        "files": [
+          "bb549dda99761e0d2fe2c6e1935df597705577e9e64e46dc5048762e3696517a",
+          "9db46a691880df9878bfe80c36e0248ba57cc8c895094fbbedaf14b4e3ad711f",
+          "b60b3bf66ef0da7329b413999fdc6e4668636d46533a167f3272946af15f2061"
+        ],
+        "id": "replay-hvs-metro"
+      },
+      {
+        "files": [
           "33962a714ab933e815708663f0037beeda668caa75d3d70a99a7fb354d1ac66f"
         ],
         "id": "replay-housing-report-1992"
@@ -310,9 +397,44 @@
           "ecffb7d79b5fba2ced88a8c05b88d9f789af48e740d5a8c842b9d1fc1d4ee605"
         ],
         "id": "sfplanning-housing-inventory-2025"
+      },
+      {
+        "files": [
+          "8f3ace5960765836ddddf27abf9eda3e9928706123092125ef9f617288eecad3",
+          "646351d9b598dcbba24f57ca9bb5bdbaed4e14d56942714ae9ad78b0b3f39a06"
+        ],
+        "id": "replay-office-older"
+      },
+      {
+        "files": [
+          "9d04c539346d4a58cbc03705e50ef01dcdb9e9a3a0259b744232b2702306ecd2",
+          "cae893420bc79a387227f711503eb7b98d4103d3e24453cbb18af98b3c5244b1",
+          "5217a9a2c23de911cc96403a875c13aa3ac800a4eba0029c96e785a23644c950",
+          "8ba3466e268120adf2023f6d7920386861583efe64720515c3b4166498bdc5d2",
+          "60d949316ea2b9562329f88ce22ec03d3c255f5192f9215dcb8677adebb8edc4",
+          "570c5ce56f2e57ad60b2011620a4358d7a296c82ef11f95140f277507ed157bf",
+          "a72659c675a99b3dd28090d8008a05a87ac19e729640a548c3dd45eddb82dca6",
+          "36d62b1da234f0ba03c8f29f5b77a73da9a2ded30cc10650a4cf6d2df837c66d",
+          "1aced8e6606380153fb4053427e3d255a6de66cf1c953e41882571afe9af388e",
+          "dccb8f83ffb131a7df15d03e4050efc7d70f5e0b7812452c2381aa7c2b2cd4a6",
+          "7e559445255fc290f2443d4e9d762ac0cb561b03834852fe5735db5f5e18efb6",
+          "a95f644cf1364c959c07fd7b6547d6312e5d0770f3e2c2a10e8ef523a3055b0c"
+        ],
+        "id": "replay-downtown-plan"
+      },
+      {
+        "files": [
+          "5d07bc2a83cfe0053d023bc849cc02acf1b46a5ad3d701bfa314cd702c8eb4d1",
+          "a80014df88784fb5169edc096ab1d95708085b165ac157caa5942d73ab2ebd28",
+          "abbe1e47c70eaa165aca48c1abc25af58d456dfec4549f7c6e3463b70244dabf",
+          "6b118f4d0c7dfb8fff3cbba8ba87da473160bb4b9b503f080c40b8b0a1e6091d",
+          "ee48daf7cdcc908413b5bc2c639e1649b3d76af325605180abe46b0252905d0c",
+          "37a1f66b4e54f990544b83998eb44fd46e98f5835aac1dff814d8cc1357e2221"
+        ],
+        "id": "replay-office-broker"
       }
     ]
   },
-  "key": "2a3997df01ff6840",
+  "key": "a19682d1ca4b171c",
   "schema": 1
 }

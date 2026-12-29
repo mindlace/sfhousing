@@ -7,17 +7,20 @@ import type { Io } from '../cli';
 import { WINDOW } from '../lib/days';
 import { dataProblems, writeData, type DataManifest } from '../lib/files';
 import { eventOf, homesOf, type Thing } from '../lib/form';
+import { cmp } from '../lib/order';
 import { lockedEntry } from '../lib/sources';
 import {
   blockCount,
+  FIRST_ROLL,
   siteBefore,
   siteLots,
   withFormerLots,
+  type LastSale,
   type LotRow,
   type SiteBefore
 } from '../lots/facts';
 import { readOutlineAreas, readParcels } from '../lots/parcels';
-import { rollPages, rollRows, tallyRoll } from '../lots/roll';
+import { lastSales, rollPages, rollRows, tallyRoll } from '../lots/roll';
 import { readRecord } from '../record/read';
 
 const FOLDER = 'replay/data/lots';
@@ -116,9 +119,13 @@ export async function run(args: string[], io: Io): Promise<number> {
   const sources = { lots: byId, changes, rolls: roll.rolls, outlines: areas, shared };
   const before: SiteBefore[] = buildings.map((thing) => siteBefore(thing, sources));
   const [early, later] = WHOLE.map((year) => rollRows(roll.rolls.get(year) ?? new Map()));
+  // What an engine may know of sales at the start: those before its day, as the first roll has them.
+  const sold: LastSale[] = [...lastSales(rollPages(repoRoot), landLotOf, FIRST_ROLL, WINDOW.from)]
+    .sort(([a], [b]) => cmp(a, b))
+    .map(([lot, day]) => ({ lot, day }));
   writeData(
     join(repoRoot, FOLDER),
-    { lots, changes, 'roll-2007': early, 'roll-2015': later, before },
+    { lots, changes, 'roll-2007': early, 'roll-2015': later, before, 'last-sales': sold },
     inputs
   );
 
@@ -130,6 +137,7 @@ export async function run(args: string[], io: Io): Promise<number> {
   io.out(`changes ${changes.length}, combined ${changes.filter((c) => c.combined).length}`);
   io.out(`roll rows ${roll.rows}, of parcels not in the parcel file ${roll.unmatched}`);
   io.out(`roll-2007 ${early.length}, roll-2015 ${later.length}`);
+  io.out(`lots with a last sale before ${WINDOW.from} ${sold.length}`);
   io.out(
     `before ${before.length}: no roll year ${before.filter((b) => b.rollYear === null).length}, ` +
       `use unknown ${before.filter((b) => b.site.earlierUse === null).length}, ` +

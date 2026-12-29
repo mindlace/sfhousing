@@ -2,12 +2,14 @@ import { resolve } from 'node:path';
 import type { Io } from '../cli';
 import { lotsProblems } from './lots';
 import { marketProblems } from './market';
+import { salesProblems } from './sales';
 import { selftestProblems } from './selftest';
 import { startProblems } from './start';
 
 /** Each gives the problems with one set of committed files. */
 const CHECKS: ((repoRoot: string) => string[])[] = [
   lotsProblems,
+  salesProblems,
   marketProblems,
   (repoRoot) => startProblems(repoRoot)
 ];

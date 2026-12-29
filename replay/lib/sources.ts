@@ -15,6 +15,7 @@ import { REFERENCE_LOCK_PATH, type SourceSpec } from '../../reference/lib/catalo
 import { fetchFiles, fetchSocrata } from '../../reference/lib/fetch';
 import type { Fetcher } from '../../reference/lib/http';
 import type { Io } from '../cli';
+import { refuseDuringRun } from './during-run';
 
 /**
  * The files the replay fetches itself, listed in replay/sources.json and locked in
@@ -123,6 +124,7 @@ export function lockedEntry(repoRoot: string, id: string): LockEntry {
 
 /** The bytes of a locked file. */
 export function lockedFile(repoRoot: string, id: string, name: string): Buffer {
+  refuseDuringRun(`${id}, ${name}`);
   const { path: lock, entry } = lockHolding(repoRoot, id);
   const file = entry.files.find((f) => f.name === name);
   if (!file) throw new CannotRun(`${id}: locks no file ${name}`);
