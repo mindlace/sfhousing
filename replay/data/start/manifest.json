@@ -1,0 +1,47 @@
+{
+  "files": [
+    {
+      "bucket": "lots",
+      "items": 153686,
+      "sha256": "9cbceaaa392de02e79f025797d4655176fd15ef38c69096ad4ba64e33593f254"
+    },
+    {
+      "bucket": "state",
+      "items": 1,
+      "sha256": "bf3ae818e54d4db06469043093a0b2ed74789fdd590f88037e05591f9a5b600f"
+    },
+    {
+      "bucket": "under-way",
+      "items": 23628,
+      "sha256": "7ee914297ccaef974157f24d630338020b8ddca765b2d878457c42714d6a8929"
+    }
+  ],
+  "inputs": {
+    "day": "2005-01-01",
+    "history": {
+      "projects": "a6ad946956cec7f8",
+      "things": "b88018cb3a424003"
+    },
+    "lots": [
+      {
+        "path": "replay/data/lots/changes.ndjson.br",
+        "sha256": "11732a6cf50bb46b4cb80adbfc16a01edc234869954523b006767d876353bfdd"
+      },
+      {
+        "path": "replay/data/lots/last-sales.ndjson.br",
+        "sha256": "07892cf1020d66442cb8fe06c7bc130da30e9103ac4d2213346aaba143a4ab90"
+      },
+      {
+        "path": "replay/data/lots/lots.ndjson.br",
+        "sha256": "9d2c643e2eca766a6f0f8d278f1f739b2f37d100c7d388285d3df3904d65e623"
+      },
+      {
+        "path": "replay/data/lots/roll-2007.ndjson.br",
+        "sha256": "ec86518975be32073794b4fdca4212d919257c845fdb6a7bea6a2a89b05c27a9"
+      }
+    ],
+    "rollYear": 2007
+  },
+  "key": "b0c069d2f46a18ac",
+  "schema": 1
+}

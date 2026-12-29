@@ -1,0 +1,370 @@
+<article>
+  <header>
+    <h1>All construction in the record: use, floor area and what drives it</h1>
+    <p>The history gains the use and size of every building and of every change to one, the market gains what drives offices and other work space, and the replay scores both beside homes.</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The history holds the construction of many things that are not housing. Any sim built from it needs a way to produce them, and today neither the record nor the replay can say what they are or how large. Mixed-use has not been touched at all, though it is almost half of the construction cost since 2005.</p>
+    <table id="tbl-now">
+      <caption>Buildings completed 2005 to 2025 in the history, sorted by rough keyword rules on the permit description</caption>
+      <thead>
+        <tr><th scope="col">Kind</th><th scope="col">Buildings</th><th scope="col">Construction cost on the permits</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Housing only</th><td>1,634</td><td>$6.0B</td></tr>
+        <tr><th scope="row">Housing with another use</th><td>357</td><td>$10.5B</td></tr>
+        <tr><th scope="row">No housing (57 of them unclear, 32 parking)</th><td>276</td><td>$5.3B</td></tr>
+      </tbody>
+    </table>
+    <p>At least 58% of the buildings with 20 or more homes have another use in them.</p>
+    <p>The owner's direction, 28 December 2026:</p>
+    <ul>
+      <li>The reason is that the history includes much that is not housing. It is not a claim that jobs must come first.</li>
+      <li>Only changes to the building count. Refits do not.</li>
+      <li>There should be a unit that plays the part homes play for housing. Square feet, if the data can give it.</li>
+      <li>Facts are not copyrightable. Where rents have to come from commercial sources, they are fetched and stored in our own format.</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <table id="tbl-approaches">
+      <caption>Three ways considered</caption>
+      <thead>
+        <tr><th scope="col">Approach</th><th scope="col">For</th><th scope="col">Against</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">The history only</th><td>Smallest</td><td>The replay could not score any of it, and an engine would have nothing to explain why offices are built</td></tr>
+        <tr><th scope="row">History, causes and scoring (chosen by the owner)</th><td>Rules for all construction can be learned and tested</td><td>Leaves out buildings the City does not permit</td></tr>
+        <tr><th scope="row">The same, and the buildings the City does not permit</th><td>Most complete</td><td>Collected by hand from scattered documents, for few buildings</td></tr>
+      </tbody>
+    </table>
+    <p>After the choice, the owner asked about housing vacancy and sales, and office rents turned out to exist. Those causes are added here.</p>
+  </section>
+
+  <section id="sec-scope">
+    <h2>Scope</h2>
+    <section id="sec-goals">
+      <h3>Goals</h3>
+      <ul>
+        <li>Every new building, addition, change of use and demolition in the record says what use it was, what use it became, and how many square feet, or says that it does not know. The history holds what sources state; the sizes hold the rest.</li>
+        <li>Every size says where it came from and how far off it may be.</li>
+        <li>An engine sees, month by month, what drives work space as well as homes: rents, vacancy, jobs by industry, and the City's limit on offices.</li>
+        <li>The replay scores square feet by use beside homes. The scores on homes do not move.</li>
+      </ul>
+    </section>
+    <section id="sec-non-goals">
+      <h3>Not in this spec</h3>
+      <ul>
+        <li>Any rule of the new engine. That is the next spec.</li>
+        <li>Any change to the game, the app, the dataset or today's engine. The dataset version does not move.</li>
+        <li>Refits and tenant work that change neither floor area nor use, whatever they cost.</li>
+        <li>Parking. Its floor area is kept where a source gives it, and never added to a total.</li>
+        <li>Collecting buildings the City does not permit (see <a href="#sec-gaps">Known gaps</a>).</li>
+        <li>Past height and use limits.</li>
+        <li>A market that responds to what is built.</li>
+      </ul>
+    </section>
+    <section id="sec-anti-goals">
+      <h3>What would make this a failure</h3>
+      <ul>
+        <li>An estimate that looks like a record. A reader must always be able to tell them apart.</li>
+        <li>An engine that is handed the answer, such as the office space really approved in 2014 or the lot really sold in 2012.</li>
+        <li>A second history beside the first. This widens the one there is.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-shape">
+    <h2>The shape of it</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 250" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">New sources feed the history, the sizes and the market, and the replay reads all three</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node external" id="n-city"><rect x="10" y="20" width="170" height="44"/><text x="95" y="42">City permits and cases</text></g>
+        <g class="node external" id="n-measured"><rect x="10" y="103" width="170" height="44"/><text x="95" y="125">tax roll, LiDAR shapes</text></g>
+        <g class="node external" id="n-series"><rect x="10" y="186" width="170" height="44"/><text x="95" y="208">rents, vacancy, jobs</text></g>
+        <g class="node" id="n-history"><rect x="270" y="20" width="160" height="44"/><text x="350" y="42">the history</text></g>
+        <g class="node missing" id="n-sizes"><rect x="270" y="103" width="160" height="44"/><text x="350" y="125">sizes</text></g>
+        <g class="node" id="n-market"><rect x="270" y="186" width="160" height="44"/><text x="350" y="208">market and office limit</text></g>
+        <g class="node result" id="n-replay"><rect x="560" y="103" width="170" height="44"/><text x="645" y="125">replay scores all uses</text></g>
+        <g class="edge" data-from="n-city" data-to="n-history"><path d="M180 42H268"/><text x="224" y="34">stated</text></g>
+        <g class="edge" data-from="n-measured" data-to="n-sizes"><path d="M180 125H268"/><text x="224" y="117">worked out</text></g>
+        <g class="edge" data-from="n-series" data-to="n-market"><path d="M180 208H268"/></g>
+        <g class="edge" data-from="n-history" data-to="n-sizes"><path d="M350 64V101"/></g>
+        <g class="edge" data-from="n-history" data-to="n-replay"><path d="M430 42 L600 101"/></g>
+        <g class="edge" data-from="n-sizes" data-to="n-replay"><path d="M430 125H558"/></g>
+        <g class="edge" data-from="n-market" data-to="n-replay"><path d="M430 208 L600 149"/></g>
+      </svg>
+      <figcaption>Figure 1. What a source states goes in the history. What we work out, or read from a lot rather than a building, goes in a new step, the sizes, and is marked.</figcaption>
+    </figure>
+    <aside data-kind="decision"><strong>Decision</strong> The history keeps its rule: every day and figure in it is one a source states, and nothing is computed. So a floor area that a permit, a case or the allocation list states is a figure in the history. A size worked out from a building's shape is not, and neither is the tax roll's, which describes a lot in a year and not a building. Both live in the sizes, one step later.</aside>
+  </section>
+
+  <section id="sec-unit">
+    <h2>The unit: square feet by use</h2>
+    <p>Gross square feet, without parking, for each of these uses. They follow the columns the City's Planning file already has.</p>
+    <table id="tbl-uses">
+      <caption>Uses</caption>
+      <thead>
+        <tr><th scope="col">Use</th><th scope="col">Holds</th><th scope="col">Planning's column</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Housing</th><td>Homes, group housing, residential hotels</td><td><code>residential</code></td></tr>
+        <tr><th scope="row">Office</th><td>Offices</td><td><code>office</code></td></tr>
+        <tr><th scope="row">Retail</th><td>Shops, restaurants, bars, gyms, personal services</td><td><code>retail_commercial</code></td></tr>
+        <tr><th scope="row">Hotel</th><td>Tourist hotels</td><td><code>visitor</code></td></tr>
+        <tr><th scope="row">Industrial</th><td>Production, storage, repair, wholesale</td><td><code>industrial_pdr</code></td></tr>
+        <tr><th scope="row">Medical</th><td>Clinics, medical offices, hospitals</td><td><code>medical</code></td></tr>
+        <tr><th scope="row">Institutional</th><td>Schools, museums, churches, arenas, civic buildings</td><td><code>cie</code></td></tr>
+        <tr><th scope="row">Unknown</th><td>A size whose use no source gives</td><td></td></tr>
+      </tbody>
+    </table>
+    <p><strong>Work space</strong> in this document means every use in the list but housing and unknown.</p>
+    <p>Homes stay the unit for housing. Housing's square feet are kept as well, so that the split of a mixed building adds up.</p>
+    <p>Laboratories have no column of their own. The build finds out where Planning puts them and says so in the docs. It adds no lab use unless the descriptions can tell labs apart reliably.</p>
+    <p>The replay's form already names floor area for housing, office, retail, industrial and other. That list becomes the one above, and it is written in one place that both folders read.</p>
+  </section>
+
+  <section id="sec-history">
+    <h2>What the history gains</h2>
+
+    <section id="sec-history-sources">
+      <h3>Sources</h3>
+      <p>The record fetches its own extracts, as it does for demolitions. The extracts the dataset build owns are not widened, so the dataset does not move.</p>
+      <table id="tbl-sources">
+        <caption>New sources for the record</caption>
+        <thead>
+          <tr><th scope="col">Source</th><th scope="col">Gives</th><th scope="col">What was measured on 28 December 2026</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">City permits (<code>i98e-djp9</code>), use columns: existing and proposed use, occupancy, existing stories</th><td>What each new building, demolition and alteration was and became</td><td>Proposed use is filled on nearly every new-building permit since 1990. Existing use is filled on over 98% of demolition rows since 2005</td></tr>
+          <tr><th scope="row">The same, alterations not held today</th><td>Additions and changes of use</td><td>See <a href="#sec-history-alterations">below</a></td></tr>
+          <tr><th scope="row">Planning projects (<code>qvu5-m3a2</code>), existing and proposed square feet by use</th><td>Size by use, before and after</td><td>Covers buildings with 67% of mixed cost and 79% of non-housing cost. Blank and 0 are told apart</td></tr>
+          <tr><th scope="row">The City's office allocation list (PDF, kept with its date)</th><td>Office square feet approved by project since 1985, and what was revoked or converted</td><td>27 of the non-housing buildings, 42% of their cost</td></tr>
+          <tr><th scope="row">The City's list of offices converted or demolished, 1986 to March 2024 (PDF)</th><td>Address, lot, permit, day and size of office space lost</td><td>2.32 million square feet</td></tr>
+          <tr><th scope="row">The 25-year Downtown Plan report (PDF)</th><td>Office buildings 1965 to 2009, hotels and larger shops from 1985, with sizes and years</td><td>Downtown and nearby only. Used first as a check, see <a href="#sec-works">How we know it works</a></td></tr>
+          <tr><th scope="row">Descriptions already held</th><td>Square feet stated in words</td><td>A figure beside a use word on 171 mixed and 54 non-housing buildings</td></tr>
+        </tbody>
+      </table>
+      <p>Tables in PDFs are read into a hand file with the page of each row. Every total the document prints must be met by the rows read from it.</p>
+      <p>One permit gives one proposed use even when the building is mixed: 306 of the 357 mixed buildings say "apartments". The occupancy codes show the mix (336 of the 357 list more than one). So a building's uses are read from the use, the occupancy codes and the description together.</p>
+    </section>
+
+    <section id="sec-history-alterations">
+      <h3>Additions and changes of use</h3>
+      <p>Today an alteration is in the history when it changes the count of homes. It will also be in when it adds or removes floor area, or moves floor area from one use to another in <a href="#tbl-uses">the list</a>. A shop that becomes a restaurant is not a change; an office that becomes homes is.</p>
+      <ul>
+        <li>Since 2005, about 7,600 alteration permits add stories. Most are houses. 514 of them propose something other than homes.</li>
+        <li>Since 2005, about 17,200 alteration permits name a different use after than before. Grouped by the list above, roughly 4,600 move between two real uses. The rest stay within a use, or name a vacant lot, parking or something the rough grouping did not place.</li>
+        <li>SFMOMA's and Moscone's expansions are held today as permits of no kind, with no days. They become alterations with days.</li>
+      </ul>
+      <p>An addition at the back or side changes neither the stories nor the use, so no field shows it. The City's file has 46,828 permits filed since 2005 on the form for additions, alterations and repairs, and 591,252 issued over the counter. The candidates are:</p>
+      <ul>
+        <li>every permit on the first form;</li>
+        <li>those issued over the counter that change stories or use, or whose description speaks of an addition (about 18,000 use such a word);</li>
+        <li>filed since 2000, so that work under way at the start is included.</li>
+      </ul>
+      <p>The use fields are often careless ("vacant lot" to "office", 288 times), so no field decides alone. Jev is asked of each candidate whether the work adds or removes floor area, and whether it changes the use, with everything the record holds about it. Answers are kept as data and a hand-read set sets the bar.</p>
+      <p>The bar is the one at which the square feet wrongly let in and wrongly left out are about equal on the hand-read set, so that yearly totals lean neither way. (The record's question on alterations that put up a building lets in none that is wrong, and so misses 35 of 39 that are right. Here that would hide most additions.) Unsure permits are not in the total. They widen the record's range.</p>
+      <p>Making homes from a garage or storage adds no floor area. It is a change of use from parking to housing, on a line of its own, since most accessory units are of this kind or are small.</p>
+      <p>Several permits often describe one job. Permits the record's groups join as the same work count once, with the largest change any of them states; the groups are widened to propose such pairs among the new alterations. Permits that ended count for nothing. For the largest 100 jobs since 2005 the result is read by hand.</p>
+    </section>
+
+    <section id="sec-history-figures">
+      <h3>Figures</h3>
+      <ul>
+        <li>A case, a building and an alteration can each hold square feet by use, before and after, at the event the source gives it for. A demolition holds the square feet removed by use.</li>
+        <li>An office allocation is an event of the project: approved, revoked, or changed to another use, each with its day and square feet.</li>
+        <li>Support works as it does for homes: sources that agree corroborate, and sources that differ are shown as differing.</li>
+        <li>A Planning case that covers several buildings gives its figure to the project, never to one building. The sizes then share it out. Planning gives 1,020,000 square feet at 1100 Van Ness, a building the other sources put at 243,000 to 739,000.</li>
+        <li>A case is joined to a building through the permits the case lists or the committed groups. Sharing a lot is not enough: joined that way, one in ten was some 14 times too large or more.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-sizes">
+    <h2>The sizes</h2>
+    <p>A new committed step gives each building, alteration and demolition in the history at most one size by use. Each carries its source, whether it is stated or estimated, and a low and a high.</p>
+    <table id="tbl-ladder">
+      <caption>Where a total comes from, first that applies. "Spread" is the middle 80% of the source divided by Planning's figure</caption>
+      <thead>
+        <tr><th scope="col">Order</th><th scope="col">Source</th><th scope="col">Mark</th><th scope="col">Spread</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>Planning's figure for the building, or its share of the project's figure (below)</td><td>Stated; a share is estimated</td><td>Measured, see below</td></tr>
+        <tr><th scope="row">2</th><td>The tax roll, when the building is alone on its lot and its year built fits</td><td>Stated, for the lot</td><td>0.63 to 1.25</td></tr>
+        <tr><th scope="row">3</th><td>The building's LiDAR shape, with a height per floor (4.0 m fitted best)</td><td>Estimated</td><td>0.66 to 1.55</td></tr>
+        <tr><th scope="row">4</th><td>Footprint times stories, scaled (it runs 1.21 times high)</td><td>Estimated</td><td>0.83 to 1.93, before scaling</td></tr>
+        <tr><th scope="row">5</th><td>None</td><td>Unknown</td><td></td></tr>
+      </tbody>
+    </table>
+    <p>Planning, the roll and the shapes together give a total for 605 of the 633 mixed and non-housing buildings, with 99% of their cost. The LiDAR was flown in spring 2023, so later buildings need one of the other sources.</p>
+    <p><strong>Shares.</strong> When Planning's figure covers several buildings, it is shared among them by the size of their shapes, or footprint times stories where one has no shape. The shares add up to Planning's figure. A use goes only to the buildings whose permits name it, when any does. If some of the project's buildings are not in the history, the figure is not shared and the next source is used.</p>
+    <p>The <strong>split by use</strong> comes from Planning, then the office allocation, then a figure in a description. That covers about 67% of the cost of mixed buildings and 86% of the others. Where none gives it:</p>
+    <ul>
+      <li>A building with one use has all its space in that use.</li>
+      <li>A mixed building of homes with shops gets an estimated ground floor. The middle case is 0.40 of the footprint, and it can be three times off either way. The low and high must say so. The space at stake is small: 10% of a mixed building in the middle case.</li>
+      <li>Any other building keeps its total under "unknown" use.</li>
+    </ul>
+    <p><strong>Demolitions.</strong> The size before comes from Planning or the last roll before the work. That covers 73% of the non-housing ones.</p>
+    <p><strong>Additions.</strong> What is added is never the difference between two estimates, since their errors would be larger than the addition. It comes from the first of:</p>
+    <ol>
+      <li>Planning's figures before and after;</li>
+      <li>a figure in a description;</li>
+      <li>added stories times the footprint, marked as estimated and as high, since an upper floor is often smaller;</li>
+      <li>the change between the rolls before and after the work, when the building is alone on its lot and nothing else happened there;</li>
+      <li>none. The addition is counted and its size is unknown. Many small additions to houses will end here.</li>
+    </ol>
+    <p><strong>Changes of use.</strong> The square feet that move come from Planning or a description. A whole building that changes moves the building's size. When only part changes and nothing says how much, the size is unknown.</p>
+    <p>The low and high are measured, not chosen: each source is compared with Planning on the buildings that have both. Planning's own figure is what was proposed, and it has an error too. Where Planning, the roll and the shape all size one building, how far each pair differs tells how far off each one is. The office allocation, which agrees with Planning within 25% on 74% of 23 buildings, is a second check. No source is given a width of 0. The City's yearly energy reports (<code>96ck-qcfe</code>) are fetched as a cross-check. They run 17% above Planning, for a reason not found, so they never give a size. They flag a size that looks wrong.</p>
+    <aside data-kind="note"><strong>Note</strong> Citywide sums should be within 5 to 10%. A single building without a Planning figure is often 25 to 50% off. Do not build a rule on the exact size of one such building.</aside>
+  </section>
+
+  <section id="sec-start">
+    <h2>The city on 1 January 2005</h2>
+    <ul>
+      <li>Each lot gains a finer use, from <a href="#tbl-uses">the list</a>, in a field of its own. Today's use with its single "commercial" stays as it is, because a line about homes reads it. The roll of 2007 tells offices, shops and hotels apart. Its mixed class stays "unknown" unless another source splits it.</li>
+      <li>The roll has floor area for 1,594 of 2,255 commercial lots and 933 of 1,423 industrial ones, and for almost no government land. Where it has none and the building still stood when the LiDAR was flown, the shape gives it, marked as carried back.</li>
+      <li>Projects under way carry their square feet by use, under the rule for homes: as dated by the day, or else a later size marked as carried back.</li>
+      <li>The office limit starts with the balance of that day and the projects that held an approval and had not been built.</li>
+    </ul>
+    <p>The City's current land-use file cannot stand in for the roll. Its office total falls from 168 to 134 million square feet between two editions because the method changed, not the city.</p>
+  </section>
+
+  <section id="sec-causes">
+    <h2>What drives it</h2>
+
+    <section id="sec-market">
+      <h3>The market</h3>
+      <p>These join the recorded market under its present rules: a month sees only periods that were over by then, money is in 2025 dollars, and each value says whether it was recorded, filled or extended.</p>
+      <table id="tbl-market">
+        <caption>New series</caption>
+        <thead>
+          <tr><th scope="col">Series</th><th scope="col">From</th><th scope="col">Source</th><th scope="col">Weakness</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Office vacancy</th><td>1990</td><td>City planning reports, then broker reports. The City's own scorecard from 2017 as a check</td><td>Several series joined. Some years before 2008 were read off charts</td></tr>
+          <tr><th scope="row">Office asking rent</th><td>1990</td><td>The same</td><td>2014 is read off two later broker charts, about $61. Two series differ by 29% in 2010</td></tr>
+          <tr><th scope="row">Jobs in San Francisco by industry</th><td>1990</td><td>Federal county files already in the cache, of which only the total is read</td><td>The files use today's industry codes in every year. Home-care workers moved between industries in 2013. An industry hidden for privacy is unknown, never 0. Government jobs cannot be split by use</td></tr>
+          <tr><th scope="row">Homes vacant and for rent</th><td>2005, for the city</td><td>Census yearly survey</td><td>Only 2024 has been opened: 16,929 for rent among 420,054 homes. The metro rate reaches further back</td></tr>
+          <tr><th scope="row">Home sales a year, and their middle value</th><td>2007</td><td>Tax rolls already in the cache</td><td>See <a href="#sec-sales">Sales</a></td></tr>
+          <tr><th scope="row">Hotel occupancy and room rate; shop vacancy</th><td>2007 to 2018 found</td><td>City planning reports</td><td>Short, and sources change. Kept, and marked as not covering the whole replay</td></tr>
+        </tbody>
+      </table>
+      <p>Office figures are entered by hand in our own format, one row a year with the document, page, definition and address, as the apartment rents are. Commercial reports are used wherever they are the best source. Where two series overlap, they are joined on the years they share and marked: rent is scaled, and vacancy is shifted by the mean gap, since a scale means nothing near 3% (it would put 1990 at 17%, where the City's report of the time says 13.7%). A value read off a chart is read twice, and marked. A missing year is looked for in other reports first, then filled between its neighbors and marked.</p>
+      <p>Jobs are grouped by the kind of space they use: office, shop and restaurant, hotel, industrial, medical and institutional. The grouping is a table in the repository.</p>
+    </section>
+
+    <section id="sec-sales">
+      <h3>Sales</h3>
+      <p>Each roll gives a lot's latest sale day, and the rolls of 2007 to 2025 together give about 3,900 to 9,300 a year from 2007 through 2024. California reassesses a property when it sells, so the assessed value on the next roll should be close to the price. For single-family homes and others in the roll's home class, the middle value a year follows the federal price index closely over 2007 to 2024 (correlation 0.97 in level and 0.74 in yearly change).</p>
+      <ul>
+        <li>Sales are kept by lot, with day, use and next-roll value. A transfer that did not move the assessed value is marked, since it was probably not a sale at market.</li>
+        <li><strong>They are for learning, not for an engine to read as it runs.</strong> A sale in 2012 is part of the answer. An engine sees the yearly count and middle value, and for each lot only the sale last known at the start.</li>
+        <li>Commercial sales are too few and uneven (about 70 to 410 a year) for a yearly price. They are kept by lot only.</li>
+        <li>Years before 2007 are undercounted, because a roll holds only the latest sale. They are marked and make no series.</li>
+      </ul>
+    </section>
+
+    <section id="sec-office-limit">
+      <h3>The office limit</h3>
+      <p>Since 1985 the City has limited the office space it approves: 950,000 square feet a year, of which 75,000 is for projects of 25,000 to 49,999. Unused space carries over, and smaller projects are exempt. It binds now: on 17 October 2026 large projects had 239,798 square feet left against 3,349,885 waiting. For most of its life it did not.</p>
+      <p>It is a law and not a market condition, so it reaches an engine as rules and an opening balance. Each run keeps its own count of what it approves, revokes, converts and demolishes. The real approvals after the start are the record to be scored against, and an engine never sees them.</p>
+      <p>The rules are data with dates, so an engine meets each when it took effect. They include the reductions of 1985 on, the 2016 exemption for Hunters Point and Candlestick, the 2020 change to the yearly amount and the 2024 return of converted and demolished space. The text of each law is read at its source while building; what is written here comes from the City's own summary.</p>
+    </section>
+  </section>
+
+  <section id="sec-measures">
+    <h2>What the replay scores</h2>
+    <p>The new lines form a family of their own, "work space and mixed use". Lines about homes keep their names and values, so earlier scores can still be compared.</p>
+    <table id="tbl-measures">
+      <caption>New lines</caption>
+      <thead>
+        <tr><th scope="col">What</th><th scope="col">Lines</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Pace</th><td>Square feet a year by use: authorised and completed in new buildings, added by alteration, demolished. Beside each, the count of buildings or jobs, and how many have no size</td></tr>
+        <tr><th scope="row">Change of use</th><td>Square feet a year moved out of and into each use, with office to homes, and parking or storage to homes, on their own</td></tr>
+        <tr><th scope="row">Mixed use</th><td>The share of buildings with homes that hold another use, by number of homes, and that use's share of the floor area</td></tr>
+        <tr><th scope="row">Size</th><td>Buildings without homes by square feet, and the share of all space in the largest 1, 5 and 10%</td></tr>
+        <tr><th scope="row">Irregularity</th><td>The present measures, on office space and on all work space</td></tr>
+        <tr><th scope="row">Time and endings</th><td>The present measures, for buildings without homes</td></tr>
+        <tr><th scope="row">Office approvals</th><td>Square feet approved a year, and the share built, revoked or changed to homes after 5 and 10 years</td></tr>
+        <tr><th scope="row">Sites</th><td>What stood where work space was built, and where homes replaced work space</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>The record's range includes the low and high of every size. A difference inside it is no finding.</li>
+      <li>Space of unknown use has a line of its own. It is never shared out among the others.</li>
+      <li>Uses with few buildings (hotel, medical, institutional) are scored over groups of years.</li>
+      <li>The two guesses cover the new lines. The first draws the record's years, as now. The second gets one more pace model, for the total of work space authorised a year, with two terms: the year before, and office vacancy.</li>
+      <li>Today's engine says nothing about any of this and is reported as missing, never as 0. It gets no repairs.</li>
+    </ul>
+  </section>
+
+  <section id="sec-gaps">
+    <h2>Known gaps</h2>
+    <ul>
+      <li><strong>Buildings the City does not permit.</strong> California Pacific Medical Center's hospital on Van Ness, UCSF's buildings, and State and federal ones are absent or partial. The record already has a hand file for such buildings (<code>hand-outside-permits</code>), and it will take square feet by use, so they can be added later with no rework. Leads: the University's list of certified buildings (about 2.5 million square feet at UCSF from 2009 to 2021), the State's hospital file (days, no sizes) and the federal property file.</li>
+      <li><strong>Large sites run by the Port or the former redevelopment agency</strong> are held where the City issued the permit. No list of their commercial buildings was found.</li>
+      <li><strong>Laboratory and industrial rents:</strong> no series found.</li>
+      <li><strong>LEED's directory</strong> may give sizes by building. Its site bars automated reading. A person can download it, and then it can be tested.</li>
+      <li><strong>The City's dated land-use database</strong> from July 2008 is offered on request. It could check changes of floor area by lot.</li>
+    </ul>
+  </section>
+
+  <section id="sec-works">
+    <h2>How we know it works</h2>
+    <ul>
+      <li>Every line about homes reads the same before and after, on the record and on each guess. A difference is explained by a named record or it stops the work.</li>
+      <li>The history, wrapped as an engine, matches exactly on every new line. The engines with known faults fail on the new lines as they do on the old.</li>
+      <li>The Downtown Plan report is an outside check for 2005 to 2009. Every office building of 100,000 square feet or more it lists as completed in those years is in the history, with its size within 25%, or the difference is explained by name.</li>
+      <li>The office allocation list, read by our reader, gives the City's own yearly totals and closing balance.</li>
+      <li>Fifteen large buildings are read by hand from their documents, among them Salesforce Tower, 350 Mission, 1500 Mission, 415 Natoma, 1100 Van Ness and 300 Toni Stone. Each has the right uses, and a size inside its low and high.</li>
+      <li>The low and high hold what they claim: with Planning's figure hidden, about eight in ten of the buildings that have one fall inside.</li>
+      <li>An engine that asks for a later month, a later sale or a real approval after the start gets an error.</li>
+      <li>Each committed file is checked against its inputs by the signoff steps that check its neighbors.</li>
+    </ul>
+    <p>One gap is known before starting: 300 Toni Stone shows as still open, though the 2025 roll has 319,000 square feet there. Completions missing from non-housing buildings are counted and listed, since the roll can show them. They are never filled in by guess.</p>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order of the work</h2>
+    <p>Four parts, each able to merge alone:</p>
+    <ol>
+      <li><strong>Use and stated floor area in the history</strong>, with additions, changes of use and office approvals.</li>
+      <li><strong>The sizes</strong>, with their low and high.</li>
+      <li><strong>What drives it:</strong> office vacancy and rent, jobs by industry, housing vacancy, sales, and the dated rules of the office limit.</li>
+      <li><strong>The start state, with the office limit's opening balance, the new lines and the guesses.</strong></li>
+    </ol>
+    <p>The third does not depend on the first two. A change to the history makes the history page's file stale, so that file is rebuilt and uploaded with the first part. The page keeps working and shows no new things in this spec.</p>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>File formats, module split, and names of sources and commands.</li>
+      <li>Where the sizes step lives, as long as the replay reads it from committed files and nothing in it moves the dataset version.</li>
+      <li>How the low and high of single buildings combine into a yearly range.</li>
+      <li>The groups of years for uses with few buildings.</li>
+    </ul>
+  </section>
+
+  <section id="sec-calls">
+    <h2>Calls made here for the owner to check</h2>
+    <ul>
+      <li>Parking is not counted in square feet.</li>
+      <li>A shop that becomes a restaurant or a gym is not a change of use.</li>
+      <li>Every addition counts, small ones to houses too. Many will have no size, and are then only counted.</li>
+      <li>A garage made into a home is a change of use, on its own line.</li>
+      <li>The bar for additions and changes of use lets in about as much that is wrong as it leaves out.</li>
+      <li>Estimated sizes stay out of the history and live in a step of their own.</li>
+      <li>An engine gets the office limit as a law and keeps its own count.</li>
+      <li>Sales by lot are for learning only. An engine sees yearly figures.</li>
+      <li>Buildings the City does not permit wait.</li>
+    </ul>
+  </section>
+</article>

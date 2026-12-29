@@ -12,6 +12,7 @@ docs/superpowers
 reference/data
 massing/data
 massing/test/sample.json
+replay/data
 pipeline/test/fixtures/mini/golden
 pipeline/test/fixtures/mini/raw
 pipeline/test/fixtures/mini/towers

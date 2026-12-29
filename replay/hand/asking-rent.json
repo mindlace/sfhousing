@@ -1,0 +1,378 @@
+[
+  {
+    "year": 1980,
+    "dollars": 475,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1981,
+    "dollars": 525,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1982,
+    "dollars": 595,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1983,
+    "dollars": 650,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1984,
+    "dollars": 750,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council",
+    "note": "digit damaged in the scan of page 26; read from the August 1995 issue's Table I.12 in the same file (pdf page 160)"
+  },
+  {
+    "year": 1985,
+    "dollars": 850,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1986,
+    "dollars": 900,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1987,
+    "dollars": 850,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council",
+    "note": "digit damaged in the scan of page 26; read from the August 1995 issue's Table I.12 in the same file (pdf page 160)"
+  },
+  {
+    "year": 1988,
+    "dollars": 900,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1989,
+    "dollars": 895,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council",
+    "note": "digit damaged in the scan of page 26; read from the August 1995 issue's Table I.12 in the same file (pdf page 160)"
+  },
+  {
+    "year": 1990,
+    "dollars": 975,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1991,
+    "dollars": 1000,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1992,
+    "dollars": 990,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1993,
+    "dollars": 913,
+    "reading": "january",
+    "source": "replay-housing-report-1992",
+    "table": "Table I.12, page 26 (pdf 38)",
+    "series": "bay-area-council"
+  },
+  {
+    "year": 1994,
+    "dollars": 1050,
+    "reading": "year",
+    "source": "replay-housing-report-1997",
+    "table": "Table 23, page 26 (pdf 36)",
+    "series": "property-report",
+    "note": "the August 1995 report says the Bay Area Council no longer compiles rents"
+  },
+  {
+    "year": 1995,
+    "dollars": 1100,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council",
+    "note": "an earlier report gives 1,075"
+  },
+  {
+    "year": 1996,
+    "dollars": 1350,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council",
+    "note": "an earlier report gives 1,637, a rent of November 1997"
+  },
+  {
+    "year": 1997,
+    "dollars": 1600,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council"
+  },
+  {
+    "year": 1998,
+    "dollars": 2000,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council"
+  },
+  {
+    "year": 1999,
+    "dollars": 2500,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council"
+  },
+  {
+    "year": 2000,
+    "dollars": 2750,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council"
+  },
+  {
+    "year": 2001,
+    "dollars": 2331,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council"
+  },
+  {
+    "year": 2002,
+    "dollars": 2089,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council"
+  },
+  {
+    "year": 2003,
+    "dollars": 2023,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council"
+  },
+  {
+    "year": 2004,
+    "dollars": 2068,
+    "reading": "year",
+    "source": "replay-housing-report-2001",
+    "table": "Table 23, page 33 (pdf 35)",
+    "series": "property-report-and-bay-area-council",
+    "note": "the rent at the end of 2004"
+  },
+  {
+    "year": 2005,
+    "dollars": 2229,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2006,
+    "dollars": 2400,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2007,
+    "dollars": 2750,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2008,
+    "dollars": 2650,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2009,
+    "dollars": 2695,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2010,
+    "dollars": 2737,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2011,
+    "dollars": 2573,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2012,
+    "dollars": 3000,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2013,
+    "dollars": 3300,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2014,
+    "dollars": 4580,
+    "reading": "year",
+    "source": "replay-housing-report-2014",
+    "table": "Table 22, page 34 (pdf 42)",
+    "series": "zumper-and-priceonomics",
+    "note": "possible break: 39% above 2013; the table names Zumper and Priceonomics and does not say which gave which year"
+  },
+  {
+    "year": 2015,
+    "dollars": 4830,
+    "reading": "year",
+    "source": "replay-housing-report-2019",
+    "table": "Table 26, page 38 (pdf 46)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2016,
+    "dollars": 4870,
+    "reading": "year",
+    "source": "replay-housing-report-2019",
+    "table": "Table 26, page 38 (pdf 46)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2017,
+    "dollars": 4500,
+    "reading": "year",
+    "source": "replay-housing-report-2019",
+    "table": "Table 26, page 38 (pdf 46)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2018,
+    "dollars": 4650,
+    "reading": "year",
+    "source": "replay-housing-report-2019",
+    "table": "Table 26, page 38 (pdf 46)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2019,
+    "dollars": 4500,
+    "reading": "year",
+    "source": "replay-housing-report-2019",
+    "table": "Table 26, page 38 (pdf 46)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2020,
+    "dollars": 3570,
+    "reading": "year",
+    "source": "replay-housing-report-2020",
+    "table": "Table 26, page 38 (pdf 46)",
+    "series": "zumper-and-priceonomics"
+  },
+  {
+    "year": 2021,
+    "dollars": 3970,
+    "reading": "year",
+    "source": "sfplanning-housing-inventory-2025",
+    "table": "Table 25, page 39 (pdf 47)",
+    "series": "zumper"
+  },
+  {
+    "year": 2022,
+    "dollars": 3950,
+    "reading": "year",
+    "source": "sfplanning-housing-inventory-2025",
+    "table": "Table 25, page 39 (pdf 47)",
+    "series": "zumper"
+  },
+  {
+    "year": 2023,
+    "dollars": 3795,
+    "reading": "year",
+    "source": "sfplanning-housing-inventory-2025",
+    "table": "Table 25, page 39 (pdf 47)",
+    "series": "zumper"
+  },
+  {
+    "year": 2024,
+    "dollars": 4136,
+    "reading": "year",
+    "source": "sfplanning-housing-inventory-2025",
+    "table": "Table 25, page 39 (pdf 47)",
+    "series": "zumper"
+  },
+  {
+    "year": 2025,
+    "dollars": 4995,
+    "reading": "year",
+    "source": "sfplanning-housing-inventory-2025",
+    "table": "Table 25, page 39 (pdf 47)",
+    "series": "zumper"
+  }
+]

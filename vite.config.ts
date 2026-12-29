@@ -70,7 +70,8 @@ export default defineConfig({
             'src/**/*.{test,spec}.ts',
             'scripts/**/*.spec.ts',
             'reference/**/*.spec.ts',
-            'massing/**/*.spec.ts'
+            'massing/**/*.spec.ts',
+            'replay/**/*.spec.ts'
           ],
           exclude: ['src/**/*.svelte.{test,spec}.ts', ...SERVER_PERF_SPECS]
         }

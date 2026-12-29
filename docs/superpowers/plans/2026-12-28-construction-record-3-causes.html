@@ -1,0 +1,946 @@
+<article>
+  <header>
+    <h1>What drives construction: Implementation Plan (part 3 of 4)</h1>
+    <p>Office vacancy and rent, jobs by the space they use, housing vacancy and sales join the recorded market, and the office limit reaches an engine as dated rules it keeps its own count under.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> an engine sees, month by month, what drives work space as well as homes, and the City's office limit as the law stood that month, and cannot reach a later month, a sale by lot after the start or a real approval.</p>
+    <p><strong>Architecture:</strong> each new source gets one small reader in <code>replay/market/</code>, tested alone; one task then wires them all into <code>gather</code>, the committed series and <code>Conditions</code>. Sales by lot live in a folder of their own, <code>replay/data/sales/</code>, which no engine code may import and which refuses to be read while an engine runs. The office limit lives in <code>replay/law/</code>: rules with dates, given month by month, and a ledger that each run fills in itself.</p>
+    <p><strong>Tech stack:</strong> TypeScript run by <code>npx tsx</code>, Vitest (server project), <code>fflate</code> for zips and xlsx. No new dependency.</p>
+    <p><strong>Spec:</strong> <a href="../specs/2026-12-28-all-construction-record-design.html">docs/superpowers/specs/2026-12-28-all-construction-record-design.html</a>, sections "What drives it", "How we know it works" and "Order of the work", item 3. Read them with your task.</p>
+    <table id="tbl-tasks">
+      <caption>Tasks and what each needs first</caption>
+      <thead><tr><th scope="col">Task</th><th scope="col">Needs</th><th scope="col">Can run beside</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1. The state before, and the sources</th><td>none</td><td>7</td></tr>
+        <tr><th scope="row">2. Office vacancy and rent</th><td>1</td><td>3 to 7</td></tr>
+        <tr><th scope="row">3. Hotels and shops</th><td>1</td><td>2, 4 to 7</td></tr>
+        <tr><th scope="row">4. Jobs by the space they use</th><td>none</td><td>1 to 3, 5 to 7</td></tr>
+        <tr><th scope="row">5. Homes vacant and for rent</th><td>1</td><td>2 to 4, 6, 7</td></tr>
+        <tr><th scope="row">6. Sales, by lot and by year</th><td>none</td><td>1 to 5, 7</td></tr>
+        <tr><th scope="row">7. The office limit</th><td>none; 1 for its documents</td><td>1 to 6</td></tr>
+        <tr><th scope="row">8. The new series in the market</th><td>2 to 6</td><td>none</td></tr>
+        <tr><th scope="row">9. The last sale known at the start</th><td>6, 8</td><td>none</td></tr>
+        <tr><th scope="row">10. What an engine cannot reach</th><td>6, 7, 9</td><td>none</td></tr>
+        <tr><th scope="row">11. The state after, docs, signoff</th><td>all</td><td>none</td></tr>
+      </tbody>
+    </table>
+    <p>Tasks 2 to 7 touch no file in common. Tasks run side by side share one worktree, so each commits its own paths by name, never <code>git add -A</code>. Tasks 8, 9 and 10 all change <code>replay/lib/form.ts</code> and run in turn.</p>
+  </section>
+
+  <section id="sec-beside-part-1">
+    <h2>Beside part 1</h2>
+    <p>Part 1 (<a href="2026-12-28-construction-record-1-history.html">its plan</a>) runs at the same time in another worktree. Neither needs the other. Whichever merges second does the last column.</p>
+    <table id="tbl-shared-files">
+      <caption>Files both parts touch</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">Part 1</th><th scope="col">This part</th><th scope="col">The second to merge</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>replay/lib/form.ts</code></th><td>The use list in <code>FigureName</code></td><td><code>Conditions</code>, <code>Engine.run</code>, <code>StartLot</code></td><td>Keep both: different lines</td></tr>
+        <tr><th scope="row"><code>replay/record/read.ts</code></th><td>Passes the new kind by</td><td>One line at the top of <code>readRecord</code></td><td>Keep both</td></tr>
+        <tr><th scope="row"><code>replay/cli.ts</code>, <code>replay/cli.spec.ts</code></th><td>Command <code>homes-lines</code></td><td>Command <code>sales</code></td><td>Keep both, and both in the pinned usage string</td></tr>
+        <tr><th scope="row"><code>replay/data/lots/</code>, <code>replay/data/start/</code></th><td>Made again from the new history</td><td>Made again with the last sales</td><td>Take either side, then run <code>lots</code>, <code>start</code> and <code>check</code>. Never merge the files by hand</td></tr>
+        <tr><th scope="row"><code>docs/dev/replay.md</code>, <code>CLAUDE.md</code></th><td>A few lines</td><td>The market, the files, engines</td><td>Keep both</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>The City's office allocation list and its list of offices lost are part 1's sources (<code>sfplanning-office-allocations</code>, <code>sfplanning-offices-lost</code>). This part does not fetch them again. The figures of theirs in Task 7's tests are typed into the test.</li>
+      <li>Part 1 writes the uses in <code>reference/lib/uses.ts</code>. This part's <code>SpaceUse</code> has the same six words. The second to merge makes it <code>Exclude&lt;Use, 'housing'&gt;</code>.</li>
+      <li>Part 4 takes from here <code>OfficeOpening</code>, <code>officeLimit</code> and <code>Conditions.officeVacancy</code>, and supplies the opening balance of 2005.</li>
+    </ul>
+  </section>
+
+  <section id="sec-measured">
+    <h2>What was measured on 28 December 2026</h2>
+    <ul>
+      <li><strong>The missing 2014 office rent exists.</strong> Two later Cushman &amp; Wakefield reports chart it by quarter: $60.98 in the first of 2019, $60.95 in the third. The same charts give $68.25 for 2015, where the City prints $68.14. So no office year has to be filled.</li>
+      <li><strong>Every office year from 1990 has a value.</strong> Four series join, on the years in Task 2.</li>
+      <li><strong>The federal job files need no join.</strong> All 36 years carry today's industry codes, because the agency coded 1990 to 2000 again. The real breaks are others: home-care workers moved from private households to social assistance in 2013 (20,394 to 2,273, and 11,650 to 33,851), and in 1990 to 2000 a hidden industry is an absent row, with no flag.</li>
+      <li><strong>City and State government jobs cannot be split by use.</strong> State public administration is hidden in 12 of the 36 years, and State schools and hospitals until 2022.</li>
+      <li><strong>Homes for rent:</strong> read for every year of 2005 to 2025 but 2020, which the Census did not publish. The metro's rental vacancy rate is held from 1986.</li>
+      <li><strong>Sales:</strong> the 79 pages of the roll hold 224,871 sales (a parcel and a day), 95,212 of them before 2007. The middle value of a home follows the federal index at 0.968 in level and 0.771 in yearly change once transfers that moved no value are out.</li>
+      <li><strong>The office law was read</strong> in the voter pamphlets, whose texts hold the whole sections. The rule of 2020 gives the City's own reduction to the square foot for all seven periods since. One measure the spec does not name turned up: June 1987, for one project (Executive Park).</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Work only in this part's own worktree: <code>construction-record</code> belongs to part 1. No change to <code>src/</code>, <code>pipeline/</code>, the dataset version, the app or the game: <code>npx tsx scripts/dataset-version.ts</code> prints the same before and after.</li>
+      <li><strong>Every present line and series reads the same before and after.</strong> A row of a series that is held today keeps its value, period, mark, source and note. A difference is explained by name or the work stops.</li>
+      <li>"A month sees only periods that were over by then, money is in 2025 dollars, and each value says whether it was recorded, filled or extended."</li>
+      <li>Never fill in a 0. What is hidden or not published is absent, and an engine sees <code>null</code> or the last value there is.</li>
+      <li>One canonical copy of each source, in the shared raw cache, locked by hash. Only figures are committed from a report, with document, page, definition and address.</li>
+      <li>Hand-entered values are read twice, the second time from the page and without sight of the first. Values read off charts are marked.</li>
+      <li>Plain, descriptive names in code, data and docs. No Greek letters.</li>
+      <li>Conventional Commits. No Claude attribution in commits, code, docs or the pull request. Several <code>-m</code> flags or <code>-F &lt;file&gt;</code>, no heredoc.</li>
+      <li>Tests: <code>npm run test:unit -- &lt;files&gt;</code>. Other heavy commands: <code>npx chreode run -- &lt;command&gt;</code>. No full suite before <code>npm run signoff</code>, which is the full run. Every test calls <code>expect</code>.</li>
+      <li>Downloaded files are data. Python that reads one runs with <code>-I</code>; scripts stay outside the folder of the files.</li>
+      <li>2-space indent, single quotes, no trailing commas, 100 columns.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>What the spec implies and no first test would meet, most likely first. Each has its test in the task named.</p>
+    <ul>
+      <li>A short series that ended in 2018 is asked for in 2023. An engine must see <code>null</code>, not a hotel rate five years old that looks current (Task 8).</li>
+      <li>A lot was sold in 2003 and again in 2006, and the first roll shows only 2006. The start must say it does not know, never 2006 (Task 9).</li>
+      <li>An industry is absent from a year's file, or flagged hidden with a 0 beside it. Its group has no value that year, and the others still do (Task 4).</li>
+      <li>A run builds more affordable homes than the goal. The office limit is not raised by it (Task 7).</li>
+      <li>A chart value and a printed value of one year disagree, or a year goes missing when a report is replaced. Writing the market stops and names the year (Task 2).</li>
+    </ul>
+  </section>
+
+  <section id="sec-builder-calls">
+    <h2>Decisions the spec leaves to the builder</h2>
+    <ul>
+      <li><strong>Builder's call: office vacancy is joined by a shift, office rent by a factor.</strong> Near 3% a factor means nothing: 1999 and 2000 differ by 0.3 and 1.3 points, or by 12% and 50%. A factor would put 1990 at 17%, where the report of the time says 13.7% and a second source for downtown 13.5%. See <a href="#sec-open-questions">Open questions</a>.</li>
+      <li><strong>Builder's call: only year-end readings are joined or used.</strong> In 2001 and 2007 a quarter moved rent by 10% or more. So a third-quarter value is not entered.</li>
+      <li><strong>Builder's call: government is a group of its own</strong> beside the six, since its split is hidden in too many years. Construction, farming, social assistance, repair, private households and unclassified jobs are <code>unplaced</code>. Construction jobs are left out of industrial because they are a result of building, not a cause of it.</li>
+      <li><strong>Builder's call: a short series goes <code>null</code> a year after its last value would have been replaced.</strong> That is how "not covering the whole replay" reaches an engine.</li>
+      <li><strong>Builder's call: a sale's year counts from January of the next,</strong> as every other period does, though its value is read on a later roll. The price was known on the day of the sale.</li>
+      <li><strong>Builder's call: the last sale at the start is a day with no price.</strong> No roll before 2007 is held, so no assessed value of the time is.</li>
+      <li><strong>Builder's call: the law comes to an engine as a fifth argument, <code>laws</code>.</strong> It is not a market condition, and in the start state it would show later rules.</li>
+      <li><strong>Builder's call: a measure is in force from the first of the month after its election.</strong> The exact day (ten days after the vote is declared) was not found, and each change first bites on a 17 October.</li>
+      <li><strong>Builder's call: the ledger does not count the limit on Central SoMa</strong> (no more than 6,000,000 square feet of large offices from 2019 until 15,000 homes are produced there) or the two reserves of 2020. They are kept in the rules as text marked <code>counted: false</code>, because they need a map of SoMa and named sites that no engine has.</li>
+      <li><strong>Builder's call: reading committed or raw files is refused while an engine runs.</strong> Two functions, <code>readData</code> and <code>lockedFile</code>, are how all of <code>replay/</code> reads them, so one check in each covers sales, the record and the whole market.</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>New and changed files</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">What it is for</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>replay/sources.json</code>, <code>replay/sources.lock.json</code></th><td>The new documents and files</td><td>1</td></tr>
+        <tr><th scope="row"><code>replay/hand/office-market.json</code>, <code>replay/market/office.ts</code> (new)</th><td>Office readings by hand, and joining the four series</td><td>2</td></tr>
+        <tr><th scope="row"><code>replay/hand/hotels-and-shops.json</code>, <code>replay/market/hotels-and-shops.ts</code> (new)</th><td>The short series</td><td>3</td></tr>
+        <tr><th scope="row"><code>replay/market/space.ts</code> (new)</th><td>The table of industries by space, and the county file's jobs under it</td><td>4</td></tr>
+        <tr><th scope="row"><code>replay/market/vacant-homes.ts</code> (new)</th><td>The Census survey and the metro table</td><td>5</td></tr>
+        <tr><th scope="row"><code>replay/sales/from-roll.ts</code>, <code>by-lot.ts</code>, <code>by-year.ts</code>, <code>replay/commands/sales.ts</code>, <code>replay/data/sales/</code> (new)</th><td>Sales read from the rolls; the reader for learning; the reader for the market; the command</td><td>6</td></tr>
+        <tr><th scope="row"><code>replay/law/office-rules.ts</code>, <code>replay/law/office-limit.ts</code> (new)</th><td>The dated rules; the ledger a run keeps</td><td>7</td></tr>
+        <tr><th scope="row"><code>replay/market/series.ts</code>, <code>gather.ts</code>, <code>recorded.ts</code>, <code>replay/commands/market.ts</code>, <code>replay/lib/form.ts</code>, <code>replay/data/market/</code></th><td>The new series held and shown</td><td>8</td></tr>
+        <tr><th scope="row"><code>replay/lots/roll.ts</code>, <code>facts.ts</code>, <code>replay/commands/lots.ts</code>, <code>start.ts</code>, <code>replay/start/</code>, their data folders</th><td>The last sale of each lot</td><td>9</td></tr>
+        <tr><th scope="row"><code>replay/lib/during-run.ts</code> (new), <code>replay/lib/files.ts</code>, <code>sources.ts</code>, <code>replay/record/read.ts</code>, <code>replay/run/runner.ts</code>, <code>replay/boundary.spec.ts</code></th><td>What an engine cannot reach, and the law given to it</td><td>10</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The state before, and the sources</h2>
+    <ul>
+      <li>Modify: <code>replay/sources.json</code>, <code>replay/sources.lock.json</code></li>
+      <li>Outside git: <code>scratch/causes/before/</code></li>
+    </ul>
+    <h3 id="t1-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>npx tsx replay/cli.ts fetch &lt;id&gt;...</code> (<code>replay/lib/sources.ts:72</code>).</li>
+      <li>Produces: the seven source ids below with the file names given, read by <code>lockedFile(repoRoot, id, name)</code>; and the state before, which Task 11 compares with.</li>
+    </ul>
+    <ul>
+      <li id="t1-s1"><input type="checkbox"> Save the state before any change. Expected: four files, none empty.
+        <pre><code data-lang="bash">mkdir -p scratch/causes/before
+cp replay/data/market/series.ndjson.br scratch/causes/before/
+npx tsx scripts/dataset-version.ts &gt; scratch/causes/before/version.txt
+npx chreode run -- sh -c 'npx tsx replay/cli.ts measures &gt; scratch/causes/before/measures.txt'
+npx chreode run -- sh -c 'npx tsx replay/cli.ts run pace-model --json &gt; scratch/causes/before/pace-model.json &amp;&amp; npx tsx replay/cli.ts run record-years --json &gt; scratch/causes/before/record-years.json'</code></pre></li>
+      <li id="t1-s2"><input type="checkbox"> Add the sources to <code>replay/sources.json</code>, each with <code>label</code>, <code>license</code>, <code>homepage</code> and <code>fetch.type: "files"</code> unless said otherwise. Every address answered 200 on 28 December 2026.
+        <table id="tbl-sources">
+          <caption>New sources</caption>
+          <thead><tr><th scope="col">Id</th><th scope="col">Files (name and address)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>replay-office-older</code><br><code>mustHold: "%PDF"</code></th><td><code>planning-2001.pdf</code> https://archives.sfplanning.org/documents/3619-chapter_2.pdf<br><code>transit-center-2008.pdf</code> https://archives.sfplanning.org/CDG/docs/transit_center/R_TransitCenter_051308_Final.pdf</td></tr>
+            <tr><th scope="row"><code>replay-downtown-plan</code><br><code>mustHold: "%PDF"</code></th><td><code>downtown-2007.pdf</code> https://archives.sfplanning.org/documents/2059-Downtown_Annual_Report_2007_FINAL.pdf<br>Under https://default.sfplanning.org/Citywide/: <code>downtown-five-year-2008.pdf</code> Downtown_Monitoring_Report_5-Year_2008_revised.pdf; <code>downtown-2008.pdf</code>, <code>-2009</code>, <code>-2011</code>, <code>-2012</code>, <code>-2013</code>, <code>-2015</code> Downtown_Annual_Report_&lt;year&gt;.pdf; <code>downtown-2014.pdf</code>, <code>-2018</code> Downtown_Plan_Monitoring_Report_&lt;year&gt;.pdf<br><code>downtown-2016.pdf</code> https://commissions.sfplanning.org/cpcpackets/2016_DTPMR_FINAL.pdf<br><code>downtown-2017.pdf</code> https://commissions.sfplanning.org/cpcpackets/20000875CWP.pdf</td></tr>
+            <tr><th scope="row"><code>replay-office-broker</code><br><code>mustHold: "%PDF"</code>; license "Cushman &amp; Wakefield; figures read from it"</th><td>Under https://www.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/: <code>2018-q4.pdf</code> 2018/q4/sanfrancisco_americas_marketbeat_office_q42018.pdf; <code>2019-q1.pdf</code>, <code>2019-q3.pdf</code>, <code>2019-q4.pdf</code> in the same form<br>Under https://assets.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/: <code>2024-q4.pdf</code> 2024/q4/us-reports/office/san-francisco_marketbeat-office-q4-2024_v2_042525.pdf; <code>2025-q4.pdf</code> 2025/q4/us-reports/office/san-francisco_americas_marketbeat_office_q42025.pdf</td></tr>
+            <tr><th scope="row"><code>replay-office-scorecard</code><br>type <code>socrata</code></th><td>data.sf.gov, dataset <code>kc49-udxn</code>, select <code>measure_code,calendar_month,actual</code>, where <code>measure_code='7164'</code></td></tr>
+            <tr><th scope="row"><code>replay-acs-vacant-homes</code><br>no <code>mustHold</code></th><td>Under https://www2.census.gov/programs-surveys/acs/summary_file/, for each year a zip <code>acs-&lt;year&gt;.zip</code> and a geography file <code>acs-&lt;year&gt;-places.txt</code>:<br>2005 <code>2005/data/California/</code> ca0000125.2005-1yr.zip, cageo.2005-1yr<br>2006 <code>2006/data/California/</code> 20061ca0125000.zip, g20061ca.txt<br>2007, 2008 <code>&lt;year&gt;/data/1_year/California/</code> &lt;year&gt;1ca0130000.zip (2007), &lt;year&gt;1ca0134000.zip (2008), g&lt;year&gt;1ca.txt<br>2009 <code>2009/data/1_year_seq_by_state/CA/</code> 20091ca0144000.zip, g20091ca.txt<br>2010 to 2019 <code>&lt;year&gt;/data/1_year_seq_by_state/California/</code> &lt;year&gt;1ca0&lt;sequence&gt;000.zip, g&lt;year&gt;1ca.txt, with sequence 144, 151, 151, 143, 138, 138, 139, 139, 148, 147<br>2021 to 2025 <code>&lt;year&gt;/table-based-SF/data/1YRData/</code> acsdt1y&lt;year&gt;-b25002.dat and -b25004.dat, named <code>acs-&lt;year&gt;-b25002.dat</code>, <code>acs-&lt;year&gt;-b25004.dat</code></td></tr>
+            <tr><th scope="row"><code>replay-hvs-metro</code><br>no <code>mustHold</code></th><td>https://www.census.gov/housing/hvs/files/annual25/ ann25t_6.xlsx (2015 to 2025), ann25t_6a.xlsx (2005 to 2014), ann25t_6b.xlsx (1986 to 2004)</td></tr>
+            <tr><th scope="row"><code>replay-office-law</code><br><code>mustHold: "%PDF"</code></th><td>Under https://webbie1.sfpl.org/multimedia/pdf/elections/: <code>june-1987.pdf</code> June2_1987.pdf; <code>november-2016.pdf</code> November8_2016.pdf; <code>march-2020.pdf</code> March3_2020.pdf; <code>march-2024.pdf</code> March5_2024.pdf<br><code>housing-need-2023.pdf</code> https://abag.ca.gov/sites/default/files/documents/2022-04/Final_RHNA_Methodology_Report_2023-2031_March2022_Update.pdf</td></tr>
+          </tbody>
+        </table></li>
+      <li id="t1-s3"><input type="checkbox"> Run <code>npx tsx replay/cli.ts fetch replay-office-older replay-downtown-plan replay-office-broker replay-office-scorecard replay-acs-vacant-homes replay-hvs-metro replay-office-law</code>. Expected: exit 0 and seven new entries in the lock. If a broker address has moved, the file is in <code>~/.cache/sfhousing/construction-record-study/rents/</code>; copy it into the raw cache by its hash and lock it with the address it came from.</li>
+      <li id="t1-s4"><input type="checkbox"> Run <code>npm run test:unit -- replay/lib/sources.spec.ts</code>. Expected: PASS. Commit: <code>chore(replay): sources for offices, vacant homes and the office limit</code></li>
+    </ul>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Office vacancy and rent</h2>
+    <ul>
+      <li>Create: <code>replay/hand/office-market.json</code>, <code>replay/market/office.ts</code>, test <code>replay/market/office.spec.ts</code></li>
+    </ul>
+    <h3 id="t2-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>SeriesPoint</code> (<code>replay/market/series.ts</code>). It writes points whose <code>series</code> is <code>'office-vacancy'</code> or <code>'office-rent'</code>; Task 8 adds the two names to <code>SeriesId</code>, so until then the return type is the local <code>OfficePoint</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const OFFICE_PATH = 'replay/hand/office-market.json';
+export type OfficeSeries = 'planning' | 'grubb-ellis' | 'downtown-plan' | 'cushman-wakefield';
+/** A year-end reading of the whole city: vacancy in percent, or asking rent in dollars of the day a square foot a year. */
+export interface OfficeReading {
+  year: number;
+  measure: 'vacancy' | 'rent';
+  value: number;
+  second: number;                    // the second reading
+  reading: 'printed' | 'chart';
+  series: OfficeSeries;
+  source: string;                    // a source id
+  file: string;
+  page: string;
+  definition: string;                // the buildings and the rent it covers
+  note?: string;
+}
+export type OfficePoint = Omit&lt;SeriesPoint, 'series'&gt; &amp; { series: 'office-vacancy' | 'office-rent' };
+export function readOffice(repoRoot: string): OfficeReading[];
+/** Every year from 1990 to 2025 once: the newest series that has it, older ones moved to the newest's level. */
+export function officePoints(readings: OfficeReading[]): OfficePoint[];
+/** Throws, naming the year, where the last series and the City's scorecard are over 5 points apart at a year's end. */
+export function checkScorecard(points: OfficePoint[], rows: { calendar_month: string; actual: string }[]): void;</code></pre></li>
+    </ul>
+    <p>The first readings, taken on 28 December 2026. <code>c</code> marks a value read off a chart. Rent is in dollars of the day.</p>
+    <table id="tbl-office">
+      <caption>Year-end readings by series</caption>
+      <thead><tr><th scope="col">Series, definition and place</th><th scope="col">Vacancy, %</th><th scope="col">Asking rent, $ a square foot a year</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>planning</code>: all offices. <code>planning-2001.pdf</code>, figure 2.2.1, p. 7. 2001 is a third quarter and is left out</th><td>All c. 1990 13.7, 1991 13.6, 1992 13.0, 1993 13.7, 1994 11.1, 1995 10.3, 1996 7.6, 1997 5.5, 1998 6.6, 1999 2.5, 2000 2.6</td><td>All c. 1990 22.67, 1991 21.31, 1992 19.60, 1993 19.24, 1994 19.24, 1995 20.31, 1996 24.38, 1997 30.24, 1998 40.95, 1999 48.16, 2000 74.50</td></tr>
+        <tr><th scope="row"><code>grubb-ellis</code>: vacancy of all, rent of class A. <code>transit-center-2008.pdf</code>, graph III-1, p. 25. 2007 is a third quarter and is left out</th><td>All c. 1999 2.8, 2000 3.9, 2001 18.9, 2002 23.2, 2003 23.4, 2004 20.1, 2005 16.8, 2006 12.9</td><td>All c. 1999 50.72, 2000 77.51, 2001 37.69, 2002 29.44, 2003 27.87, 2004 28.63, 2005 34.56, 2006 39.47</td></tr>
+        <tr><th scope="row"><code>downtown-plan</code>: classes A and B. The Downtown Plan reports</th><td>2006 10.6 and 2007 10.2 (<code>downtown-2007</code>, pp. 3 to 4), 2008 13.1 (<code>-2008</code> p. 4), 2009 15.6 (<code>-2009</code> p. 4), 2010 14.5, 2011 11.0 (<code>-2011</code> pp. 12 to 13), 2012 8.9 (<code>-2012</code> p. 12), 2013 8.2 (<code>-2013</code> p. 12), 2014 6.0 (<code>-2014</code> p. 30), 2015 5.9 (<code>-2015</code> p. 13)</td><td>2002 27.07 and 2007 41.03 (<code>downtown-five-year-2008</code> p. 19), 2008 40.42 (<code>-2008</code> p. 4), 2009 31.07 (<code>-2009</code> p. 4), 2010 32.91 and 2011 38.18 (<code>-2011</code> p. 13; the 2010 report printed 32.24, later restated)</td></tr>
+        <tr><th scope="row"><code>cushman-wakefield</code>: all classes, full service. The Downtown Plan reports and the broker's own</th><td>2012 10.1c, 2013 9.8c (<code>2018-q4</code>), 2014 7.4c, 2015 5.9c (<code>2019-q1</code>, again <code>2019-q3</code>), 2016 8.0, 2017 8.6, 2018 6.4 (<code>downtown-2016</code> p. 13, <code>-2017</code> p. 13, <code>-2018</code> p. 12), 2019 5.4 (<code>2019-q4</code>), 2020 12.0c, 2021 18.7c, 2022 24.3c, 2023 31.9c (<code>2024-q4</code>, 2021 to 2023 again <code>2025-q4</code>), 2024 34.2 (<code>2024-q4</code>), 2025 33.1 (<code>2025-q4</code>)</td><td>2010 42.50 and 2012 52.21 (<code>downtown-2012</code> p. 12), 2013 53.97 and 2015 68.14 (<code>-2015</code> p. 13), 2014 60.95c (<code>2019-q3</code>, again <code>2019-q1</code> 60.98), 2016 70.57, 2017 71.02, 2018 75.57 (as beside), 2019 82.39 (<code>2019-q4</code>), 2020 77.40c, 2021 74.45c, 2022 74.05c, 2023 70.06c (<code>2024-q4</code>), 2024 66.86 (<code>2024-q4</code>), 2025 67.47 (<code>2025-q4</code>)</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li id="t2-s1"><input type="checkbox"> Write the hand file from the table, with <code>second</code> left at 0. Then read every value again from its page without looking at the table: a printed one from the text, a chart from the page drawn at 200 dots an inch, measured against its axis, or from the second file where two are named. Write what was read. Where the two differ by more than the test allows, look a third time and say in <code>note</code> which was wrong.</li>
+      <li id="t2-s2"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">const rows = readOffice(repoRoot);
+const points = officePoints(rows);
+const at = (series: string, year: number) =&gt;
+  points.find((p) =&gt; p.series === series &amp;&amp; p.period === String(year))!;
+
+it('was read twice, and the readings agree', () =&gt; {
+  const allowed = (r: OfficeReading) =&gt;
+    r.reading === 'printed' ? 0 : r.measure === 'vacancy' ? 0.5 : 1.5;
+  expect(rows.filter((r) =&gt; Math.abs(r.value - r.second) &gt; allowed(r))).toEqual([]);
+});
+it('has every year from 1990 to 2025 once in each series, and fills none', () =&gt; {
+  const years = Array.from({ length: 36 }, (_, i) =&gt; String(1990 + i));
+  for (const series of ['office-vacancy', 'office-rent']) {
+    const held = points.filter((p) =&gt; p.series === series);
+    expect(held.map((p) =&gt; p.period)).toEqual(years);
+    expect(held.filter((p) =&gt; p.mark === 'filled')).toEqual([]);
+  }
+});
+it('leaves the newest series as printed', () =&gt; {
+  expect(at('office-vacancy', 2024)).toMatchObject({ value: 34.2, mark: 'recorded' });
+  expect(at('office-rent', 2010)).toMatchObject({ value: 42.5, mark: 'recorded' });
+});
+it('shifts older vacancy by the mean gap of the shared years', () =&gt; {
+  expect(at('office-vacancy', 2008).value).toBeCloseTo(14.15, 2);
+  expect(at('office-vacancy', 2005).value).toBeCloseTo(15.55, 2);
+  expect(at('office-vacancy', 1990).value).toBeCloseTo(13.25, 2);
+  expect(at('office-vacancy', 2005).mark).toBe('extended');
+});
+it('scales older rent by the shared years, a factor a join', () =&gt; {
+  expect(at('office-rent', 2011).value).toBeCloseTo(49.31, 2);
+  expect(at('office-rent', 2005).value).toBeCloseTo(41.04, 2);
+  expect(at('office-rent', 1990).value).toBeCloseTo(28.18, 2);
+});
+it('says of a moved value which series it is, by how much it moved and on which years', () =&gt; {
+  expect(at('office-rent', 2005).note).toBe(
+    'grubb-ellis, read off a chart; times 1.187, joined on 2002 and 2010'
+  );
+});
+it('says of a chart in the newest series that it is one', () =&gt; {
+  expect(at('office-rent', 2014).note).toBe('cushman-wakefield, read off a chart');
+});
+it('stops at a missing year, naming it', () =&gt; {
+  expect(() =&gt; officePoints(rows.filter((r) =&gt; r.year !== 2009))).toThrow('office-vacancy: no 2009');
+});
+it('stops at two values of one year in one series', () =&gt; {
+  expect(() =&gt; officePoints([...rows, rows[0]])).toThrow(String(rows[0].year));
+});
+it('stops where the City disagrees by over 5 points', () =&gt; {
+  const row = { calendar_month: '2024-12-31T00:00:00.000', actual: '0.2' };
+  expect(() =&gt; checkScorecard(points, [row])).toThrow('2024');
+  expect(() =&gt; checkScorecard(points, [{ ...row, actual: '0.343' }])).not.toThrow();
+});</code></pre></li>
+      <li id="t2-s3"><input type="checkbox"> Run <code>npm run test:unit -- replay/market/office.spec.ts</code>. Expected: FAIL, the module is not found.</li>
+      <li id="t2-s4"><input type="checkbox"> Implement the three functions. The order of the series is the order of <code>OfficeSeries</code>, oldest first. For each neighbouring pair, the shared years are those both have: vacancy moves by the mean difference, rent by the geometric mean of the ratios. An older series takes the moves of every join after it. Expected moves: vacancy +0.80, −2.30, +1.05; rent times 1.0468, 0.9195, 1.2914. <code>actual</code> is a share, not a percent, and only December rows are compared.</li>
+      <li id="t2-s5"><input type="checkbox"> Run the test again. Expected: PASS. Commit: <code>feat(replay): office vacancy and asking rent from 1990, read by hand</code></li>
+    </ul>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Hotels and shops</h2>
+    <ul>
+      <li>Create: <code>replay/hand/hotels-and-shops.json</code>, <code>replay/market/hotels-and-shops.ts</code>, test <code>replay/market/hotels-and-shops.spec.ts</code></li>
+    </ul>
+    <h3 id="t3-interfaces">Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export const HOTELS_PATH = 'replay/hand/hotels-and-shops.json';
+export interface ShortReading {
+  year: number;
+  measure: 'hotel-occupancy' | 'hotel-rate' | 'shop-vacancy';   // percent; dollars of the day a night; percent
+  value: number; second: number;
+  series: string;                                               // who published it
+  source: 'replay-downtown-plan'; file: string; page: string; note?: string;
+}
+export type ShortPoint = Omit&lt;SeriesPoint, 'series'&gt; &amp; { series: ShortReading['measure'] };
+export function readHotelsAndShops(repoRoot: string): ShortReading[];
+export function shortPoints(readings: ShortReading[]): ShortPoint[];</code></pre></li>
+    </ul>
+    <table id="tbl-short">
+      <caption>First readings, all printed</caption>
+      <thead><tr><th scope="col">Series</th><th scope="col">2007 to 2018</th><th scope="col">Pages</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Hotel occupancy, %</th><td>79.0, 79.2, 75.5, 79.5, 81.9, 80.5, 83.0, 86.5, 86.6, 87.6, 83.3, 85.4</td><td rowspan="2"><code>downtown-2008</code> p. 4 (2007, 2008), <code>-2009</code> p. 5, <code>-2011</code> p. 13 (2010, 2011), <code>-2012</code> p. 13, <code>-2015</code> p. 13 (2013 to 2015), <code>-2018</code> p. 13 (2016 to 2018). The 2012 report restates 2010 as 76 and $137 and 2011 as 79 and $155: said in the notes of those years</td></tr>
+        <tr><th scope="row">Hotel rate, $ a night</th><td>181.22, 190.28, 160.27, 161.99, 187.90, 175, 213.81, 254, 268.17, 276.43, 249.49, 287.71</td></tr>
+        <tr><th scope="row">Shop vacancy, %, the whole city</th><td>2007 2.3 (NAIBT); 2008 2.8 and 2009 3.2 (CoStar); 2009 to 2012 6.8, 6.6, 5.1, 4.3 (Terranomics); 2013 to 2018 4.5, 3.1, 1.9, 1.9, 3.2, 3.0 (Cushman &amp; Wakefield)</td><td><code>downtown-2007</code> table 4, <code>-2009</code> table 4, <code>-2011</code> p. 13, <code>-2012</code> p. 13, <code>-2015</code> p. 13, <code>-2018</code> pp. 12 to 13</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li id="t3-s1"><input type="checkbox"> Write the hand file, reading each value a second time from its page, as in Task 2.</li>
+      <li id="t3-s2"><input type="checkbox"> Write the failing tests: every row has <code>value === second</code>; each series has 2007 to 2018 once; and
+        <pre><code data-lang="ts">it('moves the first two years of shops to the level of 2009, where two sources meet', () =&gt; {
+  expect(at('shop-vacancy', 2009)).toMatchObject({ value: 6.8, mark: 'recorded' });
+  expect(at('shop-vacancy', 2008).value).toBeCloseTo(6.4, 9);
+  expect(at('shop-vacancy', 2007)).toMatchObject({ mark: 'extended' });
+  expect(at('shop-vacancy', 2007).value).toBeCloseTo(5.9, 9);
+});
+it('says where the source changes and no year is shared', () =&gt; {
+  expect(at('shop-vacancy', 2013).note).toContain('source changes');
+});</code></pre></li>
+      <li id="t3-s3"><input type="checkbox"> Run <code>npm run test:unit -- replay/market/hotels-and-shops.spec.ts</code>. Expected: FAIL, the module is not found. Implement: the shift is +3.6 points, 2009's gap between Terranomics and CoStar, and it is given to NAIBT's 2007 too, which the note says. Run again. Expected: PASS.</li>
+      <li id="t3-s4"><input type="checkbox"> Commit: <code>feat(replay): hotel occupancy and rate and shop vacancy, 2007 to 2018</code></li>
+    </ul>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Jobs by the space they use</h2>
+    <ul>
+      <li>Create: <code>replay/market/space.ts</code>, test <code>replay/market/space.spec.ts</code></li>
+      <li>Leave <code>qcewJobs</code> (<code>replay/market/gather.ts</code>) as it is: the counties' totals must not move.</li>
+    </ul>
+    <h3 id="t4-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: the locked source <code>replay-qcew</code>, one zip a year from 1990 to 2025; the county's member has <code> 06075 </code> in its name.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export type SpaceUse = 'office' | 'retail' | 'hotel' | 'industrial' | 'medical' | 'institutional';
+export type JobGroup = SpaceUse | 'government' | 'unplaced';
+/** The federal industry codes of each use, private jobs only. `less` is taken off. */
+export const SPACE_INDUSTRIES: Record&lt;SpaceUse, { codes: string[]; less?: string[] }&gt;;
+/** A year's jobs by group. A group with a hidden industry is null, and then so is `unplaced`. */
+export function jobsBySpace(zip: Buffer, county: string): Record&lt;JobGroup, number | null&gt;;</code></pre></li>
+    </ul>
+    <table id="tbl-space">
+      <caption><code>SPACE_INDUSTRIES</code>, and why</caption>
+      <thead><tr><th scope="col">Use</th><th scope="col">Codes</th><th scope="col">Holds</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>office</code></th><td>51, 52, 53, 54, 55, 56</td><td>Information, finance, property, professional, head offices, support services</td></tr>
+        <tr><th scope="row"><code>retail</code></th><td>44-45, 722, 812</td><td>Shops, restaurants and bars, personal services</td></tr>
+        <tr><th scope="row"><code>hotel</code></th><td>721</td><td>Hotels</td></tr>
+        <tr><th scope="row"><code>industrial</code></th><td>1013, 1021, less 44-45</td><td>Manufacturing; wholesale, transport, warehouses and utilities. Transport and utilities are hidden to 2016, but the group 1021 less shops always gives them</td></tr>
+        <tr><th scope="row"><code>medical</code></th><td>621, 622, 623</td><td>Clinics, private hospitals, nursing homes</td></tr>
+        <tr><th scope="row"><code>institutional</code></th><td>61, 71, 813</td><td>Private schools, arts and recreation, associations</td></tr>
+      </tbody>
+    </table>
+    <p><code>government</code> is the totals of the three public owners (own codes 1, 2, 3, industry 10). <code>unplaced</code> is the county's total (own code 0, industry 10) less all the rest.</p>
+    <ul>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests. <code>zipOf(rows)</code> packs rows of <code>[own, industry, disclosure, jobs]</code> into a zip with one member, <code>1995.annual 06075 San Francisco County, California.csv</code>, with the columns <code>own_code</code>, <code>industry_code</code>, <code>disclosure_code</code> and <code>annual_avg_emplvl</code>. <code>whole</code> holds 10 jobs for every code of the table but 1021, which has 30; 5 for each public owner; and a total of 210.
+        <pre><code data-lang="ts">it('adds up to the total', () =&gt; {
+  expect(jobsBySpace(zipOf(whole), '06075')).toEqual({
+    office: 60, retail: 30, hotel: 10, industrial: 30, medical: 30, institutional: 30,
+    government: 15, unplaced: 5
+  });
+});
+it('has no value for a group with an industry the file leaves out', () =&gt; {
+  const without = whole.filter(([own, code]) =&gt; !(own === '5' &amp;&amp; code === '622'));
+  expect(jobsBySpace(zipOf(without), '06075')).toMatchObject({
+    medical: null, unplaced: null, office: 60
+  });
+});
+it('reads a hidden industry as unknown, not as the 0 beside it', () =&gt; {
+  const hidden = whole.map((r) =&gt; (r[1] === '721' ? ['5', '721', 'N', '0'] : r));
+  expect(jobsBySpace(zipOf(hidden), '06075')).toMatchObject({ hotel: null, retail: 30 });
+});
+it('stops when the groups hold more than the total', () =&gt; {
+  const less = whole.map((r) =&gt; (r[0] === '0' ? ['0', '10', '', '200'] : r));
+  expect(() =&gt; jobsBySpace(zipOf(less), '06075')).toThrow('more jobs than the total');
+});
+it('stops when the county has no file or no total', () =&gt; {
+  expect(() =&gt; jobsBySpace(zipOf(whole), '06001')).toThrow('06001');
+  expect(() =&gt; jobsBySpace(zipOf(whole.filter((r) =&gt; r[0] !== '0')), '06075')).toThrow('06075');
+});</code></pre></li>
+      <li id="t4-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/market/space.spec.ts</code>. Expected: FAIL, the module is not found.</li>
+      <li id="t4-s3"><input type="checkbox"> Implement. <code>space.ts</code> exports <code>csvFields</code>, the same split of a quoted line as the private one in <code>gather.ts</code>; Task 8 drops that one and imports this.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the test. Expected: PASS. Then print all 36 years from the locked zips with a script in the scratch folder. Expected, among them:
+        <pre><code data-lang="text">year  total    office   retail   hotel   industrial  medical  institutional  government  unplaced
+1990  581,626  208,450  87,807   18,472  84,047      27,532   31,371         91,151      32,796
+2005  524,940  180,731  91,117   18,531  39,010      28,934   35,413         88,886      42,318
+2010  545,721  190,381  94,072   17,566  29,986      29,966   39,290         97,066      47,394
+2020  684,969  305,095  81,217   11,566  45,862      33,907   38,702         101,229     67,391
+2025  696,891  287,010  93,013   12,245  38,595      35,325   43,775         110,438     76,490</code></pre>
+        No year has a null. 1991's industrial figure (95,860) is a fault of the file: airline jobs were filed in the city for a year.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit: <code>feat(replay): San Francisco's jobs by the space they use</code></li>
+    </ul>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Homes vacant and for rent</h2>
+    <ul>
+      <li>Create: <code>replay/market/vacant-homes.ts</code>, test <code>replay/market/vacant-homes.spec.ts</code></li>
+    </ul>
+    <h3 id="t5-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>replay-acs-vacant-homes</code>, <code>replay-hvs-metro</code> (Task 1); <code>sheetRows(xlsx: Buffer)</code> (<code>replay/market/xlsx.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface VacantHomes { homes: number; vacant: number; forRent: number }
+/** A year of 2005 to 2019: the zip of the estimates and the file that gives each place's record number. */
+export function sequenceYear(zip: Buffer, places: string, county: string): VacantHomes;
+/** A year from 2021 on: the tables B25002 and B25004. */
+export function tableYear(b25002: string, b25004: string, county: string): VacantHomes;
+/** The metro's rental vacancy by year from the rows of one sheet. The last column of a year that was revised. */
+export function metroVacancy(rows: (string | null)[][]): { year: number; percent: number }[];</code></pre></li>
+    </ul>
+    <p>How the older files hold a place: the geography line with <code>05000US06075</code> has the record number in characters 14 to 20 (0000036 in 2005 and 2006, 0000037 after). The zip's estimates member starts with <code>e</code>, or holds <code>e.2005</code>. In the row whose sixth field is that number, fields 8 to 10 are B25002 (homes, occupied, vacant) and fields 41 to 48 are B25004 (vacant, for rent, and six more). The newer files are split by <code>|</code>; the county's row starts <code>0500000US06075</code>, and <code>B25002_E001</code>, <code>B25002_E003</code> and <code>B25004_E002</code> are found by their column heads.</p>
+    <ul>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests on small made files: a zip of one row; two <code>.dat</code> texts; sheet rows with a head of <code>1991 1992 1993 1993\r2 1994 1995\2</code> over a San Francisco row.
+        <pre><code data-lang="ts">it('takes the county by its record number, not the first row', …);           // two rows, the second is the county
+it('stops when the parts do not add up', …);                                 // vacant 5 in one table, 6 in the other: throws 'vacant'
+it('stops when the county is not there', …);                                 // throws '06075'
+it('reads the later of two columns of one year', () =&gt; {
+  expect(metroVacancy(rows)).toEqual([
+    { year: 1991, percent: 3.3 }, { year: 1992, percent: 4.1 }, { year: 1993, percent: 5.9 },
+    { year: 1994, percent: 3.9 }, { year: 1995, percent: 5.4 }
+  ]);
+});
+it('does not take San Jose or South San Francisco for San Francisco', …);</code></pre></li>
+      <li id="t5-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/market/vacant-homes.spec.ts</code>. Expected: FAIL, the module is not found.</li>
+      <li id="t5-s3"><input type="checkbox"> Implement. A sheet has several blocks, each with its own head row of years; a head may carry <code>\1</code>, <code>\r1</code> or <code>***</code> after the year. The San Francisco row's name starts with <code>San Francisco</code>.</li>
+      <li id="t5-s4"><input type="checkbox"> Run the test. Expected: PASS. Then read every year from the locked files with a script in the scratch folder. Expected:
+        <pre><code data-lang="text">year  homes    vacant  for rent      year  homes    vacant  for rent
+2005  354,963  32,564  12,422        2015  390,198  33,282  6,064
+2010  376,777  40,765  9,911         2019  406,399  40,548  7,241
+2012  376,899  30,057  6,438         2021  412,269  61,473  17,514
+2014  386,610  33,204  5,697         2023  418,143  46,116  13,771
+2024  420,054  48,213  16,929        2025  421,340  42,328  10,386
+metro, percent: 1986 4.6, 1989 2.8, 1990 4.2, 1997 1.7, 2002 5.4, 2004 6.9, 2005 8.0, 2012 3.2, 2021 6.5, 2025 6.0</code></pre>
+        2005 to 2025 without 2020, and 1986 to 2025 without a gap.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit: <code>feat(replay): homes vacant and for rent, and the metro's rental vacancy</code></li>
+    </ul>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Sales, by lot and by year</h2>
+    <ul>
+      <li>Create: <code>replay/sales/from-roll.ts</code>, <code>replay/sales/by-lot.ts</code>, <code>replay/sales/by-year.ts</code>, <code>replay/commands/sales.ts</code>, tests <code>replay/sales/from-roll.spec.ts</code>, <code>replay/commands/sales.spec.ts</code>; <code>replay/data/sales/</code> (<code>by-lot</code>, <code>by-year</code>, <code>manifest.json</code>)</li>
+      <li>Modify: <code>replay/cli.ts:14</code> and <code>replay/cli.spec.ts</code> (<code>sales</code> after <code>lots</code>), <code>replay/commands/check.ts</code> (<code>salesProblems</code> after <code>lotsProblems</code>)</li>
+    </ul>
+    <h3 id="t6-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>rollPages(repoRoot)</code> (<code>replay/lots/roll.ts:141</code>), <code>landLotOf</code>, <code>readParcelRows</code> (<code>replay/lots/parcels.ts</code>), <code>writeData</code>, <code>readData</code>, <code>dataProblems</code> (<code>replay/lib/files.ts</code>). <code>RawRoll</code> lacks two columns the file has: read them here through a local type that adds <code>current_sales_date?</code> and <code>assessed_land_value?</code>, and leave <code>roll.ts</code> to Task 9.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// from-roll.ts
+/** What one roll says of a parcel's latest sale. `value`: land and building, in dollars. */
+export interface RollSale { roll: number; parcel: string; day: IsoDay | null; use: string; value: number }
+export interface Sale {
+  lot: string;                 // the land lot
+  parcel: string;
+  day: IsoDay;
+  use: string;                 // the roll's use code: SRES, MRES, COMO, IND, ...
+  value: number | null;        // on the roll of the next year, when that roll shows this sale; from 2007 on
+  moved: boolean | null;       // false: the sale did not move the value, so probably not one at market
+  undercounted: boolean;       // before 2007, when only a lot's latest sale is known
+}
+/** The factor by which most unsold parcels' values grew from the roll before, by roll. */
+export function yearlyGrowth(rows: RollSale[]): Map&lt;number, number&gt;;
+export function salesOf(rows: RollSale[], landLotOf: Map&lt;string, string&gt;): Sale[];
+export interface HomeSales { year: number; sales: number; valued: number; middleValue: number }
+/** Homes only (SRES), 2007 to 2024, without sales that did not move the value. */
+export function homeSales(sales: Sale[]): HomeSales[];
+
+// by-lot.ts: for learning rules from the record. No engine may import it (replay/boundary.spec.ts).
+export const SALES_FOLDER = 'replay/data/sales';
+export function readSales(repoRoot: string): Sale[];
+// by-year.ts
+export function readHomeSales(repoRoot: string): HomeSales[];
+// commands/sales.ts
+export function salesInputs(repoRoot: string): unknown;
+export function salesProblems(repoRoot: string): string[];   // as lotsProblems; needs no raw file</code></pre></li>
+    </ul>
+    <p>The rules:</p>
+    <ul>
+      <li>A sale is a parcel and a day, whichever roll first shows it.</li>
+      <li>Its value is that of the roll of the year after the sale, if that roll shows the same day and a value above 0. Its use is that roll's; with no such roll, the use on the first roll that shows the sale.</li>
+      <li><code>moved</code> compares that value with the parcel's on the roll before it. It is <code>false</code> when the ratio is within 0.0015 of the year's growth or the two values are equal, <code>null</code> when either is missing.</li>
+      <li>A year's growth is the commonest ratio, to four decimals, among parcels above $50,000 whose sale day did not change.</li>
+    </ul>
+    <ul>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests. <code>roll(year, parcel, day, value, use = 'SRES')</code> makes a row; ten quiet parcels grow by 1.02 a year in each case.
+        <pre><code data-lang="ts">const quiet = Array.from({ length: 10 }, (_, i) =&gt; [
+  roll(2012, `Q${i}`, '1995-01-01', 100_000), roll(2013, `Q${i}`, '1995-01-01', 102_000)
+]).flat();
+const of = (...rows: RollSale[]) =&gt;
+  salesOf([...quiet, ...rows], new Map([['0114101', '0114053']])).filter((s) =&gt; !s.parcel.startsWith('Q'));
+
+it('finds the growth of quiet parcels', () =&gt; {
+  expect(yearlyGrowth(quiet)).toEqual(new Map([[2013, 1.02]]));
+});
+it('gives a sale the value of the next roll, on its land lot', () =&gt; {
+  expect(of(roll(2012, '0114101', '2003-07-30', 600_000), roll(2013, '0114101', '2012-07-25', 1_550_000)))
+    .toContainEqual({ lot: '0114053', parcel: '0114101', day: '2012-07-25', use: 'SRES',
+      value: 1_550_000, moved: true, undercounted: false });
+});
+it('marks a transfer that moved only the yearly growth', () =&gt; {
+  const [sale] = of(roll(2012, 'A', '2012-03-01', 500_000), roll(2013, 'A', '2012-03-01', 510_000));
+  expect(sale).toMatchObject({ value: 510_000, moved: false });
+});
+it('knows no value where the next roll shows another sale', () =&gt; {
+  const sales = of(roll(2012, 'A', '2012-03-01', 500_000), roll(2013, 'A', '2013-01-10', 900_000));
+  expect(sales.find((s) =&gt; s.day === '2012-03-01')).toMatchObject({ value: null, moved: null });
+});
+it('marks a sale before 2007 and gives it no value', () =&gt; {
+  expect(of(roll(2012, 'A', '1999-05-05', 500_000))[0]).toMatchObject({ undercounted: true, value: null });
+});
+it('counts homes only, without transfers that moved nothing, and stops at 2024', () =&gt; {
+  const sale = (day: string, value: number | null, moved: boolean | null, use = 'SRES'): Sale =&gt;
+    ({ lot: 'L', parcel: 'P', day, use, value, moved, undercounted: day &lt; '2007' });
+  expect(homeSales([
+    sale('2012-01-05', 700_000, true), sale('2012-02-05', 900_000, true), sale('2012-03-05', null, null),
+    sale('2012-04-05', 510_000, false), sale('2012-05-05', 5_000_000, true, 'COMO'),
+    sale('2006-05-05', null, null), sale('2025-02-01', null, null)
+  ])).toEqual([{ year: 2012, sales: 3, valued: 2, middleValue: 800_000 }]);
+});</code></pre></li>
+      <li id="t6-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/sales</code>. Expected: FAIL, the module is not found.</li>
+      <li id="t6-s3"><input type="checkbox"> Implement <code>from-roll.ts</code> and run again. Expected: PASS. Commit: <code>feat(replay): sales read from the tax rolls</code></li>
+      <li id="t6-s4"><input type="checkbox"> Write the failing test of the command in <code>commands/sales.spec.ts</code>, as <code>commands/market.spec.ts</code> has it: <code>salesProblems(repoRoot)</code> is <code>[]</code> with an empty cache, and <code>main(['sales'], io)</code> with an empty cache gives 2 and names <code>fetch replay-assessor-roll</code>. Add <code>sales</code> to the pinned usage string. Run it. Expected: FAIL.</li>
+      <li id="t6-s5"><input type="checkbox"> Implement the two readers and the command. <code>salesInputs</code> holds the locked hashes of <code>replay-assessor-roll</code> and <code>datasf-parcel-attrs</code> and the hashes of <code>replay/sales/from-roll.ts</code>, <code>replay/commands/sales.ts</code>, <code>replay/lots/roll.ts</code> and <code>replay/lots/parcels.ts</code>. The command prints the counts below and, a line a year, the sales, the values and the middle value.</li>
+      <li id="t6-s6"><input type="checkbox"> Run <code>npx chreode run -- npx tsx replay/cli.ts sales</code>. Expected: 224,871 sales; before 2007 95,212; after 2024 247; of the rest 99,754 moved the value, 10,585 did not, 19,073 cannot say. The file by lot is about 2.3 MB. By year:
+        <pre><code data-lang="text">year  sales  valued  middle       year  sales  valued  middle       year  sales  valued  middle
+2007  5,983  5,483   805,800      2013  5,910  5,596   860,000      2019  5,468  5,425   1,355,000
+2008  5,398  5,092   760,000      2014  5,558  5,206   990,000      2020  5,367  5,152   1,350,000
+2009  4,729  4,139   701,288      2015  5,613  5,358   1,147,232    2021  7,599  7,275   1,425,900
+2010  4,662  4,042   710,308      2016  5,430  4,747   1,200,540    2022  5,621  4,869   1,490,000
+2011  5,409  4,801   673,200      2017  5,442  5,397   1,235,000    2023  3,346  3,341   1,300,000
+2012  5,521  5,126   770,000      2018  5,975  5,732   1,336,200    2024  3,329  3,324   1,331,100</code></pre>
+        A count off by over 0.1% is explained before going on.</li>
+      <li id="t6-s7"><input type="checkbox"> Add a test over the committed files: the correlation of the 18 middle values with <code>home-price-county</code> of the same years is at least 0.95 in level and 0.7 in yearly change (measured: 0.968 and 0.771). Run <code>npm run test:unit -- replay/sales replay/commands/sales.spec.ts replay/cli.spec.ts</code>. Expected: PASS.</li>
+      <li id="t6-s8"><input type="checkbox"> Commit the code and <code>replay/data/sales/</code>: <code>feat(replay): sales by lot for learning, and by year for the market</code></li>
+    </ul>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The office limit</h2>
+    <ul>
+      <li>Create: <code>replay/law/office-rules.ts</code>, <code>replay/law/office-limit.ts</code>, tests beside each</li>
+    </ul>
+    <h3 id="t7-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>Month</code>, <code>IsoDay</code> (<code>replay/lib/form.ts</code>), the documents of <code>replay-office-law</code> (Task 1) to check the wording.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// office-rules.ts
+/** The law as it stands in a month. Square feet of new office space, less what the work removes. */
+export interface OfficeLaw {
+  at: Month;
+  yearlySqft: number;             // 950,000 a period: 17 October to 16 October
+  smallReserveSqft: number;       // 75,000 of it for small projects
+  smallFromSqft: number;          // 25,000; below it a project is exempt
+  largeFromSqft: number;          // 50,000
+  reductionSqft: number;          // taken from the large part as a period opens
+  /** The large part falls by the share by which affordable homes finished in the calendar years before fall short. */
+  homesTest: { goalHomes: number; years: 1 | 5 } | null;
+  /** From this size, office space converted or demolished comes back to the large part. */
+  lostSpaceFromSqft: number | null;
+  exemptPlaces: string[];
+}
+export interface OfficeRule {
+  id: string;
+  from: IsoDay;                   // in force from this day
+  measure: string;                // 'Proposition E, 3 March 2020'
+  source: 'replay-office-law'; file: string; page: string;
+  what: string;                   // in plain words
+  counted: boolean;               // false: held as text, and officeLimit does not count it
+  set: Partial&lt;Omit&lt;OfficeLaw, 'at'&gt;&gt;;
+}
+export const OFFICE_RULES: OfficeRule[];
+/** The rules in force on the last day of the month, laid over each other in order; null before the first. */
+export function officeLawOf(at: Month): OfficeLaw | null;
+
+// office-limit.ts
+export interface OfficeLeft { smallSqft: number; largeSqft: number }
+/** The balance an engine starts from; part 4 gives that of 2005. `lostSqft`: since 1 January 1986. */
+export interface OfficeOpening extends OfficeLeft { day: IsoDay; lostSqft: number }
+export interface OfficeProject { id: string; netSqft: number; place?: string }
+/** The balance after a period opens, from what the one before left. */
+export function openPeriod(
+  left: OfficeLeft,
+  o: { law: OfficeLaw; affordableHomes: number; lostSqft: number }
+): OfficeLeft;
+/** One run's own count. */
+export interface OfficeLimit {
+  /** Once a month, in order. An October opens a period. `affordableHomes`: those this run finished in a calendar year. */
+  month(law: OfficeLaw, affordableHomes: (year: number) =&gt; number): void;
+  left(): OfficeLeft;
+  partOf(project: OfficeProject): 'small' | 'large' | 'exempt';
+  hasRoom(project: OfficeProject): boolean;
+  approve(project: OfficeProject): void;     // throws when there is no room, or the id is approved already
+  revoke(id: string): void;                  // gives the space back; throws for an id not approved
+  lose(sqft: number): void;                  // one project's office space converted or demolished
+}
+export function officeLimit(opening: OfficeOpening): OfficeLimit;</code></pre></li>
+    </ul>
+    <table id="tbl-rules">
+      <caption><code>OFFICE_RULES</code>: what each sets, and where it was read. Pages are of the PDF</caption>
+      <thead><tr><th scope="col">From</th><th scope="col">Measure and page</th><th scope="col">What it does</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1985-10-17</th><td>Proposition M, 4 November 1986, sections 320 and 321; <code>november-2016.pdf</code> pp. 276 to 280</td><td>950,000 a period, 75,000 of it for 25,000 to 49,999 square feet, unused space carried over, under 25,000 exempt. Every period to 1996: 475,000 less, for permits given before the limit. Voted in 1986; the City's table applies it from the first period</td></tr>
+        <tr><th scope="row">1987-07-01</th><td>Proposition C, 2 June 1987; <code>june-1987.pdf</code> pp. 29, 34 and 35 (a scan)</td><td>Exempts a planned development of 500 homes or more approved before 4 November 1986: one project, <code>executive-park</code></td></tr>
+        <tr><th scope="row">1997-10-17</th><td>Proposition M, section 321.1; the City's table for the figure</td><td>The last of the reduction: 37,582</td></tr>
+        <tr><th scope="row">1998-10-17</th><td>The same</td><td>No reduction any more</td></tr>
+        <tr><th scope="row">2016-12-01</th><td>Proposition O, 8 November 2016, section 324.1; <code>november-2016.pdf</code> p. 272</td><td>Exempts <code>hunters-point-candlestick</code> (Shipyard phase 2 and Candlestick Point)</td></tr>
+        <tr><th scope="row">2020-04-01</th><td>Proposition E, 3 March 2020, sections 321 and 321.2 on; <code>march-2020.pdf</code> pp. 79 to 83</td><td>Text only (<code>counted: false</code>): Central SoMa's 6,000,000, the reserve of 1,700,000 for named sites, and the reserve for projects that bring their own affordable homes, both taken back over ten periods</td></tr>
+        <tr><th scope="row">2020-10-17</th><td>The same, section 321(a)(1)(B); p. 82</td><td>The large part falls by the share by which affordable homes of the five years 2015 to 2019 fall short of 10,210</td></tr>
+        <tr><th scope="row">2021-10-17</th><td>The same, section 321(a)(1)(C); p. 82</td><td>From now on by the last whole calendar year against 2,042</td></tr>
+        <tr><th scope="row">2024-10-17</th><td>The same, section 320(b), p. 80, with the region's allocation of 16 December 2021; <code>housing-need-2023.pdf</code> p. 28</td><td>The goal is 5,825: an eighth of 20,867 + 12,014 + 13,717 homes. A higher allocation replaces the goal, and calendar 2023 is its first year</td></tr>
+        <tr><th scope="row">2024-10-17</th><td>Proposition C, 5 March 2024, section 321.4; <code>march-2024.pdf</code> pp. 110 to 111</td><td>Office space of 10,000 square feet or more in a project, converted or demolished since 1 January 1986, comes back to the large part, and the reduction does not touch it</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li id="t7-s1"><input type="checkbox"> Read each rule at its page and check the table's words against it. A difference goes into the rule, and into the ledger as a finding. The file's head says what is not established: the days the measures of 1987 to 2024 took legal effect, and Proposition C of June 1987's exact wording beyond the scan.</li>
+      <li id="t7-s2"><input type="checkbox"> Write the failing tests of the rules.
+        <pre><code data-lang="ts">it('gives the law of a month, and not a later one', () =&gt; {
+  expect(officeLawOf('2005-01')).toEqual({
+    at: '2005-01', yearlySqft: 950_000, smallReserveSqft: 75_000, smallFromSqft: 25_000,
+    largeFromSqft: 50_000, reductionSqft: 0, homesTest: null, lostSpaceFromSqft: null,
+    exemptPlaces: ['executive-park']
+  });
+  expect(officeLawOf('2016-11')!.exemptPlaces).toEqual(['executive-park']);
+  expect(officeLawOf('2016-12')!.exemptPlaces).toEqual(['executive-park', 'hunters-point-candlestick']);
+  expect(officeLawOf('2020-09')!.homesTest).toBeNull();
+  expect(officeLawOf('2020-10')!.homesTest).toEqual({ goalHomes: 10_210, years: 5 });
+  expect(officeLawOf('2021-10')!.homesTest).toEqual({ goalHomes: 2_042, years: 1 });
+  expect(officeLawOf('2024-10')).toMatchObject({
+    homesTest: { goalHomes: 5_825, years: 1 }, lostSpaceFromSqft: 10_000
+  });
+  expect(officeLawOf('1996-10')!.reductionSqft).toBe(475_000);
+  expect(officeLawOf('1985-09')).toBeNull();
+});
+it('holds no square feet the City really approved or lost', () =&gt; {
+  const text = readFileSync(join(repoRoot, 'replay/law/office-rules.ts'), 'utf8');
+  expect(text).not.toMatch(/2_?322_?387|3_?349_?885|239_?798/);
+});</code></pre></li>
+      <li id="t7-s3"><input type="checkbox"> Write the failing tests of the ledger. The first drives it with the City's own table (<code>sfplanning-office-allocations</code>, 17 October 2026): what left each part in each period, and what stood after the next opened. Affordable homes are those that give the City's printed shares.
+        <pre><code data-lang="ts">// Net square feet that left each part in the periods from October 1985 to October 2025.
+const LARGE = [0, 625979, 0, 0, 195503, 0, 382582, 0, 0, 0, 0, 368800, 1685346, 1061322, 2178504, 355150,
+  1146040, 514727, 839301, 0, 430000, 736832, 1390980, 0, 569230, 540320, 535400, 3610469, 321159, 2228511,
+  1227394, 90102, 86301, 2870714, 871803, 683647, 378190, 235902, 330902, 939302, 1421194];
+const SMALL = [0, 46645, 45350, 49850, 0, 0, 32000, 0, 0, 0, 0, 0, 0, 31606, 169550, 173339, 0, 32000, 0,
+  49000, 0, 0, 43939, 0, 39691, 0, 231341, 0, 72081, 135402, 135829, 215436, 186243, 0, 276301, 407934,
+  82325, 99499, 49999, -30899, -66613];
+const HOMES: Record&lt;number, number&gt; = { 2020: 4380, 2021: 1141, 2022: 807, 2023: 982, 2024: 1037, 2025: 751, 2026: 1450 };
+
+it("gives the City's own balances from 1985 to 2026", () =&gt; {
+  let left = { smallSqft: 0, largeSqft: 0 };
+  const seen: Record&lt;number, typeof left&gt; = {};
+  for (let year = 1985; year &lt;= 2026; year++) {
+    left = openPeriod(left, {
+      law: officeLawOf(`${year}-10`)!,
+      affordableHomes: HOMES[year] ?? 0,
+      lostSqft: year === 2024 ? 2_322_387 : 0
+    });
+    seen[year] = left;
+    left = { smallSqft: left.smallSqft - SMALL[year - 1985], largeSqft: left.largeSqft - LARGE[year - 1985] };
+  }
+  expect(seen[1985].largeSqft).toBe(400_000);
+  expect(seen[1997].largeSqft).toBe(4_064_554);
+  expect(seen[2004]).toEqual({ smallSqft: 919_660, largeSqft: 2_409_164 });
+  expect(seen[2020].largeSqft).toBe(400_324);
+  expect(seen[2024]).toEqual({ smallSqft: 394_640, largeSqft: 2_505_445 });
+  expect(seen[2026]).toEqual({ smallSqft: 642_152, largeSqft: 475_699 });
+});
+it('is not raised by more affordable homes than the goal', () =&gt; {
+  const law = officeLawOf('2022-10')!;
+  const nothing = { smallSqft: 0, largeSqft: 0 };
+  expect(openPeriod(nothing, { law, affordableHomes: 9_000, lostSqft: 0 }).largeSqft).toBe(875_000);
+  expect(openPeriod(nothing, { law, affordableHomes: 0, lostSqft: 0 }).largeSqft).toBe(0);
+});</code></pre>
+        And of a run's count, from an opening of <code>{ day: '2005-01-01', smallSqft: 100_000, largeSqft: 200_000, lostSqft: 40_000 }</code>:
+        <pre><code data-lang="ts">it('takes a project from the part of its size, and gives it back when revoked', …);  // 49,999 small; 50,000 large
+it('counts no project under 25,000, nor one in an exempt place', …);
+it('refuses a project there is no room for, and one approved twice', …);             // 200,001 throws, and left() is as before
+it('opens a period each October, once', …);                                          // 2005-09 to 2005-11: small +75,000, large +875,000
+it('brings lost space back only once the law does, all of it, then each year its own', () =&gt; {
+  const limit = officeLimit(opening);
+  // lose(30_000) in 2010, lose(9_999) in 2011, then month by month to 2024-10 with no affordable homes
+  // before October 2024 no lost space is in left(); in 2024-10 the large part gains 70,000, not 79,999
+  // lose(20_000) in 2025-03: in 2025-10 it gains 20,000
+});
+it('refuses a month out of order', …);
+it('reads homes of the five years before in 2020, and of the one year before in 2021', …); // asks for 2015 to 2019, then 2020</code></pre></li>
+      <li id="t7-s4"><input type="checkbox"> Run <code>npm run test:unit -- replay/law</code>. Expected: FAIL, the modules are not found.</li>
+      <li id="t7-s5"><input type="checkbox"> Implement. As a period opens, the small part gains <code>smallReserveSqft</code>; the large part gains the rest of <code>yearlySqft</code>, less <code>reductionSqft</code>, less its share of the homes test, plus the lost space. The share is the shortfall rounded to a tenth of a percent, as the City prints it, and never below 0. A period opens in the month of October, not on its 17th: say so in the file. Run again. Expected: PASS.</li>
+      <li id="t7-s6"><input type="checkbox"> Commit: <code>feat(replay): the office limit as dated rules and a count each run keeps</code></li>
+    </ul>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The new series in the market</h2>
+    <ul>
+      <li>Modify: <code>replay/market/series.ts:14</code>, <code>replay/market/gather.ts</code>, <code>replay/market/recorded.ts</code>, <code>replay/commands/market.ts:29</code>, <code>replay/lib/form.ts:142</code>, <code>replay/today/mini.ts:120</code>; tests <code>gather.spec.ts</code>, <code>recorded.spec.ts</code>, <code>commands/market.spec.ts</code>; <code>replay/data/market/</code></li>
+    </ul>
+    <h3 id="t8-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>readOffice</code>, <code>officePoints</code>, <code>checkScorecard</code>; <code>readHotelsAndShops</code>, <code>shortPoints</code>; <code>jobsBySpace</code>, <code>csvFields</code>, <code>JobGroup</code>; <code>sequenceYear</code>, <code>tableYear</code>, <code>metroVacancy</code>; <code>readHomeSales</code>. From <code>by-year.ts</code> only, never <code>by-lot.ts</code>.</li>
+      <li>Produces: <code>SeriesId</code> gains <code>'office-vacancy' | 'office-rent' | 'homes-vacant' | 'homes-for-rent' | 'rental-vacancy-metro' | 'home-sales' | 'home-sale-value' | 'hotel-occupancy' | 'hotel-rate' | 'shop-vacancy'</code> and, with the group, <code>&#96;city-jobs:${JobGroup}&#96;</code>. <code>Conditions</code> gains:
+        <pre><code data-lang="ts">  officeVacancy: Known | null;       // the whole city at the year's end, percent
+  officeRent: Known | null;          // asked a square foot a year
+  cityJobs: Record&lt;JobGroup, Known | null&gt;;   // the city's, thousands
+  homesVacant: Known | null;         // percent of the city's homes
+  homesForRent: Known | null;        // percent of the city's homes
+  rentalVacancyMetro: Known | null;  // percent of the metro's rented homes
+  homeSales: Known | null;           // homes sold in a year
+  homeSaleValue: Known | null;       // the middle one
+  hotelOccupancy: Known | null;      // percent; null outside 2008 to 2019, as the next two
+  hotelRate: Known | null;           // a night
+  shopVacancy: Known | null;         // percent</code></pre></li>
+    </ul>
+    <ul>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests in <code>recorded.spec.ts</code>, over the committed series. Add to <code>CITYWIDE</code> <code>officeRent</code>, <code>officeVacancy</code> and <code>rentalVacancyMetro</code>, but have the test of every month ask for the two of offices from 1991-01, the first month that can see one. And:
+        <pre><code data-lang="ts">const JOB_GROUPS = ['office', 'retail', 'hotel', 'industrial', 'medical', 'institutional', 'government', 'unplaced'] as const;
+
+it('gives office vacancy as published and office rent in 2025 dollars', () =&gt; {
+  expect(at('2005-01').officeVacancy!.period).toBe('2004');
+  expect(at('2025-01').officeVacancy).toEqual({ value: 34.2, period: '2024', mark: 'recorded' });
+  expect(at('2005-01').officeRent!.value).toBeCloseTo(
+    (published('office-rent', '2004') * prices(2025)) / prices(2004), 6);
+});
+it("gives the city's jobs in thousands, adding up to the county's total", () =&gt; {
+  const jobs = at('2006-01').cityJobs;
+  expect(jobs.office).toEqual({ value: 180.731, period: '2005', mark: 'recorded' });
+  expect(JOB_GROUPS.reduce((sum, g) =&gt; sum + jobs[g]!.value, 0)).toBeCloseTo(524.94, 6);
+});
+it('sees last year\'s sales in January and none before 2008', () =&gt; {
+  expect(at('2007-12').homeSales).toBeNull();
+  expect(at('2013-01').homeSales).toMatchObject({ value: 5_521, period: '2012' });
+  expect(at('2013-01').homeSaleValue!.value).toBeCloseTo((770_000 * prices(2025)) / prices(2012), 4);
+});
+it('shows a short series for a year after its last value and then nothing', () =&gt; {
+  expect(at('2007-12').hotelRate).toBeNull();
+  expect(at('2019-12').hotelOccupancy).toMatchObject({ value: 85.4, period: '2018' });
+  for (const key of ['hotelOccupancy', 'hotelRate', 'shopVacancy'] as const) {
+    expect(at('2020-01')[key]).toBeNull();
+    expect(at('2023-06')[key]).toBeNull();
+  }
+});
+it('keeps the last share of homes for rent through the year the Census did not publish', () =&gt; {
+  expect(at('2021-12').homesForRent!.period).toBe('2019');
+  expect(at('2025-01').homesForRent!.value).toBeCloseTo((16_929 / 420_054) * 100, 9);
+});
+it('has no office value filled from the years around it', () =&gt; {
+  expect(points.filter((p) =&gt; p.series.startsWith('office-') &amp;&amp; p.mark === 'filled')).toEqual([]);
+});</code></pre>
+        The present test "gives nothing that depends on a later period, but the 2025 money base" covers the new series as it stands, since it changes every point.</li>
+      <li id="t8-s2"><input type="checkbox"> Write the failing tests in <code>gather.spec.ts</code> and <code>commands/market.spec.ts</code>: <code>requireWhole</code> throws for <code>office-rent</code> stopping in 2024, for <code>city-jobs:hotel</code> empty, and for <code>hotel-rate</code> stopping in 2017, and not for <code>hotel-rate</code> stopping in 2018 or <code>home-sales</code> in 2024; and a change to either hand file or to <code>replay/data/sales/by-year.ndjson.br</code> makes <code>marketInputs</code> differ.</li>
+      <li id="t8-s3"><input type="checkbox"> Run <code>npm run test:unit -- replay/market replay/commands/market.spec.ts</code>. Expected: FAIL on the new tests only.</li>
+      <li id="t8-s4"><input type="checkbox"> Implement:
+        <ul>
+          <li><code>gather</code> adds the points. Jobs from the year's zips it already opens for the counties; a null group adds no point. The two shares of homes are made there, in percent. A sale year's note on 2024: "the last roll: a later one may add sales". <code>EXPECTED</code> names each new series, with a last year of its own for the four short ones: 2018, and 2024 for the two of sales.</li>
+          <li><code>marketInputs</code> adds the new source ids, both hand files and the sales by year.</li>
+          <li><code>recorded.ts</code> shows a short series through the twelve months after its last value is first seen, by a limit given to <code>feed</code>. Its head says a third thing comes from later periods: the moves that join older office and shop figures to the newest series, a level and no change.</li>
+          <li><code>mini.ts</code>'s <code>conditionsOf</code> gets null for each new field.</li>
+          <li><code>market</code> prints each year where the scorecard is apart from ours.</li>
+        </ul></li>
+      <li id="t8-s5"><input type="checkbox"> Run <code>npx chreode run -- npx tsx replay/cli.ts market</code>. Expected: a line for each new series; office vacancy and rent 1990 to 2025, no gaps, recorded and extended, filled 0; the scorecard within 4 points in every year from 2017 (the most is 3.7, in 2021).</li>
+      <li id="t8-s6"><input type="checkbox"> Show that no present row moved. Expected: <code>3228 rows, 0 missing or changed</code>.
+        <pre><code data-lang="bash">node -e '
+const { brotliDecompressSync: open } = require("node:zlib"), { readFileSync: read } = require("node:fs");
+const lines = (f) =&gt; open(read(f)).toString().split("\n").filter(Boolean);
+const now = new Set(lines("replay/data/market/series.ndjson.br"));
+const then = lines("scratch/causes/before/series.ndjson.br");
+console.log(then.length + " rows, " + then.filter((l) =&gt; !now.has(l)).length + " missing or changed");'</code></pre></li>
+      <li id="t8-s7"><input type="checkbox"> Run <code>npm run test:unit -- replay/market replay/commands/market.spec.ts replay/guesses replay/today</code> and <code>npm run check</code>. Expected: PASS, 0 errors. Commit the code and <code>replay/data/market/</code>: <code>feat(replay): offices, jobs by space, vacant homes and sales in the recorded market</code>. The change to <code>form.ts</code> leaves <code>replay/data/lots/</code> out of date for <code>check</code> until Task 9, which makes it again.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The last sale known at the start</h2>
+    <ul>
+      <li>Modify: <code>replay/lib/form.ts:164</code> (<code>StartLot</code>), <code>replay/lots/roll.ts</code>, <code>replay/lots/facts.ts:53</code> (<code>LotsFile</code>), <code>replay/commands/lots.ts</code>, <code>replay/commands/start.ts</code>, <code>replay/start/undo.ts:195</code>; the made start lots in <code>replay/today/mini.ts:41</code>, <code>replay/run/runner.spec.ts</code>, <code>replay/run/swings.spec.ts</code>, <code>replay/commands/start.spec.ts</code>, <code>replay/start/compare.spec.ts</code>; <code>replay/data/lots/</code>, <code>replay/data/start/</code>, <code>replay/data/sales/manifest.json</code></li>
+      <li>Test: <code>replay/lots/roll.spec.ts</code>, <code>replay/start/state.spec.ts</code></li>
+    </ul>
+    <h3 id="t9-interfaces">Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// form.ts, in StartLot
+  /** The day of the lot's last sale before the start, as the first roll shows it. Null: not known. */
+  lastSale: IsoDay | null;
+// lots/roll.ts
+/** By land lot, the latest sale day before `day` on one year's roll. A lot whose parcels all sold again since is left out. */
+export function lastSales(
+  pages: Iterable&lt;RawRoll[]&gt;, landLotOf: Map&lt;string, string&gt;, rollYear: number, day: IsoDay
+): Map&lt;string, IsoDay&gt;;
+// start/undo.ts: Undoing gains
+  lastSales: Map&lt;string, IsoDay&gt;;</code></pre>
+        <code>replay/data/lots/</code> gains <code>last-sales</code>, rows of <code>{ lot, day }</code>, made from the roll of 2007 for 2005-01-01, and <code>start</code>'s inputs gain that file. <code>start --year &lt;y&gt;</code> makes the map from the raw roll of its own year.</li>
+    </ul>
+    <ul>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// roll.spec.ts; row() gains current_sales_date
+it('gives the last sale before the day, over the parcels of a lot', () =&gt; {
+  expect(of([sold('0001101', '1999-02-01'), sold('0001102', '2003-07-30')])).toEqual(new Map([['0001001', '2003-07-30']]));
+});
+it('says nothing of a parcel sold again after the day', () =&gt; {
+  expect(of([sold('0001101', '2006-03-01')])).toEqual(new Map());
+  expect(of([sold('0001101', '2005-01-01')])).toEqual(new Map());
+});
+it('reads only the roll asked for', …);   // a 2012 row of the same parcel is left out
+// state.spec.ts
+it('gives a lot its last sale, and null where none is known', …);
+// over the committed start
+it('holds no sale on or after the start', () =&gt; {
+  const days = readStart(repoRoot, 2005).lots.flatMap((l) =&gt; l.lastSale ?? []);
+  expect(days.length).toBeGreaterThan(60_000);
+  expect(days.filter((day) =&gt; day &gt;= '2005-01-01')).toEqual([]);
+});</code></pre></li>
+      <li id="t9-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/lots replay/start</code>. Expected: FAIL on the new tests.</li>
+      <li id="t9-s3"><input type="checkbox"> Implement. <code>RawRoll</code> gains <code>current_sales_date?</code>, and <code>replay/sales/</code> uses it. The comment on <code>lastSale</code> says what a null hides: of the 101,370 parcels with a sale on that roll, 23,793 had sold again by then, so a known day also tells that the lot had not sold in 2005 or 2006. It is the weakness the other values of the start have too.</li>
+      <li id="t9-s4"><input type="checkbox"> Run <code>npx chreode run -- npx tsx replay/cli.ts lots</code>, then <code>start</code>, then <code>sales</code>. Expected: 61,431 lots with a last sale, 61,039 of them among the 153,686 of the start (392 were redrawn); <code>git diff</code> on the three manifests shows the hashes of <code>before</code>, <code>changes</code>, <code>lots</code>, <code>roll-2007</code>, <code>roll-2015</code>, <code>state</code>, <code>under-way</code>, <code>by-lot</code> and <code>by-year</code> unchanged. The start's <code>lots</code> changes, and only by the new field: compare it with <code>git show HEAD:replay/data/start/lots.ndjson.br</code> after dropping <code>lastSale</code>. Expected: 0 rows differ.</li>
+      <li id="t9-s5"><input type="checkbox"> Run <code>npm run test:unit -- replay</code> and <code>npm run check</code>. Expected: PASS, 0 errors. Commit the code and the three folders: <code>feat(replay): the start holds each lot's last sale</code></li>
+    </ul>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: What an engine cannot reach</h2>
+    <ul>
+      <li>Create: <code>replay/lib/during-run.ts</code>, test <code>replay/lib/during-run.spec.ts</code></li>
+      <li>Modify: <code>replay/lib/form.ts:98</code> (<code>Engine.run</code>, <code>Laws</code>), <code>replay/lib/files.ts:66</code>, <code>replay/lib/sources.ts:125</code>, <code>replay/record/read.ts:191</code>, <code>replay/run/runner.ts:63</code>, <code>replay/engines/index.ts:39</code> (<code>NO_LAWS</code> beside <code>NO_MARKET</code>), <code>replay/commands/selftest.ts:34</code> and <code>:88</code>, <code>replay/boundary.spec.ts</code>, <code>replay/run/runner.spec.ts</code>; the direct calls of <code>engine.run</code> in <code>replay/engines/engines.spec.ts</code> and <code>replay/today/engine.spec.ts</code>; <code>replay/data/lots/</code></li>
+    </ul>
+    <h3 id="t10-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>officeLawOf</code>, <code>OfficeLaw</code> (Task 7), <code>readSales</code> (Task 6).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// form.ts
+/** The law month by month. Refuses a month the market has not been asked for yet. */
+export interface Laws { officeLimit(at: Month): OfficeLaw }
+// Engine
+  run(start: EngineState, market: Market, months: number, seed: number, laws: Laws): ReplayedHistory;
+// lib/during-run.ts
+/** Runs an engine; until it returns or throws, refuseDuringRun throws. */
+export function duringRun&lt;T&gt;(act: () =&gt; T): T;
+/** Throws `${what}: an engine may not read this as it runs`. */
+export function refuseDuringRun(what: string): void;</code></pre>
+        An engine that has no use for the law leaves the argument out, as TypeScript allows, so no present engine changes.</li>
+    </ul>
+    <ul>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// runner.spec.ts
+it('stops an engine that opens a sale by lot, the record or the whole market', () =&gt; {
+  for (const read of [() =&gt; readSales(repoRoot), () =&gt; readRecord(repoRoot), () =&gt; readSeries(repoRoot),
+    () =&gt; [...rollPages(repoRoot)]]) {
+    expect(() =&gt; ran(engine(() =&gt; void read()))).toThrow(
+      /engine tried, seed 1: .*an engine may not read this as it runs/);
+  }
+});
+it('lets the same files be read again after a run, also one that failed', () =&gt; {
+  expect(() =&gt; ran(engine(() =&gt; { throw new Error('broke'); }))).toThrow('broke');
+  expect(readSeries(repoRoot).length).toBeGreaterThan(0);
+});
+it('gives the law of a month the market was asked for, and no later one', () =&gt; {
+  const asking = (at: string) =&gt; engine((_, market, __, laws) =&gt; {
+    market.month('2005-01', NOTHING);
+    laws.officeLimit(at);
+  });
+  expect(() =&gt; ran(asking('2005-01'))).not.toThrow();
+  expect(() =&gt; ran(asking('2016-12'))).toThrow(
+    'asked for the law of 2016-12, but the market has been asked only to 2005-01');
+});
+it('gives no law before the market is asked', …);   // throws 'the market has not been asked'
+it('gives an engine no sale after the start', () =&gt; {
+  let seen: EngineState | null = null;
+  ran(engine((given) =&gt; (seen = given)));
+  expect(seen!.lots.every((l) =&gt; l.lastSale === null || l.lastSale &lt; seen!.day)).toBe(true);
+});</code></pre>
+        <code>engine</code>'s helper passes <code>laws</code> on as a fourth argument, and <code>start.lots</code> gains a lot with a <code>lastSale</code> of 2003-07-30.
+        <pre><code data-lang="ts">// boundary.spec.ts
+describe('what an engine cannot reach', () =&gt; {
+  // Followed through imports of values; a type brings no data.
+  const reached = reachedBy(['replay/engines', 'replay/today', 'replay/guesses', 'replay/law', 'replay/run']);
+  it('is followed far enough to matter', () =&gt; {
+    expect(reached).toContain('replay/market/recorded.ts');
+    expect(reached).toContain('replay/lots/facts.ts');
+  });
+  it('has no sale by lot in it, nor the code that gathers the market', () =&gt; {
+    expect(reached.filter((f) =&gt; f.startsWith('replay/sales/') || f === 'replay/market/gather.ts')).toEqual([]);
+  });
+  it('opens no file by its own hand', () =&gt; {
+    const own = [...tsFilesUnder('replay/engines'), ...tsFilesUnder('replay/today'), ...tsFilesUnder('replay/law')]
+      .filter((f) =&gt; !f.endsWith('.spec.ts'));
+    expect(own.filter((f) =&gt; /node:fs|data\/sales|history\/store|office-allocations/.test(readFileSync(join(repoRoot, f), 'utf8')))).toEqual([]);
+  });
+  it('would see a sale by lot brought in', () =&gt; {
+    expect(importsOf(repoRoot, 'replay/engines/x.ts', valueImports("import { readSales } from '../sales/by-lot'")))
+      .toEqual(['replay/sales/by-lot']);
+    expect(valueImports("import type { Sale } from '../sales/by-lot';")).not.toContain('by-lot');
+  });
+});</code></pre>
+        <code>valueImports(text)</code> drops <code>import type …;</code> and <code>export type … from …;</code>; <code>reachedBy(folders)</code> walks the non-spec files under them, as <code>guessCode</code> does (<code>replay/guesses/readings.ts:97</code>), staying inside <code>replay/</code>. Write the specifiers of the last test in parts, as line 47 of that file explains.</li>
+      <li id="t10-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/run/runner.spec.ts replay/boundary.spec.ts replay/lib/during-run.spec.ts</code>. Expected: FAIL on the new tests.</li>
+      <li id="t10-s3"><input type="checkbox"> Implement. The runner wraps only <code>engine.run</code> in <code>duringRun</code>, not the making of the market, the <code>each</code> hook or the measures. <code>readData</code>, <code>lockedFile</code> and <code>readRecord</code> call <code>refuseDuringRun</code> first; <code>readRecord</code> too because its cache is not in the repository. <code>during-run.ts</code> sets its mark back in a <code>finally</code>. The law for a month before October 1985 throws.</li>
+      <li id="t10-s4"><input type="checkbox"> <code>read.ts</code> and <code>form.ts</code> are inputs of the lots: run <code>npx chreode run -- npx tsx replay/cli.ts lots</code>, then <code>npx chreode run -- npx tsx replay/cli.ts check</code>. Expected: every file of the lots with the same hash, only the key new; the check exits 0.</li>
+      <li id="t10-s5"><input type="checkbox"> Run <code>npm run test:unit -- replay</code> and <code>npm run check</code>. Expected: PASS, 0 errors. Then <code>npx chreode run -- npx tsx replay/cli.ts run today --seeds 2</code>. Expected: exit 0, so today's engine reads nothing as it runs.</li>
+      <li id="t10-s6"><input type="checkbox"> Commit: <code>feat(replay): an engine gets the office limit month by month and cannot open the answer</code></li>
+    </ul>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The state after, docs, signoff</h2>
+    <ul>
+      <li>Modify: <code>docs/dev/replay.md</code>, <code>CLAUDE.md</code></li>
+    </ul>
+    <h3 id="t11-interfaces">Interfaces</h3>
+    <ul><li>Consumes everything; produces the branch as it merges.</li></ul>
+    <ul>
+      <li id="t11-s1"><input type="checkbox"> Make the state after as Task 1 made the state before, into <code>scratch/causes/after/</code>, and compare: <code>diff -r scratch/causes/before scratch/causes/after</code>. Expected: only <code>series.ndjson.br</code> differs, which Task 8 explained, and any key or time the two JSON reports carry. Every line and value of <code>measures.txt</code>, <code>pace-model.json</code> and <code>record-years.json</code> is the same. If part 1 has merged, run its <code>homes-lines --against</code> as well. Expected: no difference.</li>
+      <li id="t11-s2"><input type="checkbox"> Update <code>docs/dev/replay.md</code>:
+        <ul>
+          <li>"The market": a row for each new series with its first year and weakness; that office vacancy is shifted and rent scaled, by how much and on which years; that government jobs are one group; the break of 2013 in home care; the short series and when they go null; how a value read off a chart is marked.</li>
+          <li>A new section, "Sales by lot": what is held, what <code>moved</code> means, for learning only, and how an engine is kept from it.</li>
+          <li>A new section, "The office limit": the rules by date, the ledger, what it does not count, and that the opening balance comes with part 4.</li>
+          <li>"Adding an engine": the fifth argument, <code>lastSale</code>, and that no file can be opened as an engine runs.</li>
+          <li>"The files" and "Commands": <code>replay/data/sales/</code>, <code>sales</code>, the order <code>lots</code>, <code>sales</code>, <code>market</code>, <code>start</code>, and the two hand files.</li>
+        </ul></li>
+      <li id="t11-s3"><input type="checkbox"> Update <code>CLAUDE.md</code>: a row for <code>npx tsx replay/cli.ts sales</code>, and the new series in the row of <code>market</code>. Commit: <code>docs(replay): what drives construction, and the office limit</code></li>
+      <li id="t11-s4"><input type="checkbox"> Run <code>npx tsx scripts/dataset-version.ts</code>. Expected: the version saved in Task 1. Then <code>npm run signoff</code>. Expected: exit 0, with <code>replay:check</code> among the steps run. If part 1 merged first, do the last column of <a href="#tbl-shared-files">Files both parts touch</a> before signing off.</li>
+    </ul>
+  </section>
+
+  <section id="sec-coverage">
+    <h2>The spec's requirements, and where each is met</h2>
+    <table id="tbl-coverage">
+      <caption>Coverage of part 3</caption>
+      <thead><tr><th scope="col">Requirement</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Office vacancy and rent from 1990, by hand, read twice, joined and marked, the City's scorecard as a check</th><td>2, 8</td></tr>
+        <tr><th scope="row">Jobs by the kind of space, the grouping as a table, hidden never 0</th><td>4, 8</td></tr>
+        <tr><th scope="row">Homes vacant and for rent from 2005, the metro rate further back</th><td>5, 8</td></tr>
+        <tr><th scope="row">Home sales a year and their middle value from 2007</th><td>6, 8</td></tr>
+        <tr><th scope="row">Hotels and shops, 2007 to 2018, marked as short</th><td>3, 8</td></tr>
+        <tr><th scope="row">Present market rules: periods that are over, 2025 dollars, marks</th><td>8</td></tr>
+        <tr><th scope="row">Sales by lot with day, use and next-roll value; transfers marked; years before 2007 marked and in no series; commercial by lot only</th><td>6</td></tr>
+        <tr><th scope="row">An engine sees yearly sales, and for a lot only the last sale known at the start</th><td>8, 9, 10</td></tr>
+        <tr><th scope="row">The office limit as dated rules read at their source, and a run's own count</th><td>7, 10</td></tr>
+        <tr><th scope="row">An error for a later month, a later sale, a real approval</th><td>10; a later month as today (<code>replay/market/recorded.ts:148</code>)</td></tr>
+        <tr><th scope="row">Every present line and series the same; committed files checked by signoff</th><td>1, 6, 8, 9, 11</td></tr>
+      </tbody>
+    </table>
+    <p>Left to part 4, as the spec orders: the limit's opening balance, the projects that hold an approval, the new score lines, and the second guess's term for office vacancy.</p>
+    <p><strong>Where the spec cannot be met as written.</strong> Its table says industry codes changed over time: in the files they do not, so there is no such join. It asks for overlapping series to be scaled: vacancy is shifted instead, for the reason above. It has no 2014 rent: one was found, so nothing is filled.</p>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <aside data-kind="question"><strong>May office vacancy be shifted to the newest series' level rather than scaled?</strong> The spec says "scaled". Recommendation: shift it. Scaling would show an engine about 17% vacant in 1990, where the City's report says 13.7% and a second source, for downtown, 13.5%. For 2005 on the choice moves little. Work need not wait: it is one line in <code>officePoints</code> and the expected values of one test.</aside>
+  </section>
+</article>

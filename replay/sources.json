@@ -1,0 +1,1196 @@
+{
+  "sources": [
+    {
+      "id": "replay-assessor-roll",
+      "label": "DataSF Assessor Historical Secured Property Tax Rolls (with lot areas)",
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/wv5m-vpq2",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sf.gov",
+        "dataset": "wv5m-vpq2",
+        "select": "closed_roll_year,parcel_number,use_code,property_class_code,year_property_built,number_of_stories,number_of_units,property_area,assessed_land_value,assessed_improvement_value,status_code,lot_area,current_sales_date",
+        "where": "closed_roll_year >= 2007"
+      }
+    },
+    {
+      "id": "replay-bls-prices",
+      "label": "BLS consumer prices, San Francisco area, all items (CUURS49BSA0)",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://data.bls.gov/timeseries/CUURS49BSA0",
+      "mustHold": "REQUEST_SUCCEEDED",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "replay-bls-prices-1979-1988.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=1979&endyear=1988&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-prices-1989-1998.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=1989&endyear=1998&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-prices-1999-2008.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=1999&endyear=2008&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-prices-2009-2018.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=2009&endyear=2018&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-prices-2019-2025.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSA0?startyear=2019&endyear=2025&annualaverage=true"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-bls-tenants-rent",
+      "label": "BLS consumer prices, San Francisco area, rent of primary residence (CUURS49BSEHA)",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://data.bls.gov/timeseries/CUURS49BSEHA",
+      "mustHold": "REQUEST_SUCCEEDED",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "replay-bls-tenants-rent-1979-1988.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=1979&endyear=1988&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-tenants-rent-1989-1998.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=1989&endyear=1998&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-tenants-rent-1999-2008.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=1999&endyear=2008&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-tenants-rent-2009-2018.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=2009&endyear=2018&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-tenants-rent-2019-2025.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUURS49BSEHA?startyear=2019&endyear=2025&annualaverage=true"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-bls-jobs",
+      "label": "BLS payroll jobs, San Francisco metro division (SMU06418840000000001)",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://data.bls.gov/timeseries/SMU06418840000000001",
+      "mustHold": "REQUEST_SUCCEEDED",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "replay-bls-jobs-1990-1999.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/SMU06418840000000001?startyear=1990&endyear=1999&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-jobs-2000-2009.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/SMU06418840000000001?startyear=2000&endyear=2009&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-jobs-2010-2019.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/SMU06418840000000001?startyear=2010&endyear=2019&annualaverage=true"
+          },
+          {
+            "name": "replay-bls-jobs-2020-2025.json",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/SMU06418840000000001?startyear=2020&endyear=2025&annualaverage=true"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-fhfa-county",
+      "label": "FHFA house price index by county, yearly",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.fhfa.gov/data/hpi/datasets",
+      "mustHold": "[Content_Types].xml",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "hpi_at_county.xlsx",
+            "url": "https://www.fhfa.gov/hpi/download/annual/hpi_at_county.xlsx"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-fhfa-metro",
+      "label": "FHFA house price index by metro area and division, quarterly",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.fhfa.gov/data/hpi/datasets",
+      "mustHold": "41884",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "hpi_at_metro.csv",
+            "url": "https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_metro.csv"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-h15-ten-year",
+      "label": "Federal Reserve H.15, ten-year Treasury, monthly",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.federalreserve.gov/releases/h15/",
+      "mustHold": "Time Period",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "h15-ten-year.csv",
+            "url": "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=0809abf197c17f1ff0b2180fe7015cc3&lastobs=&from=&to=&filetype=csv&label=include&layout=seriescolumn"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-census-house-cost",
+      "label": "Census price indexes of new single-family houses under construction, monthly",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.census.gov/construction/nrs/data/price.html",
+      "mustHold": "[Content_Types].xml",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "price_uc_cust.xlsx",
+            "url": "https://www.census.gov/construction/nrs/xls/price_uc_cust.xlsx"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-saipe",
+      "label": "Census SAIPE county estimates, yearly",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.census.gov/programs-surveys/saipe.html",
+      "mustHold": "San Francisco",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "saipe-1989.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1989/1989-state-and-county/est89all.dat"
+          },
+          {
+            "name": "saipe-1993.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1993/1993-state-and-county/est93all.dat"
+          },
+          {
+            "name": "saipe-1995.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1995/1995-state-and-county/est95all.dat"
+          },
+          {
+            "name": "saipe-1997.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1997/1997-state-and-county/est97all.dat"
+          },
+          {
+            "name": "saipe-1998.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1998/1998-state-and-county/est98all.dat"
+          },
+          {
+            "name": "saipe-1999.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1999/1999-state-and-county/est99all.dat"
+          },
+          {
+            "name": "saipe-2000.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2000/2000-state-and-county/est00all.dat"
+          },
+          {
+            "name": "saipe-2001.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2001/2001-state-and-county/est01all.dat"
+          },
+          {
+            "name": "saipe-2002.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2002/2002-state-and-county/est02all.dat"
+          },
+          {
+            "name": "saipe-2003.dat",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2003/2003-state-and-county/est03all.dat"
+          },
+          {
+            "name": "saipe-2004.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2004/2004-state-and-county/est04all.txt"
+          },
+          {
+            "name": "saipe-2005.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2005/2005-state-and-county/est05all.txt"
+          },
+          {
+            "name": "saipe-2006.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2006/2006-state-and-county/est06all.txt"
+          },
+          {
+            "name": "saipe-2007.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2007/2007-state-and-county/est07all.txt"
+          },
+          {
+            "name": "saipe-2008.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2008/2008-state-and-county/est08all.txt"
+          },
+          {
+            "name": "saipe-2009.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2009/2009-state-and-county/est09all.txt"
+          },
+          {
+            "name": "saipe-2010.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2010/2010-state-and-county/est10all.txt"
+          },
+          {
+            "name": "saipe-2011.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2011/2011-state-and-county/est11all.txt"
+          },
+          {
+            "name": "saipe-2012.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2012/2012-state-and-county/est12all.txt"
+          },
+          {
+            "name": "saipe-2013.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2013/2013-state-and-county/est13all.txt"
+          },
+          {
+            "name": "saipe-2014.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2014/2014-state-and-county/est14all.txt"
+          },
+          {
+            "name": "saipe-2015.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2015/2015-state-and-county/est15all.txt"
+          },
+          {
+            "name": "saipe-2016.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2016/2016-state-and-county/est16all.txt"
+          },
+          {
+            "name": "saipe-2017.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2017/2017-state-and-county/est17all.txt"
+          },
+          {
+            "name": "saipe-2018.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2018/2018-state-and-county/est18all.txt"
+          },
+          {
+            "name": "saipe-2019.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2019/2019-state-and-county/est19all.txt"
+          },
+          {
+            "name": "saipe-2020.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2020/2020-state-and-county/est20all.txt"
+          },
+          {
+            "name": "saipe-2021.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2021/2021-state-and-county/est21all.txt"
+          },
+          {
+            "name": "saipe-2022.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2022/2022-state-and-county/est22all.txt"
+          },
+          {
+            "name": "saipe-2023.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2023/2023-state-and-county/est23all.txt"
+          },
+          {
+            "name": "saipe-2024.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2024/2024-state-and-county/est24all.txt"
+          },
+          {
+            "name": "saipe-2025.txt",
+            "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2025/2025-state-and-county/est25all.txt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-bps-county",
+      "label": "Census Building Permits Survey, counties, yearly",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.census.gov/construction/bps/",
+      "mustHold": "Survey",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "co1990a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1990a.txt"
+          },
+          {
+            "name": "co1991a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1991a.txt"
+          },
+          {
+            "name": "co1992a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1992a.txt"
+          },
+          {
+            "name": "co1993a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1993a.txt"
+          },
+          {
+            "name": "co1994a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1994a.txt"
+          },
+          {
+            "name": "co1995a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1995a.txt"
+          },
+          {
+            "name": "co1996a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1996a.txt"
+          },
+          {
+            "name": "co1997a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1997a.txt"
+          },
+          {
+            "name": "co1998a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1998a.txt"
+          },
+          {
+            "name": "co1999a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co1999a.txt"
+          },
+          {
+            "name": "co2000a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2000a.txt"
+          },
+          {
+            "name": "co2001a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2001a.txt"
+          },
+          {
+            "name": "co2002a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2002a.txt"
+          },
+          {
+            "name": "co2003a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2003a.txt"
+          },
+          {
+            "name": "co2004a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2004a.txt"
+          },
+          {
+            "name": "co2005a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2005a.txt"
+          },
+          {
+            "name": "co2006a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2006a.txt"
+          },
+          {
+            "name": "co2007a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2007a.txt"
+          },
+          {
+            "name": "co2008a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2008a.txt"
+          },
+          {
+            "name": "co2009a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2009a.txt"
+          },
+          {
+            "name": "co2010a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2010a.txt"
+          },
+          {
+            "name": "co2011a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2011a.txt"
+          },
+          {
+            "name": "co2012a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2012a.txt"
+          },
+          {
+            "name": "co2013a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2013a.txt"
+          },
+          {
+            "name": "co2014a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2014a.txt"
+          },
+          {
+            "name": "co2015a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2015a.txt"
+          },
+          {
+            "name": "co2016a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2016a.txt"
+          },
+          {
+            "name": "co2017a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2017a.txt"
+          },
+          {
+            "name": "co2018a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2018a.txt"
+          },
+          {
+            "name": "co2019a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2019a.txt"
+          },
+          {
+            "name": "co2020a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2020a.txt"
+          },
+          {
+            "name": "co2021a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2021a.txt"
+          },
+          {
+            "name": "co2022a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2022a.txt"
+          },
+          {
+            "name": "co2023a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2023a.txt"
+          },
+          {
+            "name": "co2024a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2024a.txt"
+          },
+          {
+            "name": "co2025a.txt",
+            "url": "https://www2.census.gov/econ/bps/County/co2025a.txt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-bps-place",
+      "label": "Census Building Permits Survey, West Region places, yearly, 1980 to 2006 (later years: census-bps-place-annual in reference/)",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.census.gov/construction/bps/",
+      "mustHold": "Survey",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "we1980a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1980a.txt"
+          },
+          {
+            "name": "we1981a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1981a.txt"
+          },
+          {
+            "name": "we1982a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1982a.txt"
+          },
+          {
+            "name": "we1983a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1983a.txt"
+          },
+          {
+            "name": "we1984a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1984a.txt"
+          },
+          {
+            "name": "we1985a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1985a.txt"
+          },
+          {
+            "name": "we1986a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1986a.txt"
+          },
+          {
+            "name": "we1987a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1987a.txt"
+          },
+          {
+            "name": "we1988a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1988a.txt"
+          },
+          {
+            "name": "we1989a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1989a.txt"
+          },
+          {
+            "name": "we1990a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1990a.txt"
+          },
+          {
+            "name": "we1991a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1991a.txt"
+          },
+          {
+            "name": "we1992a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1992a.txt"
+          },
+          {
+            "name": "we1993a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1993a.txt"
+          },
+          {
+            "name": "we1994a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1994a.txt"
+          },
+          {
+            "name": "we1995a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1995a.txt"
+          },
+          {
+            "name": "we1996a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1996a.txt"
+          },
+          {
+            "name": "we1997a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1997a.txt"
+          },
+          {
+            "name": "we1998a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1998a.txt"
+          },
+          {
+            "name": "we1999a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we1999a.txt"
+          },
+          {
+            "name": "we2000a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2000a.txt"
+          },
+          {
+            "name": "we2001a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2001a.txt"
+          },
+          {
+            "name": "we2002a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2002a.txt"
+          },
+          {
+            "name": "we2003a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2003a.txt"
+          },
+          {
+            "name": "we2004a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2004a.txt"
+          },
+          {
+            "name": "we2005a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2005a.txt"
+          },
+          {
+            "name": "we2006a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2006a.txt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-qcew",
+      "label": "BLS Quarterly Census of Employment and Wages, yearly by area",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.bls.gov/cew/downloadable-data-files.htm",
+      "mustHold": "06075",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "1990_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1990/csv/1990_annual_by_area.zip"
+          },
+          {
+            "name": "1991_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1991/csv/1991_annual_by_area.zip"
+          },
+          {
+            "name": "1992_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1992/csv/1992_annual_by_area.zip"
+          },
+          {
+            "name": "1993_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1993/csv/1993_annual_by_area.zip"
+          },
+          {
+            "name": "1994_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1994/csv/1994_annual_by_area.zip"
+          },
+          {
+            "name": "1995_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1995/csv/1995_annual_by_area.zip"
+          },
+          {
+            "name": "1996_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1996/csv/1996_annual_by_area.zip"
+          },
+          {
+            "name": "1997_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1997/csv/1997_annual_by_area.zip"
+          },
+          {
+            "name": "1998_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1998/csv/1998_annual_by_area.zip"
+          },
+          {
+            "name": "1999_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/1999/csv/1999_annual_by_area.zip"
+          },
+          {
+            "name": "2000_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2000/csv/2000_annual_by_area.zip"
+          },
+          {
+            "name": "2001_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2001/csv/2001_annual_by_area.zip"
+          },
+          {
+            "name": "2002_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2002/csv/2002_annual_by_area.zip"
+          },
+          {
+            "name": "2003_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2003/csv/2003_annual_by_area.zip"
+          },
+          {
+            "name": "2004_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2004/csv/2004_annual_by_area.zip"
+          },
+          {
+            "name": "2005_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2005/csv/2005_annual_by_area.zip"
+          },
+          {
+            "name": "2006_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2006/csv/2006_annual_by_area.zip"
+          },
+          {
+            "name": "2007_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2007/csv/2007_annual_by_area.zip"
+          },
+          {
+            "name": "2008_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2008/csv/2008_annual_by_area.zip"
+          },
+          {
+            "name": "2009_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2009/csv/2009_annual_by_area.zip"
+          },
+          {
+            "name": "2010_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2010/csv/2010_annual_by_area.zip"
+          },
+          {
+            "name": "2011_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2011/csv/2011_annual_by_area.zip"
+          },
+          {
+            "name": "2012_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2012/csv/2012_annual_by_area.zip"
+          },
+          {
+            "name": "2013_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2013/csv/2013_annual_by_area.zip"
+          },
+          {
+            "name": "2014_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2014/csv/2014_annual_by_area.zip"
+          },
+          {
+            "name": "2015_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2015/csv/2015_annual_by_area.zip"
+          },
+          {
+            "name": "2016_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2016/csv/2016_annual_by_area.zip"
+          },
+          {
+            "name": "2017_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2017/csv/2017_annual_by_area.zip"
+          },
+          {
+            "name": "2018_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2018/csv/2018_annual_by_area.zip"
+          },
+          {
+            "name": "2019_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2019/csv/2019_annual_by_area.zip"
+          },
+          {
+            "name": "2020_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2020/csv/2020_annual_by_area.zip"
+          },
+          {
+            "name": "2021_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2021/csv/2021_annual_by_area.zip"
+          },
+          {
+            "name": "2022_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2022/csv/2022_annual_by_area.zip"
+          },
+          {
+            "name": "2023_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2023/csv/2023_annual_by_area.zip"
+          },
+          {
+            "name": "2024_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2024/csv/2024_annual_by_area.zip"
+          },
+          {
+            "name": "2025_annual_by_area.zip",
+            "url": "https://data.bls.gov/cew/data/files/2025/csv/2025_annual_by_area.zip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-housing-report-1992",
+      "label": "San Francisco Planning, changes in the housing inventory (1992 report)",
+      "license": "City and County of San Francisco report; figures read from it",
+      "homepage": "https://archive.org/details/changesinhousing1992sanf",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "housing-report-1992.pdf",
+            "url": "https://archive.org/download/changesinhousing1992sanf/changesinhousing1992sanf.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-housing-report-1997",
+      "label": "San Francisco Planning, Housing Inventory (1997 report)",
+      "license": "City and County of San Francisco report; figures read from it",
+      "homepage": "https://archive.org/details/housinginventory1997sanf",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "housing-report-1997.pdf",
+            "url": "https://archive.org/download/housinginventory1997sanf/housinginventory1997sanf.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-housing-report-2001",
+      "label": "San Francisco Planning, Housing Inventory 2001 to 2004",
+      "license": "City and County of San Francisco report; figures read from it",
+      "homepage": "https://archive.org/details/housinginventory2001sanf",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "housing-report-2001.pdf",
+            "url": "https://archive.org/download/housinginventory2001sanf/housinginventory2001sanf.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-housing-report-2014",
+      "label": "San Francisco Planning, 2014 Housing Inventory",
+      "license": "City and County of San Francisco report; figures read from it",
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "housing-report-2014.pdf",
+            "url": "https://default.sfplanning.org/publications_reports/2014_Housing_Inventory.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-housing-report-2019",
+      "label": "San Francisco Planning, 2019 Housing Inventory",
+      "license": "City and County of San Francisco report; figures read from it",
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "housing-report-2019.pdf",
+            "url": "https://default.sfplanning.org/publications_reports/2019_Housing_Inventory.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-housing-report-2020",
+      "label": "San Francisco Planning, 2020 Housing Inventory",
+      "license": "City and County of San Francisco report; figures read from it",
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "housing-report-2020.pdf",
+            "url": "https://sfplanning.org/sites/default/files/documents/reports/2020_Housing_Inventory.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-office-older",
+      "label": "San Francisco Planning, office space in the 2001 and 2008 studies",
+      "license": "City and County of San Francisco report; figures read from it",
+      "homepage": "https://archives.sfplanning.org/",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "planning-2001.pdf",
+            "url": "https://archives.sfplanning.org/documents/3619-chapter_2.pdf"
+          },
+          {
+            "name": "transit-center-2008.pdf",
+            "url": "https://archives.sfplanning.org/CDG/docs/transit_center/R_TransitCenter_051308_Final.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-downtown-plan",
+      "label": "San Francisco Planning, Downtown Plan monitoring reports",
+      "license": "City and County of San Francisco report; figures read from it",
+      "homepage": "https://sfplanning.org/",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "downtown-2007.pdf",
+            "url": "https://archives.sfplanning.org/documents/2059-Downtown_Annual_Report_2007_FINAL.pdf"
+          },
+          {
+            "name": "downtown-five-year-2008.pdf",
+            "url": "https://default.sfplanning.org/Citywide/Downtown_Monitoring_Report_5-Year_2008_revised.pdf"
+          },
+          {
+            "name": "downtown-2008.pdf",
+            "url": "https://default.sfplanning.org/Citywide/Downtown_Annual_Report_2008.pdf"
+          },
+          {
+            "name": "downtown-2009.pdf",
+            "url": "https://default.sfplanning.org/Citywide/Downtown_Annual_Report_2009.pdf"
+          },
+          {
+            "name": "downtown-2011.pdf",
+            "url": "https://default.sfplanning.org/Citywide/Downtown_Annual_Report_2011.pdf"
+          },
+          {
+            "name": "downtown-2012.pdf",
+            "url": "https://default.sfplanning.org/Citywide/Downtown_Annual_Report_2012.pdf"
+          },
+          {
+            "name": "downtown-2013.pdf",
+            "url": "https://default.sfplanning.org/Citywide/Downtown_Annual_Report_2013.pdf"
+          },
+          {
+            "name": "downtown-2014.pdf",
+            "url": "https://default.sfplanning.org/Citywide/Downtown_Plan_Monitoring_Report_2014.pdf"
+          },
+          {
+            "name": "downtown-2015.pdf",
+            "url": "https://default.sfplanning.org/Citywide/Downtown_Annual_Report_2015.pdf"
+          },
+          {
+            "name": "downtown-2016.pdf",
+            "url": "https://commissions.sfplanning.org/cpcpackets/2016_DTPMR_FINAL.pdf"
+          },
+          {
+            "name": "downtown-2017.pdf",
+            "url": "https://commissions.sfplanning.org/cpcpackets/20000875CWP.pdf"
+          },
+          {
+            "name": "downtown-2018.pdf",
+            "url": "https://default.sfplanning.org/Citywide/Downtown_Plan_Monitoring_Report_2018.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-office-broker",
+      "label": "Cushman & Wakefield, San Francisco office MarketBeat reports",
+      "license": "Cushman & Wakefield; figures read from it",
+      "homepage": "https://www.cushmanwakefield.com/en/united-states/insights/us-marketbeats/san-francisco-marketbeats",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "2018-q4.pdf",
+            "url": "https://www.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2018/q4/sanfrancisco_americas_marketbeat_office_q42018.pdf"
+          },
+          {
+            "name": "2019-q1.pdf",
+            "url": "https://www.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2019/q1/sanfrancisco_americas_marketbeat_office_q12019.pdf"
+          },
+          {
+            "name": "2019-q3.pdf",
+            "url": "https://www.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2019/q3/sanfrancisco_americas_marketbeat_office_q32019.pdf"
+          },
+          {
+            "name": "2019-q4.pdf",
+            "url": "https://www.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2019/q4/sanfrancisco_americas_marketbeat_office_q42019.pdf"
+          },
+          {
+            "name": "2024-q4.pdf",
+            "url": "https://assets.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2024/q4/us-reports/office/san-francisco_marketbeat-office-q4-2024_v2_042525.pdf"
+          },
+          {
+            "name": "2025-q4.pdf",
+            "url": "https://assets.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2025/q4/us-reports/office/san-francisco_americas_marketbeat_office_q42025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-office-scorecard",
+      "label": "DataSF City performance scorecards, measure 7164",
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/kc49-udxn",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sf.gov",
+        "dataset": "kc49-udxn",
+        "select": "measure_code,calendar_month,actual",
+        "where": "measure_code='7164'"
+      }
+    },
+    {
+      "id": "replay-acs-vacant-homes",
+      "label": "Census American Community Survey, one-year summary files, vacant homes",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "acs-2005.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2005/data/California/ca0000125.2005-1yr.zip"
+          },
+          {
+            "name": "acs-2005-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2005/data/California/cageo.2005-1yr"
+          },
+          {
+            "name": "acs-2006.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2006/data/California/20061ca0125000.zip"
+          },
+          {
+            "name": "acs-2006-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2006/data/California/g20061ca.txt"
+          },
+          {
+            "name": "acs-2007.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2007/data/1_year/California/20071ca0130000.zip"
+          },
+          {
+            "name": "acs-2007-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2007/data/1_year/California/g20071ca.txt"
+          },
+          {
+            "name": "acs-2008.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2008/data/1_year/California/20081ca0134000.zip"
+          },
+          {
+            "name": "acs-2008-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2008/data/1_year/California/g20081ca.txt"
+          },
+          {
+            "name": "acs-2009.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2009/data/1_year_seq_by_state/CA/20091ca0144000.zip"
+          },
+          {
+            "name": "acs-2009-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2009/data/1_year_seq_by_state/CA/g20091ca.txt"
+          },
+          {
+            "name": "acs-2010.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/1_year_seq_by_state/California/20101ca0144000.zip"
+          },
+          {
+            "name": "acs-2010-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2010/data/1_year_seq_by_state/California/g20101ca.txt"
+          },
+          {
+            "name": "acs-2011.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2011/data/1_year_seq_by_state/California/20111ca0151000.zip"
+          },
+          {
+            "name": "acs-2011-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2011/data/1_year_seq_by_state/California/g20111ca.txt"
+          },
+          {
+            "name": "acs-2012.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2012/data/1_year_seq_by_state/California/20121ca0151000.zip"
+          },
+          {
+            "name": "acs-2012-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2012/data/1_year_seq_by_state/California/g20121ca.txt"
+          },
+          {
+            "name": "acs-2013.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2013/data/1_year_seq_by_state/California/20131ca0143000.zip"
+          },
+          {
+            "name": "acs-2013-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2013/data/1_year_seq_by_state/California/g20131ca.txt"
+          },
+          {
+            "name": "acs-2014.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2014/data/1_year_seq_by_state/California/20141ca0138000.zip"
+          },
+          {
+            "name": "acs-2014-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2014/data/1_year_seq_by_state/California/g20141ca.txt"
+          },
+          {
+            "name": "acs-2015.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2015/data/1_year_seq_by_state/California/20151ca0138000.zip"
+          },
+          {
+            "name": "acs-2015-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2015/data/1_year_seq_by_state/California/g20151ca.txt"
+          },
+          {
+            "name": "acs-2016.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2016/data/1_year_seq_by_state/California/20161ca0139000.zip"
+          },
+          {
+            "name": "acs-2016-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2016/data/1_year_seq_by_state/California/g20161ca.txt"
+          },
+          {
+            "name": "acs-2017.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2017/data/1_year_seq_by_state/California/20171ca0139000.zip"
+          },
+          {
+            "name": "acs-2017-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2017/data/1_year_seq_by_state/California/g20171ca.txt"
+          },
+          {
+            "name": "acs-2018.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2018/data/1_year_seq_by_state/California/20181ca0148000.zip"
+          },
+          {
+            "name": "acs-2018-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2018/data/1_year_seq_by_state/California/g20181ca.txt"
+          },
+          {
+            "name": "acs-2019.zip",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2019/data/1_year_seq_by_state/California/20191ca0147000.zip"
+          },
+          {
+            "name": "acs-2019-places.txt",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2019/data/1_year_seq_by_state/California/g20191ca.txt"
+          },
+          {
+            "name": "acs-2021-b25002.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2021/table-based-SF/data/1YRData/acsdt1y2021-b25002.dat"
+          },
+          {
+            "name": "acs-2021-b25004.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2021/table-based-SF/data/1YRData/acsdt1y2021-b25004.dat"
+          },
+          {
+            "name": "acs-2022-b25002.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2022/table-based-SF/data/1YRData/acsdt1y2022-b25002.dat"
+          },
+          {
+            "name": "acs-2022-b25004.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2022/table-based-SF/data/1YRData/acsdt1y2022-b25004.dat"
+          },
+          {
+            "name": "acs-2023-b25002.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/1YRData/acsdt1y2023-b25002.dat"
+          },
+          {
+            "name": "acs-2023-b25004.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/1YRData/acsdt1y2023-b25004.dat"
+          },
+          {
+            "name": "acs-2024-b25002.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/1YRData/acsdt1y2024-b25002.dat"
+          },
+          {
+            "name": "acs-2024-b25004.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/1YRData/acsdt1y2024-b25004.dat"
+          },
+          {
+            "name": "acs-2025-b25002.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2025/table-based-SF/data/1YRData/acsdt1y2025-b25002.dat"
+          },
+          {
+            "name": "acs-2025-b25004.dat",
+            "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2025/table-based-SF/data/1YRData/acsdt1y2025-b25004.dat"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-hvs-metro",
+      "label": "Census Housing Vacancies and Homeownership, metro areas, yearly",
+      "license": "U.S. federal government work, public domain",
+      "homepage": "https://www.census.gov/housing/hvs/index.html",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "ann25t_6.xlsx",
+            "url": "https://www.census.gov/housing/hvs/files/annual25/ann25t_6.xlsx"
+          },
+          {
+            "name": "ann25t_6a.xlsx",
+            "url": "https://www.census.gov/housing/hvs/files/annual25/ann25t_6a.xlsx"
+          },
+          {
+            "name": "ann25t_6b.xlsx",
+            "url": "https://www.census.gov/housing/hvs/files/annual25/ann25t_6b.xlsx"
+          }
+        ]
+      }
+    },
+    {
+      "id": "replay-office-law",
+      "label": "San Francisco voter pamphlets on the office limit, and the 2023 to 2031 housing need method",
+      "license": "City and County of San Francisco voter pamphlets and an ABAG report; figures read from them",
+      "homepage": "https://sfpl.org/",
+      "mustHold": "%PDF",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "june-1987.pdf",
+            "url": "https://webbie1.sfpl.org/multimedia/pdf/elections/June2_1987.pdf"
+          },
+          {
+            "name": "november-2016.pdf",
+            "url": "https://webbie1.sfpl.org/multimedia/pdf/elections/November8_2016.pdf"
+          },
+          {
+            "name": "march-2020.pdf",
+            "url": "https://webbie1.sfpl.org/multimedia/pdf/elections/March3_2020.pdf"
+          },
+          {
+            "name": "march-2024.pdf",
+            "url": "https://webbie1.sfpl.org/multimedia/pdf/elections/March5_2024.pdf"
+          },
+          {
+            "name": "housing-need-2023.pdf",
+            "url": "https://abag.ca.gov/sites/default/files/documents/2022-04/Final_RHNA_Methodology_Report_2023-2031_March2022_Update.pdf"
+          }
+        ]
+      }
+    }
+  ]
+}
