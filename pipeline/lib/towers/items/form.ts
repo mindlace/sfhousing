@@ -14,13 +14,37 @@ const KINDS: Readonly<Record<string, readonly string[]>> = {
   levels: ['levels', 'curved'],
   box: ['box'],
   bar: ['bar'],
-  group: ['group']
+  group: ['group', 'floors']
 };
 /** The keys that any item may have. */
 const ANY_ITEM = ['name', 'label', 'basis', 'move', 'mirror', 'repeat'];
 
-const isNumber = (v: unknown): v is number => Number.isFinite(v);
+/** A number, or a text to be read as a sum where it is written out. */
+const isNumber = (v: unknown): boolean => Number.isFinite(v) || typeof v === 'string';
 const isPoint = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every(isNumber);
+
+function basisProblems({ basis }: Fields, here: Problems): void {
+  if (basis !== undefined && !BASES.some((known) => known === basis))
+    here.add(`the basis ${JSON.stringify(basis)} is not one of ${BASES.join(', ')}`);
+}
+
+function floorsProblems(floors: unknown, here: Problems): void {
+  if (!isFields(floors)) {
+    here.add('not an object');
+    return;
+  }
+  basisProblems(floors, here);
+  if (floors.z !== undefined) {
+    here.keys(floors, ['z', 'basis']);
+    const { z } = floors;
+    if (!Array.isArray(z) || z.length < 2 || !z.every(isNumber))
+      here.add('z is not a list of two or more heights');
+    return;
+  }
+  const keys = ['from', 'ground', 'height', 'count'];
+  here.keys(floors, [...keys, 'basis']);
+  for (const key of keys) if (!isNumber(floors[key])) here.add(`${key} is not a number`);
+}
 
 function moveProblems(move: unknown, here: Problems): void {
   if (!isFields(move)) {
@@ -40,14 +64,22 @@ function mirrorProblems(mirror: unknown, here: Problems): void {
   if (lines.length !== 1 || !isNumber(lines[0])) here.add('the mirror needs x or y, one number');
 }
 
+/** Whether it is a whole number is checked where it is worked out. */
 function countProblems({ count }: Fields, here: Problems): void {
-  if (!Number.isInteger(count) || (count as number) < 0)
+  if (!isNumber(count))
     here.add(`the count ${JSON.stringify(count)} is not a whole number of 0 or more`);
 }
 
 function repeatProblems(repeat: unknown, here: Problems): void {
   if (!isFields(repeat)) {
     here.add('the repeat is not an object');
+    return;
+  }
+  if (repeat.floors !== undefined) {
+    here.keys(repeat, ['floors']);
+    const { floors } = repeat;
+    if (!Array.isArray(floors) || floors.length !== 2 || !floors.every(isNumber))
+      here.add('the repeat by floor needs a first and a last floor');
     return;
   }
   if (repeat.step !== undefined || repeat.count !== undefined) {
@@ -86,8 +118,7 @@ function listProblems(items: readonly unknown[], inside: string[], problems: Pro
 function oneProblems(item: Fields, path: string[], here: Problems, problems: Problems): void {
   if (!isText(item.name)) here.add('no name');
   if (item.label !== undefined && !isText(item.label)) here.add('the label is not a text');
-  if (item.basis !== undefined && !BASES.some((basis) => basis === item.basis))
-    here.add(`the basis ${JSON.stringify(item.basis)} is not one of ${BASES.join(', ')}`);
+  basisProblems(item, here);
   if (item.move !== undefined) moveProblems(item.move, here);
   if (item.mirror !== undefined) mirrorProblems(item.mirror, here);
   if (item.repeat !== undefined) repeatProblems(item.repeat, here);
@@ -98,6 +129,7 @@ function oneProblems(item: Fields, path: string[], here: Problems, problems: Pro
   if (!isOne) here.add(`needs one of ${all.slice(0, -1).join(', ')} or ${all.at(-1)}`);
   here.keys(item, [...ANY_ITEM, ...(isOne ? kinds : all).flatMap((kind) => KINDS[kind])]);
   if (!isOne || kinds[0] !== 'group') return;
+  if (item.floors !== undefined) floorsProblems(item.floors, here.at('floors'));
   if (!Array.isArray(item.group)) here.add('the group is not a list');
   else if (!item.group.length) here.add('the group is empty');
   else listProblems(item.group, path, problems);
@@ -109,6 +141,7 @@ export function itemProblems(shape: unknown, problems: Problems): void {
     problems.add('no solids');
     return;
   }
-  problems.keys(shape, ['solids']);
+  problems.keys(shape, ['floors', 'solids']);
+  if (shape.floors !== undefined) floorsProblems(shape.floors, problems.at('floors'));
   listProblems(shape.solids, [], problems);
 }

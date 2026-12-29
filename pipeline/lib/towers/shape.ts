@@ -398,17 +398,19 @@ function asInFile(solid: ShapeSolid): object {
 /** The items of a version 3 file as solids, once they are well formed and every solid is good. */
 function writtenOut(described: unknown, problems: Problems): Shape | null {
   const before = problems.found.length;
-  const isGood = (solid: object): boolean => {
-    const told = problems.found.length;
-    solidProblems(solid, 1, problems);
-    return problems.found.length === told;
+  const faultsOf = (solid: object): string[] => {
+    const own = new Problems('shape');
+    solidProblems(solid, 1, own);
+    return own.found;
   };
   itemProblems(described, problems);
   if (problems.found.length > before) return null;
-  const shape = writeOut(described as Described, problems, isGood);
+  const shape = writeOut(described as Described, problems, faultsOf);
+  if (!shape) return null;
   // again where they ended up: a number can become too large, or a thin solid nothing
-  const bad = shape?.solids.filter((solid) => !isGood(asInFile(solid)));
-  return bad?.length === 0 ? shape : null;
+  const bad = shape.solids.flatMap((solid) => faultsOf(asInFile(solid)));
+  problems.found.push(...bad);
+  return bad.length ? null : shape;
 }
 
 const isPositive = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;

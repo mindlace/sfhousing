@@ -2,7 +2,7 @@
 // is folded is written out as the same solids, number for number, in another order.
 import type { Point3, ShapeSolid } from '../shape.js';
 import { placeSolid, toMillionth } from './place.js';
-import { AXES, type Axis, type Item, type Repeat, type Steps } from './types.js';
+import { AXES, type Axis, type Item, type Places, type Steps } from './types.js';
 import { placesOf } from './write-out.js';
 
 /** Fewer alike than this are left as they are. */
@@ -92,7 +92,7 @@ function longestLine(places: readonly Point3[], has: (at: Point3) => boolean): L
 }
 
 /** Places along an axis as steps they may be written as, each to be tried; none when uneven. */
-function stepsFor(places: readonly number[]): Steps<number>[] {
+function stepsFor(places: readonly number[]): Steps<number, number>[] {
   const count = places.length;
   if (count < 3) return [];
   const mean = Math.round((places[count - 1] / (count - 1)) * 1e9) / 1e9;
@@ -108,7 +108,9 @@ function inOrder(places: readonly number[]): number[] {
 }
 
 /** The largest repeat of the first of the solids that others of them make up, and which these are. */
-function largestRepeat(alike: readonly ShapeSolid[]): { repeat: Repeat; copies: number[] } | null {
+function largestRepeat(
+  alike: readonly ShapeSolid[]
+): { repeat: Places<number>; copies: number[] } | null {
   if (alike.length < FEWEST) return null;
   const [first] = alike;
   const from = cornerOf(first);
@@ -126,7 +128,7 @@ function largestRepeat(alike: readonly ShapeSolid[]): { repeat: Repeat; copies: 
   });
   const has = (at: Point3) => placed.has(keyOf(at));
   /** The solids that the repeat is written out as; null when any would be none of them. */
-  const madeBy = (repeat: Repeat): number[] | null => {
+  const madeBy = (repeat: Places<number>): number[] | null => {
     const copies = placesOf(repeat).map((by) => copyOf.get(numbersAt(first, by)));
     const all = new Set(copies.filter((copy) => copy !== undefined));
     return all.size === copies.length ? [...all] : null;
@@ -137,7 +139,7 @@ function largestRepeat(alike: readonly ShapeSolid[]): { repeat: Repeat; copies: 
   if (Math.max(sizeOf(grid), line.count) < FEWEST) return null;
   const alongLine = line.count > sizeOf(grid) ? madeBy(line) : null;
   if (alongLine) return { repeat: line, copies: alongLine };
-  let repeat: Partial<Record<Axis, number[] | Steps>> = {};
+  let repeat: Partial<Record<Axis, number[] | Steps<number, number>>> = {};
   AXES.forEach((axis, k) => {
     if (grid[k].length > 1) repeat[axis] = inOrder(grid[k]);
   });

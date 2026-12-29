@@ -472,7 +472,7 @@ const BAD: [string, object, string][] = [
   ['a move that is none', { move: 7 }, 'the move is not an object'],
   ['a move of nothing', { move: {} }, 'the move needs by or turn'],
   ['a move by two numbers', { move: { by: [1, 2] } }, 'the move by is not three numbers'],
-  ['a turn that is no number', { move: { turn: '90' } }, 'the turn is not a number'],
+  ['a turn that is no number', { move: { turn: true } }, 'the turn is not a number'],
   ['an unknown key of a move', { move: { turn: 9, about: [0, 0] } }, 'unknown key "about"'],
   ['a mirror that is none', { mirror: 7.5 }, 'the mirror needs x or y, one number'],
   ['a mirror in both', { mirror: { x: 1, y: 1 } }, 'the mirror needs x or y, one number'],

@@ -22,16 +22,30 @@ export interface ItemKeys {
   repeat?: Repeat;
 }
 
+/**
+ * The floors of a building: the ground one and `count` - 1 more of one height above it, or their
+ * heights, the last of which is the top.
+ */
+export type Floors = ({ from: Num; ground: Num; height: Num; count: Num } | { z: Num[] }) & {
+  basis?: Basis;
+};
+
 /** Copy n, from 0, is n times the step away. */
-export interface Steps<Step = Num> {
+export interface Steps<Step = Num, Count = Num> {
   step: Step;
-  count: Num;
+  count: Count;
+}
+/** A grid of the places along each axis, from where the item is written, or a line of steps. */
+export type Places<N = Num> = Partial<Record<Axis, N[] | Steps<N, N>>> | Steps<[N, N, N], N>;
+/** A copy on each floor from the first of these to the second, both counted from 1. */
+export interface ByFloor<N = Num> {
+  floors: [N, N];
 }
 /**
- * Copies of an item and its image: a grid of the places along each axis, from where the item is
- * written, or a line of steps.
+ * Copies of an item and its image. An item repeated by floor is written as if its floor were at
+ * z 0.
  */
-export type Repeat = Partial<Record<Axis, Num[] | Steps>> | Steps<[Num, Num, Num]>;
+export type Repeat<N = Num> = Places<N> | ByFloor<N>;
 export const AXES = ['x', 'y', 'z'] as const;
 export type Axis = (typeof AXES)[number];
 
@@ -54,12 +68,15 @@ export interface BarItem {
 /** Items handled as one. */
 export interface GroupItem {
   group: Item[];
+  /** Its own, for what is in it. */
+  floors?: Floors;
 }
 
 export type Item = ItemKeys & (LevelsItem | BoxItem | BarItem | GroupItem);
 
 /** `shape` as a version 3 file has it. */
 export interface Described {
+  floors?: Floors;
   solids: Item[];
 }
 

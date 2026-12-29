@@ -15,7 +15,7 @@ const listText = (items: readonly Item[], indent: string): string =>
   );
 
 /** The item on one line when it fits there with a comma, otherwise its keys one a line. */
-function itemText(item: Item, indent: string): string {
+function itemText(item: object, indent: string): string {
   const text = JSON.stringify(item);
   if (indent.length + text.length < COLUMNS) return text;
   const members = Object.entries(item).map(([key, value]) => {
@@ -26,5 +26,12 @@ function itemText(item: Item, indent: string): string {
 }
 
 /** `shape` as a version 3 file has it, to stand after its key. */
-export const describedText = ({ solids }: Described): string =>
-  lines('{}', [`"solids": ${listText(solids, '    ')}`], '  ');
+export const describedText = ({ floors, solids }: Described): string =>
+  lines(
+    '{}',
+    [
+      ...(floors ? [`"floors": ${itemText(floors, '    ')}`] : []),
+      `"solids": ${listText(solids, '    ')}`
+    ],
+    '  '
+  );

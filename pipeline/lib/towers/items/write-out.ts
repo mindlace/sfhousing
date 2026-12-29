@@ -1,14 +1,18 @@
 // Items written out as the flat list of solids that the rest of the code reads.
-import type { FromItems, Point3, Problems, Shape, ShapeSolid } from '../shape.js';
-import { mirrorSolid, placeSolid } from './place.js';
+import type { FromItems, Point3, Problems, Shape, ShapeLevel, ShapeSolid } from '../shape.js';
+import { mirrorSolid, placeSolid, toMillionth } from './place.js';
+import { floorHeights, numberOf, SumError, type Names } from './sums.js';
 import {
   AXES,
   MOST_ITEMS,
   MOST_SOLIDS,
+  type ByFloor,
   type Described,
+  type Floors,
   type Item,
   type ItemKeys,
   type Num,
+  type Places,
   type Repeat,
   type Steps
 } from './types.js';
@@ -16,52 +20,196 @@ import {
 /** What an item hands down to those in it. */
 interface Outer extends FromItems {
   items: string[];
-  /** The names of the first copy of each, with its number. */
+  /** The names of the copy of each that is being worked out, with its number. */
   path: string[];
+  /** What the names in a sum stand for. */
+  names: Names;
 }
 
-/** Whether a solid's numbers are good, as the item has them; tells what is wrong. */
-type IsGood = (solid: ShapeSolid) => boolean;
+/** What is wrong with a solid's numbers, as the item has them; none when they are good. */
+type FaultsOf = (solid: ShapeSolid) => string[];
 
-/** form.ts lets nothing but numbers through. */
-const numberOf = (v: Num): number => v as number;
+/** What writing out tells, each item's first problem alone, and how it checks a solid. */
+interface Run {
+  problems: Problems;
+  /** The items told of, by their names. */
+  told: Set<string>;
+  faultsOf: FaultsOf;
+}
+
+function tell(run: Run, items: string[], lines: () => void): void {
+  const key = items.join(' / ');
+  if (!run.told.has(key)) lines();
+  run.told.add(key);
+}
+
+/** What `work` gives; null when a sum in it is wrong, and that is told of the item at `path`. */
+function worked<T>(run: Run, items: string[], path: string[], work: () => T): T | null {
+  try {
+    return work();
+  } catch (e) {
+    if (!(e instanceof SumError)) throw e;
+    tell(run, items, () => run.problems.at(path.join(' / ')).add(e.message));
+    return null;
+  }
+}
+
+/** The names for what is in a group: those of its own floors, if it has any. */
+function insideNames(
+  floors: Floors | undefined,
+  names: Names,
+  run: Run,
+  items: string[],
+  path: string[]
+): Names | null {
+  if (!floors) return names;
+  try {
+    return { ...names, floors: floorHeights(floors, names) };
+  } catch (e) {
+    if (!(e instanceof SumError)) throw e;
+    const here = path.length ? run.problems.at(path.join(' / ')) : run.problems;
+    tell(run, items, () => here.at('floors').add(e.message));
+    return null;
+  }
+}
+
+const isByFloor = <N>(repeat: Repeat<N> | undefined): repeat is ByFloor<N> =>
+  repeat !== undefined && 'floors' in repeat;
+
+function countOf(v: Num, names: Names): number {
+  const count = numberOf(v, names);
+  if (Number.isInteger(count) && count >= 0) return count;
+  const said = typeof v === 'string' ? ` comes to ${count},` : ' is';
+  throw new SumError(`the count ${JSON.stringify(v)}${said} not a whole number of 0 or more`);
+}
+
+/** A first or last floor. */
+function floorOf(v: Num, names: Names): number {
+  const floor = numberOf(v, names);
+  if (Number.isInteger(floor)) return floor;
+  throw new SumError(`the floor ${JSON.stringify(v)} comes to ${floor}, not a whole number`);
+}
+
+function floorRange({ floors }: ByFloor, names: Names): ByFloor<number> {
+  if (!names.floors) throw new SumError('there are no floors to repeat by');
+  const last = names.floors.length - 1;
+  const [from, to] = floors.map((v) => floorOf(v, names));
+  if (from < 1) throw new SumError(`the repeat goes from floor ${from}, and the first is 1`);
+  if (to > last) throw new SumError(`the repeat goes to floor ${to}, and the last is ${last}`);
+  if (from > to) throw new SumError(`the repeat goes from floor ${from} down to floor ${to}`);
+  return { floors: [from, to] };
+}
+
+/** The repeat with its sums worked out. */
+function repeatOf(repeat: Repeat, names: Names): Repeat<number> {
+  if (isByFloor(repeat)) return floorRange(repeat, names);
+  const number = (v: Num) => numberOf(v, names);
+  if ('step' in repeat)
+    return { step: repeat.step.map(number) as Point3, count: countOf(repeat.count, names) };
+  return Object.fromEntries(
+    AXES.flatMap((axis) => {
+      const places = repeat[axis];
+      if (places === undefined) return [];
+      const numbers = Array.isArray(places)
+        ? places.map(number)
+        : { step: number(places.step), count: countOf(places.count, names) };
+      return [[axis, numbers]];
+    })
+  );
+}
+
+/** One working out of an item: of each floor it is repeated on, or the one. */
+interface Pass {
+  storey: number | undefined;
+  /** How far up it goes. */
+  z: number;
+}
+
+function passesOf(repeat: Repeat<number> | undefined, { floors, storey }: Names): Pass[] {
+  if (!isByFloor(repeat)) return [{ storey, z: 0 }];
+  const [from, to] = repeat.floors;
+  // floorRange has seen that the floors are there
+  return floors!.slice(from - 1, to).map((z, i) => ({
+    storey: toMillionth(floors![from + i] - z),
+    z
+  }));
+}
 
 /** What the items come to: their solids, and all that is worked through for them. */
 interface Size {
   solids: number;
   items: number;
+  /** The counting stopped here, past a limit: they come to more. */
+  over?: true;
 }
 
 /** 0 when either is, however large the other. */
 const times = (a: number, b: number): number => (a && b ? a * b : 0);
 
 /** How many of the item there are, its images among them. */
-function copiesOf({ mirror, repeat }: ItemKeys): number {
+function copiesOf({ mirror }: ItemKeys, repeat: Repeat<number> | undefined): number {
   const images = mirror ? 2 : 1;
   if (!repeat) return images;
-  if ('step' in repeat) return times(images, numberOf(repeat.count));
+  if (isByFloor(repeat)) return images * (repeat.floors[1] - repeat.floors[0] + 1);
+  if ('step' in repeat) return times(images, repeat.count);
   return AXES.reduce((count, axis) => {
     const places = repeat[axis] ?? [0];
-    return times(count, Array.isArray(places) ? places.length : numberOf(places.count));
+    return times(count, Array.isArray(places) ? places.length : places.count);
   }, images);
 }
 
-const sizeOf = (items: readonly Item[]): Size =>
+/** The name of a copy, numbered when there are more than one. */
+const nameOf = (name: string, copies: number, copy: number): string =>
+  copies > 1 ? `${name} ${copy + 1}` : name;
+
+const sizeOf = (items: readonly Item[], outer: Outer, run: Run): Size =>
   items
-    .map(sizeOfOne)
+    .map((item) => sizeOfOne(item, outer, run))
     .reduce(
-      (sum, { solids, items }) => ({ solids: sum.solids + solids, items: sum.items + items }),
+      (sum, { solids, items, over }) => ({
+        solids: sum.solids + solids,
+        items: sum.items + items,
+        ...((sum.over || over) && { over: true })
+      }),
       { solids: 0, items: 0 }
     );
 
 /** The item's size, worked out from the counts: no copy is made. */
-function sizeOfOne(item: Item): Size {
-  const copies = copiesOf(item);
-  const inside = 'group' in item ? sizeOf(item.group) : { solids: 1, items: 0 };
-  return {
-    solids: times(copies, inside.solids),
-    items: Math.max(1, times(copies, 1 + inside.items))
+function sizeOfOne(item: Item, outer: Outer, run: Run): Size {
+  const here = [...outer.items, item.name];
+  const written = item.repeat;
+  const repeat =
+    written && worked(run, here, [...outer.path, item.name], () => repeatOf(written, outer.names));
+  if (repeat === null) return { solids: 0, items: 1 };
+  const copies = copiesOf(item, repeat);
+  if (!copies) return { solids: 0, items: 1 };
+
+  const inside = (names: Names, copy: number): Size => {
+    if (!('group' in item)) return { solids: 1, items: 0 };
+    const path = [...outer.path, nameOf(item.name, copies, copy)];
+    const own = insideNames(item.floors, names, run, here, path);
+    if (!own) return { solids: 0, items: 0 };
+    return sizeOf(item.group, { items: here, path, names: own }, run);
   };
+  if (!isByFloor(repeat)) {
+    const { solids, items, over } = inside(outer.names, 0);
+    return {
+      solids: times(copies, solids),
+      items: Math.max(1, times(copies, 1 + items)),
+      ...(over && { over })
+    };
+  }
+  // floor by floor, since a count in it may use `storey`; no further than a limit
+  const images = item.mirror ? 2 : 1;
+  const size: Size = { solids: 0, items: 0 };
+  for (const [p, { storey }] of passesOf(repeat, outer.names).entries()) {
+    if (size.over || tooMany(size)) return { ...size, over: true };
+    const { solids, items, over } = inside({ ...outer.names, storey }, p * images);
+    size.solids += times(images, solids);
+    size.items += times(images, 1 + items);
+    if (over) size.over = true;
+  }
+  return size;
 }
 
 /** How many items a file is written with: a group is not one, but each in it is. */
@@ -69,35 +217,42 @@ export const entriesOf = ({ solids }: Described): number =>
   solids.reduce((sum, item) => sum + ('group' in item ? entriesOf({ solids: item.group }) : 1), 0);
 
 /** What is too many of the size; null when nothing is. */
-function tooMany({ solids, items }: Size): string | null {
-  if (solids > MOST_SOLIDS) return `comes to ${solids} solids, ${MOST_SOLIDS} at most`;
+function tooMany({ solids, items, over }: Size): string | null {
+  const least = over ? 'at least ' : '';
+  if (solids > MOST_SOLIDS) return `comes to ${least}${solids} solids, ${MOST_SOLIDS} at most`;
   if (items > MOST_ITEMS)
-    return `comes to ${items} items, those of no solid too, ${MOST_ITEMS} at most`;
+    return `comes to ${least}${items} items, those of no solid too, ${MOST_ITEMS} at most`;
   return null;
 }
 
 /** Tells the innermost items whose copies alone are too many; false when there is none. */
-function tellTooMany(items: readonly Item[], inside: string[], problems: Problems): boolean {
+function tellTooMany(items: readonly Item[], outer: Outer, run: Run): boolean {
   const told = items.map((item) => {
-    const problem = tooMany(sizeOfOne(item));
+    const problem = tooMany(sizeOfOne(item, outer, run));
     if (!problem) return false;
-    const path = [...inside, item.name];
-    if ('group' in item && tellTooMany(item.group, path, problems)) return true;
-    if (copiesOf(item) < 2) return false;
-    problems.at(path.join(' / ')).add(problem);
+    // the sums were good when the whole was sized
+    const repeat = item.repeat && repeatOf(item.repeat, outer.names);
+    const copies = copiesOf(item, repeat);
+    const here = [...outer.items, item.name];
+    if ('group' in item) {
+      const names = { ...outer.names, storey: passesOf(repeat, outer.names)[0].storey };
+      const path = [...outer.path, item.name];
+      const own = insideNames(item.floors, names, run, here, path)!;
+      if (tellTooMany(item.group, { items: here, path, names: own }, run)) return true;
+    }
+    if (copies < 2) return false;
+    run.problems.at([...outer.path, item.name].join(' / ')).add(problem);
     return true;
   });
   return told.includes(true);
 }
 
 /** The places n times the step, never a running sum. */
-const placesAlong = (places: Num[] | Steps): number[] =>
-  Array.isArray(places)
-    ? places.map(numberOf)
-    : Array.from({ length: numberOf(places.count) }, (_, n) => n * numberOf(places.step));
+const placesAlong = (places: number[] | Steps<number, number>): number[] =>
+  Array.isArray(places) ? places : Array.from({ length: places.count }, (_, n) => n * places.step);
 
 /** How far each copy is moved, along x first, then y, then z. */
-export function placesOf(repeat: Repeat): Point3[] {
+export function placesOf(repeat: Places<number>): Point3[] {
   if ('step' in repeat) {
     const [x, y, z] = repeat.step.map((step) => placesAlong({ step, count: repeat.count }));
     return x.map((_, n) => [x[n], y[n], z[n]]);
@@ -106,66 +261,122 @@ export function placesOf(repeat: Repeat): Point3[] {
   return zs.flatMap((z) => ys.flatMap((y) => xs.map((x): Point3 => [x, y, z])));
 }
 
-/** What the item comes to, copy by copy, the image of each right after it. */
-function copiesMade(solids: ShapeSolid[], { move, mirror, repeat }: ItemKeys): ShapeSolid[][] {
-  const { by = [0, 0, 0], turn = 0 } = move ?? {};
-  const at = { turn: numberOf(turn), by: by.map(numberOf) as Point3 };
-  const own = move ? solids.map((solid) => placeSolid(solid, at)) : solids;
-  const images = [own];
-  if (mirror) {
-    const [axis, line] = 'x' in mirror ? (['x', mirror.x] as const) : (['y', mirror.y] as const);
-    images.push(own.map((solid) => mirrorSolid(solid, axis, numberOf(line))));
-  }
-  if (!repeat) return images;
-  return placesOf(repeat).flatMap((by) =>
-    images.map((image) => image.map((solid) => placeSolid(solid, { turn: 0, by })))
-  );
+/** The item's move and mirror with their sums worked out: what they make of the solids. */
+function imagesOf({ move, mirror }: ItemKeys, names: Names) {
+  const number = (v: Num) => numberOf(v, names);
+  const at = move && {
+    turn: number(move.turn ?? 0),
+    by: (move.by ?? [0, 0, 0]).map(number) as Point3
+  };
+  const line: ['x' | 'y', number] | undefined =
+    mirror && ('x' in mirror ? ['x', number(mirror.x)] : ['y', number(mirror.y)]);
+  return (solids: ShapeSolid[]): ShapeSolid[][] => {
+    const own = at ? solids.map((solid) => placeSolid(solid, at)) : solids;
+    return line ? [own, own.map((solid) => mirrorSolid(solid, ...line))] : [own];
+  };
+}
+
+/** A solid as the item has it, its sums worked out: not yet known to be a solid. */
+function solidNumbers(kind: object, names: Names): object {
+  const numbers = (v: unknown): unknown => {
+    if (typeof v === 'string') return numberOf(v, names);
+    return Array.isArray(v) ? v.map(numbers) : v;
+  };
+  const fields = (v: unknown, keys: readonly string[]): unknown => {
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) return v;
+    return Object.fromEntries(
+      Object.entries(v).map(([key, value]) => [key, keys.includes(key) ? numbers(value) : value])
+    );
+  };
+  const { levels, box, bar } = kind as { levels?: ShapeLevel[]; box?: unknown; bar?: unknown };
+  return {
+    ...kind,
+    ...(levels !== undefined && {
+      levels: Array.isArray(levels)
+        ? levels.map((level) => fields(level, ['z', 'outline', 'rect', 'holes']))
+        : levels
+    }),
+    ...(box !== undefined && { box: numbers(box) }),
+    ...(bar !== undefined && { bar: fields(bar, ['from', 'to', 'width']) })
+  };
 }
 
 /** The item's solids, in the order of the file, named from the item on. */
-function solidsOf(item: Item, outer: Outer, isGood: IsGood): ShapeSolid[] {
-  const copies = copiesOf(item);
+function solidsOf(item: Item, outer: Outer, run: Run): ShapeSolid[] {
+  const { name, label = outer.label, basis = outer.basis, move, mirror, ...rest } = item;
+  const { repeat: written, ...kind } = rest;
+  const here = [...outer.items, name];
+  const repeat =
+    written && worked(run, here, [...outer.path, name], () => repeatOf(written, outer.names));
+  if (repeat === null) return [];
+  const copies = copiesOf(item, repeat);
   if (!copies) return [];
-  const { name, label = outer.label, basis = outer.basis, move, mirror, repeat, ...kind } = item;
-  const named = (copy: number) => (copies > 1 ? `${name} ${copy + 1}` : name);
   const from: FromItems & Pick<Outer, 'items'> = {
-    items: [...outer.items, name],
+    items: here,
     ...(label && { label }),
     ...(basis && { basis })
   };
-  const path = [...outer.path, named(0)];
 
-  let solids: ShapeSolid[];
-  if ('group' in kind)
-    solids = kind.group.flatMap((inner) => solidsOf(inner, { ...from, path }, isGood));
-  else {
-    // the numbers are as written, and are placed only once they are known to be good
-    const solid = { name: path.join(' / '), ...kind } as ShapeSolid;
-    solids = isGood(solid) ? [{ ...solid, ...from }] : [];
-  }
+  const made = passesOf(repeat, outer.names).flatMap((pass, p) => {
+    const names = { ...outer.names, storey: pass.storey };
+    const copy = isByFloor(repeat) ? p * (mirror ? 2 : 1) : 0;
+    const path = [...outer.path, nameOf(name, copies, copy)];
+    const images = worked(run, here, path, () => imagesOf({ name, move, mirror }, names));
+    if (!images) return [];
+    let solids: ShapeSolid[];
+    if ('group' in kind) {
+      const own = insideNames(kind.floors, names, run, here, path);
+      if (!own) return [];
+      const inner = { ...from, path, names: own };
+      solids = kind.group.flatMap((one) => solidsOf(one, inner, run));
+    } else {
+      const numbers = worked(run, here, path, () => solidNumbers(kind, names));
+      if (!numbers) return [];
+      // the numbers are as written, and are placed only once they are known to be good
+      const solid = { name: path.join(' / '), ...numbers } as ShapeSolid;
+      const faults = run.faultsOf(solid);
+      if (faults.length) {
+        tell(run, here, () => run.problems.found.push(...faults));
+        return [];
+      }
+      solids = [{ ...solid, ...from }];
+    }
+    if (!isByFloor(repeat)) return images(solids);
+    const up: Point3 = [0, 0, pass.z];
+    return images(solids).map((image) => image.map((s) => placeSolid(s, { turn: 0, by: up })));
+  });
+  const all =
+    repeat && !isByFloor(repeat)
+      ? placesOf(repeat).flatMap((by) =>
+          made.map((image) => image.map((solid) => placeSolid(solid, { turn: 0, by })))
+        )
+      : made;
   const inGroup = 'group' in kind;
-  return copiesMade(solids, { name, move, mirror, repeat }).flatMap((copy, n) =>
+  return all.flatMap((copy, n) =>
     copy.map((solid) => ({
       ...solid,
-      name: inGroup ? `${named(n)} / ${solid.name}` : named(n)
+      name: inGroup ? `${nameOf(name, copies, n)} / ${solid.name}` : nameOf(name, copies, n)
     }))
   );
 }
 
 /** The solids of a well-formed shape; null when it is told what is wrong with it. */
-export function writeOut({ solids }: Described, problems: Problems, isGood: IsGood): Shape | null {
-  const size = sizeOf(solids);
+export function writeOut(
+  { floors, solids }: Described,
+  problems: Problems,
+  faultsOf: FaultsOf
+): Shape | null {
+  const run: Run = { problems, told: new Set(), faultsOf };
+  const names = insideNames(floors, {}, run, [], []);
+  if (!names) return null;
+  const top: Outer = { items: [], path: [], names };
+  const size = sizeOf(solids, top, run);
+  if (run.told.size) return null;
   const problem = tooMany(size) ?? (size.solids ? null : 'comes to no solids');
   if (problem) {
-    if (!tellTooMany(solids, [], problems)) problems.add(problem);
+    if (!tellTooMany(solids, top, run)) problems.add(problem);
     return null;
   }
-  let allGood = true;
-  const told: IsGood = (solid) => {
-    const good = isGood(solid);
-    allGood &&= good;
-    return good;
-  };
-  const written = solids.flatMap((item) => solidsOf(item, { items: [], path: [] }, told));
-  return allGood ? { solids: written } : null;
+  const written = solids.flatMap((item) => solidsOf(item, top, run));
+  return run.told.size ? null : { solids: written };
 }

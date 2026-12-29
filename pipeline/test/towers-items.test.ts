@@ -241,7 +241,7 @@ const BAD: [string, unknown, RegExp][] = [
   [
     'numbers in quotes',
     bay({ ...SLAB, box: [0, 0, 5, 1, 1, 'top'] }),
-    /bay \/ slab: the box is not/
+    /bay \/ slab: the sum "top": no name "top": there are no floors here/
   ]
 ];
 
@@ -284,7 +284,9 @@ describe('the problems of version 3', () => {
 
 it('imports nothing of Node', () => {
   const folder = 'pipeline/lib/towers/items';
-  const entries = ['form', 'write-out', 'text', 'place'].map((name) => `${folder}/${name}.ts`);
+  const entries = ['form', 'write-out', 'text', 'place', 'sums'].map(
+    (name) => `${folder}/${name}.ts`
+  );
   const files = importClosure(ROOT, entries);
   expect(files.filter((file) => !/^(pipeline\/lib\/towers\/items|src)\//.test(file))).toEqual([]);
   // a built-in is in no closure
