@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { guesses, roadZ, SIZES } from './golden-gate-sizes';
+
+describe('the Golden Gate table of sizes', () => {
+  it('every group says where it comes from', () => {
+    for (const [name, group] of Object.entries(SIZES)) {
+      expect(['scan', 'drawing', 'decks', 'fit', 'guess'], name).toContain(group.source);
+      expect(group.from, name).not.toBe('');
+    }
+  });
+
+  it('the road is where the scan has it', () => {
+    // GG "Frame"
+    const scan: [u: number, z: number][] = [
+      [-1090, 63.2],
+      [-985, 66.3],
+      [-640, 74.9],
+      [-320, 79.8],
+      [0, 81.64],
+      [320, 80.1],
+      [640, 74.95],
+      [985, 66.4],
+      [1090, 66.9]
+    ];
+    for (const [u, z] of scan) expect(Math.abs(roadZ(u) - z), `u ${u}`).toBeLessThan(0.3);
+  });
+
+  it('names its guesses', () => {
+    expect(guesses()).toContain('bracingMembers');
+    expect(guesses()).not.toContain('legs');
+  });
+});
