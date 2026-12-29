@@ -16,6 +16,8 @@ mod room;
 mod server;
 mod shape_file;
 mod slots;
+#[cfg(test)]
+mod testing;
 mod until;
 mod version;
 mod wire;
@@ -30,7 +32,7 @@ pub use home::Home;
 pub use line::{Counts, Line, Turn, weight_of};
 pub use node::{choose_node, find_node};
 pub use png::write_png;
-pub use room::{Room, Seat};
+pub use room::{Room, Seat, Seats};
 pub use server::{ServerOptions, serve};
 pub use slots::Slots;
 pub use version::{Version, program_key, version_of};

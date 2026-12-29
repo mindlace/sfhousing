@@ -421,7 +421,7 @@ impl Server {
         let kept = self.tools.evidence.count_of::<Points>();
         let (_, kept_bytes) = self.tools.evidence.held();
         let photos = self.tools.photo_fetches.calls();
-        let from_memory = self.tools.room.inside();
+        let room = self.tools.room.counts();
         let state = self.state();
         let idle = if state.in_use > 0 {
             Duration::ZERO
@@ -430,7 +430,8 @@ impl Server {
         };
         format!(
             "{}  pid {}  {memory} MB with {workers}  {} running  {} waiting  {} done  \
-             longest wait {} s  {kept} buildings' evidence, {} MB  {photos} waiting for photos  {from_memory} answered from memory  idle {} min\n",
+             longest wait {} s  {kept} buildings' evidence, {} MB  {photos} waiting for photos  \
+             {} answered from memory  {} waiting for a place there  idle {} min\n",
             self.options.version,
             process::id(),
             line.running,
@@ -438,6 +439,8 @@ impl Server {
             state.done,
             line.longest_wait.as_secs(),
             kept_bytes / 1_000_000,
+            room.inside,
+            room.waiting,
             idle.as_secs() / 60
         )
     }

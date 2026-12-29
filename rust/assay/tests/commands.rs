@@ -187,6 +187,8 @@ fn what_is_in_memory_is_answered_while_another_has_every_slot() {
     assert!(again.iter().all(|(code, ..)| *code == 0), "{again:?}");
     let status = server.status();
     assert!(status.contains("1 running  0 waiting"), "{status}");
+    let room = "  0 answered from memory  0 waiting for a place there  ";
+    assert!(status.contains(room), "{status}");
 
     // the same building in a frame that nobody has asked about: its points have to be read
     let mut turned = shape(&[BOX]);

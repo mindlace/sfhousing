@@ -41,7 +41,8 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  only files changed since they were scored. --dry-run: writes nothing
   status         a line for each server that runs: version, pid, memory with its workers, jobs that
                  run, wait and are done, the longest wait, the evidence kept in memory, calls that
-                 wait for the City's photos and that are answered from memory, minutes idle
+                 wait for the City's photos, calls that are answered from memory and that wait for
+                 a place there, minutes idle
   stop           ends the server of this worktree's tools
 
 Every place is in the shape file's own frame, in metres, heights over the building's ground; without

@@ -27,6 +27,13 @@ struct Calls {
     came: u64,
 }
 
+/// How many calls have a place now, and how many wait for one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Seats {
+    pub inside: usize,
+    pub waiting: usize,
+}
+
 /// A place in the room, given up when dropped.
 pub struct Seat<'a>(&'a Room);
 
@@ -54,7 +61,8 @@ impl Room {
             let ahead = calls.ahead_of(waits.number);
             if ahead == 0 && calls.inside < self.most {
                 calls.inside += 1;
-                // `waits` leaves the line once the lock is free
+                // it is the first; `waits` tells the others once the lock is free
+                calls.waiting.pop_front();
                 return Some(Seat(self));
             }
             let waited = since.elapsed();
@@ -73,9 +81,12 @@ impl Room {
         }
     }
 
-    /// How many calls are inside.
-    pub fn inside(&self) -> usize {
-        self.calls().inside
+    pub fn counts(&self) -> Seats {
+        let calls = self.calls();
+        Seats {
+            inside: calls.inside,
+            waiting: calls.waiting.len(),
+        }
     }
 
     fn waiting(&self, waited: Duration, ahead: usize) -> Reply {
@@ -134,27 +145,11 @@ impl Drop for Seat<'_> {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::sync::mpsc::{RecvTimeoutError, channel};
-    use std::thread;
 
     use super::*;
+    use crate::testing::ends;
 
-    /// How long a test waits for what is about to happen before it fails.
-    const PATIENCE: Duration = Duration::from_secs(20);
     const STAYS: &dyn Fn() -> bool = &|| false;
-
-    /// Runs the test on a thread, so that a call that never ends is a failure and no hang.
-    fn ends(test: impl FnOnce() + Send + 'static) {
-        let (tell, told) = channel();
-        let running = thread::spawn(move || {
-            test();
-            tell.send(()).unwrap();
-        });
-        // a test that failed has dropped `tell`, and ends with its own message
-        let end = told.recv_timeout(PATIENCE);
-        assert_ne!(end, Err(RecvTimeoutError::Timeout), "a call waits for ever");
-        running.join().unwrap();
-    }
 
     /// A client that leaves once it is told of a wait: how many were before it, when it was.
     fn leaves_when_told(room: &Room) -> (Option<Seat<'_>>, Option<usize>) {
@@ -171,17 +166,50 @@ mod tests {
         ends(|| {
             let room = Room::new(2, Duration::ZERO);
             let mut seats = [(); 2].map(|()| room.enter(STAYS, &mut |_| panic!("no wait")));
-            assert_eq!(room.inside(), 2);
+            assert_eq!(room.counts().inside, 2);
             let mut waits = 0;
             let next = room.enter(STAYS, &mut |_| {
                 waits += 1;
-                assert_eq!(room.inside(), 2);
+                assert_eq!(room.counts().inside, 2);
                 seats[0] = None;
             });
             assert!(next.is_some());
-            assert_eq!((waits, room.inside()), (1, 2));
+            assert_eq!((waits, room.counts().inside), (1, 2));
             drop((next, seats));
-            assert_eq!(room.inside(), 0);
+            assert_eq!(room.counts().inside, 0);
+        });
+    }
+
+    #[test]
+    fn those_that_wait_are_counted_beside_those_inside() {
+        ends(|| {
+            let room = Room::new(1, Duration::ZERO);
+            let mut seat = room.enter(STAYS, &mut |_| ());
+            assert_eq!(
+                room.counts(),
+                Seats {
+                    inside: 1,
+                    waiting: 0
+                }
+            );
+            let next = room.enter(STAYS, &mut |_| {
+                assert_eq!(
+                    room.counts(),
+                    Seats {
+                        inside: 1,
+                        waiting: 1
+                    }
+                );
+                seat = None;
+            });
+            assert!(next.is_some());
+            assert_eq!(
+                room.counts(),
+                Seats {
+                    inside: 1,
+                    waiting: 0
+                }
+            );
         });
     }
 

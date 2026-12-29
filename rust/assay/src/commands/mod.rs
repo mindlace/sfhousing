@@ -760,6 +760,7 @@ mod tests {
     use std::thread;
 
     use super::*;
+    use crate::testing::ends;
 
     #[test]
     fn a_thing_is_made_once_and_a_failure_is_made_again() {
@@ -803,43 +804,45 @@ mod tests {
 
     #[test]
     fn evidence_that_goes_while_a_call_waits_leaves_it_without_a_place() {
-        let points = |count: usize| Points {
-            xyz: vec![[0.0; 3]; count],
-            noise: vec![false; count],
-        };
-        let key = |bid: &str| {
-            let frame = Frame {
-                origin: [0.0; 2],
-                angle_deg: 0.0,
+        ends(|| {
+            let points = |count: usize| Points {
+                xyz: vec![[0.0; 3]; count],
+                noise: vec![false; count],
             };
-            PointsKey::new(bid, &[], &frame)
-        };
-        let nowhere = Site {
-            bid: "a".into(),
-            footprint: Ground::from_rings(&[]),
-            neighbours: vec![],
-            lots: Ground::from_rings(&[]),
-        };
-        let evidence = EvidenceCache::new(100_000);
-        let all = evidence.get(key("a"), || Ok(points(10))).unwrap();
-        let cloud_key = CloudKey::new(&key("a"), &[]);
-        let cloud = || Ok(Cloud::of(all, &nowhere, &[]));
-        evidence.get(cloud_key.clone(), cloud).unwrap();
-        let room = Room::new(1, Duration::ZERO);
-        let look = |said: &mut dyn FnMut(Reply)| {
-            let found = seated_with(&evidence, &room, &cloud_key, &|| false, said);
-            found.unwrap().is_some()
-        };
-        assert!(look(&mut |_| panic!("no wait")));
-        // told of its wait, another building takes all there is, and the place is free
-        let mut seat = room.enter(&|| false, &mut |_| ());
-        let mut waits = 0;
-        let found = look(&mut |_| {
-            waits += 1;
-            evidence.get(key("b"), || Ok(points(4000))).unwrap();
-            seat = None;
+            let key = |bid: &str| {
+                let frame = Frame {
+                    origin: [0.0; 2],
+                    angle_deg: 0.0,
+                };
+                PointsKey::new(bid, &[], &frame)
+            };
+            let nowhere = Site {
+                bid: "a".into(),
+                footprint: Ground::from_rings(&[]),
+                neighbours: vec![],
+                lots: Ground::from_rings(&[]),
+            };
+            let evidence = EvidenceCache::new(100_000);
+            let all = evidence.get(key("a"), || Ok(points(10))).unwrap();
+            let cloud_key = CloudKey::new(&key("a"), &[]);
+            let cloud = || Ok(Cloud::of(all, &nowhere, &[]));
+            evidence.get(cloud_key.clone(), cloud).unwrap();
+            let room = Room::new(1, Duration::ZERO);
+            let look = |said: &mut dyn FnMut(Reply)| {
+                let found = seated_with(&evidence, &room, &cloud_key, &|| false, said);
+                found.unwrap().is_some()
+            };
+            assert!(look(&mut |_| panic!("no wait")));
+            // told of its wait, another building takes all there is, and the place is free
+            let mut seat = room.enter(&|| false, &mut |_| ());
+            let mut waits = 0;
+            let found = look(&mut |_| {
+                waits += 1;
+                evidence.get(key("b"), || Ok(points(4000))).unwrap();
+                seat = None;
+            });
+            assert_eq!((found, waits, room.counts().inside), (false, 1, 0));
         });
-        assert_eq!((found, waits, room.inside()), (false, 1, 0));
     }
 
     #[test]

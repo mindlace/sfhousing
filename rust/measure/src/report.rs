@@ -328,7 +328,8 @@ struct Ends {
 }
 
 /// Whether what ends there is under every point that the errors take. They would then be the
-/// distances of something else: a tree, a neighbour, or the model's own higher faces. A model with no such faces has no end to tell of.
+/// distances of something else: a tree, a neighbour, or the model's own higher faces. A model with no
+/// such faces has no end to tell of.
 fn is_too_low(end: f64) -> bool {
     end.is_finite() && end <= LEAST_Z_M
 }
