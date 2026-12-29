@@ -16,10 +16,10 @@ import { JOB_GROUPS, type JobGroup } from './space';
  *
  * Four things in a month's figures come from later periods: the 2025 base; in the construction
  * cost the factor that joins the years before the cost index to its first year (series.ts); the
- * moves that join older office and shop figures to a newer series, a level; the change is touched
- * only where two series meet (office.ts, hotels-and-shops.ts); and a year's count of sales, which
- * comes from every later roll (sales/from-roll.ts). Late years grow as rolls are added: 2024 has
- * only one roll after it and may be short by up to a fifth.
+ * moves that join older office and shop figures to a newer series (office.ts, hotels-and-shops.ts);
+ * and a year's count of sales, which comes from every later roll (sales/from-roll.ts). The moves
+ * set a level, and touch the change only where two series meet. The count of a late year grows as
+ * rolls are added: 2024 has only one roll after it and may be short by up to a fifth.
  */
 
 /** A dollar or index of a period is turned into one of 2025 prices. */

@@ -133,6 +133,12 @@ describe('the last sale before a day', () => {
     expect(of([sold('0001101', '2005-01-01')])).toEqual(new Map());
   });
 
+  it('gives an earlier day than the last sale of a lot with a parcel sold again', () => {
+    expect(of([sold('0001101', '1999-02-01'), sold('0001102', '2006-03-01')])).toEqual(
+      new Map([['0001001', '1999-02-01']])
+    );
+  });
+
   it('reads only the roll asked for', () => {
     expect(of([sold('0001101', '2003-07-30', '2012')])).toEqual(new Map());
     expect(of([sold('0001101', '1999-02-01'), sold('0001101', '2004-05-05', '2012')])).toEqual(

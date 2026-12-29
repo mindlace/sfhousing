@@ -140,8 +140,9 @@ export function tallyRoll(
 }
 
 /**
- * By land lot, the latest sale day before `day` on one year's roll. A lot whose parcels all sold
- * again since is left out.
+ * By land lot, the latest sale day before `day` among its parcels on one year's roll. A parcel sold
+ * again since shows only its later sale: a lot of which every parcel did is left out, and one of
+ * which some did may have been sold later than the day given.
  */
 export function lastSales(
   pages: Iterable<RawRoll[]>,
@@ -167,9 +168,19 @@ export function* rollPages(repoRoot: string): Generator<RawRoll[]> {
     yield JSON.parse(lockedFile(repoRoot, SOURCE, file.name).toString('utf8')) as RawRoll[];
 }
 
-/** One year's roll by land lot, from the raw cache. */
-export function rollOf(repoRoot: string, year: number): RollRow[] {
+/** One year's roll by land lot and its last sales before `day`, in one pass of the raw cache. */
+export function rollOf(
+  repoRoot: string,
+  year: number,
+  day: IsoDay
+): { roll: RollRow[]; sales: Map<string, IsoDay> } {
   const lots = landLotOf(readParcelRows(repoRoot));
-  const { rolls } = tallyRoll(rollPages(repoRoot), lots, (y) => y === year);
-  return rollRows(rolls.get(year) ?? new Map());
+  const rows = rollPages(repoRoot)
+    .flatMap((page) => page.filter((row) => Number(row.closed_roll_year) === year))
+    .toArray();
+  const { rolls } = tallyRoll([rows], lots, () => true);
+  return {
+    roll: rollRows(rolls.get(year) ?? new Map()),
+    sales: lastSales([rows], lots, year, day)
+  };
 }

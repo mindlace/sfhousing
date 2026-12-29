@@ -24,8 +24,7 @@ import {
   type LotRow,
   type RollRow
 } from '../lots/facts';
-import { landLotOf, readParcelRows } from '../lots/parcels';
-import { lastSales, rollOf, rollPages } from '../lots/roll';
+import { rollOf } from '../lots/roll';
 import { theRecord } from '../record/sites';
 import { buildStart, START_FOLDER } from '../start/state';
 
@@ -177,14 +176,8 @@ export async function run(args: string[], io: Io): Promise<number> {
     state = built.state;
     writeData(join(repoRoot, START_FOLDER), startRows(state), built.inputs);
   } else {
-    const rollYear = Math.max(year, FIRST_ROLL);
-    const sold = lastSales(
-      rollPages(repoRoot),
-      landLotOf(readParcelRows(repoRoot)),
-      rollYear,
-      `${year}-01-01`
-    );
-    state = stateOf(repoRoot, year, rollOf(repoRoot, rollYear), sold);
+    const { roll, sales } = rollOf(repoRoot, Math.max(year, FIRST_ROLL), `${year}-01-01`);
+    state = stateOf(repoRoot, year, roll, sales);
   }
   const caseOnly = state.underWay.filter((u) => u.sizes.length === 0).length;
   io.out(`day ${state.day}, roll ${state.rollYear}`);

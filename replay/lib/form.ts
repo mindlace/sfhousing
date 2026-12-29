@@ -199,10 +199,13 @@ export interface StartLot {
   heightLimitFt: Sourced<number> | null; // always 'carried-back': today's map
   zoning: Sourced<string> | null; // the same
   /**
-   * The day of the lot's last sale before the start, as the first roll shows it. Null: not known.
-   * A null also hides a later sale: of the 101,370 parcels with a sale on the roll of 2007, 23,793
-   * had sold again since 2005 by then, so a known day tells that the lot had not sold in 2005 or
-   * 2006. The other values of the start have this weakness too.
+   * The latest sale before the start among the lot's parcels as the first roll shows them. A parcel
+   * sold again since shows only its later sale (23,793 of the 101,370 with a sale on the roll of
+   * 2007), so on a lot of several parcels the last sale may be later than this. Null: none known,
+   * which is no sale on the roll, not on the roll, or sold again since.
+   *
+   * It tells of the time after the start, as the other values do: on a lot of one parcel a known
+   * day says that it had not sold between the start and that roll.
    */
   lastSale: IsoDay | null;
 }
