@@ -48,7 +48,10 @@ export interface OutlineAnswer {
   to: string;
 }
 
-/** An outline in EPSG:4326, as published. */
+/**
+ * An outline in EPSG:4326 as published: never moved and never through ST_MakeValid. Any other
+ * shape gives another `seenHash`, and every answer goes stale.
+ */
 export interface SourceOutline {
   id: string;
   shape: MultiPoly;
@@ -96,6 +99,13 @@ const PIECE_CHOICES: readonly Choice[] = ['part', 'own', 'leave'];
 const NUMBER = String.raw`-?\d+(\.\d+)?`;
 const PIECE = new RegExp(`^${NUMBER},${NUMBER},${NUMBER}$`);
 
+/** True for 'YYYY-MM-DD' when the calendar has that day. */
+function isDay(text: string): boolean {
+  if (!/^\d{4}-\d\d-\d\d$/.test(text)) return false;
+  const day = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
+}
+
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 const oneOf = <T extends string>(values: readonly T[], text: string): T | undefined =>
   values.find((v) => v === text);
@@ -118,7 +128,7 @@ const keyOf = (a: OutlineAnswer): string => answerKey(a.overture, a.city, a.piec
 function faultOf(a: OutlineAnswer): string | null {
   const { overture, city, choice } = a;
   if ((choice === 'neither') !== (a.better !== '')) return 'better goes with neither, and only so';
-  if (!/^\d{4}-\d\d-\d\d$/.test(a.date)) return `date "${a.date}" is no day`;
+  if (!isDay(a.date)) return `date "${a.date}" is no day`;
   if (a.reader === '') return 'no reader';
   if (!/^[0-9a-f]{64}$/.test(a.seen)) return `seen "${a.seen}" is no sha256`;
   if ((choice === 'part') !== (a.to !== '')) return 'to goes with part, and only so';

@@ -80,6 +80,8 @@ describe('the table of answers', () => {
     ['the same outline twice', { overture: ['o1', 'o1'] }],
     ['a sure it does not know', { sure: 'very' }],
     ['a date that is no day', { date: '29 December' }],
+    ['a day that does not exist', { date: '2026-13-45' }],
+    ['a day past the end of its month', { date: '2026-02-30' }],
     ['no reader', { reader: '' }],
     ['a seen that is no hash', { seen: 'abc' }],
     ['part with no building named', { ...roofLeft, choice: 'part', to: '' }],

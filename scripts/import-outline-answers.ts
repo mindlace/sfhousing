@@ -1,7 +1,8 @@
 // `npx tsx scripts/import-outline-answers.ts <look.json> --date <day>`: the readers' answers about
 // building outlines into pipeline/outlines/answers.tsv, in place of what it holds. The look's file
-// has no hashes of the outlines, so they are made here from the locked raw outlines. Exit 1 when the
-// lock has other outlines than the readers saw, 2 when it cannot run. (pipeline/outlines/README.md)
+// has no hashes of the outlines, so they are made here from the locked raw outlines. Exit 1 when
+// the lock has other outlines than the readers saw, 2 when it cannot run.
+// (pipeline/outlines/README.md)
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,11 +21,10 @@ import {
   type Choice,
   type OutlineAnswer
 } from '../pipeline/lib/outlines/answers';
+import { OUTLINES } from '../pipeline/outlines-config';
 import { loadNormalised, normaliseAll } from '../pipeline/sources/normalise';
 
 const LOCK = path.join(import.meta.dirname, '../pipeline/sources.lock.json');
-/** City pieces under this were not part of the question. */
-const SMALL_CITY_M2 = 10;
 
 const SOURCES = ['overture-buildings', 'datasf-footprints'] as const;
 type OutlineSource = (typeof SOURCES)[number];
@@ -85,7 +85,7 @@ export function answerOf(row: LookRow, outlines: LookOutlines): Omit<OutlineAnsw
   const overture = row.bids.map((id) => named(outlines.overture, id));
   const city = row.city
     .map((id) => named(outlines.city, id))
-    .filter((c) => c.areaM2 >= SMALL_CITY_M2);
+    .filter((c) => c.areaM2 >= OUTLINES.smallCityM2);
   return {
     overture: overture.map((o) => o.id).sort(),
     city: city.map((c) => c.id).sort(),
