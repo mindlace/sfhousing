@@ -45,12 +45,12 @@
       <li><strong>Match.</strong> Two outlines belong together when they share half of the smaller one. City pieces under 10 m² do not count.</li>
       <li><strong>Choose.</strong> The City's outline is the default. An outline's wrong ground is the building it misses plus the open ground it covers, in the 2023 survey. Overture's becomes a candidate when it has less wrong ground by at least 10 m² and 8% of the building.</li>
       <li><strong>Look.</strong> Agents look at both outlines on the City's 2023 aerial photo and pick one, or say that they cannot tell; then the City's stays. The answers are kept as data, with the date and the outlines they saw. <a href="#tbl-look">The table</a> says which buildings are looked at.</li>
-      <li><strong>Ids stay.</strong> A building keeps its Overture id. Where one Overture outline is several City ones, the pieces are joined under the one id. Where several Overture outlines share one City outline, Overture's stay. A building only the City has gets an id made from the City's number.</li>
+      <li><strong>Ids stay.</strong> A building keeps its Overture id. Where one Overture outline is several City ones, pieces that touch and stand on the same lot are joined under the one id. The others are buildings of their own: the largest keeps the id. Large ones cut only by a lot line, with no step in height, are looked at. Where several Overture outlines share one City outline, Overture's stay. A building only the City has gets an id made from the City's number.</li>
       <li><strong>Heights.</strong> Heights taken from the City's list are matched after the move. That gives 3,236 buildings a City height, not 2,926.</li>
       <li><strong>Shore.</strong> The cut that keeps land under shore buildings dry stays on the original outlines.</li>
     </ol>
     <table id="tbl-look">
-      <caption>What is looked at, about 3,600</caption>
+      <caption>What was looked at: 3,581 buildings</caption>
       <thead><tr><th scope="col">Group</th><th scope="col">Count</th><th scope="col">Why</th></tr></thead>
       <tbody>
         <tr><th scope="row">The two differ by over 40 m² and 30%, and the survey does not settle it</th><td>1,346</td><td>Of 100 looked at, the City's was better in 61, Overture's in 23; 4 were the same and 12 could not be told</td></tr>
@@ -58,6 +58,26 @@
         <tr><th scope="row">Only the City has it, it stands in 2023, 50 m² or more</th><td>757</td><td>Not drawn today. Some are real buildings, some are drawn as part of a neighbour</td></tr>
       </tbody>
     </table>
+    <table id="tbl-answers">
+      <caption>What the agents said, 29 December 2026</caption>
+      <thead><tr><th scope="col">Answer</th><th scope="col">Buildings</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The City's outline</th><td>1,330</td></tr>
+        <tr><th scope="row">Overture's outline</th><td>1,318</td></tr>
+        <tr><th scope="row">Neither; the better one is used until somebody draws it</th><td>103</td></tr>
+        <tr><th scope="row">Both the same</th><td>35</td></tr>
+        <tr><th scope="row">The building is gone</th><td>34</td></tr>
+        <tr><th scope="row">Cannot tell</th><td>4</td></tr>
+        <tr><th scope="row">Only the City has it: add it</th><td>618</td></tr>
+        <tr><th scope="row">Only the City has it: a shed, drawn already, nothing there or cannot tell</th><td>139</td></tr>
+      </tbody>
+    </table>
+    <p>Two more readers saw 144 of these without the first answers: 134 answers were the same, 4 were opposite, and none was opposite where both were sure. The readers did not know which outline was whose.</p>
+    <figure id="fig-picks">
+      <img src="assets/2026-12-29-city-outlines-design/picks.jpg" alt="Twelve buildings with the picked and the rejected outline">
+      <figcaption>Twelve of the answers, drawn at random. Green, the outline that will be used; red, the one that will not, or what is drawn today.</figcaption>
+    </figure>
+    <p><strong>No two outlines on the same ground.</strong> A City outline cuts an Overture one that is kept beside it. The build fails when two outlines still share over 5 m², unless both are Overture's and share it there too.</p>
     <p>The other 152,820 groups take the City's outline without a look. Of 25 of those looked at, 11 were better than Overture's, 13 the same and 1 could not be told. Another 3,331 buildings have no City outline and keep Overture's.</p>
     <figure id="fig-disagree">
       <img src="assets/2026-12-29-city-outlines-design/disagree.jpg" alt="Six buildings with both outlines on the aerial photo">
@@ -76,7 +96,7 @@
     <ul>
       <li><strong>Place:</strong> 22 files were tried at their new place against the raw points. 18 are within about 0.2 m of their best place, one is truly 0.8 m off (<code>0329002_0f3b5437</code>), and three are unclear.</li>
       <li><strong>Faults:</strong> of 4,084 files, 54 get a corner over 2 m outside their lots and the outline, and would not be drawn. None has that today. They are mended before the change lands, and so are overlaps between two shapes that are left, or new, once each has moved by its own shift.</li>
-      <li><strong>Splits:</strong> 395 stand on an Overture outline that is several City ones. Since the pieces stay joined under the one id, no file needs new ids. 657 stand on one of several outlines that share a City one; Overture's stay there.</li>
+      <li><strong>Splits:</strong> 395 stand on an Overture outline that is several City ones. Where the building is split, the shape's file also names the new ids as replaced, so nothing is drawn twice (about 207 files). 657 stand on one of several outlines that share a City one; Overture's stay there.</li>
     </ul>
   </section>
 
@@ -102,7 +122,6 @@
   <section id="sec-order">
     <h2>Order</h2>
     <ol>
-      <li>The look at the 3,600.</li>
       <li>The 54 hand-made shapes are mended.</li>
       <li>The outlines change, and everything made from them is made again.</li>
       <li>The waiting hand-made shapes are reviewed once, in their final place.</li>
