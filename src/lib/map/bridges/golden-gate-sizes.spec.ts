@@ -57,4 +57,38 @@ describe('the Golden Gate table of sizes', () => {
     for (const name of ['cableCurve', 'cable', 'cableWidth', 'cableEnds', 'ropes', 'truss'])
       expect(guesses()).not.toContain(name);
   });
+
+  it('names the guesses of the two ends', () => {
+    for (const name of [
+      'archStruts',
+      'archMembers',
+      'archFeet',
+      'pylonN1Middle',
+      'southHousingStep',
+      // GG 5c
+      'southTrussAtA',
+      'southTrussBars',
+      'southTrussTopFoot',
+      'southWeb',
+      'southBracingUnseen',
+      'northTrussBars',
+      'northBracing',
+      'northLegMembers'
+    ])
+      expect(guesses()).toContain(name);
+    for (const name of [
+      'arch',
+      'archTruss',
+      'pylonS1',
+      'pylonS2',
+      'pylonN1',
+      'pylonN2',
+      'southHousing',
+      'northHousing',
+      'southLegs',
+      'northLegs',
+      'northTrussWest'
+    ])
+      expect(guesses()).not.toContain(name);
+  });
 });
