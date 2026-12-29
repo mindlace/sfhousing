@@ -97,23 +97,169 @@ It is a Warren truss with verticals, and the diagonals are clear. Same section i
 | upper | 28.2 | 34.7 | 40.0 | 43.6 | 46.2 | 48.0 | 48.9 |
 
 - The crown is 16 below the road. Verticals stand at every node up to the deck truss (|v| 15.2-16.1, top -0.85, bottom chord top -8.45). The deck is wider here, |v| to 15.
-- **South bents** (corner points): A (-1147.5, 8.8) (-1138.2, 9.6) (-1136.7, -9.5) (-1146.0, -10.2), 9.3 by 19.1, turned 4.5°, standing on 27.6. B (-1193.9, 1.5) (-1184.6, 3.6) (-1180.5, -15.1) (-1189.7, -17.2), 9.5 by 19.2, turned 12.5°, on 27.6, seen to 51. A third near u -1262..-1240, ground 41 to z 50, is only roughly seen. Cross-members on A at 36.5, on B at 36.1 and 42.8. Truss bottom chord about road - 9 (329 points, weak).
+- **South legs** A and B stand on this housing, a third on the hill behind it. They and the road's truss are in 5c.
 - **South anchorage housing:** flat top 27.55 (82k points) from u -1200 to -1101, rising to 31.5 against S1. West wall at v 16.9; from u -1159 to -1200 it steps out to 21.4 (22.5 at the foot). East wall at v -17, buried in the hill south of about u -1175.
 
 ## 5b. North end
 - **N1:** u 982.0..991.1, |v| 11.8-16.3 above z 57 and 17.5 below, tops 72.2 / 74.1.
 - **N2:** u 1081.7..1090.7, |v| 18.3-23.4, tops 72.8 / 74.7.
 - **Housing** between them: walls |v| 19.24 up to the road. Its south face leans from u 998.5 at z 34 to 1011.6 at z 63. A lower ledge at z 50.7, |v| 22.9, runs u 1048-1082.
-- **Bents,** 16.0 by 23.55, turned 0°, 0° and 13°: u 1142.5-1158.5; u 1211.1-1227.2; and corners (1279.4, -2.3) (1274.1, 20.7) (1289.7, 24.3) (1295.0, 1.3). The first two span v -8.7..14.8 with leg lines at -8.5, 7.1 and 14.4. That is **off centre under a deck centred on v 0**; I checked it in plan.
+- **Bents,** 16.0 by 23.55, turned 0°, 0° and 13°: u 1142.5-1158.5; u 1211.1-1227.2; and corners (1279.4, -2.3) (1274.1, 20.7) (1289.7, 24.3) (1295.0, 1.3). The first two span v -8.7..14.8 with leg lines at -8.5, 7.1 and 14.4 (the legs' own centres: -8.3, 6.95 and 14.3, see 5c). That is **off centre under a deck centred on v 0**; I checked it in plan.
 - Their cross-members, first bent 25.0, 31.6, 38.0, 44.5, 50.9, 57.4; second 23.3, 30.5, 37.5, 44.7, 51.7, 58.8; third 27.7, 34.2, 40.6, 47.2, 53.6, 60.1. Ground 14-24.
+
+## 5c. The viaducts
+
+Made by `scripts/golden-gate/viaducts.py`, which stands alone and prints every number here but the guesses. "Points" counts the points behind a row. **Measured:** the thing shows and could be read again. **Weak:** a few points, or it follows from something else that shows. **Guess:** nothing shows it.
+
+- **The truss is straight from leg to leg,** under a road that curves. Joints are therefore given in (u, v), to be joined by straight lines. A constant distance from the road's centre line would be up to 1.3 m out.
+- **Heights** marked "road" are against the drawn road at the centre line, on both sides: the trusses do not tilt with the road.
+- **Bars:** R is a diagonal that rises to the north, F one that falls to the north, X both.
+- Class 17 points within 5 m of the centre line stand a median 0.02 m under the drawn road (192,240 south, 232,226 north).
+
+### Centre line of the drawn deck
+
+Midway between the outer edges of the two drawn carriageways. Where a drawn side is cut back beside the walk (north, in places along u 1154-1248 on the east side, 1146-1186 and 1268-1301 on the west) its width is carried across. Read every 40 m, the scanned outer rails stand 13.2 to 13.4 to each side of it from u -1240 to 1140 (13.8 and 13.4 at -1280), then widen to 14.2 and 14.5 at 1260.
+
+| u     | v      | road  | u    | v     | road  |
+| ----- | ------ | ----- | ---- | ----- | ----- |
+| -1300 | -55.19 | 56.93 | 1100 | -0.05 | 67.11 |
+| -1280 | -43.84 | 57.63 | 1120 | -0.05 | 67.52 |
+| -1260 | -33.23 | 58.26 | 1140 | -0.08 | 67.94 |
+| -1240 | -23.65 | 58.93 | 1160 | 0.08  | 68.37 |
+| -1220 | -16.07 | 59.64 | 1180 | 0.29  | 68.79 |
+| -1200 | -10.02 | 60.27 | 1200 | 0.43  | 69.20 |
+| -1180 | -5.40  | 60.83 | 1220 | 0.83  | 69.66 |
+| -1160 | -2.20  | 61.41 | 1240 | 2.24  | 70.09 |
+| -1140 | -0.41  | 62.06 | 1260 | 4.89  | 70.48 |
+| -1120 | 0.03   | 62.55 | 1280 | 8.61  | 70.89 |
+| -1100 | -0.13  | 62.95 | 1300 | 13.57 | 71.32 |
+
+Straight lines between these places are up to 0.2 m inside the curve; use a curve through them. v is good to 0.05 as a reading of the drawing, and to about 0.2 as the middle of the real road.
+
+### South truss, S1 to the third leg
+
+Two trusses, about 9.3 either side, narrower than the deck. The drawings' spans (38.10, 38.10, 53.34) fit within 0.1 m.
+
+| Item                          | Value                                                                                                                             | Points | Trust    |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- |
+| West truss, middle            | 9.1 to 9.5 west of the centre line at its ends, 8.3 in the middle of the last span; joints below                                  | 1,051  | measured |
+| West truss, faces             | bottom chord 0.9 to 1.0 wide, so 0.5 either side of the middle                                                                    | 675    | measured |
+| West bottom chord             | top road - 8.7 near S1, - 8.9 between B and C; underside - 9.1 and - 9.3                                                          | 780    | measured |
+| Top chords                    | top road - 1.3 on both sides, seen only through the slit at the curb                                                              | 228    | weak     |
+| Top chords, underside         | road - 1.9 (as deep as the north's)                                                                                               | 0      | guess    |
+| East truss, middle            | through the centres of the east legs, 8.4 to 9.1 east at the legs; the top chord's edge shows 9.5 to 9.8 east                     | 90     | weak     |
+| East bottom chord             | the west one's heights and width; the east walkway hides it                                                                       | 0      | guess    |
+| Spans, west                   | S1 to A 38.10, over A 8.66, A to B 38.05, over B 9.05, B to C 53.27, over C 9.04                                                  | 601    | measured |
+| North end                     | u -1100.38, 0.7 inside S1's face: 38.10 from leg A                                                                                | 12     | weak     |
+| Joints, west, S1 to A         | two show over the bottom chord, u -1115.6 and -1108.2, where steps of 7.62 from leg A put them                                    | 12     | weak     |
+| Joints, all others            | 5, 5 and 7 equal panels a span (7.61 to 7.64), one over each pair of legs                                                         | 0      | guess    |
+| Bars, from south to north     | 7 panels: R F F X R R F, as the north spans; 5 panels: R F X R F; X over A and B                                                  | 0      | guess    |
+| Bar over the third leg, west  | one, from the bottom at its north leg up to the top at its south leg (z 48.7 to 52.2 seen); no bottom chord beside it             | 66     | measured |
+| Something at road - 3.9, - 4.4 | flat lines 7.6 to 9.5 west and 8.7 to 9.1 east, through the same slit. Not known what; leave out                                  | 605    | weak     |
+
+Span ends, (u, v), which are also the legs' centres:
+
+| Place              | West truss          | East truss          |
+| ------------------ | ------------------- | ------------------- |
+| S1                 | (-1100.38, 9.33)    | (-1100.38, -9.33)   |
+| A, north leg       | (-1138.48, 9.04)    | (-1138.55, -9.25)   |
+| A, south leg       | (-1147.12, 8.34)    | (-1144.49, -9.72)   |
+| B, north leg       | (-1184.79, 3.01)    | (-1182.30, -15.12)  |
+| B, south leg       | (-1193.62, 1.05)    | (-1188.18, -16.41)  |
+| Third, north leg   | (-1244.38, -15.12)  | (-1239.07, -32.64)  |
+| Third, south leg   | (-1252.74, -18.57)  | (-1245.21, -35.18)  |
+
+Beyond the third leg the drawings have girders, 3 of 21.64. One leg of the next support shows at u -1268.0 on the line, 10.2 west, z 46.6 to 52.2 (55 points, measured). Not measured further.
+
+### North truss, N2 to the third bent
+
+**It is off centre, as its legs are, and it changes at the first bent.** From there on its west truss stands at v 14.35, outside the deck's edge (13.4). Between N2 and that bent no such truss exists. The flat bars that run in from the west truss cross at v 10.9, so they end on a line near v 7, over the middle legs: a third, middle truss.
+
+| Item                             | Value                                                                                                                       | Points | Trust    |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------ | -------- |
+| West truss, middle               | v 14.33 from the first bent to u 1227, then straight pieces bearing 7.3, 12.9 and 18.7 degrees; joints below                | 7,175  | measured |
+| West truss, faces                | bottom chord 0.75 wide, so 0.4 either side of the middle                                                                    | 7,175  | measured |
+| West top chord                   | top road - 1.0, underside - 1.6; hidden by the deck beyond u 1250, taken as the same                                        | 5,983  | measured |
+| West bottom chord                | top road - 8.6 at the first bent to - 8.8 past the third, underside - 9.3                                                   | 7,252  | measured |
+| East truss, middle               | v -8.3, over the east legs, to u 1226.8, then leg to leg                                                                    | 348    | weak     |
+| East bottom chord                | top road - 8.8, underside - 9.4; its outer part shows from u 1205 to 1262, up to 0.4 farther out than the line between legs | 456    | weak     |
+| Middle truss, middle             | v 6.95, over the middle legs, then leg to leg; only the crossing of the flat bars speaks for it                             | 86     | weak     |
+| Between N2 and the first bent    | two trusses, the middle and the east one. The west of the two has its outer face inside v 8.2, or it would show             | 0      | guess    |
+| East and middle, other heights   | as the west truss                                                                                                           | 0      | guess    |
+| Spans                            | first bent to second 53.32, over the bents 15.2 to 15.4, second to third 53.4 (east), 48.0 (west)                           | 5,892  | measured |
+| South end                        | u 1089.6, on N2's ledge (top z 56.55, v out to 9.0, u to 1091.4): 53.34 from the first bent                                 | 29     | weak     |
+| Joints and bars, east and middle | 7 equal panels a span, R F F X R R F, and 2 over a bent, R F                                                                | 0      | guess    |
+| North end                        | the west truss runs on past the third bent, beyond u 1309                                                                   | 754    | measured |
+
+Joints of the west truss, each with a post, and the bar from it to the next one (measured, 41 to 163 points a post; the one at 1289.60 has none and is set by the bent):
+
+| u       | v     | bar | u       | v     | bar | u       | v     | bar |
+| ------- | ----- | --- | ------- | ----- | --- | ------- | ----- | --- |
+| 1142.93 | 14.35 | R   | 1203.96 | 14.35 | F   | 1261.75 | 18.85 | R   |
+| 1150.58 | 14.35 | F   | 1211.44 | 14.35 | R   | 1269.32 | 19.82 | F   |
+| 1158.12 | 14.35 | R   | 1219.19 | 14.35 | F   | 1274.43 | 20.45 | R   |
+| 1165.80 | 14.35 | F   | 1226.78 | 14.35 | R   | 1282.01 | 22.20 | F   |
+| 1173.37 | 14.35 | F   | 1231.48 | 14.95 | F   | 1289.60 | 23.96 | R   |
+| 1181.07 | 14.35 | X   | 1239.08 | 15.93 | F   | 1294.52 | 25.66 | F   |
+| 1188.63 | 14.35 | R   | 1246.57 | 16.89 | X   | 1301.53 | 28.02 | F   |
+| 1196.26 | 14.35 | R   | 1254.15 | 17.87 | R   | 1308.93 | 30.51 |     |
+
+Span ends of the other two, (u, v), the legs' centres:
+
+| Place              | Middle truss     | East truss       |
+| ------------------ | ---------------- | ---------------- |
+| N2                 | (1089.59, 6.95)  | (1089.59, -8.30) |
+| First bent, south  | (1142.93, 6.95)  | (1142.93, -8.30) |
+| First bent, north  | (1158.12, 6.95)  | (1158.12, -8.30) |
+| Second bent, south | (1211.44, 6.95)  | (1211.44, -8.30) |
+| Second bent, north | (1226.79, 6.95)  | (1226.79, -8.30) |
+| Third bent, south  | (1276.41, 13.13) | (1279.79, -1.71) |
+| Third bent, north  | (1291.14, 16.66) | (1294.60, 1.71)  |
+
+The three north bents also have a thinner post midway between their south and north legs, in all three rows, and one midway between the middle and east legs (89 to 770 points each, measured).
+
+### South legs
+
+Each group is a **trapezoid, not a rectangle:** the west pair of legs stands 8.7 to 9.0 apart, the east pair 5.9 to 6.6, centre to centre, 18.2 from west to east. A leg is 0.8 square. "Corner" is its outer corner, "centre" its own middle.
+
+| Leg        | Corner             | Centre             | Points | Trust    |
+| ---------- | ------------------ | ------------------ | ------ | -------- |
+| A, NW      | (-1138.12, 9.47)   | (-1138.48, 9.04)   | 120    | measured |
+| A, SW      | (-1147.55, 8.70)   | (-1147.12, 8.34)   | 117    | measured |
+| A, NE      | (-1138.12, -9.61)  | (-1138.55, -9.25)  | 46     | measured |
+| A, SE      | (-1144.85, -10.15) | (-1144.49, -9.72)  | 52     | measured |
+| B, NW      | (-1184.49, 3.49)   | (-1184.79, 3.01)   | 143    | measured |
+| B, SW      | (-1194.10, 1.35)   | (-1193.62, 1.05)   | 151    | measured |
+| B, NE      | (-1181.82, -15.42) | (-1182.30, -15.12) | 46     | measured |
+| B, SE      | (-1188.47, -16.89) | (-1188.18, -16.41) | 42     | measured |
+| Third, NW  | (-1244.16, -14.60) | (-1244.38, -15.12) | 69     | weak     |
+| Third, SW  | (-1253.26, -18.35) | (-1252.74, -18.57) | 70     | measured |
+| Third, NE  | (-1238.55, -32.86) | (-1239.07, -32.64) | 21     | weak     |
+| Third, SE  | (-1245.43, -35.70) | (-1245.21, -35.18) | 14     | weak     |
+
+The third's NW leg is inside a scaffold: it is placed by its footing and by the crossing of the X bars beside it. Its east legs are placed by their footings along and by A's and B's 18.2 across.
+
+| Item                          | A                                     | B                                          | Third                                                    |
+| ----------------------------- | ------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| West side bears               | 5.3 degrees                           | 13.2                                       | 22.4                                                     |
+| Ground at the foot            | 27.55 (873, measured)                 | 27.47 (1,661, measured)                    | 39.9 (784, measured)                                     |
+| Footing's top                 | 28.6 (199, measured)                  | 28.6 (216, measured)                       | 41.9 west, 41.7 east (167, measured)                     |
+| Corners at the top            | as at the foot (guess above z 44)     | as at the foot (measured to 49 in the west, guess above 45 in the east) | as at the foot (SW measured to 52.3, the others guess) |
+| Lean                          | none: 0.05 in 10 m at most (335, measured to z 43) | none: 0.13 in 10 m at most (382, measured to z 49) | not read; upright (guess)                        |
+| Cross-members, top            | 36.5 (218, measured), 43.7 (72, measured), 50.9 (guess, from B's) | 36.1 (195, measured), 42.8 (160, measured), 49.6 = road - 11.05 (140, measured) | 42.4 (92, measured), 47.4 = road - 11.4 (96, measured); west side only |
+| A tie just over the footing   | 29.3 (163, measured)                  | 29.3 (172, measured)                       | none seen                                                |
+| X bars between them           | on every side, crossing midway: z 33.1, 40.3 (716 in the west, measured; above z 44 guess) | z 32.9, 39.6, 46.4 (891 in the west, measured)| west side, crossing at z 44.9 (180, measured); others guess |
+| Top of the legs               | the bottom chord's underside, z 52.8 (guess) | the bottom chord's underside, z 51.4, over a shoe 0.9 high (51, measured in the west) | NW and NE the same, z 49.6 (guess); SW and SE run on up to the top chord as the truss's end (SW seen to 52.3, 70, measured; SE guess) |
 
 ## 6. To leave out
 - **Nets** (or the owner's choice): |v| 15-21, road - 6.7 rising to -6.2 outside, on nearly the whole length. Gaps at the south tower (west side also about u 660-680).
 - **Work platforms** under the truss, out to |v| 23 and down to road - 14: u -932..-912, -612..-582, -520..-500, -8..14, 606..~625, and one at 684..696.
 - **East walkway** at |v| 16-24, z 53-63, beside the arch and both viaducts. I read it as temporary, which is inferred.
+- **Work platforms** on the south viaduct's west side: a floor 11 to 16 from the centre line, road - 3.8, u -1175..-1119 on that line, and a short one 12 to 14.5 out at road - 1.3, u -1194..-1189.
+- **Scaffold** round the third south leg's north-west leg (3.4 m wide, z 41.5-52.7) and a scaffold or shoring tower south of it, u -1259..-1251 on the viaduct's centre line, both sides, z 42-52. Levels about 2 m apart; that it is temporary is inferred.
 - **Scaffold** on the south tower, z 179-198, du +5..+10.
 - Vehicles, loose points in the air near both towers, trees, Fort Point (z 5-22, u -1070..-1010), and cars and sheds on the housing.
 - **Lamps** are real: every 45.6 at u = ±22.8, ±68.5 and so on, |v| 13 with arms in to 10.7, top road + 7.9.
 
 ## What the scan does not show
-Tower bracing below the deck, single ropes, true cable thickness, the truss's inside and the floor beams (3 points a metre), S1's middle, and the upper parts of the south bents.
+Tower bracing below the deck, single ropes, true cable thickness, the truss's inside and the floor beams (3 points a metre), and S1's middle. On the viaducts: the posts and diagonals of the south truss, its east bottom chord, both trusses between N2 and the first north bent, the north truss's middle line, and the upper 7 m of leg A (5c says what stands in for each).
