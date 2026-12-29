@@ -70,6 +70,8 @@ export async function mountMeshMap(o: {
   runtime?: LotRuntime;
   /** Multisampled, as the page draws below a device pixel ratio of 2. */
   antialias?: boolean;
+  /** Device pixels a CSS pixel; default 1. */
+  pixelRatio?: number;
   /** Draws the map over this ground. */
   terrain?: GroundGrid;
   /** The canvas, CSS px; default MAP_PX square. */
@@ -115,7 +117,7 @@ export async function mountMeshMap(o: {
     pitch: o.camera.pitch,
     bearing: o.camera.bearing,
     maxPitch: 85,
-    pixelRatio: 1,
+    pixelRatio: o.pixelRatio ?? 1,
     interactive: o.interactive ?? false,
     // A drag ends where it is let go. The glide after it is as long as the frames were quick, and
     // is off only while the page asks for reduced motion, which an earlier spec may have changed.

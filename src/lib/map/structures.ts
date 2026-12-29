@@ -43,24 +43,46 @@ function placeFrom([lng, lat]: Place, eastM: number, northM: number): Place {
   return [lng + eastRad / DEGREE, to / DEGREE];
 }
 
+/** Metres in which a point is moved as the last one was: the move differs by under 0.01 mm there. */
+const SAME_POINT_M = 0.001;
+
 /**
  * The mesh with each vertex moved level so that `instance` draws it where its metres lie on the
- * Earth. Unmoved, they are a sphere's, all at the origin's scale: 6 m short 2 km to the north.
+ * Earth. Unmoved, they are a sphere's, all at the origin's scale: 6 m short 2 km to the north. A
+ * thin part's axis is moved as its vertices are.
  */
-function laidOut(mesh: ModelMesh, at: Place, instance: ModelInstance): ModelMesh {
+export function laidOut(mesh: ModelMesh, at: Place, instance: ModelInstance): ModelMesh {
   const { u, v, bearingRad, xyScale, zScale } = instance;
   const [cos, sin] = [Math.cos(bearingRad), Math.sin(bearingRad)];
+  /** How far a point is moved; many in a row are one point's, so the last answer is kept. */
+  const mover = () => {
+    let [lastX, lastY] = [NaN, NaN];
+    let moved: [x: number, y: number] = [0, 0];
+    return (x: number, y: number): [x: number, y: number] => {
+      if (Math.abs(x - lastX) < SAME_POINT_M && Math.abs(y - lastY) < SAME_POINT_M) return moved;
+      [lastX, lastY] = [x, y];
+      // as modelToRef turns it, and back
+      const [eastM, northM] = [zScale * (x * cos + y * sin), zScale * (y * cos - x * sin)];
+      const [toU, toV] = refPlace(...placeFrom(at, eastM, northM));
+      const [east, north] = [(toU - u) / xyScale, (v - toV) / xyScale];
+      moved = [east * cos - north * sin - x, east * sin + north * cos - y];
+      return moved;
+    };
+  };
+  const [moveVertex, moveAxis] = [mover(), mover()];
   const positions = mesh.positions.slice();
-  for (let i = 0; i < positions.length; i += 3) {
+  const thin = mesh.thin && { ...mesh.thin, axis: mesh.thin.axis.slice() };
+  for (let i = 0, a = 0; i < positions.length; i += 3, a += 4) {
     const [x, y] = [positions[i], positions[i + 1]];
-    // as modelToRef turns it, and back
-    const [eastM, northM] = [zScale * (x * cos + y * sin), zScale * (y * cos - x * sin)];
-    const [toU, toV] = refPlace(...placeFrom(at, eastM, northM));
-    const [east, north] = [(toU - u) / xyScale, (v - toV) / xyScale];
-    positions[i] = east * cos - north * sin;
-    positions[i + 1] = east * sin + north * cos;
+    const [movedX, movedY] = moveVertex(x, y);
+    positions[i] = x + movedX;
+    positions[i + 1] = y + movedY;
+    if (!thin || thin.axis[a + 3] === 0) continue;
+    const [axisX, axisY] = moveAxis(x - thin.axis[a], y - thin.axis[a + 1]);
+    thin.axis[a] += movedX - axisX;
+    thin.axis[a + 1] += movedY - axisY;
   }
-  return { ...mesh, positions };
+  return { ...mesh, positions, thin };
 }
 
 /**
