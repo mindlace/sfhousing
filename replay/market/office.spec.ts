@@ -7,6 +7,7 @@ import {
   OFFICE_PATH,
   officePoints,
   readOffice,
+  scorecardYears,
   type OfficeReading
 } from './office';
 
@@ -109,5 +110,20 @@ describe('office vacancy and rent', () => {
   it('compares only the year-end rows of the City', () => {
     const june = { calendar_month: '2024-06-30T00:00:00.000', actual: '0.2' };
     expect(() => checkScorecard(points, [june])).not.toThrow();
+  });
+  it("lays the City's year ends beside the last series, in the order of the years", () => {
+    const rowOf = (year: number, actual: string) => ({
+      calendar_month: `${year}-12-31T00:00:00.000`,
+      actual
+    });
+    // 2011 is a moved value, so the City's is not held against it.
+    const years = scorecardYears(points, [
+      rowOf(2024, '0.343'),
+      rowOf(2011, '0.1'),
+      rowOf(2023, '0.3')
+    ]);
+    expect(years.map((y) => y.year)).toEqual([2023, 2024]);
+    expect(years[1].ours).toBe(34.2);
+    expect(years[1].city).toBeCloseTo(34.3, 9);
   });
 });

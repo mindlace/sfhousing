@@ -128,6 +128,26 @@ export const conditionsOf = (at: string, cost: number, price: number): Condition
   constructionCost: figure(cost),
   jobs: null,
   householdIncome: null,
+  officeVacancy: null,
+  officeRent: null,
+  cityJobs: {
+    office: null,
+    retail: null,
+    hotel: null,
+    industrial: null,
+    medical: null,
+    institutional: null,
+    government: null,
+    unplaced: null
+  },
+  homesVacant: null,
+  homesForRent: null,
+  rentalVacancyMetro: null,
+  homeSales: null,
+  homeSaleValue: null,
+  hotelOccupancy: null,
+  hotelRate: null,
+  shopVacancy: null,
   counties: {}
 });
 

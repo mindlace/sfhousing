@@ -3,6 +3,7 @@
  * under replay/ uses these names.
  */
 
+import type { JobGroup } from '../market/space';
 import { isEarlier, lastDayOf } from './days';
 
 /** 'YYYY-MM-DD', or 'YYYY' when only the year is known. */
@@ -150,6 +151,17 @@ export interface Conditions {
   constructionCost: Known | null;
   jobs: Known | null; // thousands
   householdIncome: Known | null;
+  officeVacancy: Known | null; // the whole city at the year's end, percent
+  officeRent: Known | null; // asked a square foot a year
+  cityJobs: Record<JobGroup, Known | null>; // the city's, thousands
+  homesVacant: Known | null; // percent of the city's homes
+  homesForRent: Known | null; // percent of the city's homes
+  rentalVacancyMetro: Known | null; // percent of the metro's rented homes
+  homeSales: Known | null; // homes sold in a year
+  homeSaleValue: Known | null; // the middle one
+  hotelOccupancy: Known | null; // percent; null outside 2008 to 2019, as the next two
+  hotelRate: Known | null; // a night
+  shopVacancy: Known | null; // percent
   counties: Record<
     string,
     { homesPermitted: Known | null; jobs: Known | null; homePrice: Known | null }

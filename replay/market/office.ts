@@ -159,30 +159,48 @@ export function officePoints(readings: OfficeReading[]): OfficePoint[] {
   return [...measurePoints(readings, 'vacancy'), ...measurePoints(readings, 'rent')];
 }
 
+/** A month of the City's scorecard. Its `actual` is a share, not a percent. */
+export interface ScorecardRow {
+  calendar_month: string;
+  actual: string;
+}
+
+/**
+ * Office vacancy, in percent, at each year's end that the last series and the City's scorecard both
+ * have, by year. Throws on a year end with no number.
+ */
+export function scorecardYears(
+  points: Pick<SeriesPoint, 'series' | 'period' | 'value' | 'mark'>[],
+  rows: ScorecardRow[]
+): { year: number; ours: number; city: number }[] {
+  return rows
+    .flatMap(({ calendar_month, actual }) => {
+      if (calendar_month.slice(5, 7) !== '12') return [];
+      const year = calendar_month.slice(0, 4);
+      const city = actual.trim() ? Number(actual) * 100 : NaN;
+      if (!Number.isFinite(city)) {
+        throw new Error(`office-vacancy ${year}: the City's '${actual}' is not a number`);
+      }
+      const point = points.find(
+        (p) => p.series === 'office-vacancy' && p.period === year && p.mark === 'recorded'
+      );
+      return point ? [{ year: Number(year), ours: point.value, city }] : [];
+    })
+    .sort((a, b) => a.year - b.year);
+}
+
 /** How far, in points, the City's own figure may lie from the last series at a year's end. */
 const SCORECARD_GAP = 5;
 
 /**
  * Throws, naming the year, where the last series and the City's scorecard are over 5 points apart
- * at a year's end. The scorecard's `actual` is a share, not a percent.
+ * at a year's end.
  */
-export function checkScorecard(
-  points: OfficePoint[],
-  rows: { calendar_month: string; actual: string }[]
-): void {
-  for (const { calendar_month, actual } of rows) {
-    if (calendar_month.slice(5, 7) !== '12') continue;
-    const year = calendar_month.slice(0, 4);
-    const point = points.find(
-      (p) => p.series === 'office-vacancy' && p.period === year && p.mark === 'recorded'
-    );
-    const city = actual.trim() ? Number(actual) * 100 : NaN;
-    if (!Number.isFinite(city)) {
-      throw new Error(`office-vacancy ${year}: the City's '${actual}' is not a number`);
-    }
-    if (point && Math.abs(point.value - city) > SCORECARD_GAP) {
+export function checkScorecard(points: OfficePoint[], rows: ScorecardRow[]): void {
+  for (const { year, ours, city } of scorecardYears(points, rows)) {
+    if (Math.abs(ours - city) > SCORECARD_GAP) {
       throw new Error(
-        `office-vacancy ${year}: ${point.value} here, ${city.toFixed(1)} in the City's scorecard`
+        `office-vacancy ${year}: ${ours} here, ${city.toFixed(1)} in the City's scorecard`
       );
     }
   }

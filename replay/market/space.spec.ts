@@ -5,10 +5,10 @@ import { jobsBySpace } from './space';
 /** A row of a county's year: owner, industry, disclosure, jobs. */
 type Row = [string, string, string, string];
 
-function zipOf(rows: Row[]): Buffer {
-  const csv = [['own_code', 'industry_code', 'disclosure_code', 'annual_avg_emplvl'], ...rows]
-    .map((row) => row.map((field) => `"${field}"`).join(','))
-    .join('\r\n');
+const COLUMNS = ['own_code', 'industry_code', 'disclosure_code', 'annual_avg_emplvl'];
+
+function zipOf(rows: Row[], head = COLUMNS): Buffer {
+  const csv = [head, ...rows].map((row) => row.map((field) => `"${field}"`).join(',')).join('\r\n');
   const name = '1995.annual 06075 San Francisco County, California.csv';
   return Buffer.from(zipSync({ [`1995.annual.by_area/${name}`]: strToU8(csv) }));
 }
@@ -67,5 +67,10 @@ describe('jobsBySpace', () => {
   it('stops on a disclosed row with no number of jobs', () => {
     const empty = whole.map((r): Row => (r[1] === '721' ? ['5', '721', '', ''] : r));
     expect(() => jobsBySpace(zipOf(empty), '06075')).toThrow('721');
+  });
+
+  it.each(COLUMNS)('stops when the file has no column %s, naming it', (column) => {
+    const head = COLUMNS.map((name) => (name === column ? 'renamed' : name));
+    expect(() => jobsBySpace(zipOf(whole, head), '06075')).toThrow(`no column ${column}`);
   });
 });

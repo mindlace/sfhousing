@@ -4,7 +4,9 @@ import { hashFiles, keyOf } from '../../reference/lib/key';
 import type { Io } from '../cli';
 import { dataProblems, writeData } from '../lib/files';
 import { lockedEntry } from '../lib/sources';
-import { gather, HAND_PATH, readAskingRent, SOURCE_IDS } from '../market/gather';
+import { gather, HAND_PATH, readAskingRent, readScorecard, SOURCE_IDS } from '../market/gather';
+import { HOTELS_PATH, readHotelsAndShops } from '../market/hotels-and-shops';
+import { OFFICE_PATH, readOffice, scorecardYears } from '../market/office';
 import {
   costIndexValues,
   FOLDER,
@@ -14,6 +16,8 @@ import {
 } from '../market/series';
 
 const CODE = 'replay/market';
+/** The committed files besides the code: those read by hand, and the sales of homes by year. */
+const HELD = [HAND_PATH, OFFICE_PATH, HOTELS_PATH, 'replay/data/sales/by-year.ndjson.br'];
 
 /** These read the committed series and make none of them, so they are no input of the data. */
 const READERS = ['recorded.ts'];
@@ -26,15 +30,20 @@ export function marketInputs(repoRoot: string) {
   const code = readdirSync(join(repoRoot, CODE))
     .filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts') && !READERS.includes(name))
     .map((name) => `${CODE}/${name}`);
-  // The reports are what the hand file was read from.
-  const reports = [...new Set(readAskingRent(repoRoot).map((row) => row.source))];
+  // The reports are what the hand files were read from.
+  const byHand = [
+    ...readAskingRent(repoRoot),
+    ...readOffice(repoRoot),
+    ...readHotelsAndShops(repoRoot)
+  ];
+  const reports = [...new Set(byHand.map((row) => row.source))];
   return {
     sources: [...SOURCE_IDS, ...reports].map((id) => ({
       id,
       files: lockedEntry(repoRoot, id).files.map((f) => f.sha256)
     })),
     costIndex: keyOf(costIndexValues(repoRoot)),
-    code: hashFiles(repoRoot, [...code, 'replay/commands/market.ts', HAND_PATH])
+    code: hashFiles(repoRoot, [...code, 'replay/commands/market.ts', ...HELD])
   };
 }
 
@@ -92,7 +101,7 @@ function describe(points: SeriesPoint[]): string[] {
   });
 }
 
-/** Writes replay/data/market/ from the raw cache, the hand file and the cost index. */
+/** Writes replay/data/market/ from the raw cache, the hand files, the sales and the cost index. */
 export async function run(args: string[], io: Io): Promise<number> {
   if (args.length > 0) {
     io.err('market takes nothing');
@@ -114,6 +123,14 @@ export async function run(args: string[], io: Io): Promise<number> {
     for (const point of written.filter((p) => p.series === id && p.note)) {
       io.out(`  ${point.period}: ${point.note}`);
     }
+  }
+  for (const { year, ours, city } of scorecardYears(written, readScorecard(repoRoot))) {
+    const apart = (ours - city).toFixed(1);
+    if (Number(apart) === 0) continue;
+    io.out(
+      `office vacancy ${year}: ${ours.toFixed(1)}, the City's scorecard ${city.toFixed(1)}, ` +
+        `apart ${apart}`
+    );
   }
   const permits = readCityPermits(repoRoot);
   io.out(`city permits ${permits[0].year} to ${permits.at(-1)!.year}, ${permits.length} years`);

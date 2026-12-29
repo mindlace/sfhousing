@@ -2,12 +2,17 @@ import { strFromU8, unzipSync } from 'fflate';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { lockedEntry, lockedFile } from '../lib/sources';
+import { readHomeSales, type HomeSales } from '../sales/by-year';
+import { readHotelsAndShops, shortPoints } from './hotels-and-shops';
+import { checkScorecard, officePoints, readOffice, type ScorecardRow } from './office';
 import { OTHER_COUNTIES, type NationalCost, type SeriesId, type SeriesPoint } from './series';
+import { csvFields, JOB_GROUPS, jobsBySpace } from './space';
+import { metroVacancy, sequenceYear, tableYear, type VacantHomes } from './vacant-homes';
 import { sheetRows } from './xlsx';
 
 /**
- * Reads each locked source into points. A period its agency has not published is absent; only the
- * asking rent is filled.
+ * Reads each locked source, the hand files and the committed sales into points. A period its agency
+ * has not published is absent; only the asking rent is filled.
  */
 
 export const HAND_PATH = 'replay/hand/asking-rent.json';
@@ -175,9 +180,6 @@ export function monthlyRates(csv: string): Point[] {
   });
 }
 
-const csvFields = (line: string): string[] =>
-  [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1].replace(/^"|"$/g, ''));
-
 /** Each county's yearly jobs, all ownerships and all industries, from a zip of the year. */
 export function qcewJobs(zip: Buffer, counties: string[]): Record<string, number> {
   const codeOf = (name: string): string | undefined =>
@@ -197,6 +199,54 @@ export function qcewJobs(zip: Buffer, counties: string[]): Record<string, number
   const missing = counties.filter((fips) => !(fips in jobs));
   if (missing.length > 0) throw new Error(`no jobs of county ${missing.join(', ')}`);
   return jobs;
+}
+
+/** Homes sold and the middle value of a year; a year in which none was valued has no middle one. */
+export function salePoints(rows: HomeSales[]): { sales: Point[]; middle: Point[] } {
+  const last = Math.max(...rows.map((row) => row.year));
+  const pointOf = (year: number, value: number): Point => ({
+    period: String(year),
+    value,
+    ...(year === last && { note: 'the last roll: a later one may add sales' })
+  });
+  return {
+    sales: rows.map((row) => pointOf(row.year, row.sales)),
+    middle: rows.flatMap((row) =>
+      row.middleValue === null ? [] : [pointOf(row.year, row.middleValue)]
+    )
+  };
+}
+
+/** The city's homes by year of the Census survey: files of sequences to 2019, tables from 2021. */
+function cityVacantHomes(repoRoot: string): ({ year: number } & VacantHomes)[] {
+  const id = 'replay-acs-vacant-homes';
+  const { files } = lockedEntry(repoRoot, id);
+  const file = (name: string): Buffer => lockedFile(repoRoot, id, name);
+  return [...new Set(files.map((f) => yearIn(f.name)))].map((year) => {
+    const homes = files.some((f) => f.name === `acs-${year}.zip`)
+      ? sequenceYear(
+          file(`acs-${year}.zip`),
+          file(`acs-${year}-places.txt`).toString('latin1'),
+          CITY_COUNTY
+        )
+      : tableYear(
+          file(`acs-${year}-b25002.dat`).toString('utf8'),
+          file(`acs-${year}-b25004.dat`).toString('utf8'),
+          CITY_COUNTY
+        );
+    return { year, ...homes };
+  });
+}
+
+/** The metro survey's sheets, which share no year: to 2004, to 2014, and from 2015. */
+const METRO_SHEETS = ['ann25t_6b.xlsx', 'ann25t_6a.xlsx', 'ann25t_6.xlsx'];
+
+/** The City's own office vacancy, by month from 2017. */
+export function readScorecard(repoRoot: string): ScorecardRow[] {
+  const id = 'replay-office-scorecard';
+  return lockedEntry(repoRoot, id).files.flatMap(
+    (file) => JSON.parse(lockedFile(repoRoot, id, file.name).toString('utf8')) as ScorecardRow[]
+  );
 }
 
 export function rentPoints(row: AskingRent): SeriesPoint[] {
@@ -254,7 +304,7 @@ export function readAskingRent(repoRoot: string): AskingRent[] {
   return JSON.parse(readFileSync(join(repoRoot, HAND_PATH), 'utf8')) as AskingRent[];
 }
 
-/** The locked sources the series and the city's permits are read from. */
+/** The locked sources read here; the hand files name those they were read from. */
 export const SOURCE_IDS = [
   'replay-bls-prices',
   'replay-bls-tenants-rent',
@@ -267,7 +317,10 @@ export const SOURCE_IDS = [
   'replay-bps-county',
   'replay-bps-place',
   'census-bps-place-annual',
-  'replay-qcew'
+  'replay-qcew',
+  'replay-office-scorecard',
+  'replay-acs-vacant-homes',
+  'replay-hvs-metro'
 ];
 
 const yearOfPeriod = (period: string): number => Number(period.slice(0, 4));
@@ -288,6 +341,17 @@ const EXPECTED: SeriesId[] = [
   'ten-year-rate',
   'jobs',
   'household-income',
+  'office-vacancy',
+  'office-rent',
+  ...JOB_GROUPS.map((group): SeriesId => `city-jobs:${group}`),
+  'homes-vacant',
+  'homes-for-rent',
+  'rental-vacancy-metro',
+  'home-sales',
+  'home-sale-value',
+  'hotel-occupancy',
+  'hotel-rate',
+  'shop-vacancy',
   ...Object.keys(OTHER_COUNTIES).flatMap((fips): SeriesId[] => [
     `homes-permitted:${fips}`,
     `county-jobs:${fips}`,
@@ -295,14 +359,24 @@ const EXPECTED: SeriesId[] = [
   ])
 ];
 
-/** Throws, naming it, on a series that is empty or stops before the last year. */
+/** The last year of a series whose source stops before the others. */
+const OWN_LAST_YEAR: Partial<Record<SeriesId, number>> = {
+  'home-sales': 2024,
+  'home-sale-value': 2024,
+  'hotel-occupancy': 2018,
+  'hotel-rate': 2018,
+  'shop-vacancy': 2018
+};
+
+/** Throws, naming it, on a series that is empty or stops before its last year. */
 export function requireWhole({ series, cityPermits, nationalCost }: Gathered): void {
-  const require = (name: string, years: number[]): void => {
+  const require = (name: string, years: number[], last = LAST_YEAR): void => {
     if (years.length === 0) throw new Error(`${name}: no value`);
-    if (!years.includes(LAST_YEAR)) throw new Error(`${name}: stops before ${LAST_YEAR}`);
+    if (!years.includes(last)) throw new Error(`${name}: stops before ${last}`);
   };
   for (const id of EXPECTED) {
-    require(id, series.filter((p) => p.series === id).map((p) => yearOfPeriod(p.period)));
+    const years = series.filter((p) => p.series === id).map((p) => yearOfPeriod(p.period));
+    require(id, years, OWN_LAST_YEAR[id]);
   }
   require('city permits', cityPermits.map((p) => p.year));
   require('national cost', nationalCost.map((p) => p.year));
@@ -370,10 +444,14 @@ export function gather(repoRoot: string): Gathered {
     year: yearIn(f.name),
     text: f.bytes().toString('latin1')
   }));
-  const jobFiles = files('replay-qcew').map((f) => ({
-    year: yearIn(f.name),
-    jobs: qcewJobs(f.bytes(), counties)
-  }));
+  const jobFiles = files('replay-qcew').map((f) => {
+    const zip = f.bytes();
+    return {
+      year: yearIn(f.name),
+      jobs: qcewJobs(zip, counties),
+      city: jobsBySpace(zip, CITY_COUNTY)
+    };
+  });
   for (const fips of counties) {
     add(
       `homes-permitted:${fips}`,
@@ -390,6 +468,39 @@ export function gather(repoRoot: string): Gathered {
     );
     add(`county-home-price:${fips}`, 'replay-fhfa-county', homePrices(fips));
   }
+
+  for (const group of JOB_GROUPS) {
+    add(
+      `city-jobs:${group}`,
+      'replay-qcew',
+      jobFiles.flatMap(({ year, city }) => {
+        const value = city[group];
+        return value === null ? [] : [{ period: String(year), value }];
+      })
+    );
+  }
+
+  const offices = officePoints(readOffice(repoRoot));
+  checkScorecard(offices, readScorecard(repoRoot));
+  const byHand: SeriesPoint[] = [...offices, ...shortPoints(readHotelsAndShops(repoRoot))];
+  series.push(...byHand.filter((p) => yearOfPeriod(p.period) <= LAST_YEAR));
+
+  const vacant = cityVacantHomes(repoRoot);
+  const shareOfHomes = (part: 'vacant' | 'forRent'): Point[] =>
+    vacant.map((of) => ({ period: String(of.year), value: (of[part] / of.homes) * 100 }));
+  add('homes-vacant', 'replay-acs-vacant-homes', shareOfHomes('vacant'));
+  add('homes-for-rent', 'replay-acs-vacant-homes', shareOfHomes('forRent'));
+  add(
+    'rental-vacancy-metro',
+    'replay-hvs-metro',
+    METRO_SHEETS.flatMap((name) =>
+      metroVacancy(sheetRows(lockedFile(repoRoot, 'replay-hvs-metro', name)))
+    ).map(({ year, percent }) => ({ period: String(year), value: percent }))
+  );
+
+  const { sales, middle } = salePoints(readHomeSales(repoRoot));
+  add('home-sales', 'replay-assessor-roll', sales);
+  add('home-sale-value', 'replay-assessor-roll', middle);
 
   const cityPermits = [...files('replay-bps-place'), ...files('census-bps-place-annual')]
     .map((f) => ({ year: yearIn(f.name), homes: cityHomes(f.bytes().toString('latin1')) }))

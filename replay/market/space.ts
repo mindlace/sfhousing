@@ -24,12 +24,21 @@ export const SPACE_INDUSTRIES: Record<SpaceUse, { codes: string[]; less?: string
   institutional: { codes: ['61', '71', '813'] }
 };
 
+export const JOB_GROUPS: JobGroup[] = [
+  ...(Object.keys(SPACE_INDUSTRIES) as SpaceUse[]),
+  'government',
+  'unplaced'
+];
+
 /** The owners in the file: all of them together, private, and the public ones. */
 const ALL_OWNERS = '0';
 const PRIVATE = '5';
 /** Federal, state and local government. */
 const PUBLIC_OWNERS = ['1', '2', '3'];
 const ALL_INDUSTRIES = '10';
+
+/** The columns read. Without the disclosure code, a hidden industry would read as 0 jobs. */
+const COLUMNS = ['own_code', 'industry_code', 'disclosure_code', 'annual_avg_emplvl'] as const;
 
 /** The fields of a line of a comma-separated file, their quotes taken off. */
 export const csvFields = (line: string): string[] =>
@@ -53,14 +62,18 @@ function countyRows(zip: Buffer, county: string): (own: string, code: string) =>
   const [bytes] = Object.values(held);
   if (!bytes) throw new Error(`no jobs file of county ${county}`);
   const [head, ...lines] = strFromU8(bytes).split('\n');
-  const columns = csvFields(head.trim());
+  const heads = csvFields(head.trim());
+  const [own, industry, disclosure, employment] = COLUMNS.map((column) => {
+    const at = heads.indexOf(column);
+    if (at < 0) throw new Error(`the jobs file of county ${county} has no column ${column}`);
+    return at;
+  });
   const rows = new Map(
     lines.map((line) => {
       const fields = csvFields(line.trim());
-      const at = (column: string) => fields[columns.indexOf(column)];
       return [
-        `${at('own_code')} ${at('industry_code')}`,
-        { hidden: at('disclosure_code') === 'N', jobs: at('annual_avg_emplvl') }
+        `${fields[own]} ${fields[industry]}`,
+        { hidden: fields[disclosure] === 'N', jobs: fields[employment] }
       ];
     })
   );

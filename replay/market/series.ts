@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readData } from '../lib/files';
+import type { JobGroup } from './space';
 
 /**
  * The recorded market: one value a series and period, as published (not deflated). The committed
@@ -18,6 +19,18 @@ export type SeriesId =
   | 'construction-cost'
   | 'jobs'
   | 'household-income'
+  | 'office-vacancy'
+  | 'office-rent'
+  | 'homes-vacant'
+  | 'homes-for-rent'
+  | 'rental-vacancy-metro'
+  | 'home-sales'
+  | 'home-sale-value'
+  | 'hotel-occupancy'
+  | 'hotel-rate'
+  | 'shop-vacancy'
+  // The city's own jobs, by the space they use.
+  | `city-jobs:${JobGroup}`
   // With the county's five digits.
   | `${'homes-permitted' | 'county-jobs' | 'county-home-price'}:${string}`;
 
