@@ -70,6 +70,9 @@ export interface OfficeLimit {
   /**
    * One project's office space lost: called for a conversion at its first certificate of
    * occupancy, and for a demolition at its completed permit.
+   *
+   * From April 2024 a demolition may also be taken off its project's `netSqft`. Taken off there
+   * and passed here too, it is credited twice, and nothing here sees it: the caller chooses one.
    */
   lose(sqft: number): void;
 }
@@ -82,9 +85,11 @@ export function officeLimit(opening: OfficeOpening): OfficeLimit {
   let next = opening.day.slice(0, 7);
   // The law of the last month stepped, or of the opening's before the first.
   let law = officeLawOf(next)!;
-  const approved = new Map<string, { part: Part; sqft: number }>(
-    opening.approved.map(({ id, part, netSqft }) => [id, { part, sqft: netSqft }])
-  );
+  const approved = new Map<string, { part: Part; sqft: number }>();
+  for (const { id, part, netSqft } of opening.approved) {
+    if (approved.has(id)) throw new Error(`office limit: ${id} is approved already`);
+    approved.set(id, { part, sqft: netSqft });
+  }
   // Lost space not yet back: the opening's, and each project's since.
   let openingLost = opening.lostSqft;
   let lost: number[] = [];

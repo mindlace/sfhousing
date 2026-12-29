@@ -145,6 +145,12 @@ describe("one run's count", () => {
     expect(() => limit.revoke('held-large')).toThrow('not approved');
   });
 
+  it('refuses an opening that gives one project twice', () => {
+    const held = { id: 'held', netSqft: 30_000, part: 'small' as const };
+    const approved = [held, { ...held, netSqft: 80_000, part: 'large' as const }];
+    expect(() => officeLimit({ ...opening, approved })).toThrow('held is approved already');
+  });
+
   it('refuses an opening before the limit began', () => {
     expect(() => officeLimit({ ...opening, day: '1985-10-16' })).toThrow('1985-10-16');
     expect(() => officeLimit({ ...opening, day: '1985-10-17' })).not.toThrow();

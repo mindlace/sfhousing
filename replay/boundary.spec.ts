@@ -96,7 +96,7 @@ const OTHER_FOLDERS = [
   'start',
   'test'
 ].map((name) => `replay/${name}`);
-/** It hands the record to the engines that test the score, on purpose. */
+/** It hands the record to the engines that test the score, on purpose, and no other answer. */
 const GIVES_THE_RECORD = 'replay/engines/index.ts';
 /**
  * The one file of an engine that may read committed data, and its one use: how lots were redrawn,
@@ -107,16 +107,17 @@ const LOT_CHANGES = "readData<LotChange>(join(REPO_ROOT, 'replay/data/lots'), 'c
 
 const START = 'the start its run is given';
 const MARKET = 'market.month(at, city)';
+const GIVEN = `${START}, ${MARKET} and laws`;
 /** What no engine may import a value from, and what its run is given in its place. */
 const ANSWERS: [target: RegExp, instead: string][] = [
   [/^replay\/record\//, START],
-  [/^reference\/(lib|history)\/store$/, START],
+  [/^reference\/(history\/|lib\/(store|evidence|build)$)/, START],
   [/^replay\/lots\/(roll|parcels)$/, START],
   [/^replay\/sales\//, `${START}, with each lot's lastSale`],
   [/^replay\/market\/(series|gather|office|hotels-and-shops)$/, MARKET],
   [/^replay\/law\/office-rules$/, 'laws.officeLimit(at)'],
-  [/^replay\/lib\/(files|sources)$/, `${START}, ${MARKET} and laws`],
-  [/^(replay\/(hand|data)|pipeline\/enrichment)\/.*\.json$/, `${START}, ${MARKET} and laws`]
+  [/^replay\/lib\/(files|sources)$/, GIVEN],
+  [/^(replay\/(hand|data)|pipeline\/enrichment)\/.*\.json$/, GIVEN]
 ];
 
 /**
@@ -124,9 +125,9 @@ const ANSWERS: [target: RegExp, instead: string][] = [
  * engine is made, comes before the run, where during-run.ts refuses nothing.
  */
 function answersIn(file: string, text = read(file)): string[] {
-  if (file === GIVES_THE_RECORD) return [];
   return importsOf(repoRoot, file, valueImports(text)).flatMap((imported) => {
     const target = imported.replace(/\.ts$/, '');
+    if (file === GIVES_THE_RECORD && target === 'replay/record/sites') return [];
     if (file === READS_LOT_CHANGES && target === 'replay/lib/files') return [];
     const found = ANSWERS.find(([answer]) => answer.test(target));
     return found ? [`${file} imports ${target}: use ${found[1]}`] : [];
@@ -191,10 +192,21 @@ describe('what an engine cannot reach', () => {
   const opens =
     /['"](node:)?fs['"/]|data\/sales|history\/store|reference\/lib\/store|office-allocations/;
 
+  const opensIn = (file: string, text = read(file)): string[] =>
+    opens.test(codeOf(text)) ? [`${file} opens a file or names a way to one: use ${GIVEN}`] : [];
+
   it('opens no file by its own hand', () => {
     const own = [...ENGINE_FOLDERS, 'replay/law'].flatMap(tsFilesUnder).filter(isCode);
     expect(own.length).toBeGreaterThan(10);
-    expect(own.filter((f) => opens.test(codeOf(read(f))))).toEqual([]);
+    expect(own.flatMap((file) => opensIn(file))).toEqual([]);
+  });
+
+  it('says what an engine that opens a file is to use instead', () => {
+    const opening = 'import { readFileSync } from ' + "'node:fs';";
+    expect(opensIn('replay/engines/x.ts', opening)).toEqual([
+      `replay/engines/x.ts opens a file or names a way to one: use ${GIVEN}`
+    ]);
+    expect(opensIn('replay/engines/x.ts', 'export const a = 1;')).toEqual([]);
   });
 
   it('would see a file opened, with node: and without', () => {
@@ -237,12 +249,15 @@ describe('what an engine cannot reach', () => {
     ['the record with its sites', '../record/sites', START],
     ["the record's own files", '../../reference/lib/store', START],
     ["the history's manifests", '../../reference/history/store', START],
+    ['the history of a project or a thing', '../../reference/history/read', START],
+    ['the claims of the record', '../../reference/lib/evidence', START],
+    ['the sources read into claims', '../../reference/lib/build', START],
     ['a later law', '../law/office-rules', 'laws.officeLimit(at)'],
-    ['any committed data', '../lib/files', `${START}, ${MARKET} and laws`],
-    ['any locked file', '../lib/sources', `${START}, ${MARKET} and laws`],
-    ['a hand file', '../hand/office-market.json', `${START}, ${MARKET} and laws`],
-    ['a data file', '../data/lots/manifest.json', `${START}, ${MARKET} and laws`],
-    ['the cost index', '../../pipeline/enrichment/market.json', `${START}, ${MARKET} and laws`]
+    ['any committed data', '../lib/files', GIVEN],
+    ['any locked file', '../lib/sources', GIVEN],
+    ['a hand file', '../hand/office-market.json', GIVEN],
+    ['a data file', '../data/lots/manifest.json', GIVEN],
+    ['the cost index', '../../pipeline/enrichment/market.json', GIVEN]
   ])('would see an engine import %s', (_what, spec, instead) => {
     const target = importsOf(repoRoot, 'replay/engines/x.ts', 'import a from ' + `'${spec}'`)[0];
     for (const file of ['replay/engines/x.ts', 'replay/today/x.ts']) {
@@ -258,6 +273,14 @@ describe('what an engine cannot reach', () => {
     expect(answersIn(READS_LOT_CHANGES, 'import { a } from ' + "'../market/series';")).toHaveLength(
       1
     );
+  });
+
+  it('lets the list of engines import the record, and nothing else of the answers', () => {
+    const bring = (spec: string) => 'import { a } from ' + `'${spec}';`;
+    expect(answersIn(GIVES_THE_RECORD, bring('../record/sites'))).toEqual([]);
+    expect(answersIn(GIVES_THE_RECORD, bring('../market/series'))).toEqual([
+      `${GIVES_THE_RECORD} imports replay/market/series: use ${MARKET}`
+    ]);
   });
 
   it("would see the record's own reader named", () => {
