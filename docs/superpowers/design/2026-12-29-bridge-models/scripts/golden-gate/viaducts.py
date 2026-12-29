@@ -49,7 +49,7 @@ class Line:
     lo,hi=ENDS[end]; w,e=(resample(edge(r,side,full,lo,hi)) for r,side,full in zip((WEST,EAST),(1,-1),FULL[end]))
     _,near=cKDTree(e).query(w); inside=(near>0)&(near<len(e)-1); m=((w+e[near])/2)[inside]; m=m[np.argsort(m[:,0])]
     m=m[np.r_[True,np.diff(m[:,0])>1e-6]]; fit=UnivariateSpline(m[:,0],m[:,1],k=4,s=len(m)*.04**2)
-    self.off=float(np.abs(fit(m[:,0])-m[:,1]).max())
+    self.raw=m; self.off=float(np.abs(fit(m[:,0])-m[:,1]).max())
     self.u=np.arange(max(lo-20,m[0,0]),min(hi+20,m[-1,0]),.1); self.v=fit(self.u)
     self.z=(np.interp(self.u,WEST[:,0],WEST[:,2])+np.interp(self.u,EAST[:,0],EAST[:,2]))/2
     self.slope=fit.derivative()(self.u); self.s=np.r_[0,np.cumsum(np.hypot(np.diff(self.u),np.diff(self.v)))]
@@ -107,6 +107,12 @@ def show_chord(end,label,*a):
 def layer(p,m,low,high,label,share=.25):
   h=p['h'][m&(p['h']>low)&(p['h']<high)]; f=faces(h,share=share); print(f'  {label}: densest {np.median(h[(h>f[0])&(h<f[1])]):.2f} ({f[0]:.2f} to {f[1]:.2f}), 2nd to 98th {np.percentile(h,2):.2f} {np.percentile(h,98):.2f}, {len(h)} points')
 
+def outer_face(p,label,ends,wide,low,high,share=.12):
+  """how far up and down the outer 0.15 of a chord shows: its last height is the underside"""
+  (u0,v0),(u1,v1)=sorted(ends); k=(v1-v0)/(u1-u0); y=(p['v']-v0-k*(p['u']-u0))/np.hypot(1,k)-wide/2; m=(p['u']>u0)&(p['u']<u1)&(y>-.15)&(y<.12); layer(p,m,low,high,label,share)
+def width(x,label):
+  """a face or bar seen square on: where its points fall to half"""
+  h,e=np.histogram(x,np.arange(-.8,.825,.05)); h=np.convolve(h,np.ones(3)/3,'same'); i=np.flatnonzero(h>.5*np.sort(h)[-5:].mean()); print(f'  {label}: {e[i[-1]+1]-e[i[0]]:.2f}, {int(((x>e[i[0]])&(x<e[i[-1]+1])).sum())} points')
 S,N=P['south'],P['north']
 print('\nCENTRE LINE (u v road)')
 for end,us in dict(south=range(-1300,-1099,20),north=range(1100,1301,20)).items(): print('  '+' | '.join(f'{u} {LINES[end].at(u)[1]:.2f} {LINES[end].road(u):.2f}' for u in us))
@@ -114,6 +120,7 @@ for end in ENDS:
   for r,side,full in zip((WEST,EAST),('west','east'),FULL[end]):
     lo,hi=ENDS[end]; w=r[:,3 if side=='west' else 4]; k=(r[:,0]>lo)&(r[:,0]<hi)&((w<full[0])|(w>full[1])); u=r[k,0]
     print(f'  {end}, {side} side, width not used at u '+(', '.join(f'{g[0]:.0f} to {g[-1]:.0f}' for g in np.split(u,np.flatnonzero(np.diff(u)>25)+1)) if len(u) else 'none'))
+for end,us in dict(south=range(-1300,-1099,20),north=range(1100,1301,20)).items(): d=[LINES[end].at(u)[1]-np.interp(u,*LINES[end].raw.T) for u in us]; print(f"  {end}, the rows off the drawn edges' middle by {max(map(abs,d)):.2f} at most")
 print('  the outer rail, west and east, from it (1.2 to 1.8 over the road):')
 for end,p in P.items():
   r=[]
@@ -142,6 +149,12 @@ for name,(o,turn_,clear,cross) in SOUTH.items():
     edge_=abs(ax-fx)<.25; lean=np.polyfit(z[m][edge_],ax[edge_],1)[0]*10 if edge_.sum()>8 else np.nan; face_=abs(ay-fy)<.25; leany=np.polyfit(z[m][face_],ay[face_],1)[0]*10 if face_.sum()>8 else np.nan
     q=lambda X,Y:(o[0]+X*c-Y*k,o[1]+X*k+Y*c); corner,mid=q(sx*fx,sy*fy),q(sx*(fx-POST/2),sy*(fy-POST/2)); CENTRES[name][tag]=mid
     print(f'  {name} {tag}: corner ({two(corner)}), centre ({two(mid)}) on the line u {on("south",mid):.2f} offset {off("south",mid):.2f}; {m.sum()} points z {z[m].min():.1f} to {z[m].max():.1f}, {np.percentile(ax,3):.2f} to {fx:.2f} along, leans outwards {lean:.2f} along and {leany:.2f} across in 10 m')
+  g=CENTRES[name]; print(f'  {name} west side bears {np.degrees(np.arctan2(g["NW"][1]-g["SW"][1],g["NW"][0]-g["SW"][0])):.1f}, east side {np.degrees(np.arctan2(g["NE"][1]-g["SE"][1],g["NE"][0]-g["SE"][0])):.1f}, by the centres')
+  for a,b in cross[1:]: m=(abs(x)<2.4)&(y>8.2)&(y<10.2)&(z>a-.2)&(z<b+.2); f=np.percentile(z[m],[3,97]); print(f'  {name} west cross-member at {np.median(z[m]):.1f}: seen from z {f[0]:.2f} to {f[1]:.2f}, {m.sum()} points')
+  lo,hi=cross[0][1]+.4,cross[1][0]-.7; m=(abs(x)>.6)&(abs(x)<3.3)&(y>8.2)&(y<10.2)&(z>lo)&(z<hi); d=[]
+  for way in (1,-1):
+    fits=[(z[m]-z0-way*slope*x[m])/np.hypot(1,slope) for slope in np.arange(.7,1,.02) for z0 in np.arange(32.3,33.4,.05)]; d.append(max(fits,key=lambda f:(abs(f)<.12).sum()))
+  width(np.concatenate(d),f'{name} west X bars, lowest pair, how wide')
   t=(abs(x)<7)&(y>10.6)&(y<12.5)&(z>26.5)&(z<29); foot=(abs(abs(x)-4.4)<1)&(abs(y-9.4)<1.2)&(z>28)&(z<29.1); print(f'  {name} stands on {np.median(z[t]):.2f} ({t.sum()} points), its footing\'s top {np.median(z[foot]):.2f} ({foot.sum()})')
 m=(S['q']>-1191)&(S['q']<-1185)&(abs(S['a']-9.4)<.7); layer(S,m,-11.6,-10.7,'B west, top cross-member against the road');
 m=(abs(S['a']-9.4)<.7)&(S['q']>-1185)&(S['q']<-1181); layer(S,m,-10.7,-9.7,'B west, the shoe between leg and chord',.1)
@@ -171,7 +184,10 @@ t=(x>-7.5)&(x<-2)&(y>-1)&(y<2)&(z>39)&(z<40.6); e_=(x>-7)&(x<-3)&(y>-20)&(y<-17)
 
 # --- the south truss
 print('\nSOUTH TRUSS (heights against the road at the centre line)')
-for a in (('west bottom chord, S1 to A',-1119,-1102.5,9.35,-9.4,-8.5),('west bottom chord, A to B',-1182.5,-1176,9.3,-9.4,-8.5),('west bottom chord, over B',-1191,-1185.5,9.4,-9.4,-8.5),('west bottom chord, B to C',-1239,-1194.5,9.4,-9.45,-8.6)): show_chord('south',*a)
+WEST_CHORD={}
+for a in (('west bottom chord, S1 to A',-1119,-1102.5,9.35,-9.4,-8.5),('west bottom chord, A to B',-1182.5,-1176,9.3,-9.4,-8.5),('west bottom chord, over B',-1191,-1185.5,9.4,-9.4,-8.5),('west bottom chord, B to C',-1239,-1194.5,9.4,-9.45,-8.6)):
+  ends=show_chord('south',*a); wide=chord(S,*a[1:])[1]; WEST_CHORD[a[0]]=(ends,wide); outer_face(S,'  its outer face, heights',ends,wide,-9.8,-8.3)
+ends,wide=WEST_CHORD['west bottom chord, B to C']; (u0,v0),(u1,v1)=ends; k=(v1-v0)/(u1-u0); print('  B to C, from the outer face in, points seen (5th and 95th): '+', '.join(f'u {a} to {b} {two(np.percentile(y[(S["u"]>a)&(S["u"]<b)&(S["h"]>-9.45)&(S["h"]<-8.6)&(abs(y)<1.2)],[5,95]))}' for y in [wide/2-(S['v']-v0-k*(S['u']-u0))/np.hypot(1,k)] for a,b in ((-1239,-1230),(-1230,-1216),(-1216,-1209),(-1209,-1202),(-1202,-1194.5))))
 m=(abs(S['q']+1267.7)<1)&(abs(S['a']-10.3)<1)&(S['h']>-11.4)&(S['h']<-5); print(f'  the next support, west: {m.sum()} points at u {np.median(S["q"][m]):.1f} on the line, {np.median(S["a"][m]):.1f} west, z {S["z"][m].min():.1f} to {S["z"][m].max():.1f}')
 w=lambda a,b:(S['q']>a)&(S['q']<b)&(abs(S['a']-9.35)<.75)
 layer(S,w(-1119,-1103),-9.8,-8.45,'west bottom chord, top, S1 to A'); layer(S,w(-1237,-1195),-9.8,-8.6,'west bottom chord, top, B to C')
@@ -180,9 +196,19 @@ for side,name in ((1,'west'),(-1,'east')):
     m=(S['q']>-1238)&(S['q']<-1103)&(S['a']*side>7.4)&(S['a']*side<10.2)&(S['h']>low_)&(S['h']<high_); a=S['a'][m]*side; print(f'  {name}, {what}: {m.sum()} points at {np.median(S["h"][m]):.2f}, offsets {two(np.percentile(a,[5,50,95]))}')
 m=(S['q']>-1237)&(S['q']<-1103)&(S['a']<-8.3)&(S['a']>-10.3)&(S['h']>-9.8)&(S['h']<-8.4); print(f'  east bottom chord: {m.sum()} points')
 m=(S['q']>-1119)&(S['q']<-1103)&(abs(S['a']-9.35)<.6)&(S['h']>-8.45)&(S['h']<-7.9); t=S['q'][m]; print(f'  west joints over the chord between S1 and A: {m.sum()} points at u {np.round(np.sort(t),1).tolist()}')
-PANEL=7.62; END=CENTRES['A']['NW'][0]+5*PANEL  # 38.10 m on the drawing; its joints fall on the two that show
+# the west truss's joints: on the chord as read, its outer face less half the full width, beside each leg
+WIDE=.95; PANEL=7.62
+def middle(label):
+  ((u0,v0),(u1,v1)),wide=WEST_CHORD['west bottom chord, '+label]; k=(v1-v0)/(u1-u0); return lambda u:v0+k*(u-u0)+(wide-WIDE)/2*np.hypot(1,k),k
+def beside(leg,label): f,k=middle(label); u=(leg[0]+k*(leg[1]-f(0)))/(1+k*k); return np.array((u,f(u)))
+A,B,C=(CENTRES[t] for t in 'ABC'); on_chord=dict(an=beside(A['NW'],'S1 to A'),bn=beside(B['NW'],'over B'),bs=beside(B['SW'],'over B'),cn=beside(C['NW'],'B to C')); stand={t:float(np.hypot(*(on_chord[t]-leg))) for t,leg in dict(an=A['NW'],bn=B['NW'],bs=B['SW'],cn=C['NW']).items()}
+print('  west chord outside the centres of its legs by: '+', '.join(f'{t} {d:.2f}' for t,d in zip(('A north','B north','B south','C north'),stand.values())))
+across=np.array(A['NW'])-A['SW']; across=np.array((-across[1],across[0]))/np.hypot(*across); on_chord['as']=np.array(A['SW'])+across*np.mean(list(stand.values()))
+f,_=middle('A to B'); g=lambda u:np.interp(u,[on_chord['bn'][0],on_chord['as'][0]],[on_chord['bn'][1],on_chord['as'][1]]); print(f'  A south is not read, set {np.mean(list(stand.values())):.2f} outside; the joints\' line from there to B is then {f(-1179.25)-g(-1179.25):.2f} off the chord read at u -1179.25')
+f,_=middle('B to C'); print(f'  the B to C chord as read passes B\'s south joint at {f(on_chord["bs"][0])-on_chord["bs"][1]:.2f} from it')
+END=(A['NW'][0]+5*PANEL,float(middle('S1 to A')[0](A['NW'][0]+5*PANEL)))  # 38.10 m on the drawing, not read
 for name,i in (('west',0),('east',1)):
-  t='W' if i==0 else 'E'; ends=[(END,9.33 if i==0 else -9.33),CENTRES['A']['N'+t],CENTRES['A']['S'+t],CENTRES['B']['N'+t],CENTRES['B']['S'+t],CENTRES['C']['N'+t],CENTRES['C']['S'+t]]
+  t='W' if i==0 else 'E'; ends=[END,on_chord['an'],on_chord['as'],on_chord['bn'],on_chord['bs'],on_chord['cn'],C['SW']] if i==0 else [(END[0],-9.33),A['NE'],A['SE'],B['NE'],B['SE'],C['NE'],C['SE']]
   print(f'  {name} joints, spans S1-A, A, A-B, B, B-C, C:')
   for a,b,parts in zip(ends[:-1],ends[1:],(5,1,5,1,7,1)):
     a,b=np.array(a),np.array(b); print(f'    {np.hypot(*(b-a)):.2f} long, {parts} panels of {np.hypot(*(b-a))/parts:.2f}: '+' '.join(f'({j[0]:.2f} {j[1]:.2f} | {on("south",j):.2f} {off("south",j):.2f})' for j in (a+(b-a)*np.arange(parts+1)[:,None]/parts)))
@@ -204,14 +230,20 @@ for bent,o,turn_,half,rows,(z0,z1) in ((1,(1150.55,0),0,7.6,(14.35,7.05,-8.35),(
 
 # --- the north truss
 print('\nNORTH TRUSS')
-for a in (('west bottom chord, bent 1 to 2',1144,1211,14.4,-9.3,-8.4),('west bottom chord, over bent 2',1213,1226,14.2,-9.3,-8.4),('west bottom chord, bent 2 to 3',1228,1274,14,-9.3,-8.4),('west bottom chord, over bent 3',1276,1288.5,13.6,-9.3,-8.4),('west bottom chord, past bent 3',1291,1309,13.8,-9.35,-8.5),('east bottom chord, over bent 2 (its outer part)',1212,1226,-8.8,-9.35,-8.5),('east bottom chord, bent 2 to 3 (its outer part)',1228,1262,-9.2,-9.35,-8.5)): show_chord('north',*a)
+LEGS_EAST=lambda u:np.interp(u,[1142.93,1226.79,NORTH[3,'E',-1][0],NORTH[3,'E',1][0]],[-8.3,-8.3,NORTH[3,'E',-1][1],NORTH[3,'E',1][1]])
+for a in (('west bottom chord, bent 1 to 2',1144,1211,14.4,-9.3,-8.4),('west bottom chord, over bent 2',1213,1226,14.2,-9.3,-8.4),('west bottom chord, bent 2 to 3',1228,1274,14,-9.3,-8.4),('west bottom chord, over bent 3',1276,1288.5,13.6,-9.3,-8.4),('west bottom chord, past bent 3',1291,1309,13.8,-9.35,-8.5),):
+  ends=show_chord('north',*a); outer_face(N,'  its outer face, heights',ends,chord(N,*a[1:])[1],-9.8,-8.3)
+  if a[1]<1250: outer_face(N,'  the top chord over it, outer face, heights',ends,chord(N,*a[1:])[1],-2.2,-.6,.2)
 def west_of(u): return np.where(u<1227,14.35,np.where(u<1274.6,14.35+(u-1226.8)*np.tan(np.radians(7.35)),np.where(u<1289.6,20.5+(u-1274.6)*np.tan(np.radians(13)),24.0+(u-1289.6)*np.tan(np.radians(18.7)))))
 near=abs(N['v']-west_of(N['u']))<.55
 for a,b in ((1144,1200),(1200,1226),(1228,1250),(1250,1274),(1291,1309)):
   m=near&(N['u']>a)&(N['u']<b); layer(N,m,-9.8,-8.3,f'west bottom chord, top, u {a} to {b}');
   if a<1250: layer(N,m,-2.2,-.6,f'west top chord, top, u {a} to {b}')
   if a<1200: layer(N,m,-2.2,-.6,'west top chord, all of its side',.03)
-m=(N['u']>1212)&(N['u']<1262)&(abs(N['a']+9)<.9); layer(N,m,-9.8,-8.4,'east bottom chord, top')
+m=(N['u']>1212)&(N['u']<1240)&(abs(N['v']-LEGS_EAST(N['u'])+.1)<.3); layer(N,m,-9.8,-8.4,'east bottom chord, top')
+# the net's beams lie outside the east chord at its height, evenly spread; the chord's face is the step in the count
+for a,b in ((1212,1226),(1226,1240),(1240,1262)):
+  y=LEGS_EAST(N['u'])-N['v']; m=(N['u']>a)&(N['u']<b)&(N['h']>-9.5)&(N['h']<-8.45); inner=m&(y>-.2)&(y<.7); h,e=np.histogram(y[m],np.arange(-.2,2,.1)); h=np.convolve(h,np.ones(2),'valid'); step=e[1:-2][np.argmax(h[:-2]-h[2:])]+.1; print(f'  east bottom chord, u {a} to {b}: its outer face {step:.2f} outside the line between the legs\' centres, {inner.sum()} points within 0.7 of that line, {int((m&(y>.8)&(y<2)).sum())} of the net from 0.8 to 2.0')
 RUNS=(('bent 1 to 2',(1143,14.35),(1212,14.35)),('over bent 2',(1211,14.35),(1227.3,14.35)),('bent 2 to 3',(1226.8,14.35),(1275,20.55)),('over bent 3',(1274,20.35),(1290.2,24.1)),('past bent 3',(1289,23.8),(1309.5,30.7)))
 JOINTS=[]
 for label,a,b in RUNS:
@@ -231,6 +263,13 @@ for a,b in zip(JOINTS[:-1],JOINTS[1:]):
   t,y,L=frame(N,a,b); m=(abs(y)<.6)&(t>.8)&(t<L-.8)&(N['h']>-7.6)&(N['h']<-2.6); g=[int((m&(abs(N['h']-(h0+(h1-h0)*t/L))<.4)).sum()) for h0,h1 in ((-8.8,-1.3),(-1.3,-8.8))]
   print(f'    {a[0]:.2f} {a[1]:.2f} | on the line u {on("north",a):.2f} offset {off("north",a):.2f} | {L:.2f} long, rises {g[0]}, falls {g[1]}')
 a=JOINTS[-1]; print(f'    {a[0]:.2f} {a[1]:.2f} | on the line u {on("north",a):.2f} offset {off("north",a):.2f}')
+bars,posts=[],[]
+for a,b in zip(JOINTS[:-1],JOINTS[1:]):
+  t,y,L=frame(N,a,b); posts.append(t[(abs(y)<.6)&(abs(t)<.8)&(N['h']>-5.4)&(N['h']<-4.4)])
+  for h0,h1 in ((-8.7,-1.1),(-1.1,-8.7)):
+    d=(N['h']-h0-(h1-h0)*t/L)*L/np.hypot(L,7.6); m=(abs(y)<.6)&(t>1.2)&(t<L-1.2)&(N['h']>-7.4)&(N['h']<-2.6)&(abs(d)<.8)
+    if (m&(abs(d)<.3)).sum()>150: bars.append(d[m])
+width(np.concatenate(bars),'west diagonals, how wide from the side'); width(np.concatenate(posts),'west posts, how wide from the side')
 m=(N['u']>1160)&(N['u']<1210)&(N['a']>9.5)&(N['a']<13.4)&(N['h']>-9.4)&(N['h']<-8.3); u=(N['u'][m]-1158.12)%7.62; k=abs(u-3.81)<.45; print(f'  flat bars from the west chord cross at v {np.median(N["v"][m][k]):.2f} ({k.sum()} points), so they run on to v {2*np.median(N["v"][m][k])-14.35:.2f}')
 def between(a,b,parts): a,b=np.array(a),np.array(b); return f'{np.hypot(*(b-a)):.2f} long, {parts} panels of {np.hypot(*(b-a))/parts:.2f}: '+' '.join(f'({j[0]:.2f} {j[1]:.2f} | {on("north",j):.2f} {off("north",j):.2f})' for j in (a+(b-a)*np.arange(parts+1)[:,None]/parts))
 print('  even joints of the two trusses that hardly show, N2 to bent 1, bent 1, 1 to 2, bent 2, 2 to 3, bent 3):')
