@@ -46,9 +46,28 @@ export type OfficePoint = Omit<SeriesPoint, 'series'> & {
   series: 'office-vacancy' | 'office-rent';
 };
 
+/** What a row may say; a misspelled one would let an older series stand in for its year. */
+const KNOWN = {
+  series: SERIES,
+  measure: ['vacancy', 'rent'],
+  reading: ['printed', 'chart']
+} as const;
+
 export function readOffice(repoRoot: string): OfficeReading[] {
-  return JSON.parse(readFileSync(join(repoRoot, OFFICE_PATH), 'utf8')) as OfficeReading[];
+  const rows = JSON.parse(readFileSync(join(repoRoot, OFFICE_PATH), 'utf8')) as OfficeReading[];
+  rows.forEach((row, i) => {
+    for (const key of ['series', 'measure', 'reading'] as const) {
+      if (!(KNOWN[key] as readonly string[]).includes(row[key])) {
+        throw new Error(`${OFFICE_PATH} row ${i + 1} (${row.year}): unknown ${key} '${row[key]}'`);
+      }
+    }
+  });
+  return rows;
 }
+
+/** The years every measure must have; a later reading may go past the last. */
+const FIRST_YEAR = 1990;
+const LAST_YEAR = 2025;
 
 /** What takes an older series to a newer one's level: points added, or a factor. */
 interface Join {
@@ -97,7 +116,7 @@ function measurePoints(
   });
   const all = held.flatMap((years) => [...years.keys()]);
   const points: OfficePoint[] = [];
-  for (let year = Math.min(...all); year <= Math.max(...all); year++) {
+  for (let year = FIRST_YEAR; year <= Math.max(LAST_YEAR, ...all); year++) {
     const at = held.findLastIndex((years) => years.has(year));
     if (at < 0) throw new Error(`${series}: no ${year}`);
     const reading = held[at].get(year)!;
@@ -135,7 +154,7 @@ function measurePoints(
   return points;
 }
 
-/** Every year from 1990 to 2025 once: the newest series that has it, older ones moved to its level. */
+/** Every year from 1990 to at least 2025 once: the newest series that has it, older ones moved to its level. */
 export function officePoints(readings: OfficeReading[]): OfficePoint[] {
   return [...measurePoints(readings, 'vacancy'), ...measurePoints(readings, 'rent')];
 }
@@ -157,7 +176,10 @@ export function checkScorecard(
     const point = points.find(
       (p) => p.series === 'office-vacancy' && p.period === year && p.mark === 'recorded'
     );
-    const city = Number(actual) * 100;
+    const city = actual.trim() ? Number(actual) * 100 : NaN;
+    if (!Number.isFinite(city)) {
+      throw new Error(`office-vacancy ${year}: the City's '${actual}' is not a number`);
+    }
     if (point && Math.abs(point.value - city) > SCORECARD_GAP) {
       throw new Error(
         `office-vacancy ${year}: ${point.value} here, ${city.toFixed(1)} in the City's scorecard`

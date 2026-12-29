@@ -1,10 +1,31 @@
-import { describe, expect, it } from 'vitest';
-import { checkScorecard, officePoints, readOffice, type OfficeReading } from './office';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  checkScorecard,
+  OFFICE_PATH,
+  officePoints,
+  readOffice,
+  type OfficeReading
+} from './office';
 
 const rows = readOffice(process.cwd());
 const points = officePoints(rows);
 const at = (series: string, year: number) =>
   points.find((p) => p.series === series && p.period === String(year))!;
+
+const folders: string[] = [];
+afterEach(() => folders.splice(0).forEach((dir) => rmSync(dir, { recursive: true })));
+
+/** A repository whose hand file holds these rows. */
+function repoWith(held: object[]): string {
+  const root = mkdtempSync(join(tmpdir(), 'office-'));
+  folders.push(root);
+  mkdirSync(dirname(join(root, OFFICE_PATH)), { recursive: true });
+  writeFileSync(join(root, OFFICE_PATH), JSON.stringify(held));
+  return root;
+}
 
 describe('office vacancy and rent', () => {
   it('was read twice, and the readings agree', () => {
@@ -56,6 +77,23 @@ describe('office vacancy and rent', () => {
       'office-vacancy: no 2009'
     );
   });
+  it.each([
+    ['vacancy', 1990],
+    ['vacancy', 2025],
+    ['rent', 1990],
+    ['rent', 2025]
+  ])('stops at a missing %s of %i, an end of the years', (measure, year) => {
+    const without = rows.filter((r) => !(r.measure === measure && r.year === year));
+    expect(() => officePoints(without)).toThrow(`office-${measure}: no ${year}`);
+  });
+  it('takes a later year than 2025', () => {
+    const later = rows.filter((r) => r.year === 2025).map((r) => ({ ...r, year: 2026 }));
+    expect(officePoints([...rows, ...later])).toHaveLength(2 * 37);
+  });
+  it.each(['series', 'measure', 'reading'])('stops at an unknown %s, naming the row', (key) => {
+    const root = repoWith([rows[0], { ...rows[1], [key]: 'misspelled' }]);
+    expect(() => readOffice(root)).toThrow(`row 2 (${rows[1].year}): unknown ${key} 'misspelled'`);
+  });
   it('stops at two values of one year in one series', () => {
     expect(() => officePoints([...rows, rows[0]])).toThrow(String(rows[0].year));
   });
@@ -63,6 +101,10 @@ describe('office vacancy and rent', () => {
     const row = { calendar_month: '2024-12-31T00:00:00.000', actual: '0.2' };
     expect(() => checkScorecard(points, [row])).toThrow('2024');
     expect(() => checkScorecard(points, [{ ...row, actual: '0.343' }])).not.toThrow();
+  });
+  it.each(['', 'n/a'])("stops at a City figure that is no number: '%s'", (actual) => {
+    const row = { calendar_month: '2024-12-31T00:00:00.000', actual };
+    expect(() => checkScorecard(points, [row])).toThrow(`'${actual}' is not a number`);
   });
   it('compares only the year-end rows of the City', () => {
     const june = { calendar_month: '2024-06-30T00:00:00.000', actual: '0.2' };
