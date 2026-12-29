@@ -45,6 +45,22 @@ const cross = (a: Point, b: Point): Point => [
   a[0] * b[1] - a[1] * b[0]
 ];
 const unit = (a: Point): Point => scale(a, 1 / (Math.hypot(...a) || 1));
+/** What is left of `a` square to the unit `d`. */
+const reject = (a: Point, d: Point): Point => sub(a, scale(d, dot(a, d)));
+/** `a` slid along `d` onto the plane square to `normal`; as it is where they never meet. */
+const slide = (a: Point, d: Point, normal: Point): Point => {
+  const slope = dot(d, normal);
+  return slope > 1e-6 ? sub(a, scale(d, dot(a, normal) / slope)) : a;
+};
+/** The normal of the plane that halves the bend at node `k` of segments `along`. */
+const mitreAt = (along: readonly Point[], k: number): Point =>
+  unit(add(along[Math.max(k - 1, 0)], along[Math.min(k, along.length - 1)]));
+/** The level side of a segment; one along `up` has none of its own and takes another. */
+const levelSide = (d: Point, up: Point): Point => {
+  const level = cross(d, up);
+  if (Math.hypot(...level) >= 1e-6) return unit(level);
+  return unit(cross(d, Math.abs(d[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]));
+};
 
 /** Twice the area an outline encloses; over 0 when it runs counter-clockwise. */
 const signedArea = (outline: readonly Pair[]): number =>
@@ -69,7 +85,10 @@ const rectangle = (x: Pair, y: Pair, z: number): Point[] => {
 export class BridgeBuilder {
   readonly #parts: Draft[] = [];
 
-  /** What follows belongs to this part; a name comes once. */
+  /**
+   * What follows belongs to this part; a name comes once. Only `bar` and `tube` are ever widened,
+   * whatever the kind.
+   */
   part(name: string, kind: PartKind): this {
     if (this.#parts.some((p) => p.name === name)) throw new Error(`bridge part ${name}: twice`);
     this.#parts.push({
@@ -85,7 +104,9 @@ export class BridgeBuilder {
   }
 
   /** Two outlines of as many points, one over the other; either way round. */
-  loft(bottom: readonly Point[], top: readonly Point[]): void {
+  loft(first: readonly Point[], second: readonly Point[]): void {
+    const heightOf = (loop: readonly Point[]): number => loop.reduce((sum, p) => sum + p[2], 0);
+    const [bottom, top] = heightOf(first) <= heightOf(second) ? [first, second] : [second, first];
     const turned = signedArea(flatten(bottom)) < 0;
     const lower = turned ? [...bottom].reverse() : bottom;
     const upper = turned ? [...top].reverse() : top;
@@ -108,10 +129,7 @@ export class BridgeBuilder {
   }
 
   taper(foot: { x: Pair; y: Pair }, z0: number, head: { x: Pair; y: Pair }, z1: number): void {
-    const below = rectangle(foot.x, foot.y, z0);
-    const above = rectangle(head.x, head.y, z1);
-    if (z0 <= z1) this.loft(below, above);
-    else this.loft(above, below);
+    this.loft(rectangle(foot.x, foot.y, z0), rectangle(head.x, head.y, z1));
   }
 
   /** A (y, z) outline, hollows allowed, from x0 to x1. */
@@ -144,16 +162,35 @@ export class BridgeBuilder {
     }
   }
 
-  /** One bar along a path: `acrossM` level, `deepM` the other way; mitred at the bends. */
+  /**
+   * One bar along a path: `acrossM` level, `deepM` the other way; mitred at the bends. Throws
+   * where the level side turns over 45 degrees at a bend, as through `up`: give another `up`.
+   */
   bar(path: readonly Point[], acrossM: number, deepM: number, up: Point = [0, 0, 1]): void {
-    const rings = this.#rings(path, up, (across, deep) =>
-      [
+    const along = this.#along(path);
+    const sides = along.map((d) => levelSide(d, up));
+    for (let k = 1; k < along.length; k++) {
+      const [before, after] = [along[k - 1], along[k]];
+      // the side before, turned with the path round the bend
+      const carried = unit(reject(slide(sides[k - 1], before, mitreAt(along, k)), after));
+      if (dot(carried, sides[k]) < Math.SQRT1_2 - 1e-9)
+        this.#fail('the side of a bar turns over at a bend; give another up');
+    }
+    // the section square to the segment arriving at a node (leaving, at the first)
+    const rings = path.map((_, k) => {
+      const i = Math.max(k - 1, 0);
+      const across = sides[i];
+      const deep = cross(across, along[i]);
+      return [
         [-1, -1],
         [-1, 1],
         [1, 1],
         [1, -1]
-      ].map(([a, d]) => add(scale(across, (a * acrossM) / 2), scale(deep, (d * deepM) / 2)))
-    );
+      ].map(([a, d]) => {
+        const offset = add(scale(across, (a * acrossM) / 2), scale(deep, (d * deepM) / 2));
+        return slide(offset, along[i], mitreAt(along, k));
+      });
+    });
     const half = Math.min(acrossM, deepM) / 2;
     for (let k = 1; k < path.length; k++)
       for (let i = 0; i < 4; i++) {
@@ -171,19 +208,27 @@ export class BridgeBuilder {
 
   /** Smooth normals round it, flat ends. */
   tube(path: readonly Point[], radiusM: number, sides = 6): void {
-    const rings = this.#rings(path, [0, 0, 1], (across, deep) =>
+    const along = this.#along(path);
+    const across = levelSide(along[0], [0, 0, 1]);
+    const deep = cross(across, along[0]);
+    const rings = [
       Array.from({ length: sides }, (_, i) => {
         const turn = (2 * Math.PI * i) / sides;
         return add(scale(across, radiusM * Math.cos(turn)), scale(deep, -radiusM * Math.sin(turn)));
       })
-    );
+    ];
+    // the frame is carried from node to node, so it cannot turn over
+    for (let k = 1; k < path.length; k++)
+      rings.push(rings[k - 1].map((o) => slide(o, along[k - 1], mitreAt(along, k))));
     const part = this.#current();
     const first = part.positions.length / 3;
     path.forEach((node, k) => {
-      // a mitred ring is stretched along its path: the normal is what is left across it
-      const along = unit(sub(path[Math.max(k, 1)], path[Math.max(k, 1) - 1]));
+      // a mitred ring is stretched along its path: the normal is what is left across the segments
+      // on both sides, square to the bisector
+      const arriving = along[Math.max(k - 1, 0)];
+      const leaving = along[Math.min(k, along.length - 1)];
       for (const offset of rings[k]) {
-        const normal = unit(sub(offset, scale(along, dot(offset, along))));
+        const normal = unit(add(reject(offset, arriving), reject(offset, leaving)));
         this.#vertex(add(node, offset), normal, offset, radiusM);
       }
     });
@@ -229,6 +274,20 @@ export class BridgeBuilder {
     const part = this.#parts.at(-1);
     if (!part) throw new Error('bridge shape before any part');
     return part;
+  }
+
+  /** The direction of each segment of a path. */
+  #along(path: readonly Point[]): Point[] {
+    if (path.length < 2) this.#fail('a path needs two points');
+    return path.slice(1).map((node, k) => {
+      const step = sub(node, path[k]);
+      if (Math.hypot(...step) < 1e-9) this.#fail('a point twice in a row');
+      return unit(step);
+    });
+  }
+
+  #fail(why: string): never {
+    throw new Error(`bridge part ${this.#current().name}: ${why}`);
   }
 
   /** A vertex; `halfM` is the half width of the thin thing it is `offset` from the axis of. */
@@ -283,32 +342,6 @@ export class BridgeBuilder {
     const corners = under ? [...loop].reverse() : loop;
     const at = (i: number): number => (under ? loop.length - 1 - i : i);
     this.#face(corners, undefined, 0, triangles.map(at));
-  }
-
-  /**
-   * The offsets of a section at each node of a path: the section square to the segment arriving
-   * there (leaving, at the first), slid along it onto the plane that halves the bend.
-   */
-  #rings(
-    path: readonly Point[],
-    up: Point,
-    section: (across: Point, deep: Point) => Point[]
-  ): Point[][] {
-    const along = path.slice(1).map((node, k) => unit(sub(node, path[k])));
-    return path.map((_, k) => {
-      const arriving = along[Math.max(k - 1, 0)];
-      const leaving = along[Math.min(k, along.length - 1)];
-      let level = cross(arriving, up);
-      // a bar along `up` has no level side of its own
-      if (Math.hypot(...level) < 1e-6)
-        level = cross(arriving, Math.abs(arriving[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]);
-      const across = unit(level);
-      const mitre = unit(add(arriving, leaving));
-      const slope = dot(arriving, mitre);
-      return section(across, cross(across, arriving)).map((offset) =>
-        slope > 1e-6 ? sub(offset, scale(arriving, dot(offset, mitre) / slope)) : offset
-      );
-    });
   }
 
   /** The flat ends of a bar or a tube. */

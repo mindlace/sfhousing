@@ -21,6 +21,58 @@ const BENT: Point[] = [
   [10, 0, 0]
 ];
 
+/** Turns level and climbs. */
+const TURNED: Point[] = [
+  [0, 0, 0],
+  [5, 0, 1],
+  [9, 3, 1],
+  [9, 9, 0]
+];
+
+/** Paths that bend through upright: `bar`'s own level side turns about between their segments. */
+const THROUGH_UP: [string, Point[]][] = [
+  [
+    'leans over',
+    [
+      [0, 0, 0],
+      [0.5, 0, 10],
+      [0, 0, 20]
+    ]
+  ],
+  [
+    'starts upright',
+    [
+      [0, 0, 0],
+      [0, 0, 10],
+      [1, 0, 20]
+    ]
+  ]
+];
+
+const lengthOf = (path: Point[]): number =>
+  path.slice(1).reduce((sum, to, k) => sum + Math.hypot(...to.map((v, c) => v - path[k][c])), 0);
+
+/** Whether just off each triangle along its turn is outside, and just behind it inside. */
+const facesOutward = (mesh: ReturnType<typeof made>): boolean =>
+  Array.from({ length: mesh.indices.length / 3 }, (_, t) => {
+    const [a, b, c] = [0, 1, 2].map((i) => {
+      const v = mesh.indices[t * 3 + i] * 3;
+      return [mesh.positions[v], mesh.positions[v + 1], mesh.positions[v + 2]];
+    });
+    const [e, f] = [b, c].map((to) => to.map((v, k) => v - a[k]));
+    const normal = [0, 1, 2].map((k) => {
+      const [i, j] = [(k + 1) % 3, (k + 2) % 3];
+      return e[i] * f[j] - e[j] * f[i];
+    });
+    const off = (by: number): Point => {
+      const [x, y, z] = [0, 1, 2].map(
+        (k) => (a[k] + b[k] + c[k]) / 3 + (by * normal[k]) / Math.hypot(...normal)
+      );
+      return [x, y, z];
+    };
+    return !isInside(mesh, off(1e-3)) && isInside(mesh, off(-1e-3));
+  }).every(Boolean);
+
 describe('BridgeBuilder shapes', () => {
   it.each<[string, number, (b: BridgeBuilder) => void]>([
     ['box', 24, (b) => b.box([0, 2], [0, 3], [0, 4])],
@@ -171,6 +223,85 @@ describe('BridgeBuilder shapes', () => {
     expect(next).toBe(mesh.indices.length);
     expect(unmatchedEdges(mesh)).toBe(0);
     expect(volume(mesh)).toBeCloseTo(4, 3);
+  });
+
+  it('a loft given upper outline first faces outward', () => {
+    const at = (z: number): Point[] => [
+      [0, 0, z],
+      [2, 0, z],
+      [2, 3, z],
+      [0, 3, z]
+    ];
+    const mesh = made('solid', (b) => b.loft(at(4), at(0)));
+    expect(unmatchedEdges(mesh)).toBe(0);
+    expect(volume(mesh)).toBeCloseTo(24, 3);
+  });
+
+  it.each(THROUGH_UP)('a tube that %s holds its shape', (_, path) => {
+    const mesh = made('solid', (b) => b.tube(path, 0.5));
+    expect(unmatchedEdges(mesh)).toBe(0);
+    expect(facesOutward(mesh)).toBe(true);
+    expect(Math.abs(volume(mesh) / (2.598 * 0.25 * lengthOf(path)) - 1)).toBeLessThan(0.01);
+  });
+
+  it.each(THROUGH_UP)('a bar that %s throws', (_, path) => {
+    expect(() => made('solid', (b) => b.bar(path, 0.9, 0.6))).toThrow('bridge part one: ');
+  });
+
+  it('a bar through upright draws with a level side given as up', () => {
+    const [, path] = THROUGH_UP[0];
+    const mesh = made('solid', (b) => b.bar(path, 0.9, 0.6, [0, 1, 0]));
+    expect(facesOutward(mesh)).toBe(true);
+    expect(volume(mesh)).toBeCloseTo(0.54 * lengthOf(path), 3);
+  });
+
+  it('a tube has normals square to the bisector of a bend', () => {
+    const mesh = made('solid', (b) =>
+      b.tube(
+        [
+          [0, 0, 0],
+          [10, 0, 5],
+          [20, 0, 0]
+        ],
+        0.5
+      )
+    );
+    // the six vertices of the middle node's ring, after the first node's
+    for (let v = 6; v < 12; v++) {
+      expect(mesh.positions[v * 3]).toBeCloseTo(10, 0);
+      expect(mesh.normals[v * 3]).toBeCloseTo(0, 5);
+    }
+  });
+
+  it.each<[string, Point[]]>([
+    ['one point', [[0, 0, 0]]],
+    [
+      'a point twice in a row',
+      [
+        [0, 0, 0],
+        [5, 0, 0],
+        [5, 0, 0],
+        [9, 0, 0]
+      ]
+    ]
+  ])('a path of %s throws', (_, path) => {
+    expect(() => made('solid', (b) => b.bar(path, 1, 1))).toThrow('bridge part one: ');
+    expect(() => made('solid', (b) => b.tube(path, 0.5))).toThrow('bridge part one: ');
+  });
+
+  it.each<[string, Point[], (b: BridgeBuilder, path: Point[]) => void]>([
+    ['a bar bent', BENT, (b, path) => b.bar(path, 0.9, 0.6)],
+    ['a bar turned', TURNED, (b, path) => b.bar(path, 0.9, 0.6)],
+    ['a tube bent', BENT, (b, path) => b.tube(path, 0.3)],
+    ['a tube turned', TURNED, (b, path) => b.tube(path, 0.3)]
+  ])('%s has every vertex less its offset on a node', (_, path, draw) => {
+    const mesh = made('brace', (b) => draw(b, path));
+    for (const at of axisOf(mesh)) {
+      const off = path.map((node) => Math.hypot(...node.map((v, c) => v - at[c])));
+      expect(Math.min(...off)).toBeLessThan(1e-5);
+    }
+    const halves = mesh.thin.axis.filter((_, i) => i % 4 === 3);
+    expect(new Set(halves)).toEqual(new Set([Math.fround(0.3)]));
   });
 
   it('a name comes once', () => {
