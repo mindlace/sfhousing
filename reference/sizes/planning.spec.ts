@@ -190,6 +190,50 @@ describe('planningOf', () => {
     expect(two.map((b) => planningOf(b, spreads).flags)).toEqual([[], ['planning-over-band']]);
   });
 
+  it('flags a figure for more homes than its buildings have, where the project has them', () => {
+    const own = 'case:2012.0002';
+    const of = (planned: number) => {
+      const from = buildingSources(
+        [
+          building({ uses: 'housing', homes: 4 }),
+          building({ id: '201301010002', uses: 'housing', homes: 8, lots: '0001002' }),
+          planning({ 'floorAreaAfter:housing': 6_000, homesAppliedFor: planned }),
+          planning({ 'floorAreaAfter:housing': 9_000 }, { id: '2012.0002' })
+        ],
+        { cases: { [A]: [CASE], [B]: [own] }, rolls: [], shapes: [] }
+      );
+      return planningOf(buildingInputs(from, spreads, new Map()).get(A)!, spreads);
+    };
+    expect(of(6)).toMatchObject({ isTotal: true, flags: ['planning-more-homes'] });
+    // Within 1.25 times.
+    expect(of(5)).toMatchObject({ isTotal: true, flags: [] });
+  });
+
+  it('gives no share under what counts as floor', () => {
+    const two = (retail: number) =>
+      several(
+        { 'floorAreaAfter:office': 90_000, 'floorAreaAfter:retail': retail },
+        [{ uses: 'office,retail' }, { uses: 'retail', stories: 1 }],
+        { volumes: [9, 1] }
+      );
+    // A tenth of the shops.
+    const [large, small] = two(2_990);
+    expect(planningOf(small, spreads)).toMatchObject({
+      floor: null,
+      isUnshared: true,
+      flags: ['planning-not-shared']
+    });
+    expect(planningOf(large, spreads)).toMatchObject({
+      floor: { byUse: { office: 90_000, retail: 2_691 } },
+      isTotal: true,
+      flags: []
+    });
+    expect(planningOf(two(3_000)[1], spreads)).toMatchObject({
+      floor: { byUse: { retail: 300 } },
+      flags: []
+    });
+  });
+
   it('takes a use that Planning states as 0 for answered, but not homes', () => {
     const of = (uses: string, columns: Record<string, number>) =>
       planningOf(one(columns, { uses }), spreads);

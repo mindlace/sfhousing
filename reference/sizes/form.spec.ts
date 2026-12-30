@@ -85,7 +85,14 @@ describe('a thing', () => {
     const unshared = { total: null, byUse: {}, none: 'not-shared', flags: ['planning-not-shared'] };
     expect(takes({ ...thing(), ...unshared })).toBe(true);
     const outside = {
-      flags: ['footprint-set-aside', 'planning-over-band', 'lot-set-aside', 'cost-apart']
+      flags: [
+        'footprint-set-aside',
+        'planning-over-band',
+        'lot-set-aside',
+        'cost-apart',
+        'planning-more-homes',
+        'lot-outside-band'
+      ]
     };
     expect(takes({ ...thing(), ...outside })).toBe(true);
   });

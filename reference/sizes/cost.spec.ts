@@ -24,6 +24,24 @@ describe('costsOf', () => {
   });
 });
 
+describe('a cost of 1 dollar', () => {
+  it('is a blank filled in, and no cost', () => {
+    const costs = costsOf(
+      new Map([
+        ['permit:1', claims({ estimatedCost: 1 })],
+        ['permit:2', claims({ estimatedCost: 900, revisedCost: 1 })],
+        ['permit:3', claims({ estimatedCost: 1, revisedCost: 900 })],
+        ['permit:4', claims({ estimatedCost: 2 })]
+      ])
+    );
+    expect([...costs]).toEqual([
+      ['permit:2', 900],
+      ['permit:3', 900],
+      ['permit:4', 2]
+    ]);
+  });
+});
+
 describe('isCostFar', () => {
   const filed = (day: string) => made(building({ filed: day })[0]);
   const isFar = (cost: number | null | undefined, day = '2013-01-01') =>

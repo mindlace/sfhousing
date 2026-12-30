@@ -13,6 +13,9 @@ import type { Spreads } from './form';
  */
 const PAST = 4;
 
+/** Dollars. A permit has to state a cost, and this is what a blank is filled in with. */
+const BLANK = 1;
+
 /** Dollars, by thing: the revised cost where there is one, else the estimated; the largest told. */
 export function costsOf(
   things: ReadonlyMap<string, { claims: Pick<Claim, 'figures'>[] }>
@@ -20,7 +23,10 @@ export function costsOf(
   const out = new Map<string, number>();
   for (const [key, { claims }] of things) {
     const most = (figure: 'revisedCost' | 'estimatedCost'): number =>
-      claims.reduce((n, { figures }) => Math.max(n, figures[figure] ?? 0), 0);
+      claims
+        .map(({ figures }) => figures[figure] ?? 0)
+        .filter((cost) => cost > BLANK)
+        .reduce((n, cost) => Math.max(n, cost), 0);
     const cost = most('revisedCost') || most('estimatedCost');
     if (cost > 0) out.set(key, cost);
   }

@@ -309,8 +309,9 @@ describe("a finished building's total", () => {
   it('gives a building the next source when another of its case is missing', () => {
     const homes = { uses: 'housing', homes: 120 };
     const columns = { 'floorAreaAfter:housing': 300_000, homesAppliedFor: 300 };
-    expect(sizeOf(homes, columns)).toMatchObject({
-      total: { squareFeet: 11_000, source: 'roll' },
+    const roll = { rolls: [run('0001001', 60_000)], shapes: [] };
+    expect(sizeOf(homes, columns, roll)).toMatchObject({
+      total: { squareFeet: 60_000, source: 'roll' },
       flags: ['planning-set-aside']
     });
     expect(sizeOf(homes, columns, { rolls: [], shapes: [] })).toMatchObject({
@@ -514,7 +515,7 @@ describe("the permit's cost beside a size read off the lot", () => {
   });
 
   it('sets nothing aside where the roll and the shape agree within 1.5', () => {
-    const of = (floor: number) => sizeOf({}, null, costing(1, { rolls: [run('0001001', floor)] }));
+    const of = (floor: number) => sizeOf({}, null, costing(2, { rolls: [run('0001001', floor)] }));
     // The shape is 10,764.
     for (const floor of [7_176, 16_146])
       expect(of(floor), `${floor}`).toMatchObject({
@@ -526,7 +527,7 @@ describe("the permit's cost beside a size read off the lot", () => {
   });
 
   it("only flags Planning's figure and the words", () => {
-    const planned = sizeOf({}, OFFICES, costing(1, { rolls: [] }));
+    const planned = sizeOf({}, OFFICES, costing(2, { rolls: [] }));
     expect(planned).toMatchObject({
       total: { squareFeet: 10_000, source: 'planning' },
       flags: ['cost-apart']
@@ -541,9 +542,57 @@ describe("the permit's cost beside a size read off the lot", () => {
       completed: null,
       words: [['after', 'office', 10_000]]
     };
-    expect(sizeOf(words, null, costing(1, { rolls: [], shapes: [] }))).toMatchObject({
+    expect(sizeOf(words, null, costing(2, { rolls: [], shapes: [] }))).toMatchObject({
       total: { source: 'words' },
       flags: ['cost-apart']
     });
+  });
+});
+
+describe('the band of floor a home beside a roll and a shape', () => {
+  // 300 to 2,000 square feet a home; the shape is 12,663, and the roll's own figure is its size.
+  const of = (homes: number, roll: number | null, more: Options = {}) =>
+    sizeOf({ uses: 'housing', homes }, null, {
+      rolls: roll === null ? [] : [run('0001001', roll)],
+      ...more
+    });
+
+  it('takes the shape inside it for a roll outside, with a flag', () => {
+    const { total } = of(20, null);
+    // The roll moves no range either.
+    expect(of(20, 5_900)).toMatchObject({ total, flags: ['lot-set-aside'] });
+    expect(of(20, 40_100)).toMatchObject({ total, flags: ['lot-set-aside'] });
+    expect(of(20, 6_000).total).toMatchObject({ source: 'roll' });
+  });
+
+  it('leaves any other outside it in its place, with a flag', () => {
+    expect(of(50, 14_900)).toMatchObject({
+      total: { source: 'roll' },
+      flags: ['lot-outside-band']
+    });
+    expect(of(50, null)).toMatchObject({
+      total: { source: 'shape' },
+      flags: ['lot-outside-band']
+    });
+    // With no shape, and with one that the cost speaks against: 12,663 at 10 dollars.
+    const apart = { flags: expect.arrayContaining(['lot-outside-band']) };
+    expect(of(20, 5_900, { shapes: [] })).toMatchObject({ total: { source: 'roll' }, ...apart });
+    expect(of(20, 4_500, { costs: { [A]: 126_630 } })).toMatchObject({
+      total: { source: 'roll' },
+      ...apart
+    });
+  });
+
+  it('asks nothing of fewer than 10 homes, or of a figure of Planning', () => {
+    expect(of(9, 1_000)).toMatchObject({ total: { source: 'roll' }, flags: ['disagree'] });
+    const planned = sizeOf(
+      { uses: 'housing', homes: 20 },
+      { 'floorAreaAfter:housing': 12_000 },
+      {
+        rolls: [run('0001001', 5_900)]
+      }
+    );
+    expect(planned.total).toMatchObject({ source: 'planning' });
+    expect(planned.flags).not.toContain('lot-outside-band');
   });
 });

@@ -255,7 +255,8 @@ function reasonFor(o: { isMissing: boolean; isUnshared: boolean; b: BuildingInpu
  * stories. Of an open one: Planning, its words, the roll that shows it standing. Of an ended one:
  * Planning, its words. A share by the homes or stories that are stated comes after the roll and the
  * shape: it is no source for a building that has either. A size read off the lot that the permit's
- * cost speaks against is of something else there, and no source; another is only flagged.
+ * cost speaks against is of something else there, and no source; another is only flagged. So is a
+ * roll with too much or too little housing a home, where the shape has a fitting one.
  */
 export function totalOf(
   b: BuildingInputs,
@@ -273,10 +274,9 @@ export function totalOf(
     amountFrom({ value, source, class: b.class, spreads, from });
   const isFinished = b.state === 'delivered';
   const shape = isFinished ? shapeTotal(b, spreads) : null;
-  const isSetAside =
-    shape?.source === 'footprint' &&
-    (isTooLow(b, spreads) ||
-      isOutsideBand(b, splitByUse(b, shape, spreads).byUse.housing?.squareFeet, spreads));
+  const isOutside = (a: Amount): boolean =>
+    isOutsideBand(b, splitByUse(b, a, spreads).byUse.housing?.squareFeet, spreads);
+  const isSetAside = shape?.source === 'footprint' && (isTooLow(b, spreads) || isOutside(shape));
   const planned = floor && isTotal ? amount(floorSum(floor), planningSource, floor.from) : null;
   const isStated = planned?.source === 'planning-share-stated';
   const ownShape = shape?.source === 'shape' ? shape : null;
@@ -291,9 +291,10 @@ export function totalOf(
   ].filter((a) => a !== null);
   const isCertain = roll && ownShape && isAgreed(roll.squareFeet, ownShape.squareFeet);
   const isApart = (a: Amount): boolean => isCostFar(b, a.squareFeet, spreads);
-  const [first, ...others] = ranked.filter(
-    (a) => isCertain || !(OFF_THE_LOT.has(a.source) && isApart(a))
-  );
+  const held = ranked.filter((a) => isCertain || !(OFF_THE_LOT.has(a.source) && isApart(a)));
+  const givesWay =
+    roll && ownShape && held.includes(ownShape) && isOutside(roll) && !isOutside(ownShape);
+  const [first, ...others] = held.filter((a) => !(givesWay && a === roll));
   if (ranked[0] !== first) flags.push('lot-set-aside');
   if (!first) {
     if (isSetAside) flags.push('footprint-set-aside');
@@ -309,6 +310,7 @@ export function totalOf(
   );
   if (disagree) flags.push('disagree');
   if (isApart(first)) flags.push('cost-apart');
+  if ((first === roll || first === ownShape) && isOutside(first)) flags.push('lot-outside-band');
   if (b.lotShared && (first.source === 'shape' || first.source === 'footprint'))
     flags.push('lot-shared');
   return { total: size, flags: inOrder(flags) };

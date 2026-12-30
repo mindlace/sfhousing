@@ -200,7 +200,8 @@ interface Share {
 
 /**
  * A figure shared over its buildings by their shapes; where one of a use has none, for all of them
- * by the homes and the stories that they state. The parking goes over all of them.
+ * by the homes and the stories that they state. The parking goes over all of them. A share too small
+ * to be floor is none: the building is one that the figure cannot be shared to.
  */
 function shareOut(floor: PlanningFloor, sharers: BuildingInputs[]) {
   const byShape = shareByUse(floor.byUse, sharers, (b) => b.part || null);
@@ -220,6 +221,10 @@ function shareOut(floor: PlanningFloor, sharers: BuildingInputs[]) {
     if (some.length === 0) continue;
     const byUse = Object.fromEntries(some.map((use) => [use, given[use]!]));
     const own = { ...floor, byUse, parking: parking[sharers.indexOf(b)] ?? 0 };
+    if (sharers.length > 1 && floorSum(own) < LEAST_COLUMN) {
+      unshared.add(b);
+      continue;
+    }
     out.set(b.thing, { floor: own, none });
   }
   return { shares: out, unshared: new Set([...unshared].map((b) => b.thing)), source };
@@ -302,6 +307,8 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   const share = shares.get(b.thing);
   if (!share) return { ...nothing, flags };
   const { floor } = share;
+  // The project has the homes, but the others of it are sized by a case of their own.
+  if (isMissingFor(planningCase, sharers)) flags.push('planning-more-homes');
   if (isOutsideBand(b, floor.byUse.housing, spreads)) {
     // Over it, a figure for just the homes of its buildings is no whole site's: large homes.
     const isTheirs = hasSameHomes(
