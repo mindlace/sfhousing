@@ -153,5 +153,14 @@ export const ROOMS: SizesQuestion<RoomsJob> = {
     { name: 'let in as a change', take: 50, ids: idsOf(true) },
     { name: 'not let in as a change', take: 50, ids: idsOf(false) }
   ],
-  bars: [{ name: 'bar', question: 'rooms', choose: swept('least-wrong') }]
+  // An answer of `not_said` is `not-said` at any bar, so it moves none. A reader's `not_said`
+  // against another answer does.
+  bars: [
+    {
+      name: 'bar',
+      question: 'rooms',
+      leaves: (option) => option === 'not_said',
+      choose: swept('least-wrong')
+    }
+  ]
 };

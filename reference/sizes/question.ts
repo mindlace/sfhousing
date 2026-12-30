@@ -42,6 +42,8 @@ export interface BarRule<J> {
   question: string;
   /** The requests it decides for, or of each the questions by name; all when absent. */
   over?: (job: J, asked: string) => boolean;
+  /** Answers it does not decide, by the option answered: no case of it, and no part of one. */
+  leaves?: (option: string | null) => boolean;
   /** `squareFeet` of a case is its weight. `rows` are printed as they are. */
   choose: (cases: BarCase[]) => { rows: string[]; chosen: number | null };
 }

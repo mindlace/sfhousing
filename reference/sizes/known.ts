@@ -105,7 +105,9 @@ function partsOf<J extends SizesJob>(
     const { chance } = r.answer!;
     const at = near.find((n) => decidedBy(n.rule, r) && isNear(chance, n.chosen));
     const fifth = Math.min(4, Math.floor(chance * 5));
-    return JSON.stringify([questionOf(r.asked), r.draw, at?.name ?? fifth]);
+    // An answer a bar leaves alone is apart, so that no case of the bar stands for it.
+    const left = q.bars.some((b) => b.leaves?.(r.answer!.option));
+    return JSON.stringify([questionOf(r.asked), r.draw, at?.name ?? fifth, left]);
   };
 }
 
@@ -188,7 +190,9 @@ function countBy(names: string[]): Map<string, number> {
 }
 
 const decidedBy = <J>(rule: BarRule<J>, r: Reading<J>): boolean =>
-  questionOf(r.asked) === rule.question && (rule.over?.(r.job, r.asked) ?? true);
+  questionOf(r.asked) === rule.question &&
+  (rule.over?.(r.job, r.asked) ?? true) &&
+  !rule.leaves?.(r.answer?.option ?? null);
 
 /** For a `BarRule`: the bar `sweepBars` chooses, a line for each bar swept. */
 export const swept =

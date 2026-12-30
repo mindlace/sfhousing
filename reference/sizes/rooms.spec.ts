@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -11,6 +11,7 @@ import { readBucket, writeBuckets, writeJson } from '../lib/store';
 import type { Claim } from '../lib/claim';
 import type { Use } from '../lib/uses';
 import { readHistory } from './inputs';
+import { handReadPath, readKnown } from './known';
 import { sizesItem, unanswered, writeSizesAnswers } from './question';
 import { ROOMS, roomsOf, roomsWanted, usesByRooms } from './rooms';
 import { readSizesTable } from './rules';
@@ -205,6 +206,44 @@ describe('roomsOf', () => {
   it('leaves the permits with no current answer to be counted', () => {
     answer({ [key(FORM)]: ['night', 0.99, 'night', 0.99] });
     expect(unanswered(ROOMS, { repoRoot, dataDir })).toBe(2);
+  });
+});
+
+describe('the hand-read set against the answers', () => {
+  it('keeps from the bar the answers that the records do not say, not the readings', () => {
+    answer({
+      [key(FORM)]: ['not_said', 0.9, 'night', 0.9],
+      [key(SRO)]: ['homes', 0.7, 'not_said', 0.9]
+    });
+    mkdirSync(join(root, 'reference/known'), { recursive: true });
+    copyFileSync(
+      join(repoRoot, 'reference/rules/sizes-rooms.json'),
+      join(root, 'reference/rules/sizes-rooms.json')
+    );
+    const read = (id: string, right: string): object => ({
+      id,
+      right,
+      why: 'made',
+      documents: [],
+      drawn: [{ from: 'not let in as a change', of: 2, taken: 2 }]
+    });
+    writeFileSync(
+      join(root, handReadPath(ROOMS)),
+      JSON.stringify({
+        readings: [
+          read(`${key(FORM)}#rooms_1`, 'night'),
+          read(`${key(FORM)}#rooms_2`, 'not_said'),
+          read(`${key(SRO)}#rooms_1`, 'homes')
+        ]
+      })
+    );
+    const [bar] = readKnown(ROOMS, { repoRoot: root, dataDir }).bars;
+    // Each stands for itself alone: an answer of `not_said` is in no part that a case stands for.
+    expect(bar.cases).toEqual([
+      { chance: 0.9, right: 'no', squareFeet: 1 },
+      { chance: 0.7, right: 'yes', squareFeet: 1 }
+    ]);
+    expect(bar.unread).toBe(0);
   });
 });
 
