@@ -6,13 +6,17 @@ import { z } from 'zod';
 import { readHandFile } from '../history/hand-file';
 import { FLOOR_USES, type FloorUse } from '../lib/uses';
 import type { Amount, ByUse, JobSize, ThingSize } from './form';
-import { documentSchema, type HandDocument } from './same-floor-by-hand';
+import { documentSchema, type HandDocument } from './hand-document';
 
+/**
+ * One size of a job or a building. The entries of one are the whole of it, so each use and side that
+ * is real has an entry, or `why` says that no document gives it.
+ */
 export interface HandSize {
   /** A building or a demolition for `total`, any permit of a job for the rest. */
   thing: string;
   part: 'total' | 'added' | 'removed' | 'moved';
-  /** The use after the work of a move; `unknown` is the whole of its side, with no split known. */
+  /** The use after the work of a move; `unknown` where no document tells or splits it. */
   use: FloorUse;
   /** Of a move alone; one with none came from `unknown`. */
   usedBefore?: FloorUse | 'parking';
@@ -71,53 +75,48 @@ const amountOf = (h: HandSize): Amount => ({
   from: [handId(h)]
 });
 
-/** The made uses with the hand ones in their place; one of no known use leaves no made one. */
-function overUses(made: ByUse, hand: HandSize[]): ByUse {
-  const whole = hand.some((h) => h.use === 'unknown');
-  const out: ByUse = whole ? {} : { ...made };
-  for (const h of hand) out[h.use] = amountOf(h);
-  return out;
-}
+const usesOf = (hand: HandSize[]): ByUse =>
+  Object.fromEntries(hand.map((h) => [h.use, amountOf(h)]));
 
-const sumOf = (amounts: Amount[], side: 'squareFeet' | 'low' | 'high'): number =>
-  amounts.reduce((sum, a) => sum + a[side], 0);
+const sumOf = (hand: HandSize[], side: 'squareFeet' | 'low' | 'high'): number =>
+  hand.reduce((sum, h) => sum + h[side], 0);
 
+/** Its entries are its whole floor: no made use stays, and only the parking is kept. */
 function layOverThing(thing: ThingSize, hand: HandSize[]): void {
   if (thing.sameAs !== undefined)
     throw new Error(`${handId(hand[0])}: its floor is counted as ${thing.sameAs}`);
-  thing.byUse = overUses(thing.byUse, hand);
-  const uses = Object.values(thing.byUse);
-  const others = uses.filter((a) => a.source !== 'by-hand').flatMap((a) => a.from);
+  thing.byUse = usesOf(hand);
   thing.total = {
-    squareFeet: sumOf(uses, 'squareFeet'),
-    low: sumOf(uses, 'low'),
-    high: sumOf(uses, 'high'),
-    mark: uses.every((a) => a.mark === 'stated') ? 'stated' : 'estimated',
+    squareFeet: sumOf(hand, 'squareFeet'),
+    // Plain sums on purpose, wider than `rangeOfSum`: uses read in one document err together.
+    low: sumOf(hand, 'low'),
+    high: sumOf(hand, 'high'),
+    mark: 'stated',
     source: 'by-hand',
-    from: [...new Set([...hand.map(handId), ...others])]
+    from: hand.map(handId)
   };
   delete thing.none;
 }
 
+/** Its entries are its whole change: a made size with no entry goes too, whatever its use or side. */
 function layOverJob(job: JobSize, hand: HandSize[]): void {
   if (job.notCounted !== undefined)
     throw new Error(`${handId(hand[0])}: its job is in no total (${job.notCounted})`);
   const of = (part: HandSize['part']): HandSize[] => hand.filter((h) => h.part === part);
-  job.added = overUses(job.added, of('added'));
-  job.removed = overUses(job.removed, of('removed'));
-  const moved = of('moved');
-  if (moved.length > 0) {
-    const whole = moved.some((h) => h.use === 'unknown');
-    const kept = job.moved.filter((m) => !whole && !moved.some((h) => h.use === m.to));
-    job.moved = [
-      ...kept,
-      ...moved.map((h) => ({ from: h.usedBefore ?? 'unknown', to: h.use, amount: amountOf(h) }))
-    ];
-  }
+  job.added = usesOf(of('added'));
+  job.removed = usesOf(of('removed'));
+  job.moved = of('moved').map((h) => ({
+    from: h.usedBefore ?? 'unknown',
+    to: h.use,
+    amount: amountOf(h)
+  }));
   delete job.none;
 }
 
-/** Lays the hand sizes over the made ones, source `by-hand`; throws on one that names no size. */
+/**
+ * Lays the hand sizes over the made ones, source `by-hand`; throws on one that names no size. The
+ * entries of a job or a building are the whole of it: no made size of it stays.
+ */
 export function layOver(things: ThingSize[], jobs: JobSize[], hand: HandSize[]): void {
   const thingOf = new Map(things.map((t) => [t.thing, t]));
   const jobOf = new Map<string, JobSize>();

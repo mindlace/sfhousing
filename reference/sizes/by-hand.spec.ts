@@ -84,43 +84,75 @@ function overTower(entries: HandSize[], over: ThingSize = tower()): ThingSize {
 }
 
 describe('layOver', () => {
-  it('puts a hand size in place of the made one and keeps the other uses', () => {
+  it('puts the hand sizes of a job in place of all its made ones', () => {
     const entry = hand();
     expect(overJob([entry])).toEqual({
       ...job(),
-      added: { office: amountOf(entry), retail: made(50) }
-    });
-    const gone = hand({ thing: 'permit:201601019998', part: 'removed', use: 'housing' });
-    expect(overJob([gone])).toEqual({
-      ...job(),
-      removed: { industrial: made(70), housing: amountOf(gone) }
+      added: { office: amountOf(entry) },
+      removed: {},
+      moved: []
     });
   });
 
-  it('puts the moves to a use in place of the made ones to it, and keeps the others', () => {
-    const from = hand({ part: 'moved', usedBefore: 'industrial' });
-    const parked = hand({ part: 'moved', usedBefore: 'parking', squareFeet: 390 });
-    const { moved } = overJob([from, parked]);
-    expect(moved).toEqual([
-      job().moved[1],
-      { from: 'industrial', to: 'office', amount: amountOf(from) },
-      { from: 'parking', to: 'office', amount: amountOf(parked) }
+  it('leaves no made size of an unknown use beside the hand one', () => {
+    const made9 = job({ added: { unknown: made(400) }, removed: {}, moved: [] });
+    const entry = hand();
+    expect(overJob([entry], made9).added).toEqual({ office: amountOf(entry) });
+  });
+
+  it('leaves no made size under another use, and none on a side with no entry', () => {
+    const moved = hand({ part: 'moved', use: 'industrial', usedBefore: 'office' });
+    const after = overJob([moved]);
+    expect(after.added).toEqual({});
+    expect(after.removed).toEqual({});
+    expect(after.moved).toEqual([{ from: 'office', to: 'industrial', amount: amountOf(moved) }]);
+  });
+
+  it('lays every entry of a job, by whichever of its permits', () => {
+    const entries = [
+      hand(),
+      hand({ use: 'unknown', squareFeet: 390 }),
+      hand({ thing: 'permit:201601019998', part: 'removed', use: 'housing' }),
+      hand({ part: 'moved', usedBefore: 'parking' }),
+      hand({ part: 'moved' })
+    ];
+    const after = overJob(entries);
+    expect(after.added).toEqual({ office: amountOf(entries[0]), unknown: amountOf(entries[1]) });
+    expect(after.removed).toEqual({ housing: amountOf(entries[2]) });
+    expect(after.moved).toEqual([
+      { from: 'parking', to: 'office', amount: amountOf(entries[3]) },
+      { from: 'unknown', to: 'office', amount: amountOf(entries[4]) }
     ]);
-    const unsaid = hand({ part: 'moved' });
-    expect(overJob([unsaid]).moved[1].from).toBe('unknown');
   });
 
-  it('adds up a building again from its uses', () => {
-    const entry = hand({ thing: TOWER, part: 'total', use: 'retail' });
-    const after = overTower([entry]);
-    expect(after.byUse).toEqual({ housing: made(900), retail: amountOf(entry) });
+  it('leaves a job and a building with no entry as they were', () => {
+    const [one, other] = [job(), job({ id: 'permit:3', permits: ['3'] })];
+    const things = [tower(), tower({ thing: 'permit:4' })];
+    layOver(things, [one, other], [hand(), hand({ thing: TOWER, part: 'total' })]);
+    expect(other).toEqual(job({ id: 'permit:3', permits: ['3'] }));
+    expect(things[1]).toEqual(tower({ thing: 'permit:4' }));
+  });
+
+  it('counts the total of a building once, from its hand uses alone', () => {
+    const over = tower({ total: made(1000), byUse: { unknown: made(1000) } });
+    const office = hand({ thing: TOWER, part: 'total' });
+    const shops = hand({
+      thing: TOWER,
+      part: 'total',
+      use: 'retail',
+      squareFeet: 100,
+      low: 90,
+      high: 110
+    });
+    const after = overTower([office, shops], over);
+    expect(after.byUse).toEqual({ office: amountOf(office), retail: amountOf(shops) });
     expect(after.total).toEqual({
-      squareFeet: 1300,
-      low: 810,
-      high: 2240,
-      mark: 'estimated',
+      squareFeet: 500,
+      low: 450,
+      high: 550,
+      mark: 'stated',
       source: 'by-hand',
-      from: [handId(entry), 'lot:0001001']
+      from: [handId(office), handId(shops)]
     });
     expect(after.parking).toEqual(made(200));
   });
@@ -133,15 +165,6 @@ describe('layOver', () => {
     const after = overTower([entry], bare);
     expect(after.total).toEqual(amountOf(entry));
     expect(after.none).toBeUndefined();
-  });
-
-  it('takes a size of no known use for the whole of its side', () => {
-    const whole = hand({ use: 'unknown' });
-    const { added, removed } = overJob([whole]);
-    expect(added).toEqual({ unknown: amountOf(whole) });
-    expect(removed).toEqual(job().removed);
-    const part = hand({ use: 'retail' });
-    expect(Object.keys(overJob([part, whole]).added).sort()).toEqual(['retail', 'unknown']);
   });
 
   it('refuses an entry whose thing is not in the history', () => {
@@ -218,9 +241,15 @@ describe('the committed files', () => {
       JSON.parse(readFileSync(path, 'utf8')) as { buildings: { thing: string }[] }
     ).buildings.map((b) => b.thing);
     expect(large).toHaveLength(15);
+    const { things, projects } = readHistory(dataDir(repoRoot));
+    const jobs = wholeJobs(projects, things).map((j) => j.permits.map((id) => `permit:${id}`));
+    const theirs = new Set([
+      ...large,
+      ...jobs.filter((j) => j.some((p) => large.includes(p))).flat()
+    ]);
     expect(sizes.length).toBeGreaterThan(0);
-    expect(sizes.filter((s) => large.includes(s.thing))).toEqual([]);
-  });
+    expect(sizes.filter((s) => theirs.has(s.thing))).toEqual([]);
+  }, 60_000);
 
   it('names only jobs, buildings and demolitions of the history', () => {
     const { things, projects } = readHistory(dataDir(repoRoot));
