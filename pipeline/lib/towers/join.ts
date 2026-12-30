@@ -46,7 +46,8 @@ function less(solid: Solid, cutter: Solid, name: string, wasm: Library, owned: S
   if (!(leftM3 >= LEAST_VOLUME_M3)) throw new Error(`${name}: the cut leaves nothing`);
   const takenM3 = solid.volume() - leftM3;
   if (!(takenM3 >= LEAST_VOLUME_M3)) {
-    const m3 = Math.round(takenM3 * 1e4) / 1e4 + 0;
+    // to four places, and never rounded up to the limit it is under
+    const m3 = Math.min(Math.round(takenM3 * 1e4) / 1e4 + 0, LEAST_VOLUME_M3 - 1e-4);
     throw new Error(`${name}: the cut takes away ${m3} m3, ${LEAST_VOLUME_M3} at least`);
   }
   return left;

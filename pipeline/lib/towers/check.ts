@@ -307,11 +307,11 @@ export function solidFaults(solids: readonly NamedMesh[]): Fault[] {
  */
 export function solidFindings(shape: Shape): Findings {
   const faults: Fault[] = [];
-  const thin: string[] = [];
+  // nothing thin stands where a thin solid is cut away
+  const thin = shape.solids.filter(isThin).map(({ name }) => name);
   const meshes: NamedMesh[] = [];
   for (const solid of everySolid(shape)) {
     faults.push(...twists(solid).map(oneFault));
-    if (isThin(solid)) thin.push(solid.name);
     try {
       meshes.push(...solidMeshes({ solids: [solid] }));
     } catch (error) {

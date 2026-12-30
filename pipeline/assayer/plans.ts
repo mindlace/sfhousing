@@ -1,4 +1,5 @@
 // The ground that a shape stands on at one height, as rings, and its place in the city.
+import { ringOps } from '../../src/lib/solids/rings.js';
 import { solidMeshes, stagesOf } from '../lib/towers/solids.js';
 import {
   rectOutline,
@@ -8,6 +9,9 @@ import {
   type ShapeSolid
 } from '../lib/towers/shape.js';
 import { trianglesOf } from '../lib/towers/surface.js';
+
+/** Clipper works to this many decimals of a metre. */
+const { difference } = ringOps(6);
 
 /** x0, y0, x1, y1. */
 export type Bounds = [number, number, number, number];
@@ -107,9 +111,21 @@ export function solidAt(solid: ShapeSolid, z: number): Point2[][] {
   );
 }
 
-/** The shape at the height in its file's frame. The rings of solids that overlap do too: read non-zero. */
-export const planAt = ({ solids }: Shape, z: number): Point2[][] =>
-  solids.flatMap((solid) => solidAt(solid, z));
+/**
+ * The shape at the height in its file's frame, less what its cuts take away there. The rings of solids
+ * that overlap do too: read non-zero.
+ */
+export function planAt({ solids, cuts = [] }: Shape, z: number): Point2[][] {
+  const plans = solids.map((solid) => solidAt(solid, z));
+  for (const { first, count, away } of cuts) {
+    const whole = plans.slice(first, first + count).flat();
+    const cutter = whole.length ? planAt(away, z) : [];
+    if (!cutter.length) continue;
+    plans.fill([], first, first + count);
+    plans[first] = difference(whole, cutter);
+  }
+  return plans.flat();
+}
 
 /** Null of no ring. */
 export function boundsOfRings(rings: readonly Point2[][]): Bounds | null {

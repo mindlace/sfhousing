@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { differences, digestOf } from './tower-digest';
+import type { ShapeFile, ShapeSolid } from '../pipeline/lib/towers/shape';
+import { differences, digestOf, towerDigest } from './tower-digest';
 
 const full = { shape: 's', solids: 'o', mesh: 'm', pieces: 'p' };
 
@@ -25,5 +26,26 @@ describe('differences', () => {
     expect(differences({ 'a.json': full }, { 'a.json': { shape: 't', solids: 'u' } })).toEqual([
       'a.json: shape, solids'
     ]);
+  });
+});
+
+describe('the hash of the solids', () => {
+  const wall: ShapeSolid = { name: 'wall', box: [0, 0, 0, 10, 1, 10] };
+  const slot = (x: number): ShapeSolid => ({ name: 'slot', box: [x, -0.1, 2, x + 2, 1.1, 5] });
+  const hashOf = async (shape: ShapeFile['shape']) =>
+    (await towerDigest({ format: 'sfh-shape/3', shape } as ShapeFile, null)).solids;
+  const cutBy = (away: ShapeSolid) => ({
+    solids: [wall],
+    cuts: [{ name: 'wall / slot', first: 0, count: 1, away: { solids: [away] } }]
+  });
+
+  it('takes in what is cut away', async () => {
+    const hashes = await Promise.all([
+      hashOf({ solids: [wall] }),
+      hashOf(cutBy(slot(4))),
+      hashOf(cutBy(slot(5)))
+    ]);
+    expect(new Set(hashes).size).toBe(3);
+    expect(hashes[0]).toMatch(/^[0-9a-f]{64}$/);
   });
 });

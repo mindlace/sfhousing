@@ -20,7 +20,13 @@ import type { Described } from '../lib/towers/items/types.js';
 import { entriesOf } from '../lib/towers/items/write-out.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
-import { toFrame, type Point2, type Shape, type ShapeFile } from '../lib/towers/shape.js';
+import {
+  toFrame,
+  type Point2,
+  type Shape,
+  type ShapeFile,
+  type ShapeSolid
+} from '../lib/towers/shape.js';
 import type { TowerSite } from '../lib/towers/site.js';
 import {
   allMeshes,
@@ -128,6 +134,36 @@ function describeSize(shape: Shape, described: Described): string {
   );
 }
 
+type Extent = [low: number, high: number][];
+
+/** From where to where the solid goes along x, y and z. */
+function extentOf(solid: ShapeSolid): Extent {
+  const { positions } = solidMeshes({ solids: [solid] })[0].mesh;
+  const extent: Extent = [0, 1, 2].map(() => [Infinity, -Infinity]);
+  positions.forEach((v, i) => {
+    const along = extent[i % 3];
+    along[0] = Math.min(along[0], v);
+    along[1] = Math.max(along[1], v);
+  });
+  return extent;
+}
+
+/** The solids cut away whose bounds touch those of none that they are cut from, by name. */
+function idleCutters({ solids, cuts = [] }: Shape): string[] {
+  const isCut = new Set(cuts.flatMap(({ first, count }) => solids.slice(first, first + count)));
+  const extents = new Map([...isCut].map((solid) => [solid, extentOf(solid)]));
+  return cuts.flatMap(({ first, count, away }) => {
+    const from = solids.slice(first, first + count).map((solid) => extents.get(solid)!);
+    const isIdle = (cutter: ShapeSolid): boolean => {
+      const own = extentOf(cutter);
+      return !from.some((extent) =>
+        extent.every(([low, high], k) => low <= own[k][1] && own[k][0] <= high)
+      );
+    };
+    return [...away.solids.filter(isIdle).map(({ name }) => name), ...idleCutters(away)];
+  });
+}
+
 /**
  * What is wrong with the shape, whether nothing stops it being drawn, and the finished pieces: cut
  * by lot and rounded to the map's grid, as triangle corners in the file's frame. `mesh` is the shape
@@ -175,6 +211,8 @@ export async function checkShape(
       if (count > MOST_OVER_FEWEST * fewest)
         notes.push(`${over}% over the fewest triangles its faces need, ${fewest}`);
     }
+    const idle = fewOf(idleCutters(shape), (name) => `${name} cuts nothing`);
+    notes.push(...idle.map(({ line }) => line));
     const lowest = mesh.positions.reduce((z, v, i) => (i % 3 === 2 ? Math.min(z, v) : z), 1e9);
     if (lowest > 0.01) notes.push(`nothing touches the ground, the lowest z is ${lowest}`);
     const inFrame = site.footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)));

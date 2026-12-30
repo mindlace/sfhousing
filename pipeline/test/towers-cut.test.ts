@@ -257,6 +257,13 @@ describe('what is wrong with a cut', () => {
     );
   });
 
+  it('says a number under the limit of a cut just under it', async () => {
+    const slot = { ...SLOT, box: [4, -0.1, 2, 4.00996, 1.1, 3] };
+    await expect(joinedOf(read({ ...WALL, cut: [slot] }).shape)).rejects.toThrow(
+      /^wall \/ slot: the cut takes away 0\.0099 m3, 0\.01 at least$/
+    );
+  });
+
   it('frees all that it made, when a cut is wrong too', async () => {
     const { Manifold } = await loadLibrary();
     const made: { isDeleted(): boolean }[] = [];
@@ -276,6 +283,15 @@ describe('what is wrong with a cut', () => {
     await expect(joinedOf(read({ ...group, cut: [missed] }).shape)).rejects.toThrow('takes away');
     expect(made.length).toBeGreaterThan(10);
     expect(made.every((solid) => solid.isDeleted())).toBe(true);
+  });
+
+  it('leaves a thin cutter out of the note on thin solids', () => {
+    const recess = { name: 'recess', box: [4, -0.1, 2, 6, 0.1, 5] };
+    const { shape } = read({ ...WALL, cut: [recess] }, { name: 'pane', box: [0, 1, 0, 1, 1.1, 9] });
+    expect(solidFindings(shape)).toEqual({
+      faults: [],
+      notes: ['1 solid(s) thinner than 0.3 m: pane']
+    });
   });
 
   it('counts cutters among the solids of the limit, and nesting through them', () => {

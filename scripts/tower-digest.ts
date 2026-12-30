@@ -22,7 +22,7 @@ import {
   type ShapeFile
 } from '../pipeline/lib/towers/shape';
 import { replacedBy, siteOf } from '../pipeline/lib/towers/site';
-import { solidMeshes, type LocalMesh } from '../pipeline/lib/towers/solids';
+import { allMeshes, type LocalMesh } from '../pipeline/lib/towers/solids';
 import { openCity } from '../pipeline/steps/towers-building';
 
 const USAGE =
@@ -82,14 +82,12 @@ async function piecesHash(db: Duck, file: ShapeFile, mesh: LocalMesh): Promise<s
   );
 }
 
-/** The file's hashes; without a city, only the file's and its solids'. */
-async function towerDigest(file: ShapeFile, db: Duck | null): Promise<TowerDigest> {
+/** The file's hashes; without a city, only the file's and its solids', those cut away among them. */
+export async function towerDigest(file: ShapeFile, db: Duck | null): Promise<TowerDigest> {
   const digest: Partial<TowerDigest> = {};
   try {
     digest.shape = shapeHash(file);
-    digest.solids = digestOf(
-      solidMeshes(file.shape).flatMap((s) => [s.name, ...meshParts(s.mesh)])
-    );
+    digest.solids = digestOf(allMeshes(file.shape).flatMap((s) => [s.name, ...meshParts(s.mesh)]));
     if (db) {
       const mesh = await shapeMesh(file);
       digest.mesh = digestOf(meshParts(mesh));

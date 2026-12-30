@@ -131,6 +131,34 @@ describe('check', () => {
     expect(lines).toContain('  FAULT body / court: the cut takes away 0 m3, 0.01 at least');
   });
 
+  it('notes each solid of a cutter that touches nothing it cuts', async () => {
+    const linesOf = async (cut: object[]) => {
+      const [body, next] = [
+        { name: 'body', box: [-3, -3, 0, 3, 0, 20], cut },
+        { name: 'next', box: [-3, 0, 0, 3, 3, 20] }
+      ];
+      const file = await fileOf('b14', ['3512014'], { solids: [] });
+      const shape = { solids: [body, next] };
+      const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape });
+      const name = shapeFileName(file);
+      const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+      const { ok, lines } = asked.answer as Checked;
+      expect(ok, lines.join('\n')).toBe(true);
+      return lines.filter((line) => line.includes('cuts nothing'));
+    };
+    // the second is in what stands beside the body, which it does not cut
+    const slot = { name: 'slot', box: [-1, -3.1, 5, 1, -2, 7], repeat: { y: [0, 4] } };
+    expect(await linesOf([slot])).toEqual(['  note  body / slot 2 cuts nothing']);
+    // a cut of the cutter's own that misses it
+    const pin = { name: 'pin', box: [-1, -3.1, 9, 1, -2, 11] };
+    const pinned = { ...slot, repeat: undefined, cut: [{ ...pin, repeat: { z: [-3, 0] } }] };
+    expect(await linesOf([pinned])).toEqual(['  note  body / slot / pin 2 cuts nothing']);
+    expect(await linesOf([{ ...slot, repeat: { z: [0, 4] } }])).toEqual([]);
+    // the first few, and how many more there are
+    const many = await linesOf([{ ...slot, repeat: { y: { step: 4, count: 9 } } }]);
+    expect(many).toHaveLength(4);
+  });
+
   it('says nothing new of a version 2 file', async () => {
     const { out } = await readAndChecked([box(-3, -3, 0, 3, 3, 20)]);
     expect(out).toMatch(/^closed, 12 triangles/);
