@@ -80,7 +80,8 @@ export async function towerProblems(
 
 /**
  * What the files' reviews leave to say, `towerProblems` having found nothing: how many shapes nobody
- * has reviewed as they are now, and each that a review from before a change keeps off the map.
+ * has reviewed as they are now, each that a review from before a change keeps off the map, and each
+ * that the owner's `draw` would put there had it not lapsed.
  */
 export async function reviewNotes(
   db: Duck,
@@ -99,6 +100,11 @@ export async function reviewNotes(
       changed.push(
         `${shapeFileName(file)}: worse, and changed since: ` +
           "today's shape stays until it is reviewed again"
+      );
+    else if (review?.verdict === 'draw' && review.by === 'owner' && drawnShape(file).fallback)
+      changed.push(
+        `${shapeFileName(file)}: draw by the owner, and changed since: ` +
+          "the comparison keeps today's shape until the owner has reviewed it again"
       );
   }
   return [`${left} of ${files.size} hand-made shapes not reviewed`, ...changed];

@@ -19,9 +19,16 @@ type Ring = Point2[];
  */
 export const REVIEW_RULES = 4;
 
+/** A length for a hash: whole millimetres, and never -0. */
+const inMillimetres = (m: number): number => Math.round(m * 1000) + 0;
+
+const ringsInMillimetres = (rings: Ring[]): Ring[] =>
+  rings.map((ring) => ring.map(([x, y]): Point2 => [inMillimetres(x), inMillimetres(y)]));
+
 /**
  * sha256 of what decides the points besides the shapes: the survey (`lidar`, the `entryHash` of its
- * lock entry), where the building stands in it, the ground around it, and the rules.
+ * lock entry), where the building stands in it, the ground around it, and the rules. Lengths count
+ * to 1 mm, since another build of PROJ or another processor can give other last digits.
  */
 export function pointsHash(i: {
   lidar: string;
@@ -30,9 +37,14 @@ export function pointsHash(i: {
   footprint: Ring[];
   neighbours: { bid: string; rings: Ring[] }[];
 }): string {
-  const { lidar, shift, groundM, footprint } = i;
-  const neighbours = i.neighbours.map(({ bid, rings }) => ({ bid, rings }));
-  const of = { rules: REVIEW_RULES, lidar, shift, groundM, footprint, neighbours };
+  const of = {
+    rules: REVIEW_RULES,
+    lidar: i.lidar,
+    shift: i.shift.map(inMillimetres),
+    ground: inMillimetres(i.groundM),
+    footprint: ringsInMillimetres(i.footprint),
+    neighbours: i.neighbours.map(({ bid, rings }) => ({ bid, rings: ringsInMillimetres(rings) }))
+  };
   return createHash('sha256').update(canonicalJson(of)).digest('hex');
 }
 

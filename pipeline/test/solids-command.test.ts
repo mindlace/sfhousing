@@ -895,6 +895,52 @@ describe('hand-made towers', () => {
     expect(await said('agent')).not.toBe('modelled');
   });
 
+  describe("the note of an owner's draw that lapsed", () => {
+    const LAPSED =
+      '3512014_b14.json: draw by the owner, and changed since: the comparison keeps ' +
+      "today's shape until the owner has reviewed it again";
+    const old = '0'.repeat(64);
+    /** What `solids` says and draws of the tower with that `draw`, its comparison lost or won. */
+    async function said(
+      by: 'owner' | 'agent',
+      lapsed: Partial<ShapeReview['hashes']>,
+      closer: 'today' | 'model'
+    ) {
+      const file = await tower();
+      if (closer === 'today') file.comparison!.model = file.comparison!.today;
+      const now = reviewHashes(mini, file, await siteOf(city, 'b14'));
+      const held = review('draw', { by, hashes: { ...now, ...lapsed } });
+      const { code, out, buildings } = await solidsWith([{ ...file, review: held }]);
+      expect(code).toBe(0);
+      return {
+        notes: out.filter((line) => line.includes('changed since')),
+        reason: own(buildings, 'b14')[0].model_reason
+      };
+    }
+
+    it.each(['shape', 'outside', 'points'] as const)(
+      'names the tower when the comparison keeps it off and its hash of %s is old',
+      async (of) => {
+        expect(await said('owner', { [of]: old }, 'today')).toEqual({
+          notes: [LAPSED],
+          reason: 'score'
+        });
+      }
+    );
+
+    it('is not there when the comparison draws the model anyway', async () => {
+      expect(await said('owner', { points: old }, 'model')).toEqual({ notes: [], reason: null });
+    });
+
+    it("is not there for an agent's", async () => {
+      expect(await said('agent', { points: old }, 'today')).toEqual({ notes: [], reason: 'score' });
+    });
+
+    it('is not there while the draw is in date', async () => {
+      expect(await said('owner', {}, 'today')).toEqual({ notes: [], reason: null });
+    });
+  });
+
   it('stops on a comparison that is old or not there, naming the tower and the command', async () => {
     const file = await tower();
     file.shape = { solids: [box(-3, -10, 0, 3, 10, 57)] };

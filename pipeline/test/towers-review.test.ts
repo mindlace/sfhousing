@@ -129,6 +129,45 @@ describe('the hashes', () => {
     const taller = { ...given, neighbours: [{ ...given.neighbours[0], topM: 90 }] };
     expect(pointsHash(taller)).toBe(hashes[0]);
   });
+
+  /** Lengths as PROJ gives them, each `by` metres further. */
+  const placed = (by: number) => {
+    const ring = (x: number): Point2[] => [[x + by, 21.4 + by], [x + 9 + by, 21.4 + by], [x + by, 33.7 + by]]; // prettier-ignore
+    return {
+      lidar: 'l',
+      shift: [0.4123 + by, -0.2871 + by] as Point2,
+      groundM: 17.3042 + by,
+      footprint: [ring(49677.9293)],
+      neighbours: [{ bid: 'n', rings: [ring(49690.1182)] }]
+    };
+  };
+  const LENGTHS = ['shift', 'groundM', 'footprint', 'neighbours'] as const;
+
+  it.each(LENGTHS)('the points hash does not see a nanometre in %s, and sees 2 mm', (of) => {
+    const moved = (by: number) => pointsHash({ ...placed(0), [of]: placed(by)[of] });
+    const as = pointsHash(placed(0));
+    expect([moved(1e-9), moved(-1e-9)]).toEqual([as, as]);
+    expect(moved(0.002)).not.toBe(as);
+    expect(moved(-0.002)).not.toBe(as);
+  });
+
+  it('the points hash takes -0, and what rounds to it, as 0', () => {
+    const at = (zero: number) =>
+      pointsHash({
+        lidar: 'l',
+        shift: [zero, zero],
+        groundM: zero,
+        footprint: [[[zero, zero], [1, zero], [1, 1]]], // prettier-ignore
+        neighbours: [{ bid: 'n', rings: [[[zero, 4], [1, 4], [1, 5]]] }] // prettier-ignore
+      });
+    expect([at(-0), at(-1e-9), at(1e-9)]).toEqual([at(0), at(0), at(0)]);
+  });
+
+  it('leaves the geometry it is given as it was', () => {
+    const given = placed(1e-9);
+    pointsHash(given);
+    expect(given).toEqual(placed(1e-9));
+  });
 });
 
 describe('the mesh that is reviewed', () => {
