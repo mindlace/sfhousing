@@ -303,6 +303,18 @@ describe('the bars', () => {
       ['use_before', []]
     ]);
   });
+
+  it('keeps from the bar of the use before an answer that names no use', () => {
+    const casesOf = (option: string): number => {
+      answer(CONVERT, { role_1: ['converted', 0.9], use_before_1: [option, 0.9] });
+      const right = { id: `${key(CONVERT)}#use_before_1`, right: 'parking', why: 'Read.' };
+      const drawn = [{ from: 'made', of: 1, taken: 1 }];
+      const readings = [{ ...right, documents: [], drawn }];
+      writeFileSync(join(root, handReadPath(FIGURES)), JSON.stringify({ readings }));
+      return readKnown(FIGURES, { repoRoot: root, dataDir }).bars[2].cases.length;
+    };
+    expect(['office', 'parking', 'not_said', 'new'].map(casesOf)).toEqual([1, 1, 0, 0]);
+  });
 });
 
 describe('onceEach', () => {

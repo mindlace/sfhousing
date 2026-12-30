@@ -344,6 +344,8 @@ export const FIGURES: SizesQuestion<FiguresJob> = {
       question: 'use_before',
       // Read of converted floor alone; of what is added the answer is `new` and decides nothing.
       over: (job, asked) => askedOf(job, asked)[0].side === 'converted',
+      // Neither names a use, so the use before is not known at any bar.
+      leaves: (option) => option === 'not_said' || option === 'new',
       choose: swept('least-wrong')
     }
   ],
