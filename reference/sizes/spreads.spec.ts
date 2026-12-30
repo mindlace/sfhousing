@@ -11,6 +11,7 @@ import {
   cleanBuildings,
   comparisonsOf,
   heightFits,
+  isBuildingMissing,
   measureSpreads,
   rollAfter,
   rollChange,
@@ -252,6 +253,18 @@ describe('cleanBuildings', () => {
     expect(clean({ project: 'two' }, shared)).toEqual([]);
   });
 
+  it('leaves out a building when Planning has over 1.25 times its homes', () => {
+    const of = (homes: number) =>
+      cleanBuildings(
+        sources([
+          building({ uses: 'housing', homes }),
+          planning({ 'floorAreaAfter:housing': 10_000, homesAppliedFor: 10 })
+        ])
+      );
+    expect(of(8)).toHaveLength(1);
+    expect(of(7)).toEqual([]);
+  });
+
   it('leaves out a shape too low for its stories', () => {
     const of = (o: MadeBuilding) => cleanBuildings(sources([building(o), planning(OFFICES)]))[0];
     // 8 m on the mean: 1.7 m a story at 4 stories, less at 5.
@@ -323,6 +336,25 @@ describe('what the rolls and shapes say of a building', () => {
     });
     expect(rollChange(rolls, ['0001001'], 2005, 2016)).toBeNull();
     expect(rollChange(rolls, ['0001001'], 2013, 2025)).toBeNull();
+  });
+});
+
+describe('isBuildingMissing', () => {
+  const planned = made(planning({ homesAppliedFor: 300 })[0]);
+  const withHomes = (homes: number) => made(building({ homes })[0]);
+
+  it("holds Planning's homes to those of all the buildings together", () => {
+    expect(isBuildingMissing(planned, [withHomes(120)])).toBe(true);
+    expect(isBuildingMissing(planned, [withHomes(120), withHomes(120)])).toBe(false);
+    expect(isBuildingMissing(planned, [withHomes(120), withHomes(119)])).toBe(true);
+    expect(isBuildingMissing(planned, [withHomes(0)])).toBe(true);
+  });
+
+  it('says nothing where Planning or a building states no homes', () => {
+    const [unstated] = building();
+    delete unstated.figures!.homesPermitted;
+    expect(isBuildingMissing(planned, [withHomes(120), made(unstated)])).toBe(false);
+    expect(isBuildingMissing(made(planning(OFFICES)[0]), [withHomes(0)])).toBe(false);
   });
 });
 

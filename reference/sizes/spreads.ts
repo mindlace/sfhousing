@@ -118,6 +118,18 @@ export function columnsOf(
   return Object.fromEntries(own.map((f) => [f.use, f.squareFeet]));
 }
 
+/**
+ * Whether Planning's figure is of more than these buildings: its homes are over 1.25 times theirs,
+ * so another is missing from the history or was given up. Then it sizes none of them. Not told
+ * where Planning or a building states no homes.
+ */
+export function isBuildingMissing(planningCase: ThingSummary, buildings: ThingSummary[]): boolean {
+  const planned = figureOf(planningCase, 'homesAppliedFor');
+  const homes = buildings.map((s) => figureOf(s, 'homesPermitted'));
+  if (planned === null || homes.includes(null)) return false;
+  return planned > MOST_HOMES * sum(homes.map(Number));
+}
+
 /** The lots' floor on one year's roll and the year built, null where it lists none. */
 function rollOf(
   rolls: SizeSources['rolls'],
@@ -246,9 +258,16 @@ function readBuilding(from: SizeSources, s: ThingSummary): Omit<Clean, 'thing' |
   };
 }
 
-/** Planning's total after the work, where it has a column of floor for each of the uses. */
-function plannedFor(planningCase: ThingSummary | undefined, uses: string[]): number | null {
-  if (!planningCase || uses.length === 0) return null;
+/**
+ * Planning's total after the work, where it is of these buildings alone and has a column of floor
+ * for each of their uses.
+ */
+function plannedFor(
+  planningCase: ThingSummary | undefined,
+  buildings: ThingSummary[]
+): number | null {
+  const uses = [...new Set(buildings.flatMap((s) => listOf(s.thing.values.usesAfter)))];
+  if (!planningCase || uses.length === 0 || isBuildingMissing(planningCase, buildings)) return null;
   const columns: Partial<Record<string, number>> = columnsOf(planningCase, 'after');
   if (uses.some((use) => (columns[use] ?? 0) < LEAST_COLUMN)) return null;
   return sum(Object.values(columns).map((n) => n ?? 0));
@@ -256,7 +275,8 @@ function plannedFor(planningCase: ThingSummary | undefined, uses: string[]): num
 
 /**
  * The buildings to measure on: delivered, alone on their lots, the one live building of their
- * project and of their case, with a column for each of their uses and over 1,000 square feet.
+ * project and of their case, with a column for each of their uses, over 1,000 square feet and most
+ * of the homes that Planning has.
  */
 export function cleanBuildings(from: SizeSources): Clean[] {
   const { things, projectOf } = from.history;
@@ -269,7 +289,7 @@ export function cleanBuildings(from: SizeSources): Clean[] {
     const planningCase = from.cases.get(key)?.[0];
     if (planningCase === undefined) continue;
     if (byCase.get(planningCase)!.filter(isBuilding).length > 1) continue;
-    const planning = plannedFor(things.get(planningCase), listOf(s.thing.values.usesAfter));
+    const planning = plannedFor(things.get(planningCase), [s]);
     if (planning === null || planning <= LEAST_BUILDING) continue;
     out.push({ thing: key, planning, ...readBuilding(from, s) });
   }
@@ -288,11 +308,8 @@ function sharedProjects(from: SizeSources): SharedProject[] {
     const [name] = cases;
     const planningCase = name === undefined ? undefined : things.get(name);
     if (cases.size > 1 || !planningCase) continue;
-    const uses = [...new Set(own.flatMap((s) => listOf(s.thing.values.usesAfter)))];
-    const planning = plannedFor(planningCase, uses);
-    const homes = sum(own.map((s) => figureOf(s, 'homesPermitted') ?? 0));
-    const planned = figureOf(planningCase, 'homesAppliedFor') ?? 0;
-    if (planning === null || planned > MOST_HOMES * homes) continue;
+    const planning = plannedFor(planningCase, own);
+    if (planning === null) continue;
     const buildings = own.map((s) => readBuilding(from, s));
     const sized = buildings.flatMap(({ roll, ...b }) =>
       roll !== null && (b.volume ?? b.footprintStories) !== null ? [{ ...b, roll }] : []
