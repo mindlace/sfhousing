@@ -17,12 +17,25 @@ export interface ItemKeys {
   basis?: Basis;
   /** Taken away from this item and from nothing else. They go with it wherever it is put. */
   cut?: Item[];
+  /** Stands on a wall. Not together with `move`. */
+  on?: OnWall;
   /** Turned about its own origin, `turn` degrees anticlockwise, then moved. */
   move?: { by?: [Num, Num, Num]; turn?: Num };
   /** The item, and its image across the line where x or y is this. */
   mirror?: { x: Num } | { y: Num };
   repeat?: Repeat;
 }
+
+/**
+ * Where an item stands that is written on a south wall at y 0, x along it and outside below 0:
+ * `along` metres from the start of the wall and `z` up, or up from its floor when it is repeated by
+ * floor; both are 0 unless given. The wall is that from corner `corner` on of the box or levels `of`
+ * in the same list, as its outline is written, at that height; or a line with outside on its right.
+ */
+export type OnWall = ({ of: string; corner: number } | { line: [[Num, Num], [Num, Num]] }) & {
+  along?: Num;
+  z?: Num;
+};
 
 /**
  * The floors of a building: the ground one and `count` - 1 more of one height above it, or their

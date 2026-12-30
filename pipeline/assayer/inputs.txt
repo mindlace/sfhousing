@@ -105,6 +105,7 @@ pipeline/lib/towers/items/place.ts
 pipeline/lib/towers/items/sums.ts
 pipeline/lib/towers/items/text.ts
 pipeline/lib/towers/items/types.ts
+pipeline/lib/towers/items/walls.ts
 pipeline/lib/towers/items/write-out.ts
 pipeline/lib/towers/join.ts
 pipeline/lib/towers/pieces.ts

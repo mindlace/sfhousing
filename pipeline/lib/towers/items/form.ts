@@ -19,11 +19,12 @@ const KINDS: Readonly<Record<string, readonly string[]>> = {
   group: ['group', 'floors']
 };
 /** The keys that any item may have. */
-const ANY_ITEM = ['name', 'label', 'basis', 'cut', 'move', 'mirror', 'repeat'];
+const ANY_ITEM = ['name', 'label', 'basis', 'cut', 'on', 'move', 'mirror', 'repeat'];
 
 /** A number, or a text to be read as a sum where it is written out. */
 const isNumber = (v: unknown): boolean => Number.isFinite(v) || typeof v === 'string';
-const isPoint = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every(isNumber);
+const isPoint = (v: unknown, count = 3): boolean =>
+  Array.isArray(v) && v.length === count && v.every(isNumber);
 
 function basisProblems({ basis }: Fields, here: Problems): void {
   if (basis !== undefined && !BASES.some((known) => known === basis))
@@ -58,6 +59,29 @@ function moveProblems(move: unknown, here: Problems): void {
   if (by === undefined && turn === undefined) here.add('the move needs by or turn');
   if (by !== undefined && !isPoint(by)) here.add('the move by is not three numbers');
   if (turn !== undefined && !isNumber(turn)) here.add('the turn is not a number');
+}
+
+const isCorner = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0;
+
+/** Whether the body and its corner are there is told where it is written out. */
+function onProblems(on: unknown, here: Problems): void {
+  if (!isFields(on)) {
+    here.add('the on is not an object');
+    return;
+  }
+  const { of, corner, line } = on;
+  if ((of === undefined) === (line === undefined)) {
+    here.add('the on needs of or line, one of them');
+    return;
+  }
+  here.keys(on, [...(line === undefined ? ['of', 'corner'] : ['line']), 'along', 'z']);
+  if (line === undefined) {
+    if (!isText(of)) here.add('the of is not a name');
+    if (!isCorner(corner)) here.add('the corner is not a whole number of 0 or more');
+  } else if (!Array.isArray(line) || line.length !== 2 || !line.every((p) => isPoint(p, 2)))
+    here.add('the line is not two points');
+  for (const key of ['along', 'z'])
+    if (on[key] !== undefined && !isNumber(on[key])) here.add(`the ${key} is not a number`);
 }
 
 function mirrorProblems(mirror: unknown, here: Problems): void {
@@ -103,8 +127,6 @@ function repeatProblems(repeat: unknown, here: Problems): void {
       here.add(`the repeat along ${axis} is neither a list of numbers nor a step and a count`);
   }
 }
-
-const isCorner = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0;
 
 /** What is wrong with its outline is told where it is written out, as of a solid's. */
 function rimProblems(rim: unknown, here: Problems): void {
@@ -192,7 +214,10 @@ function oneProblems(item: Fields, path: string[], here: Problems, problems: Pro
   if (item.label !== undefined && !isText(item.label)) here.add('the label is not a text');
   basisProblems(item, here);
   if (item.cut !== undefined) innerProblems(item.cut, 'cut', path, here, problems);
+  if (item.on !== undefined) onProblems(item.on, here);
   if (item.move !== undefined) moveProblems(item.move, here);
+  if (item.on !== undefined && item.move !== undefined)
+    here.add('both on and move: put it in a group for one of them');
   if (item.mirror !== undefined) mirrorProblems(item.mirror, here);
   if (item.repeat !== undefined) repeatProblems(item.repeat, here);
 

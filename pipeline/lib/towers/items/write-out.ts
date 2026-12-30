@@ -1,5 +1,14 @@
 // Items written out as the flat list of solids that the rest of the code reads.
-import type { Cut, FromItems, Point3, Problems, Shape, ShapeLevel, ShapeSolid } from '../shape.js';
+import type {
+  Cut,
+  FromItems,
+  Point2,
+  Point3,
+  Problems,
+  Shape,
+  ShapeLevel,
+  ShapeSolid
+} from '../shape.js';
 import {
   blockOf,
   rimCount,
@@ -9,7 +18,14 @@ import {
   type PlainRim,
   type PlainRoof
 } from './kinds.js';
-import { mirrorSolid, placeSolid, toMillionth, withEachSolid } from './place.js';
+import {
+  mirrorSolid,
+  moved,
+  placeSolid,
+  toMillionth,
+  withEachSolid,
+  type Placement
+} from './place.js';
 import { floorHeights, numberOf, saidOf, SumError, type Names } from './sums.js';
 import {
   AXES,
@@ -21,11 +37,13 @@ import {
   type Item,
   type ItemKeys,
   type Num,
+  type OnWall,
   type Places,
   type Repeat,
   type RoofItem,
   type Steps
 } from './types.js';
+import { onWall, placedLevels, wallOf } from './walls.js';
 
 /** What an item hands down to those in it. */
 interface Outer extends FromItems {
@@ -186,6 +204,8 @@ interface Pass {
   storey: number | undefined;
   /** How far up it goes. */
   z: number;
+  /** Which floor it is, from 1, when it is repeated by floor. */
+  floor?: number;
 }
 
 function passesOf(repeat: Repeat<number> | undefined, { floors, storey }: Names): Pass[] {
@@ -194,7 +214,8 @@ function passesOf(repeat: Repeat<number> | undefined, { floors, storey }: Names)
   // floorRange has seen that the floors are there
   return floors!.slice(from - 1, to).map((z, i) => ({
     storey: toMillionth(floors![from + i] - z),
-    z
+    z,
+    floor: from + i
   }));
 }
 
@@ -373,13 +394,9 @@ const under = (item: string, { solids, cuts = [] }: Shape): Shape =>
     cuts.map((cut) => ({ ...cut, name: `${item} / ${cut.name}`, away: under(item, cut.away) }))
   );
 
-/** The item's move and mirror with their sums worked out: what they make of its shape. */
-function imagesOf({ move, mirror }: ItemKeys, names: Names) {
+/** The item's mirror with its sum worked out: what it and the item's place make of its shape. */
+function imagesOf({ mirror }: ItemKeys, at: Placement | undefined, names: Names) {
   const number = (v: Num) => numberOf(v, names);
-  const at = move && {
-    turn: number(move.turn ?? 0),
-    by: (move.by ?? [0, 0, 0]).map(number) as Point3
-  };
   const line: ['x' | 'y', number] | undefined =
     mirror && ('x' in mirror ? ['x', number(mirror.x)] : ['y', number(mirror.y)]);
   return (shape: Shape): Shape[] => {
@@ -468,14 +485,126 @@ function solidsHere(
   return solids && areGood(solids) ? solids : null;
 }
 
+/** The items of one list, for those of them that stand on another. */
+interface List {
+  byName: Map<string, Item[]>;
+  /** Those that were stood on, in their place; null for one that is wrong, and that is told. */
+  placed: Map<Item, ShapeSolid | null>;
+}
+
+const listOf = (items: readonly Item[]): List => ({
+  byName: Map.groupBy(items, ({ name }) => name),
+  placed: new Map()
+});
+
+/** The item without the keys that any item may have: what makes it the kind it is. */
+function kindOf(item: Item) {
+  const { name: _name, label: _label, basis: _basis, cut: _cut, on: _on, ...rest } = item;
+  const { move: _move, mirror: _mirror, repeat: _repeat, ...kind } = rest;
+  return kind;
+}
+
+/** The item of the list that has the name; throws a SumError when none can stand on it. */
+function bodyOf(name: string, { byName }: List): Item {
+  const [body, ...others] = byName.get(name) ?? [];
+  const wrong = (what: string) => new SumError(`"${name}" is ${what}`);
+  if (!body) throw new SumError(`no "${name}" in its list to stand on`);
+  if (others.length) throw wrong(`${others.length + 1} times in its list`);
+  const other = ['group', 'rim', 'roof', 'bar'].find((kind) => kind in body);
+  if (other) throw wrong(`a ${other}, and an item can stand only on a box or on levels`);
+  if (body.mirror || body.repeat)
+    throw wrong(
+      `${body.mirror ? 'mirrored' : 'repeated'}, ` +
+        'and an item can stand only on one that is neither mirrored nor repeated'
+    );
+  return body;
+}
+
+/** Where the item is put; undefined when it stays, and null when that is wrong, and is told. */
+function placementOf(
+  run: Run,
+  item: Item,
+  path: string[],
+  names: Names,
+  { z: floorZ, floor }: Pick<Pass, 'z' | 'floor'>,
+  outer: Outer,
+  list: List
+): Placement | undefined | null {
+  const { on, move } = item;
+  const number = (v: Num) => numberOf(v, names);
+  const standing = ({ along = 0, z = 0, ...wall }: OnWall): Placement | null => {
+    const [alongM, height] = [number(along), moved(number(z), floorZ)];
+    if ('line' in wall) {
+      const [from, to] = wall.line.map((point) => point.map(number) as Point2);
+      return onWall([from, to], alongM, height);
+    }
+    const body = placedBody(run, bodyOf(wall.of, list), outer, list);
+    return body && onWall(wallOf(body, wall.corner, height), alongM, height);
+  };
+  return worked(run, item, path, () => {
+    if (move)
+      return { turn: number(move.turn ?? 0), by: (move.by ?? [0, 0, 0]).map(number) as Point3 };
+    if (!on) return undefined;
+    try {
+      return standing(on);
+    } catch (e) {
+      if (floor === undefined || !(e instanceof SumError)) throw e;
+      throw new SumError(`on floor ${floor}: ${e.message}`);
+    }
+  });
+}
+
+/**
+ * A box or levels of the list in its place, before its cuts. It may stand on another, and that on a
+ * third: they are followed to the last, which is placed first. Null when one is wrong, and that is told.
+ */
+function placedBody(run: Run, first: Item, outer: Outer, list: List): ShapeSolid | null {
+  const { placed } = list;
+  const chain = new Set<Item>();
+  /** What the body stands on, when that is not placed yet. */
+  const nextOf = (body: Item): Item | null => {
+    const { on } = body;
+    if (!on || !('of' in on)) return null;
+    const next = worked(run, body, [...outer.path, body.name], () => {
+      const under = bodyOf(on.of, list);
+      if (under === body) throw new SumError('stands on itself');
+      if (chain.has(under)) throw new SumError(`stands on "${on.of}", which stands on it in turn`);
+      return under;
+    });
+    if (!next) placed.set(body, null);
+    return next && !placed.has(next) ? next : null;
+  };
+  for (let body = placed.has(first) ? null : first; body; body = nextOf(body)) chain.add(body);
+  for (const body of [...chain].reverse()) {
+    if (placed.has(body)) continue;
+    const path = [...outer.path, body.name];
+    const at = placementOf(run, body, path, outer.names, { z: 0 }, outer, list);
+    const solids = at !== null && solidsHere(run, body, path, kindOf(body), outer.names);
+    placed.set(
+      body,
+      solids
+        ? placedLevels({ ...solids[0], name: body.name }, at ?? { turn: 0, by: [0, 0, 0] })
+        : null
+    );
+  }
+  return placed.get(first)!;
+}
+
+/** What each item of the list comes to. */
+function eachMade(items: readonly Item[], outer: Outer, run: Run, isLeftOut = false): Shape[] {
+  const list = listOf(items);
+  return items.map((item) => madeOf(item, outer, list, run, isLeftOut));
+}
+
 /**
  * The item's solids, in the order of the file, and its cuts, named from the item on. Where a count of
  * 0 leaves it or an item about it out, nothing is made of it, and its sums and numbers are checked all
  * the same.
  */
-function madeOf(item: Item, outer: Outer, run: Run, isLeftOut = false): Shape {
-  const { name, label = outer.label, basis = outer.basis, cut = [], move, mirror, ...rest } = item;
-  const { repeat: written, ...kind } = rest;
+function madeOf(item: Item, outer: Outer, list: List, run: Run, isLeftOut: boolean): Shape {
+  const { name, label = outer.label, basis = outer.basis, cut = [], on, mirror } = item;
+  const { repeat: written } = item;
+  const kind = kindOf(item);
   const here = [...outer.items, name];
   const repeat =
     written && worked(run, item, [...outer.path, name], () => repeatOf(written, outer.names));
@@ -491,30 +620,38 @@ function madeOf(item: Item, outer: Outer, run: Run, isLeftOut = false): Shape {
     ...(basis && { basis })
   };
 
-  let passes = passesOf(repeat, outer.names).map((pass, p) => ({ ...pass, p }));
-  // where nothing is made, a floor tells nothing that another of its height does not
-  if (!isMade) passes = [...new Map(passes.map((pass) => [pass.storey, pass])).values()];
-  const made = passes.flatMap(({ storey, z, p }) => {
+  const storeys = new Set<number | undefined>();
+  const made = passesOf(repeat, outer.names).flatMap(({ storey, z, floor }, p) => {
+    // where nothing is made, a floor tells nothing that another of its height does not, but for the
+    // wall that is there
+    const isKnown = !isMade && storeys.has(storey);
+    if (isKnown && !on) return [];
+    storeys.add(storey);
     const names = { ...outer.names, storey };
     const copy = isByFloor(repeat) ? p * (mirror ? 2 : 1) : 0;
     const path = [...outer.path, isMade ? nameOf(name, copies, copy) : name];
-    const images = worked(run, item, path, () => imagesOf({ name, move, mirror }, names));
+    const at = placementOf(run, item, path, names, { z, floor }, outer, list);
+    if (at === null || isKnown) return [];
+    const images = worked(run, item, path, () => imagesOf(item, at, names));
     if (!images) return [];
     const own = 'group' in kind ? insideNames(kind.floors, names, run, item, path) : names;
     if (!own) return [];
     const inner = { ...from, path, names: own };
     let whole: Shape | null;
-    if ('group' in kind)
-      whole = together(kind.group.map((one) => madeOf(one, inner, run, !isMade)));
+    if ('group' in kind) whole = together(eachMade(kind.group, inner, run, !isMade));
     else {
       // the numbers are as written, and are placed only once they are known to be good
       const solids = solidsHere(run, item, path, kind, names);
       whole = solids && { solids: solids.map((solid) => ({ ...solid, ...from })) };
     }
-    const away = cut.map((one): [string, Shape] => [one.name, madeOf(one, inner, run, !isMade)]);
+    const away = eachMade(cut, inner, run, !isMade).map((shape, i): [string, Shape] => [
+      cut[i].name,
+      shape
+    ]);
     if (!isMade || !whole) return [];
     const shapes = images(lessAll(whole, away));
-    return isByFloor(repeat) ? shapes.map((shape) => movedBy(shape, [0, 0, z])) : shapes;
+    // on a wall it is at its floor's height already
+    return isByFloor(repeat) && !on ? shapes.map((shape) => movedBy(shape, [0, 0, z])) : shapes;
   });
   if (!isMade) return NOTHING;
   const all =
@@ -536,7 +673,7 @@ function madeOf(item: Item, outer: Outer, run: Run, isLeftOut = false): Shape {
 /** What all the items come to; null when too many are worked through, and that is told. */
 function allOf(items: readonly Item[], top: Outer, run: Run): Shape | null {
   try {
-    const shape = together(items.map((item) => madeOf(item, top, run)));
+    const shape = together(eachMade(items, top, run));
     if (run.walked > MOST_ITEMS) throw new TooManyWalked(run.walked);
     return shape;
   } catch (e) {
