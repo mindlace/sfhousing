@@ -6,6 +6,7 @@ import { claim, kase, linkClaim, permit } from '../group/fixture';
 import { holds, useRow } from '../history/space-fixture';
 import type { Claim } from '../lib/claim';
 import { writeJson } from '../lib/store';
+import { USE_HOLDS } from '../lib/uses';
 import { repoRoot } from '../test/fixture';
 import { floorRepo } from './floor-fixture';
 import { sizesItem, writeSizesAnswers } from './question';
@@ -33,17 +34,20 @@ const [EARLY_CASE, CASE, NO_FLOOR_CASE] = ['2009-000001PRJ', '2009-000002PRJ', '
 /** One of the shop, with no floor; one of the job's first permit, and two that name its second. */
 const [SHOP_CASE, FIRST_CASE] = ['2005-000004PRJ', '2017-000005PRJ'];
 const [AGAIN_CASE, AGAIN_CASE_TOO] = ['2017-000006PRJ', '2017-000007PRJ'];
+/** Two more of the shop, approved later: one says nothing at all, one states parking and has no words. */
+const [EMPTY_CASE, PARKING_CASE] = ['2005-000008PRJ', '2005-000009PRJ'];
 const PLANNING = 'datasf-planning-projects';
 const measure = 'planning-cases' as const;
 const planningCase = (
   id: string,
   of: string,
   approved: string,
-  floor: Record<string, number>
+  floor: Record<string, number>,
+  description?: string
 ): Claim[] => [
   claim(PLANNING, kase(id), 'filed', {
     ...{ day: '2009-01-01', field: 'open_date', measure },
-    values: { description: `Offices to homes, ${id}.` }
+    values: { description: description ?? `Offices to homes, ${id}.` }
   }),
   claim(PLANNING, kase(id), 'decided', {
     ...{ day: approved, field: 'project_decision_date', measure },
@@ -87,6 +91,8 @@ beforeAll(() => {
       }),
       ...planningCase(NO_FLOOR_CASE, TOWER, '2009-07-01', { 'floorAreaAfter:housing': 0 }),
       ...planningCase(SHOP_CASE, SHOP, '2005-03-01', {}),
+      ...planningCase(EMPTY_CASE, SHOP, '2005-05-01', {}, ''),
+      ...planningCase(PARKING_CASE, SHOP, '2005-04-01', { 'floorAreaAfter:parking': 900 }, ''),
       ...planningCase(FIRST_CASE, FIRST, '2017-05-01', { 'floorAreaAfter:housing': 5_000 }),
       ...planningCase(AGAIN_CASE, AGAIN, '2017-06-01', { 'floorAreaAfter:housing': 6_000 }),
       ...planningCase(AGAIN_CASE_TOO, AGAIN, '2017-04-01', { 'floorAreaAfter:housing': 7_000 })
@@ -111,7 +117,7 @@ beforeAll(() => {
     }),
     run(LOT, 0, { first: 2011, last: 2011, useCodes: {} }),
     run(LOT, 14_000, { first: 2012, last: 2025, homes: 40, useCodes: { MRES: 14_000 } }),
-    run(SHOP_LOT, 10_000, { first: 2007, last: 2025, useCodes: { COMO: 10_000 } })
+    run(SHOP_LOT, 10_000, { first: 2007, last: 2025, stories: 798, useCodes: { COMO: 10_000 } })
   ];
   const files = writeRows(join(dataDir, 'sizes/rolls'), rolls, (r) => `${r.lot}#${r.first}`, []);
   writeJson(join(dataDir, 'sizes/extract.json'), { rolls: { files } });
@@ -184,6 +190,16 @@ describe('what is asked', () => {
     expect(stateOf(LATER).roll).toMatchObject({ year: 2017, square_feet: 14_000 });
   });
 
+  it('leaves out more stories than any building of the city has', () => {
+    expect(stateOf(SHOP).roll).toMatchObject({ year: 2007 });
+    expect(stateOf(SHOP).roll).not.toHaveProperty('stories');
+  });
+
+  it("names the seven uses in the record's own words", () => {
+    const guide = table.guide.toLowerCase();
+    for (const holds of Object.values(USE_HOLDS)) expect(guide).toContain(holds.toLowerCase());
+  });
+
   it('shows the first roll after the filing where none is before it, and says so', () => {
     expect(stateOf(SHOP).roll).toMatchObject({ year: 2007, when: 'after the permit was filed' });
     const none = wanted().find((w) => w.permits.length === 2)!;
@@ -215,11 +231,12 @@ describe('what is asked', () => {
     expect(stateOf(SUITE)).not.toHaveProperty('planning_case');
   });
 
-  it('shows one with no floor where no other is there', () => {
+  it('shows one with words where none states floor, and counts none that says nothing', () => {
     expect(stateOf(SHOP).planning_case).toEqual({
       id: SHOP_CASE,
       descriptions: [`Offices to homes, ${SHOP_CASE}.`],
-      days: [expect.anything(), expect.anything()]
+      days: [expect.anything(), expect.anything()],
+      other_cases: 1
     });
   });
 

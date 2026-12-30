@@ -48,13 +48,16 @@ const CODES: Record<string, string> = {
   MISC: 'other uses'
 };
 
+/** The stories of the tallest building of the city: a roll that lists more is in error. */
+const MOST_STORIES = 61;
+
 /** What one year's roll lists on a job's lots. */
 interface RollView {
   year: number;
   when: 'before the work' | 'after the permit was filed';
   square_feet: number;
   by_use: Record<string, number>;
-  /** Left out, as the year built is, where the roll has none. */
+  /** Left out, as the year built is, where the roll has none, or more than any building has. */
   stories?: number;
   homes: number;
   built?: number;
@@ -81,7 +84,7 @@ function rollBy(rolls: Map<string, RollRun[]>, lots: string[], filed: number): R
     if (floor > 0) byUse[use] = (byUse[use] ?? 0) + floor;
   }
   const [stories, built] = [
-    Math.max(...listed.map((r) => r.stories)),
+    Math.max(0, ...listed.map((r) => r.stories).filter((n) => n <= MOST_STORIES)),
     Math.max(...listed.map((r) => r.built))
   ];
   return {
@@ -161,13 +164,25 @@ function wantedOf(dataDir: string, table: SizesTable): WholeBuildingJob[] {
   const sized = casesOfWork(dataDir, rulesBeside(dataDir, 'case-of-work'));
   const withoutFloor = casesWithoutFloor(dataDir);
   const order = byApproval(dataDir);
-  /** A job's cases, those that state floor first, each kind by approval. */
+  const recordOf = (key: string): Thing => records.index.things.get(key)!;
+  const hasWords = (key: string): boolean =>
+    recordOf(key).descriptions.some((d) => d.text.trim() !== '');
+  const saysSomething = (key: string): boolean =>
+    hasWords(key) || Object.keys(floorOf(recordOf(key))).length > 0;
+  /**
+   * A job's cases, each kind by approval: those that state floor, then those with words, then those
+   * that state parking alone. One with neither floor nor words is none.
+   */
   const casesOf = ({ permits }: WholeJob): string[] => {
     const keys = permits.map(keyOf);
-    const lists = [keys.flatMap((k) => sized.get(k) ?? []), keys.flatMap(withoutFloor)];
+    const rest = keys.flatMap(withoutFloor).filter(saysSomething);
+    const lists = [
+      keys.flatMap((k) => sized.get(k) ?? []),
+      rest.filter(hasWords),
+      rest.filter((k) => !hasWords(k))
+    ];
     return lists.flatMap((list) => [...new Set(list)].sort(order));
   };
-  const recordOf = (key: string): Thing => records.index.things.get(key)!;
   const membersOf = ({ permits }: WholeJob): ThingSummary[] =>
     permits.map((id) => things.get(keyOf(id))!);
   const jobs = wholeJobs(projects, things)
