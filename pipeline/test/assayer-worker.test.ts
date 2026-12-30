@@ -13,7 +13,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GRID_SIZE } from '../../src/lib/data/mesh-grid';
@@ -753,5 +753,27 @@ describe('the meshes', () => {
     const [alone, both] = [await todayWith(undefined), await todayWith([{ bid }])];
     expect(both.length).toBeGreaterThan(alone.length);
     expect(both.subarray(0, alone.length)).toEqual(alone);
+  });
+});
+
+describe('the city', () => {
+  it('is made by a command that prints only its path, and found by the next', () => {
+    const cityDir = folder();
+    const run = () => {
+      const script = resolve('pipeline/assayer/city.ts');
+      const args = ['--import', 'tsx', script, '--options'];
+      return execFileSync(process.execPath, [...args, JSON.stringify({ ...options, cityDir })], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore']
+      });
+    };
+    const path = run();
+    expect(path).toMatch(/city-[0-9a-f]{16}\.duckdb\n$/);
+    expect(existsSync(path.trim())).toBe(true);
+    expect(run()).toBe(path);
+    expect(readdirSync(cityDir).sort()).toEqual([
+      expect.stringMatching(/^city-[0-9a-f]{16}\.duckdb$/),
+      expect.stringMatching(/^fits-[0-9a-f]{16}\.parquet$/)
+    ]);
   });
 });

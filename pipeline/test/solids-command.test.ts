@@ -32,6 +32,7 @@ import { fitsOf } from '../lib/solids/read';
 import { runSql } from '../lib/sql';
 import { solidFromBlobs } from '../lib/solids/blob';
 import { createCutter } from '../lib/solids/cut';
+import { isReviewed } from '../lib/towers/review';
 import { reviewHashes } from '../lib/towers/review-hashes';
 import {
   formatShapeFile,
@@ -43,7 +44,7 @@ import {
   type ShapeSolid,
   type Verdict
 } from '../lib/towers/shape';
-import { siteOf } from '../lib/towers/site';
+import { siteOf, todayPieces } from '../lib/towers/site';
 import { solidsCodeHash } from '../lib/version';
 import { loadRenderBoxes } from '../steps/render-boxes';
 import {
@@ -862,6 +863,44 @@ describe('hand-made towers', () => {
     expect(own(rows, 'b14')).toEqual(own(before, 'b14'));
     expect(out).toContain('0 of 1 hand-made shapes not reviewed');
     expect(out.join('\n')).not.toMatch(/changed since/);
+  });
+
+  it('does not count a review as old when only today’s shape changes', async () => {
+    const file = await tower();
+    // without the roof fits, which hold heights of their own
+    const plain = { ...mini, ...miniCopy() };
+    const now = async () => ({
+      hashes: reviewHashes(mini, file, await siteOf(city, 'b14')),
+      today: await todayPieces(city, plain, ['b14', 'b13'])
+    });
+    const first = await now();
+    const held: ShapeFile = { ...file, review: review('fix', { hashes: first.hashes }) };
+    await city.run('BEGIN');
+    try {
+      // the tower's own and its neighbour's
+      await city.run(
+        "UPDATE render_pieces SET height_m = height_m + 5 WHERE bid IN ('b13', 'b14')"
+      );
+      const { hashes, today } = await now();
+      for (const [i, { mesh }] of today.entries())
+        expect(Math.max(...mesh.zDm)).toBeGreaterThan(Math.max(...first.today[i].mesh.zDm));
+      expect(hashes).toEqual(first.hashes);
+      expect(isReviewed(held, hashes)).toBe(true);
+    } finally {
+      await city.run('ROLLBACK');
+    }
+  });
+
+  it("reads today's shape as the artifact holds it when the tower has no file", async () => {
+    const was = ['b14', 'b13'].flatMap((bid) =>
+      own(before, bid).map((r) => ({
+        parcelId: r.parcel_id,
+        ordinal: r.ordinal as number,
+        mesh: solidFromBlobs(r.vertices, r.indices)
+      }))
+    );
+    const today = await todayPieces(city, { ...mini, ...miniCopy() }, ['b14', 'b13']);
+    expect(today.map(({ parcelId, ordinal, mesh }) => ({ parcelId, ordinal, mesh }))).toEqual(was);
   });
 
   it('draws the others when one file has more curved walls than a mesh keeps', async () => {

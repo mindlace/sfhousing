@@ -97,13 +97,6 @@ describe('isReviewed', () => {
   it('takes a file with no review as not reviewed', () => {
     expect(isReviewed(made(), hashesOf(made()))).toBe(false);
   });
-
-  it('does not count it as old when only today’s shape changes', () => {
-    // nothing of today's shape is in what a review is held to
-    expect(Object.keys(hashesOf(made())).sort()).toEqual(['outside', 'points', 'shape']);
-    const file = reviewed('fix', made(), { by: 'owner' });
-    expect(isReviewed(file, hashesOf(file))).toBe(true);
-  });
 });
 
 describe('the hashes', () => {
