@@ -35,6 +35,7 @@ export interface SharedCache {
   groundIndex: string;
   decksIndex: string;
   frontsIndex: string;
+  outlinesIndex: string;
   /** Pinned programs installed on demand (roofer): not a download cache, so not a shared dir. */
   tools: string;
 }
@@ -53,6 +54,7 @@ export function sharedCache(root: string = cacheRoot()): SharedCache {
     groundIndex: join(root, 'ground-index'),
     decksIndex: join(root, 'decks-index'),
     frontsIndex: join(root, 'fronts-index'),
+    outlinesIndex: join(root, 'outlines-index'),
     tools: join(root, 'tools')
   };
 }

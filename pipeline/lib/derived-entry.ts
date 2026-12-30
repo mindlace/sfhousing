@@ -1,4 +1,4 @@
-// A lock entry that a command of the pipeline made (`boxes`, `roofs`, `decks`, `ground`, `fronts`,
+// A lock entry that a command of the pipeline made (`outlines`, `boxes`, `roofs`, `decks`, `ground`, `fronts`,
 // `solids`) apart from what it was made from: what the map is drawn from are its products. Node
 // built-ins only, since the app's build loads this to compute the dataset version.
 import type { Lock, LockEntry } from './lock.js';

@@ -209,16 +209,16 @@ const holds = (outline: MultiPoly, lng: number, lat: number): boolean =>
 
 /** Half the width of a slit that closes when outlines are joined: corners are kept to 1 mm. */
 const SLIT_M = 0.01;
-const joined = (outlines: MultiPoly[]): MultiPoly =>
-  sound(inset(grow(union(outlines), SLIT_M), SLIT_M));
+/** Outlines that touch as one. */
+export const joined = (outlines: readonly MultiPoly[]): MultiPoly =>
+  sound(inset(grow(union([...outlines]), SLIT_M), SLIT_M));
 
 const DRAW = 'draw:';
 const keyOf = (a: OutlineAnswer): string => answerKey(a.overture, a.city, a.piece);
 
-/** The id of a roof that is a building of its own. */
-function pieceBid(a: OutlineAnswer): string {
-  const outline = [...a.overture, ...a.city].join();
-  const hash = createHash('sha256').update(`${outline}|${a.piece}`).digest('hex');
+/** The id of a roof left over: that of the outline it is a piece of, and the piece as named. */
+export function pieceBid(outline: string, piece: string): string {
+  const hash = createHash('sha256').update(`${outline}|${piece}`).digest('hex');
   return `piece-${hash.slice(0, 8)}`;
 }
 
@@ -227,14 +227,21 @@ function pieceBid(a: OutlineAnswer): string {
  * id. `left` must be what `roofsLeft` found for the same `placed`: its pieces share no ground with
  * an outline or with each other, so adding one makes no overlap. Of several answers about one
  * piece the newest counts, then the first by its key; the others are stale. An answer is about one
- * piece at most. `unanswered` are the pieces without an answer that counts. The keys are sorted.
+ * piece at most. `unanswered` are the pieces without an answer that counts; `apart` those joined to
+ * a building that they do not touch. The keys are sorted.
  */
 export function applyRoofs(
   placed: readonly PlacedOutline[],
   left: readonly RoofLeft[],
   answers: readonly OutlineAnswer[],
   seen: (from: RoofLeft['from']) => string
-): { placed: PlacedOutline[]; unanswered: RoofLeft[]; staleAnswers: string[]; toDraw: string[] } {
+): {
+  placed: PlacedOutline[];
+  unanswered: RoofLeft[];
+  apart: { piece: RoofLeft; to: string }[];
+  staleAnswers: string[];
+  toDraw: string[];
+} {
   const piecesOf = new Map<string, RoofLeft[]>();
   for (const piece of left) {
     const key = isCity(piece.from)
@@ -264,7 +271,7 @@ export function applyRoofs(
   for (const [piece, a] of answerOf)
     if (a.choice === 'own')
       own.push({
-        bid: pieceBid(a),
+        bid: pieceBid([...a.overture, ...a.city].join(), a.piece),
         source: 'piece',
         why: 'answer:own',
         cityIds: [],
@@ -290,6 +297,10 @@ export function applyRoofs(
       return p.geom && more ? { ...p, geom: joined([p.geom, ...more]) } : p;
     }),
     unanswered: left.filter((piece) => !answerOf.has(piece)),
+    apart: left.flatMap((piece) => {
+      const to = answerOf.get(piece)?.to;
+      return to && !piece.touches.includes(to) ? [{ piece, to }] : [];
+    }),
     staleAnswers: aboutPieces
       .filter((a) => !used.has(a))
       .map(keyOf)

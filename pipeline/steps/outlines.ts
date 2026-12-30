@@ -1,0 +1,188 @@
+// `npm run pipeline -- outlines [--fixture]`: one outline for every building, the City's or
+// Overture's, where the 2023 LiDAR has the building, locked as the `building-outlines` artifact.
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { withKeptDay } from '../lib/derived-entry.js';
+import { openDuck } from '../lib/duck.js';
+import { openLidarMosaic } from '../lib/lidar/mosaic.js';
+import { canonicalJson, readLock, verifyRaw, writeLock, type Lock } from '../lib/lock.js';
+import { ANSWERS_TSV, answersHash, parseAnswers } from '../lib/outlines/answers.js';
+import {
+  OUTLINES_FILES,
+  OUTLINES_HOMEPAGE,
+  OUTLINES_ID,
+  OUTLINES_LABEL,
+  OUTLINES_LICENSE,
+  outlinesInputsOf,
+  outlinesUpstreamVersion
+} from '../lib/outlines/artifact.js';
+import { deriveOutlines } from '../lib/outlines/derive.js';
+import { outlinesReport } from '../lib/outlines/report.js';
+import { outlinesProblem, writeOutlines } from '../lib/outlines/table.js';
+import { storeDerivedFile } from '../lib/raw.js';
+import { runSql } from '../lib/sql.js';
+import { outlinesCodeHash } from '../lib/version.js';
+import { OUTLINES } from '../outlines-config.js';
+import { lidarTilesOf, readLidarLock } from '../sources/lidar.js';
+import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
+import { overtureReleaseProblem } from '../sources/overture.js';
+
+/** The mini fixture's fixed retrieval date (make-fixture.ts); `outlines --fixture` stamps it. */
+const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
+
+export interface OutlinesCommandOpts {
+  lockPath: string;
+  lidarLockPath: string;
+  rawDir: string;
+  /** Raw files are `<rawDir>/<name>` (the mini fixture), and the artifact is stored by name. */
+  byName: boolean;
+  repoRoot: string;
+  /** Where the run's report goes; it is not part of the artifact. */
+  reportPath: string;
+  /** The table of answers (default the live one; with `fixture`, the mini fixture's). */
+  answersPath?: string;
+  /** The lock entry's retrievedAt (default now; with `fixture`, the mini fixture's date). */
+  now?: Date;
+  /** The mini fixture: it may have too few sure buildings, and has a fixed retrievedAt. */
+  fixture?: boolean;
+  out?: (line: string) => void;
+  err?: (line: string) => void;
+}
+
+/** The locked sources the command reads. */
+export const sourcesRead = (lock: Lock): Lock => ({
+  sources: lock.sources.filter((s) => (SOURCE_IDS as readonly string[]).includes(s.id))
+});
+
+export const answersFile = (o: OutlinesCommandOpts): string =>
+  o.answersPath ?? (o.fixture ? ANSWERS_TSV.fixture : ANSWERS_TSV.live);
+
+/**
+ * Verify the raw cache, normalise, run the SQL through 50_clip with the mapped outlines, derive the
+ * outlines, write outlines.parquet and inputs.json, store them and replace the lock's
+ * building-outlines entry. Prints one line a count and writes the report. Exit 1, with nothing
+ * locked: too few sure buildings (not for the fixture), or an outline that is empty, twice there,
+ * missing, or on the ground of another. Returns the exit code.
+ */
+export async function outlinesCommand(o: OutlinesCommandOpts): Promise<number> {
+  const out = o.out ?? ((l: string) => console.log(l));
+  const err = o.err ?? ((l: string) => console.error(l));
+  const t0 = Date.now();
+  if (!existsSync(o.lockPath)) {
+    err(`no ${o.lockPath}: run npm run pipeline -- fetch first`);
+    return 1;
+  }
+  const lock = readLock(o.lockPath);
+  const lidarLock = readLidarLock(o.lidarLockPath);
+  const main = sourcesRead(lock);
+  const bad = await verifyRaw(main, o.rawDir, { byName: o.byName });
+  const badLidar = lidarLock ? await verifyRaw(lidarLock, o.rawDir, { byName: o.byName }) : [];
+  if (bad.length + badLidar.length > 0) {
+    err(`raw files do not match the locks:\n  ${[...bad, ...badLidar].join('\n  ')}`);
+    const missing = (m: string) => m.includes(': missing raw file ');
+    if (bad.some(missing)) err('run npm run pipeline -- fetch --restore');
+    if (badLidar.some(missing)) err('run npm run pipeline -- fetch --restore --lidar');
+    return 1;
+  }
+  const release = overtureReleaseProblem(lock);
+  if (release) {
+    err(release);
+    return 1;
+  }
+  const tsv = readFileSync(answersFile(o), 'utf8');
+  const answers = parseAnswers(tsv);
+
+  const work = mkdtempSync(join(tmpdir(), 'sfh-outlines-'));
+  const db = await openDuck();
+  try {
+    const norm = join(work, 'norm');
+    await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: SOURCE_IDS });
+    await loadNormalised(db, norm, SOURCE_IDS);
+    await runSql(db, '50_clip.sql', 'mapped');
+    const lidar = openLidarMosaic(lidarTilesOf(lidarLock, o.rawDir, o.byName));
+    const derived = await deriveOutlines(db, lidar, answers, (sure) => {
+      if (o.fixture || sure >= OUTLINES.nearest) return true;
+      err(
+        `only ${sure} sure buildings, ${OUTLINES.nearest} are needed: ${OUTLINES_ID} not written`
+      );
+      return false;
+    });
+    if (!derived) return 1;
+    await writeOutlines(db, derived);
+    const problem = await outlinesProblem(db);
+
+    // written also for a run that fails: it helps to find out why
+    const report = await outlinesReport(db, lidar, derived);
+    mkdirSync(dirname(o.reportPath), { recursive: true });
+    writeFileSync(o.reportPath, JSON.stringify(report, null, 1) + '\n');
+    for (const [name, n] of Object.entries(report.counts)) out(`outlines.${name} ${n}`);
+    const counted = await db.all<{ key: string; value: number }>(
+      "SELECT key, value FROM report_counts WHERE key LIKE 'outlines.%' ORDER BY key"
+    );
+    for (const { key, value } of counted) out(`${key} ${value}`);
+    const metres = (values: number[]): string => values.map((m) => m.toFixed(3)).join(', ');
+    out(`offsets east, 1st, 50th and 99th percentile: ${metres(report.offsets.east)} m`);
+    out(`offsets north: ${metres(report.offsets.north)} m`);
+    out(`wrote ${o.reportPath}`);
+    if (problem) {
+      err(`${problem}: ${OUTLINES_ID} not written`);
+      return 1;
+    }
+
+    const inputs = outlinesInputsOf(
+      lock,
+      lidarLock,
+      answersHash(tsv),
+      await outlinesCodeHash(o.repoRoot)
+    );
+    const local = {
+      outlines: join(work, 'outlines.parquet'),
+      inputs: join(work, 'inputs.json')
+    };
+    // One thread and an ORDER BY: the same inputs give the same bytes.
+    await db.run('SET threads = 1');
+    await db.run(
+      `COPY (SELECT * FROM src_outlines ORDER BY bid) TO '${local.outlines.replaceAll("'", "''")}'
+       (FORMAT parquet, COMPRESSION zstd)`
+    );
+    writeFileSync(local.inputs, canonicalJson(inputs) + '\n');
+    const bytes = statSync(local.outlines).size;
+    const [{ n }] = await db.all<{ n: number }>('SELECT count(*)::INTEGER AS n FROM src_outlines');
+    const files = [];
+    for (const key of ['outlines', 'inputs'] as const)
+      files.push(await storeDerivedFile(o.rawDir, o.byName, OUTLINES_FILES[key], local[key]));
+    const retrievedAt = o.now ?? new Date(o.fixture ? FIXTURE_RETRIEVED_AT : Date.now());
+    // the lock may have changed while this ran: keep its other entries
+    const now = readLock(o.lockPath);
+    writeLock(o.lockPath, {
+      sources: [
+        ...now.sources.filter((s) => s.id !== OUTLINES_ID),
+        withKeptDay(now, {
+          id: OUTLINES_ID,
+          files,
+          retrievedAt: retrievedAt.toISOString(),
+          upstreamVersion: outlinesUpstreamVersion(inputs),
+          rowCount: n,
+          license: OUTLINES_LICENSE,
+          label: OUTLINES_LABEL,
+          homepage: OUTLINES_HOMEPAGE
+        })
+      ]
+    });
+    out(`${OUTLINES_ID} ${n} rows, ${bytes} B, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    out(`wrote the ${OUTLINES_ID} entry of ${o.lockPath}`);
+    return 0;
+  } finally {
+    db.close();
+    rmSync(work, { recursive: true, force: true });
+  }
+}

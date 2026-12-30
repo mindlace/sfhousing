@@ -21,6 +21,7 @@ import { frontsReusing } from './steps/fronts-reuse';
 import { groundFixtureCommand } from './steps/ground';
 import { groundReusing } from './steps/ground-reuse';
 import { solidsReusing } from './steps/solids-reuse';
+import { outlinesReusing } from './steps/outlines-reuse';
 import { roofsReusing } from './steps/roofs-reuse';
 import { roofsGrade } from './steps/roofs-grade';
 import { roofsFixtureCommand } from './steps/roofs';
@@ -137,6 +138,24 @@ const steps: Record<string, Command> = {
       return boxesReusing({
         ...cmd,
         indexDir: fixture ? null : sharedCache().boxesIndex,
+        force: args.flags.force === true
+      });
+    }
+  },
+  outlines: {
+    help: "choose each building's outline, the City's or Overture's, by the LiDAR and the committed answers (pipeline/outlines/answers.tsv), place it at the survey and lock the building-outlines artifact; writes what it did and what to look at to pipeline/.cache/outlines/report.json; reuses an earlier run with the same code, answers and inputs [--force: run in full] [--lock <path>: a scratch lock] [--fixture: the mini fixture]",
+    run: async (args) => {
+      const fixture = args.flags.fixture === true;
+      const lock = str(args.flags.lock);
+      return outlinesReusing({
+        lockPath: fixture ? join(MINI, 'sources.lock.json') : lock ? resolve(lock) : LOCK,
+        lidarLockPath: fixture ? LIDAR_LOCK.fixture : LIDAR_LOCK.live,
+        rawDir: fixture ? join(MINI, 'raw') : raw(),
+        byName: fixture,
+        repoRoot: ROOT,
+        reportPath: join(ROOT, 'pipeline/.cache/outlines/report.json'),
+        fixture,
+        indexDir: fixture ? null : sharedCache().outlinesIndex,
         force: args.flags.force === true
       });
     }

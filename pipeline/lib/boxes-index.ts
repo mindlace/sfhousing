@@ -7,6 +7,7 @@ import { FRONTS_FILES, FRONTS_ID } from './fronts/artifact.js';
 import { GROUND_FILES, GROUND_ID } from './ground/artifact.js';
 import { BOXES_FILES, BOXES_ID } from './lidar/artifact.js';
 import { canonicalJson, verifyRaw, type LockEntry, type LockFile } from './lock.js';
+import { OUTLINES_FILES, OUTLINES_ID } from './outlines/artifact.js';
 import { ROOF_FITS_FILES, ROOF_FITS_ID } from './roofs/artifact.js';
 import { SOLIDS_FILES, SOLIDS_ID } from './solids/artifact.js';
 
@@ -24,6 +25,10 @@ export const ROOF_FITS_INDEXED: IndexedArtifact = {
 export const GROUND_INDEXED: IndexedArtifact = { id: GROUND_ID, inputsName: GROUND_FILES.inputs };
 export const DECKS_INDEXED: IndexedArtifact = { id: DECKS_ID, inputsName: DECKS_FILES.inputs };
 export const FRONTS_INDEXED: IndexedArtifact = { id: FRONTS_ID, inputsName: FRONTS_FILES.inputs };
+export const OUTLINES_INDEXED: IndexedArtifact = {
+  id: OUTLINES_ID,
+  inputsName: OUTLINES_FILES.inputs
+};
 
 export interface BoxesIndexRecord {
   schema: 1;

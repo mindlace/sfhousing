@@ -205,6 +205,35 @@ const FRONTS_NOT_CODE = [
   'pipeline/towers/README.md'
 ];
 
+/**
+ * The derivation code of the `outlines` command, recorded in the building-outlines artifact: the
+ * step and its reuse, the outlines' library, the thresholds, the LiDAR reader and the fit it shares
+ * with `boxes`, the shapes and the points inside them, and the SQL up to the clip with its settings, which
+ * makes the mapped outlines, their pieces and the lots. The answers are hashed apart, by what they say.
+ * version-paths.test walks the step's imports and names what is not here.
+ */
+export const OUTLINES_CODE_PATHS = [
+  'pipeline/steps/outlines.ts',
+  'pipeline/steps/outlines-reuse.ts',
+  'pipeline/lib/outlines',
+  'pipeline/outlines-config.ts',
+  'pipeline/lib/lidar',
+  'pipeline/boxes-config.ts',
+  'pipeline/geom.ts',
+  'pipeline/project-records/union-find.ts',
+  'pipeline/lib/road-lots.ts',
+  'pipeline/lib/fronts/place.ts',
+  'pipeline/config/shared.ts',
+  'pipeline/lib/roofs/polygons.ts',
+  'pipeline/sql/05_macros.sql',
+  'pipeline/sql/10_parcels.sql',
+  'pipeline/sql/30_buildings.sql',
+  'pipeline/sql/35_outlines.sql',
+  'pipeline/sql/40_heights.sql',
+  'pipeline/sql/45_land.sql',
+  'pipeline/sql/50_clip.sql'
+];
+
 /** The Python the point stream and the roofer decode run: what the roofs work cache is keyed on. */
 export const ROOF_POINTS_CODE_PATHS = [
   'pipeline/lidar-raster/sfh_lidar',
@@ -322,6 +351,14 @@ export async function decksCodeHash(repoRoot: string): Promise<string> {
  */
 export async function frontsCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, FRONTS_CODE_PATHS, FRONTS_NOT_CODE));
+}
+
+/**
+ * The outlines derivation code: a full sha256 hex of the `treeHash` of OUTLINES_CODE_PATHS,
+ * uncommitted changes included. Recorded in the building-outlines artifact.
+ */
+export async function outlinesCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, OUTLINES_CODE_PATHS, []));
 }
 
 /**

@@ -17,6 +17,7 @@ import {
   DECKS_CODE_PATHS,
   FRONTS_CODE_PATHS,
   GROUND_CODE_PATHS,
+  OUTLINES_CODE_PATHS,
   ROOF_FITS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
   boxesCodeHash,
@@ -26,6 +27,7 @@ import {
   frontsCodeHash,
   groundCodeHash,
   keyFilesDirty,
+  outlinesCodeHash,
   solidsCodeHash,
   treeDatasetVersion,
   treeHash
@@ -353,6 +355,55 @@ describe('decksCodeHash', () => {
     expect(await decksCodeHash(dir)).toBe(clean);
     write('pipeline/lidar-raster/sfh_decks/heights.py', 'a = 2\n');
     expect(await decksCodeHash(dir)).not.toBe(clean);
+  });
+});
+
+describe('outlinesCodeHash', () => {
+  it('holds every module the outlines step runs but the shared infrastructure', () => {
+    const covered = (mod: string) =>
+      OUTLINES_CODE_PATHS.some((p) => mod === p || mod.startsWith(`${p}/`));
+    const reached = runtimeModules(
+      REPO_ROOT,
+      ['pipeline/steps/outlines.ts', 'pipeline/steps/outlines-reuse.ts'],
+      covered
+    );
+    expect(reached).toContain('pipeline/lib/outlines/derive.ts');
+    // Not followed: a new module here belongs in OUTLINES_CODE_PATHS unless it is of the same kind.
+    expect([...reached].filter((m) => !covered(m)).sort()).toEqual([
+      // Artifacts, their files and their gates: the lock and the inputs hold what they read.
+      'pipeline/lib/boxes-index.ts',
+      'pipeline/lib/derived-entry.ts',
+      'pipeline/lib/duck.ts',
+      'pipeline/lib/key-lock.ts',
+      'pipeline/lib/lock.ts',
+      'pipeline/lib/raw.ts',
+      // The SQL files it runs are covered; the sources' reading is in no list, as for `fronts`.
+      'pipeline/lib/sql.ts',
+      'pipeline/lib/version.ts',
+      'pipeline/sources/lidar.ts',
+      'pipeline/sources/normalise.ts',
+      'pipeline/sources/overture.ts'
+    ]);
+  });
+
+  it('changes with the rules and the SQL, not with the answers or a test', async () => {
+    const { dir, git } = tempRepo();
+    const write = (file: string, text: string) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), text);
+    };
+    write('pipeline/lib/outlines/choose.ts', 'export const a = 1;\n');
+    write('pipeline/sql/35_outlines.sql', 'SELECT 1;\n');
+    write('pipeline/outlines/answers.tsv', 'a\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'outlines');
+    const clean = await outlinesCodeHash(dir);
+    expect(clean).toMatch(/^[0-9a-f]{64}$/);
+    write('pipeline/outlines/answers.tsv', 'b\n');
+    write('pipeline/test/outlines-choose.test.ts', 'b\n');
+    expect(await outlinesCodeHash(dir)).toBe(clean);
+    write('pipeline/sql/35_outlines.sql', 'SELECT 2;\n');
+    expect(await outlinesCodeHash(dir)).not.toBe(clean);
   });
 });
 

@@ -41,6 +41,7 @@ describe('cacheRoot', () => {
       groundIndex: '/c/ground-index',
       decksIndex: '/c/decks-index',
       frontsIndex: '/c/fronts-index',
+      outlinesIndex: '/c/outlines-index',
       tools: '/c/tools'
     });
   });
