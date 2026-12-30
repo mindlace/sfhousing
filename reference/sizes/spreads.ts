@@ -6,7 +6,7 @@ import { CannotRun } from '../lib/cannot-run';
 import type { Use } from '../lib/uses';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs } from '../history/whole-jobs';
-import { altersFloor, casesOfWork } from './case-of-work';
+import { casesOfWork, lotsOf, movesFloor } from './case-of-work';
 import { dayOf, filedOn } from './days';
 import { readEnergy, type EnergyFloor } from './energy';
 import { eachOnce, readRolls, readShapes, rollAt } from './extract';
@@ -58,21 +58,25 @@ export interface SharedProject {
   buildings: (Omit<Clean, 'thing' | 'planning' | 'roll'> & { roll: number })[];
 }
 
-/** What each source gives over what it is held against, one number a building or job. */
+/** What a source gives of one building or job, and what it is held against, in square feet. */
+export interface Held {
+  source: number;
+  truth: number;
+}
 export interface Comparisons {
   shared: SharedProject[];
-  /** Planning's shops over the footprint. */
-  groundFloor: number[];
-  /** Words of added floor over Planning's change. */
-  words: number[];
-  /** Added stories times the footprint, over the words. */
-  stories: number[];
-  /** The change between two rolls where the floor grew, over the words. */
-  rollChange: number[];
-  /** The City's office entry over Planning's offices. */
-  allocation: number[];
-  /** An energy report over Planning. */
-  energy: number[];
+  /** The footprint against Planning's shops. */
+  groundFloor: Held[];
+  /** Words of added floor against Planning's change. */
+  words: Held[];
+  /** Added stories times the footprint, against the words. */
+  stories: Held[];
+  /** The change between two rolls where the floor grew, against the words. */
+  rollChange: Held[];
+  /** The City's office entry against Planning's offices. */
+  allocation: Held[];
+  /** An energy report against Planning. */
+  energy: Held[];
 }
 
 /** Under this a column of a new building is not floor: some hold the count of homes. */
@@ -82,17 +86,19 @@ const LEAST_BUILDING = 1000;
 const LAST_BEFORE_FLIGHT = '2022-12-31';
 /** Metres a story, on the mean: a shape under it is of another building, or of a part. */
 const LEAST_HEIGHT = 1.7;
+/** Square metres: under it a shape is a strip of a neighbour's mesh. */
+const LEAST_FOOTPRINT = 20;
 /** Planning's homes over those of the history's buildings: over this, a building is missing. */
 const MOST_HOMES = 1.25;
+/** Planning's figure this many times both the roll and the shape, or this share of both, is far. */
+const FAR = 3;
+/** The roll and the shape within this many times of each other agree. */
+const AGREE = 1.5;
 
 const listOf = (names: string | undefined): string[] => (names ?? '').split(',').filter(Boolean);
-export const lotsOf = (s: ThingSummary): string[] => listOf(s.thing.values.lots);
 const kindOf = (s: ThingSummary): string => s.thing.values.kind;
 const isLiveBuilding = (s: ThingSummary): boolean =>
   kindOf(s) === 'building' && s.thing.values.state !== 'ended';
-/** Whether it is work that makes floor, or takes it away. */
-const movesFloor = (s: ThingSummary): boolean =>
-  ['building', 'demolition'].includes(kindOf(s)) || altersFloor(s);
 const isDelivered = (s: ThingSummary): boolean => s.thing.values.state === 'delivered';
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
 const yearIn = (day: string): number => Number(day.slice(0, 4));
@@ -118,16 +124,38 @@ export function columnsOf(
   return Object.fromEntries(own.map((f) => [f.use, f.squareFeet]));
 }
 
+/** The homes a permit states; none where its uses are known and hold no housing. */
+function homesOf(s: ThingSummary): number | null {
+  const uses = listOf(s.thing.values.usesAfter);
+  const none = uses.length > 0 && !uses.includes('housing');
+  return figureOf(s, 'homesPermitted') ?? (none ? 0 : null);
+}
+
 /**
  * Whether Planning's figure is of more than these buildings: its homes are over 1.25 times theirs,
  * so another is missing from the history or was given up. Then it sizes none of them. Not told
- * where Planning or a building states no homes.
+ * where Planning states no homes, or a building that may hold some.
  */
 export function isBuildingMissing(planningCase: ThingSummary, buildings: ThingSummary[]): boolean {
   const planned = figureOf(planningCase, 'homesAppliedFor');
-  const homes = buildings.map((s) => figureOf(s, 'homesPermitted'));
+  const homes = buildings.map(homesOf);
   if (planned === null || homes.includes(null)) return false;
   return planned > MOST_HOMES * sum(homes.map(Number));
+}
+
+/**
+ * Whether Planning's figure is set aside as far from what stands: outside a third to three times
+ * both the roll and the shape, where those two agree. All in square feet, of one building or of a
+ * project's together; not told without both.
+ */
+export function isFarFromBoth(
+  planning: number,
+  roll: number | null,
+  shape: number | null
+): boolean {
+  if (roll === null || shape === null) return false;
+  if (Math.max(roll, shape) > AGREE * Math.min(roll, shape)) return false;
+  return [roll, shape].every((of) => planning > FAR * of || planning < of / FAR);
 }
 
 /** The lots' floor on one year's roll and the year built, null where it lists none. */
@@ -208,11 +236,15 @@ export function shapeOf(
   };
 }
 
-/** Whether a shape is high enough for its stories to be this building's; not where none is given. */
+/**
+ * Whether a shape is this building's: 20 square metres of footprint or more, and high enough for
+ * its stories. Not where no stories are given.
+ */
 export const heightFits = ({ volume, footprint }: LotsShape, stories: number | null): boolean =>
   volume !== null &&
   footprint !== null &&
   stories !== null &&
+  footprint >= LEAST_FOOTPRINT &&
   volume / footprint >= LEAST_HEIGHT * stories;
 
 /** The live buildings of each project and lot, and the live work that each case is of. */
@@ -275,8 +307,8 @@ function plannedFor(
 
 /**
  * The buildings to measure on: delivered, alone on their lots, the one live building of their
- * project and of their case, with a column for each of their uses, over 1,000 square feet and most
- * of the homes that Planning has.
+ * project and of their case, with a column for each of their uses, over 1,000 square feet, most of
+ * the homes that Planning has, and a figure not far from both the roll and the shape.
  */
 export function cleanBuildings(from: SizeSources): Clean[] {
   const { things, projectOf } = from.history;
@@ -293,13 +325,39 @@ export function cleanBuildings(from: SizeSources): Clean[] {
     if (planning === null || planning <= LEAST_BUILDING) continue;
     out.push({ thing: key, planning, ...readBuilding(from, s) });
   }
-  return out;
+  return (['homes-only', 'other'] as const).flatMap((of) =>
+    withoutFar(out.filter((c) => c.class === of))
+  );
 }
 
-/** Projects of two buildings or more, all delivered and alone on their lots with a roll each. */
-function sharedProjects(from: SizeSources): SharedProject[] {
+/** The height a floor that brings the middle building to Planning's figure; null with no shape. */
+function heightOf(clean: Clean[]): number | null {
+  const heights = having(clean, 'volume').map((c) => (c.volume * SQUARE_FEET) / c.planning);
+  return heights.length > 0 ? rounded(centile(heights, 0.5)) : null;
+}
+const inSquareFeet = (volume: number | null, height: number | null): number | null =>
+  volume !== null && height !== null ? (volume * SQUARE_FEET) / height : null;
+
+/** The buildings of one class whose figure is used, by the height that the ones left give. */
+function withoutFar(own: Clean[]): Clean[] {
+  const height = heightOf(own);
+  const near = own.filter(
+    (c) => !isFarFromBoth(c.planning, c.roll, inSquareFeet(c.volume, height))
+  );
+  return near.length === own.length ? own : withoutFar(near);
+}
+
+/**
+ * Projects of two buildings or more, all delivered and alone on their lots with a roll each, whose
+ * figure is used: not far from both the rolls and the shapes together.
+ */
+function sharedProjects(from: SizeSources, clean: Clean[]): SharedProject[] {
   const { things } = from.history;
   const { byProject, alone } = holdersOf(from);
+  const height = {
+    'homes-only': heightOf(clean.filter((c) => c.class === 'homes-only')),
+    other: heightOf(clean.filter((c) => c.class === 'other'))
+  };
   const out: SharedProject[] = [];
   for (const keys of byProject.values()) {
     const own = keys.map((key) => things.get(key)!);
@@ -314,7 +372,11 @@ function sharedProjects(from: SizeSources): SharedProject[] {
     const sized = buildings.flatMap(({ roll, ...b }) =>
       roll !== null && (b.volume ?? b.footprintStories) !== null ? [{ ...b, roll }] : []
     );
-    if (sized.length === own.length) out.push({ planning, buildings: sized });
+    if (sized.length < own.length) continue;
+    const shapes = sized.map((b) => inSquareFeet(b.volume, height[b.class]));
+    const shape = shapes.includes(null) ? null : sum(shapes.map(Number));
+    if (!isFarFromBoth(planning, sum(sized.map((b) => b.roll)), shape))
+      out.push({ planning, buildings: sized });
   }
   return out;
 }
@@ -342,14 +404,14 @@ function ofBuildings(
         .sort()
         .join() === 'housing,retail'
     )
-      out.groundFloor.push(columns.retail! / (footprint * SQUARE_FEET));
+      out.groundFloor.push({ source: footprint * SQUARE_FEET, truth: columns.retail! });
 
     const entries = JSON.parse(office.get(projectOf.get(thing) ?? '') ?? '[]') as {
       event: string;
       squareFeet: number;
     }[];
     if (entries.length === 1 && entries[0].event === 'office-approved' && columns.office)
-      out.allocation.push(entries[0].squareFeet / columns.office);
+      out.allocation.push({ source: entries[0].squareFeet, truth: columns.office });
 
     const filed = filedOn(s, 'permit-filed');
     const floors = lotsOf(s).flatMap((lot) => from.energy.get(lot) ?? []);
@@ -357,7 +419,7 @@ function ofBuildings(
     const reports = new Set(floors.map((f) => `${f.squareFeet} ${f.yearBuilt} ${f.type}`));
     const [report] = floors;
     if (reports.size === 1 && filed !== null && (report.yearBuilt ?? Infinity) >= yearIn(filed) - 1)
-      out.energy.push(report.squareFeet / planning);
+      out.energy.push({ source: report.squareFeet, truth: planning });
   }
   return out;
 }
@@ -392,7 +454,7 @@ function ofAdditions(from: SizeSources): Pick<Comparisons, 'words' | 'stories' |
       const [before, after] = (['before', 'after'] as const).map((side) =>
         sum(Object.values(columnsOf(things.get(planningCase)!, side)))
       );
-      if (after > before) out.words.push(words / (after - before));
+      if (after > before) out.words.push({ source: words, truth: after - before });
     }
 
     const lots = lotsOf(s);
@@ -400,7 +462,7 @@ function ofAdditions(from: SizeSources): Pick<Comparisons, 'words' | 'stories' |
     const { footprint } = shapeOf(from.shapes, lots, LAST_BEFORE_FLIGHT);
     const stories = Number(s.thing.values.storiesAdded ?? 0);
     if (stories > 0 && footprint !== null)
-      out.stories.push((stories * footprint * SQUARE_FEET) / words);
+      out.stories.push({ source: stories * footprint * SQUARE_FEET, truth: words });
 
     const [filed, completed] = [filedOn(s, 'permit-filed'), completedOn(s)];
     if (!isDelivered(s) || filed === null || completed === null) continue;
@@ -409,13 +471,13 @@ function ofAdditions(from: SizeSources): Pick<Comparisons, 'words' | 'stories' |
     const others = lots
       .flatMap((lot) => finished.get(lot) ?? [])
       .filter((o) => o.key !== key && change.before <= o.year && o.year <= change.after);
-    if (others.length === 0) out.rollChange.push(change.change / words);
+    if (others.length === 0) out.rollChange.push({ source: change.change, truth: words });
   }
   return out;
 }
 
 export const comparisonsOf = (from: SizeSources, clean: Clean[]): Comparisons => ({
-  shared: sharedProjects(from),
+  shared: sharedProjects(from, clean),
   ...ofBuildings(from, clean),
   ...ofAdditions(from)
 });
@@ -443,15 +505,28 @@ function enough(name: string, values: unknown[]): void {
     throw new CannotRun(`${name}: ${values.length} to measure on, under ${LEAST_MEASURED}`);
 }
 
-function spreadOf(name: string, ratios: number[]): Spread {
-  enough(name, ratios);
+/** How a size is made of what a source gives: as it stands, or divided by the measured middle. */
+const AS_GIVEN = (source: number): number => source;
+const DIVIDED = (source: number, middle: number): number => source / middle;
+
+function spreadOf(
+  name: string,
+  held: Held[],
+  sizeOf: (source: number, middle: number) => number,
+  ratioOf = ({ source, truth }: Held): number => source / truth
+): Spread {
+  enough(name, held);
+  const ratios = held.map(ratioOf);
   const middle = centile(ratios, 0.5);
   const least = Math.exp(REACH * LEAST_ERROR);
   return {
-    n: ratios.length,
+    n: held.length,
     middle: rounded(middle),
     low: rounded(Math.min(centile(ratios, 0.1), middle / least)),
-    high: rounded(Math.max(centile(ratios, 0.9), middle * least))
+    high: rounded(Math.max(centile(ratios, 0.9), middle * least)),
+    truthOverSizes: rounded(
+      sum(held.map((h) => h.truth)) / sum(held.map((h) => sizeOf(h.source, middle)))
+    )
   };
 }
 
@@ -488,27 +563,26 @@ function measureClass(clean: Clean[], of: SizeClass) {
   const name = (source: string): string => `${source}, ${CLASS_NAMES[of]}`;
   const shaped = having(own, 'volume');
   enough(name('the shape'), shaped);
-  const height = rounded(
-    centile(
-      shaped.map((c) => (c.volume * SQUARE_FEET) / c.planning),
-      0.5
-    )
-  );
+  const height = heightOf(own)!;
+  const against = (c: Clean, source: number): Held => ({ source, truth: c.planning });
   const shapeOver = (c: { volume: number }): number => (c.volume * SQUARE_FEET) / height;
   const three = having(shaped, 'roll');
   return {
     height,
     roll: spreadOf(
       name('the roll'),
-      having(own, 'roll').map((c) => c.roll / c.planning)
+      having(own, 'roll').map((c) => against(c, c.roll)),
+      AS_GIVEN
     ),
     shape: spreadOf(
       name('the shape'),
-      shaped.map((c) => shapeOver(c) / c.planning)
+      shaped.map((c) => against(c, shapeOver(c))),
+      AS_GIVEN
     ),
     footprint: spreadOf(
       name('footprint times stories'),
-      having(own, 'footprintStories').map((c) => c.footprintStories / c.planning)
+      having(own, 'footprintStories').map((c) => against(c, c.footprintStories)),
+      DIVIDED
     ),
     ownError: ownErrorOf(
       name('Planning, the roll and the shape'),
@@ -517,13 +591,16 @@ function measureClass(clean: Clean[], of: SizeClass) {
   };
 }
 
-/** Each building's part of a project's figure, over its roll. */
-function sharesOverRolls(
+/** Each building's part of a project's figure, against its roll. */
+function sharesHeld(
   { planning, buildings }: SharedProject,
   spreads: Pick<Spreads, 'heightPerFloor' | 'footprint'>
-): number[] {
+): Held[] {
   const parts = buildings.map((b) => partOf(b, spreads));
-  return buildings.map((b, i) => (planning * parts[i]) / sum(parts) / b.roll);
+  return buildings.map((b, i) => ({
+    source: (planning * parts[i]) / sum(parts),
+    truth: b.roll
+  }));
 }
 
 /**
@@ -558,16 +635,22 @@ export function measureSpreads(clean: Clean[], more: Comparisons): Spreads {
     footprint,
     share: spreadOf(
       "a building's share of its project",
-      more.shared.flatMap((p) => sharesOverRolls(p, { heightPerFloor, footprint }))
+      more.shared.flatMap((p) => sharesHeld(p, { heightPerFloor, footprint })),
+      AS_GIVEN
     ),
-    groundFloor: spreadOf('shops on the ground floor', more.groundFloor),
+    groundFloor: spreadOf(
+      'shops on the ground floor',
+      more.groundFloor,
+      (footprint, middle) => footprint * middle,
+      ({ source, truth }) => truth / source
+    ),
     added: {
-      words: spreadOf('words of added floor', more.words),
-      stories: spreadOf('added stories', more.stories),
-      rollChange: spreadOf('the change between rolls', more.rollChange)
+      words: spreadOf('words of added floor', more.words, AS_GIVEN),
+      stories: spreadOf('added stories', more.stories, DIVIDED),
+      rollChange: spreadOf('the change between rolls', more.rollChange, DIVIDED)
     },
-    allocation: spreadOf('the office allocation', more.allocation),
-    energy: spreadOf('the energy reports', more.energy)
+    allocation: spreadOf('the office allocation', more.allocation, AS_GIVEN),
+    energy: spreadOf('the energy reports', more.energy, AS_GIVEN)
   };
 }
 
@@ -585,8 +668,10 @@ export async function spreadsCommand(
 ): Promise<number> {
   if (args.length > 0) throw new CannotRun('usage: npx tsx reference/cli.ts sizes spreads');
   const s = spreadsOfData(at);
-  const line = (name: string, { n, middle, low, high }: Spread): void =>
-    console.log(`${name}: n ${n} middle ${middle} low ${low} high ${high}`);
+  const line = (name: string, { n, middle, low, high, truthOverSizes }: Spread): void =>
+    console.log(
+      `${name}: n ${n} middle ${middle} low ${low} high ${high} truth over sizes ${truthOverSizes}`
+    );
   for (const of of ['homes-only', 'other'] as const) {
     const name = CLASS_NAMES[of];
     console.log(`${name}: height per floor ${s.heightPerFloor[of]} m`);

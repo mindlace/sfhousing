@@ -32,6 +32,8 @@ export interface Amount {
   high: number;
   mark: 'stated' | 'estimated';
   source: SizeSource;
+  /** Of a use or a move that takes a building's whole total: what gave that total. */
+  basis?: SizeSource;
   /** Ids of history figures, answers, or lot:<id>. */
   from: string[];
 }
@@ -137,6 +139,8 @@ export interface Spread {
   middle: number;
   low: number;
   high: number;
+  /** What it was held against, over the sizes made from it, both added up: a sum's lean. */
+  truthOverSizes: number;
 }
 
 export interface Spreads {
@@ -166,6 +170,13 @@ const holds = (a: { squareFeet: number; low: number; high: number }): boolean =>
   a.squareFeet === 0 ? a.low === 0 : a.low < a.squareFeet && a.squareFeet < a.high;
 const HOLDS = 'low and high must lie on both sides of squareFeet';
 
+/** The sources that take a total as it stands, and name what gave it. */
+const TAKES_TOTAL: readonly SizeSource[] = ['one-use', 'whole-building'];
+const hasBasis = ({ source, basis }: Pick<Amount, 'source' | 'basis'>): boolean =>
+  TAKES_TOTAL.includes(source)
+    ? basis !== undefined && !TAKES_TOTAL.includes(basis)
+    : basis === undefined;
+
 export const amountSchema: z.ZodType<Amount> = z
   .strictObject({
     squareFeet: number,
@@ -173,9 +184,11 @@ export const amountSchema: z.ZodType<Amount> = z
     high: number,
     mark: z.enum(['stated', 'estimated']),
     source: z.enum(SIZE_SOURCES),
+    basis: z.enum(SIZE_SOURCES).optional(),
     from: z.array(id).min(1)
   })
-  .refine(holds, HOLDS);
+  .refine(holds, HOLDS)
+  .refine(hasBasis, 'one-use and whole-building name the source of the total, and no other does');
 
 const byUse: z.ZodType<ByUse> = z.partialRecord(floorUse, amountSchema);
 
@@ -282,7 +295,13 @@ export const shapePieceSchema: z.ZodType<ShapePiece> = z.strictObject({
 });
 
 const spread: z.ZodType<Spread> = z
-  .strictObject({ n: z.number().int().nonnegative(), middle: number, low: number, high: number })
+  .strictObject({
+    n: z.number().int().nonnegative(),
+    middle: number,
+    low: number,
+    high: number,
+    truthOverSizes: z.number().positive()
+  })
   .refine((s) => s.low < s.high, 'a spread has a low under its high');
 const byClass = <T extends z.ZodType>(each: T) =>
   z.strictObject({ 'homes-only': each, other: each });

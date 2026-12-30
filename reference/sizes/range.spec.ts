@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { amountSchema, type Amount, type Spread, type Spreads } from './form';
-import { amountFrom, rangeOfSum, reach, squareFeetOf } from './range';
+import { amountFrom, rangeOfSum, reach, squareFeetOf, wholeFrom } from './range';
 
-const spread = (low: number, middle: number, high: number, n = 100): Spread => ({
-  n,
-  middle,
-  low,
-  high
-});
+const spread = (
+  low: number,
+  middle: number,
+  high: number,
+  { n = 100, truthOverSizes = 1 } = {}
+): Spread => ({ n, middle, low, high, truthOverSizes });
 const both = <T>(each: T) => ({ 'homes-only': each, other: each });
 const spreads: Spreads = {
   heightPerFloor: { 'homes-only': 3.4, other: 4 },
   planning: { 'homes-only': { ownError: 0.4 }, other: { ownError: 0.2 } },
-  roll: { 'homes-only': spread(0.5, 0.8, 1.5), other: spread(0.65, 1, 1.25) },
+  roll: {
+    'homes-only': spread(0.5, 0.8, 1.5, { truthOverSizes: 1.25 }),
+    other: spread(0.65, 1, 1.25)
+  },
   shape: both(spread(0.5, 1, 1.6)),
   footprint: both(spread(0.8, 1.25, 2)),
-  share: spread(0.8, 1.1, 1.25),
+  share: spread(0.8, 1.1, 1.25, { truthOverSizes: 0.8 }),
   groundFloor: spread(0.09, 0.35, 1.04),
   added: {
     words: spread(0.5, 1, 2),
@@ -141,6 +144,23 @@ describe('amountFrom', () => {
   });
 });
 
+describe('wholeFrom', () => {
+  it('keeps the size, the range and the mark of a total, and says what sized it', () => {
+    const total = amount(4_000, 'shape');
+    const use = wholeFrom(total, 'one-use');
+    expect(use).toEqual({ ...total, source: 'one-use', basis: 'shape' });
+    expect(amountSchema.safeParse(use).error).toBeUndefined();
+  });
+
+  it('goes back to the first source from a copy of a copy', () => {
+    const use = wholeFrom(amount(100_000, 'roll'), 'one-use');
+    expect(wholeFrom(use, 'whole-building')).toMatchObject({
+      source: 'whole-building',
+      basis: 'roll'
+    });
+  });
+});
+
 describe('reach', () => {
   const planning = size(100_000, 80_000, 130_000);
 
@@ -203,12 +223,47 @@ describe('rangeOfSum', () => {
     expect(sum.low / sum.value).toBeGreaterThan(0.9);
   });
 
+  it("goes by the lean of the source's sums, and not by its middle", () => {
+    // Off by nothing in the middle building, but a fifth too high on the large ones.
+    const sizes = Array(10_000).fill(amount(12_500, 'footprint'));
+    const leaning = {
+      ...spreads,
+      footprint: both(spread(0.8, 1.25, 2, { n: 10_000, truthOverSizes: 0.8 }))
+    };
+    const [even, off] = [rangeOfSum(sizes, spreads), rangeOfSum(sizes, leaning)];
+    expect(even.low / even.value).toBeGreaterThan(0.94);
+    expect(off.low / off.value).toBeGreaterThan(0.78);
+    expect(off.low / off.value).toBeLessThan(0.8);
+    expect(off.high / off.value).toBeLessThan(1.01);
+  });
+
+  it('gives shares no lean, since they add up to the figure they are of', () => {
+    const shares = Array(10_000).fill(amount(10_000, 'planning-share'));
+    const sum = rangeOfSum(shares, spreads);
+    expect(sum.low / sum.value).toBeGreaterThan(0.99);
+    expect(sum.high / sum.value).toBeLessThan(1.01);
+  });
+
+  it('gives a use that is the whole building the lean of what sized the building', () => {
+    const roll = amount(10_000, 'roll');
+    const rolls = rangeOfSum(Array(10_000).fill(roll), spreads);
+    for (const source of ['one-use', 'whole-building'] as const) {
+      const whole = wholeFrom(roll, source);
+      expect(rangeOfSum(Array(10_000).fill(whole), spreads)).toEqual(rolls);
+      const mixed = [...Array(5_000).fill(whole), ...Array(5_000).fill(roll)];
+      expect(rangeOfSum(mixed, spreads)).toEqual(rolls);
+    }
+  });
+
   it('never closes the range of a scaled source, since its middle is itself measured', () => {
     const many = Array(100_000).fill(amount(9_000, 'stories'));
     const sum = rangeOfSum(many, spreads);
     expect(sum.low / sum.value).toBeLessThan(0.95);
     expect(sum.high / sum.value).toBeGreaterThan(1.05);
-    const surer = { ...spreads, added: { ...spreads.added, stories: spread(1, 2.25, 12, 10_000) } };
+    const surer = {
+      ...spreads,
+      added: { ...spreads.added, stories: spread(1, 2.25, 12, { n: 10_000 }) }
+    };
     expect(width(rangeOfSum(many, surer))).toBeLessThan(width(sum));
   });
 

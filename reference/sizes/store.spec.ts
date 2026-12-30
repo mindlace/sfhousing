@@ -84,7 +84,7 @@ describe('the store', () => {
 
 describe('readSizes', () => {
   const lot = { lot: '3708096', squareFeet: 10, low: 5, high: 20 };
-  const spread = { n: 10, middle: 1, low: 0.8, high: 1.2 };
+  const spread = { n: 10, middle: 1, low: 0.8, high: 1.2, truthOverSizes: 1 };
   const pair = { 'homes-only': spread, other: spread };
   const spreads = {
     heightPerFloor: { 'homes-only': 3.4, other: 4 },

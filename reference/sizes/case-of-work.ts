@@ -56,10 +56,11 @@ export function altersFloor({ thing: { values } }: ThingSummary): boolean {
   return alters && CHANGES.some((c) => values[c] === 'yes');
 }
 /** Whether the work makes, takes away or moves floor: what a case may size. */
-const movesFloor = (s: ThingSummary): boolean =>
+export const movesFloor = (s: ThingSummary): boolean =>
   ['building', 'demolition'].includes(s.thing.values.kind) || altersFloor(s);
 
-const lotsOf = (s: ThingSummary): string[] =>
+/** Today's lots of a thing. */
+export const lotsOf = (s: ThingSummary): string[] =>
   (s.thing.values.lots ?? '').split(',').filter(Boolean);
 
 const YEARS_BEFORE = 10;

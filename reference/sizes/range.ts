@@ -3,7 +3,7 @@ import type { Amount, SizeClass, SizeSource, Spread, Spreads } from './form';
 
 /**
  * The sources with a measured spread. A use that is the whole building, or a building that moves
- * whole, has the low and high of that building's total, and a size read by hand gives its own.
+ * whole, takes that building's total (`wholeFrom`), and a size read by hand gives its own range.
  */
 export type MeasuredSource = Exclude<SizeSource, 'one-use' | 'whole-building' | 'by-hand'>;
 
@@ -107,6 +107,13 @@ export function amountFrom(o: {
   };
 }
 
+/** A total as the size of its one use, or of a building that moves whole: it says what gave it. */
+export const wholeFrom = (total: Amount, source: 'one-use' | 'whole-building'): Amount => ({
+  ...total,
+  source,
+  basis: total.basis ?? total.source
+});
+
 /**
  * The size with its low or high moved to each other source whose own range does not touch it, and
  * whether there is one. `others` are the usable sources that were passed over.
@@ -124,11 +131,11 @@ export function reach(size: Amount, others: Amount[]): { size: Amount; disagree:
 const OF_A_MIDDLE = Math.sqrt(Math.PI / 2);
 
 /**
- * How far all of a source's sizes may be off together, down and up, as shares of them: by its
- * middle where the sizes are not divided by it, and by how well a middle is known from as many
- * buildings as it was measured on. The two classes are taken together, since a size does not say
- * its class. Planning is what the others are measured against, and shares add up to its figure, so
- * neither has a lean that could be measured.
+ * How far all of a source's sizes may be off together, down and up, as shares of them: by what a
+ * sum of them was off by where it was measured, which is mostly the large ones, and by how well a
+ * middle is known from as many buildings. The two classes are taken together, since a size does
+ * not say its class. Planning is what the others are measured against, and shares add up to its
+ * figure, so neither has a lean that could be measured.
  */
 function leanOf(source: SizeSource, spreads: Spreads): { down: number; up: number } {
   const lean = { down: 0, up: 0 };
@@ -136,9 +143,8 @@ function leanOf(source: SizeSource, spreads: Spreads): { down: number; up: numbe
   for (const s of Object.values(spreadsOf(source, spreads))) {
     const error = Math.log(s.high / s.low) / (2 * REACH);
     const known = Math.exp((REACH * OF_A_MIDDLE * error) / Math.sqrt(s.n));
-    const times = STATED.includes(source) ? 1 / s.middle : 1;
-    lean.down = Math.max(lean.down, 1 - times / known);
-    lean.up = Math.max(lean.up, times * known - 1);
+    lean.down = Math.max(lean.down, 1 - s.truthOverSizes / known);
+    lean.up = Math.max(lean.up, s.truthOverSizes * known - 1);
   }
   return lean;
 }
@@ -154,9 +160,11 @@ export function rangeOfSum(
   const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
   const value = sum(amounts.map((a) => a.squareFeet));
   let [down, up] = [0, 0];
-  for (const source of new Set(amounts.map((a) => a.source))) {
+  const bySource = new Map<SizeSource, number>();
+  for (const { source, basis = source, squareFeet } of amounts)
+    bySource.set(basis, (bySource.get(basis) ?? 0) + squareFeet);
+  for (const [source, own] of bySource) {
     const lean = leanOf(source, spreads);
-    const own = sum(amounts.filter((a) => a.source === source).map((a) => a.squareFeet));
     down += own * lean.down;
     up += own * lean.up;
   }

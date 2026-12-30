@@ -12,6 +12,7 @@ import {
   comparisonsOf,
   heightFits,
   isBuildingMissing,
+  isFarFromBoth,
   measureSpreads,
   rollAfter,
   rollChange,
@@ -19,10 +20,13 @@ import {
   spreadsCommand,
   type Clean,
   type Comparisons,
+  type Held,
   type SizeSources
 } from './spreads';
 
 const FOOT = 10.7639;
+/** Each source over what it is held against. */
+const over = (held: Held[]): number[] => held.map((h) => h.source / h.truth);
 const item = (o: Partial<DerivedItem> & Pick<DerivedItem, 'id' | 'about'>): DerivedItem => ({
   event: 'history-thing',
   figures: {},
@@ -161,10 +165,11 @@ function sources(
 ): SizeSources {
   const things = new Map(members.map(([t]) => [t.key, made(t)]));
   const projectOf = new Map(members.map(([t, project]) => [t.key, project]));
-  const jobs = new Map<string, { permits: string[] }[]>();
+  /** The alterations of a project are one job. */
+  const jobs = new Map<string, string[]>();
   for (const [t, project] of members)
     if (t.values.kind === 'alteration')
-      jobs.set(project, [...(jobs.get(project) ?? []), { permits: [t.key.slice(7)] }]);
+      jobs.set(project, [...(jobs.get(project) ?? []), t.key.slice(7)]);
   const projects = [...new Set(projectOf.values())].map((id) =>
     item({
       id: `history#${id}`,
@@ -172,7 +177,7 @@ function sources(
       event: 'history-project',
       values: {
         ...(jobs.has(id)
-          ? { spaceJobs: JSON.stringify(jobs.get(id)!.map((j) => ({ ...j, state: 'delivered' }))) }
+          ? { spaceJobs: JSON.stringify([{ permits: jobs.get(id), state: 'delivered' }]) }
           : {}),
         ...(o.office?.[id] ? { officeAllocated: JSON.stringify(o.office[id]) } : {})
       }
@@ -215,9 +220,11 @@ describe('cleanBuildings', () => {
     expect(cleanBuildings(sources([mixed, planning(shops)]))).toEqual([]);
     const both = { ...shops, 'floorAreaAfter:housing': 30_000 };
     expect(cleanBuildings(sources([mixed, planning(both)]))).toHaveLength(1);
-    // 37 is the count of its homes, not their floor.
-    const count = { ...shops, 'floorAreaAfter:housing': 37 };
-    expect(cleanBuildings(sources([mixed, planning(count)]))).toEqual([]);
+    // Under 300 it is no floor: some columns hold the count of homes.
+    const counted = (homes: number) =>
+      cleanBuildings(sources([mixed, planning({ ...shops, 'floorAreaAfter:housing': homes })]));
+    expect(counted(299)).toEqual([]);
+    expect(counted(300)).toHaveLength(1);
   });
 
   it.each<[string, MadeBuilding]>([
@@ -263,6 +270,39 @@ describe('cleanBuildings', () => {
       );
     expect(of(8)).toHaveLength(1);
     expect(of(7)).toEqual([]);
+  });
+
+  it('leaves out a building whose figure is far from its roll and its shape', () => {
+    /** Three whose shapes give Planning's 10,000 at 4.3 m a floor, and one of `floor`. */
+    const keptBeside = (floor: number) => {
+      const ids = [1, 2, 3, 4];
+      const lot = (i: number) => `000100${i}`;
+      return cleanBuildings(
+        sources(
+          ids.flatMap((i) => [
+            building({ id: `20130101000${i}`, lots: lot(i), project: `p${i}` }),
+            planning(
+              {
+                'floorAreaAfter:office': (i === 4 ? floor : 10_000) - 1_000,
+                'floorAreaAfter:retail': 1_000
+              },
+              { id: `2012.000${i}`, project: `p${i}` }
+            )
+          ]),
+          {
+            cases: Object.fromEntries(
+              ids.map((i) => [`permit:20130101000${i}`, [`case:2012.000${i}`]])
+            ),
+            rolls: ids.map((i) => run(lot(i), 11_000)),
+            shapes: ids.map((i) => piece(lot(i)))
+          }
+        )
+      );
+    };
+    expect(keptBeside(33_000)).toHaveLength(4);
+    expect(keptBeside(33_100)).toHaveLength(3);
+    expect(keptBeside(3_400)).toHaveLength(4);
+    expect(keptBeside(3_300)).toHaveLength(3);
   });
 
   it('leaves out a shape too low for its stories', () => {
@@ -311,6 +351,22 @@ describe('what the rolls and shapes say of a building', () => {
     });
   });
 
+  it('looks from the year after the completion', () => {
+    // The roll of the year of completion may show the building half done.
+    const half = byLot([
+      run('0001001', 4_000, { last: 2015 }),
+      run('0001001', 11_000, { first: 2016 })
+    ]);
+    expect(rollAfter(half, ['0001001'], 2015, 2013)).toBe(11_000);
+    expect(rollAfter(half, ['0001001'], 2014, 2013)).toBe(4_000);
+  });
+
+  it('takes a building finished by 31 December 2022 as flown over', () => {
+    const shapes = byLot([piece('0001001')]);
+    expect(shapeOf(shapes, ['0001001'], '2022-12-31').volume).toBe(4_000);
+    expect(shapeOf(shapes, ['0001001'], '2023-01-01').volume).toBeNull();
+  });
+
   it('leaves what was built after the flight out of a building finished before it', () => {
     const shapes = byLot([
       piece('0001001'),
@@ -326,6 +382,11 @@ describe('what the rolls and shapes say of a building', () => {
     expect(heightFits({ volume: 1_700, footprint: 100 }, 10)).toBe(true);
     expect(heightFits({ volume: 1_690, footprint: 100 }, 10)).toBe(false);
     expect(heightFits({ volume: 1_700, footprint: 100 }, null)).toBe(false);
+  });
+
+  it('takes no strip of a mesh under 20 square metres for a building', () => {
+    expect(heightFits({ volume: 200, footprint: 20 }, 2)).toBe(true);
+    expect(heightFits({ volume: 200, footprint: 19.9 }, 2)).toBe(false);
   });
 
   it('takes the change between the last roll before the work and the first after it', () => {
@@ -353,8 +414,37 @@ describe('isBuildingMissing', () => {
   it('says nothing where Planning or a building states no homes', () => {
     const [unstated] = building();
     delete unstated.figures!.homesPermitted;
-    expect(isBuildingMissing(planned, [withHomes(120), made(unstated)])).toBe(false);
+    for (const uses of ['housing', 'housing,retail', '']) {
+      unstated.values.usesAfter = uses;
+      expect(isBuildingMissing(planned, [withHomes(120), made(unstated)]), uses).toBe(false);
+    }
     expect(isBuildingMissing(made(planning(OFFICES)[0]), [withHomes(0)])).toBe(false);
+  });
+
+  it('takes a building whose uses hold no housing as one of no homes', () => {
+    const [office] = building({ uses: 'office' });
+    delete office.figures!.homesPermitted;
+    expect(isBuildingMissing(planned, [made(office)])).toBe(true);
+    expect(isBuildingMissing(planned, [withHomes(300), made(office)])).toBe(false);
+    office.figures!.homesPermitted = 300;
+    expect(isBuildingMissing(planned, [made(office)])).toBe(false);
+  });
+});
+
+describe('isFarFromBoth', () => {
+  it('is outside a third to three times both the roll and the shape, where those two agree', () => {
+    expect(isFarFromBoth(30_001, 10_000, 9_000)).toBe(true);
+    expect(isFarFromBoth(30_000, 10_000, 9_000)).toBe(false);
+    expect(isFarFromBoth(2_999, 9_000, 10_000)).toBe(true);
+    expect(isFarFromBoth(3_100, 9_000, 10_000)).toBe(false);
+  });
+
+  it('is not told by a roll and a shape 1.5 times apart, or by one of them', () => {
+    expect(isFarFromBoth(50_000, 10_000, 15_000)).toBe(true);
+    expect(isFarFromBoth(50_000, 10_000, 15_001)).toBe(false);
+    expect(isFarFromBoth(50_000, 15_001, 10_000)).toBe(false);
+    expect(isFarFromBoth(50_000, null, 10_000)).toBe(false);
+    expect(isFarFromBoth(50_000, 10_000, null)).toBe(false);
   });
 });
 
@@ -363,17 +453,19 @@ describe('comparisonsOf', () => {
 
   it('holds shops to the footprint, on buildings of homes over shops alone', () => {
     const columns = { 'floorAreaAfter:housing': 9_000, 'floorAreaAfter:retail': 500 * FOOT * 0.4 };
-    const over = (uses: string, o: Record<string, number> = {}) =>
+    const shops = (uses: string, o: Record<string, number> = {}) =>
       compare(sources([building({ uses }), planning({ ...columns, ...o })])).groundFloor;
-    expect(over('housing,retail')).toEqual([expect.closeTo(0.4)]);
-    expect(over('housing,office,retail', { 'floorAreaAfter:office': 900 })).toEqual([]);
+    expect(shops('housing,retail')).toEqual([
+      { source: 500 * FOOT, truth: columns['floorAreaAfter:retail'] }
+    ]);
+    expect(shops('housing,office,retail', { 'floorAreaAfter:office': 900 })).toEqual([]);
   });
 
   it("holds the City's office entry to Planning's offices, where there is one approval", () => {
     const approved = { event: 'office-approved', squareFeet: 8_100 };
     const of = (list: { event: string; squareFeet: number }[]) =>
       compare(sources([building(), planning(OFFICES)], { office: { one: list } })).allocation;
-    expect(of([approved])).toEqual([0.9]);
+    expect(of([approved])).toEqual([{ source: 8_100, truth: 9_000 }]);
     expect(of([approved, { event: 'office-revoked', squareFeet: -8_100 }])).toEqual([]);
   });
 
@@ -387,14 +479,18 @@ describe('comparisonsOf', () => {
     });
     const of = (energy: EnergyFloor[], lots = '0001001') =>
       compare(sources([building({ lots }), planning(OFFICES)], { energy })).energy;
-    expect(of([report()])).toEqual([1.2]);
-    expect(of([report({ yearBuilt: 1920 })])).toEqual([]);
+    const held = [{ source: 12_000, truth: 10_000 }];
+    expect(of([report()])).toEqual(held);
+    expect(of([report({ yearBuilt: null })])).toEqual(held);
+    // Filed in 2013: a year built of 2012 fits, one before it is of another building.
+    expect(of([report({ yearBuilt: 2012 })])).toEqual(held);
+    expect(of([report({ yearBuilt: 2011 })])).toEqual([]);
     expect(of([report(), report({ squareFeet: 4_000 })])).toEqual([]);
-    expect(of([report(), report({ lot: '0001002' })], '0001001,0001002')).toEqual([1.2]);
+    expect(of([report(), report({ lot: '0001002' })], '0001001,0001002')).toEqual(held);
   });
 
   it("gives projects of several buildings with Planning's figure and each one's roll", () => {
-    const two = (o: { homes?: number; lots?: string; planned?: number } = {}) =>
+    const two = (o: { homes?: number; lots?: string; state?: string } = {}) =>
       compare(
         sources(
           [
@@ -404,6 +500,7 @@ describe('comparisonsOf', () => {
               uses: 'housing',
               homes: o.homes ?? 10,
               lots: o.lots ?? '0001002',
+              state: o.state,
               stories: 3
             }),
             planning({ 'floorAreaAfter:housing': 40_000, homesAppliedFor: 20 })
@@ -430,6 +527,45 @@ describe('comparisonsOf', () => {
     // A third building is not in the history: 20 homes planned, 15 here.
     expect(two({ homes: 5 })).toEqual([]);
     expect(two({ lots: '0001001' })).toEqual([]);
+    expect(two({ state: 'open' })).toEqual([]);
+  });
+
+  it("leaves out a project whose figure is far from its buildings' rolls and shapes", () => {
+    const shared = (floor: number) => {
+      const clean = building({
+        id: '201301010009',
+        uses: 'housing',
+        lots: '0009001',
+        project: 'alone'
+      });
+      const each = ['0001001', '0001002'].map((lots, i) =>
+        building({ id: `20130101000${i + 1}`, uses: 'housing', lots })
+      );
+      return compare(
+        sources(
+          [
+            clean,
+            planning({ 'floorAreaAfter:housing': 10_000 }, { id: '2012.0009', project: 'alone' }),
+            ...each,
+            planning({ 'floorAreaAfter:housing': floor })
+          ],
+          {
+            cases: {
+              'permit:201301010009': ['case:2012.0009'],
+              'permit:201301010001': ['case:2012.0001'],
+              'permit:201301010002': ['case:2012.0001']
+            },
+            rolls: ['0009001', '0001001', '0001002'].map((lot) => run(lot, 10_000)),
+            shapes: ['0009001', '0001001', '0001002'].map((lot) => piece(lot))
+          }
+        )
+      ).shared;
+    };
+    // The two are 20,000 by their rolls and by their shapes.
+    expect(shared(7_000)).toHaveLength(1);
+    expect(shared(6_600)).toEqual([]);
+    expect(shared(59_000)).toHaveLength(1);
+    expect(shared(61_000)).toEqual([]);
   });
 
   it("holds words to Planning's change, and stories and the rolls to words", () => {
@@ -459,9 +595,9 @@ describe('comparisonsOf', () => {
         })
       );
     expect(more()).toMatchObject({
-      words: [1.25],
-      stories: [expect.closeTo((2 * 500 * FOOT) / 2_500)],
-      rollChange: [2]
+      words: [{ source: 2_500, truth: 2_000 }],
+      stories: [{ source: 2 * 500 * FOOT, truth: 2_500 }],
+      rollChange: [{ source: 5_000, truth: 2_500 }]
     });
     expect(more([], []).words).toEqual([]);
     // The case is of a demolition too: its change is not this work's alone.
@@ -470,18 +606,68 @@ describe('comparisonsOf', () => {
     const shared = { 'permit:201001010003': ['case:2012.0001'] };
     expect(more([demolition], undefined, shared).words).toEqual([]);
     demolition[0].values.state = 'ended';
-    expect(more([demolition], undefined, shared).words).toEqual([1.25]);
+    expect(more([demolition], undefined, shared).words).toHaveLength(1);
     // Another job finished there between the two rolls.
     const second = alteration({ id: '201001010002' });
-    expect(more([second])).toMatchObject({ rollChange: [], words: [1.25] });
+    expect(more([second]).rollChange).toEqual([]);
+    expect(more([second]).words).toHaveLength(1);
     const elsewhere = alteration({ id: '201001010002', lots: '0003001' });
-    expect(more([elsewhere]).rollChange).toEqual([2]);
+    expect(more([elsewhere]).rollChange).toHaveLength(1);
+  });
+
+  describe('of the change between rolls', () => {
+    const [ID, OTHER] = ['201001010001', '201001010002'];
+    const LOT = '0002001';
+    const words: MadeThing['words'] = [['added', 'office', 2_500]];
+    /** Filed in 2010 and finished in 2012: the rolls of 2010 and 2013 are the ends. */
+    const compared = (
+      members: [MadeThing, string][],
+      floors: [before: number, after: number] = [9_000, 14_000]
+    ): Comparisons =>
+      compare(
+        sources(members, {
+          rolls: [run(LOT, floors[0], { last: 2012 }), run(LOT, floors[1], { first: 2013 })],
+          shapes: [piece(LOT)]
+        })
+      );
+    const finishedIn = (year: number) =>
+      alteration({
+        id: OTHER,
+        days: { 'permit-filed': '2005-01-01', 'permit-completed': `${year}-06-01` }
+      });
+
+    it('takes only delivered work where the floor grew', () => {
+      expect(over(compared([alteration({ id: ID, words })]).rollChange)).toEqual([2]);
+      expect(compared([alteration({ id: ID, words }, { state: 'open' })]).rollChange).toEqual([]);
+      expect(compared([alteration({ id: ID, words })], [9_000, 9_000]).rollChange).toEqual([]);
+      expect(compared([alteration({ id: ID, words })], [9_000, 8_000]).rollChange).toEqual([]);
+    });
+
+    it('takes no work with another finished there from the one roll to the other', () => {
+      const beside = (year: number) =>
+        compared([alteration({ id: ID, words }), finishedIn(year)]).rollChange.length;
+      expect([2009, 2010, 2013, 2014].map(beside)).toEqual([1, 0, 0, 1]);
+    });
+
+    it('takes only jobs of one permit', () => {
+      const [first, project] = alteration({ id: ID, words }, { storiesAdded: '1' });
+      const [second] = alteration({ id: OTHER, lots: '0003001' });
+      const { rollChange: change, stories } = compared([
+        [first, project],
+        [second, project]
+      ]);
+      expect([change, stories]).toEqual([[], []]);
+      const apart = compared([[first, project], alteration({ id: OTHER, lots: '0003001' })]);
+      expect([apart.rollChange.length, apart.stories.length]).toEqual([1, 1]);
+    });
   });
 });
 
 /** Ratios from `low` to `high`, evenly on a log scale: their middle is the root of low x high. */
 const ratios = (low: number, high: number, n = 21): number[] =>
   Array.from({ length: n }, (_, i) => low * (high / low) ** (i / (n - 1)));
+const held = (low: number, high: number): Held[] =>
+  ratios(low, high).map((ratio) => ({ source: 1_000 * ratio, truth: 1_000 }));
 const more: Comparisons = {
   shared: Array.from({ length: 10 }, (_, i) => ({
     planning: 30_000,
@@ -490,12 +676,12 @@ const more: Comparisons = {
       { class: 'other' as const, volume: 2_000, footprintStories: null, roll: 20_000 + 100 * i }
     ]
   })),
-  groundFloor: ratios(0.1, 1),
-  words: ratios(0.5, 2),
-  stories: ratios(1, 9),
-  rollChange: ratios(1, 4),
-  allocation: ratios(0.8, 1.25),
-  energy: ratios(1, 1.44)
+  groundFloor: held(1, 10).map(({ source, truth }) => ({ source: 10 * truth, truth: source })),
+  words: held(0.5, 2),
+  stories: held(1, 9),
+  rollChange: held(1, 4),
+  allocation: held(0.8, 1.25),
+  energy: held(1, 1.44)
 };
 const cleanOf = (
   each: (i: number) => { roll?: number | null; volume?: number | null; stories?: number }
@@ -518,6 +704,8 @@ const shapes = ratios(0.5, 2);
 /** The roll and the shape are off apart from each other: one goes up while the other turns. */
 const apart = cleanOf((i) => ({ roll: 10_000 * rolls[i], volume: 3_000 * shapes[(i * 8) % 21] }));
 
+const rounded = (n: number): number => Number(n.toPrecision(4));
+
 describe('measureSpreads', () => {
   it("finds the height that brings the middle building to Planning's figure", () => {
     const s = measureSpreads(apart, more);
@@ -539,14 +727,49 @@ describe('measureSpreads', () => {
   });
 
   it("takes Planning's own error from the three differences", () => {
-    // Planning is off by a third part each way, and neither of the others is off alone.
+    // Planning is off by a third part each way, the roll by nothing and the shape by a tenth.
     const off = ratios(0.75, 4 / 3);
+    const [up, down] = [1.1, 1 / 1.1];
+    const buildings = off.map((o, i) => ({ planning: o, shape: i % 2 ? up : down }));
     const s = measureSpreads(
-      cleanOf((i) => ({ roll: 10_000 * off[i], volume: 4_000 * off[i] * (i % 2 ? 1.02 : 0.98) })),
+      buildings.flatMap(({ planning, shape }, i) =>
+        (['homes-only', 'other'] as SizeClass[]).map((of) => ({
+          thing: `permit:${of}${i}`,
+          class: of,
+          planning: 10_000 * planning,
+          roll: 10_000,
+          volume: 4_000 * shape,
+          footprintStories: 13_000
+        }))
+      ),
       more
     );
-    const width = (0.8 * Math.log(16 / 9)) / 2.56;
-    expect(s.planning.other.ownError).toBeCloseTo(width, 1);
+    const toRoll = (0.8 * Math.log(16 / 9)) / 2.56;
+    const between = (2 * Math.log(1.1)) / 2.56;
+    // Of the shape over Planning, in order: 21 values, so the 10th and 90th centile are the 3rd and 19th.
+    const toShape = buildings.map((b) => Math.log(b.shape / b.planning)).sort((a, b) => a - b);
+    const ofShape = (toShape[18] - toShape[2]) / 2.56;
+    const own = Math.sqrt((toRoll ** 2 + ofShape ** 2 - between ** 2) / 2);
+    expect(own).toBeGreaterThan(Math.min(toRoll, ofShape, between) / Math.SQRT2);
+    expect(s.planning.other.ownError).toBeCloseTo(own, 4);
+  });
+
+  it('gives the truth over the sizes, both added up, as the sizes are used', () => {
+    const pairs = [...Array(9).fill({ source: 200, truth: 100 }), { source: 2_000, truth: 500 }];
+    const s = measureSpreads(apart, { ...more, words: pairs, stories: pairs });
+    // Words are used as they stand; stories are divided by their middle of 2.
+    expect(s.added.words).toMatchObject({ middle: 2, truthOverSizes: rounded(1_400 / 3_800) });
+    expect(s.added.stories.truthOverSizes).toBe(rounded(1_400 / 1_900));
+    const shops = pairs.map(({ source, truth }) => ({ source: truth, truth: source }));
+    // Shops are the footprint times the middle share of 2.
+    const { groundFloor } = measureSpreads(apart, { ...more, groundFloor: shops });
+    expect(groundFloor).toMatchObject({ middle: 2, truthOverSizes: rounded(3_800 / 2_800) });
+    const large = apart.map((c, i) => (i === 41 ? { ...c, planning: 1e6, roll: 2e6 } : c));
+    const own = large.filter((c) => c.class === 'other');
+    const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
+    expect(measureSpreads(large, more).roll.other.truthOverSizes).toBe(
+      rounded(sum(own.map((c) => c.planning)) / sum(own.map((c) => c.roll!)))
+    );
   });
 
   it('never gives Planning less than the smallest difference over the root of 2', () => {
@@ -600,7 +823,7 @@ describe('measureSpreads', () => {
   });
 
   it('refuses to measure a source on fewer than 10', () => {
-    const few = { ...more, allocation: [0.9, 1, 1.1] };
+    const few = { ...more, allocation: more.allocation.slice(0, 3) };
     expect(() => measureSpreads(apart, few)).toThrow('the office allocation: 3 to measure on');
     expect(() => measureSpreads([], more)).toThrow('0 to measure on');
   });

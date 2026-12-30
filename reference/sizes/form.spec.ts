@@ -46,6 +46,26 @@ describe('an amount', () => {
   });
 });
 
+describe('the source behind a size that is a whole total', () => {
+  const of = (more: Partial<Amount>) => {
+    const a = { ...amount(1000, 800, 1200), ...more };
+    return takes(thing({ total: amount(1000, 800, 1200), byUse: { housing: a } }));
+  };
+
+  it('is named by a use or a move that takes the total', () => {
+    expect(of({ source: 'one-use', basis: 'roll' })).toBe(true);
+    expect(of({ source: 'whole-building', basis: 'by-hand' })).toBe(true);
+    expect(of({ source: 'one-use' })).toBe(false);
+    expect(of({ source: 'whole-building' })).toBe(false);
+  });
+
+  it('is a source that gave the total, and is named nowhere else', () => {
+    expect(of({ source: 'one-use', basis: 'whole-building' })).toBe(false);
+    expect(of({ source: 'whole-building', basis: 'one-use' })).toBe(false);
+    expect(of({ source: 'roll', basis: 'roll' })).toBe(false);
+  });
+});
+
 describe('a thing', () => {
   it('refuses a thing whose uses do not add up to its total', () => {
     const of = (retail: number) =>
@@ -152,7 +172,7 @@ describe('the other rows', () => {
   });
 
   it('refuses a spread of no width', () => {
-    const spread: Spread = { n: 10, middle: 1, low: 0.8, high: 1.2 };
+    const spread: Spread = { n: 10, middle: 1, low: 0.8, high: 1.2, truthOverSizes: 1.1 };
     const pair = { 'homes-only': spread, other: spread };
     const spreads = {
       heightPerFloor: { 'homes-only': 3.4, other: 4 },
@@ -169,5 +189,7 @@ describe('the other rows', () => {
     expect(spreadsSchema.safeParse(spreads).success).toBe(true);
     const flat = { ...spreads, share: { ...spread, low: 1, high: 1 } };
     expect(spreadsSchema.safeParse(flat).success).toBe(false);
+    const unsummed = { ...spreads, share: { ...spread, truthOverSizes: 0 } };
+    expect(spreadsSchema.safeParse(unsummed).success).toBe(false);
   });
 });
