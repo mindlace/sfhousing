@@ -125,7 +125,7 @@ The lock entry `bridge-decks`, licensed ODbL as its roads are:
 
 ### The fit
 
-`npx tsx scripts/bridge-fit/cli.ts golden-gate [--dataset <dir>] [--json]` holds the model to the laser scan in 51 checks, both ways: the scan's points to the model, and the model's faces to the points. A check passes when 95% of its 1 m cells (a cable's: 5 m) are within the limit each way, and enough of the model is seen. With `--dataset` (a folder from `npm run data:local -- <version> --out <dir>`) it also holds the model to the drawn decks: the road's line within 0.2 m, and no truss face nearer than 0.29 m to a slab's edge. Exit 1 past a limit, 2 when it cannot run. The first run needs uv and fetches the scan's points (400 MB) into `scratch/bridge-fit/`.
+`npx tsx scripts/bridge-fit/cli.ts golden-gate [--dataset <dir>] [--json]` holds the model to the laser scan in 54 checks, both ways: the scan's points to the model, and the model's faces to the points. A check passes when 95% of its 1 m cells (a cable's: 5 m) are within the limit each way, and enough of the model is seen. With `--dataset` (a folder from `npm run data:local -- <version> --out <dir>`) it also holds the model to the drawn decks: the road's line within 0.2 m, and no truss face nearer than 0.29 m to a slab's edge. Exit 1 past a limit, 2 when it cannot run. The first run needs uv and fetches the scan's points (400 MB) into `scratch/bridge-fit/`.
 
 All pass. The lowest share of any check in each group:
 
@@ -138,7 +138,7 @@ All pass. The lowest share of any check in each group:
 | ropes             | 2      | 0.5      | 99.9               | 100.0              |
 | truss             | 3      | 0.5      | 96.0               | 96.2               |
 | arch              | 3      | 0.5      | 95.8               | 95.7               |
-| viaducts          | 12     | 0.5      | 95.7               | 95.3               |
+| viaducts          | 15     | 0.5      | 95.7               | 95.3               |
 | piers and fender  | 3      | 0.3      | 95.6               | 97.5               |
 | pylons            | 4      | 0.3      | 96.4               | 96.2               |
 | housings, N walls | 4      | 0.3      | 97.6               | 95.1               |

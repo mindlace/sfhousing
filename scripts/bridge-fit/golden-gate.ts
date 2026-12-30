@@ -220,7 +220,11 @@ const endChecks: Look[] = [
     name: 'pylon S1',
     parts: ['pylon S1'],
     limitM: SOLID_M,
-    boxes: [both([-1102, -1090.2], [11.5, 19.6], [28.5, 73.5])]
+    // its outer sides show further down, beside the housings
+    boxes: [
+      both([-1102, -1090.2], [11.5, 19.6], [28.5, 73.5]),
+      both([-1102, -1090.2], [16.6, 19.6], [10, 28.5])
+    ]
   },
   {
     name: 'pylon S2',
@@ -242,7 +246,11 @@ const endChecks: Look[] = [
     name: 'pylon N2',
     parts: ['pylon N2'],
     limitM: SOLID_M,
-    boxes: [both([1081.2, 1091.2], [0, 24], [36, 75.6])]
+    // the ground is lower in the east
+    boxes: [
+      both([1081.2, 1091.2], [0, 24], [36, 75.6]),
+      { u: [1081.2, 1091.2], v: [-24, -18], z: [26, 36] }
+    ]
   },
   {
     name: 'south housing, walls',
@@ -309,6 +317,13 @@ const alongLine = (places: readonly Pair[], out: number, z: (u: number) => Pair)
       };
     });
   });
+/** The same round a line that runs across the bridge, from east to west. */
+const acrossLine = (places: readonly Pair[], out: number, z: Pair): Box[] =>
+  alongLine(
+    places.map(([u, v]): Pair => [v, u]),
+    out,
+    () => z
+  ).map((box) => ({ ...box, u: box.v, v: box.u }));
 const overRoad =
   ([low, high]: Pair) =>
   (u: number): Pair => [between(ROAD, u) + low, between(ROAD, u) + high];
@@ -454,6 +469,14 @@ const viaductChecks: Look[] = [
     parts: ['north leg members'],
     limitM: STEELWORK_M,
     boxes: bent.rows.flatMap((row) => alongLine(row, 0.8, () => bent.z))
+  })),
+  ...NORTH_BENTS.map((bent) => ({
+    name: `north leg members, across the ${bent.name} bent`,
+    parts: ['north leg members'],
+    limitM: STEELWORK_M,
+    boxes: [0, 1].flatMap((face) =>
+      acrossLine(bent.rows.map((row) => row[face]).reverse(), 0.8, bent.z)
+    )
   }))
 ];
 
@@ -490,10 +513,10 @@ const SEEN: Readonly<Record<string, number>> = {
   'arch, outer ribs': 88.1,
   'arch, inner ribs': 55.2,
   'arch truss': 95.3,
-  'pylon S1': 82.5,
+  'pylon S1': 85.1,
   'pylon S2': 64.1,
   'pylon N1': 77.3,
-  'pylon N2': 57.1,
+  'pylon N2': 59.1,
   'south housing, walls': 97.8,
   'south housing, blocks': 89.3,
   'north housing': 96.0,
@@ -509,7 +532,10 @@ const SEEN: Readonly<Record<string, number>> = {
   'north legs, third bent': 82.5,
   'north leg members, first bent': 84.9,
   'north leg members, second bent': 91.4,
-  'north leg members, third bent': 90.3
+  'north leg members, third bent': 90.3,
+  'north leg members, across the first bent': 62.2,
+  'north leg members, across the second bent': 70.0,
+  'north leg members, across the third bent': 66.5
 };
 /** What a check may fall short of that, per cent. */
 const SEEN_LESS = 1;
@@ -817,11 +843,18 @@ export const UNLOOKED: readonly Unlooked[] = [
     z: [3, 61.7]
   },
   {
-    why: 'in the ground, and among the housings',
+    why: 'in the ground, and the ledge',
     parts: ['pylon S1'],
     u: [-1101.3, -1088.9],
     v: [-19.1, 19.1],
-    z: [3, 28.5]
+    z: [3, 10]
+  },
+  {
+    why: 'among the housings',
+    parts: ['pylon S1'],
+    u: [-1101.3, -1091],
+    v: [-16.6, 16.6],
+    z: [10, 28.5]
   },
   {
     why: 'the middle, hidden',
@@ -856,7 +889,14 @@ export const UNLOOKED: readonly Unlooked[] = [
     parts: ['pylon N2'],
     u: [1081.6, 1090.9],
     v: [-23.7, 23.7],
-    z: [15, 36]
+    z: [15, 26]
+  },
+  {
+    why: 'in the ground',
+    parts: ['pylon N2'],
+    u: [1081.6, 1090.9],
+    v: [-18, 23.7],
+    z: [26, 36]
   },
   {
     why: 'the roof, built higher, and the walls in the ground',
@@ -924,11 +964,11 @@ export const UNLOOKED: readonly Unlooked[] = [
     overRoad: [-62.1, -8.9]
   },
   {
-    why: 'across the bents',
+    why: 'the feet',
     parts: ['north leg members'],
     u: [1142.7, 1294.7],
     v: [-8.5, 23.8],
-    z: [15.3, 60.2]
+    z: [14, 25]
   }
 ];
 

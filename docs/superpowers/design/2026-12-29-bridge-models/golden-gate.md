@@ -302,7 +302,7 @@ What a face shows is read; the depth behind it never is.
 - **Lamps** are real: every 45.6 at u = ±22.8, ±68.5 and so on, |v| 13 with arms in to 10.7, top road + 7.9.
 
 ## 7. The model against the scan
-Measured 2026-12-29 with `npx tsx scripts/bridge-fit/cli.ts golden-gate --dataset <dir>` on 32,909,839 points and dataset 2026-12-26-aa5f38e3, in 31 s. All 51 checks pass, no checked part leaves its boxes, and both checks of the decks pass.
+Measured 2026-12-29 with `npx tsx scripts/bridge-fit/cli.ts golden-gate --dataset <dir>` on 32,909,839 points and dataset 2026-12-26-aa5f38e3, in 31 s. All 54 checks pass, no checked part leaves its boxes, and both checks of the decks pass.
 
 **How it is measured.** By cells of 1 m (a cable's: 5 m of it), each the median of its own; a cell of under 3 is left out. A check passes with 95% of its cells within the limit both ways and no fewer of the model's cells seen than the table has, less 1 point (`SEEN` in the script): a part built where nothing is lowers that figure.
 
@@ -319,7 +319,8 @@ Measured 2026-12-29 with `npx tsx scripts/bridge-fit/cli.ts golden-gate --datase
 - By place: the south tower's legs 0.35 m along or 0.5 m too wide, a cable 0.5 m up, down or aside, the truss 0.8 m down or 0.6 m out, the outer ribs 0.6 m up, N1 0.4 m aside, struts 0.4 m up, the ropes 0.8 m along, and the fender, the arch truss or a tower's struts left out.
 - By what is seen: the fender's hut built to 17.1 (92.4, least 96.4), a strut too many (62.3, least 65.9), a fin on the south tower's legs (91.3, least 92.9), a chord too many over the main span (96.9, least 97.4).
 - By its boxes: a block 3 m high on N1.
-- **Only just:** the inner ribs 0.6 m up (53.4, least 54.2). A fin on S1 loses 1.0 of "seen", right at its least; the one planted also left the boxes.
+- Where the checks were added last: the feet of S1 0.6 m and of N2 0.65 m too wide, by their places (67.2 and 76.6), and two members too many across the first north bent (seen 59.4, least 61.2).
+- **Only just:** the inner ribs 0.6 m up (53.4, least 54.2). A fin on S1 lost 1.0 of "seen", right at its least, before that check reached down to z 10; the one planted also left the boxes.
 
 **What it does not find:** a tower's struts with their bottoms 1 m too low (faces that look down are left out, and "seen" rises); the middle step of a tower's legs 0.6 m too wide under z 122 (over it, it is found); anything inside the places named in `UNLOOKED`; an invented part so small that it costs its check under 1 point.
 
@@ -356,10 +357,10 @@ Measured 2026-12-29 with `npx tsx scripts/bridge-fit/cli.ts golden-gate --datase
 | arch, outer ribs | 0.5 | 100.0 | 95.7 | 88.1 | 1,697 / 2,873 |
 | arch, inner ribs | 0.5 | 100.0 | 96.5 | 55.2 | 627 / 1,516 |
 | arch truss | 0.5 | 95.8 | 95.7 | 95.3 | 1,251 / 1,409 |
-| pylon S1 | 0.3 | 97.0 | 99.3 | 82.5 | 1,317 / 1,895 |
+| pylon S1 | 0.3 | 97.5 | 99.5 | 85.1 | 1,747 / 2,376 |
 | pylon S2 | 0.3 | 97.9 | 99.0 | 64.1 | 2,151 / 4,387 |
 | pylon N1 | 0.3 | 97.0 | 96.2 | 77.3 | 920 / 1,150 |
-| pylon N2 | 0.3 | 96.4 | 96.7 | 57.1 | 1,398 / 2,727 |
+| pylon N2 | 0.3 | 96.4 | 96.8 | 59.1 | 1,539 / 2,886 |
 | south housing, walls | 0.3 | 98.3 | 99.7 | 97.8 | 2,340 / 2,139 |
 | south housing, blocks | 0.3 | 100.0 | 100.0 | 89.3 | 107 / 103 |
 | north housing | 0.3 | 97.6 | 99.7 | 96.0 | 2,209 / 2,065 |
@@ -376,6 +377,9 @@ Measured 2026-12-29 with `npx tsx scripts/bridge-fit/cli.ts golden-gate --datase
 | north leg members, first bent | 0.5 | 99.8 | 97.5 | 84.9 | 841 / 477 |
 | north leg members, second bent | 0.5 | 99.9 | 99.1 | 91.4 | 835 / 501 |
 | north leg members, third bent | 0.5 | 97.3 | 99.4 | 90.3 | 1,076 / 528 |
+| north leg members, across the first bent | 0.5 | 100.0 | 97.8 | 62.2 | 530 / 503 |
+| north leg members, across the second bent | 0.5 | 99.8 | 98.3 | 70.0 | 416 / 496 |
+| north leg members, across the third bent | 0.5 | 97.7 | 99.2 | 66.5 | 431 / 562 |
 
 **The decks.** The road's line is at most 0.09 m from the mean of the two drawn carriageways, at u 900 (limit 0.2). The nearest truss face to a drawn slab's edge that looks the same way is 0.30 m off, at u 1188 (limit 0.29).
 
