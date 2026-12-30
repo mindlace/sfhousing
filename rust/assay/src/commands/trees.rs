@@ -58,7 +58,7 @@ impl Place {
 /// A place that is there now.
 struct There {
     place: Place,
-    /// The lower left corner of each of its cells, which the bounds are of too.
+    /// The lower left corner of each of its cells, the outermost too, which the bounds leave out.
     ground: Vec<[f64; 2]>,
 }
 
@@ -74,7 +74,9 @@ impl There {
         }
     }
 
-    /// Whether any of its ground is within the other's bounds.
+    /// Whether any of its ground is within the other's bounds, which are not all of the other's
+    /// ground. So once the ground has moved, a thin edge of another listed place can still go out
+    /// with the tree: the outermost cells of its arm, or a strip that it lost by `MOVED_M`.
     fn stands_in(&self, other: &There) -> bool {
         let [x0, y0, x1, y1] = other.place.bounds;
         let mut ground = self.ground.iter();
@@ -168,6 +170,8 @@ pub fn left_out(
 
 #[cfg(test)]
 mod tests {
+    use sfh_measure::PatchKind;
+
     use super::*;
 
     fn place(kind: &str, area_m2: f64, bounds: [f64; 4]) -> Place {
@@ -304,5 +308,31 @@ mod tests {
             listed.found(&tree, &now(vec![[5.0, 5.0], [13.0, 19.0]])),
             None
         );
+    }
+
+    #[test]
+    fn the_ground_of_a_place_goes_along_x_by_its_columns_and_along_y_by_its_rows() {
+        let grid = Grid {
+            x0: -10.0,
+            y0: 5.0,
+            rows: 4,
+            columns: 40,
+        };
+        // three cells side by side, far along x
+        let patch = Patch {
+            kind: PatchKind::Missing,
+            narrow: false,
+            area_m2: 0.19,
+            volume_m3: 1.0,
+            survey_top: Some(6.0),
+            model_top: 0.0,
+            on_neighbours_ground: false,
+            neighbour: None,
+            bounds: [-2.5, 5.25, -1.75, 5.5],
+            cells: vec![(1, 30), (1, 31), (1, 32)],
+        };
+        let there = There::of(&patch, &grid);
+        assert_eq!(there.ground, [[-2.5, 5.25], [-2.25, 5.25], [-2.0, 5.25]]);
+        assert!(there.stands_in(&There::of(&patch, &grid)));
     }
 }
