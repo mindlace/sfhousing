@@ -5,16 +5,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sharedCache } from '../../pipeline/lib/cache-root';
-import { rawPath, readLock, verifyRaw, writeLock, type LockEntry } from '../../pipeline/lib/lock';
+import { rawPath, readLock, writeLock, type LockEntry } from '../../pipeline/lib/lock';
 import { CannotRun } from '../lib/cannot-run';
 import { BUILD_LOCK_PATH, parseCatalogue } from '../lib/catalogue';
 import { fetchSocrata } from '../lib/fetch';
 import { nodeFetcher, type Fetcher } from '../lib/http';
 import { readJson, writeJson } from '../lib/store';
-import { readLotRows, readOutlines } from '../lots/file';
-import { LOT_SOURCES } from '../lots/key';
-import { lotFile, mapLot, type LotFile } from '../lots/map';
+import { mapLot, type LotFile } from '../lots/map';
 import type { Amount } from './form';
+import { checkRaw, cityLots } from './raw-files';
 
 export const SIZES_SOURCES_PATH = 'reference/sizes/sources.json';
 export const SIZES_LOCK_PATH = 'reference/sizes/sources.lock.json';
@@ -40,7 +39,7 @@ export interface EnergyRow {
 export interface EnergyData {
   /** Rows read: a building has one a year. */
   rows: number;
-  /** Rows with no floor area. */
+  /** Rows with no parcel or no floor area. */
   skipped: number;
   /** Buildings read, one for each parcel field. */
   reports: number;
@@ -116,24 +115,6 @@ export function energyFar(size: Amount, floors: EnergyFloor[], lean: number): bo
   });
 }
 
-/** The City's lot file, from the raw cache, checked against the build's lock. */
-async function cityLots(repoRoot: string, rawDir: string): Promise<LotFile> {
-  const lock = readLock(join(repoRoot, BUILD_LOCK_PATH));
-  const [rows, outlines] = Object.values(LOT_SOURCES).map((id) => {
-    const entry = lock.sources.find((s) => s.id === id);
-    if (!entry) throw new CannotRun(`${id}: not in the build lock; run npm run pipeline -- fetch`);
-    return entry;
-  });
-  const problems = await verifyRaw({ sources: [rows, outlines] }, rawDir);
-  if (problems.length > 0) {
-    throw new CannotRun(
-      `cannot read the City's lot file:\n${problems.map((p) => `  ${p}`).join('\n')}\n` +
-        '  run npm run pipeline -- fetch --restore'
-    );
-  }
-  return lotFile(await readLotRows(rows, rawDir), readOutlines(outlines, rawDir).outlines);
-}
-
 export interface FetchEnergyOptions {
   repoRoot: string;
   dataDir: string;
@@ -150,9 +131,7 @@ async function locked(o: FetchEnergyOptions): Promise<LockEntry | null> {
   const lock = existsSync(lockPath) ? readLock(lockPath) : { sources: [] };
   const held = lock.sources.find((s) => s.id === SOURCE);
   if (held) {
-    if (!held.files.every((f) => existsSync(rawPath(o.rawDir, f)))) {
-      throw new CannotRun(`${SOURCE}: not in the raw cache; run npx tsx reference/cli.ts restore`);
-    }
+    await checkRaw([held], o.rawDir, 'run npx tsx reference/cli.ts restore');
     o.out(`${SOURCE}: cached`);
     return held;
   }
@@ -178,12 +157,14 @@ export async function fetchEnergy(o: FetchEnergyOptions): Promise<number> {
   const rows = entry.files.flatMap(
     (f) => JSON.parse(readFileSync(rawPath(o.rawDir, f), 'utf8')) as EnergyRow[]
   );
-  const file = await (o.lots ?? (() => cityLots(o.repoRoot, o.rawDir)))();
+  const file = await (
+    o.lots ?? (() => cityLots(readLock(join(o.repoRoot, BUILD_LOCK_PATH)), o.rawDir))
+  )();
   const data = energyOf(rows, file);
   writeJson(energyFile(o.dataDir), data);
   o.out(
     `${data.reports} buildings on ${Object.keys(data.lots).length} lots, from ${data.rows} rows; ` +
-      `${data.skipped} rows with no floor area, ${data.unmatched} parcels not matched`
+      `${data.skipped} rows with no parcel or no floor area, ${data.unmatched} parcels not matched`
   );
   return 0;
 }

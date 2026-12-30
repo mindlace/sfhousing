@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { box, gabled, meshOf } from './mesh-fixture';
-import { boxesVolume, meshVolume } from './mesh-volume';
+import { meshVolume } from './mesh-volume';
 
 const near = (value: number, want: number, part = 0.01): void =>
   expect(Math.abs(value / want - 1)).toBeLessThan(part);
@@ -34,25 +34,26 @@ describe('meshVolume', () => {
     const moved = { vertices: shifted(vertices), indices: shifted(indices), centreY };
     expect(meshVolume(moved)).toEqual(meshVolume({ vertices, indices, centreY }));
   });
-});
 
-describe('boxesVolume', () => {
-  const tower = [...box(0, 0, 0, 10, 20, 6), ...box(0, 0, 6, 5, 20, 3)];
-  const boxes = [
-    { base_m: 0, height_m: 6 },
-    { base_m: 6, height_m: 9 }
-  ];
-
-  it('adds the boxes, and counts one that stands on another in no footprint', () => {
-    const m = boxesVolume(meshOf(tower), boxes);
-    near(m.volume, 1200 + 300);
-    near(m.footprint, 200);
-    expect(m.top).toBeCloseTo(9);
+  it('counts the ground under a wider box held over another once', () => {
+    const m = meshVolume(meshOf([...box(4, 4, 0, 10, 12, 6), ...box(0, 0, 10, 20, 30, 3)]));
+    near(m.footprint, 600);
+    near(m.volume, 720 + 1800);
   });
 
-  it('takes the least base for the ground, and a box with none as standing on it', () => {
-    const raised = meshOf([...box(0, 0, 2, 10, 20, 6), ...box(0, 0, 8, 5, 20, 3)]);
-    near(boxesVolume(raised, [{ base_m: 2 }, { base_m: 8 }]).footprint, 200);
-    near(boxesVolume(meshOf(tower), [{ base_m: null }, { base_m: 6 }]).footprint, 200);
+  it('counts the ground under a tower of stacked parts once', () => {
+    const parts = [box(0, 0, 0, 40, 40, 20), box(5, 5, 20, 30, 30, 50), box(10, 10, 70, 20, 20, 9)];
+    const m = meshVolume(meshOf(parts.flat()));
+    near(m.footprint, 1600);
+    near(m.volume, 32_000 + 45_000 + 3600);
+    expect(m.top).toBeCloseTo(79);
+  });
+
+  it('counts a part that hangs partly over another with the ground beside it', () => {
+    // 200, and the 5 by 20 of the upper box that is past the lower one
+    near(
+      meshVolume(meshOf([...box(0, 0, 0, 10, 20, 6), ...box(5, 0, 6, 10, 20, 3)])).footprint,
+      300
+    );
   });
 });

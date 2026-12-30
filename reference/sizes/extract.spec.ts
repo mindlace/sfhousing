@@ -10,7 +10,7 @@ import { CannotRun } from '../lib/cannot-run';
 import { BUILD_LOCK_PATH } from '../lib/catalogue';
 import { writeBuckets, writeJson } from '../lib/store';
 import {
-  addRollRow,
+  eachOnce,
   extractBehind,
   lotsCommand,
   readRolls,
@@ -20,7 +20,7 @@ import {
   type LotYears,
   type RollRow
 } from './extract';
-import type { RollRun } from './form';
+import type { RollRun, ShapePiece } from './form';
 import { box, meshOf, type Triangle } from './mesh-fixture';
 
 const unit = (over: Partial<RollRow> = {}): RollRow => ({
@@ -32,11 +32,11 @@ const unit = (over: Partial<RollRow> = {}): RollRow => ({
   ...over
 });
 
-/** The runs of a lot whose parcels in each year are those given. */
-function runs(years: Record<number, RollRow[]>): RollRun[] {
-  const lot: LotYears = new Map();
-  for (const [year, rows] of Object.entries(years))
-    for (const r of rows) addRollRow(lot, Number(year), r);
+/** The runs of a lot whose parcels in each year are those given, by id or by their place. */
+function runs(years: Record<number, RollRow[] | Record<string, RollRow>>): RollRun[] {
+  const lot: LotYears = new Map(
+    Object.entries(years).map(([year, rows]) => [Number(year), new Map(Object.entries(rows))])
+  );
   return runsOf('3708096', lot);
 }
 const spans = (r: RollRun[]) => r.map((x) => [x.first, x.last, x.floor]);
@@ -89,6 +89,48 @@ describe('the runs of a lot on the roll', () => {
     ]);
   });
 
+  it('leaves out the old parcel in the year its units are first on the roll', () => {
+    const old = { land: unit({ floor: 7438, homes: 2 }) };
+    const units = { a: unit({ floor: 3650 }), b: unit({ floor: 3650 }) };
+    const r = runs({ 2010: old, 2011: { ...old, ...units }, 2012: units });
+    expect(r.map((x) => [x.first, x.last, x.floor, x.homes, x.parcels])).toEqual([
+      [2010, 2010, 7438, 2, 1],
+      [2011, 2012, 7300, 2, 2]
+    ]);
+  });
+
+  it('keeps an old building that stays beside the units of a new one', () => {
+    const old = { old: unit({ floor: 5000, built: 1920 }) };
+    const both = { ...old, a: unit({ built: 2011 }), b: unit({ built: 2011 }) };
+    expect(spans(runs({ 2010: old, 2011: both, 2012: both }))).toEqual([
+      [2010, 2010, 5000],
+      [2011, 2012, 7000]
+    ]);
+  });
+
+  it('keeps the old parcel while its units list no floor yet', () => {
+    const old = { land: unit({ floor: 5000 }) };
+    const bare = { a: unit({ floor: 0, built: 0 }), b: unit({ floor: 0, built: 0 }) };
+    const units = { a: unit(), b: unit() };
+    expect(spans(runs({ 2010: old, 2011: { ...old, ...bare }, 2012: units }))).toEqual([
+      [2010, 2010, 5000],
+      [2011, 2011, 5000],
+      [2012, 2012, 2000]
+    ]);
+  });
+
+  it('joins a year with the floor left blank to the run before it', () => {
+    const blank = [unit({ floor: 0 })];
+    expect(spans(runs({ 2010: [unit()], 2011: blank, 2012: [unit()] }))).toEqual([
+      [2010, 2012, 1000]
+    ]);
+    const other = [unit({ built: 2012 })];
+    expect(spans(runs({ 2010: [unit()], 2011: blank, 2012: other }))).toHaveLength(3);
+    expect(spans(runs({ 2010: [unit()], 2011: blank, 2012: blank, 2013: [unit()] }))).toHaveLength(
+      3
+    );
+  });
+
   it('takes the year built from parcels with floor area only', () => {
     const [r] = runs({
       2010: [unit({ built: 1920 }), unit({ built: 1950 }), unit({ floor: 0, built: 2009 })]
@@ -102,6 +144,36 @@ describe('the runs of a lot on the roll', () => {
     expect(rollAt(r, 2011)).toBeNull();
     expect(rollAt(r, 2012)?.floor).toBe(2000);
     expect(rollAt(r, 2013)).toBeNull();
+  });
+
+  it('gives the run on both sides for a year the roll leaves out between two that are the same', () => {
+    const r = runs({ 2010: [unit()], 2012: [unit()] });
+    expect(spans(r)).toEqual([[2010, 2012, 1000]]);
+    expect(rollAt(r, 2011)?.floor).toBe(1000);
+  });
+});
+
+describe('eachOnce', () => {
+  const at = (lot: string, more: Partial<ShapePiece> = {}): ShapePiece => ({
+    lot,
+    building: 'a',
+    volume: 100,
+    footprint: 10,
+    top: 10,
+    afterFlight: false,
+    ...more
+  });
+
+  it('counts a building that is whole on several lots once, whichever of them are asked', () => {
+    const [first, second, third] = [at('1'), at('2', { sameAs: '1' }), at('3', { sameAs: '1' })];
+    expect(eachOnce([first, second, third])).toEqual([first]);
+    expect(eachOnce([second, third])).toEqual([second]);
+    expect(eachOnce([third])).toEqual([third]);
+  });
+
+  it('keeps the cuts of one building, though their volumes are equal', () => {
+    const cuts = [at('1'), at('2'), at('1', { building: 'b' })];
+    expect(eachOnce(cuts)).toEqual(cuts);
   });
 });
 
@@ -177,6 +249,7 @@ async function repo(): Promise<{ at: { repoRoot: string; dataDir: string }; lock
   const dir = join(at.dataDir, 'history/things');
   const files = { things: writeBuckets(join(dir, 'things'), new Map([['2010', things]]), []) };
   writeJson(join(dir, 'manifest.json'), { form: 1, quality: 5, files });
+  writeJson(join(at.dataDir, 'lots/manifest.json'), { form: 1, key: 'lots-key', files: [] });
 
   const stacked = [...box(0, 0, 0, 10, 20, 6), ...box(0, 0, 6, 5, 20, 3)];
   const low = { base_m: 0, height_m: 6 };
@@ -190,7 +263,15 @@ async function repo(): Promise<{ at: { repoRoot: string; dataDir: string }; lock
       openEdges: 2,
       boxes: [low, { base_m: 6, height_m: 9 }]
     }),
-    piece({ lot: null, bid: 'c', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] })
+    piece({ lot: null, bid: 'c', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] }),
+    // whole on two lots, and cut into equal parts
+    piece({ lot: '0003002', bid: 'd', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] }),
+    piece({ lot: '0003001', bid: 'd', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] }),
+    piece({ lot: '0004001', bid: 'e', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] }),
+    piece({ lot: '0004002', bid: 'e', triangles: box(10, 0, 0, 10, 20, 6), boxes: [low] }),
+    // nothing drawn on either
+    piece({ lot: '0005001', bid: 'f', triangles: [], fallback: 'collapsed', boxes: [low] }),
+    piece({ lot: '0005002', bid: 'f', triangles: [], fallback: 'collapsed', boxes: [low] })
   ];
   const roofs = "SELECT * FROM (VALUES ('a', NULL), ('b', 'new_building')) t(bid, fallback)";
   const roll = (year: number, parcels: string[]) =>
@@ -258,9 +339,19 @@ describe('sizes lots', () => {
       [2011, 2011, 1000]
     ]);
     const shapes = readShapes(at.dataDir);
-    expect([...shapes.keys()].sort()).toEqual(['0001001', '0002001']);
+    expect([...shapes.keys()].slice(0, 3)).toEqual(['0001001', '0002001', '0003001']);
+    expect([...shapes.values()].flat()).toHaveLength(8);
     expect(shapes.get('0001001')).toMatchObject([{ building: 'a', top: 6, afterFlight: false }]);
     expect(out).toHaveBeenCalled();
+  });
+
+  it('marks a piece that is the whole building again, by its mesh', async () => {
+    const { at } = await repo();
+    await lotsCommand([], at);
+    const shapes = [...readShapes(at.dataDir).values()].flat();
+    expect(shapes.filter((p) => p.sameAs).map((p) => [p.lot, p.sameAs])).toEqual([
+      ['0003002', '0003001']
+    ]);
   });
 
   it('takes a piece with open edges from its boxes', async () => {
@@ -317,6 +408,21 @@ describe('sizes lots', () => {
     expect(extractBehind(root, at.dataDir)).toEqual([
       'building-solids/pieces.parquet',
       'roll.page-001.csv'
+    ]);
+  });
+
+  it('is behind when the history names other lots or the lots step ran again', async () => {
+    const { at } = await repo();
+    await lotsCommand([], at);
+    writeJson(join(at.dataDir, 'lots/manifest.json'), { form: 1, key: 'another', files: [] });
+    expect(extractBehind(root, at.dataDir)).toEqual(['reference/data/lots']);
+    const dir = join(at.dataDir, 'history/things');
+    const things = [thing('201001010001', 'building', '0001001,0002001')];
+    const files = { things: writeBuckets(join(dir, 'things'), new Map([['2010', things]]), []) };
+    writeJson(join(dir, 'manifest.json'), { form: 1, quality: 5, files });
+    expect(extractBehind(root, at.dataDir)).toEqual([
+      'reference/data/history/things',
+      'reference/data/lots'
     ]);
   });
 });

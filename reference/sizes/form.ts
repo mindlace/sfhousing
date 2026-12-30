@@ -126,6 +126,8 @@ export interface ShapePiece {
   footprint: number;
   top: number;
   afterFlight: boolean;
+  /** The first lot that holds the same mesh: this piece is the whole building again, not a cut. */
+  sameAs?: string;
 }
 
 export type SizeClass = 'homes-only' | 'other';
@@ -275,7 +277,8 @@ export const shapePieceSchema: z.ZodType<ShapePiece> = z.strictObject({
   volume: number,
   footprint: number,
   top: z.number(),
-  afterFlight: z.boolean()
+  afterFlight: z.boolean(),
+  sameAs: id.optional()
 });
 
 const spread: z.ZodType<Spread> = z

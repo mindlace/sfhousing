@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   jobSizeSchema,
   lotShapeSchema,
+  shapePieceSchema,
   spreadsSchema,
   thingSizeSchema,
   type Amount,
@@ -133,6 +134,21 @@ describe('the other rows', () => {
     expect(lotShapeSchema.safeParse({ ...lot, low: 5, high: 20 }).success).toBe(true);
     const nothing = { ...lot, squareFeet: 0, low: 0, high: 0 };
     expect(lotShapeSchema.safeParse(nothing).success).toBe(false);
+  });
+
+  it('takes a shape piece with or without the lot that holds the same mesh', () => {
+    const piece = {
+      lot: '3708096',
+      building: 'a',
+      volume: 10,
+      footprint: 2,
+      top: 5,
+      afterFlight: false
+    };
+    const takesPiece = (p: object) => shapePieceSchema.safeParse(p).success;
+    expect(takesPiece(piece)).toBe(true);
+    expect(takesPiece({ ...piece, sameAs: '3708095' })).toBe(true);
+    expect(takesPiece({ ...piece, sameAs: '' })).toBe(false);
   });
 
   it('refuses a spread of no width', () => {

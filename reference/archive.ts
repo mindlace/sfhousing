@@ -12,8 +12,8 @@ import { readReferenceLock } from './lib/catalogue';
 import { SIZES_LOCK_PATH } from './sizes/energy';
 
 /**
- * `archive` and `restore`: the record's own sources, the sizes' own, and the documents its findings rest on, kept
- * in the private `sources/` folder of the R2 bucket, which no route serves.
+ * `archive` and `restore`: the record's own sources, the sizes' own, and the documents its
+ * findings rest on, kept in the private `sources/` folder of the R2 bucket, which no route serves.
  */
 
 const PRIVATE = 'private, no-store';

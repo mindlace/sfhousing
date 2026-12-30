@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -68,9 +68,9 @@ describe('energyOf', () => {
     expect(read).toMatchObject({ rows: 4, reports: 3, skipped: 0, unmatched: 1 });
   });
 
-  it('counts a row with no floor area as skipped', () => {
-    const read = energyOf([row('0001/001', undefined), row('0001/002', '0')], lots);
-    expect(read).toMatchObject({ rows: 2, reports: 0, skipped: 2, lots: {} });
+  it('counts a row with no parcel or no floor area as skipped', () => {
+    const read = energyOf([row('0001/001', undefined), row('0001/002', '0'), row('', '9')], lots);
+    expect(read).toMatchObject({ rows: 3, reports: 0, skipped: 3, lots: {} });
   });
 });
 
@@ -152,6 +152,15 @@ describe('sizes fetch', () => {
     rmSync(at.rawDir, { recursive: true });
     await expect(fetchEnergy(at)).rejects.toThrow(CannotRun);
     expect(asked).toHaveLength(1);
+  });
+
+  it('refuses a cached page that is not what the lock says', async () => {
+    const { at } = setup();
+    await fetchEnergy(at);
+    for (const name of readdirSync(at.rawDir)) writeFileSync(join(at.rawDir, name), '[]');
+    await expect(fetchEnergy(at)).rejects.toThrow(CannotRun);
+    await expect(fetchEnergy(at)).rejects.toThrow('reference/cli.ts restore');
+    expect(readEnergy(at.dataDir).size).toBe(1);
   });
 
   it('cannot read what was never made', () => {
