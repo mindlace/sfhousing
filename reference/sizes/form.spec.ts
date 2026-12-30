@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import {
+  jobSizeSchema,
+  lotShapeSchema,
+  spreadsSchema,
+  thingSizeSchema,
+  type Amount,
+  type Spread,
+  type ThingSize
+} from './form';
+
+const amount = (squareFeet: number, low: number, high: number): Amount => ({
+  squareFeet,
+  low,
+  high,
+  mark: 'stated',
+  source: 'planning',
+  from: ['case:2015.001']
+});
+
+const thing = (more: Partial<ThingSize> = {}): ThingSize => ({
+  thing: 'permit:201501019999',
+  side: 'after',
+  total: amount(1000, 800, 1200),
+  byUse: { housing: amount(900, 700, 1100), retail: amount(100, 50, 200) },
+  parking: null,
+  flags: [],
+  ...more
+});
+
+const takes = (t: unknown): boolean => thingSizeSchema.safeParse(t).success;
+
+describe('an amount', () => {
+  const alone = (a: Amount) => thing({ total: a, byUse: { unknown: a } });
+
+  it('refuses an amount whose low or high is the size itself', () => {
+    expect(takes(alone(amount(100, 80, 120)))).toBe(true);
+    expect(takes(alone(amount(100, 100, 120)))).toBe(false);
+    expect(takes(alone(amount(100, 80, 100)))).toBe(false);
+  });
+
+  it('allows an amount of 0 with a low and high of 0', () => {
+    const none = amount(0, 0, 0);
+    expect(takes(thing({ byUse: { housing: amount(1000, 800, 1200), office: none } }))).toBe(true);
+  });
+});
+
+describe('a thing', () => {
+  it('refuses a thing whose uses do not add up to its total', () => {
+    const of = (retail: number) =>
+      thing({ byUse: { housing: amount(900, 700, 1100), retail: amount(retail, 50, 200) } });
+    expect(takes(of(101))).toBe(true);
+    expect(takes(of(102))).toBe(false);
+    expect(takes(thing({ byUse: {} }))).toBe(false);
+  });
+
+  it('refuses a thing with neither a total nor a reason', () => {
+    const bare = { total: null, byUse: {} };
+    expect(takes(thing(bare))).toBe(false);
+    expect(takes(thing({ ...bare, none: 'no-source' }))).toBe(true);
+  });
+
+  it('gives a thing that repeats another floor no size of its own', () => {
+    const sameAs = 'permit:201401019999';
+    expect(takes(thing({ total: null, byUse: {}, sameAs }))).toBe(true);
+    expect(takes(thing({ sameAs }))).toBe(false);
+    expect(takes(thing({ total: null, sameAs }))).toBe(false);
+  });
+
+  it('gives a use that is the whole total the low and high of the total', () => {
+    expect(takes(thing({ byUse: { housing: amount(1000, 800, 1200) } }))).toBe(true);
+    expect(takes(thing({ byUse: { housing: amount(1000, 900, 1200) } }))).toBe(false);
+    expect(takes(thing({ byUse: { housing: amount(1000, 800, 1300) } }))).toBe(false);
+  });
+
+  it('refuses a key that is not in the form', () => {
+    expect(takes({ ...thing(), stories: 4 })).toBe(false);
+  });
+});
+
+describe('the other rows', () => {
+  it('takes a job with its moves, and refuses a use that is not one', () => {
+    const job = {
+      id: 'permit:201501019999',
+      permits: ['201501019999'],
+      projects: [],
+      state: 'open',
+      added: { office: amount(100, 80, 120) },
+      removed: {},
+      moved: [{ from: 'parking', to: 'housing', amount: null, none: 'no-source' }],
+      flags: [],
+      notCounted: 'same-rooms'
+    };
+    expect(jobSizeSchema.safeParse(job).success).toBe(true);
+    expect(jobSizeSchema.safeParse({ ...job, added: { lab: null } }).success).toBe(false);
+  });
+
+  it('refuses a lot shape of no width', () => {
+    const lot = { lot: '3708096', squareFeet: 10, low: 10, high: 10 };
+    expect(lotShapeSchema.safeParse(lot).success).toBe(false);
+    expect(lotShapeSchema.safeParse({ ...lot, low: 5, high: 20 }).success).toBe(true);
+  });
+
+  it('refuses a spread of no width', () => {
+    const spread: Spread = { n: 10, middle: 1, low: 0.8, high: 1.2 };
+    const pair = { 'homes-only': spread, other: spread };
+    const spreads = {
+      heightPerFloor: { 'homes-only': 3.4, other: 4 },
+      planning: { 'homes-only': { ownError: 0.1 }, other: { ownError: 0.1 } },
+      roll: pair,
+      shape: pair,
+      footprint: pair,
+      share: spread,
+      groundFloor: spread,
+      added: { words: spread, stories: spread, rollChange: spread },
+      allocation: spread,
+      energy: spread
+    };
+    expect(spreadsSchema.safeParse(spreads).success).toBe(true);
+    const flat = { ...spreads, share: { ...spread, low: 1, high: 1 } };
+    expect(spreadsSchema.safeParse(flat).success).toBe(false);
+  });
+});

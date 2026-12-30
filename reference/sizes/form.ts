@@ -1,0 +1,285 @@
+/**
+ * The form of a size: gross square feet without parking, by use, each with its source and the low
+ * and high it may be off by.
+ */
+import { z } from 'zod';
+import { FLOOR_USES, type FloorUse } from '../lib/uses';
+
+export const SIZE_SOURCES = [
+  // a building's total
+  'planning',
+  'planning-share',
+  'roll',
+  'shape',
+  'footprint',
+  // a use of it
+  'office-allocation',
+  'words',
+  'ground-floor',
+  'one-use',
+  // a job
+  'stories',
+  'roll-change',
+  'whole-building',
+  'by-hand'
+] as const;
+export type SizeSource = (typeof SIZE_SOURCES)[number];
+
+export interface Amount {
+  /** low < squareFeet < high, unless squareFeet is 0. */
+  squareFeet: number;
+  low: number;
+  high: number;
+  mark: 'stated' | 'estimated';
+  source: SizeSource;
+  /** Ids of history figures, answers, or lot:<id>. */
+  from: string[];
+}
+export type ByUse = Partial<Record<FloorUse, Amount>>;
+
+export const NO_SIZES = [
+  'no-source',
+  'part-of-building-not-said',
+  'buildings-missing',
+  'no-lot'
+] as const;
+export type NoSize = (typeof NO_SIZES)[number];
+
+export const FLAGS = [
+  'disagree',
+  'planning-set-aside',
+  'use-without-column',
+  'code-only-use',
+  'energy-far',
+  'lot-shared'
+] as const;
+export type Flag = (typeof FLAGS)[number];
+
+/** A building after its work, or a demolished one before it. */
+export interface ThingSize {
+  thing: string;
+  side: 'after' | 'before';
+  total: Amount | null;
+  byUse: ByUse;
+  parking: Amount | null;
+  none?: NoSize;
+  flags: Flag[];
+  /** The building whose floor this permit repeats; such a one has no size of its own. */
+  sameAs?: string;
+}
+
+export interface Move {
+  from: FloorUse | 'parking';
+  to: FloorUse | 'parking';
+  amount: Amount | null;
+  none?: NoSize;
+}
+
+/** One job of floor area or use: the permits that make one floor. */
+export interface JobSize {
+  /** The counted permit. */
+  id: string;
+  permits: string[];
+  projects: string[];
+  state: 'delivered' | 'open';
+  added: ByUse;
+  removed: ByUse;
+  moved: Move[];
+  none?: NoSize;
+  flags: Flag[];
+  /** Set when it changes no floor of its own: it is in no total. */
+  notCounted?: 'floor-of-a-building' | 'no-change' | 'same-rooms';
+}
+
+/** What Planning gives a project as a whole: for projects under way with no building yet. */
+export interface ProjectSize {
+  project: string;
+  case: string;
+  after: ByUse;
+  before: ByUse;
+}
+
+export interface LotShape {
+  lot: string;
+  squareFeet: number;
+  low: number;
+  high: number;
+}
+
+export interface RollRun {
+  lot: string;
+  first: number;
+  last: number;
+  floor: number;
+  built: number;
+  builtFirst: number;
+  stories: number;
+  homes: number;
+  parcels: number;
+  useCodes: Record<string, number>;
+}
+
+export interface ShapePiece {
+  lot: string;
+  building: string;
+  volume: number;
+  footprint: number;
+  top: number;
+  afterFlight: boolean;
+}
+
+export type SizeClass = 'homes-only' | 'other';
+
+export interface Spread {
+  n: number;
+  middle: number;
+  low: number;
+  high: number;
+}
+
+export interface Spreads {
+  /** Metres. */
+  heightPerFloor: Record<SizeClass, number>;
+  /** On a log scale. */
+  planning: Record<SizeClass, { ownError: number }>;
+  roll: Record<SizeClass, Spread>;
+  shape: Record<SizeClass, Spread>;
+  footprint: Record<SizeClass, Spread>;
+  share: Spread;
+  groundFloor: Spread;
+  added: { words: Spread; stories: Spread; rollChange: Spread };
+  allocation: Spread;
+  energy: Spread;
+}
+
+const id = z.string().min(1);
+const number = z.number().nonnegative();
+const floorUse = z.enum(FLOOR_USES);
+const useOrParking = z.enum([...FLOOR_USES, 'parking']);
+const noSize = z.enum(NO_SIZES);
+const flags = z.array(z.enum(FLAGS));
+
+/** No size has a width of 0, but a use stated as none is 0 and no more. */
+const holds = (a: { squareFeet: number; low: number; high: number }): boolean =>
+  a.squareFeet === 0 ? a.low === 0 : a.low < a.squareFeet && a.squareFeet < a.high;
+const HOLDS = 'low and high must lie on both sides of squareFeet';
+
+export const amountSchema: z.ZodType<Amount> = z
+  .strictObject({
+    squareFeet: number,
+    low: number,
+    high: number,
+    mark: z.enum(['stated', 'estimated']),
+    source: z.enum(SIZE_SOURCES),
+    from: z.array(id)
+  })
+  .refine(holds, HOLDS);
+
+const byUse: z.ZodType<ByUse> = z.partialRecord(floorUse, amountSchema);
+
+export const thingSizeSchema: z.ZodType<ThingSize> = z
+  .strictObject({
+    thing: id,
+    side: z.enum(['after', 'before']),
+    total: amountSchema.nullable(),
+    byUse,
+    parking: amountSchema.nullable(),
+    none: noSize.optional(),
+    flags,
+    sameAs: id.optional()
+  })
+  .superRefine((t, ctx) => {
+    const no = (message: string) => ctx.addIssue({ code: 'custom', message });
+    if (t.sameAs !== undefined) {
+      if (t.total || t.parking || Object.keys(t.byUse).length > 0)
+        no('a thing with sameAs has no size of its own');
+      return;
+    }
+    const total = t.total;
+    if (!total) {
+      if (t.none === undefined) no('a thing has a total or a reason for none');
+      return;
+    }
+    const uses = Object.values(t.byUse);
+    const sum = uses.reduce((s, a) => s + a.squareFeet, 0);
+    // 1 square foot of rounding.
+    if (Math.abs(sum - total.squareFeet) > 1)
+      no(`the uses add up to ${sum}, the total is ${total.squareFeet}`);
+    for (const a of uses) {
+      if (a.squareFeet !== total.squareFeet) continue;
+      if (a.low !== total.low || a.high !== total.high)
+        no('a use that is the whole total has the low and high of the total');
+    }
+  });
+
+const moveSchema = z.strictObject({
+  from: useOrParking,
+  to: useOrParking,
+  amount: amountSchema.nullable(),
+  none: noSize.optional()
+});
+
+export const jobSizeSchema: z.ZodType<JobSize> = z.strictObject({
+  id,
+  permits: z.array(id),
+  projects: z.array(id),
+  state: z.enum(['delivered', 'open']),
+  added: byUse,
+  removed: byUse,
+  moved: z.array(moveSchema),
+  none: noSize.optional(),
+  flags,
+  notCounted: z.enum(['floor-of-a-building', 'no-change', 'same-rooms']).optional()
+});
+
+export const projectSizeSchema: z.ZodType<ProjectSize> = z.strictObject({
+  project: id,
+  case: id,
+  after: byUse,
+  before: byUse
+});
+
+export const lotShapeSchema: z.ZodType<LotShape> = z
+  .strictObject({ lot: id, squareFeet: number, low: number, high: number })
+  .refine(holds, HOLDS);
+
+export const rollRunSchema: z.ZodType<RollRun> = z.strictObject({
+  lot: id,
+  first: z.number().int(),
+  last: z.number().int(),
+  floor: number,
+  built: z.number(),
+  builtFirst: z.number(),
+  stories: number,
+  homes: number,
+  parcels: number,
+  useCodes: z.record(z.string(), number)
+});
+
+export const shapePieceSchema: z.ZodType<ShapePiece> = z.strictObject({
+  lot: id,
+  building: id,
+  volume: number,
+  footprint: number,
+  top: z.number(),
+  afterFlight: z.boolean()
+});
+
+const spread: z.ZodType<Spread> = z
+  .strictObject({ n: z.number().int().nonnegative(), middle: number, low: number, high: number })
+  .refine((s) => s.low < s.high, 'a spread has a low under its high');
+const byClass = <T extends z.ZodType>(each: T) =>
+  z.strictObject({ 'homes-only': each, other: each });
+
+export const spreadsSchema: z.ZodType<Spreads> = z.strictObject({
+  heightPerFloor: byClass(z.number().positive()),
+  planning: byClass(z.strictObject({ ownError: number })),
+  roll: byClass(spread),
+  shape: byClass(spread),
+  footprint: byClass(spread),
+  share: spread,
+  groundFloor: spread,
+  added: z.strictObject({ words: spread, stories: spread, rollChange: spread }),
+  allocation: spread,
+  energy: spread
+});

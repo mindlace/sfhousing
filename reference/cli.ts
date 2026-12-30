@@ -38,6 +38,7 @@ import { nodeFetcher } from './lib/http';
 import { READERS } from './lib/registry';
 import { dataDir } from './lib/store';
 import { lotsCommand, lotsKeyCommand } from './lots/run';
+import { sizesCommand } from './sizes/cli';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | archive | restore' +
@@ -59,7 +60,8 @@ const USAGE =
   ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]' +
   ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]' +
   ' | imagery greenness <site> --role first|second|earth | imagery check [--dir <dir>]' +
-  ' | imagery take <site> --role first|second|earth';
+  ' | imagery take <site> --role first|second|earth' +
+  ' | sizes <command>';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -115,6 +117,7 @@ export async function main(argv: string[]): Promise<number> {
     const groups = groupsKeyCommand({ ...at, files: false, ...io });
     return groups === 0 ? historyKeyCommand({ ...at, step: null, ...io }) : groups;
   }
+  if (command === 'sizes') return sizesCommand(rest, { repoRoot, dataDir: dataDir(repoRoot) });
   if (command === 'build') {
     try {
       const built = await buildEvidence({

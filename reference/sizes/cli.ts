@@ -1,0 +1,24 @@
+import { CannotRun } from '../lib/cannot-run';
+
+type At = { repoRoot: string; dataDir: string };
+type SizesCommand = (args: string[], at: At) => Promise<number>;
+
+/** `sizes <name>`, a line each; the name `''` is `sizes` with none, or with flags only. */
+export const SIZES_COMMANDS: Record<string, SizesCommand> = {};
+
+export async function sizesCommand(args: string[], at: At): Promise<number> {
+  const named = args.length > 0 && !args[0].startsWith('--');
+  const name = named ? args[0] : '';
+  if (!Object.hasOwn(SIZES_COMMANDS, name)) {
+    const names = Object.keys(SIZES_COMMANDS).filter(Boolean).join(' | ') || '(none yet)';
+    console.error(`usage: npx tsx reference/cli.ts sizes <command>; commands: ${names}`);
+    return 2;
+  }
+  try {
+    return await SIZES_COMMANDS[name](named ? args.slice(1) : args, at);
+  } catch (e) {
+    if (!(e instanceof CannotRun)) throw e;
+    console.error(e.message);
+    return 2;
+  }
+}
