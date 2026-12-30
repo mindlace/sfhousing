@@ -14,12 +14,17 @@ documents, not from any program's answer.
 - In the repository open this brief and nothing else, and no other reader's file anywhere. Of
   `reference/cli.ts` run the two commands below and no other: `history show`, `show`, `worklist` and
   `known` without `--state` print what a program made of these same records.
+- The guide, the questions and the meaning of each answer below are what the program is told too,
+  word for word: keep to them. Only the right to look up public documents, and to answer `unsure`,
+  is yours alone.
 - Read what is shown of each id with
   `source ~/.nvm/nvm.sh && nvm use && npx chreode run -- npx tsx reference/cli.ts sizes rooms known --state <id>... > <file>`
-  (all your ids in one call: it takes a minute or so whatever their number; the file goes into a
-  temporary folder outside the repository). It writes a line of JSON for each id, in the order you
-  gave them. A line that starts with `[chreode]` is the queue's: pass over it. The lines are long:
-  read them a few at a time, and none cut short.
+  (all your ids in one call; the file goes into a temporary folder outside the repository). It
+  writes a line of JSON for each id, in the order you gave them; a line that starts with `[chreode]`
+  is the queue's. The command may wait its turn for several minutes: give it a time limit of ten,
+  and check that the file has a line for each id. The lines are long, so print one record at a time,
+  laid out, and read none cut short; the first is
+  `grep -v '^\[chreode' <file> | sed -n 1p | python3 -m json.tool --no-ensure-ascii`
 - Read each one yourself, every description whole: no script and no pattern gives an answer.
 - `npx tsx reference/cli.ts claims <type:id>` prints every line the public sources hold of one more
   record, such as `claims permit:<number>` or `claims case:<number>`, where a description names one.
@@ -27,14 +32,12 @@ documents, not from any program's answer.
   Department's case report or motion, a Building Department record, the project's page. Search by
   address, permit number or case number alone, and tell no site what the search is for. Name the
   document in `why` and list it in `documents`.
-- A record number written in a description is evidence, not proof: numbers are mistyped, and a
-  description may name a permit or a case of other work. See whether the work itself agrees.
-- Read a cancelled or expired permit as if its work were done.
+- The number of another record in a description may be mistyped, or of other work: see that the work
+  agrees before you use that record.
 - Search for every building by its address and its name: the hotel's own page, Planning's cases, the
-  City's list of residential hotels, the pages of supportive housing. The answer is of the building
-  at the time of the permit, not today.
+  City's list of residential hotels, the pages of supportive housing.
 - An `unsure` is a good reading. It is right wherever the records and what you can find do not
-  settle the question; a guess is not. An unsure reading moves no bar.
+  settle the question; a guess is not. An unsure reading moves no bar. But see `not_said` below.
 - Name no person, in `why` or anywhere else: a firm or an agency may be named. Write no telephone
   number and no e-mail address.
 - Write no size in `why` or in a document's title: no number of square feet, from a record or a
@@ -65,10 +68,12 @@ building can hold such rooms beside rooms for tourists. Dwellings people live in
 condominiums, owned or rented, count as `homes`, and so does a City shelter. Beside rooms let to
 guests by the night, homes make `both`.
 
-On a building that stands, the rooms after the work are let as they were before it, unless the
-records say that the work changes it. A new building has `none` before the work; after it, the
-answer is what it is built as, or `not_said`. A building the work demolishes has `none` after it.
-Answer `not_said` where nothing in the records says how the rooms are let.
+A cancelled, withdrawn or expired permit is read as if its work were done. Both answers are of the
+building at the time of the permit, not today. On a building that stands, the rooms after the work
+are let as they were before it, unless the records say that the work changes it. A new building has
+`none` before the work; after it, the answer is what it is built as, or `not_said`. A building the
+work demolishes has `none` after it. Answer `not_said` where nothing in the records says how the
+rooms are let.
 
 ## The questions
 

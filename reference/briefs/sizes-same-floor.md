@@ -14,12 +14,17 @@ documents, not from any program's answer.
 - In the repository open this brief and nothing else, and no other reader's file anywhere. Of
   `reference/cli.ts` run the two commands below and no other: `history show`, `show`, `worklist` and
   `known` without `--state` print what a program made of these same records.
+- The guide, the questions and the meaning of each answer below are what the program is told too,
+  word for word: keep to them. Only the right to look up public documents, and to answer `unsure`,
+  is yours alone.
 - Read what is shown of each id with
   `source ~/.nvm/nvm.sh && nvm use && npx chreode run -- npx tsx reference/cli.ts sizes floor known --state <id>... > <file>`
-  (all your ids in one call: it takes a minute or so whatever their number; the file goes into a
-  temporary folder outside the repository). It writes a line of JSON for each id, in the order you
-  gave them. A line that starts with `[chreode]` is the queue's: pass over it. The lines are long:
-  read them a few at a time, and none cut short.
+  (all your ids in one call; the file goes into a temporary folder outside the repository). It
+  writes a line of JSON for each id, in the order you gave them; a line that starts with `[chreode]`
+  is the queue's. The command may wait its turn for several minutes: give it a time limit of ten,
+  and check that the file has a line for each id. The lines are long, so print one record at a time,
+  laid out, and read none cut short; the first is
+  `grep -v '^\[chreode' <file> | sed -n 1p | python3 -m json.tool --no-ensure-ascii`
 - Read each one yourself, every description whole: no script and no pattern gives an answer.
 - `npx tsx reference/cli.ts claims <type:id>` prints every line the public sources hold of one more
   record, such as `claims permit:<number>` or `claims case:<number>`, where a description names one.
@@ -27,8 +32,9 @@ documents, not from any program's answer.
   Department's case report or motion, a Building Department record, the project's page. Search by
   address, permit number or case number alone, and tell no site what the search is for. Name the
   document in `why` and list it in `documents`.
-- A record number written in a description is evidence, not proof: numbers are mistyped, and a
-  description may name a permit or a case of other work. See whether the work itself agrees.
+- Never run `claims` on either record of a pair of your list. A permit or a case that its output
+  lists (`link`, `buildingPermits`) is evidence, not proof, as a number in a description is: say in
+  `why` what of the work agrees.
 - An `unsure` is a good reading. It is right wherever the records and what you can find do not
   settle the question; a guess is not. An unsure reading moves no bar.
 - Name no person, in `why` or anywhere else: a firm or an agency may be named. Write no telephone
@@ -61,10 +67,16 @@ were issued or neither ever was: no. Different labels, of a building, a unit or 
 different buildings, whatever the days: no. Where nothing tells the two apart and exactly one of
 them was ever issued, they are two filings of the same floor: yes. Where the two were filed on
 different days, neither was ever issued, their addresses and words are alike, and neither names a
-building, unit or lot of its own, the later is a second filing of the same floor: yes. Later work on
-floor that was already finished is other work, though it is in the same place: no. Where an earlier
-plan expired, was cancelled or was replaced, and the later one takes its spot, the floor is the
-same, with the same design or with another, since only one of the two was or will be built: yes.
+building, unit or lot of its own, the later is a second filing of the same floor: yes.
+
+All this is for where the records are silent: where a record says how the two stand to each other,
+go by what it says. A permit's or a case's number written in a record is evidence, not proof:
+numbers are mistyped, and a record may name other work.
+
+Later work on floor that was already finished is other work, though it is in the same place: no.
+Where an earlier plan expired, was cancelled or was replaced, and the later one takes its spot, the
+floor is the same, with the same design or with another, since only one of the two was or will be
+built: yes.
 
 ## The question
 
@@ -81,8 +93,8 @@ the same floor?
   already finished.
 - `unsure`: The records and what you can find do not settle it.
 
-The rules above say what to answer where the records are silent in the ways they name. Where the two
-records, a third record or a document says otherwise of this pair, go by that.
+Where a public document says how the two stand to each other and the records do not, go by the
+document.
 
 ## The file
 

@@ -7,7 +7,7 @@ import { CASE_OF_WORK } from './case-of-work';
 import { FIGURES } from './figures';
 import { barsOfSet, handReadPath, readHandSet, readKnown, type Known } from './known';
 import { readSizesAnswers, type SizesJob, type SizesQuestion } from './question';
-import { ROOMS } from './rooms';
+import { ROOMS, WHEN } from './rooms';
 import { readSizesTable, type TableQuestion } from './rules';
 import { SAME_FLOOR } from './same-floor';
 
@@ -44,7 +44,8 @@ const SETS = [
 ] as const;
 
 /** A number of square feet in a text. */
-const SIZE = /\d[\d,.]*\s?(?:k\s?)?(?:(?:gross|net)\s)?(?:sq\b|sq\.|sqft|gsf\b|s\.?f\b|square\sf)/i;
+const SIZE =
+  /\d[\d,.]*[\s-]?(?:k[\s-]?)?(?:(?:gross|net)[\s-])?(?:sq\b|sq\.|sqft|gsf\b|s\.?f\b|square[\s-]f|ft²)/i;
 
 // Every request is made again from the evidence once there are answers: about 5 GB, half a minute.
 const SLOW = 180_000;
@@ -68,8 +69,15 @@ describe('the hand-read sets of the sizes', () => {
   );
 
   it('no size read by hand is in any set', () => {
-    for (const text of ['has 2,800 sf', '1.2 million; 40k sq ft', '950 gsf', '9 square feet'])
-      expect(text).toMatch(SIZE);
+    const sizes = [
+      '2,800 sf',
+      '40k sq ft',
+      '950 gsf',
+      '9 square feet',
+      '1,200-square-foot',
+      '90 ft²'
+    ];
+    for (const text of sizes) expect(`an addition of ${text}, at the rear`).toMatch(SIZE);
     expect('figure_2 is the third floor of figure_1, filed 2012 for 14 homes').not.toMatch(SIZE);
     const stated = SETS.flatMap(([, set]) =>
       set.hand
@@ -86,21 +94,32 @@ const inOneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
 const CALLED: Record<string, string> = {
   first: 'the first figure',
   second: 'the second figure',
-  figure: 'the figure',
-  when: "Before this permit's work"
+  figure: 'the figure'
 };
-const called = (text: string): string =>
-  text.replace(/\{(\w+)\}/g, (_, name: string) => CALLED[name]);
-const wordsOf = ({ instructions, criteria }: TableQuestion): string[] =>
-  [instructions, ...Object.values(criteria ?? {})].map(called);
+/** A question's words as a brief has them: of one asked before the work and after it, both. */
+const wordsOf = ({ instructions, criteria }: TableQuestion): string[] => [
+  ...new Set(
+    [instructions, ...Object.values(criteria ?? {})].flatMap((text) =>
+      Object.values(WHEN).map((when) =>
+        text.replace(/\{(\w+)\}/g, (_, name: string) => ({ ...CALLED, when })[name]!)
+      )
+    )
+  )
+];
+/** The text under a heading of a brief, in one line. */
+const under = (brief: string, heading: string): string =>
+  inOneLine(brief.split(/^## /m).find((part) => part.startsWith(`${heading}\n`))!).slice(
+    heading.length + 1
+  );
 
 describe("the readers' briefs", () => {
-  it.each(SETS)('%s: says what each answer means in the words the question has', (name, set) => {
-    const brief = inOneLine(
-      readFileSync(join(repoRoot, `reference/briefs/sizes-${name}.md`), 'utf8')
-    );
-    const words = [set.table.guide, ...Object.values(set.table.questions).flatMap(wordsOf)];
-    expect(words.filter((w) => !brief.includes(inOneLine(w)))).toEqual([]);
+  it.each(SETS)('%s: gives the guide and the questions in the words Jev gets', (name, set) => {
+    const text = readFileSync(join(repoRoot, `reference/briefs/sizes-${name}.md`), 'utf8');
+    // The guide and no more: a rule for the readers alone would be measured as a miss of Jev's.
+    expect(under(text, 'What is shown')).toBe(set.table.guide);
+    const brief = inOneLine(text);
+    const words = Object.values(set.table.questions).flatMap(wordsOf);
+    expect(words.filter((w) => !brief.includes(w))).toEqual([]);
     for (const { type, criteria } of Object.values(set.table.questions))
       if (type === 'choice')
         for (const option of Object.keys(criteria)) expect(brief).toContain(`\`${option}\``);

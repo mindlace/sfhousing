@@ -51,7 +51,7 @@ export interface RoomsJob extends SizesJob {
 }
 
 /** The request's two questions and when each asks about; `rooms_1` is the rooms before the work. */
-const WHEN = {
+export const WHEN = {
   rooms_1: "Before this permit's work",
   rooms_2: "When this permit's work is done"
 } as const;
