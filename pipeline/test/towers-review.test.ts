@@ -2,9 +2,12 @@
 // map; the measures and the mesh a verdict rests on; and that every committed file has the format.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { canonicalJson } from '../lib/lock';
 import { pastFootprint, roofedCourts } from '../lib/towers/check';
+import { placesOf } from '../lib/towers/comparison';
 import { shapeMesh } from '../lib/towers/join';
 import {
   isReviewed,
@@ -14,6 +17,7 @@ import {
   REVIEW_RULES
 } from '../lib/towers/review';
 import {
+  OLD_KEYS,
   parseShapeFile,
   readShapeFiles,
   shapeFileName,
@@ -282,20 +286,49 @@ describe('roofedCourts', () => {
 });
 
 describe('the committed files', () => {
-  it('are each in the format, with no key of the one before', () => {
-    const names = fs.readdirSync(TOWERS_DIR).filter((name) => name.endsWith('.json'));
-    expect(names.length).toBeGreaterThan(0);
-    for (const name of names) {
-      const text = fs.readFileSync(path.join(TOWERS_DIR, name), 'utf8');
-      for (const key of ['scores', 'accepted', 'pastFootprintM'])
-        expect(Object.keys(JSON.parse(text)), name).not.toContain(key);
-      expect(() => parseShapeFile(text, name)).not.toThrow();
+  const namesIn = (dir: string) => fs.readdirSync(dir).filter((name) => name.endsWith('.json'));
+  /** What is wrong with the files of a folder, a line each. */
+  const faultsIn = (dir: string): string[] =>
+    namesIn(dir).flatMap((name) => {
+      try {
+        parseShapeFile(fs.readFileSync(path.join(dir, name), 'utf8'), name);
+        return [];
+      } catch (error) {
+        return [(error as Error).message];
+      }
+    });
+
+  it('are each in the format', () => {
+    expect(namesIn(TOWERS_DIR).length).toBeGreaterThan(0);
+    expect(faultsIn(TOWERS_DIR)).toEqual([]);
+  });
+
+  it('would each be named with a key of the format before', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'towers-review-'));
+    try {
+      const [name] = namesIn(TOWERS_DIR);
+      const file = JSON.parse(fs.readFileSync(path.join(TOWERS_DIR, name), 'utf8'));
+      const put = (key: string, of: object) =>
+        fs.writeFileSync(path.join(dir, `${key}.json`), JSON.stringify(of));
+      put('sound', file);
+      for (const key of OLD_KEYS) put(key, { ...file, [key]: {} });
+      const old = faultsIn(dir).filter((line) => line.includes('the old format'));
+      const named = old.map((line) => line.slice(0, line.indexOf('.json')));
+      expect(named.sort()).toEqual([...OLD_KEYS].sort());
+    } finally {
+      fs.rmSync(dir, { recursive: true });
     }
   });
 
-  it('each have a comparison of the shape they hold', () => {
-    const files = [...readShapeFiles(TOWERS_DIR).values()];
-    const old = files.filter((file) => file.comparison?.hashes.shape !== shapeHash(file));
+  it('each have a comparison of the shape they hold, without the trees that their review names', () => {
+    const hashOf = (value: unknown) =>
+      createHash('sha256').update(canonicalJson(value)).digest('hex');
+    const old = [...readShapeFiles(TOWERS_DIR).values()].filter((file) => {
+      const held = file.comparison?.hashes;
+      if (!held) return true;
+      const { trees } = placesOf(file, hashesOf(file, held.points));
+      return held.shape !== shapeHash(file) || held.trees !== hashOf(trees);
+    });
     expect(old.map(shapeFileName)).toEqual([]);
   });
 });
