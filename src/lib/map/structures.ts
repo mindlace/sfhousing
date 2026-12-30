@@ -131,7 +131,7 @@ export function placeStructures(o: {
       const mesh = await m.load();
       if (undone) return;
       // first, so that a model whose programs fail is never registered
-      if (mesh.thin) o.layer.prepareThin();
+      if (mesh.thin) measured('sfh-bridge-programs', () => o.layer.prepareThin());
       measured('sfh-bridge-place', () => {
         const stand = { baseM: m.baseM, footM: m.baseM };
         const instance = placeInstance(m.at, m, MODEL_STRUCTURE_BIT, stand);
