@@ -185,11 +185,11 @@ V37 "render boxes": without the artifact it is OK with `no boxes artifact`. Othe
 2. Edit `BOXES` in `pipeline/boxes-config.ts`.
    - 2b. Try the values on named buildings first: `npm run pipeline -- boxes --probe <bid,bid,…|@file>` derives only the clusters holding those buildings, prints one JSON line each (`fallback`, `nParts`, `partsChecked`, `partsDisputed`, `partsRejected`, `sliced`, `nStep`, `topM` and each part's verdict) and writes nothing, neither the artifact nor the lock. Unknown ids are named on stderr and skipped; `@file` reads one id per line.
 3. `npm run pipeline -- boxes`. The `building-boxes` entry in `sources.lock.json` changes. `npx tsx scripts/boxes-diff.ts <old lock> <new lock> [--json]` names the buildings whose rows changed and their tallest box in each; look at every one.
-4. Commit the config and the lock, run `roofs`, `scripts/assay score --stale`, `fronts` and `solids`, in that order, and commit the lock again with the shape files.
+4. Commit the config and the lock, run `roofs`, `scripts/assay score --stale`, `fronts` and `solids`, in that order, and commit the lock again with the shape files. Where a shift, a ground height or a footprint moved, the hand-made shapes' reviews lapse, the owner's `draw` too, and nothing stops: carry them over before `score --stale`, from a list made before step 2 ([model-review.md](model-review.md#when-the-ground-moves)).
 5. `npm run pipeline -- build` (only the map runs: the boxes are in its key alone), then the review script ([Review a round](#review-a-round)).
 6. Finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). Staging deploys; the owner reviews there.
 
-After any Overture refresh (`fetch` of `overture-buildings`), run `boxes`, `roofs`, `scripts/assay score --stale`, `fronts` and `solids`, in that order, before `build`: `build` refuses a stale artifact.
+After any Overture refresh (`fetch` of `overture-buildings`), run `boxes`, `roofs`, `scripts/assay score --stale`, `fronts` and `solids`, in that order, before `build`: `build` refuses a stale artifact. List the reviews of the hand-made shapes before the refresh and carry them over before `score --stale`, or those of every building that moved lapse, the owner's `draw` too ([model-review.md](model-review.md#when-the-ground-moves)).
 
 ## Review a round
 

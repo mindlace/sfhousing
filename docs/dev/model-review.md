@@ -43,9 +43,103 @@ After `draw` by an agent, `fix` and `unsure` the model is drawn only when it is 
 
 - **By whom.** A verdict is an agent's unless it is given with `--by owner`. Only the owner gives that: use it for the owner's own word and for nothing else. An agent's verdict never takes the place of an owner's that is in date.
 - **Agents' verdicts count only since the blind test**, 29 December 2026, and only from readers who were given the instructions as they were tested.
-- **A verdict is about what was there.** It keeps hashes of the shape, its `outside` and what decides the points, and is old when one of them moves. An old one counts as not reviewed, but an old `worse` still keeps today's shape ([towers.md](towers.md#which-shape-is-drawn)).
+- **A verdict is about what was there.** It keeps hashes of the shape, its `outside` and what decides the points, and is old when one of them moves, the owner's `draw` too: carry it over [when the ground moves](#when-the-ground-moves). An old one counts as not reviewed, but an old `worse` still keeps today's shape ([towers.md](towers.md#which-shape-is-drawn)).
 
 Shape files of a branch made before there were reviews hold scores in their place, and are refused. `npx tsx scripts/convert-reviews.ts [<dir>]` turns them: the owner's acceptance becomes `draw` by the owner, and a file that its scores kept off the map becomes `unsure`. Then `scripts/assay score --stale` measures them anew.
+
+## When the ground moves
+
+For whoever changes the outlines, the building boxes or their shifts (`overture-buildings`, `boxes`), or anything else that `pointsHash` (`pipeline/lib/towers/review.ts`) reads: the survey, a building's shift, ground height, footprint, and its neighbours within 12 m.
+
+**Every review of a building that moved lapses, the owner's too, and nothing stops.** `score --stale` measures the files again with all their trees counted, and `solids` succeeds. An owner's `draw` no longer decides, so where the model loses the comparison the plain shape is drawn, with the reason `score`, which V43 lets pass. On 29 December 2026, 81 of the 112 models with the owner's `draw` were no closer than the plain shape and are on the map by that word alone. `solids` only prints a higher count of `not reviewed` and a line for each shape that is not drawn. An agent's verdict may then take the place of the owner's too, since the owner's is no longer in date.
+
+So the reviews are carried over before `score --stale`, or made again. A verdict carries over when the file's solids and its `replaces` are as they were, and the model was moved only to stay where it stood among the survey's points. Any other is reviewed again.
+
+1. **Before the change**, with the old outlines and boxes locked, list the reviews in date, each building's shift and what is not drawn: `npx tsx scripts/carry.ts list > before.json`, with the script below.
+2. **Make the change** and run `boxes` and `roofs`, so that the new shifts are locked.
+3. **Move every file's `frame.origin`**, reviewed or not, and **renew the hashes** of the reviews that were in date, all three (`reviewHashes`): `npx tsx scripts/carry.ts move before.json`. It leaves an older review's hashes as they are, so that it stays old, and names each file that is no longer the one that was listed. It writes no `comparison`: `score` does that.
+4. **Hold each moved file to its lots**, which did not move: `scripts/assay try <id>`. A part that now stands past them needs an entry in `outside`, and that makes the review old again, as does any other edit of the file.
+5. **`scripts/assay score --stale`**. It measures nearly every file, so it takes as long as `--all`. It exits 1 and names each file whose tree it does not find again; the old comparison stays there, and `solids` will stop on it. For those make a packet (`review`) and judge again. Where the owner's verdict is in date an agent's is refused: the owner has to be asked.
+6. **Compare**: `npx tsx scripts/carry.ts list > after.json`. `reviewed` has to be what it was, less those you know of, and `plain` names what is not drawn. Then run what is left of the order, `fronts` and `solids` last.
+
+**Whether the places' `bounds` move.** They are in the file's frame, and a point's place there is the survey's point less the building's shift, less `frame.origin`, turned by the frame's angle (`rust/evidence/src/lidar.rs`). So they stay as they are **when `origin` + shift stays the same**, which is what the script sees to. When the outline moves by some step and `boxes` finds the shift less by the same step, the origin moves by just that step: do not add it to the bounds. This was tried on six reviewed models with outlines and lots moved by 0.7 m east and 1.3 m south: every tree was found with the bounds untouched, and none with the bounds moved along. With the lots left where they are, one of the six was not found, since the model is cut by its lots.
+
+When `origin` + shift does change, the bounds are wrong by that change, turned into the frame, and the model stands off the points by as much:
+
+- **The shift did not move by the outline's step.** `boxes` fits it anew for each cluster of buildings, so take the origin from the two shifts as the script does and not from the outline's step. With the origin moved by the step and a shift 0.3 m off, the trees of three of the six were not found, and at 0.9 m those of none were.
+- **The outline has another form or place against the points.** Then other points count, and a tree may not be found although the origin is right: three of six with an outline 0.9 m off. Do not edit the bounds to make it fit: review it again. `score` looks for the trees alone, so with no tree in the review nobody is told that other places changed.
+- **The solids moved in place of the origin, or the frame was turned.** Review it again.
+- **The survey is another one.** Then a verdict was given on other points: carry none over, review them again. The script does not look for this.
+- **The ground height moved.** Every height in the file is over it, so the model rises or sinks by as much. The script does not tell of it either: look at those where it is more than a few centimetres.
+- **The three landmarks** stand where the survey has them and not on the outline, and `towers-landmarks.test.ts` holds them there: do not move their origin. Then the points move under them by the shift's change. The reviews of Sutro Tower and Salesforce Tower name no tree, so renewed hashes are enough. The Transamerica Pyramid's names two, which were not found in the trial, with the bounds as they were or moved: make a new packet and ask the owner.
+
+The script, to be saved as `scripts/carry.ts` and not committed:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { replaceShape } from '../pipeline/assayer/review-file';
+import { cacheRoot, sharedCache } from '../pipeline/lib/cache-root';
+import { drawnShape } from '../pipeline/lib/towers/comparison';
+import { isReviewed } from '../pipeline/lib/towers/review';
+import { reviewHashes } from '../pipeline/lib/towers/review-hashes';
+import { readShapeFiles, shapeFileName, shapeHash, TOWERS_DIR } from '../pipeline/lib/towers/shape';
+import { replacedBy, siteOf } from '../pipeline/lib/towers/site';
+import { openCity } from '../pipeline/steps/towers-building';
+
+interface Was {
+  shape: string;
+  shift: number[];
+  reviewed: boolean;
+}
+const LANDMARKS = ['Sutro Tower', 'Salesforce Tower', 'Transamerica Pyramid'];
+const toMillimetre = (m: number) => Math.round(m * 1000) / 1000;
+const [mode, before] = process.argv.slice(2);
+const o = {
+  lockPath: 'pipeline/sources.lock.json',
+  rawDir: sharedCache(cacheRoot()).raw,
+  byName: false,
+  repoRoot: process.cwd(),
+  err: console.error
+};
+const db = await openCity(o, 'pipeline/.cache/towers');
+const files = readShapeFiles(TOWERS_DIR);
+
+if (mode === 'list') {
+  const was: Record<string, Was> = {};
+  for (const [bid, file] of files) {
+    const site = await siteOf(db, bid, replacedBy(file));
+    const reviewed = isReviewed(file, reviewHashes(o, file, site));
+    was[bid] = { shape: shapeHash(file), shift: site.shift, reviewed };
+  }
+  const reviewed = Object.values(was).filter((one) => one.reviewed).length;
+  const plain = [...files.values()].filter((file) => drawnShape(file).fallback).map(shapeFileName);
+  console.log(JSON.stringify({ reviewed, plain, was }, null, 2));
+} else if (mode === 'move') {
+  const { was } = JSON.parse(readFileSync(before, 'utf8')) as { was: Record<string, Was> };
+  for (const [bid, file] of files) {
+    const { shape, shift, reviewed } = was[bid] ?? {};
+    if (shape !== shapeHash(file)) {
+      console.log(`${shapeFileName(file)}: not the file that was listed, so left as it is`);
+      continue;
+    }
+    const site = await siteOf(db, bid, replacedBy(file));
+    const [x, y] = file.frame.origin;
+    const origin: [number, number] = LANDMARKS.includes(file.name?.text ?? '')
+      ? [x, y]
+      : // origin + shift stays, and with it the model's place among the points
+        [toMillimetre(x + shift[0] - site.shift[0]), toMillimetre(y + shift[1] - site.shift[1])];
+    const moved = { ...file, frame: { ...file.frame, origin } };
+    const review = file.review && {
+      ...file.review,
+      hashes: reviewed ? reviewHashes(o, moved, site) : file.review.hashes
+    };
+    replaceShape(TOWERS_DIR, file, { ...moved, review }, 'moved');
+  }
+}
+db.close();
+```
+
+A building whose id the new outlines lack stops the script, as it stops `solids`: settle its file first (a new id, `replaces`, or the file taken out). A second `move` moves nothing twice, since a moved file is no longer the one that was listed.
 
 ## The first full run
 
