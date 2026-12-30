@@ -245,6 +245,26 @@ describe('convert-reviews', () => {
     expect(out).toEqual(['4 files: 1 draw by owner, 0 not reviewed, 3 not converted']);
   });
 
+  it('names a file that is still refused after the conversion, leaves it as it was and exits 1', () => {
+    const accepted = old('a', { ...ACCEPTED, sources: [] });
+    const unaccepted = old('b', { colour: 'red' });
+    // nobody has accepted it, so it gets no review by the owner
+    const notJoined = old('c', { join: false });
+    const { scores: _s, pastFootprintM: _p, ...current } = old('d', { lots: [] });
+    const good = old('e', ACCEPTED);
+    const refused = [accepted, unaccepted, notJoined, current];
+    expect(convert(...refused, good)).toBe(1);
+    expect(err).toEqual([
+      expect.stringMatching(/^0001_a\.json:\s+no sources$/),
+      expect.stringMatching(/^0001_b\.json:\s+unknown key "colour"$/),
+      expect.stringMatching(/^0001_c\.json:\s+join: false .*owner/),
+      expect.stringMatching(/^0001_d\.json:\s+no lots$/)
+    ]);
+    for (const file of refused) expect(textOf(file)).toBe(JSON.stringify(file, null, 2));
+    expect(readBack(good).review).toBeDefined();
+    expect(out).toEqual(['5 files: 1 draw by owner, 0 not reviewed, 4 not converted']);
+  });
+
   it('exits 2 on a folder that is not there', () => {
     expect(main([join(dir, 'none')], TODAY)).toBe(2);
     expect(err.join()).toMatch(/none/);

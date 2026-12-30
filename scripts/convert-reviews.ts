@@ -4,7 +4,8 @@
 // whose scores kept it off the map becomes `unsure`, and is named; any other gets no review. The
 // rest of a file is not read as a shape and stays as it is written, so a format this tree does not
 // know keeps its text. A file with none of the old keys is left alone. Prints the counts; exit 1
-// when a file cannot be converted, which it names, 2 when it cannot run.
+// when a file cannot be converted or would still be refused, which it names and leaves as it was, 2
+// when it cannot run.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,6 +15,7 @@ import { outsideHash } from '../pipeline/lib/towers/review.js';
 import {
   OLD_KEYS,
   parseShapeFile,
+  SHAPE_FORMAT,
   shapeHash,
   TOWERS_DIR,
   type ShapeFile,
@@ -154,12 +156,17 @@ const textWith = (entries: readonly Entry[], review: ShapeReview | null): string
   return `{\n${lines.map((line) => `  ${line}`).join(',\n')}\n}\n`;
 };
 
-/** The file as this tree's code reads it, or its bare JSON where the format is none it knows. */
+/**
+ * The file as this tree's code reads it, or its bare JSON where the format is none it knows. Throws
+ * when a file of the format it knows is refused.
+ */
 function asRead(text: string, name: string): ShapeFile {
   try {
     return parseShapeFile(text, name);
-  } catch {
-    return JSON.parse(text) as ShapeFile;
+  } catch (error) {
+    const file = JSON.parse(text) as ShapeFile;
+    if (file.format === SHAPE_FORMAT) throw error;
+    return file;
   }
 }
 
@@ -173,7 +180,11 @@ function converted(
   const isOld = (key: string) => (OLD_KEYS as readonly string[]).includes(key);
   const kept = entriesOf(text).filter(({ key }) => !isOld(key));
   const verdict = old.review ? null : judged(old, day);
-  if (!verdict) return { text: textWith(kept, null), review: null };
+  if (!verdict) {
+    const plain = textWith(kept, null);
+    asRead(plain, name);
+    return { text: plain, review: null };
+  }
   const { shape = NO_HASH, points = NO_HASH } = old.scores?.hashes ?? {};
   const outside = outsideHash(old);
   const { by, date, why } = verdict;
@@ -236,11 +247,12 @@ export function main(argv: readonly string[], day = localDay()): number {
         writeFileAtomic(path, made.text);
         if (made.review?.verdict === 'unsure') console.log(`${name}: unsure: ${made.review.why}`);
         review ??= made.review ?? undefined;
-      }
+      } else asRead(text, name);
       reviews.push(review);
     } catch (error) {
       failed++;
-      console.error(`${name}: ${(error as Error).message}`);
+      const { message } = error as Error;
+      console.error(message.startsWith(`${name}:`) ? message : `${name}: ${message}`);
     }
   console.log(describeCounts(reviews, failed));
   return failed ? 1 : 0;
