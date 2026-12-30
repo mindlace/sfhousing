@@ -1,0 +1,588 @@
+import { describe, expect, it } from 'vitest';
+import type { DerivedItem } from '../lib/claim';
+import { closure } from '../lib/imports';
+import { areaFigure, type AreaSide, type FloorUse } from '../lib/uses';
+import type { ThingSummary } from '../history/summary';
+import { repoRoot } from '../test/fixture';
+import type { EnergyFloor } from './energy';
+import { spreadsSchema, type RollRun, type ShapePiece, type SizeClass } from './form';
+import { amountFrom } from './range';
+import {
+  cleanBuildings,
+  comparisonsOf,
+  heightFits,
+  measureSpreads,
+  rollAfter,
+  rollChange,
+  shapeOf,
+  spreadsCommand,
+  type Clean,
+  type Comparisons,
+  type SizeSources
+} from './spreads';
+
+const FOOT = 10.7639;
+const item = (o: Partial<DerivedItem> & Pick<DerivedItem, 'id' | 'about'>): DerivedItem => ({
+  event: 'history-thing',
+  figures: {},
+  values: {},
+  link: null,
+  origin: 'derived',
+  when: null,
+  rawWhen: null,
+  implausible: null,
+  rule: { id: 'history/thing', version: 1 },
+  from: ['made#1'],
+  ...o
+});
+
+interface MadeThing {
+  key: string;
+  values: Record<string, string>;
+  days?: Record<string, string>;
+  figures?: Record<string, number>;
+  /** Figures read from words. */
+  words?: [AreaSide, FloorUse, number][];
+}
+function made({ key, values, days = {}, figures = {}, words = [] }: MadeThing): ThingSummary {
+  const [type, id] = key.split(':');
+  const about = { type, id } as DerivedItem['about'];
+  const figure = (name: string, value: number, claimed: object): DerivedItem =>
+    item({
+      id: `figure#${key}:${name}:${value}`,
+      about,
+      figures: { value },
+      values: { figure: name, claimed: JSON.stringify([claimed]) }
+    });
+  return {
+    thing: item({ id: `thing#${key}`, about, values }),
+    events: Object.entries(days).map(([event, day]) =>
+      item({ id: `event#${key}:${event}`, about, values: { event }, when: { day } })
+    ),
+    figures: [
+      ...Object.entries(figures).map(([name, value]) =>
+        figure(name, value, { claim: `datasf-planning-floor-area#${id}:open_date` })
+      ),
+      ...words.map(([side, use, value]) =>
+        figure(areaFigure(side, use), value, { claim: 'made#1', answer: `area-words#${key}#1` })
+      )
+    ]
+  };
+}
+
+const run = (lot: string, floor: number, o: Partial<RollRun> = {}): RollRun => ({
+  lot,
+  first: 2007,
+  last: 2025,
+  floor,
+  built: 2015,
+  builtFirst: 2015,
+  stories: 0,
+  homes: 0,
+  parcels: 1,
+  useCodes: {},
+  ...o
+});
+const piece = (lot: string, o: Partial<ShapePiece> = {}): ShapePiece => ({
+  lot,
+  building: `w-${lot}`,
+  volume: 4_000,
+  footprint: 500,
+  top: 8,
+  afterFlight: false,
+  ...o
+});
+
+interface MadeBuilding {
+  id?: string;
+  lots?: string;
+  uses?: string;
+  state?: string;
+  completed?: string;
+  stories?: number;
+  project?: string;
+  homes?: number;
+}
+const building = (o: MadeBuilding = {}): [MadeThing, project: string] => [
+  {
+    key: `permit:${o.id ?? '201301010001'}`,
+    values: {
+      kind: 'building',
+      state: o.state ?? 'delivered',
+      lots: o.lots ?? '0001001',
+      usesAfter: o.uses ?? 'office,retail'
+    },
+    days: { 'permit-filed': '2013-01-01', 'permit-completed': o.completed ?? '2015-06-01' },
+    figures: { stories: o.stories ?? 2, homesPermitted: o.homes ?? 0 }
+  },
+  o.project ?? 'one'
+];
+const planning = (
+  figures: Record<string, number>,
+  o: { id?: string; project?: string } = {}
+): [MadeThing, project: string] => [
+  { key: `case:${o.id ?? '2012.0001'}`, values: { kind: 'planning-case' }, figures },
+  o.project ?? 'one'
+];
+const alteration = (
+  o: Partial<MadeThing> & { id: string; lots?: string },
+  values: Record<string, string> = {}
+): [MadeThing, project: string] => [
+  {
+    key: `permit:${o.id}`,
+    values: {
+      kind: 'alteration',
+      state: 'delivered',
+      lots: o.lots ?? '0002001',
+      addsFloorArea: 'yes',
+      ...values
+    },
+    days: { 'permit-filed': '2010-01-01', 'permit-completed': '2012-06-01' },
+    ...o
+  },
+  `job ${o.id}`
+];
+
+const byLot = <T extends { lot: string }>(rows: T[]): Map<string, T[]> => {
+  const out = new Map<string, T[]>();
+  for (const row of rows) out.set(row.lot, [...(out.get(row.lot) ?? []), row]);
+  return out;
+};
+function sources(
+  members: [MadeThing, string][],
+  o: {
+    cases?: Record<string, string[]>;
+    rolls?: RollRun[];
+    shapes?: ShapePiece[];
+    energy?: EnergyFloor[];
+    office?: Record<string, { event: string; squareFeet: number }[]>;
+  } = {}
+): SizeSources {
+  const things = new Map(members.map(([t]) => [t.key, made(t)]));
+  const projectOf = new Map(members.map(([t, project]) => [t.key, project]));
+  const jobs = new Map<string, { permits: string[] }[]>();
+  for (const [t, project] of members)
+    if (t.values.kind === 'alteration')
+      jobs.set(project, [...(jobs.get(project) ?? []), { permits: [t.key.slice(7)] }]);
+  const projects = [...new Set(projectOf.values())].map((id) =>
+    item({
+      id: `history#${id}`,
+      about: { type: 'project', id },
+      event: 'history-project',
+      values: {
+        ...(jobs.has(id)
+          ? { spaceJobs: JSON.stringify(jobs.get(id)!.map((j) => ({ ...j, state: 'delivered' }))) }
+          : {}),
+        ...(o.office?.[id] ? { officeAllocated: JSON.stringify(o.office[id]) } : {})
+      }
+    })
+  );
+  return {
+    history: { things, projects, projectOf },
+    cases: new Map(Object.entries(o.cases ?? { 'permit:201301010001': ['case:2012.0001'] })),
+    rolls: byLot(o.rolls ?? [run('0001001', 11_000)]),
+    shapes: byLot(o.shapes ?? [piece('0001001')]),
+    energy: byLot(o.energy ?? []),
+    role: (f) => ({ side: f.side, before: null }),
+    relation: () => null
+  };
+}
+const OFFICES = { 'floorAreaAfter:office': 9_000, 'floorAreaAfter:retail': 1_000 };
+
+describe('cleanBuildings', () => {
+  it('gives a building with its class and what each source says of it', () => {
+    const parking = { ...OFFICES, 'floorAreaAfter:parking': 5_000, 'floorAreaBefore:office': 700 };
+    expect(cleanBuildings(sources([building(), planning(parking)]))).toEqual([
+      {
+        thing: 'permit:201301010001',
+        class: 'other',
+        planning: 10_000,
+        roll: 11_000,
+        volume: 4_000,
+        footprintStories: 500 * FOOT * 2
+      }
+    ]);
+    const homes = planning({ 'floorAreaAfter:housing': 10_000 });
+    expect(cleanBuildings(sources([building({ uses: 'housing' }), homes]))[0].class).toBe(
+      'homes-only'
+    );
+  });
+
+  it('leaves out a building with homes and no housing column', () => {
+    const mixed = building({ uses: 'housing,retail' });
+    const shops = { 'floorAreaAfter:retail': 3_000 };
+    expect(cleanBuildings(sources([mixed, planning(shops)]))).toEqual([]);
+    const both = { ...shops, 'floorAreaAfter:housing': 30_000 };
+    expect(cleanBuildings(sources([mixed, planning(both)]))).toHaveLength(1);
+    // 37 is the count of its homes, not their floor.
+    const count = { ...shops, 'floorAreaAfter:housing': 37 };
+    expect(cleanBuildings(sources([mixed, planning(count)]))).toEqual([]);
+  });
+
+  it.each<[string, MadeBuilding]>([
+    ['one that is not finished', { state: 'open' }],
+    ['one whose use no source gives', { uses: '' }],
+    ['one on no lot', { lots: '' }]
+  ])('leaves out %s', (_, o) => {
+    expect(cleanBuildings(sources([building(o), planning(OFFICES)]))).toEqual([]);
+  });
+
+  it('leaves out a building of 1,000 square feet, and one with no case of its work', () => {
+    const small = planning({ 'floorAreaAfter:office': 600, 'floorAreaAfter:retail': 400 });
+    expect(cleanBuildings(sources([building(), small]))).toEqual([]);
+    expect(cleanBuildings(sources([building(), planning(OFFICES)], { cases: {} }))).toEqual([]);
+  });
+
+  it('leaves out a building beside another in its project, on its lots or in its case', () => {
+    const other = (o: MadeBuilding) => building({ id: '201301010002', lots: '0003001', ...o });
+    const clean = (o: MadeBuilding, cases?: Record<string, string[]>) =>
+      cleanBuildings(sources([building(), other(o), planning(OFFICES)], { cases })).map(
+        (c) => c.thing
+      );
+    const own = ['permit:201301010001'];
+    expect(clean({ project: 'two' })).toEqual(own);
+    expect(clean({ project: 'one' })).toEqual([]);
+    expect(clean({ project: 'one', state: 'ended' })).toEqual(own);
+    expect(clean({ project: 'two', lots: '0001001,0003001', state: 'open' })).toEqual([]);
+    expect(clean({ project: 'two', lots: '0001001', state: 'ended' })).toEqual(own);
+    const shared = {
+      'permit:201301010001': ['case:2012.0001'],
+      'permit:201301010002': ['case:2012.0001']
+    };
+    expect(clean({ project: 'two' }, shared)).toEqual([]);
+  });
+
+  it('leaves out a shape too low for its stories', () => {
+    const of = (o: MadeBuilding) => cleanBuildings(sources([building(o), planning(OFFICES)]))[0];
+    // 8 m on the mean: 1.7 m a story at 4 stories, less at 5.
+    expect(of({ stories: 4 }).volume).toBe(4_000);
+    expect(of({ stories: 5 })).toMatchObject({ volume: null, roll: 11_000 });
+  });
+
+  it('leaves out the shape of what stood there when the building came after 2022', () => {
+    const late = building({ completed: '2024-05-01' });
+    const rolls = [run('0001001', 11_000, { built: 2024 })];
+    const of = (shapes: ShapePiece[]) =>
+      cleanBuildings(sources([late, planning(OFFICES)], { rolls, shapes }))[0];
+    expect(of([piece('0001001')])).toMatchObject({ volume: null, footprintStories: null });
+    expect(of([piece('0001001', { afterFlight: true })])).toMatchObject({
+      volume: null,
+      footprintStories: 500 * FOOT * 2
+    });
+  });
+});
+
+describe('what the rolls and shapes say of a building', () => {
+  const rolls = byLot([
+    run('0001001', 3_000, { last: 2016, built: 1920 }),
+    run('0001001', 11_000, { first: 2017, built: 2014 }),
+    run('0001002', 500, { first: 2017, built: 0 })
+  ]);
+
+  it('takes the first roll after the completion that shows the new building', () => {
+    expect(rollAfter(rolls, ['0001001'], 2015, 2013)).toBe(11_000);
+    expect(rollAfter(rolls, ['0001001', '0001002'], 2015, 2013)).toBe(11_500);
+    // Built a year before the filing still fits; two years before is the old building.
+    expect(rollAfter(rolls, ['0001001'], 2015, 2015)).toBe(11_000);
+    expect(rollAfter(rolls, ['0001001'], 2015, 2016)).toBeNull();
+    expect(rollAfter(rolls, ['0009001'], 2015, 2013)).toBeNull();
+  });
+
+  it('counts a building whose whole mesh is on several lots once, and cuts of one all', () => {
+    const lots = ['0001001', '0001002'];
+    const whole = [piece(lots[0]), piece(lots[1], { building: 'w-0001001', sameAs: lots[0] })];
+    expect(shapeOf(byLot(whole), lots, '2015')).toEqual({ volume: 4_000, footprint: 500 });
+    expect(shapeOf(byLot(lots.map((lot) => piece(lot))), lots, '2015')).toEqual({
+      volume: 8_000,
+      footprint: 1_000
+    });
+  });
+
+  it('leaves what was built after the flight out of a building finished before it', () => {
+    const shapes = byLot([
+      piece('0001001'),
+      piece('0001001', { building: 'n', afterFlight: true })
+    ]);
+    expect(shapeOf(shapes, ['0001001'], '2015')).toEqual({ volume: 4_000, footprint: 500 });
+    expect(shapeOf(shapes, ['0001001'], '2024')).toEqual({ volume: null, footprint: 500 });
+    expect(shapeOf(shapes, ['0001001'], null)).toEqual({ volume: null, footprint: 500 });
+    expect(shapeOf(shapes, ['0009001'], '2015')).toEqual({ volume: null, footprint: null });
+  });
+
+  it('holds a shape to 1.7 m a story', () => {
+    expect(heightFits({ volume: 1_700, footprint: 100 }, 10)).toBe(true);
+    expect(heightFits({ volume: 1_690, footprint: 100 }, 10)).toBe(false);
+    expect(heightFits({ volume: 1_700, footprint: 100 }, null)).toBe(false);
+  });
+
+  it('takes the change between the last roll before the work and the first after it', () => {
+    expect(rollChange(rolls, ['0001001'], 2013, 2016)).toEqual({
+      change: 8_000,
+      before: 2013,
+      after: 2017
+    });
+    expect(rollChange(rolls, ['0001001'], 2005, 2016)).toBeNull();
+    expect(rollChange(rolls, ['0001001'], 2013, 2025)).toBeNull();
+  });
+});
+
+describe('comparisonsOf', () => {
+  const compare = (s: SizeSources): Comparisons => comparisonsOf(s, cleanBuildings(s));
+
+  it('holds shops to the footprint, on buildings of homes over shops alone', () => {
+    const columns = { 'floorAreaAfter:housing': 9_000, 'floorAreaAfter:retail': 500 * FOOT * 0.4 };
+    const over = (uses: string, o: Record<string, number> = {}) =>
+      compare(sources([building({ uses }), planning({ ...columns, ...o })])).groundFloor;
+    expect(over('housing,retail')).toEqual([expect.closeTo(0.4)]);
+    expect(over('housing,office,retail', { 'floorAreaAfter:office': 900 })).toEqual([]);
+  });
+
+  it("holds the City's office entry to Planning's offices, where there is one approval", () => {
+    const approved = { event: 'office-approved', squareFeet: 8_100 };
+    const of = (list: { event: string; squareFeet: number }[]) =>
+      compare(sources([building(), planning(OFFICES)], { office: { one: list } })).allocation;
+    expect(of([approved])).toEqual([0.9]);
+    expect(of([approved, { event: 'office-revoked', squareFeet: -8_100 }])).toEqual([]);
+  });
+
+  it('holds an energy report to the building it is of', () => {
+    const report = (o: Partial<EnergyFloor> = {}): EnergyFloor => ({
+      lot: '0001001',
+      squareFeet: 12_000,
+      yearBuilt: 2015,
+      type: 'Office',
+      ...o
+    });
+    const of = (energy: EnergyFloor[], lots = '0001001') =>
+      compare(sources([building({ lots }), planning(OFFICES)], { energy })).energy;
+    expect(of([report()])).toEqual([1.2]);
+    expect(of([report({ yearBuilt: 1920 })])).toEqual([]);
+    expect(of([report(), report({ squareFeet: 4_000 })])).toEqual([]);
+    expect(of([report(), report({ lot: '0001002' })], '0001001,0001002')).toEqual([1.2]);
+  });
+
+  it("gives projects of several buildings with Planning's figure and each one's roll", () => {
+    const two = (o: { homes?: number; lots?: string; planned?: number } = {}) =>
+      compare(
+        sources(
+          [
+            building({ uses: 'housing', homes: 10 }),
+            building({
+              id: '201301010002',
+              uses: 'housing',
+              homes: o.homes ?? 10,
+              lots: o.lots ?? '0001002',
+              stories: 3
+            }),
+            planning({ 'floorAreaAfter:housing': 40_000, homesAppliedFor: 20 })
+          ],
+          {
+            cases: {
+              'permit:201301010001': ['case:2012.0001'],
+              'permit:201301010002': ['case:2012.0001']
+            },
+            rolls: [run('0001001', 11_000), run('0001002', 25_000)],
+            shapes: [piece('0001001'), piece('0001002', { volume: 1_000 })]
+          }
+        )
+      ).shared;
+    expect(two()).toEqual([
+      {
+        planning: 40_000,
+        buildings: [
+          { class: 'homes-only', volume: 4_000, footprintStories: 500 * FOOT * 2, roll: 11_000 },
+          { class: 'homes-only', volume: null, footprintStories: 500 * FOOT * 3, roll: 25_000 }
+        ]
+      }
+    ]);
+    // A third building is not in the history: 20 homes planned, 15 here.
+    expect(two({ homes: 5 })).toEqual([]);
+    expect(two({ lots: '0001001' })).toEqual([]);
+  });
+
+  it("holds words to Planning's change, and stories and the rolls to words", () => {
+    const words: MadeThing['words'] = [
+      ['added', 'office', 2_000],
+      ['added', 'retail', 500],
+      ['before', 'office', 9_000]
+    ];
+    const job = alteration({ id: '201001010001', words }, { storiesAdded: '2' });
+    const columns = planning(
+      { 'floorAreaBefore:office': 5_000, 'floorAreaAfter:office': 7_000 },
+      { project: 'job 201001010001' }
+    );
+    const more = (
+      others: [MadeThing, string][] = [],
+      cases = ['case:2012.0001'],
+      otherCases: Record<string, string[]> = {}
+    ) =>
+      compare(
+        sources([job, columns, ...others], {
+          cases: { 'permit:201001010001': cases, ...otherCases },
+          rolls: [
+            run('0002001', 9_000, { last: 2011, built: 1920 }),
+            run('0002001', 14_000, { first: 2012, built: 1920 })
+          ],
+          shapes: [piece('0002001')]
+        })
+      );
+    expect(more()).toMatchObject({
+      words: [1.25],
+      stories: [expect.closeTo((2 * 500 * FOOT) / 2_500)],
+      rollChange: [2]
+    });
+    expect(more([], []).words).toEqual([]);
+    // The case is of a demolition too: its change is not this work's alone.
+    const demolition = building({ id: '201001010003', lots: '0003001', project: 'two' });
+    demolition[0].values.kind = 'demolition';
+    const shared = { 'permit:201001010003': ['case:2012.0001'] };
+    expect(more([demolition], undefined, shared).words).toEqual([]);
+    demolition[0].values.state = 'ended';
+    expect(more([demolition], undefined, shared).words).toEqual([1.25]);
+    // Another job finished there between the two rolls.
+    const second = alteration({ id: '201001010002' });
+    expect(more([second])).toMatchObject({ rollChange: [], words: [1.25] });
+    const elsewhere = alteration({ id: '201001010002', lots: '0003001' });
+    expect(more([elsewhere]).rollChange).toEqual([2]);
+  });
+});
+
+/** Ratios from `low` to `high`, evenly on a log scale: their middle is the root of low x high. */
+const ratios = (low: number, high: number, n = 21): number[] =>
+  Array.from({ length: n }, (_, i) => low * (high / low) ** (i / (n - 1)));
+const more: Comparisons = {
+  shared: Array.from({ length: 10 }, (_, i) => ({
+    planning: 30_000,
+    buildings: [
+      { class: 'other' as const, volume: 1_000, footprintStories: null, roll: 10_000 + 100 * i },
+      { class: 'other' as const, volume: 2_000, footprintStories: null, roll: 20_000 + 100 * i }
+    ]
+  })),
+  groundFloor: ratios(0.1, 1),
+  words: ratios(0.5, 2),
+  stories: ratios(1, 9),
+  rollChange: ratios(1, 4),
+  allocation: ratios(0.8, 1.25),
+  energy: ratios(1, 1.44)
+};
+const cleanOf = (
+  each: (i: number) => { roll?: number | null; volume?: number | null; stories?: number }
+): Clean[] =>
+  (['homes-only', 'other'] as SizeClass[]).flatMap((of) =>
+    ratios(0.8, 1.25).map((_, i) => {
+      const { roll = 10_000, volume = 4_000, stories = 13_000 } = each(i);
+      return {
+        thing: `permit:${of}${i}`,
+        class: of,
+        planning: 10_000,
+        roll,
+        volume,
+        footprintStories: stories
+      };
+    })
+  );
+const rolls = ratios(0.8, 1.25);
+const shapes = ratios(0.5, 2);
+/** The roll and the shape are off apart from each other: one goes up while the other turns. */
+const apart = cleanOf((i) => ({ roll: 10_000 * rolls[i], volume: 3_000 * shapes[(i * 8) % 21] }));
+
+describe('measureSpreads', () => {
+  it("finds the height that brings the middle building to Planning's figure", () => {
+    const s = measureSpreads(apart, more);
+    expect(s.heightPerFloor.other).toBeCloseTo((3_000 * FOOT) / 10_000, 2);
+    expect(s.shape.other.middle).toBeCloseTo(1, 3);
+    expect(s.shape.other.low).toBeCloseTo(0.5 * 4 ** 0.1, 2);
+    expect(s.shape.other.high).toBeCloseTo(0.5 * 4 ** 0.9, 2);
+    expect(spreadsSchema.safeParse(s).error).toBeUndefined();
+  });
+
+  it('gives each source its middle and its 10th and 90th centile, by class', () => {
+    const wide = apart.map((c) => (c.class === 'other' ? c : { ...c, roll: c.roll! * 2 }));
+    const { roll, footprint, groundFloor } = measureSpreads(wide, more);
+    expect(roll.other.n).toBe(21);
+    expect(roll.other.middle).toBeCloseTo(1, 3);
+    expect(roll['homes-only'].middle).toBeCloseTo(2, 3);
+    expect(footprint.other.middle).toBeCloseTo(1.3, 3);
+    expect(groundFloor.middle).toBeCloseTo(0.1 ** 0.5, 3);
+  });
+
+  it("takes Planning's own error from the three differences", () => {
+    // Planning is off by a third part each way, and neither of the others is off alone.
+    const off = ratios(0.75, 4 / 3);
+    const s = measureSpreads(
+      cleanOf((i) => ({ roll: 10_000 * off[i], volume: 4_000 * off[i] * (i % 2 ? 1.02 : 0.98) })),
+      more
+    );
+    const width = (0.8 * Math.log(16 / 9)) / 2.56;
+    expect(s.planning.other.ownError).toBeCloseTo(width, 1);
+  });
+
+  it('never gives Planning less than the smallest difference over the root of 2', () => {
+    const turned = ratios(0.8, 1.25);
+    // The roll and the shape turn against each other round Planning: the formula alone gives 0.
+    const s = measureSpreads(
+      cleanOf((i) => ({ roll: 10_000 * turned[i], volume: 4_000 * turned[20 - i] })),
+      more
+    );
+    const smallest = (0.8 * Math.log(1.25 / 0.8)) / 2.56;
+    expect(s.planning.other.ownError).toBeCloseTo(smallest / Math.SQRT2, 3);
+  });
+
+  it('gives no source a width of 0, whatever the three-way comparison finds', () => {
+    const cases: [string, Clean[]][] = [
+      [
+        'the roll and the shape are equal',
+        cleanOf((i) => ({ roll: 10_000 * rolls[i], volume: 4_000 * rolls[i] }))
+      ],
+      ['Planning and the roll are equal', cleanOf((i) => ({ volume: 4_000 * rolls[i] }))],
+      ['all are equal', cleanOf(() => ({}))]
+    ];
+    for (const [name, clean] of cases) {
+      const spreads = measureSpreads(clean, more);
+      expect(spreadsSchema.safeParse(spreads).error, name).toBeUndefined();
+      for (const source of ['planning', 'roll', 'shape', 'footprint'] as const) {
+        const a = amountFrom({ value: 1e6, source, class: 'other', spreads, from: ['lot:1'] });
+        expect(a.low, `${name}: ${source}`).toBeLessThan(0.99 * a.squareFeet);
+        expect(a.high, `${name}: ${source}`).toBeGreaterThan(1.01 * a.squareFeet);
+      }
+    }
+  });
+
+  it("holds a building's share, by the shapes, to its roll", () => {
+    // Shares of 10,000 and 20,000 against rolls of up to 900 more.
+    const { share } = measureSpreads(apart, more);
+    expect(share.n).toBe(20);
+    expect(share.high).toBeLessThanOrEqual(1);
+    expect(share.middle).toBeGreaterThan(0.95);
+    // One with no shape goes by its footprint times stories, turned to square feet as well.
+    const byFootprint = more.shared.map((p) => ({
+      ...p,
+      buildings: [
+        p.buildings[0],
+        // 2,000 m3 at the measured 3.23 m, or 6,667 square feet, times the middle of 1.3
+        { ...p.buildings[1], volume: null, footprintStories: (2_000 / 3_000) * 10_000 * 1.3 }
+      ]
+    }));
+    const other = measureSpreads(apart, { ...more, shared: byFootprint }).share;
+    expect(other.middle).toBeCloseTo(share.middle, 3);
+  });
+
+  it('refuses to measure a source on fewer than 10', () => {
+    const few = { ...more, allocation: [0.9, 1, 1.1] };
+    expect(() => measureSpreads(apart, few)).toThrow('the office allocation: 3 to measure on');
+    expect(() => measureSpreads([], more)).toThrow('0 to measure on');
+  });
+
+  it('takes no arguments on the command line', async () => {
+    const run = spreadsCommand(['--force'], { repoRoot, dataDir: 'nowhere' });
+    await expect(run).rejects.toThrow('usage: npx tsx reference/cli.ts sizes spreads');
+  });
+
+  it('never reads the sizes read by hand', () => {
+    const read = closure(repoRoot, ['reference/sizes/spreads.ts', 'reference/sizes/range.ts']);
+    expect(read).toContain('reference/sizes/case-of-work.ts');
+    expect(read.filter((f) => f.includes('by-hand') || f.startsWith('reference/hand/'))).toEqual(
+      []
+    );
+  });
+});

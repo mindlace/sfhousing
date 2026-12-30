@@ -6,6 +6,7 @@ import { lotsCommand } from './extract';
 import { FIGURES } from './figures';
 import { ROOMS } from './rooms';
 import { SAME_FLOOR } from './same-floor';
+import { spreadsCommand } from './spreads';
 
 type At = { repoRoot: string; dataDir: string };
 type SizesCommand = (args: string[], at: At) => Promise<number>;
@@ -19,6 +20,7 @@ SIZES_COMMANDS.case = questionCommand(CASE_OF_WORK);
 SIZES_COMMANDS.rooms = questionCommand(ROOMS);
 SIZES_COMMANDS.floor = questionCommand(SAME_FLOOR);
 SIZES_COMMANDS.figures = questionCommand(FIGURES);
+SIZES_COMMANDS.spreads = spreadsCommand;
 
 export async function sizesCommand(args: string[], at: At): Promise<number> {
   const named = args.length > 0 && !args[0].startsWith('--');

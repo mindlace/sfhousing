@@ -1,0 +1,589 @@
+/**
+ * How far off each source of a size is, measured: against Planning's figure on the buildings that
+ * have both, and for a job against its words.
+ */
+import { CannotRun } from '../lib/cannot-run';
+import type { Use } from '../lib/uses';
+import type { ThingSummary } from '../history/summary';
+import { wholeJobs } from '../history/whole-jobs';
+import { altersFloor, casesOfWork } from './case-of-work';
+import { dayOf, filedOn } from './days';
+import { readEnergy, type EnergyFloor } from './energy';
+import { eachOnce, readRolls, readShapes, rollAt } from './extract';
+import { onceEach, relationOf, roleOf, statedFigures } from './figures';
+import type { RollRun, ShapePiece, SizeClass, Spread, Spreads } from './form';
+import { readHistory, type History } from './inputs';
+import { REACH, SQUARE_FEET } from './range';
+import { readSizesTable } from './rules';
+
+/** What the sources say, read once. Rolls, shapes and reports are by lot, cases by thing. */
+export interface SizeSources {
+  history: History;
+  cases: Map<string, string[]>;
+  rolls: Map<string, RollRun[]>;
+  shapes: Map<string, ShapePiece[]>;
+  energy: Map<string, EnergyFloor[]>;
+  role: ReturnType<typeof roleOf>;
+  relation: ReturnType<typeof relationOf>;
+}
+
+export function readSources(at: { repoRoot: string; dataDir: string }): SizeSources {
+  const figures = readSizesTable(at.repoRoot, 'figures');
+  return {
+    history: readHistory(at.dataDir),
+    cases: casesOfWork(at.dataDir, readSizesTable(at.repoRoot, 'case-of-work')),
+    rolls: readRolls(at.dataDir),
+    shapes: readShapes(at.dataDir),
+    energy: readEnergy(at.dataDir),
+    role: roleOf(at.dataDir, figures),
+    relation: relationOf(at.dataDir, figures)
+  };
+}
+
+/** One building that has Planning's figure and nothing else that could blur it. */
+export interface Clean {
+  thing: string;
+  class: SizeClass;
+  /** Square feet, without parking. */
+  planning: number;
+  roll: number | null;
+  /** Cubic metres. */
+  volume: number | null;
+  footprintStories: number | null;
+}
+
+/** A project of several buildings that each stand alone on their lots. */
+export interface SharedProject {
+  planning: number;
+  buildings: (Omit<Clean, 'thing' | 'planning' | 'roll'> & { roll: number })[];
+}
+
+/** What each source gives over what it is held against, one number a building or job. */
+export interface Comparisons {
+  shared: SharedProject[];
+  /** Planning's shops over the footprint. */
+  groundFloor: number[];
+  /** Words of added floor over Planning's change. */
+  words: number[];
+  /** Added stories times the footprint, over the words. */
+  stories: number[];
+  /** The change between two rolls where the floor grew, over the words. */
+  rollChange: number[];
+  /** The City's office entry over Planning's offices. */
+  allocation: number[];
+  /** An energy report over Planning. */
+  energy: number[];
+}
+
+/** Under this a column of a new building is not floor: some hold the count of homes. */
+export const LEAST_COLUMN = 300;
+const LEAST_BUILDING = 1000;
+/** The LiDAR was flown in spring 2023. */
+const LAST_BEFORE_FLIGHT = '2022-12-31';
+/** Metres a story, on the mean: a shape under it is of another building, or of a part. */
+const LEAST_HEIGHT = 1.7;
+/** Planning's homes over those of the history's buildings: over this, a building is missing. */
+const MOST_HOMES = 1.25;
+
+const listOf = (names: string | undefined): string[] => (names ?? '').split(',').filter(Boolean);
+export const lotsOf = (s: ThingSummary): string[] => listOf(s.thing.values.lots);
+const kindOf = (s: ThingSummary): string => s.thing.values.kind;
+const isLiveBuilding = (s: ThingSummary): boolean =>
+  kindOf(s) === 'building' && s.thing.values.state !== 'ended';
+/** Whether it is work that makes floor, or takes it away. */
+const movesFloor = (s: ThingSummary): boolean =>
+  ['building', 'demolition'].includes(kindOf(s)) || altersFloor(s);
+const isDelivered = (s: ThingSummary): boolean => s.thing.values.state === 'delivered';
+const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
+const yearIn = (day: string): number => Number(day.slice(0, 4));
+
+/** The day or year its floor was finished: the first certificate or the permit's completion. */
+export const completedOn = (s: ThingSummary): string | null =>
+  [dayOf(s, 'first-certificate'), dayOf(s, 'permit-completed')]
+    .filter((d) => d !== null)
+    .sort()[0] ?? null;
+
+export const classOf = (uses: string[]): SizeClass =>
+  uses.length === 1 && uses[0] === 'housing' ? 'homes-only' : 'other';
+
+const figureOf = (s: ThingSummary, name: string): number | null =>
+  s.figures.find((f) => f.values.figure === name)?.figures.value ?? null;
+
+/** Planning's columns of a case before or after its work, by use, without parking. */
+export function columnsOf(
+  planningCase: ThingSummary,
+  side: 'before' | 'after'
+): Partial<Record<Use, number>> {
+  const own = statedFigures(planningCase).filter((f) => f.origin === 'planning' && f.side === side);
+  return Object.fromEntries(own.map((f) => [f.use, f.squareFeet]));
+}
+
+/** The lots' floor on one year's roll and the year built, null where it lists none. */
+function rollOf(
+  rolls: SizeSources['rolls'],
+  lots: string[],
+  year: number
+): { floor: number; built: number } | null {
+  const runs = lots.flatMap((lot) => rollAt(rolls.get(lot) ?? [], year) ?? []);
+  const floor = sum(runs.map((r) => r.floor));
+  return floor > 0 ? { floor, built: Math.max(...runs.map((r) => r.built)) } : null;
+}
+
+const lastRoll = (rolls: SizeSources['rolls'], lots: string[]): number =>
+  Math.max(0, ...lots.flatMap((lot) => (rolls.get(lot) ?? []).map((r) => r.last)));
+const firstRoll = (rolls: SizeSources['rolls'], lots: string[]): number =>
+  Math.min(Infinity, ...lots.flatMap((lot) => (rolls.get(lot) ?? []).map((r) => r.first)));
+
+/**
+ * The floor on the first roll after the completion that shows the new building: one whose year
+ * built is no earlier than the year before the filing. It says nothing of a building that is not
+ * alone on its lots.
+ */
+export function rollAfter(
+  rolls: SizeSources['rolls'],
+  lots: string[],
+  completed: number,
+  filed: number
+): number | null {
+  for (let year = completed + 1; year <= lastRoll(rolls, lots); year++) {
+    const roll = rollOf(rolls, lots, year);
+    if (roll && roll.built >= filed - 1) return roll.floor;
+  }
+  return null;
+}
+
+/** The floor of the first roll after a work's completion, less that of the last before it. */
+export function rollChange(
+  rolls: SizeSources['rolls'],
+  lots: string[],
+  filed: number,
+  completed: number
+): { change: number; before: number; after: number } | null {
+  let [before, after] = [filed, completed + 1];
+  while (before >= firstRoll(rolls, lots) && !rollOf(rolls, lots, before)) before--;
+  while (after <= lastRoll(rolls, lots) && !rollOf(rolls, lots, after)) after++;
+  const [first, last] = [rollOf(rolls, lots, before), rollOf(rolls, lots, after)];
+  return first && last ? { change: last.floor - first.floor, before, after } : null;
+}
+
+export interface LotsShape {
+  /** Cubic metres. */
+  volume: number | null;
+  /** Square metres. */
+  footprint: number | null;
+}
+/**
+ * What the shapes say of a building on its lots. One finished by the end of 2022 was flown over;
+ * of a later one, or one with no completion, only a piece built after the flight shows its
+ * footprint, and none its volume.
+ */
+export function shapeOf(
+  shapes: SizeSources['shapes'],
+  lots: string[],
+  completed: string | null
+): LotsShape {
+  const flown = completed !== null && completed <= LAST_BEFORE_FLIGHT;
+  const pieces = eachOnce(lots.flatMap((lot) => shapes.get(lot) ?? [])).filter(
+    (p) => p.afterFlight !== flown
+  );
+  const [volume, footprint] = [
+    sum(pieces.map((p) => p.volume)),
+    sum(pieces.map((p) => p.footprint))
+  ];
+  return {
+    volume: flown && volume > 0 ? volume : null,
+    footprint: footprint > 0 ? footprint : null
+  };
+}
+
+/** Whether a shape is high enough for its stories to be this building's; not where none is given. */
+export const heightFits = ({ volume, footprint }: LotsShape, stories: number | null): boolean =>
+  volume !== null &&
+  footprint !== null &&
+  stories !== null &&
+  volume / footprint >= LEAST_HEIGHT * stories;
+
+/** The live buildings of each project and lot, and the live work that each case is of. */
+function holdersOf({ history, cases }: SizeSources) {
+  const add = (to: Map<string, string[]>, at: string, key: string): void => {
+    const list = to.get(at);
+    if (list) list.push(key);
+    else to.set(at, [key]);
+  };
+  const [byProject, byLot, byCase] = [1, 2, 3].map(() => new Map<string, string[]>());
+  for (const [key, s] of history.things) {
+    if (!isLiveBuilding(s)) continue;
+    const project = history.projectOf.get(key);
+    if (project !== undefined) add(byProject, project, key);
+    for (const lot of new Set(lotsOf(s))) add(byLot, lot, key);
+  }
+  for (const [key, list] of cases) {
+    const s = history.things.get(key);
+    if (!s || !movesFloor(s) || s.thing.values.state === 'ended') continue;
+    for (const planningCase of list) add(byCase, planningCase, key);
+  }
+  const alone = (key: string): boolean => {
+    const lots = lotsOf(history.things.get(key)!);
+    return lots.length > 0 && lots.every((lot) => byLot.get(lot)!.length === 1);
+  };
+  return { byProject, byCase, alone };
+}
+
+/** What the roll and the shape say of a finished building, each by the rules it is used by. */
+function readBuilding(from: SizeSources, s: ThingSummary): Omit<Clean, 'thing' | 'planning'> {
+  const [lots, completed, filed] = [lotsOf(s), completedOn(s), filedOn(s, 'permit-filed')];
+  const shape = shapeOf(from.shapes, lots, completed);
+  const stories = figureOf(s, 'stories');
+  return {
+    class: classOf(listOf(s.thing.values.usesAfter)),
+    roll:
+      completed !== null && filed !== null
+        ? rollAfter(from.rolls, lots, yearIn(completed), yearIn(filed))
+        : null,
+    volume: heightFits(shape, stories) ? shape.volume : null,
+    footprintStories:
+      shape.footprint !== null && stories ? shape.footprint * SQUARE_FEET * stories : null
+  };
+}
+
+/** Planning's total after the work, where it has a column of floor for each of the uses. */
+function plannedFor(planningCase: ThingSummary | undefined, uses: string[]): number | null {
+  if (!planningCase || uses.length === 0) return null;
+  const columns: Partial<Record<string, number>> = columnsOf(planningCase, 'after');
+  if (uses.some((use) => (columns[use] ?? 0) < LEAST_COLUMN)) return null;
+  return sum(Object.values(columns).map((n) => n ?? 0));
+}
+
+/**
+ * The buildings to measure on: delivered, alone on their lots, the one live building of their
+ * project and of their case, with a column for each of their uses and over 1,000 square feet.
+ */
+export function cleanBuildings(from: SizeSources): Clean[] {
+  const { things, projectOf } = from.history;
+  const { byProject, byCase, alone } = holdersOf(from);
+  const isBuilding = (key: string): boolean => kindOf(things.get(key)!) === 'building';
+  const out: Clean[] = [];
+  for (const [key, s] of things) {
+    if (!isLiveBuilding(s) || !isDelivered(s) || !alone(key)) continue;
+    if ((byProject.get(projectOf.get(key) ?? '') ?? []).length > 1) continue;
+    const planningCase = from.cases.get(key)?.[0];
+    if (planningCase === undefined) continue;
+    if (byCase.get(planningCase)!.filter(isBuilding).length > 1) continue;
+    const planning = plannedFor(things.get(planningCase), listOf(s.thing.values.usesAfter));
+    if (planning === null || planning <= LEAST_BUILDING) continue;
+    out.push({ thing: key, planning, ...readBuilding(from, s) });
+  }
+  return out;
+}
+
+/** Projects of two buildings or more, all delivered and alone on their lots with a roll each. */
+function sharedProjects(from: SizeSources): SharedProject[] {
+  const { things } = from.history;
+  const { byProject, alone } = holdersOf(from);
+  const out: SharedProject[] = [];
+  for (const keys of byProject.values()) {
+    const own = keys.map((key) => things.get(key)!);
+    if (keys.length < 2 || !own.every(isDelivered) || !keys.every(alone)) continue;
+    const cases = new Set(keys.map((key) => from.cases.get(key)?.[0]));
+    const [name] = cases;
+    const planningCase = name === undefined ? undefined : things.get(name);
+    if (cases.size > 1 || !planningCase) continue;
+    const uses = [...new Set(own.flatMap((s) => listOf(s.thing.values.usesAfter)))];
+    const planning = plannedFor(planningCase, uses);
+    const homes = sum(own.map((s) => figureOf(s, 'homesPermitted') ?? 0));
+    const planned = figureOf(planningCase, 'homesAppliedFor') ?? 0;
+    if (planning === null || planned > MOST_HOMES * homes) continue;
+    const buildings = own.map((s) => readBuilding(from, s));
+    const sized = buildings.flatMap(({ roll, ...b }) =>
+      roll !== null && (b.volume ?? b.footprintStories) !== null ? [{ ...b, roll }] : []
+    );
+    if (sized.length === own.length) out.push({ planning, buildings: sized });
+  }
+  return out;
+}
+
+/** The comparisons that rest on a clean building: its shops, its offices, its energy report. */
+function ofBuildings(
+  from: SizeSources,
+  clean: Clean[]
+): Pick<Comparisons, 'groundFloor' | 'allocation' | 'energy'> {
+  const { things, projects, projectOf } = from.history;
+  const office = new Map(projects.map((p) => [p.about.id, p.values.officeAllocated]));
+  const out = { groundFloor: [], allocation: [], energy: [] } as Pick<
+    Comparisons,
+    'groundFloor' | 'allocation' | 'energy'
+  >;
+  for (const { thing, planning } of clean) {
+    const s = things.get(thing)!;
+    const columns = columnsOf(things.get(from.cases.get(thing)![0])!, 'after');
+    const { footprint } = shapeOf(from.shapes, lotsOf(s), completedOn(s));
+    const uses = Object.entries(columns).filter(([, floor]) => floor > 0);
+    if (
+      footprint !== null &&
+      uses
+        .map(([use]) => use)
+        .sort()
+        .join() === 'housing,retail'
+    )
+      out.groundFloor.push(columns.retail! / (footprint * SQUARE_FEET));
+
+    const entries = JSON.parse(office.get(projectOf.get(thing) ?? '') ?? '[]') as {
+      event: string;
+      squareFeet: number;
+    }[];
+    if (entries.length === 1 && entries[0].event === 'office-approved' && columns.office)
+      out.allocation.push(entries[0].squareFeet / columns.office);
+
+    const filed = filedOn(s, 'permit-filed');
+    const floors = lotsOf(s).flatMap((lot) => from.energy.get(lot) ?? []);
+    // A building on several lots has its one report on each.
+    const reports = new Set(floors.map((f) => `${f.squareFeet} ${f.yearBuilt} ${f.type}`));
+    const [report] = floors;
+    if (reports.size === 1 && filed !== null && (report.yearBuilt ?? Infinity) >= yearIn(filed) - 1)
+      out.energy.push(report.squareFeet / planning);
+  }
+  return out;
+}
+
+/** The comparisons that rest on added floor, over the jobs of one permit. */
+function ofAdditions(from: SizeSources): Pick<Comparisons, 'words' | 'stories' | 'rollChange'> {
+  const { things, projects } = from.history;
+  const { byCase } = holdersOf(from);
+  /** By lot, the years in which work that makes or takes floor was finished. */
+  const finished = new Map<string, { key: string; year: number }[]>();
+  for (const [key, s] of things) {
+    const day = completedOn(s);
+    if (day === null || !movesFloor(s)) continue;
+    for (const lot of lotsOf(s))
+      finished.set(lot, [...(finished.get(lot) ?? []), { key, year: yearIn(day) }]);
+  }
+  const out = { words: [], stories: [], rollChange: [] } as Pick<
+    Comparisons,
+    'words' | 'stories' | 'rollChange'
+  >;
+  for (const { permits } of wholeJobs(projects, things)) {
+    const key = `permit:${permits[0]}`;
+    const s = things.get(key)!;
+    if (permits.length > 1 || s.thing.values.addsFloorArea !== 'yes') continue;
+    const figures = statedFigures(s).map((f) => ({ ...f, side: from.role(f).side }));
+    const added = figures.filter((f) => f.side === 'added');
+    const words = sum(onceEach(added, from.relation).map((f) => f.squareFeet));
+    if (words <= 0) continue;
+
+    const planningCase = from.cases.get(key)?.[0];
+    if (planningCase !== undefined && byCase.get(planningCase)!.length === 1) {
+      const [before, after] = (['before', 'after'] as const).map((side) =>
+        sum(Object.values(columnsOf(things.get(planningCase)!, side)))
+      );
+      if (after > before) out.words.push(words / (after - before));
+    }
+
+    const lots = lotsOf(s);
+    // The building was there before the flight, whenever its work was finished.
+    const { footprint } = shapeOf(from.shapes, lots, LAST_BEFORE_FLIGHT);
+    const stories = Number(s.thing.values.storiesAdded ?? 0);
+    if (stories > 0 && footprint !== null)
+      out.stories.push((stories * footprint * SQUARE_FEET) / words);
+
+    const [filed, completed] = [filedOn(s, 'permit-filed'), completedOn(s)];
+    if (!isDelivered(s) || filed === null || completed === null) continue;
+    const change = rollChange(from.rolls, lots, yearIn(filed), yearIn(completed));
+    if (!change || change.change <= 0) continue;
+    const others = lots
+      .flatMap((lot) => finished.get(lot) ?? [])
+      .filter((o) => o.key !== key && change.before <= o.year && o.year <= change.after);
+    if (others.length === 0) out.rollChange.push(change.change / words);
+  }
+  return out;
+}
+
+export const comparisonsOf = (from: SizeSources, clean: Clean[]): Comparisons => ({
+  shared: sharedProjects(from),
+  ...ofBuildings(from, clean),
+  ...ofAdditions(from)
+});
+
+/** The value under which a share of the values lie, between two of them where it falls so. */
+function centile(values: number[], share: number): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = share * (sorted.length - 1);
+  const [low, high] = [sorted[Math.floor(at)], sorted[Math.ceil(at)]];
+  return low + (high - low) * (at - Math.floor(at));
+}
+/** Four figures: what is read back is what was measured, on any machine. */
+const rounded = (n: number): number => Number(n.toPrecision(4));
+
+/** Under 10 values the 10th and 90th centile are the ends of the list and no more. */
+const LEAST_MEASURED = 10;
+/**
+ * No figure of the data: it only keeps a source that never differs, on made data or on a few
+ * buildings, from being given a width of 0.
+ */
+const LEAST_ERROR = 0.01;
+
+function enough(name: string, values: unknown[]): void {
+  if (values.length < LEAST_MEASURED)
+    throw new CannotRun(`${name}: ${values.length} to measure on, under ${LEAST_MEASURED}`);
+}
+
+function spreadOf(name: string, ratios: number[]): Spread {
+  enough(name, ratios);
+  const middle = centile(ratios, 0.5);
+  const least = Math.exp(REACH * LEAST_ERROR);
+  return {
+    n: ratios.length,
+    middle: rounded(middle),
+    low: rounded(Math.min(centile(ratios, 0.1), middle / least)),
+    high: rounded(Math.max(centile(ratios, 0.9), middle * least))
+  };
+}
+
+/** The error of one figure against another, on a log scale, by the middle 80% of their ratios. */
+function difference(ratios: number[]): number {
+  const logs = ratios.map(Math.log);
+  return (centile(logs, 0.9) - centile(logs, 0.1)) / (2 * REACH);
+}
+
+/**
+ * Planning's own error, on the buildings that all three size: half of its squared difference from
+ * the roll, plus from the shape, less the roll's from the shape. Where the three do not fit
+ * together that way, no less than the smallest difference shared evenly by its two.
+ */
+function ownErrorOf(name: string, buildings: { planning: number; roll: number; shape: number }[]) {
+  enough(name, buildings);
+  const toRoll = difference(buildings.map((b) => b.planning / b.roll));
+  const toShape = difference(buildings.map((b) => b.planning / b.shape));
+  const between = difference(buildings.map((b) => b.roll / b.shape));
+  const own = Math.sqrt(Math.max(0, (toRoll ** 2 + toShape ** 2 - between ** 2) / 2));
+  const least = Math.min(toRoll, toShape, between) / Math.SQRT2;
+  return rounded(Math.max(own, least, LEAST_ERROR));
+}
+
+const CLASS_NAMES: Record<SizeClass, string> = { 'homes-only': 'homes only', other: 'other uses' };
+/** The buildings that a source sizes too, with what it gives. */
+const having = <C extends Clean, K extends 'roll' | 'volume' | 'footprintStories'>(
+  clean: C[],
+  source: K
+): (C & Record<K, number>)[] => clean.filter((c): c is C & Record<K, number> => c[source] !== null);
+
+function measureClass(clean: Clean[], of: SizeClass) {
+  const own = clean.filter((c) => c.class === of);
+  const name = (source: string): string => `${source}, ${CLASS_NAMES[of]}`;
+  const shaped = having(own, 'volume');
+  enough(name('the shape'), shaped);
+  const height = rounded(
+    centile(
+      shaped.map((c) => (c.volume * SQUARE_FEET) / c.planning),
+      0.5
+    )
+  );
+  const shapeOver = (c: { volume: number }): number => (c.volume * SQUARE_FEET) / height;
+  const three = having(shaped, 'roll');
+  return {
+    height,
+    roll: spreadOf(
+      name('the roll'),
+      having(own, 'roll').map((c) => c.roll / c.planning)
+    ),
+    shape: spreadOf(
+      name('the shape'),
+      shaped.map((c) => shapeOver(c) / c.planning)
+    ),
+    footprint: spreadOf(
+      name('footprint times stories'),
+      having(own, 'footprintStories').map((c) => c.footprintStories / c.planning)
+    ),
+    ownError: ownErrorOf(
+      name('Planning, the roll and the shape'),
+      three.map((c) => ({ ...c, shape: shapeOver(c) }))
+    )
+  };
+}
+
+/** Each building's part of a project's figure, over its roll. */
+function sharesOverRolls(
+  { planning, buildings }: SharedProject,
+  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint'>
+): number[] {
+  const parts = buildings.map((b) => partOf(b, spreads));
+  return buildings.map((b, i) => (planning * parts[i]) / sum(parts) / b.roll);
+}
+
+/**
+ * What a building's part of a project's figure goes by, in square feet: its shape, else its
+ * footprint times stories, each turned by its own scale so that the two compare. 0 with neither.
+ */
+export function partOf(
+  b: Pick<Clean, 'class' | 'volume' | 'footprintStories'>,
+  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint'>
+): number {
+  if (b.volume !== null) return (b.volume * SQUARE_FEET) / spreads.heightPerFloor[b.class];
+  return (b.footprintStories ?? 0) / spreads.footprint[b.class].middle;
+}
+
+export function measureSpreads(clean: Clean[], more: Comparisons): Spreads {
+  const measured = {
+    'homes-only': measureClass(clean, 'homes-only'),
+    other: measureClass(clean, 'other')
+  };
+  type Measured = (typeof measured)['other'];
+  const byClass = <T>(of: (m: Measured) => T): Record<SizeClass, T> => ({
+    'homes-only': of(measured['homes-only']),
+    other: of(measured.other)
+  });
+  const heightPerFloor = byClass((m) => m.height);
+  const footprint = byClass((m) => m.footprint);
+  return {
+    heightPerFloor,
+    planning: byClass(({ ownError }) => ({ ownError })),
+    roll: byClass((m) => m.roll),
+    shape: byClass((m) => m.shape),
+    footprint,
+    share: spreadOf(
+      "a building's share of its project",
+      more.shared.flatMap((p) => sharesOverRolls(p, { heightPerFloor, footprint }))
+    ),
+    groundFloor: spreadOf('shops on the ground floor', more.groundFloor),
+    added: {
+      words: spreadOf('words of added floor', more.words),
+      stories: spreadOf('added stories', more.stories),
+      rollChange: spreadOf('the change between rolls', more.rollChange)
+    },
+    allocation: spreadOf('the office allocation', more.allocation),
+    energy: spreadOf('the energy reports', more.energy)
+  };
+}
+
+/** The spreads as the committed data give them. */
+export function spreadsOfData(at: { repoRoot: string; dataDir: string }): Spreads {
+  const from = readSources(at);
+  const clean = cleanBuildings(from);
+  return measureSpreads(clean, comparisonsOf(from, clean));
+}
+
+/** `sizes spreads`: prints them, a line each; nothing is written. */
+export async function spreadsCommand(
+  args: string[],
+  at: { repoRoot: string; dataDir: string }
+): Promise<number> {
+  if (args.length > 0) throw new CannotRun('usage: npx tsx reference/cli.ts sizes spreads');
+  const s = spreadsOfData(at);
+  const line = (name: string, { n, middle, low, high }: Spread): void =>
+    console.log(`${name}: n ${n} middle ${middle} low ${low} high ${high}`);
+  for (const of of ['homes-only', 'other'] as const) {
+    const name = CLASS_NAMES[of];
+    console.log(`${name}: height per floor ${s.heightPerFloor[of]} m`);
+    console.log(`${name}: Planning's own error ${s.planning[of].ownError}`);
+    line(`${name}: roll`, s.roll[of]);
+    line(`${name}: shape`, s.shape[of]);
+    line(`${name}: footprint times stories`, s.footprint[of]);
+  }
+  line("a building's share of its project", s.share);
+  line('shops over the footprint', s.groundFloor);
+  line('words of added floor', s.added.words);
+  line('added stories times footprint', s.added.stories);
+  line('change between rolls', s.added.rollChange);
+  line('office allocation', s.allocation);
+  line('energy reports', s.energy);
+  return 0;
+}
