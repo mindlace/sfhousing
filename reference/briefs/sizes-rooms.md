@@ -68,12 +68,12 @@ building can hold such rooms beside rooms for tourists. Dwellings people live in
 condominiums, owned or rented, count as `homes`, and so does a City shelter. Beside rooms let to
 guests by the night, homes make `both`.
 
-A cancelled, withdrawn or expired permit is read as if its work were done. Both answers are of the
-building at the time of the permit, not today. On a building that stands, the rooms after the work
-are let as they were before it, unless the records say that the work changes it. A new building has
-`none` before the work; after it, the answer is what it is built as, or `not_said`. A building the
-work demolishes has `none` after it. Answer `not_said` where nothing in the records says how the
-rooms are let.
+A cancelled, withdrawn or expired permit is read as if its work were done. Neither answer is of the
+building today: the first is of it just before the work, the second just after. On a building that
+stands, the rooms after the work are let as they were before it, unless the records say that the
+work changes it. A new building has `none` before the work; after it, the answer is what it is built
+as, or `not_said`. A building the work demolishes has `none` after it. Answer `not_said` where
+nothing in the records says how the rooms are let.
 
 ## The questions
 
