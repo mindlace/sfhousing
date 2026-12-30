@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "model": "jev-1.14.0",
+  "guide": "The state's `record` is what San Francisco's public records hold of one building permit. `descriptions` are its descriptions of the work, each whole, with the `sources` that wrote it. The rest of `record` is its addresses, lots, figures by source (homes, stories, cost), facts such as the permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a demolition), dated events and statuses. `form` is what the permit's form states, before the work and after it: the use, the occupancy codes, the stories and the homes. The form is often careless. Many forms repeat one value on both sides though the work changes it, and many give two values though the work changes nothing: `vacant lot` before is often a building not yet finished, and one story less or more is often a wrong count. When the permit is one part of a larger job, such as a revision, a shoring, a foundation, a sprinkler, an alarm or a mechanical permit, the form's stories, homes and use can be the whole job's: this permit's own work is then only what its description says. `with` holds the records a public source ties to this permit, such as its Planning case, and `same_lots` the permits on its lots that its descriptions name. Those are other work: they tell what stood there and what larger job the permit belongs to. `same_lots_left_out`, where given, counts more of them, all further from this permit in time. The occupancy codes: A places of assembly (A-1 theaters, A-2 restaurants and bars, A-3 museums, churches, halls and gyms), B offices and other business, E schools and day care, F factories, H hazardous materials, I hospitals, care homes and jails, L laboratories, M shops, R homes and hotels (R-1 hotels, and before 2008 apartments too; R-2 apartments; R-3 houses of one or two homes), S storage, repair shops and parking garages, U private garages and sheds. A garage, a carport or a shed that serves a home holds none of the seven uses.",
+  "questions": {
+    "adds_floor_area": {
+      "instructions": "Does this permit's own work add enclosed floor area to the building: a story, an addition at the back, side or front, a mezzanine, a penthouse, a filled-in light well or an enclosed porch?",
+      "false": "Floor that is already enclosed is only finished, remodeled, legalized or divided; a deck, a roof, an open stair or a foundation is built; or the story or addition is other work, and this permit only equips, repairs or inspects it"
+    },
+    "removes_floor_area": {
+      "instructions": "Does this permit's own work take away enclosed floor area: a story, a wing, a mezzanine or an enclosed room?",
+      "false": "Only walls, stairs, a kitchen, a bath or a separate home are taken out and the floor they stood on stays; or an addition not yet built is made smaller"
+    },
+    "changes_use": {
+      "instructions": "Does this permit's own work move floor from one of these uses to another? {uses}",
+      "false": "The floor keeps its use, such as a shop that becomes a restaurant, a salon or a gym, a kitchen moved within a home, or repairs in an office whose use the form writes differently"
+    },
+    "homes_from_garage": {
+      "instructions": "Does this permit's own work make homes, or rooms to live in, out of a garage, parking, storage, or a basement or ground floor that was not lived in?",
+      "false": "The garage, storage or basement stays as it is; or the homes are made from a warehouse, a shop, an office or rooms already lived in"
+    }
+  },
+  "uses": {
+    "before": "Before this permit's work, did the building hold this use: {use}?",
+    "after": "When this permit's work is done, does the building hold this use: {use}?"
+  },
+  "bars": {
+    "adds_floor_area": 0.5,
+    "removes_floor_area": 0.6,
+    "changes_use": 0.65,
+    "homes_from_garage": 0.75
+  },
+  "unsureFrom": {
+    "adds_floor_area": 0.3,
+    "removes_floor_area": 0.4,
+    "changes_use": 0.3,
+    "homes_from_garage": 0.5
+  },
+  "useBar": 0.45
+}

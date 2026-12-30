@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { allClaims } from '../lib/evidence';
+import { claimsBeforeSpace } from '../lib/evidence';
 import { dataDir } from '../lib/store';
 import { readLots } from '../lots/run';
 import { repoRoot } from '../test/fixture';
@@ -16,7 +16,7 @@ const listHash = (pairs: Pair[]): string =>
     .digest('hex');
 
 const dir = dataDir(repoRoot);
-const index = buildIndex(allClaims(dir), readLots(dir));
+const index = buildIndex(claimsBeforeSpace(dir), readLots(dir));
 const s = stated(index);
 const rules = readCandidateRules(repoRoot);
 

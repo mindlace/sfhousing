@@ -1,0 +1,1444 @@
+{
+  "buildings": [
+    {
+      "thing": "permit:200110130668",
+      "usesBefore": null,
+      "usesAfter": ["office", "retail"],
+      "sizes": [
+        {
+          "use": "office",
+          "squareFeet": 549000,
+          "measure": "gross",
+          "document": "Planning Commission minutes, case 2001.0798BX (Motions 16302 and 16303), 555 Mission Street",
+          "page": null,
+          "words": "addition of 50,000 gross square feet of office space, totaling 549,000 square feet of office space"
+        },
+        {
+          "use": "office",
+          "squareFeet": 557000,
+          "measure": "gross",
+          "document": "555 Mission Street, notice of the draft environmental impact report, SCH 2000052043 (1999.603E)",
+          "page": null,
+          "words": "about 557,000 gross square feet of office space"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 8000,
+          "measure": "gross",
+          "document": "555 Mission Street, notice of the draft environmental impact report, SCH 2000052043 (1999.603E)",
+          "page": null,
+          "words": "about 8,000 gross square feet of retail space"
+        },
+        {
+          "use": "parking",
+          "squareFeet": 38990,
+          "measure": "gross",
+          "document": "555 Mission Street, notice of the draft environmental impact report, SCH 2000052043 (1999.603E)",
+          "page": null,
+          "words": "about 38,990 gross square feet of below grade parking"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 670000,
+          "measure": "not said",
+          "document": "Construction of 670,000 SF San Francisco Office Building Wraps Up",
+          "page": null,
+          "words": "the 670,000-square-foot tower"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 3400,
+          "measure": "not said",
+          "document": "Construction of 670,000 SF San Francisco Office Building Wraps Up",
+          "page": null,
+          "words": "3,400 square feet of ground-level retail space"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 625000,
+          "measure": "not said",
+          "document": "555 Mission Street",
+          "page": null,
+          "words": "625,000-square-foot commercial high-rise tower"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 557015,
+          "measure": "not said",
+          "document": "555 Mission Street (PCAD 23643)",
+          "page": null,
+          "words": "total floor area: 557,015 sq. ft."
+        }
+      ],
+      "documents": [
+        {
+          "title": "Planning Commission minutes, case 2001.0798BX (Motions 16302 and 16303), 555 Mission Street",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2001-12-13",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/index.aspx-page=1138.html"
+        },
+        {
+          "title": "555 Mission Street, notice of the draft environmental impact report, SCH 2000052043 (1999.603E)",
+          "publisher": "San Francisco Planning Department, on CEQAnet",
+          "date": "2000-07-17",
+          "url": "https://ceqanet.lci.ca.gov/2000052043/2"
+        },
+        {
+          "title": "Construction of 670,000 SF San Francisco Office Building Wraps Up",
+          "publisher": "CommercialSearch",
+          "date": "2008-09-24",
+          "url": "https://www.commercialsearch.com/news/construction-of-670000-sf-san-francisco-office-building-wraps-up"
+        },
+        {
+          "title": "555 Mission Street",
+          "publisher": "BKF Engineers (civil engineer)",
+          "date": null,
+          "url": "https://www.bkf.com/projects/555-mission-street/"
+        },
+        {
+          "title": "555 Mission Street (PCAD 23643)",
+          "publisher": "Pacific Coast Architecture Database, University of Washington",
+          "date": null,
+          "url": "https://pcad.lib.washington.edu/building/23643"
+        }
+      ],
+      "why": "An office tower with ground-floor shops. The minutes of December 2001 record the approval of 549,000 square feet of offices; the environmental review is of an earlier, 31-story design. Reports of the finished building give less retail and a larger whole. The one new-building permit."
+    },
+    {
+      "thing": "permit:200208154137",
+      "usesBefore": null,
+      "usesAfter": ["hotel", "retail"],
+      "sizes": [
+        {
+          "use": "whole",
+          "squareFeet": 430000,
+          "measure": "gross",
+          "document": "Planning Commission minutes, case 2000.790KEXCTZM (Resolution 16420 and the Section 309 approval), 888 Howard Street",
+          "page": null,
+          "words": "31-story, 320-foot tall hotel building with 430,000 gross square feet"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 9200,
+          "measure": "not said",
+          "document": "Planning Commission minutes, case 2000.790KEXCTZM (Resolution 16420 and the Section 309 approval), 888 Howard Street",
+          "page": null,
+          "words": "9,200 square feet of restaurant and bar/lounge space"
+        },
+        {
+          "use": "hotel",
+          "squareFeet": 43800,
+          "measure": "not said",
+          "document": "Planning Commission minutes, case 2000.790KEXCTZM (Resolution 16420 and the Section 309 approval), 888 Howard Street",
+          "page": null,
+          "words": "43,800 square feet of meeting and pre-function space"
+        },
+        {
+          "use": "parking",
+          "squareFeet": 30000,
+          "measure": "not said",
+          "document": "Planning Commission minutes, case 2000.790KEXCTZM (Resolution 16420 and the Section 309 approval), 888 Howard Street",
+          "page": null,
+          "words": "30,000 square feet of parking (115 valet-operated spaces)"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 430000,
+          "measure": "gross",
+          "document": "Planning Commission minutes, case 2014.1341X, 888 Howard Street",
+          "page": null,
+          "words": "approximately 430,000 gross square feet"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 487900,
+          "measure": "not said",
+          "document": "Planning Commission minutes, certification of the environmental impact report, 888 Howard Street",
+          "page": null,
+          "words": "33-story, 340-foot tall hotel building of approximately 487,900 square feet"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Planning Commission minutes, case 2000.790KEXCTZM (Resolution 16420 and the Section 309 approval), 888 Howard Street",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2002-06-06",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/index.aspx-page=1075.html"
+        },
+        {
+          "title": "Planning Commission minutes, certification of the environmental impact report, 888 Howard Street",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2001-12-06",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/index.aspx-page=1137.html"
+        },
+        {
+          "title": "Planning Commission minutes, case 2014.1341X, 888 Howard Street",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2015-02-12",
+          "url": "https://sfgov.org/sfplanningarchive/meeting/planning-commission-february-12-2015-minutes"
+        },
+        {
+          "title": "San Francisco gets its largest hospitality addition in 19 years",
+          "publisher": "Building Design + Construction",
+          "date": "2010-08-11",
+          "url": "https://www.bdcnetwork.com/home/news/55153488/san-francisco-gets-its-largest-hospitality-addition-in-19-years"
+        },
+        {
+          "title": "SF's 9-year drought of new hotels finally ends",
+          "publisher": "San Francisco Chronicle",
+          "date": "2017-07-12",
+          "url": "https://preview-prod.w.sfchronicle.com/realestate/article/SF-s-9-year-drought-of-new-hotels-finally-ends-11274976.php"
+        }
+      ],
+      "why": "The InterContinental San Francisco, 888 Howard Street, 550 rooms, opened in February 2008: the trade press called it the city's largest hotel addition in 19 years, and among the City's completed hotel permits since 2005 the next largest, 100 Channel, has 250 rooms. `retail` is its restaurant and bar, inside the hotel, which Planning sizes apart. The 43,800 square feet under `hotel` are its meeting rooms alone; no document gives the hotel without its restaurant. The figures are of the approved design, 572 rooms in 31 stories. The one new-building permit."
+    },
+    {
+      "thing": "permit:201108011461",
+      "usesBefore": null,
+      "usesAfter": ["office", "retail"],
+      "sizes": [
+        {
+          "use": "office",
+          "squareFeet": 420000,
+          "measure": "gross",
+          "document": "Planning Commission Motion 18957 (Section 309), 350 Mission Street, case 2013.0276BX",
+          "page": 6,
+          "words": "up to approximately 420,000 gross sq. ft. of new office space"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 5400,
+          "measure": "not said",
+          "document": "Planning Commission Motion 18957 (Section 309), 350 Mission Street, case 2013.0276BX",
+          "page": 5,
+          "words": "approximately 5,400 square feet of retail space"
+        },
+        {
+          "use": "parking",
+          "squareFeet": 23500,
+          "measure": "not said",
+          "document": "Planning Commission Motion 18957 (Section 309), 350 Mission Street, case 2013.0276BX",
+          "page": 5,
+          "words": "approximately 23,500 square feet of subterranean parking area"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 432457,
+          "measure": "Planning Code gross",
+          "document": "Planning Commission Motion 18957 (Section 309), 350 Mission Street, case 2013.0276BX",
+          "page": 11,
+          "words": "the building would include approximately 432,457 square feet of GFA"
+        },
+        {
+          "use": "office",
+          "squareFeet": 340000,
+          "measure": "gross",
+          "document": "Planning Commission Motion 18268, 350 Mission Street",
+          "page": 2,
+          "words": "approximately 340,000 gross square feet of office space"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 1000,
+          "measure": "not said",
+          "document": "Planning Commission Motion 18268, 350 Mission Street",
+          "page": 2,
+          "words": "approximately 1,000 square feet of retail space"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 492980,
+          "measure": "gross",
+          "document": "350 Mission Street",
+          "page": null,
+          "words": "Building Gross Area: 492,980 square feet"
+        },
+        {
+          "use": "office",
+          "squareFeet": 450000,
+          "measure": "not said",
+          "document": "350 Mission, property page",
+          "page": null,
+          "words": "over ~450,000 sq. ft. of Class A office space"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Planning Commission Motion 18957 (Section 309), 350 Mission Street, case 2013.0276BX",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2013-08-15",
+          "url": "https://commissions.sfplanning.org/cpcmotions/2013/18957.pdf"
+        },
+        {
+          "title": "Planning Commission Motion 18268, 350 Mission Street",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2011-02-10",
+          "url": "https://commissions.sfplanning.org/cpcmotions/2011/18268.pdf"
+        },
+        {
+          "title": "350 Mission Street",
+          "publisher": "Skidmore, Owings & Merrill (architect)",
+          "date": null,
+          "url": "https://www.som.com/projects/350-mission/"
+        },
+        {
+          "title": "350 Mission, property page",
+          "publisher": "Kilroy Realty (owner)",
+          "date": null,
+          "url": "https://kilroyrealty.com/properties/350-mission"
+        }
+      ],
+      "why": "Motion 18957 approves up to 420,000 square feet of offices with retail and a restaurant at the base; it enlarges the 24-story building that Motion 18268 approved in 2011, whose figures are kept here too. The one new-building permit; 27 stories on the permit, up to 30 in the motion."
+    },
+    {
+      "thing": "permit:201112090400",
+      "usesBefore": null,
+      "usesAfter": ["medical", "retail"],
+      "sizes": [
+        {
+          "use": "medical",
+          "squareFeet": 261691,
+          "measure": "gross",
+          "document": "Planning Commission Motion 18889 (Conditional Use), Cathedral Hill Campus of CPMC",
+          "page": 16,
+          "words": "approximately 261,691 gsf of medical office space"
+        },
+        {
+          "use": "medical",
+          "squareFeet": 140357,
+          "measure": "occupied floor area",
+          "document": "Planning Commission Motion 18889 (Conditional Use), Cathedral Hill Campus of CPMC",
+          "page": 16,
+          "words": "140,357 sf of occupied floor area dedicated to medical offices"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 7075,
+          "measure": "occupied floor area",
+          "document": "Planning Commission Motion 18889 (Conditional Use), Cathedral Hill Campus of CPMC",
+          "page": 16,
+          "words": "7,075 sf of occupied floor area dedicated to retail"
+        },
+        {
+          "use": "medical",
+          "squareFeet": 242987,
+          "measure": "gross",
+          "document": "Planning Commission Motion 18890 (office allocation), Cathedral Hill Campus medical office building",
+          "page": 20,
+          "words": "approximately 242,987 gross square feet"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 250000,
+          "measure": "not said",
+          "document": "Sutter's CPMC Van Ness campus: a one-stop shop for health care needs",
+          "page": null,
+          "words": "The 250,000 square-foot, multi-specialty office building"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Planning Commission Motion 18889 (Conditional Use), Cathedral Hill Campus of CPMC",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2013-05-23",
+          "url": "https://commissions.sfplanning.org/cpcmotions/2013/18889.pdf"
+        },
+        {
+          "title": "Planning Commission Motion 18890 (office allocation), Cathedral Hill Campus medical office building",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2013-05-23",
+          "url": "https://commissions.sfplanning.org/cpcmotions/2013/18890.pdf"
+        },
+        {
+          "title": "Sutter's CPMC Van Ness campus: a one-stop shop for health care needs",
+          "publisher": "KTVU",
+          "date": "2019-06-03",
+          "url": "https://www.ktvu.com/news/sutters-cpmc-van-ness-campus-a-one-stop-shop-for-health-care-needs"
+        }
+      ],
+      "why": "The medical office building of the Cathedral Hill hospital campus. The motions call its space both medical offices and, for the office limit, office: it is one use, `medical`. Shops on the ground floor and parking below. The one new-building permit; the hospital across Van Ness is another."
+    },
+    {
+      "thing": "permit:201211093897",
+      "usesBefore": ["institutional", "retail"],
+      "usesAfter": ["institutional", "retail"],
+      "sizes": [
+        {
+          "use": "institutional",
+          "squareFeet": 230000,
+          "measure": "net new",
+          "document": "Planning Commission Motion 18486 (CEQA findings), SFMOMA expansion",
+          "page": 8,
+          "words": "approximately 230,000 square feet of new construction"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 230000,
+          "measure": "net new",
+          "document": "Case report and draft motion (Section 309), SFMOMA expansion, case 2009.0291X",
+          "page": 1,
+          "words": "approximately 230,000 square feet"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 91300,
+          "measure": "Planning Code gross",
+          "document": "Case report and draft motion (Section 309), SFMOMA expansion, case 2009.0291X",
+          "page": 14,
+          "words": "approximately 91,300 square feet of gross floor area"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 431000,
+          "measure": "not said",
+          "document": "Case report and draft motion (Section 309), SFMOMA expansion, case 2009.0291X",
+          "page": 79,
+          "words": "431,000 sq ft total for the new SFMOMA"
+        },
+        {
+          "use": "institutional",
+          "squareFeet": 235000,
+          "measure": "net new",
+          "document": "SFMOMA Unveils New Grand Stair Design",
+          "page": null,
+          "words": "new 235,000-square-foot"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Case report and draft motion (Section 309), SFMOMA expansion, case 2009.0291X",
+          "publisher": "San Francisco Planning Department",
+          "date": "2012-01-19",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2009.0291X.pdf"
+        },
+        {
+          "title": "Planning Commission Motion 18486 (CEQA findings), SFMOMA expansion",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2011-11-10",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcmotions/2011/18486.pdf"
+        },
+        {
+          "title": "SFMOMA Unveils New Grand Stair Design",
+          "publisher": "San Francisco Museum of Modern Art (owner)",
+          "date": "2013-11-14",
+          "url": "https://www.sfmoma.org/press-release/sfmoma-unveils-new-grand-stair-design/"
+        }
+      ],
+      "why": "An art museum before and after. `retail` is the museum's own shop, cafe and restaurant, which the motions name in both; no document gives their size. The museum had about 225,000 gross square feet before. The expansion's one permit, on the lots of the museum's storehouse and a fire station, which were cleared. Planning Code gross leaves out cultural space, so it is far below the floor built."
+    },
+    {
+      "thing": "permit:201303132080",
+      "usesBefore": null,
+      "usesAfter": ["office", "retail"],
+      "sizes": [
+        {
+          "use": "office",
+          "squareFeet": 1370577,
+          "measure": "gross",
+          "document": "Case report and draft motions, 101 First Street (Transbay Tower), cases 2008.0789K and 2012.0257EBX",
+          "page": 81,
+          "words": "approximately 1,370,577 gross square feet of new office space"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 1370577,
+          "measure": "Planning Code gross",
+          "document": "Case report and draft motions, 101 First Street (Transbay Tower), cases 2008.0789K and 2012.0257EBX",
+          "page": 82,
+          "words": "the building would include 1,370,577 square feet of GFA"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 10600,
+          "measure": "not said",
+          "document": "Case report and draft motions, 101 First Street (Transbay Tower), cases 2008.0789K and 2012.0257EBX",
+          "page": 1,
+          "words": "approximately 10,600 square feet of retail space"
+        },
+        {
+          "use": "parking",
+          "squareFeet": 39370,
+          "measure": "not said",
+          "document": "Case report and draft motions, 101 First Street (Transbay Tower), cases 2008.0789K and 2012.0257EBX",
+          "page": 1,
+          "words": "approximately 39,370 square feet of off-street subterranean parking area"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 1400000,
+          "measure": "not said",
+          "document": "Number One: The Salesforce Tower in SoMa, San Francisco",
+          "page": null,
+          "words": "The building spans 1.4 million square feet"
+        },
+        {
+          "use": "office",
+          "squareFeet": 1090000,
+          "measure": "not said",
+          "document": "Number One: The Salesforce Tower in SoMa, San Francisco",
+          "page": null,
+          "words": "1.09 million square feet of office space"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 10000,
+          "measure": "not said",
+          "document": "Number One: The Salesforce Tower in SoMa, San Francisco",
+          "page": null,
+          "words": "nearly 10,000 square feet for retail"
+        },
+        {
+          "use": "parking",
+          "squareFeet": 87750,
+          "measure": "not said",
+          "document": "Number One: The Salesforce Tower in SoMa, San Francisco",
+          "page": null,
+          "words": "87,750 square feet for underground parking"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 1600000,
+          "measure": "not said",
+          "document": "Salesforce Tower, San Francisco (PCAD 20401)",
+          "page": null,
+          "words": "total floor area: 1,600,000 sq. ft."
+        }
+      ],
+      "documents": [
+        {
+          "title": "Case report and draft motions, 101 First Street (Transbay Tower), cases 2008.0789K and 2012.0257EBX",
+          "publisher": "San Francisco Planning Department",
+          "date": "2012-10-04",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2008.0789K%20&%202012.0257EBX.pdf"
+        },
+        {
+          "title": "Number One: The Salesforce Tower in SoMa, San Francisco",
+          "publisher": "SF YIMBY",
+          "date": "2021-12-30",
+          "url": "https://sfyimby.com/?p=13852"
+        },
+        {
+          "title": "Salesforce Tower, San Francisco (PCAD 20401)",
+          "publisher": "Pacific Coast Architecture Database, University of Washington",
+          "date": null,
+          "url": "https://pcad.lib.washington.edu/building/20401"
+        }
+      ],
+      "why": "Planning approved a 61-story office tower with ground-floor and park-level retail, and nothing in the later pages adds a use. The one new-building permit for the tower, filed under 101 1st Street. The retail and parking built may differ from the approval: SF YIMBY gives more parking and less office."
+    },
+    {
+      "thing": "permit:201305015894",
+      "usesBefore": null,
+      "usesAfter": ["housing", "office", "retail"],
+      "sizes": [
+        {
+          "use": "office",
+          "squareFeet": 404000,
+          "measure": "gross",
+          "document": "Case report and draft motions, 181 Fremont Street, case 2007.0456EBKXV",
+          "page": 16,
+          "words": "approximately 404,000 gross sq. ft. of office space"
+        },
+        {
+          "use": "office",
+          "squareFeet": 361038,
+          "measure": "net new",
+          "document": "Case report and draft motions, 181 Fremont Street, case 2007.0456EBKXV",
+          "page": 22,
+          "words": "approximately 361,038 sq. ft. of new office use"
+        },
+        {
+          "use": "housing",
+          "squareFeet": 135000,
+          "measure": "not said",
+          "document": "Case report and draft motions, 181 Fremont Street, case 2007.0456EBKXV",
+          "page": 22,
+          "words": "135,000 sq. ft. of residential use"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 2000,
+          "measure": "not said",
+          "document": "Case report and draft motions, 181 Fremont Street, case 2007.0456EBKXV",
+          "page": 1,
+          "words": "approximately 2,000 square feet of retail space"
+        },
+        {
+          "use": "parking",
+          "squareFeet": 68000,
+          "measure": "not said",
+          "document": "Case report and draft motions, 181 Fremont Street, case 2007.0456EBKXV",
+          "page": 1,
+          "words": "approximately 68,000 square feet of subterranean area with off-street parking, loading, and mechanical space"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 545556,
+          "measure": "Planning Code gross",
+          "document": "Case report and draft motions, 181 Fremont Street, case 2007.0456EBKXV",
+          "page": 15,
+          "words": "the building would include approximately 545,556 square feet of GFA"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 706617,
+          "measure": "not said",
+          "document": "Construction is Rising at 181 Fremont in San Francisco",
+          "page": null,
+          "words": "The 706,617-sq-ft tower"
+        },
+        {
+          "use": "office",
+          "squareFeet": 432000,
+          "measure": "not said",
+          "document": "Construction is Rising at 181 Fremont in San Francisco",
+          "page": null,
+          "words": "432,000 sq-ft of Class-A office space"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 3000,
+          "measure": "not said",
+          "document": "Construction is Rising at 181 Fremont in San Francisco",
+          "page": null,
+          "words": "3,000 sq-ft of retail space on the 7th floor"
+        },
+        {
+          "use": "office",
+          "squareFeet": 436000,
+          "measure": "not said",
+          "document": "Distinctive Skyscraper Opens Near San Francisco's Transbay Terminal",
+          "page": null,
+          "words": "436,000 square feet of Class A office space"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Case report and draft motions, 181 Fremont Street, case 2007.0456EBKXV",
+          "publisher": "San Francisco Planning Department",
+          "date": "2012-11-19",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2007.0456EBKXV.pdf"
+        },
+        {
+          "title": "Construction is Rising at 181 Fremont in San Francisco",
+          "publisher": "Engineering News-Record",
+          "date": "2015-08-10",
+          "url": "https://www.enr.com/blogs/12-california-views/post/16564-construction-is-rising-at-181-fremont-in-san-francisco"
+        },
+        {
+          "title": "Distinctive Skyscraper Opens Near San Francisco's Transbay Terminal",
+          "publisher": "Pillsbury Winthrop Shaw Pittman (law firm)",
+          "date": "2018-04-18",
+          "url": "https://pillsburylaw.com/en/news-and-insights/distinctive-skyscraper-opens-near-san-francisco-transbay.html"
+        }
+      ],
+      "why": "Offices below, condominiums at the top and a small shop space. Planning approved 74 homes; 67 were built, and the later pages give more office space than the approval. The one new-building permit, 54 stories. The 68,000 square feet below ground hold loading and machinery as well as parking."
+    },
+    {
+      "thing": "permit:201312204747",
+      "usesBefore": ["office", "retail"],
+      "usesAfter": ["housing", "retail", "institutional"],
+      "sizes": [
+        {
+          "use": "whole",
+          "squareFeet": 568622,
+          "measure": "Planning Code gross",
+          "document": "Planning Commission Motion 18894 (Section 309), 706 Mission Street, case 2008.1084EHKXRTZ",
+          "page": 7,
+          "words": "approximately 568,622 sq.ft. of GFA"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 593907,
+          "measure": "not said",
+          "document": "Planning Commission Motion 18894 (Section 309), 706 Mission Street, case 2008.1084EHKXRTZ",
+          "page": 11,
+          "words": "593,907 square feet residential and museum uses"
+        },
+        {
+          "use": "institutional",
+          "squareFeet": 52000,
+          "measure": "not said",
+          "document": "Planning Commission Motion 18894 (Section 309), 706 Mission Street, case 2008.1084EHKXRTZ",
+          "page": 6,
+          "words": "approximately 52,000 square feet"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 4800,
+          "measure": "not said",
+          "document": "Planning Commission Motion 18894 (Section 309), 706 Mission Street, case 2008.1084EHKXRTZ",
+          "page": 6,
+          "words": "approximately 4,800 square feet of retail space"
+        },
+        {
+          "use": "institutional",
+          "squareFeet": 52285,
+          "measure": "gross",
+          "document": "Responses to Comments on the environmental impact report, 706 Mission Street, case 2008.1084E",
+          "page": 42,
+          "words": "Museum 52,285 gsf"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 4800,
+          "measure": "gross",
+          "document": "Responses to Comments on the environmental impact report, 706 Mission Street, case 2008.1084E",
+          "page": 42,
+          "words": "Retail/Restaurant 4,800 gsf"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 694121,
+          "measure": "not said",
+          "document": "706 Mission & Aronson Building Renovation",
+          "page": null,
+          "words": "694,121 ft²"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Planning Commission Motion 18894 (Section 309), 706 Mission Street, case 2008.1084EHKXRTZ",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2013-05-23",
+          "url": "https://commissions.sfplanning.org/cpcmotions/2013/18894.pdf"
+        },
+        {
+          "title": "Responses to Comments on the environmental impact report, 706 Mission Street, case 2008.1084E",
+          "publisher": "San Francisco Planning Department",
+          "date": "2013-03-07",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2008.1084E.pdf"
+        },
+        {
+          "title": "706 Mission & Aronson Building Renovation",
+          "publisher": "Magnusson Klemencic Associates (structural engineer)",
+          "date": null,
+          "url": "https://www.mka.com/projects/706-mission-aronson-building-renovation/"
+        },
+        {
+          "title": "Aronson Building Adaptive Reuse",
+          "publisher": "Handel Architects (architect)",
+          "date": null,
+          "url": "https://handelarchitects.com/project/four-seasons-residences-at-706-mission-adaptive-reuse"
+        }
+      ],
+      "why": "An alteration permit, not a new-building one: it adds the tower to the historic Aronson building, which held about 96,000 square feet of offices and 10,600 of ground-floor retail. The Commission dropped the option of keeping offices there, and homes took their place. `institutional` is the space for the Mexican Museum, built as a shell; no document read shows the museum open in it. No permit for a new building exists; two later permits revise this one."
+    },
+    {
+      "thing": "permit:201406239136",
+      "usesBefore": ["institutional", "retail"],
+      "usesAfter": ["institutional", "retail"],
+      "sizes": [
+        {
+          "use": "institutional",
+          "squareFeet": 211065,
+          "measure": "net new",
+          "document": "Planning Commission Motion 19222 (CEQA findings), Moscone Center expansion, case 2013.0154",
+          "page": 2,
+          "words": "add approximately 211,065 gross square feet"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 1156300,
+          "measure": "gross",
+          "document": "Planning Commission Motion 19222 (CEQA findings), Moscone Center expansion, case 2013.0154",
+          "page": 5,
+          "words": "from approximately 945,200 gsf to 1,156,300 gsf"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 1500000,
+          "measure": "gross",
+          "document": "Case report and draft motions, Moscone Center expansion, case 2013.0154EKRVXc",
+          "page": 10,
+          "words": "from 1.2 million square feet to 1.5 million square feet"
+        },
+        {
+          "use": "institutional",
+          "squareFeet": 300000,
+          "measure": "net new",
+          "document": "Case report and draft motions, Moscone Center expansion, case 2013.0154EKRVXc",
+          "page": 43,
+          "words": "approximately 300,000 square feet of net new space"
+        },
+        {
+          "use": "institutional",
+          "squareFeet": 245400,
+          "measure": "net new",
+          "document": "Notice of Determination, Moscone Center expansion, case 2013.0154E",
+          "page": 1,
+          "words": "by about 20 percent (245,400 square feet)"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 1400000,
+          "measure": "gross",
+          "document": "Notice of Determination, Moscone Center expansion, case 2013.0154E",
+          "page": 1,
+          "words": "from approximately 1.2 million square feet to 1.4 million square feet"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 800000,
+          "measure": "gross",
+          "document": "Moscone Center Expansion",
+          "page": null,
+          "words": "Building Gross Area: 800,000 square feet"
+        },
+        {
+          "use": "institutional",
+          "squareFeet": 220000,
+          "measure": "net new",
+          "document": "Moscone Center Expansion",
+          "page": null,
+          "words": "adds 220,000 square feet of meeting and ballroom spaces"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Planning Commission Motion 19222 (CEQA findings), Moscone Center expansion, case 2013.0154",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2014-08-14",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcmotions/2014/19222.pdf"
+        },
+        {
+          "title": "Case report and draft motions, Moscone Center expansion, case 2013.0154EKRVXc",
+          "publisher": "San Francisco Planning Department",
+          "date": "2014-08-01",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.0154EKRVXc1.pdf"
+        },
+        {
+          "title": "Notice of Determination, Moscone Center expansion, case 2013.0154E",
+          "publisher": "San Francisco Planning Department",
+          "date": "2014-09-17",
+          "url": "https://sfplanning.s3.amazonaws.com/sfmea/2013.0154E_NOD.pdf"
+        },
+        {
+          "title": "Moscone Center Expansion",
+          "publisher": "Skidmore, Owings & Merrill (architect)",
+          "date": null,
+          "url": "https://www.som.com/projects/moscone-center-expansion/"
+        }
+      ],
+      "why": "A convention center, taken as a civic building. `retail` is a small part: the case report says the project replaces a retail and cafe space under the footbridge with a larger cafe and adds a shop space on Third Street, with no size. Planning counts the center at 945,200 gross square feet before by one count and 1.2 million by another. The one main permit of the expansion."
+    },
+    {
+      "thing": "permit:201409045458",
+      "usesBefore": null,
+      "usesAfter": ["office", "retail"],
+      "sizes": [
+        {
+          "use": "office",
+          "squareFeet": 667500,
+          "measure": "gross",
+          "document": "Resolution 7-2015, Block 40 at 1800 Owens Street in Mission Bay South",
+          "page": 4,
+          "words": "approximately 667,500 gross square feet of office space"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 15000,
+          "measure": "gross",
+          "document": "Resolution 7-2015, Block 40 at 1800 Owens Street in Mission Bay South",
+          "page": 4,
+          "words": "15,000 gross square feet of retail space (including space for a child care center"
+        },
+        {
+          "use": "office",
+          "squareFeet": 700000,
+          "measure": "gross",
+          "document": "Planning Commission Motion 18807, 1800 Owens Street (Mission Bay South Block 40), case 2012.1482B",
+          "page": 4,
+          "words": "up to 700,000 gross square feet of office space"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 995000,
+          "measure": "not said",
+          "document": "Planning Commission Motion 18807, 1800 Owens Street (Mission Bay South Block 40), case 2012.1482B",
+          "page": 4,
+          "words": "995,000 square foot office building"
+        },
+        {
+          "use": "parking",
+          "squareFeet": 315000,
+          "measure": "not said",
+          "document": "Planning Commission Motion 18807, 1800 Owens Street (Mission Bay South Block 40), case 2012.1482B",
+          "page": 4,
+          "words": "315,000 square feet of parking"
+        },
+        {
+          "use": "office",
+          "squareFeet": 667500,
+          "measure": "not said",
+          "document": "Resolution 29-2018, Block 40 at 1800 Owens Street in Mission Bay South",
+          "page": 2,
+          "words": "approximately 667,500 square feet of office space"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 750000,
+          "measure": "not said",
+          "document": "KKR Secures $600M Loan On $1B Buy of Dropbox's San Francisco Campus",
+          "page": null,
+          "words": "12-story, 750,000-square-foot asset"
+        },
+        {
+          "use": "office",
+          "squareFeet": 738000,
+          "measure": "rentable",
+          "document": "KKR Secures $600M Loan On $1B Buy of Dropbox's San Francisco Campus",
+          "page": null,
+          "words": "net rentable area (NRA), or just over 738,000 square feet"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 12300,
+          "measure": "not said",
+          "document": "KKR Secures $600M Loan On $1B Buy of Dropbox's San Francisco Campus",
+          "page": null,
+          "words": "about 12,300 square feet of ground-floor retail space across two boxes"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 750370,
+          "measure": "not said",
+          "document": "1800 Owens Street, retail for lease",
+          "page": null,
+          "words": "Icona is a 750,370 square foot life science building"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Resolution 7-2015, Block 40 at 1800 Owens Street in Mission Bay South",
+          "publisher": "Commission on Community Investment and Infrastructure",
+          "date": "2015-02-03",
+          "url": "https://sfocii.org/sites/default/files/inline-files/2015007.pdf"
+        },
+        {
+          "title": "Planning Commission Motion 18807, 1800 Owens Street (Mission Bay South Block 40), case 2012.1482B",
+          "publisher": "San Francisco Planning Commission",
+          "date": "2013-02-14",
+          "url": "https://commissions.sfplanning.org/cpcmotions/2013/18807.pdf"
+        },
+        {
+          "title": "Resolution 29-2018, Block 40 at 1800 Owens Street in Mission Bay South",
+          "publisher": "Commission on Community Investment and Infrastructure",
+          "date": "2018-06-19",
+          "url": "https://sfocii.org/sites/default/files/inline-files/2018029.pdf"
+        },
+        {
+          "title": "KKR Secures $600M Loan On $1B Buy of Dropbox's San Francisco Campus",
+          "publisher": "Commercial Observer",
+          "date": "2021-04-14",
+          "url": "https://commercialobserver.com/2021/04/kkr-600m-cmbs-commercial-real-estate-dropbox-san-francisco-the-exchange-kilroy-longfellow-real-estate"
+        },
+        {
+          "title": "1800 Owens Street, retail for lease",
+          "publisher": "CBRE (leasing agent)",
+          "date": null,
+          "url": "https://www.cbre.com/properties/properties-for-lease/retail/details/US-SMPL-93519/1800-owens-street-san-francisco-ca-94158"
+        }
+      ],
+      "why": "Offices over ground-floor shops. Motion 18807 is of an earlier, larger design; the resolution of 2015 is of the one built. That resolution's retail figure includes a childcare center, but its own conditions say `if child care is included` and no later document shows one, so `institutional` is left out. The leasing agent now calls it a life science building. The one new-building permit."
+    },
+    {
+      "thing": "permit:201410209377",
+      "usesBefore": null,
+      "usesAfter": ["office", "industrial", "retail"],
+      "sizes": [
+        {
+          "use": "office",
+          "squareFeet": 284471,
+          "measure": "gross",
+          "document": "Case report and draft motion, 100 Hooper Street, case 2012.0203BC",
+          "page": 20,
+          "words": "284,471 gross square feet of office use"
+        },
+        {
+          "use": "industrial",
+          "squareFeet": 86382,
+          "measure": "not said",
+          "document": "Case report and draft motion, 100 Hooper Street, case 2012.0203BC",
+          "page": 11,
+          "words": "approximately 86,382 sf of high-ceiling mezzanine PDR space at the ground floor"
+        },
+        {
+          "use": "office",
+          "squareFeet": 284500,
+          "measure": "gross",
+          "document": "Certificate of Determination, exemption from environmental review, 100 Hooper Street, case 2012.0203E",
+          "page": 2,
+          "words": "approximately 284,500 gsf of upper-floor office and/or institutional use"
+        },
+        {
+          "use": "industrial",
+          "squareFeet": 94200,
+          "measure": "gross",
+          "document": "Certificate of Determination, exemption from environmental review, 100 Hooper Street, case 2012.0203E",
+          "page": 2,
+          "words": "up to approximately 94,200 gsf of ground-floor PDR"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 5000,
+          "measure": "gross",
+          "document": "Certificate of Determination, exemption from environmental review, 100 Hooper Street, case 2012.0203E",
+          "page": 2,
+          "words": "up to 5,000 gsf of retail/restaurant use"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 377000,
+          "measure": "not said",
+          "document": "Property Overview, 100 Hooper",
+          "page": null,
+          "words": "two 4-story buildings totaling 377,000sf"
+        },
+        {
+          "use": "office",
+          "squareFeet": 315000,
+          "measure": "not said",
+          "document": "Property Overview, 100 Hooper",
+          "page": null,
+          "words": "315,000sf of office"
+        },
+        {
+          "use": "industrial",
+          "squareFeet": 86000,
+          "measure": "not said",
+          "document": "Property Overview, 100 Hooper",
+          "page": null,
+          "words": "86,000sf of light industrial space and retail space"
+        },
+        {
+          "use": "office",
+          "squareFeet": 311000,
+          "measure": "not said",
+          "document": "100 Hooper",
+          "page": null,
+          "words": "311,000 square feet of contemporary office space"
+        },
+        {
+          "use": "industrial",
+          "squareFeet": 86000,
+          "measure": "not said",
+          "document": "100 Hooper",
+          "page": null,
+          "words": "86,000 square feet of specialty maker spaces"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 438000,
+          "measure": "not said",
+          "document": "100 Hooper",
+          "page": null,
+          "words": "438,000 square feet"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Case report and draft motion, 100 Hooper Street, case 2012.0203BC",
+          "publisher": "San Francisco Planning Department",
+          "date": "2015-01-15",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2012.0203BC.pdf"
+        },
+        {
+          "title": "Certificate of Determination, exemption from environmental review, 100 Hooper Street, case 2012.0203E",
+          "publisher": "San Francisco Planning Department",
+          "date": null,
+          "url": "https://sfplanning.s3.amazonaws.com/sfmea/2012.0203E_CPE.pdf"
+        },
+        {
+          "title": "Property Overview, 100 Hooper",
+          "publisher": "Kilroy Realty (owner)",
+          "date": null,
+          "url": "https://100hooper.kilroyrealty.com/property-overview/"
+        },
+        {
+          "title": "100 Hooper",
+          "publisher": "Perkins&Will (architect)",
+          "date": null,
+          "url": "https://perkinswill.com/project/100-hooper/"
+        }
+      ],
+      "why": "The joined North and South buildings: production space (PDR) on the ground floor, offices above. Retail rests on the owner's page and the environmental review; the Commission's case report says no retail is proposed for now. The third building of the project, all production space, is 150 Hooper, permit 201410239755; no figure here includes it but the architect's 438,000, which may."
+    },
+    {
+      "thing": "permit:201606200387",
+      "usesBefore": null,
+      "usesAfter": ["housing", "office", "retail", "institutional"],
+      "sizes": [
+        {
+          "use": "housing",
+          "squareFeet": 626200,
+          "measure": "gross",
+          "document": "Case report and draft motions, 1500 Mission Street, case 2014-000362ENVGPAPCAMAPDNXSHD",
+          "page": 59,
+          "words": "626,200 gross square feet (gsf) of residential space"
+        },
+        {
+          "use": "office",
+          "squareFeet": 449800,
+          "measure": "gross",
+          "document": "Case report and draft motions, 1500 Mission Street, case 2014-000362ENVGPAPCAMAPDNXSHD",
+          "page": 59,
+          "words": "Approximately 449,800 gsf of office space in a 16-story tower"
+        },
+        {
+          "use": "office",
+          "squareFeet": 464000,
+          "measure": "gross",
+          "document": "Case report and draft motions, 1500 Mission Street, case 2014-000362ENVGPAPCAMAPDNXSHD",
+          "page": 13,
+          "words": "464,000 gross square feet of office space containing various City departments, a permit center and a childcare facility"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 38000,
+          "measure": "gross",
+          "document": "Case report and draft motions, 1500 Mission Street, case 2014-000362ENVGPAPCAMAPDNXSHD",
+          "page": 13,
+          "words": "approximately 38,000 gross square feet of ground floor retail/restaurant space"
+        },
+        {
+          "use": "institutional",
+          "squareFeet": 4400,
+          "measure": "gross",
+          "document": "Case report and draft motions, 1500 Mission Street, case 2014-000362ENVGPAPCAMAPDNXSHD",
+          "page": 59,
+          "words": "Approximately 4,400 gsf childcare facility"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 1334537,
+          "measure": "gross",
+          "document": "Case report and draft motions, 1500 Mission Street, case 2014-000362ENVGPAPCAMAPDNXSHD",
+          "page": 81,
+          "words": "Total Building Area( GSF) 767,212 567,325 1,334,537"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 1118400,
+          "measure": "gross, without the garage",
+          "document": "Case report and draft motions, 1500 Mission Street, case 2014-000362ENVGPAPCAMAPDNXSHD",
+          "page": 81,
+          "words": "Total Building Area (Excl Garage) (GSF) 664,200 454,200 1,118,400"
+        },
+        {
+          "use": "parking",
+          "squareFeet": 216137,
+          "measure": "gross",
+          "document": "Case report and draft motions, 1500 Mission Street, case 2014-000362ENVGPAPCAMAPDNXSHD",
+          "page": 81,
+          "words": "103,012 113,125 216,137"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 1200000,
+          "measure": "not said",
+          "document": "Fifteen Fifty, 1500 Mission Street",
+          "page": null,
+          "words": "a 1.2-million-square-foot development"
+        },
+        {
+          "use": "office",
+          "squareFeet": 465000,
+          "measure": "not said",
+          "document": "Fifteen Fifty, 1500 Mission Street",
+          "page": null,
+          "words": "a separate 465,000 square foot office building"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 50000,
+          "measure": "not said",
+          "document": "Fifteen Fifty, 1500 Mission Street",
+          "page": null,
+          "words": "50,000 square feet of neighborhood serving retail"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Case report and draft motions, 1500 Mission Street, case 2014-000362ENVGPAPCAMAPDNXSHD",
+          "publisher": "San Francisco Planning Department",
+          "date": "2017-03-09",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2014-000362ENVGPAPCAMAPDNXSHD.pdf"
+        },
+        {
+          "title": "Fifteen Fifty, 1500 Mission Street",
+          "publisher": "Related California (developer)",
+          "date": null,
+          "url": "https://relatedcalifornia.com/ourcompany/properties/203/1500-mission-street"
+        }
+      ],
+      "why": "One permit, filed under 49 South Van Ness, covers both the City's 16-story office building and the 39-story apartment building, so the figures here are for the two together unless the words say otherwise. `institutional` is the childcare center in the office building. The case report's page 1 gives the office building 573,560 square feet and its other pages 567,300."
+    },
+    {
+      "thing": "permit:201806293425",
+      "usesBefore": null,
+      "usesAfter": ["office", "retail"],
+      "sizes": [
+        {
+          "use": "whole",
+          "squareFeet": 617900,
+          "measure": "gross, without the garage and a mechanical floor",
+          "document": "Development Agreement for the 5M project, Exhibit B (project description)",
+          "page": 93,
+          "words": "617,900 gsf, 395-foot tall 25-story office building"
+        },
+        {
+          "use": "office",
+          "squareFeet": 584900,
+          "measure": "gross",
+          "document": "Development Agreement for the 5M project, Exhibit B (project description)",
+          "page": 93,
+          "words": "approximately 584,900 gsf of office space above the ground floor"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 7100,
+          "measure": "gross",
+          "document": "Development Agreement for the 5M project, Exhibit B (project description)",
+          "page": 93,
+          "words": "7,100 gsf of retail"
+        },
+        {
+          "use": "office",
+          "squareFeet": 8600,
+          "measure": "gross",
+          "document": "Development Agreement for the 5M project, Exhibit B (project description)",
+          "page": 93,
+          "words": "8,600 gsf of office uses"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 617900,
+          "measure": "gross",
+          "document": "Planning Commission Motion 19459 (CEQA findings), 5M project, case 2011.0409ENV/CUA/DVA/OFA/MAP/PCA/SHD",
+          "page": 11,
+          "words": "617,900 gsf building with 584,900 gsf of office space above the ground floor"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 633300,
+          "measure": "gross",
+          "document": "Memo to the Planning Commission on the 5M project, case 2011.0409",
+          "page": 70,
+          "words": "H1 Office 48,400 584,900 -- 633,300"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Development Agreement for the 5M project, Exhibit B (project description)",
+          "publisher": "City and County of San Francisco",
+          "date": "2015-12-17",
+          "url": "https://default.sfplanning.org/devagreements/5M_Development_Agreement-12-17-2015.pdf"
+        },
+        {
+          "title": "Planning Commission Motion 19459 (CEQA findings), 5M project, case 2011.0409ENV/CUA/DVA/OFA/MAP/PCA/SHD",
+          "publisher": "San Francisco Planning Commission (copy at the SFMTA)",
+          "date": "2015-09-17",
+          "url": "https://sfmta.com/media/4767/download"
+        },
+        {
+          "title": "Memo to the Planning Commission on the 5M project, case 2011.0409",
+          "publisher": "San Francisco Planning Department",
+          "date": "2015-07-09",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2011.0409.pdf"
+        },
+        {
+          "title": "415 Natoma",
+          "publisher": "Kohn Pedersen Fox (architect)",
+          "date": null,
+          "url": "https://www.kpf.com/project/415-natoma"
+        }
+      ],
+      "why": "Building H-1 of the 5M project: offices over a ground floor of retail, offices and lobby. The agreement's gross figures leave out the garage, loading and a full mechanical floor. The July 2015 memo describes a slightly larger design, before the approval. The one new-building permit, 25 stories."
+    },
+    {
+      "thing": "permit:201808066535",
+      "usesBefore": null,
+      "usesAfter": ["housing", "retail"],
+      "sizes": [
+        {
+          "use": "housing",
+          "squareFeet": 250800,
+          "measure": "gross",
+          "document": "Development Agreement for the 5M project, Exhibit B (project description)",
+          "page": 95,
+          "words": "approximately 250,800 gsf devoted to residential use"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 6800,
+          "measure": "gross",
+          "document": "Development Agreement for the 5M project, Exhibit B (project description)",
+          "page": 95,
+          "words": "6,800 gsf of active retail space"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 264300,
+          "measure": "gross",
+          "document": "Planning Commission Motion 19459 (CEQA findings), 5M project, case 2011.0409ENV/CUA/DVA/OFA/MAP/PCA/SHD",
+          "page": 10,
+          "words": "264,300 gsf building"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 264300,
+          "measure": "gross",
+          "document": "Memo to the Planning Commission on the 5M project, case 2011.0409",
+          "page": 70,
+          "words": "M2 Residential 13,500 -- 250,800 264,300"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 310490,
+          "measure": "not said",
+          "document": "Leasing Begins for The George at 434 Minna Street, SoMa, San Francisco",
+          "page": null,
+          "words": "contains 310,490 square feet"
+        },
+        {
+          "use": "housing",
+          "squareFeet": 225090,
+          "measure": "not said",
+          "document": "Leasing Begins for The George at 434 Minna Street, SoMa, San Francisco",
+          "page": null,
+          "words": "225,090 square feet for residential use"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 4600,
+          "measure": "not said",
+          "document": "Leasing Begins for The George at 434 Minna Street, SoMa, San Francisco",
+          "page": null,
+          "words": "4,600 square feet for ground-level retail"
+        },
+        {
+          "use": "parking",
+          "squareFeet": 26550,
+          "measure": "not said",
+          "document": "Leasing Begins for The George at 434 Minna Street, SoMa, San Francisco",
+          "page": null,
+          "words": "26,550 square feet for two below-grade levels of parking"
+        },
+        {
+          "use": "retail",
+          "squareFeet": 4472,
+          "measure": "not said",
+          "document": "The George, 434 Minna Street, retail for lease",
+          "page": null,
+          "words": "Total Space Available 4,472 sqft"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Development Agreement for the 5M project, Exhibit B (project description)",
+          "publisher": "City and County of San Francisco",
+          "date": "2015-12-17",
+          "url": "https://default.sfplanning.org/devagreements/5M_Development_Agreement-12-17-2015.pdf"
+        },
+        {
+          "title": "Planning Commission Motion 19459 (CEQA findings), 5M project, case 2011.0409ENV/CUA/DVA/OFA/MAP/PCA/SHD",
+          "publisher": "San Francisco Planning Commission (copy at the SFMTA)",
+          "date": "2015-09-17",
+          "url": "https://sfmta.com/media/4767/download"
+        },
+        {
+          "title": "Memo to the Planning Commission on the 5M project, case 2011.0409",
+          "publisher": "San Francisco Planning Department",
+          "date": "2015-07-09",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2011.0409.pdf"
+        },
+        {
+          "title": "Leasing Begins for The George at 434 Minna Street, SoMa, San Francisco",
+          "publisher": "SF YIMBY",
+          "date": "2022-01-19",
+          "url": "https://sfyimby.com/2022/01/leasing-begins-for-the-george-at-434-minna-street-soma-san-francisco.html"
+        },
+        {
+          "title": "The George, 434 Minna Street, retail for lease",
+          "publisher": "CBRE (leasing agent)",
+          "date": null,
+          "url": "https://www.cbre.com/properties/properties-for-lease/retail/details/US-SMPL-149056/the-george-434-minna-street-san-francisco-ca-94103"
+        }
+      ],
+      "why": "Building M-2 of the 5M project, The George: apartments over ground-floor shops. The agreement describes 288 homes and the permit 302; the finished building has more floor than the agreement by the news report, which counts the garage. The one new-building permit."
+    },
+    {
+      "thing": "permit:201910073785",
+      "usesBefore": null,
+      "usesAfter": ["office", "retail"],
+      "sizes": [
+        {
+          "use": "office",
+          "squareFeet": 283323,
+          "measure": "not said",
+          "document": "Memo to the Planning Commission: Office Development Annual Limit Program update",
+          "page": 2,
+          "words": "was issued on October 30, 2020 for a total of 283,323 square feet of office space"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 300000,
+          "measure": "not said",
+          "document": "Visa Announces Plans for New State-of-the-Art San Francisco Headquarters",
+          "page": null,
+          "words": "plans to lease a new, 300,000 square foot, 13-story building"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 300000,
+          "measure": "not said",
+          "document": "Mission Rock Building G",
+          "page": null,
+          "words": "nearly 300,000-square-foot commercial building"
+        },
+        {
+          "use": "whole",
+          "squareFeet": 299600,
+          "measure": "not said",
+          "document": "Mission Rock A, F and G",
+          "page": null,
+          "words": "a 13-story office building with a total area of 299,600 square feet"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Memo to the Planning Commission: Office Development Annual Limit Program update",
+          "publisher": "San Francisco Planning Department",
+          "date": "2021-09-02",
+          "url": "https://commissions.sfplanning.org/cpcpackets/Office%20Program%20Update.pdf"
+        },
+        {
+          "title": "Memo to the Planning Commission: Mission Rock Phase 1, case 2013.0208PHA",
+          "publisher": "San Francisco Planning Department",
+          "date": "2019-07-18",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.0208PHA.pdf"
+        },
+        {
+          "title": "Visa Announces Plans for New State-of-the-Art San Francisco Headquarters",
+          "publisher": "Visa",
+          "date": "2019-11-06",
+          "url": "https://investor.visa.com/news/news-details/2019/Visa-Announces-Plans-for-New-State-of-the-Art-San-Francisco-Headquarters/default.aspx"
+        },
+        {
+          "title": "Mission Rock Building G",
+          "publisher": "Clark Pacific (maker of the facade)",
+          "date": null,
+          "url": "https://www.clarkpacific.com/project/mission-rock-building-g"
+        },
+        {
+          "title": "Mission Rock A, F and G",
+          "publisher": "Clark Pacific (maker of the facade)",
+          "date": null,
+          "url": "https://www.clarkpacific.com/project/mission-rock-a-f-and-g/"
+        }
+      ],
+      "why": "Building (Parcel) G of Mission Rock, offices leased whole to Visa over ground-floor retail. The office figure is Planning's own, from the site permit. Planning gives retail for the four buildings of the first phase together, 60,000 to 70,000 gross square feet, never for this one. The site permit; later permits fit out Visa's floors."
+    }
+  ]
+}

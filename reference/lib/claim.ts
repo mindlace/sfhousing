@@ -208,6 +208,14 @@ export function permitNumberOf(raw: unknown): string | null {
   return /^(\d{7}[A-Z]?|\d{11})$/.test(t) ? t : null;
 }
 
+/** 'permit:201910073782', 'case:2015-000453PRJ', 'building:Academe 198'. */
+export function thingKey(s: Subject): string {
+  const id = s.id.trim();
+  if (s.type === 'permit') return `permit:${permitNumberOf(s.id) ?? id.toUpperCase()}`;
+  if (s.type === 'case') return `case:${id.toUpperCase()}`;
+  return `${s.type}:${id}`;
+}
+
 /** Every permit some claim is about or names, through permitNumberOf: sorted, once each.
  *  refused: the tokens that do not read as a permit number (each distinct token once). */
 export function citedPermitNumbers(claims: Iterable<Claim>): { ids: string[]; refused: number } {

@@ -33,7 +33,7 @@ import { readWorked, workedPairs } from './worked';
 
 export interface ReportInput {
   counts: Counts;
-  /** Members of each project. */
+  /** Members of each project, but those of added permits alone (`counts.newAlone`). */
   sizes: number[];
   known: KnownRow[];
   /** Candidate pairs by rule and the policy's verdict, before any ruling. */
@@ -127,7 +127,7 @@ export function reportInput(
   repoRoot: string,
   dataDir: string
 ): ReportInput {
-  const { index, stated, judgments, policy, rules, standings } = loaded.input;
+  const { index, stated, judgments, policy, rules, standings, space } = loaded.input;
   const known: KnownPair[] = [
     ...statedHidden(index, stated, rules.statedHiddenSample),
     ...refilePairs(repoRoot),
@@ -149,7 +149,7 @@ export function reportInput(
   for (const s of standings) findings[s.status] = (findings[s.status] ?? 0) + 1;
   return {
     counts: out.counts,
-    sizes: out.projects.map((p) => p.figures.members),
+    sizes: out.projects.filter((p) => !space.added.has(p.about.id)).map((p) => p.figures.members),
     known: scoreKnown(labelStatedTies(known, index, stated), outcomeOf),
     byRule: pairsByRule(out.links),
     bars: barSweep(
@@ -215,6 +215,10 @@ function aligned(rows: [string, number | string][]): string[] {
   return rows.map(([l, n]) => `  ${l.padEnd(width)}  ${n}`);
 }
 
+/** The projects held by no source before, which the counts above the line leave out. */
+const newAloneLine = <K extends string>(names: K[], counts: Record<K, number>): string =>
+  `  of new permits alone: ${names.map((n) => `${n} ${counts[n]}`).join(' ')}`;
+
 function plain(r: ReportInput): string {
   const c = r.counts;
   const lines: string[] = [`not asked ${c.notAsked}`];
@@ -228,6 +232,7 @@ function plain(r: ReportInput): string {
       ...MARKS.map((m): [string, number] => [m, c.projects[m]])
     ])
   );
+  lines.push(newAloneLine(MARKS, c.newAlone.projects));
   lines.push('Links by rule, relation and verdict');
   for (const k of linkKeys(c)) lines.push(`  ${k} ${c.links[k]}`);
   lines.push('Candidate pairs by rule and verdict');
@@ -240,6 +245,7 @@ function plain(r: ReportInput): string {
     lines.push(
       `  ${row.map((cell, i) => (i === 0 ? cell.padEnd(w[i]) : cell.padStart(w[i]))).join('  ')}`.trimEnd()
     );
+  lines.push(`  joins left out, as each would unite two projects: ${c.wouldUnite}`);
   lines.push('Hand-read pairs: joins at each bar');
   for (const l of formatBars(r.bars).split('\n')) lines.push(`  ${l}`);
   lines.push('Homes proposed');
@@ -262,6 +268,7 @@ function plain(r: ReportInput): string {
   }
   lines.push('The list by reason');
   lines.push(...aligned(REASONS.map((x): [string, number] => [x, c.list[x]])));
+  lines.push(newAloneLine(REASONS, c.newAlone.list));
   if (r.against) {
     lines.push(againstLine(r.against));
     for (const e of r.against.examples) lines.push(`  ${e}`);
@@ -294,6 +301,11 @@ function markdown(r: ReportInput): string {
       ['Mark', 'Projects'],
       MARKS.map((m) => [m, num(c.projects[m])]),
       [1]
+    ),
+    table(
+      ['Projects of new permits alone', 'Projects'],
+      MARKS.map((m) => [m, num(c.newAlone.projects[m])]),
+      [1]
     )
   );
   section(
@@ -310,7 +322,8 @@ function markdown(r: ReportInput): string {
       ['Rule', 'Joined', 'Tied', 'Turned down', 'Unsettled'],
       RULE_ORDER.map((id) => [id, ...VERDICTS.map((v) => num(r.byRule[id][v]))]),
       [1, 2, 3, 4]
-    )
+    ),
+    [`Joins left out, as each would unite two projects: ${num(c.wouldUnite)}`]
   );
   section(
     'Hand-read pairs: joins at each bar',
@@ -375,6 +388,11 @@ function markdown(r: ReportInput): string {
     table(
       ['Reason', 'Entries'],
       REASONS.map((x) => [x, num(c.list[x])]),
+      [1]
+    ),
+    table(
+      ['Reason, projects of new permits alone', 'Entries'],
+      REASONS.map((x) => [x, num(c.newAlone.list[x])]),
       [1]
     )
   );

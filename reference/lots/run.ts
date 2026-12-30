@@ -22,6 +22,10 @@ export interface LotsManifest {
   byHow: Record<How, number>;
   restored: number;
   noGeometry: number;
+  /** The ids, as claims write them, whose active row states no lot; counted among unmatched. */
+  noLotStated: string[];
+  /** The ids, as claims write them, of sub-lots whose stated lot is retired. */
+  baseRetired: string[];
   files: FileEntry[];
 }
 
@@ -112,12 +116,16 @@ export async function lotsCommand(o: LotsOptions): Promise<number> {
 
     const byHow = Object.fromEntries(HOWS.map((h) => [h, 0])) as Record<How, number>;
     let restored = 0;
+    const noLotStated: string[] = [];
+    const baseRetired: string[] = [];
     const buckets = new Map<string, DerivedItem[]>();
     const named = lotIdsOf(allClaims(o.dataDir));
     for (const [raw, firstClaim] of [...named].sort((a, b) => cmp(a[0], b[0]))) {
       const m = mapLot(raw, file);
       byHow[m.how]++;
       if (m.restored) restored++;
+      if (m.noLotStated) noLotStated.push(raw);
+      if (m.baseRetired) baseRetired.push(raw);
       const b = bucketOf(m.read);
       const item = mappingItem(m, firstClaim);
       const list = buckets.get(b);
@@ -135,6 +143,8 @@ export async function lotsCommand(o: LotsOptions): Promise<number> {
       byHow,
       restored,
       noGeometry,
+      noLotStated,
+      baseRetired,
       files
     };
     writeJson(join(dir, MANIFEST), manifest);
@@ -142,6 +152,10 @@ export async function lotsCommand(o: LotsOptions): Promise<number> {
     for (const h of HOWS) o.out(`${h} ${byHow[h]}`);
     o.out(`restored ${restored}`);
     o.out(`no geometry ${noGeometry}`);
+    const counted = (ids: string[]): string =>
+      `${ids.length}${ids.length > 0 ? `: ${ids.join(', ')}` : ''}`;
+    o.out(`no lot stated ${counted(noLotStated)}`);
+    o.out(`stated lot retired ${counted(baseRetired)}`);
     o.out(key);
     return 0;
   } catch (e) {

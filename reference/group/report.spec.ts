@@ -56,12 +56,23 @@ function input(o: Partial<ReportInput> = {}): ReportInput {
         'stated/permit unrelated turned-down': 1
       },
       dangling: 2,
+      wouldUnite: 5,
       list: {
         unsettled: 2,
         contradiction: 1,
         'not-told-apart': 0,
         'pair-limit': 0,
         'no-planning-project': 1
+      },
+      newAlone: {
+        projects: { settled: 30, unsettled: 11, contradicted: 12 },
+        list: {
+          unsettled: 11,
+          contradiction: 12,
+          'not-told-apart': 13,
+          'pair-limit': 0,
+          'no-planning-project': 0
+        }
       }
     },
     sizes: [1, 1, 2, 3, 7, 25, 1],
@@ -83,7 +94,9 @@ function input(o: Partial<ReportInput> = {}): ReportInput {
       'stated/projects': { joined: 7, tied: 0, 'turned-down': 1, unsettled: 0 },
       'site/groups': { joined: 11, tied: 2, 'turned-down': 4, unsettled: 6 },
       'site/unattached': { joined: 0, tied: 0, 'turned-down': 0, unsettled: 1 },
-      'site/demolition': { joined: 1, tied: 0, 'turned-down': 0, unsettled: 2 }
+      'site/demolition': { joined: 1, tied: 0, 'turned-down': 0, unsettled: 2 },
+      'site/space': { joined: 9, tied: 0, 'turned-down': 8, unsettled: 0 },
+      'site/space-held': { joined: 3, tied: 0, 'turned-down': 2, unsettled: 1 }
     },
     bars: [
       { bar: 0.8, joined: 40, falseJoins: 9, rightJoins: 31 },
@@ -169,22 +182,42 @@ describe('formatReport', () => {
     expect(ran).not.toContain('repeat check not run');
   });
 
+  it('counts projects of new permits alone on lines of their own', () => {
+    const lines = formatReport(input()).split('\n');
+    expect(lines).toContain('  of new permits alone: settled 30 unsettled 11 contradicted 12');
+    const list = lines.slice(lines.indexOf('The list by reason'));
+    expect(list).toContain(
+      '  of new permits alone: unsettled 11 contradiction 12 not-told-apart 13 pair-limit 0 no-planning-project 0'
+    );
+    // The lines of the others are as they were.
+    expect(lines.filter((l) => /^ {2}contradicted\s+1$/.test(l))).toHaveLength(1);
+    const md = formatReport(input(), { markdown: true });
+    expect(md).toContain('| Projects of new permits alone | Projects |');
+    expect(md).toContain('| Reason, projects of new permits alone | Entries |');
+    expect(md).toContain('| contradicted | 1 |');
+    expect(md).toContain('| contradicted | 12 |');
+  });
+
   it('prints the candidate pairs by rule and verdict, and the joins at each bar', () => {
     const lines = formatReport(input()).split('\n');
     const rule = (id: string) => lines.find((l) => l.trim().startsWith(`${id} `))!;
     expect(rule('site/groups')).toMatch(/site\/groups\s+11\s+2\s+4\s+6$/);
     expect(rule('site/unattached')).toMatch(/site\/unattached\s+0\s+0\s+0\s+1$/);
     expect(rule('site/demolition')).toMatch(/site\/demolition\s+1\s+0\s+0\s+2$/);
+    expect(rule('site/space')).toMatch(/site\/space\s+9\s+0\s+8\s+0$/);
+    expect(lines).toContain('  joins left out, as each would unite two projects: 5');
     const head = lines.findIndex((l) => /joined\s+tied\s+turned down\s+unsettled/.test(l));
     expect(head).toBeGreaterThan(lines.indexOf('Candidate pairs by rule and verdict'));
     // Rows in rule order.
-    expect(lines.slice(head + 1, head + 7).map((l) => l.trim().split(/\s+/)[0])).toEqual([
+    expect(lines.slice(head + 1, head + 9).map((l) => l.trim().split(/\s+/)[0])).toEqual([
       'site/unnamed',
       'stated/contested',
       'stated/projects',
       'site/groups',
       'site/unattached',
-      'site/demolition'
+      'site/demolition',
+      'site/space',
+      'site/space-held'
     ]);
     const bars = lines.indexOf('Hand-read pairs: joins at each bar');
     expect(lines[bars + 1]).toMatch(/^\s+bar\s+joined\s+false joins\s+right joins$/);
@@ -315,7 +348,9 @@ describe('pairsByRule', () => {
       'stated/projects',
       'site/groups',
       'site/unattached',
-      'site/demolition'
+      'site/demolition',
+      'site/space',
+      'site/space-held'
     ]);
   });
 });

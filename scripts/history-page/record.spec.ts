@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EvidenceManifest } from '../../reference/lib/evidence';
 import { parseHistoryFile, type NewBuilding, type Thing } from '../../src/lib/history/file';
-import { PANEL_BUCKETS, panelBucketOf } from './panel';
+import { PANEL_BUCKETS, panelBucketOf, panelBuckets } from './panel';
 import {
   buildRecord,
   checkProjectIds,
@@ -174,6 +174,66 @@ describe('selecting things', () => {
       'permit:201001010005',
       'permit:201501010003'
     ]);
+  });
+});
+
+describe('an alteration of space', () => {
+  it('draws nothing for an alteration of space', () => {
+    const built = 'permit:201501010003';
+    // Sorted before the building, on its lot and with the only address the lot has.
+    const inProject = 'permit:201401010001';
+    const alone = 'permit:201401010002';
+    const drawn = [
+      thingItem(built, 'building', { lots: '0001001' }),
+      eventItem(built, 'permit-filed', '2015-01-03')
+    ];
+    const altering = [inProject, alone].flatMap((key) => [
+      thingItem(key, 'space-alteration', { lots: '0001001' }),
+      eventItem(key, 'permit-issued', '2014-01-01'),
+      figureItem(key, 'permit-issued', 'floorAreaAdded:office', 900)
+    ]);
+    const part = (items: Parameters<typeof testInput>[0]['items']) =>
+      JSON.stringify(
+        buildRecord(
+          testInput({
+            items,
+            members: { [inProject]: built },
+            addresses: { [inProject]: '1 Refit St', [alone]: '2 Refit St' }
+          }),
+          RECORD_DATE
+        )
+      );
+    expect(part([...drawn, ...altering])).toBe(part(drawn));
+  });
+});
+
+describe("a planning case's office entries", () => {
+  const key = 'case:2012-000007PRJ';
+  const planning = (filed: string) => [
+    thingItem(key, 'planning-case', { lots: '0001001' }),
+    eventItem(key, 'application-filed', filed),
+    figureItem(key, 'application-filed', 'homesAppliedFor', 12)
+  ];
+  const office = [
+    eventItem(key, 'office-approved', '2016-06-30'),
+    eventItem(key, 'office-revoked', '2019-06-12'),
+    eventItem(key, 'office-moved-to-large', '2020-12-10')
+  ];
+  /** The record part and the panel buckets. */
+  const page = (items: Parameters<typeof testInput>[0]['items']) => {
+    const input = testInput({ items });
+    const record = buildRecord(input, RECORD_DATE);
+    return JSON.stringify([record, [...panelBuckets(input, record)]]);
+  };
+
+  it('draws none on a case drawn for its homes', () => {
+    const drawn = planning('2012-02-07');
+    expect(page([...drawn, ...office])).toBe(page(drawn));
+  });
+
+  it('draws no case whose only day since 2005 is an office entry', () => {
+    const old = planning('2001-02-07');
+    expect(page([...old, ...office])).toBe(page(old));
   });
 });
 

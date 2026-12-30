@@ -1,7 +1,6 @@
 import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, Subject } from '../lib/claim';
-import { allClaims, readEvidenceManifest } from '../lib/evidence';
-import { readLots } from '../lots/run';
+import { readEvidenceManifest } from '../lib/evidence';
 import { candidates, readCandidateRules, type Pair } from './candidates';
 import {
   planChecks,
@@ -24,9 +23,10 @@ import {
 } from './judgments';
 import { handReadPairs, knownWanted, refilePairs, statedHidden } from './known';
 import { pairRequest, readQuestions, type JevRequest, type Questions } from './questions';
+import { groupIndex, spaceMembers } from './space-members';
 import { pairState, stateHash } from './state';
 import { stated, type Stated } from './stated';
-import { buildIndex, thingKey, type Index } from './things';
+import { thingKey, type Index } from './things';
 import { readWorked, workedPairs } from './worked';
 
 export interface Wanted {
@@ -243,9 +243,10 @@ export async function judgeCommand(o: {
     const q = readQuestions(o.repoRoot);
     const rules = readCandidateRules(o.repoRoot);
     readEvidenceManifest(o.dataDir);
-    const index = buildIndex(allClaims(o.dataDir), readLots(o.dataDir));
+    const space = spaceMembers(o.repoRoot, o.dataDir);
+    const index = groupIndex(o.dataDir, space);
     const s = stated(index);
-    const { pairs } = candidates(index, s, rules);
+    const { pairs } = candidates(index, s, rules, { space });
     const candidatesWanted = wantedPairs(index, s, pairs, q);
     const judged = readJudgments(o.dataDir);
     let wanted: Wanted[];

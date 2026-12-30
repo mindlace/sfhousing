@@ -3,6 +3,7 @@
  * under replay/ uses these names.
  */
 
+import type { FloorUse } from '../../reference/lib/uses';
 import type { OfficeLaw } from '../law/office-rules';
 import type { JobGroup } from '../market/space';
 import { isEarlier, lastDayOf } from './days';
@@ -32,7 +33,7 @@ export type FigureName =
   | 'homes-removed'
   // Homes an alteration adds or takes away, counted once however many permits restate the change.
   | 'net-homes'
-  | `floor-area:${'housing' | 'office' | 'retail' | 'industrial' | 'other'}`;
+  | `floor-area:${FloorUse}`;
 /** `also`: other days a source claims for the same event. The record gives none for work-began. */
 export interface DatedEvent {
   name: EventName;

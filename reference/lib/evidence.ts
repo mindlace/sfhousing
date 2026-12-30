@@ -54,3 +54,20 @@ export function* allClaims(
     yield* readBuckets(join(evidenceDir(dataDir), s.id), s.files) as Generator<Claim>;
   }
 }
+
+/**
+ * Sources of floor area and use. The questions on pairs, homes and new structures were asked
+ * without them, and their answers are found by the hash of what was shown, so what builds those
+ * questions reads the evidence without these.
+ */
+export const SPACE_SOURCES: readonly string[] = [
+  'datasf-permits-use',
+  'datasf-planning-floor-area',
+  'hand-office-allocations',
+  'hand-offices-lost'
+];
+
+/** `allClaims` without SPACE_SOURCES. */
+export function claimsBeforeSpace(dataDir: string): Generator<Claim> {
+  return allClaims(dataDir, { except: [...SPACE_SOURCES] });
+}
