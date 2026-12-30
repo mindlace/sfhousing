@@ -1,0 +1,1221 @@
+{
+  "readings": [
+    {
+      "id": "permit:200004116993",
+      "right": "no",
+      "why": "A four-story storage warehouse; parking takes some of the basement's storage and the floors above stay storage.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200102131944",
+      "right": "no",
+      "why": "A large apartment tower that keeps all its homes; the work fits out an entry, an office and a gallery space in it, so at most a small part changes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200104177077",
+      "right": "no",
+      "why": "A one-story warehouse of several units; new offices go on a mezzanine in unit 1 and the warehouse stays, before and after on the form.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200107264620",
+      "right": "no",
+      "why": "A manufacturing building; the description says a portion of it is converted to retail and wholesale furniture.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200206048230",
+      "right": "no",
+      "why": "A house of one family; an illegal unit on the ground floor goes back to storage of the house and the home above stays.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200304283277",
+      "right": "no",
+      "why": "A small apartment building that keeps its four homes; only an illegal unit goes back to storage.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200402176512",
+      "right": "no",
+      "why": "A five-story apartment building; a child care center is fitted out in one tenant space and all the apartments stay.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200407219363",
+      "right": "no",
+      "why": "A four-story multi-tenant building; City College took part of it for classrooms, and permits of the same months fit out offices for other tenants on the ground and third floors.",
+      "documents": [
+        {
+          "title": "Building permits on the lot of 375 Alabama St, Department of Building Inspection (DataSF)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=3966&lot=002"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200408131560",
+      "right": "no",
+      "why": "A six-story office building; one area of a floor slab is strengthened to carry storage and the offices stay.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200509142917",
+      "right": "no",
+      "why": "A two-story building with a food shop and three homes; the homes stay, and one space goes back to office.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200509294334",
+      "right": "no",
+      "why": "A house of one family; a ground-floor room is made lawful as the house's own storage with a half bath, so no use changes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200605030539",
+      "right": "no",
+      "why": "A house that stays one home; an in-law unit in its basement becomes storage.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200605091188",
+      "right": "no",
+      "why": "A four-story building of apartments over offices; a religious office takes ground-floor space, while the second-floor offices and the apartments stay.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200705040544",
+      "right": "no",
+      "why": "A shopping and office building; only a space on the third floor becomes a restaurant.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200708089104",
+      "right": "no",
+      "why": "A house of one family; only what rooms within the home are for changes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200710034503",
+      "right": "no",
+      "why": "A two-story building; only the second floor becomes a dwelling, and the description keeps the existing office space below.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200710094838",
+      "right": "no",
+      "why": "The nightclub on the ground floor and basement becomes offices, but the same building's other address, 1020 Kearny, was offices already in the permits of 2000 and stays so.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 0163 lot 013",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0163&lot=013"
+        },
+        {
+          "title": "DataSF Planning records, 2008.0003",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2008.0003"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200807257712",
+      "right": "no",
+      "why": "A two-story building with shops at street level; the four upstairs units go back to homes and the shops stay, as the form and a revision of the permit that names the commercial spaces show.",
+      "documents": [
+        {
+          "title": "Building permits on the lot of 612 Clayton St, Department of Building Inspection (DataSF)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=1245&lot=023"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200811035705",
+      "right": "yes",
+      "why": "A three-story building used whole by a drug treatment clinic and its offices over a garage and storage, as the clinic's own master plan says; all of it goes back to two homes.",
+      "documents": [
+        {
+          "title": "Haight Ashbury Free Clinics, Abbreviated Institutional Master Plan, Exhibit D",
+          "url": "https://sfplanning.org/sites/default/files/za/Haight%20Ashbury%20Free%20Clinics_2006_11_02.pdf"
+        },
+        {
+          "title": "DataSF Building Permits, block 1230 lot 005",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=1230&lot=005"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200901089763",
+      "right": "no",
+      "why": "A three-story building with offices; the dispensary is on the ground floor alone, as later permits for the same dispensary say.",
+      "documents": [
+        {
+          "title": "Building permits on the lot of 843 Howard St, Department of Building Inspection (DataSF)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=3733&lot=082"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200908074338",
+      "right": "no",
+      "why": "An apartment building of six homes; an exercise room becomes a bedroom, a change of a room within the homes only.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201201303192",
+      "right": "no",
+      "why": "A four-story club building; only the fourth floor changes from guest rooms to a gallery.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201203307183",
+      "right": "no",
+      "why": "A 26-story medical and office tower; storage space on the eighth floor alone becomes a dental office.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201206263416",
+      "right": "no",
+      "why": "A five-story residential hotel with a street-level space; only that space changes from office to barber shop.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201208167527",
+      "right": "yes",
+      "why": "A building with offices as its only use in its permits since 2003; the job makes it an art gallery with a bar, with sprinklers throughout, and every later permit and Planning record is of that one venue.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 3520 lot 043",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=3520&lot=043"
+        },
+        {
+          "title": "DataSF Planning records, MB1200410",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=MB1200410"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201208167560",
+      "right": "no",
+      "why": "A five-story office building; a portion of the fifth floor becomes a training room for its own staff.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201211134021",
+      "right": "no",
+      "why": "A church becomes a school for adults: both are of the one use that holds churches and schools, so no use changes.",
+      "documents": [
+        {
+          "title": "Academy of Art University Existing Sites Technical Memorandum, Volume 2, Case 2008.0586E",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%202%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201301158064",
+      "right": "no",
+      "why": "A house that stays one home; an illegal kitchen and bathroom at garage level become storage.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201301238536",
+      "right": "unsure",
+      "why": "The hotel's rooms all become student housing, but the building also held a theater leased to a company, and the City's memorandum still lists a theater there after the change while a report of 2007 says that space was to be a gymnasium; whether its floor kept its use is not settled.",
+      "documents": [
+        {
+          "title": "Academy of Art University Existing Sites Technical Memorandum, Volume 2, Case 2008.0586E",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%202%20Final%20AAU%20ESTM.pdf"
+        },
+        {
+          "title": "Planning Commission packet, Academy of Art University, 2019-012970PRJ, executive summary",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2019-012970PRJ-01-pp0001-0136-ExecSummary-AttachmentsABC.pdf"
+        },
+        {
+          "title": "Historic Theater Set to Close (public radio report, 2007)",
+          "url": "https://www.wfae.org/2007-06-27/historic-theater-set-to-close"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201307021054",
+      "right": "no",
+      "why": "A building with one home and one vacant shop; the shop at the ground floor becomes a second home and the first home stays.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201309066152",
+      "right": "yes",
+      "why": "A two-story warehouse, empty before the dance studio came in as the complaint to Planning says; the permit makes the studio lawful, and the only other business found there is a yoga studio, of the same use.",
+      "documents": [
+        {
+          "title": "DataSF Planning records, 10867_ENF",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=10867_ENF"
+        },
+        {
+          "title": "DataSF Registered Business Locations, 1420 Harrison St",
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?full_business_address=1420%20Harrison%20St"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201311222636",
+      "right": "no",
+      "why": "A former printing plant made lawful as offices; the description says some of the floor is to remain in light manufacturing.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201404102929",
+      "right": "no",
+      "why": "A two-story building with a noodle factory and a home; the factory's space becomes a shop and the home stays, before and after on the form.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201406208993",
+      "right": "yes",
+      "why": "A vacant two-story building last used as an office and community clinic; the Planning Department report says the whole of it is converted to a school.",
+      "documents": [
+        {
+          "title": "Planning Department executive summary and draft motion, 930 Gough Street and 888 Turk Street, Case 2014.0112CE",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2014.0112CE.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201506239703",
+      "right": "no",
+      "why": "Ten apartments over a church; four more homes take the ground floor and some of the basement, while the ten homes stay and Planning's case keeps a smaller church.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201508134218",
+      "right": "no",
+      "why": "An apartment tower that keeps all its homes; the lobby, laundry and a storage room in it are redone, the storage as a workout area.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201509146810",
+      "right": "no",
+      "why": "A building of eight homes; a roof deck is enclosed as a room of one home, which is added floor and no change of use.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201510068918",
+      "right": "yes",
+      "why": "A one-story commercial building last used wholly as a pizza restaurant; the Planning Department report shows no restaurant floor kept and a health clinic in all of it, with two stories added.",
+      "documents": [
+        {
+          "title": "Planning Department executive summary, draft motion and application, 1441 Ocean Avenue, Case 2015-014461CUA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2015-014461CUA.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201510301277",
+      "right": "yes",
+      "why": "A former hospital, last a convalescent home and then vacant; Planning's report says the existing building changes from institutional to residential, with no institutional floor left.",
+      "documents": [
+        {
+          "title": "Planning Commission packet, 331 Pennsylvania Avenue, Case 2014.0231CUA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2014.0231CUA.pdf"
+        },
+        {
+          "title": "DataSF Planning records, 11639PRV",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=11639PRV"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201602109217",
+      "right": "no",
+      "why": "A two-story building with a home and a commercial unit; the ground-floor commercial unit becomes a home and the first home stays.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201612144930",
+      "right": "no",
+      "why": "One ground-floor shop space, a hair salon, becomes a banquet hall; the building's other shop spaces, at 5625 and 5641 Geary, keep their restaurant and food shop.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 1524 lot 037",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=1524&lot=037"
+        },
+        {
+          "title": "DataSF Planning records, 2016-010999PRL",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2016-010999PRL"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201702229831",
+      "right": "no",
+      "why": "A six-unit apartment building; one unit is remodelled and only what its rooms are for changes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201704073503",
+      "right": "unsure",
+      "why": "The whole building becomes a family center with a preschool, but from what is not settled: Planning holds that its last lawful use was a shop, while a church and before it a family service were last there with no permit, which would be no change of use.",
+      "documents": [
+        {
+          "title": "Letter of Determination, 5016 Mission Street, 2017-006225ZAD",
+          "url": "https://sfplanning.org/sites/default/files/za/5016_Mission_Street.pdf"
+        },
+        {
+          "title": "DataSF Planning records, 2017-013057PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2017-013057PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201708185243",
+      "right": "no",
+      "why": "A five-story building with offices and shops; one retail space in it becomes an outpatient clinic.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201805108774",
+      "right": "no",
+      "why": "A 26-story building of offices and homes; ground-floor shop space alone becomes an office.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201809200966",
+      "right": "unsure",
+      "why": "A one-story warehouse of a janitorial supplier; the Planning case keeps some industrial floor, but an article puts the workshop and storage on the added second floor and display and a gallery on the old floor, and neither says whether any old floor stays in storage.",
+      "documents": [
+        {
+          "title": "Nearly 80, bail bondsman turned artist will bring a thousand new faces to the Mission, Mission Local",
+          "url": "https://missionlocal.org/2018/12/nearly-80-bail-bondsman-turned-artist-will-bring-a-thousand-new-faces-to-the-mission/"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201809281705",
+      "right": "no",
+      "why": "A five-story office building; storage within one leased space on the fifth floor becomes open office.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201812218971",
+      "right": "no",
+      "why": "A two-story commercial building; only the second floor is made lawful as a dwelling, and the form keeps a business occupancy beside it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201901311775",
+      "right": "no",
+      "why": "A building of four apartments before and after; the attic becomes a gym and office for the homes, so no use changes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201903205773",
+      "right": "no",
+      "why": "A house that stays one home; storage on its lower floor becomes a bathroom and an art studio.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201905171021",
+      "right": "no",
+      "why": "A three-story building; the second-floor unit alone goes from office to a home, and the ground-floor and third-floor units are stated to have no work.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201906062788",
+      "right": "yes",
+      "why": "A two-story building used for wholesale sales on the form with no other use named; the tenant improvement permit filed next, for the work this one defers, calls the whole of it an office building.",
+      "documents": [
+        {
+          "title": "Building permits on the lot of 1275 Folsom St, Department of Building Inspection (DataSF)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=3756&lot=036"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201911187601",
+      "right": "no",
+      "why": "A gym in a larger building of shops and homes; one child care room of the gym becomes an exercise room.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202002144587",
+      "right": "no",
+      "why": "An apartment and residential hotel building used as student housing; every unit stays a home, so there is no change among the seven uses.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202002184642",
+      "right": "no",
+      "why": "A three-story building of nine homes over shops; a preschool takes ground-floor space and the homes stay.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202002265526",
+      "right": "no",
+      "why": "A large condominium building; an office is made inside one home.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202003025891",
+      "right": "yes",
+      "why": "A two-story building renovated as offices for one firm; the City's memorandum and the Commission's papers have the building as a whole go from office to the university's classrooms, library and studios.",
+      "documents": [
+        {
+          "title": "Academy of Art University Existing Sites Technical Memorandum, Volume 2, Case 2008.0586E",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%202%20Final%20AAU%20ESTM.pdf"
+        },
+        {
+          "title": "Planning Commission packet, Academy of Art University, 2019-012970PRJ, executive summary",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2019-012970PRJ-01-pp0001-0136-ExecSummary-AttachmentsABC.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202010317903",
+      "right": "yes",
+      "why": "A four-story building last used lawfully as a furniture store; the City memorandum on the Academy of Art University says the university uses the building for teaching and that its use is to change from retail to an educational institution.",
+      "documents": [
+        {
+          "title": "Academy of Art University Existing Sites Technical Memorandum, Volume 1, Case 2008.0586E, section 4.2.7",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202012090619",
+      "right": "no",
+      "why": "A one-story building; the permit says it partially converts office and storage to light manufacturing, and office stays.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202201035279",
+      "right": "no",
+      "why": "A one-story building that runs from Minnesota Street to Tennessee Street; the gym on the Minnesota side becomes a gallery, and the space on the Tennessee side has its own permits as an office and warehouse.",
+      "documents": [
+        {
+          "title": "Building permits on the lot of 901 Minnesota St and 970 Tennessee St, Department of Building Inspection (DataSF)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=4107&lot=022"
+        },
+        {
+          "title": "Leasing brochure, 901 Minnesota St and 970 Tennessee St, Innovation Properties Group",
+          "url": "https://ipgsf.com/wp-content/uploads/2025/01/Marketing-Brochure-Flyer-Dogpatch-Jewel-Box.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202201286896",
+      "right": "no",
+      "why": "A tower of apartments; ground-floor shop space alone becomes seven homes and all the other homes stay.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202212239067",
+      "right": "no",
+      "why": "A three-story apartment building over shops; the homes stay, and the Planning case keeps part of the commercial space.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202304135623",
+      "right": "no",
+      "why": "A house of one family; an office room becomes a bedroom, within the home only.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202308144362",
+      "right": "no",
+      "why": "A two-story building; only the two shop spaces of the ground floor become health services, and the second floor is left to a later permit.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202401083567",
+      "right": "yes",
+      "why": "A medical office building over parking; the basement and both floors are made over as an assisted living home with sleeping units throughout, its medical office and kitchen serving the residents.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 0637 lot 018",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0637&lot=018"
+        },
+        {
+          "title": "DataSF Registered Business Locations, 2323 Sacramento St",
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?full_business_address=2323%20Sacramento%20St"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202402216280",
+      "right": "no",
+      "why": "A house that stays one home; a storage space in its garage becomes an office room.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202407035740",
+      "right": "no",
+      "why": "A house of one family; a rear sunroom is made lawful and an office room becomes a bedroom, within the home only.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202412237335",
+      "right": "no",
+      "why": "An auto repair shop that becomes light manufacturing, a member workshop with a wood shop; repair and production are one of the seven uses, so no use changes.",
+      "documents": [
+        {
+          "title": "Noisebridge, the page of the workshop at 272 Capp St",
+          "url": "https://www.noisebridge.net/wiki/Noisebridge"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202504043725",
+      "right": "no",
+      "why": "A 16-story office building; a school takes suites on the first and second floors and the offices above stay.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202504305546",
+      "right": "no",
+      "why": "A house that stays one home; part of its garage becomes an office and media room.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202505227123",
+      "right": "no",
+      "why": "A three-story building of 14 homes over shops; one shop unit goes from laundromat to retail, which is the same use, and the homes stay.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202510318649",
+      "right": "no",
+      "why": "A 23-story office tower; one first-floor suite becomes a fitness studio.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202607215314",
+      "right": "no",
+      "why": "A building of two homes; an office room becomes a bedroom with a bath, within a home only.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202610149396",
+      "right": "no",
+      "why": "One shop in an apartment building with several shops at street level; the shop becomes a storage room, and the homes and the other shops stay.",
+      "documents": [
+        {
+          "title": "Building permits on the lot of 1422 Lombard St, Department of Building Inspection (DataSF)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0498&lot=010"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8514420",
+      "right": "no",
+      "why": "A two-family house becomes a house of one family, with garage and service below: homes before and after.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8803493",
+      "right": "yes",
+      "why": "A two-family building; the description turns both homes into office space, the form goes from two homes to none, and a later permit starts from an office with no home.",
+      "documents": [
+        {
+          "title": "Building permits on the lot of 3528 Sacramento St, Department of Building Inspection (DataSF)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=1010&lot=008"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8808746",
+      "right": "no",
+      "why": "A building of homes over commercial space; one unit goes back to storage and ten homes stay.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:9719072",
+      "right": "yes",
+      "why": "A church building that becomes a single house; a listing says the old sanctuary is now the living and dining room and a bedroom is in the wing behind it.",
+      "documents": [
+        {
+          "title": "1904 Arts and Crafts house, San Francisco, listing of 220 Danvers St",
+          "url": "https://www.oldhousesusa.com/listing/1904-arts-and-crafts-house-san-francisco-california-94114"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:9821146",
+      "right": "yes",
+      "why": "Former box factory buildings, all warehouse on the forms; the two permits convert the buildings to live/work and the Planning case to live/work, studios, office and shops, with no warehouse left.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 3573 lot 104",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=3573&lot=104"
+        },
+        {
+          "title": "DataSF Planning records, 1999.021",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=1999.021"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "over 10,000 square feet on the roll",
+          "of": 938,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:9922506",
+      "right": "no",
+      "why": "An apartment building with a commercial unit; the commercial unit is restored and five homes stay.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "up to that, or on no roll",
+          "of": 1949,
+          "taken": 40
+        }
+      ]
+    }
+  ]
+}
