@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use serde::Deserialize;
-use sfh_measure::{Patch, Points, REVIEW_LIMITS, patches, without_places};
+use sfh_measure::{CELL_M, Grid, Patch, Points, REVIEW_LIMITS, patches, without_places};
 
 use super::times::Stage;
 use super::try_shape::{Checked, Meshes};
@@ -55,20 +55,65 @@ impl Place {
     }
 }
 
+/// A place that is there now.
+struct There {
+    place: Place,
+    /// The lower left corner of each of its cells, which the bounds are of too.
+    ground: Vec<[f64; 2]>,
+}
+
+impl There {
+    fn of(patch: &Patch, grid: &Grid) -> There {
+        let corner = |(row, column): &(usize, usize)| {
+            let along = |start: f64, cell: usize| start + cell as f64 * CELL_M;
+            [along(grid.x0, *column), along(grid.y0, *row)]
+        };
+        There {
+            place: Place::of(patch),
+            ground: patch.cells.iter().map(corner).collect(),
+        }
+    }
+
+    /// Whether any of its ground is within the other's bounds.
+    fn stands_in(&self, other: &There) -> bool {
+        let [x0, y0, x1, y1] = other.place.bounds;
+        let mut ground = self.ground.iter();
+        ground.any(|[x, y]| (x0..=x1).contains(x) && (y0..=y1).contains(y))
+    }
+}
+
 impl Listed {
     /// Which of the places that are there now is the tree: the one that is just as listed, or the
-    /// only one about there, if it is about no other place of the review.
-    fn found(&self, tree: &Place, now: &[Place]) -> Option<usize> {
-        if let Some(same) = now.iter().position(|place| place == tree) {
-            return Some(same);
+    /// only one about there. The second may as well be another place that moved, or the tree and
+    /// another in one. So it counts only when every other place of the review is found again too,
+    /// each as one of its own, and the tree stands on the ground of none.
+    fn found(&self, tree: &Place, now: &[There]) -> Option<usize> {
+        let tree_now = again(tree, now)?;
+        if now[tree_now].place == *tree {
+            return Some(tree_now);
         }
-        let mut about = (0..now.len()).filter(|&k| tree.is_about(&now[k]));
-        let (Some(only), None) = (about.next(), about.next()) else {
-            return None;
-        };
-        let mut listed = self.trees.iter().chain(&self.others);
-        let is_anothers = listed.any(|other| other != tree && other.is_about(&now[only]));
-        (!is_anothers).then_some(only)
+        let mut taken = vec![tree_now];
+        let listed = self.trees.iter().chain(&self.others);
+        for other in listed.filter(|other| *other != tree) {
+            let other_now = again(other, now)?;
+            if taken.contains(&other_now) || now[tree_now].stands_in(&now[other_now]) {
+                return None;
+            }
+            taken.push(other_now);
+        }
+        Some(tree_now)
+    }
+}
+
+/// The place that is just as listed, or the only one about there.
+fn again(listed: &Place, now: &[There]) -> Option<usize> {
+    if let Some(same) = now.iter().position(|there| there.place == *listed) {
+        return Some(same);
+    }
+    let mut about = (0..now.len()).filter(|&k| listed.is_about(&now[k].place));
+    match (about.next(), about.next()) {
+        (Some(only), None) => Some(only),
+        _ => None,
     }
 }
 
@@ -97,15 +142,16 @@ pub fn left_out(
     let (cloud, all) = job.cloud(placed, Some(&cut.triangles))?;
     job.times.of(Stage::Measuring, || {
         let found = patches(&cloud, &placed.site, &cut.triangles, REVIEW_LIMITS);
-        let now: Vec<Place> = found.iter().map(Place::of).collect();
+        let there = |patch| There::of(patch, &cloud.grid);
+        let now: Vec<There> = found.iter().map(there).collect();
         let mut places = Vec::new();
         for tree in &listed.trees {
             let Some(k) = listed.found(tree, &now) else {
                 let [x0, y0, x1, y1] = tree.bounds;
                 return Err(Stop::cannot(format!(
                     "{name}: its review excuses a tree of {} m2 at x {x0} to {x1}, y {y0} to {y1}, \
-                     and the points show no such place: no score. Run scripts/assay review {bid} \
-                     and judge it again",
+                     and the points show no such place apart from the others: no score. Run \
+                     scripts/assay review {bid} and judge it again",
                     tree.area_m2
                 )));
             };
@@ -132,6 +178,15 @@ mod tests {
         }
     }
 
+    /// The places alone; whose ground is whose is not looked at.
+    fn there(places: &[Place]) -> Vec<There> {
+        let alone = |place: &Place| There {
+            place: place.clone(),
+            ground: vec![],
+        };
+        places.iter().map(alone).collect()
+    }
+
     #[test]
     fn a_tree_is_found_again_when_it_moved_by_little_and_is_never_taken_for_another_place() {
         let tree = place("missing", 20.0, [0.0, 0.0, 4.0, 5.0]);
@@ -141,10 +196,19 @@ mod tests {
             others: vec![],
         };
         let far = moved(30.0);
-        assert_eq!(alone.found(&tree, &[far.clone(), tree.clone()]), Some(1));
-        assert_eq!(alone.found(&tree, &[far.clone(), moved(0.5)]), Some(1));
+        assert_eq!(
+            alone.found(&tree, &there(&[far.clone(), tree.clone()])),
+            Some(1)
+        );
+        assert_eq!(
+            alone.found(&tree, &there(&[far.clone(), moved(0.5)])),
+            Some(1)
+        );
         // the one that is just as listed goes before one beside it
-        assert_eq!(alone.found(&tree, &[moved(0.25), tree.clone()]), Some(1));
+        assert_eq!(
+            alone.found(&tree, &there(&[moved(0.25), tree.clone()])),
+            Some(1)
+        );
         for now in [
             vec![],
             vec![far],
@@ -154,7 +218,7 @@ mod tests {
             vec![place("missing", 26.0, tree.bounds)],
             vec![moved(0.25), moved(-0.25)],
         ] {
-            assert_eq!(alone.found(&tree, &now), None, "{now:?}");
+            assert_eq!(alone.found(&tree, &there(&now)), None, "{now:?}");
         }
 
         // what is there now may as well be a place that the review leaves unexplained, or another tree
@@ -163,13 +227,82 @@ mod tests {
             trees: vec![tree.clone()],
             others: vec![near.clone()],
         };
-        assert_eq!(both.found(&tree, &[moved(0.5)]), None);
-        assert_eq!(both.found(&tree, std::slice::from_ref(&near)), None);
-        assert_eq!(both.found(&tree, &[near.clone(), tree.clone()]), Some(1));
+        assert_eq!(both.found(&tree, &there(&[moved(0.5)])), None);
+        assert_eq!(both.found(&tree, &there(std::slice::from_ref(&near))), None);
+        assert_eq!(
+            both.found(&tree, &there(&[near.clone(), tree.clone()])),
+            Some(1)
+        );
         let trees = Listed {
             trees: vec![tree.clone(), near],
             others: vec![],
         };
-        assert_eq!(trees.found(&tree, &[moved(0.5)]), None);
+        assert_eq!(trees.found(&tree, &there(&[moved(0.5)])), None);
+    }
+
+    /// A tree in an L about the corner where a wing stands that the review leaves unexplained.
+    fn tree_and_wing() -> (Place, Place) {
+        (
+            place("missing", 320.0, [0.0, 0.0, 20.0, 20.0]),
+            place("missing", 56.0, [12.5, 12.5, 20.0, 20.0]),
+        )
+    }
+
+    #[test]
+    fn a_tree_that_another_place_has_joined_is_not_found() {
+        let (tree, wing) = tree_and_wing();
+        let joined = place("missing", 378.0, tree.bounds);
+        let wing_is_other = Listed {
+            trees: vec![tree.clone()],
+            others: vec![wing.clone()],
+        };
+        assert_eq!(
+            wing_is_other.found(&tree, &there(std::slice::from_ref(&joined))),
+            None
+        );
+        let both_trees = Listed {
+            trees: vec![tree.clone(), wing],
+            others: vec![],
+        };
+        assert_eq!(both_trees.found(&tree, &there(&[joined])), None);
+    }
+
+    #[test]
+    fn a_place_that_moved_to_where_the_tree_was_is_not_taken_for_it() {
+        let at = |x: f64| place("missing", 20.0, [x, 0.0, x + 4.0, 5.0]);
+        let tree = at(0.0);
+        let listed = Listed {
+            trees: vec![tree.clone()],
+            others: vec![at(1.0)],
+        };
+        // 0.6 m towards the tree, which is gone: nearer to the tree's place than to its own
+        assert_eq!(listed.found(&tree, &there(&[at(0.4)])), None);
+        // both moved, each by little
+        assert_eq!(listed.found(&tree, &there(&[at(0.9), at(-0.1)])), Some(1));
+        assert_eq!(listed.found(&tree, &there(&[at(1.3), at(0.2)])), Some(1));
+    }
+
+    #[test]
+    fn a_tree_that_took_ground_of_another_place_is_not_found() {
+        let (tree, wing) = tree_and_wing();
+        let listed = Listed {
+            trees: vec![tree.clone()],
+            others: vec![wing.clone()],
+        };
+        let now = |ground: Vec<[f64; 2]>| {
+            let grown = place("missing", 326.0, tree.bounds);
+            let mut now = there(&[grown, place("missing", 50.0, wing.bounds)]);
+            now[0].ground = ground;
+            now
+        };
+        // the L goes about the wing, or a part of it stands on the wing's ground
+        assert_eq!(
+            listed.found(&tree, &now(vec![[5.0, 5.0], [12.0, 19.0]])),
+            Some(0)
+        );
+        assert_eq!(
+            listed.found(&tree, &now(vec![[5.0, 5.0], [13.0, 19.0]])),
+            None
+        );
     }
 }

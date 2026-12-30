@@ -233,7 +233,7 @@ pub enum Part {
     Whole,
     /// Its last line alone.
     Line,
-    /// Only why its scores are out of date; nothing is measured.
+    /// Only why its comparison is out of date; nothing is measured.
     Why,
 }
 
