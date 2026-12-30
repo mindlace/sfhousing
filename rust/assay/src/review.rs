@@ -58,6 +58,30 @@ struct Guess {
     why: String,
 }
 
+/// What a verdict takes of a packet's file for programs (`data`): `Packet` in
+/// pipeline/assayer/review-file.ts.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Packet {
+    bid: String,
+    evidence: String,
+    hashes: Hashes,
+    patches: Vec<PacketPatch>,
+    #[serde(default)]
+    stand_in: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PacketPatch {
+    kind: String,
+    area_m2: f64,
+    bounds: [f64; 4],
+    excused: bool,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    named: Option<Named>,
+}
+
 /// A place where the model and the points are apart.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Apart {

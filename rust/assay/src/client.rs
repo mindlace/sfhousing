@@ -14,11 +14,10 @@ use std::time::{Duration, SystemTime};
 use rustix::io::Errno;
 use rustix::process::{Pid, test_kill_process};
 
-use crate::commands::words::{Review, Score};
+use crate::commands::words::Review;
 use crate::jev::Service;
 use crate::review::{self, Asking};
 use crate::server::SAYS_READY;
-use crate::shape_file;
 use crate::until::Until;
 use crate::{
     Error, Home, Reply, Request, Result, Version, find_node, program_key, read_frame, version_of,
@@ -55,85 +54,6 @@ const KEPT_ENV: [&str; 7] = [
 /// that may be sent again; another is an error, since its work may be done or half done.
 pub fn ask(home: &Home, version: &Version, request: &Request) -> Result<i32> {
     Ok(asked(home, version, request)?.print())
-}
-
-/// Scores several buildings, each a request and a job of its own, so that others get their turns in
-/// between. One that fails is named and the rest go on; the exit code is then 1.
-pub fn score_each(home: &Home, version: &Version, request: &Request, score: &Score) -> Result<i32> {
-    let files = shape_file::all(&request.worktree)?;
-    let buildings: Vec<&String> = if score.buildings.is_empty() {
-        files.iter().map(|(_, bid)| bid).collect()
-    } else {
-        score.buildings.iter().collect()
-    };
-    let is_one = score.buildings.len() == 1;
-    let mut errors = 0;
-    let mut failed = 0;
-    // none when it failed, which is said; two servers in a row that end are no building's fault
-    let mut one = |building: &String, part: &str| -> Result<Option<Done>> {
-        let mut words = vec!["score".to_owned(), building.clone(), part.to_owned()];
-        words.extend(score.dry_run.then(|| "--dry-run".to_owned()));
-        let request = Request {
-            words,
-            ..request.clone()
-        };
-        let why = match asked(home, version, &request) {
-            Ok(done) if done.code == 0 => {
-                errors = 0;
-                return Ok(Some(done));
-            }
-            Ok(done) if is_one => return Ok(Some(done)),
-            Ok(done) => {
-                errors = 0;
-                done.err
-            }
-            Err(why) if errors > 0 || is_one => return Err(why),
-            Err(why) => {
-                errors += 1;
-                why.to_string()
-            }
-        };
-        failed += 1;
-        let name = files.iter().find(|(_, bid)| bid == building);
-        let name = name.map_or(building, |(name, _)| name);
-        let why = why.trim_end();
-        let named = if why.starts_with(name.as_str()) {
-            ""
-        } else {
-            &format!("{name}: ")
-        };
-        print(io::stderr(), &format!("{named}{why}\n"));
-        Ok(None)
-    };
-
-    let mut held = Vec::new();
-    for building in buildings {
-        if !score.stale {
-            held.push(building);
-            continue;
-        }
-        let Some(done) = one(building, "--why")? else {
-            continue;
-        };
-        let is_stale = !done.out.is_empty();
-        let code = done.print();
-        if code != 0 {
-            return Ok(code);
-        }
-        if is_stale {
-            held.push(building);
-        }
-    }
-    print(io::stdout(), &format!("{} to score\n", held.len()));
-    for building in held {
-        if let Some(done) = one(building, "--short")? {
-            let code = done.print();
-            if code != 0 {
-                return Ok(code);
-            }
-        }
-    }
-    Ok(i32::from(failed > 0))
 }
 
 /// Makes a packet of each building, one after the other, so that others get their turns in between:

@@ -6,6 +6,7 @@ pipeline/assayer/check.ts
 pipeline/assayer/city.ts
 pipeline/assayer/corners.ts
 pipeline/assayer/plans.ts
+pipeline/assayer/review-file.ts
 pipeline/assayer/review.ts
 pipeline/assayer/shared-ground.ts
 pipeline/assayer/under-ground.ts

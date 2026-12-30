@@ -267,7 +267,9 @@ cp target/debug/assay "$7/release/assay"
     env = {
       ...process.env,
       PATH: [bin, dirname(cargo!), process.env.PATH].join(delimiter),
-      SFH_CACHE_DIR: cache
+      SFH_CACHE_DIR: cache,
+      // so that no review asks Jev
+      TYPESAFE_API_KEY: undefined
     };
     const built = await assay(['status']);
     expect(built, built.err).toMatchObject({ code: 0, out: 'no server is running\n' });
@@ -625,12 +627,162 @@ cp target/debug/assay "$7/release/assay"
     });
   });
 
+  describe('verdict', () => {
+    /** A block too much on one half of the box, and the other half too low. */
+    const TWO_APART = [
+      box('high', [-3, -3, 0, 0, 3, TOP_M + 4]),
+      box('low', [0, -3, 0, 3, 3, TOP_M - 6])
+    ];
+    const FOLDER = 'judged';
+    const packetFile = (): string => join(tree, FOLDER, 'b14/review.json');
+    const review = () => assay(['review', 'b14', '--work', FOLDER]);
+    const verdict = (...words: string[]) => assay(['verdict', 'b14', ...words, '--work', FOLDER]);
+    const reviewIn = (text: string) => parseShapeFile(text, NAME).review;
+    const editPacket = (edit: (packet: Packet & { hashes: Record<string, string> }) => void) => {
+      const packet = JSON.parse(readFileSync(packetFile(), 'utf8'));
+      edit(packet);
+      writeFileSync(packetFile(), JSON.stringify(packet));
+    };
+
+    it('writes the verdict with the excused and the unexplained patches, and moves nothing else of the file', async () => {
+      write(fileOf(TWO_APART, { guesses: [{ what: 'the roof', why: 'no source tells of it' }] }));
+      const before = read();
+      // without a key the place where the points are the higher is not asked about
+      expect((await review()).code).toBe(2);
+      const named = { what: 'tree', share: 0.9 };
+      let hashes = {};
+      let [missing, extra]: Record<string, unknown>[] = [];
+      editPacket((packet) => {
+        hashes = packet.hashes;
+        [missing, extra] = ['missing', 'extra'].map((kind) =>
+          packet.patches.find((patch) => patch.kind === kind)!
+        );
+        Object.assign(missing, { excused: true, named });
+      });
+      const said = await verdict('fix', '--why', 'the high half is 4 m too high');
+      expect(said.code, said.err).toBe(0);
+      expect(said.out).toMatch(
+        /^3512014_b14\.json: fix by agent, \d{4}-\d\d-\d\d: 1 place excused, 1 unexplained\n$/
+      );
+      const after = read();
+      const kept = ({ kind, areaM2, bounds }: Record<string, unknown>) => ({
+        kind,
+        areaM2,
+        bounds
+      });
+      expect(reviewIn(after)).toEqual({
+        verdict: 'fix',
+        by: 'agent',
+        date: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+        why: 'the high half is 4 m too high',
+        evidence: 'lidar',
+        excused: [{ ...kept(missing), named }],
+        unexplained: [kept(extra)],
+        hashes
+      });
+      expect(formatShapeFile({ ...parseShapeFile(after, NAME), review: undefined })).toBe(before);
+
+      // the packet's own folder may be given too, and the same is written again
+      const own = ['--work', join(FOLDER, 'b14')];
+      const why = ['--why', 'the high half is 4 m too high'];
+      expect((await assay(['verdict', '3512014', 'fix', ...why, ...own])).code).toBe(0);
+      expect(read()).toBe(after);
+    });
+
+    it('refuses when the shape, outside or the points changed since the review, and writes nothing', async () => {
+      const part = { part: 'box', why: 'a made reason' };
+      for (const [file, moved] of [
+        [fileOf([box('box', [-3, -3, 0, 3, 3, TOP_M - 1])]), 'the shape'],
+        [fileOf([SOUND], { outside: [part] }), 'its parts outside'],
+        [fileOf([SOUND]), 'the points']
+      ] as const) {
+        write(fileOf([SOUND]));
+        expect((await review()).code).toBe(0);
+        write(file);
+        if (moved === 'the points') editPacket((packet) => (packet.hashes.points = '0'.repeat(64)));
+        const before = read();
+        const { code, out, err } = await verdict('draw', '--why', 'it is the building');
+        expect([code, out], err).toEqual([1, '']);
+        expect(err).toContain(`${NAME}: changed since the review: ${moved}`);
+        expect(err).toContain('scripts/assay review b14');
+        expect(read()).toBe(before);
+      }
+    });
+
+    it('refuses without a review.json: run scripts/assay review first', async () => {
+      write(fileOf([SOUND]));
+      const before = read();
+      const why = ['--why', 'it is the building'];
+      for (const work of [['--work', 'nowhere'], []]) {
+        const { code, out, err } = await assay(['verdict', 'b14', 'draw', ...why, ...work]);
+        expect([code, out]).toEqual([2, '']);
+        expect(err).toMatch(/no review\.json in .*: run scripts\/assay review b14 first/);
+      }
+      expect(read()).toBe(before);
+    });
+
+    it('refuses the packet of another building, and one whose answers are a stand-in’s', async () => {
+      write(fileOf([SOUND]));
+      const before = read();
+      expect((await review()).code).toBe(0);
+      editPacket((packet) => Object.assign(packet, { standIn: true }));
+      const standIn = await verdict('draw', '--why', 'it is the building');
+      expect(standIn).toMatchObject({ code: 2, out: '' });
+      expect(standIn.err).toMatch(/stand-in/);
+      editPacket((packet) => Object.assign(packet, { standIn: undefined, bid: 'b10' }));
+      const { code, out, err } = await verdict('draw', '--why', 'it is the building');
+      expect([code, out]).toEqual([2, '']);
+      expect(err).toMatch(/the packet is of b10, not of b14/);
+      expect(read()).toBe(before);
+    });
+
+    it('refuses without a why, or with a verdict that is none of the four, exit 2', async () => {
+      write(fileOf([SOUND]));
+      expect((await review()).code).toBe(0);
+      const before = read();
+      for (const [words, said] of [
+        [['draw'], 'verdict wants --why'],
+        [['draw', '--why', ' '], '--why wants'],
+        [['good', '--why', 'x'], 'verdict wants one of draw, fix, unsure, worse, not good'],
+        [['draw', '--why', 'x', '--by', 'me'], '--by wants owner, not me']
+      ] as const) {
+        const refused = await verdict(...words);
+        expect(refused, words.join(' ')).toMatchObject({ code: 2, out: '' });
+        expect(refused.err).toContain(said);
+      }
+      expect(read()).toBe(before);
+    });
+
+    it('keeps an owner’s verdict that is in date from an agent’s, exit 1', async () => {
+      write(fileOf([SOUND]));
+      expect((await review()).code).toBe(0);
+      const owner = await verdict('draw', '--by', 'owner', '--why', 'it is the building');
+      expect(owner.code, owner.err).toBe(0);
+      const before = read();
+      expect(reviewIn(before)).toMatchObject({ verdict: 'draw', by: 'owner' });
+      const agent = await verdict('worse', '--why', 'it is not');
+      expect(agent).toMatchObject({ code: 1, out: '' });
+      expect(agent.err).toMatch(/3512014_b14\.json: the owner said draw on /);
+      expect(read()).toBe(before);
+      expect((await verdict('fix', '--by', 'owner', '--why', 'a door')).code).toBe(0);
+      expect(reviewIn(read())).toMatchObject({ verdict: 'fix', by: 'owner' });
+
+      // the owner judged another shape than the one that is there now
+      const old = { ...reviewIn(read())! };
+      write(fileOf([box('box', [-3, -3, 0, 3, 3, TOP_M - 1])], { review: old }));
+      expect((await review()).code).toBe(0);
+      expect((await verdict('draw', '--why', 'made again')).code).toBe(0);
+      expect(reviewIn(read())).toMatchObject({ verdict: 'draw', by: 'agent' });
+    });
+  });
+
   it('says what is wrong with words it cannot take', async () => {
     for (const [words, code, said] of [
       [['try', '9999999'], 2, 'no building or lot 9999999'],
       [['list', '9999999'], 2, 'no building or lot 9999999'],
       [['try', 'b10'], 2, 'b10 has no shape file'],
       [['carve', 'b14'], 2, 'usage: scripts/assay'],
+      [['score', 'b14'], 2, 'usage: scripts/assay'],
       [['profile', 'b14', '--work'], 2, '--work wants a folder']
     ] as const) {
       const refused = await assay([...words]);

@@ -22,8 +22,8 @@ import { startWorker, workerArgs, type Worker } from '../../scripts/assay-load';
 import { answer, type Ask, type Checked, type WorkerOptions } from '../assayer/asks';
 import { readShape, shapesIn } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
-import { replaceShape } from '../assayer/score-file';
 import type { ReviewHeld } from '../assayer/review';
+import { replaceShape, type Packet } from '../assayer/review-file';
 import { readFrames, writeFrame } from '../assayer/worker';
 import { openDuck, type Duck } from '../lib/duck';
 import { entryHash } from '../lib/lidar/artifact';
@@ -736,6 +736,57 @@ describe('a review', () => {
     expect(bounds(ys)).toBeCloseTo(there[1], 2);
     expect(Math.min(...zs)).toBeCloseTo(beside.groundM - site.groundM, 2);
     expect(middle(zs)).toBeGreaterThan(5);
+  });
+});
+
+describe('a verdict', () => {
+  const packetOf = async (file: ShapeFile): Promise<Packet> => {
+    const text = formatShapeFile(file);
+    const asked: Ask = { kind: 'review-hold', towersDir: folder(), name: NAME, text };
+    const { hashes } = (await answer(options, db, asked)).answer as ReviewHeld;
+    return { bid: 'b14', evidence: 'lidar', hashes, patches: [] };
+  };
+  /** Writes `file` and asks for the verdict on it; the text that is there afterwards. */
+  const given = async (file: ShapeFile, packet: Packet, more: object = {}, text?: string) => {
+    const towersDir = folder();
+    const path = join(towersDir, NAME);
+    writeFileSync(path, text ?? formatShapeFile(file));
+    const asked = {
+      ...{ kind: 'verdict-write', towersDir, name: NAME, text: formatShapeFile(file), packet },
+      ...{ verdict: 'draw', by: 'agent', why: 'it is the building', date: '2026-12-29' },
+      ...more
+    } as Ask;
+    const said = await answer(options, db, asked).then(
+      (made) => made.answer,
+      (error: Error & { code?: number }) => ({ code: error.code, message: error.message })
+    );
+    return { said, now: readFileSync(path, 'utf8') };
+  };
+
+  it('is put into the file that was read, and into no other', async () => {
+    const file = boxFile();
+    const packet = await packetOf(file);
+    const { said, now } = await given(file, packet);
+    expect(said).toEqual({
+      line: `${NAME}: draw by agent, 2026-12-29: 0 places excused, 0 unexplained`
+    });
+    expect(parseShapeFile(now, NAME).review).toMatchObject({ date: '2026-12-29', excused: [] });
+    const edited = formatShapeFile(boxFile({ sources: ['LiDAR', 'a plan'] }));
+    const late = await given(file, packet, {}, edited);
+    expect(late.said).toMatchObject({ code: 1, message: expect.stringMatching(/changed while/) });
+    expect(late.now).toBe(edited);
+  });
+
+  it('leaves a file alone that it would make one that cannot be read', async () => {
+    const hashes = { shape: '1'.repeat(64), outside: '1'.repeat(64), points: '1'.repeat(64) };
+    const judged = { verdict: 'draw', by: 'owner', date: '2026-12-26', why: 'a landmark' } as const;
+    const file = boxFile({ join: false, review: { ...judged, evidence: 'lidar', hashes } });
+    const packet = await packetOf(file);
+    const { said, now } = await given(file, packet);
+    expect(said).toMatchObject({ code: 1, message: expect.stringMatching(/join: false is only/) });
+    expect(now).toBe(formatShapeFile(file));
+    const day = await given(boxFile(), await packetOf(boxFile()), { date: 'today' });
+    expect(day.said).toMatchObject({ code: 1, message: expect.stringMatching(/date/) });
   });
 });
 

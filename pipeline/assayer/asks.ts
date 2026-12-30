@@ -27,6 +27,7 @@ import {
 import { checkShape } from './check.js';
 import { bytesOf, cornersOf } from './corners.js';
 import { reviewBeside, reviewHold } from './review.js';
+import { writeVerdict, type GivenVerdict } from './review-file.js';
 import { sharedGround, type SharedGround } from './shared-ground.js';
 
 export interface WorkerOptions extends RawFiles {
@@ -56,6 +57,7 @@ export type Ask =
     }
   | { kind: 'review-hold'; towersDir: string; name: string; text: string }
   | { kind: 'review-beside'; towersDir: string; name: string; text: string; names: string[] }
+  | ({ kind: 'verdict-write' } & GivenVerdict)
   | { kind: 'new'; towersDir: string; bid: string; draft: Draft }
   | { kind: 'list'; towersDir: string; building: string | null; json: boolean };
 
@@ -254,6 +256,8 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
         data: Buffer.concat(made.map(bytesOf))
       };
     }
+    case 'verdict-write':
+      return { answer: { line: await writeVerdict(o, db, ask) } };
     case 'new':
       return newShape(db, ask);
     case 'list':

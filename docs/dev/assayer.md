@@ -1,6 +1,6 @@
 # The assayer
 
-The tools that a person or an agent models a building with ([towers.md](towers.md)). `scripts/assay <command>` holds a building's shape file to the rules and to the LiDAR, draws pictures, answers questions to the points and writes the scores. How to model is in [pipeline/towers/README.md](../../pipeline/towers/README.md); `scripts/assay --help` and `scripts/assay ask --help` give every command and option. This page says how the tools work.
+The tools that a person or an agent models a building with ([towers.md](towers.md)). `scripts/assay <command>` holds a building's shape file to the rules and to the LiDAR, draws pictures, answers questions to the points, makes the packet a model is reviewed by and writes the verdict. How to model is in [pipeline/towers/README.md](../../pipeline/towers/README.md); `scripts/assay --help` and `scripts/assay ask --help` give every command and option. This page says how the tools work.
 
 - `scripts/assay` builds the program and runs it.
 - `rust/measure` reads nothing and writes nothing: the points' cloud, the errors, the differences, the profiles and the pictures. It builds for a browser too.
@@ -81,19 +81,19 @@ At most 6 jobs run at once on the machine, whatever server they ask. The slots a
 
 **What is in memory takes no slot.** Slots are for reading points. `ask`, one question or a list, `walls` and `profile` first look whether the server keeps both the building's points and its cloud, which reads nothing and waits for nobody. When it does, the call takes a place in the server's own room (`room.rs`) in place of slots: as many places as the machine has processors, less four, first come first served. It looks again once it has the place, and holds both from then on, so that they stay whole to its end. If they went while it waited, it takes the line like any other. A call that waits holds nothing, so what is held past the 3 GB is at most what the calls in the room work on. A building with no shape file goes the same way once its first draft is kept, which tells its frame.
 
-`look`, `try` and `score` always take slots. Their cloud goes by the model's outline too, so whether it is kept is known only when a worker has made the mesh, and it is mostly not kept after an edit; and they draw or measure besides.
+`look`, `try` and `review` always take slots. Their cloud goes by the model's outline too, so whether it is kept is known only when a worker has made the mesh, and it is mostly not kept after an edit; and they draw or measure besides.
 
 `photo` fetches the tiles that the machine lacks outside the line, 4 at a time for each server and each once, whoever asks, and takes a slot only to draw. A request may take 20 s, and is tried four times. A call that waits over 5 seconds for them says once how many tiles are left, of all the years it was asked for, and `status` tells how many calls wait for photos: they are in neither its `running` nor its `waiting`, which are jobs in the line. Nor are the calls in the room, which it tells as `answered from memory`, with those that wait for a place there beside them.
 
-`score --all` and `score --stale` are one job a building, so that others get their turns between.
+`review` of several buildings is one job a building, so that others get their turns between. `verdict` reads no points and takes no slot.
 
 ## The answers
 
 Exit code 0 when the work is done, 1 on a fault of the shape or its file, 2 when a command is asked wrongly or cannot run.
 
-**`try`** checks the file first ([what a check covers](towers.md#what-a-check-covers)), with a fault for each part that leaves the building's space ([the boundary](towers.md#which-shape-is-drawn)). Then it measures the shape, by the same code as `score`, and names the places where the shape and the points are apart. `sheet.png` shows them. What is measured is the finished pieces, cut by lot as the map draws them; what the sheet draws, and whose triangles it counts, is the shape before that cut, so it has no edge where two lots meet.
+**`try`** checks the file first ([what a check covers](towers.md#what-a-check-covers)), with a fault for each part that leaves the building's space ([the boundary](towers.md#which-shape-is-drawn)). Then it measures the shape and names the places where the shape and the points are apart. `sheet.png` shows them. What is measured is the finished pieces, cut by lot as the map draws them; what the sheet draws, and whose triangles it counts, is the shape before that cut, so it has no edge where two lots meet.
 
-**A low model.** The errors take only the points over 4 m (`LEAST_Z_M`). Where the model's walls or its roofs end at 4 m or lower, `try` gives no such error but `not measured`, and says why: the points up there are of something else, such as a tree, a neighbour or the model's own higher faces. `score` still prints and writes its numbers as before.
+**A low model.** The errors take only the points over 4 m (`LEAST_Z_M`). Where the model's walls or its roofs end at 4 m or lower, `try` gives no such error but `not measured`, and says why: the points up there are of something else, such as a tree, a neighbour or the model's own higher faces.
 
 **Under z 0** the map's tiles hold nothing, and a corner there is drawn at z 0. An upright wall only loses its foot, and a flat roof is raised to z 0. A slope is bent, and is then lit as the face it was before: the fault `lit … degrees off the face`. `try` notes each solid with such a roof or slope, how far it goes under and what to do (`pipeline/assayer/under-ground.ts`). It names the solid in the fault when raising the face turns it by over 1 degree, which is what the fault takes. A surface that is off by 5 cm or less, half of what a height is kept to, is noted only when it makes a fault.
 
@@ -113,7 +113,7 @@ Exit code 0 when the work is done, 1 on a fault of the shape or its file, 2 when
 
 A wall behind a neighbour as high is seen from inside only, so its offset reads 0.1 to 0.6 m in. `try` excuses that much and no more, and no side that has 2 m or more of wall, however thin, whose outer face stands over 1 m past the line.
 
-**Ground that two shapes share** (`pipeline/assayer/shared-ground.ts`). Two buildings that meet are modeled by two agents: one follows the points, the other the mapped line, and the map then draws both on one strip. `try` tells each other file whose solids stand on ground of this one's 2.5 m over each building's own ground, from 4 m² on and 0.3 m wide on average: `SHARED GROUND`, the widest first, four at most without `--all`. It is no fault: the exit code and the scores do not go by it. What to do is as the README says: follow the points when they show the shared wall, else the mapped line, and leave the other file alone but name it in the report.
+**Ground that two shapes share** (`pipeline/assayer/shared-ground.ts`). Two buildings that meet are modeled by two agents: one follows the points, the other the mapped line, and the map then draws both on one strip. `try` tells each other file whose solids stand on ground of this one's 2.5 m over each building's own ground, from 4 m² on and 0.3 m wide on average: `SHARED GROUND`, the widest first, four at most without `--all`. It is no fault: the exit code does not go by it. What to do is as the README says: follow the points when they show the shared wall, else the mapped line, and leave the other file alone but name it in the report.
 
 - The width is that of a strip with the same area and the same length of edge, a mean of all the places together. A slit of up to 2 cm between two solids of a shape does not count. The bounds are round all the places, in this file's frame. The heights go up and down from 2.5 m as long as both shapes stand on at least half of the ground, over this building's ground; the other's are moved by the difference of the two grounds.
 - Two files have frames of their own. Both are put into the city's coordinates by `frame`, as the build does, and by nothing else.
@@ -128,7 +128,7 @@ A wall behind a neighbour as high is seen from inside only, so its offset reads 
 4. When another line, 0.3 m or more away, has over half as many places, it is not told which is the wall.
 5. A wall 0.3 m off or more is a `WALL OFF` line, unless it is further in than the model's and the roof's edge over it is within 0.2 m of the model's: then the edge is drawn right, and the number says `under an eave`.
 
-Everything else has no line. A side's number is that of the wall at half the area of those found, and a side where none was found reads `none`. `try` tells for each side how many of its walls have no line and how long they are, also when another wall gave the side a number. A wall over 1 m off has no line either, and often no patch: patches start about 2 m from the model beside a wall as high. Why a wall has no line is told in the [README](../../pipeline/towers/README.md#a-round-of-try), not in each answer, which gives one line for all of them. No stored score goes by any of this: the wall and roof errors take every point.
+Everything else has no line. A side's number is that of the wall at half the area of those found, and a side where none was found reads `none`. `try` tells for each side how many of its walls have no line and how long they are, also when another wall gave the side a number. A wall over 1 m off has no line either, and often no patch: patches start about 2 m from the model beside a wall as high. Why a wall has no line is told in the [README](../../pipeline/towers/README.md#a-round-of-try), not in each answer, which gives one line for all of them. The wall and roof errors go by none of this: they take every point.
 
 The numbers were set on 313 finished buildings of which another reader had told where the walls stand from the same points, up to four walls a side. `npx tsx scripts/assay-walls.ts <sides.tsv> --towers <folder>` runs `try` on such a list and prints where the two differ. A wall is known there by its length and heights alone, so of two bays alike one passes for the other. It gives each share twice: strictly, for that very wall with the reader's number within 0.15 m, and loosely, for anything told on the side. Of the 25 sides of the 313 that the reader found off, `try` names that very wall on 8, and tells something on 17: an eave on 6 of these, another wall on 3.
 
@@ -172,10 +172,19 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 - **A wall that nothing is told of may still be wrong.** The text says so and counts such walls by side.
 - **A building newer than the survey gets a packet too.** Where the points have not half of the model's height on over half of its ground, the text says that they show little of it, and gives the guesses and the sources first. That is so of a model drawn far too high as well, so the text gives both readings and leaves it to the photo of 2025 and the sources. Only a building with no points at all about it is refused (`no survey evidence (LiDAR)`, exit 2).
 - **`--as <name>`** is for a [blind test](model-review.md#the-blind-test). The name stands in place of one building's id and lots on every picture and in the text, and in place of its own name (the file's `name`, in the same letters) in the guesses and the parts outside; the neighbours are numbered. The maker's sources are left out, since their addresses and titles tell the building. Of a building that the points show little of, their kinds and years are told: photo (2025), City record. It does not hide the streets that a guess names, a part of the building's name, what the photos show, nor anything in `review.json`, which keeps the ids: do not hand that on.
-- **The hashes** (`pipeline/lib/towers/review-hashes.ts`): `shape` is of the file without its scores and `outside`, `outside` of that list, `points` of the survey, the building's place in it and the ground about it. A verdict is about these three: when one moves, the model has to be reviewed again. Nothing keeps a verdict yet ([model-review.md](model-review.md)).
+- **The hashes** (`pipeline/lib/towers/review-hashes.ts`): `shape` is of the file without its review and `outside`, `outside` of that list, `points` of the survey, the building's place in it and the ground about it. A verdict is about these three: when one moves, the model has to be reviewed again. `verdict` writes them into the file.
 - A shape with a fault gets no packet and exit 1. The files of an earlier packet are taken away before anything else is done, by their names, so a review that is refused or fails leaves none; other files in the folder stay. Of several buildings, one that fails, or whose text cannot be written, is named, the rest go on and the exit code is 1.
 
 It takes its turns in [the line](#the-line) as `try` does, and gives them back while it fetches photos.
+
+### The verdict
+
+`scripts/assay verdict <id> draw|fix|unsure|worse --why "…" [--by owner] [--work <dir>]` writes what a reviewer said into the shape file's `review` ([what each means](model-review.md#the-verdicts)). It takes the hashes and the places, excused and unexplained, from the packet's `review.json`: in the building's own work folder, or with `--work` in the packet's own folder or in the one that `review` was given.
+
+It writes nothing in these cases:
+
+- **Exit 1**: the shape, its `outside` or what decides the points is no longer what the packet showed (it works the hashes out anew and says which moved); an agent's verdict would take the place of one by the owner that is in date; the file changed while it was judged.
+- **Exit 2**: no `review.json`, one of another building, or one whose places something other than Jev was asked about (`SFH_ASSAY_JEV_PORT`); no why; a verdict that is none of the four.
 
 ### What stands at a place
 
@@ -229,7 +238,7 @@ job try 4d399567-…: code 0, 24.10 s: line 0.50, worker wait 0.25, worker 23.00
 
 `npx tsx scripts/assay-load.ts agents [--count 200] [--minutes 10] [--pause 48] [--seed 1]` runs the real `scripts/assay` as so many agents would. It needs macOS, a machine with nothing else to do, and no server of this worktree. It takes about 3 minutes longer than `--minutes`.
 
-In each round an agent draws one of all the shape files, runs `try`, and in 40% of the rounds then `look`, in 25% `ask` and in 10% `profile` of the same building. Then it pauses, 48 s on average. The seed settles what is drawn. The agents write no shape file and no score; their pictures go to a temporary folder.
+In each round an agent draws one of all the shape files, runs `try`, and in 40% of the rounds then `look`, in 25% `ask` and in 10% `profile` of the same building. Then it pauses, 48 s on average. The seed settles what is drawn. The agents write no shape file; their pictures go to a temporary folder.
 
 It passes when `try` takes under 3 s at the median and under 10 s at the 95th percentile, at least half the cores are free on average, swap does not grow, the server with its workers stays under 7 GB, and every round has an answer. A fault of the model is an answer.
 
@@ -259,11 +268,11 @@ All 5,990 calls of the stretch took 72.6 s with the second, and 5,357 MB at the 
 
 What the simulator itself takes is told apart. Every call, second and job is in `scratch/assay-load/agents.json`, or the file of `--out`.
 
-**A change to a measure** changes scores: raise `SCORE_RULES` ([the scores](towers.md#the-scores)).
+**A change to a measure** changes what a verdict rests on: raise `REVIEW_RULES`, which makes every review old ([an old review](towers.md#which-shape-is-drawn)).
 
 ## The goldens
 
-The measures were first written in Python, and the scores in the shape files come from it. What it answered is kept, and the Rust is held to it:
+The measures were first written in Python. What it answered is kept, and the Rust is held to it:
 
 - `rust/golden`, committed: twelve small buildings, a made survey, and the spaces and first drafts of 62. The paragraph on the walls in `score.txt` is not compared: the Python told how far the points stood from the nearest wall, by another rule.
 - `assayer-golden/` in the shared cache: the points, the noise, the measures and the texts of 62 buildings, and `checks.json`, the lines and exit code of the check of every file. It was read from the same cached points (`ept/`) that the assayer reads.

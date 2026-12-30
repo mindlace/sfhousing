@@ -380,7 +380,7 @@ fn a_request_that_may_not_be_sent_again_is_sent_once() {
         version: version.clone(),
         worktree: place.at("tree"),
         cwd: place.at("tree"),
-        words: vec!["score".into()],
+        words: vec!["new".into()],
         input: None,
         may_repeat: false,
     };
@@ -899,7 +899,7 @@ fn a_client_whose_answer_was_cut_is_told_what_is_true() {
             version: version.clone(),
             worktree: place.at("tree"),
             cwd: place.at("tree"),
-            words: vec!["score".into()],
+            words: vec!["new".into()],
             input: None,
             may_repeat,
         };

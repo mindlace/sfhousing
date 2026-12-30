@@ -367,12 +367,7 @@ fn a_frame_far_from_the_building_is_said_and_the_server_goes_on() {
 #[test]
 fn a_building_with_no_points_is_checked_all_the_same() {
     let (place, server) = place();
-    for words in [
-        "look bare 3d",
-        "ask bare section 5",
-        "profile bare",
-        "score bare",
-    ] {
+    for words in ["look bare 3d", "ask bare section 5", "profile bare"] {
         let (code, _, err) = server.done(words);
         assert_eq!(code, 2, "{words}: {err}");
         assert!(err.contains("no survey evidence (LiDAR)"), "{words}: {err}");
@@ -477,13 +472,6 @@ fn a_part_far_off_is_left_out_of_the_cloud_and_said() {
     let (code, out, err) = server.done("look made slices --z 5");
     assert_eq!(code, 0, "{err}");
     assert!(out.contains("left out"), "{out}");
-    // but it is given no score
-    let (code, _, err) = server.done("score made");
-    assert_eq!(code, 1);
-    assert!(
-        err.contains("L1_made.json") && err.contains("no score"),
-        "{err}"
-    );
 }
 
 #[test]
@@ -519,31 +507,71 @@ fn a_new_file_is_never_written_over_another_and_its_space_is_told() {
     assert_eq!((code, err.as_str()), (1, "nowhere stands on no lot\n"));
 }
 
-#[test]
-fn a_score_is_written_and_a_dry_run_is_not() {
-    let (place, server) = place();
-    place.write_shape(NAME, shape(&[BOX]));
-    let read = || fs::read_to_string(place.at(FILE)).unwrap();
-    let before = read();
-    let (code, out, err) = server.done("score made --dry-run");
-    assert_eq!((code, err.as_str()), (0, ""), "{out}");
-    line_of(&out, "Where the model differs from the points");
-    assert!(
-        out.lines().last().unwrap().contains("draws the model"),
-        "{out}"
-    );
-    assert_eq!(read(), before);
-    assert!(!out.contains("a LiDAR top of 0.0"), "{out}");
-    // one line, as of several
-    let (_, out, _) = server.done("score made --short");
-    assert_eq!(out.lines().count(), 1, "{out}");
-    let scores = serde_json::from_str::<Value>(&read()).unwrap()["scores"].take();
-    assert!(number(&scores["today"]["roofM"]) > 4.0, "{scores}");
-    assert!(number(&scores["model"]["roofM"]) < 0.1, "{scores}");
+/// What a verdict takes of a packet, in the folder.
+fn write_packet(folder: &Path, bid: &str) {
+    fs::create_dir_all(folder).unwrap();
+    let packet = json!({
+        "bid": bid, "evidence": "lidar", "patches": [], "walls_off": [], "shared": [],
+        "hashes": { "shape": "aa", "outside": "bb", "points": "cc" }
+    });
+    fs::write(folder.join("review.json"), packet.to_string()).unwrap();
 }
 
 #[test]
-fn a_file_that_changed_while_it_was_scored_is_left_alone() {
+fn a_verdict_is_written_by_the_packet_of_its_folder() {
+    let (place, server) = place();
+    place.write_shape(NAME, shape(&[BOX]));
+    let words = "verdict made fix --why x --date 2026-12-29";
+    let (code, out, err) = server.done(words);
+    assert_eq!((code, out.as_str()), (2, ""));
+    let own = place.at(WORK).join("review");
+    let said = format!(
+        "no review.json in {}: run scripts/assay review made first\n",
+        own.display()
+    );
+    assert_eq!(err, said);
+
+    // one of a name in each place, to tell which was read
+    write_packet(&own, "own");
+    write_packet(&place.at("tree/packets/made"), "of-id");
+    write_packet(&place.at("tree/packets/case-1"), "of-name");
+    for (work, bid) in [
+        ("", "own"),
+        (" --work packets", "of-id"),
+        (" --work packets/case-1", "of-name"),
+    ] {
+        let (code, out, err) = server.done(&format!("{words}{work}"));
+        assert_eq!((code, err.as_str()), (0, ""));
+        assert_eq!(out, "L1_made.json: fix by agent, 2026-12-29\n");
+        let text = fs::read_to_string(place.at(FILE)).unwrap();
+        let file: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(file["review"]["packet"]["bid"], bid);
+    }
+}
+
+#[test]
+fn a_packet_that_is_none_is_refused_by_its_name() {
+    let (place, server) = place();
+    place.write_shape(NAME, shape(&[BOX]));
+    let folder = place.at("tree/packets");
+    fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("review.json");
+    let refused = |said: &str| {
+        let (code, _, err) = server.done("verdict made draw --why x --work packets");
+        assert_eq!(code, 2, "{err}");
+        assert!(err.starts_with(path.to_str().unwrap()), "{err}");
+        assert!(err.contains(said), "{err}");
+    };
+    fs::write(&path, "{\"bid\": \"made\"}").unwrap();
+    refused("no packet (missing field");
+    fs::remove_file(&path).unwrap();
+    let made = Command::new("mkfifo").arg(&path).status();
+    assert!(made.unwrap().success());
+    refused("no packet (it is no regular file)");
+}
+
+#[test]
+fn a_file_that_changed_while_it_was_judged_is_left_alone() {
     let (place, server) = place();
     let gate = Gate(place.at("gate"));
     let marks = place.at("marks");
@@ -551,7 +579,8 @@ fn a_file_that_changed_while_it_was_scored_is_left_alone() {
     text["hold"] = gate.0.to_str().into();
     text["mark"] = marks.to_str().into();
     place.write_shape(NAME, text);
-    let mut client = server.asked("score made");
+    write_packet(&place.at(WORK).join("review"), "made");
+    let mut client = server.asked("verdict made draw --why x");
     wait_until(|| lines(&marks).len() == 1);
     let edited = shape(&[[-10.0, -10.0, 0.0, 10.0, 10.0, 49.0]]).to_string();
     fs::write(place.at(FILE), &edited).unwrap();
@@ -562,37 +591,24 @@ fn a_file_that_changed_while_it_was_scored_is_left_alone() {
     assert_eq!(fs::read_to_string(place.at(FILE)).unwrap(), edited);
 }
 
+/// The server may have been started in another zone, and on another day.
 #[test]
-fn a_file_whose_scores_are_out_of_date_says_why_and_the_others_nothing() {
-    let (place, server) = place();
+fn the_date_of_a_verdict_is_the_clients_day() {
+    let place = Place::new(1);
+    let _server = place.server_for_client();
     place.write_shape(NAME, shape(&[BOX]));
-    let why = server.done("score made --why");
-    assert_eq!(why, (0, "L1_made.json: not scored\n".into(), String::new()));
-    assert_eq!(server.done("score made --short").0, 0);
-    assert_eq!(
-        server.done("score made --why"),
-        (0, String::new(), String::new())
-    );
-    let (code, _, err) = server.done("score other --why");
-    assert_eq!(code, 2);
-    assert!(err.contains("other has no shape file"), "{err}");
-}
-
-#[test]
-fn a_building_with_no_file_is_scored_as_it_is_today() {
-    let (place, server) = place();
-    let (code, out, err) = server.done("score made");
-    assert_eq!((code, err.as_str()), (0, ""), "{out}");
-    line_of(&out, "  today");
-    line_of(&out, "no shape file yet: run new");
-    assert_eq!(
-        fs::read_dir(place.at("tree/pipeline/towers"))
-            .unwrap()
-            .count(),
-        0
-    );
-    let asks = lines(&place.at("asks"));
-    assert!(asks.iter().all(|ask| !ask.starts_with("score")), "{asks:?}");
+    write_packet(&place.at(WORK).join("review"), "made");
+    // 26 hours apart, so it is never one day in both
+    let days = ["UTC-14", "UTC+12"].map(|zone| {
+        let zone = [("TZ", zone.to_owned())];
+        let words = "verdict made draw --why x --date 2001-01-01";
+        let (code, out, err) = client_with(&place, words, None, None, &zone);
+        assert_eq!((code, err.as_str()), (0, ""));
+        out.trim_end().rsplit(' ').next().unwrap().to_owned()
+    });
+    assert!(days[0] > days[1], "{days:?}");
+    assert!(days[1].starts_with("20") && days[1].len() == 10, "{days:?}");
+    assert_ne!(days[1], "2001-01-01");
 }
 
 #[test]
@@ -893,7 +909,12 @@ fn a_shape_file_that_is_no_regular_file_is_refused_by_its_name() {
     let (place, server) = place();
     let made = Command::new("mkfifo").arg(place.at(FILE)).status();
     assert!(made.unwrap().success());
-    for words in ["try made", "look made slices", "score made", "photo made"] {
+    for words in [
+        "try made",
+        "look made slices",
+        "verdict made draw --why x",
+        "photo made",
+    ] {
         let (code, _, err) = server.done(words);
         assert_eq!(code, 2, "{words}: {err}");
         assert!(
@@ -951,9 +972,11 @@ fn what_cannot_be_taken_is_refused_with_the_reason() {
         ("list L1 --json", 2, "list does not take --json"),
         ("new made again", 2, "new does not take again"),
         ("score", 2, "usage: scripts/assay"),
-        ("score --dry-run", 2, "usage: scripts/assay"),
-        ("score made --all", 2, "usage: scripts/assay"),
-        ("score made --fix", 2, "score does not take --fix"),
+        ("score made", 2, "usage: scripts/assay"),
+        ("score --all", 2, "usage: scripts/assay"),
+        ("verdict made", 2, "verdict wants one of draw, fix"),
+        ("verdict made draw", 2, "verdict wants --why"),
+        ("verdict made draw --why x", 2, "made has no shape file"),
         ("profile made --work", 2, "--work wants a folder"),
         ("profile made --step", 2, "--step wants a number"),
         (
@@ -1061,7 +1084,7 @@ fn a_review_draws_the_model_its_places_and_both_photos_and_answers_what_was_foun
     for name in pictures {
         picture(&folder.join(name));
     }
-    // neither the score nor an error is among what is told
+    // no measure of the whole is among what is told
     for word in ["error", "score"] {
         assert!(!out.contains(word), "{word}: {out}");
     }

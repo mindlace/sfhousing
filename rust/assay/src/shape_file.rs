@@ -124,23 +124,6 @@ fn open(worktree: &Path, name: &str) -> Result<(PathBuf, fs::File, u64)> {
     Ok((path, file, is.len()))
 }
 
-/// The names and buildings of the files there are, `<lot>_<building>.json` each, in the names' order.
-pub fn all(worktree: &Path) -> Result<Vec<(String, String)>> {
-    let folder = folder(worktree);
-    let mut found = Vec::new();
-    for entry in fs::read_dir(&folder).map_err(Error::at(&folder))? {
-        let name = entry.map_err(Error::at(&folder))?.file_name();
-        let name = name.to_string_lossy().into_owned();
-        let bid = name.strip_suffix(".json").and_then(|of| of.split_once('_'));
-        if let Some((_, bid)) = bid {
-            let bid = bid.to_owned();
-            found.push((name, bid));
-        }
-    }
-    found.sort();
-    Ok(found)
-}
-
 /// What the evidence is read by.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Head {
@@ -188,7 +171,6 @@ mod tests {
         let folder = folder(tree.path());
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join("L1_b1.json"), "{}").unwrap();
-        fs::write(folder.join("README.md"), "").unwrap();
         fs::write(tree.path().join("secret.json"), "{}").unwrap();
         let texts = Texts::default();
         let read = |name: &str| {
@@ -202,10 +184,6 @@ mod tests {
         }
         let why = read("none.json").unwrap_err().to_string();
         assert!(why.contains("pipeline/towers/none.json"), "{why}");
-        assert_eq!(
-            all(tree.path()).unwrap(),
-            [("L1_b1.json".into(), "b1".into())]
-        );
     }
 
     #[test]

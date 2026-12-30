@@ -13,7 +13,7 @@ From z14 the mesh layer ([mesh-lots.md](mesh-lots.md)) draws each building as a 
 
 `roofs` reads the boxes and fits roofs to the buildings they allow, see [roof-fits.md](roof-fits.md).
 
-The boxes feed the solids: `solids` meshes the render pieces `build` clips from them, `build` refuses solids made from other boxes, and `build` writes the mesh tiles from the solids ([lot-solids.md](lot-solids.md)); a change to the boxes needs `roofs`, `scripts/assay score --stale`, `fronts` and `solids`, in that order, before `build`. `upload` archives the artifact under `sources/<sha256>` like any locked file, so `fetch --restore` brings it back on another machine; `boxes`, and `solids` for the bodies behind the houses' fronts ([house-fronts.md](house-fronts.md)), need the LiDAR tiles too, as does whatever measures against them (`roofs`, `scripts/assay score`, `decks`, `ground`). `boxes` skips its derivation when an earlier run left the same artifact (see "The artifact and its recorded inputs"). `npm run pipeline -- boxes --fixture` derives the mini fixture's artifact (see `pipeline/test/fixtures/mini/README.md`).
+The boxes feed the solids: `solids` meshes the render pieces `build` clips from them, `build` refuses solids made from other boxes, and `build` writes the mesh tiles from the solids ([lot-solids.md](lot-solids.md)); a change to the boxes needs `roofs`, `fronts` and `solids`, in that order, before `build`. `upload` archives the artifact under `sources/<sha256>` like any locked file, so `fetch --restore` brings it back on another machine; `boxes`, and `solids` for the bodies behind the houses' fronts ([house-fronts.md](house-fronts.md)), need the LiDAR tiles too, as does whatever measures against them (`roofs`, `scripts/assay`, `decks`, `ground`). `boxes` skips its derivation when an earlier run left the same artifact (see "The artifact and its recorded inputs"). `npm run pipeline -- boxes --fixture` derives the mini fixture's artifact (see `pipeline/test/fixtures/mini/README.md`).
 
 ## `src` values and fallbacks
 
@@ -185,11 +185,11 @@ V37 "render boxes": without the artifact it is OK with `no boxes artifact`. Othe
 2. Edit `BOXES` in `pipeline/boxes-config.ts`.
    - 2b. Try the values on named buildings first: `npm run pipeline -- boxes --probe <bid,bid,…|@file>` derives only the clusters holding those buildings, prints one JSON line each (`fallback`, `nParts`, `partsChecked`, `partsDisputed`, `partsRejected`, `sliced`, `nStep`, `topM` and each part's verdict) and writes nothing, neither the artifact nor the lock. Unknown ids are named on stderr and skipped; `@file` reads one id per line.
 3. `npm run pipeline -- boxes`. The `building-boxes` entry in `sources.lock.json` changes. `npx tsx scripts/boxes-diff.ts <old lock> <new lock> [--json]` names the buildings whose rows changed and their tallest box in each; look at every one.
-4. Commit the config and the lock, run `roofs`, `scripts/assay score --stale`, `fronts` and `solids`, in that order, and commit the lock again.
+4. Commit the config and the lock, run `roofs`, `fronts` and `solids`, in that order, and commit the lock again.
 5. `npm run pipeline -- build` (only the map runs: the boxes are in its key alone), then the review script ([Review a round](#review-a-round)).
 6. Finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). Staging deploys; the owner reviews there.
 
-After any Overture refresh (`fetch` of `overture-buildings`), run `boxes`, `roofs`, `scripts/assay score --stale`, `fronts` and `solids`, in that order, before `build`: `build` refuses a stale artifact.
+After any Overture refresh (`fetch` of `overture-buildings`), run `boxes`, `roofs`, `fronts` and `solids`, in that order, before `build`: `build` refuses a stale artifact.
 
 ## Review a round
 

@@ -429,7 +429,7 @@ fn held(measured: &[f64], python: &[f64], own: &[f64], within: f64) {
 }
 
 #[test]
-fn the_measure_is_the_one_score_rules_names() {
+fn the_measure_is_the_one_review_rules_names() {
     // a shed past the footprint seen from 8 m up, a crown, strays and a neighbour; a rough model
     let shed = [10.0, -4.0, 0.0, 14.0, 4.0, 12.0];
     let mut seen = points_on(shed);
@@ -478,7 +478,7 @@ fn leaning(x: f64, up: f64) -> Vec<Triangle> {
 }
 
 #[test]
-fn a_surface_up_to_45_degrees_off_upright_is_a_wall_as_score_rules_names() {
+fn a_surface_up_to_45_degrees_off_upright_is_a_wall_as_review_rules_names() {
     let (wall, roof) = (leaning(12.0, 0.68), leaning(30.0, 0.72));
     let mut chance = uniform();
     let mut points = Vec::new();
@@ -501,7 +501,7 @@ fn a_surface_up_to_45_degrees_off_upright_is_a_wall_as_score_rules_names() {
 }
 
 #[test]
-fn a_point_is_held_to_the_triangles_score_rules_names() {
+fn a_point_is_held_to_the_triangles_review_rules_names() {
     // A shape cut into upright strips of 5 cm. The strip a point stands on often has its samples
     // further off than its neighbours' are, so the error rests on how many triangles are tried.
     let solid = [-2.0, -2.0, 0.0, 2.0, 2.0, 12.0];
