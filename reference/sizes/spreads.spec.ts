@@ -29,6 +29,7 @@ import {
   isFarFromBoth,
   isFlown,
   linesOf,
+  isTooLow,
   measureSpreads,
   partOf,
   rollAfter,
@@ -319,12 +320,14 @@ describe('partOf', () => {
     footprint: both(spread(0.8, 1.25, 2)),
     shape: both(spread(0.5, 1, 1.6))
   };
-  const part = (drawnVolume: number | null) =>
-    partOf({ class: 'other', volume: null, footprintStories: 10_000, drawnVolume }, spreads);
+  const of = (drawnVolume: number | null) =>
+    ({ class: 'other', volume: null, footprintStories: 10_000, drawnVolume }) as const;
 
-  it('takes no footprint times stories whose volume is under the lowest height a floor', () => {
+  it('goes by footprint times stories even where that is no source: the proportion counts', () => {
     // 8,000 square feet at 2 m a floor are 1,486.5 m3.
-    expect([1_487, 1_486, null].map(part)).toEqual([8_000, 0, 8_000]);
+    const all = [1_487, 1_486, null].map(of);
+    expect(all.map((b) => isTooLow(b, spreads))).toEqual([false, true, false]);
+    expect(all.map((b) => partOf(b, spreads))).toEqual([8_000, 8_000, 8_000]);
   });
 });
 

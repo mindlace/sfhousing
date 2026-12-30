@@ -743,10 +743,9 @@ function shareNote({ n }: Spread): string {
 /** Each building's part of a project's figure, against its roll. */
 function sharesHeld(
   { planning, buildings }: SharedProject,
-  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint' | 'shape'>
+  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint'>
 ): Held[] {
   const parts = buildings.map((b) => partOf(b, spreads));
-  if (parts.includes(0)) return [];
   return buildings.map((b, i) => ({
     source: (planning * parts[i]) / sum(parts),
     truth: b.roll
@@ -770,15 +769,14 @@ export function isTooLow(
 
 /**
  * What a building's part of a project's figure goes by, in square feet: its shape, else its
- * footprint times stories, each turned by its own scale so that the two compare. 0 with neither, or
- * where the second is too low.
+ * footprint times stories, each turned by its own scale so that the two compare. 0 with neither.
+ * Only the proportion counts here, so a footprint that is too low to be a source gives one too.
  */
 export function partOf(
-  b: Pick<Clean, 'class' | 'volume' | 'footprintStories'> & Partial<Pick<Clean, 'drawnVolume'>>,
-  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint' | 'shape'>
+  b: Pick<Clean, 'class' | 'volume' | 'footprintStories'>,
+  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint'>
 ): number {
   if (b.volume !== null) return (b.volume * SQUARE_FEET) / spreads.heightPerFloor[b.class];
-  if (isTooLow(b, spreads)) return 0;
   return (b.footprintStories ?? 0) / spreads.footprint[b.class].middle;
 }
 
@@ -796,7 +794,7 @@ export function measureSpreads(clean: Clean[], more: Comparisons): Spreads {
   const footprint = byClass((m) => m.footprint);
   const shape = byClass((m) => m.shape);
   const share = shareSpread(
-    more.shared.flatMap((p) => sharesHeld(p, { heightPerFloor, footprint, shape })),
+    more.shared.flatMap((p) => sharesHeld(p, { heightPerFloor, footprint })),
     shape
   );
   const byStated = more.shared.flatMap(({ stated, buildings }) =>
