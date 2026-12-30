@@ -30,20 +30,45 @@ describe('matchOutlines', () => {
     expect(share).toBeGreaterThan(0.98);
   });
 
-  it.each([15, 30, 70])('finds the move of a long building turned %i degrees', (degrees) => {
+  /** A building with one corner at (50000, 20000), its length turned from east. */
+  const turned = (length: number, width: number, degrees: number): MultiPoly => {
     const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
     const corners = [
       [0, 0],
-      [40, 0],
-      [40, 8],
-      [0, 8]
+      [length, 0],
+      [length, width],
+      [0, width]
     ];
-    const long: MultiPoly = [
-      [corners.map(([x, y]) => [50000 + x * cos - y * sin, 20000 + x * sin + y * cos])]
-    ];
+    return [[corners.map(([x, y]) => [50000 + x * cos - y * sin, 20000 + x * sin + y * cos])]];
+  };
+
+  it.each([
+    [40, 8, 15],
+    [40, 8, 30],
+    [40, 8, 70],
+    // 3.6 degrees from north, where only a step along the building itself gains
+    [300, 13, 93.6],
+    [300, 13, 86.4]
+  ])('finds the move of a building of %i x %i m turned %d degrees', (length, width, degrees) => {
+    const long = turned(length, width, degrees);
     const { move, share } = matchOutlines(long, movedBy(long, -1.15, 0.28))!;
     expect(Math.hypot(move[0] + 1.15, move[1] - 0.28)).toBeLessThan(0.1);
     expect(share).toBeGreaterThan(0.98);
+  });
+
+  it('climbs the same way whatever the order of the ring, its edges equal or a point twice', () => {
+    for (const shape of [turned(12, 12, 20), turned(300, 13, 93.6)]) {
+      const ring = shape[0][0];
+      const city = movedBy(shape, -1.15, 0.28);
+      const { move } = matchOutlines(shape, city)!;
+      for (const other of [
+        ring.toReversed(),
+        [...ring.slice(1), ring[0]],
+        [ring[2], ring[3], ring[0], ring[1]],
+        [ring[0], ring[0], ...ring.slice(1)]
+      ])
+        expect(matchOutlines([[other]], city)!.move).toEqual(move);
+    }
   });
 
   it('gives the share before the move, and does not move what is in place', () => {

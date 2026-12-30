@@ -12,8 +12,8 @@ export type Vec = [east: number, north: number];
 const FIRST_STEP_M = 0.8;
 const LAST_STEP_M = 0.05;
 /**
- * The ways a step goes. A long building at an angle to the grid gains only along a narrow band of
- * directions, so east, west, north and south are not enough, nor are the diagonals.
+ * The ways a step goes after those of `ownWays`. A building at an angle to the grid can gain only
+ * in a narrow band of directions, so east, west, north and south are not enough.
  */
 const WAYS: readonly Vec[] = [
   [1, 0],
@@ -33,14 +33,42 @@ const WAYS: readonly Vec[] = [
   [-1, 2],
   [-1, -2]
 ];
+
+/**
+ * Along the outline's longest edge, back, and the two at right angles. Beside a long thin building
+ * no other step may gain. Of edges as long, the one with the lowest east part, then north, is
+ * taken, each edge read eastward: so the order of the rings and their points does not matter.
+ */
+function ownWays(outline: MultiPoly): Vec[] {
+  let longest = 0;
+  let along: Vec = [1, 0];
+  for (const ring of outline.flat())
+    ring.forEach(([x, y], i) => {
+      const [x2, y2] = ring[(i + 1) % ring.length];
+      const length = Math.hypot(x2 - x, y2 - y);
+      if (length === 0 || length < longest) return;
+      const sign = x2 < x || (x2 === x && y2 < y) ? -1 : 1;
+      const way: Vec = [(sign * (x2 - x)) / length, (sign * (y2 - y)) / length];
+      const isLower = way[0] < along[0] || (way[0] === along[0] && way[1] < along[1]);
+      if (length > longest || isLower) [longest, along] = [length, way];
+    });
+  const [east, north] = along;
+  return [
+    [east, north],
+    [-east, -north],
+    [-north, east],
+    [north, -east]
+  ];
+}
+
 /** Common ground that grew by less has not grown. */
 const GROWN_M2 = 1e-6;
 
 /**
  * The move of `overture` that gives the most common ground with `city`, and the shares (common over
  * united ground) before and after; null when the first share is under matchShareMin. It climbs: the
- * first of WAYS in which the common ground grows is taken, and the step is halved when it grows in
- * none.
+ * first of `ownWays` and WAYS in which the common ground grows is taken, and the step is halved
+ * when it grows in none.
  */
 export function matchOutlines(
   overture: MultiPoly,
@@ -55,10 +83,11 @@ export function matchOutlines(
   const shareBefore = shareOf(common);
   // so written that an outline with no ground gives null too
   if (!(shareBefore >= OUTLINES.matchShareMin)) return null;
+  const ways = [...ownWays(overture), ...WAYS];
   let move: Vec = [0, 0];
   for (let step = FIRST_STEP_M; step >= LAST_STEP_M;) {
     let grown = false;
-    for (const [east, north] of WAYS) {
+    for (const [east, north] of ways) {
       const next: Vec = [move[0] + east * step, move[1] + north * step];
       const m2 = commonAt(...next);
       if (m2 <= common + GROWN_M2) continue;
