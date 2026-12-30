@@ -290,7 +290,7 @@ A cut is written in the item's own coordinates, and moves, turns and repeats wit
 - A cutter runs at least 0.1 m past the face it opens. One that stops flush can leave a film.
 - Another item that stands in the hole fills it again.
 - A cutter cannot stand on the item it cuts: give its `on` a `line`.
-- Many cutters go in one group or one repeat. Each entry of `cut` has to take away 0.01 m³ and leave something. `try` notes a cutter that is clear of the item, but not one in a court or a notch of it.
+- Many cutters go in one group or one repeat. Each entry of `cut` has to take away 0.01 m³, counted after the cuts before it, and leave something. `try` notes a cutter that is clear of the item, but not one in a court or a notch of it.
 - A corner outside [the space](#the-space) is a fault even where a cut takes it away: shape the solid instead.
 - The wall of a round hole is shaded as round when the cutter is marked `curved`.
 

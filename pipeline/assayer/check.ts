@@ -18,7 +18,14 @@ import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { everySolid } from '../lib/towers/items/place.js';
 import type { Described } from '../lib/towers/items/types.js';
 import { entriesOf } from '../lib/towers/items/write-out.js';
-import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
+import {
+  BadCuts,
+  fewestTriangles,
+  joinSolids,
+  openEdgeCount,
+  shapeMesh,
+  type BadCut
+} from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
 import {
   toFrame,
@@ -123,6 +130,18 @@ export function farFaults(pieces: ReadonlyMap<string, SolidMesh>): Fault[] {
   });
 }
 
+/** Every bad cut; of one that is repeated the first few copies, and how many more there are. */
+function badCutFaults(cuts: readonly BadCut[]): Fault[] {
+  const copies = new Map<string, BadCut[]>();
+  for (const cut of cuts) {
+    const key = JSON.stringify(cut.items);
+    const same = copies.get(key);
+    if (same) same.push(cut);
+    else copies.set(key, [cut]);
+  }
+  return [...copies.values()].flatMap((same) => fewOf(same, ({ line }) => line));
+}
+
 /** How many solids a version 3 file comes to, as the limit counts them, and from how many entries. */
 function describeSize(shape: Shape, described: Described): string {
   const entries = entriesOf(described);
@@ -192,7 +211,8 @@ export async function checkShape(
         throwOfRun(e);
         return e;
       });
-  if (mesh instanceof Error) fault(mesh.message);
+  if (mesh instanceof BadCuts) faults.push(...badCutFaults(mesh.cuts));
+  else if (mesh instanceof Error) fault(mesh.message);
   else if (mesh) {
     const open = openEdgeCount(mesh);
     if (open) fault(`the joined mesh has ${open} open edges`);

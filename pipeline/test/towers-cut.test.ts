@@ -244,7 +244,9 @@ describe('what is wrong with a cut', () => {
     const beside = { ...SLOT, box: [4, 2, 2, 6, 3, 5] };
     await expect(
       joinedOf(read({ ...WALL, cut: [SLOT, { ...beside, name: 'other' }] }).shape)
-    ).rejects.toThrow(/^wall \/ other: the cut takes away 0 m3/);
+    ).rejects.toThrow(
+      /^wall \/ other: the cut takes away 0 m3 after the cuts before it, 0\.01 at least$/
+    );
     const all = { ...SLOT, box: [-1, -1, -1, 11, 2, 11] };
     const neighbour = { ...WALL, name: 'neighbour' };
     await expect(joinedOf(read(neighbour, { ...WALL, cut: [all] }).shape)).rejects.toThrow(
@@ -254,6 +256,21 @@ describe('what is wrong with a cut', () => {
     const inner = { name: 'bay', group: [WALL], cut: [{ ...SLOT, cut: [all] }] };
     await expect(joinedOf(read(inner).shape)).rejects.toThrow(
       /^bay \/ slot \/ slot: the cut leaves nothing$/
+    );
+  });
+
+  it('says of a cutter in an earlier one that it counts after the cuts before it', async () => {
+    const small = { name: 'small', box: [4.5, 0, 3, 5, 1, 4] };
+    const after =
+      /^\S+ \/ small: the cut takes away 0 m3 after the cuts before it, 0\.01 at least$/;
+    await expect(joinedOf(read({ ...WALL, cut: [SLOT, small] }).shape)).rejects.toThrow(after);
+    // what is cut from an item of a group comes before the group's own cuts
+    const group = { name: 'bay', group: [CUT_WALL, { ...WALL, name: 'same', cut: [SLOT] }] };
+    await expect(joinedOf(read({ ...group, cut: [small] }).shape)).rejects.toThrow(after);
+    // and what is cut from another item does not
+    const beside = { ...WALL, name: 'beside', cut: [{ ...SLOT, box: [50, 0, 0, 51, 1, 1] }] };
+    await expect(joinedOf(read(CUT_WALL, beside).shape)).rejects.toThrow(
+      /^beside \/ slot: the cut takes away 0 m3, 0\.01 at least$/
     );
   });
 

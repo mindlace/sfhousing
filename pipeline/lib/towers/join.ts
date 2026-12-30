@@ -36,21 +36,32 @@ const groupIn = (group: number, start: number): number => (group ? start + group
 const awayCount = (cuts: readonly CutMesh[]): number =>
   cuts.reduce((sum, { away, cuts: inner }) => sum + away.length + awayCount(inner), 0);
 
-/** The solid less the cutter. Throws, naming the cut, when that takes too little or leaves nothing. */
-function less(solid: Solid, cutter: Solid, name: string, wasm: Library, owned: Solid[]): Solid {
-  const left = wasm.Manifold.difference(solid, cutter);
-  owned.push(left);
-  if (left.status() !== 'NoError')
-    throw new Error(`${name}: the cut cannot be made: ${left.status()}`);
-  const leftM3 = left.volume();
-  if (!(leftM3 >= LEAST_VOLUME_M3)) throw new Error(`${name}: the cut leaves nothing`);
-  const takenM3 = solid.volume() - leftM3;
-  if (!(takenM3 >= LEAST_VOLUME_M3)) {
-    // to four places, and never rounded up to the limit it is under
-    const m3 = Math.min(Math.round(takenM3 * 1e4) / 1e4 + 0, LEAST_VOLUME_M3 - 1e-4);
-    throw new Error(`${name}: the cut takes away ${m3} m3, ${LEAST_VOLUME_M3} at least`);
+/** A cut that cannot be drawn. */
+export interface BadCut {
+  /** What is wrong with it, by its name. */
+  line: string;
+  /** The items it is in, the same for each copy of one cut. */
+  items: string[];
+}
+
+/** Thrown for a shape with bad cuts: it holds them all, and its message tells the first. */
+export class BadCuts extends Error {
+  constructor(readonly cuts: readonly BadCut[]) {
+    super(cuts[0].line);
   }
-  return left;
+}
+
+/** What is wrong with a cut that made `left` of the solid; null when it is good. */
+function cutFault(solid: Solid, left: Solid, isCutBefore: () => boolean): string | null {
+  if (left.status() !== 'NoError') return `cannot be made: ${left.status()}`;
+  const leftM3 = left.volume();
+  if (!(leftM3 >= LEAST_VOLUME_M3)) return 'leaves nothing';
+  const takenM3 = solid.volume() - leftM3;
+  if (takenM3 >= LEAST_VOLUME_M3) return null;
+  // to four places, and never rounded up to the limit it is under
+  const m3 = Math.min(Math.round(takenM3 * 1e4) / 1e4 + 0, LEAST_VOLUME_M3 - 1e-4);
+  const after = isCutBefore() ? ' after the cuts before it' : '';
+  return `takes away ${m3} m3${after}, ${LEAST_VOLUME_M3} at least`;
 }
 
 /**
@@ -58,7 +69,8 @@ function less(solid: Solid, cutter: Solid, name: string, wasm: Library, owned: S
  * themselves and cut, and go into the join as one, in the place of the first of them. A triangle keeps
  * the curved group of the one it was cut from, numbered on from solid to solid, those cut away after
  * the others. Nothing is cleaned: a flat face keeps the corners the cuts gave it. Throws when the
- * library cannot join them, and when a cut takes away next to nothing or leaves nothing.
+ * library cannot join them, and `BadCuts` when a cut takes away next to nothing or leaves nothing: a
+ * bad cut is left out while the others are tried, so that all are told.
  */
 export async function joinSolids(
   solids: LocalMesh[],
@@ -70,6 +82,7 @@ export async function joinSolids(
   const owned: Solid[] = [];
   /** Each mesh that is made a solid; its number from `firstId` on is the solid's id. */
   const all: LocalMesh[] = [];
+  const bad: BadCut[] = [];
   const solidOf = (mesh: LocalMesh): Solid => {
     const id = firstId + all.length;
     all.push(mesh);
@@ -98,6 +111,8 @@ export async function joinSolids(
   /** The solids to join: each by itself, or those of a cut as one. */
   const partsOf = (meshes: readonly LocalMesh[], cutsOf: readonly CutMesh[]): Solid[] => {
     const parts: (Solid | null)[] = meshes.map(solidOf);
+    /** The places in `parts` of what has been cut. */
+    const cutAt = new Set<number>();
     for (const { name, first, count, away, cuts: inner } of cutsOf) {
       const [whole, cutter] = [
         parts.slice(first, first + count).filter((part) => part !== null),
@@ -106,13 +121,21 @@ export async function joinSolids(
           inner
         )
       ].map((some) => (some.length === 1 ? some[0] : union(some)));
+      const left = wasm.Manifold.difference(whole, cutter);
+      owned.push(left);
+      const isCutBefore = () => [...cutAt].some((at) => at >= first && at < first + count);
+      const fault = cutFault(whole, left, isCutBefore);
+      if (fault) bad.push({ line: `${name}: the cut ${fault}`, items: away[0].items ?? [name] });
+      else cutAt.add(first);
       parts.fill(null, first, first + count);
-      parts[first] = less(whole, cutter, name, wasm, owned);
+      parts[first] = fault ? whole : left;
     }
     return parts.filter((part) => part !== null);
   };
   try {
-    const out = union(partsOf(solids, cuts)).getMesh64();
+    const parts = partsOf(solids, cuts);
+    if (bad.length) throw new BadCuts(bad);
+    const out = union(parts).getMesh64();
     const starts = groupStarts(all);
     const groups = new Uint32Array(out.triVerts.length / 3);
     for (let run = 0; run < out.runOriginalID.length; run++) {

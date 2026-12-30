@@ -131,6 +131,44 @@ describe('check', () => {
     expect(lines).toContain('  FAULT body / court: the cut takes away 0 m3, 0.01 at least');
   });
 
+  it('tells every bad cut at once, those in cutters too, and measures nothing', async () => {
+    const told = async (...solids: object[]) => {
+      const file = await fileOf('b14', ['3512014'], { solids: [] });
+      const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape: { solids } });
+      const name = shapeFileName(file);
+      const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+      const { ok, lines } = asked.answer as Checked;
+      expect(ok).toBe(false);
+      expect(lines.join('\n')).not.toMatch(/closed|OPEN/);
+      return lines.filter((line) => /FAULT|^check/.test(line));
+    };
+    const body = (name: string, ...cut: object[]) => ({ name, box: [-3, -3, 0, 3, 3, 20], cut });
+    const far = { name: 'far', box: [50, 0, 0, 51, 1, 1] };
+    const all = { name: 'all', box: [-4, -4, -1, 4, 4, 21] };
+    const top = { name: 'top', box: [-1, -1, 10, 1, 1, 21] };
+    const faults = await told(
+      body('a', far, top, { ...top, name: 'again' }),
+      body('b', all, { ...top, cut: [far] }),
+      body('c', top)
+    );
+    expect(faults).toEqual([
+      '  FAULT a / far: the cut takes away 0 m3, 0.01 at least',
+      '  FAULT a / again: the cut takes away 0 m3 after the cuts before it, 0.01 at least',
+      '  FAULT b / all: the cut leaves nothing',
+      '  FAULT b / top / far: the cut takes away 0 m3, 0.01 at least',
+      'check: 4 fault(s)'
+    ]);
+    // the first few copies of a cut, and each other cut all the same
+    const row = { ...body('row', far), repeat: { z: { step: 1, count: 9 } } };
+    const many = await told(row, ...['p', 'q', 'r', 's', 't'].map((name) => body(name, far)));
+    expect(many.map((line) => line.replace(/: the cut .*/, ''))).toEqual([
+      ...[1, 2, 3, 4].map((n) => `  FAULT row ${n} / far`),
+      '  FAULT 5 more like the last',
+      ...['p', 'q', 'r', 's', 't'].map((name) => `  FAULT ${name} / far`),
+      'check: 14 fault(s)'
+    ]);
+  });
+
   it('notes each solid of a cutter that touches nothing it cuts', async () => {
     const linesOf = async (cut: object[]) => {
       const [body, next] = [
