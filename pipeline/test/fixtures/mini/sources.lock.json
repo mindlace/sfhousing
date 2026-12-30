@@ -95,10 +95,10 @@
           "url": "derived:building-fronts/report.json"
         },
         {
-          "archiveKey": "sources/7a909b873ff0fa44f4c174f00282963753efd91069de4666d33abfbe83c05d16.json",
+          "archiveKey": "sources/9563f9c881afc0dee4483d1fde769dc7b4ffe80556e12406aaefa1a9dd11bf8d.json",
           "bytes": 952,
           "name": "building-fronts/inputs.json",
-          "sha256": "7a909b873ff0fa44f4c174f00282963753efd91069de4666d33abfbe83c05d16",
+          "sha256": "9563f9c881afc0dee4483d1fde769dc7b4ffe80556e12406aaefa1a9dd11bf8d",
           "url": "derived:building-fronts/inputs.json"
         }
       ],
@@ -108,7 +108,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 7,
-      "upstreamVersion": "fronts/1 code=585a786ab977 config=933a4ff6cce3 hide=none building-boxes=305a01d7391d overture-buildings=9eafd45b224f datasf-parcels=043e64236abd ground-surface=052f0500c6bd datasf-streets=d189eabe60de datasf-assessor-roll=e9f05f7148cf datasf-landuse-2023=2998b65ce18c datasf-parcel-attrs=2c560e2e4636 datasf-addresses=d35cebef51cf"
+      "upstreamVersion": "fronts/1 code=03f39af2eb20 config=933a4ff6cce3 hide=none building-boxes=305a01d7391d overture-buildings=9eafd45b224f datasf-parcels=043e64236abd ground-surface=052f0500c6bd datasf-streets=d189eabe60de datasf-assessor-roll=e9f05f7148cf datasf-landuse-2023=2998b65ce18c datasf-parcel-attrs=2c560e2e4636 datasf-addresses=d35cebef51cf"
     },
     {
       "files": [
@@ -159,10 +159,10 @@
           "url": "derived:building-solids/fronts.parquet"
         },
         {
-          "archiveKey": "sources/3c88b86e6f4a8ffe4bef67d3c65f97f64161fe6014032157592c8039f3998876.json",
+          "archiveKey": "sources/5a2891cea622337d6de2daa89713ca07e062ca5b6e3c924fa1bcde399febd11e.json",
           "bytes": 1217,
           "name": "building-solids/inputs.json",
-          "sha256": "3c88b86e6f4a8ffe4bef67d3c65f97f64161fe6014032157592c8039f3998876",
+          "sha256": "5a2891cea622337d6de2daa89713ca07e062ca5b6e3c924fa1bcde399febd11e",
           "url": "derived:building-solids/inputs.json"
         }
       ],
@@ -172,7 +172,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 14,
-      "upstreamVersion": "solids/3 code=04194def9ff0 config=d7230595ab2b building-boxes=305a01d7391d overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=fb889006fe31 building-roof-fits=e83beb39de90 building-fronts=29d7ab3d3954 ground-surface=052f0500c6bd overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "solids/3 code=3d4b54f08702 config=d7230595ab2b building-boxes=305a01d7391d overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=fb889006fe31 building-roof-fits=e83beb39de90 building-fronts=6fcfedc9e48a ground-surface=052f0500c6bd overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [
