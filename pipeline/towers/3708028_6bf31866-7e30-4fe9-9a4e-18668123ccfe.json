@@ -31,7 +31,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52427.563,28368.053],"angle":-45},
-  "pastFootprintM": 4.2,
   "shape": {
     "solids": [
       {"name":"ground floor and arcade 1","levels":[{"z":0,"outline":[[12.55,-15.2],[12.55,-16.75],[14.3,-16.75],[14.3,-15.2]]},{"z":8.2}]},
@@ -467,13 +466,44 @@
       {"name":"court skylight","levels":[{"z":9.4,"rect":[-18.2,-14.8,-12,-11.2]},{"z":11.65,"rect":[-16.3,-13.05,-13.9,-12.95]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The setbacks, corner bays, gabled top, arcade and glass-roofed low wing all agree with the points and photo. Patch 1 is the tower's own rear bay and corner steps, seen in the photo and the survey heights: the mapped footprint is short there, not the model wrong.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 38.19,
+        "bounds": [
+          7.03,
+          19.09,
+          21.98,
+          21.34
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "f8fb5857dfdecb25b77ed2030171986c8d5a88074ab0c5294fb16d6d18c57b37",
-      "today": "56b1eccd9f707dfc747af5137da316a7c1d9761b6e417bf4aebc80dcc3f47cb8",
+      "shape": "53c8d781eb33f4718a0ff989d07fec29883c4cea585b4a52ec56652172d5bbe2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e47c9d766f4a42932665a90b6bc9d3fa463e2fa6556249cd6421a1131773d7c0"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "53c8d781eb33f4718a0ff989d07fec29883c4cea585b4a52ec56652172d5bbe2",
+      "today": "56b1eccd9f707dfc747af5137da316a7c1d9761b6e417bf4aebc80dcc3f47cb8",
+      "points": "e47c9d766f4a42932665a90b6bc9d3fa463e2fa6556249cd6421a1131773d7c0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 321443,
+    "trees": null,
     "today": {
       "wallM": 0.476,
       "roofM": 1.098,
@@ -483,9 +513,6 @@
       "wallM": 0.09,
       "roofM": 0.117,
       "triangles": 10528
-    },
-    "pastFootprintM": 4.2,
-    "pastSupportM": 0.14,
-    "pastSilentShare": 0.15
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48155.115,29426.771],"angle":4.9},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"south bar","levels":[{"z":0,"outline":[[-42.43,-40.03],[22.82,-37.41],[22.03,-17.83],[-43.21,-20.45]]},{"z":18.4}]},
@@ -42,13 +41,15 @@
       {"name":"north terrace east","levels":[{"z":0,"outline":[[5.39,35.24],[28.17,36.16],[27.78,45.95],[5,45.04]]},{"z":1.5}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "8bc48f0d33e234d4c99a5d0b5a27c7477843dee652a3605224f4235a8790dc68",
+      "shape": "6aa150811167a71e5e5a6a5c7653bf279d2be0d85adc7168cdccf028738cbac5",
       "today": "8a12166fe25df06a04c8d26a5d6db35f3d816f595d077f984491454a52794b3e",
-      "points": "c3bcbb34235db06b19ac75ca30c5408bfc555f30c06fb95332dbfefacfaf2976"
+      "points": "c3bcbb34235db06b19ac75ca30c5408bfc555f30c06fb95332dbfefacfaf2976",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 554241,
+    "trees": null,
     "today": {
       "wallM": 0.874,
       "roofM": 2.124,
@@ -58,9 +59,6 @@
       "wallM": 0.451,
       "roofM": 0.129,
       "triangles": 406
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

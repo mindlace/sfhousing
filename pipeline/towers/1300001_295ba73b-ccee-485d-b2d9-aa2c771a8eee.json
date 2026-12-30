@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[47806.731,29761.296],"angle":-26.6},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"rect":[-9.65,-12.85,5.45,16]},{"z":8.25}]},
@@ -22,13 +21,15 @@
       {"name":"east wing vent","box":[8.6,-8.5,5.8,9.8,1,6.7]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "eacb0d0cfe505573963077577e53ef1ab21287ecdca140aac73d3fc5d0514530",
+      "shape": "e62ab164f1105aa6f4a189ebede407471e8d33a199df72a4dfea289505ed0341",
       "today": "c257fbfbfe0d75963edbd808b05877a4e0e1584b9d774fb6c78dc17b68bf585d",
-      "points": "bdeed5bcfcdb8640a1f6872513566129be26545c48fbd35ac72b8493c8c33477"
+      "points": "bdeed5bcfcdb8640a1f6872513566129be26545c48fbd35ac72b8493c8c33477",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 76229,
+    "trees": null,
     "today": {
       "wallM": 0.767,
       "roofM": 0.719,
@@ -38,9 +39,6 @@
       "wallM": 0.114,
       "roofM": 0.09,
       "triangles": 170
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

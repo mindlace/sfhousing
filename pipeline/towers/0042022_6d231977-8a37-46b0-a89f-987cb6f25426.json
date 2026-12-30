@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51111.822,30107.062],"angle":24.4},
-  "pastFootprintM": 2.1,
   "shape": {
     "solids": [
       {"name":"lower storeys","levels":[{"z":0,"outline":[[-7.9,-19.1],[7.4,-19.1],[7.4,-15.5],[7.9,-15.5],[7.9,-7.7],[7.4,-7.7],[7.4,-0.2],[7.9,-0.2],[7.9,10.95],[-8.2,10.95],[-8.2,-0.2],[-7.9,-0.2],[-7.9,-6],[-8.2,-6],[-8.2,-15.5],[-7.9,-15.5]]},{"z":9}]},
@@ -41,13 +40,29 @@
       {"name":"west frame 9.1 floor","box":[-7.6,9.799999999999999,8.5,-6,11,12]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main block, the six raised corner and middle frames, the side terraces and the stepped north end all stand where the points and photo show them. The red band round the outline is trees and planting, and wall offsets are about 0.3 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "08b9f968e0156cdb2cbc092e06cb40df62e5a0c3a3c527b657ada1a6488d52f0",
-      "today": "c526b48ab3e04aaf2571dca291487edec1ea319747910631ac51f540a73ab670",
+      "shape": "b83b8fbd9a6181f02b65e448fa8088205e376a48eaae4658d6d0dd59aaa11e4a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "05020033aa045cc4c7ab8f5ab9a31a1a46be3693f8a6bbe70e68c67e4e529774"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b83b8fbd9a6181f02b65e448fa8088205e376a48eaae4658d6d0dd59aaa11e4a",
+      "today": "c526b48ab3e04aaf2571dca291487edec1ea319747910631ac51f540a73ab670",
+      "points": "05020033aa045cc4c7ab8f5ab9a31a1a46be3693f8a6bbe70e68c67e4e529774",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 70032,
+    "trees": null,
     "today": {
       "wallM": 0.863,
       "roofM": 0.426,
@@ -57,9 +72,6 @@
       "wallM": 0.299,
       "roofM": 0.139,
       "triangles": 470
-    },
-    "pastFootprintM": 2.1,
-    "pastSupportM": 0.193,
-    "pastSilentShare": 0.03
+    }
   }
 }

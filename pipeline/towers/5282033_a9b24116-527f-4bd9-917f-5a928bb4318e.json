@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52742.483,23118.161],"angle":-35.4},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-93.4,-18.3],[71.4,-19],[71.4,12],[-93.4,12]]},{"z":6.13,"outline":[[-93.4,-18.3],[71.4,-19],[71.4,12],[-93.4,12]]},{"z":8.64,"outline":[[-93.4,11.9],[71.4,11.9],[71.4,12],[-93.4,12]]}]},
@@ -27,13 +26,29 @@
       {"name":"east lean-to corner","levels":[{"z":0,"outline":[[76,-17.4],[81.6,-13.3],[81.6,-13.2],[76,-13.2]]},{"z":4.85}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long shed with its roof sloping to one side, the lower lean-tos on the north and east, the north wing and the cut corner all match the points and photos. The small tab of the footprint on the south side has no building in either, and the model rightly leaves it out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "612e9d0e9c7021669c79b1cfe5aa7a08d298639c0a5a4982025d59db6dac5a5a",
-      "today": "0a022e40b1fb27517a09fcf10a2e9f0d3f3bcd3128279288c5d8e47c27450731",
+      "shape": "93341a30d20caf2e0b845f7403600569cbb5b5a36ef499e3c934dc1ad3f8a39d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8814312c1f3be30ee6b9bd1900925d2e87e5e58e8d88085b174fbe0a9404e505"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "93341a30d20caf2e0b845f7403600569cbb5b5a36ef499e3c934dc1ad3f8a39d",
+      "today": "0a022e40b1fb27517a09fcf10a2e9f0d3f3bcd3128279288c5d8e47c27450731",
+      "points": "8814312c1f3be30ee6b9bd1900925d2e87e5e58e8d88085b174fbe0a9404e505",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 520574,
+    "trees": null,
     "today": {
       "wallM": 0.338,
       "roofM": 0.754,
@@ -43,9 +58,6 @@
       "wallM": 0.14,
       "roofM": 0.075,
       "triangles": 118
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

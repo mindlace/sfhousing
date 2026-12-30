@@ -15,7 +15,9 @@ use super::photo::{Wait, fetched};
 use super::times::Stage;
 use super::try_shape::{Meshes, checked_and_read};
 use super::{Answer, Job, NO_EVIDENCE, Placed, Stop, within_reach};
-use crate::review::{Apart, Found, Held, NoLine, Past, Shared, WallOff, YEARS, clear};
+use crate::review::{
+    Apart, Found, Held, NoLine, Past, Shared, WallOff, YEARS, clear, hundredths, kind_name,
+};
 use crate::{Ask, Error, write_png};
 
 /// Metres past the footprint on a photo, as `photo` has it.
@@ -176,7 +178,7 @@ pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop
             .patches
             .iter()
             .map(|patch| Apart {
-                kind: kind_of(patch.kind),
+                kind: kind_name(patch.kind).to_owned(),
                 narrow: patch.narrow,
                 area_m2: hundredths(patch.area_m2),
                 survey_top_m: patch.survey_top.map(hundredths),
@@ -291,21 +293,4 @@ fn save(job: &Job, folder: &Path, pictures: &[(String, Picture)]) -> Result<(), 
         }
         Ok(())
     })
-}
-
-fn kind_of(kind: sfh_measure::PatchKind) -> String {
-    use sfh_measure::PatchKind::{Extra, Missing, NoPoints, OnNeighbour, Whose};
-    match kind {
-        Missing => "missing",
-        Extra => "extra",
-        NoPoints => "no-points",
-        OnNeighbour => "on-neighbour",
-        Whose => "whose",
-    }
-    .to_owned()
-}
-
-fn hundredths(metres: f64) -> f64 {
-    // no -0
-    (metres * 100.0).round() / 100.0 + 0.0
 }

@@ -84,7 +84,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52907.013,28486.891],"angle":44.7},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-21.9,-22.2],[14,-22.2],[14,-25.85],[29.69,-25.85],[16.185,27.05],[-23.8,27.05],[-23.8,24],[-21.9,24]]},{"z":11.5}]},
@@ -1461,13 +1460,72 @@
       {"name":"fin, tower east","box":[15.6,16.893,164.05,16.2,17.193,176.65]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slanted podium, the west block, the leaning tower with its sloped crown and the notched terraces match the points and photos. Patches 1 and 2 are the window-washing rig and its boom on the roof tracks, and patch 3 is a small piece of plant deck inside the crown's well; none shows from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 25.5,
+        "bounds": [
+          -1.35,
+          -7.09,
+          2.4,
+          1.66
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14,
+        "bounds": [
+          -0.6,
+          2.66,
+          1.15,
+          11.41
+        ],
+        "named": {
+          "share": 0.52,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.38,
+        "bounds": [
+          11.32,
+          13.16,
+          14.15,
+          16.16
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "7d2cbe42f13838ca4e42017d33479b5c04a79be1fb4868ef0322cbabd423b1c9",
-      "today": "ee9ad50c5b89176c1ad61b7acbb5307c9e275416852add29e45b71998a86e00d",
+      "shape": "495a107a8e96c8180db04825edbd2563da4ec1d12282961ef1628d2990a33386",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b0b40a82434ba48298227431a8869060952b6fb1ce46b7048fcf3b83a3a301cd"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "495a107a8e96c8180db04825edbd2563da4ec1d12282961ef1628d2990a33386",
+      "today": "ee9ad50c5b89176c1ad61b7acbb5307c9e275416852add29e45b71998a86e00d",
+      "points": "b0b40a82434ba48298227431a8869060952b6fb1ce46b7048fcf3b83a3a301cd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 683988,
+    "trees": null,
     "today": {
       "wallM": 0.967,
       "roofM": 1.178,
@@ -1477,9 +1535,6 @@
       "wallM": 0.257,
       "roofM": 0.39,
       "triangles": 22068
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

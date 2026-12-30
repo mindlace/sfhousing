@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55464.461,21913.543],"angle":-32.5},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-16.4,-13.7],[14.9,-15],[15.45,11.6],[-15.35,13]]},{"z":4.16},{"z":5.02,"outline":[[-16,-3.5],[15,-5.1],[15.45,11.6],[-15.35,13]]},{"z":5.72,"outline":[[-15.75,4.85],[15.2,3.25],[15.2,3.35],[-15.75,4.95]]}]},
@@ -33,13 +32,29 @@
       {"name":"roof room low","box":[-15.3,-5.4,3.5,-13.5,-3.4,6.2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its gently pitched roof, raised square hall, side wings and rear annex match the points and photos. The -y wall stands about 0.5 m out, at the eave line, and only small roof vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "02c3b201de2e6e94349e68ff27dc03969e8f6150aed31e8647e1fabd0c77a105",
-      "today": "0b8724adccb831045082e0d7fe96a839f123434c37d5eba53ec797e4fb2d0882",
+      "shape": "73ed7cc8741d536f74abb82ecd0a843f3117f4a7adcaefbda47bc7e5eac8a42b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ed4fccef5f5c3df437b3de1808388a4f7227d1d070939db1234f90fade500088"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "73ed7cc8741d536f74abb82ecd0a843f3117f4a7adcaefbda47bc7e5eac8a42b",
+      "today": "0b8724adccb831045082e0d7fe96a839f123434c37d5eba53ec797e4fb2d0882",
+      "points": "ed4fccef5f5c3df437b3de1808388a4f7227d1d070939db1234f90fade500088",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 76851,
+    "trees": null,
     "today": {
       "wallM": 0.192,
       "roofM": 0.078,
@@ -49,9 +64,6 @@
       "wallM": 0.112,
       "roofM": 0.058,
       "triangles": 208
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

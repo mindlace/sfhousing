@@ -2,22 +2,22 @@
  * Writes the mini fixture's hand-made tower, `towers/3512014_b14.json`, which `npm run pipeline --
  * solids --fixture` draws b14 from (the real build reads `pipeline/towers/`, never this folder).
  * It is a podium with a tower set back on it, four fins and a rounded corner. The errors are made
- * up: `scripts/assay score` measures a point cloud and the mini has only rasters. The hashes are the mini's
- * own, as `solids` refuses a file whose scores are older than its data.
+ * up: `scripts/assay score` measures a point cloud and the mini has only rasters. The hashes are the
+ * mini's own, as `solids` refuses a file whose comparison is older than its data.
  * Run after `roofs --fixture`: `npx tsx pipeline/test/fixtures/mini/make-towers.ts`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { comparisonHashes } from '../../../lib/towers/comparison';
 import {
   formatShapeFile,
   shapeFileName,
   SHAPE_FORMAT_2,
-  shapeHash,
   type Point2,
   type ShapeFile,
   type ShapeSolid
 } from '../../../lib/towers/shape';
-import { scoreHashes, siteOf, todayPieces } from '../../../lib/towers/site';
+import { siteOf, todayPieces } from '../../../lib/towers/site';
 import { loadSolidsDb, type SolidsCommandOpts } from '../../../steps/solids';
 
 const here = import.meta.dirname;
@@ -57,7 +57,6 @@ try {
     sources: ['made up for the fixture'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin: site.origin, angle: 0 },
-    pastFootprintM: 0,
     shape: {
       solids: [
         podium,
@@ -77,14 +76,12 @@ try {
   const today = await todayPieces(db, mini, ['b14']);
   const scored: ShapeFile = {
     ...file,
-    scores: {
-      hashes: { shape: shapeHash(file), ...scoreHashes(mini, site, today) },
+    comparison: {
+      hashes: comparisonHashes(mini, file, site, today),
       points: 1000,
+      trees: null,
       today: errors(1, 60),
-      model: errors(0.3, 120),
-      pastFootprintM: 0,
-      pastSupportM: null,
-      pastSilentShare: null
+      model: errors(0.3, 120)
     }
   };
   const folder = path.join(here, 'towers');

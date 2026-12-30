@@ -72,7 +72,13 @@ import { createCutter, createFrontsUnion, type Cutter } from '../lib/solids/cut.
 import type { FitRow } from '../lib/solids/fitted.js';
 import { fitsOf, lotsOf, renderRows } from '../lib/solids/read.js';
 import { runSql } from '../lib/sql.js';
-import { modelTowers, towerProblems, withTowers, type Towers } from '../lib/towers/draw.js';
+import {
+  modelTowers,
+  reviewNotes,
+  towerProblems,
+  withTowers,
+  type Towers
+} from '../lib/towers/draw.js';
 import { replacedBy, surveyLock } from '../lib/towers/site.js';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
 import { solidsCodeHash } from '../lib/version.js';
@@ -485,7 +491,8 @@ async function cityOf(
  *
  * A building with a shape file (`shapesDir`) is drawn from it where `modelBuilding` lets it. Every
  * file is checked first (`towerProblems`), and any problem stops the command with all of them
- * printed; they hold their scores, so the LiDAR is not read for them. It is read for the houses
+ * printed; how many of them are not reviewed is a line. They hold their comparison with today's
+ * shape, so the LiDAR is not read for them. It is read for the houses
  * with a front, whose body is today's shape or a clean one (`contestOf`). Without its tiles the
  * committed lock gets no artifact; from another lock every body is today's, as the step says.
  * Returns the exit code.
@@ -564,6 +571,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       return 1;
     }
     const cutter = o.cutter ?? (await createCutter());
+    const reviews = await reviewNotes(db, o, shapes);
     const towers = await modelTowers(db, shapes, cutter, err);
     if (!fronts) out(`no ${FRONTS_ID}: no house has a front`);
     const city = fronts && lidar && (await cityOf(db, fronts, lidar, out));
@@ -585,7 +593,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     if (city)
       counts['solids.fronts.not_polygons'] = city.neighbours.notPolygons + city.lots.notPolygons;
     for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
-    for (const line of [...holedRepairLines(holed), ...towers.notes]) out(line);
+    for (const line of [...holedRepairLines(holed), ...towers.notes, ...reviews]) out(line);
     const lotMissing = counts['solids.pieces.lot_missing'];
     if (lotMissing > 0) {
       err(`${lotMissing} pieces name a lot the parcel read lacks: ${SOLIDS_ID} not written`);

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53149.045,27534.296],"angle":44.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"roof south","levels":[{"z":0,"outline":[[-18.8,-21],[20.2,-21],[20.2,0.1],[-18.8,0.1]]},{"z":21.8},{"z":21.8,"outline":[[-18.8,-21],[20.2,-21],[20.2,0.1],[-18.63,0.1],[-18.8,-0.07]]},{"z":22.56,"outline":[[-18.8,-21],[20.2,-21],[20.2,0.1],[2.13,0.1],[-18.8,-20.83]]},{"z":22.56,"outline":[[-18.63,-21],[20.2,-21],[20.2,0.1],[2.47,0.1]]},{"z":23.2,"outline":[[-1.07,-21],[20.2,-21],[20.2,0.1],[20.03,0.1]]},{"z":23.2,"outline":[[-0.73,-21],[20.2,-21],[20.2,-0.07]]},{"z":23.96,"outline":[[20.03,-21],[20.2,-21],[20.2,-20.83]]}]},
@@ -35,13 +34,29 @@
       {"name":"street canopy","box":[-13.8,20.9,6,20.2,22.2,6.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, sloping roofs, parapets, roof house, hipped corner roof and corner box match the points and photos. The street canopy is drawn about 1 m too shallow, and fire escapes and small roof plant are left out, which are small faults on a building of this size.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "f44127610ebd90fc2b36dd5cbf3dd2a6da2ff1d68ed2f2fd80924424b94547c5",
-      "today": "feb2185006c3a0f8c90e6d2683b421e89d7a8d4ee207ccc20fda53b51510373f",
+      "shape": "15ab303fa35b4b8c2777a23482948d195098eaee95850ae1bd2fe824b2bb5517",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "50d2101ff2b76e91b789708755ee121e3ea83f707d0b6cf76258cf25d3deedff"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "15ab303fa35b4b8c2777a23482948d195098eaee95850ae1bd2fe824b2bb5517",
+      "today": "feb2185006c3a0f8c90e6d2683b421e89d7a8d4ee207ccc20fda53b51510373f",
+      "points": "50d2101ff2b76e91b789708755ee121e3ea83f707d0b6cf76258cf25d3deedff",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 176737,
+    "trees": null,
     "today": {
       "wallM": 0.263,
       "roofM": 0.604,
@@ -51,9 +66,6 @@
       "wallM": 0.154,
       "roofM": 0.229,
       "triangles": 184
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

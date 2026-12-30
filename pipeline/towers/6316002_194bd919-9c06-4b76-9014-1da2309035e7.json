@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50337.556,19947.793],"angle":-19.2},
-  "pastFootprintM": 3,
   "shape": {
     "solids": [
       {"name":"main wing","levels":[{"z":0,"outline":[[3.8,-57.2],[6.5,-57.2],[6.5,-65.3],[14.9,-65.3],[14.9,23.6],[2.6,23.6],[2.6,14.1],[0.4,14.1],[0.4,2.4],[3.8,2.4],[3.8,-35.5],[0.3,-35.5],[0.3,-43.1],[3.8,-43.1]]},{"z":7.95}]},
@@ -33,13 +32,44 @@
       {"name":"chimney","box":[-20.9,14.1,0,-19.8,15.3,10.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All wings, their heights, the chimney, the court canopy and the stepped south end match the points and photo. Patch 1 is a tree over a curved path that the map wrongly counts as building; the upper flight and landing of the small open stair at the south-west (x 4 to 6, y -64 to -58) are left out, a small fault at the back.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.88,
+        "bounds": [
+          20.2,
+          8.52,
+          24.45,
+          12.27
+        ],
+        "named": {
+          "share": 0.41,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "144dd1ec28d63dc199a164924e5f2ab2cb98a37718d5ce13c52bb8a0abcedbfe",
-      "today": "000c29c21bd35feeba50ed12436bdd479f486157884b2a60bb95354c2259a101",
+      "shape": "cbb2a6cb90b93bb1d15d1adf29217dee260254657fe88f7176024be1d53884ea",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7749ee63754559b75254029e3e4b3490523b06b568ba9d36b9ecf0c9cd5812e5"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cbb2a6cb90b93bb1d15d1adf29217dee260254657fe88f7176024be1d53884ea",
+      "today": "000c29c21bd35feeba50ed12436bdd479f486157884b2a60bb95354c2259a101",
+      "points": "7749ee63754559b75254029e3e4b3490523b06b568ba9d36b9ecf0c9cd5812e5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 300791,
+    "trees": null,
     "today": {
       "wallM": 0.608,
       "roofM": 0.442,
@@ -49,9 +79,6 @@
       "wallM": 0.596,
       "roofM": 0.127,
       "triangles": 206
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

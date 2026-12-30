@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44498.827,28311.418],"angle":0.8},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"south wing","levels":[{"z":0,"outline":[[-10.16,-13.13],[-1.17,-15.1],[2.95,3.65],[-6.03,5.63]]},{"z":11},{"z":11,"outline":[[-10.69,-13.21],[-0.72,-15.4],[3.44,3.54],[-6.52,5.73]]},{"z":11.25},{"z":12.7,"outline":[[-7.66,-13.88],[-3.85,-14.72],[0.32,4.23],[-3.49,5.07]]},{"z":13.15,"outline":[[-5.85,-14.28],[-5.75,-14.3],[-1.59,4.65],[-1.69,4.67]]}]},
@@ -49,13 +48,15 @@
       {"name":"terrace stair","levels":[{"z":0,"rect":[3.5,9.1,4.9,15.2]},{"z":2.2},{"z":4.3,"rect":[3.5,9.1,4.9,10.6]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "b89a5e3a09ce90a89ce38654766c92b355bab224fbfb99f4d277b30f4ca0961e",
+      "shape": "cd9727651b5aab2ea314bd93a76d8d5f51d16a14be7ee9ff5798773be542d317",
       "today": "6ab144b2407a65a2c40c2cb1ad6b3ca065ba90f4aa0960a122f5b25582309024",
-      "points": "124c734ba7bf4d46bff556c96b78ea10cbcd4e9e9b8d1b977eeb2e43eb95bbc4"
+      "points": "124c734ba7bf4d46bff556c96b78ea10cbcd4e9e9b8d1b977eeb2e43eb95bbc4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 55755,
+    "trees": null,
     "today": {
       "wallM": 0.41,
       "roofM": 0.161,
@@ -65,9 +66,6 @@
       "wallM": 0.31,
       "roofM": 0.158,
       "triangles": 630
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.168,
-    "pastSilentShare": 0.26
+    }
   }
 }

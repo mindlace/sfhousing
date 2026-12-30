@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53263.622,20975.3],"angle":-35.6},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"west gable","levels":[{"z":0,"rect":[-15.5,-27.8,-0.2,27.9]},{"z":4.33},{"z":6.87,"rect":[-7.7,-27.8,-7.6,27.9]}]},
@@ -24,13 +23,15 @@
       {"name":"east strip","levels":[{"z":0,"rect":[13.95,-27.2,15.5,-1.9]},{"z":6.12},{"z":6.72,"rect":[15.4,-27.2,15.5,-1.9]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "a03d1797a24e2a5744daa1ca46810f9c2ad2c61c711378f572aba5823a5d32f7",
+      "shape": "0a74146ac8af3e4d00f8288a658e0719c698d0cf4233c1aba3626c0f85942a6a",
       "today": "81548f5c91e189b8ee98041219e2ecd310e5b9e7b408b268805bfa8c604287af",
-      "points": "b6cc0ae70ffa57ad3ec3ef4979898a651eb40e42ddbce456ce283a81fb6ac134"
+      "points": "b6cc0ae70ffa57ad3ec3ef4979898a651eb40e42ddbce456ce283a81fb6ac134",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 170317,
+    "trees": null,
     "today": {
       "wallM": 0.34,
       "roofM": 0.632,
@@ -40,9 +41,6 @@
       "wallM": 0.234,
       "roofM": 0.122,
       "triangles": 64
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -13,6 +13,7 @@ use std::thread;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sfh_measure::PatchKind;
 
 use crate::jev::{Named, Service, excuses, name_patch, share_told};
 use crate::{Error, Result};
@@ -58,6 +59,32 @@ struct Guess {
     why: String,
 }
 
+/// What a verdict takes of a packet's file for programs (`data`): `Packet` in
+/// pipeline/assayer/review-file.ts.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Packet {
+    bid: String,
+    evidence: String,
+    hashes: Hashes,
+    patches: Vec<PacketPatch>,
+    #[serde(default)]
+    stand_in: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PacketPatch {
+    kind: String,
+    area_m2: f64,
+    bounds: [f64; 4],
+    /// Whether it was to be asked what stands there.
+    asked: bool,
+    excused: bool,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    named: Option<Named>,
+}
+
 /// A place where the model and the points are apart.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Apart {
@@ -76,6 +103,23 @@ pub struct Apart {
     /// Whether its ground is a neighbour's on the map, and whose.
     pub on_neighbours_ground: bool,
     pub neighbour: Option<String>,
+}
+
+/// A kind of place as a packet and a review name it.
+pub fn kind_name(kind: PatchKind) -> &'static str {
+    match kind {
+        PatchKind::Missing => "missing",
+        PatchKind::Extra => "extra",
+        PatchKind::NoPoints => "no-points",
+        PatchKind::OnNeighbour => "on-neighbour",
+        PatchKind::Whose => "whose",
+    }
+}
+
+/// A size or a place as a packet and a review keep it.
+pub fn hundredths(metres: f64) -> f64 {
+    // no -0
+    (metres * 100.0).round() / 100.0 + 0.0
 }
 
 impl Apart {

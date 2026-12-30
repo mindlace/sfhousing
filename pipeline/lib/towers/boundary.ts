@@ -4,7 +4,7 @@
 import { region, union } from '../../../src/lib/solids/rings.js';
 import { TOWERS } from '../../solids-config.js';
 import { distancePast, fewOf, filled, pastRings, placeOf, type Findings } from './check.js';
-import type { Fallback } from './scores.js';
+import type { Fallback } from './review.js';
 import { toFrame, type Point2, type Point3, type ShapeFile } from './shape.js';
 import type { TowerSite } from './site.js';
 import type { LocalMesh, NamedMesh } from './solids.js';

@@ -184,6 +184,7 @@ export const FRONTS_CODE_PATHS = [
   'pipeline/fronts-config.ts',
   'pipeline/towers',
   'pipeline/lib/towers/drawn.ts',
+  'pipeline/lib/towers/review-form.ts',
   'pipeline/lib/towers/shape.ts',
   'pipeline/lib/towers/items',
   'pipeline/steps/render-boxes.ts',

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52543.043,25773.05],"angle":4.2},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"north hall","levels":[{"z":0,"rect":[-20.8,-0.7,13.6,30]},{"z":5.9},{"z":6.4,"rect":[-20.8,-0.7,13.6,-0.6]}]},
@@ -44,13 +43,29 @@
       {"name":"skylight","levels":[{"z":5,"rect":[8.7,18.7,11,22.3]},{"z":6.15},{"z":7.3,"rect":[8.7,18.7,11,18.8]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three roof levels, the two sloped roof lights, the rows of skylights and the step in the plan all match the points and the photo. Only roof ducts, a small screened yard's equipment and a narrow awning on the west side are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "952e9680dd9c5bd9bf28f71e9d639550dd87ca7f96b65f3c17d2a225d8e55777",
-      "today": "12b596521c846739473af5c0cb73b01018936e3ef1a8d1665923c28ce039c77a",
+      "shape": "f1b7570c04f97aaa4605fd07ed5710b99d0122d855755908d52ce8719a64e38e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "fe1c6670f7f3aae509e739585b461ac4723c35fdfa83bdfc18f72e24d23d8415"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f1b7570c04f97aaa4605fd07ed5710b99d0122d855755908d52ce8719a64e38e",
+      "today": "12b596521c846739473af5c0cb73b01018936e3ef1a8d1665923c28ce039c77a",
+      "points": "fe1c6670f7f3aae509e739585b461ac4723c35fdfa83bdfc18f72e24d23d8415",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 156992,
+    "trees": null,
     "today": {
       "wallM": 0.868,
       "roofM": 0.882,
@@ -60,9 +75,6 @@
       "wallM": 0.184,
       "roofM": 0.152,
       "triangles": 520
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -47,7 +47,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51675.806,28327.259],"angle":9.1},
-  "pastFootprintM": 2.9,
   "outside": [
     {
       "part": "marquee",
@@ -237,13 +236,44 @@
       {"name":"light well, lower","box":[16,-1.4,0,18,5.35,10.95]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower with its hipped roof, star, bays, outside stair, lower wing and podium matches the points and the photo. Patch 1 is the roof edge of the building next door to the south, and the bands along the street walls are ledges and things on the pavement.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 19.44,
+        "bounds": [
+          3.08,
+          -21.01,
+          17.33,
+          -19.76
+        ],
+        "named": {
+          "share": 0.58,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "3fbc903b98e4088e38387035ca9c8ac887fac5d6ffe2e26cd703aa48d1937f91",
-      "today": "4e1b5d0e0aeb4e0c741aa131c122f10603506b501ce8e08530379f735b11fb73",
+      "shape": "03d8af1f27cfeaa26feebd2f55840ca560f752db6f5ca6a16ab470d00f68d489",
+      "outside": "705c3bc63821d21c2d8f4016cba4bc8d776f7f8ca1b32a26a0af9e57747f6868",
       "points": "1835027f0e3687a89e893501059eaaa051e02822ba6e3833412a3a10c217e163"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "03d8af1f27cfeaa26feebd2f55840ca560f752db6f5ca6a16ab470d00f68d489",
+      "today": "4e1b5d0e0aeb4e0c741aa131c122f10603506b501ce8e08530379f735b11fb73",
+      "points": "1835027f0e3687a89e893501059eaaa051e02822ba6e3833412a3a10c217e163",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 289795,
+    "trees": null,
     "today": {
       "wallM": 0.549,
       "roofM": 1.214,
@@ -253,9 +283,6 @@
       "wallM": 0.127,
       "roofM": 0.43,
       "triangles": 13838
-    },
-    "pastFootprintM": 2.9,
-    "pastSupportM": 0.117,
-    "pastSilentShare": 0.04
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55593.561,21358.355],"angle":16.4},
-  "pastFootprintM": 2.1,
   "shape": {
     "solids": [
       {"name":"front block","box":[-19,-8,0,-5.7,7.2,8.55]},
@@ -29,13 +28,15 @@
       {"name":"roof plant","box":[-7.9,-1.6,8.4,-4.8,1.4,10.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "46fc3ae6729dfc08b78a23f37034c2b19a910ad47f728dac929c82404c7ceba6",
+      "shape": "4fdd3a92698b9ab8c3383935a1eecd409c8a70dc2d220b98be431129493c7744",
       "today": "81167870cbcf9b04e9543632a61d958fb9e5745144285e249e25164f5a5d9a07",
-      "points": "2d39cbf6d015dcf8b24a51ebd78a88ed30050271b6aa85a8d49cc7d1a2d22ad1"
+      "points": "2d39cbf6d015dcf8b24a51ebd78a88ed30050271b6aa85a8d49cc7d1a2d22ad1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 74304,
+    "trees": null,
     "today": {
       "wallM": 0.584,
       "roofM": 0.348,
@@ -45,9 +46,6 @@
       "wallM": 0.206,
       "roofM": 0.104,
       "triangles": 108
-    },
-    "pastFootprintM": 2.1,
-    "pastSupportM": 0.093,
-    "pastSilentShare": 0.25
+    }
   }
 }

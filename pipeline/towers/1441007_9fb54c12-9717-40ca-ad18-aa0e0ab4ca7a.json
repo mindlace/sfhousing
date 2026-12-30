@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46401.366,27535.148],"angle":3.2},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-5.8,-12.8,10.7,13]},{"z":12.1},{"z":12.1,"rect":[-6.9,-13.75,11.75,13.85]},{"z":12.6}]},
@@ -29,13 +28,29 @@
       {"name":"south wing","levels":[{"z":0,"rect":[-10.15,-19.8,1.6,-13.4]},{"z":7.95},{"z":7.95,"rect":[-10.15,-19.8,1.6,-13.4],"holes":[[[-9.75,-19.400000000000002],[1.2000000000000002,-19.400000000000002],[1.2000000000000002,-13.8],[-9.75,-13.8]]]},{"z":8.65}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hall with its cornice and curved parapets, the two lower wings and the low glazed link on the west match points and photo. The link's middle bay stands about 0.7 m too far out and its small skylight is left out, both minor; the red band on the east is rising ground and planting.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "bfe22c871177674b7a300489a7e25fb2e9a0f81407c4547eca630989ccfd8854",
-      "today": "3685a66de06bfb466a469acec84962524f5c693f6defda60d73e9a0b7245d754",
+      "shape": "ac0266b25b23c0033bc428896d89d8d9ac02f1d71515e1490bcdba895b222f27",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "769af004d4b2a1c60b66b3994b4a34572b02a27ce225dc518983c60932af6ce5"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ac0266b25b23c0033bc428896d89d8d9ac02f1d71515e1490bcdba895b222f27",
+      "today": "3685a66de06bfb466a469acec84962524f5c693f6defda60d73e9a0b7245d754",
+      "points": "769af004d4b2a1c60b66b3994b4a34572b02a27ce225dc518983c60932af6ce5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 89344,
+    "trees": null,
     "today": {
       "wallM": 0.756,
       "roofM": 0.321,
@@ -45,9 +60,6 @@
       "wallM": 0.188,
       "roofM": 0.109,
       "triangles": 260
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

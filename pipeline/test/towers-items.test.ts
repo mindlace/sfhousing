@@ -10,7 +10,8 @@ import {
   shapeHash,
   shapeProblems,
   type ShapeFile,
-  type ShapeScores
+  type Comparison,
+  type ShapeReview
 } from '../lib/towers/shape';
 import { solidMeshes } from '../lib/towers/solids';
 
@@ -24,7 +25,6 @@ const written = (solids: unknown, over: object = {}) => ({
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [52815.284, 28415.071], angle: 44.9 },
-  pastFootprintM: 0,
   shape: { solids },
   ...over
 });
@@ -37,14 +37,25 @@ const SLAB = { name: 'slab', box: [0, -1, 3, 4, 0, 3.2] };
 const RAIL = { name: 'rail', bar: { from: [0, -1, 4], to: [4, -1, 4], width: 0.3 } };
 const BRACE = { name: 'brace', box: [1, -1, 3, 2, 0, 4] };
 
-const scores: ShapeScores = {
-  hashes: { shape: '1'.repeat(64), today: '2'.repeat(64), points: '3'.repeat(64) },
+const comparison: Comparison = {
+  hashes: {
+    shape: '1'.repeat(64),
+    today: '2'.repeat(64),
+    points: '3'.repeat(64),
+    trees: '4'.repeat(64)
+  },
   points: 5000,
+  trees: null,
   today: { wallM: 1.2, roofM: 0.9, triangles: 800 },
-  model: { wallM: 0.3, roofM: 0.4, triangles: 24 },
-  pastFootprintM: 1.5,
-  pastSupportM: null,
-  pastSilentShare: null
+  model: { wallM: 0.3, roofM: 0.4, triangles: 24 }
+};
+const review: ShapeReview = {
+  verdict: 'draw',
+  by: 'agent',
+  date: '2026-12-29',
+  why: 'it is the building',
+  evidence: 'lidar',
+  hashes: { shape: '1'.repeat(64), outside: '2'.repeat(64), points: '3'.repeat(64) }
 };
 
 /** Groups about a box until it is so deep. */
@@ -143,11 +154,12 @@ describe('the hash of version 3', () => {
     expect(hashOf([RAIL, BODY, SLAB])).toBe(hash);
   });
 
-  it('gives the same hash whatever `outside` says', () => {
+  it('gives the same hash whatever `outside`, the review and the comparison say', () => {
     const outside = [{ part: 'slab', why: 'the mapped lot stops short of it' }];
     expect(hashOf([BODY, SLAB, RAIL], { outside })).toBe(hash);
-    expect(hashOf([BODY, SLAB, RAIL], { scores })).toBe(hash);
-    expect(hashOf([BODY, SLAB, RAIL], { pastFootprintM: 1 })).not.toBe(hash);
+    expect(hashOf([BODY, SLAB, RAIL], { review })).toBe(hash);
+    expect(hashOf([BODY, SLAB, RAIL], { comparison })).toBe(hash);
+    expect(hashOf([BODY, SLAB, RAIL], { sources: ['a photo'] })).not.toBe(hash);
   });
 });
 
@@ -161,7 +173,6 @@ describe('the text of version 3', () => {
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[52815.284,28415.071],"angle":44.9},
-  "pastFootprintM": 0,
   "shape": {
     "solids": [
       {"name":"bay","label":"bay","group":[{"name":"body","box":[0,0,0,1,1,3]}]},
@@ -193,13 +204,13 @@ describe('the text of version 3', () => {
     expect(formatShapeFile(parseShapeFile(TEXT, 'x.json'))).toBe(TEXT);
   });
 
-  it('writes the items back when the file is scored', () => {
+  it('writes the items back when the file is judged and scored', () => {
     const file = parseShapeFile(TEXT, 'x.json');
-    const text = formatShapeFile({ ...file, scores });
+    const text = formatShapeFile({ ...file, review, comparison });
     expect(text).toContain('"group": [');
     expect(text).not.toContain('"items"');
     expect(text).not.toContain('"described"');
-    expect(parseShapeFile(text, 'x.json')).toEqual({ ...file, scores });
+    expect(parseShapeFile(text, 'x.json')).toEqual({ ...file, review, comparison });
   });
 });
 

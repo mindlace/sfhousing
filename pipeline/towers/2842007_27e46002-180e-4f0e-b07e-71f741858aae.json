@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47482.409,23869.414],"angle":14.2},
-  "pastFootprintM": 2.3,
   "shape": {
     "solids": [
       {"name":"middle","levels":[{"z":0,"outline":[[-21.1,-7.9],[24.8,-7.9],[24.8,9.4],[11.3,9.4],[7,9.9],[-7,9.9],[-21.1,9.4]]},{"z":18.8}]},
@@ -45,13 +44,100 @@
       {"name":"south duct","box":[15,-4.7,18.3,21.3,-2.9,21.6]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The four wings, notches, curved bay, roof screen and the open brick crowns match the photo and the points, and today's shape lacks most of them. All five patches are low white ducts on the roof, which nobody sees from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.94,
+        "bounds": [
+          -17.1,
+          -6.35,
+          -11.6,
+          -3.1
+        ],
+        "named": {
+          "share": 0.71,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10,
+        "bounds": [
+          -15.85,
+          5.15,
+          -12.6,
+          8.4
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.13,
+        "bounds": [
+          10.15,
+          -4.6,
+          14.15,
+          -2.35
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.75,
+        "bounds": [
+          25.15,
+          5.65,
+          30.9,
+          7.65
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.63,
+        "bounds": [
+          -19.6,
+          15.15,
+          -16.1,
+          19.15
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "c6f91f19b77a6db1b5534ed2c2fb3620ad1a210f4c75434bca054367972fae77",
-      "today": "4bf164aa54ae2a357702ba49d3ff6f987d4c934d81b1cda8be772c3bf6a1134a",
+      "shape": "984f1aa19f50ed9a6a5d364d380cd7e9ff9cc5bbd1cc3f3f072ca1870c9f750b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "848b52f645b1e5d34435b5ddb3617d466e77be69d8ced4b2a0f989ee3e9851c0"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "984f1aa19f50ed9a6a5d364d380cd7e9ff9cc5bbd1cc3f3f072ca1870c9f750b",
+      "today": "4bf164aa54ae2a357702ba49d3ff6f987d4c934d81b1cda8be772c3bf6a1134a",
+      "points": "848b52f645b1e5d34435b5ddb3617d466e77be69d8ced4b2a0f989ee3e9851c0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 448687,
+    "trees": null,
     "today": {
       "wallM": 0.848,
       "roofM": 1.037,
@@ -61,9 +147,6 @@
       "wallM": 0.158,
       "roofM": 0.62,
       "triangles": 582
-    },
-    "pastFootprintM": 2.3,
-    "pastSupportM": 0.15,
-    "pastSilentShare": 0.05
+    }
   }
 }

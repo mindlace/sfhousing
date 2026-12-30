@@ -48,7 +48,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52026.457,28021.12],"angle":43.4},
-  "pastFootprintM": 3.4,
   "outside": [
     {
       "part": "Market Street block, cornice",
@@ -161,13 +160,40 @@
       {"name":"corner canopy","levels":[{"z":8.7,"outline":[[-33,27],[-30.5,26.8],[-28.7,26.8],[-28.7,32.5],[-16.6,35.2],[-16.6,38.9],[-17.8,38.8],[-32.5,35.6]]},{"z":9.1}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its slanted crown, the wing, the curved podium roof, the terraces and the Market Street block agree with the points and photos. Patch 1 is the building's own: both photos show the crown and the Market Street block running past the mapped line at the +x corner, and the points filed under the neighbour lie on the model's wall there at 59 and 104 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 67.38,
+        "bounds": [
+          27.28,
+          23.56,
+          30.78,
+          43.81
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "e01353aa7412d07a75a63037e4b07b8497bc68aa6d08ca3bafec611675f17cf8",
-      "today": "850f26b1e998f46c366d8e37100768f03263e044a6ef20f19ef70d6d51a30618",
+      "shape": "2c57d8323f4a5ef23962c9144b8871978b58f725687e70be73b6e03441209f1c",
+      "outside": "64a89d96ae8a44da2793db3622ce114078bad9d3151797568f981e0d4ca146eb",
       "points": "2490c107af8c919a222284ea927244e89d0503feda2693811271f7e9a0a3705e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2c57d8323f4a5ef23962c9144b8871978b58f725687e70be73b6e03441209f1c",
+      "today": "850f26b1e998f46c366d8e37100768f03263e044a6ef20f19ef70d6d51a30618",
+      "points": "2490c107af8c919a222284ea927244e89d0503feda2693811271f7e9a0a3705e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 1045518,
+    "trees": null,
     "today": {
       "wallM": 1.234,
       "roofM": 2.202,
@@ -177,9 +203,6 @@
       "wallM": 0.132,
       "roofM": 0.176,
       "triangles": 15182
-    },
-    "pastFootprintM": 3.4,
-    "pastSupportM": 0.298,
-    "pastSilentShare": 0.09
+    }
   }
 }

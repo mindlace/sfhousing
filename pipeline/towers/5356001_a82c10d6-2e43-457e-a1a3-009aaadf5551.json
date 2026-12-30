@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52943.626,21978.344],"angle":-10.3},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"north octagon","levels":[{"z":0,"outline":[[3.6,42.6],[-16.9,42.6],[-24.3,35.3],[-24.3,20.5],[-16.9,13.3],[3.7,13.3],[10.9,20.5],[10.9,35.4]]},{"z":8.07}]},
@@ -45,13 +44,15 @@
       {"name":"south-west stair lower flight","levels":[{"z":0,"outline":[[-23.7,12.6],[-26.9,8.9],[-25.6,7.8],[-22.3,11.3]]},{"z":0.14},{"z":0.14,"outline":[[-23.7,12.6],[-26.878,8.926],[-26.59,8.638],[-25.6,7.8],[-22.3,11.3]]},{"z":0.224,"outline":[[-23.7,12.6],[-26.829,8.982],[-25.91,8.062],[-25.6,7.8],[-22.3,11.3]]},{"z":0.224,"outline":[[-23.7,12.6],[-26.785,9.033],[-25.577,7.825],[-22.3,11.3]]},{"z":2.5,"outline":[[-23.7,12.6],[-24.316,11.888],[-22.993,10.565],[-22.3,11.3]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "9364e162032115619022dbb12df7f5523182f23c8ec4044a0494dbc0c1ca3633",
+      "shape": "f6fe537d2920ff094f05c2fe69a247c22c2f5402e66be806ed93bd9b5b4eb1b1",
       "today": "13402bcdfc11457fde4de1368882a955119bc5bb0d12c6017f4677c60b1e15e8",
-      "points": "04fa2f90508cbb6c4e2f06a9fe9b341422256ce35ebcc6a176992fa79a03610b"
+      "points": "04fa2f90508cbb6c4e2f06a9fe9b341422256ce35ebcc6a176992fa79a03610b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 262729,
+    "points": 262725,
+    "trees": null,
     "today": {
       "wallM": 0.206,
       "roofM": 0.422,
@@ -61,9 +62,6 @@
       "wallM": 0.132,
       "roofM": 0.137,
       "triangles": 564
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

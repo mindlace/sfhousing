@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51815.869,20815.63],"angle":18.4},
-  "pastFootprintM": 4.7,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-43.39,-24.27],[39.19,-28.78],[41.61,15.55],[-40.97,20.07]]},{"z":11.08}]},
@@ -50,13 +49,15 @@
       {"name":"north walk canopy, north end","levels":[{"z":1.55,"outline":[[24.58,48.33],[34.66,47.78],[35.02,54.37],[24.94,54.92]]},{"z":1.85,"outline":[[24.58,48.33],[34.66,47.78],[35.02,54.37],[24.94,54.92]]},{"z":3.47,"outline":[[34.56,47.78],[34.66,47.78],[35.02,54.37],[34.92,54.37]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "3cece160526e394da7efb926fe074f0897a877060338c6da4f0d765be6604b58",
+      "shape": "f63858b5332568b8fe9d13ee31492240bbaf71e975655d9134241d4463fe368c",
       "today": "7a9badc644f5afca548c5f2391e688bbb558a446f581c8d032ad2f1b8a2f01dc",
-      "points": "236f7cb36a28631146f7f4a9f4e0f2c89183f6f6d7e5bf1a6d03b565dcab660e"
+      "points": "236f7cb36a28631146f7f4a9f4e0f2c89183f6f6d7e5bf1a6d03b565dcab660e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 793107,
+    "trees": null,
     "today": {
       "wallM": 0.314,
       "roofM": 0.609,
@@ -66,9 +67,6 @@
       "wallM": 0.251,
       "roofM": 0.121,
       "triangles": 546
-    },
-    "pastFootprintM": 4.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

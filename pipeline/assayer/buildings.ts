@@ -258,7 +258,6 @@ export function newFile(
     sources: ['LiDAR'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin, angle },
-    pastFootprintM: 0,
     shape: { solids },
     described: { solids }
   };

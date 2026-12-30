@@ -14,20 +14,35 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53285.995,24622.513],"angle":4.8},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-12.3,-18.7,12.3,18.2]},{"z":7.25},{"z":7.6,"rect":[-9.2,-18.7,9,18.2]},{"z":7.9,"rect":[-7,-14.5,6.6,13.5]},{"z":8.06,"rect":[-5,-6,5,6]}]},
       {"name":"north parapet","box":[-12.3,17.9,0,12.3,18.2,8.37]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain warehouse bay between party walls: the low curved roof and the raised rear parapet follow the points, and only a small rooftop unit and vents about 1 m high are left out. The 0.4 m overlap with the west neighbour is too thin to see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "80ad3e99cbb950709e962dbfde7b861c7a1410bc21613d2c7fc63cf0720f32b5",
-      "today": "985221a87e0a98f44d59807f3ed8be1cd278c802b6e51f53b2547e7291441e6e",
+      "shape": "47dcab691ccacc37fbdcc06153d1aa849f82ad98ed10ee5e4735fd2ce5923460",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "244bf823bb8e013edfc0bc9bdf237018029f5b27c3702d948e44dd8ad8c97333"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "47dcab691ccacc37fbdcc06153d1aa849f82ad98ed10ee5e4735fd2ce5923460",
+      "today": "985221a87e0a98f44d59807f3ed8be1cd278c802b6e51f53b2547e7291441e6e",
+      "points": "244bf823bb8e013edfc0bc9bdf237018029f5b27c3702d948e44dd8ad8c97333",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 87633,
+    "trees": null,
     "today": {
       "wallM": 0.167,
       "roofM": 0.17,
@@ -37,9 +52,6 @@
       "wallM": 0.103,
       "roofM": 0.107,
       "triangles": 48
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48222.253,20854.278],"angle":-5.6},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"west glazed wall","levels":[{"z":0,"outline":[[-7.96,-34.26],[-4.46,-34.53],[-0.21,20.72],[-3.71,20.99]]},{"z":3.4},{"z":3.75,"outline":[[-7.96,-34.26],[-7.86,-34.27],[-3.61,20.98],[-3.71,20.99]]}]},
@@ -37,13 +36,15 @@
       {"name":"south enclosure","levels":[{"z":0,"outline":[[-0.14,-38.53],[3.06,-38.78],[3.44,-33.78],[0.24,-33.53]]},{"z":0.3},{"z":0.3,"outline":[[-0.14,-38.53],[3.06,-38.78],[3.44,-33.78],[0.24,-33.53]],"holes":[[[0.18,-38.25],[2.78,-38.45],[3.12,-34.05],[0.52,-33.85]]]},{"z":1.85}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "e736e771f0f28a28e28855553d72268c9a72db522571e79e83e8081ec9e8bd35",
+      "shape": "4f39fc2257023489e6f15b3c7befdbbb5183c249f8892bd553bbf7d15ccd8212",
       "today": "177fa6ca7b1584ca8cdc88bba39629f3ac12eacef7b139576b5dcac3e3f6b53d",
-      "points": "9013c6d11968a66b0449e295c5722c2e9458597cf62d0238c6a7edbd67efc38e"
+      "points": "9013c6d11968a66b0449e295c5722c2e9458597cf62d0238c6a7edbd67efc38e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 190394,
+    "points": 190393,
+    "trees": null,
     "today": {
       "wallM": null,
       "roofM": 1.529,
@@ -53,9 +54,6 @@
       "wallM": null,
       "roofM": 0.27,
       "triangles": 212
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

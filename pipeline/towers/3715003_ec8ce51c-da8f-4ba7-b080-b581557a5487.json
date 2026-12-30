@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53069.963,28780.571],"angle":-44.9},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-7.2,-21.4],[7.1,-21.4],[7.1,20.9],[-7.2,20.9]]},{"z":20.7}]},
@@ -37,13 +36,29 @@
       {"name":"south plant","box":[0.1,-17,20,6.8,-11.2,23.6]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the higher north-east end and the roof plant match the points and the photo. Left out are a low curved gable (about 1.5 m) on the +y front, the cornice's overhang and a 3 m light shaft closed over in the south plant, all small and also missing today.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "0833936df44e9e653a57fab4499d8d67e1d778f04d35ebdb358d80b85166b983",
-      "today": "cd194d84883a1914e4d305847a6baf5ee26d04556cddf633e85fee84ea924c92",
+      "shape": "b5422c9e4019d7df53f5dc02642fb8d7ccc22f504adc683c97c2cd9127c4c652",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "88f9bd5325162d2ed314a9d67a9aa3cb97860987079ecce5c3c8bcac93bd800e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b5422c9e4019d7df53f5dc02642fb8d7ccc22f504adc683c97c2cd9127c4c652",
+      "today": "cd194d84883a1914e4d305847a6baf5ee26d04556cddf633e85fee84ea924c92",
+      "points": "88f9bd5325162d2ed314a9d67a9aa3cb97860987079ecce5c3c8bcac93bd800e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 103479,
+    "trees": null,
     "today": {
       "wallM": 0.351,
       "roofM": 0.929,
@@ -53,9 +68,6 @@
       "wallM": 0.29,
       "roofM": 0.556,
       "triangles": 118
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52817.427,27081.668],"angle":44.6},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"low hall","levels":[{"z":0,"outline":[[-18.1,16.3],[-18.1,-26.05],[-5.4,-26.05],[-2.3,-22],[0.8,-18],[3.65,-14],[6.5,-10],[10.1,-6],[14,-2],[18.7,2],[21.6,4],[28.3,8],[32,10.2],[34.5,11.9],[36.6,11.3],[36.1,16.3]]},{"z":4.8}]},
@@ -35,13 +34,15 @@
       {"name":"roof room at the east end","box":[30,13,4,35,15.5,6.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "064071b8ba42d4ff914f6b8c5a023ff54434cc40fe99c7d0885adade9c6ddcfc",
+      "shape": "367d5a4de13dfc11846d75632b45adf464a7cdae38c6fe144942241a6a3fe278",
       "today": "febbc817d9db270f3dc57e448d007794d1fc12c4c5db0b9b7ae033a0dd3dc92d",
-      "points": "a749bc3db2eaf1866b33aa18738004efba38032ba77886dd1f73ab845abc593c"
+      "points": "a749bc3db2eaf1866b33aa18738004efba38032ba77886dd1f73ab845abc593c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 103235,
+    "trees": null,
     "today": {
       "wallM": 0.355,
       "roofM": 0.279,
@@ -51,9 +52,6 @@
       "wallM": 0.224,
       "roofM": 0.187,
       "triangles": 516
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

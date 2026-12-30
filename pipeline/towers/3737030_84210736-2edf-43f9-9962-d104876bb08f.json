@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52834.743,28283.947],"angle":44.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-26.4,-41.5],[35.1,-41.5],[35.1,41.1],[-26.4,41.1],[-26.4,17.9],[-48.5,17.9],[-48.5,-6.3],[-26.4,-6.3]]},{"z":9.6},{"z":9.6,"outline":[[-26.4,-41.5],[35.1,-41.5],[35.1,41.1],[-26.4,41.1],[-26.4,17.9],[-48.5,17.9],[-48.5,-6.3],[-26.4,-6.3]],"holes":[[[-7.3,-9],[6.3,-9],[6.3,7.7],[-7.3,7.7]]]},{"z":30.9,"outline":[[-26.4,-41.5],[35.1,-41.5],[35.1,41.1],[-26.4,41.1],[-26.4,17.9],[-48.5,17.9],[-48.5,-6.3],[-26.4,-6.3]],"holes":[[[-9.3,-9],[6.3,-9],[6.3,7.7],[-9.3,7.7]]]}]},
@@ -92,13 +91,54 @@
       {"name":"north upper wall","levels":[{"z":30.9,"rect":[-0.3,31.4,26,38]},{"z":44.29,"rect":[-0.3,31.4,26,38]},{"z":46.05,"rect":[-0.3,31.4,26,31.5]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The folded, overhanging roof with its light well, the set-back top floor and the west wing all match the points and photo; today's shape is a flat block. Patch 1 is the glass skylight at the bottom of the well (beams go through it), patch 2 a small roof-terrace hut about 2 m high.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 14.19,
+        "bounds": [
+          -1.07,
+          -4.91,
+          3.93,
+          -1.16
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.5,
+        "bounds": [
+          -36.57,
+          -3.16,
+          -31.32,
+          -0.91
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "65dc8e4c8a523ceb0fa30ad0c7cf3393d27844981c70bc973454ba3e5742850e",
-      "today": "281a5640ec3b9751a22d8667d9192fc4cdac2c68b24ae53cb9ef426199ddb080",
+      "shape": "8446b589c249cf0118ed6bd56dc816e124878c3a343ff19381396e726a9fd910",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f0ac0e2833d50b06f0dd71ea85d5c8306808ecbe9580e8e8cbb136cbfa4fd5fe"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8446b589c249cf0118ed6bd56dc816e124878c3a343ff19381396e726a9fd910",
+      "today": "281a5640ec3b9751a22d8667d9192fc4cdac2c68b24ae53cb9ef426199ddb080",
+      "points": "f0ac0e2833d50b06f0dd71ea85d5c8306808ecbe9580e8e8cbb136cbfa4fd5fe",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 1100804,
+    "trees": null,
     "today": {
       "wallM": 1.216,
       "roofM": 1.538,
@@ -108,9 +148,6 @@
       "wallM": 0.262,
       "roofM": 0.135,
       "triangles": 500
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

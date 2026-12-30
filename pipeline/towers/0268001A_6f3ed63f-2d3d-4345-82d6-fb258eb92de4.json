@@ -52,7 +52,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52310.22,28602.143],"angle":8.8},
-  "pastFootprintM": 3.7,
   "outside": [
     {
       "part": "tower",
@@ -90,13 +89,44 @@
       {"name":"fire escape floor 44","box":[-10.35,-19.15,43.65,-8.8,-13.95,44]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Walls, cornice, window bays and the stepped roof houses agree with the points and the photo. Patch 1 is the taller neighbour to the north, whose wall begins at y 18.5: the mapped footprint is off, not the model; only a flagpole and small roof equipment are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 66.81,
+        "bounds": [
+          -10.95,
+          18.18,
+          10.71,
+          20.93
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "503afc587729ffd496fab4723c4551324bcc359b207504fe549d1f55cde4d28a",
-      "today": "85bd3ab943d62ef234f9a1169b3e8dde87d82c00eaf779f4267716b76ab51a48",
+      "shape": "85d1ca57e5132f88a6e6819a10cae037bf60e132560a52b316e796297514fbe6",
+      "outside": "956922b84e67d21b5507559012f184ef2cc7de1dd85925549a6a3b70d3a3c846",
       "points": "dede63270a850a5d3750c5febeb021f737d1e0f2ec47eab9d5d2802110bedeba"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "85d1ca57e5132f88a6e6819a10cae037bf60e132560a52b316e796297514fbe6",
+      "today": "85bd3ab943d62ef234f9a1169b3e8dde87d82c00eaf779f4267716b76ab51a48",
+      "points": "dede63270a850a5d3750c5febeb021f737d1e0f2ec47eab9d5d2802110bedeba",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 216117,
+    "trees": null,
     "today": {
       "wallM": 0.882,
       "roofM": 0.85,
@@ -106,9 +136,6 @@
       "wallM": 0.396,
       "roofM": 0.542,
       "triangles": 10078
-    },
-    "pastFootprintM": 3.7,
-    "pastSupportM": 0.155,
-    "pastSilentShare": 0.25
+    }
   }
 }

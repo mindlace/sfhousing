@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[46381.247,30032.585],"angle":26.9},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-27.2,-8.4],[-7.7,-8.4],[-7.7,12.2],[-27.2,12.2]]},{"z":3.65},{"z":3.65,"outline":[[-27.9,-8.9],[-7.7,-8.9],[-7.7,12.7],[-27.9,12.7]]},{"z":4}]},
@@ -19,13 +18,15 @@
       {"name":"clerestory","levels":[{"z":9.5,"outline":[[3.8,-13],[12.7,-13],[12.7,12],[3.8,12]]},{"z":13.45},{"z":13.45,"outline":[[2.5,-13.7],[13.9,-13.7],[13.9,12.6],[2.5,12.6]]},{"z":13.8},{"z":14.15,"outline":[[13.8,-13.7],[13.9,-13.7],[13.9,12.6],[13.8,12.6]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "cda1becd70f2171a429207428326536560a9050a9f96be034b3c7c9310063272",
+      "shape": "3ec8cd43c2dba95c0e8ee00631e33627fb56c99ff1c0aadbbf11a6b3fdcdd47e",
       "today": "e2faebd02027e1af42e0a07d79cae8b1ae3b5590750d2c115be50e6ce9af654a",
-      "points": "c8e10305e0587a45cd270322cd1730fd32aff81753928b292524cf5e81802840"
+      "points": "c8e10305e0587a45cd270322cd1730fd32aff81753928b292524cf5e81802840",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 247716,
+    "trees": null,
     "today": {
       "wallM": 0.684,
       "roofM": 0.323,
@@ -35,9 +36,6 @@
       "wallM": 0.1,
       "roofM": 0.046,
       "triangles": 190
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

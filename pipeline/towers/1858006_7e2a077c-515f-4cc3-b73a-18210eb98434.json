@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46276.222,25037.156],"angle":3.2},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"main walls","box":[-20.2,-5.9,0,18.8,7.1,14.1]},
@@ -37,13 +36,15 @@
       {"name":"chimney","box":[-14.8,1.3,16,-13.5,2.5,20.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "49f9a79a4c152efaaf991bc6aebd1b620e8558bf426f13c7be118a235828fbe3",
+      "shape": "e38b76d22a9565d6fd8685a1c7f331cd0d068abc01c8c7dabbcdd9cabe3b6a1e",
       "today": "11317d1e3f1bbed3a578436b71f69c3a6ee9ac0f2de683f0ae581aab26d49bd6",
-      "points": "5d3b45741419dfb6deb2deb93966ed165c56ca0acf34906121ac8f69d830490e"
+      "points": "5d3b45741419dfb6deb2deb93966ed165c56ca0acf34906121ac8f69d830490e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 79334,
+    "trees": null,
     "today": {
       "wallM": 0.579,
       "roofM": 0.077,
@@ -53,9 +54,6 @@
       "wallM": 0.241,
       "roofM": 0.044,
       "triangles": 138
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": 0.08,
-    "pastSilentShare": 0.13
+    }
   }
 }

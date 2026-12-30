@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53183.437,28232.21],"angle":44.9},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"court floor","box":[8,-36.1,0,14,-31.2,17.6]},
@@ -58,25 +57,169 @@
       {"name":"cooler 3","box":[27.3,15,27,35.4,17.7,30]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the corner terrace, the small open court in the street wall, the vaulted skylight and the penthouses are all in place. Patch 1 is a shade sail over the terrace, 2 a tree in the court, 5 a small lean-to on a penthouse, and 3, 4, 6, 7, 8 and 9 are ducts, pipes and roof units.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 8.31,
+        "bounds": [
+          9.58,
+          -35.64,
+          12.58,
+          -32.89
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 19.69,
+        "bounds": [
+          22.83,
+          -34.14,
+          28.83,
+          -30.64
+        ],
+        "named": {
+          "share": 0.71,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.5,
+        "bounds": [
+          14.08,
+          -6.64,
+          16.58,
+          -0.39
+        ],
+        "named": {
+          "share": 0.47,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.88,
+        "bounds": [
+          -18.42,
+          14.61,
+          -16.27,
+          20.61
+        ],
+        "named": {
+          "share": 0.78,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.13,
+        "bounds": [
+          -26.17,
+          -27.14,
+          -22.17,
+          -24.64
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.81,
+        "bounds": [
+          -40.67,
+          2.11,
+          -35.67,
+          4.36
+        ],
+        "named": {
+          "share": 0.5,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.75,
+        "bounds": [
+          -32.48,
+          14.61,
+          -30.42,
+          19.61
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.31,
+        "bounds": [
+          3.58,
+          17.1,
+          6.09,
+          20.37
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.19,
+        "bounds": [
+          8.08,
+          9.61,
+          12.58,
+          11.61
+        ],
+        "named": {
+          "share": 0.61,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "4bfb7a2e54c83b013008f5e85fabb3c1edd5dc73986b46022fdddf0919e186da",
-      "today": "6bdce71c98437e42367e39240fe4ec4a7eb9c0cb9ac475f9e6f4dbd39f153293",
+      "shape": "da5c5e0bf03eceaee39baa735ee7c6e3f12876d7051bd4e49fb2e664b3baaf8d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "852a14184e4d8b5f56eecf43e22677a0f8f193ea67f212c4101fa4ff6afaf04d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "da5c5e0bf03eceaee39baa735ee7c6e3f12876d7051bd4e49fb2e664b3baaf8d",
+      "today": "6bdce71c98437e42367e39240fe4ec4a7eb9c0cb9ac475f9e6f4dbd39f153293",
+      "points": "852a14184e4d8b5f56eecf43e22677a0f8f193ea67f212c4101fa4ff6afaf04d",
+      "trees": "c0d0cd80db5e5ceaa8224949d7f60bdf8f606571c8744ed9c84eb622002ff226"
     },
-    "points": 1111657,
+    "points": 1109636,
+    "trees": {
+      "places": 1,
+      "points": 2001
+    },
     "today": {
-      "wallM": 0.521,
+      "wallM": 0.541,
       "roofM": 0.939,
       "triangles": 1302
     },
     "model": {
       "wallM": 0.188,
-      "roofM": 0.343,
+      "roofM": 0.342,
       "triangles": 462
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

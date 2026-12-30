@@ -46,7 +46,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52490.526,28734.567],"angle":9},
-  "pastFootprintM": 4.5,
   "outside": [
     {
       "part": "entrance canopy",
@@ -101,13 +100,44 @@
       {"name":"north wall, west part","box":[-18.6,17.5,0,-10.5,18.6,6.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its notched corners, window bands, set-back roof storey and low terrace behind fits the points and the photos. Patch 1 is the edge of the neighbour tower to the north; the blind wall low on the west side is where the next building stands against it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 25.81,
+        "bounds": [
+          -4.7,
+          19.22,
+          11.3,
+          20.72
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "55f11a33e17dd66f46ede6fc04f8e522f478de18f4d7e28de5e4d24f3818ca4c",
-      "today": "29d0ff5d59736f52dec76dc483153fef4cf577e7bb6b1e621e180c3e503afc2b",
+      "shape": "73e1f4dd0725ef78b050327d4d35e4ede450475514beb8e397796788ddc4ecbf",
+      "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
       "points": "f0601f112cfdd46773fdcf88742da3a526b625c0a738dbea1bba54d5179dc9f9"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "73e1f4dd0725ef78b050327d4d35e4ede450475514beb8e397796788ddc4ecbf",
+      "today": "29d0ff5d59736f52dec76dc483153fef4cf577e7bb6b1e621e180c3e503afc2b",
+      "points": "f0601f112cfdd46773fdcf88742da3a526b625c0a738dbea1bba54d5179dc9f9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 446264,
+    "trees": null,
     "today": {
       "wallM": 1.212,
       "roofM": 1.08,
@@ -117,9 +147,6 @@
       "wallM": 0.1,
       "roofM": 0.222,
       "triangles": 17496
-    },
-    "pastFootprintM": 4.5,
-    "pastSupportM": 0.147,
-    "pastSilentShare": 0.08
+    }
   }
 }

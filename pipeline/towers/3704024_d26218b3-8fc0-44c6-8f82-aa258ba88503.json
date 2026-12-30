@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51641.277,27494.907],"angle":44.9},
-  "pastFootprintM": 3.4,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-6.5,-26],[8.9,-26],[8.9,23.4],[-6.5,23.4]]},{"z":22.75},{"z":23.12,"outline":[[-6.5,1],[8.9,1],[8.9,1.1],[-6.5,1.1]]}]},
@@ -32,13 +31,15 @@
       {"name":"plant on the east edge","box":[6.3,-0.8,20,8.9,7.2,25.5]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "e6aebeee5d51843d1635e58b21098dbf3f58b61d97548fc7cfec1c30de597d7d",
+      "shape": "4a8f7706b3173c09d574a79a61028d7366b969708b14db0608652500f87ede36",
       "today": "56cf5efc3ced186146be15b897a02880422d7f5cdcb5076b9bfb0e873dc35fc6",
-      "points": "a8729e041fc7e5888f9401889595ad01fc5fbc956dad245ed5737049d02468ca"
+      "points": "a8729e041fc7e5888f9401889595ad01fc5fbc956dad245ed5737049d02468ca",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 63413,
+    "points": 63412,
+    "trees": null,
     "today": {
       "wallM": 0.758,
       "roofM": 0.338,
@@ -48,9 +49,6 @@
       "wallM": 0.265,
       "roofM": 0.176,
       "triangles": 100
-    },
-    "pastFootprintM": 3.4,
-    "pastSupportM": 0.122,
-    "pastSilentShare": 0.52
+    }
   }
 }

@@ -2,11 +2,14 @@
 import { join } from 'node:path';
 import type { Duck } from '../lib/duck.js';
 import { shapeMesh } from '../lib/towers/join.js';
-import { staleScores } from '../lib/towers/scores.js';
-import { parseShapeFile, type DrawnBy, type ShapeFile } from '../lib/towers/shape.js';
+import {
+  parseShapeFile,
+  type Comparison,
+  type DrawnBy,
+  type ShapeFile
+} from '../lib/towers/shape.js';
 import {
   replacedBy,
-  scoreHashes,
   siteOf,
   todayPieces,
   type RawFiles,
@@ -30,13 +33,8 @@ import { checkShape } from './check.js';
 import { bytesOf, cornersOf } from './corners.js';
 import { foldFile } from './fold-file.js';
 import { reviewBeside, reviewHold } from './review.js';
-import {
-  describeScores,
-  withScores,
-  writeScored,
-  type Measured,
-  type ScoredTower
-} from './score-file.js';
+import { writeVerdict, type GivenVerdict } from './review-file.js';
+import { scoreHeld, writeScore, type Measured, type ScoreHeld } from './score-file.js';
 import { sharedGround, type SharedGround } from './shared-ground.js';
 
 export interface WorkerOptions extends RawFiles {
@@ -71,11 +69,13 @@ export type Ask =
       name: string;
       text: string;
       measured: Measured;
+      trees: Comparison['trees'];
       dryRun: boolean;
     }
   | { kind: 'fold'; towersDir: string; name: string; text: string }
   | { kind: 'review-hold'; towersDir: string; name: string; text: string }
   | { kind: 'review-beside'; towersDir: string; name: string; text: string; names: string[] }
+  | ({ kind: 'verdict-write' } & GivenVerdict)
   | { kind: 'new'; towersDir: string; bid: string; draft: Draft }
   | { kind: 'list'; towersDir: string; building: string | null; json: boolean };
 
@@ -215,46 +215,20 @@ async function meshes(
   };
 }
 
-/** What a file's scores take, read once an ask. */
-function towerOf(o: WorkerOptions, db: Duck, file: ShapeFile): ScoredTower {
-  let site: Promise<TowerSite> | undefined;
-  const readSite = () => (site ??= siteOf(db, file.bid, replacedBy(file)));
-  return {
-    readSite,
-    mesh: () => shapeMesh(file),
-    async hashes() {
-      const place = await readSite();
-      return scoreHashes(o, place, await todayPieces(db, o, [file.bid, ...replacedBy(file)]));
-    }
-  };
-}
-
 /**
- * Refuses a file whose building another draws too. With `stale`, `why` is what makes its scores out
- * of date, or null when there is nothing to do; without, it is null and the file is to be scored.
+ * Refuses a file whose building another draws too. With `stale`, `why` is what makes its comparison
+ * out of date, or null when there is nothing to do; without, the file is to be scored.
  */
 async function scoreHold(
   o: WorkerOptions,
   db: Duck,
   { towersDir, name, text, stale }: AskOf<'score-hold'>
-): Promise<Answered<{ why: string | null }>> {
+): Promise<Answered<ScoreHeld>> {
   const file = parseShapeFile(text, name);
   const files = new Map<string, DrawnBy>(shapesIn(towersDir).files).set(file.bid, file);
   const twice = alsoDrawn(files, file.bid);
   if (twice.length) throw new Refused(`${twice.join('\n')}: no score`, 1);
-  const why = stale ? staleScores(file, await towerOf(o, db, file).hashes()) : null;
-  return { answer: { why } };
-}
-
-async function scoreWrite(
-  o: WorkerOptions,
-  db: Duck,
-  { towersDir, name, text, measured, dryRun }: AskOf<'score-write'>
-): Promise<Answered<{ line: string }>> {
-  const file = parseShapeFile(text, name);
-  const scored = await withScores(towerOf(o, db, file), file, measured);
-  if (!dryRun) writeScored(towersDir, file, scored);
-  return { answer: { line: describeScores(scored) } };
+  return { answer: await scoreHeld(o, db, file, stale) };
 }
 
 async function fold(
@@ -315,9 +289,9 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
     case 'meshes':
       return meshes(ask.want.includes('today') ? await withFits(o) : o, db, ask);
     case 'score-hold':
-      return scoreHold(await withFits(o), db, ask);
+      return scoreHold(ask.stale ? await withFits(o) : o, db, ask);
     case 'score-write':
-      return scoreWrite(await withFits(o), db, ask);
+      return { answer: { line: await writeScore(await withFits(o), db, ask) } };
     case 'fold':
       return fold(db, ask);
     case 'review-hold':
@@ -329,6 +303,8 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
         data: Buffer.concat(made.map(bytesOf))
       };
     }
+    case 'verdict-write':
+      return { answer: { line: await writeVerdict(o, db, ask) } };
     case 'new':
       return newShape(db, ask);
     case 'list':

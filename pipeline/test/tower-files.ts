@@ -131,9 +131,6 @@ export function describeTowerFiles(part: number, parts: number): void {
       const { built: b } = model;
       if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
       expect(farFaults(b.pieces)).toEqual([]);
-      // the file's is rounded to 0.1 m, and a metre of the grid is up to 0.3% off one of the file's
-      const offRecord = Math.abs(b.pastFootprintM - file.pastFootprintM);
-      expect(offRecord).toBeLessThanOrEqual(0.05 + 0.003 * file.pastFootprintM);
     });
   });
 }

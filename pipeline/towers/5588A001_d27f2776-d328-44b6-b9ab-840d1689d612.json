@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52305.809,23138.237],"angle":-36.3},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"west hall, west gable","levels":[{"z":0,"outline":[[-26.7,-38],[-14.3,-38],[-15.1,23.8],[-27.5,23.8]]},{"z":4.7},{"z":6.75,"outline":[[-20.55,-38],[-20.45,-38],[-21.25,23.8],[-21.35,23.8]]}]},
@@ -37,13 +36,29 @@
       {"name":"yard canopy","box":[-4,-14.2,2.95,0.1,-3.8,3.25]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The double-gabled hall, the low-gabled second hall, the lower link and the thin canopy along the yard match the photo and the points, where today's shape is flat. The marks past the walls are parked cars, and the wall that is 0.4 m out lies under the roof's edge.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "8c162d7cf1f4a33c93a490f618632bd22d07c48a6f81a1175995892e4a89faed",
-      "today": "318c26a472a31a7eb9141675a346f71c35376724038f53f175dc49dd3db361d9",
+      "shape": "52d054f3df9009f7feb21f4fddee2d5fe4272c5844b91c0fc4e5b40019226ac1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "279781e471de004c3215ba100fac836eabfba4d23c4077872b55afb1015b5670"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "52d054f3df9009f7feb21f4fddee2d5fe4272c5844b91c0fc4e5b40019226ac1",
+      "today": "318c26a472a31a7eb9141675a346f71c35376724038f53f175dc49dd3db361d9",
+      "points": "279781e471de004c3215ba100fac836eabfba4d23c4077872b55afb1015b5670",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 180135,
+    "trees": null,
     "today": {
       "wallM": 0.301,
       "roofM": 0.554,
@@ -53,9 +68,6 @@
       "wallM": 0.142,
       "roofM": 0.066,
       "triangles": 116
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

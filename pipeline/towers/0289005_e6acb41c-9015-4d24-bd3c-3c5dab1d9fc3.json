@@ -44,7 +44,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52239.404,28478.916],"angle":9.1},
-  "pastFootprintM": 4.6,
   "outside": [
     {
       "part": "fire escape landing 1",
@@ -806,13 +805,40 @@
       {"name":"fire escape landing 13","box":[11.2,19.9,55.85,15.8,21.35,56.15]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Tower, low north wing, core and roof plant agree with the points and both photos. Patch 1 is the building's own north strip: the photo shows its roof running unbroken to y 20, so the mapped footprint is short, not the model wrong.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 85.38,
+        "bounds": [
+          -25.07,
+          16.98,
+          0.18,
+          19.98
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "9d82a57918aa014954098f6ce6f599e9179d2016bca41132ad3a925cf4bba4b4",
-      "today": "fcf9b5c9db9ad4921c61c035b8901311963a9a03ab2d8b5d242421da57db83a1",
+      "shape": "d1f914c552c1a3063a3743a57ced1b39a5cd7c835e958d2eba6bec2dbbb89e10",
+      "outside": "61d05d50d135e1a0bdc304407c9c2baf6630775e5f4876c116593261c7421aa0",
       "points": "9b962b73118dd53fab661a8157f358639b4a8fae3c03674e397ae77bf4fbaf4e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d1f914c552c1a3063a3743a57ced1b39a5cd7c835e958d2eba6bec2dbbb89e10",
+      "today": "fcf9b5c9db9ad4921c61c035b8901311963a9a03ab2d8b5d242421da57db83a1",
+      "points": "9b962b73118dd53fab661a8157f358639b4a8fae3c03674e397ae77bf4fbaf4e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 343982,
+    "trees": null,
     "today": {
       "wallM": 0.713,
       "roofM": 0.682,
@@ -822,9 +848,6 @@
       "wallM": 0.137,
       "roofM": 0.193,
       "triangles": 9846
-    },
-    "pastFootprintM": 4.6,
-    "pastSupportM": 0.145,
-    "pastSilentShare": 0.51
+    }
   }
 }

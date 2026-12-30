@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51191.161,25559.327],"angle":-11.9},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"front sawtooth","levels":[{"z":0,"outline":[[-12.35,-23.08],[7.3,-17.35],[12.2,-13.01],[12.2,-9.05],[-12.35,-16.2]]},{"z":5.17},{"z":6.29,"outline":[[-12.35,-20.16],[12.1,-13.03],[12.2,-13.01],[12.2,-9.05],[-12.35,-16.2]]},{"z":7.8,"outline":[[-12.35,-16.31],[12.1,-9.18],[12.2,-9.15],[12.2,-9.05],[-12.35,-16.2]]}]},
@@ -31,15 +30,17 @@
       {"name":"roof unit 6","box":[-6.6,-11.8,0,-4.9,-9.4,8.6]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "5c0172a4b2cacb29484ecee05870551881e3684f0347206d6f78b809caf17f71",
+      "shape": "95ffa06e5a082149f69c40780a736315cf3eda4733fe5d1ec85a15cc54c4807a",
       "today": "01330dae4c495157596d7cac7557ef42162321646aec4b22b73b7cc01d130696",
-      "points": "b3115ce20d6f88691e14854fdaca64dbda9d06b189ec002fb94d217c54b0b456"
+      "points": "b3115ce20d6f88691e14854fdaca64dbda9d06b189ec002fb94d217c54b0b456",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 68035,
+    "points": 68031,
+    "trees": null,
     "today": {
-      "wallM": 0.204,
+      "wallM": 0.203,
       "roofM": 0.14,
       "triangles": 368
     },
@@ -47,9 +48,6 @@
       "wallM": 0.109,
       "roofM": 0.097,
       "triangles": 182
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

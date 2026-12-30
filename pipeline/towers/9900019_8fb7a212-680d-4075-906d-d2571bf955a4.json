@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52458.812,29913.207],"angle":35.2},
-  "pastFootprintM": 3.4,
   "shape": {
     "solids": [
       {"name":"pier 19 shed","levels":[{"z":0,"outline":[[-98.6,-69.3],[145.1,-69.3],[145.1,-34.8],[-98.6,-34.8]]},{"z":7,"outline":[[-98.6,-69.3],[145.1,-69.3],[145.1,-34.8],[-98.6,-34.8]]},{"z":7.6,"outline":[[-98.6,-57.9],[145.1,-57.9],[145.1,-46.1],[-98.6,-46.1]]},{"z":9.35,"outline":[[-98.6,-57.9],[145.1,-57.9],[145.1,-46.1],[-98.6,-46.1]]},{"z":9.72,"outline":[[-98.6,-51.95],[145.1,-51.95],[145.1,-51.85],[-98.6,-51.85]]}]},
@@ -59,25 +58,38 @@
       {"name":"pier 19 north parapet","box":[-49.6,-35.2,0,144.5,-34.6,7.65]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two pier sheds with raised central roofs, the connecting building and the gabled, arched street fronts match the points and photos, with no place numbered. The street walls are at most 0.9 m out, too little to see on a building 250 m long.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "63fddfbdc80ae80c66c75b69cdeead823f5f2c9af652692e483376e4835cea99",
-      "today": "55db58e1223d6c4031decaa3d2a63967fc00fc6dbcea26052ff726a4460941da",
+      "shape": "6e8fce6a6c36486ecd0f87d4adce2a8218fdd2d395ce0153d36e4e849ccaca5e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "adc49193c6e8be3e3ceece306bfbe4ad3593414fd3a4740fad50387f808966f9"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6e8fce6a6c36486ecd0f87d4adce2a8218fdd2d395ce0153d36e4e849ccaca5e",
+      "today": "55db58e1223d6c4031decaa3d2a63967fc00fc6dbcea26052ff726a4460941da",
+      "points": "adc49193c6e8be3e3ceece306bfbe4ad3593414fd3a4740fad50387f808966f9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1713999,
+    "points": 1714000,
+    "trees": null,
     "today": {
       "wallM": 0.515,
-      "roofM": 1.018,
+      "roofM": 1.017,
       "triangles": 1636
     },
     "model": {
       "wallM": 0.176,
-      "roofM": 0.077,
+      "roofM": 0.076,
       "triangles": 740
-    },
-    "pastFootprintM": 3.4,
-    "pastSupportM": 0.283,
-    "pastSilentShare": 0.17
+    }
   }
 }

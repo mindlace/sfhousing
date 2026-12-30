@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53591.602,28357.372],"angle":17.2},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-115.5,-25.2],[113.4,-25.2],[113.4,24],[-78,24],[-89.1,22.6],[-99,20.2],[-107.2,17.5],[-107.2,24.5],[-111.6,24.5]]},{"z":12.6}]},
@@ -30,13 +29,44 @@
       {"name":"west parapet","levels":[{"z":0,"outline":[[-115.5,-25.2],[-115,-25.2],[-111.1,24.5],[-111.6,24.5]]},{"z":13.9}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long pier shed with its raised middle strip and the curved north-west corner is right. Patch 1 is the Bay Bridge deck high over it; the walls of the curve stand under 0.9 m too far in, which nobody would see.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 1078.69,
+        "bounds": [
+          -114,
+          -8.44,
+          -58.75,
+          26.31
+        ],
+        "named": {
+          "share": 1,
+          "what": "bridge_or_freeway"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "897e9e39f13d6c88fbd48a66b7b8667ecfc09bea72e0d648779427258b6acefe",
-      "today": "1f9f99af2042668513b1137bdda3fdfa27d92cc1114ed9d7f3679863a9273a22",
+      "shape": "39a3049400c84811db7266a4cfd3fcb0b4a6e7393d5b6ed7116cf2fd512c5eea",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e2727cb32025013e43762e34f44f87ebe02dbbd7fee41ecd65d5f42cf0ea6c54"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "39a3049400c84811db7266a4cfd3fcb0b4a6e7393d5b6ed7116cf2fd512c5eea",
+      "today": "1f9f99af2042668513b1137bdda3fdfa27d92cc1114ed9d7f3679863a9273a22",
+      "points": "e2727cb32025013e43762e34f44f87ebe02dbbd7fee41ecd65d5f42cf0ea6c54",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 2430812,
+    "trees": null,
     "today": {
       "wallM": 1.475,
       "roofM": 0.585,
@@ -46,9 +76,6 @@
       "wallM": 1.179,
       "roofM": 0.528,
       "triangles": 90
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45075.585,19888.016],"angle":8.1},
-  "pastFootprintM": 3.1,
   "shape": {
     "solids": [
       {"name":"house 1","levels":[{"z":0,"outline":[[-34.516958346,-7.612462579],[-29.665842424,-8.302878615],[-27.594594314,6.250469153],[-32.445710237,6.94088519]]},{"z":7.2726},{"z":7.5723,"outline":[[-34.516958346,-7.612462579],[-29.665842424,-8.302878615],[-27.721405423,5.359447861],[-32.572521346,6.049863898]]},{"z":9.87,"outline":[[-33.551784908,-0.830800523],[-28.700668985,-1.52121656],[-28.686578862,-1.422214194],[-33.537694784,-0.731798157]]}]},
@@ -73,25 +72,56 @@
       {"name":"chimney 6b","levels":[{"z":0,"outline":[[22.57402541,-6.040974823],[24.356067993,-6.29459704],[24.567419841,-4.809561553],[22.785377258,-4.555939336]]},{"z":12.75}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The row of stepped gabled houses has its ridges, chimneys, north bays and south terraces where the photos and points have them, and is much cleaner than today's broken roofs. Patch 1 is the tall tree at the east end; the blue bits along the eaves are narrow and small.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 17.5,
+        "bounds": [
+          36.56,
+          -4.76,
+          39.06,
+          2.09
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "49154604b6df0e37b34a051813d068c94097ccdc8e263fd2014b57811610b171",
-      "today": "6bd8e44cc21123bb8f52e79349840d8c26e1c9eccd61d0c6987f6e84970c76b9",
+      "shape": "f7c34482f958eb57db32130a619df709aac547d3a242b3a5f602b4639413d226",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a92fb964cf09cc49ffacd51ccd19447edfc5158ff88cba76ce3e7d7d4be8a9f2"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f7c34482f958eb57db32130a619df709aac547d3a242b3a5f602b4639413d226",
+      "today": "6bd8e44cc21123bb8f52e79349840d8c26e1c9eccd61d0c6987f6e84970c76b9",
+      "points": "a92fb964cf09cc49ffacd51ccd19447edfc5158ff88cba76ce3e7d7d4be8a9f2",
+      "trees": "35e8e817c69bf692cc22b1346ad4e6a6326ade89b3373b7221e3a50c3a1a44f1"
     },
-    "points": 162194,
+    "points": 158029,
+    "trees": {
+      "places": 1,
+      "points": 4140
+    },
     "today": {
-      "wallM": 0.827,
-      "roofM": 0.316,
+      "wallM": 0.417,
+      "roofM": 0.262,
       "triangles": 2044
     },
     "model": {
-      "wallM": 0.797,
-      "roofM": 0.287,
+      "wallM": 0.398,
+      "roofM": 0.233,
       "triangles": 820
-    },
-    "pastFootprintM": 3.1,
-    "pastSupportM": 0.507,
-    "pastSilentShare": 0.39
+    }
   }
 }

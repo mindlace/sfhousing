@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52174.068,23359.882],"angle":-35.4},
-  "pastFootprintM": 3.9,
   "outside": [
     {
       "part": "west parapet",
@@ -38,13 +37,29 @@
       {"name":"east parapet","box":[29.2,-8.7,0,29.75,11.1,8.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its slanted street end, end parapets and roof falling to the north gutter is right, and better than today's plain box. The red band on the north side, under 1 m wide, is the top of the party wall by the taller white-roofed neighbour, and the strip on the south neighbour's ground is the shared wall; neither shows from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "46ea8fe921f06b31db9491f3d0958044225bbec313371e98948578f97bd9cdce",
-      "today": "6c1d3bbc6d923a1a9eb8004dddf140b91105c92039906f1db9762f437ff98af5",
+      "shape": "d2173e81d251265955e2e4aaf38fa8ad15a7fa24eb411bbac3d59f3396fac08b",
+      "outside": "48cc1d8e7691ac5fcc68e8fa614a3fb2932fc68c64cb98469759e6223529f4bc",
       "points": "7f60c42f6cee3412155e86d09d6db892b1a0b8bd016c350d06208797a6c1e53c"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d2173e81d251265955e2e4aaf38fa8ad15a7fa24eb411bbac3d59f3396fac08b",
+      "today": "6c1d3bbc6d923a1a9eb8004dddf140b91105c92039906f1db9762f437ff98af5",
+      "points": "7f60c42f6cee3412155e86d09d6db892b1a0b8bd016c350d06208797a6c1e53c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 109701,
+    "points": 109702,
+    "trees": null,
     "today": {
       "wallM": 0.912,
       "roofM": 0.556,
@@ -54,9 +69,6 @@
       "wallM": 0.101,
       "roofM": 0.143,
       "triangles": 86
-    },
-    "pastFootprintM": 3.9,
-    "pastSupportM": 0.676,
-    "pastSilentShare": 0.31
+    }
   }
 }

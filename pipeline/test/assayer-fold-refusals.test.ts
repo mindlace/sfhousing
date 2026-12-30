@@ -28,7 +28,6 @@ const FILE = {
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [52815.284, 28415.071], angle: 44.9 },
-  pastFootprintM: 0,
   shape: { solids: [post('fin 1', 0), post('fin 2', 2), post('fin 3', 4)] }
 };
 

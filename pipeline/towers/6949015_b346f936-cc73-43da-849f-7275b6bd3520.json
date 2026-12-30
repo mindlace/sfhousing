@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48275.429,20811.12],"angle":-33.5},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-32.7,-2.6],[-26.4,-2.6],[-26.4,-6.8],[-20.3,-6.8],[-20.3,-11.6],[29.3,-11.6],[29.3,10.7],[-32.7,10.7]]},{"z":10.6}]},
@@ -31,13 +30,58 @@
       {"name":"middle skylight","levels":[{"z":10,"outline":[[-1.9,-3.8],[3.1,-3.8],[3.1,1.1],[-1.9,1.1]]},{"z":11},{"z":13,"outline":[[-1.9,-3.8],[3.1,-3.8],[3.1,-1.4],[-1.9,-1.4]]},{"z":13.3,"outline":[[-1.9,-3.8],[3.1,-3.8],[3.1,-3.7],[-1.9,-3.7]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped west end, sloped parapets, two barrel skylights and central skylight are right. The two patches are rooftop air-handling units about 1.6 m high, set back behind the parapet.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.25,
+        "bounds": [
+          -4.5,
+          1.4,
+          0.25,
+          4.15
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13,
+        "bounds": [
+          -2.75,
+          -8.35,
+          1.5,
+          -5.6
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "d38385801746d13feecc9b2763726dc6c828ab100b03d089b99faf3222f87fb3",
-      "today": "681d5283821ec16cf4dc82e9d3ef68ceb0d0295db7eec336f901fef7cc76c8c9",
+      "shape": "c365124b14dca28b1b1d4741e5f31d13abb8054559e9fcd80eaaaa3ad8b86851",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ee4122fa8ab52acdea0c0004b6ec4f847c92fc9c3d552d7536b188012fd500ab"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c365124b14dca28b1b1d4741e5f31d13abb8054559e9fcd80eaaaa3ad8b86851",
+      "today": "681d5283821ec16cf4dc82e9d3ef68ceb0d0295db7eec336f901fef7cc76c8c9",
+      "points": "ee4122fa8ab52acdea0c0004b6ec4f847c92fc9c3d552d7536b188012fd500ab",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 157184,
+    "trees": null,
     "today": {
       "wallM": 0.199,
       "roofM": 0.177,
@@ -47,9 +91,6 @@
       "wallM": 0.149,
       "roofM": 0.142,
       "triangles": 244
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

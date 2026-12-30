@@ -42,7 +42,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52566.324,28316.187],"angle":44.9},
-  "pastFootprintM": 4.8,
   "shape": {
     "solids": [
       {"name":"lobby","levels":[{"z":0,"outline":[[-12.1,-18.75],[-8.3,-22.55],[13.66,-22.55],[13.66,22.75],[-8.3,22.75],[-12.1,18.95]]},{"z":6.3}]},
@@ -103,13 +102,84 @@
       {"name":"beam 4","bar":{"from":[3.4,-11,111.35],"to":[12.6,-9,110.85],"width":0.5}}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its tapering cut corners, notched roof terraces, cooling pit and low podium is as in the photos; today's shape is a plain box. Patches 1 to 4 are the ground seen beside the sloping corner planes, where the glass gives few points, and patch 5 is the window-washing rig on its track.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 25.56,
+        "bounds": [
+          -13.7,
+          17.4,
+          -8.2,
+          22.9
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 21.94,
+        "bounds": [
+          -13.7,
+          -22.6,
+          -8.7,
+          -17.6
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 22,
+        "bounds": [
+          8.31,
+          17.65,
+          13.55,
+          22.65
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 18.06,
+        "bounds": [
+          8.74,
+          -22.6,
+          13.3,
+          -18.1
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.38,
+        "bounds": [
+          -1.45,
+          -3.35,
+          1.3,
+          1.65
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "3749f2e41f7a1b5bd8a8c755d51a8183b68ad57bf06822d564cc65fe05347b63",
-      "today": "fbfe6b8ed5bb0ce6f93f8e1e613b16ffed01f3964141c5686440cb4de927a8c4",
+      "shape": "24621eb964686f343fa55f5fd0bd8e2521fbd17877e25495f3881e4903098fa7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "86d1611d38ab4fa6ba9f532402d19c56a3703a9dad3558676e3dda021459bd19"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "24621eb964686f343fa55f5fd0bd8e2521fbd17877e25495f3881e4903098fa7",
+      "today": "fbfe6b8ed5bb0ce6f93f8e1e613b16ffed01f3964141c5686440cb4de927a8c4",
+      "points": "86d1611d38ab4fa6ba9f532402d19c56a3703a9dad3558676e3dda021459bd19",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 323339,
+    "trees": null,
     "today": {
       "wallM": 0.888,
       "roofM": 0.894,
@@ -119,9 +189,6 @@
       "wallM": 0.421,
       "roofM": 0.25,
       "triangles": 1346
-    },
-    "pastFootprintM": 4.8,
-    "pastSupportM": 0.383,
-    "pastSilentShare": 0.3
+    }
   }
 }

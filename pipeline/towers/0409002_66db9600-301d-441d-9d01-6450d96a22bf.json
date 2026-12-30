@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49697.002,30312.787],"angle":9.1},
-  "pastFootprintM": 1.4,
   "shape": {
     "solids": [
       {"name":"walls","box":[-8.75,-30.2,0,9.5,31,12.7]},
@@ -57,13 +56,15 @@
       {"name":"north stair top landing","box":[-0.2,31,9.05,1.2,32.2,9.35]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "c7ba27ecbf4fda1ed53a1638a7f6f4a697cdb91e880dc4924fd78c5551414583",
+      "shape": "40586a0578347c6f454663345963433dd0878e63df5e7701b6b31efbc4e00dce",
       "today": "2d2a0f4d5cfaa6ca4ead3d9ea3b50f9fce40d63827275e6e912728954cf1bfc4",
-      "points": "75a710317b761eeafb1dc054f99b5e5fec49ff523be535c45ac8f9c280169480"
+      "points": "75a710317b761eeafb1dc054f99b5e5fec49ff523be535c45ac8f9c280169480",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 120422,
+    "trees": null,
     "today": {
       "wallM": 0.282,
       "roofM": 0.047,
@@ -73,9 +74,6 @@
       "wallM": 0.093,
       "roofM": 0.033,
       "triangles": 348
-    },
-    "pastFootprintM": 1.4,
-    "pastSupportM": 0.107,
-    "pastSilentShare": 0
+    }
   }
 }

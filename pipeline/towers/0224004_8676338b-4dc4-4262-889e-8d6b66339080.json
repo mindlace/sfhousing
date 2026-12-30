@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51693.659,28828.81],"angle":9.1},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-13.7,-8.4],[10.8,-8.4],[10.8,9.2],[-13.7,9.2]]},{"z":11.4},{"z":11.4,"outline":[[-13.7,-8.4],[10.8,-8.4],[10.8,9.2],[-13.7,9.2]],"holes":[[[-13.2,8.7],[10.3,8.7],[10.3,-7.9],[-13.2,-7.9]]]},{"z":12.6}]},
@@ -38,13 +37,29 @@
       {"name":"south landing","box":[1.4,-9.7,7.1,5.2,-8.3,7.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, its parapet with two peaks, the tiled roof over the front and the south landing all match the points and photo. What is left out is thin: two poles, wires, stairs on the south side and the raised yard behind; the parapet's front corners stand about half a metre further out, too little to see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "57cc2f0e6606eef4683705fbd094101c4c87e33085c7cbeab1e6e5c5bc77babd",
-      "today": "7af37662892f8fb3fd0fce5762dd8486b14bc7ac18c30075962253e17703739c",
+      "shape": "95a94cb41bf0c2ea1a5a13c4e44410429bcf6decf5f516026337bf276ca42dd7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d596bcdb7a0142ff4b1e69304cd0f8bd5198abd7d35967ab58e98dd59110eda8"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "95a94cb41bf0c2ea1a5a13c4e44410429bcf6decf5f516026337bf276ca42dd7",
+      "today": "7af37662892f8fb3fd0fce5762dd8486b14bc7ac18c30075962253e17703739c",
+      "points": "d596bcdb7a0142ff4b1e69304cd0f8bd5198abd7d35967ab58e98dd59110eda8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 94416,
+    "trees": null,
     "today": {
       "wallM": 0.457,
       "roofM": 0.238,
@@ -54,9 +69,6 @@
       "wallM": 0.217,
       "roofM": 0.16,
       "triangles": 150
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -15,7 +15,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50460.062,28570.962],"angle":9.1},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"nave","levels":[{"z":0,"outline":[[-18.6,-5.3],[15.6,-5.3],[15.6,9.5],[-18.6,9.5]]},{"z":15.3},{"z":15.3,"outline":[[-18.6,-5.7],[15.6,-5.7],[15.6,9.9],[-18.6,9.9]]},{"z":19.2,"outline":[[-18.6,2.05],[15.6,2.05],[15.6,2.15],[-18.6,2.15]]}]},
@@ -31,13 +30,15 @@
       {"name":"tiled roof at the street","levels":[{"z":7.8,"outline":[[-19,-8.9],[-16.2,-8.9],[-16.2,-5],[-19,-5]]},{"z":9.3,"outline":[[-16.3,-8.9],[-16.2,-8.9],[-16.2,-5],[-16.3,-5]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "cbf50f2fedc4505ee488fbccc14d60b75fc70d75cb030e368ad7d33763d89a0a",
+      "shape": "6f938c6eec8383a1435307abfade84ffbbab9498057e9d462550b3c191a8cc55",
       "today": "d5d19d775e206fe5290c1ba15c8829a5d6415e5148028522c7db5c293fe90976",
-      "points": "5747236c24cc1b3b992e7f281448b9b75a0dc024ea25049abe040cf63a2ba59c"
+      "points": "5747236c24cc1b3b992e7f281448b9b75a0dc024ea25049abe040cf63a2ba59c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 92394,
+    "trees": null,
     "today": {
       "wallM": 0.567,
       "roofM": 0.144,
@@ -47,9 +48,6 @@
       "wallM": 0.138,
       "roofM": 0.09,
       "triangles": 272
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

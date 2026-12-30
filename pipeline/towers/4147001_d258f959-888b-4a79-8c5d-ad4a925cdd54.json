@@ -14,20 +14,21 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51383.329,24804.928],"angle":4.2},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-7.6,-16.3],[7.7,-16.3],[7.7,16.2],[-7.6,16.2]]},{"z":11.35}]},
       {"name":"street parapet","levels":[{"z":11.2,"outline":[[7.3,-16.3],[7.7,-16.3],[7.7,16.2],[-7.6,16.2],[-7.6,15.8],[7.3,15.8]]},{"z":12.1}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "a2f3e081e471c433c7e0a6098508d11ae9e1228063599a45416f195887cf459b",
+      "shape": "452b9c49415562315686469ff416a5e64a7225f782aac08c16df2d49d9d52620",
       "today": "501293f236088943880ca8c6652420395f8f1969f299ad960b2da683ffefd7cd",
-      "points": "5a7b5340b0ec7c4ff2942635056d419df26f2ca10b2b685aaf61c7575611930a"
+      "points": "5a7b5340b0ec7c4ff2942635056d419df26f2ca10b2b685aaf61c7575611930a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 33214,
+    "trees": null,
     "today": {
       "wallM": 0.249,
       "roofM": 0.209,
@@ -37,9 +38,6 @@
       "wallM": 0.238,
       "roofM": 0.155,
       "triangles": 24
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[52834.704,28136.445],"angle":44.9},
-  "pastFootprintM": 2.4,
   "shape": {
     "solids": [
       {"name":"terrace","box":[-7.88,-17.72,13.4,-5.24,-16.6,13.8]},
@@ -79,13 +78,15 @@
       {"name":"bed","box":[-27.5,-4.6,25,-15.5,-2.8,26.1]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "e56fc966d8df27205e84c7409e31229db8a62570ee7fac8d16a721918446b0ec",
+      "shape": "26c381adf2563e240c6531cc986ae9669399bfb8c88ba8c7ea448d95f8bfa4c2",
       "today": "0ecdd5f3acae295e066603a563b307936c2ec4f469a9d088b6cdcfdc693036e0",
-      "points": "06fd76f0ee3e490785e354ceb1a1dc38e670ccf984708964d12abcea3859a3c5"
+      "points": "06fd76f0ee3e490785e354ceb1a1dc38e670ccf984708964d12abcea3859a3c5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 651215,
+    "trees": null,
     "today": {
       "wallM": 0.84,
       "roofM": 1.119,
@@ -95,9 +96,6 @@
       "wallM": 0.152,
       "roofM": 0.437,
       "triangles": 12852
-    },
-    "pastFootprintM": 2.4,
-    "pastSupportM": 0.163,
-    "pastSilentShare": 0.01
+    }
   }
 }

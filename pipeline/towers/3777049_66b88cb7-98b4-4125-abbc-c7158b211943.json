@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52478.153,27136.968],"angle":44.8},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-10.8,-24.3,10.6,24.45]},{"z":6.5},{"z":6.5,"rect":[-10.8,-24.3,10.6,22.9]},{"z":6.9}]},
@@ -30,13 +29,15 @@
       {"name":"plant northeast","box":[7.1,15.7,6.5,10,17.7,8.7]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ba1485a8707db385a27c4d34f6b1e67f34f94668959c041f7fc5013dd5b4f9d8",
+      "shape": "c85035f777835f135ef45d6e9d1a7427aaa8a566e0f011567158c8b38f11b2bf",
       "today": "8333d6b975c9364d135901630bfe0883c3b8b7efd131597b729cc23ee5ff66f6",
-      "points": "d4774e9785415824ad63fa25115d7501bbad12272290c907d7d0e158bd787c1e"
+      "points": "d4774e9785415824ad63fa25115d7501bbad12272290c907d7d0e158bd787c1e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 101988,
+    "trees": null,
     "today": {
       "wallM": 0.254,
       "roofM": 0.188,
@@ -46,9 +47,6 @@
       "wallM": 0.238,
       "roofM": 0.144,
       "triangles": 248
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

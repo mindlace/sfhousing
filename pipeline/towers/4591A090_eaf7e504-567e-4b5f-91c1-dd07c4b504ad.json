@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[56058.719,21671.182],"angle":22.3},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"outline":[[-28.5,-8],[-10.9,-7.8],[-10.9,10.9],[-28.5,10.7]]},{"z":6.9},{"z":6.9,"outline":[[-29.35,-8.65],[-10,-8.5],[-10,11.6],[-29.35,11.35]]},{"z":7.1},{"z":12.15,"outline":[[-29.35,1.35],[-10,1.5],[-10,1.6],[-29.35,1.45]]}]},
@@ -32,13 +31,15 @@
       {"name":"lean-to roof room","box":[-11.5,4.5,0,-3,9,4.5]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "46fd5aa32a72d8fe0b3614bc40c004d800b3180e11a14c712d3bee6e2677e690",
+      "shape": "710c788a04f9903884a20ad5b31e88fc4992bdcecb4d027e590bb3959b0175e0",
       "today": "5206388a727c215377483f227a85630cf4395ff075195485f9e20492013c30c5",
-      "points": "2be83ca799a1756a612cd5e107a671eac7b581682d66902efb67bb0b4131182b"
+      "points": "2be83ca799a1756a612cd5e107a671eac7b581682d66902efb67bb0b4131182b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 121184,
+    "trees": null,
     "today": {
       "wallM": 0.478,
       "roofM": 0.098,
@@ -48,9 +49,6 @@
       "wallM": 0.34,
       "roofM": 0.081,
       "triangles": 228
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

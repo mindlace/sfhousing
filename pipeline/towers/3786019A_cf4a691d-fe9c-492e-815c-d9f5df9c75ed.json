@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52689.201,26949.452],"angle":-44.6},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"hall","box":[-18.4,-14,0,18.1,14,6]},
@@ -28,25 +27,24 @@
       {"name":"south gable","levels":[{"z":5.5,"outline":[[-16.5,-12.1],[18.1,-12.1],[18.1,-2.0999999999999996],[-16.5,-2.0999999999999996]]},{"z":6},{"z":7,"outline":[[-12,-7.1499999999999995],[18.1,-7.1499999999999995],[18.1,-7.05],[-12,-7.05]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "2eb29a170179b322bcbd27741f643b1a37972da3b24091e0f61cb3f92f76900a",
+      "shape": "873229f91eb1f1bbc31cbff6dd6076c224f4be8fc37b4bea13450238cd77ab3b",
       "today": "3806720d287c955064eae57332d6474ebb89f489fe93c653f3697e55866b0a36",
-      "points": "f5ab134cf9d027768032656fc29435a08eaf41c1d6638a5487497d6c45377dc4"
+      "points": "f5ab134cf9d027768032656fc29435a08eaf41c1d6638a5487497d6c45377dc4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 65704,
+    "points": 65696,
+    "trees": null,
     "today": {
       "wallM": 0.131,
-      "roofM": 0.23,
+      "roofM": 0.229,
       "triangles": 212
     },
     "model": {
       "wallM": 0.09,
       "roofM": 0.2,
       "triangles": 52
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

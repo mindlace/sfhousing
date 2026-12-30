@@ -14,20 +14,35 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52248.951,23166.951],"angle":-35.3},
-  "pastFootprintM": 4.9,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-11.8,-34.3],[10.9,-34.3],[11.3,33],[-11.8,33]]},{"z":8.12},{"z":8.79,"outline":[[-0.25,-34.3],[-0.15,-34.3],[-0.15,33],[-0.25,33]]}]},
       {"name":"side shed","box":[12.3,21.8,0,16.2,32.5,3.88]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain long shed with a low gable and a separate low box in the yard, as in the points and both photos; today's shape has a flat roof and a full-height corner piece that does not exist. The overlap with the neighbour is only 0.3 m wide along the shared wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "f9238e2d649ade18de16574f450962c8aa3df21c5d527c26bf2a5e4c56c22a71",
-      "today": "720c7271a9ed2b9f86d56d02a71f01c4a65f17dcf39708ed3f9afe1e25c33546",
+      "shape": "abb3992b4357b675111e3e8d795158e58760e96da0c17fcadb63a659a2320962",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "09c92a850b517771cc15ea7caeabc3a74d5d27f2b6fd8103fb5e90631bd37b75"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "abb3992b4357b675111e3e8d795158e58760e96da0c17fcadb63a659a2320962",
+      "today": "720c7271a9ed2b9f86d56d02a71f01c4a65f17dcf39708ed3f9afe1e25c33546",
+      "points": "09c92a850b517771cc15ea7caeabc3a74d5d27f2b6fd8103fb5e90631bd37b75",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 125241,
+    "trees": null,
     "today": {
       "wallM": 0.205,
       "roofM": 0.143,
@@ -37,9 +52,6 @@
       "wallM": 0.14,
       "roofM": 0.036,
       "triangles": 32
-    },
-    "pastFootprintM": 4.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

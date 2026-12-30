@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51925.489,21535.266],"angle":18.5},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"school","levels":[{"z":0,"outline":[[-25.8,-26.2],[-9.1,-26.2],[-9.1,-23.2],[-2,-23.2],[-2,-23.9],[1.9,-23.9],[1.9,-23.2],[16.3,-23.2],[16.3,-23.9],[20.4,-23.9],[20.4,-23.2],[29.2,-23.2],[29.2,-23.9],[34.3,-23.9],[34.3,-18.6],[33.6,-18.6],[33.6,-4.4],[34.3,-4.4],[34.3,1],[29,1],[29,0.3],[24,0.3],[24,1],[20,1],[20,0.3],[4.3,0.3],[0.9,3.7],[0.9,19.6],[1.6,19.6],[1.6,23.5],[0.9,23.5],[0.9,28.7],[1.6,28.7],[1.6,33.9],[-3.6,33.9],[-3.6,33.3],[-18,33.3],[-18,33.9],[-23.3,33.9],[-23.3,28.8],[-22.6,28.8],[-22.6,19.6],[-23.3,19.6],[-23.3,15.9],[-22.6,15.9],[-22.6,1.3],[-23.3,1.3],[-23.3,-2.5],[-22.6,-2.5],[-22.6,-9.4],[-25.8,-9.4]]},{"z":7.45}]},
@@ -30,13 +29,29 @@
       {"name":"entry canopy","levels":[{"z":2.95,"outline":[[4.3,0.3],[7.7,3.9],[4.7,7.3],[0.9,3.7]]},{"z":4.2}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped school with its two pyramid roofs, roof boxes and thin covered walkways matches the points and photos; today's shape makes the walkways solid. The red band on the south side at x 18 to 30 is the big tree over the wall; only the walkways' thin posts are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "e5cf5bbfe07e426bc8b52dce070edbdbb181bf3834b3f4810bcbf849e49ea223",
-      "today": "4d6d4e89b71b0951e7a5d184eb6f2fc8b4c512993d260ec0d5bbea972c5bdb60",
+      "shape": "62f4494478b616b373017f0be206dc0cf62e8e3c12f079be085dec0fc4134d2e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "6529ecca151c419f9dda5725f0766f83174643972a62deccdd89c43adda552c2"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "62f4494478b616b373017f0be206dc0cf62e8e3c12f079be085dec0fc4134d2e",
+      "today": "4d6d4e89b71b0951e7a5d184eb6f2fc8b4c512993d260ec0d5bbea972c5bdb60",
+      "points": "6529ecca151c419f9dda5725f0766f83174643972a62deccdd89c43adda552c2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 262876,
+    "trees": null,
     "today": {
       "wallM": 0.718,
       "roofM": 0.279,
@@ -46,9 +61,6 @@
       "wallM": 0.223,
       "roofM": 0.135,
       "triangles": 460
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.066,
-    "pastSilentShare": 0
+    }
   }
 }

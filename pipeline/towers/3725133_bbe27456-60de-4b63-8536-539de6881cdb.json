@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51776.21,27527.553],"angle":44.8},
-  "pastFootprintM": 6.2,
   "outside": [
     {
       "part": "link on -x",
@@ -110,13 +109,44 @@
       {"name":"trellis post","box":[5.5,-18.1,46.6,5.8,-17.8,49.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower, its lower roof on -y, the sloped bands near the street, the solar roofs and the yard deck match the points and the photo. Patch 1 is a tank inside the roof screen, and the red band on -x is planting and the neighbour's wall at the lot line.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8,
+        "bounds": [
+          -7.09,
+          12.05,
+          -4.84,
+          15.3
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "aaed1d99918659bbfa3a3409329354c1919ef8445300f091a334a74e43b36314",
-      "today": "17b55f32e27c5892ca15e0ef5414dfa2b18302da148df79f71ce85c1cf40bb06",
+      "shape": "eeab800424509ad6e712cb362d1d10d31cd3cd0d61e7170bf897c80758cba700",
+      "outside": "4aac9e1a1ec5862071d677d2d8104e696be316eab6521c10d12c682b370a24fa",
       "points": "20ece677b55f78cd5b41dde5370edbaa746902c57ce0bf559ee63708f0bc8799"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "eeab800424509ad6e712cb362d1d10d31cd3cd0d61e7170bf897c80758cba700",
+      "today": "17b55f32e27c5892ca15e0ef5414dfa2b18302da148df79f71ce85c1cf40bb06",
+      "points": "20ece677b55f78cd5b41dde5370edbaa746902c57ce0bf559ee63708f0bc8799",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 203707,
+    "trees": null,
     "today": {
       "wallM": 0.615,
       "roofM": 0.913,
@@ -126,9 +156,6 @@
       "wallM": 0.087,
       "roofM": 0.371,
       "triangles": 1210
-    },
-    "pastFootprintM": 6.2,
-    "pastSupportM": 0.279,
-    "pastSilentShare": 0.22
+    }
   }
 }

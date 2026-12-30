@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53386.627,23384.994],"angle":-35.5},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"north shed","levels":[{"z":0,"outline":[[-13.2,0],[17.95,0],[17.95,11.6],[-13.2,11.6]]},{"z":5.1},{"z":7.1,"outline":[[-13.2,5.65],[17.95,5.65],[17.95,5.75],[-13.2,5.75]]}]},
@@ -35,13 +34,15 @@
       {"name":"lean-to east","levels":[{"z":0,"outline":[[-10.4,11.5],[5.1,11.5],[5.1,15],[-10.4,15]]},{"z":2.68},{"z":3.15,"outline":[[-10.4,11.5],[5.1,11.5],[5.1,11.6],[-10.4,11.6]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "b510d3ae8e2d86e1618a40fbd0d6c883f98c85bf99668a6c8dc72cd389648dd6",
+      "shape": "f6eef18298ac73a34be416634432f09b3ce1306aa5b161f39b1d8f4fd48cf793",
       "today": "d477d7eb45313e05154d010f4b85103e36f177ae9a73f053781384491338933f",
-      "points": "b9e950b4f01948232705948b7c50dde2fa311192ddaaef5b2838de02ed1abe99"
+      "points": "b9e950b4f01948232705948b7c50dde2fa311192ddaaef5b2838de02ed1abe99",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 97934,
+    "trees": null,
     "today": {
       "wallM": 0.266,
       "roofM": 0.051,
@@ -51,9 +52,6 @@
       "wallM": 0.158,
       "roofM": 0.05,
       "triangles": 200
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

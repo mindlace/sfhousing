@@ -13,6 +13,8 @@ publish = false
 sfh-evidence = { path = "evidence" }
 sfh-measure = { path = "measure" }
 base64 = "0.23.1"
+# for the day where the client is
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 # an 8 by 8 font, without its other alphabets
 font8x8 = { version = "0.3.1", default-features = false }
 # without its triangulators and threads, which the browser build has no use for

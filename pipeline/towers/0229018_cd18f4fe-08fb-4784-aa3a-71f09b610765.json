@@ -42,7 +42,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52325.061,28961.015],"angle":9.2},
-  "pastFootprintM": 5.3,
   "outside": [
     {
       "part": "terrace edge over the pavements",
@@ -612,13 +611,15 @@
       {"name":"glass strip behind the canopy","box":[-37,-14.5,5.4,-34,14.05,5.73]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "5204f04bfbce8f6873c26e65918866c91acf75793965f14c40029989e98e9b8e",
+      "shape": "8c66f5dc26532d85a73d953e6c8451c5fc95895074bea18a4434e5bf4c48c0e7",
       "today": "ccf65756cdda95f2b2885ebbbf55ab31eba89d5e61713ea05454437dc673b780",
-      "points": "ef0d437c45806e9837095cf792ae628dafc628bf7d473c39e03d1f70b829f979"
+      "points": "ef0d437c45806e9837095cf792ae628dafc628bf7d473c39e03d1f70b829f979",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 561866,
+    "trees": null,
     "today": {
       "wallM": 1.206,
       "roofM": 2.065,
@@ -628,9 +629,6 @@
       "wallM": 0.191,
       "roofM": 0.29,
       "triangles": 12740
-    },
-    "pastFootprintM": 5.3,
-    "pastSupportM": 0.268,
-    "pastSilentShare": 0.16
+    }
   }
 }

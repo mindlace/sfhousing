@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53861.464,26693.609],"angle":4.3},
-  "pastFootprintM": 5.2,
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-93.2,-18.9],[-80,-21.1],[-69,-22.7],[-62,-23.2],[93.8,-23.2],[93.8,19.3],[81,21.9],[73,22.9],[-93.2,22.9]]},{"z":7.2},{"z":8.75,"outline":[[-93.2,-0.05],[-80,-0.05],[-69,-0.05],[-62,-0.05],[93.8,-0.05],[93.8,0.05],[81,0.05],[73,0.05],[-93.2,0.05]]}]},
@@ -23,13 +22,29 @@
       {"name":"canopy","box":[11.8,-27.6,4.9,92.6,-23,5.3]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Long shed with raised middle roof, cut corners and the open canopy on the south side, all where the points and photo have them. The canopy is right and today's shape lacks it; the bands along the walls are parked trailers and stored goods.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "6168b538a08c5b0a44f314a666564a0198b65214f5935d5c56ffeb3ffaa2b7e9",
-      "today": "7cd2d46cc554f0e73fa98bcfecf63c2387e8835aa1c2428f2a14d46cd4a0728d",
+      "shape": "94a4a8227d2f9520233307aeb1ffef386f1e1f67a0ac10146d68c071808e845a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "96ab977ce423634f5417c4a8f11649e54412445ceb25478708ba9ba6d1ecdcc1"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "94a4a8227d2f9520233307aeb1ffef386f1e1f67a0ac10146d68c071808e845a",
+      "today": "7cd2d46cc554f0e73fa98bcfecf63c2387e8835aa1c2428f2a14d46cd4a0728d",
+      "points": "96ab977ce423634f5417c4a8f11649e54412445ceb25478708ba9ba6d1ecdcc1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 744411,
+    "trees": null,
     "today": {
       "wallM": 0.35,
       "roofM": 0.665,
@@ -39,9 +54,6 @@
       "wallM": 0.171,
       "roofM": 0.105,
       "triangles": 168
-    },
-    "pastFootprintM": 5.2,
-    "pastSupportM": 0.262,
-    "pastSilentShare": 0.01
+    }
   }
 }

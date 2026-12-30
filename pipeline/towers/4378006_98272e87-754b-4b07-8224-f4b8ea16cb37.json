@@ -14,19 +14,34 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53484.977,23824.258],"angle":4.4},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.1,-25.4,15.4,24.5]},{"z":6.2},{"z":12.4,"rect":[0.05,-25.4,0.15,24.5]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A gabled shed whose ridge, eaves and long walls lie on the points, where today's shape is flat. The mapped jut on the north is rightly left out: the survey has bare ground there and the photo only shadow; the red on the east is street trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "08f7f5210cb76f5db2630a64f683624ed43464d26bdb90ae9018dacfc637b19a",
-      "today": "da270937bfa4c35cdad537c3b91dab16fb15d9eee2ca8669a0f75768ebf3b89d",
+      "shape": "4af5af092a50a06c99bb4735601ec49e93aedbd61deab0ec88ae62df5cb0ea5f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "75fef1c710744c2758462107280724eac4e25582ae164a567542876769e21a82"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4af5af092a50a06c99bb4735601ec49e93aedbd61deab0ec88ae62df5cb0ea5f",
+      "today": "da270937bfa4c35cdad537c3b91dab16fb15d9eee2ca8669a0f75768ebf3b89d",
+      "points": "75fef1c710744c2758462107280724eac4e25582ae164a567542876769e21a82",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 148466,
+    "trees": null,
     "today": {
       "wallM": 0.25,
       "roofM": 1.268,
@@ -36,9 +51,6 @@
       "wallM": 0.206,
       "roofM": 0.096,
       "triangles": 20
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

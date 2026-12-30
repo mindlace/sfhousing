@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48295.959,30357.226],"angle":6.4},
-  "pastFootprintM": 2.5,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-45.62,-8.33],[-1.02,-6.3],[-2.25,20.92],[-46.86,18.89]]},{"z":6.8},{"z":7.1,"outline":[[-45.17,-8.31],[-1.21,-6.31],[-2.35,18.61],[-46.3,16.62]]},{"z":9.9,"outline":[[-38.69,-1.06],[-8.42,0.32],[-8.92,11.21],[-39.19,9.83]]},{"z":9.9,"outline":[[-38.69,-1.06],[-8.42,0.32],[-8.92,11.21],[-39.19,9.83]],"holes":[[[-36.79,1.23],[-10.32,2.43],[-10.62,9.13],[-37.1,7.93]]]},{"z":10.5,"outline":[[-37.27,0.61],[-9.89,1.85],[-10.25,9.65],[-37.62,8.4]],"holes":[[[-36.79,1.23],[-10.32,2.43],[-10.62,9.13],[-37.1,7.93]]]}]},
@@ -59,25 +58,56 @@
       {"name":"chimney pavilion south","levels":[{"z":0,"outline":[[37.65,-6.8],[40.24,-6.68],[40.17,-5.08],[37.57,-5.2]]},{"z":10.4}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped tile roofs, flat plant decks, courtyard, sea-side terrace, chimneys and entrance wing are all in place, where today's shape is flat slabs with the courtyard filled. Patch 1 is the big tree at the south-west corner; the walls told as off are 0.3 to 0.8 m, mostly walls drawn at the eave line, and the only thing left out is the flagpole.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 16.06,
+        "bounds": [
+          -46.7,
+          -9.41,
+          -42.23,
+          -5.41
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "06f2186212ce244a9333ce1179f691e4e364f64f198a3dcebc6ab7a4ecfef078",
-      "today": "f026bbeb8b038a12918bd276506c65cce5454da9b55fa77426f350af520d07b4",
+      "shape": "dfbf62ca755796522576e7c6513b4ed5ed99594b2f89423de5409304b5c274b1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b83f7c3303d2113be7177c5a3dc357603932b10e3aaa2a1fd14ec02b2ff204c2"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dfbf62ca755796522576e7c6513b4ed5ed99594b2f89423de5409304b5c274b1",
+      "today": "f026bbeb8b038a12918bd276506c65cce5454da9b55fa77426f350af520d07b4",
+      "points": "b83f7c3303d2113be7177c5a3dc357603932b10e3aaa2a1fd14ec02b2ff204c2",
+      "trees": "2d52af648edf4c9450a619ea6b3cf43b56ddb5d088fe38e1adbbed2389493089"
     },
-    "points": 420235,
+    "points": 417795,
+    "trees": {
+      "places": 1,
+      "points": 2445
+    },
     "today": {
-      "wallM": 0.489,
-      "roofM": 0.784,
+      "wallM": 0.459,
+      "roofM": 0.777,
       "triangles": 1366
     },
     "model": {
-      "wallM": 0.456,
-      "roofM": 0.166,
+      "wallM": 0.437,
+      "roofM": 0.151,
       "triangles": 638
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.069,
-    "pastSilentShare": 0.05
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48086.58,30072.349],"angle":9.3},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-27.8,-10.35],[30.46,-10.35],[33.5,-7.8],[33.5,10.7],[-27.8,10.7]]},{"z":4.03},{"z":4.42,"outline":[[-27.8,-10.35],[30.46,-10.35],[33.5,-7.8],[33.5,6.93],[-27.8,6.93]]},{"z":4.65,"outline":[[-27.8,-7.77],[33.4,-7.77],[33.5,-7.67],[33.5,4.7],[-27.8,4.7]]},{"z":5.25,"outline":[[-27.8,-1.2],[33.4,-1.2],[33.5,-1.1],[33.5,-1],[-27.8,-1]]}]},
@@ -23,13 +22,29 @@
       {"name":"south parapet","box":[-27.8,-10.9,4.1,29.8,-10.25,4.95]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long low-gabled shed, its notch at the north-west, the cut south-east corner and the stepped parapet on the east end all match the points and the photo. The corner wall is about half a metre too far in and the east wall about 0.4 m too far out, which nobody would see from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "4612196897331fae53a6d34dbd57dc54968bdd5f41c0afce6ae641dad681b5ee",
-      "today": "0c405eb855f5f4fa0aefde439ccc782b2c5ac367720f5d129baf7804e242a51b",
+      "shape": "e9177bfea570a4b75691c1f8b9e8134cbea53041e2c7cb3a99aaf4f696c97a7c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "424401322c03e8754a713c51dd802949688a8d984c70ca22ffc741992fb29dae"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e9177bfea570a4b75691c1f8b9e8134cbea53041e2c7cb3a99aaf4f696c97a7c",
+      "today": "0c405eb855f5f4fa0aefde439ccc782b2c5ac367720f5d129baf7804e242a51b",
+      "points": "424401322c03e8754a713c51dd802949688a8d984c70ca22ffc741992fb29dae",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 154956,
+    "points": 154951,
+    "trees": null,
     "today": {
       "wallM": 0.367,
       "roofM": 0.119,
@@ -39,9 +54,6 @@
       "wallM": 0.258,
       "roofM": 0.055,
       "triangles": 148
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

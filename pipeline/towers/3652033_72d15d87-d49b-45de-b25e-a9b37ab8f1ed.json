@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49812.542,24315.036],"angle":4.7},
-  "pastFootprintM": 3.2,
   "shape": {
     "solids": [
       {"name":"nave walls","box":[-15.1,-5.3,0,15,5.8,9.8]},
@@ -37,13 +36,15 @@
       {"name":"east verge north","levels":[{"z":9.3,"outline":[[14.9,6.3],[15.6,6.3],[15.6,6.65],[14.9,6.65]]},{"z":16.7,"outline":[[14.9,0.2],[15.6,0.2],[15.6,0.55],[14.9,0.55]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "87d8ec3545e133155124903c3aef47d54e9f08464bcdb63ed832ffb69a224b65",
+      "shape": "bb20dff60fdb3ee8c30fae7a089336fe026bde425f35729a615bff2fc12cb136",
       "today": "bd0f81a23fa62f0248a156cd0c599601c400502762131b40b2839ed72876d26a",
-      "points": "22c5d3a71af6e9d35289be38ff7b8a3a551f200344a4406ed8be5cbeeeeb581b"
+      "points": "22c5d3a71af6e9d35289be38ff7b8a3a551f200344a4406ed8be5cbeeeeb581b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 61464,
+    "trees": null,
     "today": {
       "wallM": 1.092,
       "roofM": 1.437,
@@ -53,9 +54,6 @@
       "wallM": 0.131,
       "roofM": 0.06,
       "triangles": 392
-    },
-    "pastFootprintM": 3.2,
-    "pastSupportM": 0.153,
-    "pastSilentShare": 0.02
+    }
   }
 }

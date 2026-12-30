@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50428.002,25766.83],"angle":4.2},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"house","levels":[{"z":0,"outline":[[-8.9,-14.2],[7,-14.2],[7,-11.6],[8.2,-11.6],[8.2,-8],[9.4,-8],[9.4,-4],[8.2,-4],[8.2,4.2],[9.4,4.2],[9.4,8.1],[8.3,8.1],[8.3,12],[7.3,12],[7.3,14.7],[2.9,14.7],[2.9,13.4],[1.6,13.4],[1.6,14.7],[-3.2,14.7],[-3.2,13.5],[-8.9,13.5],[-8.9,7.7],[-7,7.7],[-7,-7.6],[-8.9,-7.6]],"holes":[[[-2.5,-1.4],[4,-1.4],[4,1.6],[-2.5,1.6]]]},{"z":8.6},{"z":8.6,"outline":[[-8.9,-14.2],[7,-14.2],[7,-11.6],[8.2,-11.6],[8.2,-8],[9.4,-8],[9.4,-4],[8.2,-4],[8.2,4.2],[9.4,4.2],[9.4,8.1],[8.3,8.1],[8.3,12],[7.3,12],[7.3,14.7],[2.9,14.7],[2.9,13.4],[1.6,13.4],[1.6,14.7],[-3.2,14.7],[-3.2,13.5],[-8.9,13.5],[-8.9,7.7],[-3.6,7.7],[-3.6,3],[-6.9,3],[-6.9,-4],[-3.6,-4],[-3.6,-7.6],[-8.9,-7.6]],"holes":[[[-2.5,-1.4],[4,-1.4],[4,1.6],[-2.5,1.6]]]},{"z":11.75}]},
@@ -39,13 +38,29 @@
       {"name":"stair house","box":[-6.9,-4,11.75,-3.1,3,12.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped outline, light well, raised stair block and the west side's set-back decks, trellises and balconies agree with the photo and points. The shared outside stairs and balconies to the east are left out, as they are in today's shape, and are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "f351db1404dc7b37858916cf956517bccf8feb7be2e8879dd5b31502b0167364",
-      "today": "fb75588cdb05b8e27aee36981227d94c03900a600c65ea4e93226cbb21de5e3e",
+      "shape": "f3ca265839a2beb7c07c7e81a5147c5bdb6ce2cbea585d20a2599d75846a83d9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "58531858910afc250a668649ae69d2086a264b5d282cc9533c1686397fe1f43b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f3ca265839a2beb7c07c7e81a5147c5bdb6ce2cbea585d20a2599d75846a83d9",
+      "today": "fb75588cdb05b8e27aee36981227d94c03900a600c65ea4e93226cbb21de5e3e",
+      "points": "58531858910afc250a668649ae69d2086a264b5d282cc9533c1686397fe1f43b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 58452,
+    "trees": null,
     "today": {
       "wallM": 0.7,
       "roofM": 0.191,
@@ -55,9 +70,6 @@
       "wallM": 0.155,
       "roofM": 0.134,
       "triangles": 268
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

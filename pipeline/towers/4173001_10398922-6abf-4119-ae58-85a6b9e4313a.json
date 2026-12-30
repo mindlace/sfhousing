@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53489.208,24787.817],"angle":4.4},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-26.4,-89.3],[28.6,-89.3],[28.6,87.4],[-32.2,87.4],[-26.4,-42]]},{"z":19.66}]},
@@ -30,25 +29,38 @@
       {"name":"south roof screen","levels":[{"z":19.5,"outline":[[-23.7,-87.3],[-9.5,-87.3],[-9.5,-86.9],[-23.3,-86.9],[-23.3,-76],[-23.7,-76]]},{"z":22.8}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long tapering block, its height, the three roof houses and the L-shaped roof screen all agree with the points and the photos. The thin canopy on the south side is drawn about 2.5 m deep where the photo shows about 7 m, which is small on a building 175 m long; the red marks along the long sides are trees and pipes.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "52ff1f6ba2afd5f82124602713274e564c3b783542897d95c4db6d4b2c500a6c",
-      "today": "a29b7bd19a768c2127fa9395644eb01c843f4327653638f2aba3c48a0c789524",
+      "shape": "a3f233a98760dbad9b2a31aa210041f42039ee4ad0befda11c675ec859ecc093",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d3beac2a1cd764a94050f6f13dce39b0fae59b492221e9a373f3a0705f14cdff"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a3f233a98760dbad9b2a31aa210041f42039ee4ad0befda11c675ec859ecc093",
+      "today": "a29b7bd19a768c2127fa9395644eb01c843f4327653638f2aba3c48a0c789524",
+      "points": "d3beac2a1cd764a94050f6f13dce39b0fae59b492221e9a373f3a0705f14cdff",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 762159,
+    "points": 762155,
+    "trees": null,
     "today": {
       "wallM": 0.35,
-      "roofM": 0.164,
+      "roofM": 0.167,
       "triangles": 216
     },
     "model": {
       "wallM": 0.188,
       "roofM": 0.137,
       "triangles": 120
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": 0.819,
-    "pastSilentShare": 0.01
+    }
   }
 }

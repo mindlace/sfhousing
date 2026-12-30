@@ -3,6 +3,7 @@
 
 use std::path::PathBuf;
 
+use serde::Serialize;
 use sfh_measure::{Question, WallsAsked};
 
 pub const USAGE: &str = "\
@@ -46,13 +47,24 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  crane excuses it. Jev gets the place's two pictures and nothing of whose it is.
                  Without a key or an answer the packet is whole, the place not explained, and the
                  exit 2
+  verdict <id> draw|fix|unsure|worse --why \"...\" [--by owner]
+                 what the reviewer said by the packet of review, written into the shape file with
+                 the packet's places and hashes. Only the owner's own word is --by owner. It reads
+                 the packet of the building's own folder, or with --work of the folder that review
+                 was given or the packet's own. Exit 1, and nothing written, when the shape, its
+                 parts outside or the points changed since the packet was made, or an agent's
+                 verdict would take the place of one of the owner's that is still in date
   new <id>       a shape file to start from: a box in the building's own frame
   fold <id>      rewrites the shape file as version 3 with its copies as repeats; the same solids
   list [--json]  the buildings still to model, the tallest first
   list <id>      the buildings on a lot, each with its shape file
   score <id>... | --all | --stale [--dry-run]
-                 today's shape and the file's on the same points, written to the file. --stale:
-                 only files changed since they were scored. --dry-run: writes nothing
+                 today's shape and the file's held to the same points: the errors of both, how many
+                 points were left out as trees, by the places that a review in date excuses, and
+                 which of the two is drawn and why. It is written into the shape file: solids stops
+                 on a file whose comparison is out of date. --stale: only those files, each with
+                 what changed. --dry-run: writes nothing. Without a shape file it is today's shape
+                 alone. Exit 1 when one cannot be scored
   status         a line for each server that runs: version, pid, memory with its workers, jobs that
                  run, wait and are done, the longest wait, the evidence kept in memory, calls that
                  wait for the City's photos, calls that are answered from memory and that wait for
@@ -184,6 +196,7 @@ pub enum Command {
         json: bool,
     },
     Score(Score),
+    Verdict(Verdict),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -224,7 +237,7 @@ pub enum Part {
     Whole,
     /// Its last line alone.
     Line,
-    /// Only why its scores are out of date; nothing is measured.
+    /// Only why its comparison is out of date; nothing is measured.
     Why,
 }
 
@@ -235,9 +248,37 @@ impl Score {
     }
 }
 
+/// What was said of the building's model.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Verdict {
+    pub building: String,
+    pub verdict: Said,
+    pub by: Reviewer,
+    pub why: String,
+    /// The day of who asks, as 2026-12-26: the client's own word, empty before it is added.
+    pub date: String,
+}
+
+/// `Verdict` in pipeline/lib/towers/review-form.ts.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Said {
+    Draw,
+    Fix,
+    Unsure,
+    Worse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Reviewer {
+    Owner,
+    Agent,
+}
+
 impl Command {
     /// Whether doing it twice is as good as once. `new` and `fold` refuse the file they wrote the
-    /// first time; `score` writes the same again, or leaves a file alone that changed.
+    /// first time; `score` and `verdict` write the same again, or leave a file alone that changed.
     pub fn may_repeat(&self) -> bool {
         !matches!(self, Command::Fold { .. } | Command::New { .. })
     }
@@ -250,13 +291,15 @@ type Parsed<T> = Result<T, String>;
 enum Takes {
     Nothing,
     Folder,
+    /// One argument as it is, not empty.
+    Text,
     Name,
     Number,
     /// As many as follow, one at least.
     Numbers,
     Years,
 }
-use Takes::{Folder, Name, Nothing, Number, Numbers, Years};
+use Takes::{Folder, Name, Nothing, Number, Numbers, Text, Years};
 
 /// What the command's words say; an error is what to tell whoever asked.
 pub fn parse(words: &[String]) -> Parsed<Words> {
@@ -301,6 +344,7 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
             ("--short", Nothing),
             ("--why", Nothing),
         ],
+        "verdict" => &[("--why", Text), ("--by", Text), ("--date", Text)],
         _ => return Err(USAGE.to_owned()),
     };
     if rest.iter().any(|word| ["--help", "-h"].contains(word)) {
@@ -315,8 +359,9 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
     let work = given.take("--work").map(|folder| PathBuf::from(folder[0]));
     let command = match name {
         "list" => list(&mut given)?,
-        "score" => score(&mut given)?,
         "review" => review(&mut given)?,
+        "score" => score(&mut given)?,
+        "verdict" => verdict(&mut given)?,
         _ => {
             if given.plain.is_empty() {
                 return Err(if name == "ask" { ASK_USAGE } else { USAGE }.to_owned());
@@ -362,11 +407,17 @@ impl<'a> Given<'a> {
             if *takes != Nothing {
                 let wanted = match takes {
                     Folder => "a folder",
+                    Text => "a text",
                     Name => "a name of letters, digits, - and _, 40 at most",
                     Years => "a year",
                     _ => "a number",
                 };
-                match words.next_if(|next| !next.starts_with("--")) {
+                // a text may start as a flag does
+                let is_flag = |next: &str| match takes {
+                    Text => next == "--work" || known.iter().any(|(flag, _)| *flag == next),
+                    _ => next.starts_with("--"),
+                };
+                match words.next_if(|next| !is_flag(next)) {
                     Some(value) => match takes.values(value) {
                         Some(all) => values.extend(all),
                         None => return Err(format!("{word} wants {wanted}, not {value}")),
@@ -440,6 +491,7 @@ impl Takes {
         match self {
             Nothing => false,
             Folder => true,
+            Text => !value.trim().is_empty(),
             // of a folder too, and printed on the pictures
             Name => {
                 let is_plain = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
@@ -453,8 +505,8 @@ impl Takes {
     /// What one argument gives of it; none when it holds anything else. zsh does not split a
     /// variable, so several numbers may come as one.
     fn values(self, argument: &str) -> Option<Vec<&str>> {
-        if self == Folder {
-            return Some(vec![argument]);
+        if [Folder, Text].contains(&self) {
+            return self.has(argument).then(|| vec![argument]);
         }
         let values: Vec<&str> = argument.split_whitespace().collect();
         let is_one = [Name, Number].contains(&self);
@@ -685,6 +737,39 @@ fn score(given: &mut Given) -> Parsed<Command> {
     }))
 }
 
+fn verdict(given: &mut Given) -> Parsed<Command> {
+    const VERDICTS: &str = "verdict wants one of draw, fix, unsure, worse";
+    if given.plain.is_empty() {
+        return Err(USAGE.to_owned());
+    }
+    let building = given.plain.remove(0).to_owned();
+    if given.plain.is_empty() {
+        return Err(VERDICTS.to_owned());
+    }
+    let verdict = match given.plain.remove(0) {
+        "draw" => Said::Draw,
+        "fix" => Said::Fix,
+        "unsure" => Said::Unsure,
+        "worse" => Said::Worse,
+        other => return Err(format!("{VERDICTS}, not {other}")),
+    };
+    let by = match given.take("--by").map(|by| by[0]) {
+        None => Reviewer::Agent,
+        Some("owner") => Reviewer::Owner,
+        Some(other) => return Err(format!("--by wants owner, not {other}")),
+    };
+    let why = given.take("--why");
+    let why = why.ok_or("verdict wants --why \"...\": what the reviewer saw")?;
+    let date = given.take("--date").map_or("", |date| date[0]);
+    Ok(Command::Verdict(Verdict {
+        building,
+        verdict,
+        by,
+        why: why[0].trim().to_owned(),
+        date: date.to_owned(),
+    }))
+}
+
 fn review(given: &mut Given) -> Parsed<Command> {
     let plain = std::mem::take(&mut given.plain);
     let buildings: Vec<String> = plain.into_iter().map(str::to_owned).collect();
@@ -863,6 +948,10 @@ mod tests {
             ("look b1 sides --today", "look does not take --today"),
             ("try b1 --work --json", "--work wants a folder"),
             ("score b1 --json", "score does not take --json"),
+            (
+                "verdict b1 draw --why x --json",
+                "verdict does not take --json",
+            ),
         ] {
             let found = parsed(words).unwrap_err();
             assert!(found.contains(why), "{words}: {found}");
@@ -889,6 +978,84 @@ mod tests {
         ] {
             let found = parsed(words).unwrap_err();
             assert!(found.contains(why), "{words}: {found}");
+        }
+    }
+
+    #[test]
+    fn a_verdict_is_one_of_four_with_a_why_and_an_agents_unless_it_is_said_to_be_the_owners() {
+        let whole = |words: &[&str]| {
+            let words: Vec<String> = words.iter().map(|word| (*word).to_owned()).collect();
+            parse(&words)
+        };
+        let of = |verdict, by, why: &str| Verdict {
+            building: "b1".into(),
+            verdict,
+            by,
+            why: why.into(),
+            date: String::new(),
+        };
+        let why = " its north wing  is gone\n";
+        let words = ["verdict", "b1", "fix", "--why", why, "--work", "a b"];
+        let said = Asked {
+            command: Command::Verdict(of(Said::Fix, Reviewer::Agent, why.trim())),
+            work: Some("a b".into()),
+        };
+        assert_eq!(whole(&words), Ok(Words::Asked(said)));
+        let owners = of(Said::Draw, Reviewer::Owner, "2");
+        assert_eq!(
+            command("verdict --why 2 --by owner b1 draw"),
+            Command::Verdict(owners)
+        );
+        // a text of a person's own may start as a flag does
+        let dashes = [
+            "verdict",
+            "b1",
+            "fix",
+            "--why",
+            "--- the north wing is gone",
+        ];
+        let said = of(Said::Fix, Reviewer::Agent, "--- the north wing is gone");
+        assert_eq!(
+            whole(&dashes),
+            Ok(Words::Asked(Asked {
+                command: Command::Verdict(said),
+                work: None,
+            }))
+        );
+        for (words, why) in [
+            (&["verdict"][..], "usage: scripts/assay"),
+            (
+                &["verdict", "b1", "--why", "x"],
+                "verdict wants one of draw, fix, unsure, worse",
+            ),
+            (
+                &["verdict", "b1", "good", "--why", "x"],
+                "draw, fix, unsure, worse, not good",
+            ),
+            (&["verdict", "b1", "draw"], "verdict wants --why"),
+            (
+                &["verdict", "b1", "draw", "--why", " "],
+                "--why wants a text",
+            ),
+            (
+                &["verdict", "b1", "draw", "--why", "--by", "owner"],
+                "--why wants a text",
+            ),
+            (
+                &["verdict", "b1", "draw", "--why", "x", "--by", "me"],
+                "--by wants owner, not me",
+            ),
+            (
+                &["verdict", "b1", "b2", "draw", "--why", "x"],
+                "verdict wants one of draw, fix, unsure, worse, not b2",
+            ),
+            (
+                &["verdict", "b1", "draw", "b2", "--why", "x"],
+                "verdict does not take b2",
+            ),
+        ] {
+            let found = whole(words).unwrap_err();
+            assert!(found.contains(why), "{words:?}: {found}");
         }
     }
 
@@ -1002,7 +1169,14 @@ mod tests {
         for words in ["new b1", "fold b1"] {
             assert!(!command(words).may_repeat(), "{words}");
         }
-        for words in ["try b1", "look b1 3d", "list", "score b1", "photo b1"] {
+        for words in [
+            "try b1",
+            "look b1 3d",
+            "list",
+            "score b1",
+            "verdict b1 draw --why x",
+            "photo b1",
+        ] {
             assert!(command(words).may_repeat(), "{words}");
         }
     }

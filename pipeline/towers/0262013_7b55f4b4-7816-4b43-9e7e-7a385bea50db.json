@@ -37,7 +37,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52448.291,28770.973],"angle":9.1},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-25.5,-19.6],[25.5,-19.6],[25.5,14.7],[24.6,14.7],[24.6,19.4],[-25.5,19.4]]},{"z":3.8}]},
@@ -110,13 +109,29 @@
       {"name":"cooling tower north","box":[1.1,2.1,61.5,6.4,6.2,62.1]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The square tower on its arcade of flared piers, the stepped crown, the penthouse with its light shaft and the raised garden deck all agree with the points and the photos. The red spots are planters and trees on the deck, and the tall wall of points on the east is the neighbour's.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "547dfdcb68c854a11442fce74e47f81e7395d8d4c70a63393fabce4d60f7d63a",
-      "today": "e038e1adf5993397e5ec0413bd2a50dd0c7ddfea38ee6f89e19a4fe1fa08c050",
+      "shape": "6e1dea44ac71b321778453a89ce54c3e5b7c6e84ce829f8bcdd5bdf94a9ef147",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "765333e93ce26f18b078e9a8d66c6aad3b9192a9ffe3fbd0afea931f31e075de"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6e1dea44ac71b321778453a89ce54c3e5b7c6e84ce829f8bcdd5bdf94a9ef147",
+      "today": "e038e1adf5993397e5ec0413bd2a50dd0c7ddfea38ee6f89e19a4fe1fa08c050",
+      "points": "765333e93ce26f18b078e9a8d66c6aad3b9192a9ffe3fbd0afea931f31e075de",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 314065,
+    "trees": null,
     "today": {
       "wallM": 0.427,
       "roofM": 1.151,
@@ -126,9 +141,6 @@
       "wallM": 0.138,
       "roofM": 0.321,
       "triangles": 2464
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

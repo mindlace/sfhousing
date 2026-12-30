@@ -41,7 +41,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53033.526,28507.265],"angle":44.8},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-19.6,-23.3],[20.95,-23.3],[20.95,-17.9],[21.97,-17.9],[21.97,24],[-19.6,24]]},{"z":7}]},
@@ -92,13 +91,15 @@
       {"name":"sign on Main Street","levels":[{"z":5.6,"outline":[[-21.03,14.4],[-20.73,14.4],[-20.73,21.8],[-21.03,21.8]]},{"z":6.8,"outline":[[-20.75,14.4],[-20.45,14.4],[-20.45,21.8],[-20.75,21.8]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "935c3b2479de0a7d582147b2aa6799caf155d8ab767467449bd55aa4c95e26e7",
+      "shape": "af37c7cbe7c231af7215e90a871b944948efd4641f443916933b883d0ce8bf3c",
       "today": "33889d71c80b0904221106cf845382e4812c3eb86f791193cb9ccaf0dbaff6e4",
-      "points": "d9e6dfff43c620c4376cd774c8b30311f4d6cdf58277df889dbeb361ca4d252a"
+      "points": "d9e6dfff43c620c4376cd774c8b30311f4d6cdf58277df889dbeb361ca4d252a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 395540,
+    "trees": null,
     "today": {
       "wallM": 0.28,
       "roofM": 0.431,
@@ -108,9 +109,6 @@
       "wallM": 0.167,
       "roofM": 0.181,
       "triangles": 744
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.098,
-    "pastSilentShare": 0.36
+    }
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49572.705,28498.292],"angle":9.1},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"lower floors","levels":[{"z":0,"outline":[[-16.6,-36.8],[17.9,-36.8],[17.9,36.9],[-16.6,36.9]],"holes":[[[-2.3,-20.3],[1.2,-20.3],[1.2,-17.7],[-2.3,-17.7]]]},{"z":12.1}]},
@@ -51,13 +50,15 @@
       {"name":"entrance canopy","levels":[{"z":4,"rect":[17.4,15.2,24.9,20.1]},{"z":4.3},{"z":5.8,"rect":[17.4,20,24.9,20.1]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "db34b3f59e226733707163485233da769d00055aca1e5926b96095091b58977e",
+      "shape": "8fd10e349c2d88ef16b610721f5c3a975b15975ccf2ce12539a2a91ba6bd75a7",
       "today": "24bdaa51acf6c514eb49697102e38c2800c4809415636a07dfe0ee878c5cf87c",
-      "points": "5c7f4b9b30eab2e8d9a38f6c06e05d4fe55e5d1f229f03e3beb7c2f25d23228e"
+      "points": "5c7f4b9b30eab2e8d9a38f6c06e05d4fe55e5d1f229f03e3beb7c2f25d23228e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 323179,
+    "trees": null,
     "today": {
       "wallM": 0.519,
       "roofM": 1.407,
@@ -67,9 +68,6 @@
       "wallM": 0.143,
       "roofM": 0.164,
       "triangles": 438
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

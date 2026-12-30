@@ -39,7 +39,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52964.796,25884.645],"angle":45},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-39.9,17],[-35.2,10.6],[-36.2,9.4],[-17.5,-11.4],[-17,-10.8],[-8.7,-19.1],[-9.4,-20.1],[11.2,-38.3],[12.3,-36.6],[19.1,-42.3],[27.8,-38],[27.8,-29.5],[29.2,-29.5],[29.2,8.6],[24.6,8.6],[24.6,22.4],[11,22.4],[11,27],[-27.2,27],[-27.2,25.6],[-35.9,25.6]]},{"z":25.9}]},
@@ -70,13 +69,29 @@
       {"name":"entrance canopy","levels":[{"z":3.8,"outline":[[18.8,-42],[20,-44.2],[23.5,-44.4],[26.3,-43],[27.6,-41],[27.6,-37.6],[19.5,-41.7]]},{"z":4.1}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three-sided block with its cut corners, wall recesses, roof screen and plant, projecting glass corner and west canopy matches the photos and the points. The blue on the west canopy is the gaps between its slats, drawn as a whole slab; today's shape is a plain prism out to the footprint.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "3ac79a1eeb31b206e718d778be35ed8cdecfc70f25def73e528c09a1a131ae26",
-      "today": "2e2da1e85a5d8bdd160460eb7acf5e2bcd4819c88a01bd901ae0fc306553e2f7",
+      "shape": "a31a02f10fcdffbee44c4d3dce4f029802307bdc1b303ee9ef0058c983e537a7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "fa6772dad88cf8ef22f647768fa4a24efa0bd3cd6d9dce1d6aebffc4d73f40cb"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a31a02f10fcdffbee44c4d3dce4f029802307bdc1b303ee9ef0058c983e537a7",
+      "today": "2e2da1e85a5d8bdd160460eb7acf5e2bcd4819c88a01bd901ae0fc306553e2f7",
+      "points": "fa6772dad88cf8ef22f647768fa4a24efa0bd3cd6d9dce1d6aebffc4d73f40cb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 277710,
+    "points": 277708,
+    "trees": null,
     "today": {
       "wallM": 0.902,
       "roofM": 0.583,
@@ -86,9 +101,6 @@
       "wallM": 0.213,
       "roofM": 0.195,
       "triangles": 650
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52771.576,23780.804],"angle":20.7},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"outline":[[-39.95,-24.78],[-5.07,-34.98],[13.93,30],[-36.1,44.63],[-39.95,41]]},{"z":8.1}]},
@@ -44,13 +43,29 @@
       {"name":"south dock canopy","levels":[{"z":0,"outline":[[-28.82,-31.58],[1.03,-40.31],[2.01,-36.95],[-27.84,-28.22]]},{"z":1.4,"outline":[[-28.82,-31.58],[1.03,-40.31],[2.01,-36.95],[-27.84,-28.22]]},{"z":2.35,"outline":[[-27.87,-28.32],[1.98,-37.05],[2.01,-36.95],[-27.84,-28.22]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two roof levels, parapets, cut corner and the four low red sloping roofs stand where the photo and points show them; today's shape draws those low roofs at full height. The red band to the north and west is the rising street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "b36f50322c960d570da3ea4f931d4e381ef353220ae26988dfb6edef862e92e6",
-      "today": "06adab728d2c1520b98f6ac9bbe87306ffa2cab6fcc5768a83e47ee5122276d9",
+      "shape": "1ca6e02cd87f6d0a051629103206e60d32e0b84e653bee588bac3b06c5a7dac2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "add7cecf313d05f4da0bff4cbb2bf97b1ffadbe8e2c5344421d9ef08241495f5"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1ca6e02cd87f6d0a051629103206e60d32e0b84e653bee588bac3b06c5a7dac2",
+      "today": "06adab728d2c1520b98f6ac9bbe87306ffa2cab6fcc5768a83e47ee5122276d9",
+      "points": "add7cecf313d05f4da0bff4cbb2bf97b1ffadbe8e2c5344421d9ef08241495f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 423441,
+    "trees": null,
     "today": {
       "wallM": 0.663,
       "roofM": 0.515,
@@ -60,9 +75,6 @@
       "wallM": 0.198,
       "roofM": 0.071,
       "triangles": 270
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

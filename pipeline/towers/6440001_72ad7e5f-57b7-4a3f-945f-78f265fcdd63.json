@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49387.855,19585.587],"angle":27.4},
-  "pastFootprintM": 3.1,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-52,-26.5],[-40.7,-26.5],[-35.9,5],[-22,3.1],[-21.2,11.2],[-27.3,12],[-26.6,15.2],[-45.4,18.4]]},{"z":10.1}]},
@@ -39,13 +38,29 @@
       {"name":"west annex","levels":[{"z":0,"outline":[[-56.3,-33.2],[-53.2,-33.5],[-51.9,-25.8],[-55.3,-25.5]]},{"z":5}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low roof at the gym's east end (x 69 to 75, y 5 to 19) has the wrong form: the points show it falling from a middle ridge to both sides, like the gable above it, but the model draws one plane falling east, up to about 2 to 3 m off at the middle and the corners. The small white-roofed room in the corner of the south-west block (x -36 to -29, y -33 to -28), which both photos show and whose walls are in the slice at 6.8 m, is also missing; the rest is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "e0c4470d99347fddaf0a33bcfb070ef80686cd68957c59f942439892c2efb9b9",
-      "today": "874924f5dc8459a5bad4fd7b4c91df5b200670d40553ce806ca5b07c59aea737",
+      "shape": "391b8d39acc4ecb6460bbfde3ea532e909408df7f62f47a94e61fda241f43534",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e64efdce1d7206e85bff436a500bdcb46ee96aff5a9e15e99ce2a143eb08c89c"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "391b8d39acc4ecb6460bbfde3ea532e909408df7f62f47a94e61fda241f43534",
+      "today": "874924f5dc8459a5bad4fd7b4c91df5b200670d40553ce806ca5b07c59aea737",
+      "points": "e64efdce1d7206e85bff436a500bdcb46ee96aff5a9e15e99ce2a143eb08c89c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 266365,
+    "points": 266363,
+    "trees": null,
     "today": {
       "wallM": 0.36,
       "roofM": 0.789,
@@ -55,9 +70,6 @@
       "wallM": 0.262,
       "roofM": 0.187,
       "triangles": 390
-    },
-    "pastFootprintM": 3.1,
-    "pastSupportM": 0.088,
-    "pastSilentShare": 0.14
+    }
   }
 }

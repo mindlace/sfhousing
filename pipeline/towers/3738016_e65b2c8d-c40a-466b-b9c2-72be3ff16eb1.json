@@ -57,7 +57,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52970.145,28268.091],"angle":-45},
-  "pastFootprintM": 2.2,
   "outside": [
     {
       "part": "entrance canopy",
@@ -319,25 +318,85 @@
       {"name":"low wing parapet west","box":[-20.9,1,5.5,-20.4,4.2,7.22]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its floor ledges, open crown frame with the round hole, penthouse, sky decks and the podium with its terrace roof match the points and photos. Patches 1 and 2 are planting on the podium terrace, and patch 3 is a similar rough low clump in the shade beside the tower, most likely planting too.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 20.19,
+        "bounds": [
+          -3.95,
+          5.51,
+          0.8,
+          11.01
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.56,
+        "bounds": [
+          2.8,
+          6.01,
+          6.23,
+          11.01
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.5,
+        "bounds": [
+          7.97,
+          2.44,
+          10.8,
+          5.26
+        ],
+        "named": {
+          "share": 0.66,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "17cbc013ba7dc06b0a921439218eb89d110c984e0409a7ca03e26921abb34b18",
-      "today": "9d167ee856b2e456de780f652f8bff1a361ad379dd7a6fce35f77b4b1cba5cc4",
+      "shape": "b42e2633e2d74c0bc3a17f244efe2a03877f28b5aeccb08c4f91caf5ccf49f24",
+      "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
       "points": "740ee6839deab4bc52fb7b4b3b1b99f67bdf19fc0941f1a5d37f5dc06ef5bbc6"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b42e2633e2d74c0bc3a17f244efe2a03877f28b5aeccb08c4f91caf5ccf49f24",
+      "today": "9d167ee856b2e456de780f652f8bff1a361ad379dd7a6fce35f77b4b1cba5cc4",
+      "points": "740ee6839deab4bc52fb7b4b3b1b99f67bdf19fc0941f1a5d37f5dc06ef5bbc6",
+      "trees": "49bda52a21d724ee3030411d762b56dd31d1034c7a32c28a3deda4b4c96431cc"
     },
-    "points": 460991,
+    "points": 455112,
+    "trees": {
+      "places": 2,
+      "points": 5789
+    },
     "today": {
-      "wallM": 1.506,
-      "roofM": 2.738,
+      "wallM": 1.502,
+      "roofM": 2.691,
       "triangles": 224
     },
     "model": {
-      "wallM": 0.202,
-      "roofM": 0.385,
+      "wallM": 0.168,
+      "roofM": 0.318,
       "triangles": 4744
-    },
-    "pastFootprintM": 2.2,
-    "pastSupportM": 0.072,
-    "pastSilentShare": 0
+    }
   }
 }

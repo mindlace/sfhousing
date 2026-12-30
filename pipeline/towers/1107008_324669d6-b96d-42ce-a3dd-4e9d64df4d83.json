@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47965.314,27258.733],"angle":9.4},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-3.3,-0.8],[-3.3,30.3],[-6.4,30.3],[-6.4,36.5],[-10.1,36.5],[-10.1,37.2],[-18.9,37.2],[-18.9,34.9],[-21.1,34.9],[-21.1,27],[-22.1,27],[-22.1,15.4],[-20.2,15.4],[-20.2,3.1],[-16.5,3.1],[-16.5,-0.9],[-20.3,-0.9],[-20.3,-13.15],[-26.7,-13.15],[-26.7,-24.8],[-25.6,-24.8],[-25.6,-27.6],[-19.4,-27.6],[-19.4,-33.35],[-9.3,-33.35],[-9.3,-28.2],[-7.8,-28.2],[-7.8,-9],[-5,-9],[-5,-0.8]]},{"z":17.15}]},
@@ -117,13 +116,44 @@
       {"name":"entrance terrace","box":[15.8,-15,0,21.9,-1.8,1.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped wings with tiled rims and sunken flat roofs, both courts, the link between them and the two small towers match the points and photo closely. Patch 1 is ragged points like a tree crown over the south court's edge; the photo shows an unbroken tiled roof there, as the model has it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.81,
+        "bounds": [
+          -0.66,
+          -32.01,
+          2.84,
+          -29.26
+        ],
+        "named": {
+          "share": 0.45,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "8c20c6d0a4517d2cbbaa850371943be47db085210b2986db5c98378901f9897f",
-      "today": "d178dc7445e0e1fa67e1532338c5abbfc6b524f92799ff47ab58437d8274d4c9",
+      "shape": "29bb5bef29213273b82d61b4caf12de35af2d3b1a0fe4bbe10b9b349aba043ad",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "17c78acf8fa95510dfd1507b1282d74288db55d6db614c0629468bd844b9f06e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "29bb5bef29213273b82d61b4caf12de35af2d3b1a0fe4bbe10b9b349aba043ad",
+      "today": "d178dc7445e0e1fa67e1532338c5abbfc6b524f92799ff47ab58437d8274d4c9",
+      "points": "17c78acf8fa95510dfd1507b1282d74288db55d6db614c0629468bd844b9f06e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 395289,
+    "trees": null,
     "today": {
       "wallM": 0.544,
       "roofM": 0.866,
@@ -133,9 +163,6 @@
       "wallM": 0.284,
       "roofM": 0.14,
       "triangles": 1680
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -29,8 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49409.183,28974.052],"angle":9.1},
-  "pastFootprintM": 4.7,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-16.5,-12.5],[-15.9,-12.5],[-15.9,-22.4],[12.4,-22.4],[12.4,-10.8],[2.7,-10.8],[2.7,4.4],[22.8,4.4],[22.8,17.4],[-4,17.4],[-4,18.5],[-15.9,18.5],[-15.9,6.2],[-16.5,6.2]]},{"z":16}]},
@@ -48,13 +46,29 @@
       {"name":"garden bay roof","levels":[{"z":10.3,"outline":[[3.4999999999999996,17],[3.5,18.3],[3.11,20.25],[2.01,21.91],[0.35,23.01],[-1.6,23.4],[-3.55,23.01],[-5.21,21.91],[-6.31,20.25],[-6.7,18.3],[-6.699999999999999,17]]},{"z":10.5},{"z":12,"outline":[[-1.5,17],[-1.5,18.3],[-1.51,18.34],[-1.53,18.37],[-1.56,18.39],[-1.6,18.4],[-1.64,18.39],[-1.67,18.37],[-1.69,18.34],[-1.7,18.3],[-1.7000000000000002,17]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "b3f37b54f67d04e359ce5dd2cf768224bee85ddb485050bb76314fd981475b2c",
-      "today": "1ced7fb68b17966a632ac268d1c59655f0689cd65df128f06e2ffb7a5c6a7426",
+      "shape": "13648f91ce2c801a55ca81e02fdfb361a3a1559aad19043506a7d6a21ffa2428",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3767be8f245ea5ab65f6934c708877d0d47465049d55c068a095587020c21361"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "13648f91ce2c801a55ca81e02fdfb361a3a1559aad19043506a7d6a21ffa2428",
+      "today": "1ced7fb68b17966a632ac268d1c59655f0689cd65df128f06e2ffb7a5c6a7426",
+      "points": "3767be8f245ea5ab65f6934c708877d0d47465049d55c068a095587020c21361",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 123115,
+    "trees": null,
     "today": {
       "wallM": 0.484,
       "roofM": 0.113,
@@ -64,9 +78,6 @@
       "wallM": 1.025,
       "roofM": 0.076,
       "triangles": 392
-    },
-    "pastFootprintM": 4.7,
-    "pastSupportM": 0.593,
-    "pastSilentShare": 0.83
+    }
   }
 }

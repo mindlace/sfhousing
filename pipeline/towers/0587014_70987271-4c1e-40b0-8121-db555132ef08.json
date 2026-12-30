@@ -40,7 +40,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49227.518,28721.898],"angle":9.1},
-  "pastFootprintM": 5.8,
   "shape": {
     "solids": [
       {"name":"podium","box":[-8.25,-5.6,0,10.62,18.3,2.52]},
@@ -96,13 +95,29 @@
       {"name":"fire escape 10","box":[2.8,-9.95,45.6,4.25,-6.05,45.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped tile roof, cornices, rounded bays, chimney, stair tower, lift house and fire escape landings all stand where the points and photos show them, and the low wings on the east and north are there. Only the thin braces on the roof and the planting on the neighbour's side are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "a9078dff6e1405fe1fcadca099de127a91451f095c80803e24824d87fca4efa6",
-      "today": "cdff10fe029a2e76143a530a9ae2f27f0e380506959ad2aedd62973711041d45",
+      "shape": "817e1d369e4aedb1c8daf5aae8b33eacbdc6f531a0e988e61a5c2d4334de66d7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ec19a6f69fc1cba52657fa1a341a2fdba793f958e456b0e158c218682b1c6375"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "817e1d369e4aedb1c8daf5aae8b33eacbdc6f531a0e988e61a5c2d4334de66d7",
+      "today": "cdff10fe029a2e76143a530a9ae2f27f0e380506959ad2aedd62973711041d45",
+      "points": "ec19a6f69fc1cba52657fa1a341a2fdba793f958e456b0e158c218682b1c6375",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 127905,
+    "points": 127904,
+    "trees": null,
     "today": {
       "wallM": 0.332,
       "roofM": 0.921,
@@ -112,9 +127,6 @@
       "wallM": 0.098,
       "roofM": 0.31,
       "triangles": 2070
-    },
-    "pastFootprintM": 5.8,
-    "pastSupportM": 0.068,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50544.571,23639.926],"angle":4.4},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"west deck","levels":[{"z":0,"outline":[[-26.7,-14.7],[-21.4,-14.7],[-21.4,-20.9],[-11.5,-20.9],[-11.5,20.2],[-21,20.2],[-21,14.6],[-26.7,14.6]]},{"z":6.4}]},
@@ -56,25 +55,85 @@
       {"name":"stair roof, east","levels":[{"z":3.5,"rect":[7.35,-1.7,10.05,1]},{"z":8.6},{"z":9.1,"rect":[8.65,-0.4,8.75,-0.3]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The garage's sloping decks, parapets, two corner stair towers and two small stair roofs match the points and photo, where today's shape is one flat slab. Patch 1 is a tree, patch 2 a light low roof over the gap to the east neighbour, and patch 3 a yellow container or machine in the yard.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 29.06,
+        "bounds": [
+          16.41,
+          -22.13,
+          21.16,
+          -16.38
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 21.63,
+        "bounds": [
+          25.16,
+          -8.13,
+          27.16,
+          1.12
+        ],
+        "named": {
+          "share": 0.5,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.69,
+        "bounds": [
+          26.16,
+          12.87,
+          28.16,
+          16.87
+        ],
+        "named": {
+          "share": 0.66,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "04659caafea64dd453faeca5fa2d41b652ccefb538d56216945ceed5ea379e09",
-      "today": "d2935121d9d3efa59b1162b16a3395d1cf80c7a779513db3a9d07628aa5b0c40",
+      "shape": "1d551565966139f190dfd172d94ff0f58315c4027ad4e6d9f4695dc17e59e727",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e875b513e020963d3d5ad0680652825cfcf6b9f1be104f8244883a47ca863fcc"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1d551565966139f190dfd172d94ff0f58315c4027ad4e6d9f4695dc17e59e727",
+      "today": "d2935121d9d3efa59b1162b16a3395d1cf80c7a779513db3a9d07628aa5b0c40",
+      "points": "e875b513e020963d3d5ad0680652825cfcf6b9f1be104f8244883a47ca863fcc",
+      "trees": "2a01901573dbe48bd5e2366df2cc0d3e2ec34bb7489c50c2107f6ace1e52bc53"
     },
-    "points": 158899,
+    "points": 156231,
+    "trees": {
+      "places": 1,
+      "points": 2639
+    },
     "today": {
-      "wallM": 1.023,
-      "roofM": 1.045,
+      "wallM": 0.903,
+      "roofM": 1.028,
       "triangles": 112
     },
     "model": {
-      "wallM": 0.77,
-      "roofM": 0.228,
+      "wallM": 0.265,
+      "roofM": 0.161,
       "triangles": 306
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.271,
-    "pastSilentShare": 0
+    }
   }
 }

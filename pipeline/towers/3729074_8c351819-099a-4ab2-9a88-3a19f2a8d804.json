@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51321.009,26799.923],"angle":45},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-4.7,-24.5,4.5,24.6]},{"z":12.36},{"z":12.51,"rect":[-4.7,-24.5,-4.6,24.6]}]},
@@ -29,13 +28,15 @@
       {"name":"lower balcony","box":[-0.5,-25.5,3.5,3.9,-24.3,3.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "3dafbbcf3ea9dd580a1d3846b5941d9fbd536712afa2150f71a19989a5acc0bf",
+      "shape": "e5b04b6fce14a0ceba459b97e83cc16b537db50d819e29c586ab054de2153c13",
       "today": "037da74930ab3cdfe4ba3d258ea557eac5104cd978a397b1f5aeb69f6eec4009",
-      "points": "cc3e4c65a8533c744f5242c14233a80a93e07f667999a5fb9234df0c846acee6"
+      "points": "cc3e4c65a8533c744f5242c14233a80a93e07f667999a5fb9234df0c846acee6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 39132,
+    "trees": null,
     "today": {
       "wallM": 0.341,
       "roofM": 0.105,
@@ -45,9 +46,6 @@
       "wallM": 0.098,
       "roofM": 0.103,
       "triangles": 78
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

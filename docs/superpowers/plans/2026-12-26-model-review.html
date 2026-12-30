@@ -1,14 +1,15 @@
 <article>
   <header>
     <h1>The assayer, part B: the review. Implementation plan</h1>
-    <p>Hand-made shapes are drawn unless a review says that today's is better, and the reviewer is tested blind before its word counts.</p>
+    <p>A review finds what to fix in the hand-made shapes, the comparison with today's shape still decides what is drawn, and the reviewer is tested blind before its word counts.</p>
     <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+    <aside data-kind="note"><strong>Changed by the owner's rulings of 29 December 2026</strong> Where a building has a scan, a reviewer's verdict alone does not decide what is drawn. The comparison with today's shape stays, with the trees that the review names left out for both shapes. Only the owner's <code>draw</code>, while in date, skips it, and <code>worse</code> still keeps today's shape. <code>score</code> stays. The text below is corrected where it said otherwise; <code>docs/dev/towers.md</code> has the rule as built.</aside>
   </header>
 
   <section id="sec-overview">
     <h2>Overview</h2>
-    <p><strong>Goal:</strong> replace the contest with today's shape by a review that finds what to fix, and find out early whether the reviewing agent can be trusted.</p>
-    <p><strong>Architecture:</strong> <code>scripts/assay review &lt;id&gt;</code> makes a packet: pictures, and a text that lists where the model and the survey are apart. The server measures and draws it. The client asks Jev what stands where the survey is higher, and code decides which places that excuses. A second agent sees the packet and nothing else, and gives a verdict, which <code>scripts/assay verdict</code> writes into the shape file. <code>solids</code> draws every sound file but those marked <code>worse</code>.</p>
+    <p><strong>Goal:</strong> put a review that finds what to fix beside the comparison with today's shape, and find out early whether the reviewing agent can be trusted.</p>
+    <p><strong>Architecture:</strong> <code>scripts/assay review &lt;id&gt;</code> makes a packet: pictures, and a text that lists where the model and the survey are apart. The server measures and draws it. The client asks Jev what stands where the survey is higher, and code decides which places that excuses. A second agent sees the packet and nothing else, and gives a verdict, which <code>scripts/assay verdict</code> writes into the shape file. <code>solids</code> draws a sound file when it is closer to the points than today's shape, or on the owner's <code>draw</code>, and never one marked <code>worse</code>.</p>
     <p><strong>Tech Stack:</strong> the Rust workspace of part A (Rust 1.100.1; ureq 3.6.0, already in it, and the <code>base64</code> crate, new). TypeScript run by tsx, DuckDB, Vitest. Jev <code>jev-1.16.0</code>.</p>
     <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-25-model-assayer-design.html</code>, "Part B: the review" and "Room for what comes next". The study it rests on is in <code>~/.cache/sfhousing/modeling-tools-study</code>, called <code>P</code> below: <code>P/NOTES.md</code>, <code>P/jev/</code>, <code>P/owner-verdicts-2026-12-25/</code>.</p>
   </section>
@@ -22,7 +23,7 @@
       <li><strong><code>solids</code> takes about 52 minutes and runs once, in Task 8.</strong> Tasks 1 to 7 change files under <code>SOLIDS_CODE_PATHS</code> and <code>FRONTS_CODE_PATHS</code> (<code>pipeline/lib/version.ts</code>), the shape files among them, so nobody runs <code>fronts</code>, <code>solids</code> or <code>build</code> on live data before that. <code>--fixture</code> runs are fine.</li>
       <li>Tests run as <code>npm run test:pipeline -- &lt;files&gt;</code>, <code>npm run test:unit -- &lt;files&gt;</code> or <code>npm run test:towers</code>. Cargo runs from <code>rust/</code>, through <code>npx chreode run -- …</code> from the root when it is heavy. No full suite before signoff. No fixed waits and no raised timeouts or retries in tests.</li>
       <li>No synthetic load test. No feature flag.</li>
-      <li>Verdicts are <code>draw</code>, <code>fix</code>, <code>unsure</code>, <code>worse</code>. Only <code>worse</code> keeps today's shape.</li>
+      <li>Verdicts are <code>draw</code>, <code>fix</code>, <code>unsure</code>, <code>worse</code>. <code>worse</code> keeps today's shape, the owner's <code>draw</code> in date draws the model, and otherwise the comparison decides.</li>
       <li>A difference to be explained is over 8 m² and more than 1.5 m off. Tree, bridge or freeway, and crane, ship or vehicle excuse it when Jev gives that answer 0.7 or more. A patch where the model is the higher is never excused.</li>
       <li>The Jev key is used only through <code>jev with-key -- &lt;command&gt;</code>. It is never printed, logged, written to a file, or put into an error. Jev is sent our pictures and the City's public aerials, with no names, ids or paths. No request is saved on count or cost.</li>
       <li>After a new import in the workers' code: <code>npx tsx pipeline/assayer/inputs.ts --write</code>, and commit the list.</li>
@@ -48,13 +49,13 @@
       <caption>Checked on 26 December 2026</caption>
       <thead><tr><th scope="col">Finding</th><th scope="col">What the plan does</th></tr></thead>
       <tbody>
-        <tr><th scope="row">The files</th><td>2,375. 112 are <code>accepted</code> (all by the owner), 5 lose and are not (<code>427bb0ab</code> and four more), 2,258 are carried over. No file is held back by <code>support</code>, so dropping both rules adds exactly the four.</td></tr>
+        <tr><th scope="row">The files</th><td>2,375. 112 are <code>accepted</code> (all by the owner), 5 lose and are not (<code>427bb0ab</code> and four more), 2,258 are carried over. No file is held back by <code>support</code>, so dropping that rule changes nothing. The comparison stays.</td></tr>
         <tr><th scope="row">The study's 117 damage patches</th><td>39 of them were places where the model is higher, which the rule never asks about. Of the 78 where the survey is higher the rule excuses none. The one patch that Jev called a tree was among the 39.</td></tr>
         <tr><th scope="row">Sound models under the rule</th><td>In the study's files 30 of the 40 good and 63 of the 83 accepted have nothing unexplained. The spec's bars (26 and 60) leave a little room for the move from Python to Rust.</td></tr>
         <tr><th scope="row"><code>differences</code> sees the building's own ground only</th><td><code>patches</code> (<code>rust/measure/src/patches.rs:134</code>) also covers neighbours' ground and tells five kinds, which the review has to read too. Its limits are constants for <code>try</code> (1 m, 4 m²). They become an argument.</td></tr>
         <tr><th scope="row">A thin wall is no patch</th><td>Patches start at 1.2 m wide (<code>NARROW_OPEN_M</code>), so a thin wall past the building's end shows only in pictures. The packet therefore needs views from the street, and the blind test has such walls.</td></tr>
         <tr><th scope="row">The key and the server</th><td>The server starts with a cleared environment and a short list of names (<code>KEPT_ENV</code>, <code>rust/assay/src/client.rs:39</code>), so it never has the key. The build in <code>scripts/assay</code> would, so it is unset there.</td></tr>
-        <tr><th scope="row"><code>pastFootprintM</code> in the files</th><td>Only <code>score</code> writes it, and it limits nothing. With <code>score</code> gone nobody could keep it right, so the conversion takes it out. <code>try</code> still prints it, and the artifact still has it (<code>model_past_m</code>).</td></tr>
+        <tr><th scope="row"><code>pastFootprintM</code> in the files</th><td>Only <code>score</code> writes it, and it limits nothing. The conversion takes it out, and <code>score</code> no longer writes it. <code>try</code> still prints it, and the artifact still has it (<code>model_past_m</code>).</td></tr>
         <tr><th scope="row"><code>427bb0ab</code></th><td>The points do show its ridge, and today's shape is a plain box. The owner's reason, on 25 December: the roof is inset and any slope in it cannot be seen from the street, while the model shows it tented up in front; the part at the back seems to belong to the next building; so the plain box is "more right". On 26 December the owner agreed that the roof is otherwise right, up in front and down at the back: that is how it drains behind an edge all round. Measured in the points the same day: the east (street) edge stands 0.7 m over the roof beside it, and the model has it; the north edge stands about 0.5 m over the roof on its west part, to 6.54 m, and the model lacks it; the west edge is flush; the south edge stands only 0.04 to 0.3 m over the roof and follows its slope, from 6.3 to 8.4 m, so the open gable there is real.</td></tr>
       </tbody>
     </table>
@@ -70,7 +71,7 @@
       <li><strong>Only the study's <code>what</code> question is asked.</strong> Its other two feed no rule.</li>
       <li><strong>Reviewers run on Opus, eight packets each.</strong> The study's reading of 83 pairs was by Claude, and the README already gives eight as what one reviewer can judge.</li>
       <li><strong>The converted verdicts keep the committed points hash.</strong> <code>pointsHash</code> does not change, so no LiDAR and no city is read to convert.</li>
-      <li><strong>A building without LiDAR gets no packet</strong>, only the words "no survey evidence (LiDAR)" and exit 2. It stays drawn and not reviewed.</li>
+      <li><strong>A building without LiDAR gets no packet</strong>, only the words "no survey evidence (LiDAR)" and exit 2. It is not reviewed, and no file for one can be built yet, since the comparison needs points.</li>
     </ul>
   </section>
 
@@ -90,9 +91,9 @@
         <tr><th scope="row"><code>pipeline/assayer/review-file.ts</code> (was <code>score-file.ts</code>)</th><td>Writes a verdict into a shape file</td></tr>
         <tr><th scope="row"><code>scripts/convert-reviews.ts</code> (new)</th><td>Old shape files to the new format, as often as needed</td></tr>
         <tr><th scope="row"><code>scripts/assay-damage.ts</code> (new)</th><td>Changes to a copy of a model, taken out of <code>scripts/assay-faults.ts</code></td></tr>
-        <tr><th scope="row"><code>scripts/review-cases.ts</code>, <code>.json</code> (new)</th><td>The study's cases, the blind sets, the random 50, the marking and the page for the owner</td></tr>
+        <tr><th scope="row"><code>scripts/review-cases.ts</code>, <code>.json</code> (new)</th><td>The study's cases, the blind sets, the marking</td></tr>
         <tr><th scope="row"><code>docs/dev/model-review.md</code> (new)</th><td>What the reviewer is told, how to run it, what the test showed. It is not under <code>pipeline/towers/</code>, where an edit would make the solids old</td></tr>
-        <tr><th scope="row">Removed</th><td><code>rust/assay/src/commands/score.rs</code>, the contest, the <code>support</code> rule, <code>todayHash</code></td></tr>
+        <tr><th scope="row">Removed</th><td>The <code>support</code> rule. <code>score</code>, the comparison and <code>todayHash</code> stay (<code>pipeline/lib/towers/comparison.ts</code>)</td></tr>
       </tbody>
     </table>
   </section>
@@ -402,6 +403,7 @@ it('refuses a verdict file with a case left out, twice or unknown')</code></pre>
 
   <section id="sec-task-5">
     <h2>Task 5: The review in the shape file, and what is drawn</h2>
+    <aside data-kind="note"><strong>Corrected on 29 December 2026</strong> The steps that take the comparison out were undone by a later task: a file keeps <code>comparison</code> beside <code>review</code>, <code>MODEL_FALLBACKS</code> has <code>score</code> beside <code>worse</code>, and <code>fix</code>, <code>unsure</code>, an agent's <code>draw</code> and no review leave the choice to the comparison.</aside>
     <p><strong>Files:</strong></p>
     <ul>
       <li>Rename: <code>pipeline/lib/towers/scores.ts</code> to <code>review.ts</code>, <code>pipeline/test/towers-scores.test.ts</code> to <code>towers-review.test.ts</code></li>
@@ -482,7 +484,8 @@ it('converts every other file when one cannot be read, names that one and exits 
   </section>
 
   <section id="sec-task-6">
-    <h2>Task 6: <code>verdict</code>, and the end of <code>score</code></h2>
+    <h2>Task 6: <code>verdict</code></h2>
+    <aside data-kind="note"><strong>Corrected on 29 December 2026</strong> <code>score</code> is not removed: the lines and step 3 below that take it out do not hold. <code>score --stale</code> is needed after a change of sources, and after a verdict that names other trees.</aside>
     <p><strong>Files:</strong></p>
     <ul>
       <li>Create: <code>rust/assay/src/commands/verdict.rs</code>, <code>pipeline/assayer/review-file.ts</code></li>
@@ -522,6 +525,7 @@ it('keeps an owner’s verdict that is in date from an agent’s, exit 1')</code
 
   <section id="sec-task-7">
     <h2>Task 7: A random 50</h2>
+    <aside data-kind="note"><strong>Replaced on 29 December 2026</strong> by the full run: packets of all 2,375 files and readers' verdicts on 709, and on two more afterwards (<code>docs/dev/model-review.md</code>, "The first full run"). The steps below were not done.</aside>
     <p>Only when the blind test is passed. The implementer makes the packets and the page, and the conductor sends the reviewers.</p>
     <p><strong>Files:</strong> <code>scripts/review-cases.ts</code> and its spec, <code>docs/dev/model-review.md</code>, up to 50 of <code>pipeline/towers/*.json</code>.</p>
     <p><strong>Interfaces:</strong></p>
@@ -540,7 +544,7 @@ it('keeps an owner’s verdict that is in date from an agent’s, exit 1')</code
       <li id="t7-s5"><input type="checkbox"> Record them, and make the page for the owner: the four <code>unsure</code> of the conversion, and of the 50 every <code>worse</code> and <code>unsure</code>, each with <code>street.png</code>, <code>round.png</code>, the photo, the id and the reason. The owner's answers are recorded with <code>--by owner</code>.</li>
       <li id="t7-s6"><input type="checkbox"> Write the result into <code>docs/dev/model-review.md</code>: how many of each verdict, the kinds of fault with their counts, what the 50 cost in agents and tokens, and a recommendation for the other 2,208: review them all, review those that share a fault found here, or leave them. Give counts, and for the share with a fault its range at 95%: with 5 of 50 that is about 3% to 22%. Commit: <code>docs(assayer): what a random 50 of the shapes showed</code> and <code>chore(data): 50 reviews</code>.</li>
     </ol>
-    <p>The models marked <code>fix</code> stay drawn and are listed. Nobody models them again in this plan.</p>
+    <p>For the models marked <code>fix</code> the comparison decides, and they are listed. Nobody models them again in this plan.</p>
   </section>
 
   <section id="sec-task-8">
@@ -553,7 +557,7 @@ it('keeps an owner’s verdict that is in date from an agent’s, exit 1')</code
         <pre><code data-lang="sh">npx chreode run -- npm run pipeline -- fronts
 npx chreode run -- npm run pipeline -- solids</code></pre>
       </li>
-      <li id="t8-s3"><input type="checkbox"> Compare the two <code>pieces.parquet</code> by building in DuckDB, every column. Expect a difference only in <code>23df32ff</code>, <code>b94732d6</code>, <code>4ca026ef</code> and <code>dfff7cbc</code>, which are now drawn, in <code>427bb0ab</code>, which is drawn once it is repaired, in any that Task 7 or the owner marked <code>worse</code>, and in those whose files the merge brought. Any other building: stop and report it. Commit the lock: <code>chore(data): derive the fronts and solids with the reviews</code>.</li>
+      <li id="t8-s3"><input type="checkbox"> Compare the two <code>pieces.parquet</code> by building in DuckDB, every column. Expect a difference only in <code>23df32ff</code>, <code>dfff7cbc</code> and <code>427bb0ab</code>, which are now drawn, in <code>e7301746</code> and <code>f48592ba</code>, which no longer are, and in those whose files the merge brought. <code>b94732d6</code> and <code>4ca026ef</code> keep today's shape. Any other building: stop and report it. Commit the lock: <code>chore(data): derive the fronts and solids with the reviews</code>.</li>
       <li id="t8-s4"><input type="checkbox"> Make the mini's fronts, solids and fixture again when the merge moved them. Build, check, upload and verify.
         <pre><code data-lang="sh">npm run pipeline -- version
 npx chreode run -- npm run pipeline -- build
@@ -561,21 +565,21 @@ npm run pipeline -- checks &lt;v&gt;
 npm run pipeline -- upload &lt;v&gt;
 npm run pipeline -- verify &lt;v&gt; --origin &lt;staging, as in docs/dev/pipeline.md&gt;</code></pre>
       </li>
-      <li id="t8-s5"><input type="checkbox"> Look at the four new buildings on the map: <code>npm run pipeline -- upload &lt;v&gt; --local</code>, then <code>npx tsx scripts/tower-views.ts &lt;v&gt; --out &lt;dir&gt; --only 7281004,7281006,4231002,1300001</code>. Port 4174 has to be free; wait for it, never end another's server.</li>
+      <li id="t8-s5"><input type="checkbox"> Look at the three new buildings on the map, and the two that keep today's shape: <code>npm run pipeline -- upload &lt;v&gt; --local</code>, then <code>npx tsx scripts/tower-views.ts &lt;v&gt; --out &lt;dir&gt; --only 7281004,7281006,4231002,1300001,3571014</code>. Port 4174 has to be free; wait for it, never end another's server.</li>
       <li id="t8-s6"><input type="checkbox"> Run <code>npx tsx scripts/assay-faults.ts</code> and expect 13 of 13.</li>
-      <li id="t8-s7"><input type="checkbox"> <strong>Conductor:</strong> <code>npm run signoff</code>, the pull request with the tables of Tasks 3, 4 and 7, the merge, and the worktree's removal.</li>
-      <li id="t8-s8"><input type="checkbox"> <strong>Conductor:</strong> give the owner the page of Task 7, the result of the 50 and the recommendation. The plan ends here. The other 2,208 wait for the owner's word.</li>
+      <li id="t8-s7"><input type="checkbox"> <strong>Conductor:</strong> <code>npm run signoff</code>, the pull request with the tables of Tasks 3 and 4 and the full run's result, the merge, and the worktree's removal.</li>
+      <li id="t8-s8"><input type="checkbox"> <strong>Conductor:</strong> give the owner the full run's result. The plan ends here. The models with no verdict wait for the owner's word.</li>
     </ol>
   </section>
 
   <section id="sec-left-out">
     <h2>Left out</h2>
     <ul>
-      <li>Reviewing the other 2,208, and modeling again what comes out as <code>fix</code>.</li>
+      <li>Reviewing the models that the full run left without a verdict, and modeling again what comes out as <code>fix</code>.</li>
       <li>A test case with a part across a neighbour's narrow lot. The reviewer is told to look for it, but a believable one is hard to make, so the test says nothing about it.</li>
       <li>A reviewer that asks the points itself (<code>ask</code>, <code>look</code>). It would need a test of its own.</li>
       <li>A review of a building with no LiDAR.</li>
-      <li>A command that lists what is due for review. <code>solids</code> gives the count and <code>sample</code> draws from it.</li>
+      <li>A command that lists what is due for review. <code>solids</code> gives the count.</li>
       <li>The removal of <code>score_report</code> from the library, and the smaller findings of part A's review that change no answer: <code>fronts</code> making every server read the city again, and the words for a server that panics.</li>
     </ul>
   </section>
@@ -590,9 +594,9 @@ npm run pipeline -- verify &lt;v&gt; --origin &lt;staging, as in docs/dev/pipeli
         <tr><th scope="row">Jev names, code decides, the key stays in the client</th><td>3</td></tr>
         <tr><th scope="row">A second agent, four verdicts, what the tools do not see</th><td>4 (instructions, street picture in 2), 6 (<code>verdict</code>)</td></tr>
         <tr><th scope="row">The reviewer is tested first</th><td>4</td></tr>
-        <tr><th scope="row">The <code>review</code> key, only <code>worse</code> keeps today's shape, the conversion, #14</th><td>5</td></tr>
+        <tr><th scope="row">The <code>review</code> key, what is drawn, the conversion, #14</th><td>5</td></tr>
         <tr><th scope="row"><code>unsure</code> goes to the owner as a page</th><td>7</td></tr>
-        <tr><th scope="row">A random 50 first</th><td>7</td></tr>
+        <tr><th scope="row">A random 50 first</th><td>The full run, in place of 7</td></tr>
         <tr><th scope="row">Done when: damage excused, sound models, same pieces and the four, documents</th><td>3, 3, 8, 6</td></tr>
         <tr><th scope="row">Evidence has a kind; the file is read in one place; no contest assumed</th><td>2, 5</td></tr>
       </tbody>

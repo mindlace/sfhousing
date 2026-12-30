@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45760.918,29888.167],"angle":0.1},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-8.3,-15,8.3,15]},{"z":7.2250000000000005},{"z":7.2250000000000005,"rect":[-9.8,-15,9.8,15]},{"z":7.525},{"z":12.4,"rect":[-0.05,-15,0.05,15]}]},
@@ -43,13 +42,15 @@
       {"name":"south bay","box":[-9.6,-20.6,0,-8,-17.3,8.6]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "6e4e1e44da38aeac2480ad4b22794d58e4fd8761078aadda8a454a221a5cc216",
+      "shape": "a9938b4ca13e21fa257de65d3e350f5e8f0b164d00c113ccb70a9af36752e3a9",
       "today": "e5c4d7c7d385e06ffad63156eaf73ed07b5fafa5e3b1747e2a337d0ceca175cc",
-      "points": "086842b6344716f0b183792cf0ce25d78256d555aed5115ca2bced6b12f81320"
+      "points": "086842b6344716f0b183792cf0ce25d78256d555aed5115ca2bced6b12f81320",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 81461,
+    "trees": null,
     "today": {
       "wallM": 0.245,
       "roofM": 0.06,
@@ -59,9 +60,6 @@
       "wallM": 0.149,
       "roofM": 0.053,
       "triangles": 358
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -54,7 +54,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51480.741,28253.549],"angle":9.1},
-  "pastFootprintM": 3.8,
   "outside": [
     {
       "part": "east canopy -10.05",
@@ -198,13 +197,15 @@
       {"name":"flue 2","box":[-15.9,3.1,70.5,-14.7,4.3,73.2]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "4a7273d790c65a44b361ba9cc0c55e461c90811f14adf959d115ffac4d23716d",
+      "shape": "2268cf499a89e2443c41e7310ad979734785b75a1c3fda1d56ded8cac00add95",
       "today": "bd66f4ebc73bdf83ae99de7ae5292925baf278daabf5246ad38f9682ad4b573e",
-      "points": "fb01d4a5d1fdf268fd37fff66ccf9dd87f57bda777ce3a0309f0a11bb7128a43"
+      "points": "fb01d4a5d1fdf268fd37fff66ccf9dd87f57bda777ce3a0309f0a11bb7128a43",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 275741,
+    "trees": null,
     "today": {
       "wallM": 0.792,
       "roofM": 0.944,
@@ -214,9 +215,6 @@
       "wallM": 0.109,
       "roofM": 0.184,
       "triangles": 21936
-    },
-    "pastFootprintM": 3.8,
-    "pastSupportM": 0.129,
-    "pastSilentShare": 0.03
+    }
   }
 }

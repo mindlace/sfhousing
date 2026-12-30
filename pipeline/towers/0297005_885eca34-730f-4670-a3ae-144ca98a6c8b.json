@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51393.52,28245.522],"angle":9.2},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-15.8,-26.3],[16.1,-26.3],[16.1,-8.2],[-0.9,-8.2],[-0.9,29.4],[-15.8,29.4]]},{"z":28.3}]},
@@ -29,13 +28,58 @@
       {"name":"east roof house","box":[8,-14.6,28,13.1,-10.1,31.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Main block, set-down east court, stair tower and roof houses all stand where the points and photo have them, and the court is missing from today's shape. Patch 1 is the east neighbour's penthouse wall; patch 2 is a low roof about 3 m higher than drawn in the narrow light well, out of sight from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 10.31,
+        "bounds": [
+          15.83,
+          -3.36,
+          17.08,
+          3.82
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 10.63,
+        "bounds": [
+          14.08,
+          4.89,
+          16.83,
+          8.64
+        ],
+        "named": {
+          "share": 0.82,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "9f7f70371d704fadf0766d615d91756261c7e0dd11d2c78ffcbeae7e41815951",
-      "today": "9e8cb1b80eb14ea3ca502105ba08e41fb868b61f455f49f7cf5a7c99a4132465",
+      "shape": "979ff67f83cdc9e0277656af91660fc5a43b2170df2cc2839e00693037e7f950",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9136135d7af51603e1d2f68a9958e0ee9c724fe9fc102ff1c9d777d1be2b0478"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "979ff67f83cdc9e0277656af91660fc5a43b2170df2cc2839e00693037e7f950",
+      "today": "9e8cb1b80eb14ea3ca502105ba08e41fb868b61f455f49f7cf5a7c99a4132465",
+      "points": "9136135d7af51603e1d2f68a9958e0ee9c724fe9fc102ff1c9d777d1be2b0478",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 201217,
+    "trees": null,
     "today": {
       "wallM": 0.868,
       "roofM": 1.105,
@@ -45,9 +89,6 @@
       "wallM": 0.23,
       "roofM": 0.302,
       "triangles": 170
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

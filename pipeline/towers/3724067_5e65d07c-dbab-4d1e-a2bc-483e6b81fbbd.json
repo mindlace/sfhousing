@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51956.481,27705.67],"angle":44.9},
-  "pastFootprintM": 2.2,
   "outside": [
     {
       "part": "corner awning",
@@ -85,25 +84,84 @@
       {"name":"corner awning","levels":[{"z":4.6,"outline":[[119,13.5],[124.7,13.5],[124.7,21],[121.5,24.6],[113.5,24.6],[113.5,22],[119,20]]},{"z":4.9}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long parking garage has the right outline, rounded corner, stair towers and the two curved ramps in the roof, which today's shape lacks. The three patches are street trees; lamp posts, the low side parapet and a small triangular well between the ramps are too slight to matter.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 25.81,
+        "bounds": [
+          -51.95,
+          23.2,
+          -41.2,
+          25.39
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 19.69,
+        "bounds": [
+          -83.2,
+          23.39,
+          -74.7,
+          25.39
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.13,
+        "bounds": [
+          52.8,
+          23.39,
+          56.55,
+          25.39
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "ee7e66c7b654c1802dddbf0880b8d439d967fdc63d45bca58262d76b2006248e",
-      "today": "34c2ea983aaeb50f50574816f8e4f05349819a37756b1430d0ba9df5bea3aaba",
+      "shape": "105851fdf0d3ba7bd9e0071f6d521c54d953f0386dba80731f1668d2e1daefdc",
+      "outside": "cf3a733eab41f391bb99c5b0847908d546de05417f28c8b30fb7c5f9f09e24aa",
       "points": "e55d9ba821e75b3303b049ca8aa94cc048f00415b7f0c4b67c4ac19accf13497"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "105851fdf0d3ba7bd9e0071f6d521c54d953f0386dba80731f1668d2e1daefdc",
+      "today": "34c2ea983aaeb50f50574816f8e4f05349819a37756b1430d0ba9df5bea3aaba",
+      "points": "e55d9ba821e75b3303b049ca8aa94cc048f00415b7f0c4b67c4ac19accf13497",
+      "trees": "e39f69c22c85718eae5acfb7ddf849413d8313b559dc75b058a6f8249c9d919d"
     },
-    "points": 1600796,
+    "points": 1592802,
+    "trees": {
+      "places": 3,
+      "points": 7947
+    },
     "today": {
-      "wallM": 0.434,
-      "roofM": 0.565,
+      "wallM": 0.42,
+      "roofM": 0.561,
       "triangles": 576
     },
     "model": {
-      "wallM": 0.272,
-      "roofM": 0.23,
+      "wallM": 0.255,
+      "roofM": 0.227,
       "triangles": 944
-    },
-    "pastFootprintM": 2.2,
-    "pastSupportM": 0.335,
-    "pastSilentShare": 0.06
+    }
   }
 }

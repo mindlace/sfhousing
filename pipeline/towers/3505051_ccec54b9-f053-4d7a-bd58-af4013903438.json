@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50647.967,26602.754],"angle":44.8},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-13.2,-9.8],[-6,-9.8],[-5.4,-11.5],[-4.8,-13.8],[-4.6,-15.7],[8.9,-15.7],[8.9,-8.4],[16.5,-8.4],[16.5,1.4],[17.5,1.4],[17.5,8.1],[11.8,8.1],[11.8,14.5],[-11.4,14.5],[-13.1,13.3],[-14.3,11.5],[-14.8,9.5],[-14.8,2.5],[-14.3,-2.5]]},{"z":26.3}]},
@@ -39,13 +38,29 @@
       {"name":"south solar panels","levels":[{"z":26,"rect":[-1.3,-11.6,7.1,-6.5]},{"z":26.7},{"z":27.6,"rect":[-1.3,-6.6,7.1,-6.5]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline with its rounded corner, bowed -x wall and notches follows the points at every slice, better than the mapped footprint, and the parapet and main roof boxes are there. Only small roof equipment is left out; the red band on -y is the low neighbour's roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "0a096c2716e8a55ab31a65bdc0beceb498e16829ba9a9599a07839bfcf725582",
-      "today": "946afe8392470e4037e6f30f4b713c7c7e08720752864c8ef7ecdd30d82930a3",
+      "shape": "54c5658f6d4a8387a65d8a117265a1e2d600dc6283a6547a2250acfae59b3b3d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "1e7648f476b97db92ba2c30aeac091b07069efce5821ce1711cfcb4858f54afb"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "54c5658f6d4a8387a65d8a117265a1e2d600dc6283a6547a2250acfae59b3b3d",
+      "today": "946afe8392470e4037e6f30f4b713c7c7e08720752864c8ef7ecdd30d82930a3",
+      "points": "1e7648f476b97db92ba2c30aeac091b07069efce5821ce1711cfcb4858f54afb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 109573,
+    "trees": null,
     "today": {
       "wallM": 0.564,
       "roofM": 0.83,
@@ -55,9 +70,6 @@
       "wallM": 0.126,
       "roofM": 0.342,
       "triangles": 288
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.548,
-    "pastSilentShare": 0.06
+    }
   }
 }

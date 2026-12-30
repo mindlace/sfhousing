@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52620.736,27270.718],"angle":44.9},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-12.1,-18.8,12.5,19]},{"z":6.6}]},
@@ -32,13 +31,15 @@
       {"name":"kerb east","levels":[{"z":6.5,"rect":[9.9,-13.7,12,14.4]},{"z":6.9},{"z":7.5,"rect":[9.9,-13.7,10,14.4]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "76c00905c163d6dbb8158facab49bc6f5766e030d4f2d846a6dd939317fe0142",
+      "shape": "0229dd3640c5a6a1d45af9b4a774bba3dfb0a9ea7e2140b6ab44380a799e7887",
       "today": "0f37a90d82339c6d3b7151499816ad16b75e5c0981746a6d8f7c0d94a34c19ba",
-      "points": "c0704d463d412cbfc1a786ee8562ba37fcbab5de31f19877037c6e433b6b2542"
+      "points": "c0704d463d412cbfc1a786ee8562ba37fcbab5de31f19877037c6e433b6b2542",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 66515,
+    "trees": null,
     "today": {
       "wallM": 0.214,
       "roofM": 0.193,
@@ -48,9 +49,6 @@
       "wallM": 0.133,
       "roofM": 0.181,
       "triangles": 144
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

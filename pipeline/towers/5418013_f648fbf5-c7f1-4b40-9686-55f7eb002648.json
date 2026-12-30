@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52853.441,21608.518],"angle":-35.7},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-11.5,-12.2],[11.4,-12.2],[11.4,12.3],[-11.5,12.3]]},{"z":16.3},{"z":16.3,"outline":[[-11.5,-12.2],[11.4,-12.2],[11.4,12.3],[-11.5,12.3]],"holes":[[[-11.1,-11.8],[11,-11.8],[11,11.9],[-11.1,11.9]]]},{"z":17.3}]},
@@ -32,13 +31,15 @@
       {"name":"flue","box":[-4.85,8,16.2,-4.35,8.6,20.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "f15bc256e35480506f5ee4832becce993cb9438235faeec96993f23920eaa068",
+      "shape": "8f8daad958148854f4726d0a4ad6b05bc4e215662a952013459a4a83e46a236e",
       "today": "4533aeb55634e63dc183ca35825779aa97be63f1f0b2e693bbd613d4d53480ca",
-      "points": "4e6abb4062e709bc5959995d77b9998996345a918a061ba2a34824b7a63866f5"
+      "points": "4e6abb4062e709bc5959995d77b9998996345a918a061ba2a34824b7a63866f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 64460,
+    "trees": null,
     "today": {
       "wallM": 0.2,
       "roofM": 0.3,
@@ -48,9 +49,6 @@
       "wallM": 0.151,
       "roofM": 0.086,
       "triangles": 156
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

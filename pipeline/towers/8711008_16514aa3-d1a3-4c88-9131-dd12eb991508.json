@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53213.839,26153.826],"angle":4.4},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"west slab, ground floor","box":[-9.8,-26.1,0,-3.2,18.4,5.8]},
@@ -39,13 +38,15 @@
       {"name":"wing roof, south","levels":[{"z":18.35,"outline":[[6.5,2.6],[17.6,2.6],[17.6,10.3],[6.5,10.3]]},{"z":18.55,"outline":[[6.5,2.6],[17.6,2.6],[17.6,10.3],[6.5,10.3]]},{"z":19.1,"outline":[[6.5,2.6],[17.6,2.6],[17.6,2.7],[6.5,2.7]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "72528d34bfb57af723478f22fa16614238e273cab34b6dbe054f3fd0a244926c",
+      "shape": "0ed8dd669d86680e31608a7480b3b6d3e6a6544ab5bcc7ec2b810567ec4c798a",
       "today": "9823b4124ed321cf395fcd4648f92ac86f8126aca82c147b6a48618282066634",
-      "points": "e08e52016db7ca7ee24a6d784bf8804c386120404537b632354f36d3bba7ae37"
+      "points": "e08e52016db7ca7ee24a6d784bf8804c386120404537b632354f36d3bba7ae37",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 124398,
+    "trees": null,
     "today": {
       "wallM": 0.529,
       "roofM": 0.385,
@@ -55,9 +56,6 @@
       "wallM": 0.204,
       "roofM": 0.166,
       "triangles": 234
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.044,
-    "pastSilentShare": 0
+    }
   }
 }

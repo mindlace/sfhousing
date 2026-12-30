@@ -31,7 +31,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51837.451,27783.615],"angle":44.8},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"emporium body","levels":[{"z":0,"outline":[[-43.9,-90.4],[86.5,-90.4],[86.5,-43.5],[71.4,-43.5],[71.4,57.4],[-12.3,57.4],[-12.3,-6],[-42.2,-6],[-42.2,-43.5],[-45.6,-43.5],[-45.6,-79.5],[-43.9,-79.5]]},{"z":32.1},{"z":32.1,"outline":[[-43.9,-90.4],[86.5,-90.4],[86.5,-43.5],[71.4,-43.5],[71.4,57.4],[-12.3,57.4],[-12.3,-6],[-42.2,-6],[-42.2,-43.5],[-45.6,-43.5],[-45.6,-79.5],[-43.9,-79.5]],"holes":[[[50.23,25.66],[48.85,30.81],[46.18,35.42],[42.42,39.18],[37.81,41.85],[32.66,43.23],[27.34,43.23],[22.19,41.85],[17.58,39.18],[13.82,35.42],[11.15,30.81],[9.77,25.66],[9.77,20.34],[11.15,15.19],[13.82,10.58],[17.58,6.82],[22.19,4.15],[27.34,2.77],[32.66,2.77],[37.81,4.15],[42.42,6.82],[46.18,10.58],[48.85,15.19],[50.23,20.34]]]},{"z":37.3}]},
@@ -110,13 +109,208 @@
       {"name":"roof screen, south","box":[-86,-5.7,37,-26,-5.3,46.6]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Outline, stepped Market Street roofs, both domes, the well round the large dome and the plant blocks all match the points and photos, far nearer than today's shape. The patches are air handlers, ducts, a small box, a corner of the dome's well (4) and a thin 4 m screen round the east plant (9), set well back from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 8.06,
+        "bounds": [
+          68.75,
+          57.24,
+          71.5,
+          60.1
+        ],
+        "named": {
+          "share": 0.73,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 27.5,
+        "bounds": [
+          78.25,
+          -79.9,
+          81,
+          -70.9
+        ],
+        "named": {
+          "share": 0.54,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 28.44,
+        "bounds": [
+          -31.98,
+          -80.9,
+          -22.5,
+          -78.15
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 9.44,
+        "bounds": [
+          17.25,
+          3.1,
+          20.75,
+          5.85
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.31,
+        "bounds": [
+          -91.75,
+          23.6,
+          -88.25,
+          29.35
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.31,
+        "bounds": [
+          66.25,
+          40.6,
+          68.75,
+          45.85
+        ],
+        "named": {
+          "share": 0.36,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.69,
+        "bounds": [
+          63.75,
+          -39.15,
+          67.5,
+          -35.15
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.25,
+        "bounds": [
+          -85.25,
+          9.6,
+          -81.98,
+          12.35
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.13,
+        "bounds": [
+          57.25,
+          10.4,
+          58.25,
+          20.54
+        ],
+        "named": {
+          "share": 0.4,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.94,
+        "bounds": [
+          50.75,
+          -12.9,
+          54.75,
+          -10.65
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.56,
+        "bounds": [
+          -8.5,
+          -1.15,
+          -6,
+          2.6
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.38,
+        "bounds": [
+          59,
+          36.1,
+          63.75,
+          39.1
+        ],
+        "named": {
+          "share": 0.81,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.5,
+        "bounds": [
+          -87.25,
+          13.1,
+          -84.24,
+          17.1
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "bd38be5f2a6fcde5cef08472dd5c08737161dc39f8d80cafb7e50b8c5c7de059",
-      "today": "c5e931385cb4278439d5186f91e1ba4601f89ff7da1eede75f448524621c271c",
+      "shape": "46b3132152d2e3d290681a73902b7e2eb7162c4e39d86956290c545ab26ad127",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9fc8053e401d2423c106f315ad5a6cdf158899be633a0d402b241a87fac5a08f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "46b3132152d2e3d290681a73902b7e2eb7162c4e39d86956290c545ab26ad127",
+      "today": "c5e931385cb4278439d5186f91e1ba4601f89ff7da1eede75f448524621c271c",
+      "points": "9fc8053e401d2423c106f315ad5a6cdf158899be633a0d402b241a87fac5a08f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 3186521,
+    "trees": null,
     "today": {
       "wallM": 1.209,
       "roofM": 1.788,
@@ -126,9 +320,6 @@
       "wallM": 0.278,
       "roofM": 0.398,
       "triangles": 1860
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.258,
-    "pastSilentShare": 0.56
+    }
   }
 }

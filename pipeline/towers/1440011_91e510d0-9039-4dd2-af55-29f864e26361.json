@@ -15,7 +15,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46524.135,27481.147],"angle":3.4},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"nave","box":[-4.9,-23.6,0,8.7,18,11.25]},
@@ -60,13 +59,15 @@
       {"name":"east porch","levels":[{"z":0,"rect":[13,4.6,14.9,9.5]},{"z":5.9},{"z":7.3,"rect":[13,7,14.9,7.1]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "7f5c37cf56c65807cac6db333325a4da32a1b9d82cf1435fc8de7b856202aa40",
+      "shape": "03b66aa13391ca4a38af6487f41533e7f84fc1d9fc15fbc9d7750a87410835c7",
       "today": "47cc38cb67dc9696b0ce4cecca76aaea927e39e6a806f4e2a227ccc0a69ed8c7",
-      "points": "5096abc07ef2e231edc5507c846be7a80d218b5d1650f4448f54494c80b244d6"
+      "points": "5096abc07ef2e231edc5507c846be7a80d218b5d1650f4448f54494c80b244d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 173211,
+    "trees": null,
     "today": {
       "wallM": 0.454,
       "roofM": 0.135,
@@ -76,9 +77,6 @@
       "wallM": 0.21,
       "roofM": 0.103,
       "triangles": 1364
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.042,
-    "pastSilentShare": 0
+    }
   }
 }

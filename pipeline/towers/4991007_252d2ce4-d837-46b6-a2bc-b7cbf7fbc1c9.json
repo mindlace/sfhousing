@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52650.873,19430.289],"angle":1.1},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"outline":[[-57.3,-24.95],[4.13,-25.5],[4.93,30.2],[-56.7,30.9]]},{"z":11.95,"outline":[[-57.3,-24.95],[4.13,-25.5],[4.93,30.2],[-56.7,30.9]]},{"z":17.05,"outline":[[-26.55,-25.22],[-26.45,-25.22],[-25.75,30.55],[-25.85,30.55]]}]},
@@ -37,13 +36,29 @@
       {"name":"roof duct 3","box":[36.1,63.1,11.9,38.4,66,16.6]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both big gabled sheds, the low funnel-shaped link, the small gabled end building, the side annexes and the three roof ducts stand where the points and photos have them, with almost no difference in height. Today's shape has flat roofs and a front part that is far too high.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "91913aedb1bf633683f46c40a1da173eaa3eb81aa74ba4975599325f0ffa101a",
-      "today": "180abd358e0b7c292e440f54a457940cf7ef31651acdb3ab5112317ea4739a3f",
+      "shape": "4eb2be0637f193887acae11ea4cee3c63522ded9458593be57c46abffe2ec35b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "930dfafe876dde54a1f5e6f17a79e4fe5e63644d7e0d27bad2d7606ba51595ca"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4eb2be0637f193887acae11ea4cee3c63522ded9458593be57c46abffe2ec35b",
+      "today": "180abd358e0b7c292e440f54a457940cf7ef31651acdb3ab5112317ea4739a3f",
+      "points": "930dfafe876dde54a1f5e6f17a79e4fe5e63644d7e0d27bad2d7606ba51595ca",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 1275726,
+    "trees": null,
     "today": {
       "wallM": 0.493,
       "roofM": 1.109,
@@ -53,9 +68,6 @@
       "wallM": 0.147,
       "roofM": 0.073,
       "triangles": 272
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

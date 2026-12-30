@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48341.799,20908.367],"angle":-33.6},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"west bays","levels":[{"z":0,"outline":[[-24,-35.8],[-17,-35.8],[-17,58.6],[-30.1,58.6],[-30.1,54.6],[-42,54.6],[-42,50],[-49.6,50],[-49.6,18.3],[-42,18.3],[-42,2.4],[-36.2,2.4],[-36.2,-8.7],[-30.1,-8.7],[-30.1,-19.5],[-24,-19.5]]},{"z":7.7}]},
@@ -63,13 +62,44 @@
       {"name":"roof plant","box":[0.4,-61.3,9,3.4,-51.3,12.1]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long halls at their three heights, the sawtooth west side and the sloped eaves are as in the points and the photo. The patch is a rooftop unit with its duct; the narrow red band on -x south of y -47 is about 1 m wide and would not be noticed.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.5,
+        "bounds": [
+          -12.76,
+          -58.26,
+          -7.51,
+          -55.51
+        ],
+        "named": {
+          "share": 0.66,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "c3aa59064d01afb1aee522bdd1a45eb9e1d8f0056751ac2a69d7e2e59b653fbf",
-      "today": "a6a0a19d01ece103d63bea597350091e09f6677839fda197aebb1ffffd6e9d9f",
+      "shape": "98c7b6a3cf087c11ac4c480145a084e869d67f38d8cef91378584841313c4afa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "045aac5035bb3e022e6d049081b6665e8596af36b4b1043dd3f8ba7687d8402e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "98c7b6a3cf087c11ac4c480145a084e869d67f38d8cef91378584841313c4afa",
+      "today": "a6a0a19d01ece103d63bea597350091e09f6677839fda197aebb1ffffd6e9d9f",
+      "points": "045aac5035bb3e022e6d049081b6665e8596af36b4b1043dd3f8ba7687d8402e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 1058030,
+    "trees": null,
     "today": {
       "wallM": 0.437,
       "roofM": 0.997,
@@ -79,9 +109,6 @@
       "wallM": 0.196,
       "roofM": 0.13,
       "triangles": 440
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

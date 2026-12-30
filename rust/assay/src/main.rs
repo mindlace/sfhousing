@@ -97,6 +97,13 @@ fn run_client(words: &[OsString]) -> Result<i32> {
                         let work = asked.work.as_deref();
                         review_each(&home, &own, &request, review, work, &image_model()?)
                     }
+                    Command::Verdict(_) => {
+                        // the server may be in another time zone, and lives past midnight
+                        let day = chrono::Local::now().format("%F").to_string();
+                        let words = [request.words.clone(), vec!["--date".to_owned(), day]];
+                        let words = words.concat();
+                        ask(&home, &own, &Request { words, ..request })
+                    }
                     _ => ask(&home, &own, &request),
                 }
             }

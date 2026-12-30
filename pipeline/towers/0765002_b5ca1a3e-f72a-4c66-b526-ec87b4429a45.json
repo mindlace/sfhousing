@@ -47,7 +47,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50826.617,27445.156],"angle":9.1},
-  "pastFootprintM": 7.2,
   "outside": [
     {
       "part": "entrance canopy",
@@ -156,25 +155,85 @@
       {"name":"roof box","box":[-19,-13,53.6,-13.7,-10.5,55.55]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved upper front over the straight lower one, the end slots, the lower corner pieces, the skylights and the roof plant match the points and both photos. Patches 2 and 3 are pipes and frames beside the cooling towers inside the roof well, not seen from the street; patch 1 is a street tree.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 8,
+        "bounds": [
+          -65.01,
+          -10.51,
+          -62.76,
+          -7.01
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.25,
+        "bounds": [
+          -5.51,
+          -4.76,
+          -3.01,
+          0.74
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.69,
+        "bounds": [
+          9.74,
+          -4.51,
+          12.24,
+          0.24
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "76556a52a939eefc52fcea13f5efb8e365b89182a7cd7c8c6a1ce6d8ac992ab0",
-      "today": "b31325ea7e9e29f2552fb3f1c27d607cb0058c092ccd388580da4941fc4126c3",
+      "shape": "2e21009317bfce520414690ab020081abcb615cc4d1a5a375a731335ad4d5244",
+      "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
       "points": "ce81a2bcc2a3499622686831b0639800a892ae03cb5992e596f978885f0f30ce"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2e21009317bfce520414690ab020081abcb615cc4d1a5a375a731335ad4d5244",
+      "today": "b31325ea7e9e29f2552fb3f1c27d607cb0058c092ccd388580da4941fc4126c3",
+      "points": "ce81a2bcc2a3499622686831b0639800a892ae03cb5992e596f978885f0f30ce",
+      "trees": "1fa9f0e44e3c5bd73c9609a012bb5a929fe1a1bc3792609beba4e01370d5d337"
     },
-    "points": 506738,
+    "points": 506149,
+    "trees": {
+      "places": 1,
+      "points": 572
+    },
     "today": {
-      "wallM": 0.748,
-      "roofM": 0.8,
+      "wallM": 0.755,
+      "roofM": 0.805,
       "triangles": 730
     },
     "model": {
-      "wallM": 0.186,
-      "roofM": 0.142,
+      "wallM": 0.18,
+      "roofM": 0.143,
       "triangles": 15968
-    },
-    "pastFootprintM": 7.2,
-    "pastSupportM": 0.196,
-    "pastSilentShare": 0.45
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52167.218,23342.098],"angle":-35.3},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-19.2,-11.1],[25,-11.1],[25,10.4],[-30,10.4]]},{"z":6.1},{"z":6.1,"outline":[[-19.6,-10.3],[25,-10.5],[25,10.4],[-30,10.4]]},{"z":7.45,"outline":[[-21.11,-7.3],[25,-8.4],[25,10.4],[-30,10.4]]},{"z":7.7,"outline":[[-26.03,2.5],[25,-7.8],[25,10.4],[-30,10.4]]},{"z":7.9,"outline":[[-29.7,9.8],[25,-4.5],[25,10.4],[-30,10.4]]},{"z":8.1,"outline":[[13,10.3],[25,4],[25,10.4],[13,10.4]]}]},
@@ -31,13 +30,29 @@
       {"name":"west parapet","levels":[{"z":0,"outline":[[-19.2,-11.1],[-18.7,-11.1],[-29.5,10.4],[-30,10.4]]},{"z":8.5}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline, the roof with its sloped south edge, the end parapets and the three stacks match the points and the photo. The red band on the south line, x -19 to -5, is the top of the taller neighbour's wall, rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "3503912ca261e4385b6b3d2462ccc3d8480b1e4608ec71714aa82a775ebe0e95",
-      "today": "36a9d36a4849aebe77a225060c69a94a53a9680294f1a5e6913a95676b22fb62",
+      "shape": "2decdde54064833d18224f4730369df86dc509a4933b4d6f12321a766c67ecc3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "efb9bec237ff2a7c267455418602433be15ffdcbce5b40d5b6138da560b6c782"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2decdde54064833d18224f4730369df86dc509a4933b4d6f12321a766c67ecc3",
+      "today": "36a9d36a4849aebe77a225060c69a94a53a9680294f1a5e6913a95676b22fb62",
+      "points": "efb9bec237ff2a7c267455418602433be15ffdcbce5b40d5b6138da560b6c782",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 97353,
+    "trees": null,
     "today": {
       "wallM": 0.131,
       "roofM": 0.198,
@@ -47,9 +62,6 @@
       "wallM": 0.087,
       "roofM": 0.158,
       "triangles": 194
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

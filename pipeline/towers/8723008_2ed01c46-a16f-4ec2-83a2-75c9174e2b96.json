@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53101.888,25774.254],"angle":4.3},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"rect":[-19.8,-28,18.5,27]},{"z":6}]},
@@ -55,13 +54,15 @@
       {"name":"north-east lift","box":[13.2,16.8,28,17.6,20,35]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "9700d4837dd72d762e3fb07aca91f29d471f3551295552478283ec75cfa117ea",
+      "shape": "32c23213b90c562ed428bde75afca34747efc1e20eb873e7dc3c4a388b2fc02d",
       "today": "e4ccf434492f5a624de8ddcabfe3fc5c939139aa648679cf8453d063d1d93829",
-      "points": "545257e3e694ba15c99807d2dad6d100ecd5fefc7123d49bd39394be4e7a664f"
+      "points": "545257e3e694ba15c99807d2dad6d100ecd5fefc7123d49bd39394be4e7a664f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 298969,
+    "trees": null,
     "today": {
       "wallM": 0.734,
       "roofM": 0.794,
@@ -71,9 +72,6 @@
       "wallM": 0.447,
       "roofM": 0.112,
       "triangles": 590
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.154,
-    "pastSilentShare": 0.09
+    }
   }
 }

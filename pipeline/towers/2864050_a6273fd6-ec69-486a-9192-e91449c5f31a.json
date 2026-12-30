@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47195.499,23777.309],"angle":41.7},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"stage walls","box":[-5.7,12.6,0,6,18.9,9.5]},
@@ -32,13 +31,15 @@
       {"name":"west house roof","levels":[{"z":6.9,"outline":[[-8.9,-19.7],[-1.3,-19.7],[-1.3,-10.5],[-8.9,-10.5]]},{"z":7.2},{"z":8.4,"outline":[[-5.15,-16],[-5.05,-16],[-5.05,-14.2],[-5.15,-14.2]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "f78ef389131ad6c96adac8e91fc3b16f0acb8a33ca23bd2c77e64173d3096d78",
+      "shape": "c329fad973428bee0d50f24d3a32ca22225c6c6c412ba4280a99541af6c60884",
       "today": "c57a197e8ab109a510af381944f7a8f95fa09d72e72895cfb6260170b1583999",
-      "points": "8524154bd96279dd4e2c033e255c5198bac9f96c5fc3a7bf47c4ef03c9500c1f"
+      "points": "8524154bd96279dd4e2c033e255c5198bac9f96c5fc3a7bf47c4ef03c9500c1f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 78640,
+    "trees": null,
     "today": {
       "wallM": 0.57,
       "roofM": 0.819,
@@ -48,9 +49,6 @@
       "wallM": 0.289,
       "roofM": 0.085,
       "triangles": 288
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.201,
-    "pastSilentShare": 0
+    }
   }
 }

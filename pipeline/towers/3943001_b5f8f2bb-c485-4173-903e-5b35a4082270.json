@@ -39,7 +39,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53303.797,25726.546],"angle":4.4},
-  "pastFootprintM": 5.4,
   "shape": {
     "solids": [
       {"name":"hospital wings","levels":[{"z":0,"outline":[[9.7,-101.6],[9.7,-110.9],[52.5,-110.9],[52.5,-81.9],[25,-81.9],[25,-78.8],[20.7,-78.8],[20.7,-72.6],[-16,-72.6],[-16,-19.5],[9.7,-19.5],[9.7,-28.6],[52.5,-28.6],[52.5,0.8],[25.2,0.8],[25.2,3.9],[20.7,3.9],[20.7,9.7],[-16,9.7],[-16,92.3],[53.6,92.3],[53.6,133.1],[-17,133.1],[-17,131],[-46.5,131],[-46.5,112],[-39,112],[-39,94.2],[-46.5,94.2],[-46.5,28.5],[-31.2,28.5],[-31.2,10.7],[-37.3,10.7],[-37.3,0.8],[-42.1,0.8],[-42.1,-19.5],[-31.2,-19.5],[-31.2,-81.9],[-61.6,-81.9],[-61.6,-93.4],[-64.8,-93.4],[-64.8,-101.6]]},{"z":30}]},
@@ -123,25 +122,333 @@
       {"name":"yard canopy west","box":[-16.5,19,6,-7.4,91.5,6.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hospital's wings, open roof frames, stepped garden terraces, helipad and yard with its dock canopy are all in place and far nearer than today's filled-in shape. Patches 7 and 10 are small roof boxes, 6 is a piece of a low entrance canopy left out, 11 is a gap in the corner of the solar roof, and the rest are trees; none changes the building from the street.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 53.88,
+        "bounds": [
+          14.52,
+          -41.57,
+          21.77,
+          -33.82
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 52.5,
+        "bounds": [
+          34.77,
+          3.93,
+          42.27,
+          11.43
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 45.75,
+        "bounds": [
+          24.52,
+          -40.92,
+          32.02,
+          -34.57
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 31.06,
+        "bounds": [
+          25.52,
+          7.68,
+          31.27,
+          13.18
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 26.38,
+        "bounds": [
+          35.12,
+          -58.07,
+          41.02,
+          -53.32
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.38,
+        "bounds": [
+          -46.23,
+          94.4,
+          -41.73,
+          98.18
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.56,
+        "bounds": [
+          33.91,
+          -68.32,
+          38.52,
+          -63.71
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.94,
+        "bounds": [
+          -1.48,
+          -31.07,
+          2.27,
+          -26.82
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.63,
+        "bounds": [
+          27.27,
+          -75.32,
+          30.27,
+          -71.32
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.56,
+        "bounds": [
+          12.02,
+          -55.82,
+          16.02,
+          -51.82
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.44,
+        "bounds": [
+          -0.98,
+          -113.57,
+          3.27,
+          -109.82
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.5,
+        "bounds": [
+          -10,
+          -110.82,
+          -6.23,
+          -106.57
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.19,
+        "bounds": [
+          -11.73,
+          -39.82,
+          -7.48,
+          -36.32
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.13,
+        "bounds": [
+          -14.73,
+          -29.82,
+          -10.73,
+          -25.82
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.69,
+        "bounds": [
+          -18.23,
+          -111.82,
+          -14.73,
+          -108.5
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.88,
+        "bounds": [
+          5.88,
+          -58.57,
+          9.27,
+          -55.07
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.88,
+        "bounds": [
+          21.47,
+          -63.32,
+          24.52,
+          -60.32
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 16.69,
+        "bounds": [
+          -48.73,
+          105.93,
+          -43.81,
+          109.18
+        ],
+        "named": {
+          "share": 0.75,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 21.94,
+        "bounds": [
+          42.52,
+          -89.82,
+          47.52,
+          -85.57
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17,
+        "bounds": [
+          -23.73,
+          -51.32,
+          -19.73,
+          -47.32
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 11.13,
+        "bounds": [
+          -42.48,
+          84.43,
+          -39.48,
+          88.18
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "d71be555e50dbd4d8862e8d25c354abbd493dfa8681f52922ef811dc3004f287",
-      "today": "285fba1ea1625cea6ef6ab2e11fa1bebd9524a331da0796e2096b40b96d1b5cf",
+      "shape": "86d7556ad396c314b0c0b5acdf9f8534857c33077bd8ddda451290eb8e0fa525",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "c78c29dd65c70df6690b35a7a2ce47037f1449a385c776e7db0b022bab9cd66f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "86d7556ad396c314b0c0b5acdf9f8534857c33077bd8ddda451290eb8e0fa525",
+      "today": "285fba1ea1625cea6ef6ab2e11fa1bebd9524a331da0796e2096b40b96d1b5cf",
+      "points": "c78c29dd65c70df6690b35a7a2ce47037f1449a385c776e7db0b022bab9cd66f",
+      "trees": "af73170349caf3647e9836028c64d93b7bcc3f7dc4d1caffe895fd0603b82386"
     },
-    "points": 2106910,
+    "points": 2065652,
+    "trees": {
+      "places": 17,
+      "points": 40741
+    },
     "today": {
-      "wallM": 0.934,
-      "roofM": 1.833,
+      "wallM": 0.875,
+      "roofM": 1.779,
       "triangles": 12780
     },
     "model": {
-      "wallM": 0.386,
-      "roofM": 0.433,
+      "wallM": 0.269,
+      "roofM": 0.342,
       "triangles": 1872
-    },
-    "pastFootprintM": 5.4,
-    "pastSupportM": 0.179,
-    "pastSilentShare": 0.35
+    }
   }
 }

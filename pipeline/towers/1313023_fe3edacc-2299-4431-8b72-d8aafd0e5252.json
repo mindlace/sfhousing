@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[43091.602,27671.401],"angle":39.3},
-  "pastFootprintM": 3.3,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-26.7,-9.8],[-20.7,-9.8],[-20.7,-6.2],[-7.8,-6.2],[-7.8,7.1],[-20.7,7.1],[-20.7,10.7],[-26.7,10.7]]},{"z":15.1}]},
@@ -47,13 +46,15 @@
       {"name":"outside stair, lower","box":[-10.5,16.8,0,-8.1,19,6.7]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ed70c8e5982401f643912c1b5b3958b626224217869e6ae0cdd7b03ef2aa675f",
+      "shape": "8733f14627c7f8e5f1a94e17d6b7658cd75621b97a586c1bd38886c4806b7a0c",
       "today": "17b2b723442ea5db5de3fd726aeda0c0a47f641ec39e661934aaf7d1b511a170",
-      "points": "ab85ffe739483b7782036d73d8ceea30e116557a103a45d7b8a44256977bea80"
+      "points": "ab85ffe739483b7782036d73d8ceea30e116557a103a45d7b8a44256977bea80",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 131527,
+    "trees": null,
     "today": {
       "wallM": 0.74,
       "roofM": 1.042,
@@ -63,9 +64,6 @@
       "wallM": 0.132,
       "roofM": 0.435,
       "triangles": 264
-    },
-    "pastFootprintM": 3.3,
-    "pastSupportM": 0.166,
-    "pastSilentShare": 0.23
+    }
   }
 }

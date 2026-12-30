@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52522.168,28404.205],"angle":44.9},
-  "pastFootprintM": 4.5,
   "outside": [
     {
       "part": "podium wall +y",
@@ -103,13 +102,29 @@
       {"name":"plant","box":[-2.4,-3.1,80.2,-0.2,0,82.55]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The shaft with its ledges, the east core with its sloped tops, the sloped plant screens and the base with piers follow the points closely. The differences within the screens are the cooling tower renewed by 2025, and the low podium beside the core is borne out by the points.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "9eefa474de9c7e8d29c3ca6701b72b91df87a619b7e8b86ca5467de53833b048",
-      "today": "fc1e186af5ae46ac3d0e8242cb03d1598bc7f66739cc938825ca4543a025302d",
+      "shape": "01d8ddc6da11061db3901a96d425c9251654f2066a2a3b1509ff1af399bee93e",
+      "outside": "7546b39cc7cf50a644b540e9c0e5c05888575f3330aa5aa1b13a66a75c959b1a",
       "points": "ce0b12974bb63fc0fb83c9170446ad0ee41688acedb8a6d45f5a9dc569540846"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "01d8ddc6da11061db3901a96d425c9251654f2066a2a3b1509ff1af399bee93e",
+      "today": "fc1e186af5ae46ac3d0e8242cb03d1598bc7f66739cc938825ca4543a025302d",
+      "points": "ce0b12974bb63fc0fb83c9170446ad0ee41688acedb8a6d45f5a9dc569540846",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 186503,
+    "trees": null,
     "today": {
       "wallM": 0.34,
       "roofM": 0.531,
@@ -119,9 +134,6 @@
       "wallM": 0.07,
       "roofM": 0.13,
       "triangles": 6650
-    },
-    "pastFootprintM": 4.5,
-    "pastSupportM": 0.101,
-    "pastSilentShare": 0
+    }
   }
 }

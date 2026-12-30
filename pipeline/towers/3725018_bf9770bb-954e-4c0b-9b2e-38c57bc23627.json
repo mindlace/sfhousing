@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51830.212,27412.611],"angle":44.9},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-9.65,-22.55],[11.25,-22.55],[11.25,23.85],[-11.15,23.85],[-11.15,0],[-9.65,0]]},{"z":11.7}]},
@@ -37,13 +36,15 @@
       {"name":"roof house, stair end","levels":[{"z":11,"rect":[2.8,14.2,4.5,16.3]},{"z":14.9}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "79f5892af5511ec3250cf47b372ec104fca9714d4aca8b1071a72dc4a888ee4c",
+      "shape": "7fe85f3ea4faecb788b27c09920b253bc0fc9bae601d7ead410cffc9c140d84e",
       "today": "f4db7f440dba28ca8c3029d008573b53b79ae008032d852f742f796ed8f373d9",
-      "points": "60fe8683713b50787d9d3698151d29e65c8ec852dfa4e8b4eebff846e4eea15b"
+      "points": "60fe8683713b50787d9d3698151d29e65c8ec852dfa4e8b4eebff846e4eea15b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 108455,
+    "trees": null,
     "today": {
       "wallM": 0.4,
       "roofM": 0.078,
@@ -53,9 +54,6 @@
       "wallM": 0.173,
       "roofM": 0.072,
       "triangles": 100
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

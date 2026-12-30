@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52258.612,26346.769],"angle":44.9},
-  "pastFootprintM": 7.1,
   "outside": [
     {
       "part": "street canopy",
@@ -83,13 +82,29 @@
       {"name":"street canopy","box":[-42,-47.3,4.1,41,-41.2,4.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The square block with its light well, the roof plant, the large slanted roof sign and both street canopies match the photo and the points. The red behind the sign is its open steel bracing, and a thin pole is left out; neither changes the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "38d23c0ddb4bf245ef71232de8a318d36aa0e75dd5e6e144dfd3da7d106fa925",
-      "today": "9e3b6dccc783555390f32f28760705690ae07e1ab335f9d5612f8d2711c67f0b",
+      "shape": "6e09adedbebc463b34f3285badc3fbe0d296af7882851d2248523ac839718292",
+      "outside": "e657261abeb44252714c39155b6b27b86e95fd3a8b9216c4ca542f7bb1005168",
       "points": "cc19c2644ae43aadb0f36d291704d640e74c55e05354f43036836376b277d9d6"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6e09adedbebc463b34f3285badc3fbe0d296af7882851d2248523ac839718292",
+      "today": "9e3b6dccc783555390f32f28760705690ae07e1ab335f9d5612f8d2711c67f0b",
+      "points": "cc19c2644ae43aadb0f36d291704d640e74c55e05354f43036836376b277d9d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 729269,
+    "trees": null,
     "today": {
       "wallM": 1.254,
       "roofM": 1.162,
@@ -99,9 +114,6 @@
       "wallM": 0.224,
       "roofM": 0.261,
       "triangles": 1254
-    },
-    "pastFootprintM": 7.1,
-    "pastSupportM": 0.133,
-    "pastSilentShare": 0
+    }
   }
 }

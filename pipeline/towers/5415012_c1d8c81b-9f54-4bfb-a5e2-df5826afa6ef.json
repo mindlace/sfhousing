@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52751.463,21303.411],"angle":-8.8},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-8.1,-33.1],[1.6,-33.1],[1.6,-30],[8.6,-30],[8.6,33.4],[-8.1,33.4]]},{"z":4.9}]},
@@ -35,13 +34,15 @@
       {"name":"west stepped parapet","levels":[{"z":15,"rect":[-9.1,-15,-8.7,-6.1]},{"z":15.2},{"z":18.1,"rect":[-9.1,-6.4,-8.7,-6.1]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ef712d527fb09115e62b51f2ac91345ff202bf8b3a0166736544dafe98928af8",
+      "shape": "993e4eb52412738017f92fa4cc44ae8e66e6f0866436a8aacda2c7b7fd769d5f",
       "today": "a1ca5d11b261f342f5ce0cb68bdc8f2da8bdeb5fe43e6f8897b3629382cfb1f3",
-      "points": "3d0098bd859285160a6c6d7dee4edd018792c5517c02f1e99ba4633ccebe41dd"
+      "points": "3d0098bd859285160a6c6d7dee4edd018792c5517c02f1e99ba4633ccebe41dd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 148710,
+    "trees": null,
     "today": {
       "wallM": 0.475,
       "roofM": 0.598,
@@ -51,9 +52,6 @@
       "wallM": 0.144,
       "roofM": 0.3,
       "triangles": 352
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.08,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51696.926,26543.456],"angle":44.8},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"south-west gable","levels":[{"z":0,"rect":[-26,-20.6,-2.9,-5.3]},{"z":8.05},{"z":11.3,"rect":[-26,-12.950000000000001,-2.9,-12.85]}]},
@@ -27,13 +26,15 @@
       {"name":"street front","box":[22.6,-20.8,0,23,2.5,7.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "46cfa8eca5e5d75abcd0c45b298f19213b9071c970f277c28d55d2aff0a0321d",
+      "shape": "f6a8a598d8600625bf746abf70781f5cdd53e018a26be0b2baedc1f7a060fdc6",
       "today": "f94afde11c63816f228743d03059453a05d7fd59a611c98f26a296b6dc4ef2a6",
-      "points": "008aff9cd4c25617edd53556994c16187e7edc5f3cd0b4be5a98d5a22ba9b072"
+      "points": "008aff9cd4c25617edd53556994c16187e7edc5f3cd0b4be5a98d5a22ba9b072",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 186498,
+    "trees": null,
     "today": {
       "wallM": 0.516,
       "roofM": 0.687,
@@ -43,9 +44,6 @@
       "wallM": 0.165,
       "roofM": 0.135,
       "triangles": 128
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

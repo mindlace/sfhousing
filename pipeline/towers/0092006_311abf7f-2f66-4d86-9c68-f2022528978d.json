@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51071.169,29656.058],"angle":9.3},
-  "pastFootprintM": 7.1,
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-20.7,-10.5],[-12.3,-10.5],[-12.3,-10],[13.5,-10],[13.5,-10.5],[22.3,-10.5],[22.3,14.9],[13.5,14.9],[13.5,14.4],[-12.3,14.4],[-12.3,14.9],[-20.7,14.9]]},{"z":14.4}]},
@@ -33,13 +32,15 @@
       {"name":"entrance bridge","box":[-0.9,-19.3,3.2,2.6,-10,3.9]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ff1ed59480af535a8742ef7fee232d850783e453c6ccf1aef081ab509ab65fd7",
+      "shape": "d88deb0d6b1a29bea2ffae088ec324242c2deac88e46deeaa4d4fc69b9976afd",
       "today": "2a38d14b5c35a23c0443f6c6b72c0a57b92e74784f3450aa002ca921cb27f4bb",
-      "points": "685c8ab650bc80a23061d0f49735bdaf02456369b15b4f11a035a6b64ef725b3"
+      "points": "685c8ab650bc80a23061d0f49735bdaf02456369b15b4f11a035a6b64ef725b3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 100328,
+    "trees": null,
     "today": {
       "wallM": 1.076,
       "roofM": 0.514,
@@ -49,9 +50,6 @@
       "wallM": 0.127,
       "roofM": 0.113,
       "triangles": 388
-    },
-    "pastFootprintM": 7.1,
-    "pastSupportM": 0.205,
-    "pastSilentShare": 0.44
+    }
   }
 }

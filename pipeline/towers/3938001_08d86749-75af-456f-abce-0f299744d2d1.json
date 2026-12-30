@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[52289.681,25869.479],"angle":4.4},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-30.5,-59.6],[30.5,-59.6],[30.5,60.8],[-30.5,60.8]]},{"z":5.1,"outline":[[-30.5,-59.6],[30.5,-59.6],[30.5,60.8],[-30.5,60.8]]},{"z":6.1,"outline":[[-8.1,-59.6],[-8,-59.6],[-8,60.8],[-8.1,60.8]]}]},
@@ -25,13 +24,15 @@
       {"name":"skylight 4","levels":[{"z":5,"outline":[[4.925,-20],[8.1,-20],[8.1,20.7],[4.925,20.7]]},{"z":7.1,"outline":[[4.925,-20],[8.1,-20],[8.1,20.7],[4.925,20.7]]},{"z":8.1,"outline":[[6.462,-20],[6.561999999999999,-20],[6.561999999999999,20.7],[6.462,20.7]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "b2a13caaf2a2121f14fb009c0f6b4a2cbec6884ee16af3751f52bd79151a21d2",
+      "shape": "5e0c09cce1ee3949c6dd9104d47086bd45b098c3fa7b8fc249c7044ddb4dd7ff",
       "today": "521b0a2c6cfa75315536d99f66b0c87c44fbf15b9be4a1717ffc5420ca14a829",
-      "points": "821296aab5d2432d594a8a3881073a1b7267fee4deb709f267cc34903b5a8b15"
+      "points": "821296aab5d2432d594a8a3881073a1b7267fee4deb709f267cc34903b5a8b15",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 725681,
+    "trees": null,
     "today": {
       "wallM": 0.56,
       "roofM": 0.634,
@@ -41,9 +42,6 @@
       "wallM": 0.191,
       "roofM": 0.29,
       "triangles": 202
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

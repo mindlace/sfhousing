@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53530.611,21316.816],"angle":-35.5},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-11.5,-26.95],[11.4,-26.95],[11.4,26.65],[-11.5,26.65]]},{"z":5.52},{"z":6.15,"outline":[[-11.5,-26.95],[-11.4,-26.95],[-11.4,26.65],[-11.5,26.65]]}]},
@@ -34,13 +33,15 @@
       {"name":"south duct","box":[3.4,-7.1,5,4.7,-4,8.25]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ff8e97145e634c5fc50cefd631b5c137074aa2f87f812e68f1fc9555fd1ad5ff",
+      "shape": "17468d6571c28eb5905fd56236971657681b2c313859251ef3c230c9855b97b3",
       "today": "7e4acddf150c77b5cedfe294323c08b30212749c35b75da0fb0cd3c8a13a8129",
-      "points": "2ea61ecb5bd1aa3d33bc5127ccfc0f7b1d3dde0f8994673de141db7fa289916b"
+      "points": "2ea61ecb5bd1aa3d33bc5127ccfc0f7b1d3dde0f8994673de141db7fa289916b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 93100,
+    "trees": null,
     "today": {
       "wallM": 0.116,
       "roofM": 0.325,
@@ -50,9 +51,6 @@
       "wallM": 0.088,
       "roofM": 0.216,
       "triangles": 76
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

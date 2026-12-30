@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53027.668,21245.931],"angle":-36},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-7.55,-15],[7.53,-15],[7.53,24.3],[-7.75,24.3]]},{"z":5.85},{"z":6.42,"outline":[[7.43,-15],[7.53,-15],[7.53,24.3],[7.43,24.3]]}]},
@@ -23,13 +22,15 @@
       {"name":"front block roof fall","levels":[{"z":7.6,"rect":[-7.5,-24.3,7.5,-18]},{"z":7.75},{"z":8.25,"rect":[-7.5,-24.3,7.5,-24.2]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "c53cff872eeece239f2d573fd3b244d029d41c2ccd4cb2416fe3382119332709",
+      "shape": "5c1d509f66f17959148c066d31af5ad2d3c7966a4cb6c7a6c11b5323e6e58706",
       "today": "fd7cd9c36bec9812c0662986b72eccea88f3a2b611eb26ee2e038aaefcfa0870",
-      "points": "640de9ee2be835edb913a474b53adcfcaa724577e35d207b3d9d3770d29f65da"
+      "points": "640de9ee2be835edb913a474b53adcfcaa724577e35d207b3d9d3770d29f65da",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 55811,
+    "points": 55810,
+    "trees": null,
     "today": {
       "wallM": 0.074,
       "roofM": 0.101,
@@ -39,9 +40,6 @@
       "wallM": 0.059,
       "roofM": 0.091,
       "triangles": 60
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -34,7 +34,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52566.432,28758.476],"angle":9.1},
-  "pastFootprintM": 7.4,
   "outside": [
     {
       "part": "arcade eave",
@@ -154,13 +153,44 @@
       {"name":"court wall","box":[-7.05,-32.1,0,17.4,-31.5,2.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The serrated round tower with its notch, stepped top, open columned lobby, triangular low blocks and arcade all match the points and photo, far nearer than today's plain cylinder. Patch 1 is the window-washing machine on the roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.06,
+        "bounds": [
+          25.29,
+          -16.65,
+          29.29,
+          -13.15
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "fff50a43b26ff8cd9f6eca5ad6ea8895e6509ed27469be9b435b5f3427ef2728",
-      "today": "3de888645e164e463de524099887cdb6846fed877ac4851c44b4369c18679d6b",
+      "shape": "9a7000428a05becdafb8a38001951136a37c57316a7dca62d5223078fe9735f1",
+      "outside": "eecfcf482804e41f1c53e01640f3a106a89acce95a7232bc89656743e1a4a881",
       "points": "a579fd1166512372ee79fd8d936ce469c5039408129dbc26e802e5a2b48da4c4"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9a7000428a05becdafb8a38001951136a37c57316a7dca62d5223078fe9735f1",
+      "today": "3de888645e164e463de524099887cdb6846fed877ac4851c44b4369c18679d6b",
+      "points": "a579fd1166512372ee79fd8d936ce469c5039408129dbc26e802e5a2b48da4c4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 858460,
+    "trees": null,
     "today": {
       "wallM": 0.87,
       "roofM": 1.069,
@@ -170,9 +200,6 @@
       "wallM": 0.136,
       "roofM": 0.157,
       "triangles": 7630
-    },
-    "pastFootprintM": 7.4,
-    "pastSupportM": 0.166,
-    "pastSilentShare": 0.12
+    }
   }
 }

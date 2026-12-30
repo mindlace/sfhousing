@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50901.078,24842.981],"angle":4.3},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"hall","box":[-13.5,-9.9,0,11.7,5.9,10.05]},
@@ -38,13 +37,29 @@
       {"name":"street awning","levels":[{"z":2.9,"rect":[11.5,-0.7,13.5,9.4]},{"z":3.3},{"z":4.2,"rect":[11.5,-0.7,11.7,9.4]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Hall with parapet, the two rear parts, stair tower, roof house and street awning all sit on the points and match the photo. The high points along the south side are the neighbour's wall; the lean-to is about 0.5 m short, which is minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "7393c9ad70abaa9b56fbe5939c72387299e2e2d50cc4275dd15fd9e34ec56c9e",
-      "today": "9709e13fa3833fd2f1ff76e3504f81b91d7a4fb7ca22ce06a40f205d3d6e51d4",
+      "shape": "af90c83986f05d6d7c571a43354b44a30b6f6c7c8013e4eaedf5c4bee90b4d3e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d43182ec5a4972c4b21d50d1a8698c015bfca1a0b41d73263811f74f482a3eb7"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af90c83986f05d6d7c571a43354b44a30b6f6c7c8013e4eaedf5c4bee90b4d3e",
+      "today": "9709e13fa3833fd2f1ff76e3504f81b91d7a4fb7ca22ce06a40f205d3d6e51d4",
+      "points": "d43182ec5a4972c4b21d50d1a8698c015bfca1a0b41d73263811f74f482a3eb7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 60103,
+    "trees": null,
     "today": {
       "wallM": 0.255,
       "roofM": 0.364,
@@ -54,9 +69,6 @@
       "wallM": 0.085,
       "roofM": 0.274,
       "triangles": 116
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

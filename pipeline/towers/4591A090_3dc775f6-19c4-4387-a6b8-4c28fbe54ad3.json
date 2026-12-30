@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55626.484,21436.714],"angle":16.4},
-  "pastFootprintM": 1.4,
   "shape": {
     "solids": [
       {"name":"west wing walls","levels":[{"z":0,"rect":[-25.3,-31.5,-4.4,30]},{"z":3.9}]},
@@ -27,13 +26,44 @@
       {"name":"east bay","levels":[{"z":0,"rect":[11.4,-31.5,26.5,30]},{"z":7.5},{"z":8.1,"rect":[11.4,-31.5,11.5,30]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The raised middle bay, the two lower sloping sides and the four low roof boxes on the west match the points and the photo. Patch 1 is a small roof box with a vent, about 2 by 3 m, against the middle bay: a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.81,
+        "bounds": [
+          11.29,
+          -9.56,
+          13.79,
+          -6.01
+        ],
+        "named": {
+          "share": 0.7,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "b81e31317d2462403188623e5f426e61ea27e8fb00f4a772d54d851a6e5fc9b1",
-      "today": "103f979a97f2be95b751edd980c5fb2263886733ec68b4793333cc29c491b20d",
+      "shape": "d5a7f3c9838a44b1973c95f63013bdcdb8298b1f3c04cd9d273e78c0df6a1a55",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "c9b82b356922967d8b77cc98ffda269f0dc4f0ec027367b27e1b4574ddf77f5d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d5a7f3c9838a44b1973c95f63013bdcdb8298b1f3c04cd9d273e78c0df6a1a55",
+      "today": "103f979a97f2be95b751edd980c5fb2263886733ec68b4793333cc29c491b20d",
+      "points": "c9b82b356922967d8b77cc98ffda269f0dc4f0ec027367b27e1b4574ddf77f5d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 332556,
+    "trees": null,
     "today": {
       "wallM": 0.476,
       "roofM": 0.871,
@@ -43,9 +73,6 @@
       "wallM": 0.149,
       "roofM": 0.07,
       "triangles": 142
-    },
-    "pastFootprintM": 1.4,
-    "pastSupportM": 0.121,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -14,21 +14,35 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55281.518,21934.086],"angle":-35.4},
-  "pastFootprintM": 1.1,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-8.2,-23.5,7.1,24.1]},{"z":7.3}]},
       {"name":"roof","levels":[{"z":7.15,"outline":[[-9.3,-23.75],[8.2,-23.75],[8.2,24.4],[-9.3,24.4]]},{"z":7.43},{"z":7.72,"outline":[[-0.65,-23.75],[-0.5499999999999999,-23.75],[-0.5499999999999999,24.4],[-0.65,24.4]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "efc57673005904d954e076ebfea3f74f88371d090281161070df4ca9459662f6",
-      "today": "6391a536a0d7384d543772277dc7e1d98eacf50124ee5eaeeaf4d8a2c899f086",
+      "shape": "3c8d4bba8a8fa622722b47be3b0d936528e59bafd0dc492cb064e5bd9e43464a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "64d80bd104b319f2a169072b37c496646692c817c9ac6f5e050860ae0a9d9072"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3c8d4bba8a8fa622722b47be3b0d936528e59bafd0dc492cb064e5bd9e43464a",
+      "today": "6391a536a0d7384d543772277dc7e1d98eacf50124ee5eaeeaf4d8a2c899f086",
+      "points": "64d80bd104b319f2a169072b37c496646692c817c9ac6f5e050860ae0a9d9072",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 64863,
+    "trees": null,
     "today": {
       "wallM": 0.38,
       "roofM": 0.125,
@@ -38,9 +52,6 @@
       "wallM": 0.495,
       "roofM": 0.06,
       "triangles": 36
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.146,
-    "pastSilentShare": 0
+    }
   }
 }

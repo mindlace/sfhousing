@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53346.189,27591.477],"angle":44.9},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-19.5,-21.6],[0,-21.6],[0,-9.5],[4.5,-5],[26.2,-5],[27.2,-4],[27.2,13.5],[26.2,14.5],[-18.5,14.5],[-19.5,13.5]]},{"z":24.2}]},
@@ -43,13 +42,15 @@
       {"name":"lift south top","levels":[{"z":37.8,"outline":[[-12.4,-17.3],[-7,-17.3],[-7,-16],[-12.4,-16]]},{"z":39.5}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "fc4153849f172a5c4d76778bd8d48b7cdba1bce0cb278d78c71494c600f27a33",
+      "shape": "5e2b961f4d904ebc612d3683624e81da1a85c7dd56b5aa39fe6a7b408c1fb352",
       "today": "33aa92ce86aa39c2936ab4762442d73e3c6f8c98d85e2b170ab335308d7cd113",
-      "points": "7e0bca2791607d6d026fafc925b410cccdd694d2c2884ddcc10195a7c0836dff"
+      "points": "7e0bca2791607d6d026fafc925b410cccdd694d2c2884ddcc10195a7c0836dff",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 258561,
+    "trees": null,
     "today": {
       "wallM": 0.311,
       "roofM": 0.574,
@@ -59,9 +60,6 @@
       "wallM": 0.184,
       "roofM": 0.204,
       "triangles": 800
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.214,
-    "pastSilentShare": 0
+    }
   }
 }

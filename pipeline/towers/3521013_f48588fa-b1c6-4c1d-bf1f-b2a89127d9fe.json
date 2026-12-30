@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51267.398,26293.424],"angle":-44.5},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-14,-14.4],[15.85,-10.1],[15.55,12.5],[-14.7,12.8]]},{"z":10.72}]},
@@ -33,15 +32,17 @@
       {"name":"roof light","box":[-12.5,7.1,10,-9.1,9.9,12.5]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "43410a8671a27405632eb44c8f85fa2b57846b1dda8d4c55605ed48828a9aab9",
+      "shape": "88075b1dd60295881fda0603d74ad1f602d741730080410ad1644bd3aec14bce",
       "today": "a264a3e0679a6b9dc08f308ba15060f3e3ddd93d56ab18fbc7c9c9d2f3a2b728",
-      "points": "187b3f96845790fa0bdb6c826734fb3ad0a8d92ca48e13bbb9cb1e0a9e206533"
+      "points": "187b3f96845790fa0bdb6c826734fb3ad0a8d92ca48e13bbb9cb1e0a9e206533",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 79083,
+    "points": 79080,
+    "trees": null,
     "today": {
-      "wallM": 0.254,
+      "wallM": 0.253,
       "roofM": 0.264,
       "triangles": 116
     },
@@ -49,9 +50,6 @@
       "wallM": 0.173,
       "roofM": 0.164,
       "triangles": 66
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

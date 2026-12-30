@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52440.747,22950.922],"angle":-35.5},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"north hall","box":[-20.2,-6.2,0,20.05,18.2,5.2]},
@@ -28,25 +27,24 @@
       {"name":"structure on the south wall","box":[-5.4,-18.55,5,0.5,-17.8,8.5]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "34dac0239f18f650e659be336661c2c288b9c4152077d25d7db24e069f956fef",
+      "shape": "45e0b93457a92f3aa2d6190c33cec1ebc717a1ae468b2f1f500db8e86ba1e1fc",
       "today": "31aadce2fdbd90fa43384fc95783f9e5f987d709d557ba2273b81172d1541a51",
-      "points": "74325ca841daebd1431ff64f41887f5df21318c9c22da1da88e8d9c0d14c1ddd"
+      "points": "74325ca841daebd1431ff64f41887f5df21318c9c22da1da88e8d9c0d14c1ddd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 103131,
+    "points": 103135,
+    "trees": null,
     "today": {
       "wallM": 0.158,
       "roofM": 0.145,
       "triangles": 264
     },
     "model": {
-      "wallM": 0.137,
+      "wallM": 0.136,
       "roofM": 0.087,
       "triangles": 230
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

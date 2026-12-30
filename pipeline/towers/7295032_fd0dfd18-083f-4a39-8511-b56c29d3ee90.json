@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45570.693,21830.831],"angle":-0.3},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"west corridor","levels":[{"z":0,"outline":[[-62.5,-6.6],[-17.3,-6.6],[-17.3,-2.1],[-38.3,-2.1],[-38.3,1],[-62.5,1]]},{"z":2.79}]},
@@ -37,13 +36,29 @@
       {"name":"roof room, upper part","levels":[{"z":0,"rect":[20.7,31.1,23.5,33.6]},{"z":8.94}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two classroom wings with their lower corridors, the gap between them and the sloped east wing with its roof box agree with the points and photos almost everywhere. The walls stand only about 0.5 m out, in line with the eaves.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "e6349e5ac032bf8e6ecb783d79a30e1c162bc11413c057256e4f21ddba74bec7",
-      "today": "46e3a20a730cc039b9c1e674b43e1f41be623b0a3de59a20a250d84c4b19c118",
+      "shape": "f35ea6c2ae2755e36f6e98c0531622d817bb144d909047eeec5767a8e41851fb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b25a9adb54a95c3fb43f48f334912b398b56e171073c2255e711fe4448ba0f58"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f35ea6c2ae2755e36f6e98c0531622d817bb144d909047eeec5767a8e41851fb",
+      "today": "46e3a20a730cc039b9c1e674b43e1f41be623b0a3de59a20a250d84c4b19c118",
+      "points": "b25a9adb54a95c3fb43f48f334912b398b56e171073c2255e711fe4448ba0f58",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 251146,
+    "trees": null,
     "today": {
       "wallM": 0.551,
       "roofM": 0.712,
@@ -53,9 +68,6 @@
       "wallM": 0.234,
       "roofM": 0.084,
       "triangles": 286
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

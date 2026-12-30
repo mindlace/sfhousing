@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53321.585,22316.547],"angle":-35.7},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-27,-9.7,5.9,15.6]},{"z":6.4},{"z":6.4,"rect":[-26.4,-8.8,5.3,14.7]},{"z":7.8,"rect":[-26.4,-6.05,5.3,11.95]},{"z":8.8,"rect":[-26.4,-3.05,5.3,8.95]},{"z":9.4,"rect":[-26.4,-0.05,5.3,5.95]},{"z":9.6,"rect":[-26.4,1.95,5.3,3.95]}]},
@@ -26,13 +25,58 @@
       {"name":"low wing parapet","levels":[{"z":4.4,"outline":[[-4.8,-9.7],[-4.8,-15.4],[2.9,-15.4],[11.7,-24.4],[17.5,-18.4],[22.6,-18.4],[22.6,15.6],[5.9,15.6],[5.9,15],[22,15],[22,-17.8],[17.25,-17.8],[11.7,-23.54],[3.15,-14.8],[-4.2,-14.8],[-4.2,-9.7]]},{"z":5.95}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The barrel-vaulted hall with its raised end walls and the flat wing with its pointed corner are right. Patches 1 and 2 are low roof machines and ducts, 1.8 m high behind the parapet; the narrow canopy about 1 m deep left out on the south-west slanted wall is small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.5,
+        "bounds": [
+          17.74,
+          -6.78,
+          20.49,
+          -0.53
+        ],
+        "named": {
+          "share": 0.87,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.38,
+        "bounds": [
+          7.74,
+          1.47,
+          10.49,
+          6.97
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "76ca4d6cb24dea2f2e7b2027213e6cb455928d64519e8cbccf5985d7886926ad",
-      "today": "2e80c847cfcd3666a54b13b3fc503a9c4df73b74de68f3fabe32c6d921e3e199",
+      "shape": "2570e7b0e4ad6feb4fdaed809d64b33b67fac7a1d704c6f400b29d69821dc1f0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "1dfd3b18011adca786b8ee06179545b1ebc1dcce0699c44657107fe5895926a1"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2570e7b0e4ad6feb4fdaed809d64b33b67fac7a1d704c6f400b29d69821dc1f0",
+      "today": "2e80c847cfcd3666a54b13b3fc503a9c4df73b74de68f3fabe32c6d921e3e199",
+      "points": "1dfd3b18011adca786b8ee06179545b1ebc1dcce0699c44657107fe5895926a1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 123331,
+    "trees": null,
     "today": {
       "wallM": 0.183,
       "roofM": 0.502,
@@ -42,9 +86,6 @@
       "wallM": 0.146,
       "roofM": 0.184,
       "triangles": 198
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

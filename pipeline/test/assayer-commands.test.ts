@@ -24,6 +24,7 @@ import { copyFiles } from '../lib/copy-file';
 import type { Duck } from '../lib/duck';
 import { which } from '../lib/exec';
 import { readLock } from '../lib/lock';
+import type { Described } from '../lib/towers/items/types';
 import { shapeMesh } from '../lib/towers/join';
 import {
   formatShapeFile,
@@ -200,7 +201,6 @@ describe.skipIf(!cargo)('scripts/assay', () => {
     sources: ['LiDAR'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin: site.origin, angle: 0 },
-    pastFootprintM: 0,
     shape: { solids },
     ...over
   });
@@ -271,7 +271,9 @@ cp target/debug/assay "$7/release/assay"
     env = {
       ...process.env,
       PATH: [bin, dirname(cargo!), process.env.PATH].join(delimiter),
-      SFH_CACHE_DIR: cache
+      SFH_CACHE_DIR: cache,
+      // so that no review asks Jev
+      TYPESAFE_API_KEY: undefined
     };
     const built = await assay(['status']);
     expect(built, built.err).toMatchObject({ code: 0, out: 'no server is running\n' });
@@ -328,11 +330,10 @@ cp target/debug/assay "$7/release/assay"
     }
   });
 
-  it('tells the ground that a neighbour is drawn on too, and neither fault nor score goes by it', async () => {
+  it('tells the ground that a neighbour is drawn on too, and no fault goes by it', async () => {
     const beside = '3512013_b13.json';
     write(fileOf([SOUND]));
-    const [alone, score] = [await assay(['try', 'b14']), ['score', 'b14', '--dry-run']];
-    const scored = await assay(score);
+    const alone = await assay(['try', 'b14']);
     const over = { bid: 'b13', lots: ['3512013'] };
     write(fileOf([box('house', [2, -3, 0, 9, 3, 8])], over), beside);
     try {
@@ -343,7 +344,6 @@ cp target/debug/assay "$7/release/assay"
       );
       const rest = both.out.split('\n').filter((line) => !line.includes('SHARED GROUND'));
       expect(rest.join('\n')).toBe(alone.out);
-      expect(await assay(score)).toEqual(scored);
       // another agent is in the middle of writing it
       writeFileSync(join(tree, TOWERS, beside), '{ "format": ');
       const half = await assay(['try', 'b14']);
@@ -441,44 +441,6 @@ cp target/debug/assay "$7/release/assay"
     expect((await assay(['ask', 'b14', '-'])).err).toMatch(/no question/);
   });
 
-  it('writes the scores with their hashes', async () => {
-    write(fileOf([SOUND]));
-    const { code, out, err } = await assay(['score', 'b14']);
-    expect(code, err).toBe(0);
-    expect(out).toMatch(/draws the model: /);
-    const { scores } = parseShapeFile(read(), NAME);
-    expect(scores).toMatchObject({
-      hashes: {
-        shape: expect.stringMatching(/^[0-9a-f]{64}$/),
-        today: expect.stringMatching(/^[0-9a-f]{64}$/),
-        points: expect.stringMatching(/^[0-9a-f]{64}$/)
-      },
-      model: { triangles: 12 }
-    });
-    expect(scores!.model.roofM).toBeLessThan(0.1);
-    expect(scores!.points).toBeGreaterThan(5000);
-  });
-
-  it('--stale scores what changed and nothing else, and --dry-run writes nothing', async () => {
-    write(fileOf([SOUND]));
-    const before = read();
-    const dry = await assay(['score', '--all', '--dry-run']);
-    expect(dry.code, dry.err).toBe(0);
-    expect(dry.out).toMatch(/^1 to score$/m);
-    expect(dry.out).toMatch(/draws the model: /);
-    expect(read()).toBe(before);
-
-    const first = await assay(['score', '--stale']);
-    expect(first.out).toMatch(/^3512014_b14\.json: not scored$/m);
-    expect(first.out).toMatch(/^1 to score$/m);
-    expect(await assay(['score', '--stale'])).toEqual({ code: 0, out: '0 to score\n', err: '' });
-    const scored = parseShapeFile(read(), NAME);
-    write({ ...scored, guesses: [{ what: 'a', why: 'b' }] });
-    const changed = await assay(['score', '--stale', 'b14']);
-    expect(changed.out).toMatch(/its shape/);
-    expect(changed.out).toMatch(/^1 to score$/m);
-  });
-
   /** What the call says of b14's file when that is written as `edited` before it has a slot. */
   async function saidOfEdited(words: string[], edited: string): Promise<Said> {
     // no job gets a slot while another holds this file: the call waits, with its file read
@@ -502,21 +464,20 @@ cp target/debug/assay "$7/release/assay"
     }
   }
 
-  it('leaves a file alone that changed while it was scored', async () => {
-    write(fileOf([SOUND]));
-    expect((await assay(['try', 'b14'])).code).toBe(0);
-    const edited = formatShapeFile(fileOf([SOUND], { guesses: [{ what: 'a', why: 'b' }] }));
-    const { code, err } = await saidOfEdited(['score', 'b14'], edited);
-    expect(code).toBe(1);
-    expect(err).toMatch(/3512014_b14\.json: changed while it was scored, so nothing is written/);
-    expect(read()).toBe(edited);
-  });
-
   /** Four fins on the wall at x 3, a metre apart. */
   const FINS = [-2, -1, 0, 1].map((y, i) => box(`fin ${i + 1}`, [2.9, y, 1, 3.3, y + 0.25, 18]));
 
-  it('folds a file: version 3, the same solids, its scores in date', async () => {
+  /** Has the file reviewed and judged, with the packet in a folder of its own. */
+  const judge = async (...more: string[]): Promise<void> => {
+    await assay(['review', 'b14', '--work', 'folded']);
+    const words = ['verdict', 'b14', 'draw', '--why', 'made', '--work', 'folded', ...more];
+    const { code, err } = await assay(words);
+    expect(code, err).toBe(0);
+  };
+
+  it('folds a file: version 3, the same solids, its review and its comparison in date', async () => {
     write(fileOf([FINS[0], SOUND, ...FINS.slice(1)]));
+    await judge();
     expect((await assay(['score', 'b14'])).code).toBe(0);
     const before = parseShapeFile(read(), NAME);
     expect(await assay(['fold', '3512014'])).toEqual({
@@ -533,43 +494,84 @@ cp target/debug/assay "$7/release/assay"
     const boxes = (of: ShapeFile) =>
       of.shape.solids.map((solid) => ('box' in solid ? solid.box.join() : '')).sort();
     expect(boxes(file)).toEqual(boxes(before));
-    const triangles = (await shapeMesh(file)).indices.length / 3;
-    expect(file.scores).toEqual({
-      ...before.scores,
-      hashes: { ...before.scores!.hashes, shape: shapeHash(file) },
-      model: { ...before.scores!.model, triangles }
+    const shape = shapeHash(file);
+    expect(shape).not.toBe(shapeHash(before));
+    expect(before.review!.hashes.shape).toBe(shapeHash(before));
+    expect(file.review).toEqual({
+      ...before.review,
+      hashes: { ...before.review!.hashes, shape }
     });
-    expect(file.scores!.hashes.shape).not.toBe(before.scores!.hashes.shape);
+    const triangles = (await shapeMesh(file)).indices.length / 3;
+    expect(file.comparison).toEqual({
+      ...before.comparison,
+      hashes: { ...before.comparison!.hashes, shape },
+      model: { ...before.comparison!.model, triangles }
+    });
     expect((await assay(['score', '--stale'])).out).toBe('0 to score\n');
     const tried = await assay(['try', 'b14']);
     expect(tried.out.split('\n')[0]).toBe('5 solids from 2 entries');
   });
 
-  it('leaves scores that were old as old', async () => {
+  it('leaves a review or a comparison that was old as old, each by itself', async () => {
     write(fileOf([SOUND, ...FINS]));
+    await judge();
     expect((await assay(['score', 'b14'])).code).toBe(0);
-    const scored = parseShapeFile(read(), NAME);
-    write({ ...scored, guesses: [{ what: 'a', why: 'b' }] });
-    expect((await assay(['fold', 'b14'])).code).toBe(0);
-    const { format, scores } = parseShapeFile(read(), NAME);
-    expect(format).toBe('sfh-shape/3');
-    expect(scores!.hashes).toEqual(scored.scores!.hashes);
+    const found = parseShapeFile(read(), NAME);
+    const edited = { ...found, guesses: [{ what: 'a', why: 'b' }] };
+    const now = shapeHash(edited);
+    const renewed = <T extends { hashes: { shape: string } }>(of: T): T => ({
+      ...of,
+      hashes: { ...of.hashes, shape: now }
+    });
+    const { review: judged, comparison: compared } = found;
+    for (const { review, comparison } of [
+      { review: judged!, comparison: compared! },
+      { review: judged!, comparison: renewed(compared!) },
+      { review: renewed(judged!), comparison: compared! }
+    ]) {
+      write({ ...edited, review, comparison });
+      expect((await assay(['fold', 'b14'])).code).toBe(0);
+      const folded = parseShapeFile(read(), NAME);
+      const expected = (was: string) => (was === now ? shapeHash(folded) : was);
+      expect(folded.review!.hashes.shape).toBe(expected(review.hashes.shape));
+      expect(folded.comparison!.hashes.shape).toBe(expected(comparison.hashes.shape));
+    }
     expect((await assay(['score', '--stale', 'b14', '--dry-run'])).out).toMatch(/its shape/);
   });
 
-  it('makes a file with no repeats version 3 as well, one with no scores too', async () => {
+  it('reviews, judges and scores a version 3 file, and moves nothing else of it', async () => {
+    const solids = [{ ...FINS[0], repeat: { y: { step: 1, count: 4 } } }, SOUND];
+    const file = fileOf([], { format: 'sfh-shape/3', described: { solids } as Described });
+    write(file);
+    const bare = read();
+    await judge();
+    const { code, out, err } = await assay(['score', 'b14']);
+    expect(code, err).toBe(0);
+    expect(out).toMatch(/draws the model: /);
+    const { review, comparison, ...rest } = parseShapeFile(read(), NAME);
+    const shape = shapeHash(rest);
+    expect(review).toMatchObject({ verdict: 'draw', by: 'agent', hashes: { shape } });
+    expect(comparison!.hashes.shape).toBe(shape);
+    expect(formatShapeFile(rest)).toBe(bare);
+    expect((await assay(['score', '--stale'])).out).toBe('0 to score\n');
+  });
+
+  it('makes a file with no repeats version 3 as well, one with nothing found of it too', async () => {
     write(fileOf([SOUND]));
     expect(await assay(['fold', 'b14'])).toEqual({
       code: 0,
       out: `${NAME}: no repeats found, now version 3\n`,
       err: ''
     });
-    const { described, scores } = parseShapeFile(read(), NAME);
-    expect({ described, scores }).toEqual({ described: { solids: [SOUND] }, scores: undefined });
+    const { described, review, comparison } = parseShapeFile(read(), NAME);
+    expect(described).toEqual({ solids: [SOUND] });
+    expect([review, comparison]).toEqual([undefined, undefined]);
   });
 
   it('folds a landmark that is not joined', async () => {
-    write(fileOf([SOUND, ...FINS], { join: false, accepted: 'owner, 2026-12-22' }));
+    write(fileOf([SOUND, ...FINS]));
+    await judge('--by', 'owner');
+    write({ ...parseShapeFile(read(), NAME), join: false });
     const { code, out, err } = await assay(['fold', 'b14']);
     expect(code, err).toBe(0);
     expect(out).toBe(`${NAME}: 5 solids, now 2 entries\n`);
@@ -622,39 +624,6 @@ cp target/debug/assay "$7/release/assay"
     } finally {
       for (const path of odd) rmSync(path);
     }
-  });
-
-  it('names a building that cannot be scored, and scores the rest', async () => {
-    write(fileOf([SOUND]));
-    const others = {
-      '3512006_b06.json': { bid: 'b06', lots: ['3512006'], replaces: [{ bid: 'gone' }] },
-      '3512999_lost.json': { bid: 'lost', lots: ['3512999'] },
-      // at the frame of b14, far off its own building
-      '3512010_b10.json': { bid: 'b10', lots: ['3512010'] }
-    };
-    for (const [name, over] of Object.entries(others)) write(fileOf([SOUND], over), name);
-    writeFileSync(join(tree, TOWERS, '3512001_b01.json'), '{');
-    try {
-      for (const which of ['--stale', '--all']) {
-        const { code, err } = await assay(['score', which]);
-        expect(code).toBe(1);
-        expect(err).toMatch(/^3512001_b01\.json: /m);
-        expect(err).toMatch(/^3512006_b06\.json: .*replaces gone/m);
-        expect(err).toMatch(/^3512999_lost\.json: no building/m);
-        expect(err).toMatch(/^3512010_b10\.json: .*/m);
-        expect(parseShapeFile(read(), NAME).scores).toBeDefined();
-      }
-    } finally {
-      for (const name of [...Object.keys(others), '3512001_b01.json'])
-        rmSync(join(tree, TOWERS, name));
-    }
-  });
-
-  it('--stale says so of a building with no file', async () => {
-    const { code, out, err } = await assay(['score', '--stale', 'b10']);
-    expect(code).toBe(2);
-    expect(err).toMatch(/b10 has no shape file/);
-    expect(out).not.toMatch(/to score/);
   });
 
   describe('review', () => {
@@ -830,6 +799,316 @@ cp target/debug/assay "$7/release/assay"
       } finally {
         rmSync(join(tree, TOWERS, beside));
       }
+    });
+  });
+
+  describe('score', () => {
+    const inFile = () => parseShapeFile(read(), NAME).comparison;
+    const HASH = expect.stringMatching(/^[0-9a-f]{64}$/);
+
+    it('writes both errors with their hashes, and moves nothing else of the file', async () => {
+      write(fileOf([SOUND], { guesses: [{ what: 'the roof', why: 'no source tells of it' }] }));
+      const before = read();
+      const { code, out, err } = await assay(['score', 'b14']);
+      expect(code, err).toBe(0);
+      expect(out).toMatch(/^3512014_b14\.json: .*all points count.*; draws the model: /m);
+      const comparison = inFile()!;
+      expect(comparison).toEqual({
+        hashes: { shape: HASH, today: HASH, points: HASH, trees: HASH },
+        points: expect.any(Number),
+        trees: null,
+        today: {
+          wallM: expect.any(Number),
+          roofM: expect.any(Number),
+          triangles: expect.any(Number)
+        },
+        model: { wallM: expect.any(Number), roofM: expect.any(Number), triangles: 12 }
+      });
+      expect(comparison.model.roofM).toBeLessThan(0.1);
+      expect(comparison.points).toBeGreaterThan(5000);
+      const without = { ...parseShapeFile(read(), NAME), comparison: undefined };
+      expect(formatShapeFile(without)).toBe(before);
+    });
+
+    it('--stale scores what changed and nothing else, and --dry-run writes nothing', async () => {
+      write(fileOf([SOUND]));
+      const before = read();
+      const dry = await assay(['score', '--all', '--dry-run']);
+      expect(dry.code, dry.err).toBe(0);
+      expect(dry.out).toMatch(/^1 to score$/m);
+      expect(dry.out).toMatch(/draws the model: /);
+      expect(read()).toBe(before);
+
+      const first = await assay(['score', '--stale']);
+      expect(first.out).toMatch(/^3512014_b14\.json: not scored$/m);
+      expect(first.out).toMatch(/^1 to score$/m);
+      expect(await assay(['score', '--stale'])).toEqual({ code: 0, out: '0 to score\n', err: '' });
+      const scored = parseShapeFile(read(), NAME);
+      write({ ...scored, guesses: [{ what: 'a', why: 'b' }] });
+      const changed = await assay(['score', '--stale', 'b14']);
+      expect(changed.out).toMatch(/its shape/);
+      expect(changed.out).toMatch(/^1 to score$/m);
+    });
+
+    it('leaves a file alone that changed while it was scored', async () => {
+      write(fileOf([SOUND]));
+      expect((await assay(['try', 'b14'])).code).toBe(0);
+      const edited = formatShapeFile(fileOf([SOUND], { guesses: [{ what: 'a', why: 'b' }] }));
+      const { code, err } = await saidOfEdited(['score', 'b14'], edited);
+      expect(code).toBe(1);
+      expect(err).toMatch(/3512014_b14\.json: changed while it was scored, so nothing is written/);
+      expect(read()).toBe(edited);
+    });
+
+    it('names a building that cannot be scored, and scores the rest', async () => {
+      write(fileOf([SOUND]));
+      const others = {
+        '3512006_b06.json': { bid: 'b06', lots: ['3512006'], replaces: [{ bid: 'gone' }] },
+        '3512999_lost.json': { bid: 'lost', lots: ['3512999'] },
+        // at the frame of b14, far off its own building
+        '3512010_b10.json': { bid: 'b10', lots: ['3512010'] }
+      };
+      for (const [name, over] of Object.entries(others)) write(fileOf([SOUND], over), name);
+      writeFileSync(join(tree, TOWERS, '3512001_b01.json'), '{');
+      try {
+        for (const which of ['--stale', '--all']) {
+          const { code, err } = await assay(['score', which]);
+          expect(code).toBe(1);
+          expect(err).toMatch(/^3512001_b01\.json: /m);
+          expect(err).toMatch(/^3512006_b06\.json: .*replaces gone/m);
+          expect(err).toMatch(/^3512999_lost\.json: no building/m);
+          expect(err).toMatch(/^3512010_b10\.json: .*/m);
+          expect(inFile()).toBeDefined();
+        }
+      } finally {
+        for (const name of [...Object.keys(others), '3512001_b01.json'])
+          rmSync(join(tree, TOWERS, name));
+      }
+    });
+
+    it('--stale says so of a building with no file', async () => {
+      const { code, out, err } = await assay(['score', '--stale', 'b10']);
+      expect(code).toBe(2);
+      expect(err).toMatch(/b10 has no shape file/);
+      expect(out).not.toMatch(/to score/);
+    });
+
+    describe('with trees', () => {
+      /** One half too high, and the other so low that the points over it may be a tree's. */
+      const HALVES = [
+        box('high', [-3, -3, 0, 0, 3, TOP_M + 4]),
+        box('low', [0, -3, 0, 3, 3, TOP_M - 6])
+      ];
+      const inPacket = () => join(tree, 'trees/b14/review.json');
+      /** Reviews the halves and scores them; `edit` changes what the packet says of the low one. */
+      const judged = async (edit: (missing: Record<string, unknown>) => void) => {
+        write(fileOf(HALVES));
+        await assay(['review', 'b14', '--work', 'trees']);
+        const packet = JSON.parse(readFileSync(inPacket(), 'utf8')) as Packet;
+        edit(packet.patches.find(({ kind }) => kind === 'missing')!);
+        writeFileSync(inPacket(), JSON.stringify(packet));
+        const why = ['--why', '-- a made reason'];
+        const said = await assay(['verdict', 'b14', 'unsure', ...why, '--work', 'trees']);
+        expect(said.code, said.err).toBe(0);
+        const before = read();
+        return { said, before, scored: await assay(['score', 'b14']) };
+      };
+      const named = (what: string) => ({ excused: true, named: { what, share: 0.9 } });
+
+      it('leaves out the points of a place that the review excuses as a tree, for both', async () => {
+        const all = await judged((missing) => Object.assign(missing, named('bridge_or_freeway')));
+        expect(all.scored.code, all.scored.err).toBe(0);
+        expect(all.scored.out).toContain('all points count: its review excuses no tree');
+        const counted = inFile()!;
+        expect(counted.trees).toBeNull();
+
+        const { before, scored } = await judged((missing) => Object.assign(missing, named('tree')));
+        expect(scored.code, scored.err).toBe(0);
+        expect(scored.out).toMatch(/ [1-9]\d* more left out as trees at 1 place /);
+        const left = inFile()!;
+        expect(left.trees).toEqual({ places: 1, points: expect.any(Number) });
+        expect(left.points).toBeLessThan(counted.points);
+        expect(left.model.roofM).toBeLessThan(counted.model.roofM);
+        expect(left.today).not.toEqual(counted.today);
+        // the review is as it was, and what it says of the trees is part of what was compared
+        const without = { ...parseShapeFile(read(), NAME), comparison: undefined };
+        expect(formatShapeFile(without)).toBe(before);
+        expect((await assay(['score', '--stale'])).out).toBe('0 to score\n');
+        write({ ...parseShapeFile(read(), NAME), review: undefined });
+        const stale = await assay(['score', '--stale', '--why']);
+        expect(stale.out).toMatch(/b14\.json: scored before a change of the trees that its review/);
+      });
+
+      it('counts all points when the review is old', async () => {
+        await judged((missing) => Object.assign(missing, named('tree')));
+        write({ ...parseShapeFile(read(), NAME), outside: [{ part: 'low', why: 'x' }] });
+        const { code, out } = await assay(['score', 'b14']);
+        expect([code, inFile()!.trees]).toEqual([0, null]);
+        expect(out).toContain('all points count: its review is old');
+      });
+
+      it('fails on a tree that is not where the review has it, and writes nothing', async () => {
+        const { before, scored } = await judged((missing) =>
+          Object.assign(missing, named('tree'), { bounds: [10, 10, 13, 16] })
+        );
+        expect(scored).toMatchObject({ code: 1, out: '' });
+        expect(scored.err).toMatch(/tree of .* m2 at x 10 to 13, y 10 to 16.*show no such place/);
+        expect(read()).toBe(before);
+      });
+
+      it('has the verdict say that nobody asked about a place', async () => {
+        const { said } = await judged(() => {});
+        expect(said.out).toMatch(/2 unexplained; 1 of them not asked about: /);
+      });
+    });
+  });
+
+  describe('verdict', () => {
+    /** A block too much on one half of the box, and the other half too low. */
+    const TWO_APART = [
+      box('high', [-3, -3, 0, 0, 3, TOP_M + 4]),
+      box('low', [0, -3, 0, 3, 3, TOP_M - 6])
+    ];
+    const FOLDER = 'judged';
+    const packetFile = (): string => join(tree, FOLDER, 'b14/review.json');
+    const review = () => assay(['review', 'b14', '--work', FOLDER]);
+    const verdict = (...words: string[]) => assay(['verdict', 'b14', ...words, '--work', FOLDER]);
+    const reviewIn = (text: string) => parseShapeFile(text, NAME).review;
+    const editPacket = (edit: (packet: Packet & { hashes: Record<string, string> }) => void) => {
+      const packet = JSON.parse(readFileSync(packetFile(), 'utf8'));
+      edit(packet);
+      writeFileSync(packetFile(), JSON.stringify(packet));
+    };
+
+    it('writes the verdict with the excused and the unexplained patches, and moves nothing else of the file', async () => {
+      write(fileOf(TWO_APART, { guesses: [{ what: 'the roof', why: 'no source tells of it' }] }));
+      const before = read();
+      // without a key the place where the points are the higher is not asked about
+      expect((await review()).code).toBe(2);
+      const named = { what: 'tree', share: 0.9 };
+      let hashes = {};
+      let [missing, extra]: Record<string, unknown>[] = [];
+      editPacket((packet) => {
+        hashes = packet.hashes;
+        [missing, extra] = ['missing', 'extra'].map((kind) =>
+          packet.patches.find((patch) => patch.kind === kind)!
+        );
+        Object.assign(missing, { excused: true, named });
+      });
+      const said = await verdict('fix', '--why', 'the high half is 4 m too high');
+      expect(said.code, said.err).toBe(0);
+      expect(said.out).toMatch(
+        /^3512014_b14\.json: fix by agent, \d{4}-\d\d-\d\d: 1 place excused, 1 unexplained\n$/
+      );
+      const after = read();
+      const kept = ({ kind, areaM2, bounds }: Record<string, unknown>) => ({
+        kind,
+        areaM2,
+        bounds
+      });
+      expect(reviewIn(after)).toEqual({
+        verdict: 'fix',
+        by: 'agent',
+        date: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+        why: 'the high half is 4 m too high',
+        evidence: 'lidar',
+        excused: [{ ...kept(missing), named }],
+        unexplained: [kept(extra)],
+        hashes
+      });
+      expect(formatShapeFile({ ...parseShapeFile(after, NAME), review: undefined })).toBe(before);
+
+      // the packet's own folder may be given too, and the same is written again
+      const own = ['--work', join(FOLDER, 'b14')];
+      const why = ['--why', 'the high half is 4 m too high'];
+      expect((await assay(['verdict', '3512014', 'fix', ...why, ...own])).code).toBe(0);
+      expect(read()).toBe(after);
+    });
+
+    it('refuses when the shape, outside or the points changed since the review, and writes nothing', async () => {
+      const part = { part: 'box', why: 'a made reason' };
+      for (const [file, moved] of [
+        [fileOf([box('box', [-3, -3, 0, 3, 3, TOP_M - 1])]), 'the shape'],
+        [fileOf([SOUND], { outside: [part] }), 'its parts outside'],
+        [fileOf([SOUND]), 'the points']
+      ] as const) {
+        write(fileOf([SOUND]));
+        expect((await review()).code).toBe(0);
+        write(file);
+        if (moved === 'the points') editPacket((packet) => (packet.hashes.points = '0'.repeat(64)));
+        const before = read();
+        const { code, out, err } = await verdict('draw', '--why', 'it is the building');
+        expect([code, out], err).toEqual([1, '']);
+        expect(err).toContain(`${NAME}: changed since the review: ${moved}`);
+        expect(err).toContain('scripts/assay review b14');
+        expect(read()).toBe(before);
+      }
+    });
+
+    it('refuses without a review.json: run scripts/assay review first', async () => {
+      write(fileOf([SOUND]));
+      const before = read();
+      const why = ['--why', 'it is the building'];
+      for (const work of [['--work', 'nowhere'], []]) {
+        const { code, out, err } = await assay(['verdict', 'b14', 'draw', ...why, ...work]);
+        expect([code, out]).toEqual([2, '']);
+        expect(err).toMatch(/no review\.json in .*: run scripts\/assay review b14 first/);
+      }
+      expect(read()).toBe(before);
+    });
+
+    it('refuses the packet of another building, and one whose answers are a stand-in’s', async () => {
+      write(fileOf([SOUND]));
+      const before = read();
+      expect((await review()).code).toBe(0);
+      editPacket((packet) => Object.assign(packet, { standIn: true }));
+      const standIn = await verdict('draw', '--why', 'it is the building');
+      expect(standIn).toMatchObject({ code: 2, out: '' });
+      expect(standIn.err).toMatch(/stand-in/);
+      editPacket((packet) => Object.assign(packet, { standIn: undefined, bid: 'b10' }));
+      const { code, out, err } = await verdict('draw', '--why', 'it is the building');
+      expect([code, out]).toEqual([2, '']);
+      expect(err).toMatch(/the packet is of b10, not of b14/);
+      expect(read()).toBe(before);
+    });
+
+    it('refuses without a why, or with a verdict that is none of the four, exit 2', async () => {
+      write(fileOf([SOUND]));
+      expect((await review()).code).toBe(0);
+      const before = read();
+      for (const [words, said] of [
+        [['draw'], 'verdict wants --why'],
+        [['draw', '--why', ' '], '--why wants'],
+        [['good', '--why', 'x'], 'verdict wants one of draw, fix, unsure, worse, not good'],
+        [['draw', '--why', 'x', '--by', 'me'], '--by wants owner, not me']
+      ] as const) {
+        const refused = await verdict(...words);
+        expect(refused, words.join(' ')).toMatchObject({ code: 2, out: '' });
+        expect(refused.err).toContain(said);
+      }
+      expect(read()).toBe(before);
+    });
+
+    it('keeps an owner’s verdict that is in date from an agent’s, exit 1', async () => {
+      write(fileOf([SOUND]));
+      expect((await review()).code).toBe(0);
+      const owner = await verdict('draw', '--by', 'owner', '--why', 'it is the building');
+      expect(owner.code, owner.err).toBe(0);
+      const before = read();
+      expect(reviewIn(before)).toMatchObject({ verdict: 'draw', by: 'owner' });
+      const agent = await verdict('worse', '--why', 'it is not');
+      expect(agent).toMatchObject({ code: 1, out: '' });
+      expect(agent.err).toMatch(/3512014_b14\.json: the owner said draw on /);
+      expect(read()).toBe(before);
+      expect((await verdict('fix', '--by', 'owner', '--why', 'a door')).code).toBe(0);
+      expect(reviewIn(read())).toMatchObject({ verdict: 'fix', by: 'owner' });
+
+      // the owner judged another shape than the one that is there now
+      const old = { ...reviewIn(read())! };
+      write(fileOf([box('box', [-3, -3, 0, 3, 3, TOP_M - 1])], { review: old }));
+      expect((await review()).code).toBe(0);
+      expect((await verdict('draw', '--why', 'made again')).code).toBe(0);
+      expect(reviewIn(read())).toMatchObject({ verdict: 'draw', by: 'agent' });
     });
   });
 

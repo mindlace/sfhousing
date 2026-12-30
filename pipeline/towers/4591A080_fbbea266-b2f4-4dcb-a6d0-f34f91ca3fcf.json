@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55177.971,21326.531],"angle":16.4},
-  "pastFootprintM": 4.5,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-39.05,-40.9,40.95,39.15]},{"z":19}]},
@@ -41,13 +40,70 @@
       {"name":"west shed roof","levels":[{"z":0,"rect":[-46,19.9,-38.6,39.4]},{"z":3.5},{"z":5,"outline":[[-38.7,19.9],[-38.6,19.9],[-38.6,39.4],[-38.7,39.4]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The big block with parapet, two stair houses, long canopies on north and south and the low west shed match the photo and the points; today's shape raises the shed to nearly full height. The four patches without points are on the continuous roof slab in the photo, where dark damp stains lie, so the roof there is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 83.31,
+        "bounds": [
+          -6.63,
+          -39.43,
+          19.12,
+          -35.93
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 61.38,
+        "bounds": [
+          -37.88,
+          -39.68,
+          -21.29,
+          -35.59
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 56.88,
+        "bounds": [
+          22.12,
+          -39.68,
+          38.62,
+          -35.43
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 12.94,
+        "bounds": [
+          28.87,
+          -34.18,
+          32.62,
+          -30.18
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "44cebd4ea66ca6747fbf19a698ec2fa9d294e47c72d0add01fab0af64a6acc6f",
-      "today": "7a00bace6acd1b22bf31d5e071436694af1115f8d05b3eff1098ccb6fb15eff9",
+      "shape": "600be4f83170f9a15a0340d6dabb2c75751131f8f9ebd049600f9e09fc794baa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "50aa042fee6f0852bfdd6d57a8ad7d27c5fbe165331be69d6529f1bcbc2c42d4"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "600be4f83170f9a15a0340d6dabb2c75751131f8f9ebd049600f9e09fc794baa",
+      "today": "7a00bace6acd1b22bf31d5e071436694af1115f8d05b3eff1098ccb6fb15eff9",
+      "points": "50aa042fee6f0852bfdd6d57a8ad7d27c5fbe165331be69d6529f1bcbc2c42d4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 623186,
+    "trees": null,
     "today": {
       "wallM": 0.618,
       "roofM": 0.421,
@@ -57,9 +113,6 @@
       "wallM": 0.115,
       "roofM": 0.059,
       "triangles": 188
-    },
-    "pastFootprintM": 4.5,
-    "pastSupportM": 0.15,
-    "pastSilentShare": 0.01
+    }
   }
 }

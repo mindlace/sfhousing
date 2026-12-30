@@ -40,7 +40,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52558.656,28033.397],"angle":44.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-17.55,-26.29],[21.45,-26.29],[21.45,23.89],[-24.95,23.89],[-24.95,0.2],[-17.55,0.2]]},{"z":7.15}]},
@@ -61,25 +60,71 @@
       {"name":"vent on the low roof","box":[-24,1.65,18,-21.4,5.5,21.6]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Tower, mid-height setback, recessed band above the podium, west annex and roof plant all agree with the points and photos. Patch 1 is the tree and hedges on the annex's roof garden; patch 2 is a small loose cloud of points over a penthouse roof that is flat and empty in both photos, probably vapour, and not a missing part.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "whose",
+        "areaM2": 16.81,
+        "bounds": [
+          -24.66,
+          11.95,
+          -20.16,
+          16.11
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.94,
+        "bounds": [
+          -3.66,
+          12.95,
+          -0.16,
+          16.7
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "77bfaa74133141b01071e5425a0f9961bd0fb0fc51db82e622ecc561765c620f",
-      "today": "1a0f56869053013c8177c7e10700671a4a0c51fda212683c0c9fad178cbbfe0e",
+      "shape": "d9251729e24e288d17a598f69013108e3b59743ae29f601111873476b44369fd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "207a33262922549dfbe14e12aa6396c7a2e000ab4fd2434392e648ab200d2d35"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d9251729e24e288d17a598f69013108e3b59743ae29f601111873476b44369fd",
+      "today": "1a0f56869053013c8177c7e10700671a4a0c51fda212683c0c9fad178cbbfe0e",
+      "points": "207a33262922549dfbe14e12aa6396c7a2e000ab4fd2434392e648ab200d2d35",
+      "trees": "185da609b4718937cf495d895662150fa6bebf5b470677bc236c6acb9946c64b"
     },
-    "points": 414219,
+    "points": 412561,
+    "trees": {
+      "places": 1,
+      "points": 1630
+    },
     "today": {
-      "wallM": 0.651,
-      "roofM": 0.56,
+      "wallM": 0.644,
+      "roofM": 0.545,
       "triangles": 2492
     },
     "model": {
-      "wallM": 0.298,
-      "roofM": 0.44,
+      "wallM": 0.275,
+      "roofM": 0.41,
       "triangles": 3438
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.14,
-    "pastSilentShare": 0
+    }
   }
 }

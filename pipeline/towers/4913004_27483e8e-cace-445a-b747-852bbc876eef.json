@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53128.752,20883.709],"angle":-35.6},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-18.5,-15.3,18.3,15.2]},{"z":5.25},{"z":5.65,"rect":[-9.8,-15.3,18.3,15.2]},{"z":6.25,"rect":[3,-15.3,3.1,15.2]}]},
@@ -24,13 +23,15 @@
       {"name":"ridged skylight 4","levels":[{"z":5,"rect":[-17.9,10.8,17.9,12]},{"z":5.55},{"z":5.95,"rect":[-9.8,10.8,17.9,12]},{"z":6.55,"rect":[3,10.8,3.1,12]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "448e766d35afbe6bca3d4dabe864850c087987f161882d0518a95a6a4dcae267",
+      "shape": "b1f74fa08cccb45e09b415ee376876ce57d27c19bbe166044a3c647b4df9ec4e",
       "today": "e1bc0186c416d0f751314b8304a7548db45fdbbaab9d40dcab51973f6c30f185",
-      "points": "dbe7d8f4a7ccad1cd9d30b42ee9363f171295d65c216f44421572f5198303fb0"
+      "points": "dbe7d8f4a7ccad1cd9d30b42ee9363f171295d65c216f44421572f5198303fb0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 85999,
+    "trees": null,
     "today": {
       "wallM": 0.188,
       "roofM": 0.135,
@@ -40,9 +41,6 @@
       "wallM": 0.128,
       "roofM": 0.072,
       "triangles": 200
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -1,5 +1,5 @@
 //! The commands of an agent that models a building, one module each. The server runs them; the
-//! client reads the same words (`words`) and sends a score of several buildings one by one.
+//! client reads the same words (`words`) and sends a score or a review of several buildings one by one.
 
 mod ask;
 mod fold;
@@ -11,7 +11,9 @@ mod profile;
 mod review;
 mod score;
 pub mod times;
+mod trees;
 mod try_shape;
+mod verdict;
 mod walls;
 pub mod words;
 
@@ -332,6 +334,7 @@ pub fn run(job: &Job) -> Result<Answer, Stop> {
                 "a server scores one building a request",
             )),
         },
+        Command::Verdict(given) => verdict::run(job, given),
     }
 }
 

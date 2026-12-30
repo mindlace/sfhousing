@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52710.469,27882.236],"angle":-45},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"tower","levels":[{"z":0,"rect":[-27.5,-21.2,29,19.7]},{"z":48.5}]},
@@ -32,13 +31,15 @@
       {"name":"roof enclosure","box":[20.2,5,48.5,27.4,12,51.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "4e75c0d5787f445a1acf5034af72bb9af59c95bf507e696c9c282460d736f0bb",
+      "shape": "e7d8d321a7c0aedae2dab73d42223651e185084c3aaa3a1b70938e728d01c751",
       "today": "73d9cda2408b1defaa46770bbd55cfe3b8710f5db5b0283e96067a9cf2f63dfe",
-      "points": "9d79349aa6a19b487e206989e2095442fe8b8a0f1e8f184098b027de2c3fce4c"
+      "points": "9d79349aa6a19b487e206989e2095442fe8b8a0f1e8f184098b027de2c3fce4c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 294472,
+    "points": 294470,
+    "trees": null,
     "today": {
       "wallM": 0.868,
       "roofM": 0.838,
@@ -48,9 +49,6 @@
       "wallM": 0.234,
       "roofM": 0.108,
       "triangles": 120
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.303,
-    "pastSilentShare": 0.59
+    }
   }
 }

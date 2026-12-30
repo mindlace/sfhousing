@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53050.245,28800.044],"angle":44.9},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"rect":[-21.1,-7,21.1,7]},{"z":11.4}]},
@@ -40,25 +39,113 @@
       {"name":"penthouse shed","levels":[{"z":15,"rect":[9.5,-7,15.2,-3.1]},{"z":18.1},{"z":18.9,"rect":[13,-7,15.2,-3.1]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The set-back west front, roof terrace, parapets and roof rooms match the points and photo. Patches 1, 3, 4 and 5 are roof garden trees, patch 2 a tent-like canopy over the terrace that neither photo shows, and the high south wall in the points is the neighbour's.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 22,
+        "bounds": [
+          -11.11,
+          -2.22,
+          -5.86,
+          2.28
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.81,
+        "bounds": [
+          -4.61,
+          -1.72,
+          -0.11,
+          1.78
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 12.25,
+        "bounds": [
+          -6.36,
+          3.28,
+          -1.36,
+          6.28
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 8.25,
+        "bounds": [
+          1.64,
+          3.69,
+          4.64,
+          6.28
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 21.63,
+        "bounds": [
+          15.89,
+          -6.47,
+          19.89,
+          -0.22
+        ],
+        "named": {
+          "share": 0.78,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "c5292b3ce8e22464d2ae1c6133bf4e983fabbaa8e5945f6245af36f8aeed2ca6",
-      "today": "057271cc84d1b419293081eff7b612a199b5a42daab6bd1122c2094cd424184c",
+      "shape": "829758911d19b47df06aea0329602a34dc192dfdfa7acb4b9d0d0095507dacd5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ad1288b484e10541d658da9b7ea977b3338b886f29760642bd7b92ef482be3b1"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "829758911d19b47df06aea0329602a34dc192dfdfa7acb4b9d0d0095507dacd5",
+      "today": "057271cc84d1b419293081eff7b612a199b5a42daab6bd1122c2094cd424184c",
+      "points": "ad1288b484e10541d658da9b7ea977b3338b886f29760642bd7b92ef482be3b1",
+      "trees": "0402e44168ce18c89e2045d00f302df943cc8a2fb8fdebbba6067bb469b5f1ee"
     },
-    "points": 105522,
+    "points": 93074,
+    "trees": {
+      "places": 4,
+      "points": 12395
+    },
     "today": {
-      "wallM": 0.503,
-      "roofM": 1.582,
+      "wallM": 0.469,
+      "roofM": 1.469,
       "triangles": 478
     },
     "model": {
-      "wallM": 0.33,
-      "roofM": 1.267,
+      "wallM": 0.267,
+      "roofM": 1.115,
       "triangles": 256
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

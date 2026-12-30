@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51327.527,25047.361],"angle":4.4},
-  "pastFootprintM": 1.4,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-15.8,-32.2,11.9,31.3]},{"z":13.1},{"z":13.1,"rect":[-15.8,-32.2,11.9,31.3],"holes":[[[-15.4,-31.8],[11.5,-31.8],[11.5,30.9],[-15.4,30.9]]]},{"z":13.9}]},
@@ -31,13 +30,15 @@
       {"name":"arched canopy","levels":[{"z":4.2,"rect":[11.8,-28.1,16.1,-21.3]},{"z":4.5},{"z":5.4,"rect":[11.8,-27.4,14.6,-22]},{"z":5.75,"rect":[11.8,-26.4,12.2,-22.8]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "80af8e0f9d4828846a2e9d773dbe1b8d40a5a22b6978af5373f27a4df7681a7e",
+      "shape": "11633400adbb64183a4cb80c66e318878ce0094301387d2547c4966dd9c19023",
       "today": "45e59a0fadbce6218ee73b51bcfe747eb0782204d917e798c3167325b827b376",
-      "points": "c181eaae85a48405de7a1b31d45bbbba347bb0244189872f6bf325bf7b6b76d4"
+      "points": "c181eaae85a48405de7a1b31d45bbbba347bb0244189872f6bf325bf7b6b76d4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 140018,
+    "trees": null,
     "today": {
       "wallM": 0.421,
       "roofM": 0.419,
@@ -47,9 +48,6 @@
       "wallM": 0.116,
       "roofM": 0.174,
       "triangles": 144
-    },
-    "pastFootprintM": 1.4,
-    "pastSupportM": 0.367,
-    "pastSilentShare": 0.1
+    }
   }
 }

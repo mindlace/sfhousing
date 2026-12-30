@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46351.052,26384.134],"angle":42},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"south 1","levels":[{"z":8.2,"outline":[[-73.2,-38.1],[-73.1,-38.1],[-73.1,-13.4],[-73.2,-13.4]]},{"z":8.5396,"outline":[[-73.2,-38.1],[-69.6,-38.1],[-69.6,-13.4],[-73.2,-13.4]]},{"z":11},{"z":11.3849,"outline":[[-69.7,-38.1],[-69.6,-38.1],[-69.6,-13.4],[-69.7,-13.4]]}]},
@@ -52,25 +51,67 @@
       {"name":"tower top","levels":[{"z":36,"outline":[[51.4,9.8],[64.1,9.8],[80,38.2],[67.1,38.2]]},{"z":42.7},{"z":42.7,"outline":[[51.4,9.8],[64.1,9.8],[80,38.2],[67.1,38.2]],"holes":[[[52.4317,10.4],[63.7317,10.4],[78.9683,37.6],[67.4683,37.6]]]},{"z":44}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long low curved roof with its cut courts, the overhang at the west end and the twisting, widening tower match the points and photo. Patch 2 is only the twisted face drawn in coarse facets, about 3 m off in a small area; patch 1 is trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 29.5,
+        "bounds": [
+          74.26,
+          26.09,
+          81.26,
+          37.59
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 23.19,
+        "bounds": [
+          66.76,
+          13.19,
+          71.51,
+          20.59
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "8ceffabc5df64aa0e36ccb983a0407b20fbed24c2072743a31aa8eb83bc3d39e",
-      "today": "ff5d706772f372fcad036666d5f06716f3c8d890a5c1a6790ba528a46512e7ee",
+      "shape": "194931b25c14b63c5df76914f5f2628cfc2c15a7ecdf5747022823a15dd91791",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9036fea1e87469c87aa0d7bcd1a9f14872ddc69f2c0d7f93a01574ce26080fb6"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "194931b25c14b63c5df76914f5f2628cfc2c15a7ecdf5747022823a15dd91791",
+      "today": "ff5d706772f372fcad036666d5f06716f3c8d890a5c1a6790ba528a46512e7ee",
+      "points": "9036fea1e87469c87aa0d7bcd1a9f14872ddc69f2c0d7f93a01574ce26080fb6",
+      "trees": "35c62ecbf15f920a2e5457ee142b1643f7321c1e80e1ba285c6f0536017c095a"
     },
-    "points": 1182393,
+    "points": 1176789,
+    "trees": {
+      "places": 1,
+      "points": 5570
+    },
     "today": {
-      "wallM": 0.609,
-      "roofM": 0.724,
+      "wallM": 0.6,
+      "roofM": 0.728,
       "triangles": 288
     },
     "model": {
-      "wallM": 0.381,
-      "roofM": 0.16,
+      "wallM": 0.285,
+      "roofM": 0.157,
       "triangles": 470
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.138,
-    "pastSilentShare": 0
+    }
   }
 }

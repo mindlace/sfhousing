@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51742.279,30324.521],"angle":9.2},
-  "pastFootprintM": 4.4,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-10.9,-16.6],[11.15,-16.6],[11.15,-9.8],[9.9,-9.8],[9.9,-7.4],[11.15,-7.4],[11.15,16],[-10.9,16]]},{"z":9.4}]},
@@ -36,13 +35,15 @@
       {"name":"entrance canopy","levels":[{"z":2.4,"outline":[[-3.6,15.8],[9.8,15.8],[9.8,20.5],[-1.4,20.5],[-1.4,17.3],[-3.6,17.3]]},{"z":2.75}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "aff943db408b7151db5c50c7a726aeb7355dd6ed74204c9b07c2df9c9e015d86",
+      "shape": "a56532dd6c06b5c0ade55d56d43ded2479259b17c51a0754809dc11d5d563c9e",
       "today": "d7209f4342d8e52103d55c79874c30682021d560532b765bc227232f1cc7d6c0",
-      "points": "18fc3bb6bae78a793cb132869568496c3d7d0889e9fddb3a20fd40b61d82c475"
+      "points": "18fc3bb6bae78a793cb132869568496c3d7d0889e9fddb3a20fd40b61d82c475",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 91197,
+    "trees": null,
     "today": {
       "wallM": 0.291,
       "roofM": 0.29,
@@ -52,9 +53,6 @@
       "wallM": 0.152,
       "roofM": 0.205,
       "triangles": 220
-    },
-    "pastFootprintM": 4.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

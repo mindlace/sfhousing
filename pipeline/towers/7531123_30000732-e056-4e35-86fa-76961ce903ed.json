@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49113.536,23018.707],"angle":40.7},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-9.95,-13.75,-1.1,16.55]},{"z":10.08},{"z":12.26,"rect":[-4.5,-13.75,-1.1,16.55]}]},
@@ -39,13 +38,58 @@
       {"name":"landings","box":[7,-22,0,9.2,-15.9,7.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two sloped roofs with the flat strip between, the bays, the chimneys and the separate stair tower with its slanted roof match the points and the photo. Patches 1 and 2 are tree crowns over the eaves in the survey: ragged points well above a roof that the photo shows plain; only the small middle chimneys and a roof unit are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 21.06,
+        "bounds": [
+          7.16,
+          11.41,
+          10.48,
+          18.16
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.06,
+        "bounds": [
+          -11.77,
+          -4.09,
+          -8.27,
+          0.66
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "a5910bb0e4ebb9fec4abe4084d0e545ae1ea68e651611d0f0c4a574ff72aae31",
-      "today": "79c339a13f347eca6209dd82a5c864dbedd74aa0df7f79e442ad82140dbddca0",
+      "shape": "dd22101d8217a4258a4a2b9b4f1997b361788f4eb1b29685f0b949ed5b9e0134",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "2d7e5ac60826b796e57ba02a972e7f35480e293a81c2be29437fd8cae600ad0a"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dd22101d8217a4258a4a2b9b4f1997b361788f4eb1b29685f0b949ed5b9e0134",
+      "today": "79c339a13f347eca6209dd82a5c864dbedd74aa0df7f79e442ad82140dbddca0",
+      "points": "2d7e5ac60826b796e57ba02a972e7f35480e293a81c2be29437fd8cae600ad0a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 99628,
+    "trees": null,
     "today": {
       "wallM": 1.004,
       "roofM": 0.796,
@@ -55,9 +99,6 @@
       "wallM": 0.826,
       "roofM": 0.564,
       "triangles": 378
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": 0.061,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52163.63,26569.611],"angle":44.5},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-7.35,-11.55],[8,-11.55],[7.95,1],[7.65,1],[7.65,11.4],[-7.35,11.4]]},{"z":13.6}]},
@@ -31,13 +30,15 @@
       {"name":"roof light","levels":[{"z":13,"rect":[-6.2,-0.2,-3.2,3.4]},{"z":15.7},{"z":16.5,"rect":[-4.75,-0.2,-4.65,3.4]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "cad515be85c3877069ccc47f447113b59e651b3271c5a37a60cb8ebc1b90656b",
+      "shape": "c252be82134f031d09968733d5c6eec822aee9fc31e54d00a64f756985c31d71",
       "today": "4cb9af9a929117e16045656016363ed049166310efc749c91f7549c1611597af",
-      "points": "c2571f01d109248faf1ca6caf6e2f06e7486cc98471f607af070072f2116e7d0"
+      "points": "c2571f01d109248faf1ca6caf6e2f06e7486cc98471f607af070072f2116e7d0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 43206,
+    "trees": null,
     "today": {
       "wallM": 0.329,
       "roofM": 0.146,
@@ -47,9 +48,6 @@
       "wallM": 0.274,
       "roofM": 0.091,
       "triangles": 98
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.285,
-    "pastSilentShare": 0
+    }
   }
 }

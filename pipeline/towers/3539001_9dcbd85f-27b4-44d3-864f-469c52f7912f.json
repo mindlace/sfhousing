@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49359.423,26072.783],"angle":4.4},
-  "pastFootprintM": 2,
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"outline":[[-38.9,-20.4],[1.2,-20.4],[1.2,-43.9],[25.1,-43.9],[25.1,-20.4],[33.8,-20.4],[33.8,32.2],[-38.9,32.2]]},{"z":6.9}]},
@@ -56,13 +55,15 @@
       {"name":"west canopy","box":[-4.1,-40.9,4.9,1.6,-30.4,5.3]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "4c4a13a61bdd5f05a5da1f099b7dfb5e4dc2edcb94ec030e5d9be83220707acf",
+      "shape": "a94dfce87fefc9e975da4a84472fe5e6f7af5f872713bebbdfcb59d70039d716",
       "today": "1ddc00242435a40b45704dcb9b9fedbdf7a0ff3c92779e90c7e61f7aae943e44",
-      "points": "46aeb5a37c794d0b9ddc70007299c3e9edf124d72c42daf6652c44a74758b4e9"
+      "points": "46aeb5a37c794d0b9ddc70007299c3e9edf124d72c42daf6652c44a74758b4e9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 381484,
+    "trees": null,
     "today": {
       "wallM": 0.803,
       "roofM": 0.542,
@@ -72,9 +73,6 @@
       "wallM": 0.685,
       "roofM": 0.345,
       "triangles": 580
-    },
-    "pastFootprintM": 2,
-    "pastSupportM": 0.314,
-    "pastSilentShare": 0.11
+    }
   }
 }

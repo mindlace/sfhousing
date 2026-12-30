@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52683.378,29622.235],"angle":35.2},
-  "pastFootprintM": 3.7,
   "shape": {
     "solids": [
       {"name":"shed aisles","levels":[{"z":0,"outline":[[-113.7,-18.5],[129.6,-18.5],[129.6,15.9],[-76,15.9],[-88.3,14.3],[-113.7,14.3]]},{"z":6.95,"outline":[[-113.7,-18.5],[129.6,-18.5],[129.6,15.9],[-76,15.9],[-88.3,14.3],[-113.7,14.3]]},{"z":7.55,"outline":[[-113.7,-7],[129.6,-7],[129.6,4.5],[-76,4.5],[-88.3,4.5],[-113.7,4.5]]}]},
@@ -30,13 +29,59 @@
       {"name":"apron outbuilding","box":[121.8,15.5,0,130.6,21.1,4.15]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The pier shed has its raised middle, wider street end, stepped gable front and small shed at the north-east corner, all of which today's flat box lacks. Patches 1 and 2 are low containers and gear on the apron beside the wall, not the building.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 10.63,
+        "bounds": [
+          70.7,
+          16.31,
+          75.7,
+          18.31
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.38,
+        "bounds": [
+          16.45,
+          16.06,
+          22.7,
+          18.31
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "294ad0f8f322a636df61b0a21a534032fc13fb84b742e3b86040e9e309a5359b",
-      "today": "d457c2cbaca7cd8d0fc98b04076307d72681ee7fe889409845a45150554d282a",
+      "shape": "dcccff7cc876601a149b47b0c28be79060cd66bafa36caab0e05bfa156d97c95",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "6b3ea83a0e4c07420c747a64cd4ef04d6b5b70ee1b3668dacf8306f3d6e758dc"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dcccff7cc876601a149b47b0c28be79060cd66bafa36caab0e05bfa156d97c95",
+      "today": "d457c2cbaca7cd8d0fc98b04076307d72681ee7fe889409845a45150554d282a",
+      "points": "6b3ea83a0e4c07420c747a64cd4ef04d6b5b70ee1b3668dacf8306f3d6e758dc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 954413,
+    "trees": null,
     "today": {
       "wallM": 0.647,
       "roofM": 0.885,
@@ -46,9 +91,6 @@
       "wallM": 0.107,
       "roofM": 0.123,
       "triangles": 252
-    },
-    "pastFootprintM": 3.7,
-    "pastSupportM": 0.156,
-    "pastSilentShare": 0.06
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51927.827,22565.604],"angle":4.3},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"south bay","levels":[{"z":0,"rect":[-18.4,-13.4,12.3,1.89]},{"z":5.56},{"z":5.63,"rect":[-18.4,-13.19,12.3,1.89]},{"z":8.13,"rect":[-18.4,-5.71,12.3,-5.61]}]},
@@ -27,13 +26,15 @@
       {"name":"open shed roof","levels":[{"z":4.1,"rect":[12.2,-13.5,36.3,-7.9]},{"z":4.4},{"z":4.73,"rect":[12.2,-8,36.3,-7.9]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "01510e3f5fab6e5263d52f77c3973670ec1bc518b0c0f86663f34eb2f608bff9",
+      "shape": "96e118cf3b40a79735ceb736f3c825488f02ba8820cf52d5c6963fd24d84b5e7",
       "today": "8b28fd51b85da6b29851eafb9ce70ced54c7cb1b7a77650f83101b4d7f628fe5",
-      "points": "d8853a5508d8f4e810018af27f90c71c0d865d261ae6a39d2a6a695a798c7f3e"
+      "points": "d8853a5508d8f4e810018af27f90c71c0d865d261ae6a39d2a6a695a798c7f3e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 105634,
+    "trees": null,
     "today": {
       "wallM": 0.287,
       "roofM": 0.075,
@@ -43,9 +44,6 @@
       "wallM": 0.105,
       "roofM": 0.066,
       "triangles": 60
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[51362.568,25383.735],"angle":4.3},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"north roof","levels":[{"z":0,"rect":[-15.2,4,15.2,16.9]},{"z":4.8},{"z":5.2,"rect":[-15.2,16.8,15.2,16.9]}]},
@@ -21,13 +20,15 @@
       {"name":"monitor skylights","levels":[{"z":5,"rect":[-7.3,12.4,3.6,16.3]},{"z":6.35},{"z":7.6,"rect":[-7.3,14.9,3.6,15]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "b43704f8fe1aa1279295929e1bf551e5065f5fd344c817cd2625712b4a301f2c",
+      "shape": "bb0250f8d5c32c186d880c491751389c29910159b4fa95a2222c88a8da5dcd80",
       "today": "3338f052a9a266190a967f8a99139cdf4c07fb90dd8fce0d4ba9ae44a86799e8",
-      "points": "dd21a83685e1e9344fba7e1a4605469919f49bdc137b6284fbbac633b42c1ca1"
+      "points": "dd21a83685e1e9344fba7e1a4605469919f49bdc137b6284fbbac633b42c1ca1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 100779,
+    "trees": null,
     "today": {
       "wallM": 0.159,
       "roofM": 0.201,
@@ -37,9 +38,6 @@
       "wallM": 0.147,
       "roofM": 0.125,
       "triangles": 120
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -42,6 +42,7 @@ import {
   formatShapeFile,
   parseShapeFile,
   TOWERS_DIR,
+  type ReviewedPatch,
   type ShapeFile
 } from '../pipeline/lib/towers/shape.js';
 import { ROOT, TOWERS } from './assay-copy.js';
@@ -59,7 +60,7 @@ const STUDIED = 40;
 
 /** A place of `review.json` (rust/assay/src/review.rs). */
 export interface PacketPatch {
-  kind: 'missing' | 'extra' | 'no-points' | 'on-neighbour' | 'whose';
+  kind: ReviewedPatch['kind'];
   narrow: boolean;
   areaM2: number;
   surveyTopM: number | null;

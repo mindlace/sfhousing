@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51198.932,26780.94],"angle":-45},
-  "pastFootprintM": 4,
   "shape": {
     "solids": [
       {"name":"main block","box":[-22.4,-15.1,0,22.6,15.2,12.05]},
@@ -35,13 +34,15 @@
       {"name":"yard lean-to","box":[-20.5,-19.2,0,-12,-15.1,4.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "4a8d29e8c98afd18a1a14b2b49ca9dbf80d3ade820587c9970131fe43dc8bffb",
+      "shape": "78f699f380d318923239a56922a9587d5032cfe628af7525e7e3d5cc3f64e2af",
       "today": "7caa6e1ffc1b32335d4a9189e80adabacd7acc49ec6b6a220ac58acdf005fb9a",
-      "points": "ec20b139b8da9f9896373a7fcc738e221559563a7f46e17a642498ef64e39c72"
+      "points": "ec20b139b8da9f9896373a7fcc738e221559563a7f46e17a642498ef64e39c72",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 148598,
+    "trees": null,
     "today": {
       "wallM": 0.292,
       "roofM": 0.239,
@@ -51,9 +52,6 @@
       "wallM": 0.175,
       "roofM": 0.115,
       "triangles": 214
-    },
-    "pastFootprintM": 4,
-    "pastSupportM": 0.109,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47864.037,21101.145],"angle":0.4},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"outline":[[-16.5,-32.3],[2.1,-32.3],[2.1,26.6],[-16.5,26.6]]},{"z":7.1},{"z":7.1,"outline":[[-17.6,-33.2],[3.4,-33.2],[3.4,27.7],[-17.6,27.7]]},{"z":8.08}]},
@@ -30,13 +29,44 @@
       {"name":"monitor north","box":[2,11.6,3.5,15.1,16.9,5.7]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The model is the building of the 2023 survey: the high hall with its overhanging roof and raised part, and the low wing with three raised roofs and two arms; patch 1 is a tree over the west edge. Note that the 2023 photo shows demolition begun (the south east arm is gone) and the 2025 photo shows a different, new building on the site, so both this and today's shape are out of date. By the photos of 2023 and 2025 (replaced): A different, much larger building stands across the outline in 2025.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.31,
+        "bounds": [
+          -18.68,
+          -16.69,
+          -16.18,
+          -10.69
+        ],
+        "named": {
+          "share": 0.48,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "24121050a2dac6f28af03e99ba8f92116c5e95c23b8d21a7ecc562765bb5c229",
-      "today": "d8f0e7ec013022cf0e623f13e13bdd296a5ebeb9cad70fc8e6d9c5587fccaf5f",
+      "shape": "f92d3128c3a041812d8379069004756a787d12310845575dcc56412b3b0ad79b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "05b462d44f3bf3761d40fc4f2e53eb58e68478053e85666c569288fd82523f20"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f92d3128c3a041812d8379069004756a787d12310845575dcc56412b3b0ad79b",
+      "today": "d8f0e7ec013022cf0e623f13e13bdd296a5ebeb9cad70fc8e6d9c5587fccaf5f",
+      "points": "05b462d44f3bf3761d40fc4f2e53eb58e68478053e85666c569288fd82523f20",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 240666,
+    "trees": null,
     "today": {
       "wallM": 1.117,
       "roofM": 0.62,
@@ -46,9 +76,6 @@
       "wallM": 1.055,
       "roofM": 0.22,
       "triangles": 124
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

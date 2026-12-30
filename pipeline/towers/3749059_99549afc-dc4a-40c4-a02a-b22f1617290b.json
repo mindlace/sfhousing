@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52953.213,27983.744],"angle":45},
-  "pastFootprintM": 1.4,
   "shape": {
     "solids": [
       {"name":"shaft","levels":[{"z":0,"outline":[[-13.9,-21.15],[12.35,-21.15],[12.35,-7.5],[11.1,-7.5],[11.1,-4.1],[12.35,-4.1],[12.35,0.75],[11.05,0.75],[10.45,4.5],[11.4,4.5],[11.4,5.5],[11.8,5.5],[12.85,15.9],[4.3,15.9],[4.3,15.1],[0.5,15.1],[0.5,15.9],[-5.2,15.9],[-5.2,15.1],[-9.1,15.1],[-9.1,15.9],[-13.9,15.9]]},{"z":122.65}]},
@@ -641,13 +640,44 @@
       {"name":"Lansing foot parapet +x","box":[14.6,16,12.6,15.6,23.4,13.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower, its sloping crown with the roof screens, the balcony stacks, the slanted glass corner and the podium all match the points and photo, and are much closer than today's ragged shape. Patch 1 is a low mechanical unit inside the roof screen, not visible from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.56,
+        "bounds": [
+          -9.98,
+          8.07,
+          -7.23,
+          11.32
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "7e983643ee884b7cf390c0ef2ffb66df7e5d9e95d31b0abd7cffede48f7982a4",
-      "today": "d75be206290034e29b5eb7bfbfb10cde889c899a384aed754398fc0dc05f5854",
+      "shape": "1ddabadea7939d71d72249b53d6feaca4bd4278f9fb9ede8f53d42080420a605",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f2e3a7d823fff405edf112f36db3ce84fac2b3fdfc26f0bc5cd39e6f5bd6a714"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1ddabadea7939d71d72249b53d6feaca4bd4278f9fb9ede8f53d42080420a605",
+      "today": "d75be206290034e29b5eb7bfbfb10cde889c899a384aed754398fc0dc05f5854",
+      "points": "f2e3a7d823fff405edf112f36db3ce84fac2b3fdfc26f0bc5cd39e6f5bd6a714",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 348857,
+    "trees": null,
     "today": {
       "wallM": 0.472,
       "roofM": 1.214,
@@ -657,9 +687,6 @@
       "wallM": 0.155,
       "roofM": 0.579,
       "triangles": 7810
-    },
-    "pastFootprintM": 1.4,
-    "pastSupportM": 0.127,
-    "pastSilentShare": 0
+    }
   }
 }

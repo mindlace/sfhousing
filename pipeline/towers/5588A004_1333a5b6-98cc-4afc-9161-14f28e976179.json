@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52163.976,23224.877],"angle":-37.1},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"west hall, west edge","levels":[{"z":0,"outline":[[-28.5,34.4],[-27.7,13],[-25.35,-2.4],[-25.4,34.5]]},{"z":4.15},{"z":5,"outline":[[-25.5,34.5],[-25.37,-2.3],[-25.35,-2.4],[-25.4,34.5]]}]},
@@ -36,13 +35,29 @@
       {"name":"west parapet","levels":[{"z":0,"outline":[[-28.5,34.4],[-27.7,13],[-26,2],[-25.6,2],[-27.3,13],[-28.1,34.4]]},{"z":6.25}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Each gabled shed, the flat infill, the large wedge-shaped hall and the bent south range follow the points and the photo closely, where today's shape is one flat block. The walls that are off are only about 0.4 m out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "a6ca6c1c3baae3a715a2f622d7abc0257ebb7c86eaa2d7a3ff894895afa7a2a8",
-      "today": "234267c0eda878febed80ffd85583c471fe57018aa95b122ddd3953b2e4727de",
+      "shape": "1d21d5b3426abb4551d6614ce6d27b64ba725b1e8928069f01870474c81d8da3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f8fd5f6250e28c6e9b708c8d3b298bc4b16f56fe55860aa2253968f8d3f7a63f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1d21d5b3426abb4551d6614ce6d27b64ba725b1e8928069f01870474c81d8da3",
+      "today": "234267c0eda878febed80ffd85583c471fe57018aa95b122ddd3953b2e4727de",
+      "points": "f8fd5f6250e28c6e9b708c8d3b298bc4b16f56fe55860aa2253968f8d3f7a63f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 272780,
+    "points": 272785,
+    "trees": null,
     "today": {
       "wallM": 0.635,
       "roofM": 0.959,
@@ -52,9 +67,6 @@
       "wallM": 0.186,
       "roofM": 0.09,
       "triangles": 348
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

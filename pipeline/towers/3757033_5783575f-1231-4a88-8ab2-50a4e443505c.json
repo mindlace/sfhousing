@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51651.845,26401.837],"angle":44.9},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-13.5,-13.9,12.5,13.6]},{"z":7.4}]},
@@ -22,13 +21,15 @@
       {"name":"parapet","levels":[{"z":7.2,"rect":[-13.5,-13.9,12.5,13.6],"holes":[[[-13.1,-13.5],[-13.1,13.2],[12.1,13.2],[12.1,-13.5]]]},{"z":8.4}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "b88b1a718700541b73ca12b1c90be412c26758bc253c639e1a4e9727d0f50bfb",
+      "shape": "0dc7b35741f03cd184059482d2d70dbea63cab12e95b6f99be6cd53d9f8511c8",
       "today": "ba9b40b12044a512a3d33c07440ca1b078631a3bc0a0b597717837158c327166",
-      "points": "5e57b70a90fab407af126e2163aafc6ce84ac6c25479f0f270fcd4e77ed5e99f"
+      "points": "5e57b70a90fab407af126e2163aafc6ce84ac6c25479f0f270fcd4e77ed5e99f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 73171,
+    "trees": null,
     "today": {
       "wallM": 0.401,
       "roofM": 0.246,
@@ -38,9 +39,6 @@
       "wallM": 0.121,
       "roofM": 0.105,
       "triangles": 156
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }
