@@ -172,14 +172,19 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 - **A wall that nothing is told of may still be wrong.** The text says so and counts such walls by side.
 - **A building newer than the survey gets a packet too.** Where the points have not half of the model's height on over half of its ground, the text says that they show little of it, and gives the guesses and the sources first. That is so of a model drawn far too high as well, so the text gives both readings and leaves it to the photo of 2025 and the sources. Only a building with no points at all about it is refused (`no survey evidence (LiDAR)`, exit 2).
 - **`--as <name>`** is for a [blind test](model-review.md#the-blind-test). The name stands in place of one building's id and lots on every picture and in the text, and in place of its own name (the file's `name`, in the same letters) in the guesses and the parts outside; the neighbours are numbered. The maker's sources are left out, since their addresses and titles tell the building. Of a building that the points show little of, their kinds and years are told: photo (2025), City record. It does not hide the streets that a guess names, a part of the building's name, what the photos show, nor anything in `review.json`, which keeps the ids: do not hand that on.
-- **The hashes** (`pipeline/lib/towers/review-hashes.ts`): `shape` is of the file without its review and `outside`, `outside` of that list, `points` of the survey, the building's place in it and the ground about it. A verdict is about these three: when one moves, the model has to be reviewed again. `verdict` writes them into the file.
+- **The hashes** (`pipeline/lib/towers/review-hashes.ts`): `shape` is of the file without its review, its comparison and `outside`, `outside` of that list, `points` of the survey, the building's place in it and the ground about it. A verdict is about these three: when one moves, the model has to be reviewed again. `verdict` writes them into the file.
 - A shape with a fault gets no packet and exit 1. The files of an earlier packet are taken away before anything else is done, by their names, so a review that is refused or fails leaves none; other files in the folder stay. Of several buildings, one that fails, or whose text cannot be written, is named, the rest go on and the exit code is 1.
 
 It takes its turns in [the line](#the-line) as `try` does, and gives them back while it fetches photos.
 
 ### The score
 
-`scripts/assay score <id>… | --all | --stale [--dry-run]` holds today's shape and the file's to the same points ([what it prints](towers.md#the-scores)). For a building with no shape file it prints today's shape alone. **With one it stops with exit 1 and writes nothing**, whatever the option: it asks the worker for `score-hold` and `score-write`, which `pipeline/assayer/asks.ts` no longer answers since the shape files hold no `scores`.
+`scripts/assay score <id>… | --all | --stale [--dry-run]` holds today's shape and the file's to the same points and writes what it finds into the file's `comparison`, which decides whether the model is drawn ([the comparison](towers.md#the-comparison)). For a building with no shape file it prints today's shape alone.
+
+- The worker is asked twice. `score-hold` tells whether the comparison is out of date and which places the review lists, the trees apart; `score-write` takes the measures, works out the hashes and writes the file, or with `--dry-run` only gives the line.
+- `--stale` skips what is in date. For the others it prints why, then measures them.
+- **Trees.** Where the review excuses any, the places are found on the shape and the cloud that `review` has (`commands/trees.rs`), and the points over them are taken out (`without_places`, `rust/measure`). The cloud without them is made anew and not kept. A tree that is not found again is an error: exit 1.
+- `try` measures by the same code but leaves nothing out: whoever makes a model has no review of it.
 
 ### The verdict
 
@@ -272,7 +277,7 @@ All 5,990 calls of the stretch took 72.6 s with the second, and 5,357 MB at the 
 
 What the simulator itself takes is told apart. Every call, second and job is in `scratch/assay-load/agents.json`, or the file of `--out`.
 
-**A change to a measure** changes what a verdict rests on: raise `REVIEW_RULES`, which makes every review old ([an old review](towers.md#which-shape-is-drawn)).
+**A change to a measure** changes what a verdict and a comparison rest on: raise `REVIEW_RULES`, which makes every review and every comparison old ([an old review](towers.md#which-shape-is-drawn)).
 
 ## The goldens
 

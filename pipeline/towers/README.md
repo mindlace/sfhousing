@@ -1,6 +1,6 @@
 # Hand-made towers
 
-One file a building, `<first lot>_<building id>.json`. It says what was built, in solids: the building's masses and every real change in its surface. The map draws that shape at every zoom in place of the one made from the LiDAR. Where there is a scan, being closer to its points counts, and so does what a reviewer says.
+One file a building, `<first lot>_<building id>.json`. It says what was built, in solids: the building's masses and every real change in its surface. The map draws that shape at every zoom in place of the one made from the LiDAR. That is, when it is closer to the scan's points than that shape is, and a reviewer does not find it worse.
 
 This page is for whoever models a building. How a shape gets on to the map, what decides whether it is drawn, and every limit are in [docs/dev/towers.md](../../docs/dev/towers.md); how the tools work is in [docs/dev/assayer.md](../../docs/dev/assayer.md).
 
@@ -8,7 +8,7 @@ This page is for whoever models a building. How a shape gets on to the map, what
 
 You model one building, whose id you are given. Someone who did not make the model [reviews it](../../docs/dev/model-review.md), and someone else commits it. A model whose verdict is `fix` comes back to you with what is wrong: mend that, by the same steps.
 
-**Your files** are the building's one JSON file here and its work folder, `pipeline/.cache/towers/<building id>/`. You run no `git`, change no tool, edit no other file and start nothing in the background. Report a fault in a tool; do not work round it. A script of your own goes into the building's work folder too, where `sheet.png` is, never into a folder that others use: they write scripts of the same name.
+**Your files** are the building's one JSON file here and its work folder, `pipeline/.cache/towers/<building id>/`. You run no `git`, change no tool, edit no other file and start nothing in the background. Score your own building only, by its id: `score --stale` and `score --all` write into files others work on. Report a fault in a tool; do not work round it. A script of your own goes into the building's work folder too, where `sheet.png` is, never into a folder that others use: they write scripts of the same name.
 
 **The tools** are the commands of `scripts/assay`. All of them take the building's id. A lot works too, unless two towers stand on it. `scripts/assay --help` tells every option. Others may use the tools at the same time: the jobs wait their turn, and a command that waits for long says so.
 
@@ -22,7 +22,7 @@ You model one building, whose id you are given. Someone who did not make the mod
 | `scripts/assay new <id>`            | a file to start from, with its frame, and the building's space. Never writes over one               |
 | `scripts/assay try <id>`            | one round: what is wrong with the file and how it stands against the points                         |
 | `scripts/assay ask <id> height 0 0` | one question to the points, answered in one line                                                    |
-| `scripts/assay score <id>`          | today's shape and the file's on the same points. For now only for a building with no file           |
+| `scripts/assay score <id>`          | the errors of today's shape and of the file's, written into the file, and which is drawn            |
 
 **The steps**
 
@@ -31,7 +31,8 @@ You model one building, whose id you are given. Someone who did not make the mod
 3. `new`, then write the big forms.
 4. `try`. Read what it says and open `sheet.png`. Fix the biggest difference first, and `try` again. Add the relief when the big forms are right. `try` does not look at whether points stand by the walls past the mapped footprint. When yours has such walls, look for the points beside them (`ask <id> near`, `look <id> slices`): the reviewer is told how far off they are.
 5. Stop after about 6 rounds, or sooner when what is left may be left standing.
-6. Report. You do not review your own model, nor write a verdict.
+6. `score`, last: a later edit makes it old. Its line says `draws the model`, or `draws today's shape` and why.
+7. Report. You do not review your own model, nor write a verdict.
 
 **Sources.** Sizes come from the LiDAR; photos only say what a form is. Use the City's photos (`photo`) and openly licensed ones: public domain, CC0, CC BY or CC BY-SA, each in `sources` with its page, author and licence. No Google Earth, Google Maps or Street View, and no photo without an open licence.
 
@@ -39,12 +40,12 @@ You model one building, whose id you are given. Someone who did not make the mod
 
 - `try` has no `FAULT`: closed solids, 25,000 triangles at most, nothing outside the space that `outside` does not name.
 - It is the building: whoever knows it would take the shape for it from across the street. The reviewer judges that, by pictures and by the places where the shape and the points are apart.
-- It is closer to the points than today's shape, on its walls and on its roofs. Never add a corner only to win that.
+- It is closer to the points than today's shape, on its walls and on its roofs (`score`). Never add a corner only to win that. It may lose by a tree in the points: say so. Once a reviewer has named the tree, its points no longer count.
 - Walls within 0.3 m of the points: `try` names a wall that is further off as `WALL OFF`, where the points show one. The points also hold trees, cranes and neighbours, so a shape may be right where it differs from them: say what stands there.
 - Every guess is in `guesses`. `name` is given only with an open source.
-- When the shape cannot meet the bar, leave the file at its best and say so.
+- When the shape cannot meet the bar, leave the file at its best and say so: today's shape then stays on the map.
 
-**Report** the last lines of `try`, the triangles, the rounds, the guesses, what was left out, what you left standing and why, and what still looks wrong.
+**Report** the line of `score`, the last lines of `try`, the triangles, the rounds, the guesses, what was left out, what you left standing and why, and what still looks wrong.
 
 ## The frame
 
@@ -131,19 +132,20 @@ The answers come one a line, in the questions' order. A question asked wrongly h
 }
 ```
 
-| key        | what it says                                                                                                                                                                                                                                                                                         |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bid`      | The building's id in the dataset.                                                                                                                                                                                                                                                                    |
-| `lots`     | Every lot the building stands on, sorted. The first names the file, so it can differ from the lot a person would look up.                                                                                                                                                                            |
-| `name`     | Optional. Only with an open source: Wikipedia, Wikidata, OpenStreetMap or a City record.                                                                                                                                                                                                             |
-| `sources`  | What the shape was read from: the LiDAR, the City's aerial photos, openly licensed photos. Never Google Earth, Google Maps or Street View.                                                                                                                                                           |
-| `guesses`  | Everything drawn that no source settles: `what`, the `value` drawn, and `why` nothing settles it. An empty list says there is none.                                                                                                                                                                  |
-| `frame`    | Metres. `origin` is a point of EPSG:7131, and +x is `angle` degrees anticlockwise of its east, turned so that most walls run along x or y. z is above the lot's ground.                                                                                                                              |
-| `replaces` | Optional. Other buildings the model stands in for: `[{ "bid": "...", "alsoOn": ["<lot>"] }]`. `alsoOn` lists the lots such a building has outside `lots`. Their ground then counts as this one's. No two files may draw or replace one building.                                                     |
-| `outside`  | Optional. Parts that have to stand over 2 m past the building's space: `[{ "part": "<solid's name>", "why": "..." }]` (see The space).                                                                                                                                                               |
-| `join`     | Optional, only `false`: the solids are drawn as they are, not joined into one. Only for a landmark on one lot that the owner has reviewed.                                                                                                                                                           |
-| `shape`    | The building: its `solids` (see Solids).                                                                                                                                                                                                                                                             |
-| `review`   | What the reviewer said: the verdict, by whom, when and why, the places where the shape and the points were apart, and hashes of what was judged. Written by `scripts/assay verdict`, never by hand ([the verdicts](../../docs/dev/model-review.md#the-verdicts)). An edit of the shape makes it old. |
+| key          | what it says                                                                                                                                                                                                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bid`        | The building's id in the dataset.                                                                                                                                                                                                                                                                    |
+| `lots`       | Every lot the building stands on, sorted. The first names the file, so it can differ from the lot a person would look up.                                                                                                                                                                            |
+| `name`       | Optional. Only with an open source: Wikipedia, Wikidata, OpenStreetMap or a City record.                                                                                                                                                                                                             |
+| `sources`    | What the shape was read from: the LiDAR, the City's aerial photos, openly licensed photos. Never Google Earth, Google Maps or Street View.                                                                                                                                                           |
+| `guesses`    | Everything drawn that no source settles: `what`, the `value` drawn, and `why` nothing settles it. An empty list says there is none.                                                                                                                                                                  |
+| `frame`      | Metres. `origin` is a point of EPSG:7131, and +x is `angle` degrees anticlockwise of its east, turned so that most walls run along x or y. z is above the lot's ground.                                                                                                                              |
+| `replaces`   | Optional. Other buildings the model stands in for: `[{ "bid": "...", "alsoOn": ["<lot>"] }]`. `alsoOn` lists the lots such a building has outside `lots`. Their ground then counts as this one's. No two files may draw or replace one building.                                                     |
+| `outside`    | Optional. Parts that have to stand over 2 m past the building's space: `[{ "part": "<solid's name>", "why": "..." }]` (see The space).                                                                                                                                                               |
+| `join`       | Optional, only `false`: the solids are drawn as they are, not joined into one. Only for a landmark on one lot that the owner has reviewed.                                                                                                                                                           |
+| `shape`      | The building: its `solids` (see Solids).                                                                                                                                                                                                                                                             |
+| `review`     | What the reviewer said: the verdict, by whom, when and why, the places where the shape and the points were apart, and hashes of what was judged. Written by `scripts/assay verdict`, never by hand ([the verdicts](../../docs/dev/model-review.md#the-verdicts)). An edit of the shape makes it old. |
+| `comparison` | The wall and roof errors of today's shape and of this one on the same points, how many were left out as trees, and hashes of what was compared. Written by `scripts/assay score`, never by hand ([what it means](../../docs/dev/towers.md#the-comparison)).                                          |
 
 ## Solids
 
@@ -200,7 +202,7 @@ Museums, schools, halls, piers and warehouses are modelled in the same files wit
 - **About three rounds** of `try`, five at most.
 - **No file** for a crane, ship, bridge, tent, or a building gone in the 2025 aerial, nor for one unfinished in the 2023 points whose finished height nothing gives.
 
-Trees beside a low building count as wall points, and under an open canopy or in a court they stand where the right shape has nothing. Leave the honest shape and say so.
+Trees beside a low building count as wall points, and under an open canopy or in a court they can make the right shape lose to a solid block. Leave the honest shape and say so: a review that names the trees takes their points out for both shapes, and only the owner accepts a file that still loses.
 
 One agent can model two or three small buildings side by side, and one reviewer can judge eight by their packets.
 
@@ -209,7 +211,7 @@ One agent can model two or three small buildings side by side, and one reviewer 
 Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code that the owner accepted, and their files began as copies of them. `pipeline/test/towers-landmarks.test.ts` holds what may not change:
 
 - **Sutro Tower** keeps the model's shape, with one change the owner asked for (2026-12-25): the six arms past the top belt that hold the mast cables, where the model had one plain bar. Do not change it without asking the owner.
-- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new model stands up to 2 m off the footprint the points are moved to, so its packet shows it off the points on every side: tell the reviewer. `"join": false` is only for a shape on one lot that the owner has reviewed, so drop it if the new one is cut or should be joined.
+- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new model stands up to 2 m off the footprint the points are moved to, so its packet shows it off the points on every side, and the comparison with today's shape is not a fair one: tell the reviewer, and the owner, whose `draw` it needs again. `"join": false` is only for a shape on one lot that the owner has reviewed, so drop it if the new one is cut or should be joined.
 
 - All three stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `try` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
 - Salesforce Tower's file replaces nothing: the transit centre (`4d399567`) stands partly on its lot and stays on the map. Sutro Tower's does not name `b2d8068d`, a shed on its lot and on 2719C011 that it has no shape for.

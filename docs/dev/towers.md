@@ -4,7 +4,7 @@ The LiDAR boxes draw a tall building as a stack of flat slabs. They lose its tap
 
 - **The files** are `pipeline/towers/<first lot>_<building id>.json`, one a building. The mini fixture has its own in `pipeline/test/fixtures/mini/towers/`.
 - **The format**, the style and the work order for one tower are in [pipeline/towers/README.md](../../pipeline/towers/README.md). This page does not repeat them.
-- **The code** is `pipeline/lib/towers/` (files, solids, join, reviews, cut). The tools that read the points, measure and draw are the assayer, `rust/` and `pipeline/assayer/` ([assayer.md](assayer.md)). The limits are `TOWERS` in `pipeline/solids-config.ts`.
+- **The code** is `pipeline/lib/towers/` (files, solids, join, comparisons, reviews, cut). The tools that read the points, measure and draw are the assayer, `rust/` and `pipeline/assayer/` ([assayer.md](assayer.md)). The limits are `TOWERS` in `pipeline/solids-config.ts`.
 - **The artifact and the tiles** are in [lot-solids.md](lot-solids.md) ("Hand-made towers", "Mesh tiles"), and how the page draws them in [mesh-lots.md](mesh-lots.md) ("Mesh tiles", "Stored normals", "Landmarks").
 - **Not only towers**: the files also hold the larger buildings that are not houses (museums, schools, piers, halls, warehouses), at less detail: the README, "Buildings that are not towers", and `docs/superpowers/specs/2026-12-24-other-buildings-design.html`.
 - **The design** is the addendum "Hand-made towers" of `docs/superpowers/specs/2026-12-19-realistic-lot-meshes-design.html`.
@@ -21,16 +21,19 @@ The LiDAR boxes draw a tall building as a stack of flat slabs. They lose its tap
 
 ## Which shape is drawn
 
-Two things are held against a model, and today's shape (the boxes or the roof fit, never a model) stays when it falls short:
+Where there is a scan, a model is drawn only when it is closer to it than today's shape (the boxes or the roof fit, never a model). `drawnShape` (`pipeline/lib/towers/comparison.ts`) asks in this order:
 
-- **The scan, where there is one.** Being closer to its points than today's shape counts. `scripts/assay score` measures both on the same points ([the scores](#the-scores)). `solids` does not read this now: the shape files hold no scores.
-- **A review.** The verdict `worse` keeps today's shape (`reviewFallback`, `pipeline/lib/towers/review.ts`). [model-review.md](model-review.md) says how a review is made and what each verdict means.
+1. **The review says `worse`**, by whomever: today's shape.
+2. **The review is the owner's `draw` and in date**: the model, whatever the comparison says. An agent's `draw` does not do this.
+3. **The comparison** in the file ([below](#the-comparison)): the model when it is closer on the walls and on the roofs. A tie is not closer. With no wall error, on a building too low for one, the roofs alone decide.
+
+So a building with no scan would be the reviewer's to decide, but a file for one cannot be built yet: `score` needs points. [model-review.md](model-review.md) says how a review is made and what each verdict means.
 
 The model also has to pass every other check of `modelBuilding` (`pipeline/lib/towers/pieces.ts`): the limits below, a closed mesh, and pieces that add up to the whole. When one fails, today's shape stays on every lot of the building, and so do the buildings the file would replace. The reason is `model_reason` in the artifact.
 
-**An old review.** A review keeps hashes of the shape, of `outside` and of what decides the points: the survey, the building's ground and shift, the footprint, the neighbours and `REVIEW_RULES`. When one no longer matches, the review is old. That stops nothing: `solids` prints how many shapes are not reviewed as they are now, and names each whose old review says `worse`, since today's shape stays until it is reviewed again. The hashes do not see the code, so raise `REVIEW_RULES` in `pipeline/lib/towers/review.ts` when a change to it can change what a verdict rests on: the mesh a file makes (`solids.ts`, `join.ts`), the point set or a measure (`rust/measure`, `pastFootprint` in `check.ts`), or the limits of a packet. `towers-review.test.ts` and `rust/measure/tests/measures.rs` hold the meshes and the measures on made shapes, and fail when it was forgotten.
+**An old review.** A review keeps hashes of the shape, of `outside` and of what decides the points: the survey, the building's ground and shift, the footprint, the neighbours and `REVIEW_RULES`. When one no longer matches, the review is old. That stops nothing, but its trees count again and an owner's `draw` no longer decides: `solids` prints how many shapes are not reviewed as they are now, and names each whose old review says `worse`, since today's shape stays until it is reviewed again. The hashes do not see the code, so raise `REVIEW_RULES` in `pipeline/lib/towers/review.ts` when a change to it can change what a verdict rests on: the mesh a file makes (`solids.ts`, `join.ts`), the point set or a measure (`rust/measure`, `pastFootprint` in `check.ts`), or the limits of a packet. It makes every comparison old too. `towers-review.test.ts` and `rust/measure/tests/measures.rs` hold the meshes and the measures on made shapes, and fail when it was forgotten.
 
-**A tower never drops out unseen.** The build only counts a file that its review keeps off. Any other reason is a fault in the file or the code. V43 then fails the build and names each such file with its reason (`solids.modelled.not_drawn.<reason>.<file>` in the counts). A file that throws while it is modelled does not stop `solids`: its reason is `failed: <the message>`, the others are drawn, and V43 fails on it. A cancelled run and one out of memory still stop, and name the file that was being modelled.
+**A tower never drops out unseen.** The build only counts a file that its review or its comparison keeps off (`worse`, `score`). Any other reason is a fault in the file or the code. V43 then fails the build and names each such file with its reason (`solids.modelled.not_drawn.<reason>.<file>` in the counts). A file that throws while it is modelled does not stop `solids`: its reason is `failed: <the message>`, the others are drawn, and V43 fails on it. A cancelled run and one out of memory still stop, and name the file that was being modelled.
 
 **The boundary** (`pipeline/lib/towers/boundary.ts`). A building stands in its own space: its lots and its mapped footprint as one region (`spaceOf`). The footprint's own courts are filled. A hole in the lots is not: a common lot can run round a row of houses, and their lots are not this building's. A part, which is every solid of one name, may pass it by 2 m, for bays, cornices and overhangs. One that has to stand further out, mostly because the map is wrong, is named in the file's `outside` with why, and may go up to 8 m. `try`, `score` and the build measure the 8 m alike, along edges too, and all allow 0.12 m over, since the build measures the shape rounded to the map's grid (`pastFallback`). `try` faults any other, by its name, and prints a note for each named one. `outside` has a hash of its own in a review, so a new entry makes the review old. The parts that already stood outside when the boundary came in (2026-12-25) were named by a script, and nobody has looked at them since.
 
@@ -38,17 +41,25 @@ The model also has to pass every other check of `modelBuilding` (`pipeline/lib/t
 
 **Nothing refuses a roof over a court that is open to the sky.** The boundary does not see it, and the errors leave out points under 4 m. `try` prints a note for each court that the shape covers further than 0.5 m from its walls: the area, the furthest reach and where. Look at the points there (`look <id> roof`) and draw the roof only when they show one.
 
-## The scores
+## The comparison
 
-`scripts/assay score` measures today's shape and the file's on the same LiDAR points: the wall and the roof error of each in metres, the mean distance from the points to the shape, each point's capped at 5 m.
+`scripts/assay score` measures today's shape and the file's on the same LiDAR points: the wall and the roof error of each in metres, the mean distance from the points to the shape, each point's capped at 5 m. It writes both into the file's `comparison` and prints them, with how many points were left out as trees and which shape is drawn and why. For a building with no file it prints how today's shape stands. It writes no other part of the file, and `verdict` writes none but the review.
 
-**It does not finish for a building with a shape file.** It prints an error, exits 1 and writes nothing, with `--dry-run` too: its last steps, in the Node worker, went with the `scores` key of the shape files. For a building with no file it prints how today's shape stands against the points. The measures are all there (`score_report`, `rust/measure/src/report.rs`), and `try` prints the model's own two errors.
+- `today`, `model`: `wallM`, `roofM` and the triangles. `points` is how many points there were.
+- `trees`: how many places were left out and how many of the building's points stood there, or null when all count.
+- `hashes`: of the shape, of today's meshes, of what decides the points (as in a review, with `REVIEW_RULES`) and of the trees. When one no longer matches, or there is no comparison, `solids` stops and names the file and the command. `scripts/assay score --stale` finds and scores those files.
+
+**Trees are left out for both shapes.** The survey does not know a tree from a wing, and a plain shape that draws the tree would win by it. A review in date that excuses a place with the name `tree` takes that ground out of the points at every height. A bridge, a crane, a ship or a vehicle stays counted, and so does a tree that the review leaves unexplained, that is, one named with a lower share than an excuse asks. With no review, or an old one, all points count, and the line says so.
+
+**A review keeps only a place's kind, area and bounds**, in the file's frame. `score` works the places out again as `review` did and looks for each tree (`rust/assay/src/commands/trees.rs`). It takes the one with the same numbers. When there is none, it takes the only place of the same kind whose four sides are each within 0.5 m and whose area is within a fifth, but not when another place of the review is about there too. Else it stops with exit 1 and writes nothing: review the building again. So a review carried over to a moved outline works as long as its bounds are given in the new frame and its hashes are of the new file.
 
 - A building with eaves under 4 m has no wall error, since lower points are not counted.
 - `no points` means that nothing measured it: it is not a good score.
 - `surface >1.5 m from points`, when it is high for a model, is a wall or roof made up, or a blind wall against a neighbour.
 - `area err` is the cells where the LiDAR's plan and the shape's disagree, averaged over height. It never reaches zero, since the LiDAR's plan holds the points' scatter and the street's clutter, and it marks down a shape that shows open floors: do not swell the walls to chase it.
 - `outside` is the shape's mean plan area on a neighbour's ground, where points do not count.
+
+A roof error that no point measures is not written, and nothing is written to a file that changed while it was measured. When the shape passes its lots and footprint together by over 8 m, nothing is written either. Of several buildings, each that fails is named, the rest go on, and the command exits 1. `scripts/assay score --all` measures all files, one after the other: 32 minutes for the 2,375 (29 December 2026, Apple M5 Pro, other work beside it). `--stale` measures only what moved, but works out the hashes of every file, 4 minutes.
 
 ## Walls past the footprint
 
@@ -72,7 +83,7 @@ The filter that drops stray points also drops real points on a wall in a narrow 
 
 Of each kind it writes four faults and how many more there are; the number on the last line counts them all.
 
-Two things are left to the tests: how much of the outline the z12 and z13 grids keep, and a mesh over 1.25 times the fewest triangles its faces need, which `try` only notes from 1.05. How far the points are from walls past the footprint is left to the review. The check of most files takes under 0.2 seconds, and of the slowest, the transit centre (`4d399567`), about 22.
+The comparison is left to `score` and `solids`. Two things are left to the tests: how much of the outline the z12 and z13 grids keep, and a mesh over 1.25 times the fewest triangles its faces need, which `try` only notes from 1.05. How far the points are from walls past the footprint is left to the review. The check of most files takes under 0.2 seconds, and of the slowest, the transit centre (`4d399567`), about 22.
 
 ## The clean-up and the cut
 
@@ -80,7 +91,7 @@ Two things are left to the tests: how much of the outline the z12 and z13 grids 
 
 The map colours, hides and picks by lot, so a shape on several lots is cut into one closed piece a lot, along the lines between them. Ground outside every lot goes to the nearest. Each piece is rounded to the z15 grid (about 0.12 m, heights to 0.1 m). Triangles that rounding flattens or turns over are taken into their neighbours. The normals are those of the shape before rounding, so a narrow wall keeps its light.
 
-`modelBuilding` checks first, and today's shape stays on every lot when one fails. The reasons, in order: `curved` (over 253 curved walls), `worse` (the review says so), `triangles`, `past` (over 8 m past its lots and footprint), `open`, `cut`, and `sum` (the pieces' volumes miss the whole's by over 0.1%; a part lost to rounding under that is in `leftOut`). V43 fails the build on every reason but `worse`.
+`modelBuilding` checks first, and today's shape stays on every lot when one fails. The reasons, in order: `curved` (over 253 curved walls), `worse` (the review says so), `score` (no closer to the points), `triangles`, `past` (over 8 m past its lots and footprint), `open`, `cut`, and `sum` (the pieces' volumes miss the whole's by over 0.1%; a part lost to rounding under that is in `leftOut`). V43 fails the build on every reason but `worse` and `score`.
 
 A wall or band keeps the direction it was drawn with, and so its light, whatever rounding does to its corners. Relief shallower than a grid step may still lose its depth, and a strip under one wide may lie at a slant. A curved wall is blended piece by piece, so a cut through one would show as a crease; none of the files has that.
 
@@ -97,7 +108,7 @@ The same shape is in the tiles of zooms 12 to 15, and the z15 tile is drawn at e
 | 25,000 triangles a shape        | `TOWERS.triangles`, once cleaned             | `try` faults; today's shape is drawn                                |
 | 253 curved walls a shape        | `MOST_CURVED_WALLS`, `pieces.ts`             | `try` faults; today's shape is drawn                                |
 | 2 m past its lots and footprint | `TOWERS.boundaryM`                           | `try` faults, unless the file's `outside` names the part            |
-| 8 m past them for a named part  | `TOWERS.pastFootprintM`                      | `try` faults; today's shape is drawn                                |
+| 8 m past them for a named part  | `TOWERS.pastFootprintM`                      | `try` faults and `score` writes nothing, so `solids` stops          |
 | 65,536 vertices a tile part     | `MAX_PART_VERTICES`, `mesh-tile.ts`          | the next lot starts a new part; a lot alone over it is still stored |
 | 12 MiB a stored tile            | `meshTileMaxBytes`, `pipeline/config/map.ts` | V43 fails the build                                                 |
 
@@ -110,33 +121,38 @@ V43 also holds each piece to the 25,000, after the cut by lot has added faces. A
 3. `new <id>` writes a file to start from. To change a tower, edit its file. The format and the style are in [the README](../../pipeline/towers/README.md).
 4. Repeat `try` until the shape is right. Open its `sheet.png`. The README says what each line asks for and what may be left standing.
 5. Have it reviewed by someone who did not make it, and record the verdict: `review`, then `verdict` ([model-review.md](model-review.md)). A later edit makes the review old.
-6. Run the tests: `npm run test:towers`, which checks every file here, and `npm run test:pipeline -- pipeline/test/towers`, the other tower tests.
-7. Commit the file with its verdict, and all of them when several are changed: each verdict makes the locked solids old. Then run `npm run pipeline -- fronts`, then `npm run pipeline -- solids`. A building that a shape file draws or replaces has no house front, and `solids` stops while the locked fronts have a record of one. The shape files are in the solids code hash, and an uncommitted tree hashes differently ([lot-solids.md](lot-solids.md), "The gate, the content check and reuse"). `solids` prints a line for each file it does not draw, and how many are not reviewed.
-8. Commit `pipeline/sources.lock.json` with both entries. The mini fixture's fronts and solids name the shape files too: run `npm run pipeline -- fronts --fixture`, `npm run pipeline -- solids --fixture`, then `npm run pipeline -- fixture --update-golden`, and commit what changed (only hashes, unless the mini's own tower did). Run `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` and look on the map at each overlap marked `look`.
-9. `npm run pipeline -- build`. Only the map runs: the artifact is in the map's key and not in the simulation's. Every invariant must pass, V43 included.
-10. `npm run pipeline -- upload <version> --local`, then `npx tsx scripts/tower-views.ts <version> --out <dir> --only <lot>`, and look at the pictures.
-11. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). The simulation has not, so `checks` runs nothing where its pass is recorded, and the verdicts stay as they are.
+6. `score <id>`, last: an edit of the shape, or a review that names another tree, makes the comparison old. `--dry-run` prints the same and writes nothing. The line ends in `draws the model`, or `draws today's shape`, and why.
+7. Run the tests: `npm run test:towers`, which checks every file here, and `npm run test:pipeline -- pipeline/test/towers`, the other tower tests.
+8. Commit the file with its verdict, and all of them when several are changed: each verdict makes the locked solids old. Then run `npm run pipeline -- fronts`, then `npm run pipeline -- solids`. A building that a shape file draws or replaces has no house front, and `solids` stops while the locked fronts have a record of one. The shape files are in the solids code hash, and an uncommitted tree hashes differently ([lot-solids.md](lot-solids.md), "The gate, the content check and reuse"). `solids` prints a line for each file it does not draw, and how many are not reviewed.
+9. Commit `pipeline/sources.lock.json` with both entries. The mini fixture's fronts and solids name the shape files too: run `npm run pipeline -- fronts --fixture`, `npm run pipeline -- solids --fixture`, then `npm run pipeline -- fixture --update-golden`, and commit what changed (only hashes, unless the mini's own tower did). Run `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` and look on the map at each overlap marked `look`.
+10. `npm run pipeline -- build`. Only the map runs: the artifact is in the map's key and not in the simulation's. Every invariant must pass, V43 included.
+11. `npm run pipeline -- upload <version> --local`, then `npx tsx scripts/tower-views.ts <version> --out <dir> --only <lot>`, and look at the pictures.
+12. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). The simulation has not, so `checks` runs nothing where its pass is recorded, and the verdicts stay as they are.
 
 Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their own (the README, "The landmarks"). `pipeline/test/towers-landmarks.test.ts` holds them.
 
 ## The tests
 
-- `towers-files-1` to `towers-files-8` hold every committed file: its shape is clean, cuts by lot, and keeps its height and outline on the coarser grids of the z13 and z12 tiles. The eight share the files out so that they run side by side; the checks are in `tower-files.ts`. The first to start makes the city's tables in this worktree's `pipeline/.cache/towers/`, and the others wait at the lock beside them. `towers-review` holds what follows from a review, and the meshes of made shapes. `npm run test:towers` runs these.
-- `npm run test:pipeline` runs the rest: `towers-solids` (every solid of every file is closed and has size), `towers-far` (Sutro Tower's thin parts), `towers-landmarks`, `towers-join`, `towers-boundary`, `assayer-check` (the faults, one made shape each) and the other `assayer-*` tests of the tools.
+- `towers-files-1` to `towers-files-8` hold every committed file: its shape is clean, cuts by lot, and keeps its height and outline on the coarser grids of the z13 and z12 tiles. The eight share the files out so that they run side by side; the checks are in `tower-files.ts`. The first to start makes the city's tables in this worktree's `pipeline/.cache/towers/`, and the others wait at the lock beside them. `towers-review` holds what follows from a review, the meshes of made shapes, and that every file has a comparison of the shape it holds. `npm run test:towers` runs these.
+- `npm run test:pipeline` runs the rest: `towers-comparison` (which shape is drawn), `towers-solids` (every solid of every file is closed and has size), `towers-far` (Sutro Tower's thin parts), `towers-landmarks`, `towers-join`, `towers-boundary`, `assayer-check` (the faults, one made shape each) and the other `assayer-*` tests of the tools.
 
 ## Known to be missing
 
-What was said of a building is in its file: `rg -l '"verdict": "fix"' pipeline/towers` lists those to mend, and the same with `unsure` or `worse` the others. `"by": "owner"` marks the owner's own.
+`npx tsx scripts/tower-report.ts pipeline/sources.lock.json` tells which files keep today's shape and why. What was said of a building is in its file: `rg -l '"verdict": "fix"' pipeline/towers` lists those to mend, and the same with `unsure` or `worse` the others. `"by": "owner"` marks the owner's own.
 
-**Buildings that are not towers.** Every building of 5,000 m³ or more (drawn height times footprint) with neither a house front nor a tower file was looked at on 2026-12-24: 1,624 of them, leaving out four gantry cranes and three on no lot. 1,604 have a file. Without one:
+**Buildings that are not towers.** Every building of 5,000 m³ or more (drawn height times footprint) with neither a house front nor a tower file was looked at on 2026-12-24: 1,624 of them, leaving out four gantry cranes and three on no lot. 1,604 have a file, and 1,600 of those are drawn: 1,517 are closer to the LiDAR than the boxes' shape, and the owner accepted 83 more. The rest:
 
+- **83 are no closer than today's shape and are drawn because the owner accepted them** (`draw` by the owner, 2026-12-25). The form is right in the pictures, but trees, a freeway or bridge deck overhead, cranes or a neighbour's roof stand in the points, and the boxes' shape draws them as building: the California Academy of Sciences, West Portal station and the sheds under the freeway decks are among them.
+- **Four are no closer and keep today's shape**, since their form is less certain: two zoo buildings (`23df32ff` under an earth roof, `b94732d6` open yards), a site half cleared in the points (`4ca026ef`) and a house hidden by trees (`dfff7cbc`). None has a review that names its trees yet.
 - **Four were unfinished in the 2023 points** (`c1f88146`, `5e17f033`, `e7588e9d`, `a8095eae`). Today's shape draws a tower crane as a shaft on some.
 - **Gone or not a building**: demolished or replaced since 2023, storage tanks, a tent, an open plaza under trees, the bridge tower.
 - **`4112d5fc`** is mapped about 14 m off the building, past the 8 m limit as it was, from the footprint alone. The limit counts from the lots too now: look at it again. **Battery Chamberlin** (`adb6f2a1`) is 3.7 m tall, and no point under 4 m is measured.
 - The 10,776 skipped buildings under 5,000 m³ keep the boxes' shape.
 
-**Buildings a house front was guessed for.** That list left out every building with a front record. 1,736 of those of 5,000 m³ or more stand only on lots with no homes in the City's land use (Mission High School is one): schools, hospitals, offices, shops. 500 were looked at on 2026-12-25: the 410 on lots with school, civic or medical use, the 86 largest of the others, and Mission High School, the Mission Dolores Basilica, the building beside it and the old mission chapel, which is under the size but a landmark. 491 have a file. Without one:
+**Buildings a house front was guessed for.** That list left out every building with a front record. 1,736 of those of 5,000 m³ or more stand only on lots with no homes in the City's land use (Mission High School is one): schools, hospitals, offices, shops. 500 were looked at on 2026-12-25: the 410 on lots with school, civic or medical use, the 86 largest of the others, and Mission High School, the Mission Dolores Basilica, the building beside it and the old mission chapel, which is under the size but a landmark. 491 have a file and 490 of them are drawn: 467 are closer to the LiDAR than today's shape, and the owner accepted 23 more. The rest:
 
+- **23 are no closer and are drawn because the owner accepted them** (`draw` by the owner, 2026-12-25): the form is right, and what costs them the comparison is mostly trees over the roof, or eaves whose underside is not measured. Lick-Wilmerding High School and the Sunset Branch Library are among them.
+- **The Mission Neighborhood Health Center** (`427bb0ab`) keeps today's shape. The points show the roof rising 2.4 m to a ridge, but the file has no parapet across the south end, so the roof ends there in an open gable, which the owner found further from the building than a plain box.
 - **Seven are housing**, whatever the land use says, and keep their front. One is an open parking deck.
 - **St. Ignatius College Preparatory** (`d5c51b54`) has no file: its mapped footprint is several parts that touch round a court, which `filled` (`check.ts`) did not see as enclosed. It does now, so the school can be modelled.
 - The other 1,237 are still to do.
@@ -149,6 +165,15 @@ What was said of a building is in its file: `rg -l '"verdict": "fix"' pipeline/t
 | 3732101 | 921 Howard Street               | the last 3 m of the podium                                       |
 | 0277025 | Saint Francis Memorial Hospital | the east edge of the terrace podium                              |
 
-**Three towers stand off the points for a reason that is not in the shape.** Verde (8719A009) was still being built when the LiDAR was flown in 2023: the points show its crane and stop at floor 18. The mapped ground of 350 Bush Street (`d0ab9cb6`) takes in walls of the Russ Building. The trees on the podium of One Maritime Plaza (0204019) count as building.
+**The tower's shape is right and no closer to the points.** These are drawn because the owner accepted them (2026-12-22 and 23). Each loses for a reason that is not in the shape.
 
-Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `scripts/assay list` still names.
+| lot      | building           | loses on        | why                                                                                                       |
+| -------- | ------------------ | --------------- | --------------------------------------------------------------------------------------------------------- |
+| 8719A009 | Verde              | walls           | it was still being built when the LiDAR was flown in 2023: the points show its crane and stop at floor 18 |
+| 0204019  | One Maritime Plaza | walls and roofs | the trees on its podium count as building                                                                 |
+| 2724003  | Sutro Tower        | walls           | it stands where the LiDAR has it, not on the footprint that the points are moved to                       |
+| 3720009  | Salesforce Tower   | walls           | the same                                                                                                  |
+
+The owner also accepted the Transamerica Pyramid and 350 Bush Street (`d0ab9cb6`), whose mapped ground takes in walls of the Russ Building. Both are closer than today's shape by now.
+
+All 280 towers are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `scripts/assay list` still names.

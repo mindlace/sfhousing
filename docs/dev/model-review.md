@@ -15,15 +15,18 @@ Someone who did not make a hand-made shape (`pipeline/towers/`) judges it, from 
 2. **Keep apart what tells the building**: your list of names and ids, and each packet's `review.json`, which has the ids. Move each of those to a folder of its own outside `<dir>`, `<kept>/case-01/review.json`: the verdict is written by it.
 3. **Send fresh agents** that did not make the models, 8 cases each as in the test. Give them the instructions below word for word, their folders, the file to write and its form.
 4. **Read the verdicts and the reasons.** Look yourself at each `worse`.
-5. **Record each verdict**, with the reviewer's why:
+5. **Record each verdict**, with the reviewer's why, then score the building:
 
    ```bash
    scripts/assay verdict <id> fix --why "the north wing is missing" --work <kept>/case-01
+   scripts/assay score <id>
    ```
 
-   It is refused when the shape, its parts outside or the points changed since the packet was made: review it again.
+   The score leaves out the points at the places that the review excuses as trees ([towers.md](towers.md#the-comparison)), so a verdict that names or drops one makes the last score old. A verdict is refused when the shape, its parts outside or the points changed since the packet was made: review it again.
 
 The test was made with `--as`. Without it the packet also shows the id, the building's name and the addresses of the maker's sources, and lies in a folder called `review`, whatever the building.
+
+**A place that nobody asked about** cannot be excused, and its points count. `verdict` says how many there are.
 
 **Record verdicts in batches, before a `solids` run.** A verdict changes the shape file, so the locked solids are old after it, whatever it says.
 
@@ -31,18 +34,18 @@ The test was made with `--as`. Without it the packet also shows the id, the buil
 
 | Verdict  | What follows                                                    |
 | -------- | --------------------------------------------------------------- |
-| `draw`   | nothing                                                         |
+| `draw`   | the comparison decides; the owner's own draws the model         |
 | `fix`    | it goes back to the modeler with its why, and is reviewed again |
 | `unsure` | someone finds what would settle it: a photo or a plan           |
 | `worse`  | today's shape stays on the map, and the model is made again     |
 
-What else counts for the map, the scan above all, is in [towers.md](towers.md#which-shape-is-drawn).
+After `draw` by an agent, `fix` and `unsure` the model is drawn only when it is closer to the points than today's shape: [towers.md](towers.md#which-shape-is-drawn).
 
 - **By whom.** A verdict is an agent's unless it is given with `--by owner`. Only the owner gives that: use it for the owner's own word and for nothing else. An agent's verdict never takes the place of an owner's that is in date.
 - **Agents' verdicts count only since the blind test**, 29 December 2026, and only from readers who were given the instructions as they were tested.
 - **A verdict is about what was there.** It keeps hashes of the shape, its `outside` and what decides the points, and is old when one of them moves. An old one counts as not reviewed, but an old `worse` still keeps today's shape ([towers.md](towers.md#which-shape-is-drawn)).
 
-Shape files of a branch made before there were reviews hold scores in their place, and are refused. `npx tsx scripts/convert-reviews.ts [<dir>]` turns them: the owner's acceptance becomes `draw` by the owner, and a file that its scores kept off the map becomes `unsure`.
+Shape files of a branch made before there were reviews hold scores in their place, and are refused. `npx tsx scripts/convert-reviews.ts [<dir>]` turns them: the owner's acceptance becomes `draw` by the owner, and a file that its scores kept off the map becomes `unsure`. Then `scripts/assay score --stale` measures them anew.
 
 ## The instructions
 
