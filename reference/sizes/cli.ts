@@ -1,5 +1,6 @@
 import { CannotRun } from '../lib/cannot-run';
 import { energyCommand } from './energy';
+import { lotsCommand } from './extract';
 
 type At = { repoRoot: string; dataDir: string };
 type SizesCommand = (args: string[], at: At) => Promise<number>;
@@ -8,6 +9,7 @@ type SizesCommand = (args: string[], at: At) => Promise<number>;
 export const SIZES_COMMANDS: Record<string, SizesCommand> = {};
 
 SIZES_COMMANDS.fetch = energyCommand;
+SIZES_COMMANDS.lots = lotsCommand;
 
 export async function sizesCommand(args: string[], at: At): Promise<number> {
   const named = args.length > 0 && !args[0].startsWith('--');
