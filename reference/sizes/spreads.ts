@@ -112,7 +112,7 @@ export const completedOn = (s: ThingSummary): string | null =>
 export const classOf = (uses: string[]): SizeClass =>
   uses.length === 1 && uses[0] === 'housing' ? 'homes-only' : 'other';
 
-const figureOf = (s: ThingSummary, name: string): number | null =>
+export const figureOf = (s: ThingSummary, name: string): number | null =>
   s.figures.find((f) => f.values.figure === name)?.figures.value ?? null;
 
 /** Planning's columns of a case before or after its work, by use, without parking. */
@@ -216,6 +216,10 @@ export interface LotsShape {
 export const footprintOf = (squareMetres: number | null): number | null =>
   squareMetres !== null && squareMetres >= LEAST_FOOTPRINT ? squareMetres : null;
 
+/** Whether it was finished when the LiDAR was flown; not one with no completion. */
+export const isFlown = (completed: string | null): boolean =>
+  completed !== null && completed <= LAST_BEFORE_FLIGHT;
+
 /**
  * What the shapes say of a building on its lots. One finished by the end of 2022 was flown over;
  * of a later one, or one with no completion, only a piece built after the flight shows its
@@ -226,7 +230,7 @@ export function shapeOf(
   lots: string[],
   completed: string | null
 ): LotsShape {
-  const flown = completed !== null && completed <= LAST_BEFORE_FLIGHT;
+  const flown = isFlown(completed);
   const pieces = eachOnce(lots.flatMap((lot) => shapes.get(lot) ?? [])).filter(
     (p) => p.afterFlight !== flown
   );
@@ -250,8 +254,39 @@ export function heightFits(shape: LotsShape, stories: number | null): boolean {
   return shape.volume / footprint >= LEAST_HEIGHT * stories;
 }
 
-/** The live buildings of each project and lot, and the live work that each case is of. */
-function holdersOf({ history, cases }: SizeSources) {
+/**
+ * A building's shape by the rules it is used by. On lots that hold several, `beside` are all of
+ * them that the shape shows, itself among them: the volume is shared out by their stories, and the
+ * footprint evenly, since nothing says which piece is whose.
+ */
+export function shapeAmong(
+  from: Pick<SizeSources, 'shapes'>,
+  s: ThingSummary,
+  beside: ThingSummary[] = [s]
+): LotsShape & { footprintStories: number | null } {
+  const lots = [...new Set(beside.flatMap(lotsOf))];
+  const shape = shapeOf(from.shapes, lots, completedOn(s));
+  const [stories, all] = [figureOf(s, 'stories'), beside.map((b) => figureOf(b, 'stories'))];
+  const footprint = shape.footprint === null ? null : footprintOf(shape.footprint / beside.length);
+  const known = stories !== null && !all.includes(null);
+  const total = sum(all.map(Number));
+  const part = beside.length > 1 ? Number(stories) / total : 1;
+  const fits = known && part > 0 && heightFits(shape, total / beside.length);
+  return {
+    volume: fits ? shape.volume! * part : null,
+    footprint,
+    footprintStories: footprint !== null && stories ? footprint * SQUARE_FEET * stories : null
+  };
+}
+
+/**
+ * The live buildings of each project and lot, and the live work that each case is of. `repeats` are
+ * permits left out, each of a floor that another permit is counted for.
+ */
+export function holdersOf(
+  { history, cases }: SizeSources,
+  repeats: { has(key: string): boolean } = new Set()
+) {
   const add = (to: Map<string, string[]>, at: string, key: string): void => {
     const list = to.get(at);
     if (list) list.push(key);
@@ -259,37 +294,35 @@ function holdersOf({ history, cases }: SizeSources) {
   };
   const [byProject, byLot, byCase] = [1, 2, 3].map(() => new Map<string, string[]>());
   for (const [key, s] of history.things) {
-    if (!isLiveBuilding(s)) continue;
+    if (!isLiveBuilding(s) || repeats.has(key)) continue;
     const project = history.projectOf.get(key);
     if (project !== undefined) add(byProject, project, key);
     for (const lot of new Set(lotsOf(s))) add(byLot, lot, key);
   }
   for (const [key, list] of cases) {
     const s = history.things.get(key);
-    if (!s || !movesFloor(s) || s.thing.values.state === 'ended') continue;
+    if (!s || repeats.has(key) || !movesFloor(s) || s.thing.values.state === 'ended') continue;
     for (const planningCase of list) add(byCase, planningCase, key);
   }
   const alone = (key: string): boolean => {
     const lots = lotsOf(history.things.get(key)!);
     return lots.length > 0 && lots.every((lot) => byLot.get(lot)!.length === 1);
   };
-  return { byProject, byCase, alone };
+  return { byProject, byLot, byCase, alone };
 }
 
 /** What the roll and the shape say of a finished building, each by the rules it is used by. */
 function readBuilding(from: SizeSources, s: ThingSummary): Omit<Clean, 'thing' | 'planning'> {
   const [lots, completed, filed] = [lotsOf(s), completedOn(s), filedOn(s, 'permit-filed')];
-  const shape = shapeOf(from.shapes, lots, completed);
-  const stories = figureOf(s, 'stories');
+  const { volume, footprintStories } = shapeAmong(from, s);
   return {
     class: classOf(listOf(s.thing.values.usesAfter)),
     roll:
       completed !== null && filed !== null
         ? rollAfter(from.rolls, lots, yearIn(completed), yearIn(filed))
         : null,
-    volume: heightFits(shape, stories) ? shape.volume : null,
-    footprintStories:
-      shape.footprint !== null && stories ? shape.footprint * SQUARE_FEET * stories : null
+    volume,
+    footprintStories
   };
 }
 

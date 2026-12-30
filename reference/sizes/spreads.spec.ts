@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import type { DerivedItem } from '../lib/claim';
 import { closure } from '../lib/imports';
-import { areaFigure, type AreaSide, type FloorUse } from '../lib/uses';
-import type { ThingSummary } from '../history/summary';
 import { repoRoot } from '../test/fixture';
 import type { EnergyFloor } from './energy';
-import { spreadsSchema, type RollRun, type ShapePiece, type SizeClass, type Spread } from './form';
+import { spreadsSchema, type ShapePiece, type SizeClass, type Spread } from './form';
 import { amountFrom } from './range';
+import {
+  alteration,
+  building,
+  byLot,
+  made,
+  OFFICES,
+  piece,
+  planning,
+  run,
+  sources,
+  type MadeBuilding,
+  type MadeThing
+} from './sources-fixture';
 import {
   cleanBuildings,
   comparisonsOf,
@@ -18,6 +28,7 @@ import {
   measureSpreads,
   rollAfter,
   rollChange,
+  shapeAmong,
   shapeOf,
   shareSpread,
   spreadsCommand,
@@ -30,173 +41,6 @@ import {
 const FOOT = 10.7639;
 /** Each source over what it is held against. */
 const over = (held: Held[]): number[] => held.map((h) => h.source / h.truth);
-const item = (o: Partial<DerivedItem> & Pick<DerivedItem, 'id' | 'about'>): DerivedItem => ({
-  event: 'history-thing',
-  figures: {},
-  values: {},
-  link: null,
-  origin: 'derived',
-  when: null,
-  rawWhen: null,
-  implausible: null,
-  rule: { id: 'history/thing', version: 1 },
-  from: ['made#1'],
-  ...o
-});
-
-interface MadeThing {
-  key: string;
-  values: Record<string, string>;
-  days?: Record<string, string>;
-  figures?: Record<string, number>;
-  /** Figures read from words. */
-  words?: [AreaSide, FloorUse, number][];
-}
-function made({ key, values, days = {}, figures = {}, words = [] }: MadeThing): ThingSummary {
-  const [type, id] = key.split(':');
-  const about = { type, id } as DerivedItem['about'];
-  const figure = (name: string, value: number, claimed: object): DerivedItem =>
-    item({
-      id: `figure#${key}:${name}:${value}`,
-      about,
-      figures: { value },
-      values: { figure: name, claimed: JSON.stringify([claimed]) }
-    });
-  return {
-    thing: item({ id: `thing#${key}`, about, values }),
-    events: Object.entries(days).map(([event, day]) =>
-      item({ id: `event#${key}:${event}`, about, values: { event }, when: { day } })
-    ),
-    figures: [
-      ...Object.entries(figures).map(([name, value]) =>
-        figure(name, value, { claim: `datasf-planning-floor-area#${id}:open_date` })
-      ),
-      ...words.map(([side, use, value]) =>
-        figure(areaFigure(side, use), value, { claim: 'made#1', answer: `area-words#${key}#1` })
-      )
-    ]
-  };
-}
-
-const run = (lot: string, floor: number, o: Partial<RollRun> = {}): RollRun => ({
-  lot,
-  first: 2007,
-  last: 2025,
-  floor,
-  built: 2015,
-  builtFirst: 2015,
-  stories: 0,
-  homes: 0,
-  parcels: 1,
-  useCodes: {},
-  ...o
-});
-const piece = (lot: string, o: Partial<ShapePiece> = {}): ShapePiece => ({
-  lot,
-  building: `w-${lot}`,
-  volume: 4_000,
-  footprint: 500,
-  top: 8,
-  afterFlight: false,
-  ...o
-});
-
-interface MadeBuilding {
-  id?: string;
-  lots?: string;
-  uses?: string;
-  state?: string;
-  completed?: string;
-  stories?: number;
-  project?: string;
-  homes?: number;
-}
-const building = (o: MadeBuilding = {}): [MadeThing, project: string] => [
-  {
-    key: `permit:${o.id ?? '201301010001'}`,
-    values: {
-      kind: 'building',
-      state: o.state ?? 'delivered',
-      lots: o.lots ?? '0001001',
-      usesAfter: o.uses ?? 'office,retail'
-    },
-    days: { 'permit-filed': '2013-01-01', 'permit-completed': o.completed ?? '2015-06-01' },
-    figures: { stories: o.stories ?? 2, homesPermitted: o.homes ?? 0 }
-  },
-  o.project ?? 'one'
-];
-const planning = (
-  figures: Record<string, number>,
-  o: { id?: string; project?: string } = {}
-): [MadeThing, project: string] => [
-  { key: `case:${o.id ?? '2012.0001'}`, values: { kind: 'planning-case' }, figures },
-  o.project ?? 'one'
-];
-const alteration = (
-  o: Partial<MadeThing> & { id: string; lots?: string },
-  values: Record<string, string> = {}
-): [MadeThing, project: string] => [
-  {
-    key: `permit:${o.id}`,
-    values: {
-      kind: 'alteration',
-      state: 'delivered',
-      lots: o.lots ?? '0002001',
-      addsFloorArea: 'yes',
-      ...values
-    },
-    days: { 'permit-filed': '2010-01-01', 'permit-completed': '2012-06-01' },
-    ...o
-  },
-  `job ${o.id}`
-];
-
-const byLot = <T extends { lot: string }>(rows: T[]): Map<string, T[]> => {
-  const out = new Map<string, T[]>();
-  for (const row of rows) out.set(row.lot, [...(out.get(row.lot) ?? []), row]);
-  return out;
-};
-function sources(
-  members: [MadeThing, string][],
-  o: {
-    cases?: Record<string, string[]>;
-    rolls?: RollRun[];
-    shapes?: ShapePiece[];
-    energy?: EnergyFloor[];
-    office?: Record<string, { event: string; squareFeet: number }[]>;
-  } = {}
-): SizeSources {
-  const things = new Map(members.map(([t]) => [t.key, made(t)]));
-  const projectOf = new Map(members.map(([t, project]) => [t.key, project]));
-  /** The alterations of a project are one job. */
-  const jobs = new Map<string, string[]>();
-  for (const [t, project] of members)
-    if (t.values.kind === 'alteration')
-      jobs.set(project, [...(jobs.get(project) ?? []), t.key.slice(7)]);
-  const projects = [...new Set(projectOf.values())].map((id) =>
-    item({
-      id: `history#${id}`,
-      about: { type: 'project', id },
-      event: 'history-project',
-      values: {
-        ...(jobs.has(id)
-          ? { spaceJobs: JSON.stringify([{ permits: jobs.get(id), state: 'delivered' }]) }
-          : {}),
-        ...(o.office?.[id] ? { officeAllocated: JSON.stringify(o.office[id]) } : {})
-      }
-    })
-  );
-  return {
-    history: { things, projects, projectOf },
-    cases: new Map(Object.entries(o.cases ?? { 'permit:201301010001': ['case:2012.0001'] })),
-    rolls: byLot(o.rolls ?? [run('0001001', 11_000)]),
-    shapes: byLot(o.shapes ?? [piece('0001001')]),
-    energy: byLot(o.energy ?? []),
-    role: (f) => ({ side: f.side, before: null }),
-    relation: () => null
-  };
-}
-const OFFICES = { 'floorAreaAfter:office': 9_000, 'floorAreaAfter:retail': 1_000 };
 
 describe('cleanBuildings', () => {
   it('gives a building with its class and what each source says of it', () => {
@@ -409,6 +253,33 @@ describe('what the rolls and shapes say of a building', () => {
     expect(of(12, 8)).toBe(20);
     expect(heightFits({ volume: 200, footprint: 20 }, 2)).toBe(true);
     expect(heightFits({ volume: 200, footprint: 19.9 }, 2)).toBe(false);
+  });
+
+  it('shares the shape of a lot over its buildings by their stories, and the footprint evenly', () => {
+    const shapes = byLot([piece('0001001')]);
+    const [one, two] = [made(building({ stories: 3 })[0]), made(building({ stories: 1 })[0])];
+    expect(shapeAmong({ shapes }, one)).toEqual({
+      volume: 4_000,
+      footprint: 500,
+      footprintStories: 500 * FOOT * 3
+    });
+    expect(shapeAmong({ shapes }, one, [one, two])).toEqual({
+      volume: 3_000,
+      footprint: 250,
+      footprintStories: 250 * FOOT * 3
+    });
+    expect(shapeAmong({ shapes }, two, [one, two]).volume).toBe(1_000);
+    // 8 m on the mean is too low for 9 stories and 1.
+    const tall = made(building({ stories: 9 })[0]);
+    expect(shapeAmong({ shapes }, two, [tall, two]).volume).toBeNull();
+    const unknown = made(building({ stories: null })[0]);
+    expect(shapeAmong({ shapes }, one, [one, unknown])).toMatchObject({
+      volume: null,
+      footprint: 250
+    });
+    // An even part under 20 square metres is no footprint.
+    const strip = byLot([piece('0001001', { footprint: 39 })]);
+    expect(shapeAmong({ shapes: strip }, one, [one, two]).footprint).toBeNull();
   });
 
   it('takes the change between the last roll before the work and the first after it', () => {

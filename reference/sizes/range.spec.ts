@@ -1,33 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { amountSchema, type Amount, type Spread, type Spreads } from './form';
+import { amountSchema, type Amount } from './form';
 import { amountFrom, rangeOfSum, reach, squareFeetOf, wholeFrom } from './range';
+import { both, spread, spreads } from './sources-fixture';
 
-const spread = (
-  low: number,
-  middle: number,
-  high: number,
-  { n = 100, truthOverSizes = 1 } = {}
-): Spread => ({ n, middle, low, high, truthOverSizes });
-const both = <T>(each: T) => ({ 'homes-only': each, other: each });
-const spreads: Spreads = {
-  heightPerFloor: { 'homes-only': 3.4, other: 4 },
-  planning: { 'homes-only': { ownError: 0.4 }, other: { ownError: 0.2 } },
-  roll: {
-    'homes-only': spread(0.5, 0.8, 1.5, { truthOverSizes: 1.25 }),
-    other: spread(0.65, 1, 1.25)
-  },
-  shape: both(spread(0.5, 1, 1.6)),
-  footprint: both(spread(0.8, 1.25, 2)),
-  share: spread(0.8, 1.1, 1.25, { truthOverSizes: 0.8 }),
-  groundFloor: spread(0.09, 0.35, 1.04),
-  added: {
-    words: spread(0.5, 1, 2),
-    stories: spread(1, 2.25, 12),
-    rollChange: spread(0.98, 1.7, 11.9)
-  },
-  allocation: spread(0.8, 1, 1.25),
-  energy: spread(0.8, 1.17, 1.6)
-};
 const from = ['lot:0001001'];
 type From = Parameters<typeof amountFrom>[0];
 const amount = (value: number, source: From['source'], o: Partial<From> = {}): Amount =>
