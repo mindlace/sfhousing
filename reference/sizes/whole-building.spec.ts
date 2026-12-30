@@ -1,0 +1,211 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { holds, useRow } from '../history/space-fixture';
+import { writeJson } from '../lib/store';
+import { repoRoot } from '../test/fixture';
+import { floorRepo } from './floor-fixture';
+import { sizesItem, writeSizesAnswers } from './question';
+import { readSizesTable } from './rules';
+import { run } from './sources-fixture';
+import { writeRows } from './store';
+import { wholeBuilding, WHOLE_BUILDING, type WholeBuildingJob } from './whole-building';
+
+const [LOT, SHOP_LOT, NO_ROLL_LOT] = ['0001001', '0002001', '0003001'];
+/** Three on one lot, filed in 2010, 2012 and 2017; a shop; what makes homes of a garage; an addition. */
+const [TOWER, SUITE, LATER, SHOP, GARAGE, ADDITION] = [
+  '201001010001',
+  '201201010002',
+  '201701010003',
+  '200501010004',
+  '201801010005',
+  '201801010006'
+];
+/** One job of two permits. */
+const [FIRST, AGAIN] = ['201801010007', '201901010008'];
+const key = (id: string): string => `permit:${id}`;
+const row = (id: string, lot: string, description: string) =>
+  useRow(id, { filed: `${id.slice(0, 4)}-01-01`, lot, description });
+const toHomes = { changes_use: 0.95, before: holds('office'), after: holds('housing') };
+
+const root = mkdtempSync(join(tmpdir(), 'sizes-whole-'));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+let dataDir: string;
+beforeAll(() => {
+  dataDir = floorRepo(
+    root,
+    [
+      ...row(TOWER, LOT, 'CONVERT OFFICE BUILDING TO 40 APARTMENTS'),
+      ...row(SUITE, LOT, 'CHANGE SUITE 200 TO A GYM'),
+      ...row(LATER, LOT, 'CHANGE LOBBY TO A CAFE'),
+      ...row(SHOP, SHOP_LOT, 'CHANGE SHOP TO OFFICE'),
+      ...row(GARAGE, SHOP_LOT, 'ADD A UNIT IN THE GARAGE'),
+      ...row(ADDITION, SHOP_LOT, 'ADD A STORY'),
+      ...row(FIRST, NO_ROLL_LOT, 'CHANGE OFFICE TO HOMES'),
+      ...row(AGAIN, NO_ROLL_LOT, 'REVISION: STAIRS')
+    ],
+    {
+      space: {
+        ...Object.fromEntries([TOWER, SHOP, FIRST].map((id) => [key(id), toHomes])),
+        [key(SUITE)]: { changes_use: 0.95, before: holds('office'), after: holds('retail') },
+        [key(LATER)]: { changes_use: 0.95, after: holds('retail') },
+        [key(GARAGE)]: { homes_from_garage: 0.95 },
+        [key(ADDITION)]: { adds_floor_area: 0.95 },
+        [key(AGAIN)]: { adds_floor_area: 0.95 }
+      },
+      judged: { [`${key(FIRST)} ${key(AGAIN)}`]: 'same' }
+    }
+  );
+  const rolls = [
+    run(LOT, 12_000, {
+      ...{ first: 2008, last: 2010, built: 1920, stories: 4, homes: 0 },
+      useCodes: { COMO: 9_000, COMR: 3_000 }
+    }),
+    run(LOT, 0, { first: 2011, last: 2011, useCodes: {} }),
+    run(LOT, 14_000, { first: 2012, last: 2025, homes: 40, useCodes: { MRES: 14_000 } }),
+    run(SHOP_LOT, 10_000, { first: 2007, last: 2025, useCodes: { COMO: 10_000 } })
+  ];
+  const files = writeRows(join(dataDir, 'sizes/rolls'), rolls, (r) => `${r.lot}#${r.first}`, []);
+  writeJson(join(dataDir, 'sizes/extract.json'), { rolls: { files } });
+});
+
+const table = readSizesTable(repoRoot, 'whole-building');
+const wanted = (): WholeBuildingJob[] => WHOLE_BUILDING.wanted(dataDir, table);
+interface Shown {
+  permits: { id: string }[];
+  change: object;
+  roll?: object;
+  other_changes: object[];
+}
+const shownOf = (job: WholeBuildingJob) => job.request.state as unknown as Shown;
+const stateOf = (id: string) => shownOf(wanted().find((w) => w.thing === key(id))!);
+function answer(chances: Record<string, number>): void {
+  const items = wanted().flatMap((job) => {
+    const noul = chances[job.thing];
+    if (noul === undefined) return [];
+    const answers = { whole_building: { type: 'noul' as const, noul } };
+    return [sizesItem('whole', job, answers, table, '2026-12-30', false)];
+  });
+  writeSizesAnswers(dataDir, 'whole', items);
+}
+
+describe('what is asked', () => {
+  it('asks once of each job with a change of use, and not of homes from a garage alone', () => {
+    const jobOf = wanted().map((w) => w.thing);
+    expect(jobOf).toHaveLength(5);
+    expect(jobOf).toEqual([...jobOf].sort());
+    expect(jobOf).toEqual(expect.arrayContaining([TOWER, SUITE, LATER, SHOP].map(key)));
+    expect([key(FIRST), key(AGAIN)].filter((k) => jobOf.includes(k))).toHaveLength(1);
+  });
+
+  it('shows every permit of the job whole, and the uses it changes', () => {
+    const { permits, change } = stateOf(TOWER);
+    expect(permits).toHaveLength(1);
+    expect(permits[0]).toMatchObject({
+      id: TOWER,
+      descriptions: [{ text: 'CONVERT OFFICE BUILDING TO 40 APARTMENTS' }],
+      form: [{ use: ['office', 'office'] }]
+    });
+    expect(change).toEqual({ from: ['office'], to: ['housing'] });
+    const joined = wanted().find((w) => w.permits.length === 2)!;
+    const { permits: both, change: ofBoth } = shownOf(joined);
+    expect(both.map((p) => p.id).sort()).toEqual([FIRST, AGAIN]);
+    // The one permit that changes a use tells, whichever the job is counted by.
+    expect(ofBoth).toEqual({ from: ['office'], to: ['housing'] });
+  });
+
+  it('leaves out a side of the change that is not known', () => {
+    expect(stateOf(LATER).change).toEqual({ to: ['retail'] });
+  });
+
+  it('shows the last roll before the work that lists floor, in words', () => {
+    expect(stateOf(TOWER).roll).toEqual({
+      year: 2010,
+      when: 'before the work',
+      square_feet: 12_000,
+      by_use: { offices: 9_000, 'shops and restaurants': 3_000 },
+      stories: 4,
+      homes: 0,
+      built: 1920
+    });
+    expect(stateOf(LATER).roll).toMatchObject({ year: 2017, square_feet: 14_000 });
+  });
+
+  it('shows the first roll after the filing where none is before it, and says so', () => {
+    expect(stateOf(SHOP).roll).toMatchObject({ year: 2007, when: 'after the permit was filed' });
+    const none = wanted().find((w) => w.permits.length === 2)!;
+    expect(none.request.state).not.toHaveProperty('roll');
+  });
+
+  it('shows the other jobs that change a use on the lot in the same years', () => {
+    expect(stateOf(TOWER).other_changes).toEqual([
+      {
+        permits: [SUITE],
+        filed: 'about 2 years after the permit',
+        descriptions: ['CHANGE SUITE 200 TO A GYM'],
+        change: { from: ['office'], to: ['retail'] }
+      }
+    ]);
+    expect(stateOf(LATER).other_changes).toEqual([]);
+    expect(stateOf(SHOP).other_changes).toEqual([]);
+  });
+
+  it('draws half from the buildings of over 10,000 square feet on the roll', () => {
+    const [large, rest] = WHOLE_BUILDING.draws;
+    expect([large.take, rest.take]).toEqual([40, 40]);
+    expect(large.ids(wanted())).toEqual([TOWER, SUITE, LATER].map(key));
+    expect(rest.ids(wanted())).toHaveLength(2);
+    expect(WHOLE_BUILDING.counts(wanted())).toBe(
+      'over 10,000 square feet on the roll 3 up to that 1 with no roll 1'
+    );
+  });
+});
+
+describe('wholeBuilding', () => {
+  const bars = (whole: number | null, part: number | null) => ({ ...table, bars: { whole, part } });
+  const said = (id: string, of = bars(0.8, 0.3)) => wholeBuilding(dataDir, of)(key(id));
+  beforeEach(() => answer({}));
+
+  it('is unsure of everything while there is no answer, and needs no rules then', () => {
+    expect(wholeBuilding(dataDir)(key(TOWER))).toBe('unsure');
+    expect(wholeBuilding(join(root, 'nothing'))(key(TOWER))).toBe('unsure');
+  });
+
+  it('is yes at the bar of the whole, no under that of a part, and unsure between', () => {
+    answer({ [key(TOWER)]: 0.8, [key(SUITE)]: 0.29, [key(LATER)]: 0.3 });
+    expect([said(TOWER), said(SUITE), said(LATER)]).toEqual(['yes', 'no', 'unsure']);
+    expect(said(SHOP)).toBe('unsure');
+    expect(said(GARAGE)).toBe('unsure');
+  });
+
+  it('is unsure between the two bars where the one of the whole is the lower', () => {
+    answer({ [key(TOWER)]: 0.8, [key(SUITE)]: 0.29, [key(LATER)]: 0.5 });
+    const crossed = bars(0.3, 0.8);
+    expect([TOWER, SUITE, LATER].map((id) => said(id, crossed))).toEqual(['yes', 'no', 'unsure']);
+  });
+
+  it('says what its one bar decides while the other has none', () => {
+    answer({ [key(TOWER)]: 0.99, [key(SUITE)]: 0.01 });
+    expect([TOWER, SUITE].map((id) => said(id, bars(null, 0.3)))).toEqual(['unsure', 'no']);
+    expect([TOWER, SUITE].map((id) => said(id, bars(0.8, null)))).toEqual(['yes', 'unsure']);
+    expect(said(TOWER, bars(null, null))).toBe('unsure');
+  });
+
+  it('takes any permit of a job', () => {
+    const { thing } = wanted().find((w) => w.permits.length === 2)!;
+    answer({ [thing]: 0.9 });
+    expect([said(FIRST), said(AGAIN)]).toEqual(['yes', 'yes']);
+  });
+
+  it('sets the bars as those of a case are set', () => {
+    const [whole, part] = WHOLE_BUILDING.bars;
+    const cases = (chance: number, yes: number, no: number) => [
+      ...Array.from({ length: yes }, () => ({ chance, right: 'yes' as const, squareFeet: 1 })),
+      ...Array.from({ length: no }, () => ({ chance, right: 'no' as const, squareFeet: 1 }))
+    ];
+    const read = [...cases(0.9, 19, 1), ...cases(0.5, 1, 1), ...cases(0.12, 1, 19)];
+    expect([whole.name, whole.choose(read).chosen]).toEqual(['whole', 0.55]);
+    expect([part.name, part.choose(read).chosen]).toEqual(['part', 0.5]);
+  });
+});

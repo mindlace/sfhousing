@@ -15,7 +15,7 @@ import {
 import type { BarCase } from '../history/bars';
 import { readSizesTable, type SizesTable } from './rules';
 
-export type QuestionName = 'case' | 'floor' | 'figures' | 'rooms';
+export type QuestionName = 'case' | 'floor' | 'figures' | 'rooms' | 'whole';
 
 /** One request, of a thing or of a pair of them; `thing` names it in the hand-read set too. */
 export interface SizesJob extends AskJob {
@@ -48,7 +48,7 @@ export interface BarRule<J> {
   choose: (cases: BarCase[]) => { rows: string[]; chosen: number | null };
 }
 
-/** One of the four questions, as the commands `sizes <name> ask` and `known` run it. */
+/** One of the questions, as the commands `sizes <name> ask` and `known` run it. */
 export interface SizesQuestion<J extends SizesJob = SizesJob> {
   name: QuestionName;
   table: Parameters<typeof readSizesTable>[1];

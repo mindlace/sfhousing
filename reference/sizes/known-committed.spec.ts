@@ -10,6 +10,7 @@ import { readSizesAnswers, type SizesJob, type SizesQuestion } from './question'
 import { ROOMS, WHEN } from './rooms';
 import { readSizesTable, type TableQuestion } from './rules';
 import { SAME_FLOOR } from './same-floor';
+import { WHOLE_BUILDING } from './whole-building';
 
 const at = { repoRoot, dataDir: dataDirOf(repoRoot) };
 
@@ -40,7 +41,8 @@ const SETS = [
   ['case-of-work', setOf(CASE_OF_WORK)],
   ['same-floor', setOf(SAME_FLOOR)],
   ['figures', setOf(FIGURES)],
-  ['rooms', setOf(ROOMS)]
+  ['rooms', setOf(ROOMS)],
+  ['whole-building', setOf(WHOLE_BUILDING)]
 ] as const;
 
 /** A number of square feet in a text. */

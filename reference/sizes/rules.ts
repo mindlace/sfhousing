@@ -53,7 +53,7 @@ const tableSchema: z.ZodType<SizesTable> = z.strictObject({
 
 export function readSizesTable(
   repoRoot: string,
-  name: 'case-of-work' | 'same-floor' | 'figures' | 'rooms'
+  name: 'case-of-work' | 'same-floor' | 'figures' | 'rooms' | 'whole-building'
 ): SizesTable {
   const path = `reference/rules/sizes-${name}.json`;
   let raw: string;

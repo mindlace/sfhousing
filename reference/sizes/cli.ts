@@ -7,6 +7,7 @@ import { FIGURES } from './figures';
 import { ROOMS } from './rooms';
 import { SAME_FLOOR } from './same-floor';
 import { spreadsCommand } from './spreads';
+import { WHOLE_BUILDING } from './whole-building';
 
 type At = { repoRoot: string; dataDir: string };
 type SizesCommand = (args: string[], at: At) => Promise<number>;
@@ -20,6 +21,7 @@ SIZES_COMMANDS.case = questionCommand(CASE_OF_WORK);
 SIZES_COMMANDS.rooms = questionCommand(ROOMS);
 SIZES_COMMANDS.floor = questionCommand(SAME_FLOOR);
 SIZES_COMMANDS.figures = questionCommand(FIGURES);
+SIZES_COMMANDS.whole = questionCommand(WHOLE_BUILDING);
 SIZES_COMMANDS.spreads = spreadsCommand;
 
 export async function sizesCommand(args: string[], at: At): Promise<number> {

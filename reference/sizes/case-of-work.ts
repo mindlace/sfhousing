@@ -146,9 +146,9 @@ export interface CaseJob extends SizesJob {
 const filedIn = (t: Thing): string | null =>
   t.days.find((d) => d.event === 'filed' && !d.year_only)?.day ?? null;
 
-/** How far the case was filed from the permit, in words: days are read badly, so code says it. */
-function filedApart(permit: Thing, planningCase: Thing): string {
-  const [a, b] = [filedIn(permit), filedIn(planningCase)];
+/** How far another record was filed from the permit, in words: days are read badly, so code says it. */
+export function filedApart(permit: Thing, other: Thing): string {
+  const [a, b] = [filedIn(permit), filedIn(other)];
   if (a === null || b === null) return 'not known';
   const years = (Date.parse(b) - Date.parse(a)) / (365.25 * 24 * 60 * 60 * 1000);
   const whole = Math.round(Math.abs(years));
