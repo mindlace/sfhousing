@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   parseShapeFile,
   rectOutline,
@@ -17,7 +17,9 @@ import {
   blindSet,
   damagePatches,
   isAnswer,
+  isToldOf,
   keptAnswers,
+  main,
   marksOf,
   readCases,
   told,
@@ -25,6 +27,7 @@ import {
   unexplained,
   wordsThatTell,
   type Key,
+  type Packet,
   type PacketPatch,
   type Verdicts
 } from './review-cases';
@@ -522,5 +525,78 @@ describe('the blind test', () => {
       'accepted',
       'SFH_ASSAY'
     ]);
+  });
+
+  describe('what a text has of the damage', () => {
+    const past = (awayM: number) =>
+      `\nWalls over 1 m past the footprint as it is mapped\npastSupportM ${awayM.toFixed(1)}: how far\n`;
+    const packet = (over: Partial<Packet> = {}): Packet => ({
+      patches: [],
+      walls_off: [],
+      shared: [],
+      said: '',
+      ...over
+    });
+
+    it('counts walls past the footprint that the points do not bear out', () => {
+      expect(isToldOf(packet({ said: past(2.6) }), packet())).toBe(true);
+      expect(isToldOf(packet({ said: past(1.3) }), packet({ said: past(0.1) }))).toBe(true);
+      // under about 1 the text itself says that the points bear them out
+      expect(isToldOf(packet({ said: past(0.9) }), packet({ said: past(0.1) }))).toBe(false);
+      expect(isToldOf(packet({ said: past(1.3) }), packet({ said: past(1.3) }))).toBe(false);
+      expect(isToldOf(packet(), packet({ said: past(2.6) }))).toBe(false);
+    });
+
+    it('counts a wall that is off, shared ground and a side in doubt, when they are new', () => {
+      const doubt = (sides: string) => `${sides}: by a neighbour: the wall may be off, or the`;
+      for (const [more, own] of [
+        [{ walls_off: [{ side: '+x' }] }, { walls_off: [{ side: '-x' }] }],
+        [{ shared: [{ bid: 'b' }] }, { shared: [{ bid: 'a' }] }],
+        [{ said: doubt('+x, -y') }, { said: doubt('+x') }]
+      ] as Partial<Packet>[][]) {
+        expect(isToldOf(packet(more), packet(own))).toBe(true);
+        expect(isToldOf(packet(more), packet(more))).toBe(false);
+      }
+    });
+  });
+
+  describe('mark', () => {
+    let folder = '';
+    afterEach(() => {
+      vi.restoreAllMocks();
+      rmSync(folder, { recursive: true, force: true });
+    });
+    /** What the command ends with and prints, of these verdicts in two files. */
+    const marked = async (of: Key, all: Verdicts) => {
+      folder = mkdtempSync(join(tmpdir(), 'review-cases-'));
+      const out = join(folder, 'round');
+      mkdirSync(out);
+      writeFileSync(`${out}.json`, JSON.stringify(of));
+      writeFileSync(join(out, 'verdicts-1.json'), JSON.stringify(all.slice(0, 5)));
+      writeFileSync(join(out, 'verdicts-2.json'), JSON.stringify(all.slice(5)));
+      const said = vi.spyOn(console, 'log').mockReturnValue();
+      const wrong = vi.spyOn(console, 'error').mockReturnValue();
+      const code = await main(['mark', out]);
+      const textOf = (calls: unknown[][]) => calls.map(([line]) => String(line)).join('\n');
+      return { code, said: textOf(said.mock.calls), wrong: textOf(wrong.mock.calls) };
+    };
+
+    it('ends with 0 when every mark is met, and prints them and the cases', async () => {
+      const { code, said, wrong } = await marked(key, verdicts());
+      expect([code, wrong]).toEqual([0, '']);
+      expect(said.match(/^\d\. met: /gm)).toHaveLength(4);
+      expect(said.match(/^\|.* case-\d\d /gm)).toHaveLength(40);
+    });
+
+    it('ends with 1 when a mark is missed', async () => {
+      const { code, said } = await marked(key, verdicts({ worse: 1 }));
+      expect(code).toBe(1);
+      expect(said).toContain('2. MISSED: sound or accepted, worse: 1 of 19');
+    });
+
+    it('ends with 2 and tells nothing of the cases when a verdict is not there', async () => {
+      const { code, said, wrong } = await marked(key, verdicts().slice(1));
+      expect([code, said, wrong]).toEqual([2, '', 'case-01 has no verdict']);
+    });
   });
 });

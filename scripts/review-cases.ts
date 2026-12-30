@@ -649,7 +649,8 @@ export function wordsThatTell(text: string, { bid, lots }: Pick<ShapeFile, 'bid'
   return words.filter((word) => text.toLowerCase().includes(word.toLowerCase()));
 }
 
-interface Packet {
+/** A packet's review.json with its text. */
+export interface Packet {
   patches: PacketPatch[];
   walls_off: unknown[];
   shared: { bid: string }[];
@@ -664,15 +665,22 @@ const sidesInDoubt = ({ said }: Packet) => {
   return line?.[1].split(', ') ?? [];
 };
 
+/** Metres: up to this the text says that the points bear out walls that stand past the footprint. */
+const BORNE_OUT_M = 1;
+
+/** How far the points are from the walls past the footprint, 0 when no wall stands there. */
+const awayFromPast = ({ said }: Packet) => Number(/^pastSupportM ([\d.]+):/m.exec(said)?.[1] ?? 0);
+
 /** Whether the text of a damaged copy has something of the damage that the sound model's has not. */
-function isToldOf(packet: Packet, ofSound: Packet): boolean {
+export function isToldOf(packet: Packet, ofSound: Packet): boolean {
   const had = new Set(ofSound.walls_off.map((wall) => JSON.stringify(wall)));
   const beside = new Set(ofSound.shared.map(({ bid }) => bid));
   return (
     damagePatches(packet.patches, ofSound.patches).length > 0 ||
     packet.walls_off.some((wall) => !had.has(JSON.stringify(wall))) ||
     packet.shared.some(({ bid }) => !beside.has(bid)) ||
-    sidesInDoubt(packet).some((side) => !sidesInDoubt(ofSound).includes(side))
+    sidesInDoubt(packet).some((side) => !sidesInDoubt(ofSound).includes(side)) ||
+    awayFromPast(packet) > Math.max(awayFromPast(ofSound), BORNE_OUT_M)
   );
 }
 
@@ -882,7 +890,7 @@ const FLAGS: Record<string, string[]> = {
   blind: ['--out', '--set']
 };
 
-async function main(words: string[]): Promise<number> {
+async function run(words: string[]): Promise<number> {
   const [command, ...rest] = words;
   if (command === 'mark' && rest.length === 1 && !rest[0].startsWith('-'))
     return mark(resolve(rest[0]));
@@ -908,12 +916,16 @@ async function main(words: string[]): Promise<number> {
     : study(resolve(out), minutes, key);
 }
 
-const [, startedBy] = process.argv;
-if (startedBy && import.meta.url === pathToFileURL(realpathSync(startedBy)).href) {
+/** Runs a command and gives its exit code. */
+export async function main(words: string[]): Promise<number> {
   try {
-    process.exitCode = await main(process.argv.slice(2));
+    return await run(words);
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    process.exitCode = 2;
+    return 2;
   }
 }
+
+const [, startedBy] = process.argv;
+if (startedBy && import.meta.url === pathToFileURL(realpathSync(startedBy)).href)
+  process.exitCode = await main(process.argv.slice(2));
