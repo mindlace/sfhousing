@@ -1,7 +1,7 @@
 // The two main cables, the groups of hanging ropes and the stiffening truss under the road.
 import { roadZ, SIZES } from './golden-gate-sizes';
 import type { BridgeBuilder, Point } from './parts';
-import { truss, type TrussSection } from './truss';
+import { truss, type TrussNode, type TrussSection } from './truss';
 
 const SIDES = [1, -1] as const;
 type Side = (typeof SIDES)[number];
@@ -70,30 +70,32 @@ export function ropeLines(): { side: Side; foot: Point; head: Point }[] {
   );
 }
 
-interface Node {
-  u: number;
-  top: boolean;
-}
-
-/** The panel points of the main span and of the south and north side spans. */
-function trussNodes(): { main: Node[]; south: Node[]; north: Node[] } {
+/**
+ * The panel points of the main span and of the south and north side spans. The panel at an end is
+ * a short one: its diagonal keeps the slope of the others and meets the end post on the way down.
+ */
+function trussNodes(): { main: TrussNode[]; south: TrussNode[]; north: TrussNode[] } {
   const { mainSpacing, offset, mainLast, sideFirst, sideSpacing, sideLast } = SIZES.trussNodes;
   const { main: mainEnd, sideTower, southPylon, northPylon } = SIZES.trussEnds;
-  const end = (u: number): Node => ({ u, top: false });
-  const node = (u: number, k: number): Node => ({ u, top: k % 2 === 0 });
+  const end = (u: number, last: number, spacing: number): TrussNode => ({
+    u,
+    top: false,
+    down: Math.abs(u - last) / spacing
+  });
+  const node = (u: number, k: number): TrussNode => ({ u, top: k % 2 === 0 });
   const main = [
-    end(-mainEnd),
+    end(-mainEnd, -mainSpacing * mainLast + offset, mainSpacing),
     ...range(-mainLast, mainLast).map((k) => node(mainSpacing * k + offset, k)),
-    end(mainEnd)
+    end(mainEnd, mainSpacing * mainLast + offset, mainSpacing)
   ];
-  const sideSpan = (pylon: number): Node[] => [
-    end(sideTower),
+  const sideSpan = (pylon: number): TrussNode[] => [
+    end(sideTower, sideFirst, sideSpacing),
     ...range(0, sideLast).map((k) => node(sideFirst + sideSpacing * k, k)),
-    end(pylon)
+    end(pylon, sideFirst + sideSpacing * sideLast, sideSpacing)
   ];
   const south = sideSpan(southPylon)
     .reverse()
-    .map((n) => ({ u: -n.u, top: n.top }));
+    .map((n) => ({ ...n, u: -n.u }));
   return { main, south, north: sideSpan(northPylon) };
 }
 
@@ -101,7 +103,7 @@ function trussNodes(): { main: Node[]; south: Node[]; north: Node[] } {
  * Where a span's chords have a point: where they bend (the road's points, the ends, `also`) and
  * at every fourth node, as the least width and faintness are worked out at the points.
  */
-function chordJoints(nodes: readonly Node[], also: readonly number[]): number[] {
+function chordJoints(nodes: readonly TrussNode[], also: readonly number[]): number[] {
   const [first, last] = [nodes[0].u, nodes[nodes.length - 1].u];
   const joints = [
     ...nodes.filter((_, i) => i % 4 === 0).map((n) => n.u),

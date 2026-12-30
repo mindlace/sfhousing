@@ -227,7 +227,8 @@ const ROWS = ['west', 'middle', 'east'] as const;
 
 /** The north's three trusses: the west one from the first bent, the others from N2. */
 function northTrusses(): Record<(typeof ROWS)[number], ViaductTruss> {
-  const { top, bottom } = SIZES.northTrussHeights;
+  const { bottom } = SIZES.northTrussHeights;
+  const top = [...SIZES.northTrussHeights.top, ...SIZES.northTrussUnderSlab.top];
   const { joints } = SIZES.northTrussWest;
   const westEnds = [joints[0][0], ...joints.map((span) => span[span.length - 1])];
   const from = (row: 'middle' | 'east'): ViaductTruss =>
@@ -243,6 +244,20 @@ function northTrusses(): Record<(typeof ROWS)[number], ViaductTruss> {
   };
 }
 
+/** The west top chord from the first bent on: three bars, the middle one out past the walk's edge. */
+function northWestTopChord(b: BridgeBuilder, tops: readonly Point[]): void {
+  const { topAcross, topDeep } = NORTH_SECTION;
+  const { outer, fromU, toU } = SIZES.northTrussWestOut;
+  const [, start, end] = tops;
+  const onChord = (u: number): Point => mix(start, end, (u - start[0]) / (end[0] - start[0]));
+  const [from, to] = [onChord(fromU), onChord(toU)];
+  const inner = start[1] - topAcross / 2;
+  const out = ([u, , z]: Point): Point => [u, (inner + outer) / 2, z];
+  b.bar([...tops.slice(0, 2), from], topAcross, topDeep);
+  b.bar([out(from), out(to)], outer - inner, topDeep);
+  b.bar([to, ...tops.slice(2)], topAcross, topDeep);
+}
+
 function northViaduct(b: BridgeBuilder): void {
   const { topAcross, topDeep, bottomAcross, bottomDeep, post } = NORTH_SECTION;
   const trusses = northTrusses();
@@ -255,7 +270,8 @@ function northViaduct(b: BridgeBuilder): void {
   const evenSpans = SIZES.northTrussBars.spans.map(evenly);
   b.part('north viaduct truss', 'truss');
   for (const row of ROWS) {
-    b.bar(trusses[row].tops, topAcross, topDeep);
+    if (row === 'west') northWestTopChord(b, trusses.west.tops);
+    else b.bar(trusses[row].tops, topAcross, topDeep);
     b.bar(trusses[row].bottoms, bottomAcross, bottomDeep);
     viaductWeb(b, trusses[row], row === 'west' ? westSpans : evenSpans, NORTH_SECTION);
   }

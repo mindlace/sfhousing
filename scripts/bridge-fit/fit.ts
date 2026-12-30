@@ -1,0 +1,522 @@
+// How close a bridge's model and the laser scan lie, both ways: the scan's points to the nearest
+// surface of the whole model, and the surface of a check's parts to the nearest point. Both are
+// taken by cells, so that a dense place counts no more than a thin one.
+import type { BridgeMesh, Pair } from '../../src/lib/map/bridges/parts';
+
+export interface PartCheck {
+  name: string;
+  parts: readonly string[];
+  limitM: number;
+  /** Fixed boxes, typed from GG and never worked out from the model: u, |v| or v, z. */
+  boxes: readonly Box[];
+}
+
+export interface Box {
+  u: Pair;
+  v: Pair;
+  z: Pair;
+  /** `v` is |v|: the box and its mirror. */
+  eachSide?: boolean;
+}
+
+/** Points to leave out, and the model's surface with them; `overRoad` is a height over the road. */
+export interface Mask {
+  why: string;
+  u: Pair;
+  v: Pair;
+  z?: Pair;
+  overRoad?: Pair;
+  eachSide?: boolean;
+}
+
+export interface PartResult {
+  name: string;
+  limitM: number;
+  /**
+   * Shares within the limit, by cells: points to model, model to points (of its cells that are
+   * seen); and of the model's cells, those with a point within 2 m.
+   */
+  toModel: number;
+  toPoints: number;
+  seen: number;
+  /** How many cells: of points, of the model. */
+  cells: [points: number, model: number];
+}
+
+/** Metres past which a point's distance to the model is no longer worked out. */
+const REACH_M = 1;
+const SEEN_M = 2;
+const SAMPLE_M = 0.5;
+const SPACING_M = 1;
+/** A cell of fewer points, or samples, is left out. */
+const LEAST_IN_CELL = 3;
+const CABLE_CELL_M = 5;
+/** How near a face a point lies that shows it: the scan's scatter on open steelwork. */
+const ON_FACE_M = 0.2;
+/** How far off its face a sample is asked whether it is inside something. */
+const OFF_FACE_M = 0.01;
+/** Two faces that look away from each other, or another way, by the cosine between them. */
+const LOOKS_AWAY = -0.9;
+const LOOKS_ASIDE = 0.7;
+/** Faces that look down past this are left out both ways: the laser is above them. */
+const LOOKS_DOWN = -0.5;
+/** A cable is looked for by its upper faces, each in cells of its own: a beam blurs the sides. */
+const LOOKS_UP = 0.2;
+
+export const passes = (r: PartResult): boolean =>
+  r.toModel >= 0.95 && r.toPoints >= 0.95 && r.seen >= 0.5;
+
+const within = ([low, high]: Pair, x: number): boolean => x >= low && x <= high;
+
+function inBox(box: Box, u: number, v: number, z: number): boolean {
+  return within(box.u, u) && within(box.v, box.eachSide ? Math.abs(v) : v) && within(box.z, z);
+}
+
+/** A cell of a 1 m grid as one number; the bridge lies in u ±2000, v ±500, z -60 to 960. */
+const keyOf = (i: number, j: number, k: number): number =>
+  ((i + 2048) * 1024 + (j + 512)) * 1024 + (k + 64);
+const cellOf = (u: number, v: number, z: number): number =>
+  keyOf(Math.floor(u), Math.floor(v), Math.floor(z));
+
+/** The masks by the metres of u they cover. */
+class Masked {
+  readonly #byU = new Map<number, Mask[]>();
+  readonly #roadZ: (u: number) => number;
+
+  constructor(masks: readonly Mask[], roadZ: (u: number) => number) {
+    this.#roadZ = roadZ;
+    for (const mask of masks)
+      for (let i = Math.floor(mask.u[0]); i <= Math.floor(mask.u[1]); i++) {
+        const here = this.#byU.get(i);
+        if (here) here.push(mask);
+        else this.#byU.set(i, [mask]);
+      }
+  }
+
+  /** The first mask over a place. */
+  over(u: number, v: number, z: number): Mask | undefined {
+    return this.#byU.get(Math.floor(u))?.find((mask) => {
+      if (!within(mask.u, u) || !within(mask.v, mask.eachSide ? Math.abs(v) : v)) return false;
+      if (mask.z && !within(mask.z, z)) return false;
+      return !mask.overRoad || within(mask.overRoad, z - this.#roadZ(u));
+    });
+  }
+}
+
+/** The points of a cloud by the metre of u, so that a box looks at its own only. */
+class Cloud {
+  readonly points: Float32Array;
+  readonly #from: number;
+  readonly #starts: Uint32Array;
+  readonly #order: Uint32Array;
+
+  constructor(points: Float32Array) {
+    this.points = points;
+    const n = points.length / 3;
+    let [low, high] = [Infinity, -Infinity];
+    for (let i = 0; i < n; i++) {
+      low = Math.min(low, points[i * 3]);
+      high = Math.max(high, points[i * 3]);
+    }
+    this.#from = n ? Math.floor(low) : 0;
+    this.#starts = new Uint32Array((n ? Math.floor(high) - this.#from : 0) + 2);
+    for (let i = 0; i < n; i++) this.#starts[Math.floor(points[i * 3]) - this.#from + 1]++;
+    for (let b = 1; b < this.#starts.length; b++) this.#starts[b] += this.#starts[b - 1];
+    const next = this.#starts.slice();
+    this.#order = new Uint32Array(n);
+    for (let i = 0; i < n; i++) this.#order[next[Math.floor(points[i * 3]) - this.#from]++] = i;
+  }
+
+  /** Calls `take` once for each point in any of the boxes. */
+  each(boxes: readonly Box[], take: (u: number, v: number, z: number) => void): void {
+    const byBin = new Map<number, Box[]>();
+    for (const box of boxes) {
+      const first = Math.max(0, Math.floor(box.u[0]) - this.#from);
+      const last = Math.min(this.#starts.length - 2, Math.floor(box.u[1]) - this.#from);
+      for (let bin = first; bin <= last; bin++) {
+        const here = byBin.get(bin);
+        if (here) here.push(box);
+        else byBin.set(bin, [box]);
+      }
+    }
+    for (const [bin, here] of byBin)
+      for (let o = this.#starts[bin]; o < this.#starts[bin + 1]; o++) {
+        const i = this.#order[o] * 3;
+        const [u, v, z] = [this.points[i], this.points[i + 1], this.points[i + 2]];
+        if (here.some((box) => inBox(box, u, v, z))) take(u, v, z);
+      }
+  }
+}
+
+/** Distances gathered by cell; the share of cells whose median is within a limit. */
+class Cells {
+  readonly #byCell = new Map<number, number[]>();
+
+  add(cell: number, distance: number): void {
+    const here = this.#byCell.get(cell);
+    if (here) here.push(distance);
+    else this.#byCell.set(cell, [distance]);
+  }
+
+  medians(): Map<number, number> {
+    const medians = new Map<number, number>();
+    for (const [cell, distances] of this.#byCell) {
+      if (distances.length < LEAST_IN_CELL) continue;
+      distances.sort((a, b) => a - b);
+      medians.set(cell, distances[distances.length >> 1]);
+    }
+    return medians;
+  }
+}
+
+const share = (medians: readonly number[], limit: number): number =>
+  medians.length ? medians.filter((m) => m <= limit).length / medians.length : 0;
+
+/** Square of the distance from a point to a triangle, `t` its nine numbers from `at`. */
+function squareToTriangle(t: Float64Array, at: number, u: number, v: number, z: number): number {
+  // Ericson, Real-Time Collision Detection, 5.1.5
+  const [ax, ay, az] = [t[at], t[at + 1], t[at + 2]];
+  const [abx, aby, abz] = [t[at + 3] - ax, t[at + 4] - ay, t[at + 5] - az];
+  const [acx, acy, acz] = [t[at + 6] - ax, t[at + 7] - ay, t[at + 8] - az];
+  const [apx, apy, apz] = [u - ax, v - ay, z - az];
+  const square = (s: number, r: number): number =>
+    (apx - s * abx - r * acx) ** 2 +
+    (apy - s * aby - r * acy) ** 2 +
+    (apz - s * abz - r * acz) ** 2;
+  const d1 = abx * apx + aby * apy + abz * apz;
+  const d2 = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) return square(0, 0);
+  const [bb, cc] = [abx * abx + aby * aby + abz * abz, acx * acx + acy * acy + acz * acz];
+  const bc = abx * acx + aby * acy + abz * acz;
+  const [d3, d4] = [d1 - bb, d2 - bc];
+  if (d3 >= 0 && d4 <= d3) return square(1, 0);
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) return square(d1 / (d1 - d3), 0);
+  const [d5, d6] = [d1 - bc, d2 - cc];
+  if (d6 >= 0 && d5 <= d6) return square(0, 1);
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) return square(0, d2 / (d2 - d6));
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
+    return square(1 - w, w);
+  }
+  const whole = va + vb + vc;
+  return square(vb / whole, vc / whole);
+}
+
+/** A model's triangles, by the 1 m cells they come within reach of. */
+export class Surface {
+  readonly #corners: Float64Array;
+  readonly #near = new Map<number, number[]>();
+  /** Those not upright, by the metre of u and v under them. */
+  readonly #over = new Map<number, number[]>();
+
+  constructor(mesh: BridgeMesh) {
+    this.#corners = Float64Array.from({ length: mesh.indices.length * 3 }, (_, i) => {
+      return mesh.positions[mesh.indices[Math.floor(i / 3)] * 3 + (i % 3)];
+    });
+    // from the middle of a cell to its farthest place in reach
+    const apart = (REACH_M + Math.sqrt(3) / 2) ** 2;
+    const put = (into: Map<number, number[]>, key: number, at: number) => {
+      const here = into.get(key);
+      if (here) here.push(at);
+      else into.set(key, [at]);
+    };
+    for (let at = 0; at < this.#corners.length; at += 9) {
+      const reach = [0, 1, 2].map((axis): Pair => {
+        const values = [0, 3, 6].map((corner) => this.#corners[at + corner + axis]);
+        return [
+          Math.floor(Math.min(...values) - REACH_M),
+          Math.floor(Math.max(...values) + REACH_M)
+        ];
+      });
+      const [us, vs, zs] = reach;
+      const upright = Math.abs(this.#area(at)) < 1e-9;
+      for (let i = us[0]; i <= us[1]; i++)
+        for (let j = vs[0]; j <= vs[1]; j++) {
+          if (!upright) put(this.#over, keyOf(i, j, 0), at);
+          for (let k = zs[0]; k <= zs[1]; k++)
+            if (squareToTriangle(this.#corners, at, i + 0.5, j + 0.5, k + 0.5) <= apart)
+              put(this.#near, keyOf(i, j, k), at);
+        }
+    }
+  }
+
+  /** Twice the area of a triangle seen from above; over 0 when it faces up. */
+  #area(at: number): number {
+    const t = this.#corners;
+    return (
+      (t[at + 3] - t[at]) * (t[at + 7] - t[at + 1]) - (t[at + 6] - t[at]) * (t[at + 4] - t[at + 1])
+    );
+  }
+
+  /** Metres to the nearest face that a laser above can see; infinite past the reach. */
+  distance(u: number, v: number, z: number): number {
+    let least = REACH_M ** 2;
+    let found = false;
+    for (const at of this.#near.get(cellOf(u, v, z)) ?? []) {
+      const square = squareToTriangle(this.#corners, at, u, v, z);
+      if (square > least || this.#normal(at)[2] < LOOKS_DOWN) continue;
+      least = square;
+      found = true;
+    }
+    return found ? Math.sqrt(least) : Infinity;
+  }
+
+  /** Inside any part: more faces over the place face up than down. */
+  inside(u: number, v: number, z: number): boolean {
+    const t = this.#corners;
+    // a little aside, so that no edge is counted twice
+    const [x, y] = [u + 0.00137, v + 0.00211];
+    let out = 0;
+    for (const at of this.#over.get(keyOf(Math.floor(u), Math.floor(v), 0)) ?? []) {
+      const area = this.#area(at);
+      const [bu, bv] = [t[at + 3] - t[at], t[at + 4] - t[at + 1]];
+      const [cu, cv] = [t[at + 6] - t[at], t[at + 7] - t[at + 1]];
+      const s = ((x - t[at]) * cv - cu * (y - t[at + 1])) / area;
+      const r = (bu * (y - t[at + 1]) - (x - t[at]) * bv) / area;
+      if (s < 0 || r < 0 || s + r > 1) continue;
+      const height = t[at + 2] + s * (t[at + 5] - t[at + 2]) + r * (t[at + 8] - t[at + 2]);
+      if (height > z) out += Math.sign(area);
+    }
+    return out > 0;
+  }
+
+  /**
+   * Whether a place lies on an open face, within `limitM`, of those `counts` takes by the first
+   * of its indices and the way it looks.
+   */
+  onFace(
+    place: readonly number[],
+    limitM: number,
+    counts: (index: number, normal: readonly number[]) => boolean
+  ): boolean {
+    const [u, v, z] = place;
+    const t = this.#corners;
+    for (const at of this.#near.get(cellOf(u, v, z)) ?? []) {
+      const normal = this.#normal(at);
+      if (!counts(at / 3, normal)) continue;
+      const [x, y, h] = normal;
+      if (squareToTriangle(t, at, u, v, z) > limitM ** 2) continue;
+      const back = OFF_FACE_M - (u - t[at]) * x - (v - t[at + 1]) * y - (z - t[at + 2]) * h;
+      if (!this.inside(u + back * x, v + back * y, z + back * h)) return true;
+    }
+    return false;
+  }
+
+  #normal(at: number): readonly [number, number, number] {
+    const t = this.#corners;
+    const [au, av, az] = [t[at + 3] - t[at], t[at + 4] - t[at + 1], t[at + 5] - t[at + 2]];
+    const [bu, bv, bz] = [t[at + 6] - t[at], t[at + 7] - t[at + 1], t[at + 8] - t[at + 2]];
+    const [x, y, h] = [av * bz - az * bv, az * bu - au * bz, au * bv - av * bu];
+    const length = Math.hypot(x, y, h) || 1;
+    return [x / length, y / length, h / length];
+  }
+
+  /** Places half a metre apart on a run of triangles, with the way each faces. */
+  samples(
+    from: number,
+    count: number,
+    take: (u: number, v: number, z: number, normal: number[]) => void
+  ): void {
+    const t = this.#corners;
+    for (let at = from * 3; at < (from + count) * 3; at += 9) {
+      const corners = [0, 3, 6].map((c) => [t[at + c], t[at + c + 1], t[at + c + 2]]);
+      const side = (i: number): number[] => {
+        const [a, b] = [corners[i], corners[(i + 1) % 3]];
+        return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      };
+      const [e, f] = [side(0), side(1)];
+      const normal = [
+        e[1] * f[2] - e[2] * f[1],
+        e[2] * f[0] - e[0] * f[2],
+        e[0] * f[1] - e[1] * f[0]
+      ];
+      const area = Math.hypot(...normal);
+      if (area < 1e-9) continue;
+      // rows along the longest side
+      const lengths = [0, 1, 2].map((i) => Math.hypot(...side(i)));
+      const long = lengths.indexOf(Math.max(...lengths));
+      const [a, b, tip] = [corners[long], corners[(long + 1) % 3], corners[(long + 2) % 3]];
+      const rows = Math.ceil(area / lengths[long] / SAMPLE_M);
+      for (let r = 0; r < rows; r++) {
+        const up = (r + 0.5) / rows;
+        const places = Math.ceil((lengths[long] * (1 - up)) / SAMPLE_M);
+        for (let p = 0; p < places; p++) {
+          const along = ((p + 0.5) / places) * (1 - up);
+          const place = a.map((x, i) => x + along * (b[i] - x) + up * (tip[i] - x));
+          take(place[0], place[1], place[2], [
+            normal[0] / area,
+            normal[1] / area,
+            normal[2] / area
+          ]);
+        }
+      }
+    }
+  }
+}
+
+/** Points by 1 m cells, to find the nearest one to a place. */
+class Near {
+  readonly #cells = new Map<number, number[]>();
+
+  add(u: number, v: number, z: number): void {
+    const key = cellOf(u, v, z);
+    const here = this.#cells.get(key);
+    if (here) here.push(u, v, z);
+    else this.#cells.set(key, [u, v, z]);
+  }
+
+  /**
+   * Metres the nearest point lies off a face, from a place on it. The scan has 1 to 9 points a
+   * square metre on most faces, so the nearest one is 0.2 to 0.5 m along even where the face is
+   * right: how far along it is does not count. Under 0 behind the face; infinite where the place
+   * is not seen: no point within `SEEN_M`, or the nearest over `SPACING_M` along, at the edge of
+   * what is hidden.
+   */
+  offFace(
+    u: number,
+    v: number,
+    z: number,
+    normal: readonly number[]
+  ): { off: number; point?: readonly number[] } {
+    const [i0, j0, k0] = [Math.floor(u), Math.floor(v), Math.floor(z)];
+    let least = SEEN_M ** 2;
+    let off = Infinity;
+    let point: readonly number[] | undefined;
+    // shell by shell: what lies in shell r is at least r - 1 away
+    for (let r = 0; r <= SEEN_M && Math.max(r - 1, 0) ** 2 <= least; r++)
+      for (let i = -r; i <= r; i++)
+        for (let j = -r; j <= r; j++) {
+          const step = Math.max(Math.abs(i), Math.abs(j)) === r ? 1 : 2 * r;
+          for (let k = -r; k <= r; k += step) {
+            const here = this.#cells.get(keyOf(i0 + i, j0 + j, k0 + k));
+            if (!here) continue;
+            for (let p = 0; p < here.length; p += 3) {
+              const [du, dv, dz] = [here[p] - u, here[p + 1] - v, here[p + 2] - z];
+              const square = du ** 2 + dv ** 2 + dz ** 2;
+              if (square > least) continue;
+              least = square;
+              off = du * normal[0] + dv * normal[1] + dz * normal[2];
+              point = [here[p], here[p + 1], here[p + 2]];
+            }
+          }
+        }
+    const along = point ? Math.sqrt(Math.max(least - off ** 2, 0)) : Infinity;
+    return along <= SPACING_M ? { off, point } : { off: Infinity };
+  }
+}
+
+const grown = (box: Box, by: number): Box => ({
+  ...box,
+  u: [box.u[0] - by, box.u[1] + by],
+  v: [box.v[0] - by, box.v[1] + by],
+  z: [box.z[0] - by, box.z[1] + by]
+});
+
+/** The median distance of each cell of points, and of each of the model's; for a look at one. */
+export function cellsOf(
+  mesh: BridgeMesh,
+  points: Float32Array,
+  checks: readonly PartCheck[],
+  masks: readonly Mask[],
+  roadZ: (u: number) => number
+): { check: PartCheck; points: Map<number, number>; model: Map<number, number> }[] {
+  const surface = new Surface(mesh);
+  const cloud = new Cloud(points);
+  const masked = new Masked(masks, roadZ);
+  return checks.map((check) => {
+    const parts = check.parts.map((name) => {
+      const part = mesh.parts.find((p) => p.name === name);
+      if (!part) throw new Error(`${check.name}: no bridge part ${name}`);
+      return part;
+    });
+    const cable = parts.every((part) => part.kind === 'cable');
+    const cell = (u: number, v: number, z: number, normal = [0, 0, 1]): number =>
+      cable
+        ? keyOf(Math.floor(u / CABLE_CELL_M), v < 0 ? -1 : 1, Math.round(normal[1]))
+        : cellOf(u, v, z);
+
+    const ofPoints = new Cells();
+    cloud.each(check.boxes, (u, v, z) => {
+      if (!masked.over(u, v, z)) ofPoints.add(cell(u, v, z), surface.distance(u, v, z));
+    });
+
+    // the nearest point may lie just outside the boxes
+    const near = new Near();
+    cloud.each(
+      check.boxes.map((box) => grown(box, SEEN_M)),
+      (u, v, z) => {
+        if (!masked.over(u, v, z)) near.add(u, v, z);
+      }
+    );
+    const ofModel = new Cells();
+    for (const part of parts)
+      surface.samples(part.from, part.count, (u, v, z, normal) => {
+        if (normal[2] < (cable ? LOOKS_UP : LOOKS_DOWN)) return;
+        if (!check.boxes.some((box) => inBox(box, u, v, z)) || masked.over(u, v, z)) return;
+        const [offU, offV, offZ] = normal.map((n) => n * OFF_FACE_M);
+        if (surface.inside(u + offU, v + offV, z + offZ)) return;
+        const { off, point } = near.offFace(u, v, z, normal);
+        if (point && Math.abs(off) > check.limitM) {
+          const alike = (way: readonly number[]): number =>
+            way[0] * normal[0] + way[1] * normal[1] + way[2] * normal[2];
+          // the point shows the other side of what is thin: this side is hidden behind it
+          if (off < 0 && surface.onFace(point, ON_FACE_M, (_, way) => alike(way) < LOOKS_AWAY))
+            return;
+          // or it shows another part, or a face that looks another way, and nothing of this one
+          const another = (index: number, way: readonly number[]): boolean =>
+            alike(way) < LOOKS_ASIDE ||
+            !parts.some(({ from, count }) => index >= from && index < from + count);
+          if (surface.onFace(point, ON_FACE_M, another)) {
+            ofModel.add(cell(u, v, z, normal), Infinity);
+            return;
+          }
+        }
+        ofModel.add(cell(u, v, z, normal), Math.abs(off));
+      });
+
+    return { check, points: ofPoints.medians(), model: ofModel.medians() };
+  });
+}
+
+export function fit(
+  mesh: BridgeMesh,
+  points: Float32Array,
+  checks: readonly PartCheck[],
+  masks: readonly Mask[],
+  roadZ: (u: number) => number
+): PartResult[] {
+  return cellsOf(mesh, points, checks, masks, roadZ).map(({ check, ...cells }) => {
+    const [toModel, toPoints] = [[...cells.points.values()], [...cells.model.values()]];
+    const seen = toPoints.filter((m) => m <= SEEN_M);
+    return {
+      name: check.name,
+      limitM: check.limitM,
+      toModel: share(toModel, check.limitM),
+      toPoints: share(seen, check.limitM),
+      seen: toPoints.length ? seen.length / toPoints.length : 0,
+      cells: [toModel.length, toPoints.length]
+    };
+  });
+}
+
+/** How many points of the checks' boxes each mask takes out, by why; a point counts once. */
+export function takenOut(
+  points: Float32Array,
+  checks: readonly PartCheck[],
+  masks: readonly Mask[],
+  roadZ: (u: number) => number
+): { why: string; points: number }[] {
+  const counts = new Map(masks.map((mask) => [mask.why, 0]));
+  const masked = new Masked(masks, roadZ);
+  new Cloud(points).each(
+    checks.flatMap((check) => check.boxes),
+    (u, v, z) => {
+      const mask = masked.over(u, v, z);
+      if (mask) counts.set(mask.why, counts.get(mask.why)! + 1);
+    }
+  );
+  return [...counts].map(([why, count]) => ({ why, points: count }));
+}

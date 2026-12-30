@@ -13,11 +13,18 @@ export interface TrussSection {
   diagonalM: number;
 }
 
+export interface TrussNode {
+  u: number;
+  top: boolean;
+  /** Where on its post the diagonals meet, 0 at the top chord and 1 at the bottom; not `top`. */
+  down?: number;
+}
+
 export function truss(
   b: BridgeBuilder,
   o: {
     /** Panel points in order; `top`: its diagonals meet the top chord. */
-    nodes: readonly { u: number; top: boolean }[];
+    nodes: readonly TrussNode[];
     topAt(u: number): Point; // chord centres
     bottomAt(u: number): Point;
     section: TrussSection;
@@ -43,6 +50,10 @@ export function truss(
   // as a bar's `up`, the way the truss runs turns a post's `deepM` along it
   const along: Point = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
   o.nodes.forEach((_, i) => b.bar([bottoms[i], tops[i]], webAcrossM, postM, along));
-  const meets = (i: number): Point => (o.nodes[i].top ? tops[i] : bottoms[i]);
+  const meets = (i: number): Point => {
+    const { top, down = top ? 0 : 1 } = o.nodes[i];
+    const [[u0, v0, z0], [u1, v1, z1]] = [tops[i], bottoms[i]];
+    return [u0 + (u1 - u0) * down, v0 + (v1 - v0) * down, z0 + (z1 - z0) * down];
+  };
   for (let i = 1; i < o.nodes.length; i++) b.bar([meets(i - 1), meets(i)], webAcrossM, diagonalM);
 }

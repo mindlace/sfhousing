@@ -61,26 +61,17 @@ function leg(b: BridgeBuilder, at: number, side: number): void {
   }
 }
 
-/** The leg's cap, the cable housing on it and the light on top. */
+/** What stands on a leg: the cable's saddle on its block, and the light over it. */
 function cap(b: BridgeBuilder, at: number, side: number): void {
-  const { block, housing, lightTop } = SIZES.caps;
-  const { foot, head } = SIZES.capHousing;
-  const light = SIZES.lightPlan;
-  const span = (du: number): Pair => [at - du, at + du];
-  const across = ([v0, v1]: Pair): Pair => [side * v0, side * v1];
-  b.box(span(block.du), across(block.v), block.z);
-  b.taper(
-    { x: span(foot.du), y: across(foot.v) },
-    housing.z[0],
-    { x: span(head.du), y: across(head.v) },
-    housing.z[1]
-  );
-  b.box(span(light.du), across(light.v), [SIZES.lightFoot.z, lightTop]);
+  const { floor, block, saddle, post, light } = SIZES.caps;
+  for (const { du, v, z } of [floor, block, saddle, post, light])
+    b.box([at - du, at + du], [side * v[0], side * v[1]], z);
 }
 
 /** A strut's web, stepped up towards the legs, and its two flanges. */
 function strut(b: BridgeBuilder, at: number, s: Strut): void {
-  const { deep, endsAt } = SIZES.strutFlanges;
+  const { flangeDeep: deep } = SIZES.struts;
+  const { v: endsAt } = SIZES.strutEnds;
   const rise = (s.topAtLegs - s.topMiddle) / s.stepsAt.length;
   // the west half of the top, from the middle outwards
   const top = s.stepsAt.flatMap((v, k): Pair[] => [
@@ -88,17 +79,19 @@ function strut(b: BridgeBuilder, at: number, s: Strut): void {
     [v, s.topMiddle + (k + 1) * rise]
   ]);
   top.push([endsAt, s.topAtLegs]);
-  const half: Pair[] = [...top, [endsAt, s.bottom]];
-  const profile = [...half, ...[...half].reverse().map(([v, z]): Pair => [-v, z])];
-  b.extrude(profile, at - s.webDu, at + s.webDu);
+  /** The whole face from the stepped top down to `foot`. */
+  const downTo = (foot: number): Pair[] => {
+    const half: Pair[] = [...top, [endsAt, foot]];
+    return [...half, ...[...half].reverse().map(([v, z]): Pair => [-v, z])];
+  };
+  b.extrude(downTo(s.bottom), at - s.webDu, at + s.webDu);
   const flange: Pair = [at - s.flangeDu, at + s.flangeDu];
   b.box(flange, [-endsAt, endsAt], [s.bottom, s.bottom + deep]);
-  b.box(flange, [-s.stepsAt[0], s.stepsAt[0]], [s.topMiddle - deep, s.topMiddle]);
+  b.extrude(downTo(s.topMiddle - deep), ...flange);
 }
 
 function haunch(b: BridgeBuilder, at: number, side: number, s: Strut): void {
-  const { endsAt } = SIZES.strutFlanges;
-  const { du } = SIZES.haunchWidth;
+  const { v: endsAt } = SIZES.strutEnds;
   let points = s.haunch;
   if (!points) {
     const { v, z } = s.haunchWithin!;
@@ -116,8 +109,8 @@ function haunch(b: BridgeBuilder, at: number, side: number, s: Strut): void {
   ];
   b.extrude(
     profile.map(([v, z]): Pair => [side * v, z]),
-    at - du,
-    at + du
+    at - s.haunchDu,
+    at + s.haunchDu
   );
 }
 
@@ -141,40 +134,47 @@ function bracing(b: BridgeBuilder, at: number): void {
 }
 
 function platform(b: BridgeBuilder, at: number): void {
-  const { du, underside } = SIZES.platform;
-  const { v } = SIZES.platformWidth;
-  b.box([at - du, at + du], [-v, v], [underside, SIZES.platformTop.top]);
+  const { du, v, top } = SIZES.platform;
+  b.box([at - du, at + du], [-v, v], [top - SIZES.platformDeep.deep, top]);
+}
+
+/** A quarter of an outline, from the side to the end, carried round all four; `at` in u. */
+function round(quarter: readonly Pair[], at: number): Pair[] {
+  const back = [...quarter].reverse();
+  const mirror = (points: readonly Pair[], du: number, v: number): Pair[] =>
+    points.map((p): Pair => [at + du * p[0], v * p[1]]);
+  const loop = [
+    ...mirror(quarter, 1, 1),
+    ...mirror(back, -1, 1),
+    ...mirror(quarter, -1, -1),
+    ...mirror(back, 1, -1)
+  ];
+  // a point on an axis is its own mirror
+  return loop.filter(([u, v], i) => {
+    const [nextU, nextV] = loop[(i + 1) % loop.length];
+    return u !== nextU || v !== nextV;
+  });
 }
 
 function pier(b: BridgeBuilder, at: number): void {
-  const { topHalf, footHalf, topZ } = SIZES.piers;
-  const { waterZ } = SIZES.pierFoot;
-  const { points } = SIZES.pierOutline;
-  const reach = [0, 1].map((c) => Math.max(...points.map((p) => Math.abs(p[c]))));
-  const loop = (du: number, v: number, z: number): Point[] =>
-    points.map(([x, y]): Point => [at + (x * du) / reach[0], (y * v) / reach[1], z]);
-  const water = loop(footHalf.du, footHalf.v, waterZ);
-  b.loft(loop(footHalf.du, footHalf.v, SIZES.pierFoot.z), water);
-  b.loft(water, loop(topHalf.du, topHalf.v, topZ));
+  const { outlines, shoulderZ, topZ } = SIZES.piers;
+  const loop = (name: keyof typeof outlines, z: number): Point[] =>
+    round(outlines[name], at).map(([u, v]): Point => [u, v, z]);
+  const { waterZ, z: foot } = SIZES.pierFoot;
+  b.loft(loop('water', foot), loop('water', waterZ));
+  b.loft(loop('water', waterZ), loop('underShoulder', shoulderZ));
+  b.loft(loop('overShoulder', shoulderZ), loop('top', topZ));
 }
 
-/** The ring round the south pier, the hut on it and the footbridge to the pier. */
+/** The ring round the south pier, the hut and mast on it and the footbridge to the pier. */
 function fender(b: BridgeBuilder, at: number): void {
-  const { outer, inner, top, hut } = SIZES.fender;
-  // a quarter, from the side to the tip, carried round all four
-  const round = (quarter: readonly Pair[]): Pair[] => {
-    const back = [...quarter].reverse().slice(1);
-    return [
-      ...quarter,
-      ...back.map(([du, v]): Pair => [-du, v]),
-      ...quarter.slice(1).map(([du, v]): Pair => [-du, -v]),
-      ...back.slice(0, -1).map(([du, v]): Pair => [du, -v])
-    ].map(([du, v]): Pair => [at + du, v]);
-  };
-  b.ring(round(outer), round([...inner, ...SIZES.fenderInnerTip.points]), SIZES.fenderFoot.z, top);
-  b.box([at + hut.du[0], at + hut.du[1]], hut.v, [top, hut.top]);
+  const { middle, outer, inner, top, hut, mast } = SIZES.fender;
+  const about = (quarter: readonly Pair[]): Pair[] =>
+    round(quarter, at + middle[0]).map(([u, v]): Pair => [u, v + middle[1]]);
+  b.ring(about(outer), about(inner), SIZES.fenderFoot.z, top);
+  for (const { du, v, top: head } of [hut, mast]) b.box([at + du[0], at + du[1]], v, [top, head]);
   const { du, v, z } = SIZES.footbridge;
-  b.box([at + du[0], at + du[1]], [-v, v], z);
+  b.box([at + du[0], at + du[1]], v, z);
 }
 
 export function towers(b: BridgeBuilder): void {

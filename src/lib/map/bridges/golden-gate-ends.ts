@@ -110,13 +110,46 @@ function archTruss(b: BridgeBuilder): void {
 
 type SouthPylon = typeof SIZES.pylonS1 | typeof SIZES.pylonS2;
 
-/** The three stepped tops of a south pylon's shafts, on what ends at z0. */
-function southTops(b: BridgeBuilder, { u, low, middle, high }: SouthPylon, z0: number): void {
-  const { outerV, inset } = SIZES.pylonSouthMiddleBlock;
+/** A shaft's outer face leans in one straight line from its foot to its top. */
+const outerAt = ({ outer }: SouthPylon, z: number): number =>
+  between(outer.v[0], outer.v[1], (z - outer.z[0]) / (outer.z[1] - outer.z[0]));
+
+const aside = ([near, far]: Pair, side: number): Pair => {
+  const { v } = SIZES.pylonSouthAxis;
+  return [side * near + v, side * far + v];
+};
+
+/**
+ * A south pylon from the feet of its slots up: what lies behind the notches, `closedTo` where the
+ * shafts part, the outer faces with the notches cut in, and the three stepped tops.
+ */
+function southTops(b: BridgeBuilder, pylon: SouthPylon, closedTo: number): void {
+  const { u, low, middle, high, notchFoot, slotFoot } = pylon;
+  const { inset } = SIZES.pylonSouthMiddleBlock;
+  const { notch, slot } = SIZES.pylonSouthNotches;
+  const mid = (u[0] + u[1]) / 2;
+  const [, back] = high.v;
+  b.box(u, aside([-back, back], 1), [slotFoot[0], closedTo]);
   for (const side of SIDES) {
-    b.box(u, mirrored(low.v, side), [z0, low.top]);
-    b.box([u[0] + inset, u[1] - inset], mirrored([middle.innerV, outerV], side), [z0, middle.top]);
-    b.box(high.u, mirrored(high.v, side), [z0, high.top]);
+    const face = (z: number): Pair => aside([low.innerV, outerAt(pylon, z)], side);
+    /** The outer face over `x`, up to `to`. */
+    const strip = (x: Pair, to: number) =>
+      b.taper({ x, y: face(slotFoot[0]) }, slotFoot[0], { x, y: face(to) }, to);
+    /** What slopes in from the outer face to the back of a notch. */
+    const sill = (x: Pair, [from, to]: Pair) =>
+      b.taper({ x, y: face(from) }, from, { x, y: aside([low.innerV, back], side) }, to);
+    for (const end of [-1, 1]) {
+      const beside: Pair = [mid + end * slot, mid + end * notch];
+      strip([mid + end * notch, end < 0 ? u[0] : u[1]], low.top);
+      strip(beside, notchFoot[0]);
+      sill(beside, notchFoot);
+    }
+    sill([mid - slot, mid + slot], slotFoot);
+    b.box([u[0] + inset, u[1] - inset], aside([middle.innerV, back - 1], side), [
+      closedTo,
+      middle.top
+    ]);
+    b.box(high.u, aside(high.v, side), [closedTo, high.top]);
   }
 }
 
@@ -131,33 +164,31 @@ function southPylons(b: BridgeBuilder): void {
       for (const y of [[ledgeInnerV, ledgeV] as Pair, innerRib])
         b.box(u, mirrored(y, side), [foot, top]);
   };
-  // a shaft's outer face leans in one straight line from its foot to its top
-  const outerAt = ({ outer }: SouthPylon, z: number): number =>
-    between(outer.v[0], outer.v[1], (z - outer.z[0]) / (outer.z[1] - outer.z[0]));
 
   const first = SIZES.pylonS1;
   const firstFoot = ground.s1 - under;
   b.part('pylon S1', 'solid');
-  b.taper(
-    { x: first.u, y: both(outerAt(first, firstFoot)) },
-    firstFoot,
-    { x: first.u, y: both(outerAt(first, s1.closedTo)) },
-    s1.closedTo
-  );
+  const across = (z: number): { x: Pair; y: Pair } => {
+    const outer = outerAt(first, z);
+    return { x: first.u, y: aside([-outer, outer], 1) };
+  };
+  const [firstSlots] = first.slotFoot;
+  b.taper(across(firstFoot), firstFoot, across(firstSlots), firstSlots);
   southTops(b, first, s1.closedTo);
   ledges([first.u[1], first.u[1] + along], firstFoot, SIZES.archFeetTop.s1);
 
   const second = SIZES.pylonS2;
   const secondFoot = ground.s2 - under;
+  const [secondSlots] = second.slotFoot;
   b.part('pylon S2', 'solid');
   for (const side of SIDES) {
     const shaft = (z: number) => ({
       x: second.u,
-      y: mirrored([second.openV, outerAt(second, z)], side)
+      y: aside([second.openV, outerAt(second, z)], side)
     });
-    b.taper(shaft(secondFoot), secondFoot, shaft(s2.closedTo), s2.closedTo);
+    b.taper(shaft(secondFoot), secondFoot, shaft(secondSlots), secondSlots);
   }
-  b.box(second.u, both(second.openV), [s2.openTo, s2.closedTo]);
+  b.box(second.u, aside([-second.openV, second.openV], 1), [s2.openTo, secondSlots]);
   southTops(b, second, s2.closedTo);
   ledges([second.u[0] - along, second.u[0]], secondFoot, ledgeTop);
 
@@ -174,41 +205,95 @@ function southPylons(b: BridgeBuilder): void {
   }
 }
 
+type NorthPylon = typeof SIZES.pylonN1 | typeof SIZES.pylonN2;
+
+/** The top of a north pylon's shaft: a block, four corners round it and the feet between them. */
+function northTop(b: BridgeBuilder, pylon: NorthPylon, side: number, z0: number): void {
+  const { u, v, corners, block, feet, middleHalf } = pylon;
+  const [near, far] = v;
+  const inner: Pair = [near, near + corners.inner];
+  const outer: Pair = [far - corners.outer, far];
+  const south: Pair = [u[0], u[0] + corners.along];
+  const north: Pair = [u[1] - corners.along, u[1]];
+  for (const x of [south, north])
+    for (const y of [inner, outer]) b.box(x, mirrored(y, side), [z0, corners.top]);
+  b.box(block.u, mirrored(block.v, side), [z0, block.top]);
+  /** Up to z[0] and sloping in from there to z[1], over a rectangle that ends as another. */
+  const sill = (foot: { x: Pair; y: Pair }, head: { x: Pair; y: Pair }, z: Pair) => {
+    const [low, high] = [foot, head].map(({ x, y }) => ({ x, y: mirrored(y, side) }));
+    b.box(low.x, low.y, [z0, z[0]]);
+    b.taper(low, z[0], high, z[1]);
+  };
+  const mid = (u[0] + u[1]) / 2;
+  const middle: Pair = [mid - middleHalf, mid + middleHalf];
+  const whole: Pair = [south[1], north[0]];
+  const faces = (x: Pair, y: Pair, z: Pair) => sill({ x, y }, { x, y: block.v }, z);
+  faces([whole[0], middle[0]], [block.v[0], far], feet.outer);
+  faces([middle[1], whole[1]], [block.v[0], far], feet.outer);
+  faces(middle, [block.v[0], far], feet.middle);
+  faces(whole, [near, block.v[1]], feet.inner);
+  sill({ x: u, y: [inner[1], outer[0]] }, { x: block.u, y: [inner[1], outer[0]] }, feet.ends);
+}
+
 function northPylons(b: BridgeBuilder): void {
   const { under, ground } = SIZES.landFeet;
-  const inner = SIZES.pylonNorthInner;
   const n1 = SIZES.pylonN1;
+  const [ledgeFoot, ledgeTop] = n1.ledge;
   b.part('pylon N1', 'solid');
-  b.box(n1.u, both(n1.lowerV), [ground.n1 - under, n1.lowerTop]);
-  b.box(n1.u, both(SIZES.pylonN1Middle.v), [n1.lowerTop, SIZES.pylonN1Middle.top]);
-  for (const side of SIDES) {
-    b.box(n1.u, mirrored(n1.v, side), [n1.lowerTop, n1.tops[0]]);
-    b.box(inner.n1.u, mirrored(inner.n1.v, side), n1.tops);
-  }
+  b.box(n1.u, both(n1.lowerV), [ground.n1 - under, ledgeFoot]);
+  b.taper({ x: n1.u, y: both(n1.lowerV) }, ledgeFoot, { x: n1.u, y: both(n1.v[1]) }, ledgeTop);
+  b.box(n1.u, both(SIZES.pylonN1Middle.v), [ledgeTop, SIZES.pylonN1Middle.top]);
+  for (const side of SIDES) northTop(b, n1, side, ledgeTop);
   const n2 = SIZES.pylonN2;
-  const seat = SIZES.pylonN2Seat;
+  const [seat, wall] = [SIZES.pylonN2Seat, SIZES.pylonN2Wall];
   const foot = ground.n2 - under;
+  const {
+    z: [leanFrom, leanTo],
+    outerV
+  } = n2.foot;
   b.part('pylon N2', 'solid');
   for (const side of SIDES) {
-    b.box(n2.u, mirrored(n2.v, side), [foot, n2.tops[0]]);
-    b.box(inner.n2.u, mirrored(inner.n2.v, side), n2.tops);
+    const shaft = (outer: number) => ({ x: n2.u, y: mirrored([n2.v[0], outer], side) });
+    b.box(n2.u, mirrored([n2.v[0], outerV], side), [foot, leanFrom]);
+    b.taper(shaft(outerV), leanFrom, shaft(n2.v[1]), leanTo);
+    northTop(b, n2, side, leanTo);
   }
-  b.box(n2.u, both(n2.v[0]), [foot, seat.wallTop]);
+  b.box([n2.u[0], wall.toU], both(n2.v[0]), [foot, wall.top]);
   b.box([n2.u[0], seat.toU], both(seat.v), [foot, seat.top]);
 }
 
 function housings(b: BridgeBuilder): void {
   const { under, ground } = SIZES.landFeet;
-  const south = SIZES.southHousing;
+  const { west, east, stepped } = SIZES.southHousing;
   const southFoot = ground.southHousing - under;
   const { top: roof } = SIZES.southHousingRoof;
   b.part('south housing', 'solid');
-  b.box([south.stepU, south.u[1]], [south.eastV, south.westV], [southFoot, roof]);
-  const stepped = (v: number) => ({
-    x: [south.u[0], south.stepU] as Pair,
-    y: [south.eastV, v] as Pair
-  });
-  b.taper(stepped(south.stepped.foot), southFoot, stepped(south.stepped.top), roof);
+  // a joint of either side is one of both
+  const beside = (line: readonly Pair[], u: number): Pair => {
+    const next = Math.max(
+      1,
+      line.findIndex(([at]) => at >= u)
+    );
+    const [[u0, v0], [u1, v1]] = [line[next - 1], line[next]];
+    return [u, between(v0, v1, (u - u0) / (u1 - u0))];
+  };
+  const joints = (from: number, to: number): number[] =>
+    [...new Set([from, ...[...west, ...east].map(([u]) => u), to])]
+      .filter((u) => u >= from && u <= to)
+      .sort((p, q) => p - q);
+  const eastSide = (us: readonly number[]): Pair[] => us.map((u) => beside(east, u)).reverse();
+  const [from, to] = [west[0][0], west[west.length - 1][0]];
+  const along = joints(from, to);
+  b.prism([...along.map((u) => beside(west, u)), ...eastSide(along)], southFoot, roof);
+  // the block that steps out: its ends and its west side lean, from the foot to the roof
+  const steppedAt = (z: number): Point[] => {
+    const at = ([low, high]: Pair) =>
+      between(low, high, (z - stepped.z[0]) / (stepped.z[1] - stepped.z[0]));
+    const [south, north, v] = [at(stepped.south), at(stepped.north), at(stepped.westV)];
+    const us = joints(east[0][0], from);
+    return [[south, v], [north, v], ...eastSide(us)].map(([u, y]): Point => [u, y, z]);
+  };
+  b.loft(steppedAt(southFoot), steppedAt(roof));
   // the blocks against S1: level, then rising to it
   const { v, tops } = SIZES.southHousingBlocks;
   for (const side of SIDES)
@@ -240,7 +325,12 @@ function housings(b: BridgeBuilder): void {
     northFoot,
     below
   );
-  b.box([north.ledge.fromU, north.toU], both(north.ledge.v), [northFoot, north.ledge.top]);
+  const { fromU, fromZ, v: ledgeV, top: ledgeTop } = north.ledge;
+  const ledge = (z: number): { x: Pair; y: Pair } => {
+    const start = between(fromU[0], fromU[1], (z - fromZ[0]) / (fromZ[1] - fromZ[0]));
+    return { x: [start, north.toU], y: both(ledgeV) };
+  };
+  b.taper(ledge(northFoot), northFoot, ledge(ledgeTop), ledgeTop);
 
   const { v: face } = SIZES.northWalls;
   const { thick, into } = SIZES.northWallsUnseen;
@@ -259,7 +349,7 @@ function housings(b: BridgeBuilder): void {
     );
     // N1's shafts stand a little farther out: this fills the slit beside them
     b.box([from, n1.u[1] - into / 10], mirrored([face, n1.v[0] + into / 10], side), [
-      n1.lowerTop - into,
+      n1.ledge[1] - into,
       roadZ(n1.u[1]) - wallBelow
     ]);
   }

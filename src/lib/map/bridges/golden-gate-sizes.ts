@@ -45,6 +45,7 @@ export interface Strut {
   /** Under it, one of the two: the points, (|v|, z), or only the ranges they lie in. */
   haunch?: readonly Pair[];
   haunchWithin?: { v: Pair; z: Pair };
+  haunchDu: number;
 }
 
 const line: readonly Pair[] = [
@@ -114,22 +115,25 @@ const struts: readonly Strut[] = [
     bottom: 110,
     topMiddle: 121.1,
     topAtLegs: 122.4,
-    webDu: 2.3,
+    webDu: 2.4,
     flangeDu: 2.55,
     stepsAt: [5.5, 8, 9.5],
     haunch: [
-      [5.5, 109],
-      [7.3, 106],
-      [8.5, 103],
-      [8.8, 100],
-      [9.2, 94]
-    ]
+      [5.5, 108.6],
+      [7.5, 107.2],
+      [8, 105.7],
+      [8.4, 103.9],
+      [8.8, 101.5],
+      [9.2, 99.4],
+      [9.3, 94]
+    ],
+    haunchDu: 2.3
   },
   {
     bottom: 149.6,
     topMiddle: 160.2,
     topAtLegs: 161.5,
-    webDu: 2.3,
+    webDu: 2.35,
     flangeDu: 2.55,
     stepsAt: [5.5, 8, 9.5],
     haunch: [
@@ -137,16 +141,18 @@ const struts: readonly Strut[] = [
       [8, 147.5],
       [9, 145],
       [9.3, 142]
-    ]
+    ],
+    haunchDu: 2.3
   },
   {
     bottom: 183.3,
     topMiddle: 192.5,
     topAtLegs: 193.7,
-    webDu: 2.2,
+    webDu: 2.15,
     flangeDu: 2.3,
-    stepsAt: [5.5, 8, 9.5],
-    haunchWithin: { v: [10.2, 12], z: [178, 181] }
+    stepsAt: [6.5, 9, 10.5],
+    haunchWithin: { v: [10.2, 12], z: [178, 181] },
+    haunchDu: 2
   },
   {
     bottom: 214.4,
@@ -155,50 +161,68 @@ const struts: readonly Strut[] = [
     webDu: 2.2,
     flangeDu: 2.3,
     stepsAt: [7.5, 11],
-    haunchWithin: { v: [11.4, 12], z: [207, 212] }
+    haunchWithin: { v: [11.4, 12], z: [207, 212] },
+    haunchDu: 2
   }
 ];
 
-// (du, v) from the middle of the pier, in its own measure: it is scaled to the half sizes
-const pierOutline: readonly Pair[] = [
-  [10, -16.5],
-  [10, 16.5],
-  [7.5, 18.6],
-  [4.6, 18.8],
-  [3.8, 20.7],
-  [-3.8, 20.7],
-  [-4.6, 18.8],
-  [-7.5, 18.6],
-  [-10, 16.5],
-  [-10, -16.5],
-  [-7.5, -18.6],
-  [-4.6, -18.8],
-  [-3.8, -20.7],
-  [3.8, -20.7],
-  [4.6, -18.8],
-  [7.5, -18.6]
-];
+// a quarter of a pier's outline, (|du|, |v|) from the side to the end; over the shoulder its sides
+// are set back between its corners, and its ends step out
+const pierOutlines: Record<'water' | 'underShoulder' | 'overShoulder' | 'top', readonly Pair[]> = {
+  water: [
+    [10.8, 18.8],
+    [4, 21.2]
+  ],
+  underShoulder: [
+    [10.55, 18.6],
+    [4, 21]
+  ],
+  overShoulder: [
+    [9.7, 9.4],
+    [10.55, 9.4],
+    [10.55, 18.3],
+    [7, 19.1],
+    [7, 19.9],
+    [4, 20.4],
+    [4, 21]
+  ],
+  top: [
+    [9.15, 9.4],
+    [9.9, 9.4],
+    [9.9, 18],
+    [7, 18.5],
+    [7, 19.2],
+    [4, 19.7],
+    [4, 20.4]
+  ]
+};
 
 // one quarter of the ring, (|du|, |v|), from the side to the tip
 const fenderOuter: readonly Pair[] = [
-  [23.5, 0],
-  [23.5, 10],
-  [22.9, 20],
-  [21.6, 25],
-  [19.5, 30],
-  [15.8, 35],
-  [10.8, 40],
-  [6.3, 43],
-  [0, 45.3]
+  [23.6, 0],
+  [23.6, 16],
+  [23.1, 20],
+  [22.05, 24],
+  [20.5, 28],
+  [18.3, 32],
+  [15.25, 36],
+  [10.9, 39.9],
+  [8.2, 41.85],
+  [4.8, 44],
+  [0, 45.45]
 ];
 const fenderInner: readonly Pair[] = [
-  [20.6, 0],
-  [20.7, 10],
-  [19.7, 20],
-  [18.5, 25],
-  [15.7, 30],
-  [11.5, 35],
-  [4.9, 40]
+  [20.45, 0],
+  [20.5, 14],
+  [19.9, 18],
+  [19.1, 22],
+  [18.85, 24.1],
+  [17.8, 26.1],
+  [16.7, 28.1],
+  [14.35, 32.15],
+  [10.4, 36.25],
+  [4.7, 40.35],
+  [0, 42.4]
 ];
 
 // GG 5c "Centre line of the drawn deck", (u, v)
@@ -352,10 +376,10 @@ export const SIZES = {
     innerStepStops: { z: 178, v0: 12.07 }
   },
   legBaseInner: {
-    source: 'guess',
-    from: 'SK; GG 1 gives no inner edge for the base steps',
-    middle: 10.4,
-    outer: 9.3
+    source: 'scan',
+    from: 'GG 7: the inner edges of the base steps, 40 points',
+    middle: 9.9,
+    outer: 9.05
   },
   collars: {
     source: 'scan',
@@ -368,32 +392,25 @@ export const SIZES = {
   },
   caps: {
     source: 'scan',
-    from: 'GG 1',
-    block: { du: 4.4, v: [11.5, 16] as Pair, z: [223.7, 225.1] as Pair },
-    housing: { z: [225.1, 227.4] as Pair },
-    lightTop: 230.2
+    from: 'GG 1 and 7, from the leg up: a floor, a block, the saddle, a post and the light on it',
+    floor: { du: 4.35, v: [11.5, 16] as Pair, z: [223.7, 223.85] as Pair },
+    block: { du: 3.35, v: [12.1, 15.3] as Pair, z: [223.7, 225.1] as Pair },
+    saddle: { du: 3.5, v: [12.6, 14.8] as Pair, z: [225.1, 226.15] as Pair },
+    post: { du: 0.8, v: [12.55, 14.45] as Pair, z: [226.15, 229] as Pair },
+    light: { du: 1.25, v: [12.85, 14.55] as Pair, z: [229, 230.2] as Pair }
   },
-  capHousing: {
-    source: 'guess',
-    from: 'SK: the plan of the cable housing; its heights are in caps',
-    foot: { du: 3.2, v: [12.6, 14.9] as Pair },
-    head: { du: 1.2, v: [13, 14.5] as Pair }
+  struts: {
+    source: 'scan',
+    from: "GG 1; the flanges' depth, the third's steps and the haunches' |du|, GG 7",
+    rows: struts,
+    flangeDeep: 0.5
   },
-  lightPlan: { source: 'guess', from: 'SK', du: 0.4, v: [13.4, 14.1] as Pair },
-  lightFoot: { source: 'fit', from: 'inside the cable housing, so the two meet', z: 227 },
-  struts: { source: 'scan', from: 'GG 1', rows: struts },
-  strutFlanges: {
-    source: 'guess',
-    from: 'SK: depth of the flanges, |v| the struts and haunches end at',
-    deep: 0.9,
-    endsAt: 12.1
-  },
+  strutEnds: { source: 'guess', from: 'inside the legs: |v| of struts and haunches', v: 12.1 },
   haunchPairing: {
     source: 'guess',
     from: 'SK; GG 1 gives struts 3 and 4 ranges only: the haunch is high at its inner |v|',
     highAtInner: true
   },
-  haunchWidth: { source: 'guess', from: 'SK; the haunch points are in struts (GG 1)', du: 1.6 },
   bracing: {
     source: 'drawing',
     from: 'PUB P4: the heights and two X panels',
@@ -407,20 +424,20 @@ export const SIZES = {
     strut: { along: 3.4, deep: 2.4 },
     cross: { along: 3, deep: 1.9 }
   },
-  platform: { source: 'scan', from: 'GG 1', du: 11.5, underside: 64.9 },
-  platformWidth: { source: 'guess', from: 'SK: |v| of the platform', v: 18.5 },
-  platformTop: { source: 'guess', from: 'thickness from SK', top: 66.2 },
+  platform: {
+    source: 'scan',
+    from: 'GG 1 and 7: a floor, seen from above; hidden by the road inside |v| 13',
+    du: 11.6,
+    v: 18.6,
+    top: 64.85
+  },
+  platformDeep: { source: 'guess', from: 'nothing shows under it', deep: 0.4 },
   piers: {
     source: 'scan',
-    from: 'GG 1',
-    topHalf: { du: 9.9, v: 20.4 },
-    footHalf: { du: 10.8, v: 21.2 },
+    from: 'GG 1; the outlines, GG 7',
+    outlines: pierOutlines,
+    shoulderZ: 4.2,
     topZ: 13.2
-  },
-  pierOutline: {
-    source: 'guess',
-    from: 'SK: the points; GG 1 gives only the chamfer levels',
-    points: pierOutline
   },
   pierFoot: {
     source: 'fit',
@@ -430,26 +447,20 @@ export const SIZES = {
   },
   fender: {
     source: 'scan',
-    from: 'GG 1',
+    from: 'GG 1 and 7: the means of its four quarters, about `middle` from the tower',
+    middle: [0.17, -0.1] as Pair,
     outer: fenderOuter,
     inner: fenderInner,
     top: 4.43,
-    hut: { du: [19.8, 23.3] as Pair, v: [-1, 3.5] as Pair, top: 17.1 }
-  },
-  fenderInnerTip: {
-    source: 'guess',
-    from: 'SK: the last two inner points',
-    points: [
-      [2.5, 41.4],
-      [0, 42.4]
-    ] as readonly Pair[]
+    hut: { du: [19.7, 23.4] as Pair, v: [-1, 3.5] as Pair, top: 7 },
+    mast: { du: [21.1, 23.3] as Pair, v: [-0.9, 0.9] as Pair, top: 17.1 }
   },
   footbridge: {
-    source: 'guess',
-    from: 'SK; GG 1 says only that it joins the pier at du -8',
-    du: [-22, -8] as Pair,
-    v: 1.5,
-    z: [3.6, 4.4] as Pair
+    source: 'scan',
+    from: 'GG 1 and 7: at v -8.3, its floor at 3.2 between rails up to the top',
+    du: [10, 20.7] as Pair,
+    v: [-8.8, -7.7] as Pair,
+    z: [3, 4.2] as Pair
   },
   fenderFoot: { source: 'fit', from: 'under the map sea', z: -11 },
   cableCurve: {
@@ -519,11 +530,11 @@ export const SIZES = {
   },
   trussEnds: {
     source: 'guess',
-    from: 'SK; GG 4: ends at S2 and N1, about 11 short of each tower. North: N1 face at 982, GG 5b',
-    main: 629.2,
-    sideTower: 651.2,
+    from: 'SK; GG 4: ends at S2 and N1, about 11 short of each tower, clear of the walk. GG 7',
+    main: 628.9,
+    sideTower: 651.4,
     southPylon: 981.5,
-    northPylon: 982.2
+    northPylon: 982.4
   },
   trussWeb: {
     source: 'guess',
@@ -620,22 +631,37 @@ export const SIZES = {
   },
   pylonS1: {
     source: 'scan',
-    from: 'GG 5',
-    u: [-1101.1, -1091.2] as Pair,
-    outer: { z: [8, 62] as Pair, v: [18.6, 17.6] as Pair },
-    low: { v: [14.5, 17.4] as Pair, top: 69.1 },
-    middle: { innerV: 12.2, top: 70.9 },
-    high: { u: [-1098.7, -1093.6] as Pair, v: [13.6, 16.2] as Pair, top: 72.6 }
+    from: 'GG 5 and 7; |v| from the middle of the pylon, see pylonSouthAxis',
+    u: [-1101.2, -1091.15] as Pair,
+    outer: { z: [8, 62] as Pair, v: [18.8, 17.62] as Pair },
+    low: { innerV: 14.33, top: 69.1 },
+    middle: { innerV: 12.37, top: 70.9 },
+    high: { u: [-1098.75, -1093.5] as Pair, v: [13.55, 16.25] as Pair, top: 72.6 },
+    notchFoot: [63.1, 65.4] as Pair,
+    slotFoot: [54.2, 56.5] as Pair
   },
   pylonS2: {
     source: 'scan',
-    from: 'GG 5; its opening is read below z 28',
-    u: [-991.4, -981.3] as Pair,
-    outer: { z: [8, 62] as Pair, v: [18.9, 17.6] as Pair },
+    from: 'GG 5 and 7; its opening is read below z 28',
+    u: [-991.45, -981.36] as Pair,
+    outer: { z: [8, 62] as Pair, v: [18.85, 17.65] as Pair },
     openV: 6,
-    low: { v: [14.5, 17.4] as Pair, top: 72.3 },
-    middle: { innerV: 12.2, top: 74.2 },
-    high: { u: [-988.9, -983.8] as Pair, v: [13.6, 16.2] as Pair, top: 75.9 }
+    low: { innerV: 14.33, top: 72.3 },
+    middle: { innerV: 12.37, top: 74.2 },
+    high: { u: [-988.9, -983.8] as Pair, v: [13.55, 16.25] as Pair, top: 75.9 },
+    notchFoot: [66.5, 68.8] as Pair,
+    slotFoot: [57.8, 59.9] as Pair
+  },
+  pylonSouthAxis: {
+    source: 'scan',
+    from: 'GG 7: the middle of S1 and S2, 0.13 east of the axis at every height',
+    v: -0.13
+  },
+  pylonSouthNotches: {
+    source: 'scan',
+    from: 'GG 7: half widths, along u, of what is cut into the outer faces down from the tops',
+    notch: 1.9,
+    slot: 0.65
   },
   pylonSouthMiddle: {
     source: 'guess',
@@ -645,8 +671,7 @@ export const SIZES = {
   },
   pylonSouthMiddleBlock: {
     source: 'scan',
-    from: 'GG 5: its outer |v|, and how far it stands in from the faces along u',
-    outerV: 15.2,
+    from: 'GG 5: how far it stands in from the faces along u',
     inset: 1.2
   },
   trussIntoS2: {
@@ -656,12 +681,21 @@ export const SIZES = {
   },
   pylonN1: {
     source: 'scan',
-    from: 'GG 5b',
-    u: [982, 991.1] as Pair,
-    v: [11.8, 16.3] as Pair,
+    from: 'GG 5b and 7: a block with four corners standing round it, on a wider foot',
+    u: [982.15, 991] as Pair,
+    v: [11.78, 16.27] as Pair,
     lowerV: 17.5,
-    lowerTop: 57,
-    tops: [72.2, 74.1] as Pair
+    ledge: [55.3, 57] as Pair,
+    corners: { along: 2, inner: 1.2, outer: 1.82, top: 72.2 },
+    block: { u: [983.4, 989.8] as Pair, v: [12.37, 15.1] as Pair, top: 74.1 },
+    // how the notches between the corners slope in at their feet
+    feet: {
+      outer: [65.6, 67] as Pair,
+      middle: [62.6, 64.6] as Pair,
+      inner: [67.4, 68.5] as Pair,
+      ends: [66, 67] as Pair
+    },
+    middleHalf: 1.25
   },
   pylonN1Middle: {
     source: 'guess',
@@ -671,34 +705,61 @@ export const SIZES = {
   },
   pylonN2: {
     source: 'scan',
-    from: 'GG 5b',
-    u: [1081.7, 1090.7] as Pair,
-    v: [18.3, 23.4] as Pair,
-    tops: [72.8, 74.7] as Pair
-  },
-  pylonNorthInner: {
-    source: 'guess',
-    from: 'SK: the plan of the higher blocks',
-    n1: { u: [984, 989] as Pair, v: [13, 15.4] as Pair },
-    n2: { u: [1083.7, 1088.7] as Pair, v: [19.4, 22.4] as Pair }
+    from: 'GG 5b and 7: as N1, with no wider foot; its outer face leans in',
+    u: [1081.75, 1090.75] as Pair,
+    v: [18.3, 23.35] as Pair,
+    foot: { z: [30, 66] as Pair, outerV: 23.65 },
+    corners: { along: 2.07, inner: 1.9, outer: 1.95, top: 72.75 },
+    block: { u: [1083, 1089.5] as Pair, v: [19.42, 22.15] as Pair, top: 74.7 },
+    feet: {
+      outer: [66.5, 68] as Pair,
+      middle: [68.4, 69.6] as Pair,
+      inner: [67.2, 67.8] as Pair,
+      ends: [66.3, 68.6] as Pair
+    },
+    middleHalf: 1.3
   },
   pylonN2Seat: {
     source: 'scan',
-    from: 'GG 5b: the west half; the east half taken as it',
-    v: 9,
-    toU: 1091.4,
-    top: 56.55,
-    wallTop: 50.6
+    from: 'GG 5b and 7: what stands before the wall under the road; the top from the west half',
+    v: 8.55,
+    toU: 1090.57,
+    top: 56.55
+  },
+  pylonN2Wall: {
+    source: 'scan',
+    from: 'GG 7: the wall between the shafts of N2, to where the road hides it',
+    toU: 1089.53,
+    top: 65
   },
   southHousing: {
     source: 'scan',
-    from: 'GG 5: the west wall steps out south of stepU, to v at its top and foot',
-    u: [-1200, -1101] as Pair,
+    from: 'GG 5 and 7: its sides as (u, v), and the block that steps out west, wider at its foot',
     top: 27.55,
-    westV: 16.9,
-    stepU: -1159,
-    stepped: { top: 21.4, foot: 22.5 },
-    eastV: -17
+    west: [
+      [-1160, 18.1],
+      [-1151, 17.46],
+      [-1145, 17.19],
+      [-1139, 16.97],
+      [-1133, 16.86],
+      [-1101, 16.86]
+    ] as readonly Pair[],
+    east: [
+      [-1200, -26.5],
+      [-1181, -21.4],
+      [-1175, -20.5],
+      [-1163, -18.55],
+      [-1151, -17.65],
+      [-1139, -17.15],
+      [-1127, -17.02],
+      [-1101, -17.02]
+    ] as readonly Pair[],
+    stepped: {
+      z: [12, 27.55] as Pair,
+      south: [-1202, -1200.05] as Pair,
+      north: [-1155.9, -1159.75] as Pair,
+      westV: [22.25, 21.33] as Pair
+    }
   },
   southHousingRoof: {
     source: 'fit',
@@ -721,10 +782,10 @@ export const SIZES = {
     v: 19.24,
     toU: 1082,
     face: [
-      [998.5, 34],
-      [1011.6, 63]
+      [1002.55, 35],
+      [1011.65, 63]
     ] as readonly [Pair, Pair],
-    ledge: { fromU: 1048, v: 22.9, top: 50.7 }
+    ledge: { fromU: [1045.6, 1049.7] as Pair, fromZ: [38, 50.7] as Pair, v: 22.9, top: 50.7 }
   },
   northHousingTop: { source: 'fit', from: 'under the road, 0.3 under the drawn slab', below: 1.8 },
   northWalls: {
@@ -868,6 +929,13 @@ export const SIZES = {
     ] as readonly { west: Pair; middle: Pair; east: Pair }[]
   },
   northTrussWest: { source: 'scan', from: 'GG 5c', joints: northWestJoints },
+  northTrussWestOut: {
+    source: 'fit',
+    from: 'beside the drawn west walk: the top chord 0.3 past its edge between two of its joints',
+    outer: 15.13,
+    fromU: 1165.8,
+    toU: 1188.63
+  },
   northTrussWestBars: {
     source: 'scan',
     from: 'GG 5c: a letter a panel, south to north',
@@ -882,8 +950,13 @@ export const SIZES = {
   northTrussHeights: {
     source: 'scan',
     from: 'GG 5c, middles under the road at the legs, first to third bent; middle and east as west',
-    top: [1.3, 1.3, 1.4, 1.4, 1.4, 1.4],
+    top: [1.3, 1.3, 1.4],
     bottom: [8.93, 8.96, 9, 9.03, 9.07, 9.1]
+  },
+  northTrussUnderSlab: {
+    source: 'fit',
+    from: 'the top chords on from the second bent, which the deck hides: under the drawn slab',
+    top: [2.1, 2.2, 2.2]
   },
   northTrussBars: {
     source: 'guess',

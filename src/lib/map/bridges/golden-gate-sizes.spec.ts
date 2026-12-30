@@ -26,18 +26,19 @@ describe('the Golden Gate table of sizes', () => {
   });
 
   it('names the tower sizes that GG and PUB do not state as guesses', () => {
-    for (const name of [
-      'platformWidth',
-      'bracingStrutEnds',
-      'pierOutline',
-      'haunchPairing',
-      'lightPlan',
-      'capHousing'
-    ])
+    for (const name of ['platformDeep', 'bracingStrutEnds', 'strutEnds', 'haunchPairing'])
       expect(guesses()).toContain(name);
-    for (const name of ['platform', 'caps', 'struts', 'piers', 'bracingCrossEnds'])
+    for (const name of [
+      'platform',
+      'caps',
+      'struts',
+      'piers',
+      'fender',
+      'footbridge',
+      'bracingCrossEnds'
+    ])
       expect(guesses()).not.toContain(name);
-    expect([SIZES.lightFoot.source, SIZES.pierFoot.source]).toEqual(['fit', 'fit']);
+    expect(SIZES.pierFoot.source).toBe('fit');
     expect(SIZES.bracingCrossEnds.from).toContain('GG 1');
   });
 
@@ -66,7 +67,6 @@ describe('the Golden Gate table of sizes', () => {
       'archTrussChord',
       'pylonSouthMiddle',
       'pylonN1Middle',
-      'pylonNorthInner',
       'northWallsUnseen',
       'northThirdWestLegs',
       // GG 5c
@@ -88,7 +88,10 @@ describe('the Golden Gate table of sizes', () => {
       'archFeet',
       'archTruss',
       'pylonSouthMiddleBlock',
+      'pylonSouthAxis',
+      'pylonSouthNotches',
       'pylonN2Seat',
+      'pylonN2Wall',
       'southHousingBlocks',
       'northWalls',
       'northBracing',
@@ -108,7 +111,9 @@ describe('the Golden Gate table of sizes', () => {
       'archFeetTop',
       'southHousingRoof',
       'northHousingTop',
-      'northWallsTop'
+      'northWallsTop',
+      'northTrussWestOut',
+      'northTrussUnderSlab'
     ] as const)
       expect(SIZES[name].source, name).toBe('fit');
     expect([SIZES.southHousing.top, SIZES.archFeet.top]).toEqual([27.55, 9.3]);
