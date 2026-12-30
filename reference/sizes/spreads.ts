@@ -96,8 +96,8 @@ export interface Comparisons {
 /** Under this a column of a new building is not floor: some hold the count of homes. */
 export const LEAST_COLUMN = 300;
 const LEAST_BUILDING = 1000;
-/** The LiDAR was flown in spring 2023. */
-const LAST_BEFORE_FLIGHT = '2022-12-31';
+/** The LiDAR was flown in spring 2023; what stood by this day is shown by what was flown over. */
+export const LAST_BEFORE_FLIGHT = '2022-12-31';
 /** Metres a story, on the mean: a shape under it is of another building, or of a part. */
 const LEAST_HEIGHT = 1.7;
 /** Square metres: under it a shape is a strip of a neighbour's mesh. */
@@ -123,7 +123,7 @@ const isLiveBuilding = (s: ThingSummary): boolean =>
   kindOf(s) === 'building' && s.thing.values.state !== 'ended';
 const isDelivered = (s: ThingSummary): boolean => s.thing.values.state === 'delivered';
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
-const yearIn = (day: string): number => Number(day.slice(0, 4));
+export const yearIn = (day: string): number => Number(day.slice(0, 4));
 
 /** The day or year its floor was finished: the first certificate or the permit's completion. */
 export const completedOn = (s: ThingSummary): string | null =>
@@ -213,7 +213,7 @@ export function isFarTogether(
 }
 
 /** The lots' floor on one year's roll and the year built, null where it lists none. */
-function rollOf(
+export function rollOf(
   rolls: SizeSources['rolls'],
   lots: string[],
   year: number
@@ -227,6 +227,21 @@ const lastRoll = (rolls: SizeSources['rolls'], lots: string[]): number =>
   Math.max(0, ...lots.flatMap((lot) => (rolls.get(lot) ?? []).map((r) => r.last)));
 const firstRoll = (rolls: SizeSources['rolls'], lots: string[]): number =>
   Math.min(Infinity, ...lots.flatMap((lot) => (rolls.get(lot) ?? []).map((r) => r.first)));
+
+/**
+ * The last year up to this one whose roll lists floor on the lots. A year whose floor is blank or 0
+ * is passed over: it is never read as no building.
+ */
+export function lastRolled(
+  rolls: SizeSources['rolls'],
+  lots: string[],
+  upTo: number
+): number | null {
+  const first = firstRoll(rolls, lots);
+  for (let year = Math.min(upTo, lastRoll(rolls, lots)); year >= first; year--)
+    if (rollOf(rolls, lots, year)) return year;
+  return null;
+}
 
 /**
  * The floor on the first roll after the completion that shows the new building: one whose year
@@ -260,11 +275,41 @@ export function rollChange(
   filed: number,
   completed: number
 ): { change: number; before: number; after: number } | null {
-  let [before, after] = [filed, completed + 1];
-  while (before >= firstRoll(rolls, lots) && !rollOf(rolls, lots, before)) before--;
+  const before = lastRolled(rolls, lots, filed);
+  if (before === null) return null;
+  let after = completed + 1;
   while (after <= lastRoll(rolls, lots) && !rollOf(rolls, lots, after)) after++;
   const [first, last] = [rollOf(rolls, lots, before), rollOf(rolls, lots, after)];
   return first && last ? { change: last.floor - first.floor, before, after } : null;
+}
+
+type Finished = Map<string, { key: string; year: number }[]>;
+/** By lot, the years in which work that makes or takes floor was finished. */
+export function finishedByLot(things: ReadonlyMap<string, ThingSummary>): Finished {
+  const finished: Finished = new Map();
+  for (const [key, s] of things) {
+    const day = completedOn(s);
+    if (day === null || !movesFloor(s)) continue;
+    for (const lot of lotsOf(s))
+      finished.set(lot, [...(finished.get(lot) ?? []), { key, year: yearIn(day) }]);
+  }
+  return finished;
+}
+
+/**
+ * What the rolls show more after a work than before it; null where the floor did not grow, or where
+ * other work on the lots was finished between the two. `keys` are the permits of the work.
+ */
+export function rollGrowth(
+  { rolls, finished }: { rolls: SizeSources['rolls']; finished: Finished },
+  work: { keys: string[]; lots: string[]; filed: number; completed: number }
+): number | null {
+  const found = rollChange(rolls, work.lots, work.filed, work.completed);
+  if (!found || found.change <= 0) return null;
+  const isBetween = work.lots
+    .flatMap((lot) => finished.get(lot) ?? [])
+    .some((o) => !work.keys.includes(o.key) && found.before <= o.year && o.year <= found.after);
+  return isBetween ? null : found.change;
 }
 
 export interface LotsShape {
@@ -551,14 +596,7 @@ function ofBuildings(from: SizeSources, clean: Clean[]): OfBuildings {
 function ofAdditions(from: SizeSources): Pick<Comparisons, 'words' | 'stories' | 'rollChange'> {
   const { things, projects } = from.history;
   const { byCase } = holdersOf(from);
-  /** By lot, the years in which work that makes or takes floor was finished. */
-  const finished = new Map<string, { key: string; year: number }[]>();
-  for (const [key, s] of things) {
-    const day = completedOn(s);
-    if (day === null || !movesFloor(s)) continue;
-    for (const lot of lotsOf(s))
-      finished.set(lot, [...(finished.get(lot) ?? []), { key, year: yearIn(day) }]);
-  }
+  const finished = finishedByLot(things);
   const out = { words: [], stories: [], rollChange: [] } as Pick<
     Comparisons,
     'words' | 'stories' | 'rollChange'
@@ -599,12 +637,11 @@ function ofAdditions(from: SizeSources): Pick<Comparisons, 'words' | 'stories' |
 
     const [filed, completed] = [filedOn(s, 'permit-filed'), completedOn(s)];
     if (!isDelivered(s) || filed === null || completed === null) continue;
-    const change = rollChange(from.rolls, lots, yearIn(filed), yearIn(completed));
-    if (!change || change.change <= 0) continue;
-    const others = lots
-      .flatMap((lot) => finished.get(lot) ?? [])
-      .filter((o) => o.key !== key && change.before <= o.year && o.year <= change.after);
-    if (others.length === 0) out.rollChange.push({ source: change.change, truth: words });
+    const growth = rollGrowth(
+      { rolls: from.rolls, finished },
+      { keys: [key], lots, filed: yearIn(filed), completed: yearIn(completed) }
+    );
+    if (growth !== null) out.rollChange.push({ source: growth, truth: words });
   }
   return out;
 }

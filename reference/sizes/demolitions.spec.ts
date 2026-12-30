@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sizesOfDemolitions, type DemolitionSources } from './demolitions';
+import type { Role } from './figures';
 import { thingSizeSchema, type ThingSize } from './form';
 import {
   alteration,
@@ -12,13 +13,19 @@ import {
   type MadeThing
 } from './sources-fixture';
 
-const [A, CASE, LOT] = ['permit:201201010001', 'case:2012.0001', '0001001'];
+const [A, OTHER] = ['permit:201201010001', 'permit:201201010002'];
+const [CASE, LOT] = ['case:2012.0001', '0001001'];
 type Members = Parameters<typeof buildingSources>[0];
 type Options = NonNullable<Parameters<typeof buildingSources>[1]>;
 
 /** A demolition of offices, filed in 2012 and done in 2014. */
 const demolition = (
-  o: { id?: string; lots?: string; uses?: string; state?: string } & Partial<MadeThing> = {}
+  o: {
+    id?: string;
+    lots?: string;
+    uses?: string;
+    state?: string;
+  } & Partial<MadeThing> = {}
 ): Members[number] => [
   {
     key: `permit:${o.id ?? '201201010001'}`,
@@ -29,6 +36,7 @@ const demolition = (
       usesBefore: o.uses ?? 'office'
     },
     days: o.days ?? { 'permit-filed': '2012-01-01', 'permit-completed': '2014-06-01' },
+    figures: o.figures,
     words: o.words
   },
   'one'
@@ -110,6 +118,50 @@ describe('the roll before the work', () => {
     expect(sizesOf([late], { shapes: two })).toMatchObject({ [A]: shared });
   });
 
+  it('takes the floor of a lot that was cleared for its demolitions together', () => {
+    const cleared = [run(LOT, 9_001, { ...old, last: 2012 }), run(LOT, 60_000, { first: 2016 })];
+    const other = demolition({ id: '201201010002' });
+    const part = { mark: 'estimated', source: 'roll', from: [`lot:${LOT}`], low: 0 };
+    const two = sizesOf([demolition(), other], { rolls: cleared });
+    expect(two).toMatchObject({
+      [A]: { total: { ...part, squareFeet: 4_501, high: 9_001 }, flags: ['lot-shared'] },
+      [OTHER]: { total: { ...part, squareFeet: 4_500, high: 9_001 }, flags: ['lot-shared'] }
+    });
+    expect(uses(two[A])).toEqual({ office: 4_501 });
+    // By the homes that both state.
+    const homes = (n: number) => ({ figures: { homesRemoved: n } });
+    const byHomes = sizesOf(
+      [demolition(homes(2)), demolition({ id: '201201010002', ...homes(1) })],
+      {
+        rolls: cleared
+      }
+    );
+    expect([A, OTHER].map((key) => byHomes[key].total!.squareFeet)).toEqual([6_001, 3_000]);
+    // One alone on a lot where the flight shows what no permit of the history put up.
+    const one = sizesOf([demolition()], { rolls: cleared, shapes: [piece(LOT)] })[A];
+    expect(one).toMatchObject({ total: { squareFeet: 9_001, low: 0 }, flags: ['lot-shared'] });
+  });
+
+  it('takes no such floor where something older may still stand', () => {
+    const cleared = [run(LOT, 9_000, { ...old, last: 2012 }), run(LOT, 60_000, { first: 2016 })];
+    const other = demolition({ id: '201201010002' });
+    const of = (members: Members, rolls = cleared) => sizesOf(members, { rolls })[A];
+    const shared = { total: null, none: 'no-source', flags: ['lot-shared'] };
+    // The last roll still shows a building of 1950.
+    expect(of([demolition(), other], [run(LOT, 9_000, old)])).toMatchObject(shared);
+    // One of the two is not done.
+    const open = demolition({ id: '201201010002', days: { 'permit-filed': '2012-01-01' } });
+    expect(of([demolition(), open])).toMatchObject(shared);
+    // A building of the history was there before them.
+    const standing = building({ filed: '1995-01-01', completed: '1997-01-01' });
+    expect(of([demolition(), other, standing])).toMatchObject(shared);
+    // No roll is later than the work.
+    const done = { 'permit-filed': '2012-01-01', 'permit-completed': '2025-06-01' };
+    expect(of([demolition(), demolition({ id: '201201010002', days: done })])).toMatchObject(
+      shared
+    );
+  });
+
   it('is split as a building is: by its words, else unknown, and by how rooms were let', () => {
     const of = (uses: string, o: Partial<MadeThing> = {}, more = {}) =>
       sizesOf([demolition({ uses, ...o })], more)[A];
@@ -126,6 +178,46 @@ describe('the roll before the work', () => {
       byUse: { office: { squareFeet: 8_000 } },
       flags: ['code-only-use']
     });
+  });
+});
+
+describe('a figure in words or on a list', () => {
+  it('comes after the roll', () => {
+    const stated = demolition({ words: [['removed', 'office', 6_000]] });
+    expect(sizesOf([stated])[A].total).toMatchObject({ squareFeet: 8_000, source: 'roll' });
+    expect(sizesOf([stated], { rolls: [] })[A]).toMatchObject({
+      total: { squareFeet: 6_000, source: 'words', low: 3_000, high: 12_000 },
+      byUse: { office: { squareFeet: 6_000 } },
+      flags: []
+    });
+    // A use that no figure names is not sized.
+    const shops = demolition({ uses: 'office,retail', words: [['removed', 'office', 6_000]] });
+    expect(uses(sizesOf([shops], { rolls: [] })[A])).toEqual({ office: 6_000 });
+    // Its own figure, whatever else stood on the lot.
+    const other = demolition({ id: '201201010002' });
+    expect(sizesOf([stated, other])).toMatchObject({
+      [A]: { total: { squareFeet: 6_000 }, flags: ['lot-shared'] },
+      [OTHER]: { total: null }
+    });
+  });
+
+  it('is taken off what a cleared lot held for the others of it', () => {
+    const cleared = [run(LOT, 9_000, { ...old, last: 2012 }), run(LOT, 60_000, { first: 2016 })];
+    const stated = demolition({ words: [['removed', 'office', 6_000]] });
+    const sizes = sizesOf([stated, demolition({ id: '201201010002' })], { rolls: cleared });
+    expect(sizes).toMatchObject({
+      [A]: { total: { squareFeet: 6_000, source: 'words' } },
+      [OTHER]: { total: { squareFeet: 3_000, source: 'roll', low: 0 } }
+    });
+  });
+
+  it('is of the side that the question finds, not the one that the history read', () => {
+    const words = { words: [['after', 'office', 6_000]] as MadeThing['words'] };
+    const of = (side: Role['side']) =>
+      sizesOf([demolition(words)], { rolls: [], role: () => ({ side, before: null }) })[A].total;
+    expect(of('removed')).toMatchObject({ squareFeet: 6_000 });
+    expect(of('before')).toMatchObject({ squareFeet: 6_000 });
+    expect(of('after')).toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 /** A size by use for each demolition of the history: the building before the work that takes it. */
 import type { ThingSummary } from '../history/summary';
-import { parseAreaFigure, type Use } from '../lib/uses';
+import type { Use } from '../lib/uses';
 import { readBuildingSources, type BuildingSources } from './buildings';
 import { lotsOf } from './case-of-work';
 import { filedOn } from './days';
@@ -19,6 +19,7 @@ import type { BuildingInputs } from './planning';
 import { amountFrom, reach } from './range';
 import { roomsOf, usesByRooms, type Rooms } from './rooms';
 import { readSizesTable } from './rules';
+import { partsOf } from './shares';
 import { codeOnlyUses, splitByUse } from './split';
 import {
   classOf,
@@ -28,8 +29,12 @@ import {
   footprintOf,
   holdersOf,
   isFlown,
+  LAST_BEFORE_FLIGHT,
+  lastRolled,
   LEAST_COLUMN,
+  planningFigures,
   shapeOf,
+  yearIn,
   type SizeSources
 } from './spreads';
 
@@ -41,28 +46,21 @@ export interface DemolitionSources extends BuildingSources {
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
-export const yearIn = (day: string): number => Number(day.slice(0, 4));
 const isEnded = (s: ThingSummary): boolean => s.thing.values.state === 'ended';
 export const idsOfLots = (lots: string[]): string[] => lots.map((lot) => `lot:${lot}`);
 /** The flags in the order of the form, each once. */
 export const inOrder = (flags: Flag[]): Flag[] => FLAGS.filter((f) => flags.includes(f));
 
-/** A day before the flight: a building that stood before a work is shown by what was flown over. */
-export const STOOD_BEFORE_FLIGHT = '2022-12-31';
-
 /** A column that is floor, or none of it: some of the small ones hold the count of homes. */
 export const isFloor = (squareFeet: number): boolean =>
   squareFeet === 0 || squareFeet >= LEAST_COLUMN;
 
-/** Planning's figure of the parking before or after a case's work; 0 where it gives none. */
+/** Planning's own figure of the parking before or after a case's work; 0 where it gives none. */
 export function parkingOf(planningCase: ThingSummary, side: 'before' | 'after') {
-  const figure = planningCase.figures.find((f) => {
-    const area = parseAreaFigure(f.values.figure);
-    return area?.side === side && area.use === 'parking';
-  });
-  const squareFeet = figure?.figures.value ?? 0;
-  return figure && squareFeet > 0 && isFloor(squareFeet)
-    ? { squareFeet, from: [figure.id] }
+  const figures = planningFigures(planningCase, side).filter(({ use }) => use === 'parking');
+  const squareFeet = sum(figures.map((f) => f.squareFeet));
+  return squareFeet > 0 && isFloor(squareFeet)
+    ? { squareFeet, from: figures.map((f) => f.id) }
     : { squareFeet: 0, from: [] };
 }
 
@@ -72,28 +70,28 @@ export const idsOfColumns = (
   side: 'before' | 'after',
   uses: string[]
 ): string[] =>
-  statedFigures(planningCase)
-    .filter((f) => f.origin === 'planning' && f.side === side && uses.includes(f.use))
-    .map((f) => f.id);
+  planningFigures(planningCase, side).flatMap((f) => (uses.includes(f.use) ? [f.id] : []));
 
 /**
- * What the last roll up to a year shows on the lots, of buildings put up before `builtBefore`. A
- * year whose floor is blank or 0 is passed over: it is never read as no building.
+ * The rolls of the lots as they were before a permit's own building. A new one is on the roll from
+ * the year before the filing on, as `rollAfter` has it.
  */
-export function runsBefore(
+const rollsOfOld = (
   rolls: SizeSources['rolls'],
   lots: string[],
-  upTo: number,
-  builtBefore = Infinity
-): RollRun[] {
-  const runs = lots.map((lot) => (rolls.get(lot) ?? []).filter((r) => r.built < builtBefore));
-  const first = Math.min(Infinity, ...runs.flat().map((r) => r.first));
-  const last = Math.max(0, ...runs.flat().map((r) => r.last));
-  for (let year = Math.min(upTo, last); year >= first; year--) {
-    const shown = runs.flatMap((of) => rollAt(of, year) ?? []);
-    if (floorOf(shown) !== null) return shown;
-  }
-  return [];
+  filed: string | null
+): SizeSources['rolls'] =>
+  new Map(
+    lots.map((lot) => [
+      lot,
+      (rolls.get(lot) ?? []).filter((r) => filed === null || r.built < yearIn(filed) - 1)
+    ])
+  );
+
+/** What the last roll up to a year that lists floor shows on the lots, by its runs. */
+export function runsBefore(rolls: SizeSources['rolls'], lots: string[], upTo: number): RollRun[] {
+  const year = lastRolled(rolls, lots, upTo);
+  return year === null ? [] : lots.flatMap((lot) => rollAt(rolls.get(lot) ?? [], year) ?? []);
 }
 /** The floor of what a roll shows; null where it shows none. */
 export const floorOf = (runs: RollRun[]): number | null => sum(runs.map((r) => r.floor)) || null;
@@ -129,6 +127,54 @@ function lotSharing(from: DemolitionSources): (key: string) => boolean {
   };
 }
 
+/** The live demolitions that have a lot in common, one after another, by each of them. */
+function demolitionsTogether(from: DemolitionSources): Map<string, Set<string>> {
+  const groupOf = new Map<string, Set<string>>();
+  const byLot = new Map<string, string>();
+  for (const [key, s] of from.history.things) {
+    if (s.thing.values.kind !== 'demolition' || isEnded(s)) continue;
+    groupOf.set(key, new Set([key]));
+    for (const lot of lotsOf(s)) {
+      const joined = new Set([...groupOf.get(byLot.get(lot) ?? key)!, ...groupOf.get(key)!]);
+      for (const each of joined) groupOf.set(each, joined);
+      byLot.set(lot, key);
+    }
+  }
+  return groupOf;
+}
+
+interface ClearedLots {
+  lots: string[];
+  /** Square feet on the last roll before the work. */
+  floor: number;
+}
+/**
+ * The lots of demolitions that surely took everything there was, with the floor of the last roll
+ * before the first of them: all of them are done, no older building of the history stands there,
+ * and the last roll, of a later year, shows nothing older. Null where any of that is not so.
+ */
+function clearedLots(
+  keys: string[],
+  from: DemolitionSources,
+  buildingsOn: (lot: string) => string[]
+): ClearedLots | null {
+  const own = keys.map((key) => from.history.things.get(key)!);
+  const lots = [...new Set(own.flatMap(lotsOf))];
+  const filed = own.flatMap((s) => filedOn(s, 'permit-filed') ?? []).sort()[0];
+  const done = own.map(completedOn);
+  if (filed === undefined || done.includes(null)) return null;
+  const stood = lots.flatMap(buildingsOn).map((key) => completedOn(from.history.things.get(key)!));
+  if (stood.some((completed) => completed !== null && completed < filed)) return null;
+
+  const runs = lots.flatMap((lot) => from.rolls.get(lot) ?? []);
+  const last = Math.max(0, ...runs.map((r) => r.last));
+  if (last <= Math.max(...done.map((day) => yearIn(day!)))) return null;
+  const isOlder = (r: RollRun): boolean => r.floor > 0 && r.builtFirst < yearIn(filed) - 1;
+  if (runs.some((r) => r.last === last && isOlder(r))) return null;
+  const floor = floorOf(runsBefore(rollsOfOld(from.rolls, lots, filed), lots, yearIn(filed)));
+  return floor === null ? null : { lots, floor };
+}
+
 /** Planning's floor before the work, by use, of a case whose floor is this demolition's alone. */
 function plannedBefore(
   key: string,
@@ -150,19 +196,50 @@ function plannedBefore(
   return { case: planningCase, byUse: Object.fromEntries(gone) };
 }
 
+/** What the words or a list say was taken down; a use that they leave out is not in it. */
+function wordsTotal({ words, class: of }: BuildingInputs, spreads: Spreads): Amount | null {
+  if (words.length === 0) return null;
+  const [value, from] = [sum(words.map((f) => f.squareFeet)), words.map((f) => f.id)];
+  return amountFrom({ value, source: 'words', class: of, spreads, from });
+}
+
+/**
+ * The size of each of some demolitions as a part of what they all took off their lots: by the homes
+ * they took where all of them state them, else evenly. A part may be anything up to the whole.
+ */
+function partsOfLots(
+  own: ThingSummary[],
+  { lots, floor }: ClearedLots,
+  spreads: Spreads
+): Amount[] {
+  const homes = own.map((s) => figureOf(s, 'homesRemoved') ?? 0);
+  const parts = partsOf(floor, homes.includes(0) ? own.map(() => 1) : homes);
+  return parts.map((value) => {
+    const of = { source: 'roll', class: 'other', spreads, from: idsOfLots(lots) } as const;
+    const part = amountFrom({ value, ...of });
+    return { ...part, low: 0, high: Math.max(floor, part.high), mark: 'estimated' };
+  });
+}
+
 /** Every demolition of the history, sized by the building as it stood before the work. */
 export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): ThingSize[] {
   const { things } = from.history;
-  const { byCase } = holdersOf(from);
+  const { byCase, byLot } = holdersOf(from);
   const isShared = lotSharing(from);
 
-  const sizeOf = (key: string, s: ThingSummary): ThingSize => {
+  /** `part` is its part of what was cleared off its lots, where no other source sizes it. */
+  const sizeOf = (key: string, s: ThingSummary, part: Amount | null = null): ThingSize => {
     const lots = lotsOf(s);
     const flags: Flag[] = isShared(key) ? ['lot-shared'] : [];
     const listed = (s.thing.values.usesBefore ?? '').split(',').filter(Boolean) as Use[];
     const rooms = from.roomsBefore.get(key) ?? 'not-said';
     const uses = usesByRooms(listed, rooms);
-    const words = statedFigures(s).filter((f) => f.side === 'removed');
+    // All that stood before it is what a demolition takes.
+    const words = statedFigures(s)
+      .map((f) => ({ ...f, side: from.role(f).side }))
+      .flatMap((f) =>
+        f.side === 'removed' || f.side === 'before' ? [{ ...f, side: 'removed' as const }] : []
+      );
     const byUse = words.filter((f) => f.use !== 'unknown');
     const { texts, codes } = from.wordsOf(key);
     const sized = [
@@ -174,11 +251,11 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
     const of = { class: classOf(own), spreads };
 
     const [filed, completed] = [filedOn(s, 'permit-filed'), completedOn(s)];
-    // A new building is on the roll from the year before the filing on, as `rollAfter` has it.
-    const builtBefore = filed === null ? undefined : yearIn(filed) - 1;
     const upTo = completed === null ? Infinity : yearIn(completed);
     const floor =
-      flags.length > 0 ? null : floorOf(runsBefore(from.rolls, lots, upTo, builtBefore));
+      flags.length > 0
+        ? null
+        : floorOf(runsBefore(rollsOfOld(from.rolls, lots, filed), lots, upTo));
     const roll =
       floor === null
         ? null
@@ -213,11 +290,6 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
         flags: inOrder(flags)
       };
     }
-    if (!roll) {
-      const none = lots.length === 0 ? 'no-lot' : 'no-source';
-      const nothing = { total: null, byUse: {} as ByUse, parking: null, none } as const;
-      return { thing: key, side: 'before', ...nothing, flags: inOrder(flags) };
-    }
     const b: BuildingInputs = {
       thing: key,
       summary: s,
@@ -228,26 +300,47 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
       // It still stood when the shapes were flown, or nothing shows its ground floor.
       footprint: isFlown(completed)
         ? null
-        : shapeOf(from.shapes, lots, STOOD_BEFORE_FLIGHT).footprint,
+        : shapeOf(from.shapes, lots, LAST_BEFORE_FLIGHT).footprint,
       words: onceEach(words, from.relation),
       wordsByUse: onceEach(byUse, from.relation),
       office: null
     };
-    const split = splitByUse(b, roll, spreads);
+    const total = roll ?? wordsTotal(b, spreads) ?? part;
+    if (!total) {
+      const none = lots.length === 0 ? 'no-lot' : 'no-source';
+      const nothing = { total: null, byUse: {} as ByUse, parking: null, none } as const;
+      return { thing: key, side: 'before', ...nothing, flags: inOrder(flags) };
+    }
+    const split = splitByUse(b, total, spreads);
     return {
       thing: key,
       side: 'before',
-      total: roll,
+      total,
       byUse: split.byUse,
       parking: null,
       flags: inOrder([...flags, ...split.flags])
     };
   };
 
-  return [...things]
-    .filter(([, s]) => s.thing.values.kind === 'demolition')
-    .map(([key, s]) => sizeOf(key, s))
-    .sort((a, b) => cmp(a.thing, b.thing));
+  const sizes = new Map(
+    [...things]
+      .filter(([, s]) => s.thing.values.kind === 'demolition')
+      .map(([key, s]) => [key, sizeOf(key, s)])
+  );
+  for (const group of new Set(demolitionsTogether(from).values())) {
+    const unsized = [...group].filter((key) => sizes.get(key)!.total === null);
+    if (unsized.length === 0) continue;
+    const cleared = clearedLots([...group], from, (lot) => byLot.get(lot) ?? []);
+    if (!cleared) continue;
+    // What the others of the group state for themselves is no part of theirs, nor is a rest too
+    // small to be floor.
+    const left = cleared.floor - sum([...group].map((k) => sizes.get(k)!.total?.squareFeet ?? 0));
+    if (left < LEAST_COLUMN * unsized.length) continue;
+    const own = unsized.map((key) => things.get(key)!);
+    const parts = partsOfLots(own, { ...cleared, floor: left }, spreads);
+    unsized.forEach((key, i) => sizes.set(key, sizeOf(key, own[i], parts[i])));
+  }
+  return [...sizes.values()].sort((a, b) => cmp(a.thing, b.thing));
 }
 
 export function demolitionSizes(

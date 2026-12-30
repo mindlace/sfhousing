@@ -39,13 +39,16 @@ export function decadeOf(s: ThingSummary): string | null {
   return filed === null ? null : `${filed.slice(0, 3)}0`;
 }
 
-/** Whether a permit's cost is far from what so many square feet cost; not so with no cost. */
-export function isCostFar(
-  { cost, summary }: { cost?: number | null; summary: ThingSummary },
-  squareFeet: number,
-  { costPerFoot: { decades, all } }: Pick<Spreads, 'costPerFoot'>
-): boolean {
-  if (!cost) return false;
-  const { low, high } = decades[decadeOf(summary) ?? ''] ?? all;
-  return cost < (low / PAST) * squareFeet || cost > high * PAST * squareFeet;
-}
+type Costed = { cost?: number | null; summary: ThingSummary };
+type Bands = Pick<Spreads, 'costPerFoot'>;
+const bandOf = (summary: ThingSummary, { costPerFoot: { decades, all } }: Bands) =>
+  decades[decadeOf(summary) ?? ''] ?? all;
+
+/** Whether a permit's cost is far under what so many square feet cost; not so with no cost. */
+export const isCostShort = ({ cost, summary }: Costed, squareFeet: number, by: Bands): boolean =>
+  !!cost && cost < (bandOf(summary, by).low / PAST) * squareFeet;
+
+/** Whether it is far from it, either way. */
+export const isCostFar = (of: Costed, squareFeet: number, by: Bands): boolean =>
+  isCostShort(of, squareFeet, by) ||
+  (!!of.cost && of.cost > bandOf(of.summary, by).high * PAST * squareFeet);
