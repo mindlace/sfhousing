@@ -84,7 +84,8 @@ wholesale; (6) clinics, medical offices, hospitals; (7) schools, museums, church
 buildings. Live/work units are homes. A move within one of the seven, such as a shop that becomes a
 restaurant, is no change of use, whatever the records call it. Vacant floor has the use it was last
 for. Parking, stairs, lobbies and the storage that serves another use have no use of their own: they
-may stay as they are in a building that changes whole. A warehouse is a use.
+may stay as they are in a building that changes whole. In a building of parking alone, parking is
+its use. A warehouse is a use.
 
 The building is the one that stands at the permit's address, as it stood before the work; where a
 job is of two buildings or more, it is all of them. It changes whole where all of its floor that has
