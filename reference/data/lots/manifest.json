@@ -64,7 +64,7 @@
   ],
   "form": 1,
   "inputs": {
-    "evidence": "a880cb4eacb5c718",
+    "evidence": "80a94d8b8c0901be",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -80,7 +80,7 @@
       },
       {
         "path": "reference/lib/build.ts",
-        "sha256": "a9d4aebe505b95e53620a99408e0361d7566fb590e264ea59a49aa4f7c4cf073"
+        "sha256": "9bb03d9dce8353320524f566cb34bc5c3bf6aaeec06b949ddbfa280871448d5e"
       },
       {
         "path": "reference/lib/cannot-run.ts",
@@ -120,15 +120,15 @@
       },
       {
         "path": "reference/lib/reader.ts",
-        "sha256": "0f7d00d37fa06152691f64dbae5694df22d2968caa5f6b461717b9bbce45fa84"
+        "sha256": "0be9ab01eca51ccf7f8bd051bd55042408b0864fce0852b6a7ec4a3809af2dba"
       },
       {
         "path": "reference/lib/redact-names.ts",
-        "sha256": "69cc2a6bc438bc1aea4d9c312091b2653739efa47c7ca8ea97935208cddcc0bf"
+        "sha256": "720396483bc3c7a37fe9ff0b9217e425dc4a2488435e2b8b7ffcc2aa17323e11"
       },
       {
         "path": "reference/lib/redact-prose.ts",
-        "sha256": "3a23a595b364d229455269d4d8456f09d9ae31f1bd823102f76ddebf40dca745"
+        "sha256": "4d8bec5192f29b3c5ecedd74f878104204b09026bfdc53f0081d86f822054bf3"
       },
       {
         "path": "reference/lib/redact.ts",
@@ -183,7 +183,7 @@
     ],
     "step": "lots"
   },
-  "key": "91bf2e538c8272e0",
+  "key": "ce0d5a784a0782c1",
   "lots": 72272,
   "noGeometry": 272,
   "noLotStated": [

@@ -1,0 +1,366 @@
+<article>
+  <header>
+    <h1>The Golden Gate Bridge and the Bay Bridge's western span</h1>
+    <p>Hand-made models of both bridges, at true size and place, standing with the road decks the
+      map already draws. Four broken ramps and one low deck are mended along the way.</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>What this is for</h2>
+    <p>The map now has real hills, and its bridges have decks at their real heights. But the two
+      great bridges are still bare strips of road: no towers, no cables. One Bay Bridge tower is
+      there as a solid block, because the map takes it for a building. The Golden Gate is the most
+      recognisable thing in the city, and people should know it at a glance from the air.</p>
+    <p><strong>It has failed if</strong> either bridge is mistaken for a generic one, if its cables
+      flicker as the map moves, if a road pokes through a truss, or if the map gets slower.</p>
+    <p>Already decided by the owner:</p>
+    <ul>
+      <li>The models are added to the generated decks, which keep the road, its paint and its
+        height.</li>
+      <li>No colour of their own for now: they take the plain colour of the buildings.</li>
+      <li>Nothing on the Bay Bridge's eastern span beyond its decks.</li>
+      <li>The production release waits for these models.</li>
+    </ul>
+  </section>
+
+  <section id="sec-look">
+    <h2>What you would see</h2>
+    <p>These pictures come from a throwaway sketch outside the app, built from the measured sizes
+      and using the map's own colours and light. The first five are smoother than a screen will be.
+      The last is true screen pixels, enlarged.</p>
+    <figure id="fig-gg-tower">
+      <img src="assets/2026-12-29-bridge-models-design/golden-gate-tower.png" alt="Sketch of the Golden Gate Bridge's south end: the stepped south tower in its oval fender, cables, hanging ropes, the truss, and the arch between two pylons at Fort Point.">
+      <figcaption>Figure 1. The Golden Gate's south tower and the arch over Fort Point. The fort
+        itself is already on the map and is not in this sketch.</figcaption>
+    </figure>
+    <figure id="fig-gg-air">
+      <img src="assets/2026-12-29-bridge-models-design/golden-gate-air.png" alt="Sketch of the whole Golden Gate Bridge from the south-east, with the Marin hills behind it.">
+      <figcaption>Figure 2. The whole Golden Gate from the south-east.</figcaption>
+    </figure>
+    <figure id="fig-bb-tower">
+      <img src="assets/2026-12-29-bridge-models-design/bay-bridge-tower.png" alt="Sketch of the Bay Bridge's central anchorage and one of its X-braced towers, with the truss between the two road decks.">
+      <figcaption>Figure 3. The Bay Bridge's central anchorage and a tower. The truss stands
+        between the two roads.</figcaption>
+    </figure>
+    <figure id="fig-bb-air">
+      <img src="assets/2026-12-29-bridge-models-design/bay-bridge-air.png" alt="Sketch of the whole western span from San Francisco to Yerba Buena Island.">
+      <figcaption>Figure 4. The western span, from San Francisco to Yerba Buena.</figcaption>
+    </figure>
+    <figure id="fig-dark">
+      <img src="assets/2026-12-29-bridge-models-design/dark.png" alt="Sketch of the Bay Bridge in the dark theme; the cables stand out, the tower braces are fainter.">
+      <figcaption>Figure 5. The dark theme. Cables stand out; tower braces read more weakly than in
+        the light theme.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-sizes">
+    <h2>Where the sizes come from</h2>
+    <p>The 2023 laser scan shows both bridges nearly whole. Sharp faces and flat tops are good to
+      about 0.05 m, open steelwork to 0.1 to 0.2 m. The builders' drawings agree with it closely.
+      The scan decides, since it shows the bridge as it stands. A drawing is used only for what the
+      scan cannot show.</p>
+    <table id="tbl-agree">
+      <caption>The scan beside the drawings, in metres above the map's zero (NAVD88)</caption>
+      <thead>
+        <tr><th scope="col">Size</th><th scope="col">Scan</th><th scope="col">Drawings</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Golden Gate, main span</th><td>1,280.4</td><td>1,280.2</td></tr>
+        <tr><th scope="row">Golden Gate, cable at the towers</th><td>227.3</td><td>227.4</td></tr>
+        <tr><th scope="row">Golden Gate, road at mid-span</th><td>81.6</td><td>81.3</td></tr>
+        <tr><th scope="row">Golden Gate, between the cables</th><td>27.42</td><td>27.43</td></tr>
+        <tr><th scope="row">Bay Bridge, between the cables</th><td>20.13</td><td>20.12</td></tr>
+        <tr><th scope="row">Bay Bridge, upper road to lower</th><td>8.05</td><td>8.05</td></tr>
+        <tr><th scope="row">Bay Bridge, inner towers' beacon</th><td>159.5</td><td>about 160</td></tr>
+      </tbody>
+    </table>
+    <p>Taken from drawings: the thickness of cables and ropes, which the laser blurs (0.924 and
+      0.73 m for the cables), and the Golden Gate towers' bracing below the road: struts centred at
+      72.2, 47.7 and 23.2 m, with an X between each pair.</p>
+    <p>Every number, its error and its source is in
+      <code>docs/superpowers/design/2026-12-29-bridge-models/</code>.</p>
+  </section>
+
+  <section id="sec-parts">
+    <h2>What is modelled</h2>
+    <table id="tbl-gg">
+      <caption>The Golden Gate Bridge, from the last south viaduct leg to the last north one</caption>
+      <thead>
+        <tr><th scope="col">Part</th><th scope="col">What is built</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Two towers</th><td>Each leg a stepped cross in plan, narrowing at four
+          heights; four struts above the road with their curved corners; two X-braces and three
+          struts below it; caps to 227 m, lights to 230 m</td></tr>
+        <tr><th scope="row">Piers</th><td>Both piers, and the oval fender round the south one</td></tr>
+        <tr><th scope="row">Cables and ropes</th><td>Two main cables on their measured curve; a
+          group of ropes every 15.2 m</td></tr>
+        <tr><th scope="row">Truss</th><td>8.8 m deep under the road, with chords, posts and
+          diagonals every 7.6 m</td></tr>
+        <tr><th scope="row">South end</th><td>The arch over Fort Point, its two pylons, the
+          anchorage housing, and the viaduct's truss and legs</td></tr>
+        <tr><th scope="row">North end</th><td>Two pylons, the housing between them, and the
+          viaduct's truss and three legs</td></tr>
+      </tbody>
+    </table>
+    <table id="tbl-bb">
+      <caption>The Bay Bridge's western span, from the San Francisco anchorage to Yerba Buena's</caption>
+      <thead>
+        <tr><th scope="col">Part</th><th scope="col">What is built</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Four towers</th><td>Two of 146 m and two of 159.5 m, with tapering
+          cross-shaped legs, three X-braces above the roads and two below</td></tr>
+        <tr><th scope="row">Central anchorage</th><td>The concrete block at mid-bay, its base, and
+          the walls beside the upper road where the cables end</td></tr>
+        <tr><th scope="row">Cables and ropes</th><td>Two main cables over six spans; a group of
+          ropes every 9.2 m</td></tr>
+        <tr><th scope="row">Truss</th><td>About 9 m deep, between the two roads, with a post and a
+          diagonal every 9.2 m</td></tr>
+        <tr><th scope="row">San Francisco end</th><td>The first pier, the heavier trusses over
+          land, the steel tower under them, the cables running down to the anchorage, and the
+          anchorage</td></tr>
+        <tr><th scope="row">Yerba Buena end</th><td>The anchorage. Not the tunnel's face</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Left out:</strong> lamps, railings, hand ropes, signs, the pier 24 wharf, vehicles,
+      and the work platforms and scaffolds that stood there when the scan was flown. Ledges under
+      0.5 m are left out too, since they turn into dots from far away.</p>
+    <aside data-kind="decision"><strong>My call</strong> The Golden Gate's safety nets are left
+      out. They are real, and reach 6 m out on both sides, but they are fine mesh. Drawn in a solid
+      colour they would look like a shelf and make the bridge nearly half as wide again.</aside>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Ways to build them</h2>
+    <table id="tbl-approaches">
+      <caption>Three ways to make the models</caption>
+      <thead>
+        <tr><th scope="col">Way</th><th scope="col">For</th><th scope="col">Against</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Built in the browser from a table of sizes (chosen)</th>
+          <td>A few kilobytes to download. Sizes can be read and changed in a review. Thin parts
+            can carry what they need to stay visible</td>
+          <td>A little work for the browser when the map opens</td></tr>
+        <tr><th scope="row">A model file in the repository</th>
+          <td>The map can load one today</td>
+          <td>1 to 2 MB sent uncompressed; can drift from the script that made it; the format has
+            no room for the thin parts' extra numbers</td></tr>
+        <tr><th scope="row">Shape files, as the hand-made towers have</th>
+          <td>Tools and checks exist</td>
+          <td>Straight bars only, so no curved cables; made for a building on a lot, and refused
+            more than 8 m outside it</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Decided by the owner, 2026-12-29</strong> The bridges are
+      built in the browser. The building-models plan makes meshes ahead of time and leaves only the
+      simulation's to the browser; the bridges are an exception to it, as the road decks already
+      are.</aside>
+  </section>
+
+  <section id="sec-build">
+    <h2>How it is built</h2>
+    <section id="sec-modules">
+      <h3>The models</h3>
+      <ul>
+        <li><strong><code>src/lib/map/bridges/</code></strong> holds a table of sizes and a builder
+          for each bridge, and one small set of shared parts: box, prism, tapered prism, bar, tube
+          along a curve, and truss. Each size carries its source, scan or drawing.</li>
+        <li>A builder is a pure function that returns a mesh in metres from the bridge's own
+          origin. It needs no browser, so tests and measuring scripts run the same code.</li>
+        <li><code>STRUCTURE_MODELS</code> gets its first two rows, both with
+          <code>generatedDecks: 'keep'</code>. A row loads its builder on demand in place of
+          naming a model file.</li>
+        <li>A model is placed only when the dataset has a deck of that <code>structure</code>. So the small test dataset
+          shows no bridges. A test holds every id in the table to those the pipeline knows, so a
+          mistyped one is caught.</li>
+        <li>About 28,000 triangles each in the sketch. The limit is 40,000 each.</li>
+        <li>Building runs once a bridge, when the map opens. It is timed on the Golden Gate, on this
+          machine and with the processor slowed six times. Over 50 ms at full speed, it moves to
+          the mesh worker, or the same builder writes a file ahead of time.</li>
+      </ul>
+    </section>
+    <section id="sec-thin">
+      <h3>Thin parts</h3>
+      <p>From far away a cable is thinner than a pixel. At true thickness it breaks into dots that
+        crawl as the map moves. So thin parts are never drawn under a least width on the screen,
+        and the finest also grow fainter, to look as light as they really are.</p>
+      <figure id="fig-cables">
+        <img src="assets/2026-12-29-bridge-models-design/cables-far.png" alt="Two enlarged screen pictures of the Golden Gate at zoom 13. Left, at true thickness, the cables and ropes are broken into dots. Right, with a least width, the cables are whole lines and the ropes a light veil.">
+        <figcaption>Figure 6. Zoom 13, enlarged three times. True thickness on the left, the chosen
+          rule on the right.</figcaption>
+      </figure>
+      <table id="tbl-thin">
+        <caption>Least widths, in the screen's own pixels</caption>
+        <thead>
+          <tr><th scope="col">Part</th><th scope="col">Least width</th><th scope="col">Look</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Main cables</th><td>1.5</td><td>Solid</td></tr>
+          <tr><th scope="row">Tower braces, bent legs, the arch</th><td>1</td><td>Solid</td></tr>
+          <tr><th scope="row">Hanging ropes (a group is one bar)</th><td>1</td><td>Fainter by real
+            width over drawn width</td></tr>
+          <tr><th scope="row">Trusses under the road, small bent members</th><td>1</td><td>The
+            same</td></tr>
+        </tbody>
+      </table>
+      <p>One measure of shimmer is how much a cable's picture changes when the map moves by a third
+        of a pixel. A steady line gives about 10%. At zoom 13 the Golden Gate's cables gave 40% at
+        true thickness and 12% with this rule. No part appears or disappears at a set zoom.</p>
+      <p>Each vertex of a thin part carries its offset from the part's axis and the part's half
+        width. The model shader has room for this, and other models are not touched. The faint parts
+        need a blended pass of their own, with back faces dropped and depth written. It comes after
+        the road decks, not just after the solid parts: models are drawn before the decks today, and
+        a faint truss drawn first would blend with the water and then block the road behind it.</p>
+    </section>
+    <section id="sec-fit">
+      <h3>Fitting the decks</h3>
+      <ul>
+        <li>The trusses stand at their measured heights. Their top chord lies beside the road slab, not
+          under it, and its outer face shows past the slab's edge. Where a drawn edge comes within
+          0.3 m of a truss face, the face moves out to keep that distance, so the two never
+          flicker. The Golden Gate's west walk needs this in two places.</li>
+        <li>Heights are in the table of sizes, taken from the scan as the decks' are. A later rebuild of
+          the decks could move them apart, so the measuring script also compares the two, and the
+          docs list it among the things to run after one.</li>
+        <li>The roads run a little way into the tower legs, as the drawn slab is a plain strip.</li>
+        <li>Up to about zoom 15 the map draws roads wider than they are, to keep them visible: from the
+          middle, the Golden Gate's reaches 17.7 m at zoom 14, where the truss ends at 14.4. There
+          the road overhangs the truss and crosses the tower legs. That is accepted. The sketches
+          above have the real width.</li>
+        <li>The map's sea stands 1 m above the scan's water, so piers stand 1 m deeper than
+          measured. They run on down to 12 m under, so that none floats where the drawn ground is
+          rough.</li>
+        <li>As now, a press on a bridge selects nothing, and hides what is behind it.</li>
+      </ul>
+    </section>
+    <section id="sec-failure">
+      <h3>When something fails</h3>
+      <p>If a model cannot be built or drawn, the map says so once in the console and goes on with
+        the decks alone, as today. The Bay Bridge's first tower is then missing, because its block
+        is gone from the data. A map without real ground shows no bridge models, as it shows no
+        decks.</p>
+    </section>
+  </section>
+
+  <section id="sec-data">
+    <h2>What changes in the map data</h2>
+    <p>Three repairs share one rebuild of the dataset, about 80 minutes of machine time and then an
+      upload.</p>
+    <ol>
+      <li><strong>The solid block goes.</strong> The Bay Bridge tower nearest the city
+        (<code>b7712d6a</code>) is in the building data. A short list of buildings that a bridge
+        model stands for is read by the <code>solids</code> step, which keeps the row and draws
+        nothing. The other towers of both bridges are already undrawn.</li>
+      <li><strong>The Bay Bridge's lower road is put right.</strong> It is drawn along the bottom of the
+        truss today, about 1.3 m too low and up to 2.4 m over land, because the general rule took
+        the truss for the road. Between the two end anchorages it gets its measured place: 8.05 m
+        under the upper road, and 9.3 m to each side, up to its barriers. Its width matters because
+        half of it is drawn too wide now, and once raised it would cut through the truss. The part
+        over land is a separate piece of road that the pipeline does not count as this bridge yet,
+        so the bridge's extent grows to take it in. At Yerba Buena the road now climbs a ramp that
+        does not exist, up to the level of the upper road. It ends inside the anchorage instead, out
+        of sight, where the real one goes on into the tunnel. The rule for other bridges does not
+        change.</li>
+      <li><strong>Four ramps come down to the ground.</strong> Where two ramps join, each takes the
+        other for the road going on, so both stop in the air, 1.8 to 5.2 m up: 101 at Paul Avenue,
+        two near 101 and Cesar Chavez Street, and Veterans Boulevard. The new rule: for roads, another road
+        goes on from an end only if it passes through that point, or leaves it turning no more than
+        60°. When none
+        does, one of the two keeps its way down and the other ends against it. Paths and rails keep
+        today's rule. It is
+        worked out once and passed to the height reader, which repeats the old test today.</li>
+    </ol>
+    <p>The ramp rule also gives the Third Street bridge its two ends, which are 0.1 and 0.9 m off
+      today. In today's data it changes no other end.</p>
+    <p>Lots, homes and the simulation do not change, and the rebuild proves it: the simulation's
+      files must match the last dataset's.</p>
+  </section>
+
+  <section id="sec-open-measure">
+    <h2>Still to measure</h2>
+    <p>The sketch found places where the measurements leave a gap. Each is settled from the scan or
+      a drawing before its part is built:</p>
+    <ul>
+      <li><strong>Yerba Buena:</strong> what the cables end in. They arrive 1 m above the
+        anchorage's measured top.</li>
+      <li><strong>Bay Bridge, first pier:</strong> how the cables pass over it, and their line from
+        there down to the San Francisco anchorage.</li>
+      <li><strong>Golden Gate, both viaducts:</strong> the truss that carries the road there, which
+        was read weakly in the south and not yet in the north; the upper parts of the south legs;
+        and the third south leg, which is only roughly seen.</li>
+    </ul>
+    <p>If neither shows it, the simplest form that joins up is built and marked as a guess in the
+      table of sizes.</p>
+  </section>
+
+  <section id="sec-checks">
+    <h2>How we know it works</h2>
+    <ul>
+      <li><strong>Close to the scan.</strong> A script measures both ways: from the laser points in
+        a fixed box round each part to the model, so that a missing part shows, and from the model to
+        the points, so that an invented one does. Cables, tower faces and tower tops are within
+        0.3 m for 95% of their length or area, trusses within 0.5 m. Work platforms, scaffolds, nets
+        and vehicles are masked out by a list. Parts the scan does not show are named as not
+        checked: the Golden Gate's bracing below the road, the third south leg, and every
+        guess. The results go into the docs.</li>
+      <li><strong>Sound shapes.</strong> Tests on every signoff hold each part closed, each bridge
+        under its triangle limit, every cable end inside a tower or an anchorage, and every rope
+        reaching from cable to truss.</li>
+      <li><strong>Steady cables.</strong> A test in a real browser, with the app's own smoothing on,
+        draws cables, ropes and trusses over water at zooms 11 to 16. It finds no break in a cable,
+        no cable over twice its least width while it is held to it, and measures the shimmer: at
+        most 18% for cables and 20% for ropes and trusses. The sketch gave at most 13% and 17% from
+        a slant. Seen square on it is more: there the limits are 30% for cables and 35% for ropes at
+        zooms 11 and 12, and for trusses 45% at zooms 11 and 12 and 25% at zoom 13. The trusses' are
+        wider because so little of them shows: about 40 pixels at zoom 12, and one point over 20% at
+        zoom 13. Ropes at zooms 11 and 12 and trusses at zoom 11 are out of sight and not
+        judged.</li>
+      <li><strong>The three repairs.</strong> All four ramps reach the ground. The lower road is
+        held to the scan's own points on it, not only to the number put in; its edge stays inside
+        the truss from anchorage to anchorage, and it does not climb at Yerba Buena. The block is
+        gone, and nothing else on its lot is.</li>
+      <li><strong>By eye.</strong> Both bridges at zooms 11 to 18, light and dark, desktop and phone
+        size, by me first. The owner judges them on staging.</li>
+      <li><strong>Speed.</strong> New cases of the map's speed test move over each bridge, on the
+        real data. The slowest twentieth of frames may take at most 1 ms longer than the same views
+        without the models, on this machine. The road decks' own test, still owed, runs with
+        it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order of work</h2>
+    <ol>
+      <li><strong>The Golden Gate</strong>, with the shared parts and the thin-part drawing. No
+        change to the data. It goes to staging by itself, so the look can be judged before the
+        second bridge is built.</li>
+      <li><strong>The Bay Bridge and the three repairs</strong>, with the one rebuild. Its model and
+        the removal of the block arrive together.</li>
+      <li><strong>The speed test</strong>, on a quiet machine. Then only the owner's try on an M2 Air
+        and a phone stands before production.</li>
+    </ol>
+  </section>
+
+  <section id="sec-out">
+    <h2>Not included</h2>
+    <p>Colour, the eastern span, lights at night, traffic, the toll plaza, and other bridges. The
+      other small limits listed in <code>docs/dev/decks.md</code> stay as they are.</p>
+  </section>
+
+  <section id="sec-calls">
+    <h2>Choices to check</h2>
+    <p>I made these; change any of them before approving.</p>
+    <ul>
+      <li>The safety nets are left out.</li>
+      <li>The hanging ropes are drawn, as a light veil from far away. The short plan had left this
+        open.</li>
+      <li>The approach viaducts and anchorages are modelled, not only the parts over water.</li>
+      <li>If a model fails to load, the Bay Bridge's first tower is missing. The other way was to
+        keep the solid block in the data and hide it in the browser, which would also hide part of a
+        pier building.</li>
+      <li>The work lands in two steps, the Golden Gate first.</li>
+    </ul>
+  </section>
+</article>

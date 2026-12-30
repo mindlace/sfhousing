@@ -1,0 +1,72 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#888}canvas{display:block;width:1280px;height:800px}</style><canvas id=c></canvas>
+<script src=data.js></script><script src=mesh.js></script><script>
+const TOK={light:{land:'#F3EFE6',water:'#C7D3D6',bridge:'#D6D0C4',deck:'#DCD7CB',road:'#FFFFFF',shadow:'#5b5648'},dark:{land:'#1C1D1F',water:'#10181C',bridge:'#3B3D41',deck:'#2E3034',road:'#34373B',shadow:'#000000'}};
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const c=document.getElementById('c');let W=1280,H=800,DPR=2;c.width=W*DPR;c.height=H*DPR;
+const gl=c.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+const VS=`#version 300 es
+precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 o;layout(location=3)in vec4 a;layout(location=4)in vec2 b;
+uniform mat4 m;uniform float px;uniform float minPx[5];uniform float every;
+out vec3 vn;out vec3 wp;flat out float col;flat out float gr;flat out float al;flat out float kind;
+void main(){vec3 ce=p-o;float w=(m*vec4(ce,1.)).w;float hm=.5*minPx[int(a.y)]*px*w;float s=max(1.,hm/a.x);
+gl_Position=m*vec4(ce+o*s,1.);wp=ce+o*s;vn=n;col=a.z;gr=a.w;al=min(1.,a.x/max(hm,1e-9));kind=a.y;
+if(a.y==2.&&every>1.&&mod(b.x,2.)>.5)gl_Position=vec4(2.,2.,2.,1.);}`;
+const FS=`#version 300 es
+precision highp float;centroid in vec3 vn;in vec3 wp;uniform vec3 eye;flat in float col;flat in float gr;flat in float al;flat in float kind;
+uniform vec3 L;uniform vec3 cb,cd,cr,cl,cw,cs;uniform float fadeC,fadeR,fadeT,ropeA;uniform int mask;uniform bool a2c;out vec4 f;
+vec3 lit(vec3 color,vec3 n,float g){float cv=dot(color,vec3(.2126,.7152,.0722));color+=.03;float d=clamp(dot(vec3(-n.xy,n.z),L),0.,1.);d=mix(.5,max(1.-cv+.5,1.),d);if(abs(n.z)<.1)d*=clamp(g,.84,1.);return clamp(color*d,0.,1.);}
+void main(){if((kind==2.||kind==3.)&&dot(vn,eye-wp)<0.)discard;vec3 n=normalize(vn);n=vec3(n.x,-n.y,n.z); // to the tile frame, y south
+float A=1.;if(kind==2.)A=ropeA*mix(1.,al,fadeR);if(kind==1.)A=mix(1.,al,fadeC);if(kind==3.)A=mix(1.,al,fadeT);
+if(mask>0){if(kind!=float(mask))discard;f=vec4(1.);return;}
+vec3 c=col<.5?lit(cb,n,gr):col<1.5?lit(cd,n,gr):col<2.5?cr:col<3.5?mix(cs,cl,clamp(.86+.35*(dot(vn,normalize(vec3(-.5,.45,.75)))-.75),.55,1.)):cw;
+f=vec4(a2c?c:c*A,A);}`;
+const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x};
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw gl.getProgramInfoLog(pr);
+const U=n=>gl.getUniformLocation(pr,n);
+function buf(a){const v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);[[0,3,0],[1,3,12],[2,3,24],[3,4,36],[4,2,52]].forEach(([l,k,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,60,o)});return{v,n:a.length/15}}
+// a mesh split by kind, so that each kind can be drawn or left out: 0 solid+brace, 1 cable, 2 rope, 3 truss
+function split(d){const o=[[],[],[],[],[]];for(let i=0;i<d.length;i+=15){const k=d[i+10];const t=o[k];for(let j=0;j<15;j++)t.push(d[i+j])}return o}
+const S={};for(const id of['gg','bb']){const M=id==='gg'?goldenGate(DATA.gg):bayBridge(DATA.bb),X=context(DATA[id],id),q=split(M.d);S[id]={M,X,b:buf(q[0]),c:buf(q[1]),t:buf(q[3]),k:buf(q[4]),r:buf(M.ropes),x:buf(X.d)}}
+const mul=(a,b)=>{const o=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];return o};
+const LOC={gg:-264.705,bb:49.635};
+function cam(id,o){const z=o.zoom,mpp=156543.03*Math.cos(37.8*Math.PI/180)/2**z/2,d=1.5*H*mpp,p=(o.pitch??60)*Math.PI/180,b=(o.bearing+LOC[id])*Math.PI/180;
+ const f=[Math.sin(b),Math.cos(b),0],r=[Math.cos(b),-Math.sin(b),0],dir=[f[0]*Math.sin(p),f[1]*Math.sin(p),-Math.cos(p)],up=[f[0]*Math.cos(p),f[1]*Math.cos(p),Math.sin(p)];
+ let C=[...o.at,0].slice(0,3);const dp=mpp/DPR;if(o.pan){C=V.add(C,r,o.pan[0]*dp);C=V.add(C,f,o.pan[1]*dp/Math.cos(p))}
+ const e=V.add(C,dir,-d),nr=d*.08,fr=d*8,t=1/Math.tan(36.87/2*Math.PI/180);
+ const v=[r[0],up[0],-dir[0],0,r[1],up[1],-dir[1],0,r[2],up[2],-dir[2],0,-V.dot(r,e),-V.dot(up,e),V.dot(dir,e),1];
+ const P=[t*H/W,0,0,0,0,t,0,0,0,0,(fr+nr)/(nr-fr),-1,0,0,2*fr*nr/(nr-fr),0];
+ return{e,m:mul(P,v),px:2*Math.tan(36.87/2*Math.PI/180)/(H*DPR),b:o.bearing+LOC[id],d,mpp}}
+// o: id zoom pitch bearing at pan theme cable rope truss brace (min px) ropes:'half'|'hide' ropeAlpha fadeC fadeR fadeT mask no:{c,r,t}
+function draw(o){const s=S[o.id],k=cam(o.id,o),t=TOK[o.theme||'light'],no=o.no||{};gl.viewport(0,0,c.width,c.height);gl.clearColor(...(o.mask?[0,0,0]:hex(t.water)),1);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);
+ gl.uniformMatrix4fv(U('m'),false,k.m);gl.uniform3f(U('eye'),...k.e);gl.uniform1f(U('px'),k.px);gl.uniform1fv(U('minPx'),[0,o.cable||0,o.rope||0,o.truss||0,o.brace||0]);gl.uniform1f(U('every'),o.ropes==='half'?2:1);
+ const az=300*Math.PI/180,x=1.15*Math.cos(az)*.5,y=1.15*Math.sin(az)*.5,b=k.b*Math.PI/180;gl.uniform3f(U('L'),Math.cos(b)*x-Math.sin(b)*y,Math.sin(b)*x+Math.cos(b)*y,1.15*Math.cos(Math.PI/6));
+ for(const[u,n]of[['cb','bridge'],['cd','deck'],['cr','road'],['cl','land'],['cw','water'],['cs','shadow']])gl.uniform3fv(U(u),hex(t[n]));
+ gl.uniform1f(U('fadeC'),o.fadeC?1:0);gl.uniform1f(U('fadeR'),o.fadeR?1:0);gl.uniform1f(U('fadeT'),o.fadeT?1:0);gl.uniform1f(U('ropeA'),o.ropeAlpha??1);gl.uniform1i(U('mask'),o.mask||0);gl.uniform1i(U('a2c'),o.a2c?1:0);
+ const go=(q,soft)=>{if(soft&&o.a2c)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);else if(soft){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(!o.noDepth)}gl.bindVertexArray(q.v);gl.drawArrays(gl.TRIANGLES,0,q.n);gl.disable(gl.BLEND);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.depthMask(true)};
+ if(!o.mask){go(s.x);if(!no.b)go(s.b)}if(!no.k)go(s.k);if(!no.c)go(s.c,o.fadeC);if(!no.t)go(s.t,o.fadeT);if(o.ropes!=='hide'&&!no.r)go(s.r,o.fadeR||(o.ropeAlpha??1)<1);return k}
+function read(){const a=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,a);return a}
+const PANS=[[0,0],[1/3,0],[0,1/3],[1/3,1/3],[2/3,1/3],[1/3,2/3]],PAIRS=[[0,1],[0,2],[1,3],[2,3],[3,4],[3,5]];
+// of the pixels where drawing the kind (c cable, r rope, t truss) changes the picture: the share that change by over 25 between frames a third of a pixel apart, the
+// mean change, and the mean contrast against the picture without it
+function shimmer(o,k){const F=PANS.map(pan=>{draw({...o,pan});const a=read();draw({...o,pan,no:{...(o.no||{}),[k]:true}});return[a,read()]});let n=0,b=0,sum=0,con=0,b10=0;
+ for(const[i,j]of PAIRS){const[a,a0]=F[i],[q,q0]=F[j];for(let x=0;x<a.length;x+=4){const d=(u,v)=>Math.max(Math.abs(u[x]-v[x]),Math.abs(u[x+1]-v[x+1]),Math.abs(u[x+2]-v[x+2]));const ca=d(a,a0),cq=d(q,q0);if(ca<3&&cq<3)continue;const m=d(a,q);n++;sum+=m;con+=ca;if(m>25)b++;if(m>10)b10++}}
+ return{px:Math.round(n/PAIRS.length),over25:+(100*b/n).toFixed(1),over10:+(100*b10/n).toFixed(1),mean:+(sum/n).toFixed(1),contrast:+(con/n).toFixed(1)}}
+// along each cable's line on screen: the share of its length where nothing at all is drawn (no other part in the way), and the mean peak coverage
+function gaps(o,kind=1){const k=draw({...o,mask:kind});const a=read(),Wp=c.width,Hp=c.height,pj=p=>{const q=[0,1,3].map(i=>k.m[i]*p[0]+k.m[4+i]*p[1]+k.m[8+i]*p[2]+k.m[12+i]);return[(q[0]/q[2]*.5+.5)*Wp,(q[1]/q[2]*.5+.5)*Hp]};let n=0,z=0,s=0,run=0,maxRun=0;
+ const M=S[o.id].M;let L=M.lines;if(kind===2){L=[];const d=M.ropes;for(let i=0;i<d.length;i+=15*24){const g=j=>[0,1,2].map(e=>d[i+15*j+e]-d[i+15*j+6+e]);L.push([g(0),g(1)])}}
+ for(const l of L)for(let i=0;i+1<l.length;i++){const A=pj(l[i]),B=pj(l[i+1]),len=Math.hypot(B[0]-A[0],B[1]-A[1]);for(let t=0;t<len;t+=.5){const x=A[0]+(B[0]-A[0])*t/len,y=A[1]+(B[1]-A[1])*t/len;if(x<2||y<2||x>Wp-3||y>Hp-3)continue;let m=0;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)m=Math.max(m,a[4*((Math.floor(y)+dy)*Wp+Math.floor(x)+dx)]);n++;s+=m/255;if(!m){z++;run+=.5;maxRun=Math.max(run,maxRun)}else run=0}}
+ return{gap:+(100*z/n).toFixed(1),peak:+(s/n).toFixed(2),longest:maxRun}}
+// the coverage summed across the line, at points along it: bead = its spread along the line over its mean; pop = its mean change between frames a third of a pixel apart, over its mean
+function pop(o,kind=1){const Wp=c.width,Hp=c.height,M=S[o.id].M;let L=M.lines;if(kind===2){L=[];const d=M.ropes;for(let i=0;i<d.length;i+=15*24){const g=j=>[0,1,2].map(e=>d[i+15*j+e]-d[i+15*j+6+e]);L.push([g(0),g(1)])}}
+ const F=PANS.map(pan=>{const k=draw({...o,pan,mask:kind}),a=read(),out=[];const pj=p=>{const q=[0,1,3].map(i=>k.m[i]*p[0]+k.m[4+i]*p[1]+k.m[8+i]*p[2]+k.m[12+i]);return[(q[0]/q[2]*.5+.5)*Wp,(q[1]/q[2]*.5+.5)*Hp]};
+  for(const l of L)for(let i=0;i+1<l.length;i++){const A=pj(l[i]),B=pj(l[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy),n=Math.ceil(Math.hypot(...V.sub(l[i+1],l[i]))/2),R=kind===1?3:2;
+   for(let t=.5;t<n;t++){const x=A[0]+dx*t/n,y=A[1]+dy*t/n;if(x<9||y<9||x>Wp-9||y>Hp-9){out.push(NaN);continue}let m=0;const v=Math.abs(dx)>Math.abs(dy);for(let e=-R;e<=R;e++){const X=Math.floor(x)+(v?0:e),Y=Math.floor(y)+(v?e:0);m+=a[4*(Y*Wp+X)]/255}out.push(m*(v?Math.abs(dx):Math.abs(dy))/len)}}return out});
+ let s=0,s2=0,n=0,q=0,qn=0;for(const f of F)for(const v of f)if(v===v){s+=v;s2+=v*v;n++}for(const[i,j]of PAIRS)for(let t=0;t<F[i].length;t++){const u=F[i][t],v=F[j][t];if(u===u&&v===v){q+=Math.abs(u-v);qn++}}
+ const mean=s/n;return{width:+mean.toFixed(2),bead:+(Math.sqrt(s2/n-mean*mean)/mean).toFixed(2),pop:+(q/qn/mean).toFixed(2)}}
+// what the kind adds to the picture, summed over blocks of 8 x 8 device pixels: its change between frames a third of a pixel apart over its size (smooth motion gives a few per cent)
+function blocks(o,k){const w=c.width/8,h=c.height/8;const F=PANS.map(pan=>{draw({...o,pan});const a=read();draw({...o,pan,no:{...(o.no||{}),[k]:true}});const z=read(),B=new Float64Array(w*h);for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const i=4*(y*c.width+x);B[(y>>3)*w+(x>>3)]+=a[i+1]-z[i+1]}return B});
+ let d=0,n=0;for(const[i,j]of PAIRS)for(let t=0;t<w*h;t++){d+=Math.abs(F[i][t]-F[j][t]);n+=(Math.abs(F[i][t])+Math.abs(F[j][t]))/2}return +(100*d/n).toFixed(0)}
+function info(){const e=gl.getExtension('WEBGL_debug_renderer_info');return{r:gl.getParameter(e.UNMASKED_RENDERER_WEBGL),samples:gl.getParameter(gl.SAMPLES),depth:gl.getParameter(gl.DEPTH_BITS)}}
+function counts(id){const M=S[id].M;return{parts:M.counts,total:Object.values(M.counts).reduce((a,b)=>a+b,0)}}
+window.ready=true;
+</script>
