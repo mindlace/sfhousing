@@ -91,11 +91,13 @@ At most 6 jobs run at once on the machine, whatever server they ask. The slots a
 
 Exit code 0 when the work is done, 1 on a fault of the shape or its file, 2 when a command is asked wrongly or cannot run.
 
-**`try`** checks the file first ([what a check covers](towers.md#what-a-check-covers)), with a fault for each part that leaves the building's space ([the boundary](towers.md#which-shape-is-drawn)). Then it measures the shape, by the same code as `score`, and names the places where the shape and the points are apart. `sheet.png` shows them. What is measured is the finished pieces, cut by lot as the map draws them; what the sheet draws, and whose triangles it counts, is the shape before that cut, so it has no edge where two lots meet.
+**`try`** checks the file first ([what a check covers](towers.md#what-a-check-covers)), with a fault for each part that leaves the building's space ([the boundary](towers.md#which-shape-is-drawn)). Then it measures the shape, by the same code as `score`, and names the places where the shape and the points are apart. `sheet.png` shows them. For a version 3 file its first line says how much the file comes to: `41 solids, 1 of them cut away, from 7 entries`. An entry is an item that is no group, those in groups and cuts too. What is measured is the finished pieces, cut by lot as the map draws them; what the sheet draws, and whose triangles it counts, is the shape before that cut, so it has no edge where two lots meet.
 
 **A low model.** The errors take only the points over 4 m (`LEAST_Z_M`). Where the model's walls or its roofs end at 4 m or lower, `try` gives no such error but `not measured`, and says why: the points up there are of something else, such as a tree, a neighbour or the model's own higher faces. `score` still prints and writes its numbers as before.
 
 **Under z 0** the map's tiles hold nothing, and a corner there is drawn at z 0. An upright wall only loses its foot, and a flat roof is raised to z 0. A slope is bent, and is then lit as the face it was before: the fault `lit … degrees off the face`. `try` notes each solid with such a roof or slope, how far it goes under and what to do (`pipeline/assayer/under-ground.ts`). It names the solid in the fault when raising the face turns it by over 1 degree, which is what the fault takes. A surface that is off by 5 cm or less, half of what a height is kept to, is noted only when it makes a fault.
+
+**`fold`** writes a version 2 file again as version 3, with its copies as repeats and the same solids ([how a file is read](towers.md#how-a-file-is-read)). It checks the new file as `try` does, reads no points, and takes one slot. It prints one line, the file with its solids before and its entries now. A file that is version 3 already, or has a fault, or whose surface would move is refused with exit code 1, and nothing is written.
 
 **The kinds of place.** Each says what the survey shows and what the model has:
 
