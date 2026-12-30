@@ -1444,9 +1444,9 @@ export function checkV47(c: Record<string, number>, tilesSkipped: boolean): Inva
 
 /**
  * V48: every building of the city has an outline, and no two stand on more of the same ground than
- * SHARED_SQL_VARS.overlap_max_m2 (`outlines.missing` and `outlines.overlaps`, 35_outlines.sql). How
- * many roofs outside every outline nobody has answered for is quoted, never a failure. A count that
- * is absent is one.
+ * SHARED_SQL_VARS.overlap_max_m2 (`outlines.missing` and `outlines.overlaps`, 35_outlines.sql),
+ * except two Overture outlines that already shared more than that as mapped. How many roofs outside
+ * every outline nobody has answered for is quoted, never a failure. A count that is absent is one.
  */
 export function checkV48(c: Record<string, number>): InvariantResult {
   const n = (k: string) => c[`outlines.${k}`] ?? 0;

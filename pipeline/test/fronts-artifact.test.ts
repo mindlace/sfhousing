@@ -68,7 +68,8 @@ describe('building-fronts artifact', () => {
     });
     expect(frontsUpstreamVersion(inputs)).toMatch(
       new RegExp(
-        '^fronts/2 code=c{12} config=\\w{12} hide=none building-outlines=none ' +
+        '^fronts/2 code=c{12} config=\\w{12} hide=none ' +
+          'building-outlines=none ' +
           'building-boxes=\\w{12} overture-buildings=none datasf-parcels=none ground-surface=none ' +
           'datasf-streets=none ' +
           'datasf-assessor-roll=none datasf-landuse-2023=none datasf-parcel-attrs=none ' +

@@ -50,19 +50,18 @@ export function reportDoctor(checks: DoctorCheck[], out: (line: string) => void)
 }
 
 /**
- * Required: the building outlines in the lock must be of its sources and the committed answers, or
- * every step from `boxes` to `build` stops. OK without a lock or without the entry.
+ * Required: the lock must have building outlines, of its sources and the committed answers, or
+ * every step from `boxes` to `build` stops. OK without a lock.
  */
 export function outlinesLockCheck(lockPath: string, fixture = false): DoctorCheck {
   const name = 'outlines-lock';
   if (!existsSync(lockPath)) return { name, ok: true, found: 'no lock' };
   const lock = readLock(lockPath);
-  if (!lock.sources.some((s) => s.id === OUTLINES_ID))
-    return { name, ok: true, found: `no ${OUTLINES_ID} entry` };
   const problem = outlinesRefusal(lock, fixture);
-  return problem
-    ? { name, ok: false, found: `stale ${OUTLINES_ID}`, hint: problem }
-    : { name, ok: true, found: `${OUTLINES_ID} current` };
+  if (!problem) return { name, ok: true, found: `${OUTLINES_ID} current` };
+  const has = lock.sources.some((s) => s.id === OUTLINES_ID);
+  const found = has ? `stale ${OUTLINES_ID}` : `no ${OUTLINES_ID} entry`;
+  return { name, ok: false, found, hint: problem };
 }
 
 /**

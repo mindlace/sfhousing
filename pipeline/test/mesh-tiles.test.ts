@@ -1852,11 +1852,11 @@ describe('writeMeshTiles on the mini fixture', () => {
     // `build` adds how many records the lock has
     expect(checkV47({ ...result.counts, 'fronts.records': 7 }, false).ok).toBe(true);
     expect(result.counts['mesh_tiles.vertices']).toBeGreaterThan(0);
-    // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
-    // keeps, and none leaves a sliver with no area
     // a narrow triangle beside a front: its corners' rounding to the grid turns it by more than
     // 3°, which V43 quotes and never fails on
     expect(result.counts['mesh_tiles.triangles.normal_differs']).toBe(1);
+    // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
+    // keeps, and none leaves a sliver with no area
     expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(0);
     expect(result.counts['mesh_tiles.pieces.emptied']).toBe(0);
     // the mini fixture's pieces sit inside their tiles or reach a little past

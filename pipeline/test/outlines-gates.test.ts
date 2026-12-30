@@ -381,7 +381,11 @@ describe('a step with no outlines, or with others than the answers give', () => 
   it('doctor tells it', () => {
     const check = (at: ReturnType<typeof mini>) => outlinesLockCheck(at.lockPath, true);
     expect(check(mini())).toMatchObject({ name: 'outlines-lock', ok: true });
-    expect(check(mini(noOutlines))).toMatchObject({ ok: true });
+    expect(check(mini(noOutlines))).toMatchObject({
+      ok: false,
+      found: 'no building-outlines entry',
+      hint: NONE
+    });
     expect(check(mini(otherAnswers))).toMatchObject({
       ok: false,
       hint: expect.stringContaining('run npm run pipeline -- outlines')

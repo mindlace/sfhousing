@@ -21,7 +21,7 @@ pub struct SiteInMap {
     pub ground_m: f64,
     /// The survey's points less this stand on the footprint as it is drawn.
     pub shift: [f64; 2],
-    /// Whether the building boxes doubt the shift.
+    /// Whether the outline's own move is only a guess.
     pub shift_doubted: bool,
     /// The footprint's middle: where a new file's frame starts.
     pub origin: [f64; 2],

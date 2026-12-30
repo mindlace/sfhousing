@@ -116,7 +116,7 @@ const steps: Record<string, Command> = {
     run: async () => reportDoctor(await doctor(), console.log)
   },
   boxes: {
-    help: 'derive the building boxes from the locked footprints, parts and LiDAR tiles and lock the building-boxes artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--probe <bid,bid,…|@file>: derive only those buildings, print per-part verdicts as JSON lines, write nothing]',
+    help: 'derive the building boxes from the locked outlines, Overture parts and LiDAR tiles and lock the building-boxes artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--probe <bid,bid,…|@file>: derive only those buildings, print per-part verdicts as JSON lines, write nothing]',
     refuse: ({ flags }) => {
       if (flags.probe === undefined || str(flags.probe)) return null;
       console.error('--probe needs building ids: --probe <bid,bid,…> or --probe @file');

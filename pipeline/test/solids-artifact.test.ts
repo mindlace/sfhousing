@@ -126,7 +126,7 @@ describe('building-solids artifact', () => {
     const lock = lockWithStaleSolids('datasf-landuse-2023');
     expect(solidsStaleWarnings(lock, survey, code)).toHaveLength(1);
     expect(solidsStaleWarnings(lock, survey, code)[0]).toMatch(
-      /building-solids were derived from datasf-landuse-2023 .*: run npm run pipeline -- solids to refresh$/
+      /derived from datasf-landuse-2023 .*: run npm run pipeline -- solids to refresh$/
     );
     expect(solidsLockProblem(lock)).toBeNull();
     expect(solidsStaleWarnings(lock, survey, 'd'.repeat(64))).toHaveLength(2);

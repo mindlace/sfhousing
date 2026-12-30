@@ -1,6 +1,6 @@
-// `npm run pipeline -- boxes [--fixture]`: derive the per-building boxes from the locked footprints,
-// building parts and LiDAR tiles, and lock them as the `building-boxes` artifact (plan Decisions:
-// derivation in TypeScript, in the boxes command). `build` only reads the artifact.
+// `npm run pipeline -- boxes [--fixture]`: derive the per-building boxes from the locked outlines,
+// Overture building parts and LiDAR tiles, and lock them as the `building-boxes` artifact (plan
+// Decisions: derivation in TypeScript, in the boxes command). `build` only reads the artifact.
 import {
   closeSync,
   copyFileSync,
