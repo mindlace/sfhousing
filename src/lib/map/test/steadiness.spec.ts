@@ -4,6 +4,7 @@ import {
   breaksPct,
   changedPx,
   coverage,
+  meanPx,
   MOVES,
   shimmerPct,
   widestPx,
@@ -118,6 +119,13 @@ describe('the measures of a steady line', () => {
   it('and one that is wider in one place measures its widest', () => {
     const bead = drawn((x, y) => along(x > 30 && x < 33 ? 5 : 2)(x, y));
     expect(Math.abs(widestPx(bead, LEVEL, SIDE, PART - GROUND) - 5)).toBeLessThanOrEqual(0.05);
+  });
+
+  it('the mean width tells a thin line from one wide in places', () => {
+    // as wide at its widest as a line of 3, over an eighth of its length
+    const uneven = drawn((x, y) => along(x > 24 && x < 32 ? 3 : 1)(x, y));
+    expect(Math.abs(meanPx(drawn(along(2)), LEVEL, SIDE, PART - GROUND) - 2)).toBeLessThan(0.05);
+    expect(meanPx(uneven, LEVEL, SIDE, PART - GROUND)).toBeLessThan(1.5);
   });
 
   it('a line of many colours measures its width by what it covers', () => {

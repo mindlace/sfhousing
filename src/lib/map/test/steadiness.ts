@@ -115,13 +115,9 @@ export function breaksPct(f: Drawn, line: readonly Pair[], width: number): numbe
   return (100 * bare) / points;
 }
 
-/**
- * The greatest width drawn across a line, px from the canvas's top left: the change of green over
- * `full`, the change of a pixel wholly covered, summed over the pixels across it.
- */
-export function widestPx(f: Drawn, line: readonly Pair[], width: number, full: number): number {
+/** The width drawn across a line at each of its points. */
+function* widthsAlong(f: Drawn, line: readonly Pair[], width: number, full: number) {
   const height = heightOf(f.with, width);
-  let widest = 0;
   for (const { x, y, alongX, alongY } of pointsAlong(line, width, height)) {
     // summed down a column, or along a row where the line is steep, and turned square to it
     const steep = Math.abs(alongY) > Math.abs(alongX);
@@ -132,7 +128,26 @@ export function widestPx(f: Drawn, line: readonly Pair[], width: number, full: n
       const at = 4 * ((height - 1 - row) * width + column) + 1;
       covered += (f.with[at] - f.without[at]) / full;
     }
-    widest = Math.max(widest, covered * Math.max(Math.abs(alongX), Math.abs(alongY)));
+    yield covered * Math.max(Math.abs(alongX), Math.abs(alongY));
   }
+}
+
+/**
+ * The greatest width drawn across a line, px from the canvas's top left: the change of green over
+ * `full`, the change of a pixel wholly covered, summed over the pixels across it.
+ */
+export function widestPx(f: Drawn, line: readonly Pair[], width: number, full: number): number {
+  let widest = 0;
+  for (const across of widthsAlong(f, line, width, full)) widest = Math.max(widest, across);
   return widest;
+}
+
+/** The mean of the same along the line. NaN when none of the line is on the canvas. */
+export function meanPx(f: Drawn, line: readonly Pair[], width: number, full: number): number {
+  let [sum, points] = [0, 0];
+  for (const across of widthsAlong(f, line, width, full)) {
+    sum += across;
+    points++;
+  }
+  return sum / points;
 }

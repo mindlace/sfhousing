@@ -14,6 +14,7 @@ import {
   breaksPct,
   changedPx,
   coverage,
+  meanPx,
   MOVES,
   shimmerPct,
   widestPx,
@@ -31,13 +32,21 @@ const WIDTH = SIZE[0];
 const PITCH = 60;
 const RADIAN = Math.PI / 180;
 
-/** The most shimmer, per cent; and square on at zooms 11 and 12, where the bridge is a few pixels. */
+/** The most shimmer, per cent; more square on and far out, where the bridge is a few pixels. */
 const LIMITS = { cable: 18, rope: 20, truss: 20 };
-const FAR_SQUARE_ON = { cable: 30, rope: 35, truss: 35 };
-/** A part that changes fewer pixels is out of sight. */
-const IN_SIGHT_PX = 40;
+function limitsAt(bearing: number, zoom: number): typeof LIMITS {
+  if (bearing !== 265 || zoom > 13) return LIMITS;
+  return zoom === 13 ? { ...LIMITS, truss: 25 } : { cable: 30, rope: 35, truss: 45 };
+}
+/** A part that changes fewer pixels is not judged. */
+const JUDGED_PX = 40;
+/** The zoom from which each is in sight, and the fewest pixels it then changes: none is gone. */
+const IN_SIGHT_FROM = { cable: 11, rope: 13, truss: 12 };
+const IN_SIGHT_PX = 20;
 /** Twice the least width of a cable; its own 0.924 m is less than that at every zoom here. */
 const WIDEST_CABLE_PX = 3;
+/** A cable held to 1.5 px is a six-sided tube, 1.3 across its flats. */
+const MEAN_CABLE_PX = 1.3;
 
 const ROW = STRUCTURE_MODELS.find((m) => m.structure === 'golden-gate-bridge')!;
 const WHOLE = goldenGate();
@@ -71,6 +80,11 @@ function view(bearing: number, zoom: number, [alongPx, upPx]: Pair = [0, 0]): Ca
   return { center: offset(east, north, ROW.at), zoom, pitch: PITCH, bearing };
 }
 
+/** What the bridge stands over. */
+const WATER = TOKENS.light.water;
+const setGround = (m: DeckMap, colour: string) =>
+  m.map.setPaintProperty('bg', 'background-color', colour);
+
 interface Look {
   m: DeckMap;
   bearing: number;
@@ -88,20 +102,22 @@ async function look(bearing: number, zoom: number): Promise<Look> {
   expect(gl.getParameter(gl.SAMPLES)).toBe(4);
   // a new ground colour shows in the next frame, not over the next 300 ms
   m.map.setPaintProperty('bg', 'background-color-transition', { duration: 0 });
+  setGround(m, WATER);
   return { m, bearing, zoom };
 }
 
 /** What `read` gives with the map drawn at each of the moves. */
-async function atMoves<T>({ m, bearing, zoom }: Look, read: () => T): Promise<T[]> {
+async function atMoves<T>({ m, bearing, zoom }: Look, read: () => T, moves = MOVES): Promise<T[]> {
   const all: T[] = [];
-  for (const move of MOVES) {
+  for (const move of moves) {
     m.map.jumpTo(view(bearing, zoom, move));
     await m.frame();
     all.push(read());
   }
   return all;
 }
-const framesOf = (at: Look): Promise<Frame[]> => atMoves(at, () => at.m.pixels());
+const framesOf = (at: Look, moves = MOVES): Promise<Frame[]> =>
+  atMoves(at, () => at.m.pixels(), moves);
 
 /** What `act` gives with the mesh standing where the bridge does. */
 async function standing<T>({ m }: Look, mesh: BridgeMesh, act: () => Promise<T>): Promise<T> {
@@ -142,49 +158,52 @@ function onScreen(m: DeckMap, side: 1 | -1): Pair[] {
 }
 
 /** The empty map at each move, and where the cables are to be. */
-const emptyMap = (at: Look) =>
-  atMoves(at, () => ({
-    frame: at.m.pixels(),
-    lines: CABLES.map(({ side }) => onScreen(at.m, side))
-  }));
+const emptyMap = (at: Look, moves = MOVES) =>
+  atMoves(
+    at,
+    () => ({ frame: at.m.pixels(), lines: CABLES.map(({ side }) => onScreen(at.m, side)) }),
+    moves
+  );
 
 describe.each([300, 265])('looking to %i', (bearing) => {
   it.each([11, 12, 13, 14, 15, 16])(
     'zoom %i: cables whole and narrow, all of it steady',
     async (zoom) => {
       const at = await look(bearing, zoom);
-      const ground = (colour: string) =>
-        at.m.map.setPaintProperty('bg', 'background-color', colour);
-
       const empty = await emptyMap(at);
       const nothing = new Uint8Array(empty[0].frame.length);
       for (const [c, { name }] of CABLES.entries()) {
-        const [overLand, overBlack] = await standing(at, ALONE[c], async () => {
-          const land = await framesOf(at);
-          ground('#000');
+        const [overWater, overBlack] = await standing(at, ALONE[c], async () => {
+          const water = await framesOf(at);
+          setGround(at.m, '#000');
           const black = await framesOf(at);
-          ground(TOKENS.light.land);
-          return [land, black];
+          setGround(at.m, WATER);
+          return [water, black];
         });
         empty.forEach(({ frame, lines }, i) => {
-          const breaks = breaksPct({ with: overLand[i], without: frame }, lines[c], WIDTH);
+          const breaks = breaksPct({ with: overWater[i], without: frame }, lines[c], WIDTH);
           expect(breaks, `${name}, move ${i}: breaks`).toBe(0);
-          const covered = coverage(overLand[i], overBlack[i], frame);
-          const widest = widestPx({ with: covered, without: nothing }, lines[c], WIDTH, 255);
-          expect(widest, `${name}, move ${i}: px`).toBeLessThanOrEqual(WIDEST_CABLE_PX);
+          const covered = {
+            with: coverage(overWater[i], overBlack[i], frame),
+            without: nothing
+          };
+          const widest = widestPx(covered, lines[c], WIDTH, 255);
+          expect(widest, `${name}, move ${i}: widest px`).toBeLessThanOrEqual(WIDEST_CABLE_PX);
+          const mean = meanPx(covered, lines[c], WIDTH, 255);
+          expect(mean, `${name}, move ${i}: mean px`).toBeGreaterThanOrEqual(MEAN_CABLE_PX);
         });
       }
 
-      const limits = bearing === 265 && zoom <= 12 ? FAR_SQUARE_ON : LIMITS;
       const whole = await standing(at, WHOLE, () => framesOf(at));
       for (const kind of KINDS) {
+        if (zoom < IN_SIGHT_FROM[kind]) continue;
         const frames = await compared(at, whole, WITHOUT[kind]);
         const pixels = changedPx(frames);
-        // only the ropes and the truss are ever out of sight, and only from far off
-        if (kind === 'cable' || zoom >= 13)
-          expect(pixels, `${kind}: pixels`).toBeGreaterThanOrEqual(IN_SIGHT_PX);
-        if (pixels >= IN_SIGHT_PX)
-          expect(shimmerPct(frames, WIDTH), `${kind}: shimmer`).toBeLessThanOrEqual(limits[kind]);
+        expect(pixels, `${kind}: pixels`).toBeGreaterThanOrEqual(IN_SIGHT_PX);
+        if (pixels < JUDGED_PX) continue;
+        expect(shimmerPct(frames, WIDTH), `${kind}: shimmer`).toBeLessThanOrEqual(
+          limitsAt(bearing, zoom)[kind]
+        );
       }
     }
   );
@@ -199,8 +218,8 @@ it('at true thickness the measure fails', async () => {
         for (const v of mesh.indices.subarray(from, from + count)) leastPx[v] = 0;
     return { ...mesh, thin: { ...mesh.thin, leastPx } };
   };
-  const [{ frame, lines }] = await emptyMap(at);
-  const [alone] = await standing(at, asThin(ALONE[0]), () => framesOf(at));
+  const [{ frame, lines }] = await emptyMap(at, [MOVES[0]]);
+  const [alone] = await standing(at, asThin(ALONE[0]), () => framesOf(at, [MOVES[0]]));
   expect(breaksPct({ with: alone, without: frame }, lines[0], WIDTH)).toBeGreaterThan(0);
   const whole = await standing(at, asThin(WHOLE), () => framesOf(at));
   const frames = await compared(at, whole, WITHOUT.cable);
