@@ -119,7 +119,7 @@ describe('two plans on one lot', () => {
     expect(kept.map((p) => p.after.office!.low === 0)).toEqual([true, false]);
   });
 
-  it('go by the approval, then by the filing, then by the number', () => {
+  it('go by the approval, or the filing of one with none, then by the number', () => {
     const laterOf = (a: Partial<Plan>, b: Partial<Plan>): string => {
       const two = [
         plan({ id: '2016.0001', ...a }),
@@ -129,9 +129,21 @@ describe('two plans on one lot', () => {
     };
     const approved = '2018-01-01';
     expect(laterOf({ approved }, { filed: '2017-01-01' })).toBe('2016.0001');
+    expect(laterOf({ approved }, { filed: '2026-01-01' })).toBe('2016.0002');
     expect(laterOf({ approved: '2019-01-01' }, { approved })).toBe('2016.0001');
+    expect(laterOf({ approved, filed: '2017-01-01' }, { approved })).toBe('2016.0001');
     expect(laterOf({ filed: '2017-01-01' }, {})).toBe('2016.0001');
     expect(laterOf({}, {})).toBe('2016.0002');
+  });
+
+  it('leave a plan in no doubt for one of under a quarter of its floor', () => {
+    const toldBeside = (office: number) => {
+      const small = plan({ id: '2017.0002', office, filed: '2017-01-01' });
+      const { kept, told } = plansOf([plan({ id: '2016.0001' }), small]);
+      return [told[0], kept[0].after.office!.low > 0];
+    };
+    expect(toldBeside(12_400)).toEqual([['2016.0001', []], true]);
+    expect(toldBeside(12_600)).toEqual([['2016.0001', ['later-plan-on-lot']], false]);
   });
 
   it('are not one floor for having none', () => {

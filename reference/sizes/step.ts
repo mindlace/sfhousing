@@ -190,10 +190,11 @@ function entryOnDisk(dir: string, bucket: string): FileEntry | null {
     throw e;
   }
 }
-/** The files in a folder of rows that no bucket is written to. */
+/** The files in a folder of rows that no bucket is written to, but for those that are hidden. */
 const straysIn = (dir: string, wanted: { bucket: string }[]): string[] => {
   const own = new Set(wanted.map((f) => `${f.bucket}${BUCKET}`));
-  return existsSync(dir) ? readdirSync(dir).filter((name) => !own.has(name)) : [];
+  const isStray = (name: string): boolean => !own.has(name) && !name.startsWith('.');
+  return existsSync(dir) ? readdirSync(dir).filter(isStray) : [];
 };
 
 /**

@@ -235,6 +235,16 @@ describe('the step', () => {
     }
   });
 
+  it('passes over a file that a folder view leaves', () => {
+    const dataDir = newDir();
+    runStep(dataDir);
+    const left = join(dataDir, 'sizes/lots/.DS_Store');
+    writeFileSync(left, 'x');
+    expect(runStep(dataDir, { check: true })).toMatchObject({ code: 0, err: '' });
+    expect(runStep(dataDir)).toMatchObject({ code: 0, made: 0 });
+    expect(existsSync(left)).toBe(true);
+  });
+
   it('sees any field of the manifest that is not of the sizes, and mends it', () => {
     const dataDir = newDir();
     runStep(dataDir);

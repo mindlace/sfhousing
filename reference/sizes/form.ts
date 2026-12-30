@@ -110,7 +110,7 @@ export interface JobSize {
 export const PROJECT_FLAGS = [
   /** A live building, open or finished after the case was filed, is on one of its lots. */
   'built-on-lot',
-  /** A plan that comes later, by its approval or else its filing, is for one of its lots. */
+  /** A later plan of a quarter of its floor or more is for one of its lots. */
   'later-plan-on-lot'
 ] as const;
 export type ProjectFlag = (typeof PROJECT_FLAGS)[number];

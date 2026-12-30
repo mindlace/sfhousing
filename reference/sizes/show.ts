@@ -37,6 +37,7 @@ function givesText(gives: Looked['gives']): string {
   if ('told' in gives) return toldText(gives.told);
   return `the question says ${gives.said}`;
 }
+const READ_BY_HAND = 'read by hand, over what the sources give:';
 const lookedLines = (looked: Looked[]): string[] => [
   'considered, in order:',
   ...looked.map(({ source, gives, why, after }) => {
@@ -58,7 +59,7 @@ export function linesOfSize(key: string, sizes: Sizes, from: AllSources): string
     for (const [use, a] of Object.entries(byUse)) lines.push(`  ${use} ${amountText(a)}`);
     if (parking) lines.push(`parking, in no total: ${amountText(parking)}`);
     for (const flag of flags) lines.push(`flag ${flag}: ${flagText[flag]}`);
-    if (total?.source === 'by-hand') lines.push('read by hand, over what the sources give:');
+    if (total?.source === 'by-hand') lines.push(READ_BY_HAND);
     const { things: own } = from;
     if (side === 'before') {
       const read = readDemolitions(own, sizes.spreads).find((d) => d.size.thing === key)!;
@@ -78,6 +79,9 @@ export function linesOfSize(key: string, sizes: Sizes, from: AllSources): string
       `moved ${m.from} to ${m.to}: ${m.amount ? amountText(m.amount) : `none: ${noneText[m.none!]}`}`
     );
   for (const flag of job.flags) lines.push(`flag ${flag}: ${flagText[flag]}`);
+  const own = [...Object.values(job.added), ...Object.values(job.removed)];
+  if ([...own, ...job.moved.map((m) => m.amount)].some((a) => a?.source === 'by-hand'))
+    lines.push(READ_BY_HAND);
   const read = readJobs(from.jobs, sizes.spreads).find((j) => j.size.permits.includes(idOf(key)));
   return [...lines, ...lookedLines(read?.looked ?? [])];
 }

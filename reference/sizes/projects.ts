@@ -61,16 +61,18 @@ const floorAfter = (planningCase: ThingSummary): number =>
   sum(Object.values(columnsOf(planningCase, 'after')).filter(isFloor));
 const floorOf = (of: ByUse): number => sum(Object.values(of).map((a) => a.squareFeet));
 
-type Plan = Pick<ProjectSize, 'project' | 'case'>;
+type Plan = Pick<ProjectSize, 'project' | 'case' | 'after'>;
 export interface BesidePlan<P extends Plan> {
   /** The live buildings that are open, or were finished after the plan was filed. */
   buildings: string[];
-  /** The plans that come later. */
+  /** The plans that come later, and are large enough to come in its place. */
   later: P[];
 }
+/** A later plan of less than this share of the floor is for a part of it: a lobby, or a shop. */
+const LEAST_IN_PLACE = 1 / 4;
 /**
- * What else is on a lot of a plan's case, by today's lots. A plan is later by its approval, one
- * with none being the earlier; else by its filing, else by its number.
+ * What else is on a lot of a plan's case, by today's lots. A plan is of the day of its approval, or
+ * of its filing where it has none; of one day the later is by its filing, else by its number.
  */
 export function besidePlans<P extends Plan>(
   plans: P[],
@@ -78,9 +80,9 @@ export function besidePlans<P extends Plan>(
 ): (plan: P) => BesidePlan<P> {
   const caseOf = (p: Plan): ThingSummary => things.get(`case:${p.case}`)!;
   const filed = (p: Plan): string => filedOn(caseOf(p), 'application-filed') ?? '';
-  const approved = (p: Plan): string => dayOf(caseOf(p), 'entitlement-approved') ?? '';
+  const dayOfPlan = (p: Plan): string => dayOf(caseOf(p), 'entitlement-approved') ?? filed(p);
   const order = (a: P, b: P): number =>
-    cmp(approved(a), approved(b)) ||
+    cmp(dayOfPlan(a), dayOfPlan(b)) ||
     cmp(filed(a), filed(b)) ||
     cmp(a.case, b.case) ||
     cmp(a.project, b.project);
@@ -103,7 +105,9 @@ export function besidePlans<P extends Plan>(
     };
     return {
       buildings: [...new Set(held.flatMap((h) => h.buildings))].filter(isSince),
-      later: [...new Set(held.flatMap((h) => h.plans))].filter((p) => order(p, plan) > 0)
+      later: [...new Set(held.flatMap((h) => h.plans))].filter(
+        (p) => order(p, plan) > 0 && floorOf(p.after) >= LEAST_IN_PLACE * floorOf(plan.after)
+      )
     };
   };
 }

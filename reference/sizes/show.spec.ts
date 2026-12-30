@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { HandSize } from './by-hand';
 import { linesOfSize } from './show';
 import { ADDITION, allSources, BARE, BUILDING, CASE, DEMOLITION, madeCity } from './step-fixture';
 import { alteration, building, piece, planning, run, spreads } from './sources-fixture';
@@ -46,6 +47,19 @@ describe('sizes show', () => {
     expect(lines.some((l) => l.startsWith('added: office 700'))).toBe(true);
     expect(lines).toContain('  words: added office 700; removed nothing; moved nothing - used');
     expect(lines).toContain('  added stories times the footprint: nothing - no stories are added');
+  });
+
+  it('says of a job read by hand that the sources are those of the size it replaced', () => {
+    const hand: HandSize = {
+      ...{ thing: `permit:${ADDITION}`, part: 'added', use: 'office' },
+      ...{ squareFeet: 900, low: 850, high: 950 },
+      ...{ measure: 'gross', built: true, documents: [], page: null, why: 'made' }
+    };
+    const own = sizesFrom(city, spreads, { hand: [hand] });
+    const lines = linesOfSize(`permit:${ADDITION}`, own, city)!;
+    const at = lines.indexOf('considered, in order:');
+    expect(lines[at - 1]).toBe('read by hand, over what the sources give:');
+    expect(show(`permit:${ADDITION}`)).not.toContain(lines[at - 1]);
   });
 
   it('has nothing of what is in no size', () => {
