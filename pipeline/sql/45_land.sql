@@ -1,7 +1,7 @@
--- 45_land: clip every lot to dry land (docs/dev/pipeline.md "Land mask"). Reads src_land, src_land_tiles, parcels,
--- buildings_mapped. Writes land_mask, parcel_land, parcels (rebuilt, plus geom_orig and
--- underwater),
--- land.* counts and the sd.parcels.land-clip / underwater / outside-tiles quality tallies.
+-- 45_land: clip every lot to dry land (docs/dev/pipeline.md "Land mask"). Reads src_land,
+-- src_land_tiles, parcels, buildings_mapped. Writes land_mask, parcel_land, parcels (rebuilt, plus
+-- geom_orig and underwater), land.* counts and the sd.parcels.land-clip / underwater /
+-- outside-tiles quality tallies.
 -- Land = OSM earth ∪ OSM pier polygons (src_land, z15) ∪ existing buildings as
 -- Overture maps them (the chosen outlines do not move the land). A lot that loses less than
 -- land_min_removed_m2 keeps its geometry exactly; one with no dry piece of min_piece_m2 or more

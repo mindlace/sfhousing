@@ -31,7 +31,8 @@ const SQL_DIR = path.resolve(import.meta.dirname, '../sql');
  * including `upTo`.
  *
  * 35_outlines.sql reads src_outlines. `'loaded'`: the chosen outlines the caller put there;
- * `'mapped'`: every outline as Overture has it, unmoved, with heights matched there.
+ * `'mapped'`: every outline as Overture has it, unmoved, with heights matched there. Such a run
+ * drops the table at its end, so that no later run takes it for a choice.
  */
 export async function runSql(
   db: Duck,
@@ -55,4 +56,5 @@ export async function runSql(
     if (f === OUTLINES_SQL && outlines === 'mapped') await writeMappedOutlines(db);
     await runSqlFile(db, path.join(SQL_DIR, f));
   }
+  if (outlines === 'mapped') await db.run('DROP TABLE IF EXISTS src_outlines');
 }

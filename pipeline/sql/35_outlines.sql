@@ -1,7 +1,9 @@
 -- 35_outlines: each building takes its chosen outline. Reads src_outlines (its columns are in
 -- pipeline/lib/outlines/mapped.ts), b_base, b_nb_union, buildings_mapped. Writes b_base again, with
 -- city_height_m, and the outlines.* counts. Source none takes the building off; city-only and piece
--- add one, when it stands in a neighborhood; unanswered is only counted.
+-- add one, when it stands in a neighborhood; unanswered is only counted. A row to draw that is not
+-- drawn is counted as not_drawn: a building only the City has outside the city, or an id that is no
+-- building's.
 
 CREATE OR REPLACE TEMP TABLE o_drawn AS
 SELECT bid, source, city_height_m, ST_GeomFromWKB(geom) AS geom
@@ -17,6 +19,8 @@ UNION
 SELECT bid FROM o_drawn WHERE geom IS NULL OR ST_IsEmpty(geom);
 
 SELECT CASE WHEN count(*) > 0 THEN error('no outline for ' || min(bid)) END FROM o_missing;
+SELECT CASE WHEN count(*) > 0 THEN error('an invalid outline for ' || min(bid)) END
+FROM o_drawn WHERE NOT ST_IsValid(geom);
 SELECT CASE WHEN count(*) > 0 THEN error('two outlines for ' || min(bid)) END
 FROM (SELECT bid FROM src_outlines GROUP BY bid HAVING count(*) > 1);
 
@@ -59,6 +63,8 @@ FROM (SELECT unnest(['city', 'city-joined', 'overture', 'city-only', 'none', 'pi
 LEFT JOIN src_outlines o ON o.source = k.source
 GROUP BY k.source;
 INSERT INTO report_counts SELECT 'outlines.missing', count(*) FROM o_missing;
+INSERT INTO report_counts
+SELECT 'outlines.not_drawn', count(*) FROM o_drawn WHERE bid NOT IN (SELECT bid FROM b_base);
 INSERT INTO report_counts
 SELECT 'outlines.split', count(*) FROM src_outlines WHERE split_from IS NOT NULL;
 INSERT INTO report_counts SELECT 'outlines.cut', count(*) FROM src_outlines WHERE cut_m2 > 0;

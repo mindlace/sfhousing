@@ -20,8 +20,8 @@ const SQL_DIR = path.resolve(import.meta.dirname, '../sql');
 /**
  * A database holding just what 45_land.sql reads (parcels as 10_parcels.sql writes them, with labels
  * from sfh_label; buildings_mapped; src_land and src_land_tiles; report_counts; the quality tables),
- * after 05_macros.sql and 45_land.sql have run. O is snapped to the 1 cm grid of the land features (ST_ReducePrecision), so
- * a rect edge and a land edge at the same local coordinate coincide.
+ * after 05_macros.sql and 45_land.sql have run. O is snapped to the 1 cm grid of the land features
+ * (ST_ReducePrecision), so a rect edge and a land edge at the same local coordinate coincide.
  */
 export async function landDb(o: LandInput): Promise<Duck> {
   const db = await openDuck();

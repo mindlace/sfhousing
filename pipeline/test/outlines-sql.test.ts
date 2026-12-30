@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createTableFromRows, type Duck } from '../lib/duck';
 import type { OutlineSource } from '../lib/outlines/choose';
 import { cityHeightsSql } from '../lib/outlines/heights';
-import { OUTLINES_COLUMNS } from '../lib/outlines/mapped';
+import { OUTLINES_COLUMNS, writeMappedOutlines } from '../lib/outlines/mapped';
 import { runSql } from '../lib/sql';
 import before from './fixtures/outlines-before.json';
 import { openMiniDuck } from './helpers';
@@ -25,9 +25,11 @@ let mapped: Row[];
 
 const rows = (sql: string) => db.all<Record<string, unknown>>(sql);
 const one = async (sql: string): Promise<unknown> => Object.values((await rows(sql))[0])[0];
-const readRows = () =>
-  db.all<Row>(`SELECT bid, source, split_from, cut_m2, city_height_m, hex(geom) AS geom
+async function readMapped(): Promise<Row[]> {
+  await writeMappedOutlines(db);
+  return db.all<Row>(`SELECT bid, source, split_from, cut_m2, city_height_m, hex(geom) AS geom
     FROM src_outlines ORDER BY bid`);
+}
 
 /** Fills src_outlines with these rows alone. */
 async function load(list: readonly Row[]): Promise<void> {
@@ -123,12 +125,17 @@ describe('without chosen outlines', () => {
     await runSql(db, '30_buildings.sql');
     expect(await one('SELECT count(*) FROM buildings_mapped')).toBe(12);
   });
+
+  it('does not take the outlines that a mapped run made', async () => {
+    await runSql(db, '35_outlines.sql', 'mapped');
+    await expect(runSql(db)).rejects.toThrow('no chosen outlines are loaded');
+  });
 });
 
 describe('35_outlines', () => {
   beforeAll(async () => {
     await runSql(db, undefined, 'mapped');
-    mapped = await readRows();
+    mapped = await readMapped();
   });
 
   it('gives the tables of before when every outline is as mapped', async () => {
@@ -192,7 +199,8 @@ describe('35_outlines', () => {
         await added('piece-1', { source: 'piece', dy: 30 }),
         await added('piece-2', { source: 'unanswered', dy: 60 }),
         { ...mappedRow('b03'), cut_m2: 2.5 },
-        { ...(await added('city-0000002', { dx: 20, dy: 30 })), split_from: 'b02' }
+        { ...(await added('city-0000002', { dx: 20, dy: 30 })), split_from: 'b02' },
+        { ...mappedRow('b04'), bid: 'not-a-building' }
       ])
     );
     await runSql(db);
@@ -207,13 +215,15 @@ describe('35_outlines', () => {
     expect(Object.fromEntries(counted.map((c) => [c.key, c.value]))).toEqual({
       'outlines.cut': 1,
       'outlines.missing': 0,
+      // city-0000001 and not-a-building
+      'outlines.not_drawn': 2,
       'outlines.overlaps': 0,
       'outlines.roofs_unanswered': 1,
       'outlines.source.city': 0,
       'outlines.source.city-joined': 0,
       'outlines.source.city-only': 2,
       'outlines.source.none': 0,
-      'outlines.source.overture': 12,
+      'outlines.source.overture': 13,
       'outlines.source.piece': 1,
       'outlines.source.unanswered': 1,
       'outlines.split': 1
@@ -230,6 +240,13 @@ describe('35_outlines', () => {
     await load([...mapped, mappedRow('b03')]);
     await expect(runSql(db)).rejects.toThrow('two outlines for b03');
   });
+
+  it('names a building whose outline crosses itself', async () => {
+    const bow = (await one(`SELECT hex(ST_AsWKB(ST_GeomFromText(
+      'POLYGON ((0 0, 10 10, 10 0, 0 10, 0 0))')))`)) as string;
+    await load(withRest([{ ...mappedRow('b04'), geom: bow }]));
+    await expect(runSql(db)).rejects.toThrow('an invalid outline for b04');
+  });
 });
 
 describe('the count of overlaps', () => {
@@ -243,7 +260,7 @@ describe('the count of overlaps', () => {
       WHERE id = 'b02'`);
     try {
       await runSql(db, '35_outlines.sql', 'mapped');
-      mapped = await readRows();
+      mapped = await readMapped();
       return await run([mappedRow('b01'), mappedRow('b02')]);
     } finally {
       mapped = all;
