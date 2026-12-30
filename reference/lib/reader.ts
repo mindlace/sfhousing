@@ -54,7 +54,8 @@ export interface ReaderEntry {
   split?: 'key-year' | 'about-year' | 'none';
   /** false: the reader's claims do not widen Scope.permits (so not the inspections kept). */
   scopes?: boolean;
-  /** The reader's descriptions go through this rule too, after `contact/v1`. */
+  /** The reader's descriptions go through this rule too, after `contact/v1`. Every reader that
+   *  keeps a description sets it, and `names`. */
   contacts?: typeof PROSE_CONTACT_RULE;
   /** The reader's descriptions then lose the listed names of private persons. */
   names?: typeof NAMES_RULE;

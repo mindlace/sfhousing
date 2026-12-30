@@ -19,8 +19,8 @@
   "inputs": {
     "day": "2005-01-01",
     "history": {
-      "projects": "43640a92a3943783",
-      "things": "d3e50ecb24416ddf"
+      "projects": "ad68ce8d2f4177cc",
+      "things": "1cca49486007bd63"
     },
     "lots": [
       {
@@ -42,6 +42,6 @@
     ],
     "rollYear": 2007
   },
-  "key": "1222eb7e875be378",
+  "key": "c9f161748caf937c",
   "schema": 1
 }

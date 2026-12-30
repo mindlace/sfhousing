@@ -148,5 +148,8 @@ async function read(source: PermitSource, input: ReadInput): Promise<ReadResult>
 
 export const permitsReader = (id: PermitSource): ReaderEntry => ({
   id,
+  ...(WITH_DESCRIPTION.includes(id)
+    ? { contacts: 'contact-prose/v1' as const, names: 'contact-names/v1' as const }
+    : {}),
   read: (input) => read(id, input)
 });

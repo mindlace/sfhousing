@@ -35,15 +35,15 @@
       "planning-case reported": 101504,
       "planning-case withdrawn": 98281,
       "space-alteration authorised": 3720,
-      "space-alteration certificate": 23325,
-      "space-alteration ended": 17648,
-      "space-alteration final-certificate": 23325,
-      "space-alteration first-certificate": 23325,
-      "space-alteration permit-completed": 9820,
+      "space-alteration certificate": 23324,
+      "space-alteration ended": 17647,
+      "space-alteration final-certificate": 23324,
+      "space-alteration first-certificate": 23324,
+      "space-alteration permit-completed": 9819,
       "space-alteration permit-filed": 1,
       "space-alteration permit-issued": 3721,
-      "space-alteration reported": 23325,
-      "space-alteration work-began": 23325
+      "space-alteration reported": 23324,
+      "space-alteration work-began": 23324
     },
     "areaWords": {
       "numbers": 15957,
@@ -345,7 +345,7 @@
       "space-alteration authorised": {
         "conflicting": 0,
         "corroborated": 0,
-        "single": 19605
+        "single": 19604
       },
       "space-alteration ended": {
         "conflicting": 0,
@@ -360,12 +360,12 @@
       "space-alteration permit-filed": {
         "conflicting": 0,
         "corroborated": 0,
-        "single": 23324
+        "single": 23323
       },
       "space-alteration permit-issued": {
         "conflicting": 0,
         "corroborated": 0,
-        "single": 19604
+        "single": 19603
       }
     },
     "imagery": {
@@ -473,7 +473,7 @@
     },
     "space": {
       "admitted": {
-        "heldBefore": 13156,
+        "heldBefore": 13155,
         "new": 17056
       },
       "allocations": {
@@ -486,8 +486,8 @@
       "byChange": {
         "adds_floor_area": {
           "no": 112535,
-          "unsure": 4182,
-          "yes": 21332
+          "unsure": 4183,
+          "yes": 21331
         },
         "changes_use": {
           "no": 128062,
@@ -496,8 +496,8 @@
         },
         "homes_from_garage": {
           "no": 127156,
-          "unsure": 3830,
-          "yes": 7063
+          "unsure": 3828,
+          "yes": 7065
         },
         "removes_floor_area": {
           "no": 136075,
@@ -550,7 +550,7 @@
       },
       "passedBy": {
         "datasf-permits-use": {
-          "form-alone": 53845,
+          "form-alone": 53847,
           "not-admitted": 704623,
           "unsure": 58650
         },
@@ -606,18 +606,18 @@
       "building": 12884,
       "demolition": 6270,
       "planning-case": 104776,
-      "space-alteration": 23325,
-      "unresolved": 10642
+      "space-alteration": 23324,
+      "unresolved": 10643
     },
     "unmatchedLotThings": 8416,
     "unused": {
       "before-coverage": 7791,
       "cannot-be-right": 16,
       "fallback-not-needed": 0,
-      "not-a-thing-resolved": 80120,
+      "not-a-thing-resolved": 80134,
       "not-homes": 23,
       "placeholder": 3,
-      "speaks-to-no-event": 406811
+      "speaks-to-no-event": 406803
     }
   },
   "files": {
@@ -854,8 +854,8 @@
       },
       {
         "bucket": "2020",
-        "items": 14038,
-        "sha256": "6df4ba1b1e83b07d15d6b9cb44b67e22b21757d72c5a15a14bd97affbc063636"
+        "items": 14035,
+        "sha256": "99c847fdb3e0b51264e5de809c3cd41c4203fdd559c32bfd44a9c11c80d288e1"
       },
       {
         "bucket": "2021",
@@ -1465,7 +1465,7 @@
       {
         "bucket": "2001",
         "items": 3928,
-        "sha256": "73010557bd9cb9b5409147bea79078c924861675e9ee0c797476c682371a9ba9"
+        "sha256": "d2c33020e2faed754ecd91db676c559c0616ee27f9f68c8d7c1ff0bd62847056"
       },
       {
         "bucket": "2002",
@@ -1480,32 +1480,32 @@
       {
         "bucket": "2004",
         "items": 4257,
-        "sha256": "4958810574655f01aa026573b1800d13fd4febd15673028828fdb5c281bd7e8e"
+        "sha256": "38fef1f3535442c68c4184e79b7611a20b2abfcba8d5747207ded3bbe5fcfd34"
       },
       {
         "bucket": "2005",
         "items": 4192,
-        "sha256": "5321ebafdbaf3d3e8cf608df84b66c2549b5aa4da0ba5e932bb3f516af3dc1b8"
+        "sha256": "15cd7419636377d2c50bfc5243dc8351225dc439dbcb5dbaeb9a45190f7e87fa"
       },
       {
         "bucket": "2006",
         "items": 4201,
-        "sha256": "0562fc40b1c56ca24987139b552ea6783701e0225ed998eb29b318873b1c39e3"
+        "sha256": "c58d47b45db8288715107bc29ecb8ea37a180b2a7757413687dfed34c3ce64e5"
       },
       {
         "bucket": "2007",
         "items": 4427,
-        "sha256": "735ff24326ea7a2c8f28ac15ba73b0dec735d34a084f33bccd1ed48ffdc20398"
+        "sha256": "ab6ed781ed2c412e725168c0773abcc571f9af3bedc4a4eea32a17a6612db748"
       },
       {
         "bucket": "2008",
         "items": 3826,
-        "sha256": "0d6cb0f918a630b94422fa1e395d76569a60eb8b2b1612587396d92d8fd8234d"
+        "sha256": "bcc08d75f87acd06a8f77a5f2703d2824ef6972a414b8c39ad56eefb48f707f6"
       },
       {
         "bucket": "2009",
         "items": 3185,
-        "sha256": "11259e4dc615ea0ce64313a8044d526247e99328e0c69df4bbaf7c3c12707a84"
+        "sha256": "73699e1f234223b8f29114adac351c100b15def3cff3ccf294dd7144713055d1"
       },
       {
         "bucket": "2010",
@@ -1515,87 +1515,87 @@
       {
         "bucket": "2011",
         "items": 3595,
-        "sha256": "55c326f9dd05762277d27d03a231a4432aea699ffa1409e0cd1a715bedb26e8a"
+        "sha256": "016eabcbaa3d0b50a7591f9125e474880e04d77218b29c43bbf895cd09936aa5"
       },
       {
         "bucket": "2012",
         "items": 4390,
-        "sha256": "5f09932177d909f30e9cb579723b7cfcbc58377a9109ea2e8a329e1abbcbea34"
+        "sha256": "a5800668c856a45721df5b83aa9c457723f9a5b2f4062b1223846f897bef9b21"
       },
       {
         "bucket": "2013",
         "items": 5340,
-        "sha256": "e7e85dcb9fdf6670b207d0f8e2d9ac2ccdd7c8ea315301969b586c843fbb962d"
+        "sha256": "daa1864f5c3a12dd84d6f6e28898939dc519d2ce9a96fd5ce1c33aef7c38d1e6"
       },
       {
         "bucket": "2014",
         "items": 6933,
-        "sha256": "8eba38c6f14331dfbf860fc6d85fe3ef696014b86dfe19f657b842411c7b7f93"
+        "sha256": "b3710ed9649789079fcef2364124588e338f303e60b9b13d4fb8e4a33844a8a3"
       },
       {
         "bucket": "2015",
         "items": 7318,
-        "sha256": "2951f2d5e321e4b5cd82ecf7aecba56b10bbbf27305fdb137402f2668501873b"
+        "sha256": "4d880424da6b46b8afc4a98e4d47ff55e2b86466e3f08d948982b1c1a18c87c9"
       },
       {
         "bucket": "2016",
         "items": 6838,
-        "sha256": "64245a11c673087f59b2447b1838e5fdf811534a7ae7bf13b2da8e6baaeff31b"
+        "sha256": "d78f337f395e5e62c63775f98c506a49cce656746e0c674e30a2c617197d019b"
       },
       {
         "bucket": "2017",
         "items": 6479,
-        "sha256": "ac4d5f5605eacee966b77d9cb08431a6efebf0ed121f834ffc1b95a8342cefbd"
+        "sha256": "d8111d2f18133b94b65b7a1a4b4a9eb5ad279fa5a467bd2d85f12c91fb0f19cd"
       },
       {
         "bucket": "2018",
         "items": 6859,
-        "sha256": "172138a23f5a90c1af493ceac8e5a9e39be2ae44636da92982832f051f8b658c"
+        "sha256": "1cc994082df118d6bd08ef6107046f437f96a55ee9d1b9822feced5f64133c05"
       },
       {
         "bucket": "2019",
         "items": 6313,
-        "sha256": "ddbc955778b76d7add7d871f5bd243f2c3c77143625396b2891a2cee31c1992e"
+        "sha256": "139ba9a63880a2decd018def0235c108c24af61397734602d46cd018f435ebce"
       },
       {
         "bucket": "2020",
         "items": 4961,
-        "sha256": "32e064a889ddfb5dec18904c28b2c753a1f8d023495251c1d34f646929d625df"
+        "sha256": "b08808e85720784b997591a000c14f1198137330fbbbee95d464503b835f4284"
       },
       {
         "bucket": "2021",
         "items": 5311,
-        "sha256": "8b66c2eb9fc0b151f59c332dfcb1b25bc8c7d976a818abdc8c424ddbb7bf7f07"
+        "sha256": "5b9b0f7102ac4dbe7c9d0b4a58566a663fb6e6e6192328d0ba032868d8685b4b"
       },
       {
         "bucket": "2022",
         "items": 4939,
-        "sha256": "6e832230033b548480d412cc31cbc403ca2fcaf7e725f90b8b254a1e308197ec"
+        "sha256": "13b8503b8087290ffa6b29ff360e13599b0d010e5d8bf6de095664ecc4447848"
       },
       {
         "bucket": "2023",
         "items": 3733,
-        "sha256": "f08edc62676a30c2b10dc608e4260632710a715ced718fd2bd4adfd2badbf487"
+        "sha256": "cc9d614612f56a4da16fd74ecc68294a86325c1234e2609d4a800b3cc7712114"
       },
       {
         "bucket": "2024",
         "items": 3374,
-        "sha256": "3e9d3da342542d5ddfc5c942ae78c74177adf49f46c688b04583ffe4c253f6fb"
+        "sha256": "674acafcb315dd44c9c8ccbab06dbf5a11915df9989bc69a650281974c1ab4ce"
       },
       {
         "bucket": "2025",
         "items": 3745,
-        "sha256": "42ec6d1123069b3145ac2b147653998e8206c1a555dbd121e577a2a5ae06bef4"
+        "sha256": "cb2d3ba34d34a2ed6174e02c30b9ae975a13c298176e6229bac67668b3449a5e"
       },
       {
         "bucket": "2026",
         "items": 3321,
-        "sha256": "ad3c77567ba19c654e2a92abfd0e0639e678e928dd0c72cf461cb066c9cc048e"
+        "sha256": "8e31c9dade3acea872d9bcd972bf97acaba620ae88ecb8f8336eccc5e2313d8e"
       },
       {
         "bucket": "other",
         "items": 24504,
-        "sha256": "17e41bc1e45051221a67098e718fe2dae19dbd0bac6f8d553bde3977cb47819b"
+        "sha256": "83eab6a414ff0e94cf3eb6fec887395bd582ed9adec1b13edcd18ef1ae2997b7"
       }
     ],
     "unsure": [
@@ -1627,7 +1627,7 @@
       {
         "bucket": "2005",
         "items": 305,
-        "sha256": "075575cbf2ec46c64f5570bf8881809adcbec1918577973bad458b5106e7afc5"
+        "sha256": "98ec7aa0b2be1da0c96efca2cdd6b3397180ff3d2c53833db14f52726011e96a"
       },
       {
         "bucket": "2006",
@@ -1743,8 +1743,8 @@
   },
   "form": 1,
   "inputs": {
-    "areaWords": "4614597b27a24e75",
-    "evidence": "a880cb4eacb5c718",
+    "areaWords": "5cce162302d7a3d4",
+    "evidence": "80a94d8b8c0901be",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -1920,7 +1920,7 @@
       },
       {
         "path": "reference/lib/build.ts",
-        "sha256": "a9d4aebe505b95e53620a99408e0361d7566fb590e264ea59a49aa4f7c4cf073"
+        "sha256": "9bb03d9dce8353320524f566cb34bc5c3bf6aaeec06b949ddbfa280871448d5e"
       },
       {
         "path": "reference/lib/cannot-run.ts",
@@ -1964,15 +1964,15 @@
       },
       {
         "path": "reference/lib/reader.ts",
-        "sha256": "0f7d00d37fa06152691f64dbae5694df22d2968caa5f6b461717b9bbce45fa84"
+        "sha256": "0be9ab01eca51ccf7f8bd051bd55042408b0864fce0852b6a7ec4a3809af2dba"
       },
       {
         "path": "reference/lib/redact-names.ts",
-        "sha256": "69cc2a6bc438bc1aea4d9c312091b2653739efa47c7ca8ea97935208cddcc0bf"
+        "sha256": "720396483bc3c7a37fe9ff0b9217e425dc4a2488435e2b8b7ffcc2aa17323e11"
       },
       {
         "path": "reference/lib/redact-prose.ts",
-        "sha256": "3a23a595b364d229455269d4d8456f09d9ae31f1bd823102f76ddebf40dca745"
+        "sha256": "4d8bec5192f29b3c5ecedd74f878104204b09026bfdc53f0081d86f822054bf3"
       },
       {
         "path": "reference/lib/redact.ts",
@@ -2052,17 +2052,17 @@
       }
     ],
     "form": 1,
-    "lots": "91bf2e538c8272e0",
-    "newStructure": "ce42c4d78d15b8b3",
-    "notHomes": "b32e030b770af731",
-    "space": "a73348e2ef7c0d5f",
+    "lots": "ce0d5a784a0782c1",
+    "newStructure": "f9ee1b2ddbcecc2f",
+    "notHomes": "d3f21394ee5d35e2",
+    "space": "244a0d7460237e73",
     "step": "history-things"
   },
-  "key": "d3e50ecb24416ddf",
+  "key": "1cca49486007bd63",
   "quality": 5,
   "trace": {
-    "claims": 1338643,
-    "items": 1033283,
+    "claims": 1338641,
+    "items": 1033280,
     "itemsByRule": {
       "history/events/alteration/authorised": 15745,
       "history/events/alteration/certificate": 1905,
@@ -2098,11 +2098,11 @@
       "history/events/planning-case/office-moved-to-large": 3,
       "history/events/planning-case/reported": 3677,
       "history/events/planning-case/withdrawn": 6495,
-      "history/events/space-alteration/authorised": 19605,
+      "history/events/space-alteration/authorised": 19604,
       "history/events/space-alteration/ended": 5677,
       "history/events/space-alteration/permit-completed": 13505,
-      "history/events/space-alteration/permit-filed": 23324,
-      "history/events/space-alteration/permit-issued": 19604,
+      "history/events/space-alteration/permit-filed": 23323,
+      "history/events/space-alteration/permit-issued": 19603,
       "history/figures/alteration/certificate/homes": 1900,
       "history/figures/alteration/first-certificate/aboveModIncome": 1801,
       "history/figures/alteration/first-certificate/acutelyLowIncomeDr": 1801,
@@ -2223,6 +2223,6 @@
       "history/thing": 177422
     },
     "things": 177422,
-    "used": 843879
+    "used": 843871
   }
 }

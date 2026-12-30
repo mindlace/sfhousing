@@ -2,8 +2,8 @@ import { redact } from './redact';
 import type { Claim } from './claim';
 
 /**
- * The contact rule for the free text of a source added after `contact/v1` was fixed: what that
- * rule leaves, and here a seven-digit telephone, and a person given as the one to reach: after such
+ * The contact rule for the descriptions of every source that keeps them: what `contact/v1`
+ * leaves, and here a seven-digit telephone, and a person given as the one to reach: after such
  * a word, beside a telephone, or for questions. Any other name written in the text's own prose
  * stays. It works on `description` alone.
  */
@@ -12,7 +12,10 @@ export const PROSE_CONTACT_RULE = 'contact-prose/v1';
 // A telephone's exchange starts 2 to 9. What stands before it must not make it part of a longer
 // number or name a permit or project; what stands after must not make it a size.
 const LOCAL_PHONE =
-  /(?<![\d\-./#])(?<!\b(?:proj|prj|project|case|permit|app|appl|pa|ref|no|job|nov|sec|section|code)\b[\s.:#]{0,3})[2-9]\d{2}[-.]\d{4}(?![\d]|[-./]\d|\s?(?:sf\b|s\.f|sq\b|sqft|square))(?:\s?(?:x|ext\.?|extension)\s?\d{1,5}\b)?/gi;
+  /(?<![\d\-./#])(?<!\b(?:proj|prj|project|case|permit|app|appl|pa|ref|no|job|nov|sec|section|code)\b[\s.:#]{0,3})[2-9]\d{2}[-.]\d{4}(?![\d]|[-./]\d|\s?(?:sf\b|s\.f|sq\b|sqft|square|stalls?\b))(?:\s?(?:x|ext\.?|extension)\s?\d{1,5}\b)?/gi;
+// A number a label says is a telephone's, with a digit too many or a mark out of place.
+const LABELLED_PHONE =
+  /(?<=\b(?:phone|telephone|tel) ?# ?)\d{3}[-. ]{1,2}\d{3}[-. ]{1,2}\d{4,5}(?!\d)/gi;
 const RUN_TOGETHER =
   /(?<![\w\-./#$])(?:341|408|415|510|628|650|669|707|925)[2-9]\d{6}(?![\w\-./])/g;
 
@@ -50,17 +53,19 @@ const LEAD = new RegExp(`(?:${TRIGGER})(?:[\\s:,."]+(?:${TITLE})\\b)*[\\s:,."]+`
 /** A word that is no part of a person's name: an office, a thing, or the grammar around them. */
 const NOT_A_NAME = new Set(
   (
-    'a along am an and any applicant arch architect architects architecture area assoc ' +
-    'associates at ave avenue back backyard bay be before bldg blvd bsm building by call ' +
-    'center central check city co company construction county dbi dcp department dept design ' +
-    'dispatch district dph dpw east eg electric engineer engineering existing expand expired ' +
-    'extg family field final fire floor for from gh health her high him his housing in inc ' +
-    'information insp inspection inspector is it llc manager me monitoring my new no north ' +
-    'not oakland of office on or original our owner pcd permit person phase pid plan planner ' +
-    'planning plans pm points project protection public pv questions relay remodel renew ' +
-    'right road room see services sf sffd sfpuc slightly south st staff station street suite ' +
-    'th that the their them these they this those to total umb unit us was we west will with ' +
-    'work you your'
+    'a agecy all allow along am an and any applicant arch architect architects ' +
+    'architecture area assoc associates at ave avenue back backyard bay be before better ' +
+    'bldg blvd bsm building by call center central check city class co company ' +
+    'construction county critical dbi dcp department dept design dispatch district dph ' +
+    'dpw east eg electric engineer engineering existing expand expired extg family field ' +
+    'final fire floor for from gh health her high him his housing if in inc ' +
+    'include information insp inspection inspector is it llc make manager me monitoring ' +
+    'my new no north not oakland of office on operator or original our owner pcd permit ' +
+    'person phase pid plan planner planning plans pm points project protection public pv ' +
+    'questions redevelopment relay remodel renew right road room see services sf sffd ' +
+    'sfpuc slightly south st staff station street suite system th that the their them ' +
+    'these they this those to total umb unit us was we west will wire wires with work you ' +
+    'your'
   ).split(' ')
 );
 
@@ -84,8 +89,10 @@ const BESIDE = [
   new RegExp(`(\\bfor (?:any )?questions[\\s:,]+(?:(?:please )?call )?)(${PERSON})`, 'gi')
 ];
 
-/** Whether these words may be a person's name, by the words no name holds. */
-function mayBeName(words: string): boolean {
+/** Whether these words may be a person's name, by the words no name holds. Francisco is a given
+ *  name too, so only the city's whole name counts, its first half perhaps in `before`. */
+function mayBeName(words: string, before = ''): boolean {
+  if (/\bsan francisco\b/i.test(before.slice(-4) + words)) return false;
   return !words.split(/[\s.]+/).some((w) => NOT_A_NAME.has(w.toLowerCase()) && w.length > 1);
 }
 
@@ -93,11 +100,14 @@ function redactBeside(text: string): { text: string; name: number } {
   let name = 0;
   let out = text;
   for (const pattern of BESIDE) {
-    out = out.replace(pattern, (whole: string, before: string, words: string) => {
-      if (!mayBeName(words)) return whole;
-      name++;
-      return `${before}[name]`;
-    });
+    out = out.replace(
+      pattern,
+      (whole: string, before: string, words: string, at: number, all: string) => {
+        if (!mayBeName(words, all.slice(0, at) + before)) return whole;
+        name++;
+        return `${before}[name]`;
+      }
+    );
   }
   return { text: out, name };
 }
@@ -107,7 +117,7 @@ function nameAt(text: string, quoted: boolean): number {
   const m = FULL.exec(text) ?? LONE.exec(text);
   if (!m) return 0;
   if (m.length === 2 && !quoted && !text.startsWith('/', m[0].length)) return 0;
-  if (m.slice(1).some((w) => NOT_A_NAME.has(w.toLowerCase()))) return 0;
+  if (!mayBeName(m[0])) return 0;
   return FIRM.test(text.slice(m[0].length)) ? 0 : m[0].length;
 }
 
@@ -140,7 +150,10 @@ export function redactProse(text: string): { text: string; localPhone: number; n
     return '[phone]';
   };
   const led = redactNames(text);
-  const marked = led.text.replace(LOCAL_PHONE, count).replace(RUN_TOGETHER, count);
+  const marked = led.text
+    .replace(LABELLED_PHONE, count)
+    .replace(LOCAL_PHONE, count)
+    .replace(RUN_TOGETHER, count);
   const beside = redactBeside(marked);
   return { text: beside.text, localPhone, name: led.name + beside.name };
 }

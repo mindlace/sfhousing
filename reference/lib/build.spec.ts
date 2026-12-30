@@ -173,7 +173,8 @@ const SCOPE_FIXTURE: Record<string, Buffer | null> = {
 
 /**
  * Options for a build of the real readers on committed catalogue sources: each locked source's
- * one page is the body given; a hand source (null) reads its committed file.
+ * one page is the body given; a hand source (null) reads its committed file. The list of private
+ * names is left out: every entry of it must be met, and these few rows hold none.
  */
 function realOpts(
   pages: Record<string, Buffer | [string, Buffer][] | null>,
@@ -200,7 +201,7 @@ function realOpts(
     sources: entries.filter((e) => e.spec.held === held).map((e) => e.entry)
   });
   const o = opts(
-    READERS.filter((r) => ids.includes(r.id)),
+    READERS.filter((r) => ids.includes(r.id)).map((r) => ({ ...r, names: undefined })),
     sources,
     over
   );
@@ -431,6 +432,23 @@ describe('buildEvidence', () => {
         buildEvidence(opts([named(`${GIVEN} again`)], [hand('fake')], over))
       ).rejects.toThrow(/permit P1/);
       expect(existsSync(evidenceDir(data))).toBe(false);
+    });
+
+    it('takes one list over two sources, and stops when neither holds an entry', async () => {
+      const over = { repoRoot: withList() };
+      const second = (description: string) => ({ ...named(description), id: 'second' });
+      const specs = [hand('fake'), hand('second')];
+      const r = await buildEvidence(opts([named(GIVEN), second(GIVEN)], specs, over));
+      expect(r.manifest.sources.map((s) => s.redacted.listedName)).toEqual([1, 1]);
+      const other = (id: string): ReaderEntry => ({
+        ...fakeReader(id, [{ key: 'P2', values: { description: GIVEN } }]),
+        contacts: 'contact-prose/v1',
+        names: 'contact-names/v1'
+      });
+      const one = opts([named(GIVEN), other('second')], specs, { ...over, force: true });
+      expect((await buildEvidence(one)).manifest.sources[1].redacted.listedName).toBe(0);
+      const none = opts([other('fake'), other('second')], specs, { ...over, force: true });
+      await expect(buildEvidence(none)).rejects.toThrow(/permit P1/);
     });
   });
 
