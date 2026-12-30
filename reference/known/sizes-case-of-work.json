@@ -1,6 +1,37 @@
 {
   "readings": [
     {
+      "id": "permit:20000119478+case:2000.167",
+      "right": "yes",
+      "why": "The permit takes down the building at 1062 Geary; the case takes down two commercial buildings, joins their two lots and builds 31 homes. A permit filed the same day next door is for a residential building of 31 units, the case's project.",
+      "documents": [
+        {
+          "title": "Building permit 20000119473, Department of Building Inspection record (DataSF): erect a 31 unit residential building at 1060 Geary, filed the same day",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=20000119473"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200004086762+case:2002.0264",
+      "right": "yes",
+      "why": "The permit removes most of the back of the building and moves it forward to California Street; the case renews the approval of the partial demolition of the same building fronting on California Street, while the permit was still waiting to be issued.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200004177472+case:2000.271",
       "right": "yes",
       "why": "The permit erects a new building with 8 dwelling units at 415 Bryant; the case, filed a month earlier, demolishes the one-story building there for a new building of 8 live/work units (also written as \"8 unit new condo\"). Same address, lot, count and time.",
@@ -36,6 +67,37 @@
           "from": "of the project or naming the permit, a building",
           "of": 2768,
           "taken": 25
+        }
+      ]
+    },
+    {
+      "id": "permit:200006213283+case:2000.257",
+      "right": "yes",
+      "why": "The permit takes down the restaurant at 202 Townsend; the case is 51 live/work units with commercial space. The permit for a building of 51 live/work units at 200 Townsend is held on this lot and its neighbours, so the restaurant came down for it.",
+      "documents": [
+        {
+          "title": "Building permit 200005099478, Department of Building Inspection record (DataSF): erect 51 live/work units at 200 Townsend, on lots 009, 010 and 011",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200005099478"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200007276254+case:2000.322",
+      "right": "yes",
+      "why": "The permit changes the 6th floor from retail to office; the case, approved two months before, converts the same 6th floor from retail to office.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -142,6 +204,89 @@
       ]
     },
     {
+      "id": "permit:200110090127+case:1998.497",
+      "right": "yes",
+      "why": "The permit revises application 200105159208 to add a floor between the 7th and 8th; the case is the office rehabilitation at 215 Fremont, revised for a 7th floor mezzanine, and names that same application. Same added floor at the same building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200110251649+case:2001.0225",
+      "right": "yes",
+      "why": "The permit builds a one-family dwelling over the garage at the rear of the lot; the case is of one dwelling above the garage in the required rear yard, approved four months before.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200202159384+case:2000.1094",
+      "right": "no",
+      "why": "The permit amends the demolition and rebuilding of a one-story park restroom at 75 Hagiwara Tea Garden Drive; the case is the new de Young Museum and its parking. The museum has demolition and building permits of its own at number 50, and the restroom one of its own as a recreation building; nothing in the case speaks of it.",
+      "documents": [
+        {
+          "title": "Building permit 200104025803, Department of Building Inspection record (DataSF): erect a one story restroom facility, 75 Hagiwara Tea Garden Drive",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200104025803"
+        },
+        {
+          "title": "Building permit 200012188209, Department of Building Inspection record (DataSF): erect the museum and tower, 50 Hagiwara Tea Garden Drive",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200012188209"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200202159384+case:2001.0011",
+      "right": "no",
+      "why": "The permit amends the demolition and moving of a restroom at the Tea Garden address; the case is of the West End Pavilion, a new community pavilion, and a separate permit of 2001 erects a one-story community center at the park's west end. Only the park's lot is shared.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 200104136849: one-story community center, 4750 Martin Luther King Dr",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200104136849"
+        },
+        {
+          "title": "San Francisco building permit 200104025803: one-story restroom facility, 75 Hagiwara Tea Garden Dr",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200104025803"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200203060733+case:2000.173",
+      "right": "yes",
+      "why": "The permit erects the one-story building of parking and community and retail space at 411 to 499 Bay; the case rebuilds the affordable housing at 455 Bay with ground floor retail, child care and a level of parking. It is the parking and retail level of that project, filed five months after the approval.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200203060751+case:2000.173",
       "right": "yes",
       "why": "The permit erects a 3-story, 14-unit apartment building at 530 Francisco; the case replaces the public housing on the block at 455 Bay with new three- and four-story buildings. The permit is one of a run filed the same day for the buildings on that lot, after the case was approved.",
@@ -151,6 +296,19 @@
           "from": "on a lot only, a building",
           "of": 1107,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200203282547+case:2001.0970",
+      "right": "yes",
+      "why": "The permit is a small rear addition with a kitchen remodel; the case, filed five months before, is a kitchen infill at the rear of the same two-home house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -186,6 +344,19 @@
           "from": "of the project or naming the permit, other work",
           "of": 7778,
           "taken": 25
+        }
+      ]
+    },
+    {
+      "id": "permit:200210158958+case:2000.965",
+      "right": "yes",
+      "why": "The permit takes down the three-story commercial building at 949 Market five months after the case was approved; the case takes down the vacant cinema building and a cafe at 949 to 961 Market for a residential building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -238,6 +409,32 @@
       ]
     },
     {
+      "id": "permit:200212314394+case:2001.0213",
+      "right": "no",
+      "why": "The permit takes down the hospital's farm building at 375 Laguna Honda, one of a set of demolitions filed the same day for the hospital's replacement, which has its own case, 2000.005; this case reconfigures Juvenile Hall, which has its own demolition and building permits at 375 Woodside.",
+      "documents": [
+        {
+          "title": "San Francisco Planning record 2000.005E: demolition of portions of the hospital and ancillary buildings, new hospital",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2000.005E"
+        },
+        {
+          "title": "CEQAnet: Laguna Honda Hospital Replacement, Draft EIR",
+          "url": "https://ceqanet.lci.ca.gov/2001022015/2"
+        },
+        {
+          "title": "San Francisco building permit 200103224976: new detention facility building, 375 Woodside",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200103224976"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200303068947+case:2003.1026",
       "right": "yes",
       "why": "The permit erects a 4-story building with 9 dwelling units at 2401 Harrison; the case demolishes the building there for a 4-story building with 9 units over retail, filed the same year; both were later cancelled.",
@@ -247,6 +444,19 @@
           "from": "on a lot only, a building",
           "of": 1107,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200303068950+case:2003.1026",
+      "right": "yes",
+      "why": "The permit takes down the two-story building of three flats at 2401 to 2403 Harrison; the case takes down the existing building at that address for nine homes over retail. Both were filed in the same year and both cancelled within months of each other.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -352,6 +562,19 @@
       ]
     },
     {
+      "id": "permit:200310066575+case:2002.0809",
+      "right": "yes",
+      "why": "The permit takes down three-story housing of 84 homes; the case demolishes the 22 three-story buildings on the same lot and rebuilds them as affordable housing, approved three months before the permit was filed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200311180506+case:2003.1287",
       "right": "yes",
       "why": "Both are the new four-story building of 13 homes at Dolores and 15th streets, filed a month apart.",
@@ -413,6 +636,55 @@
       ]
     },
     {
+      "id": "permit:200405214485+case:2003.1028",
+      "right": "yes",
+      "why": "The permit takes down a warehouse at 470 Treat; the case takes down the office and warehouse building for a five-story workshop building with one caretaker's home. The permit for that five-story building was filed the same day and is held on this lot as well as on 3150 18th Street's.",
+      "documents": [
+        {
+          "title": "Building permit 200405214487, Department of Building Inspection record (DataSF): erect a five-story mixed use building of workspaces at 3150 18th Street, on lots 002 and 012",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200405214487"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200406166607+case:2004.0393",
+      "right": "yes",
+      "why": "The permit takes down a storage shed at 2443 Clement; the case merges the lots, takes down what stands and builds four stories and nine homes. The new building's permit and the other demolitions were filed the same day at the same addresses.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 200406166609: four stories, nine homes, 2443-2445 Clement St",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200406166609"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200407078236+case:2004.0648",
+      "right": "yes",
+      "why": "The permit takes down the one-story commercial building at 1025 Tennessee; the case, filed six days later at the same address, takes down the light-industrial building for 12 homes over commercial space.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200407239671+case:2002.0363",
       "right": "no",
       "why": "The permit revises the residential plan of 150 Powell, from 45 homes to 29; the case only gives more time to the office and retail plan approved before it, which was given up for the homes (approved under 2003.0028).",
@@ -444,6 +716,49 @@
           "from": "on a lot only, other work",
           "of": 5113,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200410055976+case:2005.0133",
+      "right": "yes",
+      "why": "The permit takes down the store at 329 Bay for the new building there; the case is the new mixed-use condominium at the same address, whose 23 units are that building's 21 homes and 2 shops.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 200407169064: new residential, retail and parking building, 329 Bay St",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200407169064"
+        },
+        {
+          "title": "San Francisco building permit M56842: addresses of one building, two commercial and 21 residential",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=M56842"
+        },
+        {
+          "title": "San Francisco Planning record 2005.0133Q: new mixed-use condominium, 329 Bay St",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2005.0133Q"
+        },
+        {
+          "title": "San Francisco Planning record 2003.1152E: demolition and new building of 21 homes, 329 Bay St",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2003.1152E"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200411108961+case:2004.0890",
+      "right": "yes",
+      "why": "The permit takes down the one-story restroom and storage building of the service station at 1860 Van Ness; the case takes down the gas station there for 35 homes. Filed two months after the case.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -532,6 +847,19 @@
       ]
     },
     {
+      "id": "permit:200504281077+case:2003.0029",
+      "right": "yes",
+      "why": "The permit takes down the office and parking building at First and Harrison; the case demolishes the clock tower office building on the same lot for a residential complex, approved in the month the permit was issued.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200505112187+case:2001.0179",
       "right": "no",
       "why": "The permit adds a storage room and extends a corridor inside a 3-story building; the case is a rear yard variance for 62 homes proposed on the site years before.",
@@ -567,6 +895,32 @@
       ]
     },
     {
+      "id": "permit:200507056774+case:2005.1104",
+      "right": "no",
+      "why": "The permit is for four homes at 1477 to 1483 Sunnydale, one of a row of Sunnydale lots with permits filed the same day; the case, at 209 Hahn, is three buildings on three vacant lots. An earlier Planning review at 209 Hahn calls the site 221 Hahn Street, three vacant lots, so the case's lots are the ones on Hahn, which have four-home permits of their own.",
+      "documents": [
+        {
+          "title": "Planning record 3490PRV (DataSF): 221 Hahn Street (three vacant lots), new construction",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=3490PRV"
+        },
+        {
+          "title": "Building permit 200506165210, Department of Building Inspection record (DataSF): erect four homes at 209 Hahn",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200506165210"
+        },
+        {
+          "title": "Building permit 200309265892, Department of Building Inspection record (DataSF): erect four homes at 221 Hahn",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200309265892"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200507157777+case:2007.0081",
       "right": "no",
       "why": "The permit turns the small rear building at 137 Girard into storage and takes out a tub; the case, two years later, takes down the front house for a new two-unit building, and Planning's record lists other permits for it.",
@@ -581,6 +935,32 @@
           "from": "on a lot only, other work",
           "of": 5113,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200507278743+case:2003.0465",
+      "right": "yes",
+      "why": "The permit takes down building 1 of the industrial buildings at 5600 Third; the case is the environmental review of demolishing those vacant buildings for affordable homes with shops. The plan built there is that project, somewhat smaller, not another one.",
+      "documents": [
+        {
+          "title": "San Francisco Planning record 2003.0465E: demolition and affordable homes, 5600 Third St",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2003.0465E"
+        },
+        {
+          "title": "San Francisco Planning record 2003.1210C: conditional use for the dwelling units, 5600 Third St",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2003.1210C"
+        },
+        {
+          "title": "BRIDGE Housing unveils 240 units at Armstrong Place (GlobeSt)",
+          "url": "https://globest.com/2011/06/09/bridge-housing-unveils-240-units-at-armstrong-place"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -655,6 +1035,58 @@
       ]
     },
     {
+      "id": "permit:200509223604+case:2000.586",
+      "right": "yes",
+      "why": "The permit takes down the one-story office building at 1 Polk, on lot 7; the case takes down three buildings there and merges lots 4 to 9 for a tower of 179 homes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200509284127+case:2002.0658",
+      "right": "yes",
+      "why": "The permit takes down the one-story Safeway at 735 7th Avenue; the case demolishes that Safeway and builds a new one.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200510276752+case:2004.0799",
+      "right": "yes",
+      "why": "The permit extends the roof dormer at 280 Lily as a revision of permit 200408111284; the case adds that dormer to the house in the required rear yard and was filed the same day as the permit revised, which makes the attic a bedroom.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200511017063+case:2005.0970",
+      "right": "yes",
+      "why": "The permit removes decks and stairs and adds a little living space; the case, filed three weeks before, is a front addition to the same rear house, with the same added floor area.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200602063862+case:2005.0556",
       "right": "no",
       "why": "The permit erects a new building of 40 homes; the case is a review request against another permit, for interior work in a shop on the lot said to be a cannabis dispensary.",
@@ -677,6 +1109,41 @@
           "from": "on a lot only, a building",
           "of": 1107,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200604270060+case:2005.0745",
+      "right": "yes",
+      "why": "The permit adds a third floor and a rear addition and renovates the commercial building at 1853 to 1857 Market; the case is a parking variance to add commercial floor area at that address, filed the year before. No other permit of those years adds floor area there.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200607035600+case:2002.0880",
+      "right": "no",
+      "why": "The permit turns the 2nd and 3rd floors into nine condominiums with no work on the facade, and says the seismic upgrade is under another permit; the case is of the seismic retrofit and facade work of 2002. The change to homes has its own case, 2005.0234.",
+      "documents": [
+        {
+          "title": "San Francisco Planning record 2005.0234V: office to residential conversion",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2005.0234V"
+        },
+        {
+          "title": "San Francisco building permit 200412242147: seismic retrofit, 580 Washington St",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200412242147"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     },
@@ -716,6 +1183,45 @@
       ]
     },
     {
+      "id": "permit:200611157797+case:2006.1470",
+      "right": "yes",
+      "why": "The permit takes down the house at 850 29th Avenue; the case, filed three weeks later at the address, is new construction of two homes. The permit was issued the month after the case was approved: the house comes down for it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200702154296+case:2005.0139",
+      "right": "unsure",
+      "why": "The permit renews, for final inspection, the seismic retrofit, the shoring and the building work of 2002, all begun before the case; the case is the change of the upper floors from office to homes, whose own permit 200501253986 was renewed apart a day later. But that permit was a revision of the 2002 one, and this renewal lists the case's 12 homes, so the records do not settle whether it carries out the conversion.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 200501253986: change of use, a revision to 200205206995",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200501253986"
+        },
+        {
+          "title": "San Francisco building permit 200702164319: renewal of 200501253986",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200702164319"
+        },
+        {
+          "title": "Case report 2012.0400A, 722-728 Montgomery Street, with the 2005 variance decision",
+          "url": "https://commissions.sfplanning.org/hpcpackets/2012.0400A.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200703196620+case:2006.0383",
       "right": "yes",
       "why": "The permit demolishes a garage repair building at 1545 Pine; the case, open at the time, demolishes the five buildings there, an industrial one among them, for two new buildings of homes.",
@@ -738,6 +1244,32 @@
           "from": "on a lot only, a building",
           "of": 1107,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200709122410+case:2007.0434",
+      "right": "yes",
+      "why": "The permit adds a fourth floor with a roof deck and remodels the floors below at 398 Pennsylvania; the case, on the same lot, proposes interior alterations of the first three floors and a new fourth floor with a deck. Same work, though the case was withdrawn.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200709243458+case:2007.1043",
+      "right": "yes",
+      "why": "The permit puts a second home in the former warehouse space on the lower level; the case, filed two weeks before, adds a second home to the same building, its old commercial use having lapsed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -773,6 +1305,32 @@
       ]
     },
     {
+      "id": "permit:200711168406+case:2009.0193",
+      "right": "yes",
+      "why": "The permit adds one story to the two-story house at 474 29th Avenue and remodels it; the case is a one-story vertical addition with a rear addition at the same house, filed while the permit was under review, a year before it was issued.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200712241229+case:2007.1343",
+      "right": "yes",
+      "why": "The permit is an infill and living room addition at the rear; the case, filed a month before, is an infill of open space on the ground floor in the rear yard of the same two-home house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:200801182793+case:2007.1443",
       "right": "yes",
       "why": "Both enclose the front porch of 500 Eureka; the case is the variance for it.",
@@ -782,6 +1340,19 @@
           "from": "of the project or naming the permit, other work",
           "of": 7778,
           "taken": 25
+        }
+      ]
+    },
+    {
+      "id": "permit:200806033493+case:2008.1388",
+      "right": "yes",
+      "why": "The permit takes down the one-story restaurant at 3619 to 3621 Balboa; the case, filed six months later, takes down two one-story commercial buildings there for four homes over commercial space.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -847,6 +1418,32 @@
           "from": "on a lot only, other work",
           "of": 5113,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200904025439+case:2001.0062",
+      "right": "yes",
+      "why": "The permit takes down a one-story store at 425 Bayshore; the case demolishes the retail buildings on the site for one large home improvement store. The store that was built is on the case's first permit of 2001, and the site was merged into one lot for it.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 200104096352: new retail building, 491 Bayshore Blvd",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200104096352"
+        },
+        {
+          "title": "San Francisco Planning record 2007.0228S: lot merger, 491 Bayshore Blvd",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2007.0228S"
+        },
+        {
+          "title": "Board of Supervisors Motion M05-134, 491 Bayshore Boulevard, File No. 2001.0062ED",
+          "url": "https://www.sfbos.org/ftp/uploadedfiles/bdsupvrs/motions05/m05-0134.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     },
@@ -929,6 +1526,77 @@
       ]
     },
     {
+      "id": "permit:201009171089+case:2011.0550",
+      "right": "yes",
+      "why": "The permit takes down the house that stands over two lots at 15 and 21 Mountain Spring; the case is the demolition and new construction of a single-family house at 15 Mountain Spring. An interdepartmental review of the same month names both lots and the one house.",
+      "documents": [
+        {
+          "title": "Planning record 9643PRV (DataSF): new single-family residence on lots 001 and 065, demolition of the existing house",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=9643PRV"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201009211305+case:2009.0581",
+      "right": "yes",
+      "why": "The permit is a rear addition on three levels with work at the attic; the case is a rear and side extension with the top level made habitable, on the same house, filed the year before.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201012096405+case:2006.0427",
+      "right": "yes",
+      "why": "The permit takes down the one-story restaurant at 616 20th Street; the case takes down that restaurant for 16 homes over commercial space. The permit for the building of 16 homes was filed the same day.",
+      "documents": [
+        {
+          "title": "Building permit 201012096400, Department of Building Inspection record (DataSF): erect 16 dwelling units over commercial space at 616 20th Street, filed the same day",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201012096400"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201012156740+case:2009.0156",
+      "right": "yes",
+      "why": "The permit is a vertical and rear addition to the house at 89 Belgrave; the case is that addition together with a second house on a split lot, for which a permit at 93 Belgrave followed. The case was still under review when the permit was filed.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 201103292995: new one-family building, 93 Belgrave Ave",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201103292995"
+        },
+        {
+          "title": "San Francisco Planning record 2009.0156E: lot split, addition and new house, 89 Belgrave Ave",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2009.0156E"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:201012227255+case:2006.0587",
       "right": "yes",
       "why": "The permit erects a two-family dwelling at 355 Yale, on a lot cut from 495 Cambridge; the case demolishes the four buildings there for 56 homes on 33 new lots, 23 of them duplexes, reached by Yale Street. The permit was filed with a run of such houses in December 2010, while this case was the one open; the same development was filed again as 2013.1711, which lists the permit.",
@@ -938,6 +1606,24 @@
           "from": "on a lot only, a building",
           "of": 1107,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201107220897+case:2004.1004",
+      "right": "yes",
+      "why": "The permit takes down the one-story cafe at 1201 8th Street; the Commission's case report for the case, 1150 16th Street also known as 1201 8th Street, proposes to demolish the existing single-story building on this lot for the two joined buildings the case describes.",
+      "documents": [
+        {
+          "title": "Planning Commission case report 2004.1004C, 1150 16th Street (aka 1201 8th Street), April 12, 2012",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2004.1004C.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     },
@@ -982,6 +1668,71 @@
       ]
     },
     {
+      "id": "permit:201206182855+case:2012.0146",
+      "right": "yes",
+      "why": "The permit is a rear addition with new rear exit stairs and a common roof deck; the case, filed four months before, is of the rear exit stairs that the same new common roof deck calls for.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201208107098+case:2013.0173",
+      "right": "yes",
+      "why": "The permit extends the rear of the house at 4069 25th Street, takes in part of the garage and remodels it; the case is a remodel and expansion of that house, filed while the permit was under review. The only other permits of those years are revisions of this one.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201209260678+case:2012.1213",
+      "right": "yes",
+      "why": "The permit moves the garage and adds a floor and a rear addition; the case was filed five days before for the same house, and though its text breaks off at the front facade, its figures show the house growing greatly, as only this permit does.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201210192453+case:2012.0854",
+      "right": "yes",
+      "why": "The permit erects a two-story house at 2397 Diamond; the case is a front setback variance on the same lot, whose figures show a new home's floor area where none stood, filed three months before. It is the lot's one new building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201211164378+case:2012.1430",
+      "right": "yes",
+      "why": "The permit is a rear addition, an interior remodel and a basement made a garage; the case, filed three days later, is a rear addition, an interior remodel and two parking spaces, with the same added floor area.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:201302281136+case:2014-000506PRJ",
       "right": "yes",
       "why": "The permit erects a 3-story single family dwelling at 477 Eucalyptus; the case is a new 3-story single family dwelling on that vacant lot, filed and approved before the permit was issued.",
@@ -991,6 +1742,28 @@
           "from": "of the project or naming the permit, a building",
           "of": 2768,
           "taken": 25
+        }
+      ]
+    },
+    {
+      "id": "permit:201305136725+case:2013.0436",
+      "right": "yes",
+      "why": "The permit makes living space of the ground floor storage and adds a partial third story at 1827 Scott; the case turns the two side-by-side houses into two-family houses by converting the ground floors. The house next door has a twin permit filed the same day that calls the ground floor an apartment, and this one's sprinkler permit calls it a remodeled building of two units.",
+      "documents": [
+        {
+          "title": "Building permit 201305136729, Department of Building Inspection record (DataSF): twin permit at 1825 Scott, ground floor storage to apartment, partial third story",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201305136729"
+        },
+        {
+          "title": "Building permit 201504022603, Department of Building Inspection record (DataSF): sprinklers for the remodeled two-unit building at 1827 Scott",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201504022603"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     },
@@ -1013,6 +1786,60 @@
           "from": "on a lot only, a building",
           "of": 1107,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201307303145+case:2007.1035",
+      "right": "yes",
+      "why": "The permit takes down building 2 of the bus yard at 350 8th Street; the case is the mixed-use housing on that bus yard, and the new building's permit was filed the same day as the demolitions.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 201307303137: new building of 408 homes, 350 8th St",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201307303137"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201307303148+case:2007.1035",
+      "right": "yes",
+      "why": "The permit takes down the third maintenance building of the bus yard at 350 8th Street, after the case was approved; the case builds a mixed-use development of seven buildings on that bus yard. The permit for its homes was filed the same day.",
+      "documents": [
+        {
+          "title": "Building permit 201307303137, Department of Building Inspection record (DataSF): erect 408 residential units with commercial space and parking at 350 8th Street, filed the same day",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201307303137"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201308073691+case:2014-002214PRJ",
+      "right": "no",
+      "why": "The permit is the emergency demolition of the burned house, done by August 2013; the case, filed over a year later, is the rebuilding of the house destroyed by fire, a later project with its own permit. The house came down as an emergency, not for the new plan.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 201403211426: rebuild home destroyed by fire, 134 Athens St",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201403211426"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -1187,6 +2014,28 @@
       ]
     },
     {
+      "id": "permit:201501024850+case:2016-001075PRJ",
+      "right": "no",
+      "why": "The permit turned an art gallery at 3378 Sacramento into a dental office and was revoked in 2015; the case, filed the next year, lets a wealth management business take the then vacant retail space. Another tenant and another use, with a permit of its own.",
+      "documents": [
+        {
+          "title": "Planning Commission case report 2016-001075CUA, 3378 Sacramento Street",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2016-001075CUA.pdf"
+        },
+        {
+          "title": "Building permit 201602099198, Department of Building Inspection record (DataSF): retail space converted to professional service offices, 3378 Sacramento",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201602099198"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:201501085203+case:2015-000141PRJ",
       "right": "yes",
       "why": "Both move the 3-story, 4-unit building at 655 Capp forward on its lot, add a story and additions, and end with 9 homes; the permit was filed two days after the case.",
@@ -1270,6 +2119,19 @@
       ]
     },
     {
+      "id": "permit:201504143615+case:2014.1315",
+      "right": "yes",
+      "why": "The permit turns the storage building into offices with a small shop; the case is the same change from self-storage to office with ground-floor retail at 135 Townsend. The permit was withdrawn, but its work is the case's.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:201504153667+case:2016-007772PRJ",
       "right": "no",
       "why": "The permit remodels the first floor and infills below the rear kitchen, reviewed by Planning in 2015; the case is a later first-level rear addition, for which Planning lists another permit, 201702109156.",
@@ -1323,6 +2185,24 @@
       ]
     },
     {
+      "id": "permit:201509187382+case:2017-006824PRJ",
+      "right": "no",
+      "why": "The permit changed the use of the two existing floors at 1836 Noriega to a home and a clinic and was complete in 2016; the case, filed in 2017, is a new rear addition for the clinic with a roof deck, which has a permit of its own.",
+      "documents": [
+        {
+          "title": "Building permit 201703222080, Department of Building Inspection record (DataSF): proposed horizontal addition for a medical clinic office at the first floor, 1836 Noriega",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201703222080"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:201511182921+case:2015-009851PRJ",
       "right": "yes",
       "why": "A renovation of homes with a one-story addition; the case names the permit with a digit too many. (job 42 of the costliest)",
@@ -1370,6 +2250,19 @@
           "from": "of the project or naming the permit, other work",
           "of": 7778,
           "taken": 25
+        }
+      ]
+    },
+    {
+      "id": "permit:201608114810+case:2014.0831",
+      "right": "yes",
+      "why": "The permit turns the rectory into school rooms; the case improves the school's campus by putting the rectory building to new use and replacing the old school buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     },
@@ -1458,6 +2351,28 @@
           "from": "of the project or naming the permit, a building",
           "of": 2768,
           "taken": 25
+        }
+      ]
+    },
+    {
+      "id": "permit:201704043160+case:2017-007980PRJ",
+      "right": "unsure",
+      "why": "The permit fills in the right light well at 2637 Pierce, was approved over the counter on a Planning record of its own and was issued before the case was filed. The case is a new roof deck and dormers, but calls itself a revision of this permit and counts as new the garage of its companion permit. Whether it covers the light well too is not said.",
+      "documents": [
+        {
+          "title": "Planning record 2017-004227PRL (DataSF): garage opening and infill of two light wells, 2637 Pierce",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2017-004227PRL"
+        },
+        {
+          "title": "Building permit 201705267803, Department of Building Inspection record (DataSF): revision to 201704043160 and 201704043161, with the new roof deck",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201705267803"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -1558,6 +2473,19 @@
       ]
     },
     {
+      "id": "permit:201712075813+case:2017-006515PRJ",
+      "right": "yes",
+      "why": "The permit turns an office into a preschool with a roof deck and work on the garage and windows; the case is the same change to a preschool with the roof deck, the garage door closed and new windows. Only the number of children differs a little.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:201712207002+case:2018-001226PRJ",
       "right": "no",
       "why": "The permit is Building 7 of the Executive Park plan; the case describes Building 5, Building 6 and the podium, in the words of three other permits filed nine days later (201712297599, 201712297600, 201712297601). Planning opened separate cases for other buildings of the plan, and this case does not name Building 7.",
@@ -1585,6 +2513,28 @@
           "from": "on a lot only, a building",
           "of": 1107,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201803022647+case:2019-001014PRJ",
+      "right": "no",
+      "why": "The permit adds rooms on the ground floor, fills in light wells, adds a roof deck and renovates both homes at 135 to 137 Parker, on a Planning record of its own from 2018. The case, filed the next year, is the new front facade, in the very words of a later permit.",
+      "documents": [
+        {
+          "title": "Planning record 2018-003057PRL (DataSF): ground floor rooms, light well infill, roof deck and side and rear windows, 135 Parker",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2018-003057PRL"
+        },
+        {
+          "title": "Building permit 201901230993, Department of Building Inspection record (DataSF): new windows, doors, garage door and finishes at the front facade, 135 to 137 Parker",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201901230993"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     },
@@ -1699,6 +2649,24 @@
       ]
     },
     {
+      "id": "permit:201901039583+case:2019-004756PRJ",
+      "right": "yes",
+      "why": "The permit adds a second home on the first floor; the case, filed three months later, is the accessory home at the same house. The permit was cancelled and another took over the same first-floor home, but the work is what the case describes.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 201904047160: new accessory home on the 1st floor, 811 39th Ave",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201904047160"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:201901301603+case:2016-014741PRJ",
       "right": "no",
       "why": "The permit demolishes a 1-story shed or garage; the case, closed two years before, is the inside fitting out of the shop on the ground floor and basement, with no structural change.",
@@ -1734,6 +2702,32 @@
           "from": "of the project or naming the permit, a building",
           "of": 2768,
           "taken": 25
+        }
+      ]
+    },
+    {
+      "id": "permit:201906042495+case:2018-008142PRJ",
+      "right": "yes",
+      "why": "The permit answers violation notice 201866831 and Planning's enforcement case 2018-008142 for the expanded rear stair and the basement at 1866 to 1870 Union; the case is about the rear extension and stairs there under the same notice. The stair at the rear agrees, not the numbers alone.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201907035056+case:2019-013790PRJ",
+      "right": "yes",
+      "why": "The permit is a vertical addition and a rear addition to the house; the case, filed a week later, is a third-floor vertical addition with rear additions to the same house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -1804,6 +2798,73 @@
           "from": "on a lot only, a building",
           "of": 1107,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202001282913+case:2020-006530PRJ",
+      "right": "unsure",
+      "why": "The permit takes down the house at 1947 Palou under an emergency order, finished five months before the case was filed; the case is a new house with a second home and names no demolition. But a permit for a new house had been filed before the emergency, so whether the old one came down for that project is not settled.",
+      "documents": [
+        {
+          "title": "Building permit 201909252704, Department of Building Inspection record (DataSF): erect a single family residence at 1947 Palou, filed September 2019",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201909252704"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202003126952+case:2020-003871PRJ",
+      "right": "yes",
+      "why": "The permit and the case, filed twelve days apart, both describe an interior renovation and a three-story rear addition of common areas, sleeping rooms, bathrooms and stair in nearly the same words.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202006108348+case:2020-007342PRJ",
+      "right": "no",
+      "why": "The permit takes out the hotel bar at 225 Powell for a new retail space, with no exterior work, and was issued three months before the case was approved. The case repeats the words of another permit, for the hotel's public rooms with a new canopy and entrance doors, issued the week after the approval.",
+      "documents": [
+        {
+          "title": "Building permit 202007089799, Department of Building Inspection record (DataSF): renovation of the ground floor public space with new canopy and storefront doors, 225 Powell",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202007089799"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202008041028+case:2021-010960PRJ",
+      "right": "no",
+      "why": "The permit is the infill and remodel of 2020, all but finished when the case was filed; the case is of a later deck at the rear, a revision of this permit that a separate permit with the same text carries out.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 202109309520: revision to 202008041028, new deck at rear",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202109309520"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -1910,6 +2971,32 @@
       ]
     },
     {
+      "id": "permit:202107265105+case:2015-012490PRJ",
+      "right": "yes",
+      "why": "The permit revises permit 201903215873, the twelve-story east building at 645 5th Street, to take out its two basement levels; the case is the tennis club project whose east component stands over a podium with two basement levels. A later revision of one of its buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202108025536+case:2015-007242PRJ",
+      "right": "no",
+      "why": "The permit fits out a senior center and dining hall on the ground floor of a finished building of 61 homes; the case is the putting up of that building six years before, with shops on the ground floor.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:202108176514+case:2021-011735PRJ",
       "right": "no",
       "why": "The permit legalizes the basement unit at 1419 Golden Gate; the case adds bathrooms on the second and third floors, at 1415 and 1417, and takes down a chimney, with no change in the number of homes.",
@@ -1936,6 +3023,19 @@
       ]
     },
     {
+      "id": "permit:202110080125+case:2019-023428PRJ",
+      "right": "yes",
+      "why": "The permit erects a one-story detached annex at the rear of the youth center at 127 Collingwood; the case takes down and rebuilds the rear yard structure for programs on the same lot, approved eight months before the permit was filed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:202203180294+case:2022-002363PRJ",
       "right": "no",
       "why": "The permit adds a unit on the ground floor of the existing house at 1204 Egbert, under its own case; this case splits the lot and builds a new detached building, under another permit. Documents: Planning record 2022-000769PRJ; Building permit 202202147891.",
@@ -1958,6 +3058,32 @@
       ]
     },
     {
+      "id": "permit:202204132152+case:2021-011783PRJ",
+      "right": "unsure",
+      "why": "The permit is a mezzanine and accessible bathrooms; the case is the change from auto repair to an electrical contractor's headquarters. The same architect and contractor hold this permit and the change-of-use permit, but on the day it was filed Planning opened a record of its own for reworking the mezzanine with no change of use, so it may be the start of the case's fit-out or work apart from it.",
+      "documents": [
+        {
+          "title": "San Francisco Planning record 2022-003323PRL: mezzanine rework, no change of use, 1480 Folsom St",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2022-003323PRL"
+        },
+        {
+          "title": "San Francisco building permit 202110251080: conversion to trade shop, 1480 Folsom St",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202110251080"
+        },
+        {
+          "title": "San Francisco building permit contacts, permit 202204132152",
+          "url": "https://data.sfgov.org/resource/3pee-9qhc.json?permit_number=202204132152"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:202204293337+case:2014-000104PRJ",
       "right": "no",
       "why": "The permit makes a new accessory unit at the rear of the ground floor in 2022; the case, closed in 2018, restores and legalizes homes on the second and third floors and takes a cabinet shop out of the ground floor.",
@@ -1967,6 +3093,41 @@
           "from": "on a lot only, other work",
           "of": 5113,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202205244845+case:2022-010377PRJ",
+      "right": "no",
+      "why": "The permit fills in the south light well for a hall bath at 1431 6th Avenue, on a Planning record of its own; the case, filed five months later, is the rear of the house: a sliding door, a rebuilt deck and stairs and a rear addition on the third level. That is work of later permits.",
+      "documents": [
+        {
+          "title": "Planning record 2022-004873PRL (DataSF): light well infill at the south facade, 1431 6th Avenue",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2022-004873PRL"
+        },
+        {
+          "title": "Building permit 202209303570, Department of Building Inspection record (DataSF): rear deck, doors and windows at the ground and second levels, 1431 6th Avenue",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202209303570"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202206216728+case:2022-003306PRJ",
+      "right": "yes",
+      "why": "The permit takes down the three-story garage at 819 Ellis; the case demolishes that parking garage for a 16-story building of homes, and was filed three months before.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -2035,6 +3196,28 @@
       ]
     },
     {
+      "id": "permit:202301230606+case:2019-015128PRJ",
+      "right": "no",
+      "why": "The permit takes down the three portable classrooms at 333 Dolores for a new building; the case asked to keep them in use until 2031 and proposed no work. Their replacement by a permanent building is a later case, 2021-011595PRJ.",
+      "documents": [
+        {
+          "title": "Planning Commission case report 2019-015128CUA, 333 Dolores Street",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2019-015128CUA.pdf"
+        },
+        {
+          "title": "Planning project 2021-011595PRJ (DataSF): replacement of the three temporary portables with a permanent building, 333 Dolores",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2021-011595PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:202305167824+case:2023-004558PRJ",
       "right": "yes",
       "why": "Both add a dormer, extend the flat part of the roof and extend the third floor's north side at 3368 Jackson, with no work on the floors below.",
@@ -2074,6 +3257,28 @@
       ]
     },
     {
+      "id": "permit:202306230743+case:2021-002288PRJ",
+      "right": "no",
+      "why": "The permit fills in a utility lightwell and upgrades the front escape ladder after a meeting held once the case was closed, and has a Planning review of its own; the case legalizes a roof deck with life-safety work, carried out by permit 202001272838.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 202001272838: roof deck legalization and life-safety improvements, 970 Chestnut St",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202001272838"
+        },
+        {
+          "title": "San Francisco Planning record 2023-007078PRL: fire escape ladder and infill, 970 Chestnut St",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2023-007078PRL"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:202307202555+case:2025-003532PRJ",
       "right": "no",
       "why": "The permit erects a new 3-story building of 3 homes under SB 9; the case adds an accessory dwelling inside the existing 3-story, one-unit house. That work is another permit, 202408017704.",
@@ -2083,6 +3288,28 @@
           "from": "on a lot only, a building",
           "of": 1107,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202308144362+case:2024-001486PRJ",
+      "right": "unsure",
+      "why": "The permit changes two ground floor retail spaces at 225 Valencia to health services with no other work, on a Planning record of its own filed the same day. The case, six months later, makes a community health clinic of the retail space, with works that have another permit. Whether the clinic's change of use is the permit's or a new plan in its place is not settled.",
+      "documents": [
+        {
+          "title": "Planning record 2023-007395PRL (DataSF): change of use of the building to Health Services, 225 Valencia",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2023-007395PRL"
+        },
+        {
+          "title": "Building permit 202406214993, Department of Building Inspection record (DataSF): change of use to outpatient clinic with interior and exterior work, 225 Valencia",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202406214993"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     },
@@ -2139,6 +3366,19 @@
           "from": "on a lot only, other work",
           "of": 5113,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202408219114+case:2025-009820PRJ",
+      "right": "yes",
+      "why": "The permit is a vertical and rear addition with a second home, number 949, on the 3rd and new 4th floors; the case describes the same addition and the same second home in nearly the same words. The permit was cancelled before the case was filed, but the work is the same.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
         }
       ]
     },
@@ -2210,6 +3450,68 @@
           "from": "on a lot only, other work",
           "of": 5113,
           "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202509165352+case:2017-007582PRJ",
+      "right": "yes",
+      "why": "The permit is for the final inspection of permit 202002033372, the added home on the ground floor at 225 Vasquez, which refers to the house's addition permit. The case is that enlarged house, and its Commission memo includes an accessory dwelling unit at the ground floor.",
+      "documents": [
+        {
+          "title": "Memo to the Planning Commission, 2017-007582CUA, 225 Vasquez Avenue, June 27, 2019",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2017-007582CUAc2.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.9",
+          "of": 1524,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202509185630+case:2023-001583PRJ",
+      "right": "no",
+      "why": "The permit is an interior remodel with part of a lightwell filled for stairs between the 1st and 2nd floors, and has a Planning review of its own; the case is of the sunroom roof and a dormer on the 4th floor, which another permit of 2023 describes.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 202302101833: sunroom roof and dormer on the 4th floor, 2544 Baker St",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202302101833"
+        },
+        {
+          "title": "San Francisco Planning record 2025-008776PRL: partial lightwell infill and interior renovation, 2544 Baker St",
+          "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2025-008776PRL"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202605141234+case:2020-011176PRJ",
+      "right": "unsure",
+      "why": "The permit legalizes the unlawful demolition of the house at 1681 10th Avenue, and the case asked to legalize that same demolition. But the case was withdrawn with its plan of one rebuilt home; a 2025 case legalizes the demolition with two homes, and the permit's companion builds two. The same demolition, under the plan that took the case's place.",
+      "documents": [
+        {
+          "title": "Planning project 2025-004844PRJ (DataSF): legalize the demolition and construct a two-unit building, 1681 10th Avenue",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2025-004844PRJ"
+        },
+        {
+          "title": "Building permit 202605141235, Department of Building Inspection record (DataSF): reconstruction as a two-unit building, 1681 10th Avenue",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202605141235"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     },
@@ -2334,6 +3636,28 @@
       ]
     },
     {
+      "id": "permit:9216788+case:1993.558",
+      "right": "unsure",
+      "why": "The permit took down the commercial building at Jackson and Kearny in late 1992; the case, filed ten months later, is a new building for the Hung On Tong Society on that lot. An earlier demolition application of 1989 was cancelled, and nothing found says whether the building came down for this plan or for another reason.",
+      "documents": [
+        {
+          "title": "San Francisco building permit 8922633: demolish commercial stores, 601 Jackson St, cancelled",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=8922633"
+        },
+        {
+          "title": "San Francisco building permit 9506166: new retail, office and assembly building, 851 Kearny St",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=9506166"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
+        }
+      ]
+    },
+    {
       "id": "permit:9310549S+case:2021-006470PRJ",
       "right": "no",
       "why": "The permit of 1993 for a new residential building expired in 1997 and the lot stayed vacant; the case is a new project of 2021 for a three-story building over a basement with three homes.",
@@ -2343,6 +3667,24 @@
           "from": "of the project or naming the permit, a building",
           "of": 2768,
           "taken": 25
+        }
+      ]
+    },
+    {
+      "id": "permit:9512983+case:1986.192",
+      "right": "no",
+      "why": "The permit of 1995 turns the three homes on the upper floor at 612 Clayton to offices; the case approved an earlier conversion of the second story to offices in 1986. A case of 1994 for the conversion of the three second floor homes to offices, filed ten months before the permit and approved, is the one the permit carries out.",
+      "documents": [
+        {
+          "title": "Planning record 1994.550C (DataSF): conversion of three dwelling units on the second floor to offices, 1597 Haight, approved",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=1994.550C"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     },
@@ -2374,6 +3716,19 @@
           "from": "of the project or naming the permit, a building",
           "of": 2768,
           "taken": 25
+        }
+      ]
+    },
+    {
+      "id": "permit:9923547+case:1999.176",
+      "right": "yes",
+      "why": "The permit takes down a two-story warehouse on Clementina Street; the case demolishes several buildings south of the warehouse at 235 Second for a new building on the same lot, and the permit was issued five days after the case was approved.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "near bar 0.6",
+          "of": 1142,
+          "taken": 40
         }
       ]
     }
