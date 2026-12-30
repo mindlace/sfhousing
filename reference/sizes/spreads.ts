@@ -497,6 +497,8 @@ const rounded = (n: number): number => Number(n.toPrecision(4));
 
 /** Under 10 values the 10th and 90th centile are the ends of the list and no more. */
 const LEAST_MEASURED = 10;
+/** From as many buildings on, a share goes by what was measured of shares alone. */
+const LEAST_SHARES = 30;
 /**
  * No figure of the data: it only keeps a source that never differs, on made data or on a few
  * buildings, from being given a width of 0.
@@ -594,6 +596,33 @@ function measureClass(clean: Clean[], of: SizeClass) {
   };
 }
 
+/**
+ * How far a share of a project's figure is off. It goes by the buildings' shapes, so on few
+ * buildings nothing shows that it is better known than a shape: on fewer than 30 its low and high
+ * are the wider of its own and the shape's, and on fewer than 10 it takes the shape's alone. Of the
+ * shape's two classes each end is the wider, since the buildings of a project may be of both.
+ */
+export function shareSpread(held: Held[], shape: Spreads['shape']): Spread {
+  const [low, high] = [
+    Math.min(...Object.values(shape).map((s) => s.low)),
+    Math.max(...Object.values(shape).map((s) => s.high))
+  ];
+  // Shares add up to the figure they are of, so that a sum of them has no lean to measure.
+  if (held.length < LEAST_MEASURED)
+    return { n: held.length, middle: 1, low, high, truthOverSizes: 1 };
+  const own = spreadOf("a building's share of its project", held, AS_GIVEN);
+  if (held.length >= LEAST_SHARES) return own;
+  return { ...own, low: Math.min(own.low, low), high: Math.max(own.high, high) };
+}
+/** What the range of a share is of, where it is not its own. */
+function shareNote({ n }: Spread): string {
+  if (n < LEAST_MEASURED)
+    return ` (on fewer than ${LEAST_MEASURED} buildings: the shape's middle and range)`;
+  return n < LEAST_SHARES
+    ? ` (on fewer than ${LEAST_SHARES} buildings: no narrower than the shape)`
+    : '';
+}
+
 /** Each building's part of a project's figure, against its roll. */
 function sharesHeld(
   { planning, buildings }: SharedProject,
@@ -630,16 +659,16 @@ export function measureSpreads(clean: Clean[], more: Comparisons): Spreads {
   });
   const heightPerFloor = byClass((m) => m.height);
   const footprint = byClass((m) => m.footprint);
+  const shape = byClass((m) => m.shape);
   return {
     heightPerFloor,
     planning: byClass(({ ownError }) => ({ ownError })),
     roll: byClass((m) => m.roll),
-    shape: byClass((m) => m.shape),
+    shape,
     footprint,
-    share: spreadOf(
-      "a building's share of its project",
+    share: shareSpread(
       more.shared.flatMap((p) => sharesHeld(p, { heightPerFloor, footprint })),
-      AS_GIVEN
+      shape
     ),
     groundFloor: spreadOf(
       'shops on the ground floor',
@@ -664,31 +693,37 @@ export function spreadsOfData(at: { repoRoot: string; dataDir: string }): Spread
   return measureSpreads(clean, comparisonsOf(from, clean));
 }
 
+/** The spreads as `sizes spreads` prints them. */
+export function linesOf(s: Spreads): string[] {
+  const line = (name: string, { n, middle, low, high, truthOverSizes }: Spread): string =>
+    `${name}: n ${n} middle ${middle} low ${low} high ${high} truth over sizes ${truthOverSizes}`;
+  return [
+    ...(['homes-only', 'other'] as const).flatMap((of) => {
+      const name = CLASS_NAMES[of];
+      return [
+        `${name}: height per floor ${s.heightPerFloor[of]} m`,
+        `${name}: Planning's own error ${s.planning[of].ownError}`,
+        line(`${name}: roll`, s.roll[of]),
+        line(`${name}: shape`, s.shape[of]),
+        line(`${name}: footprint times stories`, s.footprint[of])
+      ];
+    }),
+    line("a building's share of its project", s.share) + shareNote(s.share),
+    line('shops over the footprint', s.groundFloor),
+    line('words of added floor', s.added.words),
+    line('added stories times footprint', s.added.stories),
+    line('change between rolls', s.added.rollChange),
+    line('office allocation', s.allocation),
+    line('energy reports', s.energy)
+  ];
+}
+
 /** `sizes spreads`: prints them, a line each; nothing is written. */
 export async function spreadsCommand(
   args: string[],
   at: { repoRoot: string; dataDir: string }
 ): Promise<number> {
   if (args.length > 0) throw new CannotRun('usage: npx tsx reference/cli.ts sizes spreads');
-  const s = spreadsOfData(at);
-  const line = (name: string, { n, middle, low, high, truthOverSizes }: Spread): void =>
-    console.log(
-      `${name}: n ${n} middle ${middle} low ${low} high ${high} truth over sizes ${truthOverSizes}`
-    );
-  for (const of of ['homes-only', 'other'] as const) {
-    const name = CLASS_NAMES[of];
-    console.log(`${name}: height per floor ${s.heightPerFloor[of]} m`);
-    console.log(`${name}: Planning's own error ${s.planning[of].ownError}`);
-    line(`${name}: roll`, s.roll[of]);
-    line(`${name}: shape`, s.shape[of]);
-    line(`${name}: footprint times stories`, s.footprint[of]);
-  }
-  line("a building's share of its project", s.share);
-  line('shops over the footprint', s.groundFloor);
-  line('words of added floor', s.added.words);
-  line('added stories times footprint', s.added.stories);
-  line('change between rolls', s.added.rollChange);
-  line('office allocation', s.allocation);
-  line('energy reports', s.energy);
+  for (const line of linesOf(spreadsOfData(at))) console.log(line);
   return 0;
 }

@@ -5,7 +5,7 @@ import { areaFigure, type AreaSide, type FloorUse } from '../lib/uses';
 import type { ThingSummary } from '../history/summary';
 import { repoRoot } from '../test/fixture';
 import type { EnergyFloor } from './energy';
-import { spreadsSchema, type RollRun, type ShapePiece, type SizeClass } from './form';
+import { spreadsSchema, type RollRun, type ShapePiece, type SizeClass, type Spread } from './form';
 import { amountFrom } from './range';
 import {
   cleanBuildings,
@@ -14,10 +14,12 @@ import {
   heightFits,
   isBuildingMissing,
   isFarFromBoth,
+  linesOf,
   measureSpreads,
   rollAfter,
   rollChange,
   shapeOf,
+  shareSpread,
   spreadsCommand,
   type Clean,
   type Comparisons,
@@ -736,6 +738,45 @@ const apart = cleanOf((i) => ({ roll: 10_000 * rolls[i], volume: 3_000 * shapes[
 
 const rounded = (n: number): number => Number(n.toPrecision(4));
 
+describe('shareSpread', () => {
+  const like = (low: number, high: number): Spread => ({
+    n: 100,
+    middle: 1,
+    low,
+    high,
+    truthOverSizes: 1
+  });
+  /** Each class is the wider at one end. */
+  const shape = { 'homes-only': like(0.6, 1.5), other: like(0.7, 1.6) };
+  const on = (n: number, low = 1.05, high = 1.2) =>
+    shareSpread(
+      ratios(low, high, n).map((ratio) => ({ source: 1_000 * ratio, truth: 1_000 })),
+      shape
+    );
+
+  it("takes the shape's on fewer than 10 buildings", () => {
+    expect(on(9)).toEqual({ n: 9, middle: 1, low: 0.6, high: 1.6, truthOverSizes: 1 });
+  });
+
+  it('keeps its own middle from 10, and the wider low and high up to 29', () => {
+    const middle = expect.closeTo((1.05 * 1.2) ** 0.5, 2);
+    for (const n of [10, 29]) {
+      expect(on(n), `${n}`).toMatchObject({ n, middle, low: 0.6, high: 1.6 });
+      expect(on(n, 0.3, 1.2).low, `${n}`).toBeLessThan(0.4);
+      expect(on(n, 0.3, 1.2).high, `${n}`).toBe(1.6);
+      expect(on(n, 1.05, 3).high, `${n}`).toBeGreaterThan(2.5);
+    }
+  });
+
+  it('goes by its own from 30', () => {
+    expect(on(30)).toMatchObject({
+      n: 30,
+      low: expect.closeTo(1.05 * (1.2 / 1.05) ** 0.1, 3),
+      high: expect.closeTo(1.05 * (1.2 / 1.05) ** 0.9, 3)
+    });
+  });
+});
+
 describe('measureSpreads', () => {
   it("finds the height that brings the middle building to Planning's figure", () => {
     const s = measureSpreads(apart, more);
@@ -835,8 +876,9 @@ describe('measureSpreads', () => {
 
   it("holds a building's share, by the shapes, to its roll", () => {
     // Shares of 10,000 and 20,000 against rolls of up to 900 more.
-    const { share } = measureSpreads(apart, more);
-    expect(share.n).toBe(20);
+    const twice = (shared: typeof more.shared) => ({ ...more, shared: [...shared, ...shared] });
+    const { share } = measureSpreads(apart, twice(more.shared));
+    expect(share.n).toBe(40);
     expect(share.high).toBeLessThanOrEqual(1);
     expect(share.middle).toBeGreaterThan(0.95);
     // One with no shape goes by its footprint times stories, turned to square feet as well.
@@ -848,8 +890,44 @@ describe('measureSpreads', () => {
         { ...p.buildings[1], volume: null, footprintStories: (2_000 / 3_000) * 10_000 * 1.3 }
       ]
     }));
-    const other = measureSpreads(apart, { ...more, shared: byFootprint }).share;
+    const other = measureSpreads(apart, twice(byFootprint)).share;
     expect(other.middle).toBeCloseTo(share.middle, 3);
+  });
+
+  it('gives a share on few buildings no narrower a range than the shape has', () => {
+    const [low, high] = [0.5 * 4 ** 0.1, 0.5 * 4 ** 0.9];
+    const some = measureSpreads(apart, more);
+    expect(some.share).toMatchObject({
+      n: 20,
+      low: expect.closeTo(low, 2),
+      high: expect.closeTo(high, 2)
+    });
+    const few = measureSpreads(apart, { ...more, shared: more.shared.slice(0, 4) });
+    expect(few.share).toMatchObject({
+      n: 8,
+      middle: 1,
+      low: some.share.low,
+      high: some.share.high
+    });
+    const none = measureSpreads(apart, { ...more, shared: [] });
+    expect(none.share).toEqual({ ...few.share, n: 0 });
+    expect(spreadsSchema.safeParse(none).error).toBeUndefined();
+  });
+
+  it('says in its line what the range of a share is of', () => {
+    const lineOf = (projects: number) =>
+      linesOf(
+        measureSpreads(apart, {
+          ...more,
+          shared: Array.from({ length: projects }, (_, i) => more.shared[i % 10])
+        })
+      ).find((line) => line.startsWith("a building's share of its project"));
+    expect(lineOf(4)).toMatch(
+      /: n 8 .* \(on fewer than 10 buildings: the shape's middle and range\)$/
+    );
+    expect(lineOf(5)).toMatch(/ \(on fewer than 30 buildings: no narrower than the shape\)$/);
+    expect(lineOf(14)).toMatch(/ \(on fewer than 30 buildings: no narrower than the shape\)$/);
+    expect(lineOf(15)).toMatch(/: n 30 .* truth over sizes [\d.]+$/);
   });
 
   it('refuses to measure a source on fewer than 10', () => {
