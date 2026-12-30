@@ -58,7 +58,7 @@ So the reviews are carried over before `score --stale`, or made again. A verdict
 1. **Before the change**, with the old outlines and boxes locked, list the reviews in date, each building's shift and what is not drawn: `npx tsx scripts/carry.ts list > before.json`, with the script below.
 2. **Make the change** and run `boxes` and `roofs`, so that the new shifts are locked.
 3. **Move every file's `frame.origin`**, reviewed or not, and **renew the hashes** of the reviews that were in date, all three (`reviewHashes`): `npx tsx scripts/carry.ts move before.json`. It leaves an older review's hashes as they are, so that it stays old, and names each file that is no longer the one that was listed. It writes no `comparison`: `score` does that.
-4. **Hold each moved file to its lots**, which did not move: `scripts/assay try <id>`. A part that now stands past them needs an entry in `outside`, and that makes the review old again, as does any other edit of the file.
+4. **Hold each moved file to its lots**, which did not move: `scripts/assay try <id>`. A part that now stands past them needs an entry in `outside`, and that makes the review old again, as does any other edit of the file: such a building is judged again (`review`, `verdict`). Never run `move` again to renew it, since that would carry a verdict over to a shape nobody judged.
 5. **`scripts/assay score --stale`**. It measures nearly every file, so it takes as long as `--all`. It exits 1 and names each file whose tree it does not find again; the old comparison stays there, and `solids` will stop on it. For those make a packet (`review`) and judge again. Where the owner's verdict is in date an agent's is refused: the owner has to be asked.
 6. **Compare**: `npx tsx scripts/carry.ts list > after.json`. `reviewed` has to be what it was, less those you know of, and `plain` names what is not drawn. Then run what is left of the order, `fronts` and `solids` last.
 
@@ -139,7 +139,9 @@ if (mode === 'list') {
 db.close();
 ```
 
-A building whose id the new outlines lack stops the script, as it stops `solids`: settle its file first (a new id, `replaces`, or the file taken out). A second `move` moves nothing twice, since a moved file is no longer the one that was listed.
+A building whose id the new outlines lack stops the script, as it stops `solids`: settle its file first (a new id, `replaces`, or the file taken out). The script finds a file by its old id and holds it to its old shape, so a file settled by a new id or by `replaces` is named and left as it is: its origin is not moved and its review stays old. Where many ids change, give the script a list from old ids to new ones first; a review whose building has only a new id can then carry over.
+
+Run `move` to its end before step 4, and not after it. A moved file is no longer the one that was listed, so nothing moves twice, but a file whose origin did not change still is, and a second run would renew its hashes over whatever `outside` holds by then.
 
 ## The first full run
 
