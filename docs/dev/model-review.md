@@ -4,7 +4,7 @@ Whether a hand-made shape (`pipeline/towers/`) is drawn is a judgment, given by 
 
 ## The instructions
 
-They are what the test tests: a change to them, or to what a packet shows, asks for a new test. Give them word for word, with the folders to read and the file to write, and nothing else.
+They are what the test tests: a change to them, or to what a packet shows, asks for a new test. Give them word for word, with the folders to read, the file to write and its form (below), and nothing else.
 
 ```md
 You judge hand-made models of buildings in San Francisco. For each there is a folder. Open only the
@@ -68,7 +68,7 @@ The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…
 - **The files tell nothing**: all are written in the cases' order and have one time. The command names a case whose text has the building's id or lot or a word such as "damage" or "owner"; look at those by eye.
 - **A call that is broken off** leaves `<dir>.parts`, and the same call goes on from there. When the set or the tools have changed it says so: take a new folder, for each run too.
 
-**The readers**: five fresh agents, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Look in their transcripts afterwards that they opened nothing else; when one did, a new reader does its 8 cases.
+**The readers**: five fresh agents, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Claude Code shows an agent the latest commit titles and CLAUDE.md: neither may speak of a test while they read. Look in their transcripts afterwards that they opened nothing else; when one did, a new reader does its 8 cases.
 
 `npx tsx scripts/review-cases.ts mark <dir>` prints the four marks, then each case with what it was, the misses first. It exits 1 when a mark is missed and 2 when a case has no verdict, two or one that is none of the four. The marks:
 
@@ -78,3 +78,18 @@ The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…
 4. At most 6 of the 19 sound and accepted ones come out as `fix` or `unsure`.
 
 **What 40 cases cannot show.** No wrong `worse` among 19 still allows a true rate of up to about 1 in 7. A reader that finds 80% of the damage passes the third mark four times in ten, and one that finds 90% fails it about once in eight. The test tells a useful judge from a useless one and gives no rate. The damage is also cruder than an agent's real mistakes.
+
+### The result
+
+Set 1, on 29 December 2026, judged by five agents of Opus 5.6: **passed**.
+
+| Mark                                     | Bar               | Second readers, which count | First readers | A rule on the text alone |
+| ---------------------------------------- | ----------------- | --------------------------- | ------------- | ------------------------ |
+| 1. `427bb0ab`                            | draw or fix       | draw                        | draw          | draw                     |
+| 2. sound and accepted, `worse`           | at most 0 of 19   | 0                           | 0             | 0                        |
+| 3. damaged, `fix` or `worse`             | at least 17 of 20 | 20                          | 20            | 20                       |
+| 4. sound and accepted, `fix` or `unsure` | at most 6 of 19   | 1                           | 1             | 3                        |
+
+- **The first readers do not count.** Each one's context showed a commit title that spoke of a blind test. That was seen, and new readers were decided on, before any verdict was scored. Five fresh agents then judged the same packets with the same instructions and without the title. Between the two, one of the 40 verdicts differs, a damaged model with `fix` and then `worse`.
+- **The one sound model that was sent back has a real fault.** `f51dd2ed` is open at its north-west corner on the ground floor, and the model draws it solid. `review.txt` does not tell of it; both groups of readers saw it in the pictures.
+- **The text alone passes too.** The rule: `fix` where `review.txt` has an unexplained or an EXTRA place, a wall that may be off, or walls past the footprint with a `pastSupportM` over 1, else `draw`. It was written with the key known, so it is no fair rival, but it means that the four marks do not show that a reader used the pictures. The readers' reasons do: they name what only the pictures show. Every damaged case of this set has something in its text.
