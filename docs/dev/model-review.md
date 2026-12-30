@@ -47,6 +47,14 @@ After `draw` by an agent, `fix` and `unsure` the model is drawn only when it is 
 
 Shape files of a branch made before there were reviews hold scores in their place, and are refused. `npx tsx scripts/convert-reviews.ts [<dir>]` turns them: the owner's acceptance becomes `draw` by the owner, and a file that its scores kept off the map becomes `unsure`. Then `scripts/assay score --stale` measures them anew.
 
+## The first full run
+
+On 29 December 2026 packets of all 2,375 shape files were made, and readers judged 709 of them: every model with an unexplained place or a wall off, and 80 drawn at random. They said `draw` of 686 and `fix` of 23, and `worse` of none. `scripts/record-reviews.ts`, made for that run alone, wrote the verdicts into the files:
+
+- **670 have an agent's verdict**, 636 `draw` and 34 `fix`. 12 of those the reader had passed: the City's photo of 2025 shows the building gone, replaced, rebuilt or with a part added or taken away, and the why says so.
+- **113 keep the owner's**, 112 `draw` and one `fix`, and got the packet's places, by which their trees are left out. 39 of them had been read too.
+- **1,592 have no verdict from the run.** Two of them are `unsure` from the time of the scores. Nine changed by the photo of 2025: 8709019, 5596017C, 3574009, 5250005, 4059001, 8925001 (gone), 8721011, 2718002 and 4343023.
+
 ## The instructions
 
 These instructions are what the test tests: a change to them, or to what a packet shows, asks for a new test. Give them word for word, with the folders to read, the file to write and its form (below), and nothing else.
