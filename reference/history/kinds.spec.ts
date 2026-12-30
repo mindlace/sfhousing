@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { building, claim, permit } from '../group/fixture';
 import type { Subject } from '../lib/claim';
 import { gather, historyKindOf } from './gather';
-import { EVENTS_OF, HISTORY_KINDS } from './kinds';
+import { EVENTS_OF, HISTORY_KINDS, OFFICE_EVENTS } from './kinds';
 
 const NEWCON = 'datasf-permits-newcon';
 const UNIT_CHANGE = 'datasf-permits-unit-change';
@@ -74,5 +74,13 @@ describe('EVENTS_OF', () => {
     expect(Object.keys(EVENTS_OF).sort()).toEqual([...HISTORY_KINDS].sort());
     expect(EVENTS_OF.unresolved).toEqual([]);
     expect(EVENTS_OF.demolition).not.toContain('authorised');
+  });
+
+  it("gives a space alteration an alteration's events, and the office events to cases alone", () => {
+    expect(EVENTS_OF['space-alteration']).toEqual(EVENTS_OF.alteration);
+    const holders = HISTORY_KINDS.filter((k) =>
+      OFFICE_EVENTS.some((e) => EVENTS_OF[k].includes(e))
+    );
+    expect(holders).toEqual(['planning-case']);
   });
 });

@@ -2,6 +2,7 @@
 import { booleanOpD, ClipType, FillRule } from 'clipper2-ts';
 import { fromPath, polygonsOfTree, ringArea, toPath } from '../../../src/lib/solids/rings.js';
 import { earcutInPlane } from '../solids/repair.js';
+import { everySolid, NEARLY_UPRIGHT } from './items/place.js';
 import {
   rectOutline,
   type Point2,
@@ -21,6 +22,7 @@ export interface LocalMesh {
 
 type LevelSolid = Extract<ShapeSolid, { levels: ShapeLevel[] }>;
 type BarSolid = Extract<ShapeSolid, { bar: unknown }>;
+type FacesSolid = Extract<ShapeSolid, { faces: unknown }>;
 
 /** Clipper works to this many decimals of a metre. */
 const DECIMALS = 6;
@@ -172,6 +174,21 @@ class MeshWriter {
     }
   }
 
+  /** A flat face of any slope, its ring anticlockwise from the side it faces. */
+  flat(ring: readonly Point3[], group: number): void {
+    const cut = earcutInPlane(ring, []);
+    const facing = sumOf(ring.map((p, i) => cross(p, ring[(i + 1) % ring.length])));
+    const triangles: Point3[][] = [];
+    for (let t = 0; t < cut.length; t += 3)
+      triangles.push([ring[cut[t]], ring[cut[t + 1]], ring[cut[t + 2]]]);
+    // the cuts all run one way, and a sliver alone does not tell which
+    const cutFacing = sumOf(triangles.flatMap(([a, b, c]) => [cross(a, b), cross(b, c), cross(c, a)])); // prettier-ignore
+    const isSame = facing.reduce((sum, v, k) => sum + v * cutFacing[k], 0) > 0;
+    for (const [a, b, c] of triangles)
+      if (isSame) this.triangle(a, b, c, group);
+      else this.triangle(a, c, b, group);
+  }
+
   /**
    * Splits each triangle with a level edge that another corner lies on, until none has one: a
    * corner of the wall above in the middle of the wall below's edge, or a corner on a straight
@@ -305,22 +322,24 @@ const cross = (a: Point3, b: Point3): Point3 => [
   a[0] * b[1] - a[1] * b[0]
 ];
 
+const sumOf = (vectors: readonly Point3[]): Point3 =>
+  vectors.reduce(([x, y, z], [dx, dy, dz]) => [x + dx, y + dy, z + dz], [0, 0, 0]);
+
 function unit(a: Point3): Point3 {
   const length = Math.hypot(...a);
   return [a[0] / length, a[1] / length, a[2] / length];
 }
 
-/** Past this much of a bar's direction being up, its sides turn by the x axis instead. */
-const NEARLY_UPRIGHT = 0.99;
-
 /**
  * A square beam from point to point, its ends cut square to it. Two of its sides are upright
- * planes; a bar that stands nearly upright has no such direction, so two of its sides face x.
+ * planes; a bar that stands nearly upright has no such direction, so two of its sides face its
+ * `side`, or x.
  */
-function barMesh({ name, bar: { from, to, width } }: BarSolid): LocalMesh {
+function barMesh({ name, bar: { from, to, width, side } }: BarSolid): LocalMesh {
   const out = new MeshWriter();
   const axis = unit([to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
-  const across = unit(cross(axis, Math.abs(axis[2]) > NEARLY_UPRIGHT ? [1, 0, 0] : [0, 0, 1]));
+  const guess: Point3 = Math.abs(axis[2]) > NEARLY_UPRIGHT ? [1, 0, 0] : [0, 0, 1];
+  const across = unit(cross(axis, side ?? guess));
   const upward = cross(across, axis);
   // anticlockwise seen from `from`, looking along the bar
   const section: Point2[] = [
@@ -348,7 +367,14 @@ function barMesh({ name, bar: { from, to, width } }: BarSolid): LocalMesh {
   return out.build(name);
 }
 
+function facesMesh({ name, faces }: FacesSolid): LocalMesh {
+  const out = new MeshWriter();
+  for (const { ring, curved } of faces) out.flat(ring, curved ? 1 : 0);
+  return out.build(name);
+}
+
 function solidMesh(solid: ShapeSolid): LocalMesh {
+  if ('faces' in solid) return facesMesh(solid);
   if ('levels' in solid) return levelsMesh(solid);
   if ('bar' in solid) return barMesh(solid);
   const [x0, y0, z0, x1, y1, z1] = solid.box;
@@ -357,10 +383,34 @@ function solidMesh(solid: ShapeSolid): LocalMesh {
 
 export interface NamedMesh {
   name: string;
+  /** The names of the items it is in, its own last, when the file has items. */
+  items?: string[];
   mesh: LocalMesh;
 }
 
 /** Each of the shape's solids as a closed mesh, in the file's order; they may overlap. */
 export function solidMeshes(shape: Shape): NamedMesh[] {
-  return shape.solids.map((solid) => ({ name: solid.name, mesh: solidMesh(solid) }));
+  return shape.solids.map((solid) => ({
+    name: solid.name,
+    ...(solid.items && { items: solid.items }),
+    mesh: solidMesh(solid)
+  }));
 }
+
+/** A cut with its meshes: `count` solids from `first` on are joined, less `away`. */
+export interface CutMesh {
+  /** The path of the item that is taken away. */
+  name: string;
+  first: number;
+  count: number;
+  away: NamedMesh[];
+  /** The cuts in what is taken away. */
+  cuts: CutMesh[];
+}
+
+/** The shape's cuts, inner ones before outer ones. */
+export const cutMeshes = ({ cuts = [] }: Shape): CutMesh[] =>
+  cuts.map(({ away, ...cut }) => ({ ...cut, away: solidMeshes(away), cuts: cutMeshes(away) }));
+
+/** The shape's solids, then those its cuts take away: what any face of it may come from. */
+export const allMeshes = (shape: Shape): NamedMesh[] => solidMeshes({ solids: everySolid(shape) });

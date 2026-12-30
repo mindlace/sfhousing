@@ -24,9 +24,11 @@ import { copyFiles } from '../lib/copy-file';
 import type { Duck } from '../lib/duck';
 import { which } from '../lib/exec';
 import { readLock } from '../lib/lock';
+import { shapeMesh } from '../lib/towers/join';
 import {
   formatShapeFile,
   parseShapeFile,
+  shapeHash,
   type ShapeFile,
   type ShapeSolid
 } from '../lib/towers/shape';
@@ -477,32 +479,135 @@ cp target/debug/assay "$7/release/assay"
     expect(changed.out).toMatch(/^1 to score$/m);
   });
 
-  it('leaves a file alone that changed while it was scored', async () => {
-    write(fileOf([SOUND]));
-    expect((await assay(['try', 'b14'])).code).toBe(0);
-    // no job gets a slot while another holds this file: the score waits, with its file read
+  /** What the call says of b14's file when that is written as `edited` before it has a slot. */
+  async function saidOfEdited(words: string[], edited: string): Promise<Said> {
+    // no job gets a slot while another holds this file: the call waits, with its file read
     const gather = join(root, 'cache/assayer/slots/gather');
     const hold = `open(my $f, '>>', $ARGV[0]) or die; flock($f, 2) or die;
       $| = 1; print "held"; <STDIN>;`;
     const holder = spawn('perl', ['-e', hold, gather], { stdio: ['pipe', 'pipe', 'inherit'] });
     try {
       await once(holder.stdout, 'data');
-      const scoring = assay(['score', 'b14']);
-      // each look is a call of its own, and a score that ended early ends the looking
+      const call = assay(words);
+      // each look is a call of its own, and a call that ended early ends the looking
       let ended = false;
-      void scoring.then(() => (ended = true));
+      void call.then(() => (ended = true));
       while (!ended && !/ 1 waiting /.test((await assay(['status'])).out));
       expect(ended).toBe(false);
-      const edited = formatShapeFile(fileOf([SOUND], { guesses: [{ what: 'a', why: 'b' }] }));
       writeFileSync(join(tree, TOWERS, NAME), edited);
       holder.stdin.end();
-      const { code, err } = await scoring;
-      expect(code).toBe(1);
-      expect(err).toMatch(/3512014_b14\.json: changed while it was scored, so nothing is written/);
-      expect(read()).toBe(edited);
+      return await call;
     } finally {
       holder.kill();
     }
+  }
+
+  it('leaves a file alone that changed while it was scored', async () => {
+    write(fileOf([SOUND]));
+    expect((await assay(['try', 'b14'])).code).toBe(0);
+    const edited = formatShapeFile(fileOf([SOUND], { guesses: [{ what: 'a', why: 'b' }] }));
+    const { code, err } = await saidOfEdited(['score', 'b14'], edited);
+    expect(code).toBe(1);
+    expect(err).toMatch(/3512014_b14\.json: changed while it was scored, so nothing is written/);
+    expect(read()).toBe(edited);
+  });
+
+  /** Four fins on the wall at x 3, a metre apart. */
+  const FINS = [-2, -1, 0, 1].map((y, i) => box(`fin ${i + 1}`, [2.9, y, 1, 3.3, y + 0.25, 18]));
+
+  it('folds a file: version 3, the same solids, its scores in date', async () => {
+    write(fileOf([FINS[0], SOUND, ...FINS.slice(1)]));
+    expect((await assay(['score', 'b14'])).code).toBe(0);
+    const before = parseShapeFile(read(), NAME);
+    expect(await assay(['fold', '3512014'])).toEqual({
+      code: 0,
+      out: `${NAME}: 5 solids, now 2 entries\n`,
+      err: ''
+    });
+    const file = parseShapeFile(read(), NAME);
+    expect(file.format).toBe('sfh-shape/3');
+    expect(file.described!.solids).toEqual([
+      { ...FINS[0], repeat: { y: { step: 1, count: 4 } } },
+      SOUND
+    ]);
+    const boxes = (of: ShapeFile) =>
+      of.shape.solids.map((solid) => ('box' in solid ? solid.box.join() : '')).sort();
+    expect(boxes(file)).toEqual(boxes(before));
+    const triangles = (await shapeMesh(file)).indices.length / 3;
+    expect(file.scores).toEqual({
+      ...before.scores,
+      hashes: { ...before.scores!.hashes, shape: shapeHash(file) },
+      model: { ...before.scores!.model, triangles }
+    });
+    expect(file.scores!.hashes.shape).not.toBe(before.scores!.hashes.shape);
+    expect((await assay(['score', '--stale'])).out).toBe('0 to score\n');
+    const tried = await assay(['try', 'b14']);
+    expect(tried.out.split('\n')[0]).toBe('5 solids from 2 entries');
+  });
+
+  it('leaves scores that were old as old', async () => {
+    write(fileOf([SOUND, ...FINS]));
+    expect((await assay(['score', 'b14'])).code).toBe(0);
+    const scored = parseShapeFile(read(), NAME);
+    write({ ...scored, guesses: [{ what: 'a', why: 'b' }] });
+    expect((await assay(['fold', 'b14'])).code).toBe(0);
+    const { format, scores } = parseShapeFile(read(), NAME);
+    expect(format).toBe('sfh-shape/3');
+    expect(scores!.hashes).toEqual(scored.scores!.hashes);
+    expect((await assay(['score', '--stale', 'b14', '--dry-run'])).out).toMatch(/its shape/);
+  });
+
+  it('makes a file with no repeats version 3 as well, one with no scores too', async () => {
+    write(fileOf([SOUND]));
+    expect(await assay(['fold', 'b14'])).toEqual({
+      code: 0,
+      out: `${NAME}: no repeats found, now version 3\n`,
+      err: ''
+    });
+    const { described, scores } = parseShapeFile(read(), NAME);
+    expect({ described, scores }).toEqual({ described: { solids: [SOUND] }, scores: undefined });
+  });
+
+  it('folds a landmark that is not joined', async () => {
+    write(fileOf([SOUND, ...FINS], { join: false, accepted: 'owner, 2026-12-22' }));
+    const { code, out, err } = await assay(['fold', 'b14']);
+    expect(code, err).toBe(0);
+    expect(out).toBe(`${NAME}: 5 solids, now 2 entries\n`);
+  });
+
+  it('refuses a version 3 file, one with a fault and one that changed meanwhile, and writes nothing', async () => {
+    const refused = async (words: RegExp) => {
+      const before = read();
+      const { code, out, err } = await assay(['fold', 'b14']);
+      expect({ code, out }).toEqual({ code: 1, out: '' });
+      expect(err).toMatch(words);
+      expect(read()).toBe(before);
+    };
+    write(fileOf([SOUND, ...FINS]));
+    expect((await assay(['fold', 'b14'])).code).toBe(0);
+    await refused(/3512014_b14\.json: is version 3 already/);
+    write(fileOf([SOUND, ...FINS, box('wing', [0, 0, 0, 40, 2, 9])]));
+    await refused(/3512014_b14\.json: .*scripts\/assay try.*\n {2}FAULT wing: /s);
+    writeFileSync(join(tree, TOWERS, NAME), '{');
+    await refused(/3512014_b14\.json: /);
+
+    write(fileOf([SOUND, ...FINS]));
+    const edited = formatShapeFile(fileOf([SOUND, ...FINS.slice(1)]));
+    const { code, err } = await saidOfEdited(['fold', 'b14'], edited);
+    expect(code).toBe(1);
+    expect(err).toMatch(/3512014_b14\.json: changed while it was folded, so nothing is written/);
+    expect(read()).toBe(edited);
+  });
+
+  it('makes a version 3 file with new', async () => {
+    rmSync(join(tree, TOWERS, NAME), { force: true });
+    expect((await assay(['new', 'b14'])).code).toBe(0);
+    const { format, described } = parseShapeFile(read(), NAME);
+    expect(format).toBe('sfh-shape/3');
+    expect(described!.solids).toMatchObject([{ name: 'tower' }]);
+    const { code, out } = await assay(['try', 'b14']);
+    expect(code, out).toBe(0);
+    expect(out.split('\n')[0]).toBe('1 solid from 1 entry');
   });
 
   it('answers beside a pipe and a device in the folder of shape files', async () => {
@@ -733,6 +838,7 @@ cp target/debug/assay "$7/release/assay"
       [['try', '9999999'], 2, 'no building or lot 9999999'],
       [['list', '9999999'], 2, 'no building or lot 9999999'],
       [['try', 'b10'], 2, 'b10 has no shape file'],
+      [['fold', 'b10'], 2, 'b10 has no shape file'],
       [['carve', 'b14'], 2, 'usage: scripts/assay'],
       [['score', 'b14', '--fix'], 2, 'score does not take --fix'],
       [['profile', 'b14', '--work'], 2, '--work wants a folder']

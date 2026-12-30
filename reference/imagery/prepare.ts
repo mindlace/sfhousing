@@ -6,7 +6,7 @@ import { verifyRaw, type LockEntry } from '../../pipeline/lib/lock';
 import { loadInputs } from '../lib/build';
 import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem } from '../lib/claim';
-import { allClaims } from '../lib/evidence';
+import { claimsBeforeSpace } from '../lib/evidence';
 import { writeJson } from '../lib/store';
 import { readOutlines, type Outline } from '../lots/file';
 import { LOT_SOURCES } from '../lots/key';
@@ -271,7 +271,7 @@ function addressesOf(
   keys: Set<string>
 ): Map<string, { id: string; text: string }> {
   const best = new Map<string, { id: string; text: string }>();
-  for (const c of allClaims(dataDir)) {
+  for (const c of claimsBeforeSpace(dataDir)) {
     const key = `${c.about.type}:${c.about.id}`;
     if (!keys.has(key)) continue;
     const v = c.values;

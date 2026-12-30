@@ -1,56 +1,60 @@
 {
+  "baseRetired": [
+    "3747092",
+    "3747093"
+  ],
   "byHow": {
-    "active": 34317,
-    "retired-inside": 6544,
-    "retired-stated": 12,
-    "sub-lot": 1803,
-    "unmatched": 3544
+    "active": 57232,
+    "retired-inside": 6907,
+    "retired-stated": 18,
+    "sub-lot": 4455,
+    "unmatched": 3660
   },
   "files": [
     {
       "bucket": "0",
-      "items": 9804,
-      "sha256": "729b6de361c3c59defaffa5b33b1bd5fae9152c932f1e007f541ab59c9777512"
+      "items": 14336,
+      "sha256": "25cecf4368cb6e51749d902f7f4362bf2f12decc9fe11affddf1844e18b002d4"
     },
     {
       "bucket": "1",
-      "items": 9360,
-      "sha256": "ad3e4d95104843b5860cc827a5f7a4043f8288c71b82604b3494ce539c56beb4"
+      "items": 14954,
+      "sha256": "5bd7c5ec146d1df08ff1644ccb8ae889e48be68046c141e32bada589d2aa8d8c"
     },
     {
       "bucket": "2",
-      "items": 4803,
-      "sha256": "dc82ddef3d61018f0c4c5d01cda7d8f9b0e0e6391d5426542876e132d3399186"
+      "items": 9299,
+      "sha256": "71c63109c04b140797cc7f2b084e4888ca67844d7a69dbbbb947624478573e11"
     },
     {
       "bucket": "3",
-      "items": 7328,
-      "sha256": "4e09db5190dbfb28ac928bf576090fcd3f1aabdd71c513d635c06c89c68fece9"
+      "items": 11027,
+      "sha256": "4b11eb14bc54baa93e2b8728a8518323340be858546ed98c54744ea4519ef9a7"
     },
     {
       "bucket": "4",
-      "items": 3755,
-      "sha256": "a5ae19ef1f74939d0a14ea345568ebd1d8bd66f1f745e57a372fb6623333c92e"
+      "items": 4903,
+      "sha256": "fd02f931e58145fb27cf29cfe8d69c8313e3d6360c9bdbc31531e82df2427c71"
     },
     {
       "bucket": "5",
-      "items": 4100,
-      "sha256": "5dca34197d1b8ac8e173939d84bf6100104b0aa125ebafea1fa99e90321cce6b"
+      "items": 6033,
+      "sha256": "aea66e22c76d4a4820049049abc8d11f6355807763203e6d82cd707f561185fb"
     },
     {
       "bucket": "6",
-      "items": 5105,
-      "sha256": "0c8a85905466cf1ec581d9defb0ff180fec317aa2fa0ab3f9615e766447d2841"
+      "items": 8251,
+      "sha256": "1bfa42ca6979c956bd5f88d50af59a64e5dc1e63221277688259f8aefc7436b7"
     },
     {
       "bucket": "7",
-      "items": 1776,
-      "sha256": "0b5e7b13de5929f2b2d36c6dd73c6e9e20c1138f5fc8aa9ca8a35e5cef2d7354"
+      "items": 3191,
+      "sha256": "cd3ac4e28fd3f4267f5835e98136012de1302c9eb2d648be8bae33602b617c1a"
     },
     {
       "bucket": "8",
-      "items": 135,
-      "sha256": "8d5618e03d94c2b5b6f9ee04dec18a5186129cc64769048dead68055a1611807"
+      "items": 224,
+      "sha256": "4bb9ddea099995ffe4cc8faffe43ceeaf467b8a903dbb0e4860a01e55995780b"
     },
     {
       "bucket": "9",
@@ -60,7 +64,7 @@
   ],
   "form": 1,
   "inputs": {
-    "evidence": "c2ddecf84bca9e38",
+    "evidence": "a880cb4eacb5c718",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -76,7 +80,7 @@
       },
       {
         "path": "reference/lib/build.ts",
-        "sha256": "dadbe7764657ab8d14f301d49055d278afb32e165207ae20bedaf8d1895189f8"
+        "sha256": "a9d4aebe505b95e53620a99408e0361d7566fb590e264ea59a49aa4f7c4cf073"
       },
       {
         "path": "reference/lib/cannot-run.ts",
@@ -88,7 +92,7 @@
       },
       {
         "path": "reference/lib/claim.ts",
-        "sha256": "48bcdc9d1da1943c36826b3100e544ed3932544ef460f0a836b4fbf600271a7d"
+        "sha256": "0bd6de009f6658835141939e8b7187edda9a3ff8dc371d659f3116c3817fd91d"
       },
       {
         "path": "reference/lib/csv.ts",
@@ -100,7 +104,7 @@
       },
       {
         "path": "reference/lib/evidence.ts",
-        "sha256": "2009636d5030eeb6a6cf06c22cdc81652face82fef03a1c43f8828eb0aa43b7b"
+        "sha256": "d1f8f7495767344fce6f848712201a8e201499c6172130bf59c1cf479c487675"
       },
       {
         "path": "reference/lib/imports.ts",
@@ -108,7 +112,7 @@
       },
       {
         "path": "reference/lib/key.ts",
-        "sha256": "d1575fa8f59c8fa5d812f0f797caf4af3af35d1f83616cd32660249726818a02"
+        "sha256": "226721ab89a53c9eca22df55bb079c872a23db077094fd9cfae1c6b80cc28d8c"
       },
       {
         "path": "reference/lib/plumbing.ts",
@@ -116,7 +120,15 @@
       },
       {
         "path": "reference/lib/reader.ts",
-        "sha256": "5f85ee7296d4d94220f51fee72355d2571fe129601bea79bb5f63a1592a04061"
+        "sha256": "0f7d00d37fa06152691f64dbae5694df22d2968caa5f6b461717b9bbce45fa84"
+      },
+      {
+        "path": "reference/lib/redact-names.ts",
+        "sha256": "69cc2a6bc438bc1aea4d9c312091b2653739efa47c7ca8ea97935208cddcc0bf"
+      },
+      {
+        "path": "reference/lib/redact-prose.ts",
+        "sha256": "3a23a595b364d229455269d4d8456f09d9ae31f1bd823102f76ddebf40dca745"
       },
       {
         "path": "reference/lib/redact.ts",
@@ -140,11 +152,11 @@
       },
       {
         "path": "reference/lots/map.ts",
-        "sha256": "6f7036e5db58a982314ca29a5d229d0d9731b570d716b57b2a52b83496a1edea"
+        "sha256": "f63c57b0f69ca9ee668ebe0efecbf06717e0a395809b5bbe9d154b4fa55a096c"
       },
       {
         "path": "reference/lots/run.ts",
-        "sha256": "37cdd3f2ce7612b82766f311cf7c5f39dbdb05a33a83cf815fbb351112872b83"
+        "sha256": "39ceceda918a3e50a7cfeb0ff146a1b5e8009b012d0398517ea7a67cb36e7a2d"
       }
     ],
     "sources": [
@@ -171,8 +183,12 @@
     ],
     "step": "lots"
   },
-  "key": "9e7a941dded80754",
-  "lots": 46220,
+  "key": "91bf2e538c8272e0",
+  "lots": 72272,
   "noGeometry": 272,
+  "noLotStated": [
+    "0600004A",
+    "3750091"
+  ],
   "restored": 101
 }

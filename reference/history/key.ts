@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import { closure } from '../lib/imports';
 import { hashFiles, keyOf, type FileHash } from '../lib/key';
 import { readJson, type FileEntry } from '../lib/store';
+import { HAND_READ_AREA_PATH } from './ask-area';
 import { HAND_READ_STRUCTURE_PATH } from './new-structure';
 import { HISTORY_RULE_PATHS } from './rules';
+import { HAND_READ_SPACE_PATH } from './space';
 
 /**
  * The files whose imports make up the things step: the run, what it reads, and `output.ts` (the
@@ -33,7 +35,10 @@ export interface HistoryThingsInputs {
   notHomes: string;
   /** keyOf of the new-structure manifest's files; 'none' when absent. */
   newStructure: string;
-  /** closure(HISTORY_THINGS_ENTRIES), the eight rule files and the hand-read alterations. */
+  /** keyOf of the space manifest's files and of the area-words manifest's; 'none' when absent. */
+  space: string;
+  areaWords: string;
+  /** closure(HISTORY_THINGS_ENTRIES), the rule files and the hand readings that are there. */
   files: FileHash[];
 }
 export interface HistoryProjectsInputs {
@@ -45,6 +50,9 @@ export interface HistoryProjectsInputs {
   /** closure(HISTORY_PROJECTS_ENTRIES). */
   files: FileHash[];
 }
+
+/** The hand readings that decide a value of the things, or the bars that do. */
+const HAND_READ_PATHS = [HAND_READ_STRUCTURE_PATH, HAND_READ_SPACE_PATH, HAND_READ_AREA_PATH];
 
 const keyIn = (path: string): string => readJson<{ key: string }>(path)?.key ?? 'none';
 const filesIn = (path: string): string => {
@@ -60,11 +68,13 @@ export function historyThingsInputs(repoRoot: string, dataDir: string): HistoryT
     lots: keyIn(join(dataDir, 'lots', 'manifest.json')),
     notHomes: filesIn(join(dataDir, 'not-homes', 'manifest.json')),
     newStructure: filesIn(join(dataDir, 'new-structure', 'manifest.json')),
+    space: filesIn(join(dataDir, 'space', 'manifest.json')),
+    areaWords: filesIn(join(dataDir, 'area-words', 'manifest.json')),
     files: hashFiles(repoRoot, [
       ...closure(repoRoot, HISTORY_THINGS_ENTRIES),
       ...Object.values(HISTORY_RULE_PATHS),
-      // Absent, it decides nothing and is left out.
-      ...(existsSync(join(repoRoot, HAND_READ_STRUCTURE_PATH)) ? [HAND_READ_STRUCTURE_PATH] : [])
+      // Absent, one decides nothing and is left out.
+      ...HAND_READ_PATHS.filter((path) => existsSync(join(repoRoot, path)))
     ])
   };
 }

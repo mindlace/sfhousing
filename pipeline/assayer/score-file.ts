@@ -100,10 +100,14 @@ export function describeScores(file: ShapeFile): string {
   );
 }
 
-/** Writes the scored file in place of the one that was measured; refuses when that has changed. */
-export function writeScored(dir: string, file: ShapeFile, scored: ShapeFile): void {
+/** Writes a file in place of the one it was made from; refuses when that has changed meanwhile. */
+export function replaceShape(dir: string, file: ShapeFile, made: ShapeFile, work: string): void {
   const name = shapeFileName(file);
   if (canonicalJson(readShape(dir, name)) !== canonicalJson(file))
-    throw new Refused(`${name}: changed while it was scored, so nothing is written`, 1);
-  writeFileAtomic(join(dir, name), formatShapeFile(scored));
+    throw new Refused(`${name}: changed while it was ${work}, so nothing is written`, 1);
+  writeFileAtomic(join(dir, name), formatShapeFile(made));
 }
+
+/** Writes the scored file in place of the one that was measured. */
+export const writeScored = (dir: string, file: ShapeFile, scored: ShapeFile): void =>
+  replaceShape(dir, file, scored, 'scored');

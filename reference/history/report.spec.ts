@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -11,6 +19,8 @@ import { IMAGERY_EVENTS } from './imagery';
 import type { ImageryCounts } from './imagery-items';
 import { groupHere, historyRepo } from './history-repo';
 import { historyCommand } from './run';
+import { readSpace, writeSpace } from './space';
+import { spaceRepo, useRow, writeHistory } from './space-fixture';
 import { claim } from '../group/fixture';
 import type { DerivedItem } from '../lib/claim';
 import type { ImageReading, ImagerySite } from '../imagery/files';
@@ -133,7 +143,8 @@ const input: HistoryReportInput = {
     projects: { open: 5, ended: 1, delivered: 3, 'delivered-in-part': 1 },
     marks: { settled: 7, unsettled: 3, contradicted: 0 },
     samePermitPairs: 2,
-    entitledDiffers: 1
+    entitledDiffers: 1,
+    jobs: { all: 9, several: 4, bridged: 2 }
   },
   trace: { things: 10, items: 50, claims: 200, used: 150, itemsByRule: { 'history/thing': 10 } },
   figureSupport: { homes: { single: 4, corroborated: 1, conflicting: 0 } },
@@ -549,7 +560,7 @@ describe('the report of a written history', () => {
   const dataDir = historyRepo(root, claims, { L1: '0001001' });
   groupHere(root, dataDir);
   historyCommand({ repoRoot, dataDir, out: () => {}, err: () => {} });
-  const text = reportOf(repoRoot, dataDir, true);
+  const text = reportOf(repoRoot, dataDir, { markdown: true });
 
   it('counts the things, the certificates by year and the coverage from the written files', () => {
     expect(text).toContain('| building | 2 |');
@@ -1035,5 +1046,106 @@ describe('the imagery section', () => {
       expect(data.earth.read).toBe(1);
       expect(data.earth.left.map((s) => s.site)).toEqual(['0002002', '0004004']);
     });
+  });
+});
+
+describe('floor area and use in the report', () => {
+  it('has its tables, and none for a history written before them', () => {
+    const root = mkdtempSync(join(tmpdir(), 'history-report-space-'));
+    try {
+      const NEW = '201801010001';
+      const UNSURE = '201801010002';
+      const UNASKED = '201801010003';
+      const MADE_HOMES = '201801010004';
+      const C = '2016-000001PRJ';
+      const data = spaceRepo(
+        root,
+        [
+          ...useRow(NEW, { issued: '2018-06-01', description: 'ADD 850 SF OFFICE, 300 SF GARAGE' }),
+          ...useRow(UNSURE, { issued: '2018-06-01' }),
+          ...useRow(UNASKED, { issued: '2018-06-01', description: 'NEW 90 SF' }),
+          ...useRow(MADE_HOMES, {
+            issued: '2018-06-01',
+            description: 'CONVERT 7,000 SF OFFICE TO HOMES'
+          }),
+          claim('hand-offices-lost', permit(MADE_HOMES), 'completed', {
+            field: 'date',
+            measure: 'planning-cases',
+            figures: { 'floorAreaConvertedFrom:office': 7000 }
+          }),
+          claim('datasf-planning-projects', kase(C), 'filed', {
+            day: '2016-01-01',
+            field: 'open_date',
+            measure: 'planning-cases'
+          }),
+          claim('datasf-planning-floor-area', kase(C), 'status', {
+            field: 'floor_area',
+            measure: 'planning-cases',
+            figures: { 'floorAreaBefore:office': -5, 'floorAreaAfter:office': 49999 }
+          })
+        ],
+        {
+          space: {
+            [`permit:${NEW}`]: { adds_floor_area: 0.95 },
+            [`permit:${UNSURE}`]: { adds_floor_area: 0.3, changes_use: 0.4 },
+            [`permit:${MADE_HOMES}`]: { changes_use: 0.95 }
+          },
+          words: {
+            [`permit:${NEW}`]: {
+              '850 SF': { side: 'added', use: 'office' },
+              '300 SF': { side: 'added', use: 'parking' }
+            },
+            [`permit:${MADE_HOMES}`]: { '7,000 SF': { side: 'converted', use: 'housing' } }
+          }
+        }
+      );
+      // An answer to what is no longer asked: the permit's record has changed since.
+      const [old] = readSpace(data).values();
+      const stale = {
+        ...old,
+        id: `space#permit:${UNASKED}`,
+        about: { type: 'permit' as const, id: UNASKED },
+        values: { ...old.values, state: 'of-an-earlier-record' },
+        figures: { ...old.figures, adds_floor_area: 0.3 }
+      };
+      writeSpace(data, [...readSpace(data).values(), stale]);
+      groupHere(root, data);
+      expect(writeHistory(root, data)).toBe(0);
+      cpSync(join(repoRoot, 'reference/sources.json'), join(root, 'reference/sources.json'));
+      const text = reportOf(root, data, { markdown: true });
+      expect(text).toContain('## Floor area by kind and side');
+      expect(text).toContain('| space-alteration | added | 2 | 2 | 0 | 0 | 1 | 0 |');
+      expect(text).toContain('| planning-case | after | 1 | 1 | 0 | 0 | 0 | 0 |');
+      expect(text).toContain('| space-alteration | converted to | 1 | 1 | 0 | 0 | 0 | 0 |');
+      expect(text).toContain('| space-alteration | converted from | 1 | 1 | 0 | 0 | 0 | 0 |');
+      expect(text).toContain('their numbers 4, with no committed answer 1');
+      expect(text).toContain('areas below zero, left out: 1');
+      expect(text).toContain('## What permits do to floor area and use');
+      expect(text).toContain('| adds floor area | 1 | 1 | 1 |');
+      expect(text).toContain('| changes use | 1 | 1 | 1 |');
+      expect(text).toContain('permits asked: 4, answered 3, with no committed answer 1');
+      expect(text).toContain('new permits left out as unsure: 1');
+      // Three claims of each of the two permits: the row's day, its status and its form.
+      expect(text).toContain('## Claims of floor area and use in no item');
+      expect(text).toContain('| datasf-permits-use | not-judged | 3 |');
+      expect(text).toContain('| datasf-permits-use | unsure | 3 |');
+      expect(text).toContain('## Unsure');
+      expect(text).toContain('| question | 0.3 to 0.4 | 0.4 to 0.5 |');
+      expect(text).toContain('| adds floor area | 1 | 0 |');
+      expect(text).toContain('| changes use | 0 | 1 |');
+      // The nearest its bar first.
+      expect(text).toContain(
+        `| permit:${UNSURE} | changes use | 0.4 | 0.5 |\n| permit:${UNSURE} | adds floor area | 0.3 | 0.5 |`
+      );
+      expect(text).toContain('reference/data/history/things/unsure/');
+      const whole = reportOf(root, data, { markdown: true, unsure: true });
+      expect(whole).toContain(
+        `| permit:${UNSURE} | adds floor area | 0.3 | 0.5 |\n| permit:${UNSURE} | changes use | 0.4 | 0.5 |`
+      );
+      expect(text).not.toContain(`permit:${UNASKED}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    expect(historyReport(input)).not.toContain('Unsure');
   });
 });

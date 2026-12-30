@@ -58,15 +58,19 @@ function tooLongBody(text: string): boolean {
   }
 }
 
-/** A refusal of the one request (a 4xx other than 429, which is the run's rate and is retried):
- *  the run goes on without it. */
+/** The account's credits are used up: every request would be answered so. */
+const NO_CREDITS = 402;
+
+/** A refusal of the one request (a 4xx other than 429, which is the run's rate and is retried, and
+ *  402): the run goes on without it. */
 export function isRefusal(e: unknown): e is JevError {
   return (
     e instanceof JevError &&
     e.status !== null &&
     e.status >= 400 &&
     e.status < 500 &&
-    e.status !== 429
+    e.status !== 429 &&
+    e.status !== NO_CREDITS
   );
 }
 
@@ -188,7 +192,10 @@ export function jevAsk(o: {
       }
       last = new JevError(
         res.status,
-        scrub(`Jev answered ${res.status}: ${detailOf(text)}`),
+        scrub(
+          (res.status === NO_CREDITS ? "Jev's account has no credits: " : '') +
+            `Jev answered ${res.status}: ${detailOf(text)}`
+        ),
         res.status >= 400 && res.status < 500 && tooLongBody(text)
       );
       if (!RETRIED.has(res.status)) throw last;

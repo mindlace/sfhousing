@@ -2,8 +2,9 @@
 // that is not joined, set side by side; the joined one is then cleaned. Pipeline only: nothing
 // under src/ imports the library.
 import Module from 'manifold-3d';
+import { LEAST_VOLUME_M3 } from './check.js';
 import type { ShapeFile } from './shape.js';
-import { solidMeshes, type LocalMesh } from './solids.js';
+import { cutMeshes, solidMeshes, type CutMesh, type LocalMesh } from './solids.js';
 
 type Library = Awaited<ReturnType<typeof Module>>;
 type Solid = InstanceType<Library['Manifold']>;
@@ -31,40 +32,116 @@ function groupStarts(solids: readonly LocalMesh[]): number[] {
 
 const groupIn = (group: number, start: number): number => (group ? start + group : 0);
 
+/** How many solids the cuts take away, those of their own cuts too. */
+const awayCount = (cuts: readonly CutMesh[]): number =>
+  cuts.reduce((sum, { away, cuts: inner }) => sum + away.length + awayCount(inner), 0);
+
+/** A cut that cannot be drawn. */
+export interface BadCut {
+  /** What is wrong with it, by its name. */
+  line: string;
+  /** The items it is in, the same for each copy of one cut. */
+  items: string[];
+}
+
+/** Thrown for a shape with bad cuts: it holds them all, and its message tells the first. */
+export class BadCuts extends Error {
+  constructor(readonly cuts: readonly BadCut[]) {
+    super(cuts[0].line);
+  }
+}
+
+/** What is wrong with a cut that made `left` of the solid; null when it is good. */
+function cutFault(solid: Solid, left: Solid, isCutBefore: () => boolean): string | null {
+  if (left.status() !== 'NoError') return `cannot be made: ${left.status()}`;
+  const leftM3 = left.volume();
+  if (!(leftM3 >= LEAST_VOLUME_M3)) return 'leaves nothing';
+  const takenM3 = solid.volume() - leftM3;
+  if (takenM3 >= LEAST_VOLUME_M3) return null;
+  // to four places, and never rounded up to the limit it is under
+  const m3 = Math.min(Math.round(takenM3 * 1e4) / 1e4 + 0, LEAST_VOLUME_M3 - 1e-4);
+  const after = isCutBefore() ? ' after the cuts before it' : '';
+  return `takes away ${m3} m3${after}, ${LEAST_VOLUME_M3} at least`;
+}
+
 /**
- * The solids joined into one closed mesh, their hidden faces gone. A triangle keeps the curved
- * group of the one it was cut from, numbered on from solid to solid. Nothing is cleaned: a flat
- * face keeps the corners the cuts gave it. Throws when the library cannot join them.
+ * The solids joined into one closed mesh, their hidden faces gone. Those with a cut are joined by
+ * themselves and cut, and go into the join as one, in the place of the first of them. A triangle keeps
+ * the curved group of the one it was cut from, numbered on from solid to solid, those cut away after
+ * the others. Nothing is cleaned: a flat face keeps the corners the cuts gave it. Throws when the
+ * library cannot join them, and `BadCuts` when a cut takes away next to nothing or leaves nothing: a
+ * bad cut is left out while the others are tried, so that all are told.
  */
-export async function joinSolids(solids: LocalMesh[]): Promise<LocalMesh> {
+export async function joinSolids(
+  solids: LocalMesh[],
+  cuts: readonly CutMesh[] = []
+): Promise<LocalMesh> {
   if (!solids.length) throw new Error('no solids to join');
   const wasm = await loadLibrary();
-  const firstId = wasm.Manifold.reserveIDs(solids.length);
+  const firstId = wasm.Manifold.reserveIDs(solids.length + awayCount(cuts));
   const owned: Solid[] = [];
-  try {
-    for (const [i, { positions, indices }] of solids.entries()) {
-      const mesh = new wasm.Mesh64({
+  /** Each mesh that is made a solid; its number from `firstId` on is the solid's id. */
+  const all: LocalMesh[] = [];
+  const bad: BadCut[] = [];
+  const solidOf = (mesh: LocalMesh): Solid => {
+    const id = firstId + all.length;
+    all.push(mesh);
+    const { positions, indices } = mesh;
+    const made = new wasm.Manifold(
+      new wasm.Mesh64({
         numProp: 3,
         vertProperties: positions,
         triVerts: indices,
         runIndex: Uint32Array.from([0, indices.length]),
-        runOriginalID: Uint32Array.from([firstId + i]),
+        runOriginalID: Uint32Array.from([id]),
         // a face of its own for each triangle: the join gives it back as the triangle's number
         faceID: Uint32Array.from({ length: indices.length / 3 }, (_, t) => t)
-      });
-      owned.push(new wasm.Manifold(mesh));
-    }
-    const joined = wasm.Manifold.union(owned);
+      })
+    );
+    owned.push(made);
+    return made;
+  };
+  const union = (parts: Solid[]): Solid => {
+    const joined = wasm.Manifold.union(parts);
     owned.push(joined);
     if (joined.status() !== 'NoError' || joined.isEmpty())
       throw new Error(`the solids do not join: ${joined.status()}`);
-    const out = joined.getMesh64();
-    const starts = groupStarts(solids);
+    return joined;
+  };
+  /** The solids to join: each by itself, or those of a cut as one. */
+  const partsOf = (meshes: readonly LocalMesh[], cutsOf: readonly CutMesh[]): Solid[] => {
+    const parts: (Solid | null)[] = meshes.map(solidOf);
+    /** The places in `parts` of what has been cut. */
+    const cutAt = new Set<number>();
+    for (const { name, first, count, away, cuts: inner } of cutsOf) {
+      const [whole, cutter] = [
+        parts.slice(first, first + count).filter((part) => part !== null),
+        partsOf(
+          away.map(({ mesh }) => mesh),
+          inner
+        )
+      ].map((some) => (some.length === 1 ? some[0] : union(some)));
+      const left = wasm.Manifold.difference(whole, cutter);
+      owned.push(left);
+      const isCutBefore = () => [...cutAt].some((at) => at >= first && at < first + count);
+      const fault = cutFault(whole, left, isCutBefore);
+      if (fault) bad.push({ line: `${name}: the cut ${fault}`, items: away[0].items ?? [name] });
+      else cutAt.add(first);
+      parts.fill(null, first, first + count);
+      parts[first] = fault ? whole : left;
+    }
+    return parts.filter((part) => part !== null);
+  };
+  try {
+    const parts = partsOf(solids, cuts);
+    if (bad.length) throw new BadCuts(bad);
+    const out = union(parts).getMesh64();
+    const starts = groupStarts(all);
     const groups = new Uint32Array(out.triVerts.length / 3);
     for (let run = 0; run < out.runOriginalID.length; run++) {
       const of = out.runOriginalID[run] - firstId;
       for (let t = out.runIndex[run] / 3; t < out.runIndex[run + 1] / 3; t++)
-        groups[t] = groupIn(solids[of].groups[out.faceID[t]], starts[of]);
+        groups[t] = groupIn(all[of].groups[out.faceID[t]], starts[of]);
     }
     return {
       positions: Float64Array.from(out.vertProperties),
@@ -326,5 +403,6 @@ export function fewestTriangles(m: LocalMesh): number {
  */
 export async function shapeMesh(file: ShapeFile): Promise<LocalMesh> {
   const solids = solidMeshes(file.shape).map((s) => s.mesh);
-  return file.join === false ? concatSolids(solids) : cleanFaces(await joinSolids(solids));
+  if (file.join === false) return concatSolids(solids); // such a file has no cuts
+  return cleanFaces(await joinSolids(solids, cutMeshes(file.shape)));
 }

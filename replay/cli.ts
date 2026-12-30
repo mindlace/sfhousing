@@ -22,7 +22,8 @@ const COMMANDS: Record<string, () => Promise<Command>> = {
   start: () => import('./commands/start'),
   'start-check': () => import('./commands/start-check'),
   run: () => import('./commands/run'),
-  check: () => import('./commands/check')
+  check: () => import('./commands/check'),
+  'homes-lines': () => import('./commands/homes-lines')
 };
 
 const USAGE = `usage: npx tsx replay/cli.ts ${Object.keys(COMMANDS).join(' | ')}`;

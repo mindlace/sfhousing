@@ -9,13 +9,13 @@ export interface LotFile {
   outlines: Outline[];
 }
 
-/** current: each active row's mapblklot. */
+/** current: each active row's mapblklot; a row that states none adds no lot. */
 export function lotFile(rows: LotRow[], outlines: Outline[]): LotFile {
   const byId = new Map<string, LotRow>();
   const current = new Set<string>();
   for (const r of rows) {
     byId.set(r.blklot, r);
-    if (r.active) current.add(r.mapblklot);
+    if (r.active && r.mapblklot !== '') current.add(r.mapblklot);
   }
   return { rows: byId, current, outlines };
 }
@@ -27,6 +27,10 @@ export interface Mapping {
   current: string;
   how: How;
   rows: string[];
+  /** The row is active and the file states no lot for it, so it is left unmatched. */
+  noLotStated?: true;
+  /** A sub-lot whose stated lot is retired: it maps there, and no such lot stands today. */
+  baseRetired?: true;
 }
 
 export function mapLot(raw: string, f: LotFile): Mapping {
@@ -52,15 +56,17 @@ export function mapLot(raw: string, f: LotFile): Mapping {
   });
   if (!row) return done(read, 'unmatched', []);
   if (row.active) {
-    return row.mapblklot === row.blklot
-      ? done(row.blklot, 'active', [row.blklot])
-      : done(row.mapblklot, 'sub-lot', [row.blklot]);
+    if (row.mapblklot === '')
+      return { ...done(read, 'unmatched', [row.blklot]), noLotStated: true };
+    if (row.mapblklot === row.blklot) return done(row.blklot, 'active', [row.blklot]);
+    const sub = done(row.mapblklot, 'sub-lot', [row.blklot]);
+    return f.rows.get(row.mapblklot)?.active === false ? { ...sub, baseRetired: true } : sub;
   }
   if (f.current.has(row.mapblklot)) return done(row.mapblklot, 'retired-stated', [row.blklot]);
   if (row.lon !== null && row.lat !== null) {
     let best: Outline | null = null;
     for (const o of f.outlines) {
-      if (!contains(o, row.lon, row.lat)) continue;
+      if (o.mapblklot === '' || !contains(o, row.lon, row.lat)) continue;
       if (
         !best ||
         o.mapblklot < best.mapblklot ||

@@ -9,7 +9,7 @@ import { buildIndex } from '../group/things';
 import { repoRoot } from '../test/fixture';
 import { gather } from './gather';
 import { historyRepo } from './history-repo';
-import { loadThings } from './load';
+import { loadAllThings, loadThings } from './load';
 import {
   chosenStructureBar,
   newStructureItems,
@@ -158,6 +158,39 @@ function world(changed?: string): {
 }
 
 describe('newStructureWanted', () => {
+  it('asks the same of a permit whose use another source gives, and shows no new one', () => {
+    const held = alteration('201901010001', '0001001', 0, 12);
+    const newer = permit('202001010001');
+    const space = [
+      claim('datasf-permits-use', permit('201901010001'), 'status', {
+        id: 'use',
+        field: 'proposed_use',
+        figures: { existingStories: 2 },
+        values: { proposedUse: 'apartments' }
+      }),
+      claim('datasf-permits-use', newer, 'status', {
+        id: 'new',
+        values: { permitType: '3', description: 'Reroof' }
+      }),
+      linkClaim('datasf-permits-use', newer, lot('0001001'), 'blklot', { id: 'new-lot' })
+    ];
+    const hashes = (load: typeof loadThings, claims: Claim[]) => {
+      const { index, things } = load(historyRepo(temp(), claims, LOTS));
+      const key = 'permit:201901010001';
+      return newStructureWanted({
+        index,
+        things,
+        thingItems: [thingItem(key, SPECS[key])],
+        figureItems: [figureItem(key, 'homesBefore', 0), figureItem(key, 'homesAfter', 12)],
+        table
+      }).map((w) => w.hash);
+    };
+    const before = hashes(loadThings, held);
+    expect(before).toHaveLength(1);
+    expect(hashes(loadThings, [...held, ...space])).toEqual(before);
+    expect(hashes(loadAllThings, [...held, ...space])).not.toEqual(before);
+  });
+
   const ASKS =
     'asks of each alteration from no homes adding 10 or more on a lot with no building, ' +
     'and of none other';

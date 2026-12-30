@@ -41,26 +41,27 @@ const claim = (id: string, about: string, link?: string): Claim => ({
 });
 
 /** A small built evidence: claims that name lots (one untrimmed, one restored, one unknown). */
-function evidenceIn(dataDir: string): void {
+function evidenceIn(dataDir: string, more: Claim[] = []): void {
   const claims = [
     claim('s#b:x', '0001001'),
     claim('s#a:x', ' 3702803 ', '4002'),
     claim('s#c:x', '0009009', '0001001'),
-    claim('s#d:x', 'ZZZ')
+    claim('s#d:x', 'ZZZ'),
+    ...more
   ];
   const files = writeBuckets(join(evidenceDir(dataDir), 's'), new Map([['all', claims]]), []);
   writeJson(join(evidenceDir(dataDir), MANIFEST), {
     form: 2,
     key: 'ek',
     inputs: {},
-    sources: [{ id: 's', rows: 4, claims: 4, files }]
+    sources: [{ id: 's', rows: claims.length, claims: claims.length, files }]
   });
 }
 
 const HEAD = 'mapblklot,blklot,active,centroid_latitude,centroid_longitude';
 const CSV =
   `${HEAD}\n0001001,0001001,true,0.5,0.5\n3702392,3702392,true,,\n3702392,3702803,true,,\n` +
-  `0001001,0004002,false,,\n0009009,0009009,false,0.6,0.6\n`;
+  `0001001,0004002,false,,\n0009009,0009009,false,0.6,0.6\n,0600004A,true,,\n0011001,0011001,false,,\n0011001,0011002,true,,\n`;
 const square = [
   [
     [0, 0],
@@ -157,6 +158,8 @@ describe('lotsCommand', () => {
       'unmatched 1',
       'restored 1',
       'no geometry 1',
+      'no lot stated 0',
+      'stated lot retired 0',
       m.key
     ]);
     const items = [...readLotItems(dataDir)];
@@ -180,6 +183,31 @@ describe('lotsCommand', () => {
     expect(items.find((i) => i.about.id === 'ZZZ')?.from).toEqual(['s#d:x']);
     expect(m.files.every((f) => /^[0-9]$|^other$/.test(f.bucket))).toBe(true);
     expect(m.files.reduce((a, f) => a + f.items, 0)).toBe(5);
+  });
+
+  it('counts and names a lot the file states no lot for', async () => {
+    const dataDir = temp();
+    evidenceIn(dataDir, [claim('s#e:x', '0600004A')]);
+    const { rawDir, lock } = rawWith();
+    const r = await run({ dataDir, rawDir, lock });
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('no lot stated 1: 0600004A');
+    const m = readLotsManifest(dataDir);
+    expect(m.noLotStated).toEqual(['0600004A']);
+    expect(m.byHow.unmatched).toBe(2);
+    expect(readLots(dataDir).get('0600004A')).toBe('0600004A');
+  });
+
+  it('counts and names a lot whose stated lot is retired', async () => {
+    const dataDir = temp();
+    evidenceIn(dataDir, [claim('s#e:x', '0011002')]);
+    const { rawDir, lock } = rawWith();
+    const r = await run({ dataDir, rawDir, lock });
+    expect(r.out).toContain('stated lot retired 1: 0011002');
+    const m = readLotsManifest(dataDir);
+    expect(m.baseRetired).toEqual(['0011002']);
+    expect(m.byHow['sub-lot']).toBe(2);
+    expect(readLots(dataDir).get('0011002')).toBe('0011001');
   });
 
   it('gives the same bytes, manifest included, in two folders', async () => {

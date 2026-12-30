@@ -104,7 +104,8 @@ function gather(repoRoot: string): Project[] {
   const held = new Map<string, Gathered>();
   for (const item of items('things')) {
     const kind = item.values.kind;
-    if (kind === 'unresolved') continue;
+    // An alteration of space, like an unresolved permit, is no thing of the replay's record.
+    if (kind === 'unresolved' || kind === 'space-alteration') continue;
     held.set(keyOfItem(item), {
       kind: kind as ThingKind,
       lots: item.values.lots.split(/[\s,]+/).filter((lot) => lot !== ''),

@@ -7,6 +7,7 @@ import { CannotRun } from './cannot-run';
 import { CATALOGUE_PATH, type Catalogue, type SourceSpec } from './catalogue';
 import { DAY_RULES_PATH } from './days';
 import { closure } from './imports';
+import { PRIVATE_NAMES_PATH } from './redact-names';
 
 export interface FileHash {
   path: string;
@@ -68,11 +69,19 @@ export function handFiles(repoRoot: string, spec: SourceSpec): string[] {
   return [path];
 }
 
-/** closure(EVIDENCE_ENTRIES), reference/sources.json, reference/rules/days.json, each hand source's files. */
+/** closure(EVIDENCE_ENTRIES), reference/sources.json, reference/rules/days.json, each hand source's
+ *  files and the list of private names. */
 export function evidenceFiles(repoRoot: string, catalogue: Catalogue): string[] {
   const hand = catalogue.sources.flatMap((s) => (s.held === 'hand' ? handFiles(repoRoot, s) : []));
+  const names = existsSync(join(repoRoot, PRIVATE_NAMES_PATH)) ? [PRIVATE_NAMES_PATH] : [];
   return [
-    ...new Set([...closure(repoRoot, EVIDENCE_ENTRIES), CATALOGUE_PATH, DAY_RULES_PATH, ...hand])
+    ...new Set([
+      ...closure(repoRoot, EVIDENCE_ENTRIES),
+      CATALOGUE_PATH,
+      DAY_RULES_PATH,
+      ...hand,
+      ...names
+    ])
   ].sort(cmp);
 }
 
