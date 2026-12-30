@@ -11,13 +11,36 @@ export type Vec = [east: number, north: number];
 /** The match's steps: the first, and the last halving. */
 const FIRST_STEP_M = 0.8;
 const LAST_STEP_M = 0.05;
+/**
+ * The ways a step goes. A long building at an angle to the grid gains only along a narrow band of
+ * directions, so east, west, north and south are not enough, nor are the diagonals.
+ */
+const WAYS: readonly Vec[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+  [2, 1],
+  [2, -1],
+  [-2, 1],
+  [-2, -1],
+  [1, 2],
+  [1, -2],
+  [-1, 2],
+  [-1, -2]
+];
 /** Common ground that grew by less has not grown. */
 const GROWN_M2 = 1e-6;
 
 /**
  * The move of `overture` that gives the most common ground with `city`, and the shares (common over
- * united ground) before and after; null when the first share is under matchShareMin. It climbs: a
- * step east, west, north or south is taken when the common ground grows, and halved when none does.
+ * united ground) before and after; null when the first share is under matchShareMin. It climbs: the
+ * first of WAYS in which the common ground grows is taken, and the step is halved when it grows in
+ * none.
  */
 export function matchOutlines(
   overture: MultiPoly,
@@ -35,13 +58,8 @@ export function matchOutlines(
   let move: Vec = [0, 0];
   for (let step = FIRST_STEP_M; step >= LAST_STEP_M;) {
     let grown = false;
-    for (const [east, north] of [
-      [step, 0],
-      [-step, 0],
-      [0, step],
-      [0, -step]
-    ]) {
-      const next: Vec = [move[0] + east, move[1] + north];
+    for (const [east, north] of WAYS) {
+      const next: Vec = [move[0] + east * step, move[1] + north * step];
       const m2 = commonAt(...next);
       if (m2 <= common + GROWN_M2) continue;
       [common, move, grown] = [m2, next, true];
@@ -156,7 +174,7 @@ class PlaceGrid {
 
 /**
  * By City outline: the median, east and north apart, of the nearest sure places of other groups. An
- * outline with no such place is not in the map.
+ * outline with no such place is not in the map: the caller moves it by startOffsetM.
  */
 export function localOffsets(
   city: readonly { id: string; at: Vec; group: number }[],

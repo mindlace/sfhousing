@@ -30,6 +30,22 @@ describe('matchOutlines', () => {
     expect(share).toBeGreaterThan(0.98);
   });
 
+  it.each([15, 30, 70])('finds the move of a long building turned %i degrees', (degrees) => {
+    const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+    const corners = [
+      [0, 0],
+      [40, 0],
+      [40, 8],
+      [0, 8]
+    ];
+    const long: MultiPoly = [
+      [corners.map(([x, y]) => [50000 + x * cos - y * sin, 20000 + x * sin + y * cos])]
+    ];
+    const { move, share } = matchOutlines(long, movedBy(long, -1.15, 0.28))!;
+    expect(Math.hypot(move[0] + 1.15, move[1] - 0.28)).toBeLessThan(0.1);
+    expect(share).toBeGreaterThan(0.98);
+  });
+
   it('gives the share before the move, and does not move what is in place', () => {
     // 1 m east of 168 m2 that is 20 m deep: 20 m2 of each stands alone
     expect(matchOutlines(lShape, movedBy(lShape, 1, 0))!.shareBefore).toBeCloseTo(148 / 188, 4);
@@ -155,5 +171,7 @@ describe('isSure', () => {
     expect(isSure('one', fitOf({ ratio: 0.5 }), 0.79)).toBe(false);
     expect(isSure('one', { ...fitOf({ ratio: 0.5 }), source: 'zero' }, 0.9)).toBe(false);
     expect(isSure('one', null, 0.9)).toBe(false);
+    // no other place scores at all: the clearest fit there is
+    expect(isSure('one', fitOf({ ratio: 0 }), 0.8)).toBe(true);
   });
 });
