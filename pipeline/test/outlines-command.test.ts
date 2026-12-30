@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { area, fromGeoJson, translate, type MultiPoly } from '../geom';
 import type { Duck } from '../lib/duck';
 import { readLock, verifyRaw, writeLock } from '../lib/lock';
@@ -31,14 +31,25 @@ import { roofSources } from '../lib/outlines/derive';
 import type { Chosen } from '../lib/outlines/choose';
 import { placeOutlines } from '../lib/outlines/placing';
 import { publishedOutlines, readOutlines, type Outlines } from '../lib/outlines/sources';
-import { outlinesProblem } from '../lib/outlines/table';
+import { outlinesParquet, outlinesProblem } from '../lib/outlines/table';
 import { runSql } from '../lib/sql';
 import { OUTLINES } from '../outlines-config';
-import { openLidarMosaic } from '../lib/lidar/mosaic';
+import { openLidarMosaic, type LidarMosaic } from '../lib/lidar/mosaic';
 import { lidarTilesOf, readLidarLock } from '../sources/lidar';
 import { outlinesCommand, type OutlinesCommandOpts } from '../steps/outlines';
 import { outlinesReusing } from '../steps/outlines-reuse';
 import { MINI, openMiniDuck } from './helpers';
+
+/** Run on what the command wrote before it looks for a problem; a test sets it. */
+const harm = vi.hoisted(() => ({ sql: '' }));
+vi.mock('../lib/outlines/table', async (importActual) => {
+  const actual = await importActual<typeof import('../lib/outlines/table')>();
+  const writeOutlines: typeof actual.writeOutlines = async (db, derived) => {
+    await actual.writeOutlines(db, derived);
+    if (harm.sql) await db.run(harm.sql);
+  };
+  return { ...actual, writeOutlines };
+});
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 let dir: string;
@@ -112,10 +123,12 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('outlines --fixture', () => {
   let o: OutlinesCommandOpts;
+  let printed: string[];
   beforeAll(async () => {
     lines = { out: [], err: [] };
     o = mini();
     expect(await outlinesCommand(o)).toBe(0);
+    printed = lines.out;
   });
 
   it('places every outline of the mini at the survey', async () => {
@@ -179,8 +192,25 @@ describe('outlines --fixture', () => {
     expect(first).toEqual(readLock(o.lockPath).sources.find((s) => s.id === OUTLINES_ID)!.files);
   });
 
+  it('writes its rows by id, in whatever order they come', async () => {
+    const own = await openMiniDuck();
+    await loadOutlines(own, readLock(o.lockPath), o.rawDir, true);
+    await own.run('CREATE OR REPLACE TABLE src_outlines AS FROM src_outlines ORDER BY bid DESC');
+    const file = join(dir, 'ordered.parquet');
+    await outlinesParquet(own, file);
+    const bids = async (from: string) =>
+      (await own.all<{ bid: string }>(`SELECT bid FROM ${from}`)).map(({ bid }) => bid);
+    const [had, written] = [await bids('src_outlines'), await bids(`read_parquet('${file}')`)];
+    own.close();
+    expect(written).toEqual([...had].sort());
+    expect(written).not.toEqual(had);
+  });
+
   it('writes its report and one line a count', () => {
     const report = reportOf(o);
+    const names = printed.filter((l) => l.startsWith('outlines.')).map((l) => l.split(' ')[0]);
+    expect(names).toContain('outlines.cut');
+    expect(new Set(names).size).toBe(names.length);
     expect(report.counts).toMatchObject({ sure: 0, 'answers.used': 1, 'answers.stale': 0 });
     expect(report.offsets.east).toHaveLength(3);
   });
@@ -300,6 +330,45 @@ describe('the place of an outline', () => {
   });
 });
 
+describe('the place of an outline with no fit of its own', () => {
+  it("is on the City's one it matches, where that stands by the sure buildings near", async () => {
+    const lidar = openLidarMosaic(
+      lidarTilesOf(readLidarLock(join(MINI, 'lidar.lock.json')), join(MINI, 'raw'), true)
+    )!;
+    // the survey says nothing of b01, whose City outline is its own, mapped 0.4 m east, 0.2 north
+    const { at: b01 } = mapped.overture.get('b01')!;
+    const blind = {
+      window: (box: Parameters<LidarMosaic['window']>[0]) =>
+        box.x0 < b01[0] && b01[0] < box.x1 && box.y0 < b01[1] && b01[1] < box.y1
+          ? null
+          : lidar.window(box)
+    } as LidarMosaic;
+    const own = mapped.overture.get('b01')!;
+    const id = '201006.0000001';
+    const city = new Map(mapped.city).set(id, {
+      id,
+      areaM2: own.areaM2,
+      at: [own.at[0] + 0.4, own.at[1] + 0.2],
+      shape: translate(own.shape, 0.4, 0.2)
+    });
+    const { sureRatioMax } = OUTLINES;
+    Object.assign(OUTLINES, { sureRatioMax: 0.8 });
+    const placed = await placeOutlines(db, blind, mapped.overture, city).finally(() =>
+      Object.assign(OUTLINES, { sureRatioMax })
+    );
+    // b13 is the one sure building, mapped alike on both sides: its fit is the City's offset here
+    const fit = placed.moves.get('b13')!;
+    expect(fit.source).toBe('fit');
+    const move = placed.moves.get('b01')!;
+    expect(move.source).toBe('city-match');
+    expect(move.dx).toBeCloseTo(fit.dx + 0.4, 2);
+    expect(move.dy).toBeCloseTo(fit.dy + 0.2, 2);
+    expect(centre(placed.overture.get('b01')!)).toEqual(
+      near(centre(placed.city.get(id)!), [0, 0], 0.005)
+    );
+  });
+});
+
 describe('the outlines whose roofs are looked for', () => {
   const square = (x: number): MultiPoly => [
     [
@@ -379,12 +448,25 @@ describe('what stops a run', () => {
   ])('is %s', async (_, sql, problem) => {
     expect(await after(sql)).toContain(problem);
   });
+
+  it('stops the command, which locks nothing and still writes its report', async () => {
+    const o = mini();
+    const before = readFileSync(o.lockPath, 'utf8');
+    harm.sql = "DELETE FROM src_outlines WHERE bid = 'b02'";
+    const code = await outlinesCommand(o).finally(() => (harm.sql = ''));
+    expect(code).toBe(1);
+    expect(lines.err).toEqual([
+      expect.stringContaining('no outline for b02: building-outlines not written')
+    ]);
+    expect(readFileSync(o.lockPath, 'utf8')).toBe(before);
+    expect(reportOf(o).counts).toMatchObject({ sure: 0 });
+  });
 });
 
 describe('a run with other code', () => {
-  it('keeps outlinesHash and the day when only the code changed', async () => {
-    const o = mini('code');
-    const repo = join(dir, 'repo');
+  /** A repository of its own with one covered file, the step. */
+  function repoOf(name: string): { repo: string; step: string } {
+    const repo = join(dir, name);
     const git = (...a: string[]) =>
       execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], {
         cwd: repo,
@@ -396,6 +478,25 @@ describe('a run with other code', () => {
     git('init', '-q');
     git('add', '.');
     git('commit', '-q', '-m', 'code');
+    return { repo, step };
+  }
+
+  it('names the code it started with, also when somebody edits it meanwhile', async () => {
+    const { repo, step } = repoOf('edited');
+    const versionOf = async (o: OutlinesCommandOpts) => {
+      expect(await outlinesCommand({ ...o, repoRoot: repo })).toBe(0);
+      return readLock(o.lockPath).sources.find((s) => s.id === OUTLINES_ID)!.upstreamVersion;
+    };
+    const plain = await versionOf(mini());
+    // its first line comes when everything is derived and nothing is locked
+    const edit = () => writeFileSync(step, 'export const a = 1;\n');
+    expect(await versionOf({ ...mini(), out: edit })).toBe(plain);
+    expect(await versionOf(mini())).not.toBe(plain);
+  });
+
+  it('keeps outlinesHash and the day when only the code changed', async () => {
+    const o = mini('code');
+    const { repo, step } = repoOf('repo');
     const runWithCode = async (text: string, now: Date) => {
       writeFileSync(step, `export const a = '${text}';\n`);
       expect(await outlinesCommand({ ...o, repoRoot: repo, now })).toBe(0);
@@ -424,6 +525,18 @@ describe('outlinesReusing', () => {
     expect(await again()).toBe(0);
     expect(runs).toBe(1);
     expect(readLock(o.lockPath)).toEqual(locked);
+    // an older entry with the same products keeps its day
+    const older = { retrievedAt: '2026-01-01T00:00:00.000Z', upstreamVersion: 'older' };
+    const isOurs = (s: { id: string }) => s.id === OUTLINES_ID;
+    writeLock(o.lockPath, {
+      sources: locked.sources.map((s) => (isOurs(s) ? { ...s, ...older } : s))
+    });
+    expect(await again()).toBe(0);
+    expect(runs).toBe(1);
+    expect(readLock(o.lockPath).sources.find(isOurs)).toEqual({
+      ...locked.sources.find(isOurs)!,
+      retrievedAt: older.retrievedAt
+    });
     expect(await again({ force: true })).toBe(0);
     expect(runs).toBe(2);
     const keep = await answerOf({ overture: ['b13'], city: ['201006.0000013'] });

@@ -368,6 +368,8 @@ describe('outlinesCodeHash', () => {
       covered
     );
     expect(reached).toContain('pipeline/lib/outlines/derive.ts');
+    // The land the lots are cut to is read by way of the sources.
+    expect(reached).toContain('pipeline/sources/land.ts');
     // Not followed: a new module here belongs in OUTLINES_CODE_PATHS unless it is of the same kind.
     expect([...reached].filter((m) => !covered(m)).sort()).toEqual([
       // Artifacts, their files and their gates: the lock and the inputs hold what they read.
@@ -376,12 +378,14 @@ describe('outlinesCodeHash', () => {
       'pipeline/lib/duck.ts',
       'pipeline/lib/key-lock.ts',
       'pipeline/lib/lock.ts',
+      // Reads the bytes of the basemap's file for `land.ts`.
+      'pipeline/lib/pmtiles-file.ts',
       'pipeline/lib/raw.ts',
-      // The SQL files it runs are covered; the sources' reading is in no list, as for `fronts`.
+      // The SQL files it runs are covered.
       'pipeline/lib/sql.ts',
       'pipeline/lib/version.ts',
+      // The LiDAR lock and the release check: neither changes what a run reads.
       'pipeline/sources/lidar.ts',
-      'pipeline/sources/normalise.ts',
       'pipeline/sources/overture.ts'
     ]);
   });

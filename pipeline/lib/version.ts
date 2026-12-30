@@ -208,9 +208,10 @@ const FRONTS_NOT_CODE = [
 /**
  * The derivation code of the `outlines` command, recorded in the building-outlines artifact: the
  * step and its reuse, the outlines' library, the thresholds, the LiDAR reader and the fit it shares
- * with `boxes`, the shapes and the points inside them, and the SQL up to the clip with its settings, which
- * makes the mapped outlines, their pieces and the lots. The answers are hashed apart, by what they say.
- * version-paths.test walks the step's imports and names what is not here.
+ * with `boxes`, the shapes and the points inside them, the reading of the sources and the land, and
+ * the SQL up to the clip with its settings, which makes the mapped outlines, their pieces and the
+ * lots. The answers are hashed apart, by what they say. version.test walks the step's imports and
+ * names what is not here.
  */
 export const OUTLINES_CODE_PATHS = [
   'pipeline/steps/outlines.ts',
@@ -225,6 +226,8 @@ export const OUTLINES_CODE_PATHS = [
   'pipeline/lib/fronts/place.ts',
   'pipeline/config/shared.ts',
   'pipeline/lib/roofs/polygons.ts',
+  'pipeline/sources/normalise.ts',
+  'pipeline/sources/land.ts',
   'pipeline/sql/05_macros.sql',
   'pipeline/sql/10_parcels.sql',
   'pipeline/sql/30_buildings.sql',

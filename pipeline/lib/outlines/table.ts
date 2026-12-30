@@ -98,6 +98,15 @@ export async function writeOutlines(db: Duck, { outlines, placed, roofs }: Deriv
     DROP TABLE ot_city_shape; DROP TABLE ot_city_id`);
 }
 
+/** src_outlines as parquet. One thread and an ORDER BY: the same rows give the same bytes. */
+export async function outlinesParquet(db: Duck, file: string): Promise<void> {
+  await db.run('SET threads = 1');
+  await db.run(
+    `COPY (SELECT * FROM src_outlines ORDER BY bid) TO '${file.replaceAll("'", "''")}'
+     (FORMAT parquet, COMPRESSION zstd)`
+  );
+}
+
 /**
  * What is wrong with src_outlines, or null. It runs 35_outlines.sql on it, on a database where the
  * mapped outlines ran, so the rules are those of every later step; the outlines.* counts are left

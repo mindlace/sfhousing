@@ -27,7 +27,7 @@ import {
 } from '../lib/outlines/artifact.js';
 import { deriveOutlines } from '../lib/outlines/derive.js';
 import { outlinesReport } from '../lib/outlines/report.js';
-import { outlinesProblem, writeOutlines } from '../lib/outlines/table.js';
+import { outlinesParquet, outlinesProblem, writeOutlines } from '../lib/outlines/table.js';
 import { storeDerivedFile } from '../lib/raw.js';
 import { runSql } from '../lib/sql.js';
 import { outlinesCodeHash } from '../lib/version.js';
@@ -100,6 +100,13 @@ export async function outlinesCommand(o: OutlinesCommandOpts): Promise<number> {
   }
   const tsv = readFileSync(answersFile(o), 'utf8');
   const answers = parseAnswers(tsv);
+  // now, not at the end: the code may be edited while this runs
+  const inputs = outlinesInputsOf(
+    lock,
+    lidarLock,
+    answersHash(tsv),
+    await outlinesCodeHash(o.repoRoot)
+  );
 
   const work = mkdtempSync(join(tmpdir(), 'sfh-outlines-'));
   const db = await openDuck();
@@ -138,22 +145,11 @@ export async function outlinesCommand(o: OutlinesCommandOpts): Promise<number> {
       return 1;
     }
 
-    const inputs = outlinesInputsOf(
-      lock,
-      lidarLock,
-      answersHash(tsv),
-      await outlinesCodeHash(o.repoRoot)
-    );
     const local = {
       outlines: join(work, 'outlines.parquet'),
       inputs: join(work, 'inputs.json')
     };
-    // One thread and an ORDER BY: the same inputs give the same bytes.
-    await db.run('SET threads = 1');
-    await db.run(
-      `COPY (SELECT * FROM src_outlines ORDER BY bid) TO '${local.outlines.replaceAll("'", "''")}'
-       (FORMAT parquet, COMPRESSION zstd)`
-    );
+    await outlinesParquet(db, local.outlines);
     writeFileSync(local.inputs, canonicalJson(inputs) + '\n');
     const bytes = statSync(local.outlines).size;
     const [{ n }] = await db.all<{ n: number }>('SELECT count(*)::INTEGER AS n FROM src_outlines');

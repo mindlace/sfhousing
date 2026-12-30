@@ -28,7 +28,7 @@ const percentile = (sorted: Float64Array, share: number): number =>
   sorted[Math.round(share * (sorted.length - 1))] ?? 0;
 
 export interface OutlinesReport {
-  /** By name, the printed ones less those of 35_outlines.sql. */
+  /** By name. The command prints those of 35_outlines.sql after them, `outlines.cut` too. */
   counts: Record<string, number>;
   /** Metres: the 1st, 50th and 99th percentile of the City's offsets, east and north. */
   offsets: { east: number[]; north: number[] };
@@ -56,7 +56,7 @@ async function cityOnlyToLook(db: Duck, lidar: LidarMosaic | null, d: Derived) {
     .sort((a, b) => (a.city < b.city ? -1 : 1));
 }
 
-/** Added buildings and roofs that stand in no neighborhood, so that 35_outlines.sql leaves them out. */
+/** Added buildings and roofs in no neighborhood, which 35_outlines.sql leaves out for that. */
 async function outsideTheCity(db: Duck): Promise<string[]> {
   const rows = await db.all<{ bid: string }>(`
     SELECT o.bid FROM src_outlines o, b_nb_union u
@@ -166,7 +166,6 @@ export async function outlinesReport(
     splits_to_look: choice.splitsToLook.length,
     gone: outlines.filter((o) => o.why === 'answer:gone').length,
     taken_in: outlines.filter((o) => o.why === 'taken-in').length,
-    cut: overlaps.cut,
     'dropped.rest': dropped('cut:rest'),
     'dropped.open': dropped('cut:open'),
     'dropped.row': dropped('cut:row'),
