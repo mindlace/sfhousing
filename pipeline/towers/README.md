@@ -29,7 +29,7 @@ You model one building, whose id you are given. Someone else looks at the result
 1. `profile`, `photo`, `look` at slices, sides and roof. Open every picture. The LiDAR is from 2023: compare it with the 2025 photo for scaffolding, a crane, a building half built then, an addition or a demolition since. Model the finished building, and name in `guesses` what the points do not show.
 2. Decide what was designed: the masses, straight walls, setbacks, tapers and crown. Then `walls` in a band of heights inside each mass, away from its setbacks.
 3. `new`, then write the big forms.
-4. `try`. Read what it says and open `sheet.png`. Fix the biggest difference first, and `try` again. Add the relief when the big forms are right. `try` does not look at whether points stand by the walls past the mapped footprint (`support`). When yours has such walls, run `score <id> --dry-run` now: it writes nothing, and its last line names `support` when it fails.
+4. `try`. Read what it says and open `sheet.png`. Fix the biggest difference first, and `try` again. Add the relief when the big forms are right, and then the windows, floors and piers of each front (Style). `try` does not look at whether points stand by the walls past the mapped footprint (`support`). When yours has such walls, run `score <id> --dry-run` now: it writes nothing, and its last line names `support` when it fails.
 5. Stop after about 6 rounds, or sooner when what is left may be left standing.
 6. `score`, last: a later edit makes the scores old. Its last line says `draws the model`, or `draws today's shape` and why.
 
@@ -327,10 +327,14 @@ A file of `sfh-shape/2` holds only `box`, `levels` and `bar`, with plain numbers
 ## Style
 
 - Decide what was designed first: how many masses, straight walls, square corners, true setbacks, real taper. Mirrored numbers where the building is symmetric.
-- The shape has every change in the surface that the LiDAR can place, about 0.3 m deep or more: bays, piers, fins, balconies, recesses, parapets, setbacks, bracing, open floors, spires. Never relief the points do not show.
+- Look at the street walls side by side, in the points and in a photo. Where two have the same design, give them the same bays: often one is the other's mirror image. Where the beams reached only one of them, the other still gets its bays, with `basis` `guess` unless a photo shows them.
+- The shape has every change in the surface that the LiDAR can place, about 0.3 m deep or more: bays, piers, fins, balconies, recesses, parapets, setbacks, bracing, open floors, spires.
+- Err toward more detail. A front with a rhythm of windows, floors, piers or ribs shows it: a plain wall there is a fault of the model. Take the rhythm from the points where they show it, and else from a photo: count the bays and floors, and space them by the walls and heights you measured. Write it with `repeat`, as recesses cut into the wall or as piers and bands that stand out from it. Where nothing gives the depth, make it 0.3 m, with `basis` `photo` and a line in `guesses`: the map rounds to about 0.12 m, so less may be lost. No front that neither the points nor a photo show gets one, but for a street wall that matches another.
+- An overhang, a canopy, a porch or a link that is open below is open in the model: draw the walls and the roof as solids of their own, never one block down to the ground. `ask` for points under it when you are not sure.
+- An entrance, its steps and its columns go down to the ground.
 - Never add a corner only to win score, and no slivers under 0.3 m, spikes or ragged edges.
-- Never bend or move a real form to pass a rule or to save triangles. When a shape is over the limit, leave out the shallowest relief, evenly over the whole building. When a true wall fails a check, leave it where the points are and report it.
-- Leave out what is flat (glazing, window grids, joints, colour) and what is not the building (trees, cranes, window-washing rigs and their rails, thin aerials).
+- Never bend or move a real form to pass a rule or to save triangles. When a shape is over the limit, leave out the shallowest relief, evenly over the whole building. Windows cost the most: write each floor of a front as one long recess in place of a window a bay, on all the fronts alike, before you leave a front out. When a true wall fails a check, leave it where the points are and report it.
+- Leave out what is flat (glazing bars, joints, colour) and what is not the building (trees, cranes, window-washing rigs and their rails, thin aerials).
 - Roof plant is plain boxes, where it is over about 3 m tall and clearly visible from the air.
 - Two faces are either flush, on the same numbers, or clearly apart (0.1 m). A gap or an overlap of a few centimetres leaves slivers when the solids are joined, and one of a millimetre can fold a face over: `try` faults that.
 
@@ -340,7 +344,7 @@ Museums, schools, halls, piers and warehouses are modelled in the same files wit
 
 - **The outline** as designed: straight walls, wings, courts, the walls within about 0.3 m of the points.
 - **Every roof level and the true roof form**: gable, hip, sawtooth, vault, dome, monitor, a parapet over 0.6 m. The roof is most of what is seen of a low building. A `roof` gives most of them. A vault has four to six steps, a dome three to five rings of 12 to 16 corners marked `curved`.
-- **Relief from about 0.6 m** deep, wide enough to see from across the street: porticos, recessed entrances, big canopies. No fins, window grids or railings.
+- **Relief from about 0.6 m** deep, wide enough to see from across the street: porticos, recessed entrances, big canopies. No fins, window grids or railings, whatever Style says of a front's rhythm.
 - **Roof plant** over 2 m tall and 3 m wide, as boxes; many small units are one or a few.
 - **100 to 800 triangles** as a rule, about 3,000 for a landmark.
 - **About three rounds** of `try`, five at most.
