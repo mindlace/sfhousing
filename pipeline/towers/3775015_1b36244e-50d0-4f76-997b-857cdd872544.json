@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52991.392,27506.106],"angle":44.7},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-3.6,-18.5],[10.1,-18.5],[10.1,17.4],[-11.5,17.4],[-11.5,-15.7],[-3.6,-15.7]]},{"z":8.6}]},
@@ -39,26 +38,5 @@
       {"name":"terrace planter","box":[3,5,8,4.5,12,9.5]},
       {"name":"east strip front","box":[9.6,11.3,0,11.3,17.4,10.35]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4dc941a9761929f0f69e88f2530fd17a14acfa81e9c2217eb36b60414d1dd2cf",
-      "today": "f0c92ea4c045b1529325d8b349ee6cca3100aaf343016d41a52672e7fd8e5ab9",
-      "points": "9059696e5ce501275c722af44f6feca2be3193575fb45a7b11b76ba9be212589"
-    },
-    "points": 91090,
-    "today": {
-      "wallM": 0.344,
-      "roofM": 0.256,
-      "triangles": 848
-    },
-    "model": {
-      "wallM": 0.193,
-      "roofM": 0.203,
-      "triangles": 318
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

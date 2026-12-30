@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53504.011,25765.678],"angle":4.4},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"north block, leaning front","levels":[{"z":0,"outline":[[-33.6,18.4],[5.4,18.4],[5.4,36.2],[-33.6,36.2]]},{"z":30.8,"outline":[[-33.6,18.4],[5.4,18.4],[5.4,32.23],[-33.6,32.23]]},{"z":30.8,"outline":[[-33.6,31.1],[5.4,31.1],[5.4,32.23],[-33.6,32.23]]},{"z":33.3,"outline":[[-33.6,31.1],[5.4,31.1],[5.4,31.9],[-33.6,31.9]]}]},
@@ -58,26 +57,5 @@
       {"name":"plant 9","box":[21.5,-10,25.5,29.8,-6.5,30]},
       {"name":"duct 8","box":[-19.5,3,25.5,-14.5,9,28]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "145fd8a5f765e815b5ce3732c98bb4fae1e142ed5ec72a7a83f77a3c6469751c",
-      "today": "810256a08a01a891a5966e802ef7fd91e35baf6a14dbee9ff80e8ee6dbabc9e2",
-      "points": "0e9557120357a9b66d0c0f935355b4afc3b815456ff1affd06e6dce35a1cf8b0"
-    },
-    "points": 429771,
-    "today": {
-      "wallM": 0.915,
-      "roofM": 1.575,
-      "triangles": 978
-    },
-    "model": {
-      "wallM": 0.239,
-      "roofM": 0.375,
-      "triangles": 644
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.214,
-    "pastSilentShare": 0.33
   }
 }

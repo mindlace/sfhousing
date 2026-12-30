@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51195.647,26046.384],"angle":4.3},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-13.4,-15.1],[13.5,-15.1],[13.5,15.6],[-13.4,15.6]]},{"z":10.42}]},
@@ -36,26 +35,5 @@
       {"name":"skylight NE","levels":[{"z":10.1,"outline":[[4.300000000000001,7.3],[7.5,7.3],[7.5,9.7],[4.300000000000001,9.7]]},{"z":10.5},{"z":11.5,"outline":[[5.2,8.4],[6.6000000000000005,8.4],[6.6000000000000005,8.6],[5.2,8.6]]}]},
       {"name":"awning","levels":[{"z":2.5,"outline":[[13.3,4.5],[14.4,4.5],[14.4,8.3],[13.3,8.3]]},{"z":2.7},{"z":3.6,"outline":[[13.3,4.5],[13.4,4.5],[13.4,8.3],[13.3,8.3]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3643dbb58d61b8f90e8c238306dbb27569601967165afab45ecf96754fc81d63",
-      "today": "82143a1206f882e9df6ba3ba13d8d14f51fddd080d355b97fb21b9228bd02048",
-      "points": "6c4307e2ba89fa5842a03ebb1bb457e546ccda729f8de351b6f1a718dcbcbe3e"
-    },
-    "points": 69915,
-    "today": {
-      "wallM": 0.191,
-      "roofM": 0.211,
-      "triangles": 302
-    },
-    "model": {
-      "wallM": 0.134,
-      "roofM": 0.112,
-      "triangles": 228
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

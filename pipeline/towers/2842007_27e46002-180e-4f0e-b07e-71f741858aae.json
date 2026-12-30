@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47482.409,23869.414],"angle":14.2},
-  "pastFootprintM": 2.3,
   "shape": {
     "solids": [
       {"name":"middle","levels":[{"z":0,"outline":[[-21.1,-7.9],[24.8,-7.9],[24.8,9.4],[11.3,9.4],[7,9.9],[-7,9.9],[-21.1,9.4]]},{"z":18.8}]},
@@ -44,26 +43,5 @@
       {"name":"east duct","box":[21.3,-4.7,18.3,23.5,3.4,22]},
       {"name":"south duct","box":[15,-4.7,18.3,21.3,-2.9,21.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "c6f91f19b77a6db1b5534ed2c2fb3620ad1a210f4c75434bca054367972fae77",
-      "today": "4bf164aa54ae2a357702ba49d3ff6f987d4c934d81b1cda8be772c3bf6a1134a",
-      "points": "848b52f645b1e5d34435b5ddb3617d466e77be69d8ced4b2a0f989ee3e9851c0"
-    },
-    "points": 448687,
-    "today": {
-      "wallM": 0.848,
-      "roofM": 1.037,
-      "triangles": 1270
-    },
-    "model": {
-      "wallM": 0.158,
-      "roofM": 0.62,
-      "triangles": 582
-    },
-    "pastFootprintM": 2.3,
-    "pastSupportM": 0.15,
-    "pastSilentShare": 0.05
   }
 }

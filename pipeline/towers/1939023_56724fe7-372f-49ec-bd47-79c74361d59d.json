@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55788.147,30555.385],"angle":3.3},
-  "pastFootprintM": 3.9,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-15.4,-7.8,15.5,7.95]},{"z":10.05}]},
@@ -35,26 +34,5 @@
       {"name":"stair landing 1","box":[-18.3,-2.9,4.1,-15.3,2.7,4.3]},
       {"name":"stair landing 2","box":[-16.6,-2.9,7.3,-15.3,2.7,7.5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3acc4a95dd54c53514412fa413c8251820e62b6e534fc8a9deb6f688cd5eeef7",
-      "today": "75e7382248428b2d205d6365793edb555a9169962bac536402f80ce80d4da9cc",
-      "points": "d824d9be48a56057fa8553ab08923b2cdc909d3d333a947d225d9eba0a315d73"
-    },
-    "points": 88923,
-    "today": {
-      "wallM": 0.303,
-      "roofM": 0.355,
-      "triangles": 28
-    },
-    "model": {
-      "wallM": 0.187,
-      "roofM": 0.136,
-      "triangles": 124
-    },
-    "pastFootprintM": 3.9,
-    "pastSupportM": 0.113,
-    "pastSilentShare": 0
   }
 }

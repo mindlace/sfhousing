@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[54691.394,21652.424],"angle":-33.7},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"low roof","levels":[{"z":0,"outline":[[-20,-14.6],[10.6,-15.2],[10.6,-16.7],[18.6,-16.7],[18.8,-1.6],[16,-1.6],[16,3],[-13,3],[-13.9,7],[-19.7,7]]},{"z":3.68}]},
@@ -25,26 +24,5 @@
       {"name":"roof unit 9","box":[8.6,-1.3,3,13.3,0,6]},
       {"name":"roof unit 10","box":[-19,-6.5,3,-14,-5,4.7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "bfa485807fafcaf02d6acb3c99ee3210af9ff05f7389549870df43fbd2da5855",
-      "today": "5009e7292de9fadeb46b6100ef4a67cab6695e4e7fc2fa47978dcf18e77d34d0",
-      "points": "35d15d252eed50b6cc9496844004ed9297752aae003a011c6f4129a1e1752ced"
-    },
-    "points": 133601,
-    "today": {
-      "wallM": null,
-      "roofM": 0.302,
-      "triangles": 84
-    },
-    "model": {
-      "wallM": null,
-      "roofM": 0.089,
-      "triangles": 246
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

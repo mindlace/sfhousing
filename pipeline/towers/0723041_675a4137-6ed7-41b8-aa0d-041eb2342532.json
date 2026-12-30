@@ -21,8 +21,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49884.667,27617.363],"angle":9.7},
-  "pastFootprintM": 0.5,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"home","levels":[{"z":0,"rect":[-28.5,-16.9,28.7,16.7],"holes":[[[-21.1,-2.6],[-21.1,2.7],[-4.3,2.7],[-4.3,-2.6]],[[4.5,-3.1],[4.5,2.4],[24.5,2.4],[24.5,-3.1]]]},{"z":3.5}]},
@@ -32,25 +30,16 @@
       {"name":"fold along x at 2","levels":[{"z":0,"outline":[[-4.1,4.1],[-6.199999999999999,2],[-4.1,-0.10000000000000009],[4.300000000000001,-0.10000000000000009],[6.4,2],[4.300000000000001,4.1]]},{"z":4},{"z":4.95,"outline":[[-6.1499999999999995,2.05],[-6.199999999999999,2],[-6.1499999999999995,1.95],[6.3500000000000005,1.95],[6.4,2],[6.3500000000000005,2.05]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "a645591034bdd11b885fa6d1c14dc6f6811c58fb7fa747e8dad4cbd1af815bff",
-      "today": "8f4ad1159d1f028dde6c738afb117a510fe759e7067f1999666e24bf47ec772b",
+      "shape": "c3e6a6938c528d828e45b67bc8b2ea887e3586cf41d9d761063a5f588069f3e5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a50559c886f6006ccc9aab8df0403e9b76a421d646912881f74ce6905f304c00"
-    },
-    "points": 171670,
-    "today": {
-      "wallM": 1.502,
-      "roofM": 1.439,
-      "triangles": 242
-    },
-    "model": {
-      "wallM": 2.069,
-      "roofM": 1.692,
-      "triangles": 192
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

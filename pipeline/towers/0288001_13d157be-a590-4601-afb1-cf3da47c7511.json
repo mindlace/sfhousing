@@ -46,7 +46,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52177.966,28524.174],"angle":9.2},
-  "pastFootprintM": 3.1,
   "outside": [
     {
       "part": "canopy over the side street",
@@ -286,26 +285,5 @@
       {"name":"street moulding W5 right","levels":[{"z":4.2,"rect":[-10.33,10.44,-9.67,10.64]},{"z":4.45,"rect":[-10.33,10.214,-9.67,10.64]},{"z":4.534,"rect":[-10.33,9.997,-9.67,10.618]},{"z":4.619,"rect":[-10.33,9.593,-9.67,10.55]}]},
       {"name":"street moulding W5 crown","levels":[{"z":4.619,"rect":[-10.33,7.65,-9.67,10.55]},{"z":4.784,"rect":[-10.33,7.955,-9.67,10.245]},{"z":4.935,"rect":[-10.33,8.726,-9.67,9.474]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f551b2c84a9651032c6ea62e0ab4dfb990a075ad4591bdb9d0f31f37b5a4e400",
-      "today": "b416beded9e0cb4dc535d1c130d585d5d05b5b638b62294aa1f6bc90015265ff",
-      "points": "5ed18c92b5effa79e7386f91b02de8c3e3c64bb9ede41e03e10a7cd1dd130c6d"
-    },
-    "points": 117338,
-    "today": {
-      "wallM": 1.592,
-      "roofM": 0.989,
-      "triangles": 206
-    },
-    "model": {
-      "wallM": 1.11,
-      "roofM": 0.577,
-      "triangles": 10824
-    },
-    "pastFootprintM": 3.1,
-    "pastSupportM": 0.162,
-    "pastSilentShare": 0.1
   }
 }

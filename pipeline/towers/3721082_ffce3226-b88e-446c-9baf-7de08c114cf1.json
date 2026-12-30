@@ -40,7 +40,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52531.369,28278.475],"angle":44.9},
-  "pastFootprintM": 2.7,
   "outside": [
     {
       "part": "west podium",
@@ -131,26 +130,5 @@
       {"name":"low roof, north, penthouse","box":[20.6,0,22.6,22.3,3.9,26.45]},
       {"name":"court floor","box":[17.5,-2.2,0,20.6,13.2,5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "173996b4e30d1b6a105216abfc1476ef2d9dd7db37a4d9ae0f3dc1b5c85fbcfa",
-      "today": "be2872465445af70b60d963edcbf513b1eb199205a3801adafef8827a474adab",
-      "points": "16c5efa387bf6434b7510a0d4ab065437cd68de879e5f14b9f1dd76137897e35"
-    },
-    "points": 412935,
-    "today": {
-      "wallM": 0.664,
-      "roofM": 1.001,
-      "triangles": 5390
-    },
-    "model": {
-      "wallM": 0.192,
-      "roofM": 0.299,
-      "triangles": 1344
-    },
-    "pastFootprintM": 2.7,
-    "pastSupportM": 0.154,
-    "pastSilentShare": 0.76
   }
 }

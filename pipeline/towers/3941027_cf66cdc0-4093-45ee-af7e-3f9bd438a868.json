@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53635.215,25203.878],"angle":4.2},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"main walls","box":[-24,-9.2,0,21.7,6.2,13.8]},
@@ -45,26 +44,5 @@
       {"name":"porch eave","box":[21.5,-10.2,1.9,30.4,-2.6,2.1]},
       {"name":"porch hip roof","levels":[{"z":2.6,"rect":[21.5,-9.4,30.4,-3.9]},{"z":2.8},{"z":3.9,"rect":[25.2,-6.7,27.8,-6.6]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ecd78c16be37d8037061f014226f9593d2d98a278efdd0947ffb27541cb34974",
-      "today": "23be63f9ae79e13ccf2bfd3ab46826aa96ebd65fb74e16f93bc00fa072459b9c",
-      "points": "fc8603313cf63ed89181c822f367d8d4cdea19bccf3cb23c077fd621b6bcf598"
-    },
-    "points": 114532,
-    "today": {
-      "wallM": 0.5,
-      "roofM": 0.09,
-      "triangles": 584
-    },
-    "model": {
-      "wallM": 0.126,
-      "roofM": 0.085,
-      "triangles": 186
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

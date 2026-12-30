@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50544.571,23639.926],"angle":4.4},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"west deck","levels":[{"z":0,"outline":[[-26.7,-14.7],[-21.4,-14.7],[-21.4,-20.9],[-11.5,-20.9],[-11.5,20.2],[-21,20.2],[-21,14.6],[-26.7,14.6]]},{"z":6.4}]},
@@ -55,26 +54,5 @@
       {"name":"stair roof, west","levels":[{"z":3.5,"rect":[-11.7,-1.7,-9,1]},{"z":9.8},{"z":10.3,"rect":[-10.4,-0.4,-10.3,-0.3]}]},
       {"name":"stair roof, east","levels":[{"z":3.5,"rect":[7.35,-1.7,10.05,1]},{"z":8.6},{"z":9.1,"rect":[8.65,-0.4,8.75,-0.3]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "04659caafea64dd453faeca5fa2d41b652ccefb538d56216945ceed5ea379e09",
-      "today": "d2935121d9d3efa59b1162b16a3395d1cf80c7a779513db3a9d07628aa5b0c40",
-      "points": "e875b513e020963d3d5ad0680652825cfcf6b9f1be104f8244883a47ca863fcc"
-    },
-    "points": 158899,
-    "today": {
-      "wallM": 1.023,
-      "roofM": 1.045,
-      "triangles": 112
-    },
-    "model": {
-      "wallM": 0.77,
-      "roofM": 0.228,
-      "triangles": 306
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.271,
-    "pastSilentShare": 0
   }
 }

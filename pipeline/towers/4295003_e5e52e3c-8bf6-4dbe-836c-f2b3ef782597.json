@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53449.498,24216.328],"angle":4.3},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-31.4,-34.5],[21.95,-34.5],[21.95,56.2],[3.2,56.2],[3.2,9.2],[-31.4,9.2]]},{"z":5.85}]},
@@ -27,26 +26,5 @@
       {"name":"higher roof slope","levels":[{"z":7.3,"rect":[3.2,11,6.7,56.2]},{"z":7.55},{"z":8,"rect":[3.2,22,3.3,46]}]},
       {"name":"parapet","levels":[{"z":7,"outline":[[-31.4,7.8],[6.8,7.8],[6.8,56.2],[6.5,56.2],[6.5,8.1],[-31.4,8.1]]},{"z":8.4}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4628b74cd68588b34206ea0b5b80a30f6d68486a87978f26ec77d3250efdb093",
-      "today": "d5b7e5b913e43f6593a6d9bc961aa10bd2031dd15f26420371a45522ed97ecac",
-      "points": "3a43b290d0c0c0335f1d344351582e2ae58076a8d0d3ea908d344155b9188497"
-    },
-    "points": 301478,
-    "today": {
-      "wallM": 0.253,
-      "roofM": 0.5,
-      "triangles": 32
-    },
-    "model": {
-      "wallM": 0.083,
-      "roofM": 0.097,
-      "triangles": 196
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

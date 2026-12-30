@@ -38,7 +38,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52350.081,28655.362],"angle":9.2},
-  "pastFootprintM": 3.9,
   "outside": [
     {
       "part": "entrance canopy",
@@ -119,26 +118,5 @@
       {"name":"rear block parapet","levels":[{"z":12,"outline":[[2.4,-14.75],[14.9,-14.75],[14.9,-7.87],[7.4,-7.87],[7.4,-8.17],[2.4,-8.17]],"holes":[[[2.45,-14.3],[14.4,-14.3],[14.4,-8.6],[2.45,-8.6]]]},{"z":13.25}]},
       {"name":"rear block plant","box":[5.1,-12.8,12,9.4,-9,13.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a2748e30bcffee78aed81287bb2e1afc5f5238d88b9f6736bf6863d278931a1d",
-      "today": "2f144e55633089d527307b32bb7533df1c3967d21841ac9c10cfab64fd17f30d",
-      "points": "6ec6fb4383cd3307864b8d12c3163f039043cf20c382356a82310903dcfb1a49"
-    },
-    "points": 218551,
-    "today": {
-      "wallM": 0.229,
-      "roofM": 0.895,
-      "triangles": 918
-    },
-    "model": {
-      "wallM": 0.084,
-      "roofM": 0.382,
-      "triangles": 8000
-    },
-    "pastFootprintM": 3.9,
-    "pastSupportM": 0.17,
-    "pastSilentShare": 0
   }
 }

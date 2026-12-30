@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44538.722,24879.354],"angle":3.1},
-  "pastFootprintM": 4.3,
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"outline":[[-9,-23.7],[2.9,-23.7],[2.9,33.2],[-9.3,33.2],[-9.3,32.7],[-17.3,32.7],[-17.3,-19.1],[-9,-19.1]]},{"z":13.1}]},
@@ -40,26 +39,5 @@
       {"name":"south-east wing parapet","levels":[{"z":4.3,"outline":[[16.3,-40.3],[46.1,-40.3],[46.1,-27.7],[16.3,-27.7]],"holes":[[[16.7,-28.099999999999998],[45.7,-28.099999999999998],[45.7,-39.9],[16.7,-39.9]]]},{"z":6.1}]},
       {"name":"yard canopy","levels":[{"z":3.5,"outline":[[2.9,-15.9],[7.6,-15.9],[7.6,-19.2],[9.4,-19.2],[9.4,-11.7],[5.6,-11.7],[5.6,22],[2.9,22]]},{"z":3.8}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "1d9a2e8dae1dd9f40d4184d57bde5127d513b42ccc75777dce68acadfd0641bc",
-      "today": "307756abaae1f4fd89d645658bf9d99d48fbbd23abe1470bd105c3192daccdb2",
-      "points": "1f17c09c70f535961ef42c99fc4ba3e270f4b2d699f5b8510cfc60ff5549acf5"
-    },
-    "points": 443526,
-    "today": {
-      "wallM": 0.407,
-      "roofM": 0.534,
-      "triangles": 294
-    },
-    "model": {
-      "wallM": 0.134,
-      "roofM": 0.122,
-      "triangles": 284
-    },
-    "pastFootprintM": 4.3,
-    "pastSupportM": 0.278,
-    "pastSilentShare": 0.03
   }
 }

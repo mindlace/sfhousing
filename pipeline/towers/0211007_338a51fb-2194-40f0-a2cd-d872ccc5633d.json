@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51621.449,28919.692],"angle":9.1},
-  "pastFootprintM": 6.7,
   "shape": {
     "solids": [
       {"name":"west block","box":[-32.8,-17.8,0,-16.7,8.2,12.2]},
@@ -47,26 +46,5 @@
       {"name":"north hall, north half","box":[-3.9,25,0,17.3,39.2,13.3]},
       {"name":"north hall parapet","levels":[{"z":13,"outline":[[-3.9,11],[17.3,11],[17.3,39.2],[-3.9,39.2]],"holes":[[[-3.5,11.4],[16.9,11.4],[16.9,38.8],[-3.5,38.8]]]},{"z":14.2}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "c5121edeb745febe572e83d6a44656b564480ded546b3726cf1435d6643faa79",
-      "today": "8e7d0fe5a973f27821e91b4f3bf3408cef64736b11e6d8362f9598b5bfc5e219",
-      "points": "224942539628f25016b3c18cbc50251cad5d24826adb2313f6b6e316d36b4920"
-    },
-    "points": 383778,
-    "today": {
-      "wallM": 0.812,
-      "roofM": 0.968,
-      "triangles": 220
-    },
-    "model": {
-      "wallM": 0.377,
-      "roofM": 0.263,
-      "triangles": 340
-    },
-    "pastFootprintM": 6.7,
-    "pastSupportM": 0.312,
-    "pastSilentShare": 0.3
   }
 }

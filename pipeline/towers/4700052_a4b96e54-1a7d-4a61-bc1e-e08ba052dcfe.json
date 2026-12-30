@@ -14,8 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[54560.531,21707.993],"angle":-38.3},
-  "pastFootprintM": 0.5,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"low building","levels":[{"z":0,"outline":[[-19.85,-13.35],[16.75,-11.65],[15.95,5.3],[15.4,15.55],[6.8,15.55],[6.8,5.2],[-16.6,4.35],[-17.05,-6.1],[-20.1,-6.25]]},{"z":3.68}]},
@@ -24,25 +22,16 @@
       {"name":"covered walk by the wing","box":[4.5,4.4,2.25,6.9,16.2,2.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "e34607ec22d4cbf487116b53e2862079df83fca631487ee6fef9a3d3869d237d",
-      "today": "cb35c7aa44830a0baaca97a1f9123b8333cc616e3c2bc7287cd3c072f7644103",
+      "shape": "365045540b43db1705b493a34eeac40b3f761fa8bcc2071ba3b7957d2350b56f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "2c60159f8b17eb16b87d80667cc2443e3c8de424d8927fd852670a931440d74a"
-    },
-    "points": 70273,
-    "today": {
-      "wallM": 2.837,
-      "roofM": 0.346,
-      "triangles": 176
-    },
-    "model": {
-      "wallM": 2.857,
-      "roofM": 0.29,
-      "triangles": 124
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

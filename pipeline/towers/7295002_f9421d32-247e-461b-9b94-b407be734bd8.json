@@ -24,8 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45769.766,21598.195],"angle":-1.5},
-  "pastFootprintM": 0.5,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"nave walls","levels":[{"z":0,"outline":[[-6.5,-23.4],[-2.8,-27.3],[1.8,-27.3],[5.5,-23.4],[5.5,0],[-6.5,0]]},{"z":6.1}]},
@@ -50,25 +48,16 @@
       {"name":"spire","levels":[{"z":14.2,"outline":[[9.97,-1.18],[8.67,0.12],[6.83,0.12],[5.53,-1.18],[5.53,-3.02],[6.83,-4.32],[8.67,-4.32],[9.97,-3.02]]},{"z":17.8,"outline":[[7.84,-2.06],[7.79,-2.01],[7.71,-2.01],[7.66,-2.06],[7.66,-2.14],[7.71,-2.19],[7.79,-2.19],[7.84,-2.14]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "21068cbdbfb429e59582af2074185b269b612cc964472b6493d52600495e5d58",
-      "today": "713a3be40c000a3e9188595018ce41c1d6b2663529ec5dec666d139323d3e5e6",
+      "shape": "58ccc9b2619fdd3c0189b0085c848665c3df578604d462415cad5f715693f7ce",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7a5e99422868d310c8f56e9d63fda302f92e8a12111ee9ed30852fcba037900a"
-    },
-    "points": 143655,
-    "today": {
-      "wallM": 0.473,
-      "roofM": 0.101,
-      "triangles": 766
-    },
-    "model": {
-      "wallM": 1.548,
-      "roofM": 0.247,
-      "triangles": 528
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

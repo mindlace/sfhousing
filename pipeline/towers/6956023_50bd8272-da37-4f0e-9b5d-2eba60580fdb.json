@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49056.477,20882.764],"angle":-26.3},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15,-38.4],[16.2,-38.4],[16.2,-19.3],[10.5,-19.3],[10.5,-1.8],[16.5,-1.8],[16.5,36.8],[-15,36.8]]},{"z":16.85}]},
@@ -27,26 +26,5 @@
       {"name":"chiller west","box":[-9,24.6,16,-5.9,28.8,19.4]},
       {"name":"chiller east","box":[-3.6,24.6,16,-0.8,28.8,19.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3a3df9ea00df3b804048236db5867cf5d8b6cd48d2b17bb878877163c7ec5447",
-      "today": "ba6eac2156d9734aee80428476365316032e93b445e9b645de5fec189db92cb0",
-      "points": "269317f50dd9eacad2e4341a4ac54c5fabd81a08f2cf1f615ba4ee8da82f8c35"
-    },
-    "points": 272216,
-    "today": {
-      "wallM": 0.175,
-      "roofM": 0.4,
-      "triangles": 222
-    },
-    "model": {
-      "wallM": 0.136,
-      "roofM": 0.198,
-      "triangles": 154
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

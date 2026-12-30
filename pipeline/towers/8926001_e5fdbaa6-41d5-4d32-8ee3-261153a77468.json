@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[54686.522,32665.097],"angle":27.8},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"classroom wing","levels":[{"z":0,"outline":[[-38.2,-31.3],[-12.9,-31.3],[-12.9,54.5],[-38.2,54.5]]},{"z":3.9}]},
@@ -31,26 +30,5 @@
       {"name":"plant 4","box":[6.4,-13.3,3.8,12.5,-10.5,6]},
       {"name":"plant 5","box":[29.5,-13.3,3.8,35.6,-10.5,6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a64fbda7ef01ae70610c213a8802922ffbb7070ff4a40a4b899dbf57db6a0a6e",
-      "today": "9e2696420ef8650595ddcb4b193411df88d90ac3f2fff6475c5c318aa678d2ed",
-      "points": "c24bb18ae1f5f4ec3555136bc334fda4d5f1f10b8a8b636ba9541cb1cda95c7e"
-    },
-    "points": 409194,
-    "today": {
-      "wallM": 3.008,
-      "roofM": 1.547,
-      "triangles": 168
-    },
-    "model": {
-      "wallM": 2.389,
-      "roofM": 0.506,
-      "triangles": 260
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49153.016,25134.248],"angle":4.3},
-  "pastFootprintM": 2,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-10.43,-14.25,10.31,14.12]},{"z":10.18}]},
@@ -31,25 +29,16 @@
       {"name":"east porch","box":[10.1,-1.7,0,12.4,2.5,2.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "2202a6c9109fbe81e8f885a322236369f54e6868e36acf0a92443cb2b0d1cf8e",
-      "today": "53774fd8217493d6d6ffb5b991b12683e8798c6207634bb6b4b74db5897a73d7",
+      "shape": "9cad424e187812af3581485ab19055a23569920940a92feb8c577420fd95196d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "54f8891208566b322d0d7da6792db1ff585d361b0ea0a1d48d73369070ac5ad0"
-    },
-    "points": 74790,
-    "today": {
-      "wallM": 0.134,
-      "roofM": 0.216,
-      "triangles": 136
-    },
-    "model": {
-      "wallM": 0.141,
-      "roofM": 0.079,
-      "triangles": 166
-    },
-    "pastFootprintM": 2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

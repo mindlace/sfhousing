@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50018.078,23322.008],"angle":4.4},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"low hall","box":[-19.4,-15.2,0,0.5,14.9,9.9]},
@@ -35,26 +34,5 @@
       {"name":"entrance bow","levels":[{"z":4.5,"outline":[[-21.7,6.5],[-22.4,6.3],[-22.8,3.2],[-23,0],[-22.8,-3.2],[-22.4,-6.5],[-21.7,-6.7]]},{"z":7.7}]},
       {"name":"porch plant","box":[-21.6,-5,6,-20,4.8,7.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "7df00b8c4605c9f4617c4b6de134e94ccc91f022089c31f17af4074e5265d2eb",
-      "today": "a351e86764f8cbfe1fee0176479eac37d3960c15b836d4a050b241da0065df14",
-      "points": "518a01b7e957efe308b9e0dd531e405aeb7274b5453c0fb6a4a6baa1e5a4a643"
-    },
-    "points": 164973,
-    "today": {
-      "wallM": 0.944,
-      "roofM": 0.134,
-      "triangles": 368
-    },
-    "model": {
-      "wallM": 0.172,
-      "roofM": 0.112,
-      "triangles": 288
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

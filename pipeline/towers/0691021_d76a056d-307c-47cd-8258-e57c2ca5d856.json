@@ -38,7 +38,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50536.408,28147.121],"angle":9.1},
-  "pastFootprintM": 2.6,
   "outside": [
     {
       "part": "podium west, pier 6",
@@ -995,26 +994,5 @@
       {"name":"pavilion 2","box":[22.1,10.9,0,25.4,16,7.45]},
       {"name":"pavilion parapet","levels":[{"z":7,"outline":[[15.4,15.5],[22.1,15.5],[22.1,10.9],[25.4,10.9],[25.4,19],[15.4,19]],"holes":[[[15.950000000000001,18.45],[24.849999999999998,18.45],[24.849999999999998,11.450000000000001],[22.650000000000002,11.450000000000001],[22.650000000000002,16.05],[15.950000000000001,16.05]]]},{"z":8.35}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "d77305519ad577fe92059abb5cd798ec6ade28019ccf9a911cc42f7d9ebde653",
-      "today": "b408ccdb4ab875cf4f573334964f3d4ccf659204ee6c1e737232823ad2bfcb7f",
-      "points": "92898ba7c02071b1311b5020e104df199a2997525a6f441746161e2d0e6da996"
-    },
-    "points": 259362,
-    "today": {
-      "wallM": 0.719,
-      "roofM": 1.028,
-      "triangles": 3898
-    },
-    "model": {
-      "wallM": 0.112,
-      "roofM": 0.34,
-      "triangles": 9722
-    },
-    "pastFootprintM": 2.6,
-    "pastSupportM": 0.101,
-    "pastSilentShare": 0.02
   }
 }

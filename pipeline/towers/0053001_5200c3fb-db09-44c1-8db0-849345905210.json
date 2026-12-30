@@ -15,7 +15,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51433.311,30034.239],"angle":24.3},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-15.09,-18],[-6.08,-20.32],[-5.66,-18.68],[7.12,-21.98],[16.42,13.98],[-5.36,19.62]]},{"z":10.53}]},
@@ -26,26 +25,5 @@
       {"name":"penthouse","levels":[{"z":10,"outline":[[-6.25,16.18],[1.21,14.25],[2.17,17.98],[-5.28,19.91]]},{"z":13.4}]},
       {"name":"bridge","levels":[{"z":3.35,"outline":[[-19.31,14.39],[-7.4,11.31],[-6.4,15.19],[-18.31,18.27]]},{"z":6}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3456d41dd407449b757f8ca5c916fcabc549ee2114e9ed173f406bec990c8904",
-      "today": "682b61d1b6435730d53435e1655b141ed6bcb3bc69d7844fbb985f5ab9cbb112",
-      "points": "2479c35c164a3ce8e7f68760db62038db3538117b83895d86e62eb8fba0bc60a"
-    },
-    "points": 103536,
-    "today": {
-      "wallM": 0.289,
-      "roofM": 0.14,
-      "triangles": 344
-    },
-    "model": {
-      "wallM": 0.167,
-      "roofM": 0.121,
-      "triangles": 156
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

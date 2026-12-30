@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49931.782,24584.165],"angle":3.7},
-  "pastFootprintM": 1.6,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"walls south","box":[-5.3,-23.7,0,5.3,-1.6,3.2]},
@@ -34,25 +32,16 @@
       {"name":"court canopy","levels":[{"z":2.3,"rect":[-6.3,3.6,-2.3,5.3]},{"z":2.5},{"z":3.2,"rect":[-6.3,5.2,-2.3,5.3]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "249f2039b3af35d4876e6d808ac9dad8b1a18d3c04438cbe80d4d651f60738d5",
-      "today": "51054ba85e64c937988c15775232886aa66336ae550c2f86ebc6b13308a21724",
+      "shape": "e63ddf8d61ec771c4645146025ae60a1053127d7e55dc7fda0a6201c957370e3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b7732667ad2bd6a9c7a53953fe389fa461f4b0d6ee9f3f883dce0babce5cab5d"
-    },
-    "points": 49847,
-    "today": {
-      "wallM": 1.125,
-      "roofM": 0.813,
-      "triangles": 116
-    },
-    "model": {
-      "wallM": 3.316,
-      "roofM": 1.411,
-      "triangles": 160
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

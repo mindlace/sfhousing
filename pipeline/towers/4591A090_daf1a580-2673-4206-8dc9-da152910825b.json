@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55979.665,21431.552],"angle":16.2},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"glass-roofed hall","box":[-36.5,-7,0,33.7,38.4,19.2]},
@@ -51,26 +50,5 @@
       {"name":"roof plant","box":[-4.3,-8.6,25,1,-6.6,28.8]},
       {"name":"low annex","box":[33,-7,0,38.6,-1.1,4.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "e6a841c0081846684640fee923605e1c4974a1e20a2a37ecdfbfc84d5b5e8a14",
-      "today": "b07cd004dd372da630ef87273ebfdbf4c48248408e1f0674c558a665b12cd5b1",
-      "points": "9b920ca0a6268df8c425007cbeb51c2a0d9db36dfddfa4716bd43872546651cf"
-    },
-    "points": 443372,
-    "today": {
-      "wallM": 0.567,
-      "roofM": 0.55,
-      "triangles": 1928
-    },
-    "model": {
-      "wallM": 0.146,
-      "roofM": 0.144,
-      "triangles": 446
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": 0.1,
-    "pastSilentShare": 0.08
   }
 }

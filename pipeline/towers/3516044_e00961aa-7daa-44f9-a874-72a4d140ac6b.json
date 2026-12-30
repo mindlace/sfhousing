@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50995.008,26429.091],"angle":-31.6},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"outline":[[-7,-41.4],[6.7,-40.9],[6.7,-3.9],[-7,-3.9]]},{"z":11.7},{"z":13.42,"outline":[[-0.15,-41.15],[-0.05,-41.15],[-0.05,-3.9],[-0.15,-3.9]]}]},
@@ -35,26 +34,5 @@
       {"name":"west gutter","levels":[{"z":0,"rect":[-7.5,-41.3,-6.9,31.6]},{"z":9.45}]},
       {"name":"west strip","levels":[{"z":0,"outline":[[-7.7,-3.5],[-7.1,-3.5],[-7.1,31.6],[-8.2,31.6]]},{"z":8.5}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f4d3793d30b9bc85ad055847b63805eefe77e85f848de032d90a7ebc0d321544",
-      "today": "a291e49ac7190ceaec2429602deafd35afb138ef7f0f039b0fc6987784a4546e",
-      "points": "645c263341be3b59039d8da73f86af5741ef30334066a1dcb97bf32d03ebf214"
-    },
-    "points": 87198,
-    "today": {
-      "wallM": 0.429,
-      "roofM": 0.06,
-      "triangles": 184
-    },
-    "model": {
-      "wallM": 0.171,
-      "roofM": 0.052,
-      "triangles": 140
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

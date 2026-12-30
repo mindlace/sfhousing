@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45418.977,21077.421],"angle":15.8},
-  "pastFootprintM": 6.3,
   "replaces": [
     {
       "bid": "62e01c38-baff-4c58-b018-5ddd318e1168"
@@ -35,26 +34,5 @@
       {"name":"north fin","levels":[{"z":0,"outline":[[15.31,11.26],[21.1,9.35],[21.37,10.15],[15.58,12.07]]},{"z":12.6}]},
       {"name":"entrance canopy","levels":[{"z":8,"outline":[[-13.99,-40.4],[2.73,-43.66],[4.83,-37.3],[-0.2,-35.64],[-1.96,-40.96],[-12.97,-37.31]]},{"z":8.45}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a5dbced0637a2a53c3504cbab13a1e9fa6dcbf898ad90704c4c156c248a6a1ba",
-      "today": "fcf79365d9fa31a853b64d99b1b3fe7a55bee3c6730d2a7005b7111167822910",
-      "points": "c47d3daadff63f2632affa46cc540c98f0f0f241aaf07f97ee5bd2051b087b5f"
-    },
-    "points": 167414,
-    "today": {
-      "wallM": 0.486,
-      "roofM": 0.383,
-      "triangles": 178
-    },
-    "model": {
-      "wallM": 0.214,
-      "roofM": 0.12,
-      "triangles": 180
-    },
-    "pastFootprintM": 6.3,
-    "pastSupportM": 0.324,
-    "pastSilentShare": 0.33
   }
 }

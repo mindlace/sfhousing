@@ -84,7 +84,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52907.013,28486.891],"angle":44.7},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-21.9,-22.2],[14,-22.2],[14,-25.85],[29.69,-25.85],[16.185,27.05],[-23.8,27.05],[-23.8,24],[-21.9,24]]},{"z":11.5}]},
@@ -1460,26 +1459,5 @@
       {"name":"fin, tower east","box":[15.6,16.893,152.6,16.2,17.193,163.1]},
       {"name":"fin, tower east","box":[15.6,16.893,164.05,16.2,17.193,176.65]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "7d2cbe42f13838ca4e42017d33479b5c04a79be1fb4868ef0322cbabd423b1c9",
-      "today": "ee9ad50c5b89176c1ad61b7acbb5307c9e275416852add29e45b71998a86e00d",
-      "points": "b0b40a82434ba48298227431a8869060952b6fb1ce46b7048fcf3b83a3a301cd"
-    },
-    "points": 683988,
-    "today": {
-      "wallM": 0.967,
-      "roofM": 1.178,
-      "triangles": 3736
-    },
-    "model": {
-      "wallM": 0.257,
-      "roofM": 0.39,
-      "triangles": 22068
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

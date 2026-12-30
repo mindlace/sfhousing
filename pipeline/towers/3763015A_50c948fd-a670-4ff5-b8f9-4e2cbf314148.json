@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52839.449,27599.814],"angle":44.9},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"hall","box":[-7.7,-23.6,0,6.5,23.5,8.42]},
@@ -34,26 +33,5 @@
       {"name":"air unit east duct","box":[3.5,-15.3,8,6.2,-12,10.6]},
       {"name":"parapet pier","box":[6.4,-23.7,8,7,-20.9,10.45]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "675e14ee3043eb38f3abeab51bca12fe426f81a1b49717bb954256f5e1c3d8d6",
-      "today": "aa1b326b22367df0756cc223b8969a0fc8e04d7648ec86ec36d8851af5b86d59",
-      "points": "9993b8cec9342381ab7f0a975e8e323eda1ac7ff9096aeccbacb764c88853f7a"
-    },
-    "points": 96621,
-    "today": {
-      "wallM": 0.259,
-      "roofM": 0.165,
-      "triangles": 648
-    },
-    "model": {
-      "wallM": 0.185,
-      "roofM": 0.158,
-      "triangles": 194
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

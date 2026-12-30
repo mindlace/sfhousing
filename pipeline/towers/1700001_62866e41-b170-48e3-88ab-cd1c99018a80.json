@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47650.519,25939.777],"angle":9.2},
-  "pastFootprintM": 5.9,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-27.5,-8.9,42,13.5]},{"z":9.7},{"z":9.7,"rect":[-27.8,-9.4,42.3,14.2]},{"z":10,"rect":[-27.8,-9.4,42.3,14.2]},{"z":14.4,"rect":[-27.8,2.35,42.3,2.45]}]},
@@ -37,26 +36,5 @@
       {"name":"north lean-to","box":[-24.9,14.9,0,-18.2,22.1,2.4]},
       {"name":"chimney","box":[-20,-9.95,0,-17.8,-8.1,14.7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "b826800077a71ddcfdcd7c2c4030b8c218cdb137f112007f97640422cee5329c",
-      "today": "ea12e63130014e2807ff6631037ea2a7c75fd1a1a361bb3a3c05d4263dda5b1d",
-      "points": "8c001a579a6c6562d600ab0bf19302862ea340eec0b2f071ba028eb85dd27993"
-    },
-    "points": 357926,
-    "today": {
-      "wallM": 1.212,
-      "roofM": 2.865,
-      "triangles": 82
-    },
-    "model": {
-      "wallM": 0.195,
-      "roofM": 0.048,
-      "triangles": 312
-    },
-    "pastFootprintM": 5.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

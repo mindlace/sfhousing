@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52573.653,28881.373],"angle":9.1},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"lobby","box":[-6.7,-32.4,0,16.6,32,8.5]},
@@ -58,26 +57,5 @@
       {"name":"garden west wall","box":[-20.9,-3,0,-20.4,19.3,8.7]},
       {"name":"garden walk","box":[-9.4,-3,0,-6.6,19.3,8.1]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "5e1a03ffedcde804931e83c9a86910796e01f3982971dd0034cfc7255185576c",
-      "today": "d289efddd2b3218a264fab6784b47c159a815f9b4c3400fe713b7b614e69d0b5",
-      "points": "7e2fad988522fd7e8c42960958572a838a34b2b0c04964a9540f2024c6f3cd5e"
-    },
-    "points": 457111,
-    "today": {
-      "wallM": 0.731,
-      "roofM": 1.394,
-      "triangles": 76
-    },
-    "model": {
-      "wallM": 0.122,
-      "roofM": 0.337,
-      "triangles": 594
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.105,
-    "pastSilentShare": 0.01
   }
 }

@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48009.018,26876.88],"angle":9.1},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-32.4,-38.2],[-28.2,-38.2],[-28.2,-40.9],[-20,-40.9],[-20,-29.2],[-20.6,-29.2],[-20.6,15.6],[-20,15.6],[-20,23.2],[-32.4,23.2]]},{"z":13.9}]},
@@ -64,26 +63,5 @@
       {"name":"solar rack 4","levels":[{"z":21.8,"rect":[22.8,46.2,32.6,50.6]},{"z":25.3,"rect":[22.8,50.5,32.6,50.6]}]},
       {"name":"solar rack north wing","levels":[{"z":21.8,"rect":[-19.3,23,9.2,27.2]},{"z":25.3,"rect":[-19.3,27.099999999999998,9.2,27.2]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "6a5527174a3d93bfd88611e4d68a6b2027b8e3819ef241ea5b63d57a57d31120",
-      "today": "af637076f512a7805af3e0470963485bc31f7382caaf871de5fcffe15a68d2e1",
-      "points": "abed0272538b790acc783d3192bfde2d3422f9859e07dfcace3ef7ffbfe7b870"
-    },
-    "points": 537522,
-    "today": {
-      "wallM": 1.514,
-      "roofM": 1.44,
-      "triangles": 2514
-    },
-    "model": {
-      "wallM": 0.375,
-      "roofM": 0.232,
-      "triangles": 554
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -1,22 +1,22 @@
 {
- "format": "sfh-shape/2",
- "bid": "5fabc3fa-cc96-4d6d-a663-e4750ef600cc",
- "lots": [
+  "format": "sfh-shape/2",
+  "bid": "5fabc3fa-cc96-4d6d-a663-e4750ef600cc",
+  "lots": [
   "7380032",
   "7380033"
  ],
- "sources": [
+  "sources": [
   "LiDAR",
   "City aerial 2023"
  ],
- "guesses": [
+  "guesses": [
   {
    "what": "lantern drum under the round cap",
    "value": "2.1 m radius",
    "why": "the survey shows its base and its cap, few points between"
   }
  ],
- "frame": {
+  "frame": {
   "crs": "EPSG:7131",
   "origin": [
    45686.335,
@@ -24,8 +24,7 @@
   ],
   "angle": -32.5
  },
- "pastFootprintM": 0.8,
- "shape": {
+  "shape": {
   "solids": [
    {
     "name": "sanctuary",
@@ -900,26 +899,5 @@
     ]
    }
   ]
- },
- "scores": {
-  "hashes": {
-   "shape": "cecad67cc996d9d1199a0124d333b0f2dbe663c5a3928033d183a92cc762d8a0",
-   "today": "1b98a8d6a9089cb5955ba786c89939efb71898d4c75896ee3fe57c7ec9275e81",
-   "points": "3c5f159302aa0645ff7213ff728fe35a2dbb623e7e414e1825d0e7083649cc9c"
-  },
-  "points": 135520,
-  "today": {
-   "wallM": 0.335,
-   "roofM": 0.162,
-   "triangles": 610
-  },
-  "model": {
-   "wallM": 0.19,
-   "roofM": 0.13,
-   "triangles": 400
-  },
-  "pastFootprintM": 0.8,
-  "pastSupportM": null,
-  "pastSilentShare": null
  }
 }

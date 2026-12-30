@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49254.659,22134.091],"angle":-14},
-  "pastFootprintM": 3.8,
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"outline":[[-10.5,-39.6],[9.8,-39.6],[9.8,33.1],[-10.5,33.1]]},{"z":9.35},{"z":9.35,"outline":[[-10.5,-39.6],[9.8,-39.6],[9.8,33.1],[-10.5,33.1]],"holes":[[[-10.1,-39.2],[-10.1,32.7],[9.4,32.7],[9.4,-39.2]]]},{"z":11.35}]},
@@ -32,26 +31,5 @@
       {"name":"flight, south","levels":[{"z":0,"rect":[-14.6,-30.1,-12.9,-24.8]},{"z":1},{"z":5,"rect":[-14.6,-30.1,-12.9,-30]}]},
       {"name":"flight, north","levels":[{"z":0,"rect":[-14.6,-21.2,-12.9,-15.9]},{"z":1},{"z":5,"rect":[-14.6,-16,-12.9,-15.9]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "290d682bf4f90db67e4ac3d7857c7dc7184dc290817b8306a7d9c8f83b73672d",
-      "today": "ba816d98fd8c3b15c4c39cc48db7b78ecd61f0c52686ab42cb13e4f4b5eed9a0",
-      "points": "95ca2d838bf5912b1db38604a57c4ee7c3d40e8bcb05e6873b001bc5fb4a3e4b"
-    },
-    "points": 271569,
-    "today": {
-      "wallM": 0.658,
-      "roofM": 0.734,
-      "triangles": 56
-    },
-    "model": {
-      "wallM": 0.207,
-      "roofM": 0.135,
-      "triangles": 260
-    },
-    "pastFootprintM": 3.8,
-    "pastSupportM": 0.174,
-    "pastSilentShare": 0
   }
 }

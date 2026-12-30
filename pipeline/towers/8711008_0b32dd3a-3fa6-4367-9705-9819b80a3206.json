@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53249.939,26028.871],"angle":4.5},
-  "pastFootprintM": 4.6,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-29.4,-35.8],[35.7,-35.8],[35.7,-10.4],[34,-10.4],[34,8.1],[35.7,8.1],[35.7,33.5],[-29.4,33.5]]},{"z":7.7}]},
@@ -80,26 +79,5 @@
       {"name":"column 8","box":[-35.1,33.449999999999996,0,-34.4,34.15,7.7]},
       {"name":"south canopy","box":[-24.6,-40.7,4.8,-5.9,-35.8,5.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "7e4c37044ed90da631b13db77efe9c025ed36c4e51d6e9037254c3a6fb230c1c",
-      "today": "021416ede19cc9067f7e332a5246ae316a3a43149a2f48ea6148a896cd3541b1",
-      "points": "db671fa135af790f1536af727b614f20d80410d2c533bf95cbabada76254c44c"
-    },
-    "points": 531834,
-    "today": {
-      "wallM": 0.732,
-      "roofM": 1.579,
-      "triangles": 1330
-    },
-    "model": {
-      "wallM": 0.284,
-      "roofM": 0.286,
-      "triangles": 944
-    },
-    "pastFootprintM": 4.6,
-    "pastSupportM": 0.123,
-    "pastSilentShare": 0.16
   }
 }

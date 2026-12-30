@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52522.168,28404.205],"angle":44.9},
-  "pastFootprintM": 4.5,
   "outside": [
     {
       "part": "podium wall +y",
@@ -102,26 +101,5 @@
       {"name":"cooling tower","box":[-6.7,-2.5,80.2,-2.6,3.4,85.4]},
       {"name":"plant","box":[-2.4,-3.1,80.2,-0.2,0,82.55]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "9eefa474de9c7e8d29c3ca6701b72b91df87a619b7e8b86ca5467de53833b048",
-      "today": "fc1e186af5ae46ac3d0e8242cb03d1598bc7f66739cc938825ca4543a025302d",
-      "points": "ce0b12974bb63fc0fb83c9170446ad0ee41688acedb8a6d45f5a9dc569540846"
-    },
-    "points": 186503,
-    "today": {
-      "wallM": 0.34,
-      "roofM": 0.531,
-      "triangles": 676
-    },
-    "model": {
-      "wallM": 0.07,
-      "roofM": 0.13,
-      "triangles": 6650
-    },
-    "pastFootprintM": 4.5,
-    "pastSupportM": 0.101,
-    "pastSilentShare": 0
   }
 }

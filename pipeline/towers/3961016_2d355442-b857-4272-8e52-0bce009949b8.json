@@ -24,8 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51773.962,25684.143],"angle":4.4},
-  "pastFootprintM": 2.6,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-14.45,-8.8],[16.2,-8.8],[16.2,6.6],[-14.45,6.6]]},{"z":4.4},{"z":4.4,"outline":[[-14.45,-8.8],[16.2,-8.8],[16.2,6.6],[-14.45,6.6]],"holes":[[[-14.1,-8.5],[15.9,-8.5],[15.9,6.3],[-14.1,6.3]]]},{"z":5.6}]},
@@ -35,25 +33,16 @@
       {"name":"yard awning","levels":[{"z":1.9,"outline":[[-14.1,6.6],[2.4,6.6],[1.8,8.7],[-0.8,11],[-14.1,11]]},{"z":2.2},{"z":2.8,"outline":[[-14.1,6.6],[2.35,6.6],[1.8,8],[1,8.9],[-14.1,8.9]]},{"z":3.7,"outline":[[-14.1,6.6],[2.3,6.6],[2.2,6.65],[2.1,6.7],[-14.1,6.7]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "a1f6e2fd8acdc22953a1dc8da87fad75c070a92727336af7c077cf9275958fd5",
-      "today": "8290854188ac5d5e69e611712b825b8741d00153612962fdc33e5f985069e462",
+      "shape": "7f55a81634c5bbda8d57922cd4acf79033a50fa6d22a41a8d57cbb5c82a9faec",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "fcbf30ecf608ddefbabd32b47fe82ac194942deda4fad8c89806b69de5e5eea6"
-    },
-    "points": 56548,
-    "today": {
-      "wallM": 0.449,
-      "roofM": 0.168,
-      "triangles": 320
-    },
-    "model": {
-      "wallM": 2.569,
-      "roofM": 0.692,
-      "triangles": 146
-    },
-    "pastFootprintM": 2.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

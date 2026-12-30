@@ -49,7 +49,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51944.278,28758.878],"angle":9.1},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"stair box","box":[5.4,-11.25,141.9,12.2,-3.9,146.2]},
@@ -158,26 +157,5 @@
       {"name":"corner column","levels":[{"z":1.7,"outline":[[19.2,18.09],[19.2,18.96],[18.57,18.96],[18.57,19.59],[17.7,19.59],[17.7,18.09]]},{"z":11.1}]},
       {"name":"penthouse","levels":[{"z":141.9,"rect":[-12.35,-3.15,12,9.75],"holes":[[[-12,-2.85],[-12,-0.1],[-6.65,-0.1],[-6.65,-2.85]],[[6.2,-2.85],[6.2,-0.1],[11.55,-0.1],[11.55,-2.85]]]},{"z":143.75}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "93a2c622786ad9f6308280143db819ab8c362ad75bfe656f30f9ed2acfcb53bd",
-      "today": "900672c9ad1000ca2241af79a13be9603c79da7321b40b07c198ac60ccb6df5a",
-      "points": "260fd2d8d582e5113ace3b05a34aaba4cc7aab87da421c9a64a167c4ea3a4ba4"
-    },
-    "points": 536697,
-    "today": {
-      "wallM": 0.344,
-      "roofM": 0.73,
-      "triangles": 188
-    },
-    "model": {
-      "wallM": 0.132,
-      "roofM": 0.275,
-      "triangles": 24978
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

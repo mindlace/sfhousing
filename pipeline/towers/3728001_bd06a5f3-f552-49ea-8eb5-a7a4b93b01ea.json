@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51261.773,26996.058],"angle":-45},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-12.15,-12.35],[12.25,-12.35],[12.25,11.8],[-12.15,11.8],[-12.15,-0.6],[-10.8,-0.6],[-10.8,-6.1],[-12.15,-6.1]]},{"z":10.6}]},
@@ -40,26 +39,5 @@
       {"name":"duct end","box":[-5.9,-3,10,-4.3,1.6,12.27]},
       {"name":"unit","box":[6.2,1,10,10.8,2.7,12.7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "d3057cd7bb6b957c734d09fafcd52717ac0b368bfc99c05726ea00dce7a6342c",
-      "today": "704c51a2a6fce8bcb300e193e7ccb665471ef4ed30951885b3bb7f4c2ebcff57",
-      "points": "49c5428b1cc875df39e3ecbe649d5f277f199a486f7c1e76d932f617216893c0"
-    },
-    "points": 63533,
-    "today": {
-      "wallM": 0.388,
-      "roofM": 0.183,
-      "triangles": 308
-    },
-    "model": {
-      "wallM": 0.216,
-      "roofM": 0.178,
-      "triangles": 202
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -15,7 +15,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49562.239,21335.863],"angle":-30.8},
-  "pastFootprintM": 2.9,
   "shape": {
     "solids": [
       {"name":"school","levels":[{"z":0,"outline":[[-16.4,-8.9],[-7.7,-8.9],[-7.7,-11.1],[13,-11.1],[13,-8.9],[21.7,-8.9],[21.7,13.4],[12,13.4],[12,11.6],[-7.8,11.6],[-7.8,13.4],[-16.4,13.4]]},{"z":15.4}]},
@@ -23,26 +22,5 @@
       {"name":"west stair","box":[-18.7,-2.6,0,-16.4,1.7,13.3]},
       {"name":"east stair","box":[21.7,-2.8,0,24,1.7,13.3]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "eec1cb86b7f1297e50228c4d3c13be653778eb35d4ecaa23b1c583663fa76e96",
-      "today": "4494519f1edbbd44950f5ab763768e0e2ea0a263b9d69f83c8999e6c25bbe1ea",
-      "points": "c3b18fd77148781aa87667134ea629f47fa601b31056d8361b19d857c9a95d8e"
-    },
-    "points": 113313,
-    "today": {
-      "wallM": 0.987,
-      "roofM": 0.409,
-      "triangles": 396
-    },
-    "model": {
-      "wallM": 0.137,
-      "roofM": 0.193,
-      "triangles": 124
-    },
-    "pastFootprintM": 2.9,
-    "pastSupportM": 0.126,
-    "pastSilentShare": 0.02
   }
 }

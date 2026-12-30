@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50929.509,25183.592],"angle":4.4},
-  "pastFootprintM": 2,
   "shape": {
     "solids": [
       {"name":"lower floors","levels":[{"z":0,"outline":[[-14.4,-20.3],[22.7,-20.3],[22.7,0.2],[6,0.2],[6,4.6],[6.9,4.6],[6.9,22.9],[-2.4,22.9],[-2.4,21.9],[-4.9,21.9],[-4.9,22.9],[-14.4,22.9]]},{"z":16.9}]},
@@ -48,26 +47,5 @@
       {"name":"south balcony","box":[9,-19.2,19.6,11.399999999999999,-17,19.9]},
       {"name":"south balcony","box":[16.7,-19.2,19.6,19.099999999999998,-17,19.9]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "959c56df7b26c04b2bf1ff143edfa4978c443ea1b9100b1c1ac6c32c3d876f37",
-      "today": "7847821c2719c5180981886847ba90d4073dd2f9ddc21be3f00ffa2a12fb9395",
-      "points": "be8fa4be76f21d6a67a9215399dfec4d9ad4c3c1ec4ecb545079b24301297555"
-    },
-    "points": 156502,
-    "today": {
-      "wallM": 1.136,
-      "roofM": 0.587,
-      "triangles": 60
-    },
-    "model": {
-      "wallM": 0.191,
-      "roofM": 0.418,
-      "triangles": 400
-    },
-    "pastFootprintM": 2,
-    "pastSupportM": 0.152,
-    "pastSilentShare": 0.14
   }
 }

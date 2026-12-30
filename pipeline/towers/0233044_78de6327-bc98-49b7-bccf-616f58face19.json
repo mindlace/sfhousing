@@ -49,7 +49,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52738.075,29029.059],"angle":9.1},
-  "pastFootprintM": 7.7,
   "outside": [
     {
       "part": "crown north fin south west",
@@ -208,26 +207,5 @@
       {"name":"north wing canopy west","box":[-25.96,13.87,9.7,-22.81,19.13,10.05]},
       {"name":"north wing canopy east","box":[24.62,13.87,9.7,27.77,19.13,10.05]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3f366323eaa916f3e37d0ba564cee73c844e5b7474d82cd2894d0645ab2699e0",
-      "today": "3cae06ab2cc5514547996447da8ff990b2bd90f346407fe5023651f1359f421f",
-      "points": "0b2bf59dd54bc6355bfadfc30da08ea0aa55b1ad315e76f9113a4b85de350a1c"
-    },
-    "points": 741560,
-    "today": {
-      "wallM": 0.983,
-      "roofM": 1.436,
-      "triangles": 2198
-    },
-    "model": {
-      "wallM": 0.107,
-      "roofM": 0.385,
-      "triangles": 10784
-    },
-    "pastFootprintM": 7.7,
-    "pastSupportM": 0.172,
-    "pastSilentShare": 0.04
   }
 }

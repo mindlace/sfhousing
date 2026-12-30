@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53465.627,21445.551],"angle":-35.4},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"hall, low gable","levels":[{"z":0,"outline":[[-15.1,-13.15],[15.4,-13.15],[15.4,14.5],[-15.1,14.5]]},{"z":5.32},{"z":5.8,"outline":[[0.45,-13.15],[0.55,-13.15],[0.55,14.5],[0.45,14.5]]}]},
@@ -44,26 +43,5 @@
       {"name":"equipment platform","box":[9.05,-11.45,5,11.2,-8.6,7.1]},
       {"name":"front canopy","box":[-6.6,-16.35,2.75,6.9,-13,3.08]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ba150fee6ac221d27718341dab99019dd7de4a2d936a3728d9f9eac1e8e36928",
-      "today": "588a366957120cb2e683e34cb1e08c3452892320a5f048558ee9fdb500300c20",
-      "points": "eeb66c619da10e3c84953a3135c87bca092998bd1d007fb0835d808309c9c711"
-    },
-    "points": 70235,
-    "today": {
-      "wallM": 0.467,
-      "roofM": 0.215,
-      "triangles": 254
-    },
-    "model": {
-      "wallM": 0.162,
-      "roofM": 0.205,
-      "triangles": 224
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

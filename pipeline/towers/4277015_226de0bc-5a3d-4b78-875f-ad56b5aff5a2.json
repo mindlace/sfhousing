@@ -14,8 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52004.618,23978.497],"angle":20.2},
-  "pastFootprintM": 0.5,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west bay","levels":[{"z":0,"outline":[[-10.14,-20.79],[-1.81,-20.39],[-3.75,19.52],[-12.08,19.11]]},{"z":4.05,"outline":[[-10.14,-20.79],[-1.81,-20.39],[-3.75,19.52],[-12.08,19.11]]},{"z":5.82,"outline":[[-6.3,-20.61],[-6.2,-20.6],[-8.14,19.31],[-8.24,19.3]]}]},
@@ -24,25 +22,16 @@
       {"name":"south-east shed","levels":[{"z":0,"outline":[[4.72,-20.07],[12.06,-19.72],[11.27,-3.45],[3.93,-3.81]]},{"z":3.77,"outline":[[4.72,-20.07],[12.06,-19.72],[11.27,-3.45],[3.93,-3.81]]},{"z":4.68,"outline":[[4.72,-20.07],[4.82,-20.07],[4.03,-3.8],[3.93,-3.81]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "284ee18dcb76a12063bcd3ef65244dca7689edd2ba70b4bc1add79d4fbf45e3f",
-      "today": "212b3f4c4a168786dd47be21a7d320b9c892d2a179070664bcf85b5f9d599d69",
+      "shape": "6cb3792b9aa23422b06f04ac3290b32442d8c91fc34352a0aeae2a74e6ff3dd2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "58afb458e79233be28f174104943b2575eafa7f232f25b191d46401971224688"
-    },
-    "points": 85127,
-    "today": {
-      "wallM": 0.568,
-      "roofM": 0.108,
-      "triangles": 184
-    },
-    "model": {
-      "wallM": 1.603,
-      "roofM": 0.215,
-      "triangles": 102
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

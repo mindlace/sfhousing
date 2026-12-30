@@ -42,7 +42,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51482.306,28295.301],"angle":9.1},
-  "pastFootprintM": 2.9,
   "outside": [
     {
       "part": "canopy",
@@ -114,26 +113,5 @@
       {"name":"fire escape low platform","box":[-10.7,-17.75,10,-6.9,-16.38,10.3]},
       {"name":"fire escape low platform","box":[-10.7,-17.75,15.15,-6.9,-16.38,15.45]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "63aa9a783c6c28959602e682c90b998e47554e62c988e0518213718274661ced",
-      "today": "44ddae92c33f763cd0b40171322d4cfb0013830981c86b9cb9bebdbed1b9c72d",
-      "points": "a5e65cd891ab90d750549ec3c93cf76c4e198f0f74078933a543efabf2e4e7b9"
-    },
-    "points": 178412,
-    "today": {
-      "wallM": 0.707,
-      "roofM": 0.223,
-      "triangles": 902
-    },
-    "model": {
-      "wallM": 0.091,
-      "roofM": 0.193,
-      "triangles": 6314
-    },
-    "pastFootprintM": 2.9,
-    "pastSupportM": 0.131,
-    "pastSilentShare": 0.04
   }
 }

@@ -44,7 +44,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52239.404,28478.916],"angle":9.1},
-  "pastFootprintM": 4.6,
   "outside": [
     {
       "part": "fire escape landing 1",
@@ -805,26 +804,5 @@
       {"name":"fire escape landing 12","box":[11.2,19.9,52.05,15.8,21.35,52.35]},
       {"name":"fire escape landing 13","box":[11.2,19.9,55.85,15.8,21.35,56.15]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "9d82a57918aa014954098f6ce6f599e9179d2016bca41132ad3a925cf4bba4b4",
-      "today": "fcf9b5c9db9ad4921c61c035b8901311963a9a03ab2d8b5d242421da57db83a1",
-      "points": "9b962b73118dd53fab661a8157f358639b4a8fae3c03674e397ae77bf4fbaf4e"
-    },
-    "points": 343982,
-    "today": {
-      "wallM": 0.713,
-      "roofM": 0.682,
-      "triangles": 2702
-    },
-    "model": {
-      "wallM": 0.137,
-      "roofM": 0.193,
-      "triangles": 9846
-    },
-    "pastFootprintM": 4.6,
-    "pastSupportM": 0.145,
-    "pastSilentShare": 0.51
   }
 }

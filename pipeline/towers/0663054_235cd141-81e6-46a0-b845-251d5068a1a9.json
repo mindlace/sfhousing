@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49989.625,28277.247],"angle":9.5},
-  "pastFootprintM": 3,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-17.8,-21.95],[-10.3,-21.95],[-10.3,-1.05],[-17.8,-1.05],[-17.8,-12.8],[-18.5,-12.8],[-18.5,-18.7],[-17.8,-18.7]]},{"z":9}]},
@@ -39,26 +38,5 @@
       {"name":"east canopy","box":[23,-1.4,3.85,24.6,12.3,4.2]},
       {"name":"terrace canopy","box":[12.7,-1.2,3.3,16.5,2.5,3.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "265b2346cb7e2de1dc9013a6028ec249102cb1e46216c75e6e5d92ceb0432ac2",
-      "today": "bda9fc786ae2b4fde492b404f2a2c157b748d33ffb7e820fe3cdd619db0dd5be",
-      "points": "7ff36170d1e7f55fa37bb384b710699358e3edb29add6ebcf66b53723536646a"
-    },
-    "points": 71765,
-    "today": {
-      "wallM": 0.258,
-      "roofM": 0.209,
-      "triangles": 504
-    },
-    "model": {
-      "wallM": 0.159,
-      "roofM": 0.109,
-      "triangles": 386
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": 0.133,
-    "pastSilentShare": 0.14
   }
 }

@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47987.058,22758.524],"angle":-11.9},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"classroom wing","box":[-18.1,-57.2,0,2.5,42,8.2]},
@@ -50,26 +49,5 @@
       {"name":"sawtooth 3","levels":[{"z":6.1,"rect":[18,35.1,35.5,40.1]},{"z":6.3},{"z":8.9,"outline":[[18,40],[35.5,40],[35.5,40.1],[18,40.1]]}]},
       {"name":"sawtooth 4","levels":[{"z":6.1,"rect":[18,40.1,35.5,45.1]},{"z":6.3},{"z":8.9,"outline":[[18,45],[35.5,45],[35.5,45.1],[18,45.1]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "bd0abdf8b977be895ad382a9eb086b6debcc942731100707e3923a4205391d14",
-      "today": "987404411de655ccb3ee0d473a89439977f628569ce084520dd0b9b03c377e0d",
-      "points": "a61a99d29354c9f033c945cf04d7c299a7b0244f36e963de1f09bd8c256c5c52"
-    },
-    "points": 472592,
-    "today": {
-      "wallM": 0.514,
-      "roofM": 0.493,
-      "triangles": 800
-    },
-    "model": {
-      "wallM": 0.199,
-      "roofM": 0.105,
-      "triangles": 286
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

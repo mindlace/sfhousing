@@ -30,7 +30,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51624.978,27646.079],"angle":44.9},
-  "pastFootprintM": 3.4,
   "outside": [
     {
       "part": "entrance canopy",
@@ -67,26 +66,5 @@
       {"name":"roof box","box":[-39,-14.4,27.4,-36.2,-10.4,29.2]},
       {"name":"roof box","box":[36.2,-14.2,27.4,39.2,-10.2,29.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "503894ff05d2d9ddc0ed18390da9c1438dba1b3f0fe6feaa8ba7ff76a23d6f41",
-      "today": "8a70386e095bfff65d8e6cc5beaff16198e3aec2631e3cdebbdb92733b42e809",
-      "points": "21fe4d3741f8258715d60a65123e86dfdcc5c30d9aa60130bbba879df7258fc1"
-    },
-    "points": 465138,
-    "today": {
-      "wallM": 0.414,
-      "roofM": 0.643,
-      "triangles": 3770
-    },
-    "model": {
-      "wallM": 0.22,
-      "roofM": 0.159,
-      "triangles": 586
-    },
-    "pastFootprintM": 3.4,
-    "pastSupportM": 0.225,
-    "pastSilentShare": 0
   }
 }

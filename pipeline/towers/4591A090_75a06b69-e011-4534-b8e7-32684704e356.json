@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55736.794,21343.556],"angle":16.5},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"nave","box":[-15.5,-30,0,15.4,31.4,10.3]},
@@ -36,26 +35,5 @@
       {"name":"southeast wing","box":[17.1,-33.9,0,25.3,-30,2.4]},
       {"name":"southeast wing roof","box":[16.7,-34.2,2.3,25.6,-30,2.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a131f077aecd669b610f591db6db987655e8437fa05af57d5bc77ea7806381e2",
-      "today": "59d1fb9ab6cff49efc40ab4fbb931405088edc70314c3df116fea0c77d87106a",
-      "points": "c23314e088a19b44adac2adefa96d4ee8f1e467dbf68fd76c9ea016f9804e35f"
-    },
-    "points": 311070,
-    "today": {
-      "wallM": 0.724,
-      "roofM": 0.385,
-      "triangles": 454
-    },
-    "model": {
-      "wallM": 0.08,
-      "roofM": 0.062,
-      "triangles": 198
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

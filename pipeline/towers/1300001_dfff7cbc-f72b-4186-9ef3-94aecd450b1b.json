@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45831.506,29425.46],"angle":-16.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"walls","box":[-12.25,-4.8,0,12.2,5,5.4]},
@@ -28,25 +27,16 @@
       {"name":"east stoop","box":[1.3,-6.3,0,3.7,-4.7,1.2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "unsure",
+    "by": "agent",
+    "date": "2026-12-25",
+    "why": "its form is not certain: a house hidden by trees",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "2926357b5219862d8ad054ef6892901e0fe6f9d31838b1e2c217108425693966",
-      "today": "5ad4c5623e6ae603edaac39978bee7018436ea0a35704c7b39cac4e97486b57f",
+      "shape": "166c04d908c6024b72102610c3a28d601d257481841500c6a50414cb2517e854",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f48111c27c77f8f444dec9acce9f1b56a511afd5a8c747f76855893b6611651b"
-    },
-    "points": 46434,
-    "today": {
-      "wallM": 2.9,
-      "roofM": 1.986,
-      "triangles": 144
-    },
-    "model": {
-      "wallM": 4.091,
-      "roofM": 4.36,
-      "triangles": 68
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

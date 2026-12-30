@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52640.219,29483.03],"angle":35},
-  "pastFootprintM": 3,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"rect":[-8.2,-16.4,1.1,16.4]},{"z":8.8},{"z":10,"rect":[-8.9,-17.1,1.75,17.1]},{"z":10.75,"rect":[-8.25,-16.45,1.1,16.45]}]},
@@ -48,26 +47,5 @@
       {"name":"pavilion north awning","box":[4.9,7.7,2.9,7.4,9,3.15]},
       {"name":"north canopy","box":[-7.8,16.2,3.05,4,19.3,3.35]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f2b4bbb335189b8d68fbb694d447440ec92ca40ee1b939f02cdf1b45c8010bb2",
-      "today": "5fa74dc2d1957d62f0da7942b136de67af41664c5ba5813b9bbb461db3603962",
-      "points": "bcdcb087c550039a736c15b9d6e64a47ce7c5ff57fccbd5dd4b7c0f4b1a3010d"
-    },
-    "points": 83700,
-    "today": {
-      "wallM": 0.491,
-      "roofM": 0.2,
-      "triangles": 450
-    },
-    "model": {
-      "wallM": 0.103,
-      "roofM": 0.148,
-      "triangles": 320
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

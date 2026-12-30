@@ -48,7 +48,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52026.457,28021.12],"angle":43.4},
-  "pastFootprintM": 3.4,
   "outside": [
     {
       "part": "Market Street block, cornice",
@@ -160,26 +159,5 @@
       {"name":"street door canopy","levels":[{"z":4.45,"outline":[[9.3,43.3],[18.5,43.5],[18.5,45.8],[9.3,45.7]]},{"z":4.8}]},
       {"name":"corner canopy","levels":[{"z":8.7,"outline":[[-33,27],[-30.5,26.8],[-28.7,26.8],[-28.7,32.5],[-16.6,35.2],[-16.6,38.9],[-17.8,38.8],[-32.5,35.6]]},{"z":9.1}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "e01353aa7412d07a75a63037e4b07b8497bc68aa6d08ca3bafec611675f17cf8",
-      "today": "850f26b1e998f46c366d8e37100768f03263e044a6ef20f19ef70d6d51a30618",
-      "points": "2490c107af8c919a222284ea927244e89d0503feda2693811271f7e9a0a3705e"
-    },
-    "points": 1045518,
-    "today": {
-      "wallM": 1.234,
-      "roofM": 2.202,
-      "triangles": 356
-    },
-    "model": {
-      "wallM": 0.132,
-      "roofM": 0.176,
-      "triangles": 15182
-    },
-    "pastFootprintM": 3.4,
-    "pastSupportM": 0.298,
-    "pastSilentShare": 0.09
   }
 }

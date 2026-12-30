@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52926.375,21634.101],"angle":-35.1},
-  "pastFootprintM": 0.1,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"front","levels":[{"z":0,"rect":[-16,-27.3,3.9,-20]},{"z":6.9}]},
@@ -32,25 +30,16 @@
       {"name":"skylight north","levels":[{"z":5,"rect":[-7.5,4.4,-4.8,8.2]},{"z":7.8},{"z":8.6,"rect":[-6.550000000000001,5.6000000000000005,-5.75,6.999999999999999]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "2950a8d4e8e22a0c4dec112a44b252322cf4397f7543e901cf69759ae5658841",
-      "today": "e133d7aec33c0fceaec8d6458c97c6098896f65551af4e8a29ec6a17a0bafa30",
+      "shape": "d89bbda5c7651d0eb12d3651e82e22404561bd06b36bd8473304bb9ab845a09e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "bca1448bfb9537c71835435cd2ab869686349c999d40d5fd1de190c654c6caaa"
-    },
-    "points": 82575,
-    "today": {
-      "wallM": 0.224,
-      "roofM": 0.164,
-      "triangles": 500
-    },
-    "model": {
-      "wallM": 0.312,
-      "roofM": 0.179,
-      "triangles": 196
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

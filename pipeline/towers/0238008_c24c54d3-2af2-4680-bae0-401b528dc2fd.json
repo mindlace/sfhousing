@@ -49,7 +49,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52328.764,28817.082],"angle":9.2},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-19,-16.71,14.58,16.79]},{"z":13.5},{"z":13.5,"rect":[-19.42,-17.13,15,17.21]},{"z":91.45},{"z":91.45,"rect":[-20,-17.71,15.58,17.79]},{"z":93}]},
@@ -117,26 +116,5 @@
       {"name":"well end north","box":[18.1,6.7,102.5,18.45,8.2,104.05]},
       {"name":"stair head north","box":[21.95,6.55,102.5,23.6,8.1,104.05]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f1e7b48b72a85df05f5aac0b3a8352d5628dbe71f403bddecf9fd14574fabb09",
-      "today": "e07bb3cfc5c5f51e413d9d860f5177250d4233ad5069744be2ea0a33686ce0ea",
-      "points": "4bfe7ed705fcc067bef8e092ac5030cda077278290c144cde1a854015bb348b9"
-    },
-    "points": 450386,
-    "today": {
-      "wallM": 0.374,
-      "roofM": 0.498,
-      "triangles": 488
-    },
-    "model": {
-      "wallM": 0.075,
-      "roofM": 0.077,
-      "triangles": 13270
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -76,7 +76,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52238.213,28591.756],"angle":9.3},
-  "pastFootprintM": 3.3,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-40.65,-23.65],[41.8,-23.65],[41.8,16.7],[-25.25,16.7],[-25.25,24.25],[-40.65,24.25]],"holes":[[[-25.2,4.95],[-25.2,-11.2],[-7.2,-11.2],[-7.2,4.95]],[[6,4.92],[6,-11.22],[33.05,-11.22],[33.05,4.92]]]},{"z":43.8}]},
@@ -633,26 +632,5 @@
       {"name":"roof plant","box":[-34.9,13.4,47,-31.4,18.1,48.1]},
       {"name":"roof plant","box":[-30.8,-10.4,47,-29.6,-8.7,48.75]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "da83c7408f82edf05db19638551d247d07bc832b1218b980342d2850f3efa5de",
-      "today": "a7cad4a4b5f517bd6e7c472a0b48c3fcf1e63b039a258b64114b3be32b0d8eb7",
-      "points": "8bbe58b1c4c6829ff35ff2751fe7b7bea4552abc7a17b7091470e1ae7a5e3f8f"
-    },
-    "points": 719762,
-    "today": {
-      "wallM": 1.6,
-      "roofM": 1.121,
-      "triangles": 674
-    },
-    "model": {
-      "wallM": 1.139,
-      "roofM": 0.47,
-      "triangles": 14948
-    },
-    "pastFootprintM": 3.3,
-    "pastSupportM": 0.242,
-    "pastSilentShare": 0.21
   }
 }

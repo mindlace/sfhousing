@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51748.226,25241.482],"angle":4.4},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"low roof","box":[-15,-18.9,0,15,18.75,7.8]},
@@ -27,26 +26,5 @@
       {"name":"north-west skylight","levels":[{"z":9.5,"rect":[-9.1,4.1,-5.3,6.1]},{"z":10.2,"rect":[-9.1,4.1,-5.3,6.1]},{"z":10.8,"rect":[-8.5,5.05,-5.8999999999999995,5.15]}]},
       {"name":"middle skylight","levels":[{"z":9.5,"rect":[2.8,-4.2,6.2,-1.8]},{"z":10.2,"rect":[2.8,-4.2,6.2,-1.8]},{"z":11.1,"rect":[3.4,-3.05,5.6000000000000005,-2.95]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "2dea2a972b6316112453011673983a7bf6915db8750851e879f8b265842833da",
-      "today": "6df126846ad0a08392729be3fccd6da5b0127aa8bd875999f5b9148b4f53b7b8",
-      "points": "cfaeb241b1c33ce44e89fdc45f428ef6726d6867234a25b515fa30b04811c2c6"
-    },
-    "points": 112003,
-    "today": {
-      "wallM": 0.183,
-      "roofM": 0.178,
-      "triangles": 202
-    },
-    "model": {
-      "wallM": 0.123,
-      "roofM": 0.165,
-      "triangles": 150
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

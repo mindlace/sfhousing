@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52815.284,28415.071],"angle":44.9},
-  "pastFootprintM": 5.9,
   "shape": {
     "solids": [
       {"name":"shaft, foot","levels":[{"z":0,"outline":[[-17.65,-22.65],[11.95,-22.75],[11.95,-8.45],[21.85,-8.45],[22.05,14.85],[-17.85,14.95],[-17.66,-21.85]]},{"z":25,"outline":[[-17.06,-22.16],[11.95,-22.64],[11.95,-8.05],[22.05,-8.05],[22.05,14.26],[-17.84,14.84],[-17.61,3.85]]}]},
@@ -71,26 +70,5 @@
       {"name":"cooling towers","box":[-2,-15.7,214.3,7.5,-8.2,223.3]},
       {"name":"spire","levels":[{"z":229.5,"rect":[-16.1,11.8,-14.4,13.5]},{"z":250.2,"rect":[-16.1,13,-15.6,13.5]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "855a602fa19daf24ecd7db222e72ccb89c852fa310ee6705e41ebe3b01ae703c",
-      "today": "9bdd656483c5bc970af9ec3e6fbe70fcdd7a2ec6cb1cb77b70a151e88bba0406",
-      "points": "fd5cf7ff1028d6e6d0f3531084dc6c8b2f1149bd6f08b9fbc1ad1cc2306da46b"
-    },
-    "points": 453248,
-    "today": {
-      "wallM": 1.435,
-      "roofM": 1.554,
-      "triangles": 3136
-    },
-    "model": {
-      "wallM": 0.306,
-      "roofM": 0.948,
-      "triangles": 1514
-    },
-    "pastFootprintM": 5.9,
-    "pastSupportM": 0.191,
-    "pastSilentShare": 0.09
   }
 }

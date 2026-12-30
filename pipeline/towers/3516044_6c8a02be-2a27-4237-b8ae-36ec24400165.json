@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50991.262,26471.504],"angle":-38.1},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"street front, north part","levels":[{"z":0,"rect":[-19.6,-0.9,-12.9,23.1]},{"z":9.3},{"z":10.08,"rect":[-19.6,-0.9,-19.5,23.1]}]},
@@ -39,26 +38,5 @@
       {"name":"east wing, second gable, north slope","levels":[{"z":0,"outline":[[11.2,-22.7],[19.95,-22.7],[18.75,-12.9],[11.2,-12.9]]},{"z":6.4},{"z":8.82,"outline":[[11.2,-22.7],[19.95,-22.7],[19.94,-22.599999999999998],[11.2,-22.599999999999998]]}]},
       {"name":"east wing, second gable, south slope","levels":[{"z":0,"outline":[[11.2,-32.1],[21,-31.3],[19.95,-22.7],[11.2,-22.7]]},{"z":6.72},{"z":8.82,"outline":[[11.2,-22.8],[19.96,-22.8],[19.95,-22.7],[11.2,-22.7]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "aae600624e96a3fcf27822abe14faf2be5b9dc5cd6c046665ce25ccee3a85f67",
-      "today": "fb4aff9bbcd81f6295525820e6265f32d58a0f11eaa2e176d6d897ba2cff5085",
-      "points": "555ab9c101a258a5594d4a2bdedd8f3fd8e56b991852254eddc6797366e31740"
-    },
-    "points": 104805,
-    "today": {
-      "wallM": 0.268,
-      "roofM": 0.092,
-      "triangles": 764
-    },
-    "model": {
-      "wallM": 0.199,
-      "roofM": 0.082,
-      "triangles": 340
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.195,
-    "pastSilentShare": 0
   }
 }

@@ -48,7 +48,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52259.636,28862.671],"angle":9.1},
-  "pastFootprintM": 1.1,
   "replaces": [
     {
       "bid": "b09cef1d-5b00-4660-8102-6524cd80466f"
@@ -113,26 +112,5 @@
       {"name":"belt south wing","box":[-40.6,-28.55,10.1,-19.6,-27.9,10.5]},
       {"name":"belt south","box":[-19.9,-28.6,10.75,18.25,-27.9,11.05]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "6a0bf31678ccdc027466c0966cb530c8893c84d5aef4e7378e09aaa7e7f62c4d",
-      "today": "6c9b4e94e7ba90afc9c8a5ad913851f78bfa67bca228b979a6239564a8396ef0",
-      "points": "798cb0812fceee5e7864758153719ca799ea7f43453194440a2661c47be387ee"
-    },
-    "points": 482169,
-    "today": {
-      "wallM": 0.643,
-      "roofM": 0.322,
-      "triangles": 630
-    },
-    "model": {
-      "wallM": 0.1,
-      "roofM": 0.114,
-      "triangles": 11984
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.098,
-    "pastSilentShare": 0
   }
 }

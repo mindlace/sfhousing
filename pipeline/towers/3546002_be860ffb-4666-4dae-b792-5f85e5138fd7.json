@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50390.052,25867.811],"angle":4.3},
-  "pastFootprintM": 1.6,
   "shape": {
     "solids": [
       {"name":"west roof","levels":[{"z":0,"rect":[-24.5,-3.7,-20.2,6]},{"z":8.66},{"z":9.26,"rect":[-24.5,5.9,-20.2,6]}]},
@@ -77,26 +76,5 @@
       {"name":"solar panels 9","levels":[{"z":8,"rect":[-6.7,-1.7,-5,4.3]},{"z":9.17},{"z":9.89,"rect":[-6.7,4.2,-5,4.3]}]},
       {"name":"solar panels 10","levels":[{"z":8,"rect":[13.6,0,17.2,4.3]},{"z":9.38},{"z":9.89,"rect":[13.6,4.2,17.2,4.3]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "26ef9404e8f69cec4df643b052932e7bf89033732a369d6a2212f90ccaff6528",
-      "today": "8f3d5a8081618bcc67149f1c03e42e4fc82cabb5b7377f3aef6f4b2cad258adb",
-      "points": "555fcceae356000a18662082482d774250d7cac452575452230aa5655309ef7c"
-    },
-    "points": 78453,
-    "today": {
-      "wallM": 0.345,
-      "roofM": 0.156,
-      "triangles": 380
-    },
-    "model": {
-      "wallM": 0.114,
-      "roofM": 0.144,
-      "triangles": 736
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": 0.111,
-    "pastSilentShare": 0
   }
 }

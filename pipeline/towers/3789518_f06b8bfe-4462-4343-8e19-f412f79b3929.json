@@ -34,7 +34,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53271.944,27672.458],"angle":45},
-  "pastFootprintM": 3.8,
   "outside": [
     {
       "part": "canopy, corner",
@@ -53,26 +52,5 @@
       {"name":"canopy, south wing","box":[-34.9,-4.5,6.85,-31.7,-1.2,7.15]},
       {"name":"canopy over the door","levels":[{"z":7.65,"outline":[[-36.1,-1.75],[-31.7,-1.1],[-31.7,3.95],[-36.1,4.65]]},{"z":7.95}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "cf0d2832afbc2775b2b2c7c7fe6e6a92c1be751ad5639501c8836617b8938c55",
-      "today": "0d5062caf9be3a6a0274aac22a483ef744d8a0c5c8ab88a9a45a70152c968787",
-      "points": "fa4d1843270f8dfaea2ba16704b45459410fdc4f2eedaffcf1dc2681eb2b828b"
-    },
-    "points": 307683,
-    "today": {
-      "wallM": 0.457,
-      "roofM": 0.815,
-      "triangles": 2818
-    },
-    "model": {
-      "wallM": 0.124,
-      "roofM": 0.31,
-      "triangles": 13312
-    },
-    "pastFootprintM": 3.8,
-    "pastSupportM": 0.204,
-    "pastSilentShare": 0
   }
 }

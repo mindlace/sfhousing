@@ -40,7 +40,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51486.443,27958.313],"angle":9.1},
-  "pastFootprintM": 3.5,
   "outside": [
     {
       "part": "north canopy",
@@ -1234,26 +1233,5 @@
       {"name":"pool wall south fin","box":[40.02,-26.95,41,40.38,-26.15,52.1]},
       {"name":"pool wall south fin","box":[43.82,-26.95,41,44.18,-26.15,52.1]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "42121d69d65efd4e01f8167575824c672cd8f9ea4aaadb2ebed652c0a65447be",
-      "today": "70961d2c8be3796658e0fc46abdebbc40993df4e610b2d069be66b89fd986d6a",
-      "points": "5babf304261cf9736aa20c24f4054b904bc3d5afa1efd7492c07ec759c1d428d"
-    },
-    "points": 1295478,
-    "today": {
-      "wallM": 1.113,
-      "roofM": 2.345,
-      "triangles": 436
-    },
-    "model": {
-      "wallM": 0.126,
-      "roofM": 0.335,
-      "triangles": 24438
-    },
-    "pastFootprintM": 3.5,
-    "pastSupportM": 0.159,
-    "pastSilentShare": 0.36
   }
 }

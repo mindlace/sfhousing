@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51759.26,21510.718],"angle":18.2},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"east wing","levels":[{"z":0,"rect":[11.6,-46.9,30.2,31.6]},{"z":4.7},{"z":5.55,"rect":[29.3,-46,29.4,30.7]}]},
@@ -38,26 +37,5 @@
       {"name":"north-west entry gable","levels":[{"z":0,"rect":[-25.4,26.9,-21.1,32.2]},{"z":7.9},{"z":8.9,"rect":[-23.3,26.9,-23.2,32.2]}]},
       {"name":"court entry gable","levels":[{"z":0,"rect":[-22,-24.2,-20.1,-19.6]},{"z":7.5},{"z":8.5,"rect":[-22,-21.95,-20.1,-21.85]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "b9bd9aa972722519a4b4d5027ed45c211badd6b673b34f8323b8af96d228d9cd",
-      "today": "7ed663bc84c3814df79e70b41fdf16c4b3c780f8a9318d7ab84269e27fa234ba",
-      "points": "36259593d9f27c846bf033a12887a0928c78d70f0606b8e9fb68dc1ee63b2f03"
-    },
-    "points": 248168,
-    "today": {
-      "wallM": 0.525,
-      "roofM": 0.765,
-      "triangles": 268
-    },
-    "model": {
-      "wallM": 0.3,
-      "roofM": 0.108,
-      "triangles": 352
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.075,
-    "pastSilentShare": 0.07
   }
 }

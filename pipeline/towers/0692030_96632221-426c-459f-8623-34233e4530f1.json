@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50733.581,28179.276],"angle":9.1},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"west bay floor to gutter","box":[-13.9,-18,0,-1.5,18.9,6.3]},
@@ -35,26 +34,5 @@
       {"name":"east bay ridge 2","levels":[{"z":0,"rect":[6,-4.8,13.4,18.5]},{"z":6.6},{"z":7.4,"rect":[9.7,-4.8,9.8,18.5]}]},
       {"name":"stair head","box":[0,7.4,0,3.4,10.7,9.1]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ef170f310d7353395feba6afccb3e96e6516e41e0f5278ea5e75369a03ca1260",
-      "today": "31fb418ecb2d0abbea3ed830f13da28fdca3444540dceea020f65c1a7535ef8f",
-      "points": "33f838b6751ea915a2886a0765ef7e0247ed0cdaa1c7f98777f79489dc66acc0"
-    },
-    "points": 82206,
-    "today": {
-      "wallM": 0.313,
-      "roofM": 0.419,
-      "triangles": 610
-    },
-    "model": {
-      "wallM": 0.197,
-      "roofM": 0.358,
-      "triangles": 182
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53243.752,28300.539],"angle":44.8},
-  "pastFootprintM": 4.5,
   "outside": [
     {
       "part": "west canopy",
@@ -51,26 +50,5 @@
       {"name":"west bay","box":[-23.6,22.8,5,-21.8,34.2,16.5]},
       {"name":"west canopy","box":[-26.4,-9.5,4.9,-21.8,22,5.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "33c61daa0f93bdbcb27889df7a75d4bdaa5bb1b7b5feb565c0aaa1483e5b41bf",
-      "today": "747ee6ee35eb13ac29072a774d1f4dac20f64b4d8ec898c96b49427bb67199f2",
-      "points": "e6bf2415585b5c5b9054264f470135196af0b54c8a5f2e8b5b2366b75b73916c"
-    },
-    "points": 808439,
-    "today": {
-      "wallM": 0.76,
-      "roofM": 0.941,
-      "triangles": 24
-    },
-    "model": {
-      "wallM": 0.217,
-      "roofM": 0.152,
-      "triangles": 520
-    },
-    "pastFootprintM": 4.5,
-    "pastSupportM": 0.268,
-    "pastSilentShare": 0.12
   }
 }

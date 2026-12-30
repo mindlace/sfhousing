@@ -34,7 +34,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48362.005,24326.405],"angle":-23.8},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"upper wing","box":[-10.1,-16.9,0,-2.4,16.9,13.05]},
@@ -76,26 +75,5 @@
       {"name":"south end balcony at 6.6","box":[4,-16.9,6.3,6,-12.9,6.6]},
       {"name":"north end balcony at 6.6","box":[4,13,6.3,6,16.9,6.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f24958720f39e52a4c2264cd79e055dba05115053d6f4a9aaf056292eeaadfe8",
-      "today": "a98cab143940144edff549885ade652acf340a33397944452c018512ead2b4ed",
-      "points": "37e85e1d876d3b5d53ff0dc2820f6d7829af9e2ce475dcf523a907666e9f94f4"
-    },
-    "points": 74005,
-    "today": {
-      "wallM": 0.351,
-      "roofM": 0.128,
-      "triangles": 240
-    },
-    "model": {
-      "wallM": 0.282,
-      "roofM": 0.099,
-      "triangles": 540
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

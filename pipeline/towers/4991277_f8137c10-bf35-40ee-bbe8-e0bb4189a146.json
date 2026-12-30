@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53173.256,20303.904],"angle":-35.6},
-  "pastFootprintM": 3.1,
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"rect":[-20.4,-19.1,18.3,18.4]},{"z":1.6}]},
@@ -27,26 +26,5 @@
       {"name":"east hall north","levels":[{"z":0,"rect":[17,-4,20.9,1]},{"z":11.1}]},
       {"name":"east hall south","levels":[{"z":0,"rect":[17,-8.2,22.3,-3.7]},{"z":11.1}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "8a61eadac3bf022ba5acc67c66beb60965d29eabf36c1ea52e392794de70d0fe",
-      "today": "54fec72228bc497f0c5f34d3299dc0661bbdcf02fd4422ab98820ddbd65fc36e",
-      "points": "629bf810eba87740091d947bc2a0c68a76631d0c24a5f16fde7e3c42dd6a4427"
-    },
-    "points": 135178,
-    "today": {
-      "wallM": 0.797,
-      "roofM": 0.383,
-      "triangles": 508
-    },
-    "model": {
-      "wallM": 0.146,
-      "roofM": 0.3,
-      "triangles": 264
-    },
-    "pastFootprintM": 3.1,
-    "pastSupportM": 0.157,
-    "pastSilentShare": 0
   }
 }

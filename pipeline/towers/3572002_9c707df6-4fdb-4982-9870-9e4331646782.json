@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51197.679,25592.164],"angle":-11.9},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"outline":[[-12,-17.9],[12.5,-10.9],[12.5,8.6],[-12,8.6]]},{"z":6,"outline":[[-12,-17.9],[12.5,-10.9],[12.5,8.6],[-12,8.6]]},{"z":6.7,"outline":[[-12,-5.5],[12.5,1.5],[12.5,8.6],[-12,8.6]]},{"z":6.87,"outline":[[-12,8.5],[12.5,8.5],[12.5,8.6],[-12,8.6]]}]},
@@ -29,26 +28,5 @@
       {"name":"roof screen west","box":[-11.2,-3.6,5,-10.7,8.9,8.8]},
       {"name":"roof screen south","box":[-11.2,-3.6,5,-4.7,-3.1,8.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "0816327a78929885acdb943f39dc302508961a91eba8502ea067bf36a11141e6",
-      "today": "eb75eca27687330ec18431b29652d30827b4ac20b32c72827d87d258ee193e2b",
-      "points": "10b27a59ad7829c64499b4217002e5121e65b5fa1db0383bdd0dbad9087256e4"
-    },
-    "points": 52085,
-    "today": {
-      "wallM": 0.43,
-      "roofM": 0.179,
-      "triangles": 324
-    },
-    "model": {
-      "wallM": 0.211,
-      "roofM": 0.109,
-      "triangles": 208
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

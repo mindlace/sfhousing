@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44172.871,27909.079],"angle":3.1},
-  "pastFootprintM": 2.8,
   "shape": {
     "solids": [
       {"name":"north low part","levels":[{"z":0,"outline":[[-13.3,81.6],[-10.8,79.2],[-10.8,75],[3,75],[3,82.7],[-4.3,90.8],[-13.3,90.8]]},{"z":5.6}]},
@@ -39,26 +38,5 @@
       {"name":"classroom wing west","levels":[{"z":0,"outline":[[-9.6,-106.3],[-3.4,-106.3],[2.2,-101],[2.2,-95],[0.4,-95],[0.4,-88],[-1.4,-87],[-1.4,-5.5],[-10.2,-5.5],[-10.2,-31],[-11.5,-31],[-11.5,-94.6],[-9.6,-94.6]]},{"z":3.6}]},
       {"name":"south hall","levels":[{"z":0,"rect":[2.1,-102.7,9.4,-87.2]},{"z":3.7},{"z":4.4,"rect":[5.55,-102.7,5.65,-87.2]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "51db37b80ff880290715f3a0d79df67b70ced773cd71b9aa86c6dffcc82aa455",
-      "today": "b8f93d3514e62ab849cce1f117703417593b86ef796d12b2d34f7dd56b8e2bc6",
-      "points": "a5bd263823aa9dff0bc67c4ddb3797f9c0b10d2b4314b25476755d3d85059675"
-    },
-    "points": 619281,
-    "today": {
-      "wallM": 2.448,
-      "roofM": 1.015,
-      "triangles": 734
-    },
-    "model": {
-      "wallM": 2.351,
-      "roofM": 0.617,
-      "triangles": 514
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.515,
-    "pastSilentShare": 0
   }
 }

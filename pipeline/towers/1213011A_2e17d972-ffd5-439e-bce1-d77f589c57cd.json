@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47741.586,26529.991],"angle":9.2},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-20.6,-21,20.2,20.8]},{"z":14.5},{"z":14.5,"outline":[[-20.6,-15],[5.6,-15],[5.6,-21],[20.2,-21],[20.2,20.8],[-20.6,20.8]]},{"z":17.6},{"z":17.6,"outline":[[-20.6,-15],[11.6,-15],[11.6,-21],[20.2,-21],[20.2,20.8],[-20.6,20.8]]},{"z":18.6}]},
@@ -33,26 +32,5 @@
       {"name":"east stair","box":[10.1,-17.1,17.6,12.1,-14.5,21.2]},
       {"name":"roof plant","box":[0.6,9.2,18.6,3.6,15.8,20.5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "cd9691bef2f3ee29b9143eab470cf3d4857c6248f28b6dcb0c6e9457b8c52e43",
-      "today": "6dc389bc1d70f69753762ebd8b8ed6bdc2dccce4558aab2d5e84b0f71b3ed5b4",
-      "points": "aa5cef0e562fb6cc593069a8612a1b0aba10ebccdef2c3a6de52deb282dfc56f"
-    },
-    "points": 157258,
-    "today": {
-      "wallM": 0.363,
-      "roofM": 0.388,
-      "triangles": 178
-    },
-    "model": {
-      "wallM": 0.141,
-      "roofM": 0.132,
-      "triangles": 212
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

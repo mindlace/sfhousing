@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49247.487,29681.351],"angle":9.1},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"hall","box":[-23.9,-13.05,0,24.9,9.6,15.4]},
@@ -26,26 +25,5 @@
       {"name":"outside stair, middle landing","box":[-2.4,9.5,4.7,0.2,12.7,5]},
       {"name":"outside stair, lower turn","box":[3.3,9.5,2.1,5.3,12.7,2.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "61ffd4941bdc50256f7322e74cb950f4ab6a19f05fbde0461299bbf63157aad2",
-      "today": "c39dfda9e9ca05d97877ab6b0f2194e60330ba56e20c3db3bed4790f1c8fe1b0",
-      "points": "35441f2f1d7cdd3839340aa51fa151647a333230c90ee9f52590b290380ea559"
-    },
-    "points": 114141,
-    "today": {
-      "wallM": 0.605,
-      "roofM": 0.229,
-      "triangles": 68
-    },
-    "model": {
-      "wallM": 0.179,
-      "roofM": 0.156,
-      "triangles": 150
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -14,8 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53595.083,22942.545],"angle":-35.4},
-  "pastFootprintM": 0.2,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"rect":[-15.2,-30.4,0,30.2]},{"z":4.8},{"z":7.35,"rect":[-7.55,-30.4,-7.45,30.2]}]},
@@ -23,25 +21,16 @@
       {"name":"street front","box":[-15.2,30.1,0,15.15,30.5,6.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "c7289de4b9a9fc4e626dfa1377decd2333600b878ce6d2707fdd9fe4e96486b3",
-      "today": "7234f8b3a5f6388c4d0e7a8f0becec0221bbe1a0145348db540c6b2fa564bc8c",
+      "shape": "e3e5a8449d6cffdf7dc154389b512ebee46480c9b4c46f79b85b367f14407688",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f3562612a4808e14329324ecba5cee3841b8c1bd2c66a6c51fc605ab7408789b"
-    },
-    "points": 179121,
-    "today": {
-      "wallM": 0.539,
-      "roofM": 0.6,
-      "triangles": 88
-    },
-    "model": {
-      "wallM": 0.938,
-      "roofM": 0.213,
-      "triangles": 56
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

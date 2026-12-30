@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47091.204,25316.559],"angle":-10.9},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"upper floors","levels":[{"z":7.4,"outline":[[-4.03,-45],[11.8,-41.01],[6.29,27.46],[17.06,33.93],[12.06,42.25],[-4.24,32.45],[-5.85,31.27],[-7.21,29.81],[-8.28,28.13],[-9.03,26.28],[-9.42,24.32],[-9.44,22.33]]},{"z":12.4}]},
@@ -37,26 +36,5 @@
       {"name":"roof screen, east","levels":[{"z":12.4,"outline":[[8.42,-41.86],[8.91,-41.73],[3.4,26.67],[2.91,26.63]]},{"z":14.1}]},
       {"name":"roof screen, wing","levels":[{"z":12.4,"outline":[[0.39,27.3],[15.57,36.42],[15.31,36.85],[0.14,27.73]]},{"z":14.1}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "2730d675c79092f74cfb2b6a8fbd71c8d4e62dd1d88530dd67d57afa46057122",
-      "today": "1d734fbe14b378f521a97bd92b3667757dd06c0e49b4694650e879316a815f49",
-      "points": "81ee7d2291f506122bbd754f10da55d07e5e7c25e5da189aa1caa364b8b96e94"
-    },
-    "points": 184163,
-    "today": {
-      "wallM": 0.659,
-      "roofM": 0.594,
-      "triangles": 40
-    },
-    "model": {
-      "wallM": 0.178,
-      "roofM": 0.169,
-      "triangles": 364
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

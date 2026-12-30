@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47462.67,27856.351],"angle":3},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"nave wall","box":[-11.3,-6.75,0,7.95,4.6,7.5]},
@@ -50,26 +49,5 @@
       {"name":"wing east gable","levels":[{"z":6.7,"outline":[[-8.7,6.3],[-5.5,6.3],[-5.5,10.6],[-8.7,10.6]]},{"z":6.85},{"z":8.4,"outline":[[-8.7,8.4],[-5.5,8.4],[-5.5,8.5],[-8.7,8.5]]}]},
       {"name":"north porch","levels":[{"z":0,"outline":[[-11.3,10.5],[-6,10.5],[-6,13.4],[-11.3,13.4]]},{"z":4.2},{"z":4.2,"outline":[[-11.3,10.5],[-6,10.5],[-6,13.4],[-11.3,13.4]],"holes":[[[-10.9,11],[-6.4,11],[-6.4,13],[-10.9,13]]]},{"z":5.1}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "694cbe4da9f684769992dd21f8f67264c82e8406818d0d9ec87665491d016e30",
-      "today": "e4422cbb19cb7f169a3b42913f97e68b91e84ed6b111c59cdee6069424d06ec3",
-      "points": "d564fe1bb9d11535c7b7a38b1dc5884a71b9cf98380392fd9a1af7b0168ab88d"
-    },
-    "points": 55896,
-    "today": {
-      "wallM": 0.284,
-      "roofM": 0.094,
-      "triangles": 694
-    },
-    "model": {
-      "wallM": 0.103,
-      "roofM": 0.082,
-      "triangles": 726
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46531.924,29883.904],"angle":-18.3},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-27.2,-13.8,-16,24.1]},{"z":8.8}]},
@@ -41,26 +40,5 @@
       {"name":"rear arm end","levels":[{"z":0,"rect":[-14.9,-25.7,-11.8,-18.8]},{"z":4.8},{"z":5.3,"rect":[-12.4,-25.7,-11.8,-18.8]}]},
       {"name":"chimney","levels":[{"z":0,"rect":[1.6,-1.3,3,0]},{"z":13.7}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ef04c67f90699084e9fd97e7a9dd84e10f48596a6accedb9884d125d683d568e",
-      "today": "d5a01eeb16cb6760fd3272bec680c5c1da85f126464e17b30715d9ac31382725",
-      "points": "b799b5507cf444189175b2bd3a9ac5ee842c28ae0c46180809c7b0dcae90134f"
-    },
-    "points": 250422,
-    "today": {
-      "wallM": 0.801,
-      "roofM": 0.739,
-      "triangles": 946
-    },
-    "model": {
-      "wallM": 0.574,
-      "roofM": 0.153,
-      "triangles": 500
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

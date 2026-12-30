@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50744.659,28870.403],"angle":9},
-  "pastFootprintM": 2.8,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-10.1,-12.1,10.55,11.9]},{"z":14}]},
@@ -25,26 +24,5 @@
       {"name":"east parapet","levels":[{"z":13.5,"rect":[9.95,-12.1,10.55,11.9]},{"z":14.65},{"z":14.65,"rect":[9.95,-11.5,10.55,11.9]},{"z":15.1},{"z":15.1,"rect":[9.95,-10.2,10.55,11.9]},{"z":16.3,"rect":[9.95,-7.9,10.55,11.9]}]},
       {"name":"skirt roof","levels":[{"z":4.4,"rect":[-12.2,-13.9,12.5,11.9]},{"z":4.65},{"z":5.6,"rect":[-10.1,-12.1,10.55,11.9]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a45dfb51e3599767262fccbc495c8b4daaa3e65e2f98518ad99aa9039b478326",
-      "today": "80be4737c0524a0f31dbeb521829556c10714c238cc99bef01ab194c36154441",
-      "points": "d808e0404db7501e9eccdb5d881f40eed04348d8ac8d34f90f06cec8d44c439c"
-    },
-    "points": 54516,
-    "today": {
-      "wallM": 0.4,
-      "roofM": 0.312,
-      "triangles": 88
-    },
-    "model": {
-      "wallM": 0.159,
-      "roofM": 0.113,
-      "triangles": 104
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.401,
-    "pastSilentShare": 0
   }
 }

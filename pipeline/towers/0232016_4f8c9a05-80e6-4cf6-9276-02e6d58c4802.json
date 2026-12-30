@@ -50,7 +50,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52635.259,29009.82],"angle":9.2},
-  "pastFootprintM": 7.9,
   "outside": [
     {
       "part": "north wing fin north west",
@@ -208,26 +207,5 @@
       {"name":"entrance canopy, lower","box":[-7.6,22.3,3.65,14.2,24.2,4]},
       {"name":"entrance canopy rail","box":[-7.6,23.85,5.6,14.2,24.2,7.35]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "88693eab6e2ba430e9a603f9c48f994db15399a5e2c79e3bd960677f66dc27f9",
-      "today": "4a9393be3a1bad3eebd2115ec0196fcf6fcf79c7b873b2cae9dee07a88b7dfdf",
-      "points": "4101b293243120fd927171793757f51c1cdeafc08e12f0e27c0803e725a353ec"
-    },
-    "points": 697492,
-    "today": {
-      "wallM": 1.232,
-      "roofM": 1.738,
-      "triangles": 182
-    },
-    "model": {
-      "wallM": 0.112,
-      "roofM": 0.299,
-      "triangles": 9676
-    },
-    "pastFootprintM": 7.9,
-    "pastSupportM": 0.323,
-    "pastSilentShare": 0.23
   }
 }

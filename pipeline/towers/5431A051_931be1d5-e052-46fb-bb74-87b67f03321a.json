@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52458.953,21071.223],"angle":-16.9},
-  "pastFootprintM": 3.6,
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-20.05,-8.4,16.75,7.15]},{"z":7.1}]},
@@ -22,26 +21,5 @@
       {"name":"rear link","levels":[{"z":0,"rect":[-5.3,7,6.55,12.95]},{"z":6.8}]},
       {"name":"rear link side bay","levels":[{"z":0,"rect":[-7.6,7,-5.3,11]},{"z":8.3}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "6dc8a997c4c59ce831b69dbf6eb1e07ec8d5a728abd4a80c5b882aef637bd1fd",
-      "today": "c27209ed4cc42dc578d6688b41145f067d4a62a0f26c647018e9d643c37c920f",
-      "points": "bf0752b6b9c437bc9af2b343be093af57f38c09f63b44586bb9c30f8d8ac5f14"
-    },
-    "points": 77583,
-    "today": {
-      "wallM": 0.958,
-      "roofM": 0.177,
-      "triangles": 80
-    },
-    "model": {
-      "wallM": 0.102,
-      "roofM": 0.083,
-      "triangles": 82
-    },
-    "pastFootprintM": 3.6,
-    "pastSupportM": 0.108,
-    "pastSilentShare": 0
   }
 }

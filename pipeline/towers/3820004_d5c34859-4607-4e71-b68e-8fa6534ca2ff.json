@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52454.015,25940.274],"angle":44.9},
-  "pastFootprintM": 2,
   "shape": {
     "solids": [
       {"name":"flat south bay","box":[-61.8,-37.4,0,59.4,-11.8,8.2]},
@@ -46,26 +45,5 @@
       {"name":"plant by court","box":[-43.5,28.5,8,-41,32,11.3]},
       {"name":"plant south","box":[25.2,-17,8,29.4,-12.3,10.9]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "cccb90ad45c7fcd4b5d0547fe1f4798132f5abeb74b2826acfb52eedcb189e0e",
-      "today": "edb5db655f79948cbd51f9b8ed742ff5426a7f5ba169a392400314a4cbda2aa6",
-      "points": "8589083d61407c1ac9648524fa6db8fce63dc9181b01a9306eca64c15f48ea4c"
-    },
-    "points": 595313,
-    "today": {
-      "wallM": 1.076,
-      "roofM": 0.883,
-      "triangles": 56
-    },
-    "model": {
-      "wallM": 0.16,
-      "roofM": 0.199,
-      "triangles": 298
-    },
-    "pastFootprintM": 2,
-    "pastSupportM": 0.167,
-    "pastSilentShare": 0.01
   }
 }

@@ -60,7 +60,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52531.324,27842.306],"angle":44.7},
-  "pastFootprintM": 7.4,
   "shape": {
     "solids": [
       {"name":"rear slab lower","levels":[{"z":0,"outline":[[-37.45,-4.85],[41.15,-4.85],[41.15,18.85],[-8.7,18.85],[-8.7,18.35],[-13.3,18.35],[-13.3,18.85],[-37.45,18.85]]},{"z":4.2}]},
@@ -314,26 +313,5 @@
       {"name":"canopy","box":[-43.4,-21.25,6.1,-6.9,-18.9,6.5]},
       {"name":"entrance canopy","box":[-7,-21.2,8.8,8.6,-18.9,9.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "67ffe0d2b35ca57d5c3c501203cb5fd462c6fc341fd98c05ec8ad32d922b636c",
-      "today": "93412cde9e0c1d9516bba91d3dbd24027adfd9eb93e0b41a565dd282f21c0bae",
-      "points": "b6cce21ab1d34cbe9b8e562f41cacc13f5e545a8282dd8efbac206a1aeba4b91"
-    },
-    "points": 484947,
-    "today": {
-      "wallM": 0.758,
-      "roofM": 0.614,
-      "triangles": 1836
-    },
-    "model": {
-      "wallM": 0.185,
-      "roofM": 0.185,
-      "triangles": 3440
-    },
-    "pastFootprintM": 7.4,
-    "pastSupportM": 0.232,
-    "pastSilentShare": 0.9
   }
 }

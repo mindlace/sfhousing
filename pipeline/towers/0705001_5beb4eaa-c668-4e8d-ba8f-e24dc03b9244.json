@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49155.289,27719.321],"angle":9.1},
-  "pastFootprintM": 7.8,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-12.45,-14],[14.05,-14],[14.05,12.7],[-5.7,12.7],[-5.7,11.5],[-12.45,11.5]]},{"z":15.7},{"z":15.7,"outline":[[-13.2,-14.4],[14.7,-14.4],[14.7,13.4],[-6.4,13.4],[-6.4,12.2],[-13.2,12.2]]},{"z":16.05}]},
@@ -35,26 +34,5 @@
       {"name":"south wing","box":[-3.8,-17.7,0,12.2,-13.8,8.05]},
       {"name":"bridge","box":[-21.6,-3.4,4.6,-12.3,2.3,13.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "c63ac285083361bfc3bce9de00e559f7aeb511242c81776f858956dfea38c734",
-      "today": "628b8bc84c6352a17e521d60c680f7c37e2b63e6ec1e8c3da7c8d6c8a1137d9f",
-      "points": "3975a97bf0ba47002558aa93aaf26ececc7c23446044990bfbb3e5a4d22af6ad"
-    },
-    "points": 77237,
-    "today": {
-      "wallM": 1.078,
-      "roofM": 0.966,
-      "triangles": 44
-    },
-    "model": {
-      "wallM": 0.224,
-      "roofM": 0.08,
-      "triangles": 156
-    },
-    "pastFootprintM": 7.8,
-    "pastSupportM": 0.275,
-    "pastSilentShare": 0.43
   }
 }

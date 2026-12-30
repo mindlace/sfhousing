@@ -47,7 +47,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53092.62,28005.513],"angle":44.8},
-  "pastFootprintM": 4.4,
   "outside": [
     {
       "part": "north lobby canopy",
@@ -272,26 +271,5 @@
       {"name":"north lobby top","box":[15,21,14,19.5,28,15.15]},
       {"name":"north lobby canopy","box":[14.2,33,13.65,32.6,37.65,14.15]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "854489365763cdfbb3e05945805589c0f1f30e7bb5d80542293842bf67f62652",
-      "today": "2dda69e98545ce7264c018691dc2989b5d608ca3f0780253c377ec0065c589aa",
-      "points": "77386dbf3ca311a691ef18e5a5922f30b15d0483b63d2fc224f77126d64c184e"
-    },
-    "points": 872073,
-    "today": {
-      "wallM": 0.766,
-      "roofM": 1.983,
-      "triangles": 2572
-    },
-    "model": {
-      "wallM": 0.182,
-      "roofM": 0.464,
-      "triangles": 22618
-    },
-    "pastFootprintM": 4.4,
-    "pastSupportM": 0.145,
-    "pastSilentShare": 0.26
   }
 }

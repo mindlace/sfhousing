@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51601.832,21150.296],"angle":18.2},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"house 1 south base","levels":[{"z":0,"rect":[-1.5,-41,19.4,-36.1]},{"z":0.2}]},
@@ -95,26 +94,5 @@
       {"name":"house 9 north middle","levels":[{"z":0,"outline":[[-18.1,49],[-18.1,44.7],[19.4,44.7],[-8.158,49]]},{"z":4.43},{"z":4.96,"outline":[[-18.1,49],[-18.1,44.7],[10.156,44.7],[-17.402,49]]}]},
       {"name":"house 9 north high","levels":[{"z":0,"outline":[[-18.1,44.7],[9.458,44.7],[-18.1,49]]},{"z":5},{"z":6.54,"outline":[[-18.1,44.7],[-17.402,44.7],[-18.1,44.809]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "e0fe354d8b180a3bca7e985e59968dc07b9b6db1557770c1e13de9ae004e041d",
-      "today": "b0e58826f2b9069fcc66d0c647854a2787f749a81d5c16f716ad6d16ca176c5e",
-      "points": "c563b951a7a9df21b6a56b762bf908807de90ab57a998eb2c69b5705408a7f4d"
-    },
-    "points": 561422,
-    "today": {
-      "wallM": 2.086,
-      "roofM": 2.289,
-      "triangles": 32
-    },
-    "model": {
-      "wallM": 0.485,
-      "roofM": 0.163,
-      "triangles": 670
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

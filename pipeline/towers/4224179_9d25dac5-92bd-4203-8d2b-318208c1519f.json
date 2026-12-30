@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52978.66,24493.696],"angle":4.4},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-37.6,-31.4,41.9,31.4]},{"z":7.15,"rect":[-37.6,-31.4,41.9,31.4]},{"z":9.15,"rect":[-37.6,-22,41.9,22]},{"z":10.45,"rect":[-37.6,-13,41.9,13]},{"z":11.1,"rect":[-37.6,-5,41.9,5]}]},
@@ -40,26 +39,5 @@
       {"name":"north gutter","box":[-27,31.4,0,41.9,31.7,7.3]},
       {"name":"north-west block","box":[-39.1,24.6,0,-27,31.7,12.1]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "8158e25e001d9fe961c547a8fed0d9541a4e44eda4b4150c32c005271bbbc224",
-      "today": "7571443633c87afac60237e75dd5a8cb864c23a7d9384519544f9d5b73ebf994",
-      "points": "bd96f3ce9595824a923f991e460c20beb2047f4bd98161556c319e9dc07142f5"
-    },
-    "points": 429080,
-    "today": {
-      "wallM": 2.297,
-      "roofM": 0.958,
-      "triangles": 28
-    },
-    "model": {
-      "wallM": 0.258,
-      "roofM": 0.136,
-      "triangles": 178
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.121,
-    "pastSilentShare": 0
   }
 }

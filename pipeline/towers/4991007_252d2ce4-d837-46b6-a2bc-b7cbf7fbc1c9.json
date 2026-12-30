@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52650.873,19430.289],"angle":1.1},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"outline":[[-57.3,-24.95],[4.13,-25.5],[4.93,30.2],[-56.7,30.9]]},{"z":11.95,"outline":[[-57.3,-24.95],[4.13,-25.5],[4.93,30.2],[-56.7,30.9]]},{"z":17.05,"outline":[[-26.55,-25.22],[-26.45,-25.22],[-25.75,30.55],[-25.85,30.55]]}]},
@@ -36,26 +35,5 @@
       {"name":"roof duct 2","box":[28.2,63.1,11.9,30.5,66,16.6]},
       {"name":"roof duct 3","box":[36.1,63.1,11.9,38.4,66,16.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "91913aedb1bf633683f46c40a1da173eaa3eb81aa74ba4975599325f0ffa101a",
-      "today": "180abd358e0b7c292e440f54a457940cf7ef31651acdb3ab5112317ea4739a3f",
-      "points": "930dfafe876dde54a1f5e6f17a79e4fe5e63644d7e0d27bad2d7606ba51595ca"
-    },
-    "points": 1275726,
-    "today": {
-      "wallM": 0.493,
-      "roofM": 1.109,
-      "triangles": 200
-    },
-    "model": {
-      "wallM": 0.147,
-      "roofM": 0.073,
-      "triangles": 272
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[52290.617,27325.13],"angle":43.4},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-9.3,-24.45],[9.1,-24.45],[8.3,24.2],[-9.4,24.2]]},{"z":5.25},{"z":6.6,"outline":[[-7,-19.8],[6.1,-19.8],[5,18.6],[-7,18.6]]},{"z":6.98,"outline":[[-0.4,-19],[0.4,-19],[0.2,18],[-0.6,18]]}]},
@@ -21,26 +20,5 @@
       {"name":"roof unit 7","box":[-0.7,7,6,0.7,9.5,8.3]},
       {"name":"roof unit 8","box":[-3.1,9.7,6,-1.6,11.2,7.85]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "c5b88023d88d9aac3b950f4a2907653818372b7f401e25fe34798705a775094e",
-      "today": "639627ca216b77100fc88f0bdc8a41071b307929572629408cacdf2505902d4f",
-      "points": "73ef754b30d380097a93cbcb236e4a52739a756aff5a4be67827d2cba9cdd96f"
-    },
-    "points": 64196,
-    "today": {
-      "wallM": 0.347,
-      "roofM": 0.331,
-      "triangles": 244
-    },
-    "model": {
-      "wallM": 0.183,
-      "roofM": 0.323,
-      "triangles": 178
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.39,
-    "pastSilentShare": 0
   }
 }

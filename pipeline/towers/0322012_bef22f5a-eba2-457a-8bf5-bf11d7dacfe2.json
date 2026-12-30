@@ -51,7 +51,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51064.801,27913.029],"angle":9.3},
-  "pastFootprintM": 4.8,
   "outside": [
     {
       "part": "entrance canopy",
@@ -239,26 +238,5 @@
       {"name":"yard passage","box":[-9.55,-21.6,0,-8.75,-16.8,2]},
       {"name":"yard passage","box":[-7.1,-17.6,0,-6.09,-15.6,1.7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a045b8e1cfedc9b9cfeb7406223a5c15c5f1175517227eaabeb4df7b84a3d872",
-      "today": "d7eb3ae3ddd92a4a0743dfe676396e71560f82ed3ce8f379619c854675deac72",
-      "points": "40ee39e8c11bf8fbfd9791a3f92b13f7fe5eeb8c217c968f829979074431dbfd"
-    },
-    "points": 185588,
-    "today": {
-      "wallM": 0.865,
-      "roofM": 2.428,
-      "triangles": 134
-    },
-    "model": {
-      "wallM": 0.176,
-      "roofM": 0.475,
-      "triangles": 19134
-    },
-    "pastFootprintM": 4.8,
-    "pastSupportM": 0.082,
-    "pastSilentShare": 0
   }
 }

@@ -41,7 +41,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52204.125,28819.926],"angle":9.1},
-  "pastFootprintM": 1.9,
   "shape": {
     "solids": [
       {"name":"south half, foot","levels":[{"z":0,"outline":[[-17.200000000000003,-41.2],[-6.75,-41.2],[-6.75,-41.05],[-6.3,-40.5],[-5.6,-40.1],[-4.5,-39.85],[-3.3,-39.68],[-0.2,-39.68],[1,-39.85],[2.1,-40.1],[2.8,-40.5],[3.25,-41.05],[3.25,-41.2],[14,-41.2],[14,5.5],[-12.98,5.5],[-12.98,0.55],[-17.200000000000003,0.55]]},{"z":8.6}],"curved":[[2,6],[7,11]]},
@@ -327,26 +326,5 @@
       {"name":"stair beside the low block","box":[10,5,54.2,12.75,7.3,58]},
       {"name":"plant north of the middle block","box":[-1.75,10.3,54.2,1.55,12.8,57.25]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "e57781f62230b2a2bf3826ffa1478cf180c8e0b63761b3f0a4c615d65388726b",
-      "today": "8cfa8592250cff7f6bf234dfc4fe580a03e206effa3cef0c14adf1abd7d26ad7",
-      "points": "0efbad6c50501403cf37d92327d2b05d964d55e7710d9db6a8ba06574b788323"
-    },
-    "points": 529539,
-    "today": {
-      "wallM": 0.522,
-      "roofM": 0.784,
-      "triangles": 1396
-    },
-    "model": {
-      "wallM": 0.132,
-      "roofM": 0.274,
-      "triangles": 9978
-    },
-    "pastFootprintM": 1.9,
-    "pastSupportM": 0.121,
-    "pastSilentShare": 0.26
   }
 }

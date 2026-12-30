@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50479.575,26132.105],"angle":4},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-28.3,-7.65],[2.6,-7.65],[2.6,-0.9],[-10.7,-0.9],[-10.7,7.65],[-28.3,7.65]]},{"z":17.65}]},
@@ -45,26 +44,5 @@
       {"name":"deck screen, north","box":[19.5,-0.35,14,23.85,-0.05,16.7]},
       {"name":"deck screen, east","box":[23.55,-7.65,14,23.85,-0.05,16.7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "c46bd5fe446f872372b2e7b5e095cc8e244df0d71cb8f7ae4c0cd34d8e3a8ca9",
-      "today": "8e2640c8a948d2391253f17c1e3eac92c7163319be58b8baed171dabf68f8f20",
-      "points": "08432221f1574189340c18d01a63ab83ca863e7464a56aa67a436e3d4644ba74"
-    },
-    "points": 86762,
-    "today": {
-      "wallM": 0.698,
-      "roofM": 0.534,
-      "triangles": 716
-    },
-    "model": {
-      "wallM": 0.144,
-      "roofM": 0.162,
-      "triangles": 336
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.163,
-    "pastSilentShare": 0.37
   }
 }

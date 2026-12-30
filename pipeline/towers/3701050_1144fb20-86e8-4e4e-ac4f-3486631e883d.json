@@ -30,7 +30,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51093.631,27106.004],"angle":45},
-  "pastFootprintM": 1.4,
   "shape": {
     "solids": [
       {"name":"base","box":[-29.4,-18.4,0,31.5,32,7.25]},
@@ -54,26 +53,5 @@
       {"name":"stair house, cross wing","box":[-17.6,-36.5,30.5,-15.1,-28.9,33.1]},
       {"name":"stair house, spine","box":[4,-17.6,30.5,7,-14.6,33.9]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "be166b6698cc33327018a3edee8da840fe4d576f7809f59013a71ef0499c222d",
-      "today": "5440536f799001d6b9f666bc956c07e229c0c54e00a43c903d6ec165ad5564a0",
-      "points": "3d91fb956ccda1bb21a5d7d91937d79c5d0b2841cfe966eea600e5ac84529527"
-    },
-    "points": 456139,
-    "today": {
-      "wallM": 2.161,
-      "roofM": 0.984,
-      "triangles": 1468
-    },
-    "model": {
-      "wallM": 0.151,
-      "roofM": 0.272,
-      "triangles": 594
-    },
-    "pastFootprintM": 1.4,
-    "pastSupportM": 0.084,
-    "pastSilentShare": 0.04
   }
 }

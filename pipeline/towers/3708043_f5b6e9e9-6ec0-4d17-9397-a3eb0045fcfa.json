@@ -32,7 +32,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52334.464,28355.298],"angle":44.9},
-  "pastFootprintM": 3.4,
   "outside": [
     {
       "part": "band under the second floor",
@@ -76,26 +75,5 @@
       {"name":"east vent, cut top 4","levels":[{"z":4.86,"outline":[[9.06,-21.01],[8.65,-20.31],[7.95,-19.9],[7.13,-19.9],[6.43,-20.31],[6.02,-21.01]]},{"z":5.56,"outline":[[8.68,-20.36],[8.65,-20.31],[7.95,-19.9],[7.13,-19.9],[6.43,-20.31],[6.4,-20.36]]}]},
       {"name":"east vent, cut top 5","levels":[{"z":5.56,"outline":[[8.65,-20.31],[7.95,-19.9],[7.13,-19.9],[6.43,-20.31]]},{"z":5.97,"outline":[[8.15,-20.02],[7.95,-19.9],[7.13,-19.9],[6.93,-20.02]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f84ab28aaa506aa940d2d3ce7fdcde005664d9180b3879f7bfe9eb4b2b965605",
-      "today": "0c962117f3dd49e013970f4cd7a02cb01aa6867684193cd913764a06213f331f",
-      "points": "3e0cfd879881ff624e1e1f2fe6d7b47354bbadf0d225c5707bccc879460d7bd6"
-    },
-    "points": 456414,
-    "today": {
-      "wallM": 1.472,
-      "roofM": 1.84,
-      "triangles": 132
-    },
-    "model": {
-      "wallM": 0.082,
-      "roofM": 0.207,
-      "triangles": 2364
-    },
-    "pastFootprintM": 3.4,
-    "pastSupportM": 0.102,
-    "pastSilentShare": 0.18
   }
 }

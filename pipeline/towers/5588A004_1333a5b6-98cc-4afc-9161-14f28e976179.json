@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52163.976,23224.877],"angle":-37.1},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"west hall, west edge","levels":[{"z":0,"outline":[[-28.5,34.4],[-27.7,13],[-25.35,-2.4],[-25.4,34.5]]},{"z":4.15},{"z":5,"outline":[[-25.5,34.5],[-25.37,-2.3],[-25.35,-2.4],[-25.4,34.5]]}]},
@@ -35,26 +34,5 @@
       {"name":"south-west wing, south slope","levels":[{"z":0,"outline":[[-27.89,-11.37],[-12.53,-15.48],[-11.1,-10.12],[-26.46,-6.01]]},{"z":3.2},{"z":4.9,"outline":[[-26.48,-6.11],[-11.12,-10.22],[-11.1,-10.12],[-26.46,-6.01]]}]},
       {"name":"west parapet","levels":[{"z":0,"outline":[[-28.5,34.4],[-27.7,13],[-26,2],[-25.6,2],[-27.3,13],[-28.1,34.4]]},{"z":6.25}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a6ca6c1c3baae3a715a2f622d7abc0257ebb7c86eaa2d7a3ff894895afa7a2a8",
-      "today": "234267c0eda878febed80ffd85583c471fe57018aa95b122ddd3953b2e4727de",
-      "points": "f8fd5f6250e28c6e9b708c8d3b298bc4b16f56fe55860aa2253968f8d3f7a63f"
-    },
-    "points": 272780,
-    "today": {
-      "wallM": 0.635,
-      "roofM": 0.959,
-      "triangles": 216
-    },
-    "model": {
-      "wallM": 0.186,
-      "roofM": 0.09,
-      "triangles": 348
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

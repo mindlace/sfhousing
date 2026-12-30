@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52742.483,23118.161],"angle":-35.4},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-93.4,-18.3],[71.4,-19],[71.4,12],[-93.4,12]]},{"z":6.13,"outline":[[-93.4,-18.3],[71.4,-19],[71.4,12],[-93.4,12]]},{"z":8.64,"outline":[[-93.4,11.9],[71.4,11.9],[71.4,12],[-93.4,12]]}]},
@@ -26,26 +25,5 @@
       {"name":"east lean-to","levels":[{"z":0,"outline":[[71.2,-13.3],[81.6,-13.3],[81.6,23],[71.2,23]]},{"z":4.47,"outline":[[71.2,-13.3],[81.6,-13.3],[81.6,23],[71.2,23]]},{"z":5.4,"outline":[[71.2,-13.3],[71.3,-13.3],[71.3,23],[71.2,23]]}]},
       {"name":"east lean-to corner","levels":[{"z":0,"outline":[[76,-17.4],[81.6,-13.3],[81.6,-13.2],[76,-13.2]]},{"z":4.85}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "612e9d0e9c7021669c79b1cfe5aa7a08d298639c0a5a4982025d59db6dac5a5a",
-      "today": "0a022e40b1fb27517a09fcf10a2e9f0d3f3bcd3128279288c5d8e47c27450731",
-      "points": "8814312c1f3be30ee6b9bd1900925d2e87e5e58e8d88085b174fbe0a9404e505"
-    },
-    "points": 520574,
-    "today": {
-      "wallM": 0.338,
-      "roofM": 0.754,
-      "triangles": 136
-    },
-    "model": {
-      "wallM": 0.14,
-      "roofM": 0.075,
-      "triangles": 118
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

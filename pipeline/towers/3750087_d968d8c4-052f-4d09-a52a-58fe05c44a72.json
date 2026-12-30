@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52685.045,27857.471],"angle":-44.9},
-  "pastFootprintM": 1.6,
   "shape": {
     "solids": [
       {"name":"floors behind the glass","levels":[{"z":0,"outline":[[-39.17,-5.95],[-30,-5.95],[-30,-8.25],[-17.7,-8.25],[-17.7,-10.45],[-5.42,-10.45],[-5.42,-14.12],[6.21,-14.12],[6.21,-2.02],[9.42,-2.02],[9.42,7.68],[-13.72,7.68],[-13.72,5.65],[-39.17,5.65]]},{"z":63.55}]},
@@ -702,26 +701,5 @@
       {"name":"car deck wall W","box":[26.4,5.9,3.5,26.8,14.05,6.3]},
       {"name":"car deck planter","box":[29.3,14.7,3.5,38.6,15.5,5.1]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "779fc067eb66f012216dd4300d060e7e03c8642d422580dd034aa9b319e98ff1",
-      "today": "259b347c44bcc4a072408b1385598636ce62f5de4e188491eea8fff642ae1c6d",
-      "points": "a7448b1f197ee3dd0df9ce7038ba81963f9b039fd6a52b340ee437db9b93611e"
-    },
-    "points": 316772,
-    "today": {
-      "wallM": 2.212,
-      "roofM": 3.032,
-      "triangles": 420
-    },
-    "model": {
-      "wallM": 0.692,
-      "roofM": 1.081,
-      "triangles": 16204
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

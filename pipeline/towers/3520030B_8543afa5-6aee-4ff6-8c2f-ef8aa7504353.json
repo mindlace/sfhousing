@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51233.783,26442.681],"angle":44.8},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-8.2,-22.7],[13.75,-22.7],[13.75,23.2],[-13.9,23.2],[-13.9,-2.5],[-8.2,-2.5]]},{"z":5.4}]},
@@ -66,26 +65,5 @@
       {"name":"skylight 5.4","box":[4.15,14.35,5.2,6.65,15.15,7.05]},
       {"name":"skylight 5.5","box":[9.25,14.35,5.2,11.75,15.15,7.05]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4c4a9da7167baddeadf142e3088631e342611c5d9e1d25f9b1ec7807b14986cb",
-      "today": "6d054d1453265bcf84d8fd794a763bce4c55b6f9f24195489e5a5b952b91f192",
-      "points": "dd276063b66f9f2dbd73c0f727901a1adc004a9267220b1e4690ffd6c578d649"
-    },
-    "points": 122106,
-    "today": {
-      "wallM": 0.252,
-      "roofM": 0.16,
-      "triangles": 532
-    },
-    "model": {
-      "wallM": 0.131,
-      "roofM": 0.156,
-      "triangles": 588
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

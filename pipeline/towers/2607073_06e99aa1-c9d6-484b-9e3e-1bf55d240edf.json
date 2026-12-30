@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48830.186,25834.397],"angle":43.4},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"lower floors","box":[-24.4,-8.1,0,24.4,8.4,11.5]},
@@ -35,26 +34,5 @@
       {"name":"south penthouse","box":[16.1,3,18.15,19.4,8,20.7]},
       {"name":"lift house","box":[13.7,2.3,18.15,16.8,6.2,22.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "61f8de87a5a537ff9e3de5581a55e76b5335f0ae044edfe74e1a4e5673d9d4dc",
-      "today": "ab5dc512a0b7b957c2976d9ae6f6aa0fe35fa9826bbe4d625e321c22c42ed5e7",
-      "points": "6e902fd9d71fd577d57226e2689482afb415bbb6d22a9d18f4df54feba644e25"
-    },
-    "points": 130789,
-    "today": {
-      "wallM": 0.33,
-      "roofM": 0.174,
-      "triangles": 332
-    },
-    "model": {
-      "wallM": 0.145,
-      "roofM": 0.096,
-      "triangles": 212
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

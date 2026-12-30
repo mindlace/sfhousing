@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48752.133,23356.808],"angle":-4.3},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"low walls","levels":[{"z":0,"outline":[[-30.2,-20.7],[0.6,-20.7],[0.6,-2.8],[13.4,-2.8],[13.4,45],[-0.8,45],[-0.8,15],[-11.8,15],[-11.8,9.8],[-30.2,9.8]]},{"z":3.8}]},
@@ -29,26 +28,5 @@
       {"name":"west hall walls","box":[-30.4,-8,0,-5.7,9.9,6.2]},
       {"name":"west hall roof","levels":[{"z":5.9,"outline":[[-32.3,-9.7],[-4,-9.7],[-4,11.6],[-32.3,11.6]]},{"z":6.4,"outline":[[-32.3,-9.7],[-4,-9.7],[-4,11.6],[-32.3,11.6]]},{"z":6.85,"outline":[[-32.3,0.9],[-4,0.9],[-4,1],[-32.3,1]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "d9176d780aaec4ea8b523520e7439d18c8e3a424489f4ea33d989ebab56a6b87",
-      "today": "cde6acd9986c83fe355598f08198c391e6fa78df2b31b5dcd8204b48cc18f505",
-      "points": "0154042d84c61f0226ffb26f65cd76ea0b476daf8b2c5bc5897236e950598251"
-    },
-    "points": 321163,
-    "today": {
-      "wallM": 1.489,
-      "roofM": 0.377,
-      "triangles": 504
-    },
-    "model": {
-      "wallM": 1.304,
-      "roofM": 0.138,
-      "triangles": 176
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

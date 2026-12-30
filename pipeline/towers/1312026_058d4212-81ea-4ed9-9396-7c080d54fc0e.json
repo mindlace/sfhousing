@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44156.47,28089.074],"angle":6.6},
-  "pastFootprintM": 2,
   "shape": {
     "solids": [
       {"name":"house","levels":[{"z":0,"rect":[-6.1,-13.6,6.1,7.2]},{"z":13.9}]},
@@ -31,26 +30,5 @@
       {"name":"north balcony","box":[-6.1,7,5.8,5.9,9,6.1]},
       {"name":"entrance canopy","box":[-1.3,-15.9,11,2,-13.4,11.3]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4020f9a8e6203a96822264acb0cceb7b524dd8c72f10e4cfa79f6b476c2a40cf",
-      "today": "722e690d29b4778f0abfaab4ecfde32a2007f992dcd4845b51536a9ba1c6dbac",
-      "points": "8fc76407a090a757eeb76652ef609bb30b681df57d7fa518deb8205d2516511c"
-    },
-    "points": 66660,
-    "today": {
-      "wallM": 0.808,
-      "roofM": 0.708,
-      "triangles": 270
-    },
-    "model": {
-      "wallM": 0.772,
-      "roofM": 0.655,
-      "triangles": 176
-    },
-    "pastFootprintM": 2,
-    "pastSupportM": 0.122,
-    "pastSilentShare": 0.23
   }
 }

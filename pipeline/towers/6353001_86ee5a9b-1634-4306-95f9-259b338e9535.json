@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49383.677,20200.328],"angle":-30.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"hall walls","box":[-13.4,-6.8,0,14.6,11.3,11.8]},
@@ -33,26 +32,5 @@
       {"name":"arched entrance canopy","levels":[{"z":3.2,"rect":[-8.6,-14.5,-3.1,-13]},{"z":3.4},{"z":3.75,"rect":[-7.4,-14.5,-4.3,-13]},{"z":3.93,"rect":[-5.9,-14.5,-5.8,-13]}]},
       {"name":"west stair","levels":[{"z":0,"rect":[-14.4,0.4,-13.2,11.3]},{"z":3.9,"rect":[-14.4,8,-13.2,11.3]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3f1d6b58df85e0dae822ffe9153d3a70d406c946ad7a3a563fa3e66e2e29a1da",
-      "today": "f3d8a53c9d9aee3d4516565f9b4b8946552aebd860644acc6358d9480ac05204",
-      "points": "e7260748d8b62a7be9a3a78e14d6c007eb6950ee0687fd7be00724731359baca"
-    },
-    "points": 72928,
-    "today": {
-      "wallM": 0.299,
-      "roofM": 0.119,
-      "triangles": 104
-    },
-    "model": {
-      "wallM": 0.212,
-      "roofM": 0.084,
-      "triangles": 222
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -34,7 +34,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48058.776,21420.197],"angle":0.6},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"core","levels":[{"z":0,"outline":[[-18.5,6.45],[-7.7,6.45],[-7.7,4.6],[11,4.6],[11,6.45],[21.75,6.45],[21.75,32.15],[4.75,32.15],[4.75,34.05],[-1.4,34.05],[-1.4,32.15],[-18.5,32.15]]},{"z":18.24}]},
@@ -64,26 +63,5 @@
       {"name":"seat wall 3","levels":[{"z":2.5,"outline":[[-17.39,-18.71],[-11.81,-24.29],[-11.25,-23.72],[-16.82,-18.15]]},{"z":5.1}]},
       {"name":"seat wall 4","levels":[{"z":2.5,"outline":[[-10.59,-24.29],[-5.01,-18.71],[-5.58,-18.15],[-11.15,-23.72]]},{"z":5.1}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "82997655df0f9506e66cb553ec2fa990bb18a3b89391d12ce7780d5ea9791eb7",
-      "today": "76ea35db79349269ee794d15e55ba183d4e15ad5b5a5791d9eb304cf40ce72f2",
-      "points": "10581bc04fcacb6a03d2ccaccf3390d2f99a5d7de21e858af3b4073047f7acad"
-    },
-    "points": 365919,
-    "today": {
-      "wallM": 1.496,
-      "roofM": 0.907,
-      "triangles": 296
-    },
-    "model": {
-      "wallM": 1.225,
-      "roofM": 0.641,
-      "triangles": 996
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.55,
-    "pastSilentShare": 0.01
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53378.602,23115.339],"angle":-35.4},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"north hall","levels":[{"z":0,"outline":[[-17.35,3.9],[1.1,3.9],[1.2,3.9],[1.2,4],[1.2,16.15],[-17.35,16.15]]},{"z":6.9},{"z":7.5,"outline":[[-17.35,3.9],[-17.25,3.9],[-17.25,16.05],[1.2,16.05],[1.2,16.15],[-17.35,16.15]]}]},
@@ -31,26 +30,5 @@
       {"name":"north-east upper deck","levels":[{"z":0,"outline":[[1.2,3.9],[8.3,3.9],[6.5,6],[5.7,10],[5.4,16.15],[1.2,16.15]]},{"z":3.7}]},
       {"name":"north-east parapet","levels":[{"z":0,"outline":[[6.4,6],[6.8,6.1],[6,10],[5.8,15.8],[13.05,15.8],[13.05,5.7],[10.1,5.7],[10.1,3.9],[13.45,3.9],[13.45,16.15],[5.2,16.15],[5.6,10]]},{"z":4.4}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a3123dc2531b0adc0541cab785f193736756c55ae6a8f199118ac09ef5bb656b",
-      "today": "bae90fce7e3f094f5b5b18e6c5358e6e47a3590f13f0f863a44a7bfac2a134a7",
-      "points": "009d87a9e5cc0dd4ababa25d80f69b5ef513558e5f3c4b1292bc92002ce8767e"
-    },
-    "points": 75099,
-    "today": {
-      "wallM": 0.225,
-      "roofM": 0.17,
-      "triangles": 410
-    },
-    "model": {
-      "wallM": 0.162,
-      "roofM": 0.149,
-      "triangles": 144
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -38,7 +38,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51162.151,27460.252],"angle":9.4},
-  "pastFootprintM": 3,
   "shape": {
     "solids": [
       {"name":"tower core","box":[-0.95,-20.15,-1,20.8,1.75,49.2]},
@@ -772,26 +771,5 @@
       {"name":"escape balcony","box":[2.1,-12.4,90.65,3.47,-8.85,90.87]},
       {"name":"stair flight","bar":{"from":[-5.4,-9.1,49.6],"to":[-2.6,-9.1,52.9],"width":0.75}}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "b17f0236c9f5445f01ead5409a35bc8e2d03b6b15c5e4c67e7230fe09169b79c",
-      "today": "890dfa5748245f3f0fb2105038906f4adfb13b12535ab803a01e96cc69da0175",
-      "points": "291776e4048091397617f64373aaaae7c905f88836229f33687edb4e73a8c6c8"
-    },
-    "points": 243273,
-    "today": {
-      "wallM": 0.929,
-      "roofM": 1.342,
-      "triangles": 1862
-    },
-    "model": {
-      "wallM": 0.1,
-      "roofM": 0.223,
-      "triangles": 17998
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

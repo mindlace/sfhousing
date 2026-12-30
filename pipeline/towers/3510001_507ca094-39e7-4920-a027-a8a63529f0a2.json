@@ -26,7 +26,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51000.423,26766.013],"angle":44.7},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"body 1","levels":[{"z":0,"outline":[[-16.7,-4.5],[-2.8,-4.5],[-2.8,-15.1],[16.65,-15.1],[16.65,5.3],[16.55,5.3],[16.55,14.95],[-16.7,14.95]]},{"z":7.3}]},
@@ -240,26 +239,5 @@
       {"name":"trellis post 2","box":[10.6,2,39.4,10.9,2.3,42.25]},
       {"name":"trellis post 3","box":[10.6,5.6,39.4,10.9,5.9,42.25]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "994ff82fa49cf4cc4dbb9650a5a8a079fa33ce46dfb6dd9f1ca96aecded237d3",
-      "today": "ce51096484ff61fd80fcda2ebb0f118837f5c9ca06ca1407424ddb494e3be78e",
-      "points": "7869e09d5d1c3ed959a7e6e30375861110616808f1159e352d2e55eac3009bdd"
-    },
-    "points": 95970,
-    "today": {
-      "wallM": 0.412,
-      "roofM": 0.894,
-      "triangles": 2374
-    },
-    "model": {
-      "wallM": 0.124,
-      "roofM": 0.254,
-      "triangles": 2294
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

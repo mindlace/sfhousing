@@ -14,8 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51617.746,27369.474],"angle":44.9},
-  "pastFootprintM": 0.4,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"house","levels":[{"z":0,"rect":[-3.95,-25.1,3.95,24]},{"z":11}]},
@@ -26,25 +24,16 @@
       {"name":"stair house","box":[-0.8,20,11,0.8,22.9,12.85]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "00a4b5f9c56aba3d12679392be2dd941fac458c2231b8d671cbd382d0364223d",
-      "today": "15b1a80f3574759f0f7e06d7492b35a964a325a43aabcee386618ebf51f622cc",
+      "shape": "b77a3a2c5522e4186401352d92853e63d674d8c69a4ec1e81ccf02e822fd72e0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "00f04cd491d84da6e220e72dc3b4a5a517017701f4b722ebd46d5697b1c0c39c"
-    },
-    "points": 53491,
-    "today": {
-      "wallM": 0.493,
-      "roofM": 0.245,
-      "triangles": 306
-    },
-    "model": {
-      "wallM": 0.283,
-      "roofM": 0.338,
-      "triangles": 52
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

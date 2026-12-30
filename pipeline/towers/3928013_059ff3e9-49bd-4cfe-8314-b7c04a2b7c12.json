@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51432.55,25783.388],"angle":4.4},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-30.2,-13.2,30.9,12.9]},{"z":10.7}]},
@@ -23,26 +22,5 @@
       {"name":"plant west","box":[-24.5,0.2,10,-23,6,12.8]},
       {"name":"plant east","box":[-22.4,0.2,10,-21,6.3,12.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a7741e9608da4d2eacbc3abb64454091f8f6bd000d77c743c4c654f0897bf060",
-      "today": "9eda212ba05afae231a5924eead54b280a6ad7037d2f062ea4b9981aa0f9f492",
-      "points": "4136f9f29cfe3cb422fa34752d552882ff0a90d12344bd9a704d71025a1ef912"
-    },
-    "points": 162054,
-    "today": {
-      "wallM": 0.2,
-      "roofM": 0.225,
-      "triangles": 78
-    },
-    "model": {
-      "wallM": 0.138,
-      "roofM": 0.148,
-      "triangles": 76
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

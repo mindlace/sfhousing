@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[43679.592,24837.059],"angle":3},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"north block","box":[-8.9,29.6,0,10.8,43.4,14]},
@@ -47,26 +46,5 @@
       {"name":"east bay south","box":[9.5,-29.9,0,11.2,-25.9,5.2]},
       {"name":"east bay north","box":[9.5,-10,0,11.1,-5,5.5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "95f867cb8e8023d06014127f6566a6cb39520ac218ab2e5e44b0df2402eb596b",
-      "today": "715a5e03fd1085e146d565fdec520e57d8253bfd4ad6c700a0af8f636e77afbc",
-      "points": "d059866aa2e5acf942e29948810ada57e3c47611f8dd84734e9cca0c2ff2be50"
-    },
-    "points": 276405,
-    "today": {
-      "wallM": 0.523,
-      "roofM": 0.87,
-      "triangles": 442
-    },
-    "model": {
-      "wallM": 0.204,
-      "roofM": 0.106,
-      "triangles": 298
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": 0.076,
-    "pastSilentShare": 0
   }
 }

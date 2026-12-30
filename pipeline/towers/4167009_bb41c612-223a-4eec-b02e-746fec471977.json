@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52952.339,24820.976],"angle":4.3},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"low west hall","box":[-13.05,-16.1,0,-6.5,14.9,6]},
@@ -39,26 +38,5 @@
       {"name":"plant south","box":[2.2,-7.6,8.5,4.8,-5.5,10.2]},
       {"name":"unit on the low roof","box":[-10.2,-8.5,5,-8.6,-2,7.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "87c55e96d435f9ce649d7b2211ece12a0cc91dfc4f482832c292bdf5921dede4",
-      "today": "5a2fec546a80165e30088f02eaeacf84ed84870a93ea98341710dfd4d73db894",
-      "points": "d6c1ebd15b1a9df85f1dd634cef7522e1c2493a29b2706975d515914694511bb"
-    },
-    "points": 58815,
-    "today": {
-      "wallM": 0.685,
-      "roofM": 0.156,
-      "triangles": 274
-    },
-    "model": {
-      "wallM": 0.147,
-      "roofM": 0.081,
-      "triangles": 174
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

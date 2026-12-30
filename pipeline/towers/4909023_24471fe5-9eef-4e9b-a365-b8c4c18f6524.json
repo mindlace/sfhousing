@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53400.968,20794.322],"angle":-35.9},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-15.15,-15.6],[15.1,-15.6],[15.1,15],[-15.15,15]]},{"z":4.5}]},
@@ -24,26 +23,5 @@
       {"name":"west roof curb","box":[-6.3,-9.75,7,-4.9,9.2,8.1]},
       {"name":"east roof curb","box":[4.7,-9.75,7,6.1,9.2,8.1]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "b8da93b9f559e00edc365d93bbc8124fca33098a1d632bd812c2aecd7bd3e88b",
-      "today": "22df2a8ba53ab751250ed72fd50cfa06c3cc5d5c933a04ba7acd099526ebe3b1",
-      "points": "9513eae7c1190772dd35ac9081a19072c3b54260504084465e32a8a01434a0b0"
-    },
-    "points": 94830,
-    "today": {
-      "wallM": 0.731,
-      "roofM": 0.184,
-      "triangles": 154
-    },
-    "model": {
-      "wallM": 0.504,
-      "roofM": 0.18,
-      "triangles": 180
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

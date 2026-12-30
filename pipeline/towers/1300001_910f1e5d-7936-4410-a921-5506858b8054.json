@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47126.798,29695.42],"angle":-31.4},
-  "pastFootprintM": 1.6,
   "shape": {
     "solids": [
       {"name":"main walls","levels":[{"z":0,"rect":[-11.4,-12,1.95,12.2]},{"z":9.5}]},
@@ -40,26 +39,5 @@
       {"name":"landing side north","box":[-14.1,1.8,0,-11.3,2.8,2.26]},
       {"name":"landing side south","box":[-14.1,-2.8,0,-11.3,-1.6,2.25]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ee57a273009e74b90ae44e3e52e13a02358df5c14d2abdce5b29e4613b53aece",
-      "today": "a9c62c3f9b470cb4006c7e9ebf44644f4363f42939542d443e7b2843f010a5e8",
-      "points": "8eee3a78a7754a8d820141c4d3527b6226880bbc5b541a3e5f0733c58a394023"
-    },
-    "points": 72608,
-    "today": {
-      "wallM": 0.718,
-      "roofM": 0.161,
-      "triangles": 240
-    },
-    "model": {
-      "wallM": 0.267,
-      "roofM": 0.15,
-      "triangles": 322
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

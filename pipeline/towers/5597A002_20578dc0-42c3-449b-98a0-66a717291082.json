@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52263.957,23034.956],"angle":-35.5},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"west bay","levels":[{"z":0,"rect":[-15.9,-8.1,-8.4,14.5]},{"z":6.5},{"z":6.8,"rect":[-8.5,-8.1,-8.4,14.5]}]},
@@ -26,26 +25,5 @@
       {"name":"street parapet","box":[-15.9,-14.5,0,16.1,-14.1,6.9]},
       {"name":"east parapet","box":[15.7,-14.5,0,16.1,-8.3,6.9]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "dce25ef754b18dd6a5644a666593dc6fba3e4a51f2b58ba29ec76c9b92cf7dd5",
-      "today": "93f970d49d9602fa77923d68753ba46f2fec6fbe5be9f675436eacd64b7eb870",
-      "points": "eeb49338c58e51bcebafe48a3e5c46988f59879c3a8af684ff4c9a8351fe0f42"
-    },
-    "points": 74720,
-    "today": {
-      "wallM": 0.166,
-      "roofM": 0.135,
-      "triangles": 92
-    },
-    "model": {
-      "wallM": 0.076,
-      "roofM": 0.1,
-      "triangles": 94
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

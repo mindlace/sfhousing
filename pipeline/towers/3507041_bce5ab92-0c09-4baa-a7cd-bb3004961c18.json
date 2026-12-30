@@ -42,7 +42,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50913.36,26854.448],"angle":44.9},
-  "pastFootprintM": 4,
   "shape": {
     "solids": [
       {"name":"balcony 21.05","box":[-7.8,-24.85,20.75,-5.1,-23.8,21.05]},
@@ -113,26 +112,5 @@
       {"name":"pergola post","box":[8,29.05,30,8.35,29.400000000000002,32.7]},
       {"name":"awning","box":[-18.25,-26.75,4.45,-10.55,-24.05,4.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ba261aa155624f251d64811681faa3d3e951dbc86c096ac2c2da765a40aab374",
-      "today": "a62ea47c16adc28943636a3a32b87fe8cf8dba182a4958708b42f9ba271094d1",
-      "points": "d63593d336b371397c1f6c529cfa26ad5df9935cb111e81fc8c87ee248551ed1"
-    },
-    "points": 147056,
-    "today": {
-      "wallM": 1.868,
-      "roofM": 1.502,
-      "triangles": 64
-    },
-    "model": {
-      "wallM": 0.499,
-      "roofM": 0.541,
-      "triangles": 8084
-    },
-    "pastFootprintM": 4,
-    "pastSupportM": 0.481,
-    "pastSilentShare": 0.66
   }
 }

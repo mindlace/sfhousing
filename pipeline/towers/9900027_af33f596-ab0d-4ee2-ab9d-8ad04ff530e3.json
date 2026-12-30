@@ -26,7 +26,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52309.626,30167.287],"angle":-6.7},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"west hall south","levels":[{"z":0,"rect":[-22.3,-93.9,-6.6,-55]},{"z":10.2,"rect":[-22.3,-93.9,-6.6,-55]},{"z":11.35,"rect":[-22.3,-55.1,-6.6,-55]}]},
@@ -59,26 +58,5 @@
       {"name":"yard canopy under gangway","box":[13.7,93.6,4.1,15,102,4.5]},
       {"name":"yard canopy east","levels":[{"z":2.7,"outline":[[7.6,78.7],[16.8,78.7],[16.8,97.8],[12.4,97.8],[12.4,103.1],[7.6,103.1]]},{"z":3.05}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "83364f3acee0e447090825ce9e4ef089d3d49a904452b9ca634fa8e14bd48f31",
-      "today": "ccbdc04cb84f91912a4bdb10db23d342e65dc6664042e5ee8a753290f874fb0a",
-      "points": "4430a03ae516ffe8f5a37adb836c1589a6b0ffc92011695b88ab05241375db91"
-    },
-    "points": 535546,
-    "today": {
-      "wallM": 1.636,
-      "roofM": 0.769,
-      "triangles": 60
-    },
-    "model": {
-      "wallM": 0.213,
-      "roofM": 0.128,
-      "triangles": 444
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.234,
-    "pastSilentShare": 0
   }
 }

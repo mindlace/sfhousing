@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55314.573,20994.639],"angle":16.3},
-  "pastFootprintM": 2.9,
   "shape": {
     "solids": [
       {"name":"low hall","box":[-55,-79.3,0,37.4,19.8,14.6]},
@@ -48,26 +47,5 @@
       {"name":"annex house south","box":[46.4,-56,0,53.1,-52.8,10.7]},
       {"name":"annex house north","box":[46.4,42.4,0,53.1,46.2,10.7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f63ece54da11f51e40335ad9874ff849dd37c37bf7fa3e6d8d4d26251b240911",
-      "today": "710236773c46e198b2a91b40c5390de9af8e44bebf6030492222e60aea6d88ef",
-      "points": "103a28b15d0d67dc2ba6e99c3279ebec9e967d9d90ee6a0132cd372c5edaf0d8"
-    },
-    "points": 1226127,
-    "today": {
-      "wallM": 2.285,
-      "roofM": 1.147,
-      "triangles": 2220
-    },
-    "model": {
-      "wallM": 0.247,
-      "roofM": 0.117,
-      "triangles": 354
-    },
-    "pastFootprintM": 2.9,
-    "pastSupportM": 0.254,
-    "pastSilentShare": 0.29
   }
 }

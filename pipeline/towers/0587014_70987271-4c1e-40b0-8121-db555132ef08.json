@@ -40,7 +40,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49227.518,28721.898],"angle":9.1},
-  "pastFootprintM": 5.8,
   "shape": {
     "solids": [
       {"name":"podium","box":[-8.25,-5.6,0,10.62,18.3,2.52]},
@@ -95,26 +94,5 @@
       {"name":"fire escape 9","box":[2.8,-9.95,40.48,4.25,-6.05,40.78]},
       {"name":"fire escape 10","box":[2.8,-9.95,45.6,4.25,-6.05,45.9]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a9078dff6e1405fe1fcadca099de127a91451f095c80803e24824d87fca4efa6",
-      "today": "cdff10fe029a2e76143a530a9ae2f27f0e380506959ad2aedd62973711041d45",
-      "points": "ec19a6f69fc1cba52657fa1a341a2fdba793f958e456b0e158c218682b1c6375"
-    },
-    "points": 127905,
-    "today": {
-      "wallM": 0.332,
-      "roofM": 0.921,
-      "triangles": 1536
-    },
-    "model": {
-      "wallM": 0.098,
-      "roofM": 0.31,
-      "triangles": 2070
-    },
-    "pastFootprintM": 5.8,
-    "pastSupportM": 0.068,
-    "pastSilentShare": 0
   }
 }

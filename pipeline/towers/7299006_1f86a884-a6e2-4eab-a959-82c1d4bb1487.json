@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45325.653,21133.294],"angle":20.7},
-  "pastFootprintM": 2.2,
   "shape": {
     "solids": [
       {"name":"high block","levels":[{"z":0,"rect":[-26.1,-11.8,0.6,7.7]},{"z":7.95},{"z":8.4,"rect":[-26.1,-11.8,0.6,-11.7]}]},
@@ -35,26 +34,5 @@
       {"name":"air unit north","box":[5.5,10.1,2.8,9,12.9,5.1]},
       {"name":"air unit east","box":[14,-2.2,3,16.8,0.5,5.9]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3a3789a7f187f0cb6d9015d316bbf10aa7f1e47c29b83b96917895fa1eb050ea",
-      "today": "86c3c2540835c8768b9e8abf93deda0b25a8aed1edf605511c9ff6f6afebe73d",
-      "points": "34519bf3f31d36919c03f6ea09b859962e042ae4ed30e09e312a1303e3a426b5"
-    },
-    "points": 108010,
-    "today": {
-      "wallM": 3.185,
-      "roofM": 1.607,
-      "triangles": 560
-    },
-    "model": {
-      "wallM": 2.97,
-      "roofM": 1.215,
-      "triangles": 226
-    },
-    "pastFootprintM": 2.2,
-    "pastSupportM": 0.226,
-    "pastSilentShare": 0.29
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50875.771,26627.806],"angle":44.9},
-  "pastFootprintM": 1.7,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-11.6,-26.9],[11.6,-26],[11.6,24.85],[-11.7,23.85],[-11.65,-2.4],[-9.6,-2.4],[-9.6,-8.2],[-11.65,-8.2]]},{"z":10.88}]},
@@ -44,26 +43,5 @@
       {"name":"skylight","levels":[{"z":10.5,"rect":[1.7,2.4,4.3,5]},{"z":11.55},{"z":12.1,"rect":[2.7,3.4,3.3,4]}]},
       {"name":"skylight","levels":[{"z":10.5,"rect":[1.7,-3.2,4.3,-0.6]},{"z":11.55},{"z":12.1,"rect":[2.7,-2.2,3.3,-1.6]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3b28a5df6b34f53c23e0455d24238dfb34a7ae9a520c424621f1ed20da271b18",
-      "today": "dcc934f1e50f36a358b93cf446a3b6d8b41fd1a41f9a0e6d7157b67f81b3b167",
-      "points": "f0e71587642e8dc4007afaf6af754f09f777fb71df06e392aa3648d1e3d56b5a"
-    },
-    "points": 106092,
-    "today": {
-      "wallM": 0.566,
-      "roofM": 0.28,
-      "triangles": 364
-    },
-    "model": {
-      "wallM": 0.241,
-      "roofM": 0.205,
-      "triangles": 350
-    },
-    "pastFootprintM": 1.7,
-    "pastSupportM": 0.279,
-    "pastSilentShare": 0.28
   }
 }

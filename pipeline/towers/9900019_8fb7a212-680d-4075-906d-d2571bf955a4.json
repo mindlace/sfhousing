@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52458.812,29913.207],"angle":35.2},
-  "pastFootprintM": 3.4,
   "shape": {
     "solids": [
       {"name":"pier 19 shed","levels":[{"z":0,"outline":[[-98.6,-69.3],[145.1,-69.3],[145.1,-34.8],[-98.6,-34.8]]},{"z":7,"outline":[[-98.6,-69.3],[145.1,-69.3],[145.1,-34.8],[-98.6,-34.8]]},{"z":7.6,"outline":[[-98.6,-57.9],[145.1,-57.9],[145.1,-46.1],[-98.6,-46.1]]},{"z":9.35,"outline":[[-98.6,-57.9],[145.1,-57.9],[145.1,-46.1],[-98.6,-46.1]]},{"z":9.72,"outline":[[-98.6,-51.95],[145.1,-51.95],[145.1,-51.85],[-98.6,-51.85]]}]},
@@ -58,26 +57,5 @@
       {"name":"pier 19 south parapet","box":[-86.7,-69.5,0,144.5,-68.9,7.65]},
       {"name":"pier 19 north parapet","box":[-49.6,-35.2,0,144.5,-34.6,7.65]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "63fddfbdc80ae80c66c75b69cdeead823f5f2c9af652692e483376e4835cea99",
-      "today": "55db58e1223d6c4031decaa3d2a63967fc00fc6dbcea26052ff726a4460941da",
-      "points": "adc49193c6e8be3e3ceece306bfbe4ad3593414fd3a4740fad50387f808966f9"
-    },
-    "points": 1713999,
-    "today": {
-      "wallM": 0.515,
-      "roofM": 1.018,
-      "triangles": 1636
-    },
-    "model": {
-      "wallM": 0.176,
-      "roofM": 0.077,
-      "triangles": 740
-    },
-    "pastFootprintM": 3.4,
-    "pastSupportM": 0.283,
-    "pastSilentShare": 0.17
   }
 }

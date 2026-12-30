@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45054.615,19938.054],"angle":-1},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"middle","levels":[{"z":0,"rect":[-25.5,-4.5,25.9,5]},{"z":13}]},
@@ -64,26 +63,5 @@
       {"name":"south terrace west","box":[-18,-9.3,0,-7,-7.5,2.6]},
       {"name":"south terrace east","box":[4,-9.4,0,18.4,-7.5,2.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4080886c5a065ad16e9de3035bf0747a0a6061430c54eafb0a5dd6c3a4b86ade",
-      "today": "cee5970f2035d5162d88a0fb05b8a6953831702b0dfa06615459e8ddd03d4897",
-      "points": "18b42dbb2d9d610b0ffcebe7004a020f06a65cc1b32a501001295a4c073ca6e8"
-    },
-    "points": 130849,
-    "today": {
-      "wallM": 0.337,
-      "roofM": 0.215,
-      "triangles": 1050
-    },
-    "model": {
-      "wallM": 0.22,
-      "roofM": 0.185,
-      "triangles": 818
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -50,7 +50,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49804.28,29132.843],"angle":9.3},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-8.97,-19.68],[6.32,-19.68],[6.32,-10.15],[1.8,-10.15],[1.8,-7.25],[6.32,-7.25],[6.32,3.5],[-5.3,3.5],[-5.3,-10.15],[-8.97,-10.15]]},{"z":43.65}]},
@@ -278,26 +277,5 @@
       {"name":"dormer","levels":[{"z":45.6,"rect":[-2.25,-19.5,-0.4,-19.2]},{"z":47.8,"rect":[-2.25,-19.5,-0.4,-17.5]},{"z":48.65,"rect":[-1.42,-19.5,-1.22,-16.8]}]},
       {"name":"chimney","box":[3.75,-16.25,43,5.5,-14.55,50.25]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "bff937e542f7c7e80933a940a8fdcc4da217d5026ec8711e702fcc0cdfd9bd54",
-      "today": "fe86ce58758496dc72eb8eab0dca042f7e524d2ff9a24c678b71a98d49be884a",
-      "points": "64677caf0ee86887c6b2311795bdea56d9c7b5d4b241e932095f631df7348987"
-    },
-    "points": 62699,
-    "today": {
-      "wallM": 0.338,
-      "roofM": 0.717,
-      "triangles": 938
-    },
-    "model": {
-      "wallM": 0.096,
-      "roofM": 0.201,
-      "triangles": 5142
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.152,
-    "pastSilentShare": 0.24
   }
 }

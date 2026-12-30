@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52773.212,25175.076],"angle":4.4},
-  "pastFootprintM": 2.2,
   "shape": {
     "solids": [
       {"name":"main block","box":[-26.8,-9,0,28.9,9.6,8]},
@@ -43,26 +42,5 @@
       {"name":"sunshade, east end, lower storey","box":[19.8,-10,4,28.9,-8.8,4.2]},
       {"name":"sunshade, east end, upper storey","box":[19.8,-10,7.2,28.9,-8.8,7.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4a57edfe5c639352af9bb35b890ca31da6a8b41910de22a176c39788d1ef45bd",
-      "today": "ae1eebada764ef1ec1b2da9e158f7fac7bf68ef688c8b4a6f4935164a0773f2b",
-      "points": "654077269762c9549c6ac19494d80b798e4de4612c31a8c5f1e9dbb931213d0c"
-    },
-    "points": 124349,
-    "today": {
-      "wallM": 0.55,
-      "roofM": 0.196,
-      "triangles": 132
-    },
-    "model": {
-      "wallM": 0.134,
-      "roofM": 0.135,
-      "triangles": 264
-    },
-    "pastFootprintM": 2.2,
-    "pastSupportM": 0.068,
-    "pastSilentShare": 0
   }
 }

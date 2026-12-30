@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53136.098,28614.975],"angle":44.9},
-  "pastFootprintM": 3.2,
   "outside": [
     {
       "part": "entrance canopy",
@@ -1488,26 +1487,5 @@
       {"name":"plant beam","box":[-15.6,2.85,70.2,-10.2,3.45,70.75]},
       {"name":"generator","box":[0.6,-7.5,67.2,8.5,-4.6,70.65]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a5abe5c388222fd609d2f35d6cb74eaff3cc8f04e7839e3db857eac9be07629d",
-      "today": "a0f028b83b09f2a27f8ad25bce76a6b4a178dfe0f34114357b7ca6b52f7504c9",
-      "points": "d0e91fa4884f30eea164e78d9d359179fca2224a1ba5bdf6ef713b2224d74b60"
-    },
-    "points": 782792,
-    "today": {
-      "wallM": 0.545,
-      "roofM": 1.059,
-      "triangles": 6974
-    },
-    "model": {
-      "wallM": 0.148,
-      "roofM": 0.404,
-      "triangles": 24776
-    },
-    "pastFootprintM": 3.2,
-    "pastSupportM": 0.09,
-    "pastSilentShare": 0
   }
 }

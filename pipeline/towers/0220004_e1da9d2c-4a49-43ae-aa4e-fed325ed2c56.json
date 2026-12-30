@@ -55,7 +55,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51109.589,28736.857],"angle":9.2},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"body, foot","levels":[{"z":0,"outline":[[-2.05,-17.42],[15.25,-17.42],[15.25,-17.1],[14.4,-17.1],[14.4,-15.93],[17,-15.93],[17,15],[-2.05,15]]},{"z":8.2}]},
@@ -278,26 +277,5 @@
       {"name":"planter, court south, end","box":[-6.55,-8.4,8,-3,-7.45,9.28]},
       {"name":"stair wall","box":[-8.6,-7.4,8,-8.2,-4.55,9.22]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "aa45eefdce4b18f4faf0f711cb4b2e84c57f5f19552a1f38be93d2612e2ac6c3",
-      "today": "06f4518e9b432ea4b85761ba7e753c4188b31a1ad93d1c6950eca4623ee7e887",
-      "points": "50b71f8e5a2bb483f3f4bdf13c583da1376dcd2f938883775fb9611f9b681102"
-    },
-    "points": 114818,
-    "today": {
-      "wallM": 0.386,
-      "roofM": 0.661,
-      "triangles": 744
-    },
-    "model": {
-      "wallM": 0.114,
-      "roofM": 0.18,
-      "triangles": 5808
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

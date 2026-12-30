@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48287.944,25956.826],"angle":9.2},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"nave walls","box":[-12.9,-17.7,0,8.4,-5.4,8.5]},
@@ -44,26 +43,5 @@
       {"name":"church porch","box":[-12.9,-5.5,0,-10,-4.2,4.5]},
       {"name":"south bay","box":[-6.5,-1.8,0,-3.6,0,3.5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "664dba5fa6418a617b35b1975dba6b712c2bad1f54708f13aecc503bc88bf09e",
-      "today": "7e373313a4286cf2fc5cb600a156444abd46c01f0dceb94d8ad0c8f62e402fc7",
-      "points": "d839054157b09ff89d735bfdaabbe7bf7b4ab4a5d7461b941f4fe9daa702f30f"
-    },
-    "points": 136932,
-    "today": {
-      "wallM": 0.67,
-      "roofM": 0.653,
-      "triangles": 280
-    },
-    "model": {
-      "wallM": 0.143,
-      "roofM": 0.24,
-      "triangles": 448
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47713.364,23458.444],"angle":4.4},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"nave walls","levels":[{"z":0,"outline":[[-10.8,-19.6],[-1.6,-19.6],[-1.6,15],[-10.8,15]]},{"z":12.6}]},
@@ -39,26 +38,5 @@
       {"name":"tower base","levels":[{"z":0,"outline":[[-1.7,-21.2],[0.2,-21.2],[0.2,-16.4],[-1.7,-16.4]]},{"z":8}]},
       {"name":"entrance canopy","box":[-9.9,-21.2,4.7,-2,-19.5,5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "fefcb7dde42b772ff4ca8b5b8a988f8534550e6253d4b7737057b37e7694eeea",
-      "today": "c982fdf2887c547ccb111f5ee8f00e9b9790ac2a7faab05a9af687ee95bd6edb",
-      "points": "c6941867cf9d330a1ed3d87f7fbd06526c29fa8176060100fb269601167c7843"
-    },
-    "points": 121338,
-    "today": {
-      "wallM": 0.649,
-      "roofM": 1.512,
-      "triangles": 148
-    },
-    "model": {
-      "wallM": 0.142,
-      "roofM": 0.09,
-      "triangles": 318
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.061,
-    "pastSilentShare": 0
   }
 }

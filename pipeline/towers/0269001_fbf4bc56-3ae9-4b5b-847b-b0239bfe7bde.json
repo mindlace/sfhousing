@@ -33,7 +33,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52151.937,28598.279],"angle":9.1},
-  "pastFootprintM": 2.7,
   "outside": [
     {
       "part": "south wing, piers",
@@ -591,26 +590,5 @@
       {"name":"garage roof","box":[-24.75,-2.2,9,-19,16,14]},
       {"name":"garage roof house","box":[-24.75,6.5,9,-19,12,15.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4cc9f037b383e12016048523d9602e163847c67c3b4c511d7918a402f9a2a127",
-      "today": "20b041c029467bb306c9901381fc7e6d6063a0db16950a07853af170fbb3b04d",
-      "points": "e6d86b871e9a2d64d7749e22b0cd07a382b109a7d6d7ce46dd3012cd68eb805c"
-    },
-    "points": 662789,
-    "today": {
-      "wallM": 0.475,
-      "roofM": 1.421,
-      "triangles": 1524
-    },
-    "model": {
-      "wallM": 0.164,
-      "roofM": 0.288,
-      "triangles": 24762
-    },
-    "pastFootprintM": 2.7,
-    "pastSupportM": 0.14,
-    "pastSilentShare": 0.18
   }
 }

@@ -59,7 +59,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53121.694,28296.065],"angle":44.5},
-  "pastFootprintM": 5.6,
   "outside": [
     {
       "part": "north house foot",
@@ -413,26 +412,5 @@
       {"name":"skylight south glass 6","levels":[{"z":7.2,"outline":[[-3.42,-12.08],[-0.32,-12.52],[1.18,-11.32],[-4.53,-10.51]]},{"z":9.37},{"z":9.5,"outline":[[-3.42,-12.08],[-0.32,-12.52],[-0.29,-12.5],[-3.44,-12.05]]}]},
       {"name":"skylight south glass 7","levels":[{"z":7.2,"outline":[[-2.01,-12.75],[-1.86,-12.77],[-0.32,-12.52],[-3.42,-12.08]]},{"z":9.5},{"z":9.54,"outline":[[-2.01,-12.75],[-1.86,-12.77],[-1.83,-12.77],[-2.04,-12.74]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "b32c6d78e750197c779de8551e1f73e8b1262d32fa74bf83f3bb476944e4d9ac",
-      "today": "c9871b0a9b540bbf5114825924902ce3ad819581d1328e95bfc7b55b395e1ddb",
-      "points": "8c20d417f33a28480bcd492a6ccfb499d26ccab4ce7e90fc7dc3d5b902b3fae2"
-    },
-    "points": 1249151,
-    "today": {
-      "wallM": 2.356,
-      "roofM": 2.437,
-      "triangles": 1118
-    },
-    "model": {
-      "wallM": 0.531,
-      "roofM": 0.987,
-      "triangles": 23540
-    },
-    "pastFootprintM": 5.6,
-    "pastSupportM": 0.195,
-    "pastSilentShare": 0.6
   }
 }

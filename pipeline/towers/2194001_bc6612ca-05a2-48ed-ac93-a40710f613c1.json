@@ -34,7 +34,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45271.099,23662.299],"angle":3.1},
-  "pastFootprintM": 4.4,
   "shape": {
     "solids": [
       {"name":"south classroom block","box":[-10.5,-21.6,0,10.4,26,18.8]},
@@ -69,26 +68,5 @@
       {"name":"auditorium aisles","box":[-15.2,-82.4,0,15.2,-41,6.1]},
       {"name":"auditorium aisle roofs","box":[-16.9,-83.1,6,16.9,-40.1,6.35]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "0ac4231621ca060881b7cec59346a3a7209df0161a611ba61e5a362be7892635",
-      "today": "9fcb006c91aee45c7b153f94bb7efac196df7b8a4705667beabccbaf1f38110b",
-      "points": "aea5b3b073ac957596a5cfe400a2b7ac2ed271da627d96475c9778f2992c80b3"
-    },
-    "points": 714220,
-    "today": {
-      "wallM": 1.343,
-      "roofM": 0.585,
-      "triangles": 1344
-    },
-    "model": {
-      "wallM": 0.565,
-      "roofM": 0.261,
-      "triangles": 690
-    },
-    "pastFootprintM": 4.4,
-    "pastSupportM": 0.2,
-    "pastSilentShare": 0.01
   }
 }

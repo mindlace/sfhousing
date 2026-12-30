@@ -21,7 +21,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51523.422,28315.937],"angle":9.2},
-  "pastFootprintM": 3.7,
   "outside": [
     {
       "part": "entrance awning",
@@ -42,26 +41,5 @@
       {"name":"balcony","box":[-4.1,8.9,5.7,4.2,9.7,6.05]},
       {"name":"entrance awning","levels":[{"z":2.6,"outline":[[-1.35,8.9],[1.5,8.9],[1.5,12.3],[-1.35,12.3]]},{"z":3.6},{"z":4.3,"outline":[[-1.1,8.9],[1.25,8.9],[1.25,12.3],[-1.1,12.3]]},{"z":4.7,"outline":[[-0.65,8.9],[0.8,8.9],[0.8,12.3],[-0.65,12.3]]},{"z":4.9,"outline":[[0,8.9],[0.15,8.9],[0.15,12.3],[0,12.3]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "559d3c84daa663abb019ce523b4b5aeadbece7a730598b737ed7e46b69161840",
-      "today": "b05405f2668f8479d23cf9abf489a3108a7435d78f393aeb9af0dbe0faed9b86",
-      "points": "60031d48c4f799d4c0eb6cc6a024b228257536280e5fc22696fd9c6606c1122c"
-    },
-    "points": 58144,
-    "today": {
-      "wallM": 0.443,
-      "roofM": 0.482,
-      "triangles": 280
-    },
-    "model": {
-      "wallM": 0.138,
-      "roofM": 0.295,
-      "triangles": 278
-    },
-    "pastFootprintM": 3.7,
-    "pastSupportM": 0.071,
-    "pastSilentShare": 0
   }
 }

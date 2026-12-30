@@ -31,7 +31,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49600.906,30298.015],"angle":9.1},
-  "pastFootprintM": 7.8,
   "shape": {
     "solids": [
       {"name":"loading dock","box":[-9.5,-32.1,0,11.7,31.8,1]},
@@ -42,26 +41,5 @@
       {"name":"west canopy","levels":[{"z":4.15,"rect":[-11.5,-25.9,-8.2,25.5]},{"z":4.35},{"z":5.3,"rect":[-8.4,-25.9,-8.2,25.5]}]},
       {"name":"bridge","box":[10.1,1.2,5,19,3.3,12.5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "75b7686d9c2474a3ed919b7ec8db8d4765ce0303fe819b778ed144f255689921",
-      "today": "5ec5eb6642315d78eb6b3362967948278e163cf7915570e0321a178b60ddc3db",
-      "points": "68249818d125b90ce135833bb427452d79547b60e5fce637b99f7066b919dd39"
-    },
-    "points": 119022,
-    "today": {
-      "wallM": 0.769,
-      "roofM": 0.109,
-      "triangles": 208
-    },
-    "model": {
-      "wallM": 0.372,
-      "roofM": 0.032,
-      "triangles": 136
-    },
-    "pastFootprintM": 7.8,
-    "pastSupportM": 0.084,
-    "pastSilentShare": 0.34
   }
 }

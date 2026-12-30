@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53001.158,22684.742],"angle":-35.9},
-  "pastFootprintM": 0.8,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"classrooms north","levels":[{"z":0,"outline":[[-10,-2.25],[18.9,-2.25],[18.9,16.65],[-10,16.65]]},{"z":3.67,"outline":[[-10,-2.25],[18.9,-2.25],[18.9,16.65],[-10,16.65]]},{"z":3.85,"outline":[[-10,7.15],[18.9,7.15],[18.9,7.25],[-10,7.25]]}]},
@@ -33,25 +31,16 @@
       {"name":"canopy post","box":[-7.4,-17,0,-7.1,-16.7,2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "9602066419319a906b65c8f893cb86d62497a085789c67f7eb99a374d002a4ac",
-      "today": "180dc08202d4b979ac9bf5d88db8a363f7036cdb3632dbad5874ec68e084189e",
+      "shape": "6ff38359e7e2eb2c8001ad55e48236e96b773c802c02f165a39227dc50cb19d4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8b8cfaa92a61871534e412bfcc674b75f74d88718da969a375f8864d26e6af19"
-    },
-    "points": 161300,
-    "today": {
-      "wallM": null,
-      "roofM": 1.385,
-      "triangles": 92
-    },
-    "model": {
-      "wallM": null,
-      "roofM": 1.967,
-      "triangles": 128
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

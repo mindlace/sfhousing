@@ -27,7 +27,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52536.553,28848.108],"angle":9.2},
-  "pastFootprintM": 2.1,
   "shape": {
     "solids": [
       {"name":"main shaft, glass, low","levels":[{"z":7.1,"outline":[[1,-15.45],[19.58,-15.45],[15.35,-7.89],[15.62,-7.73],[12.4,-1.98],[12.12,-2.13],[11.34,-0.74],[11.62,-0.58],[4.34,12.42],[-0.45,12.42],[-0.45,2],[-3,2],[-3,-14],[1,-14]]},{"z":22.4}]},
@@ -656,26 +655,5 @@
       {"name":"transom by the bow 13.3","box":[-1.05,-16.02,13.2,1,-15.27,13.4]},
       {"name":"transom by the bow 17.2","box":[-1.05,-16.02,17.15,1,-15.27,17.35]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "45c7be56b9c8b6ced69bef1fdf1679b7ee56e415af564cd75624682c71e5f5c6",
-      "today": "3f1b1fe98c5af20eabf915cdf07fe5de8dfa6b068ec552e853d9afc4b9f2f241",
-      "points": "c2ccaf5146489724b703afd5b42dab69b9dd2164d4330fb8706015886a7476f7"
-    },
-    "points": 344819,
-    "today": {
-      "wallM": 0.683,
-      "roofM": 1.277,
-      "triangles": 1452
-    },
-    "model": {
-      "wallM": 0.147,
-      "roofM": 0.476,
-      "triangles": 21738
-    },
-    "pastFootprintM": 2.1,
-    "pastSupportM": 0.365,
-    "pastSilentShare": 0.09
   }
 }

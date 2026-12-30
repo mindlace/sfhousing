@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44935.041,26809.923],"angle":3.4},
-  "pastFootprintM": 5.7,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-23.9,-10.5],[7.5,-10.5],[7.5,-7.9],[21.5,-7.9],[21.5,12.2],[-23.9,12.2],[-23.9,10.6],[-27.8,10.6],[-27.8,-1.2],[-23.9,-1.2]]},{"z":3.9}]},
@@ -34,26 +33,5 @@
       {"name":"side landing","box":[7.5,-10.5,0,15,-7.9,0.9]},
       {"name":"side ramp wall","box":[8.7,-10.5,0,21.3,-10.2,2.1]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "2f8f95c625dd227cba5dd49229d60e27e32b331c7ca9dd0bd4bbb5899965ffac",
-      "today": "1156e7194c409894a829b6383469fb008a219eb34dd4e616858bdc6c63b73df9",
-      "points": "7188b7ebaede4ae4a9800359516f9933a09b6aa3a2818659912156b754976755"
-    },
-    "points": 91067,
-    "today": {
-      "wallM": 0.366,
-      "roofM": 0.367,
-      "triangles": 506
-    },
-    "model": {
-      "wallM": 0.168,
-      "roofM": 0.299,
-      "triangles": 254
-    },
-    "pastFootprintM": 5.7,
-    "pastSupportM": 0.165,
-    "pastSilentShare": 0.08
   }
 }

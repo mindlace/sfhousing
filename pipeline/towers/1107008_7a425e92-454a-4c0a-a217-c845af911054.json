@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47811.872,27319.412],"angle":9.1},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"main block","box":[-45.4,-8.4,0,49.4,3.4,23.7]},
@@ -46,26 +45,5 @@
       {"name":"east balcony 4","box":[49,-3.7,10,50.8,-0.2,10.9]},
       {"name":"west balcony 5","box":[-46.8,-3.7,3.4,-45,-0.2,4.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "007d84f68b05e2eec9666ad37234db69df7c50304c234b44b0287fe5e77fa4d5",
-      "today": "76a8400e96abc9befb077d4911f287ef81f5babd131dfc3109e2b30fdc703c0a",
-      "points": "b9ac290053d982c06af32ef73dacbf184954cd775f338d92bdd7d37745ce402a"
-    },
-    "points": 219400,
-    "today": {
-      "wallM": 1.276,
-      "roofM": 1.241,
-      "triangles": 138
-    },
-    "model": {
-      "wallM": 0.162,
-      "roofM": 0.198,
-      "triangles": 322
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

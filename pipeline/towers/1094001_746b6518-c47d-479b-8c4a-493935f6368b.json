@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48305.423,27536.389],"angle":9.2},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"store","box":[-58.7,1.6,0,69.1,41,13.9]},
@@ -62,26 +61,5 @@
       {"name":"upper lot edge","box":[-36.6,-2.4,0,-25.3,1.6,4.5]},
       {"name":"west deck south wall","box":[-78.4,-60.4,0,-40.2,-59.8,5.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "04c0c47845a2c538b302db473c0e4a0bcf8bf34bed9ab9f3b89cf3aa2817be63",
-      "today": "da16d7338fd5cbc68edf8b63a1a011483178a07a2827c28bf35787784941c25e",
-      "points": "b924c7f51f9ac68c8bcec36b352e9f14915d8f13d1d31883c476850dc25c9481"
-    },
-    "points": 1040220,
-    "today": {
-      "wallM": 0.849,
-      "roofM": 0.948,
-      "triangles": 976
-    },
-    "model": {
-      "wallM": 0.306,
-      "roofM": 0.298,
-      "triangles": 642
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

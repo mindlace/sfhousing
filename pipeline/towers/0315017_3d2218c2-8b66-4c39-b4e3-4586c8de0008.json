@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51574.507,28081.628],"angle":8.4},
-  "pastFootprintM": 2.8,
   "outside": [
     {
       "part": "entrance canopy",
@@ -41,26 +40,5 @@
       {"name":"screen east","box":[17.8,-1.8,31,18.5,4,35.1]},
       {"name":"entrance canopy","box":[-26.4,-0.1,2.8,-22.2,2.6,3.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "64314abf49a49821a014eee5e686825deae96620ed95d63bd404b9494fb4bc2a",
-      "today": "47ffe5c3a415160a392fca8cee447c4c67e07b8ab0b5d26ccade31d1c0ebb3d0",
-      "points": "81801af719c3d58b7d1855762ecac726c6d70caafd069130b3aa7e0846c47435"
-    },
-    "points": 71266,
-    "today": {
-      "wallM": 0.644,
-      "roofM": 1.082,
-      "triangles": 124
-    },
-    "model": {
-      "wallM": 0.148,
-      "roofM": 0.212,
-      "triangles": 290
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.07,
-    "pastSilentShare": 0
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53380.135,25242.241],"angle":4.2},
-  "pastFootprintM": 1.4,
   "shape": {
     "solids": [
       {"name":"hall","box":[-13.8,-7,0,10.75,14.8,3.85]},
@@ -35,26 +34,5 @@
       {"name":"west wing parapet, west","box":[-10.2,-15.6,0,-9.85,-6.7,6.85]},
       {"name":"west wing parapet, north","box":[-10.2,-7.05,0,-5.7,-6.7,6.85]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "775c5bf7a74d2cac1097a25350516141dfa74decf195e19332c2e21b044bb79d",
-      "today": "3d3c615364abdc1f7c4e12e0b830cca35e7154f8659267c9c2f4ddaa0b6cdaf1",
-      "points": "b8a153a77ae1622bafb9e519dac5fcbd84a94c6b77856c09c9d2cbefeb8dc87b"
-    },
-    "points": 53797,
-    "today": {
-      "wallM": 0.262,
-      "roofM": 0.228,
-      "triangles": 326
-    },
-    "model": {
-      "wallM": 0.112,
-      "roofM": 0.128,
-      "triangles": 136
-    },
-    "pastFootprintM": 1.4,
-    "pastSupportM": 0.205,
-    "pastSilentShare": 0
   }
 }

@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[47493.695,24124.02],"angle":-0.5},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-18.6,-7.6],[-5,-7.6],[-5,17.8],[-18.6,17.8]]},{"z":4.72},{"z":8.6,"outline":[[-11.85,-7.6],[-11.75,-7.6],[-11.75,17.8],[-11.85,17.8]]}]},
@@ -23,26 +22,5 @@
       {"name":"east link","box":[19.3,-9.6,0,31,-1.7,3.35]},
       {"name":"far east room","levels":[{"z":0,"outline":[[30.7,-9.7],[39.7,-9.7],[39.7,-1.6],[30.7,-1.6]]},{"z":3.9},{"z":4.15,"outline":[[35.15,-9.7],[35.25,-9.7],[35.25,-1.6],[35.15,-1.6]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "6250b89d3aec853569554188da95642ce7d5c1f9aa354cbffb8695c38e49b0af",
-      "today": "637b07267fdcd32b42ff2c8a66b563314ac8764fac59ecd8404e44c36a3938d3",
-      "points": "7043d61dedca27923c6e0bb827e324c647dc2a1d25da6806e11a586e15667fb4"
-    },
-    "points": 129209,
-    "today": {
-      "wallM": 0.351,
-      "roofM": 0.073,
-      "triangles": 438
-    },
-    "model": {
-      "wallM": 0.241,
-      "roofM": 0.066,
-      "triangles": 250
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

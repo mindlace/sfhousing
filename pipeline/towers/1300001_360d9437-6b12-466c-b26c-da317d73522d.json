@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48003.164,29585.868],"angle":-25},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"south hall","box":[-28.4,-61.7,0,41.4,-42.1,17.049999999999997]},
@@ -53,26 +52,5 @@
       {"name":"west annex north","box":[-33.1,25.7,0,-23,44.2,4.85]},
       {"name":"east terrace","box":[22.5,48.5,0,28.2,67.1,0.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a3ee1200ae6b2d56c2628d92c96248122e88838714a2441724362ceffdd0ff28",
-      "today": "72ded824c5a6dd2ce5e8bd29505291e952ae93a47fb2db3209489dac865234f4",
-      "points": "d184dec07f43dfeb27cf506406d5f3a654cc371fad1a3699da62a822212187fd"
-    },
-    "points": 809335,
-    "today": {
-      "wallM": 0.762,
-      "roofM": 0.953,
-      "triangles": 1908
-    },
-    "model": {
-      "wallM": 0.292,
-      "roofM": 0.105,
-      "triangles": 534
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

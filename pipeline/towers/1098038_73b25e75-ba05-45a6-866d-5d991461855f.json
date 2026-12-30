@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48863.982,27633.559],"angle":9},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"low east deck","levels":[{"z":0,"outline":[[-24.9,-32.4],[25,-32.4],[25,1.5],[20.4,1.5],[20.4,34.1],[-24.9,34.1]]},{"z":18.25}]},
@@ -73,26 +72,5 @@
       {"name":"annexe wall e2","box":[28.1,-5.9,5,28.4,1.5,9.4]},
       {"name":"annexe wall n2","box":[20,1.2,5,28.4,1.5,9.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a39f5feb8e58646b4fd357c156f32992400cdfde5bc83200ccced863d38d9e7e",
-      "today": "dc1703eb89f4c8adb1e03764c3130a14fb40d000a0b606de8dbfa2ea1298ddc6",
-      "points": "0aab110ab776766ed14f0150f971a34b0d03cd44b8af95a879e49e222af31055"
-    },
-    "points": 380086,
-    "today": {
-      "wallM": 0.52,
-      "roofM": 0.675,
-      "triangles": 966
-    },
-    "model": {
-      "wallM": 0.233,
-      "roofM": 0.155,
-      "triangles": 574
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52103.465,22870.036],"angle":19.5},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-72.6,-15.45,72.4,15.25]},{"z":5.35,"rect":[-72.6,-15.45,72.4,15.25]},{"z":5.7,"rect":[-72.6,-15.45,72.4,-10.1]}]},
@@ -34,26 +33,5 @@
       {"name":"entrance canopy","box":[-19.1,-16.1,2.9,-11.4,-15.25,3.2]},
       {"name":"entrance canopy","box":[26.6,-16.1,2.9,41.9,-15.25,3.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4e7bcd0e5539e6042df27ea3d6f2dd0174253a25afcd336347603733593fbfd9",
-      "today": "37d37a33c60054e6b209023ba8daea0ff01cf1c4bbc4fc76d773e05a9bacbb6c",
-      "points": "f406226bc68f849f07dfb53b69a32a872084b9d4a1c43ef907fa80b42add15a1"
-    },
-    "points": 422146,
-    "today": {
-      "wallM": 0.205,
-      "roofM": 0.3,
-      "triangles": 54
-    },
-    "model": {
-      "wallM": 0.128,
-      "roofM": 0.099,
-      "triangles": 110
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

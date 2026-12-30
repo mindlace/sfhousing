@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[54949.905,21284.095],"angle":-24.5},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-70.2,-12.5,62.1,13.8]},{"z":11.3},{"z":11.3,"rect":[-70.6,-13.4,62.5,14.6]},{"z":11.5,"rect":[-70.6,-13.4,62.5,14.6]},{"z":18.25,"rect":[-70.6,0.55,62.5,0.65]}]},
@@ -27,26 +26,5 @@
       {"name":"north lean-to","levels":[{"z":0,"rect":[-19.2,-16.1,3.6,-12]},{"z":4,"rect":[-19.2,-16.1,3.6,-12]},{"z":5.7,"rect":[-19.2,-12.4,3.6,-12]}]},
       {"name":"south lean-to","box":[34.2,-17.5,0,60.5,-12,4.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "baa85b57a9f90e79be33186369323a65435f70716afab3a1e43bfe0c9de905f5",
-      "today": "94b6fc2536e6a5ce99ce654becb40d1a78204b871ad5a6cff3e91aabd3394e2b",
-      "points": "0ef2fb815aee5212a284d3bfc444e249173ff5152eba0f1978417b6ade7b9498"
-    },
-    "points": 300680,
-    "today": {
-      "wallM": 1.72,
-      "roofM": 1.598,
-      "triangles": 668
-    },
-    "model": {
-      "wallM": 0.134,
-      "roofM": 0.079,
-      "triangles": 92
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

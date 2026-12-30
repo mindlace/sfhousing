@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[54097.4,22286.507],"angle":-35.5},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"north wing walls","levels":[{"z":0,"rect":[-47.9,26,1.7,38.6]},{"z":9.5}]},
@@ -37,26 +36,5 @@
       {"name":"south block","levels":[{"z":0,"rect":[-10.7,-52.2,10.5,-37.3]},{"z":5.4}]},
       {"name":"south-east hall","levels":[{"z":0,"rect":[10.4,-53.1,23.3,-28]},{"z":6}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "d11dd1ed605eded226891f4bbdd902bff822fe6f81826a8e99a2aef9874ccee3",
-      "today": "b1d318c5685d7af9b89d24eae192fd4f7f9e4c4a6a2595ea54104ef30b44fe87",
-      "points": "d96b02e0865151138eec1b31892809015f5dc82349ae563ba140a5cfa01bead3"
-    },
-    "points": 260604,
-    "today": {
-      "wallM": 0.596,
-      "roofM": 0.439,
-      "triangles": 284
-    },
-    "model": {
-      "wallM": 0.394,
-      "roofM": 0.071,
-      "triangles": 246
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

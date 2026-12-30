@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55154.753,20751.249],"angle":16},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"walls long wing","levels":[{"z":0,"rect":[-47.7,1,32.4,9.9]},{"z":6.75}]},
@@ -35,26 +34,5 @@
       {"name":"roof middle wing east middle","levels":[{"z":6.33,"outline":[[8.7,5],[8.7,-25.5],[12.083,-25.5],[15.1,5]]},{"z":6.9},{"z":7.23,"outline":[[8.7,5],[8.7,-25.5],[9.066,-25.5],[12.083,5]]}]},
       {"name":"roof middle wing east high","levels":[{"z":6.33,"outline":[[8.7,5],[8.7,-25.5],[11.717,5]]},{"z":7.27},{"z":7.56,"outline":[[8.7,5],[8.7,1.303],[9.066,5]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "e93fde30367a8b3eb966f782ed35edbbb5da6b827544e410446683ac34d16095",
-      "today": "d83552b9c060270ad6360cdf4737ae1c08819dd1513eb2f20e7f26442d957e9c",
-      "points": "64729e7468bf5d7f2c65479e92721e990cdf534414b965ffa621456d7cd618bc"
-    },
-    "points": 139021,
-    "today": {
-      "wallM": 0.85,
-      "roofM": 0.163,
-      "triangles": 60
-    },
-    "model": {
-      "wallM": 0.136,
-      "roofM": 0.079,
-      "triangles": 166
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

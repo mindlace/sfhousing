@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48960.996,27980.928],"angle":9.1},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-9.4,-46.2],[-5.1,-46.2],[-5.1,-45],[16.9,-45],[16.9,-12],[-2.2,-12],[-2.2,3.3],[16.9,3.3],[16.9,36.6],[-5.1,36.6],[-5.1,38.2],[-9.4,38.2],[-9.4,13.3],[-7.7,13.3],[-7.7,3.8],[-8.8,3.8],[-8.8,-15.4],[-9.4,-15.4]]},{"z":19.6}]},
@@ -50,26 +49,5 @@
       {"name":"south duct branch","box":[-4.2,-30,19,3,-26.8,24.3]},
       {"name":"south sloped screen","levels":[{"z":19,"rect":[-3.7,-39.8,13.2,-34.4]},{"z":20.4,"rect":[-3.7,-39.8,13.2,-34.4]},{"z":23.6,"rect":[-3.7,-39.8,13.2,-39.7]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "b2dc6db4c11a5f537d4ee3303b04c8359232ee714a6c48544c4e2f4924ec4562",
-      "today": "da5c73863fdaf48126c8f593cba3f8de1e5f9eec0880ec153977a3cbf4545fd7",
-      "points": "0249d9948ae14d994416d0780e6072ae2d84cec79557f695a775cc68edad4acc"
-    },
-    "points": 312333,
-    "today": {
-      "wallM": 0.783,
-      "roofM": 1.438,
-      "triangles": 1328
-    },
-    "model": {
-      "wallM": 0.277,
-      "roofM": 0.478,
-      "triangles": 690
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

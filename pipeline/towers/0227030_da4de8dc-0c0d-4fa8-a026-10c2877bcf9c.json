@@ -37,7 +37,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52099.425,28931.122],"angle":9.1},
-  "pastFootprintM": 2.1,
   "shape": {
     "solids": [
       {"name":"ground floors, set back glass","box":[-18.45,-15.879999999999999,0,20.779999999999998,15.25,10]},
@@ -81,26 +80,5 @@
       {"name":"west wing, middle","box":[-20.75,-8.45,0,-18.45,7.95,10.25]},
       {"name":"west wing, north","box":[-20.75,7.95,0,-18.45,15.4,7.25]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "95cc2bd0aff3815ab919b0397746e5de5bc1c0767112d7d1ba05e6dc35c7d5c0",
-      "today": "096cc495b9e14d9cf243c8cf90d483034e0a31afe9c10d55dc77a0ba2105f148",
-      "points": "651e80048b864f13945c0b7e6e1280c48d242a4819bc928965807996ed86fb86"
-    },
-    "points": 240459,
-    "today": {
-      "wallM": 1.558,
-      "roofM": 3.249,
-      "triangles": 76
-    },
-    "model": {
-      "wallM": 0.101,
-      "roofM": 0.216,
-      "triangles": 634
-    },
-    "pastFootprintM": 2.1,
-    "pastSupportM": 0.116,
-    "pastSilentShare": 0
   }
 }

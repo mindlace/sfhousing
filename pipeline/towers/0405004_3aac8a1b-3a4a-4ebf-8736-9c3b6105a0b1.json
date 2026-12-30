@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50549.761,30422.71],"angle":9.3},
-  "pastFootprintM": 2.3,
   "outside": [
     {
       "part": "shed",
@@ -51,26 +50,5 @@
       {"name":"store","box":[9.9,-4.7,0,12.2,-0.6,2.6]},
       {"name":"shed","levels":[{"z":0,"outline":[[11.4,7.2],[15.3,7.2],[15.3,13.3],[11.4,13.3]]},{"z":4,"outline":[[11.4,7.2],[15.3,7.2],[15.3,13.3],[11.4,13.3]]},{"z":5.65,"outline":[[13.3,7.2],[13.4,7.2],[13.4,13.3],[13.3,13.3]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "7196fa33390f0dea3149445ea19f662a6cc9e4fad0b52922d42314da1f3ad04f",
-      "today": "aa0cddcad0c012d2f72a981b595ef36f16da709fce388755f8a207b986949098",
-      "points": "69555a68d7f71cf4d40cb9b9d25466082df978e8341b9be8ccc9f67f5ac3bfe4"
-    },
-    "points": 94820,
-    "today": {
-      "wallM": 0.458,
-      "roofM": 0.223,
-      "triangles": 852
-    },
-    "model": {
-      "wallM": 0.214,
-      "roofM": 0.126,
-      "triangles": 500
-    },
-    "pastFootprintM": 2.3,
-    "pastSupportM": 0.208,
-    "pastSilentShare": 0.07
   }
 }

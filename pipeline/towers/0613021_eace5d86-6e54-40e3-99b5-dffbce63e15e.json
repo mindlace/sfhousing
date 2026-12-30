@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49590.107,28581.337],"angle":9.1},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"wings","levels":[{"z":0,"outline":[[-20.4,-15.6],[-8.8,-15.6],[-8.8,5.8],[5.9,5.8],[5.9,-15.6],[17.55,-15.6],[17.55,15.3],[-20.4,15.3]]},{"z":23.5}]},
@@ -45,26 +44,5 @@
       {"name":"north-east wing","box":[17,9.05,0,21.4,15.3,7.7]},
       {"name":"screen wall of the east yard","box":[17,-16,0,21.7,-15.1,7.9]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "69724de7de303e0c63529ab8c5b48b30d8696464ea9476394d9b2f542fdce263",
-      "today": "5fd37d21a836cd3ab7190fd6a89c281d6aa3f6439e47f6b24009c221af84991c",
-      "points": "66b36023b5beddf0a9dd0f8350c2b420245b7995c12b0952ca413f5c6e2fd2d0"
-    },
-    "points": 181390,
-    "today": {
-      "wallM": 1.314,
-      "roofM": 1.12,
-      "triangles": 442
-    },
-    "model": {
-      "wallM": 0.476,
-      "roofM": 0.286,
-      "triangles": 378
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53458.027,21487.436],"angle":-35.6},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.25,-15.1,15.3,15.2]},{"z":5.22}]},
@@ -26,26 +25,5 @@
       {"name":"roof plant middle","box":[-11.7,1.1,5,-9.6,5.4,7.58]},
       {"name":"roof plant east","box":[7.4,0.5,5,9.6,4,7.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "8d38e346c81b98a1a87f8abb4f267fc992b85ced2b1e5e9f4e56e3f30ba0d0f2",
-      "today": "c86435551a4e6c44b5005a9681cec104f7a22ae4d9a31f5caf61b3b468c2ae61",
-      "points": "0e5192db034ce2403d33d11fe328e0ee65e7cd479720551a8c88e8117a5f211a"
-    },
-    "points": 73208,
-    "today": {
-      "wallM": 0.228,
-      "roofM": 0.236,
-      "triangles": 408
-    },
-    "model": {
-      "wallM": 0.205,
-      "roofM": 0.222,
-      "triangles": 146
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

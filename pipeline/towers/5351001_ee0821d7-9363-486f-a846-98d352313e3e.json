@@ -26,7 +26,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52252.026,22446.688],"angle":-35.5},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"classroom walls","box":[-82.1,1.2,0,60,21.4,11]},
@@ -44,26 +43,5 @@
       {"name":"penthouse roof","box":[-39,11.8,14.6,-26.7,20.9,15.1]},
       {"name":"stack","box":[-47.4,7.6,11,-44.3,9.5,15.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "097ad62940ee3c8ce23800ae897e55e7aee703c0cd7b52c2de24e247df02c6d3",
-      "today": "a3b6c698aad8f9942b9e94d4157b767b5a12e7b409e446a12ad8dd79f5ba3090",
-      "points": "dddb626e3fa37d7894204eec89733c7005f7259cc98bcf2b93795ec7c5ba2775"
-    },
-    "points": 542759,
-    "today": {
-      "wallM": 0.734,
-      "roofM": 0.689,
-      "triangles": 348
-    },
-    "model": {
-      "wallM": 0.547,
-      "roofM": 0.107,
-      "triangles": 248
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

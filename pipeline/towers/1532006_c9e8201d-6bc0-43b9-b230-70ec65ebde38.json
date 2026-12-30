@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46150.891,27315.598],"angle":3.1},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-9.4,-8.4],[0.5,-8.4],[0.5,-8.1],[16.5,-8.1],[16.5,7],[-9.4,7]]},{"z":10.5}]},
@@ -32,26 +31,5 @@
       {"name":"parapet north, high part","box":[-1.7,6.6,10,13.1,7,12]},
       {"name":"front roof","levels":[{"z":10.2,"rect":[13,-8.1,17,7]},{"z":10.5},{"z":11.8,"rect":[13,-8.1,16.05,7]},{"z":13.8,"rect":[14.5,-8.1,14.6,7]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "9378dede2e74bf6c15c830e906726068c2878f93eca95ffb6d8fbe212ed40a4b",
-      "today": "569b1b442ad6b7a8544d579af4eb53c6a287a973d682746374656bbbfbe9744b",
-      "points": "30b19dc8817ec5dc97359f49276b680033c0b6ea6a5e25a493e7fded01cdd664"
-    },
-    "points": 62039,
-    "today": {
-      "wallM": 0.386,
-      "roofM": 0.256,
-      "triangles": 260
-    },
-    "model": {
-      "wallM": 0.169,
-      "roofM": 0.206,
-      "triangles": 114
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

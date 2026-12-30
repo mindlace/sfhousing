@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52134.524,25866.112],"angle":4.6},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[1.1,-21.1],[13,-21.1],[13,14],[10.6,14],[10.6,15.2],[-4.7,15.2],[-4.7,-11.8]]},{"z":9.05}]},
@@ -35,26 +34,5 @@
       {"name":"south skylight","levels":[{"z":8.5,"outline":[[2,-13],[6.4,-13],[6.4,-10.1],[2,-10.1]]},{"z":9.05},{"z":10.75,"outline":[[2,-10.2],[6.4,-10.2],[6.4,-10.1],[2,-10.1]]}]},
       {"name":"raised yard","levels":[{"z":0,"outline":[[-4.7,-11.8],[-4.7,15.2],[-20,15.2]]},{"z":1}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "5a60b82d14ddab464f86df1453868decefb6e7cf88d7c288499cb46f09b3ecbf",
-      "today": "5983cfa3df71a1e8de6343e396fa9bf972caed42fc36b916757753f8e71ad17e",
-      "points": "ff40b8e5f7c5858b55571e0f8f08e1caf7910b7b0b72aaa0d36ae30f59f921ed"
-    },
-    "points": 83702,
-    "today": {
-      "wallM": 0.959,
-      "roofM": 0.348,
-      "triangles": 218
-    },
-    "model": {
-      "wallM": 0.155,
-      "roofM": 0.202,
-      "triangles": 82
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": 0.113,
-    "pastSilentShare": 0
   }
 }

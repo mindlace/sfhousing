@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45873.078,21980.02],"angle":-29.5},
-  "pastFootprintM": 2.1,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.1,-15.4],[14.3,-15.4],[15.3,15.5],[-15.1,15.5]]},{"z":12.3}]},
@@ -45,26 +44,5 @@
       {"name":"stair landing","box":[-9.3,-17.4,8.1,-5.7,-15,8.4]},
       {"name":"door canopy","box":[-2.1,15,3.3,1,16.6,3.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "204360d6beeae37a60d4514fa3e1f2225091ce9a9d85d4586cc07cd4b8aa3a18",
-      "today": "ee9bc7be9a57893b9615e7264b4dcc9c1e809ef90515e961dab5b44e7ad5bf27",
-      "points": "c4d47aa33c0bc05041aa4d25464762f76eaed43f747f3515004a95b18eed47ef"
-    },
-    "points": 113216,
-    "today": {
-      "wallM": 0.263,
-      "roofM": 0.289,
-      "triangles": 156
-    },
-    "model": {
-      "wallM": 0.208,
-      "roofM": 0.164,
-      "triangles": 346
-    },
-    "pastFootprintM": 2.1,
-    "pastSupportM": 0.542,
-    "pastSilentShare": 0
   }
 }

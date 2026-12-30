@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52370.451,26609.525],"angle":45},
-  "pastFootprintM": 2.8,
   "shape": {
     "solids": [
       {"name":"front block","box":[-30.7,-37.5,0,26.7,4.8,20.5]},
@@ -58,26 +57,5 @@
       {"name":"planter edge","box":[21.8,11,19.5,24.2,35,20.5]},
       {"name":"planter north","box":[9,39.8,19.5,21.4,42.3,20.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "434c78bfec67928b36082cce7e5d7c320d5a708e06df58e21e9b8f083b3b7de5",
-      "today": "ebc579c2cf4dd78aa07db3c817bdad730995caa4f2b05f8233fd62b05a77b649",
-      "points": "a6b605d1aaa87f7c835287fe6a206e4194e4cf174a0a0c0fc440a3317b34a311"
-    },
-    "points": 320228,
-    "today": {
-      "wallM": 0.682,
-      "roofM": 0.906,
-      "triangles": 2466
-    },
-    "model": {
-      "wallM": 0.32,
-      "roofM": 0.241,
-      "triangles": 554
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.192,
-    "pastSilentShare": 0.41
   }
 }

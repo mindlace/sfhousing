@@ -75,7 +75,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52472.791,29163.599],"angle":9},
-  "pastFootprintM": 2.5,
   "replaces": [
     {
       "bid": "021f152d-b0ff-4edf-b220-ee429ca29742"
@@ -1244,26 +1243,5 @@
       {"name":"street wall, south","box":[-6.3,-38.75,6.25,21.6,-38.39,7.75]},
       {"name":"wall between two houses, east","box":[24.65,-28.6,6.25,25.25,-23.2,12.3]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "9db5350398fac40b768b2fe2dff49d390e21522c5da48f27e4a9543d2608ca88",
-      "today": "271322d2c139d75fc95525f453dfbde3a7e925168562a5e4f84bb8486c013f8b",
-      "points": "5d528f374c18b3054d92aa35755f362ad727751c86857a770561d1c5d32ce3b1"
-    },
-    "points": 1435393,
-    "today": {
-      "wallM": 0.545,
-      "roofM": 0.774,
-      "triangles": 8240
-    },
-    "model": {
-      "wallM": 0.222,
-      "roofM": 0.396,
-      "triangles": 24892
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.165,
-    "pastSilentShare": 0.02
   }
 }

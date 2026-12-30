@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47962.303,21568.792],"angle":-2.3},
-  "pastFootprintM": 1.3,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-22.4,-11.8],[-2.9,-11],[-2.9,15.2],[-23.5,15.2]]},{"z":2.95,"outline":[[-22.4,-11.8],[-2.9,-11],[-2.9,15.2],[-23.5,15.2]]},{"z":5.05,"outline":[[-12.35,-11.4],[-12.25,-11.4],[-13.1,15.2],[-13.2,15.2]]}]},
@@ -28,25 +26,16 @@
       {"name":"roof unit","box":[-12,-7.1,3,-9,-5.3,5.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "f6487817b925dedede5cd02b0d76acbd705474836e77ba85bb5e8a99e2634878",
-      "today": "79220e3098080a4fa73e07f748960b54a01b355566e14aa040678d2cba6de0b1",
+      "shape": "affdc77056eef106d1c2219ba66f1473a418a9bd292a8b6c37efb5749ed404da",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e428ba930baed816169aaa52de7ea8c94ee945e4ada5ac6539f5ca1c38081c94"
-    },
-    "points": 129674,
-    "today": {
-      "wallM": 0.667,
-      "roofM": 0.234,
-      "triangles": 182
-    },
-    "model": {
-      "wallM": 2.514,
-      "roofM": 0.649,
-      "triangles": 78
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.275,
-    "pastSilentShare": 0
+    }
   }
 }

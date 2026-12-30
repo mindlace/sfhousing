@@ -35,7 +35,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53371.831,26502.915],"angle":4.3},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"ground floor southwest","box":[-19.8,-44.8,0,-7.4,-15.8,5.5]},
@@ -93,26 +92,5 @@
       {"name":"link penthouse","box":[-13.7,2.3,26.9,2.1,11.9,30.4]},
       {"name":"link stair","box":[-3,4.7,30.4,2.1,10.4,33]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "cb48fd9cbb9b74c0d41ef65c66245fed81d01fc4d7ba4759595a36388b2531a1",
-      "today": "d662318a1c583c05f59aa53738e8beca675b7c479a25a04c1ad935c20483be90",
-      "points": "221223a3ff0be6f8afae914fef821187d63c916a86cac8aa54bbe04426414300"
-    },
-    "points": 427670,
-    "today": {
-      "wallM": 2.035,
-      "roofM": 2.125,
-      "triangles": 794
-    },
-    "model": {
-      "wallM": 0.23,
-      "roofM": 0.29,
-      "triangles": 1470
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

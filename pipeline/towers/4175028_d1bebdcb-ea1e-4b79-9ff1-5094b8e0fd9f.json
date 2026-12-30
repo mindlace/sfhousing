@@ -35,7 +35,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[54001.307,24699.382],"angle":4.9},
-  "pastFootprintM": 3.7,
   "shape": {
     "solids": [
       {"name":"deck 9 m","levels":[{"z":8.8,"outline":[[-17.2,-6],[-9.2,-6],[-9.2,-15.5],[11.5,-15.5],[11.5,-6],[18.2,-6],[18.2,13.1],[-17.2,13.1]]},{"z":9.2}]},
@@ -70,26 +69,5 @@
       {"name":"column","box":[11,-15.4,0,11.5,-14.9,13]},
       {"name":"flues to the stack","levels":[{"z":9.1,"outline":[[-6.5,-15.2],[-2,-24.2],[2.7,-24.2],[7.6,-15.2],[3.7,-15.2],[0.4,-20],[-2.9,-15.2]]},{"z":11.2}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f611be26027a8b2e8cbabcd5f5cbc006f383d75888ad1e72bcab3a8f1b2c6af1",
-      "today": "0b9a6d0dbd3d4e890c39d5aedc7e8bac6f473655655e2f2c37724bb3f2c93db4",
-      "points": "eea4cfc4676fade834db251547791d75775959c40ab799ec41b55660d7c4edec"
-    },
-    "points": 140300,
-    "today": {
-      "wallM": 2.725,
-      "roofM": 3.637,
-      "triangles": 134
-    },
-    "model": {
-      "wallM": 0.576,
-      "roofM": 0.428,
-      "triangles": 2516
-    },
-    "pastFootprintM": 3.7,
-    "pastSupportM": 0.545,
-    "pastSilentShare": 0.14
   }
 }

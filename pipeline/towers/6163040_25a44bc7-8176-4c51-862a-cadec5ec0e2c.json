@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51740.743,20499.658],"angle":-18.7},
-  "pastFootprintM": 1,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":-3,"outline":[[-17.1,11.7],[26.5,11.7],[26.5,36.5],[-17.6,36.5],[-17.6,22.5],[-17.1,22.5]]},{"z":7.55}]},
@@ -33,25 +31,16 @@
       {"name":"southeast rooms","box":[13.8,-47.8,-3,25.4,-21.8,1.1]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "94bed83357a4811df02f2296fd23490a22a71a063356bb7d8d56d66d6e83db99",
-      "today": "ebe3bb98939c739e07ee24cf07c6e4f4197db9001791ea6d64f3096e968563b3",
+      "shape": "147f23988f2d099ccde3ca717a66c5ddc6763048a01e0a3214a587998f1b2816",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7a586340f9d45b6cb90d85d21a8ccc900b1b3cd729816aba14c2838924115a5c"
-    },
-    "points": 251687,
-    "today": {
-      "wallM": 1.65,
-      "roofM": 0.298,
-      "triangles": 290
-    },
-    "model": {
-      "wallM": 2.012,
-      "roofM": 0.252,
-      "triangles": 166
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51398.753,28769.217],"angle":9.1},
-  "pastFootprintM": 2.4,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-12.99,-18.96],[19.38,-18.96],[19.38,17.54],[5.15,17.54],[5.15,3.7],[5.58,3.7],[5.58,-5.2],[-12.99,-5.2]]},{"z":40.35}]},
@@ -162,26 +161,5 @@
       {"name":"lean-to, roof","levels":[{"z":8.3,"rect":[1.5,-5.4,5.8,3.8]},{"z":9.1,"rect":[5.6,-5.4,5.8,3.8]}]},
       {"name":"balcony north","box":[-9,17.2,5,-1,18.65,5.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ab9f1a1465c9be20ce1b65dd58b79db562b0f54cff97278af676fe20038bc883",
-      "today": "50fab06bf14dd28f1dff6cecb0083f9f85b1df9326405c852665b40d8c4d661a",
-      "points": "5f04bcae715849c593c59a3213128b7d203727689f595c8f6ae8776c45b2f7d5"
-    },
-    "points": 191902,
-    "today": {
-      "wallM": 0.512,
-      "roofM": 0.96,
-      "triangles": 3010
-    },
-    "model": {
-      "wallM": 0.143,
-      "roofM": 0.403,
-      "triangles": 1824
-    },
-    "pastFootprintM": 2.4,
-    "pastSupportM": 0.141,
-    "pastSilentShare": 0
   }
 }

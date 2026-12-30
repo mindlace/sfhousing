@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45916.219,29704.312],"angle":17.5},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"middle walls","levels":[{"z":0,"rect":[-9.2,-15,6.9,15.4]},{"z":7.3}]},
@@ -35,26 +34,5 @@
       {"name":"north dormers","levels":[{"z":7.2,"rect":[-9,6.85,6.8,10.35]},{"z":9.55,"rect":[-9,6.85,6.8,10.35]},{"z":10.45,"rect":[-9,8.549999999999999,6.8,8.65]}]},
       {"name":"chimney","box":[-0.4,-23.6,7.2,1.6,-22.2,12.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "d8cdbe17729832a7a2ec268635239fe41f429c1fe3cbb9ea2fbb5761d33c93ea",
-      "today": "7fd551f688379ff32bad1ef5f19ca833ecf23a25f4e0a75da3272ee712967696",
-      "points": "a87e3ff81ae6be84ff50be17cc92c4b9f774fed33c621d757c1f971d77fbfe9e"
-    },
-    "points": 125153,
-    "today": {
-      "wallM": 0.493,
-      "roofM": 0.138,
-      "triangles": 292
-    },
-    "model": {
-      "wallM": 0.487,
-      "roofM": 0.097,
-      "triangles": 316
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": 0.076,
-    "pastSilentShare": 0
   }
 }

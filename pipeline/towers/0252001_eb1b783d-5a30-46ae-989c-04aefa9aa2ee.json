@@ -47,7 +47,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51139.76,28558.493],"angle":9.3},
-  "pastFootprintM": 1.2,
   "replaces": [
     {
       "bid": "608dbbaf-8044-4823-b78b-1ea401acc80c"
@@ -196,26 +195,5 @@
       {"name":"porch gable","levels":[{"z":11.7,"rect":[0.1,21.75,3.8,22.4]},{"z":12.7},{"z":14.4,"rect":[1.75,21.75,2.1,22.4]}]},
       {"name":"west lower ladder 11","bar":{"from":[-12.8,7.2,39.98],"to":[-12.8,5.9,43.65],"width":0.35}}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "54e4782b89f0a55ef2ea97d7af9f7c6190f38923a5e54817f08858e7821f5c75",
-      "today": "c715227270f95350d8ffcf3fe5ea1fb7bd95f5613b311a8084b4ee64700f9c73",
-      "points": "e80cb35920cb59d64297fe74f1f3fd5d32f6ee0627b0ec9c1ac5956b2a6788c5"
-    },
-    "points": 123886,
-    "today": {
-      "wallM": 1.307,
-      "roofM": 1.814,
-      "triangles": 104
-    },
-    "model": {
-      "wallM": 0.18,
-      "roofM": 0.549,
-      "triangles": 11698
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.191,
-    "pastSilentShare": 0.12
   }
 }

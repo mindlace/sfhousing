@@ -1,24 +1,24 @@
 {
- "format": "sfh-shape/2",
- "bid": "5ab11946-ca6b-4f7d-8433-54101717dc2f",
- "lots": [
+  "format": "sfh-shape/2",
+  "bid": "5ab11946-ca6b-4f7d-8433-54101717dc2f",
+  "lots": [
   "4811003",
   "4811004",
   "4811013",
   "4811014"
  ],
- "sources": [
+  "sources": [
   "LiDAR",
   "City and County of San Francisco aerial, 2023"
  ],
- "guesses": [
+  "guesses": [
   {
    "what": "dock at the north-east",
    "value": "solid from the ground to 3.5 m",
    "why": "few points reach under its roof"
   }
  ],
- "frame": {
+  "frame": {
   "crs": "EPSG:7131",
   "origin": [
    53482.435,
@@ -26,8 +26,7 @@
   ],
   "angle": -35.6
  },
- "pastFootprintM": 0.5,
- "shape": {
+  "shape": {
   "solids": [
    {
     "name": "hall",
@@ -102,26 +101,5 @@
     ]
    }
   ]
- },
- "scores": {
-  "hashes": {
-   "shape": "7801fb425da5b8ada52215bf2646e826d447046198bb45281cf77bef741dae91",
-   "today": "fe166148446304927ba2669ebac234065b7b3a61e2f202b571013cc2e03d21d1",
-   "points": "0f5d49c9e1a7d61b7693fbc1a284fb754acb44e4ad9a0db0f5df994e0d40fa0b"
-  },
-  "points": 65224,
-  "today": {
-   "wallM": 0.117,
-   "roofM": 0.171,
-   "triangles": 136
-  },
-  "model": {
-   "wallM": 0.056,
-   "roofM": 0.105,
-   "triangles": 46
-  },
-  "pastFootprintM": 0.5,
-  "pastSupportM": null,
-  "pastSilentShare": null
  }
 }

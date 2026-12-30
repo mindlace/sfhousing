@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47521.051,23751.991],"angle":1.7},
-  "pastFootprintM": 2.5,
   "shape": {
     "solids": [
       {"name":"centre","levels":[{"z":0,"outline":[[-5.2,-28.5],[6.4,-28.5],[6.4,29.2],[-5.2,29.2]]},{"z":17.75},{"z":17.75,"outline":[[-5.2,-28.5],[6.4,-28.5],[6.4,29.2],[-5.2,29.2]],"holes":[[[-4.55,-27.8],[5.75,-27.8],[5.75,28.5],[-4.55,28.5]]]},{"z":19.5}]},
@@ -44,26 +43,5 @@
       {"name":"centre tower","levels":[{"z":0,"outline":[[-6.75,-6.5],[0,-6.5],[0,0.8],[-6.75,0.8]]},{"z":25.35},{"z":25.35,"outline":[[-7.35,-7.15],[0.5,-7.15],[0.5,1.2],[-7.35,1.2]]},{"z":25.6},{"z":26.85,"outline":[[-3.5,-3.05],[-3.4,-3.05],[-3.4,-2.95],[-3.5,-2.95]]}]},
       {"name":"link parapet","box":[6,-3.4,0,7.3,3.6,19.5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "b7afc80b726071db8ae3b60626dbd4cad2709270d6fa3f78e98d4ba76db0df2d",
-      "today": "00695525834f26a5b96ed98ce098b86eb5b5ee103e40d3691083edd695d20f6f",
-      "points": "ae2f3c00216a753bb4b7ccebbe84478903fa14ec17081b71f10aadfd820ed0be"
-    },
-    "points": 300647,
-    "today": {
-      "wallM": 1.196,
-      "roofM": 0.726,
-      "triangles": 390
-    },
-    "model": {
-      "wallM": 0.2,
-      "roofM": 0.145,
-      "triangles": 946
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.147,
-    "pastSilentShare": 0.03
   }
 }

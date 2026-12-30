@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49640.049,30461.507],"angle":9.1},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-13.45,-87.65,14.35,88.4]},{"z":9.15},{"z":13.55,"rect":[0.4,-87.65,0.5,88.4]}]},
@@ -39,26 +38,5 @@
       {"name":"north end wall","levels":[{"z":0,"rect":[-13.45,87.9,14.35,88.4]},{"z":9.9},{"z":14,"rect":[0.4,87.9,0.5,88.4]}]},
       {"name":"north end wall crest","levels":[{"z":0,"rect":[-2.5,87.9,3.4,88.4]},{"z":14.1},{"z":15.1,"rect":[0.4,87.9,0.5,88.4]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "6043054b77f6c090a01e00bbc26cb44cb87950cbede2c81f6101b0d885ada074",
-      "today": "1edf2e7cb575d14af6c97413bcf5868a76270585fbe34dc565e9f493a860aaaf",
-      "points": "f3f6f30e1cc0ae8cdb6f22921674a10d97df248e342b8e0b2d1307f8bfa60b11"
-    },
-    "points": 380394,
-    "today": {
-      "wallM": 0.675,
-      "roofM": 1.319,
-      "triangles": 24
-    },
-    "model": {
-      "wallM": 0.133,
-      "roofM": 0.151,
-      "triangles": 212
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52866.721,25924.601],"angle":44.9},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"garage","levels":[{"z":0,"rect":[-17.5,-58.5,20.9,37.5]},{"z":13.5},{"z":13.5,"outline":[[-17.5,-58.5],[20.9,-58.5],[20.9,37.5],[-17.5,37.5],[-17.5,16],[-2.6,16],[-2.6,-25],[-17.5,-25]]},{"z":16.3}]},
@@ -50,26 +49,5 @@
       {"name":"east south solar canopy","levels":[{"z":19.3,"rect":[13.8,-45.9,20.3,-15.1]},{"z":19.6},{"z":20.3,"rect":[20.2,-45.9,20.3,-15.1]}]},
       {"name":"east north solar canopy","levels":[{"z":19.3,"rect":[13.8,-12.4,20.3,18.6]},{"z":19.6},{"z":20.3,"rect":[20.2,-12.4,20.3,18.6]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "7cd374ba27480b92382c4e0719966175996cefb65ac95f2b924532181abfba88",
-      "today": "08135d0c860ae55427c282dff1cb740446630bbe311da5e7bb847bd7367e7143",
-      "points": "d6c0ae1f78da26a7873fb0a1c61ea4d4aa435b88ae3b945abe47e229e446f2d1"
-    },
-    "points": 362426,
-    "today": {
-      "wallM": 1.131,
-      "roofM": 1.362,
-      "triangles": 1348
-    },
-    "model": {
-      "wallM": 0.523,
-      "roofM": 0.258,
-      "triangles": 254
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": 0.166,
-    "pastSilentShare": 0.01
   }
 }

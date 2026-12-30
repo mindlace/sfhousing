@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51956.481,27705.67],"angle":44.9},
-  "pastFootprintM": 2.2,
   "outside": [
     {
       "part": "corner awning",
@@ -84,26 +83,5 @@
       {"name":"awning, north-east end","box":[122,-20.3,4,124.8,13.2,4.3]},
       {"name":"corner awning","levels":[{"z":4.6,"outline":[[119,13.5],[124.7,13.5],[124.7,21],[121.5,24.6],[113.5,24.6],[113.5,22],[119,20]]},{"z":4.9}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ee7e66c7b654c1802dddbf0880b8d439d967fdc63d45bca58262d76b2006248e",
-      "today": "34c2ea983aaeb50f50574816f8e4f05349819a37756b1430d0ba9df5bea3aaba",
-      "points": "e55d9ba821e75b3303b049ca8aa94cc048f00415b7f0c4b67c4ac19accf13497"
-    },
-    "points": 1600796,
-    "today": {
-      "wallM": 0.434,
-      "roofM": 0.565,
-      "triangles": 576
-    },
-    "model": {
-      "wallM": 0.272,
-      "roofM": 0.23,
-      "triangles": 944
-    },
-    "pastFootprintM": 2.2,
-    "pastSupportM": 0.335,
-    "pastSilentShare": 0.06
   }
 }

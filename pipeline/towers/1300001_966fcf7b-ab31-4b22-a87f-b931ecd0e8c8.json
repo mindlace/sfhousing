@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46017.856,29609.05],"angle":-0.4},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"hall","box":[-10.2,-47,0,8.7,46.8,4.2]},
@@ -39,26 +38,5 @@
       {"name":"fire wall step 4","box":[-4.8,-0.25,0,3.3,0.1,7.3]},
       {"name":"fire wall step 5","box":[-3,-0.25,0,1.5,0.1,7.95]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "59dbccec3583a471e1414025fb9416443d0ec0879c658463893c3cc8231f524e",
-      "today": "4191043478d23b217e90bea9f60c583b72042e45e339e3787028332af0bc0403",
-      "points": "b30c44d26478adf145f5706dcb49b5c24d7d6e7f0728f44a6a8af8c7f0f4f4ce"
-    },
-    "points": 262334,
-    "today": {
-      "wallM": 4.418,
-      "roofM": 1.823,
-      "triangles": 44
-    },
-    "model": {
-      "wallM": 4.324,
-      "roofM": 1.236,
-      "triangles": 212
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -54,7 +54,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51631.167,28291.848],"angle":9.2},
-  "pastFootprintM": 3.4,
   "shape": {
     "solids": [
       {"name":"shaft","levels":[{"z":0,"rect":[-8.95,-6.12,12.25,7.69]},{"z":7},{"z":7,"outline":[[-8.95,-6.12],[-1.55,-6.12],[-1.55,-2.4],[4.9,-2.4],[4.9,-6.12],[12.25,-6.12],[12.25,7.69],[-8.95,7.69]]},{"z":51.1}]},
@@ -318,26 +317,5 @@
       {"name":"strip south, east, parapet","box":[-0.5,-6.45,0,4.95,-6.02,16.95]},
       {"name":"strip south, sloped roof","levels":[{"z":15.5,"rect":[5,-8.1,12.4,-6.02]},{"z":15.92,"rect":[5,-8.1,12.1,-6.02]},{"z":18.82,"rect":[5,-8.1,6.6,-6.02]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "328e272374a49abb0aaf0a4b284098e768b6b76ae6714d300f6841808da0a875",
-      "today": "02a72d6d1b83bbe4ae41cd23348db3a57d600212012c1a562684cee888bb1a7c",
-      "points": "e3785724a9b533eaa7a6fce64b073e739d69e07e63b888d8489a31cfd6dfa110"
-    },
-    "points": 86332,
-    "today": {
-      "wallM": 0.4,
-      "roofM": 0.779,
-      "triangles": 1164
-    },
-    "model": {
-      "wallM": 0.114,
-      "roofM": 0.188,
-      "triangles": 5870
-    },
-    "pastFootprintM": 3.4,
-    "pastSupportM": 0.158,
-    "pastSilentShare": 0.01
   }
 }

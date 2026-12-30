@@ -76,7 +76,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51318.17,27268.816],"angle":44.9},
-  "pastFootprintM": 5.4,
   "replaces": [
     {
       "bid": "831fbd87-86a0-4762-aa34-417f46662123",
@@ -615,26 +614,5 @@
       {"name":"plaza strut 5","bar":{"from":[43.8,-25.5,2.25],"to":[41.2,-25.5,7.534],"width":0.3}},
       {"name":"plaza strut 5","bar":{"from":[43.8,-25.5,2.25],"to":[46.4,-25.5,7.534],"width":0.3}}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "afa8bec4ab96b6e7036fbb2f8ba8cb7984b91bc5e4f3e7955de42e7e71073ad1",
-      "today": "2e2cfcce73ba7375ede20e11b5ffdef4ea5d3239942a96a5bdf5e280ffd088b6",
-      "points": "ba53c3b3fcdb9b6fc16b8edaa5c4862d855e69f9334eb45eb37b1952c04f600b"
-    },
-    "points": 657971,
-    "today": {
-      "wallM": 1.307,
-      "roofM": 0.858,
-      "triangles": 2980
-    },
-    "model": {
-      "wallM": 0.166,
-      "roofM": 0.129,
-      "triangles": 21410
-    },
-    "pastFootprintM": 5.4,
-    "pastSupportM": 0.144,
-    "pastSilentShare": 0.09
   }
 }

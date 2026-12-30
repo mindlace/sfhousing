@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52801.609,25789.769],"angle":4.4},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"deck","levels":[{"z":0,"outline":[[-36.3,-32.4],[36,-32.4],[36,-5],[28.3,-5],[28.3,21],[27.1,24],[24.5,25.2],[-10.2,25.2],[-10.2,33.4],[-36.3,33.4]]},{"z":7.1}]},
@@ -45,26 +44,5 @@
       {"name":"stair curb","levels":[{"z":6,"rect":[29.7,-28.4,34.1,-23.2],"holes":[[[30.2,-27.9],[30.2,-23.7],[33.6,-23.7],[33.6,-27.9]]]},{"z":8.3}]},
       {"name":"stair house","box":[-36.3,17,6,-32.8,23,10]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f8dcb6c2c4ebbbe2653ca54c1cc69374b0b7d0c036cfa497f62d591f6752a58e",
-      "today": "3a3c941b7b0d06a4a624f1445620ceacae9b6609103f00bbfec4935a77c699e8",
-      "points": "655b7bb01ac4e6be35015dd6cc9d54e06dd9c3a9aa88fe35a7784b66bb2448a4"
-    },
-    "points": 331763,
-    "today": {
-      "wallM": 1.008,
-      "roofM": 0.309,
-      "triangles": 32
-    },
-    "model": {
-      "wallM": 0.478,
-      "roofM": 0.177,
-      "triangles": 218
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

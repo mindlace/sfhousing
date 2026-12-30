@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50170.873,25734.922],"angle":4.4},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-10.7,-13],[10.2,-13],[10.2,-8.5],[11.5,-7.5],[11.5,-5.2],[10.4,-4],[10.4,0.9],[9,0.9],[9,10.3],[8.4,10.3],[8.4,14],[-9.3,14],[-9.3,9.6],[-11.3,9.6],[-11.3,4.8],[-10.1,4.8],[-10.1,-3.5],[-11.5,-3.8],[-12.9,-5],[-12.9,-7.2],[-11.5,-8.5],[-10.7,-8.5]]},{"z":11.75}]},
@@ -52,26 +51,5 @@
       {"name":"south east balcony 3","box":[10,-3.6,6.1,11,0.7,7]},
       {"name":"south east balcony 4","box":[10,-3.6,8.8,11,0.7,9.7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ab3ea6c9da64d3ec8b9634f8479d095e48a717de0a4d384c48bdc2be1dda9e3b",
-      "today": "477122141e2ca919ae6d42b79580d9c4df08c5b5e6548c8bbec288c7ecdbeeac",
-      "points": "cfdd52d778cbfb0f57ae6a2f0b77fed69de9d3248c8fc69b5d9c24192ed59f1d"
-    },
-    "points": 57704,
-    "today": {
-      "wallM": 0.539,
-      "roofM": 0.211,
-      "triangles": 104
-    },
-    "model": {
-      "wallM": 0.258,
-      "roofM": 0.151,
-      "triangles": 556
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.353,
-    "pastSilentShare": 0
   }
 }

@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[51110.976,26521.906],"angle":44.7},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-14.3,-11],[14,-11],[14,10.5],[-14.3,10.5]]},{"z":10.42},{"z":10.9,"outline":[[-14.3,-11],[14,-11],[14,-10.6],[-14.3,-10.6]]}]},
@@ -17,26 +16,5 @@
       {"name":"east parapet","box":[13.5,-11,0,14,10.5,11.5]},
       {"name":"north parapet","box":[-9,10.1,0,14,10.5,11.3]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4c4ef65f4a4ad00e7b2dfe3f62b83de0cd0515dd1c7a401946a5cca04b357951",
-      "today": "a749e92c140ceeebf5acb8f0b06df7174646115097d672b55b60693db53c7e2d",
-      "points": "40641dce98fe7dd036aefe9d29e158d802933ca9b18d14ec0d375807bf8a269d"
-    },
-    "points": 58460,
-    "today": {
-      "wallM": 0.248,
-      "roofM": 0.32,
-      "triangles": 44
-    },
-    "model": {
-      "wallM": 0.143,
-      "roofM": 0.135,
-      "triangles": 56
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

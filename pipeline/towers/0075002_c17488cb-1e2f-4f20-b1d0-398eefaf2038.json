@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51308.107,29850.58],"angle":9.2},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-16.4,-12.7,17.8,12.3]},{"z":3.95},{"z":6.8,"rect":[-16.4,-12.7,17.8,-12.6]}]},
@@ -37,26 +36,5 @@
       {"name":"link roof to the next building","box":[17.5,-10.5,0,19.1,12.2,3.45]},
       {"name":"skylight","levels":[{"z":4.6,"rect":[-10,2.35,10.3,5.7]},{"z":5.48},{"z":5.82,"rect":[-10,2.35,10.3,2.6]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "e2b4da152592edf39c1895bca861597dd8b8432d6d251193a63a966a322da30b",
-      "today": "5d4cdaf24710a73e4cced997bfc1cfce571c026c0ff21ac4779256956d9230b8",
-      "points": "6f4e0cc1ebb0d9b07b75015e8170e6119ecab5cf08cce00fc10157966de9251c"
-    },
-    "points": 95318,
-    "today": {
-      "wallM": 0.925,
-      "roofM": 0.061,
-      "triangles": 66
-    },
-    "model": {
-      "wallM": 0.834,
-      "roofM": 0.057,
-      "triangles": 84
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

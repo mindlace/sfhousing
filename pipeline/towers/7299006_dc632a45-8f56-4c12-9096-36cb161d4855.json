@@ -34,7 +34,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45392.156,20996.508],"angle":-18.5},
-  "pastFootprintM": 2.7,
   "shape": {
     "solids": [
       {"name":"long wing, court side","levels":[{"z":0,"rect":[-36,1.8,35.4,9]},{"z":12.35,"rect":[-36,1.8,35.4,9]},{"z":13.05,"rect":[-36,1.8,35.4,2.2]},{"z":13.55}]},
@@ -72,26 +71,5 @@
       {"name":"east block ledge 15.8","levels":[{"z":15.5,"outline":[[34.2,-25.3],[42,-25.3],[42,-24.2],[35.4,-24.2],[35.4,-3],[34.2,-3]]},{"z":15.8}]},
       {"name":"east block ledge 19.8","levels":[{"z":19.5,"outline":[[34.2,-25.3],[42,-25.3],[42,-24.2],[35.4,-24.2],[35.4,-3],[34.2,-3]]},{"z":19.8}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "1bd7a0472cc1f41a702a6e64bf00b735dff80685fbf6374d18a484e30478c929",
-      "today": "e96f7e70e69aeffc6406c38a4ae89df3e4bfd5ab431b56caaa39c8e4cb9d1b32",
-      "points": "25f6ab61a35e32db969a01c4d006775d4279877d17783515c262421645c9ae12"
-    },
-    "points": 329675,
-    "today": {
-      "wallM": 0.686,
-      "roofM": 0.598,
-      "triangles": 1052
-    },
-    "model": {
-      "wallM": 0.24,
-      "roofM": 0.151,
-      "triangles": 774
-    },
-    "pastFootprintM": 2.7,
-    "pastSupportM": 0.123,
-    "pastSilentShare": 0.01
   }
 }

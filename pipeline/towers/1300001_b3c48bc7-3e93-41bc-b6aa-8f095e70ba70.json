@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47954.282,29457.845],"angle":-25},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"south bar","levels":[{"z":0,"outline":[[-38.3,-25.5],[49.8,-25.5],[49.8,-6],[-38.3,-6]]},{"z":18.2}]},
@@ -54,26 +53,5 @@
       {"name":"pavilion roof","levels":[{"z":10.4,"outline":[[-22.4,-65],[23.1,-65],[23.1,-44],[-22.4,-44]]},{"z":10.7},{"z":13.2,"outline":[[-22.4,-54.55],[23.1,-54.55],[23.1,-54.45],[-22.4,-54.45]]}]},
       {"name":"cross gable","levels":[{"z":0,"outline":[[-16.4,-67.7],[-8.6,-67.7],[-8.6,-41.9],[-16.4,-41.9]]},{"z":8.4},{"z":9.9,"outline":[[-12.55,-67.7],[-12.45,-67.7],[-12.45,-41.9],[-12.55,-41.9]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "17abfed58d33630152751fc34b748d46f3b417ad51fef74547b69def970b2f24",
-      "today": "3f603dbfb39bfa3020c3eb9d31851c3bbd5364b45a6f82b3f234800e908481f4",
-      "points": "333e86d63b4dcb168c91d734e2e5015c00ecc502dc6f0fb29c307e0a36f20833"
-    },
-    "points": 803978,
-    "today": {
-      "wallM": 1.227,
-      "roofM": 0.916,
-      "triangles": 2638
-    },
-    "model": {
-      "wallM": 0.247,
-      "roofM": 0.12,
-      "triangles": 656
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.735,
-    "pastSilentShare": 0.26
   }
 }

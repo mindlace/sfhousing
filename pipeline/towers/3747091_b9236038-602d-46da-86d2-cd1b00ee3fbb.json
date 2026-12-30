@@ -51,7 +51,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53116.158,28179.75],"angle":44.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"north tower, ground storey, foot","levels":[{"z":0,"outline":[[-13.45,26],[-13.45,20],[-16.45,20],[-16.45,4.1],[7.35,4.1],[7.35,7.35],[10.55,7.35],[10.55,10.9],[14.1,10.9],[14.1,14.1],[17.3,14.1],[17.3,38],[1.55,38],[1.55,35.1],[-4.35,35.1],[-4.35,29],[-7.45,29],[-7.45,26]]},{"z":1.1}]},
@@ -265,26 +264,5 @@
       {"name":"cabana post","levels":[{"z":0,"rect":[-15.1,29.8,-14.799999999999999,30.1]},{"z":2.9}]},
       {"name":"garden shed","levels":[{"z":0,"rect":[-20.1,34.7,-18,37]},{"z":4.4}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "43f41075e37a1a001e1b05120bc4765b04a7ef05e1c90a79c6bbe0364645835a",
-      "today": "2a4821fb5d60c2069a585d50236f88e9c75f1397c1625a04562495015cb647ee",
-      "points": "064b0c76a4f65a2c2cbbbb43acfde123223bf40dffb3cbf7ed6d6d9bf0f0b8e0"
-    },
-    "points": 554457,
-    "today": {
-      "wallM": 0.64,
-      "roofM": 1.368,
-      "triangles": 15528
-    },
-    "model": {
-      "wallM": 0.237,
-      "roofM": 0.593,
-      "triangles": 11536
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

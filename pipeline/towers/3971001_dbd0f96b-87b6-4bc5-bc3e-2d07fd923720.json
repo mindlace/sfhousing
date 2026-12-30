@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51623.392,25531.504],"angle":4.3},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"base and parking deck","levels":[{"z":0,"outline":[[-30.6,-58.1],[30.35,-58.1],[30.35,59],[-30.6,58.2]]},{"z":5.75}]},
@@ -49,26 +48,5 @@
       {"name":"skylight 5","box":[5.6,-46.4,10,11.399999999999999,-43.8,11.05]},
       {"name":"skylight 6","box":[14.2,-46.4,10,20,-43.8,11.05]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "eb6294836e98648e9afe95b072a5f2a5a0c6ba1fab121de70b8a77ef04b6cc8f",
-      "today": "f3755aae845f79c1c80124576319dbce238dce429c572c856ad556d7368b6970",
-      "points": "35c451f512508946a5f377dd16bac91e63cf62f06aa56963cda6926d891c239f"
-    },
-    "points": 592932,
-    "today": {
-      "wallM": 0.636,
-      "roofM": 0.875,
-      "triangles": 878
-    },
-    "model": {
-      "wallM": 0.542,
-      "roofM": 0.772,
-      "triangles": 284
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

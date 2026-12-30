@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[54092.357,21330.508],"angle":-35.5},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-10.25,-30.5],[13.1,-30.5],[13.1,30.6],[-10.25,30.6]]},{"z":8.08},{"z":8.19,"outline":[[-6.2,-30.5],[8.6,-30.5],[8.6,30.6],[-6.2,30.6]]},{"z":8.6,"outline":[[1.15,-30.5],[1.25,-30.5],[1.25,30.6],[1.15,30.6]]}]},
@@ -37,26 +36,5 @@
       {"name":"front deck north","box":[-13.35,4.4,0,-10,30.6,4.17]},
       {"name":"door canopy","box":[-11.35,25.5,6.4,-10,29.9,6.7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "437f71ef466ae5afaa7cb16279c6410d6451ec222ec2863243b2ecd04752bb70",
-      "today": "8858a4b85750979f018453450c888ceefead38ee17dbc57612ce439c3466abb5",
-      "points": "0c4b15b6eb25ee03c45442e77a75cf6c0b7171a67c44c256ca5b9756ec4b30f5"
-    },
-    "points": 148335,
-    "today": {
-      "wallM": 0.53,
-      "roofM": 0.186,
-      "triangles": 32
-    },
-    "model": {
-      "wallM": 0.23,
-      "roofM": 0.178,
-      "triangles": 92
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -19,32 +19,21 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53166.413,24197.082],"angle":-6.4},
-  "pastFootprintM": 0.2,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"low gabled shed","levels":[{"z":0,"outline":[[-29,-5.8],[28,-9.8],[29,5.9],[-28,9.7]]},{"z":3.1},{"z":3.45,"outline":[[-28.5,1.9],[28.5,-2],[28.5,-1.9],[-28.5,2]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "96768c40fe19d315a50a28aa46ab2325e3592654dbb61052621666fb5d536f23",
-      "today": "fe5ff9653d242199624d80cd8a048e5550a73b2331bdd504274f0ef4a5ba855e",
+      "shape": "ce988a81b0adf5ccdb014e75ee6fe84e6245fa89fcf130e91282e82f59600424",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "4bfc9ed4040721e7225aa05ff5eb2e6ee2b293de44c2c3149d1cd88aed5f46c7"
-    },
-    "points": 69502,
-    "today": {
-      "wallM": 0.2,
-      "roofM": 0.365,
-      "triangles": 140
-    },
-    "model": {
-      "wallM": 5,
-      "roofM": 4.999,
-      "triangles": 20
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53045.269,24069.189],"angle":4.4},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"gable shed","levels":[{"z":0,"outline":[[-15.21,-28.7],[10.7,-28.7],[10.7,-14],[-12.59,-14]]},{"z":2.9},{"z":5.35,"outline":[[-13.9,-21.35],[10.7,-21.35],[10.7,-21.25],[-13.88,-21.25]]}]},
@@ -26,26 +25,5 @@
       {"name":"east parapet","levels":[{"z":0,"rect":[10.3,-13.9,10.7,32]},{"z":5.9}]},
       {"name":"west parapet","levels":[{"z":0,"outline":[[-12.57,-13.9],[-12.07,-13.9],[-3.9,32],[-4.4,32]]},{"z":5.9}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "bb3411bd96ece7af0a645805119f03e799b5130706f568f434795523205f7e87",
-      "today": "0bfa28582fa4b52fd4bad79cde3d9e7fa4615bde5430251336183ae6ecf46a77",
-      "points": "aa21bdee95eabcd1ff1578a5186c6fef6382112fdb180bb53b94b16fbc75f768"
-    },
-    "points": 95331,
-    "today": {
-      "wallM": 0.268,
-      "roofM": 0.164,
-      "triangles": 514
-    },
-    "model": {
-      "wallM": 0.099,
-      "roofM": 0.106,
-      "triangles": 162
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

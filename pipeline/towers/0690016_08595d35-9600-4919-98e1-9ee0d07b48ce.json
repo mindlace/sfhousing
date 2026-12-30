@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50385.517,28123.44],"angle":9.1},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"rect":[-28.3,-18.4,29.5,18.4]},{"z":5.2}]},
@@ -63,26 +62,5 @@
       {"name":"ducts","box":[-11,-17.2,19.5,-8.6,-8.6,22.1]},
       {"name":"chiller","box":[6.6,-13.5,19.5,10.6,-10.9,21.9]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "d9bb4937bdf99e00573abaea3bf51fb180f7e38e9198e1fc3b4ba167e3fcc5d7",
-      "today": "35f4b3a3add632aabf9196eb4cab6b6ece43b3ebf5f3a92a1d8fc54dde979d1d",
-      "points": "2008f094d6c0b03396321fc7a1a2f26e8749ae2e6cc869d99231f5be11398b15"
-    },
-    "points": 189985,
-    "today": {
-      "wallM": 0.55,
-      "roofM": 0.797,
-      "triangles": 154
-    },
-    "model": {
-      "wallM": 0.222,
-      "roofM": 0.251,
-      "triangles": 676
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": 0.097,
-    "pastSilentShare": 0.03
   }
 }

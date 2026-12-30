@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53669.179,23417.961],"angle":-35.5},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"north bay","levels":[{"z":0,"rect":[-75.3,-32.9,-36.8,34.4]},{"z":8.24,"rect":[-75.3,-32.9,-36.8,34.4]},{"z":11.1,"rect":[-75.3,0.7,-36.8,0.8]}]},
@@ -23,26 +22,5 @@
       {"name":"south bay","levels":[{"z":0,"rect":[3.6,-32.9,78.1,28.3]},{"z":8.24,"rect":[3.6,-32.9,78.1,28.3]},{"z":8.76,"rect":[3.6,-26.8,78.1,28.3]},{"z":11.1,"rect":[3.6,0.7,78.1,0.8]}]},
       {"name":"fire wall","levels":[{"z":0,"rect":[-37,-32.9,-36.6,34.4]},{"z":9.1,"rect":[-37,-32.9,-36.6,34.4]},{"z":11.95,"rect":[-37,0.7,-36.6,0.8]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "58d057070d167f1c5f53650441d3069f856c817f76ae7ec9b4366444f4223afd",
-      "today": "f109229a4ec4b8e72942d8fc4439fbb10e1859bbbc6f361615d2d7adb0c68567",
-      "points": "d9586ce40493982e5a8f0b2c6b8a7d6e2fcf52fe7e75dc18754ec4e74c4e151f"
-    },
-    "points": 670432,
-    "today": {
-      "wallM": 0.355,
-      "roofM": 0.658,
-      "triangles": 104
-    },
-    "model": {
-      "wallM": 0.148,
-      "roofM": 0.104,
-      "triangles": 84
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

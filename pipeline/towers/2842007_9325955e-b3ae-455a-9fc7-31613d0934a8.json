@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47421.298,24002.324],"angle":14.3},
-  "pastFootprintM": 4.8,
   "shape": {
     "solids": [
       {"name":"north wing","levels":[{"z":0,"outline":[[-24.4,11],[-7,11],[-7,19],[-10.3,19],[-10.3,21.8],[-7,21.8],[-7,37.3],[-10.4,37.3],[-10.4,39.4],[-20.6,39.4],[-20.6,33],[-24.4,33],[-24.4,21.8],[-20.8,21.8],[-20.8,19],[-24.4,19]]},{"z":26.9}]},
@@ -41,26 +40,5 @@
       {"name":"low link south","levels":[{"z":0,"rect":[-31,-5.5,-25,1]},{"z":3.8}]},
       {"name":"link to the west","levels":[{"z":0,"rect":[-31,1,-25,5.2]},{"z":11.4}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "e55e7ec72f68b2da6bca05dc7d4c028357070501d1c6de49e75e4b534f22da25",
-      "today": "c331f490602b3bc7daaca721270cf81ca124a9479b692d97a866341e126f004b",
-      "points": "e3ce3ba66ade8207d41142ddc2ad32627ebd668ec8aa94f16408ed27d1cb273b"
-    },
-    "points": 440246,
-    "today": {
-      "wallM": 2.31,
-      "roofM": 1.11,
-      "triangles": 1182
-    },
-    "model": {
-      "wallM": 0.144,
-      "roofM": 0.637,
-      "triangles": 588
-    },
-    "pastFootprintM": 4.8,
-    "pastSupportM": 0.159,
-    "pastSilentShare": 0.07
   }
 }

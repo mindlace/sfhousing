@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46691.217,29888.481],"angle":-8.4},
-  "pastFootprintM": 0,
   "shape": {
     "solids": [
       {"name":"south gable","levels":[{"z":0,"rect":[-19.7,-15.95,19.7,0]},{"z":4.15,"rect":[-19.7,-15.95,19.7,0]},{"z":6.85,"rect":[-19.7,-8,19.7,-7.9]}]},
@@ -32,26 +31,5 @@
       {"name":"south east parapet return","box":[15.7,-15.95,3,19.7,-15.45,5.4]},
       {"name":"north east parapet return","box":[15.7,15.45,3,19.7,15.95,5.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "781f8201f95ce6f4e8352eb428a4d3e5c95eb947772fb7442837bb7a29998ee9",
-      "today": "a41f0301653997ff65c4796dc72aa12427dc2b1b149673962b11a6613baf00ca",
-      "points": "385ec9093713b77bbddbf4a46f68ee96115d1d005b914afc520b01a88f3d377e"
-    },
-    "points": 135317,
-    "today": {
-      "wallM": 0.213,
-      "roofM": 0.085,
-      "triangles": 36
-    },
-    "model": {
-      "wallM": 0.132,
-      "roofM": 0.061,
-      "triangles": 124
-    },
-    "pastFootprintM": 0,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

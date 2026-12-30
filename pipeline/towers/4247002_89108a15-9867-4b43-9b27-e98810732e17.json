@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53360.594,24350.42],"angle":4.3},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"rect":[-2,-23.2,20.8,8.1]},{"z":5.9,"rect":[-2,-23.2,20.8,8.1]},{"z":9.5,"rect":[6.8,-23.2,11.8,8.1]}]},
@@ -26,26 +25,5 @@
       {"name":"southwest wing","levels":[{"z":0,"rect":[-9.9,-32.9,-3.2,-23.2]},{"z":3.5,"rect":[-9.9,-32.9,-3.2,-23.2]},{"z":4.8,"rect":[-6.6,-32.9,-6.5,-23.2]}]},
       {"name":"southeast wing","levels":[{"z":0,"rect":[14.2,-32.9,20.8,-23.2]},{"z":2.5,"rect":[14.2,-32.9,20.8,-23.2]},{"z":3.85,"rect":[17.6,-32.9,17.7,-23.2]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "839b203535ad91223926837b900af2f02f6b55f0ca5e9ef0b7be2bc0d83efb70",
-      "today": "d2c8d30620cb04a3afd82712287bc1299e1ec8a6fdd9c8803cfd0b723b627b3a",
-      "points": "618751931aed477366f15679156362557c8a8d7ad05feb1273d1eab7d0f03cac"
-    },
-    "points": 182407,
-    "today": {
-      "wallM": 0.394,
-      "roofM": 0.468,
-      "triangles": 392
-    },
-    "model": {
-      "wallM": 0.248,
-      "roofM": 0.131,
-      "triangles": 140
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

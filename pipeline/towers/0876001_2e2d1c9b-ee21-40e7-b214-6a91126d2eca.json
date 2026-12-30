@@ -24,8 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49360.078,26173.384],"angle":7.1},
-  "pastFootprintM": 1.9,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-16.9,-3.2],[18.8,-1.8],[18.3,11],[0.1,10.4],[0,15.2],[-17.5,14.6]]},{"z":11.18}]},
@@ -38,25 +36,16 @@
       {"name":"west canopy","levels":[{"z":6.6,"outline":[[-9.1,-14.8],[-7.4,-14.7],[-7.6,-7.7],[-9.4,-7.8]]},{"z":6.9}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "51d5aa50a564e188cf7bfa461f7399914a09d0b08f600acbadb477e67f9bf0bc",
-      "today": "627bcc6c62ecb86c6b48b3f3797cd2da44d2bdb6f3d286c6494be45eaecad1c3",
+      "shape": "32ccc08c31194ee209c4023fdc66e872f0d4c9aa0ca584877331998a94d16838",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a085237d3e8a6ebaf000aba22af1391c60f6698d314b7fab7b97fd649451f3a5"
-    },
-    "points": 85667,
-    "today": {
-      "wallM": 0.469,
-      "roofM": 0.257,
-      "triangles": 230
-    },
-    "model": {
-      "wallM": 0.369,
-      "roofM": 0.301,
-      "triangles": 148
-    },
-    "pastFootprintM": 1.9,
-    "pastSupportM": 0.121,
-    "pastSilentShare": 0.02
+    }
   }
 }

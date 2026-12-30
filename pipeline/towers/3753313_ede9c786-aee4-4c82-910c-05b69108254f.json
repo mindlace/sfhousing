@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52043.6,27266.046],"angle":44.9},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-12.5,-10.8,13.8,11.8]},{"z":10.1}]},
@@ -28,26 +27,5 @@
       {"name":"back ledge 4","box":[-4,-11.6,8.299999999999999,11.8,-10.5,8.6]},
       {"name":"plant screen","levels":[{"z":9.5,"rect":[-2.8,-3.4,10.4,4.4],"holes":[[[-2.5,-3.1],[10.1,-3.1],[10.1,4.1],[-2.5,4.1]]]},{"z":12.15}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "debb29df182977c397e3afafaacd80ed07675b2ac5b56c9a9e82f39fb7c0f59b",
-      "today": "c1a2761a0fc53688c3927e67b1775dbea925a3c7f38e7390d8d7b7331e39df23",
-      "points": "9eb8560629c79b04de52baed223b51dbc4175dd7ae8cdb5b5da29991987d7b12"
-    },
-    "points": 68112,
-    "today": {
-      "wallM": 0.361,
-      "roofM": 0.66,
-      "triangles": 32
-    },
-    "model": {
-      "wallM": 0.13,
-      "roofM": 0.387,
-      "triangles": 170
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.065,
-    "pastSilentShare": 0
   }
 }

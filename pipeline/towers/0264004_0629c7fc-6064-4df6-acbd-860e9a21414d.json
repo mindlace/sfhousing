@@ -32,7 +32,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52652.311,28799.869],"angle":9.1},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"lobby glass","levels":[{"z":0,"outline":[[16.2,-18.63],[18.1,-16.73],[18.1,16.07],[16.2,17.97],[-16.2,17.97],[-18.1,16.07],[-18.1,-16.73],[-16.2,-18.63]]},{"z":6}]},
@@ -102,26 +101,5 @@
       {"name":"roof plant","box":[-1.7,-0.95,132,1.6,0.9,133.95]},
       {"name":"roof plant","box":[-3.8,-17.2,132,4.6,-15.6,133.95]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "7fdb293f9ef3cd889544957ba373e4954b8105a37a9e3f7a691b8063dfb7f96a",
-      "today": "0c54ce3cf4bf6fb73df9aa3e5d207b3789b3c2f38f9691237b0609ce0000ab24",
-      "points": "466ae794a9e7be84a84ca05c5fa957d76c6fa78b7ba65204705002c42a299c04"
-    },
-    "points": 440786,
-    "today": {
-      "wallM": 0.696,
-      "roofM": 0.359,
-      "triangles": 884
-    },
-    "model": {
-      "wallM": 0.088,
-      "roofM": 0.186,
-      "triangles": 2370
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52683.378,29622.235],"angle":35.2},
-  "pastFootprintM": 3.7,
   "shape": {
     "solids": [
       {"name":"shed aisles","levels":[{"z":0,"outline":[[-113.7,-18.5],[129.6,-18.5],[129.6,15.9],[-76,15.9],[-88.3,14.3],[-113.7,14.3]]},{"z":6.95,"outline":[[-113.7,-18.5],[129.6,-18.5],[129.6,15.9],[-76,15.9],[-88.3,14.3],[-113.7,14.3]]},{"z":7.55,"outline":[[-113.7,-7],[129.6,-7],[129.6,4.5],[-76,4.5],[-88.3,4.5],[-113.7,4.5]]}]},
@@ -29,26 +28,5 @@
       {"name":"bay end parapet","levels":[{"z":0,"rect":[129.1,-18.5,129.6,15.9]},{"z":7.9},{"z":7.9,"rect":[129.1,-7.1,129.6,4.6]},{"z":10}]},
       {"name":"apron outbuilding","box":[121.8,15.5,0,130.6,21.1,4.15]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "294ad0f8f322a636df61b0a21a534032fc13fb84b742e3b86040e9e309a5359b",
-      "today": "d457c2cbaca7cd8d0fc98b04076307d72681ee7fe889409845a45150554d282a",
-      "points": "6b3ea83a0e4c07420c747a64cd4ef04d6b5b70ee1b3668dacf8306f3d6e758dc"
-    },
-    "points": 954413,
-    "today": {
-      "wallM": 0.647,
-      "roofM": 0.885,
-      "triangles": 894
-    },
-    "model": {
-      "wallM": 0.107,
-      "roofM": 0.123,
-      "triangles": 252
-    },
-    "pastFootprintM": 3.7,
-    "pastSupportM": 0.156,
-    "pastSilentShare": 0.06
   }
 }

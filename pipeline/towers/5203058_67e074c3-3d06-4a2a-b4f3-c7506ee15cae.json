@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53758.23,23096.338],"angle":-35.6},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-34.1,-31.3],[14.5,-31.3],[14.5,-30.6],[24.7,-30.6],[24.7,-23.9],[37.3,-23.9],[37.3,-10],[37.8,-10],[37.8,12.7],[33.2,12.7],[33.2,29.5],[-34.1,29.5]]},{"z":7.8}]},
@@ -41,26 +40,5 @@
       {"name":"roof house north","box":[-22.8,26,7,-18.3,29.5,9.3]},
       {"name":"loading shed","box":[-23,29.4,0,-17.3,35,2.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "eded59bb2f88f276ba09bd74af8b49d4e753026a5c8055f273e7acda73b074d6",
-      "today": "4012ada1775526ff42736fe1b81c15a1e0c6d2fa28e623bb89a06710a2d3cd00",
-      "points": "d9ad29b968c7343f47e4671354f16d6c9a3738ffeeb5b51b5b5b6354e6ec84ad"
-    },
-    "points": 307913,
-    "today": {
-      "wallM": 0.433,
-      "roofM": 0.445,
-      "triangles": 58
-    },
-    "model": {
-      "wallM": 0.169,
-      "roofM": 0.276,
-      "triangles": 206
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51544.06,26203.416],"angle":45},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"north block","levels":[{"z":0,"outline":[[-31.9,-9.6],[28.9,-9.6],[28.9,26.8],[-31.9,26.8]]},{"z":13.2},{"z":13.2,"outline":[[-31.9,-9.6],[28.9,-9.6],[28.9,26.8],[-31.9,26.8]],"holes":[[[-31.5,-9.2],[28.5,-9.2],[28.5,26.4],[-31.5,26.4]]]},{"z":14.2}]},
@@ -43,26 +42,5 @@
       {"name":"duct west","box":[-11.6,-1.9,12.9,-9.4,9,14.7]},
       {"name":"plant on low roof","box":[-18.7,-12.9,12,-13.9,-9.7,14.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "73457731e20066f1f0ffa1bd552a1ade1d56bbb9eac8bbe2a3d1dd2106a0af38",
-      "today": "3fbfab1b6e8178d2a7f9d0960493d2e18081a4f418fea4213ed0dd47fefb4a78",
-      "points": "3b3a3852853576037846abb89fb8a455af869e1f894b51f775bdbd40e9d5ec5f"
-    },
-    "points": 271806,
-    "today": {
-      "wallM": 0.252,
-      "roofM": 0.618,
-      "triangles": 752
-    },
-    "model": {
-      "wallM": 0.153,
-      "roofM": 0.252,
-      "triangles": 388
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

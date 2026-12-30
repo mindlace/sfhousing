@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44758.651,24786.619],"angle":3.2},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"gym vault","levels":[{"z":0,"rect":[-3.1,-16.3,24.1,23.3]},{"z":3.2,"rect":[-2.6,-16.3,23.65,23.3]},{"z":5,"rect":[-2,-16.3,22.9,23.3]},{"z":6.52,"rect":[-1,-16.3,21.9,23.3]},{"z":8.66,"rect":[1,-16.3,19.85,23.3]},{"z":10.57,"rect":[3.95,-16.3,17,23.3]},{"z":11.66,"rect":[7,-16.3,13.9,23.3]},{"z":12.07,"rect":[10.2,-16.3,10.7,23.3]}]},
@@ -37,26 +36,5 @@
       {"name":"south block","box":[3.3,-25.5,0,17.6,-15.5,4]},
       {"name":"south block shoulders","box":[0.3,-18.6,0,20.5,-15.5,3.95]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "28ed55a04c462a23854b2727416933de8b5ad149197f9341a97fd6365c40c362",
-      "today": "820cb75d00f1c95b29d4e2ebd373d3903f819a2d19d768ea4bd1f6a292bb3a82",
-      "points": "a2066d936eb53c038771f572060d0913be8ffe7e8099045d85077eb10ae7e13e"
-    },
-    "points": 155409,
-    "today": {
-      "wallM": 0.425,
-      "roofM": 0.755,
-      "triangles": 302
-    },
-    "model": {
-      "wallM": 0.076,
-      "roofM": 0.074,
-      "triangles": 272
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

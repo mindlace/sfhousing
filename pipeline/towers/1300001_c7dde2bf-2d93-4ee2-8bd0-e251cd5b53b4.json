@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47579.773,29419.81],"angle":-9.7},
-  "pastFootprintM": 5.2,
   "shape": {
     "solids": [
       {"name":"east hall","levels":[{"z":0,"rect":[0.4,-10,12.8,10.4]},{"z":6.4}]},
@@ -30,26 +29,5 @@
       {"name":"roof hatch","box":[5.3,7.9,6,7.9,10.4,7.1]},
       {"name":"south stair","levels":[{"z":0,"rect":[-10,-11.9,-5,-9.5]},{"z":3.3},{"z":5.4,"rect":[-5.1,-11.9,-5,-9.5]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3a77727fa90d99976789ef9139fe4b174ebd56e9a92a34aeb3318e77be5606d9",
-      "today": "bc8ebf2be4c402381c80d6c492b4e7ed8ff007ba5a792f0b9f429a0d12edd10a",
-      "points": "d294899bc87302add89dd75a274bca9c293a4081b9dc135970faddf8858baf53"
-    },
-    "points": 63673,
-    "today": {
-      "wallM": 0.621,
-      "roofM": 0.174,
-      "triangles": 118
-    },
-    "model": {
-      "wallM": 0.112,
-      "roofM": 0.091,
-      "triangles": 114
-    },
-    "pastFootprintM": 5.2,
-    "pastSupportM": 0.121,
-    "pastSilentShare": 0
   }
 }

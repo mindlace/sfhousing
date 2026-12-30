@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50315.236,24150.433],"angle":4.4},
-  "pastFootprintM": 1.4,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-8.6,-15.6],[9.5,-15.6],[9.5,15.6],[-8.6,15.6],[-8.6,12.6],[-10.4,12.6],[-10.4,-12.6],[-8.6,-12.6]]},{"z":12.6}]},
@@ -34,26 +33,5 @@
       {"name":"south porch","levels":[{"z":0,"rect":[-10,-15.6,-8.6,-12.6]},{"z":3.4}]},
       {"name":"north porch","levels":[{"z":0,"rect":[-10,12.6,-8.6,15.6]},{"z":3.5}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "51694f20d15cac062aa8c2a682e80a2b48cd5d8c7583dc5223eb0aec7b4e0564",
-      "today": "f1dcffabdaf5dd351bc5803062ee7e467fba0cdc04a8091b977ade7ec1a686ce",
-      "points": "bb06d5e4b8341e16ceac21b04ec4e951f4eb8a9e4e9754e107a7fb492ad1a8ed"
-    },
-    "points": 83152,
-    "today": {
-      "wallM": 0.371,
-      "roofM": 0.357,
-      "triangles": 342
-    },
-    "model": {
-      "wallM": 0.184,
-      "roofM": 0.193,
-      "triangles": 138
-    },
-    "pastFootprintM": 1.4,
-    "pastSupportM": 0.501,
-    "pastSilentShare": 0.2
   }
 }

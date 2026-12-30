@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53198.769,21338.259],"angle":-34.2},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"north-west corner","levels":[{"z":0,"outline":[[-91.222,13.659],[-69.127,13.173],[-68.694,32.868],[-90.789,33.354]]},{"z":4.57},{"z":4.94,"outline":[[-90.791,33.254],[-68.696,32.769],[-68.694,32.868],[-90.789,33.354]]}]},
@@ -72,26 +71,5 @@
       {"name":"south bay 7 yard parapet","levels":[{"z":0,"outline":[[54.556,-11.702],[69.152,-12.024],[69.161,-11.624],[54.565,-11.303]]},{"z":4.85}]},
       {"name":"south bay 7 street parapet","levels":[{"z":0,"outline":[[54.151,-30.098],[68.748,-30.419],[68.757,-30.019],[54.16,-29.698]]},{"z":4.85}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "e7f5dd53d69c8b1f82b21a48800805b422dd9444900e21887a86ddd7f80bda69",
-      "today": "caf0676ca2e27cb2b694b52bebfeabe4c8732a63a80c5e3602b55626371a37d3",
-      "points": "c0d9aad183d02a3b077f7adfd83df7bb34b52f00048a3892d55bc317c402836c"
-    },
-    "points": 774943,
-    "today": {
-      "wallM": 0.235,
-      "roofM": 0.435,
-      "triangles": 368
-    },
-    "model": {
-      "wallM": 0.082,
-      "roofM": 0.075,
-      "triangles": 764
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

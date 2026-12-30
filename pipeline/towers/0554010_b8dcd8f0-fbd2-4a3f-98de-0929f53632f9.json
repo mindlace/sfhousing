@@ -30,7 +30,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49822.482,29136.223],"angle":9.2},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"core","box":[-8.28,-20.05,0,4,1.05,44.3]},
@@ -283,26 +282,5 @@
       {"name":"garage","levels":[{"z":0,"rect":[-8.7,11,10.6,17.9]},{"z":2.8,"rect":[-8.7,11,10.6,17.9]},{"z":3.55,"rect":[-8.7,17.7,10.6,17.9]}]},
       {"name":"garage back wall","box":[-8.7,17.7,0,10.6,18.15,5.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "fe6b22fafedb5aa6ff3b56880dcd2af2cf141eb10308f3d5afe16b7e676d8617",
-      "today": "ff6c384eef95916d80a57bc1eb23fc91296dc5ec6278a8f636ab59c36c7992eb",
-      "points": "4d7d40c3cbce8c939ffdb26104552cce47614ca709362e1dde20af2c2b1c0a02"
-    },
-    "points": 66681,
-    "today": {
-      "wallM": 0.435,
-      "roofM": 1.41,
-      "triangles": 512
-    },
-    "model": {
-      "wallM": 0.097,
-      "roofM": 0.16,
-      "triangles": 3506
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.104,
-    "pastSilentShare": 0
   }
 }

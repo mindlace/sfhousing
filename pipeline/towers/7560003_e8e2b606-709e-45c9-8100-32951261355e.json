@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48061.316,23402.59],"angle":18.3},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"gymnasium","levels":[{"z":0,"rect":[-19.8,-10.8,20,19.5]},{"z":13.8},{"z":14.35,"rect":[-4.5,4.3,4.7,4.4]}]},
@@ -37,26 +36,5 @@
       {"name":"bay west","levels":[{"z":4,"rect":[-9.8,19.4,-4.8,21.1]},{"z":8.9}]},
       {"name":"bay east","levels":[{"z":4,"rect":[4.8,19.4,9.9,21.1]},{"z":8.9}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f1d175c860233e0925c28544a3087e8588d26b8b79a44f62f485ce8fda7f58c2",
-      "today": "1eddfa20577ed5ab69740bbafac8256ce9b1b690426bb13b94fd8de6be79f133",
-      "points": "56e4f9b5ad6bbbea58f0ac878671eccd5cbf69e91e6ea91f7ee695d7e8205ae5"
-    },
-    "points": 231001,
-    "today": {
-      "wallM": 0.654,
-      "roofM": 0.518,
-      "triangles": 526
-    },
-    "model": {
-      "wallM": 0.413,
-      "roofM": 0.318,
-      "triangles": 310
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -46,7 +46,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50847.651,27010.086],"angle":9.2},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"wings, glass line","levels":[{"z":0,"rect":[-10.95,-34.3,10.8,34.2]},{"z":4.5},{"z":4.5,"rect":[-10.45,-34.3,11.3,34.2]},{"z":9.4},{"z":9.4,"rect":[-11.45,-34.3,11.85,34.2]},{"z":49.25},{"z":49.25,"rect":[-9.5,-34.3,9.9,34.2]},{"z":54.2},{"z":54.2,"rect":[-10.05,-34.3,10.45,34.2]},{"z":99.87}]},
@@ -225,26 +224,5 @@
       {"name":"stair to the east roof","levels":[{"z":99.5,"rect":[4.3,-25.6,7.2,-22.7]},{"z":100.7},{"z":102.2,"rect":[4.3,-25.6,4.8,-22.7]}]},
       {"name":"solid bay on the east","box":[9,25.7,0,12,33.95,8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "614f3664ca0cad621e460acbe145c7bd390702b9f84f89628a07a5992ecc4578",
-      "today": "90994eb3caba6423c4c22a3c3b8b5176231b2b6fcbdc027a3af4636aa2632341",
-      "points": "e85cb2ccbea520ddd6a63b5b831bed894743d339ccaf6305cadc689b23ff843b"
-    },
-    "points": 270967,
-    "today": {
-      "wallM": 0.264,
-      "roofM": 0.479,
-      "triangles": 904
-    },
-    "model": {
-      "wallM": 0.153,
-      "roofM": 0.17,
-      "triangles": 9918
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

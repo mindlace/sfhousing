@@ -31,7 +31,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52374.835,28309.303],"angle":44.9},
-  "pastFootprintM": 3,
   "shape": {
     "solids": [
       {"name":"base core","levels":[{"z":0,"outline":[[-16.75,-25.4],[16.8,-25.4],[16.8,23.25],[-16.75,23.25],[-16.75,1.1],[-15.9,1.1],[-15.9,-3.25],[-16.75,-3.25]]},{"z":29.65}]},
@@ -510,26 +509,5 @@
       {"name":"cooling tower","box":[-13.4,7.55,101,-7.3,13.65,105]},
       {"name":"roof plant","box":[-7.8,-14.3,101,-6.1,-10.2,104.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "6d151b673a6b5cabe44db5fbf49e62912954948b0adb2a517ce52de37ac9b950",
-      "today": "6e6b54b226b10bea9cc7b7708e666566e032e8658b8d3a95d71b5e8146f1b6e7",
-      "points": "20c7c6b80103401265b87901dc85b689835c5024a61b10eeec0ed49137ebb4fc"
-    },
-    "points": 423999,
-    "today": {
-      "wallM": 0.457,
-      "roofM": 0.935,
-      "triangles": 5820
-    },
-    "model": {
-      "wallM": 0.125,
-      "roofM": 0.373,
-      "triangles": 10528
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": 0.348,
-    "pastSilentShare": 0.2
   }
 }

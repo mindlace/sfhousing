@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51223.449,28694.634],"angle":9.1},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"cross wing","levels":[{"z":0,"rect":[-24.7,-15.7,-15.1,11.4]},{"z":14.3},{"z":19.7,"rect":[-20,-10.4,-19.9,6.4]}]},
@@ -47,26 +46,5 @@
       {"name":"south dormer 7","levels":[{"z":0,"rect":[28.15,-5.9,30.85,-1.5]},{"z":11.4},{"z":12.9,"rect":[29.45,-5.9,29.55,-1.5]}]},
       {"name":"north dormer 7","levels":[{"z":0,"rect":[28.15,3.2,30.85,7.6]},{"z":11.4},{"z":12.9,"rect":[29.45,3.2,29.55,7.6]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "04011689858c5a1ea8c9f548268a71497fceb5346de4f06f8159a20389a491c2",
-      "today": "1e84f2f02bf5da967a8f9271654e40956d02673a07b16886c249c33a1d7e8d8c",
-      "points": "436231efe4eeb6277acb62260f5962b1db1727130a0804a90ff9a8386c92ea12"
-    },
-    "points": 75019,
-    "today": {
-      "wallM": 0.699,
-      "roofM": 0.806,
-      "triangles": 922
-    },
-    "model": {
-      "wallM": 0.143,
-      "roofM": 0.105,
-      "triangles": 760
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.289,
-    "pastSilentShare": 0.12
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52180.422,26422.238],"angle":44.9},
-  "pastFootprintM": 2,
   "shape": {
     "solids": [
       {"name":"west building, to the ledge","levels":[{"z":0,"outline":[[-41.2,43.5],[-41.2,25.2],[-40.7,25.2],[-40.7,-21.9],[-41.2,-21.9],[-41.2,-40.3],[6.9,-40.3],[6.9,43.5]],"holes":[[[-0.9,-39.6],[5,-39.6],[5,-36],[-0.9,-36]]]},{"z":15.1}]},
@@ -53,26 +52,5 @@
       {"name":"link between the buildings","box":[6.9,-0.3,0,19.9,3.5,14.68]},
       {"name":"entrance canopy","box":[10.2,-37.9,3,17.3,-35.8,3.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "09787bb3f419f71eb24d0783b2f78c1a00241ed3e7ef57e4f23d4748205ad5fc",
-      "today": "2e51029914c1066383da2ccf656a86cf9122d891d813f2891d28f28237151855",
-      "points": "ac300d499738b3d9bcaa3e810a064b319960eb2b72af53d78f0b869cd4d9a96e"
-    },
-    "points": 643416,
-    "today": {
-      "wallM": 0.731,
-      "roofM": 0.533,
-      "triangles": 1688
-    },
-    "model": {
-      "wallM": 0.196,
-      "roofM": 0.142,
-      "triangles": 552
-    },
-    "pastFootprintM": 2,
-    "pastSupportM": 0.122,
-    "pastSilentShare": 0
   }
 }

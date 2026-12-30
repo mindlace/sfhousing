@@ -14,8 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[54144.276,23500.405],"angle":3.7},
-  "pastFootprintM": 0.3,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"shed, gable","levels":[{"z":0,"rect":[-14.8,-11.5,16.5,13.8]},{"z":7.35},{"z":11.45,"rect":[-14.8,1.05,16.5,1.15]}]},
@@ -24,25 +22,16 @@
       {"name":"south silo","levels":[{"z":0,"outline":[[-22.2,3.6],[-22.45,4.55],[-23.15,5.25],[-24.1,5.5],[-25.05,5.25],[-25.75,4.55],[-26,3.6],[-25.75,2.65],[-25.05,1.95],[-24.1,1.7],[-23.15,1.95],[-22.45,2.65]]},{"z":8.7}],"curved":true}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
     "hashes": {
-      "shape": "4bfe08484d23c06e3b1b88ce9dcc3e482aca4e3c8130b352f0e1dc46f70f6c4e",
-      "today": "28f11053e7a2d2436deab8b4ddb6ca6610a6743ac46832658317454ca51b9fa3",
+      "shape": "e2b8a3cf805c498702f89c06cc192684a8970fa75d38410cdde4ca378d685519",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "594a039327b53b6d47701959e589a448a4d70bc91c124859056bceb9744cce46"
-    },
-    "points": 77107,
-    "today": {
-      "wallM": 1.573,
-      "roofM": 1.617,
-      "triangles": 404
-    },
-    "model": {
-      "wallM": 2.506,
-      "roofM": 1.09,
-      "triangles": 124
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53327.428,23028.181],"angle":-35.3},
-  "pastFootprintM": 4.4,
   "shape": {
     "solids": [
       {"name":"gabled shed","levels":[{"z":0,"outline":[[-25.8,0.9],[-10.4,0.9],[-10.4,31.6],[-25.8,31.6]]},{"z":3.4},{"z":6.35,"outline":[[-18,0.9],[-17.9,0.9],[-17.9,31.6],[-18,31.6]]}]},
@@ -39,26 +38,5 @@
       {"name":"front hall","levels":[{"z":0,"outline":[[12.2,-29.6],[27.6,-29.6],[27.6,-17.1],[12.2,-17.1]]},{"z":10.05}]},
       {"name":"front monitor","levels":[{"z":5.5,"outline":[[18.1,-30.6],[21.7,-30.6],[21.7,-21],[18.1,-21]]},{"z":13.2}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "1b495d4f0439b12c42b8ff9eb333bda504c7239b14e039ef2cb31430b30ce138",
-      "today": "92cb42a9e52d26e905281a14147deea1331e33d8b5de85cdb7e4946790f6856e",
-      "points": "b16fcd52e5aebd690831a37e23b143c98616f1c83e764f8ea546d341aee59fae"
-    },
-    "points": 205290,
-    "today": {
-      "wallM": 0.268,
-      "roofM": 0.826,
-      "triangles": 1164
-    },
-    "model": {
-      "wallM": 0.133,
-      "roofM": 0.204,
-      "triangles": 314
-    },
-    "pastFootprintM": 4.4,
-    "pastSupportM": 0.584,
-    "pastSilentShare": 0.26
   }
 }

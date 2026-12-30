@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51333.152,27645.841],"angle":9.2},
-  "pastFootprintM": 2.2,
   "outside": [
     {
       "part": "building",
@@ -44,26 +43,5 @@
       {"name":"stair and lift head","levels":[{"z":26,"rect":[1.5,-4.5,4.7,1.8]},{"z":29.65,"outline":[[1.5,-4.5],[4.7,-4.5],[4.7,1.8],[1.5,1.8]]},{"z":30.25,"outline":[[1.5,-1.45],[4.7,-1.45],[4.7,-1.35],[1.5,-1.35]]}]},
       {"name":"stair and lift head east","levels":[{"z":26,"rect":[4.6,-4.5,7.2,-1.4]},{"z":29.65,"outline":[[4.6,-4.5],[7.2,-4.5],[7.2,-1.4],[4.6,-1.4]]},{"z":30.25,"outline":[[4.6,-1.5],[7.2,-1.5],[7.2,-1.4],[4.6,-1.4]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "43bb6426edd306046ca2f57d2951c8c9f4947d99670663ed13bc217e32485d4f",
-      "today": "7ae9e0f3a3bc34634263091029828ab5014d1fc3e0fe095a604b01b60f292bf0",
-      "points": "bc0cc69ecea66384ab16abe9524a3a73e410996010d655ba2790f07228b5c224"
-    },
-    "points": 48029,
-    "today": {
-      "wallM": 1.318,
-      "roofM": 1.336,
-      "triangles": 70
-    },
-    "model": {
-      "wallM": 0.506,
-      "roofM": 0.82,
-      "triangles": 182
-    },
-    "pastFootprintM": 2.2,
-    "pastSupportM": 0.295,
-    "pastSilentShare": 0.31
   }
 }

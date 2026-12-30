@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53261.485,26123.913],"angle":4.4},
-  "pastFootprintM": 2.4,
   "shape": {
     "solids": [
       {"name":"south slab","levels":[{"z":0,"rect":[-56.4,-9.8,39.5,-2.9]},{"z":20.8}]},
@@ -53,26 +52,5 @@
       {"name":"front bay 3","levels":[{"z":3.2,"rect":[0.3,-10.7,7.5,-9]},{"z":17.8}]},
       {"name":"front bay 4","levels":[{"z":3.2,"rect":[25,-10.7,32.2,-9]},{"z":17.8}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "29a39c555f0d469aea84bb85db1fac06b0ba425a5fb1837949400adf98d27159",
-      "today": "d3fe035fe05ba67aaaec6a871f1f337a73df4fe879de3d8c49399807688681bd",
-      "points": "16a5c033fd670fb80c7d119757c3585d066a085187dec051f3dec7c889af70c9"
-    },
-    "points": 162553,
-    "today": {
-      "wallM": 1.157,
-      "roofM": 0.868,
-      "triangles": 92
-    },
-    "model": {
-      "wallM": 0.373,
-      "roofM": 0.157,
-      "triangles": 292
-    },
-    "pastFootprintM": 2.4,
-    "pastSupportM": 0.213,
-    "pastSilentShare": 0.49
   }
 }

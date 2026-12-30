@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46184.339,29366.801],"angle":22.9},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"main walls","levels":[{"z":0,"rect":[-1.2,-12.8,9.7,12.8]},{"z":7.5}]},
@@ -44,26 +43,5 @@
       {"name":"chimney 3","box":[1.6,12.05,8,2.9000000000000004,12.850000000000001,12.4]},
       {"name":"chimney 4","box":[4.8,12.05,8,6.1,12.850000000000001,12.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "a78d1077318a6c87aeba78bad961b7a37373cc8a462b4e37fb664345fbb8c2b2",
-      "today": "b5b8e497306cda2599aff70d60df2884305f2982abd589ccb339706a5e3e3cbb",
-      "points": "de396668defaf7c76fcc128fe7848d402a7ac3217e965825219912f9f0ce35e7"
-    },
-    "points": 54447,
-    "today": {
-      "wallM": 0.393,
-      "roofM": 0.096,
-      "triangles": 162
-    },
-    "model": {
-      "wallM": 0.177,
-      "roofM": 0.068,
-      "triangles": 328
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

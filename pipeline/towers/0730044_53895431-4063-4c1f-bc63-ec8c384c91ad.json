@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49326.07,27518.842],"angle":9.3},
-  "pastFootprintM": 2.4,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-25.6,-1.6,-13.1,6.4]},{"z":9.08},{"z":11.72,"rect":[-25.6,-1.6,-13.1,-1.5]}]},
@@ -54,26 +53,5 @@
       {"name":"east link","box":[12.5,-3.5,0,20.7,-1,8.03]},
       {"name":"east porch","box":[16,-6.5,0,17.2,-3,4.3]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "bd752e23d8f6905825e591f2b70206853c9cfd9773f071089786430cb1f97a75",
-      "today": "ebefa9bc58d6225a2e9664e0ce975b17d15d48d456e844188b9af49dbaf5f306",
-      "points": "087dd863750c0fbe7548d9196c1dfe4c08e49d399e828950e711b20e53b40dd6"
-    },
-    "points": 82802,
-    "today": {
-      "wallM": 0.533,
-      "roofM": 0.188,
-      "triangles": 310
-    },
-    "model": {
-      "wallM": 0.237,
-      "roofM": 0.102,
-      "triangles": 430
-    },
-    "pastFootprintM": 2.4,
-    "pastSupportM": 0.176,
-    "pastSilentShare": 0.01
   }
 }

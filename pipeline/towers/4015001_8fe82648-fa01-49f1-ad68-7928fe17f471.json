@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51636.154,25382.921],"angle":4.3},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-30.6,-15.2,17.8,14.75]},{"z":5.35},{"z":9.7,"rect":[-30.6,-0.45,17.8,-0.35]}]},
@@ -26,26 +25,5 @@
       {"name":"duct","box":[8,-9,6,17.3,-7,9.4]},
       {"name":"plant","box":[14.2,-12.6,5,17.2,-10.1,7.9]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "11a24f8621ce9cecb08558bb4764e11e054fd8066a53c4c85e79471db07a8ebb",
-      "today": "b5ee9e79d79057cdb26c49bd76db005091d064c45df78a876841b16f33edef36",
-      "points": "9dade83f2aa65f086e4c84e0f43eec0b588a7acfcdd2d82ec443a74119c12798"
-    },
-    "points": 153418,
-    "today": {
-      "wallM": 0.653,
-      "roofM": 1.177,
-      "triangles": 64
-    },
-    "model": {
-      "wallM": 0.243,
-      "roofM": 0.374,
-      "triangles": 192
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

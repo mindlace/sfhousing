@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[54848.198,31564.75],"angle":28},
-  "pastFootprintM": 4,
   "shape": {
     "solids": [
       {"name":"nave","levels":[{"z":0,"outline":[[-5.9,-23.9],[10.7,-23.9],[10.7,12.2],[-5.9,12.2]]},{"z":4.3},{"z":10.5,"outline":[[2.35,-23.9],[2.45,-23.9],[2.45,12.2],[2.35,12.2]]}]},
@@ -29,26 +28,5 @@
       {"name":"tower","levels":[{"z":0,"outline":[[-1.5,1.9],[6.3,1.9],[6.3,9.7],[-1.5,9.7]]},{"z":12.85},{"z":12.85,"outline":[[-0.4,3],[5.2,3],[5.2,8.6],[-0.4,8.6]]},{"z":13.7},{"z":15.7,"outline":[[2.35,5.75],[2.45,5.75],[2.45,5.85],[2.35,5.85]]}]},
       {"name":"entrance porch","box":[-0.3,-26.9,0,5.1,-23.5,4.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "c2213e939d503ba9c86d3ad07df871656c1785cf0350e9dbf93bdb91a70e1f2a",
-      "today": "0cc07e58056d5953e9b3f6eac21c20f8e2448a731b93b5466c8a15d5faa37494",
-      "points": "8f36f1b8611b0b366e8252422748f6fc988ae1a4e82462782a696fbbd2e555b1"
-    },
-    "points": 80526,
-    "today": {
-      "wallM": 0.291,
-      "roofM": 0.242,
-      "triangles": 356
-    },
-    "model": {
-      "wallM": 0.102,
-      "roofM": 0.066,
-      "triangles": 214
-    },
-    "pastFootprintM": 4,
-    "pastSupportM": 0.185,
-    "pastSilentShare": 0.05
   }
 }

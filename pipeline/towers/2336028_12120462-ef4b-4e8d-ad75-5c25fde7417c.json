@@ -40,7 +40,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46307.353,23494.726],"angle":-4.9},
-  "pastFootprintM": 2.8,
   "shape": {
     "solids": [
       {"name":"west classrooms","levels":[{"z":0,"outline":[[-84,-14.9],[-24,-14.9],[-24,-1.4],[-84,-1.4]]},{"z":9.4}]},
@@ -82,26 +81,5 @@
       {"name":"roof units 2","box":[34.7,-9.3,9,39.9,-6.6,11.8]},
       {"name":"roof units 3","box":[57.3,-9.3,9,62.2,-6.6,11.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ac19d7b3687e685813bf5f318417024687775519338753bb2c34fbd86dbb142d",
-      "today": "2e0c40e72f39c0e71c597784a3f2be0ba4371142d5c3909a48d0426ad063655f",
-      "points": "02d7af12244de5d3d4b9ae4a8cfec4b0288f2fa9b6ffab8f42dd5c4f1ff6a62b"
-    },
-    "points": 489851,
-    "today": {
-      "wallM": 1.322,
-      "roofM": 0.317,
-      "triangles": 328
-    },
-    "model": {
-      "wallM": 0.239,
-      "roofM": 0.092,
-      "triangles": 542
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.3,
-    "pastSilentShare": 0.16
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53174.32,23365.577],"angle":-35.5},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"outline":[[-10.6,-7.7],[-6,-7.7],[-6,-10.9],[33.8,-10.9],[33.8,0.8],[40.5,0.8],[40.5,15.5],[-10.6,15.5]]},{"z":7.6}]},
@@ -35,26 +34,5 @@
       {"name":"east tower parapet","levels":[{"z":19.9,"rect":[31.2,-17.5,56.7,-4.8],"holes":[[[31.599999999999998,-17.1],[31.599999999999998,-5.2],[56.300000000000004,-5.2],[56.300000000000004,-17.1]]]},{"z":21}]},
       {"name":"east stair","box":[53,-5,0,56.7,-1,21]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f3fa93a73ca7d5d8ec6f0bc6862eede3ca251346dff2c53e94d8d6b1612c8bd1",
-      "today": "d65a1a485e934e69cc76ad7050fa3ad9e736a86b99a7b157ef4090efba40560c",
-      "points": "c17e373827861b6d43a1767187173460e21d1ba4bd2b7354ee3640e778fa4a00"
-    },
-    "points": 254144,
-    "today": {
-      "wallM": 1.484,
-      "roofM": 1.475,
-      "triangles": 856
-    },
-    "model": {
-      "wallM": 0.818,
-      "roofM": 1.182,
-      "triangles": 260
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

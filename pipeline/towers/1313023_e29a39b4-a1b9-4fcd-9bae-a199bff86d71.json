@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[43298.562,27605.869],"angle":-5.7},
-  "pastFootprintM": 3,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-5.9,-23.9,6.2,24]},{"z":11.76},{"z":11.76,"rect":[-5.9,-20,6.2,20.1]},{"z":12.28}]},
@@ -43,26 +42,5 @@
       {"name":"stair landing 1","box":[6,20.3,1.75,8.8,22.7,1.95]},
       {"name":"stair flight to the ground","levels":[{"z":0,"rect":[7.4,22.6,8.8,25.5]},{"z":1.95,"rect":[7.4,22.6,8.8,22.7]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "75f5ad2402c32e0b0410e42bd1b54b5c4595c00abafbda5a61668639ebd3ac6f",
-      "today": "6fcbd82ccaab8000b31db39915ce3b15d05b25a1180a9356ba1579cc47891d19",
-      "points": "b733b8e8217a77e0e2a0983b2768cadff4c72ec5f9a4fa840da4abceed596d19"
-    },
-    "points": 115595,
-    "today": {
-      "wallM": 0.332,
-      "roofM": 0.238,
-      "triangles": 100
-    },
-    "model": {
-      "wallM": 0.176,
-      "roofM": 0.087,
-      "triangles": 300
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": 0.103,
-    "pastSilentShare": 0.01
   }
 }

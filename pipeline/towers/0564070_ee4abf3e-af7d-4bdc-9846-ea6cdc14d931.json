@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49381.546,28954.561],"angle":8.8},
-  "pastFootprintM": 2.6,
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-6.7,-15.4],[4.7,-15.4],[4.7,-9.8],[7.3,-9.8],[7.3,-4.1],[6.9,-4.1],[6.9,-0.5],[7.6,0.1],[7.6,2.1],[6.9,2.7],[6.9,13],[1.6,13],[0.9,13.8],[-1.4,13.8],[-2.1,13],[-6.7,13]]},{"z":14.5}]},
@@ -44,26 +43,5 @@
       {"name":"terrace front wall","box":[-1.3,-16.2,6.9,7.2,-15.9,8]},
       {"name":"front balcony","box":[-1.3,-16.2,6.7,4.7,-15.3,7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "975a34c04eb8ad1fb020920bbaed642906a0666b0a2b4de6918ef90f77f67bb8",
-      "today": "435089a5df785727956f0ea4e1922975d5882d7a8c18c40a754dd57321588164",
-      "points": "bf7ebc8aa26135fdcebe10e239e2ba93134045fe7b5f795e3272403d5759fe63"
-    },
-    "points": 41005,
-    "today": {
-      "wallM": 0.336,
-      "roofM": 0.213,
-      "triangles": 298
-    },
-    "model": {
-      "wallM": 0.154,
-      "roofM": 0.131,
-      "triangles": 550
-    },
-    "pastFootprintM": 2.6,
-    "pastSupportM": 0.187,
-    "pastSilentShare": 0.1
   }
 }

@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49568.528,21377.554],"angle":-31.4},
-  "pastFootprintM": 4.8,
   "shape": {
     "solids": [
       {"name":"hall walls","box":[-8.7,-5,0,14.4,22.3,8.7]},
@@ -52,26 +51,5 @@
       {"name":"roof room","box":[1.6,-7.9,10,5,-5,12.75]},
       {"name":"south canopy","box":[-5.1,-20.8,3.3,8.9,-19,3.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "5321dd035b0a6da65fb9534a9c24a7a63fa063681d8b5cb02c46b7793cb9ba61",
-      "today": "fe295ae5021b9ea90acf0347aa96f626da33b839575c55af0efb9aa72ee6abd8",
-      "points": "845f99047658f843324d8484825f26df92df580b973c8a57e2a89f41655f0dfc"
-    },
-    "points": 140519,
-    "today": {
-      "wallM": 1.266,
-      "roofM": 0.539,
-      "triangles": 644
-    },
-    "model": {
-      "wallM": 0.227,
-      "roofM": 0.212,
-      "triangles": 406
-    },
-    "pastFootprintM": 4.8,
-    "pastSupportM": 0.4,
-    "pastSilentShare": 0.17
   }
 }

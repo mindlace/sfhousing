@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51147.757,28137.784],"angle":9},
-  "pastFootprintM": 2.4,
   "outside": [
     {
       "part": "entrance canopy",
@@ -220,26 +219,5 @@
       {"name":"terrace parapet, south","box":[1,-21.2,4,8.75,-20.9,6.75]},
       {"name":"terrace parapet, east","box":[8.4,-21.2,4,8.75,-14.2,6.75]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "8d58e15562463fd26056af7eafff1e8b1c97f660c1c6eef643107fd61788f4ec",
-      "today": "7effff105cf062efb1520ad00d311f5a3a0a149da69dd3996a6f22f1d15521d9",
-      "points": "2d524d79d1da6fe40fffc78e5ae8d093f6c681a0c33ef3cf87d10dd85956a158"
-    },
-    "points": 66579,
-    "today": {
-      "wallM": 0.483,
-      "roofM": 1.002,
-      "triangles": 1784
-    },
-    "model": {
-      "wallM": 0.18,
-      "roofM": 0.566,
-      "triangles": 4076
-    },
-    "pastFootprintM": 2.4,
-    "pastSupportM": 0.184,
-    "pastSilentShare": 0
   }
 }

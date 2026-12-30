@@ -26,7 +26,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51917.373,28049.623],"angle":9.2},
-  "pastFootprintM": 4,
   "outside": [
     {
       "part": "Market Street cornice and parapet, round the corner",
@@ -58,26 +57,5 @@
       {"name":"eight-sided roof house","levels":[{"z":48,"outline":[[26.6,8.5],[28.3,6.4],[31.6,6.6],[33.2,8.7],[32.3,12.4],[30.2,13.8],[28,13.1],[26.8,11.1]]},{"z":52.6}]},
       {"name":"lift house stair","box":[16.3,10.4,48,17.9,13.8,53.5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "e83a32039caf753b6d31f3d7f30d1365a9df88ca7d6f79bbe1bba0beda2b46bd",
-      "today": "4904520719b0e411707aac79206b64bf9d3855ecfac6e59d0c3a426e87d68e0c",
-      "points": "d238f446a5e350ea290625059023a86ac434cfef02d1ee8ffd08a7162673d2ac"
-    },
-    "points": 745705,
-    "today": {
-      "wallM": 1.325,
-      "roofM": 1.014,
-      "triangles": 474
-    },
-    "model": {
-      "wallM": 0.191,
-      "roofM": 0.288,
-      "triangles": 536
-    },
-    "pastFootprintM": 4,
-    "pastSupportM": 0.212,
-    "pastSilentShare": 0.06
   }
 }

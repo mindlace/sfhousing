@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52706.552,26135.568],"angle":21.6},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"outline":[[-31.2,-25.2],[46.6,-14.3],[37.3,9.4],[-31.2,30.2]]},{"z":14.9},{"z":14.9,"outline":[[-31.2,-24.7],[46.4,-13.8],[37.3,9.4],[-31.2,30.2]]},{"z":19.6}]},
@@ -34,26 +33,5 @@
       {"name":"penthouse, low part","levels":[{"z":33,"outline":[[0,-6.8],[20,-4.2],[19.8,0.3],[11,3],[0,5]]},{"z":36.8}]},
       {"name":"lift head","box":[-3,-4.6,37,0.5,-0.2,39.7]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "76c78ae144dee7620aaaf1dbc6bfa5631e7792da067ee38c24b236e477c47c7e",
-      "today": "52dbe9909ecc3c7c4d4e1f7f644699594147d8cdb066e816e5ea6923c9558304",
-      "points": "2f3c0624b71daf67521951487700982aa5ed1a1348c1c100c27e8d0390b1b518"
-    },
-    "points": 332487,
-    "today": {
-      "wallM": 1.023,
-      "roofM": 0.834,
-      "triangles": 124
-    },
-    "model": {
-      "wallM": 0.9,
-      "roofM": 0.348,
-      "triangles": 158
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.095,
-    "pastSilentShare": 0.63
   }
 }

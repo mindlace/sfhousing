@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53503.14,25851.187],"angle":4.5},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-42,-33.6],[-0.3,-33.6],[-0.3,-12.1],[26.9,-12.1],[45.1,-7.8],[39.2,24.8],[-42,24.8]]},{"z":22.6}]},
@@ -55,26 +54,5 @@
       {"name":"unit 10","box":[-28.8,-16.8,26.3,-18.8,-10.8,30.6]},
       {"name":"cooling towers","box":[-10.2,-17.6,26.3,-3.8,-8,32.6]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "ec9f101d788f35b6b2753aa9d0bfa5579d418e5b51bf210fcc29f7863524ccd6",
-      "today": "29a0a72f8713c3afb126e14555b37ee9605326118badffade5c8c4b04c0fd2c8",
-      "points": "31c606230d6f695778522463de8476f714dcbaa9f0d1e02bace591fb07ea9003"
-    },
-    "points": 509500,
-    "today": {
-      "wallM": 0.829,
-      "roofM": 1.855,
-      "triangles": 788
-    },
-    "model": {
-      "wallM": 0.296,
-      "roofM": 0.559,
-      "triangles": 564
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

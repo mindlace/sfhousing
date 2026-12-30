@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52258.612,26346.769],"angle":44.9},
-  "pastFootprintM": 7.1,
   "outside": [
     {
       "part": "street canopy",
@@ -82,26 +81,5 @@
       {"name":"dock canopy","box":[-15.5,38,6.1,9.5,42.4,6.4]},
       {"name":"street canopy","box":[-42,-47.3,4.1,41,-41.2,4.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "38d23c0ddb4bf245ef71232de8a318d36aa0e75dd5e6e144dfd3da7d106fa925",
-      "today": "9e3b6dccc783555390f32f28760705690ae07e1ab335f9d5612f8d2711c67f0b",
-      "points": "cc19c2644ae43aadb0f36d291704d640e74c55e05354f43036836376b277d9d6"
-    },
-    "points": 729269,
-    "today": {
-      "wallM": 1.254,
-      "roofM": 1.162,
-      "triangles": 1576
-    },
-    "model": {
-      "wallM": 0.224,
-      "roofM": 0.261,
-      "triangles": 1254
-    },
-    "pastFootprintM": 7.1,
-    "pastSupportM": 0.133,
-    "pastSilentShare": 0
   }
 }

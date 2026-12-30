@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52483.341,25498.049],"angle":4.4},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"rect":[-35.25,-14.8,35.1,15.7]},{"z":11.1}]},
@@ -39,26 +38,5 @@
       {"name":"court south parapet","box":[-25.8,-14.8,0,-13.6,-14.4,12.5]},
       {"name":"roof plant room","levels":[{"z":14,"outline":[[-1.45,-8.8],[4.85,-8.8],[4.85,8.3],[2.6,8.3],[2.6,5.4],[-1.45,5.4]]},{"z":16.7}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3ec79650a51a5e5ca7fe201fb65f92d304a22690a8d8aa300f52beed4534ed7c",
-      "today": "8993b4d940f2ba6cf7b72ece1cd8bc3d32c8a1baef741495cb1b3ce74b3b5295",
-      "points": "56a61b3f93de2c5a8dfbc89a68c242685b6066c09a065af5732989c60e900a30"
-    },
-    "points": 180481,
-    "today": {
-      "wallM": 0.611,
-      "roofM": 1.017,
-      "triangles": 202
-    },
-    "model": {
-      "wallM": 0.182,
-      "roofM": 0.477,
-      "triangles": 234
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

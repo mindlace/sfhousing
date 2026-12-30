@@ -46,7 +46,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53256.8,26759.769],"angle":4.6},
-  "pastFootprintM": 3,
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"outline":[[-32.4,-21.1],[-22.5,-21.1],[-22.5,-20.2],[-20.7,-20.2],[-20.7,-21.1],[24,-21.1],[24,27.9],[6.73,27.9],[-32.4,-5.3]]},{"z":11.95}]},
@@ -491,26 +490,5 @@
       {"name":"canopy S, rafter 10","box":[14.4,-17.3,52.15,14.85,-12.8,52.45]},
       {"name":"canopy S, panel","box":[2.85,-17.2,51.8,5.45,-14,52.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "b529624f24895e8f11465977cad7ecd0e3c21ced680c44e83b27e074324142ca",
-      "today": "323adadf89d8d8bbade62d2c7fb029d78f44b91083963e10f5730956e2c05f4b",
-      "points": "4f2936909d9b4d25c6a3d70f0ee73f9d8e1b8a1936a582256de7e896e7eda53c"
-    },
-    "points": 221941,
-    "today": {
-      "wallM": 1.226,
-      "roofM": 1.609,
-      "triangles": 2060
-    },
-    "model": {
-      "wallM": 0.149,
-      "roofM": 0.405,
-      "triangles": 8414
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": 0.116,
-    "pastSilentShare": 0.01
   }
 }

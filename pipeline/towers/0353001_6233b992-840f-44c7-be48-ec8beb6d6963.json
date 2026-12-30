@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50991.327,27358.438],"angle":9.2},
-  "pastFootprintM": 4.7,
   "outside": [
     {
       "part": "cornice",
@@ -94,26 +93,5 @@
       {"name":"east plant screen","levels":[{"z":7.5,"rect":[22.8,9,57.6,15.2],"holes":[[[23.4,10.5],[57,10.5],[57,14.7],[23.4,14.7]]]},{"z":10.7}]},
       {"name":"east roof light","box":[18.3,-8.4,7.5,28,-6.1,12.2]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "6aae5ac05d1765d0da3a9428e1bd064d9d9d4180aaf6974fe5f8218b618a75a1",
-      "today": "d1dac7914b2ba695337d9522d61de3461b0267740569eb1592530dcd1d9d70ec",
-      "points": "83a1f593db7d244b4201a07e26877409d19c463791283e2447f1411b5b5816d6"
-    },
-    "points": 533653,
-    "today": {
-      "wallM": 0.848,
-      "roofM": 0.97,
-      "triangles": 3656
-    },
-    "model": {
-      "wallM": 0.224,
-      "roofM": 0.235,
-      "triangles": 1220
-    },
-    "pastFootprintM": 4.7,
-    "pastSupportM": 0.304,
-    "pastSilentShare": 0.33
   }
 }

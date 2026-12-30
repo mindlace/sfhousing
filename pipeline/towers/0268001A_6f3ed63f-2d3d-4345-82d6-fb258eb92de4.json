@@ -52,7 +52,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52310.22,28602.143],"angle":8.8},
-  "pastFootprintM": 3.7,
   "outside": [
     {
       "part": "tower",
@@ -89,26 +88,5 @@
       {"name":"fire escape floor 40.5","box":[-10.35,-19.15,40.15,-8.8,-13.95,40.5]},
       {"name":"fire escape floor 44","box":[-10.35,-19.15,43.65,-8.8,-13.95,44]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "503afc587729ffd496fab4723c4551324bcc359b207504fe549d1f55cde4d28a",
-      "today": "85bd3ab943d62ef234f9a1169b3e8dde87d82c00eaf779f4267716b76ab51a48",
-      "points": "dede63270a850a5d3750c5febeb021f737d1e0f2ec47eab9d5d2802110bedeba"
-    },
-    "points": 216117,
-    "today": {
-      "wallM": 0.882,
-      "roofM": 0.85,
-      "triangles": 464
-    },
-    "model": {
-      "wallM": 0.396,
-      "roofM": 0.542,
-      "triangles": 10078
-    },
-    "pastFootprintM": 3.7,
-    "pastSupportM": 0.155,
-    "pastSilentShare": 0.25
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53477.694,24914.189],"angle":4.4},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-30.1,-17.4,30.7,16.6]},{"z":15.1}]},
@@ -29,26 +28,5 @@
       {"name":"stair house","box":[2.4,-17.2,15,7.3,-10.2,19.3]},
       {"name":"corner house","box":[-29.9,12,15,-25.8,16.4,16.8]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "7e8897adcfcf27b9c9cd03e9be980fe8d2033c9d7b4ae9bb44ad3d30bc92a962",
-      "today": "31df865a0d9993e0ee32898a426c8f5991c9fd9cb5f6ad9e82083df688b69eb8",
-      "points": "e3ab955f53f5a64ea98e3eb926a26657c8f4e15041d87bc53418038d234200ae"
-    },
-    "points": 165802,
-    "today": {
-      "wallM": 0.326,
-      "roofM": 0.135,
-      "triangles": 362
-    },
-    "model": {
-      "wallM": 0.201,
-      "roofM": 0.073,
-      "triangles": 190
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.09,
-    "pastSilentShare": 0
   }
 }

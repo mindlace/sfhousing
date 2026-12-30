@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53102.786,20356.497],"angle":-35.4},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"rect":[-11,-16.9,6.3,16.6]},{"z":3.1}]},
@@ -47,26 +46,5 @@
       {"name":"entry house","levels":[{"z":0,"rect":[6.2,10.6,9.2,16.7]},{"z":6.6}]},
       {"name":"entry house roof","levels":[{"z":6.4,"rect":[5.7,10.3,9.6,17]},{"z":6.6},{"z":7.25,"rect":[7.6,12.1,7.7,15.3]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "5b78b627f30e92f78fe0a2fcd23e04378e2ec8003cd8934a26914232abcee0ae",
-      "today": "5e7652aee57559eb542dbbd2be448ae0516b131736e4210497ed4e9a594ef184",
-      "points": "a62afa32bd8556f8198fd716822015d526a2a28fe8e37a783c8c2fa60fe0a5ac"
-    },
-    "points": 72260,
-    "today": {
-      "wallM": 0.408,
-      "roofM": 0.404,
-      "triangles": 1280
-    },
-    "model": {
-      "wallM": 0.202,
-      "roofM": 0.193,
-      "triangles": 394
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

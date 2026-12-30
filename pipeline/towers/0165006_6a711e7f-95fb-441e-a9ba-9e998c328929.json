@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52293.434,29321.842],"angle":8.9},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-25.15,2.5],[-9.85,2.5],[-9.85,0.3],[-6.5,0.3],[-6.5,-20],[16.8,-20],[16.8,14.9],[-25.15,14.9]]},{"z":14.5}]},
@@ -55,26 +54,5 @@
       {"name":"arbour south post 3","box":[11.6,-14.8,14.3,11.9,-14.5,17.4]},
       {"name":"arbour south post 4","box":[14.7,-14.8,14.3,15,-14.5,17.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "4bbce97952645343d2bbfa0c118933da591a7b645a4bd21c37b4a51aea6df6d4",
-      "today": "cc45cb72e8df17edf5ffa60af8c57f6d6b2c1243a1d11722c76b42338a7f4bd4",
-      "points": "5f9a2e1fb9c228d6d92fa83ab8285295781c59d73778fda6e504a25c7687fb15"
-    },
-    "points": 172639,
-    "today": {
-      "wallM": 0.43,
-      "roofM": 0.911,
-      "triangles": 1262
-    },
-    "model": {
-      "wallM": 0.22,
-      "roofM": 0.305,
-      "triangles": 430
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

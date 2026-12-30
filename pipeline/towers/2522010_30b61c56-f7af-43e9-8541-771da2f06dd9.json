@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44305.425,22262.188],"angle":0.3},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-19.32,-13.71],[-5.93,-13.12],[-7.1,13.65],[-20.49,13.07]]},{"z":7.9,"outline":[[-19.32,-13.71],[-5.93,-13.12],[-7.1,13.65],[-20.49,13.07]]},{"z":8.5,"outline":[[-12.68,-13.42],[-12.58,-13.41],[-13.46,6.77],[-13.56,6.77]]}]},
@@ -45,26 +44,5 @@
       {"name":"tower post north","levels":[{"z":20.6,"outline":[[1.81,-11.73],[3.11,-11.68],[3.09,-11.28],[1.8,-11.33]]},{"z":22.9}]},
       {"name":"tower cap","levels":[{"z":22.8,"outline":[[1.91,-14.03],[3.21,-13.97],[3.09,-11.28],[1.8,-11.33]]},{"z":23.1}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3554add9b3441c63c6f063ec915477a5b3e8000983454c9428d51db20183963c",
-      "today": "3df79b02e395c762a83d1e3dab54c8053db3ab6761f800c3a995d1146abc2708",
-      "points": "23e1488f662a30e0ed262eea028c9585ba84221dd2fb56afb31bcae682940aef"
-    },
-    "points": 118922,
-    "today": {
-      "wallM": 1.103,
-      "roofM": 0.248,
-      "triangles": 92
-    },
-    "model": {
-      "wallM": 0.275,
-      "roofM": 0.059,
-      "triangles": 248
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

@@ -1,14 +1,14 @@
 {
- "format": "sfh-shape/2",
- "bid": "e1cb69d8-a5ae-4283-94c9-db445b241579",
- "lots": [
+  "format": "sfh-shape/2",
+  "bid": "e1cb69d8-a5ae-4283-94c9-db445b241579",
+  "lots": [
   "1145003"
  ],
- "sources": [
+  "sources": [
   "LiDAR",
   "City aerial 2023"
  ],
- "guesses": [
+  "guesses": [
   {
    "what": "canopy and roof slab thickness",
    "value": "0.45 m",
@@ -25,7 +25,7 @@
    "why": "the roof hides the wall line"
   }
  ],
- "frame": {
+  "frame": {
   "crs": "EPSG:7131",
   "origin": [
    47921.612,
@@ -33,8 +33,7 @@
   ],
   "angle": 9
  },
- "pastFootprintM": 3.4,
- "shape": {
+  "shape": {
   "solids": [
    {
     "name": "lecture block",
@@ -210,26 +209,5 @@
     ]
    }
   ]
- },
- "scores": {
-  "hashes": {
-   "shape": "fac6759c936307e40812a36eef7fbc8c90cccaa1307cbdcab6ee87dd92341ba6",
-   "today": "1d99ca6e1e35dc4557eba667e91783216a1f505d319283fec30e0421743d8f9f",
-   "points": "24ac99876e6d5623691dbc1fda60498786c5e42857fb4a22c7a8d76d3e11b501"
-  },
-  "points": 141181,
-  "today": {
-   "wallM": 0.22,
-   "roofM": 0.18,
-   "triangles": 188
-  },
-  "model": {
-   "wallM": 0.135,
-   "roofM": 0.169,
-   "triangles": 292
-  },
-  "pastFootprintM": 3.4,
-  "pastSupportM": null,
-  "pastSilentShare": null
  }
 }

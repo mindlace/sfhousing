@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45750.51,29639.259],"angle":0.1},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"hall walls","levels":[{"z":0,"rect":[-8.1,-15.2,8.1,15.2]},{"z":7.1}]},
@@ -37,26 +36,5 @@
       {"name":"east dormer 3","levels":[{"z":7.6,"rect":[2.6,6.6,7.5,10]},{"z":9.8},{"z":10.65,"outline":[[2.6,8.25],[7.5,8.25],[7.5,8.35],[2.6,8.35]]}]},
       {"name":"chimney","box":[-2.7,22.6,7.5,-0.7,23.7,13]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "1fb3a85186bf9efe544bdd8a99787829283017c3b36277142279304acf332754",
-      "today": "47e9634fb6492c97e70cddaf1f6f9e99804e47efb95dd91ea925e801c7be3fff",
-      "points": "7e59bcb8e7ba3f2e68873537424dd2d4cacc6894bf7f841433418a3bb256e8b0"
-    },
-    "points": 101483,
-    "today": {
-      "wallM": 0.182,
-      "roofM": 0.073,
-      "triangles": 268
-    },
-    "model": {
-      "wallM": 0.153,
-      "roofM": 0.059,
-      "triangles": 328
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

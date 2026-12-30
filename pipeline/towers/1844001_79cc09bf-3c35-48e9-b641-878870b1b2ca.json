@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46553.798,25323.465],"angle":3.2},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"body","box":[-8.8,-15.3,0,8.75,15.1,12.6]},
@@ -29,26 +28,5 @@
       {"name":"cornice","levels":[{"z":12.2,"outline":[[-8.8,14.8],[8.4,14.8],[8.4,-15.3],[9.45,-15.3],[9.45,15.8],[-8.8,15.8]]},{"z":12.8}]},
       {"name":"chimney","box":[-8.8,0.1,12.5,-7.1,1.1,15.4]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "8385ad00ad85081339e96970ca6a75a3d1a047446e745a8e324575e734b76b8b",
-      "today": "4040af9c834a9431ec6617cc9fde9465cf99b1e73dbff717bb9031180e567d40",
-      "points": "9898efd4c3a52b9b279bde4ecc79da0783b8ca84000ba4ad67dfce8cd1ef07d6"
-    },
-    "points": 70089,
-    "today": {
-      "wallM": 0.232,
-      "roofM": 0.232,
-      "triangles": 214
-    },
-    "model": {
-      "wallM": 0.205,
-      "roofM": 0.109,
-      "triangles": 142
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

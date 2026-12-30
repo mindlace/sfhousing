@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47195.499,23777.309],"angle":41.7},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"stage walls","box":[-5.7,12.6,0,6,18.9,9.5]},
@@ -31,26 +30,5 @@
       {"name":"west house walls","box":[-8.4,-19.2,0,-1.9,-11,7.1]},
       {"name":"west house roof","levels":[{"z":6.9,"outline":[[-8.9,-19.7],[-1.3,-19.7],[-1.3,-10.5],[-8.9,-10.5]]},{"z":7.2},{"z":8.4,"outline":[[-5.15,-16],[-5.05,-16],[-5.05,-14.2],[-5.15,-14.2]]}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "f78ef389131ad6c96adac8e91fc3b16f0acb8a33ca23bd2c77e64173d3096d78",
-      "today": "c57a197e8ab109a510af381944f7a8f95fa09d72e72895cfb6260170b1583999",
-      "points": "8524154bd96279dd4e2c033e255c5198bac9f96c5fc3a7bf47c4ef03c9500c1f"
-    },
-    "points": 78640,
-    "today": {
-      "wallM": 0.57,
-      "roofM": 0.819,
-      "triangles": 156
-    },
-    "model": {
-      "wallM": 0.289,
-      "roofM": 0.085,
-      "triangles": 288
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.201,
-    "pastSilentShare": 0
   }
 }

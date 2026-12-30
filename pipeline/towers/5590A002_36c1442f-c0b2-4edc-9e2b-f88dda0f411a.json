@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52440.747,22950.922],"angle":-35.5},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"north hall","box":[-20.2,-6.2,0,20.05,18.2,5.2]},
@@ -27,26 +26,5 @@
       {"name":"south parapet","box":[-20.2,-18.55,4,20.05,-18.15,6.4]},
       {"name":"structure on the south wall","box":[-5.4,-18.55,5,0.5,-17.8,8.5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "34dac0239f18f650e659be336661c2c288b9c4152077d25d7db24e069f956fef",
-      "today": "31aadce2fdbd90fa43384fc95783f9e5f987d709d557ba2273b81172d1541a51",
-      "points": "74325ca841daebd1431ff64f41887f5df21318c9c22da1da88e8d9c0d14c1ddd"
-    },
-    "points": 103131,
-    "today": {
-      "wallM": 0.158,
-      "roofM": 0.145,
-      "triangles": 264
-    },
-    "model": {
-      "wallM": 0.137,
-      "roofM": 0.087,
-      "triangles": 230
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
   }
 }

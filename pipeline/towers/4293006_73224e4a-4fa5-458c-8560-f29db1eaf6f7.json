@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53268.561,24282.218],"angle":4.3},
-  "pastFootprintM": 4.7,
   "shape": {
     "solids": [
       {"name":"warehouse west","levels":[{"z":0,"outline":[[-16.5,-9.4],[-1.2,-9.4],[-1.2,8],[-16.5,8]]},{"z":4.4},{"z":4.8,"outline":[[-16.5,-1.1],[-1.2,-1.1],[-1.2,-1],[-16.5,-1]]}]},
@@ -24,26 +23,5 @@
       {"name":"west block","levels":[{"z":0,"outline":[[-28.4,-9.4],[-16,-9.4],[-16,8],[-28.4,8]]},{"z":8.8}]},
       {"name":"west block parapet","levels":[{"z":8,"outline":[[-28.4,-9.4],[-28,-9.4],[-28,7.6],[-16.4,7.6],[-16.4,-9.4],[-16,-9.4],[-16,8],[-28.4,8]]},{"z":9.7}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "3f6c5500f1c0e9a5a77b21d2ee645061eaf92dc49bf49dc7ea348d6405db840c",
-      "today": "49234e6921004295b874c8f4756b4964eb72c3642517a46321e898db1a1c261b",
-      "points": "75b504d9e51150b80e939afa741513a8ce536580b3da506d2b14ad4782f7c941"
-    },
-    "points": 103506,
-    "today": {
-      "wallM": 0.218,
-      "roofM": 0.504,
-      "triangles": 92
-    },
-    "model": {
-      "wallM": 0.11,
-      "roofM": 0.127,
-      "triangles": 108
-    },
-    "pastFootprintM": 4.7,
-    "pastSupportM": 0.128,
-    "pastSilentShare": 0
   }
 }

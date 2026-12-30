@@ -30,7 +30,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53021.668,25760.486],"angle":19.4},
-  "pastFootprintM": 5.1,
   "shape": {
     "solids": [
       {"name":"north tower","levels":[{"z":0,"outline":[[-34.46,59.55],[30.64,42.1],[38.33,70.79],[-31.31,89.45],[-36.62,69.65],[-32.08,68.44]]},{"z":52.1}]},
@@ -121,26 +120,5 @@
       {"name":"entrance canopy","levels":[{"z":11.3,"outline":[[-0.4,-15.01],[2.4,-15.76],[5.92,-2.62],[3.12,-1.87]]},{"z":11.8}]},
       {"name":"entrance canopy north face","levels":[{"z":11.3,"outline":[[-0.48,-15.3],[9.18,-17.89],[9.93,-15.09],[0.27,-12.5]]},{"z":11.8}]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "62b8cf0f268af65e64f4e04588fb7dccc8ba853d36f9664e2c0ca386d25e93f9",
-      "today": "e3f015f60aeaaaffcb3b99e432b5470e84cb67da3a3cfd2c9016672ebf52a5ae",
-      "points": "c2d775683367fca37d918449f23b0fa9d17b80dd3b0969dc311ee452b0d1e11f"
-    },
-    "points": 856346,
-    "today": {
-      "wallM": 0.756,
-      "roofM": 1.49,
-      "triangles": 6416
-    },
-    "model": {
-      "wallM": 0.29,
-      "roofM": 0.318,
-      "triangles": 1628
-    },
-    "pastFootprintM": 5.1,
-    "pastSupportM": 0.418,
-    "pastSilentShare": 0.65
   }
 }

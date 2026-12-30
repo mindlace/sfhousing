@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52034.949,26826.419],"angle":44.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-57.5,-35.5],[57.5,-35.5],[57.5,-14.3],[50.3,-14.3],[50.3,17],[7.9,17],[7.9,-3.9],[-57.5,-3.9]]},{"z":32.8}]},
@@ -54,26 +53,5 @@
       {"name":"rear gallery parapet","box":[0.8,59.4,9.5,50.3,59.9,11.2]},
       {"name":"outside stair","box":[0.8,15,0,5.3,20.2,10.5]}
     ]
-  },
-  "scores": {
-    "hashes": {
-      "shape": "64deafc9ed755b8be704863acf747b7f41fd981603c8748b09619d94ef2bb343",
-      "today": "abee2bdf0df4d453e6be9e4d61aa392b49b088a4f9f4f882ce1b9a4bf7d9e4a0",
-      "points": "5cd1f199863380a99d1426c79ad1dd1c8fcb53607c9402923e1c3caf23b2da67"
-    },
-    "points": 808037,
-    "today": {
-      "wallM": 0.894,
-      "roofM": 1.681,
-      "triangles": 958
-    },
-    "model": {
-      "wallM": 0.124,
-      "roofM": 0.168,
-      "triangles": 498
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.417,
-    "pastSilentShare": 0.03
   }
 }
