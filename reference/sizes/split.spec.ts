@@ -76,6 +76,21 @@ describe('splitByUse', () => {
     expect(of({ 'floorAreaAfter:industrial': 900 })).toEqual([]);
   });
 
+  it('takes no use for named by a column that is no floor', () => {
+    const of = (office: number) =>
+      split(
+        { uses: 'housing,office' },
+        {
+          codes: { [A]: ['R-2', 'B'] },
+          texts: { [A]: ['apartments'] },
+          columns: { 'floorAreaAfter:housing': 30_000, 'floorAreaAfter:office': office }
+        }
+      ).flags;
+    expect(of(0)).toEqual(['code-only-use']);
+    expect(of(299)).toEqual(['code-only-use']);
+    expect(of(300)).toEqual([]);
+  });
+
   it('gives shops 0.35 of the footprint, estimated, with the measured low and high', () => {
     // 500 m2, or 5,382 square feet.
     const { byUse } = split({ uses: 'housing,retail' });
@@ -157,6 +172,20 @@ describe('splitByUse', () => {
     });
   });
 
+  it('puts words of several uses above the total in proportion, whatever their order', () => {
+    const of = (words: MadeBuilding['words']) =>
+      split({ uses: 'housing,office,retail', words }, { total: roll(11_000) }).byUse;
+    const words: NonNullable<MadeBuilding['words']> = [
+      ['after', 'office', 15_000],
+      ['after', 'retail', 5_000]
+    ];
+    for (const list of [words, [...words].reverse()])
+      expect(of(list)).toMatchObject({
+        office: { squareFeet: 8_250, mark: 'estimated' },
+        retail: { squareFeet: 2_750, mark: 'estimated' }
+      });
+  });
+
   it('makes words of every use add up to the total', () => {
     const words: MadeBuilding = {
       uses: 'housing,retail',
@@ -188,6 +217,16 @@ describe('codeOnlyUses', () => {
   it('leaves a use that no code of the form stands for, since something else gave it', () => {
     expect(only(['housing', 'retail'], ['R-2'], ['apartments'])).toEqual([]);
     expect(only(['housing', 'retail'], [], ['apartments'])).toEqual([]);
+  });
+
+  it('takes the storage or a repair of a home for no industry', () => {
+    const of = (uses: Use[], text: string) =>
+      codeOnlyUses(uses, { codes: ['R-3', 'S-2'], texts: [text], sized: [] });
+    for (const text of ['2 family dwg/ parking / storage', 'dwelling, repair of garage']) {
+      expect(of(['housing', 'industrial'], text), text).toEqual(['industrial']);
+    }
+    expect(of(['housing', 'industrial'], 'dwelling over warehouse')).toEqual([]);
+    expect(of(['industrial'], 'parking / storage')).toEqual([]);
   });
 
   it('leaves a use that a figure sizes', () => {

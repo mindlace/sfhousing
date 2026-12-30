@@ -28,7 +28,7 @@ export interface MadeThing {
   days?: Record<string, string>;
   figures?: Record<string, number>;
   /** Figures read from words. */
-  words?: [AreaSide, FloorUse, number][];
+  words?: [AreaSide, FloorUse | 'parking', number][];
 }
 export function made({
   key,
@@ -95,7 +95,7 @@ export interface MadeBuilding {
   completed?: string | null;
   stories?: number | null;
   project?: string;
-  homes?: number;
+  homes?: number | null;
   words?: MadeThing['words'];
 }
 export const building = (o: MadeBuilding = {}): [MadeThing, project: string] => [
@@ -113,7 +113,7 @@ export const building = (o: MadeBuilding = {}): [MadeThing, project: string] => 
     },
     figures: {
       ...(o.stories === null ? {} : { stories: o.stories ?? 2 }),
-      homesPermitted: o.homes ?? 0
+      ...(o.homes === null ? {} : { homesPermitted: o.homes ?? 0 })
     },
     words: o.words
   },
@@ -210,6 +210,8 @@ export const spreads: Spreads = {
   shape: both(spread(0.5, 1, 1.6)),
   footprint: both(spread(0.8, 1.25, 2)),
   share: spread(0.8, 1.1, 1.25, { truthOverSizes: 0.8 }),
+  statedShare: spread(0.5, 1.1, 2, { truthOverSizes: 0.8 }),
+  housingPerHome: { n: 100, holds: 0.98, low: 300, high: 2_000 },
   groundFloor: spread(0.09, 0.35, 1.04),
   added: {
     words: spread(0.5, 1, 2),

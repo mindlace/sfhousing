@@ -214,6 +214,45 @@ describe("a finished building's total", () => {
     expect(Object.keys({ ...sizes[A].byUse, ...sizes[B].byUse })).toEqual(['housing', 'office']);
   });
 
+  it('says that a figure was not shared, and never that there is no source', () => {
+    const open = { uses: 'housing', state: 'open', completed: null };
+    const of = (homes: (number | null)[]) =>
+      sizesOf(
+        [
+          building({ ...open, homes: homes[0] }),
+          building({ ...open, homes: homes[1], id: '201301010002', lots: '0001002' }),
+          planning({ 'floorAreaAfter:housing': 100_000 })
+        ],
+        { cases: { [A]: [CASE], [B]: [CASE] }, rolls: [], shapes: [] }
+      );
+    expect(of([20, null])[A]).toMatchObject({
+      total: null,
+      none: 'not-shared',
+      flags: ['planning-not-shared']
+    });
+    // 25,000 with the range of a share by what is stated.
+    expect(of([20, 60])[A]).toMatchObject({
+      total: { squareFeet: 25_000, low: 12_500, high: 50_000, source: 'planning-share-stated' },
+      flags: []
+    });
+  });
+
+  it('sets aside footprint times stories with too much or too little housing a home', () => {
+    // Too low for its 9 stories, so 500 m2 x 9, scaled by 1.25: 38,750.
+    const of = (homes: number, uses = 'housing') =>
+      sizeOf({ uses, homes, stories: 9 }, null, { rolls: [] });
+    for (const homes of [19, 130])
+      expect(of(homes), `${homes}`).toMatchObject({
+        total: null,
+        none: 'no-source',
+        flags: ['footprint-set-aside']
+      });
+    for (const homes of [9, 20, 129])
+      expect(of(homes), `${homes}`).toMatchObject({ total: { source: 'footprint' }, flags: [] });
+    // Homes over shops: 1,884 square feet of shops are not theirs.
+    expect(of(19, 'housing,retail')).toMatchObject({ total: { source: 'footprint' } });
+  });
+
   it('gives a building the next source when another of its case is missing', () => {
     const homes = { uses: 'housing', homes: 120 };
     const columns = { 'floorAreaAfter:housing': 300_000, homesAppliedFor: 300 };
@@ -265,6 +304,32 @@ describe('a building that is not finished', () => {
     const words = { ...open, uses: 'office', words: [['after', 'office', 12_000]] } as MadeBuilding;
     const role = () => ({ side: 'added' as const, before: null });
     expect(sizeOf(words, null, { rolls: [], role }).total).toBeNull();
+  });
+
+  it('tells two uses of its words apart by the side that each is of', () => {
+    const words: MadeBuilding['words'] = [
+      ['added', 'office', 9_000],
+      ['after', 'retail', 2_000]
+    ];
+    const size = sizeOf({ ...open, words }, null, {
+      rolls: [],
+      role: () => ({ side: 'after', before: null })
+    });
+    expect(size).toMatchObject({
+      total: { squareFeet: 11_000, source: 'words' },
+      byUse: { office: { squareFeet: 9_000 }, retail: { squareFeet: 2_000 } }
+    });
+  });
+
+  it('takes no words for the whole of a building with no uses', () => {
+    const from = buildingSources([building({ ...open, uses: 'office' })], { cases: {}, rolls: [] });
+    const b = buildingInputs(from, spreads, new Map()).get(A)!;
+    const figure = { permit: A, side: 'after', squareFeet: 5_000, origin: 'words' } as const;
+    const office = { ...figure, id: 'figure#1', use: 'office' } as const;
+    const of = (uses: typeof b.uses) =>
+      totalOf({ ...b, uses, words: [office], wordsByUse: [office] }, spreads).total;
+    expect(of(['office'])).toMatchObject({ squareFeet: 5_000 });
+    expect(of([])).toBeNull();
   });
 
   it('gives an ended building with no Planning figure no size, with a reason', () => {

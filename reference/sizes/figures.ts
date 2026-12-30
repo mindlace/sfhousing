@@ -39,11 +39,13 @@ const PLANNING_COLUMNS = 'datasf-planning-floor-area#';
 const claimedOf = (f: ThingSummary['figures'][number]): { claim: string; answer?: string }[] =>
   JSON.parse(f.values.claimed ?? '[]');
 
-/** The figures of floor area a thing states, parking left out. */
-export function statedFigures(s: ThingSummary): Stated[] {
+/** The figures of area a thing states, its parking among them. */
+export function areaFigures(
+  s: ThingSummary
+): (Omit<Stated, 'use'> & { use: FloorUse | 'parking' })[] {
   return s.figures.flatMap((f) => {
     const area = parseAreaFigure(f.values.figure);
-    if (!area || area.use === 'parking') return [];
+    if (!area) return [];
     const claimed = claimedOf(f);
     const origin = claimed.some((c) => c.claim.startsWith(PLANNING_COLUMNS))
       ? 'planning'
@@ -55,6 +57,10 @@ export function statedFigures(s: ThingSummary): Stated[] {
     return [{ id: f.id, permit, side: area.side, use: area.use, squareFeet, origin }];
   });
 }
+
+/** The figures of floor area a thing states, parking left out. */
+export const statedFigures = (s: ThingSummary): Stated[] =>
+  areaFigures(s).filter((f): f is Stated => f.use !== 'parking');
 
 export interface FiguresJob extends SizesJob {
   /** In the order the questions number them, from 1. */

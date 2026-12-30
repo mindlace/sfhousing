@@ -22,8 +22,10 @@ import {
   comparisonsOf,
   footprintOf,
   heightFits,
+  holdersOf,
   isBuildingMissing,
   isFarFromBoth,
+  isFlown,
   linesOf,
   measureSpreads,
   rollAfter,
@@ -223,6 +225,16 @@ describe('what the rolls and shapes say of a building', () => {
     expect(shapeOf(shapes, ['0001001'], '2023-01-01').volume).toBeNull();
   });
 
+  it('knows a building as flown over by the day or the year of its completion', () => {
+    expect(['2022-12-31', '2022', '2023-01-01', '2023', null].map(isFlown)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false
+    ]);
+  });
+
   it('leaves what was built after the flight out of a building finished before it', () => {
     const shapes = byLot([
       piece('0001001'),
@@ -290,6 +302,28 @@ describe('what the rolls and shapes say of a building', () => {
     });
     expect(rollChange(rolls, ['0001001'], 2005, 2016)).toBeNull();
     expect(rollChange(rolls, ['0001001'], 2013, 2025)).toBeNull();
+  });
+});
+
+describe('holdersOf', () => {
+  it('leaves out the permits that repeat another, so that the other is alone', () => {
+    const [A, B] = ['permit:201301010001', 'permit:201301010002'];
+    const from = sources([building(), building({ id: '201301010002' }), planning(OFFICES)], {
+      cases: { [A]: ['case:2012.0001'], [B]: ['case:2012.0001'] }
+    });
+    const all = holdersOf(from);
+    expect([all.byProject.get('one'), all.byLot.get('0001001')]).toEqual([
+      [A, B],
+      [A, B]
+    ]);
+    expect(all.alone(B)).toBe(false);
+    const { byProject, byLot: onLot, byCase, alone } = holdersOf(from, new Set([A]));
+    expect([byProject.get('one'), onLot.get('0001001'), byCase.get('case:2012.0001')]).toEqual([
+      [B],
+      [B],
+      [B]
+    ]);
+    expect(alone(B)).toBe(true);
   });
 });
 
@@ -365,6 +399,18 @@ describe('comparisonsOf', () => {
     expect(of([approved, { event: 'office-revoked', squareFeet: -8_100 }])).toEqual([]);
   });
 
+  it('gives the housing floor a home of the buildings of 10 homes or more', () => {
+    const of = (homes: number) =>
+      compare(
+        sources([
+          building({ uses: 'housing,retail', homes }),
+          planning({ 'floorAreaAfter:housing': 9_000, 'floorAreaAfter:retail': 1_000 })
+        ])
+      ).perHome;
+    expect(of(10)).toEqual([900]);
+    expect(of(9)).toEqual([]);
+  });
+
   it('holds an energy report to the building it is of', () => {
     const report = (o: Partial<EnergyFloor> = {}): EnergyFloor => ({
       lot: '0001001',
@@ -417,12 +463,16 @@ describe('comparisonsOf', () => {
     expect(two()).toEqual([
       {
         planning: 40_000,
+        // 10 homes each.
+        stated: [20_000, 20_000],
         buildings: [
           { class: 'homes-only', volume: 4_000, footprintStories: 500 * FOOT * 2, roll: 11_000 },
           { class: 'homes-only', volume: null, footprintStories: 500 * FOOT * 3, roll: 25_000 }
         ]
       }
     ]);
+    expect(two({ homes: 30 })[0].stated).toEqual([10_000, 30_000]);
+    expect(two({ homes: 0 })).toEqual([]);
     // A third building is not in the history: 20 homes planned, 15 here.
     expect(two({ homes: 5 })).toEqual([]);
     expect(two({ lots: '0001001' })).toEqual([]);
@@ -572,8 +622,10 @@ const ratios = (low: number, high: number, n = 21): number[] =>
 const held = (low: number, high: number): Held[] =>
   ratios(low, high).map((ratio) => ({ source: 1_000 * ratio, truth: 1_000 }));
 const more: Comparisons = {
+  perHome: Array.from({ length: 101 }, (_, i) => 500 + 10 * i),
   shared: Array.from({ length: 10 }, (_, i) => ({
     planning: 30_000,
+    stated: null,
     buildings: [
       { class: 'other' as const, volume: 1_000, footprintStories: null, roll: 10_000 + 100 * i },
       { class: 'other' as const, volume: 2_000, footprintStories: null, roll: 20_000 + 100 * i }
@@ -782,6 +834,40 @@ describe('measureSpreads', () => {
     });
     const none = measureSpreads(apart, { ...more, shared: [] });
     expect(none.share).toEqual({ ...few.share, n: 0 });
+    expect(spreadsSchema.safeParse(none).error).toBeUndefined();
+  });
+
+  it('gives the band of housing a home that holds the middle 98%', () => {
+    // 500 to 1,500 in steps of 10.
+    const s = measureSpreads(apart, more);
+    expect(s.housingPerHome).toEqual({ n: 101, holds: 0.98, low: 510, high: 1_490 });
+    expect(linesOf(s)).toContain(
+      'housing floor a home, of 10 homes or more: n 101 low 510 high 1490 (the middle 98%)'
+    );
+    const few = { ...more, perHome: [1_000] };
+    expect(() => measureSpreads(apart, few)).toThrow('the housing floor a home: 1 to measure on');
+  });
+
+  it("measures a share by what is stated against the rolls, never narrower than the shapes'", () => {
+    const by = (stated: [number, number] | null, times = 2) =>
+      measureSpreads(apart, {
+        ...more,
+        shared: Array.from({ length: 10 * times }, (_, i) => ({ ...more.shared[i % 10], stated }))
+      });
+    // 10,000 and 20,000 by the rolls: half and half is up to 1.5 times over, or a quarter under.
+    const wide = by([15_000, 15_000]);
+    expect(wide.statedShare).toMatchObject({
+      n: 40,
+      low: expect.closeTo(0.72, 1),
+      high: expect.closeTo(1.48, 1)
+    });
+    expect(wide.statedShare.high).toBeGreaterThan(wide.share.high);
+    const exact = by([10_000, 20_000]);
+    expect(exact.statedShare).toMatchObject({ low: exact.share.low, high: exact.share.high });
+    // None states it: a share's own.
+    const none = by(null);
+    expect(none.statedShare.n).toBe(0);
+    expect(none.statedShare.low).toBeLessThanOrEqual(none.share.low);
     expect(spreadsSchema.safeParse(none).error).toBeUndefined();
   });
 

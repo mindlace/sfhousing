@@ -3,6 +3,7 @@
  * have both, and for a job against its words.
  */
 import { CannotRun } from '../lib/cannot-run';
+import type { DerivedItem } from '../lib/claim';
 import type { Use } from '../lib/uses';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs } from '../history/whole-jobs';
@@ -10,11 +11,12 @@ import { casesOfWork, lotsOf, movesFloor } from './case-of-work';
 import { dayOf, filedOn } from './days';
 import { readEnergy, type EnergyFloor } from './energy';
 import { eachOnce, readRolls, readShapes, rollAt } from './extract';
-import { onceEach, relationOf, roleOf, statedFigures } from './figures';
-import type { RollRun, ShapePiece, SizeClass, Spread, Spreads } from './form';
+import { areaFigures, onceEach, relationOf, roleOf, statedFigures } from './figures';
+import type { Band, RollRun, ShapePiece, SizeClass, Spread, Spreads } from './form';
 import { readHistory, type History } from './inputs';
 import { REACH, SQUARE_FEET } from './range';
 import { readSizesTable } from './rules';
+import { shareByUse, type UseFloor } from './shares';
 
 /** What the sources say, read once. Rolls, shapes and reports are by lot, cases by thing. */
 export interface SizeSources {
@@ -55,6 +57,8 @@ export interface Clean {
 /** A project of several buildings that each stand alone on their lots. */
 export interface SharedProject {
   planning: number;
+  /** What each would get by the homes and stories that they state; null where not all do. */
+  stated: number[] | null;
   buildings: (Omit<Clean, 'thing' | 'planning' | 'roll'> & { roll: number })[];
 }
 
@@ -64,6 +68,8 @@ export interface Held {
   truth: number;
 }
 export interface Comparisons {
+  /** Planning's housing over the homes, of buildings of 10 homes or more. */
+  perHome: number[];
   shared: SharedProject[];
   /** The footprint against Planning's shops. */
   groundFloor: Held[];
@@ -88,6 +94,8 @@ const LAST_BEFORE_FLIGHT = '2022-12-31';
 const LEAST_HEIGHT = 1.7;
 /** Square metres: under it a shape is a strip of a neighbour's mesh. */
 const LEAST_FOOTPRINT = 20;
+/** From as many homes on, the housing floor a home is held to what the clean buildings show. */
+export const MANY_HOMES = 10;
 /** Planning's homes over those of the history's buildings: over this, a building is missing. */
 const MOST_HOMES = 1.25;
 /** Planning's figure this many times both the roll and the shape, or this share of both, is far. */
@@ -115,12 +123,13 @@ export const classOf = (uses: string[]): SizeClass =>
 export const figureOf = (s: ThingSummary, name: string): number | null =>
   s.figures.find((f) => f.values.figure === name)?.figures.value ?? null;
 
+/** The figures of a case that are Planning's own, before or after its work, parking among them. */
+export const planningFigures = (planningCase: ThingSummary, side: 'before' | 'after') =>
+  areaFigures(planningCase).filter((f) => f.origin === 'planning' && f.side === side);
+
 /** Planning's columns of a case before or after its work, by use, without parking. */
-export function columnsOf(
-  planningCase: ThingSummary,
-  side: 'before' | 'after'
-): Partial<Record<Use, number>> {
-  const own = statedFigures(planningCase).filter((f) => f.origin === 'planning' && f.side === side);
+export function columnsOf(planningCase: ThingSummary, side: 'before' | 'after'): UseFloor {
+  const own = planningFigures(planningCase, side).filter((f) => f.use !== 'parking');
   return Object.fromEntries(own.map((f) => [f.use, f.squareFeet]));
 }
 
@@ -130,6 +139,14 @@ function homesOf(s: ThingSummary): number | null {
   const none = uses.length > 0 && !uses.includes('housing');
   return figureOf(s, 'homesPermitted') ?? (none ? 0 : null);
 }
+
+/**
+ * What a use of a figure is shared by where the buildings' shapes do not tell: housing by the homes
+ * that each building states, which may be none, another use by its stories. Null where it does not
+ * say.
+ */
+export const statedWeight = (s: ThingSummary, use: Use | 'parking'): number | null =>
+  use === 'housing' ? homesOf(s) : figureOf(s, 'stories') || null;
 
 /**
  * Whether Planning's figure is of more than these buildings: its homes are over 1.25 times theirs,
@@ -156,6 +173,18 @@ export function isFarFromBoth(
   if (roll === null || shape === null) return false;
   if (Math.max(roll, shape) > AGREE * Math.min(roll, shape)) return false;
   return [roll, shape].every((of) => planning > FAR * of || planning < of / FAR);
+}
+
+/** `isFarFromBoth` of a figure for these buildings together, by the heights a floor. */
+export function isFarTogether(
+  planning: number,
+  buildings: Pick<Clean, 'class' | 'roll' | 'volume'>[],
+  heights: Record<SizeClass, number | null>
+): boolean {
+  const all = (of: (number | null)[]): number | null =>
+    of.includes(null) ? null : sum(of.map(Number));
+  const shapes = buildings.map((b) => inSquareFeet(b.volume, heights[b.class]));
+  return isFarFromBoth(planning, all(buildings.map((b) => b.roll)), all(shapes));
 }
 
 /** The lots' floor on one year's roll and the year built, null where it lists none. */
@@ -190,6 +219,13 @@ export function rollAfter(
     if (roll && roll.built >= filed - 1) return roll.floor;
   }
   return null;
+}
+
+/** `rollAfter` of a finished building; null where no source gives its days. */
+export function rollOfFinished(rolls: SizeSources['rolls'], s: ThingSummary): number | null {
+  const [completed, filed] = [completedOn(s), filedOn(s, 'permit-filed')];
+  if (completed === null || filed === null) return null;
+  return rollAfter(rolls, lotsOf(s), yearIn(completed), yearIn(filed));
 }
 
 /** The floor of the first roll after a work's completion, less that of the last before it. */
@@ -313,14 +349,10 @@ export function holdersOf(
 
 /** What the roll and the shape say of a finished building, each by the rules it is used by. */
 function readBuilding(from: SizeSources, s: ThingSummary): Omit<Clean, 'thing' | 'planning'> {
-  const [lots, completed, filed] = [lotsOf(s), completedOn(s), filedOn(s, 'permit-filed')];
   const { volume, footprintStories } = shapeAmong(from, s);
   return {
     class: classOf(listOf(s.thing.values.usesAfter)),
-    roll:
-      completed !== null && filed !== null
-        ? rollAfter(from.rolls, lots, yearIn(completed), yearIn(filed))
-        : null,
+    roll: rollOfFinished(from.rolls, s),
     volume,
     footprintStories
   };
@@ -409,28 +441,44 @@ function sharedProjects(from: SizeSources, clean: Clean[]): SharedProject[] {
       roll !== null && (b.volume ?? b.footprintStories) !== null ? [{ ...b, roll }] : []
     );
     if (sized.length < own.length) continue;
-    const shapes = sized.map((b) => inSquareFeet(b.volume, height[b.class]));
-    const shape = shapes.includes(null) ? null : sum(shapes.map(Number));
-    if (!isFarFromBoth(planning, sum(sized.map((b) => b.roll)), shape))
-      out.push({ planning, buildings: sized });
+    if (isFarTogether(planning, sized, height)) continue;
+    const sharers = own.map((s) => ({ s, uses: listOf(s.thing.values.usesAfter) as Use[] }));
+    const byUse = columnsOf(planningCase, 'after');
+    const { shares, unshared } = shareByUse(byUse, sharers, ({ s }, use) => statedWeight(s, use));
+    const stated =
+      unshared.size > 0 ? null : sharers.map((b) => sum(Object.values(shares.get(b) ?? {})));
+    out.push({ planning, stated, buildings: sized });
   }
   return out;
 }
 
-/** The comparisons that rest on a clean building: its shops, its offices, its energy report. */
-function ofBuildings(
-  from: SizeSources,
-  clean: Clean[]
-): Pick<Comparisons, 'groundFloor' | 'allocation' | 'energy'> {
+/**
+ * The one approval of offices that the City's list has of a project. An approval that was changed
+ * later says no more what was built, and with two nothing says which building each is of.
+ */
+export function approvalOf(
+  project: DerivedItem | undefined
+): { case: string; squareFeet: number } | null {
+  const entries = JSON.parse(project?.values.officeAllocated ?? '[]') as {
+    case: string;
+    event: string;
+    squareFeet: number;
+  }[];
+  return entries.length === 1 && entries[0].event === 'office-approved' ? entries[0] : null;
+}
+
+type OfBuildings = Pick<Comparisons, 'perHome' | 'groundFloor' | 'allocation' | 'energy'>;
+/** The comparisons that rest on a clean building: its homes, shops, offices and energy report. */
+function ofBuildings(from: SizeSources, clean: Clean[]): OfBuildings {
   const { things, projects, projectOf } = from.history;
-  const office = new Map(projects.map((p) => [p.about.id, p.values.officeAllocated]));
-  const out = { groundFloor: [], allocation: [], energy: [] } as Pick<
-    Comparisons,
-    'groundFloor' | 'allocation' | 'energy'
-  >;
+  const projectById = new Map(projects.map((p) => [p.about.id, p]));
+  const out: OfBuildings = { perHome: [], groundFloor: [], allocation: [], energy: [] };
   for (const { thing, planning } of clean) {
     const s = things.get(thing)!;
     const columns = columnsOf(things.get(from.cases.get(thing)![0])!, 'after');
+    const homes = homesOf(s) ?? 0;
+    if (homes >= MANY_HOMES && (columns.housing ?? 0) >= LEAST_COLUMN)
+      out.perHome.push(columns.housing! / homes);
     const { footprint } = shapeOf(from.shapes, lotsOf(s), completedOn(s));
     const uses = Object.entries(columns).filter(([, floor]) => floor > 0);
     if (
@@ -442,12 +490,9 @@ function ofBuildings(
     )
       out.groundFloor.push({ source: footprint * SQUARE_FEET, truth: columns.retail! });
 
-    const entries = JSON.parse(office.get(projectOf.get(thing) ?? '') ?? '[]') as {
-      event: string;
-      squareFeet: number;
-    }[];
-    if (entries.length === 1 && entries[0].event === 'office-approved' && columns.office)
-      out.allocation.push({ source: entries[0].squareFeet, truth: columns.office });
+    const approval = approvalOf(projectById.get(projectOf.get(thing) ?? ''));
+    if (approval && columns.office)
+      out.allocation.push({ source: approval.squareFeet, truth: columns.office });
 
     const filed = filedOn(s, 'permit-filed');
     const floors = lotsOf(s).flatMap((lot) => from.energy.get(lot) ?? []);
@@ -647,6 +692,26 @@ export function shareSpread(held: Held[], shape: Spreads['shape']): Spread {
   if (held.length >= LEAST_SHARES) return own;
   return { ...own, low: Math.min(own.low, low), high: Math.max(own.high, high) };
 }
+/** The range of a share by what is stated: by the shapes it would be known as well or better. */
+function statedShareSpread(held: Held[], shape: Spreads['shape'], share: Spread): Spread {
+  const own = shareSpread(held, shape);
+  return { ...own, low: Math.min(own.low, share.low), high: Math.max(own.high, share.high) };
+}
+
+/**
+ * The share of the clean buildings that the band of housing a home holds. Not all: the very ends
+ * are figures that the roll and the shape speak against. Not the 80% of the other ranges either:
+ * these are sound figures of buildings whose sources agree, and a band sets a figure aside
+ * outright, so it may cost no more than one in a hundred at either end.
+ */
+const BAND_HOLDS = 0.98;
+function bandOf(perHome: number[]): Band {
+  enough('the housing floor a home', perHome);
+  const out = (1 - BAND_HOLDS) / 2;
+  const [low, high] = [centile(perHome, out), centile(perHome, 1 - out)].map(rounded);
+  return { n: perHome.length, holds: BAND_HOLDS, low, high };
+}
+
 /** What the range of a share is of, where it is not its own. */
 function shareNote({ n }: Spread): string {
   if (n < LEAST_MEASURED)
@@ -693,16 +758,22 @@ export function measureSpreads(clean: Clean[], more: Comparisons): Spreads {
   const heightPerFloor = byClass((m) => m.height);
   const footprint = byClass((m) => m.footprint);
   const shape = byClass((m) => m.shape);
+  const share = shareSpread(
+    more.shared.flatMap((p) => sharesHeld(p, { heightPerFloor, footprint })),
+    shape
+  );
+  const byStated = more.shared.flatMap(({ stated, buildings }) =>
+    (stated ?? []).map((source, i) => ({ source, truth: buildings[i].roll }))
+  );
   return {
     heightPerFloor,
     planning: byClass(({ ownError }) => ({ ownError })),
     roll: byClass((m) => m.roll),
     shape,
     footprint,
-    share: shareSpread(
-      more.shared.flatMap((p) => sharesHeld(p, { heightPerFloor, footprint })),
-      shape
-    ),
+    share,
+    statedShare: statedShareSpread(byStated, shape, share),
+    housingPerHome: bandOf(more.perHome),
     groundFloor: spreadOf(
       'shops on the ground floor',
       more.groundFloor,
@@ -730,6 +801,7 @@ export function spreadsOfData(at: { repoRoot: string; dataDir: string }): Spread
 export function linesOf(s: Spreads): string[] {
   const line = (name: string, { n, middle, low, high, truthOverSizes }: Spread): string =>
     `${name}: n ${n} middle ${middle} low ${low} high ${high} truth over sizes ${truthOverSizes}`;
+  const band = s.housingPerHome;
   return [
     ...(['homes-only', 'other'] as const).flatMap((of) => {
       const name = CLASS_NAMES[of];
@@ -742,6 +814,9 @@ export function linesOf(s: Spreads): string[] {
       ];
     }),
     line("a building's share of its project", s.share) + shareNote(s.share),
+    line('such a share by the homes or stories stated', s.statedShare) + shareNote(s.statedShare),
+    `housing floor a home, of ${MANY_HOMES} homes or more: n ${band.n} low ${band.low} ` +
+      `high ${band.high} (the middle ${100 * band.holds}%)`,
     line('shops over the footprint', s.groundFloor),
     line('words of added floor', s.added.words),
     line('added stories times footprint', s.added.stories),

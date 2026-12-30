@@ -11,6 +11,7 @@ export const SQUARE_FEET = 10.7639;
 /** How many standard errors the middle 80% reaches either way. */
 export const REACH = 1.28;
 
+const SHARES: readonly SizeSource[] = ['planning-share', 'planning-share-stated'];
 const STATED: readonly SizeSource[] = ['planning', 'roll', 'office-allocation', 'words'];
 
 /** The spread a source has in each class; one alone where it is not measured by class. */
@@ -25,6 +26,8 @@ function spreadsOf(source: SizeSource, s: Spreads): Partial<Record<SizeClass, Sp
       return s.footprint;
     case 'planning-share':
       return one(s.share);
+    case 'planning-share-stated':
+      return one(s.statedShare);
     case 'ground-floor':
       return one(s.groundFloor);
     case 'office-allocation':
@@ -94,7 +97,7 @@ export function amountFrom(o: {
   const mark = STATED.includes(source) ? 'stated' : 'estimated';
   if (value === 0) return { squareFeet: 0, low: 0, high: 0, mark, source, from };
   const found = squareFeetOf(value, source, o.class, spreads);
-  const asGiven = mark === 'stated' || source === 'planning-share';
+  const asGiven = mark === 'stated' || SHARES.includes(source);
   const squareFeet = asGiven ? value : Math.max(1, Math.round(found));
   const [low, high] = endsOf(value, source, o.class, spreads);
   return {
@@ -139,7 +142,7 @@ const OF_A_MIDDLE = Math.sqrt(Math.PI / 2);
  */
 function leanOf(source: SizeSource, spreads: Spreads): { down: number; up: number } {
   const lean = { down: 0, up: 0 };
-  if (source === 'planning-share') return lean;
+  if (SHARES.includes(source)) return lean;
   for (const s of Object.values(spreadsOf(source, spreads))) {
     const error = Math.log(s.high / s.low) / (2 * REACH);
     const known = Math.exp((REACH * OF_A_MIDDLE * error) / Math.sqrt(s.n));

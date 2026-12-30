@@ -93,6 +93,8 @@ describe('readSizes', () => {
     shape: pair,
     footprint: pair,
     share: spread,
+    statedShare: spread,
+    housingPerHome: { n: 100, holds: 0.98, low: 300, high: 2_000 },
     groundFloor: spread,
     added: { words: spread, stories: spread, rollChange: spread },
     allocation: spread,

@@ -9,6 +9,7 @@ export const SIZE_SOURCES = [
   // a building's total
   'planning',
   'planning-share',
+  'planning-share-stated',
   'roll',
   'shape',
   'footprint',
@@ -41,6 +42,7 @@ export type ByUse = Partial<Record<FloorUse, Amount>>;
 
 export const NO_SIZES = [
   'no-source',
+  'not-shared',
   'part-of-building-not-said',
   'buildings-missing',
   'no-lot'
@@ -50,6 +52,8 @@ export type NoSize = (typeof NO_SIZES)[number];
 export const FLAGS = [
   'disagree',
   'planning-set-aside',
+  'planning-not-shared',
+  'footprint-set-aside',
   'use-without-column',
   'code-only-use',
   'energy-far',
@@ -143,6 +147,15 @@ export interface Spread {
   truthOverSizes: number;
 }
 
+/** Square feet of housing a home, as Planning's figures give it. */
+export interface Band {
+  n: number;
+  /** The share of the buildings that lie from `low` to `high`, as many left out at either end. */
+  holds: number;
+  low: number;
+  high: number;
+}
+
 export interface Spreads {
   /** Metres. */
   heightPerFloor: Record<SizeClass, number>;
@@ -151,7 +164,12 @@ export interface Spreads {
   roll: Record<SizeClass, Spread>;
   shape: Record<SizeClass, Spread>;
   footprint: Record<SizeClass, Spread>;
+  /** A share that goes by the buildings' shapes. */
   share: Spread;
+  /** One that goes by what their permits state: the homes, or the stories. */
+  statedShare: Spread;
+  /** Of the buildings of 10 homes or more. */
+  housingPerHome: Band;
   groundFloor: Spread;
   added: { words: Spread; stories: Spread; rollChange: Spread };
   allocation: Spread;
@@ -313,6 +331,15 @@ export const spreadsSchema: z.ZodType<Spreads> = z.strictObject({
   shape: byClass(spread),
   footprint: byClass(spread),
   share: spread,
+  statedShare: spread,
+  housingPerHome: z
+    .strictObject({
+      n: z.number().int().nonnegative(),
+      holds: z.number().positive().max(1),
+      low: number,
+      high: number
+    })
+    .refine((b) => b.low < b.high, 'a band has a low under its high'),
   groundFloor: spread,
   added: z.strictObject({ words: spread, stories: spread, rollChange: spread }),
   allocation: spread,

@@ -1,12 +1,21 @@
 /** Planning's floor for a building: its case's own columns, or the building's share of them. */
-import type { ThingSummary } from '../history/summary';
 import { thingKey } from '../group/things';
-import { parseAreaFigure, type Use } from '../lib/uses';
-import { statedFigures, type Stated } from './figures';
+import type { ThingSummary } from '../history/summary';
+import type { Use } from '../lib/uses';
+import type { Stated } from './figures';
 import type { Flag, SizeClass, Spreads } from './form';
-import { squareFeetOf } from './range';
 import type { Rooms } from './rooms';
-import { columnsOf, figureOf, isBuildingMissing, isFarFromBoth, LEAST_COLUMN } from './spreads';
+import { partsOf, shareByUse, type UseFloor } from './shares';
+import {
+  columnsOf,
+  figureOf,
+  isBuildingMissing,
+  isFarTogether,
+  LEAST_COLUMN,
+  MANY_HOMES,
+  planningFigures,
+  statedWeight
+} from './spreads';
 
 /** What the sources say of one building of the history, each by the rules it is used by. */
 export interface BuildingInputs {
@@ -22,7 +31,10 @@ export interface BuildingInputs {
   /** How its rooms are let. */
   rooms: Rooms;
   lots: string[];
-  /** The cases of its work, the latest approval first: that one is its case. */
+  /**
+   * The cases of its work, approved ones first and of those the latest: the first is its case. An
+   * approval is not needed, since for many cases the City's list records no decision.
+   */
   cases: ThingSummary[];
   /** The buildings of its project and those its case is of, itself among them. */
   beside: BuildingInputs[];
@@ -48,7 +60,7 @@ export interface BuildingInputs {
 export interface PlanningFloor {
   /** Its thing key. */
   case: string;
-  byUse: Partial<Record<Use, number>>;
+  byUse: UseFloor;
   parking: number;
   /** The ids of the figures. */
   from: string[];
@@ -56,29 +68,54 @@ export interface PlanningFloor {
 
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
 export const floorSum = ({ byUse }: PlanningFloor): number => sum(Object.values(byUse));
-const usesOf = (byUse: PlanningFloor['byUse']): Use[] => Object.keys(byUse) as Use[];
+const usesOf = (byUse: UseFloor): Use[] => Object.keys(byUse) as Use[];
+const isMissingFor = (planningCase: ThingSummary, buildings: BuildingInputs[]): boolean =>
+  isBuildingMissing(
+    planningCase,
+    buildings.map((b) => b.summary)
+  );
 
-/** The buildings that the case is of. */
-const holdersIn = (planningCase: ThingSummary, buildings: BuildingInputs[]): BuildingInputs[] =>
-  buildings.filter((b) => b.cases.includes(planningCase));
+/**
+ * The buildings that share a case's figure: those of which it is the first case. A building with
+ * another case first is sized by that one. Where the figure is for more homes than they have, the
+ * buildings with no case at all are in it too, unless another case is short of homes as well: then
+ * nothing says which of the two they are of.
+ */
+function sharersOf(planningCase: ThingSummary, buildings: BuildingInputs[]): BuildingInputs[] {
+  const holding = (c: ThingSummary) => buildings.filter((b) => b.cases[0] === c);
+  const firsts = [...new Set(buildings.flatMap((b) => b.cases.slice(0, 1)))];
+  const short = firsts.filter((c) => isMissingFor(c, holding(c)));
+  const isShort = short.length === 1 && short[0] === planningCase;
+  return buildings.filter((b) => b.cases[0] === planningCase || (isShort && b.cases.length === 0));
+}
 
-/** The parking of a case after its work, and the id of its figure. */
-function parkingOf(planningCase: ThingSummary): { squareFeet: number; from: string[] } {
-  const figure = planningCase.figures.find((f) => {
-    const area = parseAreaFigure(f.values.figure);
-    return area?.side === 'after' && area.use === 'parking';
-  });
-  const squareFeet = figure?.figures.value ?? 0;
-  return squareFeet < LEAST_COLUMN
-    ? { squareFeet: 0, from: [] }
-    : { squareFeet, from: [figure!.id] };
+/** The case whose figure a building is in, and the buildings that share it. */
+interface InFigure {
+  planningCase: ThingSummary;
+  sharers: BuildingInputs[];
+  /** Those and all the others of their projects and of the case. */
+  all: BuildingInputs[];
+}
+function figureFor(b: BuildingInputs): InFigure | null {
+  const [planningCase] = b.cases;
+  if (planningCase) {
+    const holding = b.beside.filter((o) => o.cases[0] === planningCase);
+    // The case may be of buildings in two projects: each sees the same ones.
+    const all = [...new Set(holding.flatMap((o) => o.beside))];
+    return { planningCase, sharers: sharersOf(planningCase, all), all };
+  }
+  for (const o of b.beside) {
+    const found = o.cases.length > 0 ? figureFor(o) : null;
+    if (found?.sharers.includes(b)) return found;
+  }
+  return null;
 }
 
 /**
  * Hotel and housing as the rooms say, where Planning has a column of only the other of the two. The
  * columns of several buildings are left: one of them may hold the homes and another the rooms.
  */
-function columnsByRooms(b: BuildingInputs, byUse: PlanningFloor['byUse']): PlanningFloor['byUse'] {
+function columnsByRooms(b: BuildingInputs, byUse: UseFloor): UseFloor {
   const { hotel, housing, ...rest } = byUse;
   if (b.rooms === 'night' && hotel === undefined && housing !== undefined)
     return { ...rest, hotel: housing };
@@ -87,37 +124,50 @@ function columnsByRooms(b: BuildingInputs, byUse: PlanningFloor['byUse']): Plann
   return byUse;
 }
 
-/** The columns of the building's case that are floor, whole, and whether one is set aside. */
-function floorOf(b: BuildingInputs): { floor: PlanningFloor; tooSmall: boolean } | null {
-  const [planningCase] = b.cases;
-  if (!planningCase) return null;
-  const all = Object.entries(columnsOf(planningCase, 'after')).filter(([, n]) => n > 0);
-  const byUse = Object.fromEntries(all.filter(([, n]) => n >= LEAST_COLUMN));
-  const parking = parkingOf(planningCase);
-  const ids = statedFigures(planningCase)
-    .filter((f) => f.origin === 'planning' && f.side === 'after' && f.use in byUse)
-    .map((f) => f.id);
-  const floor = {
-    case: thingKey(planningCase.thing.about),
-    byUse: holdersIn(planningCase, b.beside).length > 1 ? byUse : columnsByRooms(b, byUse),
-    parking: parking.squareFeet,
-    from: [...ids, ...parking.from]
+/** The columns of a case that are floor, whole. */
+interface CaseFloor {
+  floor: PlanningFloor;
+  /** Whether a column is set aside as no floor. */
+  tooSmall: boolean;
+  /** The uses that it states as none. Homes are none of them: 0 there is a figure left out. */
+  none: Use[];
+}
+function floorOf({ planningCase, sharers }: InFigure): CaseFloor {
+  const figures = planningFigures(planningCase, 'after');
+  const isFloor = figures.filter((f) => f.squareFeet >= LEAST_COLUMN);
+  const all = columnsOf(planningCase, 'after');
+  const byUse = Object.fromEntries(
+    usesOf(all).flatMap((use) => {
+      const floor = all[use]!;
+      return floor >= LEAST_COLUMN ? [[use, floor]] : [];
+    })
+  );
+  const parking = sum(isFloor.filter((f) => f.use === 'parking').map((f) => f.squareFeet));
+  return {
+    floor: {
+      case: thingKey(planningCase.thing.about),
+      byUse: sharers.length === 1 ? columnsByRooms(sharers[0], byUse) : byUse,
+      parking,
+      from: isFloor.map((f) => f.id)
+    },
+    tooSmall: usesOf(all).some((use) => all[use]! > 0 && all[use]! < LEAST_COLUMN),
+    none: usesOf(all).filter((use) => all[use] === 0 && use !== 'housing')
   };
-  return { floor, tooSmall: usesOf(byUse).length < all.length };
 }
 
 /**
  * The building's uses that Planning has no column of. Where nothing says how the rooms of a hotel
  * are let or how many homes it has, a column of one of the two is taken for both.
  */
-function withoutColumn(b: BuildingInputs, { byUse }: PlanningFloor): Use[] {
+function withoutColumn(b: BuildingInputs, byUse: UseFloor, none: Use[]): Use[] {
   const inDoubt =
     b.rooms === 'not-said' &&
     b.uses.includes('hotel') &&
     !figureOf(b.summary, 'homesPermitted') &&
     (byUse.hotel ?? byUse.housing) !== undefined;
   return b.uses.filter(
-    (use) => !(use in byUse) && !(inDoubt && (use === 'hotel' || use === 'housing'))
+    (use) =>
+      !(use in byUse) && !none.includes(use) && !(inDoubt && (use === 'hotel' || use === 'housing'))
   );
 }
 
@@ -125,31 +175,54 @@ function withoutColumn(b: BuildingInputs, { byUse }: PlanningFloor): Use[] {
 export function planningFloor(
   b: BuildingInputs
 ): { floor: PlanningFloor } | { setAside: 'no-case' | 'homes-without-column' | 'not-floor' } {
-  const found = floorOf(b);
+  const found = figureFor(b);
   if (!found) return { setAside: 'no-case' };
-  if (usesOf(found.floor.byUse).length === 0) return { setAside: 'not-floor' };
-  if (withoutColumn(b, found.floor).includes('housing'))
+  const { floor, none } = floorOf(found);
+  if (usesOf(floor.byUse).length === 0) return { setAside: 'not-floor' };
+  if (withoutColumn(b, floor.byUse, none).includes('housing'))
     return { setAside: 'homes-without-column' };
-  return { floor: found.floor };
+  return { floor };
 }
 
-/** Parts of a whole by their weights, in whole square feet, that add up to it. */
-export function partsOf(whole: number, weights: number[]): number[] {
-  const all = sum(weights);
-  let [weight, given] = [0, 0];
-  return weights.map((w, i) => {
-    weight += w;
-    const upTo = i === weights.length - 1 ? whole : Math.round((whole * weight) / all);
-    const part = upTo - given;
-    given = upTo;
-    return part;
-  });
+/** What gives a building its columns: the case whole, or a share by shapes or by what is stated. */
+type PlanningSource = 'planning' | 'planning-share' | 'planning-share-stated';
+
+/** A building's part of a figure, and the uses of which it has none: it states 0 homes. */
+interface Share {
+  floor: PlanningFloor;
+  none: Use[];
 }
 
 /**
- * Planning's figure shared over the buildings that the case is of, by thing: each use over those
- * whose permits name it, or over all where none does, by the building's part. One of several that
- * have to share a use and of which no shape shows one get none of the figure.
+ * A figure shared over its buildings by their shapes; where one of a use has none, for all of them
+ * by the homes and the stories that they state. The parking goes over all of them.
+ */
+function shareOut(floor: PlanningFloor, sharers: BuildingInputs[]) {
+  const byShape = shareByUse(floor.byUse, sharers, (b) => b.part || null);
+  const isStated = byShape.unshared.size > 0;
+  const weightOf = (b: BuildingInputs, use: Use | 'parking'): number | null =>
+    isStated ? statedWeight(b.summary, use) : b.part || null;
+  const { shares, unshared } = isStated ? shareByUse(floor.byUse, sharers, weightOf) : byShape;
+  const weights = sharers.length > 1 ? sharers.map((b) => weightOf(b, 'parking')) : [1];
+  const parking = weights.includes(null) ? [] : partsOf(floor.parking, weights.map(Number));
+  const source: PlanningSource =
+    sharers.length === 1 ? 'planning' : isStated ? 'planning-share-stated' : 'planning-share';
+  const out = new Map<string, Share>();
+  for (const [b, given] of shares) {
+    const [some, none] = [true, false].map((isSome) =>
+      usesOf(given).filter((use) => given[use]! > 0 === isSome)
+    );
+    if (some.length === 0) continue;
+    const byUse = Object.fromEntries(some.map((use) => [use, given[use]!]));
+    const own = { ...floor, byUse, parking: parking[sharers.indexOf(b)] ?? 0 };
+    out.set(b.thing, { floor: own, none });
+  }
+  return { shares: out, unshared: new Set([...unshared].map((b) => b.thing)), source };
+}
+
+/**
+ * Planning's figure shared over the buildings that it is for, by thing. A building of a use that
+ * could not be shared gets none of the figure.
  */
 export function sharePlanning(
   floor: PlanningFloor,
@@ -158,99 +231,75 @@ export function sharePlanning(
   const planningCase = buildings
     .flatMap((b) => b.cases)
     .find((c) => thingKey(c.thing.about) === floor.case)!;
-  if (
-    isBuildingMissing(
-      planningCase,
-      buildings.map((b) => b.summary)
-    )
-  )
-    return 'buildings-missing';
-  const own = holdersIn(planningCase, buildings);
-  const isShown = (list: BuildingInputs[]): boolean =>
-    list.length === 1 || list.every((b) => b.part > 0);
-  const share = (whole: number, list: BuildingInputs[]): number[] =>
-    list.length === 1
-      ? [whole]
-      : partsOf(
-          whole,
-          list.map((b) => b.part)
-        );
-
-  const out = new Map<string, PlanningFloor>();
-  const unshown = new Set<string>();
-  for (const use of usesOf(floor.byUse)) {
-    const naming = own.filter((b) => b.uses.includes(use));
-    const to = naming.length > 0 ? naming : own;
-    if (!isShown(to)) {
-      for (const b of to) unshown.add(b.thing);
-      continue;
-    }
-    share(floor.byUse[use]!, to).forEach((squareFeet, i) => {
-      const { thing } = to[i];
-      const held = out.get(thing) ?? { ...floor, byUse: {}, parking: 0 };
-      out.set(thing, { ...held, byUse: { ...held.byUse, [use]: squareFeet } });
-    });
-  }
-  for (const thing of unshown) out.delete(thing);
-  if (isShown(own))
-    share(floor.parking, own).forEach((parking, i) => {
-      const held = out.get(own[i].thing);
-      if (held) out.set(own[i].thing, { ...held, parking });
-    });
-  return out;
+  if (isMissingFor(planningCase, buildings)) return 'buildings-missing';
+  const { shares } = shareOut(floor, sharersOf(planningCase, buildings));
+  return new Map([...shares].map(([thing, share]) => [thing, share.floor]));
 }
 
 /** What Planning says of a building. */
 export interface PlanningPart {
   /** Its own columns or its share of them; null where they say nothing of it. */
   floor: PlanningFloor | null;
-  /** Whether they are its share of a figure for several buildings. */
-  isShare: boolean;
+  source: PlanningSource;
   /** Whether they add up to the building; if not, they are only read for its uses. */
   isTotal: boolean;
   /** Whether they are far from what stands, so that they say no more than how the uses compare. */
   isFar: boolean;
   /** Whether Planning's homes are over 1.25 times those of the buildings. */
   isMissing: boolean;
+  /** Whether it is one of several whose figure nothing tells how to share. */
+  isUnshared: boolean;
   /** The building's uses with no column. */
   unsized: Use[];
   flags: Flag[];
 }
 
-/** Whether the figure is outside a third to three times both what the rolls and the shapes give. */
-function isFar(floor: PlanningFloor, own: BuildingInputs[], spreads: Spreads): boolean {
-  const all = (of: (number | null)[]): number | null =>
-    of.includes(null) ? null : sum(of.map(Number));
-  const shapes = own.map((b) =>
-    b.volume === null ? null : squareFeetOf(b.volume, 'shape', b.class, spreads)
-  );
-  return isFarFromBoth(floorSum(floor), all(own.map((b) => b.roll)), all(shapes));
+/**
+ * Whether so much housing floor is outside what the clean buildings of 10 homes or more have a
+ * home: then it is a whole site's, or it is no floor of all the homes.
+ */
+export function isOutsideBand(
+  b: BuildingInputs,
+  housing: number | undefined,
+  { housingPerHome: { low, high } }: Spreads
+): boolean {
+  const homes = figureOf(b.summary, 'homesPermitted') ?? 0;
+  if (homes < MANY_HOMES || housing === undefined) return false;
+  return housing < low * homes || housing > high * homes;
 }
 
 export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   const nothing: PlanningPart = {
     floor: null,
-    isShare: false,
+    source: 'planning',
     isTotal: false,
     isFar: false,
     isMissing: false,
+    isUnshared: false,
     unsized: [],
     flags: []
   };
-  const found = floorOf(b);
+  const found = figureFor(b);
   if (!found) return nothing;
-  const flags: Flag[] = found.tooSmall ? ['planning-set-aside'] : [];
-  if (usesOf(found.floor.byUse).length === 0) return { ...nothing, flags };
-  const shares = sharePlanning(found.floor, b.beside);
-  if (shares === 'buildings-missing')
+  const { floor: whole, tooSmall, none } = floorOf(found);
+  const { planningCase, sharers, all } = found;
+  const flags: Flag[] = tooSmall ? ['planning-set-aside'] : [];
+  if (usesOf(whole.byUse).length === 0) return { ...nothing, flags };
+  if (isMissingFor(planningCase, all))
     return { ...nothing, isMissing: true, flags: ['planning-set-aside'] };
-  const floor = shares.get(b.thing);
-  if (!floor) return { ...nothing, flags };
-  const own = holdersIn(b.cases[0], b.beside);
-  const part = { ...nothing, floor, isShare: own.length > 1, unsized: withoutColumn(b, floor) };
+  const { shares, unshared, source } = shareOut(whole, sharers);
+  if (unshared.has(b.thing))
+    return { ...nothing, isUnshared: true, flags: [...flags, 'planning-not-shared'] };
+  const share = shares.get(b.thing);
+  if (!share) return { ...nothing, flags };
+  const { floor } = share;
+  if (isOutsideBand(b, floor.byUse.housing, spreads))
+    return { ...nothing, flags: ['planning-set-aside'] };
+  const unsized = withoutColumn(b, floor.byUse, [...none, ...share.none]);
+  const part = { ...nothing, floor, source, unsized };
   // Columns that leave out some homes are under what stands, and say nothing against themselves.
-  const isWhole = !own.some((o) => withoutColumn(o, found.floor).includes('housing'));
-  if (isWhole && isFar(found.floor, own, spreads))
+  const isWhole = !sharers.some((o) => withoutColumn(o, whole.byUse, none).includes('housing'));
+  if (isWhole && isFarTogether(floorSum(whole), sharers, spreads.heightPerFloor))
     return { ...part, isFar: true, flags: ['planning-set-aside'] };
   if (part.unsized.length > 0) flags.push('use-without-column');
   return { ...part, isTotal: !part.unsized.includes('housing'), flags };

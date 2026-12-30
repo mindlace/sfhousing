@@ -1,8 +1,9 @@
 /** A building's total by use, and which of its uses an occupancy code alone names. */
 import type { FloorUse, Use } from '../lib/uses';
 import type { Amount, ByUse, Flag, Spreads } from './form';
-import { partsOf, planningOf, type BuildingInputs, type PlanningPart } from './planning';
-import { amountFrom, SQUARE_FEET, wholeFrom } from './range';
+import { planningOf, type BuildingInputs, type PlanningPart } from './planning';
+import { amountFrom, SQUARE_FEET, wholeFrom, type MeasuredSource } from './range';
+import { partsOf } from './shares';
 
 /** Words that name a use, in the short forms that forms and descriptions write. */
 const NAMES: Record<Use, RegExp> = {
@@ -18,6 +19,9 @@ const NAMES: Record<Use, RegExp> = {
   institutional:
     /school|museum|church|temple|arena|librar|civic|community|child.?care|day.?care|college|universit|theat|recreat|assembl|institut|\bclub|auditor|classroom|jail|fire ?(house|sta)|police|worship|cultural|educat|stadium|convent\b|chapel|synagog|mosque|gallery|sfpd|sffd|social/i
 };
+
+/** In a building with homes these are of the homes: their storage, and a repair. */
+const OF_HOMES = /storage|repair/gi;
 
 /** The uses that the letter of an occupancy code can stand for, in any year's building code. */
 const CODES: Record<string, readonly Use[]> = {
@@ -48,9 +52,13 @@ export function codeOnlyUses(
   o: { codes: string[]; texts: string[]; sized: Use[] }
 ): Use[] {
   const coded = new Set(o.codes.flatMap((c) => CODES[c.trim()[0]?.toUpperCase()] ?? []));
-  return uses.filter(
-    (use) => coded.has(use) && !o.sized.includes(use) && !o.texts.some((t) => NAMES[use].test(t))
-  );
+  const isNamed = (use: Use): boolean =>
+    o.texts.some((text) =>
+      NAMES[use].test(
+        use === 'industrial' && uses.includes('housing') ? text.replace(OF_HOMES, ' ') : text
+      )
+    );
+  return uses.filter((use) => coded.has(use) && !o.sized.includes(use) && !isNamed(use));
 }
 
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
@@ -110,12 +118,9 @@ function restOf(total: Amount, known: Amount[]): Amount | null {
   };
 }
 
-type UseSource = 'planning' | 'planning-share' | 'office-allocation' | 'words';
-
 /** Planning's columns of the building. */
-function columnUses({ floor, isShare }: PlanningPart, b: BuildingInputs, spreads: Spreads): ByUse {
+function columnUses({ floor, source }: PlanningPart, b: BuildingInputs, spreads: Spreads): ByUse {
   if (!floor) return {};
-  const source: UseSource = isShare ? 'planning-share' : 'planning';
   return Object.fromEntries(
     Object.entries(floor.byUse).map(([use, value]) => [
       use,
@@ -127,7 +132,7 @@ function columnUses({ floor, isShare }: PlanningPart, b: BuildingInputs, spreads
 /** The columns, and of the uses they leave what the City's approval and the building's words give. */
 function knownUses(columns: ByUse, b: BuildingInputs, spreads: Spreads): ByUse {
   const known = { ...columns };
-  const add = (use: Use, value: number, source: UseSource, from: string[]): void => {
+  const add = (use: Use, value: number, source: MeasuredSource, from: string[]): void => {
     known[use] ??= amountFrom({ value, source, class: b.class, spreads, from });
   };
   if (b.office) add('office', b.office.squareFeet, 'office-allocation', b.office.from);
@@ -155,16 +160,16 @@ function inProportion(known: ByUse, total: Amount): ByUse {
   );
 }
 
-/** The known uses as they are, each cut to what the ones before it leave, and the rest. */
+/**
+ * The known uses as they are, and the rest. Where they take up the total or more there is no rest,
+ * and they are made to fit, so that none is cut for the place it has in the list.
+ */
 function besideKnown(known: ByUse, rest: FloorUse, total: Amount): ByUse {
-  const out: ByUse = {};
-  let left: Amount | null = total;
-  for (const [use, amount] of entriesOf(known)) {
-    if (!left) break;
-    out[use] = cutTo(amount, left);
-    left = restOf(total, Object.values(out));
-  }
-  return left ? { ...out, [rest]: left } : out;
+  const amounts = Object.values(known);
+  const left = restOf(total, amounts);
+  if (!left) return inProportion(known, total);
+  const cut = entriesOf(known).map(([use, amount]) => [use, cutTo(amount, total)]);
+  return { ...Object.fromEntries(cut), [rest]: left };
 }
 
 /** Shops on the ground floor, by the footprint, no more of them than the whole building. */
@@ -192,7 +197,7 @@ export function splitByUse(
   const flags: Flag[] = b.codeOnly.length > 0 ? ['code-only-use'] : [];
   const planning = planningOf(b, spreads);
   const columns = columnUses(planning, b, spreads);
-  const isPlannings = total.source === 'planning' || total.source === 'planning-share';
+  const isPlannings = planning.isTotal && total.source === planning.source;
   // A use with no column has no amount in Planning's total: its floor is in the others.
   if (planning.floor && (isPlannings || planning.unsized.length === 0))
     return { byUse: inProportion(columns, total), flags };

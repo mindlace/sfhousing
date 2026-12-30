@@ -81,6 +81,13 @@ describe('a thing', () => {
     expect(takes(thing({ ...bare, none: 'no-source' }))).toBe(true);
   });
 
+  it('takes a thing whose figure from Planning could not be shared', () => {
+    const unshared = { total: null, byUse: {}, none: 'not-shared', flags: ['planning-not-shared'] };
+    expect(takes({ ...thing(), ...unshared })).toBe(true);
+    const outside = { flags: ['footprint-set-aside'] };
+    expect(takes({ ...thing(), ...outside })).toBe(true);
+  });
+
   it('refuses a thing with both a total and a reason for none', () => {
     expect(takes(thing({ none: 'no-source' }))).toBe(false);
   });
@@ -181,6 +188,8 @@ describe('the other rows', () => {
       shape: pair,
       footprint: pair,
       share: spread,
+      statedShare: spread,
+      housingPerHome: { n: 100, holds: 0.98, low: 300, high: 2_000 },
       groundFloor: spread,
       added: { words: spread, stories: spread, rollChange: spread },
       allocation: spread,
@@ -191,5 +200,7 @@ describe('the other rows', () => {
     expect(spreadsSchema.safeParse(flat).success).toBe(false);
     const unsummed = { ...spreads, share: { ...spread, truthOverSizes: 0 } };
     expect(spreadsSchema.safeParse(unsummed).success).toBe(false);
+    const closed = { ...spreads, housingPerHome: { n: 100, holds: 0.98, low: 300, high: 300 } };
+    expect(spreadsSchema.safeParse(closed).success).toBe(false);
   });
 });

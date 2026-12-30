@@ -1,5 +1,4 @@
 /** A size by use for each building of the history after its work, or why there is none. */
-import type { DerivedItem } from '../lib/claim';
 import type { Use } from '../lib/uses';
 import { OFFICE_FIGURE } from '../history/rules';
 import { formOf, readHandReadSpace } from '../history/space';
@@ -9,22 +8,25 @@ import { filedOn } from './days';
 import { onceEach, statedFigures } from './figures';
 import { FLAGS, type Amount, type Flag, type NoSize, type Spreads, type ThingSize } from './form';
 import { readRecords } from './inputs';
-import { floorSum, planningOf, type BuildingInputs } from './planning';
+import { floorSum, isOutsideBand, planningOf, type BuildingInputs } from './planning';
 import { amountFrom, reach, squareFeetOf } from './range';
 import { roomsOf, usesByRooms, type Rooms } from './rooms';
 import { readSizesTable } from './rules';
 import { floorPairs, sameFloor } from './same-floor';
 import { codeOnlyUses, splitByUse } from './split';
 import {
+  approvalOf,
   classOf,
   columnsOf,
   completedOn,
   figureOf,
   holdersOf,
   isFlown,
+  LEAST_COLUMN,
   partOf,
   readSources,
   rollAfter,
+  rollOfFinished,
   shapeAmong,
   type SizeSources
 } from './spreads';
@@ -72,22 +74,15 @@ export function repeatsOf(
   return out;
 }
 
-/** The one approval of offices that the City's list has of a project, with its figure. */
-function approvalOf(
-  project: DerivedItem | undefined,
+/** An approval as the office floor of a building, with the ids of its figures. */
+function officeOf(
+  approval: ReturnType<typeof approvalOf>,
   things: ReadonlyMap<string, ThingSummary>
 ): BuildingInputs['office'] {
-  const entries = JSON.parse(project?.values.officeAllocated ?? '[]') as {
-    case: string;
-    event: string;
-    squareFeet: number;
-  }[];
-  // As it was measured: an approval changed later says no more what was built.
-  if (entries.length !== 1 || entries[0].event !== 'office-approved') return null;
-  const [{ case: id, squareFeet }] = entries;
-  const figures = things.get(`case:${id}`)?.figures ?? [];
+  if (!approval) return null;
+  const figures = things.get(`case:${approval.case}`)?.figures ?? [];
   const from = figures.filter((f) => f.values.figure === OFFICE_FIGURE).map((f) => f.id);
-  return from.length > 0 ? { squareFeet, from } : null;
+  return from.length > 0 ? { squareFeet: approval.squareFeet, from } : null;
 }
 
 const NO_SHAPE = { volume: null, footprint: null, footprintStories: null };
@@ -99,7 +94,7 @@ export function buildingInputs(
   repeats: ReadonlyMap<string, string>
 ): Map<string, BuildingInputs> {
   const { things, projects, projectOf } = from.history;
-  const { byLot } = holdersOf(from, repeats);
+  const { byLot, alone } = holdersOf(from, repeats);
   /** A case may be tied only to a permit that repeats the building. */
   const casesOf = new Map(from.cases);
   for (const [key, kept] of repeats) {
@@ -128,7 +123,11 @@ export function buildingInputs(
     const cases = casesOf.get(key) ?? [];
     const sized = [
       ...statedFigures(s).map((f) => f.use as Use),
-      ...cases.flatMap((c) => Object.keys(columnsOf(things.get(c)!, 'after')) as Use[]),
+      ...cases.flatMap((c) =>
+        Object.entries(columnsOf(things.get(c)!, 'after')).flatMap(([use, floor]) =>
+          floor >= LEAST_COLUMN ? [use as Use] : []
+        )
+      ),
       ...(figureOf(s, 'homesPermitted') ? ['housing' as const] : [])
     ];
     const { codes } = from.wordsOf(key);
@@ -137,13 +136,12 @@ export function buildingInputs(
     return { uses: uses.filter((u) => !codeOnly.includes(u)), codeOnly };
   };
 
-  const rollOf = (s: ThingSummary, lots: string[]): number | null => {
-    if (lots.length === 0 || lots.some((lot) => byLot.get(lot)!.length > 1)) return null;
-    const [filed, completed] = [yearIn(filedOn(s, 'permit-filed')), yearIn(completedOn(s))];
-    if (filed === null) return null;
+  const rollOf = (key: string, s: ThingSummary): number | null => {
+    if (!alone(key)) return null;
+    if (stateOf(s) === 'delivered') return rollOfFinished(from.rolls, s);
+    const filed = yearIn(filedOn(s, 'permit-filed'));
     // It has to show an open one standing: a year built no earlier than the filing itself.
-    if (stateOf(s) === 'open') return rollAfter(from.rolls, lots, filed, filed + 1);
-    return completed === null ? null : rollAfter(from.rolls, lots, completed, filed);
+    return filed === null ? null : rollAfter(from.rolls, lotsOf(s), filed, filed + 1);
   };
 
   const out = new Map<string, BuildingInputs>();
@@ -155,9 +153,10 @@ export function buildingInputs(
     const isEnded = state === 'ended';
     const shown = isEnded ? [] : shownWith(key);
     const shape = isEnded ? NO_SHAPE : shapeAmong(from, s, shown);
-    const words = statedFigures(s).filter(
-      (f) => f.origin !== 'planning' && from.role(f).side === 'after'
-    );
+    const words = statedFigures(s)
+      .filter((f) => f.origin !== 'planning')
+      .map((f) => ({ ...f, side: from.role(f).side }))
+      .filter((f) => f.side === 'after');
     const byUse = words.filter((f) => f.use !== 'unknown');
     out.set(key, {
       thing: key,
@@ -170,7 +169,7 @@ export function buildingInputs(
       lots,
       cases: (casesOf.get(key) ?? []).map((c) => things.get(c)!),
       beside: [],
-      roll: isEnded ? null : rollOf(s, lots),
+      roll: isEnded ? null : rollOf(key, s),
       ...shape,
       lotShared: shown.length > 1,
       part: partOf({ class: of, ...shape }, spreads),
@@ -198,7 +197,7 @@ export function buildingInputs(
     b.beside = [...new Set([...ofProject, ...ofCase])];
     const withOffices = ofProject.filter((o) => o.uses.includes('office'));
     if (withOffices.length === 1 && withOffices[0] === b)
-      b.office = approvalOf(projectById.get(projectOf.get(b.thing) ?? ''), things);
+      b.office = officeOf(approvalOf(projectById.get(projectOf.get(b.thing) ?? '')), things);
   }
   return out;
 }
@@ -208,7 +207,9 @@ const idsOfLots = (b: BuildingInputs): string[] => b.lots.map((lot) => `lot:${lo
 /** What a building's words give of it whole; null where they leave one of its uses out. */
 function wordsTotal(b: BuildingInputs, spreads: Spreads): Amount | null {
   const named = new Set(b.wordsByUse.map((f) => f.use));
-  const isWhole = b.words.some((f) => f.use === 'unknown') || b.uses.every((use) => named.has(use));
+  const isWhole =
+    b.words.some((f) => f.use === 'unknown') ||
+    (b.uses.length > 0 && b.uses.every((use) => named.has(use)));
   if (b.words.length === 0 || !isWhole) return null;
   return amountFrom({
     value: sum(b.words.map((f) => f.squareFeet)),
@@ -234,6 +235,13 @@ function shapeTotal(b: BuildingInputs, spreads: Spreads): Amount | null {
 /** The flags in the order of the form, each once. */
 const inOrder = (flags: Flag[]): Flag[] => FLAGS.filter((f) => flags.includes(f));
 
+/** Why a building has no total. */
+function reasonFor(o: { isMissing: boolean; isUnshared: boolean; b: BuildingInputs }): NoSize {
+  if (o.isMissing) return 'buildings-missing';
+  if (o.isUnshared) return 'not-shared';
+  return o.b.lots.length === 0 ? 'no-lot' : 'no-source';
+}
+
 /**
  * The building's total from the first source that gives one, its range moved to any other that
  * disagrees. Of a finished one: Planning or its share, the roll, the shape, footprint times
@@ -244,24 +252,34 @@ export function totalOf(
   b: BuildingInputs,
   spreads: Spreads
 ): { total: Amount | null; none?: NoSize; flags: Flag[] } {
-  const { floor, isShare, isTotal, isMissing, flags } = planningOf(b, spreads);
-  const amount = (value: number, source: 'planning' | 'planning-share' | 'roll', from: string[]) =>
+  const {
+    floor,
+    source: planningSource,
+    isTotal,
+    isMissing,
+    isUnshared,
+    flags
+  } = planningOf(b, spreads);
+  const amount = (value: number, source: typeof planningSource | 'roll', from: string[]) =>
     amountFrom({ value, source, class: b.class, spreads, from });
   const isFinished = b.state === 'delivered';
+  const shape = isFinished ? shapeTotal(b, spreads) : null;
+  const isSetAside =
+    shape?.source === 'footprint' &&
+    isOutsideBand(b, splitByUse(b, shape, spreads).byUse.housing?.squareFeet, spreads);
   const [first, ...others] = [
-    floor && isTotal
-      ? amount(floorSum(floor), isShare ? 'planning-share' : 'planning', floor.from)
-      : null,
+    floor && isTotal ? amount(floorSum(floor), planningSource, floor.from) : null,
     isFinished ? null : wordsTotal(b, spreads),
     b.roll === null ? null : amount(b.roll, 'roll', idsOfLots(b)),
-    isFinished ? shapeTotal(b, spreads) : null
+    shape && !isSetAside ? shape : null
   ].filter((a) => a !== null);
   if (!first) {
-    const none = isMissing ? 'buildings-missing' : b.lots.length === 0 ? 'no-lot' : 'no-source';
-    return { total: null, none, flags };
+    if (isSetAside) flags.push('footprint-set-aside');
+    return { total: null, none: reasonFor({ isMissing, isUnshared, b }), flags: inOrder(flags) };
   }
-  // Footprint times stories stands in where the shape is not the building's: held against a better
-  // source it would tell of what else is there.
+  // Footprint times stories is no check on a better source. Most often it is there because the shape
+  // is too low for the stories, and so of something else on the lot; else because the building came
+  // after the flight or shares its lots, and there it has been a twentieth to 1.35 times the better.
   const { size, disagree } = reach(
     first,
     others.filter((o) => o.source !== 'footprint')
@@ -274,9 +292,8 @@ export function totalOf(
 
 /** The parking of a building that Planning sizes. */
 function parkingOf(b: BuildingInputs, spreads: Spreads): Amount | null {
-  const { floor, isShare, isTotal } = planningOf(b, spreads);
+  const { floor, source, isTotal } = planningOf(b, spreads);
   if (!floor || !isTotal || floor.parking === 0) return null;
-  const source = isShare ? 'planning-share' : 'planning';
   return amountFrom({ value: floor.parking, source, class: b.class, spreads, from: floor.from });
 }
 
