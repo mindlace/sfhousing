@@ -250,6 +250,7 @@ export function newFile(
   { angle, bounds, topM }: Draft
 ): string {
   refuseNoLot(building);
+  const solids = [{ name: 'tower', levels: [{ z: 0, rect: bounds }, { z: topM }] }];
   const file: ShapeFile = {
     format: SHAPE_FORMAT,
     bid: building.bid,
@@ -257,7 +258,8 @@ export function newFile(
     sources: ['LiDAR'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin, angle },
-    shape: { solids: [{ name: 'tower', levels: [{ z: 0, rect: bounds }, { z: topM }] }] }
+    shape: { solids },
+    described: { solids }
   };
   const path = join(dir, shapeFileName(file));
   writeFileSync(path, formatShapeFile(file), { flag: 'wx' });

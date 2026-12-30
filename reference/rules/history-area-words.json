@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "model": "jev-1.14.0",
+  "guide": "The state's `record` is what San Francisco's public records hold of one piece of building work: a permit, a Planning case or project, or a named building, as `kind` says. `descriptions` are its descriptions of the work, each whole, with the `sources` that wrote it. The rest is what else the sources give of it: addresses, lots, figures by source (homes, stories, cost), facts such as the permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a demolition), dated events and statuses. Each question is about one number of square feet, quoted as the descriptions write it.",
+  "questions": {
+    "counts": {
+      "instructions": "Does `{number}` in the record's descriptions give the floor area of a building, or of part of a building, that this work builds, adds, removes or puts to another use?",
+      "false": "It measures a lot, a deck, a roof, a wall, a sign, a slab, land, or the area where repairs or fittings are done and the floor stays as it was."
+    },
+    "side": {
+      "instructions": "Which floor does `{number}` in the record's descriptions measure?",
+      "criteria": {
+        "added": "Floor the work adds to what stands: an addition, a new room, or one new unit, where other floor is kept",
+        "removed": "Floor the work takes away",
+        "converted": "Floor that goes from one use to another",
+        "whole_after": "All the floor of a building, or of all of one use in it, when the work is done; the size of a new building. Not the size of one unit, room or storey of a building that has more",
+        "whole_before": "All the floor of a building, or of all of one use in it, as it stands before the work"
+      }
+    },
+    "use": {
+      "instructions": "What is the floor that `{number}` in the record's descriptions measures used for after the work, or, for floor the work removes or a size before the work, before it?",
+      "parking": "Garages, carports and parking spaces"
+    },
+    "repeated": "`{number}` is written more than once: answer only about the one in the words `{words}`."
+  },
+  "keptBar": 0.35,
+  "useBar": 0.65
+}

@@ -607,6 +607,26 @@ fn a_file_that_changed_while_it_was_scored_is_left_alone() {
 }
 
 #[test]
+fn a_folded_file_is_told_in_the_line_of_the_worker() {
+    let (place, server) = place();
+    let (code, _, err) = server.done("fold made");
+    assert_eq!(code, 2);
+    assert!(err.contains("made has no shape file"), "{err}");
+    place.write_shape(NAME, shape(&[BOX]));
+    let line = "L1_made.json: 1 solids, now 1 entries\n";
+    assert_eq!(server.done("fold made"), (0, line.into(), String::new()));
+    let written: Value =
+        serde_json::from_str(&fs::read_to_string(place.at(FILE)).unwrap()).unwrap();
+    assert_eq!(written["folded"], true);
+    // it reads no point of the survey, and is refused as the worker says
+    let (code, out, err) = server.done("fold made");
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert!(err.contains("L1_made.json: is folded already"), "{err}");
+    let asks = lines(&place.at("asks"));
+    assert_eq!(asks, ["find", "find", "fold", "find", "fold"]);
+}
+
+#[test]
 fn a_file_whose_scores_are_out_of_date_says_why_and_the_others_nothing() {
     let (place, server) = place();
     place.write_shape(NAME, shape(&[BOX]));
@@ -1047,6 +1067,7 @@ fn a_shape_file_that_is_no_regular_file_is_refused_by_its_name() {
         "score made",
         "verdict made draw --why x",
         "photo made",
+        "fold made",
     ] {
         let (code, _, err) = server.done(words);
         assert_eq!(code, 2, "{words}: {err}");
@@ -1104,6 +1125,8 @@ fn what_cannot_be_taken_is_refused_with_the_reason() {
         ("list --fix", 2, "usage: scripts/assay"),
         ("list L1 --json", 2, "list does not take --json"),
         ("new made again", 2, "new does not take again"),
+        ("fold", 2, "usage: scripts/assay"),
+        ("fold made --all", 2, "fold does not take --all"),
         ("score", 2, "usage: scripts/assay"),
         ("score --dry-run", 2, "usage: scripts/assay"),
         ("score made --all", 2, "usage: scripts/assay"),

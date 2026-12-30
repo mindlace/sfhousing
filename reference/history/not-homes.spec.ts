@@ -3,12 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Claim } from '../lib/claim';
-import { claim, kase, linkClaim, permit } from '../group/fixture';
+import { claim, kase, linkClaim, lot, permit } from '../group/fixture';
 import type { JevAnswer, JevReply } from '../group/jev';
 import { readAnswers } from '../group/judgments';
 import { buildIndex } from '../group/things';
 import { repoRoot } from '../test/fixture';
 import { gather } from './gather';
+import { historyRepo } from './history-repo';
+import { loadAllThings, loadThings } from './load';
 import {
   chosenBar,
   leftOutFigures,
@@ -101,6 +103,38 @@ describe('notHomesWanted', () => {
     expect(w.asked[1]).toMatchObject({ figure: 'homes', value: 118, claims: ['c-state'] });
     expect(w.request.model).toBe('jev-1.14.0');
     expect(w.hash).toBe(notHomesHash(w.request.state as never, w.request.questions, table));
+  });
+
+  it('asks the same of a permit whose use another source gives, and nothing of a new one', () => {
+    const held = [
+      ...twoFigures(),
+      linkClaim(NEWCON, P1, lot('0001/001'), 'blklot', { id: 'c-lot' })
+    ];
+    const newer = permit('202001010001');
+    const space = [
+      claim('datasf-permits-use', P1, 'status', {
+        id: 'c-use',
+        field: 'proposed_use',
+        figures: { existingStories: 2 },
+        values: { proposedUse: 'apartments', description: 'erect 9 stories, 120 dwellings' }
+      }),
+      claim('datasf-permits-use', newer, 'status', {
+        id: 'c-new',
+        figures: { existingHomes: 2, proposedHomes: 2 }
+      }),
+      linkClaim('datasf-permits-use', newer, lot('0001/001'), 'blklot', { id: 'c-new-lot' })
+    ];
+    const hashes = (load: typeof loadThings, claims: Claim[]) => {
+      const { index, things } = load(historyRepo(temp(), claims, { '0001/001': '0001001' }));
+      return notHomesWanted(index, things, table).map((w) => [w.thing, w.hash]);
+    };
+    const before = hashes(loadThings, held);
+    expect(before.map(([thing]) => thing)).toEqual(['permit:201910073782']);
+    expect(hashes(loadThings, [...held, ...space])).toEqual(before);
+    // With every claim read, the hash moves and the new permit is asked too.
+    const all = hashes(loadAllThings, [...held, ...space]);
+    expect(all.map(([thing]) => thing)).toEqual(['permit:201910073782', 'permit:202001010001']);
+    expect(all[0]).not.toEqual(before[0]);
   });
 
   it('asks an unresolved thing with a homes figure too, and nothing of a thing with none', () => {

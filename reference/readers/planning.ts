@@ -32,6 +32,9 @@ interface CaseSource {
 
 const text = (v: unknown): string => (v == null ? '' : String(v).trim());
 
+/** A case row's id as every claim about the case holds it. */
+export const caseIdOf = (v: unknown): string => text(v);
+
 /** Both case sources read the same way: a row claim with no day, the days, then the links. */
 function caseReader(id: string, source: CaseSource): ReaderEntry {
   async function read(input: ReadInput): Promise<ReadResult> {
@@ -43,7 +46,7 @@ function caseReader(id: string, source: CaseSource): ReaderEntry {
     for (const page of pagesOf(entry, input.rawDir)) {
       page.rows.forEach((row, index) => {
         rows++;
-        const key = text(row[source.idColumn]);
+        const key = caseIdOf(row[source.idColumn]);
         if (key === '') {
           skipped['no-id'] = (skipped['no-id'] ?? 0) + 1;
           return;
@@ -176,7 +179,7 @@ async function readReview(input: ReadInput): Promise<ReadResult> {
   for (const page of pagesOf(entry, input.rawDir)) {
     page.rows.forEach((row, index) => {
       rows++;
-      const key = text(row.b1_alt_id);
+      const key = caseIdOf(row.b1_alt_id);
       if (key === '') {
         skipped['no-id'] = (skipped['no-id'] ?? 0) + 1;
         return;

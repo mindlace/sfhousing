@@ -31,6 +31,7 @@ import {
 } from './buildings.js';
 import { checkShape } from './check.js';
 import { bytesOf, cornersOf } from './corners.js';
+import { foldFile } from './fold-file.js';
 import { reviewBeside, reviewHold } from './review.js';
 import { writeVerdict, type GivenVerdict } from './review-file.js';
 import { scoreHeld, writeScore, type Measured, type ScoreHeld } from './score-file.js';
@@ -71,6 +72,7 @@ export type Ask =
       trees: Comparison['trees'];
       dryRun: boolean;
     }
+  | { kind: 'fold'; towersDir: string; name: string; text: string }
   | { kind: 'review-hold'; towersDir: string; name: string; text: string }
   | { kind: 'review-beside'; towersDir: string; name: string; text: string; names: string[] }
   | ({ kind: 'verdict-write' } & GivenVerdict)
@@ -229,6 +231,13 @@ async function scoreHold(
   return { answer: await scoreHeld(o, db, file, stale) };
 }
 
+async function fold(
+  db: Duck,
+  { towersDir, name, text }: AskOf<'fold'>
+): Promise<Answered<{ line: string }>> {
+  return { answer: { line: await foldFile(db, towersDir, parseShapeFile(text, name)) } };
+}
+
 async function newShape(
   db: Duck,
   { towersDir, bid, draft }: AskOf<'new'>
@@ -283,6 +292,8 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
       return scoreHold(ask.stale ? await withFits(o) : o, db, ask);
     case 'score-write':
       return { answer: { line: await writeScore(await withFits(o), db, ask) } };
+    case 'fold':
+      return fold(db, ask);
     case 'review-hold':
       return { answer: await reviewHold(o, db, ask) };
     case 'review-beside': {

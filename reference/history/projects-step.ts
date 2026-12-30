@@ -9,8 +9,10 @@ import {
   readGroupsForHistory,
   type ProjectState
 } from './projects';
+import { readTracedWork, traceSpaceJobs } from './space-trace';
 import type { ThingSummary } from './summary';
 import { traceProject, type Unexplained } from './trace';
+import { wholeJobs } from './whole-jobs';
 
 /**
  * The projects step: the grouping's projects over the things' summaries, each project item traced,
@@ -22,6 +24,11 @@ export interface ProjectsCounts {
   marks: Record<Mark, number>;
   samePermitPairs: number;
   entitledDiffers: number;
+  /**
+   * Jobs of floor area and use, each once however many projects it lies over (`wholeJobs`): all,
+   * those of several permits, and the permits bridged in them.
+   */
+  jobs: Record<'all' | 'several' | 'bridged', number>;
 }
 export interface ProjectsManifest<Inputs> {
   form: 1;
@@ -48,15 +55,23 @@ export function makeProjects(dataDir: string, summaries: Map<string, ThingSummar
     projects: { open: 0, ended: 0, delivered: 0, 'delivered-in-part': 0 },
     marks: { settled: 0, unsettled: 0, contradicted: 0 },
     samePermitPairs: newBuildingSamePairs(groups, summaries),
-    entitledDiffers: 0
+    entitledDiffers: 0,
+    jobs: { all: 0, several: 0, bridged: 0 }
   };
+  const work = readTracedWork(dataDir);
   for (const item of items) {
     if (item.event !== 'history-project') continue;
     unexplained.push(...traceProject(item, summaries));
+    unexplained.push(...traceSpaceJobs(item, summaries, work));
     counts.projects[item.values.state as ProjectState]++;
     counts.marks[item.values.mark as Mark]++;
     const gap = item.figures.entitledLessPermitted;
     if (gap !== undefined && gap !== 0) counts.entitledDiffers++;
+  }
+  for (const job of wholeJobs(items, summaries)) {
+    counts.jobs.all++;
+    if (job.permits.length > 1) counts.jobs.several++;
+    counts.jobs.bridged += job.bridged?.length ?? 0;
   }
   return { items, counts, unexplained };
 }

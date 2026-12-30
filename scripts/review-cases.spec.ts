@@ -6,13 +6,15 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  formatShapeFile,
   parseShapeFile,
   rectOutline,
+  SHAPE_FORMAT,
   TOWERS_DIR,
   type ShapeFile,
   type ShapeSolid
 } from '../pipeline/lib/towers/shape';
-import { damaged } from './assay-damage';
+import { damaged, heights, withChange, type Damage } from './assay-damage';
 import {
   blindSet,
   damagePatches,
@@ -171,6 +173,32 @@ describe('damaged', () => {
     damaged(FILE, { what: 'wall moved', side: '+y', at: 0, out: 2 });
     damaged(FILE, { what: 'roof flattened' });
     expect(FILE).toEqual(before);
+  });
+});
+
+describe('a file of version 3, which is written from its items', () => {
+  const text = formatShapeFile({ ...FILE, outside: undefined }).replace(FILE.format, SHAPE_FORMAT);
+  const file = parseShapeFile(text, '0001001_made.json');
+  const refusal = '0001001_made.json is of version 3, and only the solids of version 2 are changed';
+
+  it('is refused by its name, whatever is to be done to it', () => {
+    const box: [number, number, number, number, number, number] = [0, 0, 11, 8, 8, 18];
+    for (const damage of [
+      { what: 'wall moved', side: '+x', at: 12, out: -2 },
+      { what: 'wall over the neighbour', side: '+x', at: 12, out: 2 },
+      { what: 'part removed', index: 1 },
+      { what: 'roof flattened' },
+      { what: 'block added', box },
+      { what: 'thin wall', box }
+    ] satisfies Damage[])
+      expect(() => damaged(file, damage), damage.what).toThrow(refusal);
+  });
+
+  it('is refused by the change that the faults of `try` are made with', () => {
+    const change = heights((z) => z + 3);
+    expect(() => withChange(file, change)).toThrow(refusal);
+    const { shape } = parseShapeFile(formatShapeFile(withChange(FILE, change)), 'made.json');
+    expect(shape.solids[0]).toEqual({ ...HALL, box: [-10, -5, 0, 10, 5, 15] });
   });
 });
 

@@ -14,7 +14,9 @@ import {
   type GroupsRead,
   type ThingSummary
 } from './projects';
-import { traceProject } from './trace';
+import { addWork, noWork } from './space-jobs';
+import { readTracedWork, tracedWork, traceSpaceJobs } from './space-trace';
+import { traceProject, WHY } from './trace';
 
 const subjectOf = (key: string): Subject => {
   const at = key.indexOf(':');
@@ -108,6 +110,7 @@ const groups = (o: Partial<GroupsRead> & Pick<GroupsRead, 'members'>): GroupsRea
   replaced: [],
   replacedNotTold: [],
   samePermitPairs: [],
+  work: noWork(),
   ...o
 });
 const byId = (items: DerivedItem[], id: string): DerivedItem => {
@@ -796,6 +799,357 @@ describe('projectItems', () => {
   });
 });
 
+/** A link item of the grouping between two things. */
+const link = (
+  a: string,
+  b: string,
+  values: Record<string, string>,
+  rule = 'policy'
+): DerivedItem => ({
+  ...item({ id: `link#${a}|${b}#${rule}`, about: subjectOf(a), event: 'link', values }),
+  link: subjectOf(b),
+  rule: { id: rule, version: 1 }
+});
+
+describe('the jobs of a project', () => {
+  const adds = { addsFloorArea: 'yes' };
+  const [MAIN, REVISION, THIRD, FOURTH] = ['permit:3', 'permit:1', 'permit:2', 'permit:4'];
+  type Answer = 'same' | 'resumed' | 'unrelated';
+  /** What was judged of pairs of permits; a pair left out was never asked. */
+  const judged = (...pairs: [string, string, Answer?][]): DerivedItem[] =>
+    pairs.map(([x, y, relation = 'same']) => {
+      const [a, b] = x < y ? [x, y] : [y, x];
+      const verdict = relation === 'unrelated' ? 'turned-down' : 'joined';
+      return link(a, b, { relation, verdict, reason: 'judged' });
+    });
+  /**
+   * The jobs of a project of every thing given, once the trace has found the same: `others` are
+   * things of another project.
+   */
+  function jobsOf(
+    things: Record<string, Spec>,
+    links: DerivedItem[],
+    others: Record<string, Spec> = {}
+  ) {
+    const held = summaries({ ...things, ...others });
+    const work = noWork();
+    for (const l of links) addWork(work, l);
+    const members = new Map([
+      ['p', Object.keys(things)],
+      ['q', Object.keys(others)]
+    ]);
+    const project = byId(projectItems(groups({ members, work }), held), 'history#p');
+    expect(traceSpaceJobs(project, held, tracedWork(links))).toEqual([]);
+    const text = project.values.spaceJobs;
+    return text === undefined ? undefined : JSON.parse(text);
+  }
+  const change = (o: Partial<Spec> & { area?: number; stories?: string } = {}): Spec => ({
+    kind: 'space-alteration',
+    ...o,
+    values: { ...adds, ...(o.stories ? { storiesAdded: o.stories } : {}), ...o.values },
+    figures: o.area
+      ? [['permit-issued', 'floorAreaAdded:office', o.area], ...(o.figures ?? [])]
+      : o.figures
+  });
+
+  it('counts a job once, by its largest stated change', () => {
+    const things: Record<string, Spec> = {
+      [MAIN]: {
+        kind: 'alteration',
+        state: 'delivered',
+        values: { ...adds, storiesAdded: '2' },
+        figures: [
+          ['permit-issued', 'floorAreaAdded:office', 12000],
+          ['permit-issued', 'floorAreaAdded:retail', 8000],
+          ['permit-issued', 'floorAreaAdded:parking', 90000]
+        ]
+      },
+      [REVISION]: change({ stories: '2', area: 15000 }),
+      // Its sprinklers, which were judged to add nothing.
+      'permit:0': { kind: 'unresolved', values: { addsFloorArea: 'no' } }
+    };
+    expect(jobsOf(things, judged([MAIN, REVISION], [MAIN, 'permit:0']))).toEqual([
+      { permits: ['1', '3'], counted: '3', state: 'delivered' }
+    ]);
+  });
+
+  it('measures a change by the whole sizes before and after where both are stated', () => {
+    const figures = (before: number, after: number): Spec['figures'] => [
+      ['permit-issued', 'floorAreaBefore:institutional', before],
+      ['permit-issued', 'floorAreaAfter:institutional', after]
+    ];
+    const things: Record<string, Spec> = {
+      [MAIN]: { kind: 'alteration', values: adds, figures: figures(1_200_000, 1_500_000) },
+      [REVISION]: {
+        kind: 'alteration',
+        values: adds,
+        figures: [['permit-issued', 'floorAreaAfter:institutional', 1_500_000]]
+      }
+    };
+    expect(jobsOf(things, judged([MAIN, REVISION]))).toMatchObject([{ counted: '3' }]);
+  });
+
+  it("takes the larger of the list's size and the sum of the words', never both", () => {
+    const claimed: Record<string, string> = {
+      list: JSON.stringify([{ claim: 'c', value: 0 }]),
+      words: JSON.stringify([{ claim: 'c', answer: 'area-words#x', value: 0 }]),
+      both: JSON.stringify([
+        { claim: 'c', value: 0 },
+        { claim: 'd', answer: 'area-words#x', value: 0 }
+      ])
+    };
+    /** Whether a change of these sizes counts before one of `other` square feet. */
+    const beats = (sizes: [string, number][], other: number): boolean => {
+      const held = summaries({ [MAIN]: change(), [REVISION]: change({ area: other }) });
+      held.get(MAIN)!.figures = sizes.map(([by, value], i) =>
+        item({
+          id: `figure#${MAIN}:permit-issued:floorAreaConverted:office#${i + 1}`,
+          about: subjectOf(MAIN),
+          event: 'history-figure',
+          figures: { value },
+          values: { figure: 'floorAreaConverted:office', claimed: claimed[by] }
+        })
+      );
+      const links = judged([MAIN, REVISION]);
+      const work = noWork();
+      addWork(work, links[0]);
+      const g = groups({ members: new Map([['p', [MAIN, REVISION]]]), work });
+      const project = byId(projectItems(g, held), 'history#p');
+      expect(traceSpaceJobs(project, held, tracedWork(links))).toEqual([]);
+      return JSON.parse(project.values.spaceJobs)[0].counted === '3';
+    };
+    // The list's 8,000 and the words' 5,000 and 3,000 are one area.
+    expect(
+      beats(
+        [
+          ['list', 8000],
+          ['words', 5000],
+          ['words', 3000]
+        ],
+        8001
+      )
+    ).toBe(false);
+    expect(
+      beats(
+        [
+          ['list', 8000],
+          ['words', 5000],
+          ['words', 3000]
+        ],
+        7999
+      )
+    ).toBe(true);
+    // A figure both speak to counts in each sum.
+    expect(
+      beats(
+        [
+          ['both', 5000],
+          ['words', 3000]
+        ],
+        7999
+      )
+    ).toBe(true);
+    expect(
+      beats(
+        [
+          ['list', 2000],
+          ['words', 5000]
+        ],
+        5001
+      )
+    ).toBe(false);
+  });
+
+  it('counts a floor given by its use before and by its use after once', () => {
+    const counted = (from: number, to: number, other: number): string => {
+      const things: Record<string, Spec> = {
+        [MAIN]: change({
+          figures: [
+            ['permit-completed', 'floorAreaConvertedFrom:office', from],
+            ['permit-issued', 'floorAreaConverted:housing', to]
+          ]
+        }),
+        [REVISION]: change({ area: other })
+      };
+      return jobsOf(things, judged([MAIN, REVISION]))[0].counted;
+    };
+    // 6,000 square feet of offices made homes change 6,000, not 12,000: 6,001 is more.
+    expect(counted(6000, 6000, 6001)).toBe('1');
+    expect(counted(6000, 6000, 5999)).toBe('3');
+    // Either side can be the larger, and counts.
+    expect(counted(6000, 500, 5999)).toBe('3');
+    expect(counted(500, 6000, 5999)).toBe('3');
+  });
+
+  it('counts by the most stories, then the last completed, then the smallest id', () => {
+    const of = (stories?: string, completed?: string): Spec =>
+      change({ stories, events: completed ? [['permit-completed', completed]] : [] });
+    const counted = (main: Spec, revision: Spec): string =>
+      jobsOf({ [MAIN]: main, [REVISION]: revision }, judged([MAIN, REVISION]))[0].counted;
+    expect(counted(of('2'), of(undefined, '2020-01-01'))).toBe('3');
+    expect(counted(of(undefined, '2021-01-01'), of(undefined, '2020-01-01'))).toBe('3');
+    expect(counted(of(), of())).toBe('1');
+  });
+
+  it('counts by more stories with no area before a stated area, never against a larger one', () => {
+    const counted = (...specs: Spec[]): string => {
+      const keys = [REVISION, THIRD, MAIN].slice(0, specs.length);
+      const links = judged([REVISION, THIRD], [REVISION, MAIN], [THIRD, MAIN]);
+      return jobsOf(Object.fromEntries(keys.map((k, i) => [k, specs[i]])), links)[0].counted;
+    };
+    expect(counted(change({ area: 697 }), change({ stories: '6' }))).toBe('2');
+    expect(counted(change({ area: 697, stories: '6' }), change({ stories: '6' }))).toBe('1');
+    // The other states an area of its own, the smaller one.
+    expect(counted(change({ area: 697 }), change({ area: 600, stories: '6' }))).toBe('1');
+    expect(counted(change({ area: 697 }), change({ stories: '1' }), change({ stories: '2' }))).toBe(
+      '3'
+    );
+  });
+
+  it('gathers those linked to the counted permit, then the same of those left', () => {
+    const things = {
+      [MAIN]: change({ area: 900 }),
+      [REVISION]: change({ area: 500 }),
+      [THIRD]: change({ area: 700 }),
+      [FOURTH]: change({ area: 100 })
+    };
+    // 3 = 1 = 2 = 4, and the pairs two apart were asked and are not the same.
+    const chain = judged(
+      [MAIN, REVISION],
+      [REVISION, THIRD],
+      [THIRD, FOURTH, 'resumed'],
+      [MAIN, THIRD, 'unrelated'],
+      [REVISION, FOURTH, 'unrelated'],
+      [MAIN, FOURTH, 'unrelated']
+    );
+    expect(jobsOf(things, chain)).toEqual([
+      { permits: ['1', '3'], counted: '3', state: 'open' },
+      { permits: ['2', '4'], counted: '2', state: 'open' }
+    ]);
+  });
+
+  it('bridges two permits never asked of by one linked to both, and says so', () => {
+    const things = {
+      [MAIN]: change({ area: 900 }),
+      [REVISION]: change({ area: 500 }),
+      [THIRD]: change({ area: 700 }),
+      [FOURTH]: change({ area: 100 })
+    };
+    const links = judged([MAIN, REVISION], [REVISION, THIRD], [THIRD, FOURTH]);
+    const one = [
+      { permits: ['1', '2', '3'], counted: '3', state: 'open', bridged: ['2'] },
+      { permits: ['4'], counted: '4', state: 'open' }
+    ];
+    expect(jobsOf(things, links)).toEqual(one);
+    const notAsked = link(THIRD, MAIN, { verdict: 'unsettled', reason: 'not asked' });
+    expect(jobsOf(things, [...links, notAsked])).toEqual(one);
+  });
+
+  it('leaves an ended permit out of a job, though it ties two never asked of', () => {
+    const things = {
+      [MAIN]: change({ area: 100 }),
+      [THIRD]: change({ state: 'ended', area: 900 }),
+      [REVISION]: change({ state: 'delivered', area: 200 })
+    };
+    const links = judged([MAIN, THIRD], [THIRD, REVISION]);
+    expect(jobsOf(things, links)).toEqual([
+      { permits: ['1', '3'], counted: '1', state: 'delivered', bridged: ['3'] }
+    ]);
+    expect(jobsOf(things, [...links, ...judged([MAIN, REVISION, 'unrelated'])])).toHaveLength(2);
+    expect(jobsOf({ [THIRD]: things[THIRD] }, links)).toBeUndefined();
+  });
+
+  it('is as far as the furthest of its permits', () => {
+    const things = {
+      [MAIN]: change({ area: 900 }),
+      [REVISION]: change({ state: 'delivered' }),
+      [THIRD]: change({ state: 'ended' })
+    };
+    const links = judged([MAIN, REVISION], [MAIN, THIRD]);
+    expect(jobsOf(things, links)).toEqual([
+      { permits: ['1', '3'], counted: '3', state: 'delivered' }
+    ]);
+    const { [REVISION]: _, ...left } = things;
+    expect(jobsOf(left, links)).toEqual([{ permits: ['3'], counted: '3', state: 'open' }]);
+  });
+
+  it('names the permits of another project that are the same work', () => {
+    const others = {
+      [FOURTH]: change(),
+      'permit:5': change({ state: 'ended' }),
+      'permit:6': { kind: 'unresolved' }
+    };
+    const links = judged(
+      [MAIN, REVISION],
+      [REVISION, FOURTH],
+      [MAIN, FOURTH],
+      [MAIN, 'permit:5'],
+      [MAIN, 'permit:6']
+    );
+    expect(jobsOf({ [MAIN]: change({ area: 5 }), [REVISION]: change() }, links, others)).toEqual([
+      { permits: ['1', '3'], counted: '3', state: 'open', elsewhere: ['4'] }
+    ]);
+  });
+
+  it('keeps two additions on one lot apart when they are judged unrelated', () => {
+    const things: Record<string, Spec> = {
+      [MAIN]: { kind: 'alteration', values: { changesUse: 'yes' } },
+      [REVISION]: { kind: 'space-alteration', values: { homesFromGarage: 'yes' } },
+      [THIRD]: { kind: 'demolition', values: { removesFloorArea: 'yes' } }
+    };
+    expect(jobsOf(things, judged([REVISION, MAIN, 'unrelated']))).toEqual([
+      { permits: ['1'], counted: '1', state: 'open' },
+      { permits: ['3'], counted: '3', state: 'open' }
+    ]);
+  });
+
+  it('is traced: a job split, joined, left out, miscounted or missing a mark is named', () => {
+    const things = {
+      [MAIN]: change({ area: 300 }),
+      [REVISION]: change({ area: 200 }),
+      [THIRD]: change({ area: 100 }),
+      [FOURTH]: change({ area: 50 })
+    };
+    const held = summaries({ ...things, 'permit:9': change() });
+    const links = judged(
+      [MAIN, REVISION],
+      [REVISION, FOURTH],
+      [MAIN, THIRD, 'unrelated'],
+      [MAIN, 'permit:9']
+    );
+    const work = noWork();
+    for (const l of links) addWork(work, l);
+    const g = groups({ members: new Map([['p', Object.keys(things)]]), work });
+    const project = byId(projectItems(g, held), 'history#p');
+    const why = (jobs: object[] | undefined, by = links): string[] => {
+      const { spaceJobs: _, ...values } = project.values;
+      const changed = {
+        ...project,
+        values: jobs ? { ...values, spaceJobs: JSON.stringify(jobs) } : values
+      };
+      return traceSpaceJobs(changed, held, tracedWork(by)).map((u) => u.why);
+    };
+    const [job, other] = [
+      { permits: ['1', '3', '4'], counted: '3', state: 'open', bridged: ['4'], elsewhere: ['9'] },
+      { permits: ['2'], counted: '2', state: 'open' }
+    ];
+    expect(why([job, other])).toEqual([]);
+    for (const wrong of [
+      undefined,
+      [job],
+      [{ ...job, permits: ['1', '2', '3', '4'] }],
+      [{ ...job, permits: ['3', '4'] }, { permits: ['1'], counted: '1', state: 'open' }, other],
+      [{ ...job, counted: '1' }, other],
+      [{ ...job, state: 'delivered' }, other],
+      [{ ...job, bridged: undefined }, other],
+      [{ ...job, elsewhere: undefined }, other]
+    ])
+      expect(why(wrong)).toEqual([WHY.spaceJobsDiffer]);
+    // The links as the trace reads them, one of the same work left out.
+    expect(why([job, other], links.slice(1))).toEqual([WHY.spaceJobsDiffer]);
+  });
+});
+
 describe('readGroupsForHistory', () => {
   const dirs: string[] = [];
   afterEach(() => {
@@ -826,16 +1180,6 @@ describe('readGroupsForHistory', () => {
     values: { mark },
     link: null,
     rule: { id: 'group/project', version: 1 },
-    from: ['c']
-  });
-  const link = (a: string, b: string, values: Record<string, string>): DerivedItem => ({
-    ...base,
-    id: `link#${a}|${b}#policy`,
-    about: subjectOf(a),
-    event: 'link',
-    values,
-    link: subjectOf(b),
-    rule: { id: 'policy', version: 1 },
     from: ['c']
   });
   function write(o: { members: DerivedItem[]; projects: DerivedItem[]; links: DerivedItem[] }) {
@@ -885,6 +1229,52 @@ describe('readGroupsForHistory', () => {
     expect(g.replaced).toEqual([['case:A', 'permit:1']]);
     expect(g.replacedNotTold).toEqual([['case:A', 'permit:2']]);
     expect(g.samePermitPairs).toEqual([['permit:1', 'permit:2']]);
+  });
+
+  it('reads which permits are the same work, resumed ones too, by the links in effect', () => {
+    const dir = write({
+      members: [member('permit:1', 'p1')],
+      projects: [projectItem('p1', 'settled')],
+      links: [
+        link('permit:1', 'permit:2', { relation: 'same', verdict: 'joined' }),
+        link('permit:1', 'permit:3', { relation: 'resumed', verdict: 'joined' }),
+        link('permit:2', 'permit:3', { relation: 'part', verdict: 'joined' }),
+        link('permit:2', 'permit:4', {
+          relation: 'same',
+          verdict: 'joined',
+          overruledBy: 'finding#f'
+        }),
+        link('permit:3', 'permit:4', { verdict: 'unsettled' }),
+        link('case:A', 'permit:2', { relation: 'same', verdict: 'joined' })
+      ]
+    });
+    const { same, asked } = readGroupsForHistory(dir).work;
+    expect(same).toEqual(
+      new Map([
+        ['permit:1', new Set(['permit:2', 'permit:3'])],
+        ['permit:2', new Set(['permit:1'])],
+        ['permit:3', new Set(['permit:1'])]
+      ])
+    );
+    expect(asked.size).toBe(5);
+    // The trace reads the same of them, by its own code.
+    expect(readTracedWork(dir)).toEqual({ same, asked });
+  });
+
+  it('hears of two permits held before on one lot only whether they are the same work', () => {
+    const candidates = 'site/space-held';
+    const dir = write({
+      members: [member('permit:1', 'p1'), member('permit:2', 'p2')],
+      projects: [projectItem('p1', 'settled'), projectItem('p2', 'settled')],
+      links: [
+        link('permit:1', 'permit:2', { relation: 'replaced', verdict: 'tied', candidates }),
+        link('permit:1', 'permit:3', { relation: 'same', verdict: 'joined', candidates })
+      ]
+    });
+    const g = readGroupsForHistory(dir);
+    expect([g.replaced, g.replacedNotTold, g.samePermitPairs]).toEqual([[], [], []]);
+    expect(g.work.same.get('permit:1')).toEqual(new Set(['permit:3']));
+    expect(g.work.asked.size).toBe(2);
   });
 
   it('cannot run a link item with no link', () => {

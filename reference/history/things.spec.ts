@@ -167,6 +167,7 @@ describe('runThings', () => {
       building: 1,
       alteration: 0,
       demolition: 0,
+      'space-alteration': 0,
       unresolved: 1
     });
     expect(out.things.map((i) => i.id).sort()).toEqual([

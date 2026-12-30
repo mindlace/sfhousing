@@ -11,13 +11,23 @@ The LiDAR boxes draw a tall building as a stack of flat slabs. They lose its tap
 
 ## The tools
 
-| command                                                                                    | use                                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/assay <command>`                                                                  | Model and score a tower: `try`, `look`, `ask`, `profile`, `walls`, `photo`, `new`, `list`, `score` ([assayer.md](assayer.md)). Review one: `review`, `verdict` ([model-review.md](model-review.md)). Needs the raw files (`npm run pipeline -- fetch --restore`). |
-| `npx tsx scripts/tower-report.ts <lockPath> [--json]`                                      | What the locked solids did with each file: its verdict, by whom and when, what is drawn and why, metres past the footprint, neighbours it stands in. Exit 2 when it cannot run.                                                                                   |
-| `npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>] [--zooms <zoom,…>]` | Pictures of the towers on the map, from above and tilted, light and dark, with an `index.html`. Builds the app; the dataset must be in local R2 and port 4174 free.                                                                                               |
+| command                                                                                    | use                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/assay <command>`                                                                  | Model and score a tower: `try`, `look`, `ask`, `profile`, `walls`, `photo`, `new`, `fold`, `list`, `score` ([assayer.md](assayer.md)). Review one: `review`, `verdict` ([model-review.md](model-review.md)). Needs the raw files (`npm run pipeline -- fetch --restore`). |
+| `npx tsx scripts/tower-report.ts <lockPath> [--json]`                                      | What the locked solids did with each file: its verdict, by whom and when, what is drawn and why, metres past the footprint, neighbours it stands in. Exit 2 when it cannot run.                                                                                           |
+| `npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>] [--zooms <zoom,…>]` | Pictures of the towers on the map, from above and tilted, light and dark, with an `index.html`. Builds the app; the dataset must be in local R2 and port 4174 free.                                                                                                       |
 
 `tower-report` reads the artifact, not the files alone: when the artifact is older than the tree it says so on stderr, and a file added since reads `the solids were made without this file`.
+
+## How a file is read
+
+A file is `sfh-shape/2`, a flat list of solids, or `sfh-shape/3`, a list of items: solids and groups that may be cut, stood on a wall, moved, mirrored and repeated, with floors and sums. Both are read, and what is in a version 2 shape means the same in version 3. `new` writes version 3.
+
+**Items are written out when the file is parsed** (`writeOut`, `pipeline/lib/towers/items/write-out.ts`). `parseShapeFile` works out every sum, makes every copy, and gives a flat list of solids in `shape.solids`, with what is cut away in `shape.cuts`. So the meshes, the checks, the measures and the cut by lot read one form, whatever the version. All of it is done on the numbers, before any mesh is made. The items as the file has them are kept in `described`, which is no key of the file: `formatShapeFile` writes a version 3 file from it, never from the solids. A solid that comes from an item knows the names of the items it is in, its own label, and its `basis` or that of the nearest item about it. The label of a group is on none of its solids: read labels from `described`, where each thing is there once. Nothing drawn goes by either. The folder `items/` imports nothing of Node.
+
+**The file's hash** (`shapeHash`) is taken without `review`, `comparison` and `outside`. For version 2 it covers the rest of the file as written: names of solids and their order too. For version 3 it takes the solids written out in place of the items, with what is cut from them, rounded to a millionth of a metre, sorted, and without names, labels and `basis`. So those can be changed, and the same solids described in another way, and the review and the comparison stay in date. The other keys of the file, such as `guesses`, count in both.
+
+**`scripts/assay fold <id>`** writes a version 2 file again as version 3 with its copies as repeats (`pipeline/assayer/fold-file.ts`, `items/fold.ts`). It finds three or more solids of one form and of one name but for the numbers in it, and gives no labels. It writes only when the new file comes to the same solids, number for number, has no fault, and its surface is within 5 mm of the old one's. A review and a comparison that were in date stay so. 279 files have over 50 solids, and they hold 74% of all. They are folded once the shapes have moved to the new footprints, since that move writes every shape file too.
 
 ## Which shape is drawn
 
@@ -35,7 +45,7 @@ The model also has to pass every other check of `modelBuilding` (`pipeline/lib/t
 
 **A tower never drops out unseen.** The build only counts a file that its review or its comparison keeps off (`worse`, `score`). Any other reason is a fault in the file or the code. V43 then fails the build and names each such file with its reason (`solids.modelled.not_drawn.<reason>.<file>` in the counts). A file that throws while it is modelled does not stop `solids`: its reason is `failed: <the message>`, the others are drawn, and V43 fails on it. A cancelled run and one out of memory still stop, and name the file that was being modelled.
 
-**The boundary** (`pipeline/lib/towers/boundary.ts`). A building stands in its own space: its lots and its mapped footprint as one region (`spaceOf`). The footprint's own courts are filled. A hole in the lots is not: a common lot can run round a row of houses, and their lots are not this building's. A part, which is every solid of one name, may pass it by 2 m, for bays, cornices and overhangs. One that has to stand further out, mostly because the map is wrong, is named in the file's `outside` with why, and may go up to 8 m. `try`, `score` and the build measure the 8 m alike, along edges too, and all allow 0.12 m over, since the build measures the shape rounded to the map's grid (`pastFallback`). `try` faults any other, by its name, and prints a note for each named one. `outside` has a hash of its own in a review, so a new entry makes the review old. The parts that already stood outside when the boundary came in (2026-12-25) were named by a script, and nobody has looked at them since.
+**The boundary** (`pipeline/lib/towers/boundary.ts`). A building stands in its own space: its lots and its mapped footprint as one region (`spaceOf`). The footprint's own courts are filled. A hole in the lots is not: a common lot can run round a row of houses, and their lots are not this building's. A part, which is every solid of one name, may pass it by 2 m, for bays, cornices and overhangs. One that has to stand further out, mostly because the map is wrong, is named in the file's `outside` with why, and may go up to 8 m. An entry may name any item, by its name or by its path without the copies' numbers (`balcony / rail`), and covers all that is in it, copies too. The 2 m are measured on the solid before its cuts. `try`, `score` and the build measure the 8 m alike, along edges too, and all allow 0.12 m over, since the build measures the shape rounded to the map's grid (`pastFallback`). `try` faults any other, by its name, and prints a note for each named one. `outside` has a hash of its own in a review, so a new entry makes the review old. The parts that already stood outside when the boundary came in (2026-12-25) were named by a script, and nobody has looked at them since.
 
 **Past the footprint** is measured too, from the footprint with its enclosed courts filled (`pastFootprint` and `filled`, `check.ts`), but limits nothing: `try` prints it as a note, and `solids` keeps it in the artifact. A roof over a light court is inside the building, although the mapped outline leaves the court out. So is a court ringed by parts of the footprint that only touch. A yard that is open on one side is not filled.
 
@@ -76,6 +86,7 @@ The filter that drops stray points also drops real points on a wall in a narrow 
 `scripts/assay try` checks the shape before it measures anything. It exits 1 on a `FAULT` and names the place in the file's frame and the solids there. It asks what the tests ask of a committed file, by the same code (`solidFaults` in `pipeline/lib/towers/check.ts`, `cleaningFaults` and `pieceFaults` in `faults.ts`), so a new limit goes there and not into a test.
 
 - **Each solid**: closed, outlines that do not cross themselves, no twisted slope, and over 0.01 m³. A smaller one is a sliver: make it part of the solid beside it. Until every solid passes, nothing is joined and the checks below do not run.
+- **Each cut**: it takes away 0.01 m³ or more, counted after the cuts before it, and leaves as much. `try` tells every bad cut at once, each with the others left out; the pipeline refuses the shape at any (`BadCuts`, `join.ts`). What is cut away is checked as a solid too. `try` notes a solid of a cutter whose bounds touch nothing that it cuts.
 - **The clean-up**: it may not move the surface, move a corner off it, turn a face or lay one face over another (`cleaning adds 2.17 m2 to the face at …`). This happens where two solids nearly meet, a millimetre apart or at a slight angle. Put both on the same number, or at least 0.1 m apart.
 - **The pieces**, cut by lot and rounded to the grid: closed, on the file's own `lots`, adding up to the whole, no wide fold, and every wall lit within a degree of how it lies. `lit 8.8 degrees off the face` on a curved wall means that a flat jog is marked as part of it: end the `curved` pair before the jog and start another after it. These are asked last, when the rest is sound.
 - **The far zooms**: a top that the z12 or z13 grid loses (`the top at 26 m is lost at zoom 12`), such as a thin post or cross, or a lot's whole piece. It is V43's own rule (`onFarGrid`, `pipeline/steps/mesh-tile-checks.ts`), so what passes here passes in `build`. Make the part wider, or leave it out.
@@ -87,7 +98,7 @@ The comparison is left to `score` and `solids`. Two things are left to the tests
 
 ## The clean-up and the cut
 
-`shapeMesh` joins the file's solids into one closed mesh, with no hidden faces inside. It then lays each flat face out anew, within 5 mm, so that the corners the join left on it are gone. How many triangles are left depends a little on the order of the solids: 0241018 has 24,978 in its file's order and 24,978 to 26,238 in twelve others. The file's order is fixed, so its mesh is the same each time; near the limit, moving a solid in the list can go over it, and `try` says so. A file with `"join": false` (only a landmark on one lot that the owner has reviewed) is drawn as its solids stand.
+`shapeMesh` joins the file's solids into one closed mesh, with no hidden faces inside. Solids with a cut are joined by themselves first, less what is taken away, and go into the join as one, in the place of the first of them (`joinSolids`). So a cut reaches nothing outside its item, and another solid can fill the hole. `shapeMesh` then lays each flat face out anew, within 5 mm, so that the corners the join left on it are gone. How many triangles are left depends a little on the order of the solids: 0241018 has 24,978 in its file's order and 24,978 to 26,238 in twelve others. The file's order is fixed, so its mesh is the same each time; near the limit, moving a solid in the list can go over it, and `try` says so. A file with `"join": false` (only a landmark on one lot that the owner has reviewed) is drawn as its solids stand, and cannot have a cut.
 
 The map colours, hides and picks by lot, so a shape on several lots is cut into one closed piece a lot, along the lines between them. Ground outside every lot goes to the nearest. Each piece is rounded to the z15 grid (about 0.12 m, heights to 0.1 m). Triangles that rounding flattens or turns over are taken into their neighbours. The normals are those of the shape before rounding, so a narrow wall keeps its light.
 
@@ -103,14 +114,17 @@ The same shape is in the tiles of zooms 12 to 15, and the z15 tile is drawn at e
 
 ## The limits
 
-| limit                           | where                                        | past it                                                             |
-| ------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- |
-| 25,000 triangles a shape        | `TOWERS.triangles`, once cleaned             | `try` faults; today's shape is drawn                                |
-| 253 curved walls a shape        | `MOST_CURVED_WALLS`, `pieces.ts`             | `try` faults; today's shape is drawn                                |
-| 2 m past its lots and footprint | `TOWERS.boundaryM`                           | `try` faults, unless the file's `outside` names the part            |
-| 8 m past them for a named part  | `TOWERS.pastFootprintM`                      | `try` faults and `score` writes nothing, so `solids` stops          |
-| 65,536 vertices a tile part     | `MAX_PART_VERTICES`, `mesh-tile.ts`          | the next lot starts a new part; a lot alone over it is still stored |
-| 12 MiB a stored tile            | `meshTileMaxBytes`, `pipeline/config/map.ts` | V43 fails the build                                                 |
+| limit                           | where                                                      | past it                                                             |
+| ------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| 25,000 triangles a shape        | `TOWERS.triangles`, once cleaned                           | `try` faults; today's shape is drawn                                |
+| 5,000 solids written out        | `MOST_SOLIDS`, `items/types.ts`, those cut away among them | the file is refused, before any mesh is made                        |
+| items nested 8 deep             | `MOST_DEEP`, `items/types.ts`, groups and cuts             | the file is refused                                                 |
+| 50,000 items worked through     | `MOST_ITEMS`, `items/types.ts`, those of no solid too      | the file is refused                                                 |
+| 253 curved walls a shape        | `MOST_CURVED_WALLS`, `pieces.ts`                           | `try` faults; today's shape is drawn                                |
+| 2 m past its lots and footprint | `TOWERS.boundaryM`                                         | `try` faults, unless the file's `outside` names the part            |
+| 8 m past them for a named part  | `TOWERS.pastFootprintM`                                    | `try` faults and `score` writes nothing, so `solids` stops          |
+| 65,536 vertices a tile part     | `MAX_PART_VERTICES`, `mesh-tile.ts`                        | the next lot starts a new part; a lot alone over it is still stored |
+| 12 MiB a stored tile            | `meshTileMaxBytes`, `pipeline/config/map.ts`               | V43 fails the build                                                 |
 
 V43 also holds each piece to the 25,000, after the cut by lot has added faces. A shape near the limit on several lots can pass `try` and fail there.
 
@@ -129,12 +143,22 @@ V43 also holds each piece to the 25,000, after the cut by lot has added faces. A
 11. `npm run pipeline -- upload <version> --local`, then `npx tsx scripts/tower-views.ts <version> --out <dir> --only <lot>`, and look at the pictures.
 12. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). The simulation has not, so `checks` runs nothing where its pass is recorded, and the verdicts stay as they are.
 
-Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their own (the README, "The landmarks"). `pipeline/test/towers-landmarks.test.ts` holds them.
+One agent can model two or three small buildings side by side, and one reviewer can judge eight by their packets.
+
+## The landmarks
+
+Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code that the owner accepted, and their files began as copies of them. `pipeline/test/towers-landmarks.test.ts` holds what may not change:
+
+- **Sutro Tower** keeps the model's shape, with one change the owner asked for (2026-12-25): the six arms past the top belt that hold the mast cables, where the model had one plain bar. Do not change it without asking the owner.
+- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new model stands up to 2 m off the footprint the points are moved to, so its packet shows it off the points on every side, and the comparison with today's shape is not a fair one: tell the reviewer, and the owner, whose `draw` it needs again. `"join": false` is only for a shape on one lot that the owner has reviewed, so drop it if the new one is cut or should be joined.
+
+- All three stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `try` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
+- Salesforce Tower's file replaces nothing: the transit centre (`4d399567`) stands partly on its lot and stays on the map. Sutro Tower's does not name `b2d8068d`, a shed on its lot and on 2719C011 that it has no shape for.
 
 ## The tests
 
 - `towers-files-1` to `towers-files-8` hold every committed file: its shape is clean, cuts by lot, and keeps its height and outline on the coarser grids of the z13 and z12 tiles. The eight share the files out so that they run side by side; the checks are in `tower-files.ts`. The first to start makes the city's tables in this worktree's `pipeline/.cache/towers/`, and the others wait at the lock beside them. `towers-review` holds what follows from a review, the meshes of made shapes, and that every file has a comparison of the shape it holds. `npm run test:towers` runs these.
-- `npm run test:pipeline` runs the rest: `towers-comparison` (which shape is drawn), `towers-solids` (every solid of every file is closed and has size), `towers-far` (Sutro Tower's thin parts), `towers-landmarks`, `towers-join`, `towers-boundary`, `assayer-check` (the faults, one made shape each) and the other `assayer-*` tests of the tools.
+- `npm run test:pipeline` runs the rest: `towers-comparison` (which shape is drawn), `towers-solids` (every solid of every file is closed and has size), `towers-far` (Sutro Tower's thin parts), `towers-landmarks`, `towers-join`, `towers-boundary`, `towers-items` with `-repeat`, `-sums`, `-kinds`, `-cut` and `-walls` (what a version 3 file comes to), `towers-readme` (every example of the README is read), `assayer-check` (the faults, one made shape each) and the other `assayer-*` tests of the tools.
 
 ## Known to be missing
 

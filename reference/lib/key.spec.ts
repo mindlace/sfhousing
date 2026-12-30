@@ -17,6 +17,7 @@ import {
   keyOf,
   retrievedDayOf
 } from './key';
+import { PRIVATE_NAMES_PATH } from './redact-names';
 
 const entry = (id: string, shas: string[], retrievedAt = '2026-12-04T00:00:00Z'): LockEntry => ({
   id,
@@ -148,6 +149,19 @@ describe('the evidence key', () => {
       temps.push(root);
       expect(() => handFiles(root, hand('d', 'reference/hand/none.json'))).toThrow(CannotRun);
     });
+  });
+
+  it('moves with the list of private names', () => {
+    const root = tempRepoWithHand({});
+    temps.push(root);
+    const known = join(root, 'reference/known');
+    rmSync(known);
+    mkdirSync(known);
+    const at = (text: string) => {
+      writeFileSync(join(root, PRIVATE_NAMES_PATH), text);
+      return keyOf(evidenceInputs(root, inputs(LOCK)));
+    };
+    expect(at('{"entries":[]}')).not.toBe(at('{"entries":[ ]}'));
   });
 
   it("does not hold a later step's files, the commands or the tests", () => {

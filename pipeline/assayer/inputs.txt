@@ -5,6 +5,7 @@ pipeline/assayer/buildings.ts
 pipeline/assayer/check.ts
 pipeline/assayer/city.ts
 pipeline/assayer/corners.ts
+pipeline/assayer/fold-file.ts
 pipeline/assayer/plans.ts
 pipeline/assayer/review-file.ts
 pipeline/assayer/review.ts
@@ -99,6 +100,16 @@ pipeline/lib/towers/comparison.ts
 pipeline/lib/towers/draw.ts
 pipeline/lib/towers/drawn.ts
 pipeline/lib/towers/faults.ts
+pipeline/lib/towers/items/fold.ts
+pipeline/lib/towers/items/form.ts
+pipeline/lib/towers/items/kinds.ts
+pipeline/lib/towers/items/outlines.ts
+pipeline/lib/towers/items/place.ts
+pipeline/lib/towers/items/sums.ts
+pipeline/lib/towers/items/text.ts
+pipeline/lib/towers/items/types.ts
+pipeline/lib/towers/items/walls.ts
+pipeline/lib/towers/items/write-out.ts
 pipeline/lib/towers/join.ts
 pipeline/lib/towers/pieces.ts
 pipeline/lib/towers/review-form.ts

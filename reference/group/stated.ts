@@ -1,4 +1,4 @@
-import type { Index } from './things';
+import { namesHeld, type Index } from './things';
 import { UnionFind } from './union-find';
 
 export interface Join {
@@ -49,7 +49,7 @@ export function stated(index: Index): Stated {
 
   for (const s of index.statements) {
     if (s.from === s.to) continue;
-    if (!index.things.has(s.to)) {
+    if (!namesHeld(index, s)) {
       dangling.push({ from: s.from, to: s.to, kind: s.kind, claim: s.claim });
       continue;
     }

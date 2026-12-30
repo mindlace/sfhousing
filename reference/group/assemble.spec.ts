@@ -17,6 +17,7 @@ import {
   RULES,
   type Said
 } from './grouping-fixture';
+import { NO_SPACE_MEMBERS } from './space-members';
 import { stated } from './stated';
 import { buildIndex } from './things';
 
@@ -32,6 +33,9 @@ interface Over {
   findings?: Finding[];
   rules?: Partial<CandidateRules>;
   pairLimit?: number;
+  /** The permits, by key, that change floor area or use; of them, those no source held before. */
+  admitted?: string[];
+  added?: string[];
 }
 
 /** A GroupInput from hand-built claims through buildIndex, stated and candidates. */
@@ -39,7 +43,11 @@ function input(over: Over): GroupInput {
   const index = buildIndex(over.claims, NO_LOTS);
   const s = stated(index);
   const rules = { ...RULES, ...over.rules };
-  const { pairs, overLimit } = candidates(index, s, rules, { pairLimit: over.pairLimit });
+  const added = new Set(over.added);
+  const space = over.added
+    ? { admitted: new Set([...(over.admitted ?? []), ...added]), added }
+    : NO_SPACE_MEMBERS;
+  const { pairs, overLimit } = candidates(index, s, rules, { pairLimit: over.pairLimit, space });
   const judgments = new Map<string, DerivedItem>();
   for (const [x, y, said] of over.judged ?? []) {
     const [a, b] = x < y ? [x, y] : [y, x];
@@ -60,7 +68,8 @@ function input(over: Over): GroupInput {
     searches: over.searches ?? [],
     findings: over.findings ?? [],
     policy: POLICY,
-    rules
+    rules,
+    space
   };
 }
 
@@ -695,5 +704,317 @@ describe('projectHomes', () => {
     expect(projectHomes([t(p(P1)), t(p(P2)), t(k(K1))])).toBe(50);
     expect(projectHomes([t(k(K1)), t(p(P3))])).toBe(40);
     expect(projectHomes([])).toBe(0);
+  });
+});
+
+describe('assemble, with permits that change floor area or use', () => {
+  // The new permits' numbers come before the held ones'.
+  const [N1, N2, N3] = ['200011044925', '200101010001', '200201010001'];
+  const [H1, H2] = ['201406239136', '201501010001'];
+  const alteration = (source: string, id: string, homes?: number): Claim[] => [
+    claim(source, permit(id), 'filed', {
+      values: { permitType: '3' },
+      figures: homes === undefined ? {} : { proposedHomes: homes }
+    }),
+    linkClaim(source, permit(id), lot('L1'), 'blklot')
+  ];
+  const held = (id: string, homes?: number): Claim[] =>
+    alteration('datasf-permits-named', id, homes);
+  const added = (id: string, homes?: number): Claim[] =>
+    alteration('datasf-permits-use', id, homes);
+
+  it("keeps the project's id when the new permit's number is smaller", () => {
+    const out = assemble(
+      input({
+        claims: [...held(H1), ...added(N1), ...added(N2), ...added(N3)],
+        admitted: [p(H1)],
+        added: [p(N1), p(N2), p(N3)],
+        judged: [
+          [p(N1), p(H1), 'same'],
+          [p(N2), p(N3), 'part']
+        ]
+      })
+    );
+    expect(projectsOf(out)).toEqual({ [p(H1)]: [p(N1), p(H1)], [p(N2)]: [p(N2), p(N3)] });
+    expect(out.projects.map((x) => x.id)).toEqual([`project#${p(N2)}`, `project#${p(H1)}`]);
+    expect(out.projects.at(-1)!.from).toEqual([`member#${p(H1)}`]);
+  });
+
+  it('does not unite two projects through a new permit', () => {
+    const out = assemble(
+      input({
+        claims: [...held(H1), ...held(H2), ...added(N1), ...added(N2)],
+        admitted: [p(H1), p(H2)],
+        added: [p(N1), p(N2)],
+        judged: [
+          [p(N1), p(H1), 'same'],
+          [p(N1), p(H2), 'same'],
+          // N2 reaches H2 through N1, which H1's project has.
+          [p(N1), p(N2), 'same'],
+          [p(N2), p(H2), 'same']
+        ]
+      })
+    );
+    expect(projectsOf(out)).toEqual({ [p(H1)]: [p(N1), p(N2), p(H1)], [p(H2)]: [p(H2)] });
+    const [kept, left] = [H1, H2].map((h) => linkOf(out, linkId(p(N1), p(h), 'policy')));
+    expect(kept.values).toMatchObject({ verdict: 'joined', reason: 'same work' });
+    expect(left.values).toMatchObject({
+      verdict: 'joined',
+      relation: 'same',
+      reason: 'would unite two projects',
+      candidates: 'site/space'
+    });
+    expect(out.counts.wouldUnite).toBe(2);
+    const member = (id: string) => out.members.find((m) => m.id === `member#${p(id)}`)!;
+    expect(member(N1).from).not.toContain(left.id);
+    expect(member(H2).from).not.toContain(left.id);
+  });
+
+  it('leaves two held projects apart when new permits join each other first', () => {
+    const out = assemble(
+      input({
+        claims: [...held(H1), ...held(H2), ...added(N1), ...added('201801010001')],
+        admitted: [p(H1), p(H2)],
+        added: [p(N1), p('201801010001')],
+        judged: [
+          [p(N1), p('201801010001'), 'same'],
+          [p(N1), p(H1), 'same'],
+          [p(H2), p('201801010001'), 'same']
+        ]
+      })
+    );
+    expect(projectsOf(out)).toEqual({
+      [p(H1)]: [p(N1), p(H1), p('201801010001')],
+      [p(H2)]: [p(H2)]
+    });
+    expect(out.counts.wouldUnite).toBe(1);
+  });
+
+  it('does not mark a held project unsettled', () => {
+    for (const said of ['unclear', 'apart', undefined] as const) {
+      const out = assemble(
+        input({
+          claims: [...held(H1), ...added(N1)],
+          admitted: [p(H1)],
+          added: [p(N1)],
+          judged: said ? [[p(N1), p(H1), said]] : []
+        })
+      );
+      expect(markOf(out, p(H1)), said).toBe('settled');
+      expect(markOf(out, p(N1)), said).toBe('unsettled');
+      // Only the new permit is on the list, with the pair that puts it there; not one not asked.
+      expect(out.list.entries.map((e) => [e.id, e.things, e.pairs.map((x) => x.b)])).toEqual(
+        said ? [[p(N1), [p(N1)], [p(H1)]]] : []
+      );
+    }
+  });
+
+  it('does not call a held project contradicted, and does so one of new permits alone', () => {
+    const judged: [string, string, Said][] = [
+      [p(N1), p(N2), 'same'],
+      [p(N2), p(N3), 'same'],
+      [p(N1), p(N3), 'unrelated']
+    ];
+    const news = {
+      claims: [...added(N1), ...added(N2), ...added(N3)],
+      added: [p(N1), p(N2), p(N3)]
+    };
+    expect(markOf(assemble(input({ ...news, judged })), p(N1))).toBe('contradicted');
+    const out = assemble(
+      input({
+        ...news,
+        claims: [...news.claims, ...held(H1)],
+        admitted: [p(H1)],
+        judged: [...judged, [p(N1), p(H1), 'same']]
+      })
+    );
+    expect(projectsOf(out)).toEqual({ [p(H1)]: [p(N1), p(N2), p(N3), p(H1)] });
+    expect(markOf(out, p(H1))).toBe('settled');
+    expect(out.list.entries).toEqual([]);
+  });
+
+  it('keeps the homes of a held project, and counts none and lists none for a new permit', () => {
+    const of = (over: Partial<Over>) =>
+      assemble(input({ claims: [...held(H1, 12), ...project(K1, 'L1')], ...over }));
+    const before = of({});
+    const out = of({
+      claims: [...held(H1, 12), ...project(K1, 'L1'), ...added(N1, 300), ...added(N2, 200)],
+      admitted: [p(H1)],
+      added: [p(N1), p(N2)],
+      judged: [[p(N1), p(H1), 'same']]
+    });
+    const homes = (o: GroupOutput, id: string) =>
+      o.projects.find((x) => x.id === `project#${p(id)}`)!.figures.homes;
+    expect(homes(before, H1)).toBe(12);
+    expect(homes(out, H1)).toBe(12);
+    expect(homes(out, N2)).toBe(0);
+    expect(out.counts.list).toEqual(before.counts.list);
+  });
+
+  describe('and a finding about one', () => {
+    const ruling = (a: string, b: string, relation: Ruling['relation'], finding = 'f'): Ruling => ({
+      a: p(a),
+      b: p(b),
+      relation,
+      finding
+    });
+
+    it('leaves a held project settled when it parts a new permit that stays through another', () => {
+      const out = assemble(
+        input({
+          claims: [...held(H1), ...added(N1), ...added(N2)],
+          admitted: [p(H1)],
+          added: [p(N1), p(N2)],
+          judged: [
+            [p(N1), p(H1), 'same'],
+            [p(N1), p(N2), 'same'],
+            [p(N2), p(H1), 'same']
+          ],
+          rulings: [ruling(N1, H1, 'unrelated')]
+        })
+      );
+      expect(projectsOf(out)).toEqual({ [p(H1)]: [p(N1), p(N2), p(H1)] });
+      expect(markOf(out, p(H1))).toBe('settled');
+      expect(out.list.entries).toEqual([]);
+    });
+
+    it('does not unite two held projects through it, and joins before any judged link', () => {
+      const out = assemble(
+        input({
+          claims: [...held(H1), ...held(H2), ...added(N1), ...added(N2)],
+          admitted: [p(H1), p(H2)],
+          added: [p(N1), p(N2)],
+          judged: [[p(N2), p(H1), 'same']],
+          rulings: [
+            ruling(N1, H1, 'same', 'f1'),
+            ruling(N1, H2, 'same', 'f2'),
+            ruling(N2, H2, 'same', 'f3')
+          ]
+        })
+      );
+      expect(projectsOf(out)).toEqual({ [p(H1)]: [p(N1), p(H1)], [p(H2)]: [p(N2), p(H2)] });
+      const left = linkOf(out, linkId(p(N1), p(H2), 'ruling'));
+      expect(left.values).toMatchObject({
+        verdict: 'joined',
+        relation: 'same',
+        reason: 'finding f2; would unite two projects'
+      });
+      expect(out.counts.wouldUnite).toBe(2);
+    });
+
+    it('unites two held projects when it names two held permits', () => {
+      const out = assemble(
+        input({
+          claims: [...held(H1), ...held(H2)],
+          admitted: [p(H1), p(H2)],
+          added: [],
+          rulings: [ruling(H1, H2, 'same')]
+        })
+      );
+      expect(projectsOf(out)).toEqual({ [p(H1)]: [p(H1), p(H2)] });
+      expect(out.counts.wouldUnite).toBe(0);
+    });
+  });
+
+  it('changes no project for what is judged of two permits held before', () => {
+    const claims = [...held(H1, 12), ...held(H2, 20), ...project(K1, 'L1')];
+    const today = assemble(input({ claims }));
+    for (const said of ['same', 'part', 'replaced', 'unclear', 'unrelated', undefined] as const) {
+      const out = assemble(
+        input({
+          claims,
+          admitted: [p(H1), p(H2)],
+          added: [],
+          judged: said ? [[p(H1), p(H2), said]] : []
+        })
+      );
+      expect(out.projects, said).toEqual(today.projects);
+      expect(out.members, said).toEqual(today.members);
+      expect(out.list, said).toEqual(today.list);
+      const link = linkOf(out, linkId(p(H1), p(H2), 'policy'));
+      expect(link.values.candidates).toBe('site/space-held');
+      const reasons: Partial<Record<Said, string>> = {
+        same: 'same work; joins no projects',
+        part: 'parts of one undertaking; joins no projects'
+      };
+      if (said && reasons[said])
+        expect(link.values).toMatchObject({
+          verdict: 'joined',
+          relation: said,
+          reason: reasons[said]
+        });
+    }
+  });
+
+  it('keeps the id and the pairs of a case on the list that a new permit joins', () => {
+    const NEWER = '201501010002';
+    const claims = [
+      ...held(H1),
+      ...newPermit('201601010001', 'L1', 40),
+      ...newPermit('201601010002', 'L1', 40)
+    ];
+    const judged: [string, string, Said][] = [[p('201601010001'), p('201601010002'), 'unclear']];
+    // H1 is of the case by a finding, so that a new permit can join it.
+    const rulings: Ruling[] = [{ a: p(H1), b: p('201601010001'), relation: 'part', finding: 'f' }];
+    const before = assemble(input({ claims, judged, rulings }));
+    const out = assemble(
+      input({
+        claims: [...claims, ...added(N1), ...added(NEWER)],
+        admitted: [p(H1)],
+        added: [p(N1), p(NEWER)],
+        judged: [...judged, [p(N1), p(H1), 'same'], [p(NEWER), p(H1), 'unclear']],
+        rulings
+      })
+    );
+    const [was] = before.list.entries;
+    const entry = out.list.entries.find((e) => e.things.includes(p(H1)))!;
+    expect(was.id).toBe(p(H1));
+    expect(entry).toEqual({ ...was, things: [p(N1), ...was.things] });
+    // The case of the new permit alone has the pair that lists it.
+    const other = out.list.entries.find((e) => e.id === p(NEWER))!;
+    expect(other.pairs.map((x) => [x.a, x.b])).toEqual([[p(H1), p(NEWER)]]);
+  });
+
+  it('shows in a case of new permits alone the pairs that put it there', () => {
+    const out = assemble(
+      input({
+        claims: [...added(N1), ...added(N2), ...added(N3)],
+        added: [p(N1), p(N2), p(N3)],
+        judged: [
+          [p(N1), p(N2), 'same'],
+          [p(N2), p(N3), 'same'],
+          [p(N1), p(N3), 'unrelated']
+        ]
+      })
+    );
+    expect(out.list.entries.map((e) => [e.id, e.pairs.map((x) => [x.a, x.b])])).toEqual([
+      [p(N1), [[p(N1), p(N3)]]]
+    ]);
+  });
+
+  it('counts the projects of new permits alone apart from the others', () => {
+    const claims = [...held(H1), ...held(H2), ...project(K1, 'L1')];
+    const today = assemble(input({ claims })).counts;
+    expect(today.newAlone.projects).toEqual({ settled: 0, unsettled: 0, contradicted: 0 });
+    const N4 = '200301010001';
+    const { counts, projects } = assemble(
+      input({
+        claims: [...claims, ...added(N1), ...added(N2), ...added(N3), ...added(N4)],
+        admitted: [p(H1), p(H2)],
+        added: [p(N1), p(N2), p(N3), p(N4)],
+        judged: [
+          [p(N1), p(N2), 'same'],
+          [p(N2), p(N3), 'same'],
+          [p(N1), p(N3), 'unrelated'],
+          [p(N4), p(H1), 'same']
+        ]
+      })
+    );
+    expect(counts.projects).toEqual(today.projects);
+    expect(counts.homes).toEqual(today.homes);
+    expect(counts.list).toEqual(today.list);
+    expect(counts.newAlone.projects).toEqual({ settled: 0, unsettled: 0, contradicted: 1 });
+    expect(counts.newAlone.list).toMatchObject({ contradiction: 1, unsettled: 0 });
+    expect(projects).toHaveLength(4);
   });
 });

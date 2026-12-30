@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
+import { canonicalJson } from '../lib/lock.js';
 import {
   formatShapeFile,
   parseShapeFile,
@@ -11,6 +13,7 @@ import {
   shapeHash,
   shapeProblems,
   type Comparison,
+  TOWERS_DIR,
   type Point2,
   type ShapeFile,
   type ShapeReview,
@@ -454,7 +457,27 @@ describe('the shape file', () => {
   it('refuses a file of the format before, and says only that', () => {
     const { shape, ...rest } = good();
     const old = { ...rest, format: 'sfh-shape/1', plain: shape, detailed: shape };
-    expect(shapeProblems(old)).toEqual([expect.stringMatching(/sfh-shape\/1.*only sfh-shape\/2/)]);
+    expect(shapeProblems(old)).toEqual([
+      expect.stringMatching(/sfh-shape\/1.*only sfh-shape\/2 and sfh-shape\/3/)
+    ]);
+  });
+
+  it('gives every committed file its solids as they are written, and its hash as before', () => {
+    const names = fs.readdirSync(TOWERS_DIR).filter((name) => name.endsWith('.json'));
+    const wrong = names.filter((name) => {
+      const text = fs.readFileSync(path.join(TOWERS_DIR, name), 'utf8');
+      const { review: _, comparison: __, outside: ___, ...raw } = JSON.parse(text);
+      if (raw.format !== 'sfh-shape/2') return false;
+      const file = parseShapeFile(text, name);
+      const hash = createHash('sha256').update(canonicalJson(raw)).digest('hex');
+      return (
+        JSON.stringify(file.shape) !== JSON.stringify(raw.shape) ||
+        file.described !== undefined ||
+        shapeHash(file) !== hash
+      );
+    });
+    expect(names.length).toBeGreaterThan(2000);
+    expect(wrong).toEqual([]);
   });
 
   it('throws every problem at once, with the file', () => {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Month } from '../lib/form';
 import { monthAt } from '../lib/days';
@@ -10,17 +12,23 @@ import {
 } from './office-limit';
 import { officeLawOf } from './office-rules';
 
-// Net square feet that left each part in the periods from October 1985 to October 2025.
-const LARGE = [
-  0, 625979, 0, 0, 195503, 0, 382582, 0, 0, 0, 0, 368800, 1685346, 1061322, 2178504, 355150,
-  1146040, 514727, 839301, 0, 430000, 736832, 1390980, 0, 569230, 540320, 535400, 3610469, 321159,
-  2228511, 1227394, 90102, 86301, 2870714, 871803, 683647, 378190, 235902, 330902, 939302, 1421194
-];
-const SMALL = [
-  0, 46645, 45350, 49850, 0, 0, 32000, 0, 0, 0, 0, 0, 0, 31606, 169550, 173339, 0, 32000, 0, 49000,
-  0, 0, 43939, 0, 39691, 0, 231341, 0, 72081, 135402, 135829, 215436, 186243, 0, 276301, 407934,
-  82325, 99499, 49999, -30899, -66613
-];
+// Read as a file, not through its reader: replay/ imports nothing of reference/readers.
+const { rows } = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, '../../reference/hand/office-allocations.json'), 'utf8')
+) as { rows: { cap: string; period: string; squareFeet: number }[] };
+
+/**
+ * Net square feet that left a part in each period, from the one that opened in October 1985 to the
+ * one of October 2026, from the City's list of approvals.
+ */
+const taken = (cap: 'small' | 'large'): number[] =>
+  Array.from({ length: 2026 - 1985 + 1 }, (_, i) =>
+    rows
+      .filter((row) => row.cap === cap && row.period === `${1985 + i}-${1986 + i}`)
+      .reduce((sum, row) => sum + row.squareFeet, 0)
+  );
+const LARGE = taken('large');
+const SMALL = taken('small');
 /** Affordable homes that give the City's printed shares, by the period's year. */
 const HOMES: Record<number, number> = {
   2020: 4380,

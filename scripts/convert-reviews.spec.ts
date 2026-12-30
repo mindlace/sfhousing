@@ -204,7 +204,7 @@ describe('convert-reviews', () => {
   it('keeps what it does not know as it is written: a later format, its items and its numbers', () => {
     const shape = '{ "items": [ {"name":"hall", "wide":10.0,  "note":"a \\"}, {\\" in a text"} ] }';
     const text = `{
-  "format": "sfh-shape/3",
+  "format": "sfh-shape/4",
   "bid": "a",
   "lots": ["0001"],
   "pastFootprintM": 0.5,
@@ -225,6 +225,27 @@ describe('convert-reviews', () => {
       'described',
       'review'
     ]);
+  });
+
+  it('converts a version 3 file too, whose verdict stays of the shape that is there', () => {
+    const keys = { ...ACCEPTED, pastFootprintM: 1.2 };
+    const { scores: _, ...bare } = old('a', { ...keys, format: 'sfh-shape/3' });
+    const read = parseShapeFile(
+      JSON.stringify({ ...bare, accepted: undefined, pastFootprintM: undefined }),
+      '0001_a.json'
+    );
+    const file = old(
+      'a',
+      { ...keys, format: 'sfh-shape/3' },
+      {
+        hashes: { shape: shapeHash({ ...read, ...keys }), today: 'a'.repeat(64), points: POINTS }
+      }
+    );
+    expect(convert(file)).toBe(0);
+    const now = readBack(file);
+    expect(now.format).toBe('sfh-shape/3');
+    expect(now.review).toMatchObject({ verdict: 'draw', by: 'owner' });
+    expect(now.review!.hashes.shape).toBe(shapeHash(now));
   });
 
   it('converts every other file when one cannot be read, names that one and exits 1', () => {
@@ -250,19 +271,22 @@ describe('convert-reviews', () => {
     const unaccepted = old('b', { colour: 'red' });
     // nobody has accepted it, so it gets no review by the owner
     const notJoined = old('c', { join: false });
+    // of both versions of the format
+    const third = old('f', { format: 'sfh-shape/3', lots: [] });
     const { scores: _s, pastFootprintM: _p, ...current } = old('d', { lots: [] });
     const good = old('e', ACCEPTED);
-    const refused = [accepted, unaccepted, notJoined, current];
+    const refused = [accepted, unaccepted, notJoined, current, third];
     expect(convert(...refused, good)).toBe(1);
     expect(err).toEqual([
       expect.stringMatching(/^0001_a\.json:\s+no sources$/),
       expect.stringMatching(/^0001_b\.json:\s+unknown key "colour"$/),
       expect.stringMatching(/^0001_c\.json:\s+join: false .*owner/),
-      expect.stringMatching(/^0001_d\.json:\s+no lots$/)
+      expect.stringMatching(/^0001_d\.json:\s+no lots$/),
+      expect.stringMatching(/^0001_f\.json:\s+no lots$/)
     ]);
     for (const file of refused) expect(textOf(file)).toBe(JSON.stringify(file, null, 2));
     expect(readBack(good).review).toBeDefined();
-    expect(out).toEqual(['5 files: 1 draw by owner, 0 not reviewed, 4 not converted']);
+    expect(out).toEqual(['6 files: 1 draw by owner, 0 not reviewed, 5 not converted']);
   });
 
   it('exits 2 on a folder that is not there', () => {

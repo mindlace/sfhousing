@@ -160,11 +160,12 @@ it('starts a file on every lot of the building, named for the first, with a box 
   const made = await ask({ kind: 'new', towersDir, bid: '3512011', draft });
   expect(made).toEqual({ path: join(towersDir, name) });
   const file = parseShapeFile(readFileSync(join(towersDir, name), 'utf8'), name);
+  expect(file.format).toBe('sfh-shape/3');
   expect(file.lots).toEqual(['3512010', '3512011']);
   expect(file.frame.angle).toBe(12.3);
   // to the millimetre
   expect(file.frame.origin.map((v) => Math.round(v * 1000) / 1000)).toEqual(file.frame.origin);
-  expect(file.shape.solids).toEqual([
-    { name: 'tower', levels: [{ z: 0, rect: bounds }, { z: 58.4 }] }
-  ]);
+  expect(file.described).toEqual({
+    solids: [{ name: 'tower', levels: [{ z: 0, rect: bounds }, { z: 58.4 }] }]
+  });
 });

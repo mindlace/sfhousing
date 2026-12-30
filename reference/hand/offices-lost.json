@@ -1,0 +1,353 @@
+{
+  "document": {
+    "source": "sfplanning-offices-lost",
+    "sha256": "1328a542736969148ddd1e62b26a6794e9c16aca7fcaf8e7b1b3fd8ad69079e2",
+    "dated": "2024-08-30"
+  },
+  "rows": [
+    {
+      "page": 3,
+      "address": "1 Powell Street",
+      "lots": "0330/027-072",
+      "how": "conversion",
+      "permits": ["200107314966"],
+      "day": "2005-02-25",
+      "basis": "2000.1140E Addendum to ND",
+      "squareFeet": 62760
+    },
+    {
+      "page": 3,
+      "address": "100 Van Ness Avenue",
+      "lots": "0814/251-671",
+      "how": "conversion",
+      "permits": ["201208026344"],
+      "day": "2016-09-29",
+      "basis": "Permit/Plans",
+      "squareFeet": 421005
+    },
+    {
+      "page": 3,
+      "address": "1001 Van Ness Avenue",
+      "lots": "0714/016",
+      "how": "demolition",
+      "permits": ["201607212945"],
+      "day": "2020-04-15",
+      "basis": "2014.1305ENV Addendum to MND",
+      "squareFeet": 89498
+    },
+    {
+      "page": 3,
+      "address": "1095 Market Street",
+      "lots": "3703/059",
+      "how": "conversion",
+      "permits": ["201409116118"],
+      "day": "2019-08-09",
+      "basis": "Permit/Plans",
+      "squareFeet": 61348
+    },
+    {
+      "page": 3,
+      "address": "125 3rd Street",
+      "lots": "3722/257-360",
+      "how": "conversion",
+      "permits": ["200008309233"],
+      "day": "2007-08-01",
+      "basis": "1993.705R; Permit/Plans",
+      "squareFeet": 42000
+    },
+    {
+      "page": 3,
+      "address": "1255 Post Street",
+      "lots": "0695/007",
+      "how": "demolition",
+      "permits": ["201204067804"],
+      "year": 2014,
+      "basis": "2005.0555E EIR",
+      "squareFeet": 138362
+    },
+    {
+      "page": 3,
+      "address": "1255-1275 Columbus Avenue",
+      "lots": "0028/014",
+      "how": "demolition",
+      "permits": ["201311071431"],
+      "day": "2016-09-07",
+      "basis": "2008.0723E MND",
+      "squareFeet": 15852
+    },
+    {
+      "page": 3,
+      "address": "1301-1355 Market Street & 875 Stevenson Street",
+      "lots": "3508/001 3508/039",
+      "how": "conversion",
+      "permits": ["201209058914", "201401287280", "201409297591"],
+      "day": "2015-02-06",
+      "permitDays": {
+        "201209058914": "2014-05-16",
+        "201401287280": "2015-02-06"
+      },
+      "basis": "Permit/Plans",
+      "squareFeet": 48972
+    },
+    {
+      "page": 3,
+      "address": "14-18 Otis Street",
+      "lots": "3505/083-086",
+      "how": "demolition",
+      "permits": ["201809170492"],
+      "day": "2021-07-21",
+      "basis": "2015-010013ENV EIR",
+      "squareFeet": 15000
+    },
+    {
+      "page": 3,
+      "address": "150 Powell Street",
+      "lots": "0327/026-056",
+      "how": "conversion-and-demolition",
+      "permits": ["200011044925", "200011044927", "200011044929", "200011044930", "200407239671"],
+      "day": "2006-08-21",
+      "basis": "M-16597",
+      "squareFeet": 30926
+    },
+    {
+      "page": 3,
+      "address": "150 Van Ness Avenue & 155 Hayes Street",
+      "lots": "0814A/001",
+      "how": "demolition",
+      "permits": ["201503171042", "201503171048"],
+      "day": "2016-04-12",
+      "permitDays": {
+        "201503171042": "2016-04-12"
+      },
+      "basis": "2013.0973E CEQA Certificate of Determination",
+      "squareFeet": 149049
+    },
+    {
+      "page": 3,
+      "address": "1501 Mariposa Street",
+      "lots": "4005/006",
+      "how": "conversion",
+      "permits": ["201410239763", "201801229151"],
+      "day": "2017-11-20",
+      "permitDays": {
+        "201410239763": "2017-11-20"
+      },
+      "basis": "Project Section 312 Notification",
+      "squareFeet": 22650
+    },
+    {
+      "page": 3,
+      "address": "16 Jessie Street",
+      "lots": "3708/121-173",
+      "how": "conversion",
+      "permits": ["200608311168"],
+      "day": "2010-10-12",
+      "basis": "M-17354; Permit/Plans",
+      "squareFeet": 55876
+    },
+    {
+      "page": 3,
+      "address": "201 Sansome Street",
+      "lots": "0260/017-064",
+      "how": "conversion",
+      "permits": ["200407290138"],
+      "day": "2006-07-11",
+      "basis": "M-16885",
+      "squareFeet": 62000
+    },
+    {
+      "page": 3,
+      "address": "214 Van Ness Avenue",
+      "lots": "0811/203",
+      "how": "demolition",
+      "permits": ["201804055645"],
+      "day": "2018-10-04",
+      "basis": "2015-012994ENV MND",
+      "squareFeet": 12360
+    },
+    {
+      "page": 3,
+      "address": "310 Townsend Street",
+      "lots": "3786/263-307",
+      "how": "conversion",
+      "permits": ["200505021337"],
+      "day": "2007-03-23",
+      "basis": "2004.0274E Initial Study",
+      "squareFeet": 63355
+    },
+    {
+      "page": 3,
+      "address": "333 Grant Avenue",
+      "lots": "0286/026-065",
+      "how": "conversion",
+      "permits": ["200210017875"],
+      "day": "2005-02-02",
+      "basis": "M-16479",
+      "squareFeet": 52000
+    },
+    {
+      "page": 3,
+      "address": "333 Valencia Street",
+      "lots": "3547/017",
+      "how": "conversion",
+      "permits": ["202006158759"],
+      "day": "2021-11-01",
+      "basis": "M-20692; 2018-016142ENV CPE",
+      "squareFeet": 13450
+    },
+    {
+      "page": 4,
+      "address": "50 Fremont Street",
+      "lots": "3709/006A, 019-020",
+      "how": "conversion",
+      "permits": ["201508275469"],
+      "day": "2017-08-09",
+      "basis": "Permit/Plans",
+      "squareFeet": 12238
+    },
+    {
+      "page": 4,
+      "address": "500 California Street",
+      "lots": "0240/003",
+      "how": "conversion",
+      "permits": ["9806086S"],
+      "day": "2002-11-13",
+      "basis": "M-14734",
+      "squareFeet": 199850
+    },
+    {
+      "page": 4,
+      "address": "517 Washington Street",
+      "lots": "0207/036",
+      "how": "demolition",
+      "permits": ["200401204332"],
+      "day": "2005-01-24",
+      "basis": "1989.501E EIR",
+      "squareFeet": 22500
+    },
+    {
+      "page": 4,
+      "address": "560 Mission Street",
+      "lots": "3708/095",
+      "how": "demolition",
+      "permits": ["200005018742", "9005201"],
+      "day": "2003-02-27",
+      "permitDays": {
+        "200005018742": "2003-02-27",
+        "9005201": "1991-04-01"
+      },
+      "basis": "M-14893; 1990.779E CEQA Determination",
+      "squareFeet": 137160
+    },
+    {
+      "page": 4,
+      "address": "651 Geary Street",
+      "lots": "0318/020",
+      "how": "demolition",
+      "permits": ["201305146847"],
+      "day": "2014-02-11",
+      "basis": "2002.1036E MND; 200203121200 Permit/Plans",
+      "squareFeet": 19900
+    },
+    {
+      "page": 4,
+      "address": "690 Market Street",
+      "lots": "0311/016-119",
+      "how": "conversion",
+      "permits": ["200308051235"],
+      "day": "2007-08-31",
+      "basis": "M-16748",
+      "squareFeet": 111200
+    },
+    {
+      "page": 4,
+      "address": "706 Mission Street",
+      "lots": "3706/308-453",
+      "how": "conversion",
+      "permits": ["201312204747"],
+      "day": "2020-12-18",
+      "basis": "M-18894",
+      "squareFeet": 96000
+    },
+    {
+      "page": 4,
+      "address": "717 Battery Street",
+      "lots": "0165/022",
+      "how": "conversion",
+      "permits": ["201012217091"],
+      "day": "2013-09-06",
+      "basis": "2009.0816E MND",
+      "squareFeet": 42000
+    },
+    {
+      "page": 4,
+      "address": "733 Front Street",
+      "lots": "0166/009-079",
+      "how": "conversion",
+      "permits": ["200412282224"],
+      "day": "2007-05-02",
+      "basis": "Permit/Plans",
+      "squareFeet": 97861
+    },
+    {
+      "page": 4,
+      "address": "74 New Montgomery Street",
+      "lots": "3707/064-173",
+      "how": "conversion",
+      "permits": ["200507137525"],
+      "day": "2007-12-14",
+      "basis": "Permit/Plans",
+      "squareFeet": 111168
+    },
+    {
+      "page": 4,
+      "address": "83 McAllister Street",
+      "lots": "0351/052-113",
+      "how": "conversion",
+      "permits": ["200404272369"],
+      "day": "2007-02-01",
+      "basis": "2003.1309E - CEQA Certificate of Determination",
+      "squareFeet": 25300
+    },
+    {
+      "page": 4,
+      "address": "888 Post Street",
+      "lots": "0300/009",
+      "how": "conversion",
+      "permits": ["201912230310"],
+      "day": "2021-05-05",
+      "basis": "M-20670",
+      "squareFeet": 10650
+    },
+    {
+      "page": 4,
+      "address": "901 Market Street",
+      "lots": "3704/001",
+      "how": "conversion",
+      "permits": ["201303263069"],
+      "day": "2014-03-20",
+      "basis": "Permit/Plans",
+      "squareFeet": 27188
+    },
+    {
+      "page": 4,
+      "address": "973 Market Street",
+      "lots": "3704/069",
+      "how": "conversion",
+      "permits": ["200509082313", "201408053099"],
+      "day": "2014-09-08",
+      "permitDays": {
+        "201408053099": "2014-09-08"
+      },
+      "basis": "2004.0920E - Transportation Analysis",
+      "squareFeet": 52909
+    }
+  ],
+  "totals": [
+    {
+      "name": "square feet",
+      "page": 4,
+      "printed": 2322387
+    }
+  ]
+}

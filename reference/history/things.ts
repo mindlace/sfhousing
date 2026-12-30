@@ -8,8 +8,9 @@ import {
   type ImagerySiteInput,
   type PartnerCheckClaim
 } from './imagery-items';
-import { loadThings } from './load';
-import { HISTORY_KINDS, PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
+import { areaWordsWanted, readAreaWords, statedAreas } from './area-words';
+import { loadAllThings, loadThings } from './load';
+import { HISTORY_KINDS, OFFICE_EVENTS, PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
 import { readLotHows } from './lot-hows';
 import {
   newStructureCounts,
@@ -20,12 +21,16 @@ import {
 } from './new-structure';
 import { leftOutFigures, notHomesWanted, readNotHomes } from './not-homes';
 import { resolveThing, thingItems, type ThingHistory } from './resolve';
-import { readHistoryRules, UNUSED_REASONS, type UnusedReason } from './rules';
+import { readHistoryRules, UNUSED_REASONS, type HistoryRules, type UnusedReason } from './rules';
 import { siteItem, sitesOf } from './site';
+import { heldBefore, readHandReadSpace, readSpace, spaceReadings, spaceWanted } from './space';
+import { overlaySpace, type SpaceCounts, type SpaceOverlay } from './space-items';
+import { traceSpace } from './space-trace';
 import { markNewStructure } from './thing';
 import { AGREE_DAYS, yearOf, type Support } from './support';
 import type { ThingSummary } from './summary';
 import { traceRecord, type TraceResult } from './trace';
+import type { Unexplained } from './unexplained';
 
 export interface ThingsCounts {
   things: Record<HistoryKind, number>;
@@ -118,6 +123,10 @@ export interface ThingsCounts {
   permittedHomesByYear: Record<string, number>;
   /** The image readings, their events and the partner's verdicts (one on no site not compared). */
   imagery: ImageryCounts;
+  /** What the answers on floor area and use, and the sources that give areas, came to. */
+  space: SpaceCounts;
+  /** Things whose words give a number of square feet, their numbers, and those not answered. */
+  areaWords: { things: number; numbers: number; unanswered: number };
 }
 
 export interface ThingsOutput {
@@ -128,6 +137,8 @@ export interface ThingsOutput {
   /** A site item per imaged site, and the image event items of its buildings. */
   imagerySites: DerivedItem[];
   imageryEvents: DerivedItem[];
+  /** The new permits left out as unsure of what they change, each with its chances. */
+  unsure: DerivedItem[];
   counts: ThingsCounts;
   trace: TraceResult;
   /** Each thing's items by thing key, for the projects step. */
@@ -314,14 +325,21 @@ interface Loaded {
   imagery: Claim[];
 }
 
-/** The evidence in one pass: the held claims by thing, the not-homes requests and the State's rows. */
-function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHomes']): Loaded {
+/**
+ * The evidence but the sources of floor area and use, in one pass: the held claims by thing, the
+ * not-homes requests and the State's rows.
+ */
+function load(
+  dataDir: string,
+  table: HistoryRules['notHomes'],
+  all: Map<string, ThingClaims>
+): Loaded {
   const rows = new Set<string>();
   const joinedRows = new Map<string, string>();
   const subjects = new Set<string>();
   const joinedSubjects = new Set<string>();
   const imagery: Claim[] = [];
-  const { index, things } = loadThings(dataDir, (c) => {
+  const onClaim = (c: Claim): void => {
     if (IMAGERY_SOURCES.includes(c.row.source)) imagery.push(c);
     if (!STATE_SOURCES.includes(c.row.source)) return;
     const row = `${c.row.source}#${c.row.key}`;
@@ -332,7 +350,8 @@ function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHo
       if (!joinedRows.has(row)) joinedRows.set(row, c.about.type);
       joinedSubjects.add(subject);
     }
-  });
+  };
+  const { index, things } = loadThings(dataDir, onClaim, all);
   const wanted = notHomesWanted(index, things, table);
   const bySubject: Record<string, number> = {};
   for (const type of joinedRows.values()) bySubject[type] = (bySubject[type] ?? 0) + 1;
@@ -351,15 +370,208 @@ function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHo
   };
 }
 
+type Tallies = Pick<
+  ThingsCounts,
+  'things' | 'events' | 'absent' | 'contradicted' | 'unmatchedLotThings' | 'beforeCoverageThings'
+>;
+/** The counts that are of the things' own items, taken once every item is what it will be. */
+function talliesOf(things: ThingSummary[], rules: HistoryRules): Tallies {
+  const out: Tallies = {
+    things: Object.fromEntries(HISTORY_KINDS.map((k) => [k, 0])) as Record<HistoryKind, number>,
+    events: {},
+    absent: {},
+    contradicted: {},
+    unmatchedLotThings: 0,
+    beforeCoverageThings: 0
+  };
+  const count = (into: Record<string, number>, name: string): void => {
+    into[name] = (into[name] ?? 0) + 1;
+  };
+  for (const { thing, events } of things) {
+    const { kind, contradicted, unmatchedLots } = thing.values;
+    out.things[kind as HistoryKind]++;
+    if (unmatchedLots) out.unmatchedLotThings++;
+    if (contradicted) count(out.contradicted, contradicted);
+    if (thing.values['unused.before-coverage']) out.beforeCoverageThings++;
+    for (const e of events)
+      (out.events[`${kind} ${e.values.event}`] ??= { conflicting: 0, corroborated: 0, single: 0 })[
+        e.values.support as Support
+      ]++;
+    for (const row of rules.events.rows)
+      if (
+        row.kind === kind &&
+        // Few cases are of the office limit: that the rest have no entry says nothing.
+        !OFFICE_EVENTS.includes(row.event) &&
+        !events.some((e) => e.values.event === row.event)
+      )
+        count(out.absent, `${row.kind} ${row.event}`);
+  }
+  return out;
+}
+
+/** What the answers say of the things' floor area and use, with every claim behind it. */
+interface SpaceRead {
+  /** Every thing's claims, the sources of floor area and use among them. */
+  all: Map<string, ThingClaims>;
+  readings: ReturnType<typeof spaceReadings>;
+  stated: ReturnType<typeof statedAreas>;
+  /** What was asked, and by thing the stored answers its requests take: what the trace reads. */
+  asked: Parameters<typeof traceSpace>[0]['asked'];
+  answers: Parameters<typeof traceSpace>[0]['answers'];
+  hand: ReturnType<typeof readHandReadSpace>;
+  areaWords: ThingsCounts['areaWords'];
+}
+
+/**
+ * Reads every claim and the answers to what is asked of floor area and use. The index over them
+ * and the requests are large, and go when this returns: only what they come to is kept.
+ */
+function readSpaceAnswers(repoRoot: string, dataDir: string, rules: HistoryRules): SpaceRead {
+  const { index, things } = loadAllThings(dataDir);
+  const hand = readHandReadSpace(repoRoot);
+  const answers: SpaceRead['answers'] = { space: new Map(), words: new Map() };
+
+  const spaceAnswers = readSpace(dataDir);
+  const wanted = spaceWanted({ index, things }, heldBefore(things), rules.space);
+  for (const w of wanted) {
+    const answer = spaceAnswers.get(w.hash);
+    if (answer) answers.space.set(w.thing, answer);
+  }
+
+  const wordAnswers = readAreaWords(dataDir);
+  const words = areaWordsWanted(index, things, rules.areaWords);
+  const areaWords = { things: words.length, numbers: 0, unanswered: 0 };
+  for (const w of words) {
+    const answered = wordAnswers.get(w.hash) ?? [];
+    if (answered.length > 0) answers.words.set(w.thing, answered);
+    areaWords.numbers += w.numbers.length;
+    areaWords.unanswered += w.numbers.length - answered.length;
+  }
+  return {
+    all: things,
+    readings: spaceReadings({ wanted, answers: spaceAnswers, table: rules.space, hand }),
+    stated: statedAreas(words, wordAnswers, rules.areaWords),
+    asked: {
+      space: new Map(wanted.map((w) => [w.thing, w.asks])),
+      words: new Map(
+        words.map((w) => [
+          w.thing,
+          w.numbers.map(({ index, text, claim, words }) => ({ index, text, claim, words }))
+        ])
+      )
+    },
+    answers,
+    hand,
+    areaWords
+  };
+}
+
+/**
+ * Lays floor area and use over the things resolved without them (`overlaySpace`): `summaries` take
+ * the new and changed items, and so do `rows`, the space alterations' whole, with all their claims.
+ * `beside` is the office events of the cases, whose claims `rows` does not account for; `traceSpace`
+ * reads those.
+ */
+function laySpace(o: {
+  read: SpaceRead;
+  rules: HistoryRules;
+  lots: ReturnType<typeof readLotHows>;
+  rows: { t: ThingClaims; items: DerivedItem[] }[];
+  summaries: Map<string, ThingSummary>;
+}): {
+  counts: SpaceCounts;
+  unsure: DerivedItem[];
+  beside: DerivedItem[];
+  unexplained: Unexplained[];
+} {
+  const { read, rules, lots, rows, summaries } = o;
+  // Copies of the items themselves: the trace sees one that is written on in its place.
+  const copy = (i: DerivedItem): DerivedItem => ({
+    ...i,
+    when: i.when && { ...i.when },
+    figures: { ...i.figures },
+    values: { ...i.values },
+    from: [...i.from]
+  });
+  const before = new Map(
+    [...summaries].map(([key, s]) => [
+      key,
+      { thing: copy(s.thing), events: s.events.map(copy), figures: s.figures.map(copy) }
+    ])
+  );
+  const items: SpaceOverlay = overlaySpace({
+    base: { summaries },
+    all: { things: read.all },
+    readings: read.readings,
+    stated: read.stated,
+    rules,
+    lots
+  });
+
+  const rowOf = new Map(rows.map((r) => [r.t.key, r]));
+  const keyOf = (i: DerivedItem): string => `${i.about.type}:${i.about.id}`;
+  for (const thing of items.things) {
+    const held = summaries.get(keyOf(thing));
+    if (held) held.thing = thing;
+    else summaries.set(keyOf(thing), { thing, events: [], figures: [] });
+  }
+  const touched = new Set(items.things.map(keyOf));
+  for (const name of ['events', 'figures'] as const) {
+    const byThing = new Map<string, DerivedItem[]>();
+    for (const item of items[name])
+      byThing.set(keyOf(item), [...(byThing.get(keyOf(item)) ?? []), item]);
+    for (const [key, added] of byThing) {
+      const s = summaries.get(key);
+      // Of a thing with no item: the trace names it.
+      if (!s) continue;
+      s[name] = [...s[name], ...added];
+      touched.add(key);
+    }
+  }
+
+  const isSpace = (key: string): boolean =>
+    summaries.get(key)!.thing.values.kind === 'space-alteration';
+  for (const key of touched) {
+    const s = summaries.get(key)!;
+    const held = rowOf.get(key);
+    if (isSpace(key)) {
+      const row = { t: read.all.get(key)!, items: [...s.events, ...s.figures, s.thing] };
+      if (held) Object.assign(held, row);
+      else rows.push(row);
+    } else if (held) {
+      // Its claims are those it was resolved from, of which an office event rests on none.
+      const events = s.events.slice(0, before.get(key)!.events.length);
+      held.items = [...events, ...s.figures, s.thing];
+    }
+  }
+  return {
+    counts: items.counts,
+    unsure: items.unsure,
+    beside: items.events.filter((i) => summaries.has(keyOf(i)) && !isSpace(keyOf(i))),
+    unexplained: traceSpace({
+      items,
+      claims: read.all,
+      asked: read.asked,
+      answers: read.answers,
+      rules,
+      lots,
+      before,
+      things: summaries,
+      hand: read.hand
+    })
+  };
+}
+
 /**
  * Resolves every thing the committed evidence holds a claim about, once, and makes the things',
- * events', figures' and sites' items, traced against the claims. Reads the evidence, lots,
- * not-homes and new-structure answers under `dataDir`, and the rule tables and the hand-read
- * alterations under `repoRoot`.
+ * events', figures' and sites' items, traced against the claims. The sources of floor area and use
+ * are read apart, and laid over the rest at the end (`laySpace`). Reads the evidence, the lots and
+ * the stored answers under `dataDir`, and the rule tables and the hand readings under `repoRoot`.
  */
 export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
   const rules = readHistoryRules(repoRoot);
-  const { index, things, wanted, state, imagery } = load(dataDir, rules.notHomes);
+  const spaceRead = readSpaceAnswers(repoRoot, dataDir, rules);
+  const { index, things, wanted, state, imagery } = load(dataDir, rules.notHomes, spaceRead.all);
   const lots = readLotHows(dataDir);
   const { leftOut, asked, notAsked } = leftOutFigures(
     wanted,
@@ -371,21 +583,11 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
   const histories: ThingHistory[] = [];
   const rows: { t: ThingClaims; items: DerivedItem[] }[] = [];
   const summaries = new Map<string, ThingSummary>();
-  const out: Pick<ThingsOutput, 'events' | 'figures' | 'things'> = {
-    events: [],
-    figures: [],
-    things: []
-  };
-  const counts: Omit<ThingsCounts, 'imagery'> = {
-    things: Object.fromEntries(HISTORY_KINDS.map((k) => [k, 0])) as Record<HistoryKind, number>,
-    events: {},
-    absent: {},
+  const counts: Omit<ThingsCounts, 'imagery' | 'space' | 'areaWords' | keyof Tallies> = {
     unused: Object.fromEntries(UNUSED_REASONS.map((r) => [r, 0])) as Record<UnusedReason, number>,
-    contradicted: {},
     notHomes: { things: wanted.length, asked, notAsked, leftOut: 0, bar: rules.notHomes.bar },
     newStructure: { ...newStructureCounts(undefined), bar: rules.newStructure.bar },
     blankCountAlterations: 0,
-    unmatchedLotThings: 0,
     beforeCoverage: 0,
     state,
     stateDay: stateDayCounts(things.values()),
@@ -394,7 +596,6 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     certificates: { buildings: 0, withHomes: 0, byYear: {} },
     stateOnlyCertificates: { buildings: 0, homes: 0 },
     certificatesOverPermitted: { buildings: 0, excess: 0 },
-    beforeCoverageThings: 0,
     permittedHomesByYear: {}
   };
   const add = (into: Record<string, number>, year: string, n: number): void => {
@@ -407,21 +608,7 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     histories.push(h);
     rows.push({ t, items });
     const { entry } = h;
-    counts.things[entry.kind]++;
     if (entry.kind === 'unresolved' && hasBlankCount(t)) counts.blankCountAlterations++;
-    if (entry.unmatchedLots.length > 0) counts.unmatchedLotThings++;
-    if (entry.contradicted) add(counts.contradicted, entry.contradicted, 1);
-    for (const e of h.events) {
-      const by = (counts.events[`${entry.kind} ${e.event}`] ??= {
-        conflicting: 0,
-        corroborated: 0,
-        single: 0
-      });
-      by[e.support]++;
-    }
-    for (const row of rules.events.rows)
-      if (row.kind === entry.kind && !h.events.some((e) => e.event === row.event))
-        add(counts.absent, `${row.kind} ${row.event}`, 1);
     if (entry.kind === 'building') {
       const authorised = h.events.find((e) => e.event === 'authorised');
       for (const f of h.figures) {
@@ -474,13 +661,9 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
         }
       }
     }
-    if ((entry.unused.get('before-coverage') ?? []).length > 0) counts.beforeCoverageThings++;
     const thing = items.find((i) => i.event === 'history-thing')!;
     const events = items.filter((i) => i.event === 'history-event');
     const figures = items.filter((i) => i.event === 'history-figure');
-    out.events.push(...events);
-    out.figures.push(...figures);
-    out.things.push(thing);
     summaries.set(key, { thing, events, figures });
   }
 
@@ -488,8 +671,8 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
   const structure = newStructureWanted({
     index,
     things,
-    thingItems: out.things,
-    figureItems: out.figures,
+    thingItems: [...summaries.values()].map((s) => s.thing),
+    figureItems: [...summaries.values()].flatMap((s) => s.figures),
     table: rules.newStructure
   });
   const structureAnswers = readNewStructure(dataDir);
@@ -529,23 +712,36 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     table: rules.imagery
   });
   made.counts.partner.notCompared += unsited.length;
+
+  const space = laySpace({ read: spaceRead, rules, lots, rows, summaries });
   const trace = traceRecord({
     things: rows,
     upper: sites,
     rules,
     leftOutFigures: leftOut,
     newStructure: { answers: answered, bar: rules.newStructure.bar, hand: handReadAsked },
-    imagery: { claims: imagery, siteItems: made.siteItems, eventItems: made.eventItems }
+    imagery: { claims: imagery, siteItems: made.siteItems, eventItems: made.eventItems },
+    space: { items: space.beside, unexplained: space.unexplained }
   });
   for (const reason of UNUSED_REASONS) counts.unused[reason] = trace.unused[reason];
   counts.beforeCoverage = trace.unused['before-coverage'];
   counts.notHomes.leftOut = trace.leftOutFigures;
+  const laid = [...summaries.values()];
   return {
-    ...out,
+    events: laid.flatMap((s) => s.events),
+    figures: laid.flatMap((s) => s.figures),
+    things: laid.map((s) => s.thing),
     sites,
     imagerySites: made.siteItems,
     imageryEvents: made.eventItems,
-    counts: { ...counts, imagery: made.counts },
+    unsure: space.unsure,
+    counts: {
+      ...counts,
+      ...talliesOf(laid, rules),
+      imagery: made.counts,
+      space: space.counts,
+      areaWords: spaceRead.areaWords
+    },
     trace,
     summaries
   };

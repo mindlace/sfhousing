@@ -91,7 +91,7 @@ const TOWER_DATA = ['pipeline/sources.lock.json', 'pipeline/towers/*.json'];
 describe('the tower tests, a project and a signoff step of their own', () => {
   it('every file the tower tests read runs test:towers', () => {
     const tests = filesOf(TOWER_TESTS);
-    expect(tests).toHaveLength(9);
+    expect(tests).toHaveLength(10);
     const setup = 'pipeline/test/setup-cache-root.ts';
     const modules = importClosure(REPO_ROOT, [...tests, setup]);
     expect(modules).toContain('src/lib/solids/piece.ts');

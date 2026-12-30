@@ -4,6 +4,7 @@
  * source name, and its link, title and quote as recorded; nothing else of a claim (no reader, no
  * checker, no note) reaches the page.
  */
+import { OFFICE_EVENTS, type HistoryEvent } from '../../reference/history/kinds';
 import type { DerivedItem, Subject } from '../../reference/lib/claim';
 import { knownFrom, type Recorded } from '../../src/lib/history/days';
 import type { HistoryRecord, PanelThing } from '../../src/lib/history/file';
@@ -83,10 +84,14 @@ const STATED = new Set(['ground-broken-stated', 'pause-stated', 'resumed-stated'
 
 type PanelEvent = PanelThing['events'][number];
 
+/** Whether the page draws a history event; a planning case's office entries it does not yet. */
+export const isDrawnEvent = (e: DerivedItem): boolean =>
+  !OFFICE_EVENTS.includes(e.values.event as HistoryEvent);
+
 /** A thing's events for the panel: the history's own, then its image and document events. */
 function thingEvents(input: HistoryInput, s: Subject): PanelEvent[] {
   const events: PanelEvent[] = [];
-  for (const item of input.thingHistory(s)?.events ?? [])
+  for (const item of (input.thingHistory(s)?.events ?? []).filter(isDrawnEvent))
     events.push({
       event: item.values.event,
       when: recordedOfWhen(item.when),

@@ -2,7 +2,10 @@
 // judge a model are tried: a wall moved, a part gone, a block added. `inCopy` gives the copy.
 import {
   rectOutline,
+  SHAPE_FORMAT_2,
+  shapeFileName,
   type Point2,
+  type Point3,
   type ShapeFile,
   type ShapeSolid
 } from '../pipeline/lib/towers/shape.js';
@@ -30,6 +33,16 @@ export const heights = (to: (z: number) => number): Change => {
         return levels[0].z < levels.at(-1)!.z && levels.filter(({ z }) => z === 0).length < 2
           ? [{ ...s, levels }]
           : [];
+      }
+      // a roof, which only the items of a later version come to
+      if ('faces' in s) {
+        const before = new Set(s.faces.flatMap(({ ring }) => ring.map(([, , z]) => z)));
+        const faces = s.faces.map((face) => ({
+          ...face,
+          ring: face.ring.map(([x, y, z]): Point3 => [x, y, of(z)])
+        }));
+        // two heights that become one leave a face with nothing between its ends
+        return new Set([...before].map(of)).size === before.size ? [{ ...s, faces }] : [];
       }
       const [from, to_] = [s.bar.from, s.bar.to].map(([x, y, z]) => [x, y, of(z)] as const);
       return [{ ...s, bar: { ...s.bar, from: [...from], to: [...to_] } }];
@@ -115,6 +128,18 @@ export const added =
 
 type Box = [number, number, number, number, number, number];
 
+/**
+ * The file with its solids changed. One of version 3 is refused: it is written from its items, so
+ * that the change would be lost without a word.
+ */
+export function withChange(file: ShapeFile, change: Change): ShapeFile {
+  if (file.format !== SHAPE_FORMAT_2)
+    throw new Error(
+      `${shapeFileName(file)} is of version 3, and only the solids of version 2 are changed`
+    );
+  return { ...file, shape: { solids: change(file.shape.solids) } };
+}
+
 /** What is done to a copy, for `damaged`. */
 export type Damage =
   /** Corners past `at` towards the side stand `out` metres further out, or in when it is under 0. */
@@ -142,24 +167,20 @@ const names = (text: string, name: string): boolean =>
 function withoutPart(file: ShapeFile, index: number): ShapeFile {
   const part = file.shape.solids[index]?.name;
   if (part === undefined) throw new Error(`${file.bid} has no part ${index}`);
-  const { outside, ...others } = file;
+  const { outside, ...others } = withChange(file, (solids) => solids.filter((_, i) => i !== index));
   const left = outside?.filter((of) => !names(of.part, part) && !names(of.why, part));
   return {
     ...others,
     guesses: file.guesses.filter(
       ({ what, value = '', why }) => ![what, value, why].some((text) => names(text, part))
     ),
-    ...(left?.length && { outside: left }),
-    shape: { solids: file.shape.solids.filter((_, i) => i !== index) }
+    ...(left?.length && { outside: left })
   };
 }
 
 /** The file with one thing wrong in its shape. */
 export function damaged(file: ShapeFile, damage: Damage): ShapeFile {
-  const changed = (change: Change): ShapeFile => ({
-    ...file,
-    shape: { solids: change(file.shape.solids) }
-  });
+  const changed = (change: Change) => withChange(file, change);
   switch (damage.what) {
     case 'wall moved':
     case 'wall over the neighbour':

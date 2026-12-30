@@ -68,7 +68,7 @@ export function fixtureInput(
 
 /** A scope with no permit in it. */
 export function emptyScope(): Scope {
-  return { permits: new Set(), extractPermits: new Set(), named: new Set() };
+  return { permits: new Set(), extractPermits: new Set(), held: new Set(), named: new Set() };
 }
 
 /** A ReadInput for a hand-held catalogue source: entry null, the real repoRoot. */

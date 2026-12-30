@@ -61,7 +61,7 @@ A building stands in its own space: its lots and its mapped footprint together. 
 "outside": [{ "part": "east wing", "why": "the map ends 4 m short; the points show the roof out to x 31" }]
 ```
 
-`part` is the solid's `name`, and `why` says what shows it. A part that you cannot show is not named: it is left out. More than 8 m past, nothing helps: end the part there and say so in `guesses`.
+`part` is the `name` of a solid or of any item, such as a group, and then covers all that is in it and every copy. `why` says what shows it. A part that you cannot show is not named: it is left out. More than 8 m past, nothing helps: end the part there and say so in `guesses`.
 
 Points count within 1 m of the mapped footprint or of your own outline, less the neighbours' ground. So where the footprint is wrong, draw the walls where the points stand: the points there then count too.
 
@@ -119,7 +119,7 @@ The answers come one a line, in the questions' order. A question asked wrongly h
 
 ```json
 {
-  "format": "sfh-shape/2",
+  "format": "sfh-shape/3",
   "bid": "8a0c28c7-f9c6-4ec2-ba97-5e4f675592ee",
   "lots": ["3719003", "3719450"],
   "name": { "text": "181 Fremont", "source": "https://en.wikipedia.org/wiki/181_Fremont" },
@@ -134,6 +134,7 @@ The answers come one a line, in the questions' order. A question asked wrongly h
 
 | key          | what it says                                                                                                                                                                                                                                                                                         |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format`     | `sfh-shape/3`. For a file of `sfh-shape/2` see [Older files](#older-files).                                                                                                                                                                                                                          |
 | `bid`        | The building's id in the dataset.                                                                                                                                                                                                                                                                    |
 | `lots`       | Every lot the building stands on, sorted. The first names the file, so it can differ from the lot a person would look up.                                                                                                                                                                            |
 | `name`       | Optional. Only with an open source: Wikipedia, Wikidata, OpenStreetMap or a City record.                                                                                                                                                                                                             |
@@ -141,17 +142,17 @@ The answers come one a line, in the questions' order. A question asked wrongly h
 | `guesses`    | Everything drawn that no source settles: `what`, the `value` drawn, and `why` nothing settles it. An empty list says there is none.                                                                                                                                                                  |
 | `frame`      | Metres. `origin` is a point of EPSG:7131, and +x is `angle` degrees anticlockwise of its east, turned so that most walls run along x or y. z is above the lot's ground.                                                                                                                              |
 | `replaces`   | Optional. Other buildings the model stands in for: `[{ "bid": "...", "alsoOn": ["<lot>"] }]`. `alsoOn` lists the lots such a building has outside `lots`. Their ground then counts as this one's. No two files may draw or replace one building.                                                     |
-| `outside`    | Optional. Parts that have to stand over 2 m past the building's space: `[{ "part": "<solid's name>", "why": "..." }]` (see The space).                                                                                                                                                               |
-| `join`       | Optional, only `false`: the solids are drawn as they are, not joined into one. Only for a landmark on one lot that the owner has reviewed.                                                                                                                                                           |
-| `shape`      | The building: its `solids` (see Solids).                                                                                                                                                                                                                                                             |
+| `outside`    | Optional. Parts that have to stand over 2 m past the building's space: `[{ "part": "<item's name>", "why": "..." }]` (see The space).                                                                                                                                                                |
+| `join`       | Optional, only `false`: the solids are drawn as they are, not joined into one. Only for a landmark on one lot that the owner has reviewed, with no `cut`.                                                                                                                                            |
+| `shape`      | The building: its `solids` (see Solids and Items) and, if you give them, its `floors`.                                                                                                                                                                                                               |
 | `review`     | What the reviewer said: the verdict, by whom, when and why, the places where the shape and the points were apart, and hashes of what was judged. Written by `scripts/assay verdict`, never by hand ([the verdicts](../../docs/dev/model-review.md#the-verdicts)). An edit of the shape makes it old. |
 | `comparison` | The wall and roof errors of today's shape and of this one on the same points, how many were left out as trees, and hashes of what was compared. Written by `scripts/assay score`, never by hand ([what it means](../../docs/dev/towers.md#the-comparison)).                                          |
 
 ## Solids
 
-A shape is a list of solids, each with a `name`. They are joined later, so they may overlap freely: start a roof box at the roof or below it. Nothing can be cut away: use `holes` for a courtyard, or build round the void.
+A shape is a list of solids, each with a `name`. They are joined later, so they may overlap freely: start a roof box at the roof or below it. How to repeat, cut and group them is under Items.
 
-**`levels`** is a stack from the bottom up. A level has a height `z` and, when its outline is new, an `outline` (corners, anticlockwise from above) or a `rect` (`[x0, y0, x1, y1]`), with `holes` if any.
+**`levels`** is a stack from the bottom up. A level has a height `z` and, when its outline is new, an `outline` (corners, anticlockwise from above) or a `rect` (`[x0, y0, x1, y1]`), with `holes` for its courts, if any.
 
 - Upright wall: the next level has only a `z`. The outline and its holes carry on.
 - Slope: the next level is higher and has its own outline with the same number of corners in the same order; corner 1 joins corner 1. Holes are repeated too.
@@ -169,15 +170,159 @@ A shape is a list of solids, each with a `name`. They are joined later, so they 
 }
 ```
 
-A gable or a hip is a slope up to a strip about 0.1 m wide.
-
 The map draws nothing under z 0. Where the ground falls away, a wall's foot may be at z 0 or under it, but a slope ends at z 0 or higher: one that goes on below is drawn bent, and a flat roof below is raised to z 0. `try` says so.
 
-**`curved`**, beside `levels`, marks walls that are round in the building, so that their faces can be shaded as one surface. `true` marks every side wall, those of holes too. A list of pairs marks parts of the outline: `[[4, 10]]` is the walls from corner 4 on to corner 10, counted from 0, and a pair may run past the last corner to the first. Pairs count the corners of every outline the solid has, so the file is refused when its outlines differ in how many they have: split such a solid. Where the count stays the same, keep the numbering the same too. A shape may have 253 curved walls at most: a `true` is one, and so is each pair. `try` faults more.
+**`curved`**, beside `levels`, marks walls that are round in the building, so that their faces can be shaded as one surface. `true` marks every side wall, those of holes too. A list of pairs marks parts of the outline: `[[4, 10]]` is the walls from corner 4 on to corner 10, counted from 0, and a pair may run past the last corner to the first. Pairs count the corners of every outline the solid has, so the file is refused when its outlines differ in how many they have: split such a solid. Where the count stays the same, keep the numbering the same too. A shape may have 253 curved walls at most: a `true` is one, and so is each pair and each vault, in every copy. `try` faults more.
 
 **`box`** is `[x0, y0, z0, x1, y1, z1]`.
 
 **`bar`** is a square beam between two points: `{ "name": "brace", "bar": { "from": [x, y, z], "to": [x, y, z], "width": 1.2 } }`, `width` across each way, its ends cut square to it. Two of its sides are upright planes; on a bar that stands nearly upright, two of them face x.
+
+## Items
+
+**Match the evidence first.** All of this only makes a file shorter, and plain solids with plain numbers are as good. If two bays differ by 10 cm in the points, write two. Never make two things equal to have one repeat, one label or one floor height.
+
+`solids` is a list of items. Each has a `name` and exactly one kind: `box`, `levels` or `bar` (above), `rim`, `roof` or `group` (below). `try` says how many solids they come to: 5,000 at most, those that are cut away among them. Items may be nested 8 deep.
+
+Any item may also have these. They are done in the order of the table. For another order, put the item in a group.
+
+| key      | does                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cut`    | takes a list of items away from this one, and from nothing else                                                                            |
+| `on`     | stands it on a wall                                                                                                                        |
+| `move`   | `{ "by": [x, y, z], "turn": degrees }`: turns it anticlockwise about x 0, y 0, not about its middle, then moves it. Either may be left out |
+| `mirror` | `{ "x": 7.5 }` or `{ "y": 7.5 }`: keeps it and adds its mirror image across that line                                                      |
+| `repeat` | copies it                                                                                                                                  |
+
+```json
+"shape": {
+  "floors": { "from": 0, "ground": 4.2, "height": 3.1, "count": 5, "basis": "photo" },
+  "solids": [
+    { "name": "body", "levels": [{ "z": 0, "rect": [0, 0, 15, 22] }, { "z": "top" }] },
+    { "name": "parapet", "rim": { "rect": [0, 0, 15, 22], "z": ["top - 0.1", "top + 1"], "in": 0.3 } },
+    { "name": "street bay", "label": "bay",
+      "group": [
+        { "name": "body", "levels": [
+          { "z": 0, "outline": [[0, 0.1], [0, 0], [0.6, -0.9], [2.4, -0.9], [3, 0], [3, 0.1]] },
+          { "z": "top - f2" }] },
+        { "name": "cornice", "box": [0.5, -1.1, "top - f2 - 0.3", 2.5, 0, "top - f2"] }
+      ],
+      "on": { "of": "body", "corner": 0, "along": 1.5, "z": "f2" },
+      "mirror": { "x": 7.5 } }
+  ]
+}
+```
+
+With a `count` of 6 this house has one more floor, and its parapet and both bays follow.
+
+### Repeat
+
+- **By axis**: any of `x`, `y` and `z`, each a list of distances from where the item is written, or `{ "step": 4.3, "count": 7 }`. Several axes make a grid. A list has to hold 0 if the item itself is to stand.
+- **Along a line**: `{ "step": [0, 0.28, 0.18], "count": 12 }`, as for the treads of a stair.
+- **By floor**: `{ "floors": [2, "last"] }`, one on each floor from the second to the last.
+
+```json
+{ "name": "west, pier 1", "box": [-17.23, -12.55, 20.6, -16.62, -10.4, 142.45] },
+{ "name": "west, band 1", "box": [-17.23, -10.4, 29.95, -16.62, -8.05, 31],
+  "repeat": { "z": [0, 12.9, 16.15, 29.55, 32.7, 54.75, 61.1, 67.65, 74.15, 80.65, 87.15, 100.35, 107.75] } }
+```
+
+The copies and mirror images are numbered from 1: `balcony 2 / rail` is the rail of the second balcony, and `try` names it so. The number counts copies, not floors: by floor from the second, copy 1 is on floor 2. A lone copy has none. A count of 0 leaves the item out, but it is still checked.
+
+### Floors and sums
+
+`floors` is optional, since the points often do not show them. It is even, as in the example: `from` is the level of the ground floor, `ground` how high that floor is, `height` how high each one over it is, and `count` counts them all. Or it is a list of heights that ends with the top: `{ "z": [0, 4.2, 7.3, 10.4] }` is three floors. A group may have its own, for a wing whose floors are at other heights.
+
+Wherever a number of metres, degrees or copies stands, there may be a sum in quotes, with `+ - * /`, brackets and these names:
+
+- `f1`, `f2` and so on are the heights of the floors, `top` is the top of the last, and `last` is how many there are.
+- `storey` is how high a copy's own floor is, up to the next, in an item repeated by floor. Write such an item as if its floor were at z 0: a bay from 0 to `storey` fits floors of any height.
+
+### On a wall
+
+Write the item as if on a south wall at y 0: x runs along the wall, left to right as seen from outside, y below 0 is outside, z is up. Let it reach 0.1 m into the wall. Then say which wall:
+
+- `{ "of": "body", "corner": 0, "along": 1.5, "z": "f2" }`: the wall from corner 0 of `body` to the next, 1.5 m along it. Corners count from 0 in the outline as written. The walls 0 to 3 of a `box` or a `rect` face -y, +x, +y and -x.
+- `{ "line": [[0, 0], [15, 0]], "along": 1.5, "z": 4.2 }`: a line, with outside on its right.
+
+`along` and `z` are 0 when left out. `z` counts from z 0 of the list that the item is in, not from the body's foot. This puts a balcony on each floor from the second, on the wall that is there, so the balconies step back where the building does:
+
+```json
+{
+  "name": "balcony",
+  "group": [
+    { "name": "slab", "box": [0, -1.5, 0, 3, 0.1, 0.3] },
+    {
+      "name": "rail",
+      "rim": { "rect": [0, -1.5, 3, 0.1], "z": [0.2, 1.3], "in": 0.3, "sides": [[3, 2]] }
+    }
+  ],
+  "on": { "of": "body", "corner": 0, "along": 1.5 },
+  "repeat": { "floors": [2, "last"] }
+}
+```
+
+- The body is a `box` or `levels` in the same list, neither mirrored nor repeated. It may be moved, and what stands on it follows. Its cuts do not change its walls.
+- On a slope the item stands upright. At the height of a setback it stands on the upper wall.
+- By floor, `z` counts from each floor and `along` from the corner that is there. Where a setback moves that corner, the copies over it shift sideways too: write them apart, or give a `line`, when the points show them in one column.
+- `on` and `move` do not go together: put the item in a group for one of them.
+- `mirror`, and `repeat` by axis or line, go by the list's x and y, not along the wall. For a row along a slanted wall, repeat the item by `x` in a group and stand the group.
+- An `along` past the wall's end is not told: look at `sheet.png`.
+
+### Cut
+
+A cut is written in the item's own coordinates, and moves, turns and repeats with it. To cut through several solids, group them and cut the group. A light well and a row of deep windows:
+
+```json
+{
+  "name": "block",
+  "box": [0, 0, 0, 20, 30, 18],
+  "cut": [
+    { "name": "light well", "box": [8, 12, 4, 12, 18, 18.1] },
+    {
+      "name": "windows",
+      "box": [1, -0.1, 5, 2.5, 0.6, 7],
+      "repeat": { "x": { "step": 3, "count": 6 }, "z": [0, 4, 8] }
+    }
+  ]
+}
+```
+
+- A cutter runs at least 0.1 m past the face it opens. One that stops flush can leave a film.
+- Another item that stands in the hole fills it again.
+- A cutter cannot stand on the item it cuts: give its `on` a `line`.
+- Many cutters go in one group or one repeat. Each entry of `cut` has to take away 0.01 m³, counted after the cuts before it, and leave something. `try` notes a cutter that is clear of the item, but not one in a court or a notch of it.
+- A corner outside [the space](#the-space) is a fault even where a cut takes it away: shape the solid instead.
+- The wall of a round hole is shaded as round when the cutter is marked `curved`.
+
+### Rim and roof
+
+**`rim`** is a wall that follows an outline: a parapet, a cornice, a railing. It has an `outline` or a `rect`, `z` as from and to, and how far it goes `in` and `out` from the outline, one or both. Its corners are mitred. `sides` takes pairs of corners, as `curved` does, for one that does not go all the way round. It is refused where a wall of the outline is too short for how far it goes in or out: write that part as solids. Nothing tells when `out` along some sides runs into a wall across a court.
+
+**`roof`** stands on a `rect` and is solid from `base` up to `eave` and `ridge`, which are heights. Turn it with `move`. One with all its keys: `{ "name": "roof", "roof": { "kind": "gable", "along": "y", "rect": [0, 0, 9, 14], "base": 7, "eave": 8, "ridge": 11, "eaves": { "out": 0.5, "thick": 0.2 } } }`.
+
+| `kind`  | besides `rect`, `base`, `eave` and `ridge`                                                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gable` | `along`, `"x"` or `"y"`: the way the ridge runs                                                                                                                                        |
+| `hip`   | `along`, and `slope`: how far the ridge ends stand in from the ends of the rect, in metres                                                                                             |
+| `shed`  | `high`, `"+x"`, `"-x"`, `"+y"` or `"-y"`: the high side. A sawtooth is a shed repeated                                                                                                 |
+| `vault` | `along`, and `steps`, 4 to 12: how many flats make the curve. It is shaded as one surface. With an odd number its top is flat, a little under `ridge`. It rises at most half its width |
+
+`eaves` is optional and carries the slopes on past the walls, so they come out lower than `eave`: their underside has to stay over `base`. Make any other roof with `levels`: a slope that ends in a strip about 0.1 m wide.
+
+### Groups and labels
+
+**`group`** is a list of items, handled as one. Group what was built as one thing. A balcony's slab and rail are a group. Two things that only stand side by side are not.
+
+**`label`** says what a thing is, where its name says which one it is: `"name": "west, bay 3", "label": "bay"`. It goes on any item. It is yours to give or leave out, and nothing about the shape depends on it: `try` neither asks for one nor judges it. Any words will do. Common ones, so that most people write the same: bay, balcony, stair, entrance, canopy, parapet, cornice, dormer, chimney, roof plant, pier, band, storefront, garage door, wing, tower, podium. Something else gets the word that fits it.
+
+**`basis`** says what an item or `floors` rests on: `measured`, `photo`, `drawing`, `guess` or `generated`. What is inside an item has the item's, unless it says otherwise. One that says nothing is unknown, not measured. A guess still goes in `guesses`, with the why.
+
+The names, labels and `basis` of items can change after `score`: the comparison stays in date.
+
+### Older files
+
+A file of `sfh-shape/2` holds only `box`, `levels` and `bar`, with plain numbers. All of it means the same in version 3, so change `format` to use the rest, then `score` again. `scripts/assay fold <id>` does that and writes copies as repeats, with the same solids, and a review and a comparison that were in date stay so. Each repeat keeps the name of its first copy: rename it as you like.
 
 ## Style
 
@@ -188,14 +333,13 @@ The map draws nothing under z 0. Where the ground falls away, a wall's foot may 
 - Leave out what is flat (glazing, window grids, joints, colour) and what is not the building (trees, cranes, window-washing rigs and their rails, thin aerials).
 - Roof plant is plain boxes, where it is over about 3 m tall and clearly visible from the air.
 - Two faces are either flush, on the same numbers, or clearly apart (0.1 m). A gap or an overlap of a few centimetres leaves slivers when the solids are joined, and one of a millimetre can fold a face over: `try` faults that.
-- Sizes come from the LiDAR. Tall roofs lean in the aerial photos: read form from them, not positions.
 
 ## Buildings that are not towers
 
 Museums, schools, halls, piers and warehouses are modelled in the same files with the same tools and the same bar, at less detail. Where this section and the rest differ, this one wins for a building under 40 m that people do not know by its crown.
 
 - **The outline** as designed: straight walls, wings, courts, the walls within about 0.3 m of the points.
-- **Every roof level and the true roof form**: gable, hip, sawtooth, vault, dome, monitor, a parapet over 0.6 m. The roof is most of what is seen of a low building. A sawtooth is a slope to a strip along one side, a vault four to six steps, a dome three to five rings of 12 to 16 corners marked `curved`.
+- **Every roof level and the true roof form**: gable, hip, sawtooth, vault, dome, monitor, a parapet over 0.6 m. The roof is most of what is seen of a low building. A `roof` gives most of them. A vault has four to six steps, a dome three to five rings of 12 to 16 corners marked `curved`.
 - **Relief from about 0.6 m** deep, wide enough to see from across the street: porticos, recessed entrances, big canopies. No fins, window grids or railings.
 - **Roof plant** over 2 m tall and 3 m wide, as boxes; many small units are one or a few.
 - **100 to 800 triangles** as a rule, about 3,000 for a landmark.
@@ -204,14 +348,6 @@ Museums, schools, halls, piers and warehouses are modelled in the same files wit
 
 Trees beside a low building count as wall points, and under an open canopy or in a court they can make the right shape lose to a solid block. Leave the honest shape and say so: a review that names the trees takes their points out for both shapes, and only the owner accepts a file that still loses.
 
-One agent can model two or three small buildings side by side, and one reviewer can judge eight by their packets.
-
 ## The landmarks
 
-Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code that the owner accepted, and their files began as copies of them. `pipeline/test/towers-landmarks.test.ts` holds what may not change:
-
-- **Sutro Tower** keeps the model's shape, with one change the owner asked for (2026-12-25): the six arms past the top belt that hold the mast cables, where the model had one plain bar. Do not change it without asking the owner.
-- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new model stands up to 2 m off the footprint the points are moved to, so its packet shows it off the points on every side, and the comparison with today's shape is not a fair one: tell the reviewer, and the owner, whose `draw` it needs again. `"join": false` is only for a shape on one lot that the owner has reviewed, so drop it if the new one is cut or should be joined.
-
-- All three stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `try` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
-- Salesforce Tower's file replaces nothing: the transit centre (`4d399567`) stands partly on its lot and stays on the map. Sutro Tower's does not name `b2d8068d`, a shed on its lot and on 2719C011 that it has no shape for.
+Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their own: [the landmarks](../../docs/dev/towers.md#the-landmarks).

@@ -206,6 +206,28 @@ describe('ground that two shapes stand on', () => {
     expect(heights).toEqual([0, 9 + higherM].map(near));
   });
 
+  /** A version 3 file of b13 with these items. */
+  const writeItems = (...solids: unknown[]): void => {
+    const file = fileOf('b13', []);
+    const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape: { solids } });
+    writeFileSync(join(towersDir, shapeFileName(file)), text);
+  };
+
+  it('is not told of a shape that stands in a court cut out of the other', async () => {
+    const block = { name: 'block', box: [-9, -9, 0, 9, 9, 8] };
+    writeItems(block);
+    expect((await checked()).shared).toHaveLength(1);
+    writeItems({ ...block, cut: [{ name: 'court', box: [-4, -4, -0.1, 4, 4, 8.1] }] });
+    expect((await checked()).shared).toEqual([]);
+  });
+
+  it('has heights that end where a cut begins', async () => {
+    const block = { name: 'block', box: [2, -5, 0, 9, 3, 8] };
+    writeItems({ ...block, cut: [{ name: 'terrace', box: [1, -6, 5, 4, 4, 8.1] }] });
+    const [{ heights }] = (await checked()).shared;
+    expect(heights).toEqual([0, 5 + higherM].map(near));
+  });
+
   it('is told of a shape that has a fault, and not of one that cannot be read', async () => {
     write(fileOf('b13', [box(2, -5, 0, 9, 3, 8)]));
     const far = await checked([...OWN, box(0, 0, 0, 1, 40, 5)]);
@@ -254,6 +276,23 @@ describe('the folder of shape files', () => {
 describe('a plan', () => {
   const areaOf = (solids: ShapeSolid[], z: number) =>
     planAt({ solids }, z).reduce((sum, ring) => sum + ringArea(ring), 0);
+
+  it('is less what is cut away at the height, from what it is cut from alone', () => {
+    const [near, far] = [box(0, 0, 0, 10, 10, 9), box(5, 0, 0, 15, 10, 9)];
+    // a post is left in the court
+    const court = { solids: [box(2, 2, 3, 8, 8, 10)] };
+    const post = { name: 'post', first: 0, count: 1, away: { solids: [box(3, 3, 0, 4, 4, 10)] } };
+    const cut = { name: 'court', first: 0, count: 1, away: { ...court, cuts: [post] } };
+    const areaAt = (z: number, solids: ShapeSolid[], count = 1) => {
+      const rings = planAt({ solids, cuts: [{ ...cut, count }] }, z);
+      return rings.reduce((sum, ring) => sum + ringArea(ring), 0);
+    };
+    expect(areaAt(2, [near])).toBeCloseTo(100);
+    expect(areaAt(5, [near])).toBeCloseTo(100 - 36 + 1);
+    // the other solid is whole where it is not cut, and the two are cut as one
+    expect(areaAt(5, [near, far])).toBeCloseTo(65 + 100);
+    expect(areaAt(5, [near, far], 2)).toBeCloseTo(150 - 35);
+  });
 
   it('is cut through a slope, a court and a bar at the height', () => {
     const roof: ShapeSolid = {

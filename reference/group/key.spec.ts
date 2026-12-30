@@ -58,6 +58,26 @@ describe('groupInputs', () => {
     expect(files).toContain('reference/findings/worked/a.json');
   });
 
+  it('covers the answers on floor area and use, their table and their hand readings', () => {
+    const root = temp();
+    const dataDir = groupRepo(root, [...newPermit('201901010001', 'L1')]);
+    const inputs = () => groupInputs(root, dataDir);
+    expect(inputs().space).toBe('none');
+    const keys = [keyOf(inputs())];
+    for (const path of ['reference/rules/history-space.json', 'reference/known/space.json']) {
+      expect(inputs().files.map((f) => f.path)).not.toContain(path);
+      writeJson(join(root, path), {});
+      expect(inputs().files.map((f) => f.path)).toContain(path);
+      keys.push(keyOf(inputs()));
+    }
+    writeJson(join(dataDir, 'space', 'manifest.json'), {
+      form: 1,
+      files: [{ bucket: '2018', items: 1, sha256: 'a' }]
+    });
+    keys.push(keyOf(inputs()));
+    expect(new Set(keys).size).toBe(4);
+  });
+
   it('does not move with the report, show, the worklist, the commands or a reader', () => {
     const tmp = temp();
     writeJson(join(evidenceDir(tmp), MANIFEST), { form: 2, key: 'ek', inputs: {}, sources: [] });

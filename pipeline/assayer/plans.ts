@@ -1,4 +1,5 @@
 // The ground that a shape stands on at one height, as rings, and its place in the city.
+import { ringOps } from '../../src/lib/solids/rings.js';
 import { solidMeshes, stagesOf } from '../lib/towers/solids.js';
 import {
   rectOutline,
@@ -8,6 +9,9 @@ import {
   type ShapeSolid
 } from '../lib/towers/shape.js';
 import { trianglesOf } from '../lib/towers/surface.js';
+
+/** Clipper works to this many decimals of a metre. */
+const { difference } = ringOps(6);
 
 /** x0, y0, x1, y1. */
 export type Bounds = [number, number, number, number];
@@ -51,6 +55,40 @@ function barAt(bar: ShapeSolid, z: number): Point2[][] {
   return hull.length ? [hull] : [];
 }
 
+/** A roof's cut at the height, each triangle's part of it joined to the next one's. */
+function facesAt(roof: ShapeSolid, z: number): Point2[][] {
+  const { positions, indices } = solidMeshes({ solids: [roof] })[0].mesh;
+  const heightOf = (v: number) => positions[3 * v + 2];
+  /** From each edge that comes down through the height, where, and the edge the cut goes on to. */
+  const next = new Map<string, { at: Point2; to: string }>();
+  for (let t = 0; t < indices.length; t += 3) {
+    let [from, to] = ['', ''];
+    let at: Point2 = [0, 0];
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [indices[t + k], indices[t + ((k + 1) % 3)]];
+      if (heightOf(a) > z === heightOf(b) > z) continue;
+      if (heightOf(a) > z) {
+        const share = (z - heightOf(b)) / (heightOf(a) - heightOf(b));
+        const along = (axis: 0 | 1) =>
+          positions[3 * b + axis] + share * (positions[3 * a + axis] - positions[3 * b + axis]);
+        at = [along(0), along(1)];
+        from = `${b},${a}`;
+      } else to = `${a},${b}`;
+    }
+    if (from) next.set(from, { at, to });
+  }
+  const rings: Point2[][] = [];
+  for (const start of next.keys()) {
+    const ring: Point2[] = [];
+    for (let edge = start, part = next.get(edge); part; edge = part.to, part = next.get(edge)) {
+      next.delete(edge);
+      ring.push(part.at);
+    }
+    if (ring.length > 2) rings.push(ring);
+  }
+  return rings;
+}
+
 /** A solid's outlines at the height, anticlockwise, and its holes there, clockwise. */
 export function solidAt(solid: ShapeSolid, z: number): Point2[][] {
   if ('box' in solid) {
@@ -58,6 +96,7 @@ export function solidAt(solid: ShapeSolid, z: number): Point2[][] {
     return z0 <= z && z < z1 ? [rectOutline([x0, y0, x1, y1])] : [];
   }
   if ('bar' in solid) return barAt(solid, z);
+  if ('faces' in solid) return facesAt(solid, z);
   const stages = stagesOf(solid.levels);
   const above = stages.findIndex((stage, i) => i > 0 && stages[i - 1].z <= z && z < stage.z);
   if (above < 0) return [];
@@ -72,9 +111,21 @@ export function solidAt(solid: ShapeSolid, z: number): Point2[][] {
   );
 }
 
-/** The shape at the height in its file's frame. The rings of solids that overlap do too: read non-zero. */
-export const planAt = ({ solids }: Shape, z: number): Point2[][] =>
-  solids.flatMap((solid) => solidAt(solid, z));
+/**
+ * The shape at the height in its file's frame, less what its cuts take away there. The rings of solids
+ * that overlap do too: read non-zero.
+ */
+export function planAt({ solids, cuts = [] }: Shape, z: number): Point2[][] {
+  const plans = solids.map((solid) => solidAt(solid, z));
+  for (const { first, count, away } of cuts) {
+    const whole = plans.slice(first, first + count).flat();
+    const cutter = whole.length ? planAt(away, z) : [];
+    if (!cutter.length) continue;
+    plans.fill([], first, first + count);
+    plans[first] = difference(whole, cutter);
+  }
+  return plans.flat();
+}
 
 /** Null of no ring. */
 export function boundsOfRings(rings: readonly Point2[][]): Bounds | null {

@@ -16,6 +16,7 @@ import {
   OLD_KEYS,
   parseShapeFile,
   SHAPE_FORMAT,
+  SHAPE_FORMAT_2,
   shapeHash,
   TOWERS_DIR,
   type ShapeFile,
@@ -158,14 +159,14 @@ const textWith = (entries: readonly Entry[], review: ShapeReview | null): string
 
 /**
  * The file as this tree's code reads it, or its bare JSON where the format is none it knows. Throws
- * when a file of the format it knows is refused.
+ * when a file of a format it knows is refused.
  */
 function asRead(text: string, name: string): ShapeFile {
   try {
     return parseShapeFile(text, name);
   } catch (error) {
     const file = JSON.parse(text) as ShapeFile;
-    if (file.format === SHAPE_FORMAT) throw error;
+    if (file.format === SHAPE_FORMAT || file.format === SHAPE_FORMAT_2) throw error;
     return file;
   }
 }
