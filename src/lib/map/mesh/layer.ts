@@ -15,7 +15,7 @@ import { FTF_M } from '$lib/generator/constants';
 import { groundAt } from '$lib/data/ground-codec';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
 import { DeckBatch, type DeckFrame } from '../decks/batch';
-import type { DeckMesh } from '../decks/build';
+import { structuresOf, type DeckMesh } from '../decks/build';
 import { deckPaint, deckPaintAt, type DeckPaintStyle } from '../decks/paint';
 import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, groundErrorM, nearerShare } from '../ground/depth';
 import { holdFarGround } from '../ground/far';
@@ -29,7 +29,7 @@ import type { Theme } from '../types';
 import { ClearedLots } from './cleared-lots';
 import { tileToLngLat } from './ground-bits';
 import { linkProgram } from './link-program';
-import type { LotRuntime, LotView, ModelId } from './lot-control';
+import type { LotRuntime, LotView, ModelId, ThinParts } from './lot-control';
 import {
   fadeForZoom,
   fogRange,
@@ -40,8 +40,8 @@ import {
   type MeshLook,
   type SimLook
 } from './look';
-import { INSTANCE_BYTES, MODEL_REF_TILE, unitsPerMetre } from './models';
-import type { SimCell, SimLooks } from './sim-buildings';
+import { INSTANCE_BYTES, INSTANCE_LOT_BYTE, MODEL_REF_TILE, unitsPerMetre } from './models';
+import { MODEL_ROW_BIT, MODEL_STRUCTURE_BIT, type SimCell, type SimLooks } from './sim-buildings';
 import { cellInView, type CellFrame } from './sim-frame';
 import {
   SIM_ATTR,
@@ -132,8 +132,8 @@ export interface MeshLayerOptions {
   onArchiveError?: (message: string) => void;
   /** The tiles the view wants and waits for; those ahead of it are not counted. */
   onPendingChange?: (pending: number) => void;
-  /** The bridge decks are in: called once, after the ground. */
-  onDecks?: () => void;
+  /** The bridge decks are in, with the structures they are of: called once, after the ground. */
+  onDecks?: (structures: ReadonlySet<string>) => void;
   /**
    * The decks failed for good, the ground being in: called once, after `onDecks` when it is their
    * programs that do not compile or a road of the style that cannot be read. With no ground, neither is.
@@ -216,6 +216,8 @@ export interface MeshStats {
   simTriangles: number;
   /** Bridge decks drawn last frame, those with a road and no slab too. */
   decks: number;
+  /** Bridges' made models drawn last frame. */
+  structures: number;
   /** Project rows held. */
   rows: number;
   /** Loaded tiles that came from the mesh archive (a tile it does not hold is not counted). */
@@ -362,6 +364,12 @@ interface GpuModel {
   indexType: number;
   triangles: number;
   instanceCount: number;
+  /** It has thin parts, which take programs of their own; indices from here on are the faint ones. */
+  faintFrom: number | null;
+  /** Some instance is a project row's: only those have ghosts. */
+  hasRows: boolean;
+  /** Its instances that are bridges' made models. */
+  structures: number;
   /** The height up to which a vertex is its foot (meshExtent). */
   footTopM: number;
   meshBytes: number;
@@ -524,6 +532,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
     TileProgram | 'model' | 'tilePick' | 'modelPick' | 'modelGhost' | 'modelGhostPick',
     Program
   > | null = null;
+  /** What draws the models with thin parts: solid, faint and in a pick; made once there is one. */
+  #thinPrograms: Record<'solid' | 'faint' | 'pick', Program> | null = null;
+  /** They failed as the layer made them again: said once, and models with thin parts are not drawn. */
+  #thinFailed = false;
   #stateTex: WebGLTexture | null = null;
   #stateRows = 0;
   #tiles: TileCache<GpuTile>;
@@ -612,6 +624,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #replaced: ReadonlySet<string> = new Set();
   /** They failed: said once, and never asked for again. */
   #decksOut = false;
+  // ---- bridges' made models ----
+  /** Off only for the bench. */
+  #structuresOn = true;
+  #structuresDrawn = 0;
 
   constructor(opts: MeshLotsOptions) {
     this.#opts = opts;
@@ -971,14 +987,15 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (lifted) this.#drawSheets(gl, input, sim);
     this.#drawTiles(gl, input, false, portion);
     this.#drawModels(gl, input, false);
+    this.#structuresDrawn = this.#countStructures();
     this.#decksDrawn = this.#drawDecks(input);
     this.#simDrawn = sim?.shown.length ?? 0;
     this.#simTrianglesDrawn = 0;
     for (const [c] of sim?.shown ?? []) this.#simTrianglesDrawn += c.triangles;
-    if (sim) {
-      this.#drawSimSolids(gl, input, sim, false, portion);
-      this.#drawSimGhosts(gl, input, sim, false, portion);
-    }
+    if (sim) this.#drawSimSolids(gl, input, sim, false, portion);
+    // It leaves depth: after every solid thing it may lie over, before the ghosts it may hide.
+    this.#drawFaint(gl, input);
+    if (sim) this.#drawSimGhosts(gl, input, sim, false, portion);
     this.#drawModelGhosts(gl, input, false);
     gl.disable(gl.CULL_FACE);
     gl.frontFace(gl.CCW);
@@ -1099,29 +1116,111 @@ export class MeshLotsLayer implements CustomLayerInterface {
     }
   }
 
-  /**
-   * Every model's instances, in colour or (pick) as ids: a city instance its lot, a row instance
-   * its row (with PICK_PROJECT_BIT), a bridge's made model PICK_DECK_ID.
-   */
-  #drawModels(gl: WebGL2RenderingContext, input: CustomRenderMethodInput, pick: boolean): void {
-    if (![...this.#models.values()].some((m) => m.instanceCount > 0)) return;
-    const programs = this.#programs!;
-    this.#opaque(gl);
-    const model = pick ? programs.modelPick : programs.model;
-    this.#useProgram(gl, model, input);
-    gl.frontFace(MODEL_FRONT);
-    gl.uniformMatrix4fv(model.u.u_matrix, false, this.#matrix(input, MODEL_REF_TILE));
-    for (const m of this.#models.values()) {
-      if (m.instanceCount === 0) continue;
-      gl.bindVertexArray(m.vao);
-      gl.uniform1f(model.u.u_footTop, m.footTopM);
-      gl.drawElementsInstanced(gl.TRIANGLES, m.indexCount, m.indexType, 0, m.instanceCount);
-    }
+  /** The model is drawn: some instance, its programs made, and no bridge's while those are off. */
+  #isDrawn(m: GpuModel): boolean {
+    if (m.instanceCount === 0 || (m.faintFrom !== null && !this.#thinPrograms)) return false;
+    return this.#structuresOn || m.structures < m.instanceCount;
+  }
+
+  #countStructures(): number {
+    if (this.#ground.state !== 'ready') return 0;
+    let n = 0;
+    for (const m of this.#models.values()) if (this.#isDrawn(m)) n += m.structures;
+    return n;
   }
 
   /**
-   * The models again in the blended pass, for their row instances' ghost fragments (spec
-   * sec-models); no other instance draws in it. A pick draws them with depth writes on and no
+   * Every model's instances, in colour or (pick) as ids: a city instance its lot, a row instance
+   * its row (with PICK_PROJECT_BIT), a bridge's made model PICK_DECK_ID. Of a model with thin parts
+   * the colours are the solid parts' only (`#drawFaint` has the rest), the ids all of it.
+   */
+  #drawModels(gl: WebGL2RenderingContext, input: CustomRenderMethodInput, pick: boolean): void {
+    const drawn = [...this.#models.values()].filter((m) => this.#isDrawn(m));
+    const plain = drawn.filter((m) => m.faintFrom === null);
+    const thin = drawn.filter((m) => m.faintFrom !== null);
+    if (drawn.length === 0) return;
+    this.#opaque(gl);
+    gl.frontFace(MODEL_FRONT);
+    const programs = this.#programs!;
+    if (plain.length > 0)
+      this.#drawInstances(gl, input, pick ? programs.modelPick : programs.model, plain);
+    if (thin.length === 0) return;
+    const { solid, pick: thinPick } = this.#thinPrograms!;
+    this.#drawInstances(gl, input, pick ? thinPick : solid, thin, (m) => [
+      0,
+      pick ? m.indexCount : m.faintFrom!
+    ]);
+  }
+
+  /** The models' instances by one program: all of each mesh, or its indices [from, to). */
+  #drawInstances(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    program: Program,
+    models: readonly GpuModel[],
+    rangeOf: (m: GpuModel) => [from: number, to: number] = (m) => [0, m.indexCount]
+  ): void {
+    const { u } = program;
+    this.#useProgram(gl, program, input);
+    gl.uniformMatrix4fv(u.u_matrix, false, this.#matrix(input, MODEL_REF_TILE));
+    if (u.u_pixelAtW1) gl.uniform1f(u.u_pixelAtW1, this.#pixelAtW1(input));
+    for (const m of models) {
+      const [from, to] = rangeOf(m);
+      if (from === to) continue;
+      const indexBytes = m.indexType === gl.UNSIGNED_INT ? 4 : 2;
+      gl.bindVertexArray(m.vao);
+      gl.uniform1f(u.u_footTop, m.footTopM);
+      gl.drawElementsInstanced(
+        gl.TRIANGLES,
+        to - from,
+        m.indexType,
+        from * indexBytes,
+        m.instanceCount
+      );
+    }
+  }
+
+  /** The metres a device pixel spans, for each unit of clip w. */
+  #pixelAtW1(input: CustomRenderMethodInput): number {
+    const map = this.#map!;
+    return metersPerPixel(map.getZoom()) / map.getPixelRatio() / this.#centreW(input);
+  }
+
+  /**
+   * The models' faint parts, blended by real width over drawn width. Their depth goes first, all of
+   * it, so only the nearest of them shows, whatever their order.
+   */
+  #drawFaint(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
+    if (!this.#thinPrograms || this.#ground.state !== 'ready') return;
+    const faint = [...this.#models.values()].filter(
+      (m) => m.faintFrom !== null && m.faintFrom < m.indexCount && this.#isDrawn(m)
+    );
+    if (faint.length === 0) return;
+    const { faint: program } = this.#thinPrograms;
+    const draw = () =>
+      this.#drawInstances(gl, input, program, faint, (m) => [m.faintFrom!, m.indexCount]);
+    this.#opaque(gl);
+    gl.frontFace(MODEL_FRONT);
+    gl.colorMask(false, false, false, false);
+    try {
+      draw();
+    } finally {
+      gl.colorMask(true, true, true, true);
+    }
+    // `#opaque`'s depth test lets an equal depth through: the nearest part's own.
+    this.#blend(gl);
+    draw();
+    gl.disable(gl.BLEND);
+  }
+
+  #blend(gl: WebGL2RenderingContext): void {
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  /**
+   * The models with a row instance again in the blended pass, for those instances' ghost fragments
+   * (spec sec-models); no other instance draws in it. A pick draws them with depth writes on and no
    * blend, so the nearest ghost wins.
    */
   #drawModelGhosts(
@@ -1130,25 +1229,14 @@ export class MeshLotsLayer implements CustomLayerInterface {
     pick: boolean
   ): void {
     if (!this.#rowsTex) return;
-    if (![...this.#models.values()].some((m) => m.instanceCount > 0)) return;
-    const p = pick ? this.#programs!.modelGhostPick : this.#programs!.modelGhost;
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
+    const withRows = [...this.#models.values()].filter((m) => m.hasRows && this.#isDrawn(m));
+    if (withRows.length === 0) return;
+    this.#opaque(gl);
     gl.depthMask(pick);
-    if (pick) gl.disable(gl.BLEND);
-    else gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.enable(gl.CULL_FACE);
-    gl.cullFace(gl.BACK);
+    if (!pick) this.#blend(gl);
     gl.frontFace(MODEL_FRONT);
-    this.#useProgram(gl, p, input);
-    gl.uniformMatrix4fv(p.u.u_matrix, false, this.#matrix(input, MODEL_REF_TILE));
-    for (const m of this.#models.values()) {
-      if (m.instanceCount === 0) continue;
-      gl.bindVertexArray(m.vao);
-      gl.uniform1f(p.u.u_footTop, m.footTopM);
-      gl.drawElementsInstanced(gl.TRIANGLES, m.indexCount, m.indexType, 0, m.instanceCount);
-    }
+    const { modelGhost, modelGhostPick } = this.#programs!;
+    this.#drawInstances(gl, input, pick ? modelGhostPick : modelGhost, withRows);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   }
@@ -1181,6 +1269,27 @@ export class MeshLotsLayer implements CustomLayerInterface {
       pixelRatio: map.getPixelRatio(),
       centreW: this.#centreW(input)
     };
+  }
+
+  /** Compiles the programs thin parts need, once; throws when they fail. No GL yet: does nothing. */
+  prepareThin(): void {
+    const gl = this.#gl;
+    // A lost context makes them as it comes back (`#setupGl`).
+    if (!gl || gl.isContextLost() || this.#thinPrograms) return;
+    try {
+      this.#thinPrograms = this.#compileThin(gl);
+    } catch (e) {
+      // one lost meanwhile compiles nothing: made as it comes back too
+      if (gl.isContextLost()) return;
+      throw e;
+    }
+    this.#thinFailed = false;
+  }
+
+  /** bench:map only: draws the bridges' made models (as by default) or not. */
+  setStructures(on: boolean): void {
+    this.#structuresOn = on;
+    this.#map?.triggerRepaint();
   }
 
   /** The structures whose decks are not drawn, or picked, from the next frame on. */
@@ -1289,6 +1398,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       simCellsDrawn: this.#simDrawn,
       simTriangles: this.#simTrianglesDrawn,
       decks: this.#decksDrawn,
+      structures: this.#structuresDrawn,
       rows: this.#opts.runtime.rows.size,
       meshTiles,
       meshFallbacks: this.#meshFallbacks,
@@ -1488,6 +1598,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#stateRows = 0;
     for (const p of Object.values(this.#programs ?? {})) gl.deleteProgram(p.program);
     this.#programs = null;
+    for (const p of Object.values(this.#thinPrograms ?? {})) gl.deleteProgram(p.program);
+    this.#thinPrograms = null;
     for (const key of [...this.#simCells.keys()]) this.#freeSimCell(gl, key);
     // The live cells go up again with the next GL, and every row, revision, lot day and window
     // with them; nothing is asked of the producers or the worker.
@@ -1509,7 +1621,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#simDrawn = this.#simTrianglesDrawn = 0;
     this.#deckBatch?.free();
     this.#deckBatch = null;
-    this.#decksDrawn = 0;
+    this.#decksDrawn = this.#structuresDrawn = 0;
     this.#freePickTarget(gl);
     this.#drawn = [];
     this.#lastInput = null;
@@ -1517,7 +1629,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   /**
    * Compiles the programs if there are none; the state texture, models and tiles follow in
-   * prerender. A sim program that fails is reported once and leaves the tiles drawing.
+   * prerender. A sim program that fails is reported once and leaves the tiles drawing; so is one
+   * for thin parts.
    */
   #setupGl(gl: WebGL2RenderingContext): void {
     if (!this.#programs) {
@@ -1531,6 +1644,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
         modelGhost: this.#compile(gl, ['MODEL', 'GHOST']),
         modelGhostPick: this.#compile(gl, ['MODEL', 'GHOST', 'PICK'])
       };
+    }
+    if (!this.#thinPrograms && !this.#thinFailed && this.#hasThinMesh()) {
+      try {
+        this.#thinPrograms = this.#compileThin(gl);
+      } catch (e) {
+        // a context lost meanwhile compiles nothing: all are made again with the next one
+        if (gl.isContextLost()) return;
+        this.#thinFailed = true;
+        const why = e instanceof Error ? e.message : String(e);
+        console.warn(`map structures: ${why}; bridges are not drawn`);
+      }
     }
     if (this.#simPrograms || this.#simFailed) return;
     try {
@@ -1546,6 +1670,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#simFailed = true;
       this.#opts.onSimProgramError?.(e instanceof Error ? e : new Error(String(e)));
     }
+  }
+
+  #hasThinMesh(): boolean {
+    const { models } = this.#opts.runtime;
+    for (const id of models.models()) if (models.mesh(id)?.thin) return true;
+    return false;
   }
 
   readonly #onContextLost = (): void => {
@@ -1662,7 +1792,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       if (this.#decksOut) return;
       this.#deckMesh = m.mesh;
       this.#repaint();
-      return this.#opts.onDecks?.();
+      return this.#opts.onDecks?.(structuresOf(m.mesh));
     }
     if (m.type === 'decksFailed') return this.#dropDecks(m.message);
     const key = tileKey(m);
@@ -1731,6 +1861,22 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const u = {} as Program['u'];
     for (const name of UNIFORMS) u[name] = gl.getUniformLocation(program, name);
     return { program, u };
+  }
+
+  /** All three, or none: a failure deletes those made before it. */
+  #compileThin(gl: WebGL2RenderingContext) {
+    const made: Program[] = [];
+    const compile = (...defines: string[]) => {
+      const program = this.#compile(gl, ['MODEL', 'THIN', ...defines]);
+      made.push(program);
+      return program;
+    };
+    try {
+      return { solid: compile(), faint: compile('FAINT'), pick: compile('PICK') };
+    } catch (e) {
+      for (const { program } of made) gl.deleteProgram(program);
+      throw e;
+    }
   }
 
   #compileSim(gl: WebGL2RenderingContext, defines: string[]): SimProgram {
@@ -1924,6 +2070,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
         gl.bufferData(gl.ARRAY_BUFFER, mesh.normals, gl.STATIC_DRAW);
         gl.enableVertexAttribArray(ATTR.normal);
         gl.vertexAttribPointer(ATTR.normal, 3, gl.FLOAT, false, 0, 0);
+        const thin = mesh.thin && this.#uploadThin(gl, mesh.thin);
         const instances = gl.createBuffer()!;
         gl.bindBuffer(gl.ARRAY_BUFFER, instances);
         gl.enableVertexAttribArray(ATTR.instPlace);
@@ -1933,7 +2080,13 @@ export class MeshLotsLayer implements CustomLayerInterface {
         gl.vertexAttribPointer(ATTR.instScale, 2, gl.FLOAT, false, INSTANCE_BYTES, 16);
         gl.vertexAttribDivisor(ATTR.instScale, 1);
         gl.enableVertexAttribArray(ATTR.instLot);
-        gl.vertexAttribIPointer(ATTR.instLot, 1, gl.UNSIGNED_INT, INSTANCE_BYTES, 24);
+        gl.vertexAttribIPointer(
+          ATTR.instLot,
+          1,
+          gl.UNSIGNED_INT,
+          INSTANCE_BYTES,
+          INSTANCE_LOT_BYTE
+        );
         gl.vertexAttribDivisor(ATTR.instLot, 1);
         gl.enableVertexAttribArray(ATTR.instStand);
         gl.vertexAttribPointer(ATTR.instStand, 2, gl.FLOAT, false, INSTANCE_BYTES, 28);
@@ -1944,14 +2097,21 @@ export class MeshLotsLayer implements CustomLayerInterface {
         gl.bindVertexArray(null);
         m = {
           vao,
-          buffers: [pos, nrm, idx],
+          buffers: [pos, nrm, idx, ...(thin?.buffers ?? [])],
           instances,
           indexCount: mesh.indices.length,
           indexType: mesh.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
           triangles: mesh.indices.length / 3,
           instanceCount: 0,
+          faintFrom: mesh.thin?.faintFrom ?? null,
+          hasRows: false,
+          structures: 0,
           footTopM: meshExtent(mesh).footTopM,
-          meshBytes: mesh.positions.byteLength + mesh.normals.byteLength + mesh.indices.byteLength,
+          meshBytes:
+            mesh.positions.byteLength +
+            mesh.normals.byteLength +
+            mesh.indices.byteLength +
+            (thin?.bytes ?? 0),
           instanceBytes: 0
         };
         this.#models.set(id, m);
@@ -1963,7 +2123,33 @@ export class MeshLotsLayer implements CustomLayerInterface {
       gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.DYNAMIC_DRAW);
       m.instanceCount = count;
       m.instanceBytes = bytes.byteLength;
+      m.hasRows = false;
+      m.structures = 0;
+      const words = new Uint32Array(data, 0, (count * INSTANCE_BYTES) / 4);
+      for (let at = INSTANCE_LOT_BYTE / 4; at < words.length; at += INSTANCE_BYTES / 4) {
+        if (words[at] & MODEL_ROW_BIT) m.hasRows = true;
+        else if (words[at] & MODEL_STRUCTURE_BIT) m.structures++;
+      }
     }
+  }
+
+  /** The thin parts' two attributes, into the vertex array that is bound. */
+  #uploadThin(
+    gl: WebGL2RenderingContext,
+    { axis, leastPx }: ThinParts
+  ): { buffers: WebGLBuffer[]; bytes: number } {
+    const attribute = (location: number, values: Float32Array, size: number) => {
+      const buffer = gl.createBuffer()!;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
+      return buffer;
+    };
+    return {
+      buffers: [attribute(ATTR.thin, axis, 4), attribute(ATTR.leastPx, leastPx, 1)],
+      bytes: axis.byteLength + leastPx.byteLength
+    };
   }
 
   #freeModel(gl: WebGL2RenderingContext, id: ModelId): void {

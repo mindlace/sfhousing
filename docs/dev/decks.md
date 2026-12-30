@@ -2,7 +2,7 @@
 
 Every bridge of the map area is drawn as a slab at its own height, with its road, path or rails painted on it, over the ground of [ground.md](ground.md). `npm run pipeline -- decks` finds the bridges and reads their heights and widths from the LiDAR, and locks them as the `bridge-decks` artifact. `build` lands their ends on the ground and writes `decks.bin`. The map takes the bridges off the ground and draws the decks (`src/lib/map/decks/`).
 
-One rule makes them all; no bridge is made by hand. A model may later stand in for one ([Made models](#made-models)). The counts here are of the live build `2026-12-25-c3e69fd0`.
+One rule makes them all; no deck is made by hand. A hand-made model may join a bridge's decks or stand in for them ([Made models](#made-models)). The counts here are of the live build `2026-12-25-c3e69fd0`.
 
 ## Which bridges
 
@@ -104,7 +104,58 @@ The lock entry `bridge-decks`, licensed ODbL as its roads are:
 
 ## Made models
 
-`STRUCTURE_MODELS` (`src/lib/map/structures.ts`) is empty. To add a model: give its bridge a row in `STRUCTURES` if it has none (that needs a `decks` run), then a row in the table with that id, the glb, where it stands and `generatedDecks`, `keep` or `replace`. How its metres are read and what to mind: [mesh-lots.md](mesh-lots.md), "Made bridge models". Nothing yet checks that an id in the table is one in `STRUCTURES`.
+`STRUCTURE_MODELS` (`src/lib/map/structures.ts`) is the table of bridges with a hand-made model. How they are drawn and what to mind: [mesh-lots.md](mesh-lots.md), "Made bridge models".
+
+| Structure            | Model                                                                          | Decks  |
+| -------------------- | ------------------------------------------------------------------------------ | ------ |
+| `golden-gate-bridge` | `src/lib/map/bridges/golden-gate.ts`, from the sizes in `golden-gate-sizes.ts` | `keep` |
+
+**To add one.** Much is still written for the Golden Gate alone, and must be extended for the next bridge.
+
+1. `pipeline/structures.ts`: the bridge needs a row in `STRUCTURES`. `golden-gate-bridge` and `bay-bridge-west` have one. A new row, or a changed place range, needs a `decks` run and what follows it ([What to run again](#what-to-run-again)).
+2. `src/lib/map/bridges/<name>-sizes.ts`: every size, each with its source.
+3. `src/lib/map/bridges/<name>.ts`: the builder, with `BridgeBuilder` (`parts.ts`) and `truss.ts`. No measured number goes in it. At most 40,000 triangles: `golden-gate.spec.ts` holds the Golden Gate to that, and the new bridge needs a spec of its own. The kinds of part decide what is widened: [mesh-lots.md](mesh-lots.md), "Thin parts".
+4. `src/lib/map/structures.ts`: a row in `STRUCTURE_MODELS`, with `load` and `generatedDecks`, `keep` or `replace`. What `at`, `baseM` and `bearingDeg` mean: the comments of `StructureModel` and [mesh-lots.md](mesh-lots.md), "The frame".
+5. `src/lib/map/structures.spec.ts`: it expects the table to be exactly `['golden-gate-bridge']`, and holds each id to `STRUCTURES`. Add the id.
+6. `scripts/bridge-fit/`: the fit knows only the Golden Gate. `cli.ts` takes no other name, and fixes the scan's file, the structure, the trusses and the road. `points.py` has its line and frame, and `golden-gate.ts` its checks and masks. The new bridge needs points and checks of its own, and the CLI must take it.
+7. `e2e/bench/bridge-models.bench.ts`: it expects `meshStats().structures` to be 1, which a second model on the map breaks. Its views and camera paths are the Golden Gate's.
+8. `src/lib/map/bridges/golden-gate.gpu.svelte.spec.ts`: the steadiness test is the Golden Gate's. Write one for the new bridge.
+
+**Left out.** Lamps, railings, hand ropes, signs, vehicles, work platforms, scaffolds, safety nets, ledges under 0.5 m and the east walkway beside the arch and viaducts ([golden-gate.md](../superpowers/design/2026-12-29-bridge-models/golden-gate.md), section 6); also colour, lights and traffic. Seen in the laser scan and not built: the sway bracing between the arch's ribs, and at pylon N2 a slot in its outer faces, a thin walk and a notch in its inner faces.
+
+### The fit
+
+`npx tsx scripts/bridge-fit/cli.ts golden-gate [--dataset <dir>] [--json]` holds the model to the laser scan in 54 checks, both ways: the scan's points to the model, and the model's faces to the points. A check passes when 95% of its 1 m cells (a cable's: 5 m) are within the limit each way, and enough of the model is seen. With `--dataset` (a folder from `npm run data:local -- <version> --out <dir>`) it also holds the model to the drawn decks: the road's line within 0.2 m, and no truss face nearer than 0.29 m to a slab's edge. Exit 1 past a limit, 2 when it cannot run. The first run needs uv and fetches the scan's points (400 MB) into `scratch/bridge-fit/`.
+
+All pass. The lowest share of any check in each group:
+
+| Parts             | Checks | Limit, m | Points to model, % | Model to points, % |
+| ----------------- | ------ | -------- | ------------------ | ------------------ |
+| cables            | 6      | 0.3      | 98.6               | 100.0              |
+| tower legs        | 10     | 0.3      | 96.1               | 98.5               |
+| tower struts      | 2      | 0.3      | 96.1               | 95.4               |
+| tower tops        | 2      | 0.3      | 95.8               | 95.9               |
+| ropes             | 2      | 0.5      | 99.9               | 100.0              |
+| truss             | 3      | 0.5      | 96.0               | 96.2               |
+| arch              | 3      | 0.5      | 95.8               | 95.7               |
+| viaducts          | 15     | 0.5      | 95.7               | 95.3               |
+| piers and fender  | 3      | 0.3      | 95.6               | 97.5               |
+| pylons            | 4      | 0.3      | 96.4               | 96.2               |
+| housings, N walls | 4      | 0.3      | 97.6               | 95.1               |
+
+Every check, the masks and the sizes are in [golden-gate.md](../superpowers/design/2026-12-29-bridge-models/golden-gate.md), section 7.
+
+**The least "seen".** Each check has its own figure for the share of the model's cells that the scan sees, in `SEEN` (`scripts/bridge-fit/golden-gate.ts`), and passes down to 1 point under it (`SEEN_LESS`). A part built where nothing is lowers the share. A right change to a shape can too: then type into `SEEN` the figure the run now prints under `seen`, with nothing taken off.
+
+**Not checked.**
+
+- Sizes that are guesses: `strutEnds`, `haunchPairing`, `bracingStrutEnds`, `bracingMembers`, `cableHousingEnds`, `cableStations`, `ropeFoot`, `trussEnds`, `trussWeb`, `trussWestOut`, `archMembers`, `archTrussChord`, `archStruts`, `archFeetUnseen`, `pylonSouthMiddle`, `pylonN1Middle`, `northWallsUnseen`, `southTrussAtA`, `southTrussTopFoot`, `southWeb`, `southTrussBars`, `southBracingUnseen`, `northThirdWestLegs`, `northLegMembers`, `northTrussBars`.
+- Both towers' bracing, the third south leg and the arch's struts.
+- The arch's inner ribs over z 47, and the ropes within 152 m of the middle.
+- The south viaduct's east truss, top chords, posts and bars, and the north viaduct's middle and east trusses.
+- Where the model is built off the scan on purpose (`BUILT_OFF`), and the places in `UNLOOKED`: under water, in the ground, under the road, or too thin to judge.
+
+**What the check cannot see:** a tower's struts with their bottoms 1 m too low (faces that look down are left out); the middle step of a tower's legs 0.6 m too wide under z 122; anything inside the places in `UNLOOKED`; an invented part so small that it costs its check under 1 point of "seen".
 
 ## V46
 
@@ -126,14 +177,16 @@ The report lists what no check can judge (`report.json`, `decks`), to look at by
 
 ## What to run again
 
-| Changed                                                    | Run                                                                                                                                    |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| The roads (`fetch --only overture-roads --release <ov>`)   | `decks`, `ground`, `fronts`, `solids`, commit the lock, `build`                                                                        |
-| The basemap or the USGS elevation                          | the same                                                                                                                               |
-| The LiDAR lock                                             | `boxes`, `roofs`, `scripts/assay score --stale`, then the same                                                                         |
-| `DECKS`, `GROUND.grid`, or code in `DECKS_CODE_PATHS`      | the same, and for the fixture `decks --fixture`, `ground --fixture`, `fronts --fixture`, `solids --fixture`, `fixture --update-golden` |
-| `sides.ts`, `land.ts`, `deck-files.ts` or `deck-checks.ts` | `build`, and `fixture --update-golden`                                                                                                 |
-| `src/lib/map/decks/`                                       | nothing in the pipeline: `decks-check.bench` ([map-perf.md](map-perf.md), "Bridge checks") for pictures                                |
+| Changed                                                    | Run                                                                                                                                          |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| The roads (`fetch --only overture-roads --release <ov>`)   | `decks`, `ground`, `fronts`, `solids`, commit the lock, `build`                                                                              |
+| The basemap or the USGS elevation                          | the same                                                                                                                                     |
+| The LiDAR lock                                             | `boxes`, `roofs`, `scripts/assay score --stale`, then the same                                                                               |
+| `DECKS`, `GROUND.grid`, or code in `DECKS_CODE_PATHS`      | the same, and for the fixture `decks --fixture`, `ground --fixture`, `fronts --fixture`, `solids --fixture`, `fixture --update-golden`       |
+| `sides.ts`, `land.ts`, `deck-files.ts` or `deck-checks.ts` | `build`, and `fixture --update-golden`                                                                                                       |
+| `src/lib/map/decks/`                                       | nothing in the pipeline: `decks-check.bench` ([map-perf.md](map-perf.md), "Bridge checks") for pictures                                      |
+| `decks` gave new heights or edges                          | `npx tsx scripts/bridge-fit/cli.ts golden-gate --dataset <dir>`; the road line and the west chord in `golden-gate-sizes.ts` follow the decks |
+| `src/lib/map/bridges/`                                     | the same, and the pictures of `bridge-models.bench` ([map-perf.md](map-perf.md), "Bridge models")                                            |
 
 `ground` is needed only when `decks.json` moved; it is reused when not. `fronts` and then `solids` follow a new ground, whose pavements they read ([house-fronts.md](house-fronts.md)); `build` names them when they are due. After a `decks` run compare the ground grids: 1.6% of the length that goes into the ground's fill is a guess inside a measured line, and one that moves can move the ground (at (-122.42595, 37.78413), 1 m of deck moved it by 3 m).
 
@@ -152,6 +205,7 @@ The report lists what no check can judge (`report.json`, `decks`), to look at by
 
 - Gaps of 0.5 to 2.6 m between slabs that touched, about 150 m of seam in all. Most lie where a ramp leaves a road that is a little lower and has no station for 20 to 80 m: a side can only be narrowed at a station, so it is narrow all the way. The widest are beside the ramp on Yerba Buena (-122.36172, 37.81364), over 7th Street on 80 (-122.40616, 37.77538) and by the Presidio (-122.46930, 37.80126). A station where the limit lies would close them.
 - A deck still hides a road just under it at 4 places, 17 m read every metre (158 m with the measured widths), and no rail: 10 m of a ramp at (-122.40527, 37.74936) and 7 m of the cross street at John Daly Boulevard (-122.47098, 37.70507). They lie on approaches, which are added after the sides are straightened. None was clear with the measured widths.
+- At the Golden Gate's ends the slabs' edges have steps, and thin dark lines show between the slabs of both viaducts. Both are the decks': they are there with the bridge's model off.
 - Two decks are drawn narrower than they are: 280 at (-122.39534, 37.74495), its corner cut by up to 5 m, and the road on Yerba Buena at (-122.36449, 37.81051), by up to about 8 m on its south-east side.
 - The decks stop at the edge of the ground grid, a step in the Bay Bridge at zoom 14 to 17; the basemap's road goes on at the level of the water.
 

@@ -91,6 +91,12 @@ export interface DeckMesh {
   paintRanges: DeckRange[];
 }
 
+/** The structures the mesh has decks of. */
+export function structuresOf(mesh: DeckMesh): Set<string> {
+  // the paint's, which has a range a deck; the body has none for one with no slab
+  return new Set(mesh.paintRanges.flatMap((r) => r.structure ?? []));
+}
+
 /** A deck's centreline in the drawing frame: a value a station, two in `left`. */
 interface Line {
   u: Float64Array;
