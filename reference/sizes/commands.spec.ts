@@ -5,7 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Ask, JevAnswer } from '../group/jev';
 import { runQuestion } from './commands';
 import { handReadPath, readKnown, swept, type HandReading } from './known';
-import { readSizesAnswers, sizesJob, type SizesJob, type SizesQuestion } from './question';
+import {
+  readSizesAnswers,
+  sizesJob,
+  unanswered,
+  type SizesJob,
+  type SizesQuestion
+} from './question';
 import type { SizesTable } from './rules';
 
 let root: string;
@@ -76,9 +82,17 @@ const choice = (night: number): JevAnswer => ({
   confidence: 0.9,
   probabilities: { night, homes: 1 - night }
 });
+let answers: (at: number) => JevAnswer;
+beforeEach(() => {
+  answers = () => choice(0.9);
+});
 const ask: Ask = async (req) => ({
   model: req.model,
-  answers: { lets: { type: 'noul', noul: 0.8 }, kind_1: choice(0.9), kind_2: choice(0.4) },
+  answers: {
+    lets: { type: 'noul', noul: 0.8 },
+    kind_1: answers((req.state as { at: number }).at),
+    kind_2: choice(0.4)
+  },
   usage: { input_tokens: 10 }
 });
 async function run(...args: string[]): Promise<{ code: number; out: string[]; err: string[] }> {
@@ -121,6 +135,17 @@ describe('sizes <question> ask', () => {
     expect((await run('ask', '--dry-run')).out[0]).toMatch(/^wanted 50 had 50 to ask 0 /);
   });
 
+  it('counts the requests with no current answer, all of them once what is asked has changed', async () => {
+    const at = { repoRoot: root, dataDir };
+    expect(unanswered(Q, at)).toBe(50);
+    await run('ask');
+    expect(unanswered(Q, at)).toBe(0);
+    const changed = { ...TABLE, guide: 'What the state now holds.' };
+    writeFileSync(join(root, 'reference/rules/sizes-rooms.json'), JSON.stringify(changed));
+    expect(unanswered(Q, at)).toBe(50);
+    expect((await run('known')).out).toContain('answered 0 of 150');
+  });
+
   it('takes ask and known alone', async () => {
     await expect(run('tell')).rejects.toThrow('sizes rooms takes ask or known');
   });
@@ -128,15 +153,34 @@ describe('sizes <question> ask', () => {
 
 describe('sizes <question> known', () => {
   it('draws the set before any answer, the same by the same seed', async () => {
-    const first = await run('known', '--sample');
+    const first = await run('known', '--sample', '--drawn');
     expect(first.out.slice(0, 2)).toEqual([
       'list small: holds 40 drawn 4',
       'list large: holds 10 drawn 4'
     ]);
     expect(first.out).toHaveLength(10);
     expect(first.out[2]).toMatch(/^permit:\d+ drawn \[\{"from":"small","of":40,"taken":4\}\]$/);
-    expect((await run('known', '--sample')).out).toEqual(first.out);
-    expect((await run('known', '--sample', '--seed', '2')).out).not.toEqual(first.out);
+    expect((await run('known', '--sample', '--drawn')).out).toEqual(first.out);
+    expect((await run('known', '--sample', '--drawn', '--seed', '2')).out).not.toEqual(first.out);
+  });
+
+  it("prints the reader's list as ids alone, in the order of the ids", async () => {
+    const { out } = await run('known', '--sample');
+    expect(out).toHaveLength(8);
+    expect(out.every((l) => /^permit:\d+$/.test(l))).toBe(true);
+    expect(out).toEqual([...out].sort());
+    await expect(run('known', '--drawn')).rejects.toThrow('--drawn goes with --sample');
+  });
+
+  it('shows a request by the id of one of its questions, and says which is meant', async () => {
+    const shown = await run('known', '--state', `permit:${ids[1]}#kind_2`);
+    expect(JSON.parse(shown.out[0])).toEqual({
+      id: `permit:${ids[1]}#kind_2`,
+      question: TABLE.questions.kind,
+      at: 1
+    });
+    const none = `permit:${ids[1]}#kind_3`;
+    await expect(run('known', '--state', none)).rejects.toThrow(`not asked about: ${none}`);
   });
 
   it('prints what is shown of a request, and not the guide', async () => {
@@ -160,6 +204,33 @@ describe('sizes <question> known', () => {
       { chance: 0.8, right: 'yes', squareFeet: 10 }
     ]);
     expect(bars[1]).toMatchObject({ cases: [], chosen: null });
+  });
+
+  it('weighs what was drawn near a bar as a part of its own', async () => {
+    // The ten large ones by the first kind's chance: four from 0.5 to 0.68, six from 0.75.
+    const nights = [0.5, 0.55, 0.62, 0.68, 0.75, 0.78, 0.82, 0.88, 0.95, 0.98];
+    answers = (at) => choice(nights[at - 40] ?? 0.9);
+    await run('ask');
+    const near = { drawn: [{ from: 'near kind 0.9', of: 6, taken: 2 }] };
+    const right = 'night';
+    writeSet([
+      { id: `permit:${ids[42]}#kind_1`, right, ...large },
+      { id: `permit:${ids[45]}#kind_1`, right, ...large },
+      { id: `permit:${ids[46]}#kind_1`, right, ...near },
+      { id: `permit:${ids[47]}#kind_1`, right, ...near }
+    ]);
+    const [, kind] = readKnown(Q, { repoRoot: root, dataDir }).bars;
+    // Within 0.2 of 0.9 lie six, read three times. The case at 0.62 stands for the rest of its
+    // fifth: itself, 0.68 and the second kind of all ten, at 0.6.
+    expect(kind.cases.map((c) => [c.chance, c.squareFeet])).toEqual([
+      [0.62, 12],
+      [0.78, 2],
+      [0.82, 2],
+      [0.88, 2]
+    ]);
+    // No case was read where 0.5 and 0.55 are.
+    expect(kind.unread).toBe(2);
+    expect((await run('known')).out).toContain('kind answered with no reading to stand for them 2');
   });
 
   it('holds a choice to the one answered, for the requests its bar decides', async () => {
@@ -203,15 +274,19 @@ describe('sizes <question> known', () => {
   });
 
   it('draws more near a bar from what is answered and not read', async () => {
-    await expect(run('known', '--sample', '--near', 'kind')).rejects.toThrow('have no answer');
+    await expect(run('known', '--sample', '--drawn', '--near', 'kind')).rejects.toThrow(
+      'have no answer'
+    );
     await run('ask');
-    await expect(run('known', '--sample', '--near', 'kind')).rejects.toThrow('gives no bar kind');
+    await expect(run('known', '--sample', '--drawn', '--near', 'kind')).rejects.toThrow(
+      'gives no bar kind'
+    );
     writeSet([
       { id: `permit:${ids[40]}#kind_1`, right: 'homes', ...large },
       { id: `permit:${ids[41]}#kind_2`, right: 'homes', ...large }
     ]);
     const known = readKnown(Q, { repoRoot: root, dataDir });
-    const near = await run('known', '--sample', '--near', 'kind');
+    const near = await run('known', '--sample', '--drawn', '--near', 'kind');
     const chosen = known.bars[1].chosen!;
     expect(near.out[0]).toMatch(new RegExp(`^list near kind ${chosen}: holds \\d+ drawn \\d+$`));
     expect(near.out.join('\n')).not.toContain(`permit:${ids[40]}#kind_1`);

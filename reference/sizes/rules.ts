@@ -5,16 +5,21 @@ import { z } from 'zod';
 import type { Question } from '../group/questions';
 import { CannotRun } from '../lib/cannot-run';
 
+/** A question as the rule files write it: a yes-or-no one may say what yes and no mean. */
+export type TableQuestion =
+  | Exclude<Question, { type: 'noul' }>
+  | { type: 'noul'; instructions: string; criteria?: { true?: string; false: string } };
+
 export interface SizesTable {
   version: number;
   model: 'jev-1.14.0';
   guide: string;
-  questions: Record<string, Question>;
+  questions: Record<string, TableQuestion>;
   bars: Record<string, number | null>;
 }
 
 const text = z.string().min(1);
-const questionSchema: z.ZodType<Question> = z.discriminatedUnion('type', [
+const questionSchema: z.ZodType<TableQuestion> = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('noul'),
     instructions: text,

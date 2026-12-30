@@ -26,14 +26,25 @@ const LOT = '0001001';
 /** The lot's number before it was merged into today's. */
 const OLD_LOT = '0001009';
 
-const [TOWER, REPAIR] = ['201801010001', '201801010002'];
-const [OWN, ON_LOT, EARLY, NO_FLOOR] = [
+const [TOWER, REPAIR, SHOP] = ['201801010001', '201801010002', '201801010003'];
+/** The shop's lot, and one the shop is not on. */
+const [SHOP_LOT, FAR_LOT] = ['0002002', '0003003'];
+const [OWN, ON_LOT, EARLY, NO_FLOOR, NAMES_SHOP, NAMES_SHOP_TOO] = [
   '2016-000001PRJ',
   '2017-000002PRJ',
   '2006.0003',
-  '2017-000004PRJ'
+  '2017-000004PRJ',
+  '2017-000005PRJ',
+  '2005.0006'
 ];
-const keys = { tower: `permit:${TOWER}`, own: `case:${OWN}`, onLot: `case:${ON_LOT}` };
+const keys = {
+  tower: `permit:${TOWER}`,
+  shop: `permit:${SHOP}`,
+  own: `case:${OWN}`,
+  onLot: `case:${ON_LOT}`,
+  namesShop: `case:${NAMES_SHOP}`,
+  namesShopToo: `case:${NAMES_SHOP_TOO}`
+};
 
 function planningCase(
   id: string,
@@ -59,12 +70,12 @@ function planningCase(
     })
   ];
 }
-function permitRow(id: string, permitType: string): Claim[] {
+function permitRow(id: string, permitType: string, on = LOT): Claim[] {
   const source = permitType === '1' ? 'datasf-permits-newcon' : 'datasf-permits-use';
   const values = { permitType };
   return [
     claim(source, permit(id), 'filed', { day: '2018-01-01', field: 'filed_date', values }),
-    linkClaim(source, permit(id), lot(LOT), 'block', { values })
+    linkClaim(source, permit(id), lot(on), 'block', { values })
   ];
 }
 const office = { 'floorAreaBefore:office': 0, 'floorAreaAfter:office': 50_000 };
@@ -96,9 +107,15 @@ beforeAll(() => {
         filed: '2017-01-01',
         lot: LOT,
         floor: { 'floorAreaAfter:office': 0, 'floorAreaAfter:parking': 9_000 }
-      })
+      }),
+      // Two cases name the shop's permit, so the grouping joins it to neither.
+      ...permitRow(SHOP, '1', SHOP_LOT),
+      ...planningCase(NAMES_SHOP, { filed: '2017-01-01', lot: SHOP_LOT, floor: office }),
+      ...planningCase(NAMES_SHOP_TOO, { filed: '2005-01-01', lot: FAR_LOT, floor: office }),
+      linkClaim(PLANNING, kase(NAMES_SHOP), permit(SHOP), 'building_permits', { measure }),
+      linkClaim(PLANNING, kase(NAMES_SHOP_TOO), permit(SHOP), 'building_permits', { measure })
     ],
-    { [LOT]: LOT, [OLD_LOT]: LOT }
+    { [LOT]: LOT, [OLD_LOT]: LOT, [SHOP_LOT]: SHOP_LOT, [FAR_LOT]: FAR_LOT }
   );
   for (const path of Object.values(HISTORY_RULE_PATHS))
     copyFileSync(join(repoRoot, path), join(root, path));
@@ -108,12 +125,12 @@ beforeAll(() => {
 
 const table = readSizesTable(repoRoot, 'case-of-work');
 const withBars = { ...table, bars: { bar: 0.7, noBar: 0.2 } };
-/** Stores a chance for each case of the tower named. */
+/** Stores a chance for each case named. */
 function answer(chances: Record<string, number>): void {
   const items = CASE_OF_WORK.wanted(dataDir, table).flatMap((job) => {
     const noul = chances[job.thing.split('+')[1]];
     if (noul === undefined) return [];
-    const answers = { approved_work: { type: 'noul' as const, noul } };
+    const answers = { same_work: { type: 'noul' as const, noul } };
     return [sizesItem('case', job, answers, table, '2026-12-29', false)];
   });
   writeSizesAnswers(dataDir, 'case', items);
@@ -125,7 +142,8 @@ describe('casePairs', () => {
     expect(casePairs(dataDir)).toContainEqual({
       thing: keys.tower,
       case: keys.own,
-      sameProject: true
+      sameProject: true,
+      named: true
     });
   });
 
@@ -133,8 +151,17 @@ describe('casePairs', () => {
     expect(casePairs(dataDir)).toContainEqual({
       thing: keys.tower,
       case: keys.onLot,
-      sameProject: false
+      sameProject: false,
+      named: false
     });
+  });
+
+  it('pairs it with a case that names it, though filed 13 years before and on another lot', () => {
+    const shop = { thing: keys.shop, sameProject: false, named: true };
+    expect(casePairs(dataDir).filter((p) => p.thing === keys.shop)).toEqual([
+      { ...shop, case: keys.namesShopToo },
+      { ...shop, case: keys.namesShop }
+    ]);
   });
 
   it('leaves out a case filed 11 years before the permit', () => {
@@ -146,7 +173,9 @@ describe('casePairs', () => {
   });
 
   it('leaves out a permit that changes no floor', () => {
-    expect(new Set(casePairs(dataDir).map((p) => p.thing))).toEqual(new Set([keys.tower]));
+    expect(new Set(casePairs(dataDir).map((p) => p.thing))).toEqual(
+      new Set([keys.tower, keys.shop])
+    );
   });
 });
 
@@ -162,13 +191,20 @@ describe('what is asked of a pair', () => {
       shared_sites: [LOT],
       case_filed: 'about 1 year before the permit'
     });
-    expect(Object.keys(request.questions)).toEqual(['approved_work']);
-    expect(request.questions.approved_work).toHaveProperty('criteria.false');
+    expect(Object.keys(request.questions)).toEqual(['same_work']);
   });
 
   it('does not show that a source ties the case to the permit', () => {
     const { planning_case: shown } = jobOf(keys.own).request.state as { planning_case: object };
     expect(JSON.stringify(shown)).not.toContain(TOWER);
+  });
+
+  it('asks whether the case is about the work, not whether it was approved', () => {
+    const { same_work: asked } = table.questions;
+    expect(asked.instructions).not.toMatch(/approv/i);
+    expect(asked).toHaveProperty('criteria.true');
+    expect(asked).toHaveProperty('criteria.false');
+    expect(table.guide).toContain('Many cases record no decision');
   });
 });
 
@@ -195,6 +231,15 @@ describe('casesOfWork', () => {
     expect(casesOfWork(dataDir, withBars).get(keys.tower)).toEqual([keys.own]);
   });
 
+  it('takes a case that names the permit unless its answer is under the lower bar', () => {
+    expect(casesOfWork(dataDir, withBars).get(keys.shop)).toEqual([
+      keys.namesShopToo,
+      keys.namesShop
+    ]);
+    answer({ [keys.namesShop]: 0.3, [keys.namesShopToo]: 0.1 });
+    expect(casesOfWork(dataDir, withBars).get(keys.shop)).toEqual([keys.namesShop]);
+  });
+
   it('takes only in-project cases while there is no bar', () => {
     answer({ [keys.own]: 0.01, [keys.onLot]: 0.99 });
     const none = { ...table, bars: { bar: null, noBar: null } };
@@ -217,6 +262,26 @@ describe('the bars', () => {
 
   it('counts a case by what it stands for', () => {
     expect(letInBar([...cases(0.9, 1, 0, 95), ...cases(0.9, 0, 5, 1)]).chosen).toBe(0.05);
+  });
+
+  it('is not moved off a share of exactly 95 or 5 of 100 by fractions of a weight', () => {
+    expect(letInBar(cases(0.9, 38, 2, 40 / 3)).chosen).toBe(0.05);
+    expect(putOutBar(cases(0.1, 2, 38, 21 / 20)).chosen).toBe(0.95);
+  });
+
+  it('rests on the pairs it decides, those a case names with those of the project', () => {
+    const pairsOf = (name: string): string[] => {
+      const { over } = CASE_OF_WORK.bars.find((b) => b.name === name)!;
+      return CASE_OF_WORK.wanted(dataDir, table)
+        .filter((w) => over!(w))
+        .map((w) => w.thing);
+    };
+    expect(pairsOf('bar')).toEqual([`${keys.tower}+${keys.onLot}`]);
+    expect(pairsOf('noBar')).toHaveLength(3);
+    const [joined, , onLot] = CASE_OF_WORK.draws;
+    const wanted = CASE_OF_WORK.wanted(dataDir, table);
+    expect(joined.ids(wanted)).toEqual(pairsOf('noBar'));
+    expect(onLot.ids(wanted)).toEqual(pairsOf('bar'));
   });
 
   it('puts out under the highest bar at which 5 of 100 are right', () => {

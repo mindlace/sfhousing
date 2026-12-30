@@ -57,23 +57,42 @@ async function askQuestion<J extends SizesJob>(
   });
 }
 
-function printDrawn({ lines, drawn }: DrawnSet, out: (l: string) => void): void {
+/**
+ * The ids alone, as a reader gets them: a list's name says what the grouping made of a pair. With
+ * `lists`, for the controller, the lists and what each reading is to hold as `drawn`.
+ */
+function printDrawn({ lines, drawn }: DrawnSet, lists: boolean, out: (l: string) => void): void {
+  if (!lists) {
+    for (const id of drawn.keys()) out(id);
+    return;
+  }
   for (const l of lines) out(l);
   for (const [id, list] of drawn) out(`${id} drawn ${JSON.stringify(list)}`);
 }
 
-/** What is shown of the requests named, a line of JSON each: what a reader of the set reads. */
+/**
+ * What is shown of the requests named, a line of JSON each: what a reader of the set reads. An id
+ * may name one question of a request, `<thing>#<question>`, which is then printed with it.
+ */
 function printStates<J extends SizesJob>(q: SizesQuestion<J>, o: QuestionAt, usage: string): void {
-  const things = o.args.slice(1);
-  if (things.length === 0) throw new CannotRun(`--state takes ids\n${usage}`);
+  const ids = o.args.slice(1);
+  if (ids.length === 0) throw new CannotRun(`--state takes ids\n${usage}`);
   const table = readSizesTable(o.repoRoot, q.table);
   const byThing = new Map(q.wanted(o.dataDir, table).map((w) => [w.thing, w]));
-  const missing = things.filter((t) => !byThing.has(t));
-  if (missing.length > 0) throw new CannotRun(`not asked about: ${missing.join(' ')}`);
-  for (const thing of things) {
-    const { guide: _guide, ...state } = byThing.get(thing)!.request.state as { guide: string };
+  const found = ids.map((id) => {
+    const whole = byThing.get(id);
+    if (whole) return { id, job: whole, question: undefined };
+    const at = id.lastIndexOf('#');
+    const job = at < 0 ? undefined : byThing.get(id.slice(0, at));
+    return { id, job, question: job?.request.questions[id.slice(at + 1)] };
+  });
+  const missing = found.filter((f) => !f.job || (!f.question && f.job.thing !== f.id));
+  if (missing.length > 0)
+    throw new CannotRun(`not asked about: ${missing.map((f) => f.id).join(' ')}`);
+  for (const { id, job, question } of found) {
+    const { guide: _guide, ...state } = job!.request.state as { guide: string };
     void _guide;
-    o.out(JSON.stringify({ id: thing, ...state }));
+    o.out(JSON.stringify({ id, question, ...state }));
   }
 }
 
@@ -81,28 +100,34 @@ function printStates<J extends SizesJob>(q: SizesQuestion<J>, o: QuestionAt, usa
  * The hand-read set against the answers: each bar swept, the bar chosen and how many cases lie
  * within 0.2 of it. Exit 1 when a hand-read case has no answer. `--sample [--seed <n>]` draws the
  * set, before any answer; `--sample --near <bar>` draws forty more near a bar, once every request
- * is answered; `--state <id>...` prints what is shown of each.
+ * is answered. Both print the ids alone, for the reader; `--drawn` prints what the controller puts
+ * in the set. `--state <id>...` prints what is shown of each.
  */
 function knownQuestion<J extends SizesJob>(q: SizesQuestion<J>, o: QuestionAt): number {
   const command = `sizes ${q.name} known`;
-  const usage = `usage: ${CLI} ${command} [--sample [--seed <n>] [--near <bar>]] | [--state <id>...]`;
+  const usage =
+    `usage: ${CLI} ${command} [--sample [--seed <n>] [--near <bar>] [--drawn]]` +
+    ' | [--state <id>...]; --sample prints the ids a reader gets, --drawn is not for the reader';
   if (o.args[0] === '--state') {
     printStates(q, o, usage);
     return 0;
   }
-  const at = o.args.indexOf('--near');
-  const near = at < 0 ? null : (o.args[at + 1] ?? '');
-  const rest = at < 0 ? o.args : [...o.args.slice(0, at), ...o.args.slice(at + 2)];
-  const { sample, seed } = parseKnownArgs(rest, command, usage, SEED);
+  const lists = o.args.includes('--drawn');
+  const args = o.args.filter((a) => a !== '--drawn');
+  const at = args.indexOf('--near');
+  const near = at < 0 ? null : (args[at + 1] ?? '');
+  if (at >= 0) args.splice(at, 2);
+  const { sample, seed } = parseKnownArgs(args, command, usage, SEED);
   if (near !== null && !sample) throw new CannotRun(`--near goes with --sample\n${usage}`);
+  if (lists && !sample) throw new CannotRun(`--drawn goes with --sample\n${usage}`);
   if (sample && near === null) {
-    printDrawn(drawSet(q, o, String(seed)), o.out);
+    printDrawn(drawSet(q, o, String(seed)), lists, o.out);
     return 0;
   }
   const known = readKnown(q, o);
   if (near !== null) {
     mustBeAnswered(known.wanted, readSizesAnswers(o.dataDir, q.name), `sizes ${q.name} ask`);
-    printDrawn(drawNear(q, known, near, String(seed)), o.out);
+    printDrawn(drawNear(q, known, near, String(seed)), lists, o.out);
     return 0;
   }
   const { hand, readings, unmatched, table } = known;
@@ -111,13 +136,14 @@ function knownQuestion<J extends SizesJob>(q: SizesQuestion<J>, o: QuestionAt): 
   const picked = hand.filter((r) => r.drawn.length === 0).length;
   o.out(`hand-read ${hand.length} unsure ${unsure} picked by hand ${picked}`);
   o.out(`answered ${answered} of ${readings.size}`);
-  for (const { name, cases, rows, chosen } of known.bars) {
+  for (const { name, cases, rows, chosen, unread } of known.bars) {
     for (const row of rows) o.out(`${name} ${row}`);
     const close = chosen === null ? 0 : cases.filter((c) => isNear(c.chance, chosen)).length;
     o.out(
       `chosen ${name} ${chosen ?? 'none'} on ${cases.length} cases, ${close} near it;` +
         ` the rules have ${table.bars[name] ?? 'none'}`
     );
+    o.out(`${name} answered with no reading to stand for them ${unread}`);
   }
   for (const id of unmatched) o.out(`unmatched ${id}`);
   o.out(`unmatched ${unmatched.length}`);

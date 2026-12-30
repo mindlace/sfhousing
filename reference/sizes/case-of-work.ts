@@ -24,11 +24,19 @@ export interface CasePair {
   thing: string;
   case: string;
   sameProject: boolean;
+  /** Whether the case's own record names the permit. The grouping joins no permit two cases name. */
+  named: boolean;
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const PLANNING_COLUMNS = 'datasf-planning-floor-area#';
-const CHANGES = ['addsFloorArea', 'removesFloorArea', 'changesUse', 'homesFromGarage'];
+/** What the history says of an alteration's work, each `yes` or not. */
+export const CHANGES: readonly string[] = [
+  'addsFloorArea',
+  'removesFloorArea',
+  'changesUse',
+  'homesFromGarage'
+];
 
 /** Whether Planning's columns give the case any floor but parking. */
 const isSized = ({ thing, figures }: ThingSummary): boolean =>
@@ -43,12 +51,14 @@ const isSized = ({ thing, figures }: ThingSummary): boolean =>
     );
   });
 
-/** Whether the work makes, takes away or moves floor: what a case may size. */
-function movesFloor({ thing: { values } }: ThingSummary): boolean {
-  if (values.kind === 'building' || values.kind === 'demolition') return true;
+/** Whether it is an alteration that the history says adds, takes away or moves floor. */
+export function altersFloor({ thing: { values } }: ThingSummary): boolean {
   const alters = values.kind === 'alteration' || values.kind === 'space-alteration';
   return alters && CHANGES.some((c) => values[c] === 'yes');
 }
+/** Whether the work makes, takes away or moves floor: what a case may size. */
+const movesFloor = (s: ThingSummary): boolean =>
+  ['building', 'demolition'].includes(s.thing.values.kind) || altersFloor(s);
 
 const lotsOf = (s: ThingSummary): string[] =>
   (s.thing.values.lots ?? '').split(',').filter(Boolean);
@@ -80,11 +90,18 @@ const inReach = (filed: string, permit: string): boolean =>
   firstOf(filed) <= plusYears(lastOf(permit), YEARS_AFTER);
 
 /**
- * Every sized case of the thing's project, and each on its lots filed from 10 years before to 2
- * after its permit.
+ * Every sized case of the thing's project, each that names its permit, and each on its lots filed
+ * from 10 years before to 2 after its permit.
  */
 export function casePairs(dataDir: string): CasePair[] {
   const { things, projectOf } = readHistory(dataDir);
+  const byPermit = new Map<string, Set<string>>();
+  for (const s of readRecords(dataDir).index.statements) {
+    if (s.kind !== 'permit') continue;
+    const cases = byPermit.get(s.to);
+    if (cases) cases.add(s.from);
+    else byPermit.set(s.to, new Set([s.from]));
+  }
   const byProject = new Map<string, string[]>();
   const byLot = new Map<string, string[]>();
   const add = (to: Map<string, string[]>, at: string, key: string): void => {
@@ -105,19 +122,26 @@ export function casePairs(dataDir: string): CasePair[] {
     if (!movesFloor(s)) continue;
     const own = new Set(byProject.get(projectOf.get(thing) ?? ''));
     const permit = filedOn(s, 'permit-filed');
-    const onLot = new Set(lotsOf(s).flatMap((lot) => byLot.get(lot) ?? []));
-    for (const key of own) out.push({ thing, case: key, sameProject: true });
-    for (const key of onLot) {
-      const day = filed.get(key)!;
-      if (!own.has(key) && permit && day && inReach(day, permit))
-        out.push({ thing, case: key, sameProject: false });
-    }
+    const naming = byPermit.get(thing) ?? new Set();
+    const onLot = lotsOf(s)
+      .flatMap((lot) => byLot.get(lot) ?? [])
+      .filter((key) => {
+        const day = filed.get(key)!;
+        return permit !== null && day !== null && inReach(day, permit);
+      });
+    const sized = [...naming].filter((key) => filed.has(key));
+    for (const key of new Set([...own, ...sized, ...onLot]))
+      out.push({ thing, case: key, sameProject: own.has(key), named: naming.has(key) });
   }
   return out.sort((a, b) => cmp(a.thing, b.thing) || cmp(a.case, b.case));
 }
 
+/** Whether the case is taken as of the work until an answer says no: `noBar` decides it. */
+const isOwn = (p: Pick<CasePair, 'sameProject' | 'named'>): boolean => p.sameProject || p.named;
+
 export interface CaseJob extends SizesJob {
   sameProject: boolean;
+  named: boolean;
   /** Whether the work is a new building. */
   building: boolean;
 }
@@ -136,12 +160,12 @@ function filedApart(permit: Thing, planningCase: Thing): string {
   return `about ${whole} year${whole === 1 ? '' : 's'} ${years < 0 ? 'before' : 'after'} the permit`;
 }
 
-const QUESTION = 'approved_work';
+const QUESTION = 'same_work';
 
 /**
- * One request a pair, of both records whole. That a source ties the two (Planning names the
- * permit), or that the grouping joined them, is not shown: pairs so tied would pass on that alone,
- * and carry the bar for the pairs that have no tie.
+ * One request a pair, of both records whole. That the case names the permit, or that the grouping
+ * joined the two, is not shown: the answer is of what the records say of the work, and code reads
+ * the tie.
  */
 export function caseWanted(
   pairs: CasePair[],
@@ -149,7 +173,7 @@ export function caseWanted(
   index: Index,
   table: SizesTable
 ): CaseJob[] {
-  return pairs.map(({ thing, case: key, sameProject }) => {
+  return pairs.map(({ thing, case: key, sameProject, named }) => {
     const permit = index.things.get(thing)!;
     const planningCase = index.things.get(key)!;
     const about: Subject = things.get(thing)!.subject;
@@ -168,7 +192,7 @@ export function caseWanted(
       table
     });
     const building = permit.kind === 'new-building permit' || permit.kind === 'named building';
-    return { ...job, sameProject, building };
+    return { ...job, sameProject, named, building };
   });
 }
 
@@ -182,20 +206,19 @@ function wantedOf(
 }
 
 /**
- * By thing, the cases at or above the bar, latest approval first. In-project cases need only not
- * be under `noBar`.
+ * By thing, the cases at or above the bar, latest approval first. A case of the project, or one
+ * that names the permit, need only not be under `noBar`.
  */
 export function casesOfWork(dataDir: string, table: SizesTable): Map<string, string[]> {
   const { bar, noBar } = table.bars;
   const pairs = casePairs(dataDir);
   const answers = readSizesAnswers(dataDir, 'case');
-  // With no answer there is nothing to look up, and the evidence is slow to read.
-  const wanted = answers.size > 0 ? wantedOf(dataDir, table, pairs) : [];
+  const wanted = wantedOf(dataDir, table, pairs);
   const out = new Map<string, string[]>();
   pairs.forEach((pair, i) => {
-    const item = answers.get(wanted[i]?.hash);
+    const item = answers.get(wanted[i].hash);
     const chance = item ? answerOf(item, QUESTION).chance : null;
-    const takes = pair.sameProject
+    const takes = isOwn(pair)
       ? chance === null || noBar === null || atOrAbove(chance, noBar)
       : chance !== null && bar !== null && atOrAbove(chance, bar);
     if (!takes) return;
@@ -214,10 +237,15 @@ const SWEPT = sweepBars([]).rows.map((r) => r.bar);
 const RIGHT_LET_IN = 0.95;
 const RIGHT_PUT_OUT = 0.05;
 
-/** The share of the cases read right, by weight; null of none. */
+/**
+ * The share of the cases read right, by weight, to a millionth; null of none. The weights are
+ * fractions, and a sum of them may miss 95 of 100 in the last bit.
+ */
 function rightOf(cases: BarCase[]): number | null {
   const sum = (of: BarCase[]): number => of.reduce((n, c) => n + c.squareFeet, 0);
-  return cases.length === 0 ? null : sum(cases.filter((c) => c.right === 'yes')) / sum(cases);
+  if (cases.length === 0) return null;
+  const share = sum(cases.filter((c) => c.right === 'yes')) / sum(cases);
+  return Math.round(share * 1e6) / 1e6;
 }
 const row = (bar: number, side: string, cases: BarCase[], right: number | null): string =>
   `${bar} ${side} ${cases.length} right ${right === null ? '-' : right.toFixed(3)}`;
@@ -247,11 +275,9 @@ export function putOutBar(cases: BarCase[]): { rows: string[]; chosen: number | 
 }
 
 const idsOf =
-  (sameProject: boolean, building: boolean) =>
+  (own: boolean, building: boolean) =>
   (wanted: CaseJob[]): string[] =>
-    wanted
-      .filter((w) => w.sameProject === sameProject && w.building === building)
-      .map((w) => w.thing);
+    wanted.filter((w) => isOwn(w) === own && w.building === building).map((w) => w.thing);
 
 export const CASE_OF_WORK: SizesQuestion<CaseJob> = {
   name: 'case',
@@ -259,18 +285,22 @@ export const CASE_OF_WORK: SizesQuestion<CaseJob> = {
   wanted: (dataDir, table) => wantedOf(dataDir, table),
   counts: (wanted) => {
     const inProject = wanted.filter((w) => w.sameProject).length;
-    return `in one project ${inProject} on a lot only ${wanted.length - inProject}`;
+    const own = wanted.filter(isOwn).length;
+    return (
+      `in one project ${inProject} named by the case alone ${own - inProject}` +
+      ` on a lot only ${wanted.length - own}`
+    );
   },
   draws: [
-    { name: 'in one project, a building', take: 25, ids: idsOf(true, true) },
-    { name: 'in one project, other work', take: 25, ids: idsOf(true, false) },
+    { name: 'of the project or naming the permit, a building', take: 25, ids: idsOf(true, true) },
+    { name: 'of the project or naming the permit, other work', take: 25, ids: idsOf(true, false) },
     { name: 'on a lot only, a building', take: 50, ids: idsOf(false, true) },
     { name: 'on a lot only, other work', take: 50, ids: idsOf(false, false) }
   ],
   // Each bar rests on the pairs it decides: `bar` lets in a case on the lot, `noBar` puts out one
-  // of the project.
+  // of the project or that names the permit.
   bars: [
-    { name: 'bar', question: QUESTION, over: (w) => !w.sameProject, choose: letInBar },
-    { name: 'noBar', question: QUESTION, over: (w) => w.sameProject, choose: putOutBar }
+    { name: 'bar', question: QUESTION, over: (w) => !isOwn(w), choose: letInBar },
+    { name: 'noBar', question: QUESTION, over: isOwn, choose: putOutBar }
   ]
 };

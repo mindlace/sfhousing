@@ -13,7 +13,7 @@ import {
   type AskJob
 } from '../history/answer-folder';
 import type { BarCase } from '../history/bars';
-import type { readSizesTable, SizesTable } from './rules';
+import { readSizesTable, type SizesTable } from './rules';
 
 export type QuestionName = 'case' | 'floor' | 'figures' | 'rooms';
 
@@ -142,6 +142,18 @@ const dirOf = (dataDir: string, name: QuestionName): string => join(dataDir, 'si
 /** The stored answers by a request's hash; empty while there are none. */
 export function readSizesAnswers(dataDir: string, name: QuestionName): Map<string, DerivedItem> {
   return new Map(readAnswerFolder(dirOf(dataDir, name)).map((i) => [i.values.state, i]));
+}
+/**
+ * How many requests have no current answer: never asked, or asked when the records or the question
+ * were other than they are. A step that reads the answers takes such a request as not answered.
+ */
+export function unanswered<J extends SizesJob>(
+  q: SizesQuestion<J>,
+  at: { repoRoot: string; dataDir: string }
+): number {
+  const answers = readSizesAnswers(at.dataDir, q.name);
+  const wanted = q.wanted(at.dataDir, readSizesTable(at.repoRoot, q.table));
+  return wanted.filter((w) => !answers.has(w.hash)).length;
 }
 export function writeSizesAnswers(dataDir: string, name: QuestionName, items: DerivedItem[]): void {
   writeAnswerFolder(dirOf(dataDir, name), items);

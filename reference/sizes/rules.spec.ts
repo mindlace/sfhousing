@@ -29,6 +29,18 @@ describe('readSizesTable', () => {
     expect(readSizesTable(root, 'rooms')).toEqual(table);
   });
 
+  it('takes what yes and no mean of a yes-or-no question, and not yes alone', () => {
+    const asks = (criteria: object) => {
+      const same_work = { ...table.questions.same_work, criteria };
+      write(JSON.stringify({ ...table, questions: { same_work } }));
+      return () => readSizesTable(root, 'rooms').questions.same_work.criteria;
+    };
+    const both = { true: 'It is.', false: 'It is other work.' };
+    expect(asks(both)()).toEqual(both);
+    expect(asks({ false: both.false })()).toEqual({ false: both.false });
+    expect(asks({ true: both.true })).toThrow('questions.same_work.criteria.false');
+  });
+
   it('holds a choice to 1 to 255 options and a score to 2 to 10 levels', () => {
     const asks = (question: object) => {
       write(JSON.stringify({ ...table, questions: { q: question } }));

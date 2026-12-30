@@ -74,10 +74,40 @@ function readingsOf<J extends SizesJob>(
   return out;
 }
 
-/** Bands of chance, a fifth each, that a case stands for its part of. */
-const bandOf = (chance: number): number => Math.min(4, Math.floor(chance * 5));
-const cellOf = <J>(r: Reading<J>): string =>
-  JSON.stringify([questionOf(r.asked), r.draw, bandOf(r.answer!.chance)]);
+/** How near a bar a case must lie to test it, and how many more are drawn there. */
+const NEAR = 0.2;
+const TAKE_NEAR = 40;
+export const isNear = (chance: number, bar: number): boolean =>
+  Math.round(Math.abs(chance - bar) * 1e6) <= NEAR * 1e6;
+
+/** The name of a draw near a bar, as `drawn` holds it, and what it says. */
+const nearName = (bar: string, chosen: number): string => `near ${bar} ${chosen}`;
+function nearOf(from: string): { bar: string; chosen: number } | null {
+  const said = /^near (.+) ([\d.]+)$/.exec(from);
+  return said ? { bar: said[1], chosen: Number(said[2]) } : null;
+}
+
+/**
+ * The part of the answered readings that a case stands for: of its question and list, those of its
+ * fifth of chance, or, where more were drawn near a bar, those near that bar.
+ */
+function partsOf<J extends SizesJob>(
+  q: SizesQuestion<J>,
+  hand: HandReading[]
+): (r: Reading<J>) => string {
+  const names = new Set(hand.flatMap((r) => r.drawn.map((d) => d.from)));
+  const near = [...names].flatMap((name) => {
+    const said = nearOf(name);
+    const rule = q.bars.find((b) => b.name === said?.bar);
+    return said && rule ? [{ name, rule, chosen: said.chosen }] : [];
+  });
+  return (r) => {
+    const { chance } = r.answer!;
+    const at = near.find((n) => decidedBy(n.rule, r) && isNear(chance, n.chosen));
+    const fifth = Math.min(4, Math.floor(chance * 5));
+    return JSON.stringify([questionOf(r.asked), r.draw, at?.name ?? fifth]);
+  };
+}
 
 /** A bar as the hand-read cases set it. */
 export interface MeasuredBar {
@@ -86,6 +116,8 @@ export interface MeasuredBar {
   cases: BarCase[];
   rows: string[];
   chosen: number | null;
+  /** The answered readings it decides that no case stands for. */
+  unread: number;
 }
 export interface Known<J extends SizesJob> {
   table: SizesTable;
@@ -112,7 +144,7 @@ function judged(right: string, option: string | null): BarCase['right'] {
 
 /**
  * The bars a question's hand-read set gives. The set is drawn list by list, and again near a bar,
- * so each case stands for the answered ones of its list and band of chance over those read there.
+ * so each case stands for the answered ones of its part (`partsOf`) over those read there.
  */
 export function readKnown<J extends SizesJob>(q: SizesQuestion<J>, at: At): Known<J> {
   const table = readSizesTable(at.repoRoot, q.table);
@@ -129,24 +161,30 @@ export function readKnown<J extends SizesJob>(q: SizesQuestion<J>, at: At): Know
       drawn.push({ right: judged(r.right, reading.answer.option), reading });
     }
   }
-  const holds = new Map<string, number>();
-  for (const r of readings.values())
-    if (r.answer) holds.set(cellOf(r), (holds.get(cellOf(r)) ?? 0) + 1);
+  const partOf = partsOf(q, hand);
+  const answered = [...readings.values()].filter((r) => r.answer);
   const told = drawn.filter((c) => c.right !== 'unsure');
-  const read = new Map<string, number>();
-  for (const c of told) read.set(cellOf(c.reading), (read.get(cellOf(c.reading)) ?? 0) + 1);
+  const holds = countBy(answered.map(partOf));
+  const read = countBy(told.map((c) => partOf(c.reading)));
   const bars = q.bars.map((rule): MeasuredBar => {
     const cases = told
       .filter((c) => decidedBy(rule, c.reading))
       .map(({ right, reading }) => {
-        const cell = cellOf(reading);
+        const part = partOf(reading);
         const weight = q.weight?.(reading.job) ?? 1;
-        const squareFeet = (weight * holds.get(cell)!) / read.get(cell)!;
+        const squareFeet = (weight * holds.get(part)!) / read.get(part)!;
         return { chance: reading.answer!.chance, right, squareFeet };
       });
-    return { name: rule.name, cases, ...rule.choose(cases) };
+    const unread = answered.filter((r) => decidedBy(rule, r) && !read.has(partOf(r))).length;
+    return { name: rule.name, cases, ...rule.choose(cases), unread };
   });
   return { table, wanted, readings, hand, unmatched, bars };
+}
+
+function countBy(names: string[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
+  return counts;
 }
 
 const decidedBy = <J>(rule: BarRule<J>, r: Reading<J>): boolean =>
@@ -164,12 +202,6 @@ export const swept =
       chosen
     };
   };
-
-/** How near a bar a case must lie to test it, and how many more are drawn there. */
-const NEAR = 0.2;
-const TAKE_NEAR = 40;
-export const isNear = (chance: number, bar: number): boolean =>
-  Math.round(Math.abs(chance - bar) * 1e6) <= NEAR * 1e6;
 
 /** A line a list, and by id, sorted, what its reading is to hold as `drawn`. */
 export interface DrawnSet {
@@ -217,5 +249,5 @@ export function drawNear<J extends SizesJob>(
     .filter((r) => r.answer && decidedBy(rule, r) && isNear(r.answer.chance, chosen))
     .map((r) => r.id)
     .filter((id) => !read.has(id));
-  return drawFrom([{ name: `near ${bar} ${chosen}`, take: TAKE_NEAR, ids }], seed);
+  return drawFrom([{ name: nearName(bar, chosen), take: TAKE_NEAR, ids }], seed);
 }

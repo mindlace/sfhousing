@@ -1,13 +1,14 @@
 {
   "version": 1,
   "model": "jev-1.14.0",
-  "guide": "`permit` is one piece of building work in San Francisco's public records: a building permit, or a building a source names. `planning_case` is one Planning case or project. Each is all that the records hold of it: `descriptions`, each whole, with the `sources` that wrote it; addresses; lots as written and `sites`, the same lots by today's numbers; figures by source (homes, stories, cost, and square feet by use, `floorAreaBefore` as it stood and `floorAreaAfter` as proposed); facts such as the permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a demolition); dated events and statuses. `shared_sites` are the lots both are on. `case_filed` says how long before or after the permit the case was filed. One lot can see several projects over the years, so a lot in common does not show that the work is the same. One case often covers several permits: each building of a project, what is taken down for it, and later revisions.",
+  "guide": "`permit` is one piece of building work in San Francisco's public records: a building permit, or a building a source names. `planning_case` is one Planning case or project. Each is all that the records hold of it: `descriptions`, each whole, with the `sources` that wrote it; addresses; lots as written and `sites`, the same lots by today's numbers; figures by source (homes, stories, cost, and square feet by use, `floorAreaBefore` as it stood and `floorAreaAfter` as proposed); facts such as the permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a demolition); dated events and statuses. `shared_sites` are the lots both are on. `case_filed` says how long before or after the permit the case was filed. Many cases record no decision: a missing one is no reason for no. A withdrawn or disapproved case is about the work only if the permit builds what that case proposed. One lot can see several projects over the years, so a lot in common does not show that the work is the same. One case often covers several permits: each building of a project, what is taken down for it, and later revisions.",
   "questions": {
-    "approved_work": {
+    "same_work": {
       "type": "noul",
-      "instructions": "Did this Planning case approve the building work that this permit carries out?",
+      "instructions": "Is this Planning case about the building work that this permit carries out?",
       "criteria": {
-        "false": "The case is of other work on the lot, of an earlier or later project, or of a plan that was given up for this one."
+        "true": "The permit carries out what the case describes, or a part of it: one of its buildings, what is taken down for it, or a later revision of it.",
+        "false": "The case is of other work on the lot, of an earlier or later project, or of a plan that was given up for the one the permit carries out."
       }
     }
   },
