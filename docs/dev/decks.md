@@ -125,23 +125,23 @@ The lock entry `bridge-decks`, licensed ODbL as its roads are:
 
 ### The fit
 
-`npx tsx scripts/bridge-fit/cli.ts golden-gate [--dataset <dir>] [--json]` holds the model to the laser scan in 53 checks, both ways: the scan's points to the model, and the model's faces to the points. A check passes when 95% of its 1 m cells (a cable's: 5 m) are within the limit each way, and enough of the model is seen. With `--dataset` (a folder from `npm run data:local -- <version> --out <dir>`) it also holds the model to the drawn decks: the road's line within 0.2 m, and no truss face nearer than 0.29 m to a slab's edge. Exit 1 past a limit, 2 when it cannot run. The first run needs uv and fetches the scan's points (400 MB) into `scratch/bridge-fit/`.
+`npx tsx scripts/bridge-fit/cli.ts golden-gate [--dataset <dir>] [--json]` holds the model to the laser scan in 51 checks, both ways: the scan's points to the model, and the model's faces to the points. A check passes when 95% of its 1 m cells (a cable's: 5 m) are within the limit each way, and enough of the model is seen. With `--dataset` (a folder from `npm run data:local -- <version> --out <dir>`) it also holds the model to the drawn decks: the road's line within 0.2 m, and no truss face nearer than 0.29 m to a slab's edge. Exit 1 past a limit, 2 when it cannot run. The first run needs uv and fetches the scan's points (400 MB) into `scratch/bridge-fit/`.
 
 All pass. The lowest share of any check in each group:
 
-| Parts                       | Checks | Limit, m | Points to model, % | Model to points, % |
-| --------------------------- | ------ | -------- | ------------------ | ------------------ |
-| cables                      | 6      | 0.3      | 98.6               | 100.0              |
-| tower legs                  | 10     | 0.3      | 96.1               | 98.4               |
-| tower struts                | 2      | 0.3      | 96.1               | 95.4               |
-| tower tops                  | 2      | 0.3      | 95.5               | 97.6               |
-| ropes                       | 2      | 0.5      | 99.9               | 100.0              |
-| truss                       | 3      | 0.5      | 96.1               | 96.2               |
-| arch                        | 3      | 0.5      | 95.8               | 95.7               |
-| viaducts                    | 12     | 0.5      | 95.7               | 95.3               |
-| piers, platforms and fender | 5      | 0.3      | 95.6               | 97.5               |
-| pylons                      | 4      | 0.3      | 96.4               | 96.2               |
-| housings, N walls           | 4      | 0.3      | 97.6               | 95.1               |
+| Parts             | Checks | Limit, m | Points to model, % | Model to points, % |
+| ----------------- | ------ | -------- | ------------------ | ------------------ |
+| cables            | 6      | 0.3      | 98.6               | 100.0              |
+| tower legs        | 10     | 0.3      | 96.1               | 98.5               |
+| tower struts      | 2      | 0.3      | 96.1               | 95.4               |
+| tower tops        | 2      | 0.3      | 95.8               | 95.9               |
+| ropes             | 2      | 0.5      | 99.9               | 100.0              |
+| truss             | 3      | 0.5      | 96.0               | 96.2               |
+| arch              | 3      | 0.5      | 95.8               | 95.7               |
+| viaducts          | 12     | 0.5      | 95.7               | 95.3               |
+| piers and fender  | 3      | 0.3      | 95.6               | 97.5               |
+| pylons            | 4      | 0.3      | 96.4               | 96.2               |
+| housings, N walls | 4      | 0.3      | 97.6               | 95.1               |
 
 Every check, the masks and the sizes are in [golden-gate.md](../superpowers/design/2026-12-29-bridge-models/golden-gate.md), section 7.
 
@@ -149,9 +149,9 @@ Every check, the masks and the sizes are in [golden-gate.md](../superpowers/desi
 
 **Not checked.**
 
-- Sizes that are guesses: `strutEnds`, `haunchPairing`, `bracingStrutEnds`, `bracingMembers`, `platformDeep`, `cableHousingEnds`, `cableStations`, `ropeFoot`, `trussEnds`, `trussWeb`, `trussWestOut`, `archMembers`, `archTrussChord`, `archStruts`, `archFeetUnseen`, `pylonSouthMiddle`, `pylonN1Middle`, `northWallsUnseen`, `southTrussAtA`, `southTrussTopFoot`, `southWeb`, `southTrussBars`, `southBracingUnseen`, `northThirdWestLegs`, `northLegMembers`, `northTrussBars`.
+- Sizes that are guesses: `strutEnds`, `haunchPairing`, `bracingStrutEnds`, `bracingMembers`, `cableHousingEnds`, `cableStations`, `ropeFoot`, `trussEnds`, `trussWeb`, `trussWestOut`, `archMembers`, `archTrussChord`, `archStruts`, `archFeetUnseen`, `pylonSouthMiddle`, `pylonN1Middle`, `northWallsUnseen`, `southTrussAtA`, `southTrussTopFoot`, `southWeb`, `southTrussBars`, `southBracingUnseen`, `northThirdWestLegs`, `northLegMembers`, `northTrussBars`.
 - Both towers' bracing, the third south leg and the arch's struts.
-- The platforms' middles, the arch's inner ribs over z 47, and the ropes within 152 m of the middle.
+- The arch's inner ribs over z 47, and the ropes within 152 m of the middle.
 - The south viaduct's east truss, top chords, posts and bars, and the north viaduct's middle and east trusses.
 - Where the model is built off the scan on purpose (`BUILT_OFF`), and the places in `UNLOOKED`: under water, in the ground, under the road, or too thin to judge.
 

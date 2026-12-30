@@ -333,7 +333,7 @@ function housings(b: BridgeBuilder): void {
   b.taper(ledge(northFoot), northFoot, ledge(ledgeTop), ledgeTop);
 
   const { v: face } = SIZES.northWalls;
-  const { thick, into } = SIZES.northWallsUnseen;
+  const { thick, into, slitInto } = SIZES.northWallsUnseen;
   const { below: wallBelow } = SIZES.northWallsTop;
   const n1 = SIZES.pylonN1;
   b.part('north walls', 'solid');
@@ -348,7 +348,7 @@ function housings(b: BridgeBuilder): void {
       wallBelow
     );
     // N1's shafts stand a little farther out: this fills the slit beside them
-    b.box([from, n1.u[1] - into / 10], mirrored([face, n1.v[0] + into / 10], side), [
+    b.box([from, n1.u[1] - slitInto], mirrored([face, n1.v[0] + slitInto], side), [
       n1.ledge[1] - into,
       roadZ(n1.u[1]) - wallBelow
     ]);

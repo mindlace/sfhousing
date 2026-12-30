@@ -141,13 +141,6 @@ const towerChecks = ENDS.flatMap(({ name, side }): Look[] => {
       parts: [`${name} pier`],
       limitM: SOLID_M,
       boxes: [{ u: u(12), v: [-22.5, 22.5], z: [2, 13.4] }]
-    },
-    {
-      name: `${name} platform`,
-      parts: [`${name} platform`],
-      limitM: SOLID_M,
-      // the road hides its middle
-      boxes: [{ u: u(12.5), v: [13.5, 19.5], z: [64, 65.3], eachSide: true }]
     }
   ];
 });
@@ -467,23 +460,21 @@ const viaductChecks: Look[] = [
 /** The cells of each check that were seen, per cent, as GG 7 has them. */
 const SEEN: Readonly<Record<string, number>> = {
   'south tower legs, z 13 to 21': 73.7,
-  'south tower legs, z 21 to 122': 69.8,
+  'south tower legs, z 21 to 122': 70.2,
   'south tower legs, z 122 to 162': 93.9,
   'south tower legs, z 162 to 194': 89.5,
   'south tower legs, z 194 to 224': 85.5,
   'south tower struts': 66.9,
   'south tower top': 99.5,
   'south pier': 90.7,
-  'south platform': 88.1,
   'north tower legs, z 13 to 21': 58.9,
-  'north tower legs, z 21 to 122': 54.2,
+  'north tower legs, z 21 to 122': 54.4,
   'north tower legs, z 122 to 162': 93.2,
   'north tower legs, z 162 to 194': 90.8,
   'north tower legs, z 194 to 224': 92.3,
   'north tower struts': 74.0,
-  'north tower top': 99.5,
+  'north tower top': 99.6,
   'north pier': 83.5,
-  'north platform': 75.5,
   fender: 97.4,
   'west cable, south span': 100.0,
   'west cable, main span': 100.0,
@@ -563,6 +554,13 @@ export const MASKS: readonly Mask[] = [
     const about = (du: number): Pair => [at - du, at + du];
     return [
       { why: 'rails on the piers', u: about(11), v: [-21, 21], z: [13.45, 16.5] },
+      {
+        why: 'work floor round the legs',
+        u: about(12.2),
+        v: [9, 19],
+        z: [64.4, 65.3],
+        eachSide: true
+      },
       {
         why: 'walks round the towers',
         u: about(11.5),
@@ -722,21 +720,6 @@ export const UNLOOKED: readonly Unlooked[] = [
         u: u(10.9),
         v: [-21.3, 21.3],
         z: [-11.1, 2]
-      },
-      {
-        why: 'under the road',
-        parts: [`${name} platform`],
-        u: u(11.7),
-        v: [-13.5, 13.5],
-        z: [64.4, 64.9]
-      },
-      {
-        why: 'on the saddle',
-        parts: ['west cable', 'east cable'],
-        u: u(1.6),
-        v: [13.2, 14.3],
-        z: [226.5, 227.6],
-        eachSide: true
       }
     ];
   }),
@@ -955,7 +938,6 @@ export const NOT_CHECKED: Readonly<Record<string, string>> = {
   'north tower bracing': 'the scan does not show it',
   'third south leg': 'weak in the scan, inside a scaffold',
   'arch struts': 'a guess; the scan shows ten of them, thinly',
-  "the platforms' middles, |v| under 13.5": 'under the road',
   "the arch's inner ribs over z 47": 'under the road',
   'the ropes within 152 m of the middle': 'too short, among the rails',
   "the south viaduct's east truss, top chords, posts and bars": 'hidden by the deck and a walkway',

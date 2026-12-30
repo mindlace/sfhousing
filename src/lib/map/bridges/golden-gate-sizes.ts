@@ -399,6 +399,13 @@ export const SIZES = {
     post: { du: 0.8, v: [12.55, 14.45] as Pair, z: [226.15, 229] as Pair },
     light: { du: 1.25, v: [12.85, 14.55] as Pair, z: [229, 230.2] as Pair }
   },
+  saddleCover: {
+    source: 'scan',
+    from: 'GG 7: over the cable, from the ends of the saddle up to the post; |du| at the foot and top',
+    du: [4, 0.8] as Pair,
+    v: [13.1, 14.3] as Pair,
+    z: [226.15, 227.62] as Pair
+  },
   struts: {
     source: 'scan',
     from: "GG 1; the flanges' depth, the third's steps and the haunches' |du|, GG 7",
@@ -424,14 +431,6 @@ export const SIZES = {
     strut: { along: 3.4, deep: 2.4 },
     cross: { along: 3, deep: 1.9 }
   },
-  platform: {
-    source: 'scan',
-    from: 'GG 1 and 7: a floor, seen from above; hidden by the road inside |v| 13',
-    du: 11.6,
-    v: 18.6,
-    top: 64.85
-  },
-  platformDeep: { source: 'guess', from: 'nothing shows under it', deep: 0.4 },
   piers: {
     source: 'scan',
     from: 'GG 1; the outlines, GG 7',
@@ -795,9 +794,10 @@ export const SIZES = {
   },
   northWallsUnseen: {
     source: 'guess',
-    from: 'how thick they are, and how far they run on into N1 and the housing',
+    from: 'how thick they are, how far they run on into N1 and the housing, and what fills the slit',
     thick: 1,
-    into: 1
+    into: 1,
+    slitInto: 0.1
   },
   northWallsTop: {
     source: 'fit',

@@ -61,11 +61,17 @@ function leg(b: BridgeBuilder, at: number, side: number): void {
   }
 }
 
-/** What stands on a leg: the cable's saddle on its block, and the light over it. */
+/** What stands on a leg: the cable's saddle on its block, its cover, and the light over it. */
 function cap(b: BridgeBuilder, at: number, side: number): void {
   const { floor, block, saddle, post, light } = SIZES.caps;
   for (const { du, v, z } of [floor, block, saddle, post, light])
     b.box([at - du, at + du], [side * v[0], side * v[1]], z);
+  const { du, v, z } = SIZES.saddleCover;
+  const [foot, head] = du.map((half) => ({
+    x: [at - half, at + half] as Pair,
+    y: [side * v[0], side * v[1]] as Pair
+  }));
+  b.taper(foot, z[0], head, z[1]);
 }
 
 /** A strut's web, stepped up towards the legs, and its two flanges. */
@@ -133,11 +139,6 @@ function bracing(b: BridgeBuilder, at: number): void {
       );
 }
 
-function platform(b: BridgeBuilder, at: number): void {
-  const { du, v, top } = SIZES.platform;
-  b.box([at - du, at + du], [-v, v], [top - SIZES.platformDeep.deep, top]);
-}
-
 /** A quarter of an outline, from the side to the end, carried round all four; `at` in u. */
 function round(quarter: readonly Pair[], at: number): Pair[] {
   const back = [...quarter].reverse();
@@ -196,8 +197,6 @@ export function towers(b: BridgeBuilder): void {
     pier(b, at);
     b.part(`${name} tower bracing`, 'brace');
     bracing(b, at);
-    b.part(`${name} platform`, 'solid');
-    platform(b, at);
   }
   b.part('fender', 'solid');
   fender(b, -u);

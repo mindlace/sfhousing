@@ -44,10 +44,11 @@ describe('the Golden Gate model', () => {
         [`${side} tower top`]: 'solid',
         [`${side} tower struts`]: 'solid',
         [`${side} pier`]: 'solid',
-        [`${side} tower bracing`]: 'brace',
-        [`${side} platform`]: 'solid'
+        [`${side} tower bracing`]: 'brace'
       });
     expect(kinds.fender).toBe('solid');
+    // a work floor of 2023, not the bridge's: GG 6
+    expect(Object.keys(kinds).filter((name) => name.includes('platform'))).toEqual([]);
   });
 
   it('stays under 40,000 triangles', () => {
@@ -290,6 +291,23 @@ describe('the Golden Gate spans', () => {
         const node = cableLine(side).find(([x]) => x === u)!;
         expect(isInside(top, node), `${tower} ${side}`).toBe(true);
       }
+    }
+  });
+
+  it('the cables go in at the end of a saddle and do not show again', () => {
+    for (const { side: tower, u } of TOWERS) {
+      const top = onlyParts(mesh, [`${tower} tower top`]);
+      const shows: string[] = [];
+      for (const { side } of SIDES) {
+        const line = cableLine(side);
+        for (let du = -3.45; du < 3.5; du += 0.3) {
+          // the cable's top, square to its slope
+          const slope = (lineZ(line, u + du) - lineZ(line, u)) / du;
+          const z = lineZ(line, u + du) + 0.462 * Math.hypot(1, slope);
+          if (!isInside(top, [u + du, side * 13.71, z])) shows.push(`${side} ${du.toFixed(2)}`);
+        }
+      }
+      expect(shows, tower).toEqual([]);
     }
   });
 
