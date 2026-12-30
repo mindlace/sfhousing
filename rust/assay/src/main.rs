@@ -11,7 +11,7 @@ use std::time::Duration;
 use assay::words::{Command, USAGE, Words, parse, questions};
 use assay::{
     Error, Home, KEY_NAME, Request, Result, ServerOptions, Service, Version, WorkerLimits, ask,
-    find_node, review_each, serve, status, stop, version_of,
+    find_node, review_each, score_each, serve, status, stop, version_of,
 };
 use serde_json::json;
 use sfh_evidence::{PhotoWeb, Web};
@@ -90,6 +90,9 @@ fn run_client(words: &[OsString]) -> Result<i32> {
                     ..request(own.0.clone())?
                 };
                 match &asked.command {
+                    Command::Score(score) if score.is_of_several() => {
+                        score_each(&home, &own, &request, score)
+                    }
                     Command::Review(review) => {
                         let work = asked.work.as_deref();
                         review_each(&home, &own, &request, review, work, &image_model()?)

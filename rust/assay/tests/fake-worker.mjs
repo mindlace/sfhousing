@@ -7,7 +7,7 @@
 // and whatever starts with 9 is not there. `joined` has the boxes of the shape before it is cut by
 // lot, where they are not `boxes`; `shared` and `unread` are answered by a `check` as they are.
 //
-// A text with any of these has it do so first, in this order, for a `check` or a `verdict-write`:
+// A text with any of these has it do so first, in this order, for a `check`, a `score-hold` or a `verdict-write`:
 //
 //   mark    a file to add this process's id to
 //   growMb  how much memory to fill
@@ -193,6 +193,19 @@ const kinds = {
     });
     return [{ corners: made.map((mesh) => mesh.length / 3) }, bytesOf(made.flat())];
   },
+  'score-hold'({ name, text, stale }) {
+    const file = parsed(name, text);
+    return [{ why: stale && !file.scores ? 'not scored' : null }];
+  },
+  'score-write'({ towersDir, name, text, measured, dryRun }) {
+    if (readFileSync(join(towersDir, name), 'utf8') !== text)
+      throw new Refused(`${name}: changed while it was scored, so nothing is written`, 1);
+    const { points, versions } = measured;
+    const scores = { points, ...versions };
+    if (!dryRun)
+      writeFileSync(join(towersDir, name), JSON.stringify({ ...JSON.parse(text), scores }));
+    return [{ line: `${name}: on ${points} points; draws the model: made` }];
+  },
   'verdict-write'({ towersDir, name, text, packet, verdict, by, why, date }) {
     if (readFileSync(join(towersDir, name), 'utf8') !== text)
       throw new Refused(`${name}: changed while it was judged, so nothing is written`, 1);
@@ -231,7 +244,7 @@ function writeJson(text, data) {
 
 /** What the ask's text has it do; none of a text that is no JSON. */
 function doesOf({ kind, text }) {
-  if (kind !== 'check' && kind !== 'verdict-write') return {};
+  if (!['check', 'score-hold', 'verdict-write'].includes(kind)) return {};
   try {
     return JSON.parse(text);
   } catch {

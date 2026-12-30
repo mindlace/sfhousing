@@ -782,7 +782,6 @@ cp target/debug/assay "$7/release/assay"
       [['list', '9999999'], 2, 'no building or lot 9999999'],
       [['try', 'b10'], 2, 'b10 has no shape file'],
       [['carve', 'b14'], 2, 'usage: scripts/assay'],
-      [['score', 'b14'], 2, 'usage: scripts/assay'],
       [['profile', 'b14', '--work'], 2, '--work wants a folder']
     ] as const) {
       const refused = await assay([...words]);

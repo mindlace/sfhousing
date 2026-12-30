@@ -29,12 +29,14 @@ The test was made with `--as`. Without it the packet also shows the id, the buil
 
 ## The verdicts
 
-| Verdict  | On the map    | What follows                                                     |
-| -------- | ------------- | ---------------------------------------------------------------- |
-| `draw`   | the model     | nothing                                                          |
-| `fix`    | the model     | it goes back to the modeler with its why, and is reviewed again  |
-| `unsure` | the model     | someone finds what would settle it: a photo or a plan            |
-| `worse`  | today's shape | it is made again; the new one is drawn once it has been reviewed |
+| Verdict  | What follows                                                    |
+| -------- | --------------------------------------------------------------- |
+| `draw`   | nothing                                                         |
+| `fix`    | it goes back to the modeler with its why, and is reviewed again |
+| `unsure` | someone finds what would settle it: a photo or a plan           |
+| `worse`  | today's shape stays on the map, and the model is made again     |
+
+What else counts for the map, the scan above all, is in [towers.md](towers.md#which-shape-is-drawn).
 
 - **By whom.** A verdict is an agent's unless it is given with `--by owner`. Only the owner gives that: use it for the owner's own word and for nothing else. An agent's verdict never takes the place of an owner's that is in date.
 - **Agents' verdicts count only since the blind test**, 29 December 2026, and only from readers who were given the instructions as they were tested.

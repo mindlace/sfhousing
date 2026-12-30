@@ -27,7 +27,7 @@ mod workers;
 
 pub use asks::{Ask, AskedFrame, Which};
 pub use city::City;
-pub use client::{KEY_NAME, ask, review_each, status, stop};
+pub use client::{KEY_NAME, ask, review_each, score_each, status, stop};
 pub use commands::words;
 pub use error::{Error, Result};
 pub use home::Home;

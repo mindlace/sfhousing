@@ -1,6 +1,6 @@
 # Hand-made towers
 
-One file a building, `<first lot>_<building id>.json`. It says what was built, in solids: the building's masses and every real change in its surface. The map draws that shape at every zoom in place of the one made from the LiDAR, unless someone who reviewed it says that the other is nearer to the building.
+One file a building, `<first lot>_<building id>.json`. It says what was built, in solids: the building's masses and every real change in its surface. The map draws that shape at every zoom in place of the one made from the LiDAR. Where there is a scan, being closer to its points counts, and so does what a reviewer says.
 
 This page is for whoever models a building. How a shape gets on to the map, what decides whether it is drawn, and every limit are in [docs/dev/towers.md](../../docs/dev/towers.md); how the tools work is in [docs/dev/assayer.md](../../docs/dev/assayer.md).
 
@@ -22,6 +22,7 @@ You model one building, whose id you are given. Someone who did not make the mod
 | `scripts/assay new <id>`            | a file to start from, with its frame, and the building's space. Never writes over one               |
 | `scripts/assay try <id>`            | one round: what is wrong with the file and how it stands against the points                         |
 | `scripts/assay ask <id> height 0 0` | one question to the points, answered in one line                                                    |
+| `scripts/assay score <id>`          | today's shape and the file's on the same points. For now only for a building with no file           |
 
 **The steps**
 
@@ -37,10 +38,11 @@ You model one building, whose id you are given. Someone who did not make the mod
 **The bar**
 
 - `try` has no `FAULT`: closed solids, 25,000 triangles at most, nothing outside the space that `outside` does not name.
-- It is the building: whoever knows it would take the shape for it from across the street, and would not find today's shape nearer. That is what the reviewer judges, by pictures and by the places where the shape and the points are apart.
+- It is the building: whoever knows it would take the shape for it from across the street. The reviewer judges that, by pictures and by the places where the shape and the points are apart.
+- It is closer to the points than today's shape, on its walls and on its roofs. Never add a corner only to win that.
 - Walls within 0.3 m of the points: `try` names a wall that is further off as `WALL OFF`, where the points show one. The points also hold trees, cranes and neighbours, so a shape may be right where it differs from them: say what stands there.
 - Every guess is in `guesses`. `name` is given only with an open source.
-- When the shape cannot meet the bar, leave the file at its best and say so. It is drawn all the same until a review says that today's shape is nearer.
+- When the shape cannot meet the bar, leave the file at its best and say so.
 
 **Report** the last lines of `try`, the triangles, the rounds, the guesses, what was left out, what you left standing and why, and what still looks wrong.
 
@@ -179,7 +181,7 @@ The map draws nothing under z 0. Where the ground falls away, a wall's foot may 
 
 - Decide what was designed first: how many masses, straight walls, square corners, true setbacks, real taper. Mirrored numbers where the building is symmetric.
 - The shape has every change in the surface that the LiDAR can place, about 0.3 m deep or more: bays, piers, fins, balconies, recesses, parapets, setbacks, bracing, open floors, spires. Never relief the points do not show.
-- Never add a corner only to come nearer to the points, and no slivers under 0.3 m, spikes or ragged edges.
+- No slivers under 0.3 m, spikes or ragged edges.
 - Never bend or move a real form to pass a rule or to save triangles. When a shape is over the limit, leave out the shallowest relief, evenly over the whole building. When a true wall fails a check, leave it where the points are and report it.
 - Leave out what is flat (glazing, window grids, joints, colour) and what is not the building (trees, cranes, window-washing rigs and their rails, thin aerials).
 - Roof plant is plain boxes, where it is over about 3 m tall and clearly visible from the air.

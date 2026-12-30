@@ -367,7 +367,12 @@ fn a_frame_far_from_the_building_is_said_and_the_server_goes_on() {
 #[test]
 fn a_building_with_no_points_is_checked_all_the_same() {
     let (place, server) = place();
-    for words in ["look bare 3d", "ask bare section 5", "profile bare"] {
+    for words in [
+        "look bare 3d",
+        "ask bare section 5",
+        "profile bare",
+        "score bare",
+    ] {
         let (code, _, err) = server.done(words);
         assert_eq!(code, 2, "{words}: {err}");
         assert!(err.contains("no survey evidence (LiDAR)"), "{words}: {err}");
@@ -472,6 +477,13 @@ fn a_part_far_off_is_left_out_of_the_cloud_and_said() {
     let (code, out, err) = server.done("look made slices --z 5");
     assert_eq!(code, 0, "{err}");
     assert!(out.contains("left out"), "{out}");
+    // but it is given no score
+    let (code, _, err) = server.done("score made");
+    assert_eq!(code, 1);
+    assert!(
+        err.contains("L1_made.json") && err.contains("no score"),
+        "{err}"
+    );
 }
 
 #[test]
@@ -505,6 +517,82 @@ fn a_new_file_is_never_written_over_another_and_its_space_is_told() {
     assert_eq!(fs::read_to_string(&path).unwrap(), before);
     let (code, _, err) = server.done("new nowhere");
     assert_eq!((code, err.as_str()), (1, "nowhere stands on no lot\n"));
+}
+
+#[test]
+fn a_score_is_written_and_a_dry_run_is_not() {
+    let (place, server) = place();
+    place.write_shape(NAME, shape(&[BOX]));
+    let read = || fs::read_to_string(place.at(FILE)).unwrap();
+    let before = read();
+    let (code, out, err) = server.done("score made --dry-run");
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    line_of(&out, "Where the model differs from the points");
+    assert!(
+        out.lines().last().unwrap().contains("draws the model"),
+        "{out}"
+    );
+    assert_eq!(read(), before);
+    assert!(!out.contains("a LiDAR top of 0.0"), "{out}");
+    // one line, as of several
+    let (_, out, _) = server.done("score made --short");
+    assert_eq!(out.lines().count(), 1, "{out}");
+    let scores = serde_json::from_str::<Value>(&read()).unwrap()["scores"].take();
+    assert!(number(&scores["today"]["roofM"]) > 4.0, "{scores}");
+    assert!(number(&scores["model"]["roofM"]) < 0.1, "{scores}");
+}
+
+#[test]
+fn a_file_that_changed_while_it_was_scored_is_left_alone() {
+    let (place, server) = place();
+    let gate = Gate(place.at("gate"));
+    let marks = place.at("marks");
+    let mut text = shape(&[BOX]);
+    text["hold"] = gate.0.to_str().into();
+    text["mark"] = marks.to_str().into();
+    place.write_shape(NAME, text);
+    let mut client = server.asked("score made");
+    wait_until(|| lines(&marks).len() == 1);
+    let edited = shape(&[[-10.0, -10.0, 0.0, 10.0, 10.0, 49.0]]).to_string();
+    fs::write(place.at(FILE), &edited).unwrap();
+    gate.open();
+    let (code, _, err) = last(&mut client);
+    assert_eq!(code, 1);
+    assert!(err.contains("L1_made.json: changed while"), "{err}");
+    assert_eq!(fs::read_to_string(place.at(FILE)).unwrap(), edited);
+}
+
+#[test]
+fn a_file_whose_scores_are_out_of_date_says_why_and_the_others_nothing() {
+    let (place, server) = place();
+    place.write_shape(NAME, shape(&[BOX]));
+    let why = server.done("score made --why");
+    assert_eq!(why, (0, "L1_made.json: not scored\n".into(), String::new()));
+    assert_eq!(server.done("score made --short").0, 0);
+    assert_eq!(
+        server.done("score made --why"),
+        (0, String::new(), String::new())
+    );
+    let (code, _, err) = server.done("score other --why");
+    assert_eq!(code, 2);
+    assert!(err.contains("other has no shape file"), "{err}");
+}
+
+#[test]
+fn a_building_with_no_file_is_scored_as_it_is_today() {
+    let (place, server) = place();
+    let (code, out, err) = server.done("score made");
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    line_of(&out, "  today");
+    line_of(&out, "no shape file yet: run new");
+    assert_eq!(
+        fs::read_dir(place.at("tree/pipeline/towers"))
+            .unwrap()
+            .count(),
+        0
+    );
+    let asks = lines(&place.at("asks"));
+    assert!(asks.iter().all(|ask| !ask.starts_with("score")), "{asks:?}");
 }
 
 /// What a verdict takes of a packet, in the folder.
@@ -912,6 +1000,7 @@ fn a_shape_file_that_is_no_regular_file_is_refused_by_its_name() {
     for words in [
         "try made",
         "look made slices",
+        "score made",
         "verdict made draw --why x",
         "photo made",
     ] {
@@ -972,8 +1061,9 @@ fn what_cannot_be_taken_is_refused_with_the_reason() {
         ("list L1 --json", 2, "list does not take --json"),
         ("new made again", 2, "new does not take again"),
         ("score", 2, "usage: scripts/assay"),
-        ("score made", 2, "usage: scripts/assay"),
-        ("score --all", 2, "usage: scripts/assay"),
+        ("score --dry-run", 2, "usage: scripts/assay"),
+        ("score made --all", 2, "usage: scripts/assay"),
+        ("score made --fix", 2, "score does not take --fix"),
         ("verdict made", 2, "verdict wants one of draw, fix"),
         ("verdict made draw", 2, "verdict wants --why"),
         ("verdict made draw --why x", 2, "made has no shape file"),

@@ -1,6 +1,6 @@
 # The assayer
 
-The tools that a person or an agent models a building with ([towers.md](towers.md)). `scripts/assay <command>` holds a building's shape file to the rules and to the LiDAR, draws pictures, answers questions to the points, makes the packet a model is reviewed by and writes the verdict. How to model is in [pipeline/towers/README.md](../../pipeline/towers/README.md); `scripts/assay --help` and `scripts/assay ask --help` give every command and option. This page says how the tools work.
+The tools that a person or an agent models a building with ([towers.md](towers.md)). `scripts/assay <command>` holds a building's shape file to the rules and to the LiDAR, draws pictures, answers questions to the points, measures today's shape and the file's against them, makes the packet a model is reviewed by and writes the verdict. How to model is in [pipeline/towers/README.md](../../pipeline/towers/README.md); `scripts/assay --help` and `scripts/assay ask --help` give every command and option. This page says how the tools work.
 
 - `scripts/assay` builds the program and runs it.
 - `rust/measure` reads nothing and writes nothing: the points' cloud, the errors, the differences, the profiles and the pictures. It builds for a browser too.
@@ -81,17 +81,17 @@ At most 6 jobs run at once on the machine, whatever server they ask. The slots a
 
 **What is in memory takes no slot.** Slots are for reading points. `ask`, one question or a list, `walls` and `profile` first look whether the server keeps both the building's points and its cloud, which reads nothing and waits for nobody. When it does, the call takes a place in the server's own room (`room.rs`) in place of slots: as many places as the machine has processors, less four, first come first served. It looks again once it has the place, and holds both from then on, so that they stay whole to its end. If they went while it waited, it takes the line like any other. A call that waits holds nothing, so what is held past the 3 GB is at most what the calls in the room work on. A building with no shape file goes the same way once its first draft is kept, which tells its frame.
 
-`look`, `try` and `review` always take slots. Their cloud goes by the model's outline too, so whether it is kept is known only when a worker has made the mesh, and it is mostly not kept after an edit; and they draw or measure besides.
+`look`, `try`, `score` and `review` always take slots. Their cloud goes by the model's outline too, so whether it is kept is known only when a worker has made the mesh, and it is mostly not kept after an edit; and they draw or measure besides.
 
 `photo` fetches the tiles that the machine lacks outside the line, 4 at a time for each server and each once, whoever asks, and takes a slot only to draw. A request may take 20 s, and is tried four times. A call that waits over 5 seconds for them says once how many tiles are left, of all the years it was asked for, and `status` tells how many calls wait for photos: they are in neither its `running` nor its `waiting`, which are jobs in the line. Nor are the calls in the room, which it tells as `answered from memory`, with those that wait for a place there beside them.
 
-`review` of several buildings is one job a building, so that others get their turns between. `verdict` reads no points and takes no slot.
+`review` and `score` of several buildings are one job a building, so that others get their turns between. `verdict` reads no points and takes no slot.
 
 ## The answers
 
 Exit code 0 when the work is done, 1 on a fault of the shape or its file, 2 when a command is asked wrongly or cannot run.
 
-**`try`** checks the file first ([what a check covers](towers.md#what-a-check-covers)), with a fault for each part that leaves the building's space ([the boundary](towers.md#which-shape-is-drawn)). Then it measures the shape and names the places where the shape and the points are apart. `sheet.png` shows them. What is measured is the finished pieces, cut by lot as the map draws them; what the sheet draws, and whose triangles it counts, is the shape before that cut, so it has no edge where two lots meet.
+**`try`** checks the file first ([what a check covers](towers.md#what-a-check-covers)), with a fault for each part that leaves the building's space ([the boundary](towers.md#which-shape-is-drawn)). Then it measures the shape, by the same code as `score`, and names the places where the shape and the points are apart. `sheet.png` shows them. What is measured is the finished pieces, cut by lot as the map draws them; what the sheet draws, and whose triangles it counts, is the shape before that cut, so it has no edge where two lots meet.
 
 **A low model.** The errors take only the points over 4 m (`LEAST_Z_M`). Where the model's walls or its roofs end at 4 m or lower, `try` gives no such error but `not measured`, and says why: the points up there are of something else, such as a tree, a neighbour or the model's own higher faces.
 
@@ -176,6 +176,10 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 - A shape with a fault gets no packet and exit 1. The files of an earlier packet are taken away before anything else is done, by their names, so a review that is refused or fails leaves none; other files in the folder stay. Of several buildings, one that fails, or whose text cannot be written, is named, the rest go on and the exit code is 1.
 
 It takes its turns in [the line](#the-line) as `try` does, and gives them back while it fetches photos.
+
+### The score
+
+`scripts/assay score <id>… | --all | --stale [--dry-run]` holds today's shape and the file's to the same points ([what it prints](towers.md#the-scores)). For a building with no shape file it prints today's shape alone. **With one it stops with exit 1 and writes nothing**, whatever the option: it asks the worker for `score-hold` and `score-write`, which `pipeline/assayer/asks.ts` no longer answers since the shape files hold no `scores`.
 
 ### The verdict
 

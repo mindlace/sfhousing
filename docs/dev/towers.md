@@ -11,17 +11,20 @@ The LiDAR boxes draw a tall building as a stack of flat slabs. They lose its tap
 
 ## The tools
 
-| command                                                                                    | use                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/assay <command>`                                                                  | Model a tower: `try`, `look`, `ask`, `profile`, `walls`, `photo`, `new`, `list` ([assayer.md](assayer.md)). Review one: `review`, `verdict` ([model-review.md](model-review.md)). Needs the raw files (`npm run pipeline -- fetch --restore`). |
-| `npx tsx scripts/tower-report.ts <lockPath> [--json]`                                      | What the locked solids did with each file: its verdict, by whom and when, what is drawn and why, metres past the footprint, neighbours it stands in. Exit 2 when it cannot run.                                                                |
-| `npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>] [--zooms <zoom,…>]` | Pictures of the towers on the map, from above and tilted, light and dark, with an `index.html`. Builds the app; the dataset must be in local R2 and port 4174 free.                                                                            |
+| command                                                                                    | use                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/assay <command>`                                                                  | Model and score a tower: `try`, `look`, `ask`, `profile`, `walls`, `photo`, `new`, `list`, `score` ([assayer.md](assayer.md)). Review one: `review`, `verdict` ([model-review.md](model-review.md)). Needs the raw files (`npm run pipeline -- fetch --restore`). |
+| `npx tsx scripts/tower-report.ts <lockPath> [--json]`                                      | What the locked solids did with each file: its verdict, by whom and when, what is drawn and why, metres past the footprint, neighbours it stands in. Exit 2 when it cannot run.                                                                                   |
+| `npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>] [--zooms <zoom,…>]` | Pictures of the towers on the map, from above and tilted, light and dark, with an `index.html`. Builds the app; the dataset must be in local R2 and port 4174 free.                                                                                               |
 
 `tower-report` reads the artifact, not the files alone: when the artifact is older than the tree it says so on stderr, and a file added since reads `the solids were made without this file`.
 
 ## Which shape is drawn
 
-The model, unless the file's `review` has the verdict `worse`: today's shape (the boxes or the roof fit, never a model) then stays. `draw`, `fix`, `unsure` and a file that nobody has reviewed are all drawn, and no measure decides (`reviewFallback`, `pipeline/lib/towers/review.ts`). [model-review.md](model-review.md) says how a review is made and what each verdict means.
+Two things are held against a model, and today's shape (the boxes or the roof fit, never a model) stays when it falls short:
+
+- **The scan, where there is one.** Being closer to its points than today's shape counts. `scripts/assay score` measures both on the same points ([the scores](#the-scores)). `solids` does not read this now: the shape files hold no scores.
+- **A review.** The verdict `worse` keeps today's shape (`reviewFallback`, `pipeline/lib/towers/review.ts`). [model-review.md](model-review.md) says how a review is made and what each verdict means.
 
 The model also has to pass every other check of `modelBuilding` (`pipeline/lib/towers/pieces.ts`): the limits below, a closed mesh, and pieces that add up to the whole. When one fails, today's shape stays on every lot of the building, and so do the buildings the file would replace. The reason is `model_reason` in the artifact.
 
@@ -35,9 +38,21 @@ The model also has to pass every other check of `modelBuilding` (`pipeline/lib/t
 
 **Nothing refuses a roof over a court that is open to the sky.** The boundary does not see it, and the errors leave out points under 4 m. `try` prints a note for each court that the shape covers further than 0.5 m from its walls: the area, the furthest reach and where. Look at the points there (`look <id> roof`) and draw the roof only when they show one.
 
+## The scores
+
+`scripts/assay score` measures today's shape and the file's on the same LiDAR points: the wall and the roof error of each in metres, the mean distance from the points to the shape, each point's capped at 5 m.
+
+**It does not finish for a building with a shape file.** It prints an error, exits 1 and writes nothing, with `--dry-run` too: its last steps, in the Node worker, went with the `scores` key of the shape files. For a building with no file it prints how today's shape stands against the points. The measures are all there (`score_report`, `rust/measure/src/report.rs`), and `try` prints the model's own two errors.
+
+- A building with eaves under 4 m has no wall error, since lower points are not counted.
+- `no points` means that nothing measured it: it is not a good score.
+- `surface >1.5 m from points`, when it is high for a model, is a wall or roof made up, or a blind wall against a neighbour.
+- `area err` is the cells where the LiDAR's plan and the shape's disagree, averaged over height. It never reaches zero, since the LiDAR's plan holds the points' scatter and the street's clutter, and it marks down a shape that shows open floors: do not swell the walls to chase it.
+- `outside` is the shape's mean plan area on a neighbour's ground, where points do not count.
+
 ## Walls past the footprint
 
-A packet tells whether points stand by the walls that are over 1 m past the footprint and over 4 m up: `pastSupportM`, their mean distance to a point, and the share of them with no point within 1 m. It decides nothing; the reviewer weighs it.
+A packet tells whether points stand by the walls that are over 1 m past the footprint and over 4 m up: `pastSupportM`, their mean distance to a point, and the share of them with no point within 1 m. The reviewer weighs it.
 
 - **How it is measured.** Each metre of such a wall is taken at the 10 m of height where the points are nearest, or at its top edge when points draw an edge within 1 m of it, as on glass. An invented wall near the tower's own height mostly reads over 1. Every point counts here, unlike in the errors: those on a neighbour's ground, and those the survey calls noise. But a point has to stand by a step in the heights, so a neighbour's flat roof bears out no wall drawn through its block.
 - **A blind wall against a taller neighbour** has no such step. It is taken at its top edge when the neighbour's wall goes on up from there for 10 m, and points of a roof at the edge's height run from the footprint out to it without a gap over 0.35 m, over no more than 1.5 m, whoever that ground is mapped to: further out the roof may be a neighbour's.

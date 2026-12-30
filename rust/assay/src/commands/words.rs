@@ -57,6 +57,9 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
   new <id>       a shape file to start from: a box in the building's own frame
   list [--json]  the buildings still to model, the tallest first
   list <id>      the buildings on a lot, each with its shape file
+  score <id>... | --all | --stale [--dry-run]
+                 today's shape and the file's on the same points, written to the file. --stale:
+                 only files changed since they were scored. --dry-run: writes nothing
   status         a line for each server that runs: version, pid, memory with its workers, jobs that
                  run, wait and are done, the longest wait, the evidence kept in memory, calls that
                  wait for the City's photos, calls that are answered from memory and that wait for
@@ -184,6 +187,7 @@ pub enum Command {
         building: Option<String>,
         json: bool,
     },
+    Score(Score),
     Verdict(Verdict),
 }
 
@@ -207,6 +211,33 @@ pub struct Review {
     pub buildings: Vec<String>,
     /// What stands for the one building's id.
     pub name: Option<String>,
+}
+
+/// Of one building; the client asks so for each of several.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Score {
+    /// None are all that have a file.
+    pub buildings: Vec<String>,
+    pub stale: bool,
+    pub dry_run: bool,
+    pub part: Part,
+}
+
+/// What of a score is asked for. The last two are the client's own words, for one of several.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Part {
+    Whole,
+    /// Its last line alone.
+    Line,
+    /// Only why its scores are out of date; nothing is measured.
+    Why,
+}
+
+impl Score {
+    /// Whether the client asks for each building by itself.
+    pub fn is_of_several(&self) -> bool {
+        self.stale || self.buildings.len() != 1
+    }
 }
 
 /// What was said of the building's model.
@@ -239,7 +270,7 @@ pub enum Reviewer {
 
 impl Command {
     /// Whether doing it twice is as good as once. `new` refuses the file it wrote the first time;
-    /// `verdict` writes the same again, or leaves a file alone that changed.
+    /// `score` and `verdict` write the same again, or leave a file alone that changed.
     pub fn may_repeat(&self) -> bool {
         !matches!(self, Command::New { .. })
     }
@@ -298,6 +329,13 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
         "photo" => &[("--year", Years), ("--margin", Number)],
         "review" => &[("--as", Name)],
         "list" => &[("--json", Nothing)],
+        "score" => &[
+            ("--all", Nothing),
+            ("--stale", Nothing),
+            ("--dry-run", Nothing),
+            ("--short", Nothing),
+            ("--why", Nothing),
+        ],
         "verdict" => &[("--why", Text), ("--by", Text), ("--date", Text)],
         _ => return Err(USAGE.to_owned()),
     };
@@ -314,6 +352,7 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
     let command = match name {
         "list" => list(&mut given)?,
         "review" => review(&mut given)?,
+        "score" => score(&mut given)?,
         "verdict" => verdict(&mut given)?,
         _ => {
             if given.plain.is_empty() {
@@ -663,6 +702,27 @@ fn list(given: &mut Given) -> Parsed<Command> {
     })
 }
 
+fn score(given: &mut Given) -> Parsed<Command> {
+    let plain = std::mem::take(&mut given.plain);
+    let buildings: Vec<String> = plain.into_iter().map(str::to_owned).collect();
+    let [all, stale, dry_run] = ["--all", "--stale", "--dry-run"].map(|flag| given.has(flag));
+    let part = match (given.has("--short"), given.has("--why")) {
+        (false, false) => Part::Whole,
+        (_, true) => Part::Why,
+        (true, false) => Part::Line,
+    };
+    let is_all_and_some = all && !buildings.is_empty();
+    if is_all_and_some || (buildings.is_empty() && !all && !stale) {
+        return Err(USAGE.to_owned());
+    }
+    Ok(Command::Score(Score {
+        buildings,
+        stale,
+        dry_run,
+        part,
+    }))
+}
+
 fn verdict(given: &mut Given) -> Parsed<Command> {
     const VERDICTS: &str = "verdict wants one of draw, fix, unsure, worse";
     if given.plain.is_empty() {
@@ -873,6 +933,7 @@ mod tests {
             ("look b1 roof --z 5", "look does not take --z"),
             ("look b1 sides --today", "look does not take --today"),
             ("try b1 --work --json", "--work wants a folder"),
+            ("score b1 --json", "score does not take --json"),
             (
                 "verdict b1 draw --why x --json",
                 "verdict does not take --json",
@@ -1061,6 +1122,7 @@ mod tests {
             "try b1",
             "look b1 3d",
             "list",
+            "score b1",
             "verdict b1 draw --why x",
             "photo b1",
         ] {

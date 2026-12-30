@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
-use sfh_measure::{Draft, Frame};
+use sfh_measure::{Draft, Frame, Measured};
 
 use crate::commands::words::{Reviewer, Said};
 use crate::review::Packet;
@@ -35,6 +35,19 @@ pub enum Ask {
         bid: String,
         frame: AskedFrame,
         want: Vec<Which>,
+    },
+    ScoreHold {
+        towers_dir: PathBuf,
+        name: String,
+        text: String,
+        stale: bool,
+    },
+    ScoreWrite {
+        towers_dir: PathBuf,
+        name: String,
+        text: String,
+        measured: Measured,
+        dry_run: bool,
     },
     ReviewHold {
         towers_dir: PathBuf,
@@ -79,6 +92,8 @@ impl Ask {
             Ask::Site { .. } => "the reading of a building's site",
             Ask::Check { .. } => "the mesh check",
             Ask::Meshes { .. } => "the making of the meshes",
+            Ask::ScoreHold { .. } => "the check of a file's scores",
+            Ask::ScoreWrite { .. } => "the writing of the scores",
             Ask::ReviewHold { .. } => "the reading of what a review is held to",
             Ask::ReviewBeside { .. } => "the making of the neighbours' meshes",
             Ask::VerdictWrite { .. } => "the writing of a verdict",
@@ -155,6 +170,19 @@ mod tests {
             json!({
                 "kind": "new", "towersDir": "/tree/pipeline/towers", "bid": "b1",
                 "draft": { "angle": 4.0, "topM": 9.5, "bounds": [0.0, 1.0, 2.0, 3.0] }
+            })
+        );
+        let hold = Ask::ScoreHold {
+            towers_dir: "/t".into(),
+            name: "a.json".into(),
+            text: "{}".into(),
+            stale: true,
+        };
+        assert_eq!(
+            to_value(hold).unwrap(),
+            json!({
+                "kind": "score-hold", "towersDir": "/t", "name": "a.json", "text": "{}",
+                "stale": true
             })
         );
         let beside = Ask::ReviewBeside {
