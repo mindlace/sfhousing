@@ -101,6 +101,7 @@ Cleared draws the lot's boxes flat on the ground in the `replaced` colour, and n
   - **Waiting.** An instance placed before the ground is in is held, not drawn, and `placeShare` (once a frame) places a share of `MODEL_GROUND_PER_FRAME`; the same bound holds with the ground in. When the ground fails they are placed at 0. A model that is not registered is refused at once.
 - `put` takes an instance as it is: `placeInstance(anchor, placement, lot, stand)` keeps the stand its caller gives (`footM` equal to `baseM` for none under it), whatever the ground there.
 - A model over `MODEL_TRIANGLE_WARN` (50,000 triangles) warns in dev.
+- A mesh none of whose instances is a row is skipped in the ghost pass.
 - `renderedBoxes()` lists the boxes of the drawn tiles (`parcelId`, `heightM`, `baseM`, `view`), each lot once.
 
 ## Bridge decks
@@ -115,12 +116,62 @@ Cleared draws the lot's boxes flat on the ground in the `replaced` colour, and n
 
 ## Made bridge models
 
-`src/lib/map/structures.ts`. `STRUCTURE_MODELS` is the table of bridges with a hand-made model; it is empty. A row names a deck's `structure`, a glb (a `?url` import), where its origin stands (`at`, `baseM` in NAVD88 metres), its bearing and scale, and whether the bridge's generated decks are drawn with it (`keep`) or give way to it (`replace`).
+`src/lib/map/structures.ts`. `STRUCTURE_MODELS` is the table of bridges with a hand-made model: one row, the Golden Gate (`golden-gate-bridge`). A row names a deck's `structure`, a `load` that gives its `ModelMesh`, where its origin stands (`at`, `baseM` in NAVD88 metres), its bearing and scale, and whether the bridge's generated decks are drawn with it (`keep`) or give way to it (`replace`). There is no glb: the Golden Gate's `load` imports `bridges/golden-gate.ts` when asked, and `goldenGate()` builds the mesh from the table of sizes (`golden-gate-sizes.ts`, 38,928 triangles). How it is held to the laser scan: [decks.md](decks.md), "Made models".
 
-- **Coming and going.** `SimMap` calls `placeStructures` as the decks arrive (`onDecks`). Each model is drawn once it is in, and `MeshLotsLayer.replaceDecks` takes the decks it replaces off in the same frame; until then, and for good if it fails (one warning), they stay. The undo runs wherever the bridge roads go back on the ground (`returnBridges`) and when the map goes; a model still loading then never comes. With `replace` the bridge's roads stay off the ground: the model carries its own.
+- **Coming and going.** The mesh layer tells `SimMap` which structures its decks are of (`onDecks(structures)`), once they and the ground are in, and `SimMap` calls `placeStructures`. A model whose structure has no decks is not loaded, and a second call (a layer added again) does nothing. A flat map places none. Each model is drawn once it is in, and with `replace`, `MeshLotsLayer.replaceDecks` takes its decks off in the same frame. If it fails to load or compile, one warning, and the decks stay as they are. The undo runs wherever the bridge roads go back on the ground (`returnBridges`) and when the map goes; a model still loading then never comes. With `replace` the bridge's roads stay off the ground: the model carries its own.
 - **The instance.** One `ModelRegistry` instance under `s:<structure>`, its lot field `MODEL_STRUCTURE_BIT` (0x20000000): it reads no texel, no row and no ground. It is in the `existing` colour, lit as any model, with no zoom fade and no fog, and is drawn only on a map with ground, as the decks are. It picks as `PICK_DECK_ID`.
-- **Its metres are true ones.** x is east and y north of `at` (before the bearing and scale), on the WGS84 ellipsoid: PROJ's `+proj=aeqd +lat_0=<lat> +lon_0=<lng> +ellps=WGS84`. A survey grid's north is not true north (UTM zone 10's is off by about 0.3° here): turn the model by the difference. z is the height over `baseM` at each place, with no allowance for the Earth's curve. As it loads, each vertex is moved level to where it belongs. Unmoved, a model of 2 km would end up to 6.1 m from its place (9.3 m at 3 km), as other models' metres are a sphere's, all at the anchor's scale; over a building that is centimetres.
-- **Making one.** Every vertex keeps its height: none is a foot. Near the ground a model is not drawn nearer as a deck is, so far out the drawn ground can cover what stands under about 10 m over it; leave a landing to the generated decks. Far out a deck is drawn wider than it is and can cover parts of a model beside it. Vite puts a glb under 4 KB in the page as a `data:` URL, which the CSP does not let the page fetch.
+- **The frame.** x is east and y north of `at` (before the bearing and scale), in true metres on the WGS84 ellipsoid: PROJ's `+proj=aeqd +lat_0=<lat> +lon_0=<lng> +ellps=WGS84`. z is the height over `baseM` at each place, with no allowance for the Earth's curve. The Golden Gate's `at` is mid-span. Its x runs north along the bridge, to a bearing of 354.7053, and its y to the west, so `bearingDeg`, which turns the model's north, is 264.7053. A survey grid's north is not true north (UTM zone 10's is off by about 0.3° here): turn the model by the difference.
+- **Laid out.** As it loads, `laidOut` moves each vertex level to where it belongs, and each thin part's axis with it. Unmoved, a model of 2 km would end up to 6.1 m from its place (9.3 m at 3 km), as other models' metres are a sphere's, all at the anchor's scale; over a building that is centimetres.
+- **Making one.** `bridges/parts.ts` (`BridgeBuilder`) makes the closed shapes, `truss.ts` a truss. Every vertex keeps its height: none is a foot. Near the ground a model is not drawn nearer as a deck is, so far out the drawn ground can cover what stands under about 10 m over it; leave a landing to the generated decks.
+- **Bench.** `__sfhMap.setBridgeModels(false)` draws no bridge model. Dev and e2e builds time `sfh-bridge-build`, `sfh-bridge-programs` and `sfh-bridge-place` as performance measures.
+
+### Thin parts
+
+Cables and ropes are under a pixel wide from far off, and would break up and crawl. A mesh may carry `thin` (`ThinParts`):
+
+| Field       | Attribute | Holds, per vertex                                                                     |
+| ----------- | --------- | ------------------------------------------------------------------------------------- |
+| `axis`      | 4         | the offset from the part's axis (x, y, z) and the part's half width, metres; 0: solid |
+| `leastPx`   | 8         | the least width on the screen, device pixels                                          |
+| `faintFrom` | none      | the index from which the triangles are of faint parts                                 |
+
+The two attributes use the places of the tiles' `gradient` and `ground`.
+
+- **Least widths** (`LEAST_PX`, `parts.ts`): cable 1.5, brace 1, rope 1, truss 1. Only bars and tubes are widened.
+- **The width rule.** Where a part would be narrower on the screen than its least width, the vertex shader moves each of its vertices out from the part's axis until it is that wide. The pixel's size is taken at the depth of the axis.
+- **Faint parts** (`FAINT`: ropes and trusses) also grow fainter as they are widened: their alpha is the real width over the drawn width. The builder puts their triangles last.
+- **Programs.** A model with thin parts is drawn by the model program compiled with `THIN`: solid, faint and pick. `prepareThin()` compiles them, before the model is registered, so a model whose programs fail is never placed. After a context loss the layer makes them again; if that fails it warns once (`map structures: …; bridges are not drawn`).
+- **The faint pass** (`#drawFaint`) comes after every solid thing (tiles, models, decks, sim solids), so that it blends over what lies behind, and before the sim and model ghosts, which it may hide. It draws the faint triangles' depth first, with no colour, then blends them. Where faint parts overlap, only the nearest shows, whatever their order. A pick draws the whole mesh, faint parts too.
+
+### Steadiness
+
+`bridges/golden-gate.gpu.svelte.spec.ts`, with the measures in `map/test/steadiness.ts`. The bridge is drawn over water (#C7D3D6) at 1280 by 800, pixel ratio 1, 4 samples, pitch 60, at bearings 300 and 265 (square on) and zooms 11 to 16. The map is moved by thirds of a pixel. A cable has no break, is at most 3 px wide and at least 1.3 px wide on average. **Shimmer** is how much of what a kind of part adds to the picture changes between the moves, summed over 8 by 8 pixel blocks. A kind that changes under 40 pixels is not judged; from zoom 11 (cables), 12 (trusses) and 13 (ropes) it must change at least 20, so that none vanishes unseen.
+
+Limits: cables 18%, ropes 20%, trusses 20%. Square on they are wider at the far zooms, because so little of these parts shows there, not because of the kind of screen: trusses 45% at zooms 11 and 12 and 25% at zoom 13, cables 30% and ropes 35% at zooms 11 and 12.
+
+Shimmer in per cent, with the pixels changed in brackets; `-` is not judged. One run on an Apple graphics card; another card may sample differently.
+
+| Bearing | Zoom | Cables      | Ropes        | Trusses     | Limits, cable / rope / truss |
+| ------- | ---- | ----------- | ------------ | ----------- | ---------------------------- |
+| 300     | 11   | 10.4 (165)  | - (3)        | - (2)       | 18 / 20 / 20                 |
+| 300     | 12   | 11.4 (388)  | - (3)        | 14.5 (78)   | 18 / 20 / 20                 |
+| 300     | 13   | 11.6 (957)  | 14.2 (661)   | 14.3 (619)  | 18 / 20 / 20                 |
+| 300     | 14   | 9.0 (1983)  | 11.8 (3256)  | 9.3 (3053)  | 18 / 20 / 20                 |
+| 300     | 15   | 11.0 (3983) | 8.0 (10642)  | 7.4 (11413) | 18 / 20 / 20                 |
+| 300     | 16   | 10.7 (6209) | 10.0 (21227) | 6.4 (21369) | 18 / 20 / 20                 |
+| 265     | 11   | 18.2 (193)  | - (0)        | - (0)       | 30 / 35 / 45                 |
+| 265     | 12   | 15.8 (442)  | - (0)        | 38.4 (40)   | 30 / 35 / 45                 |
+| 265     | 13   | 9.7 (1129)  | 15.6 (101)   | 21.0 (747)  | 18 / 20 / 25                 |
+| 265     | 14   | 13.1 (2572) | 7.8 (3584)   | 7.6 (4086)  | 18 / 20 / 20                 |
+| 265     | 15   | 14.8 (4589) | 8.1 (8924)   | 5.6 (12263) | 18 / 20 / 20                 |
+| 265     | 16   | 15.6 (5925) | 9.9 (15175)  | 6.1 (20043) | 18 / 20 / 20                 |
+
+The app's map has bounds, which stop zooming out at about 11.93 over the bridge (at 1280 by 800). Its square-on view at zoom 11 is seen only with the bounds lifted, as in the test.
+
+### Known limits
+
+- Far out, a deck is drawn wider than it is. A bridge far out under a wide road can be hidden by it: the Golden Gate's truss cannot be made out under the road at zooms 11 and 12, square on.
+- A faint part writes depth, so it hides a ghost behind it, however faint it is.
 
 ## Landmarks
 
@@ -318,6 +369,7 @@ MapLibre 6.22 drops custom layers from the style on a context loss. The layer no
 - `setMeshFog(on)`: parity measurement only.
 - `setMeshFronts(on)`: parity measurement only. Off, no tile deeper than zoom 14 is asked for, so every building is its plain shape.
 - `setMeshAhead(on)`, `watchMeshMissing()` and `meshMissing()`: bench only. The first turns the tiles ahead off or on; the others tally the wanted tiles each frame is without ([map-perf.md](map-perf.md), "Tiles ahead cases").
+- `setBridgeModels(on)`: bench only ("Made bridge models").
 - `models`: the dev model hook above, with `assignProject(projectId, url, placement?)` and `setConstruction(url | null)` for stage models; `loadSyntheticModel(triangles)`: bench only.
 - The timeline and history hooks (`applyTimeline`, `setTime`, `setLotLooks`, `timelinePartAt`, `lotAt`, the synthetic loaders) are in [map-perf.md](map-perf.md) and [map-interfaces.md](map-interfaces.md). There is no renderer switch: deck no longer draws buildings.
 
