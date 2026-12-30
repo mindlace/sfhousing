@@ -69,7 +69,6 @@ const FILE: ShapeFile = {
     { part: 'gable', why: 'the lot is drawn short' }
   ],
   frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
-  pastFootprintM: 0,
   shape: { solids: [HALL, WING, GABLE] }
 };
 

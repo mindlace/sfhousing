@@ -50,7 +50,6 @@ const fileOf = (bid: string, lots: string[]): ShapeFile => ({
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
-  pastFootprintM: 0,
   shape: { solids: [{ name: 'box', box: [0, 0, 0, 5, 5, 5] }] }
 });
 /** A folder with a shape file of each building. */

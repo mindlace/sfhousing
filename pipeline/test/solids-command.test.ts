@@ -11,7 +11,6 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answer, type Ask } from '../assayer/asks';
 import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../lib/boxes-index';
@@ -33,17 +32,18 @@ import { fitsOf } from '../lib/solids/read';
 import { runSql } from '../lib/sql';
 import { solidFromBlobs } from '../lib/solids/blob';
 import { createCutter } from '../lib/solids/cut';
-import { todayHash } from '../lib/towers/scores';
+import { reviewHashes } from '../lib/towers/review-hashes';
 import {
   formatShapeFile,
   readShapeFiles,
   shapeFileName,
-  shapeHash,
   TOWERS_DIR,
   type ShapeFile,
-  type ShapeSolid
+  type ShapeReview,
+  type ShapeSolid,
+  type Verdict
 } from '../lib/towers/shape';
-import { replacedBy, scoreHashes, siteOf, todayPieces } from '../lib/towers/site';
+import { siteOf } from '../lib/towers/site';
 import { solidsCodeHash } from '../lib/version';
 import { loadRenderBoxes } from '../steps/render-boxes';
 import {
@@ -54,7 +54,6 @@ import {
   type SolidsCommandOpts
 } from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
-import { openCity } from '../steps/towers-building';
 import { drums } from './tower-meshes';
 import { MINI, openMiniDuck } from './helpers';
 
@@ -591,8 +590,6 @@ describe('solids command on a copy of the mini fixture', () => {
           indexDir: join(d.dir, 'index'),
           fixture: true,
           lidarLockPath,
-          // a tower's scores name the survey, and would be old once it moves
-          shapesDir: join(d.dir, 'no-towers'),
           out: () => {},
           err
         },
@@ -610,7 +607,6 @@ describe('solids command on a copy of the mini fixture', () => {
 });
 
 describe('hand-made towers', () => {
-  const FROM = { today: 1, model: 0.3 };
   const box = (...sides: [number, number, number, number, number, number]): ShapeSolid => ({
     name: 'box',
     box: sides
@@ -636,42 +632,22 @@ describe('hand-made towers', () => {
     repoRoot: process.cwd(),
     fixture: true
   };
-  /** The mini's roof fits are not in `miniCopy()`'s lock, so today's shape is read from a copy. */
-  let plainLock: SolidsCommandOpts;
-
   /** A file on the building's footprint: the solid and a roof box, about its middle. */
   async function shapeOf(
     bid: string,
     lots: string[],
     solid: ShapeSolid,
-    over: Partial<ShapeFile> = {},
-    lock = plainLock
+    over: Partial<ShapeFile> = {}
   ): Promise<ShapeFile> {
-    const file: ShapeFile = {
+    return {
       format: 'sfh-shape/2',
       bid,
       lots,
       sources: ['LiDAR'],
       guesses: [],
       frame: { crs: 'EPSG:7131', origin: (await siteOf(city, bid)).origin, angle: 0 },
-      pastFootprintM: 0,
       shape: { solids: [solid, box(-1, -2, 0, 1, 2, 64)] },
       ...over
-    };
-    const site = await siteOf(city, bid, replacedBy(file));
-    const today = await todayPieces(city, lock, [bid, ...replacedBy(file)]);
-    const errors = (m: number) => ({ wallM: m, roofM: m, triangles: 12 });
-    return {
-      ...file,
-      scores: {
-        hashes: { shape: shapeHash(file), ...scoreHashes(lock, site, today) },
-        points: 1000,
-        today: errors(FROM.today),
-        model: errors(FROM.model),
-        pastFootprintM: 0,
-        pastSupportM: null,
-        pastSilentShare: null
-      }
     };
   }
   const tower = (over: Partial<ShapeFile> = {}) =>
@@ -716,6 +692,16 @@ describe('hand-made towers', () => {
       buildings: await read(SOLIDS_FILES.buildings)
     };
   }
+  /** A review by an agent, of no file and no points there are. */
+  const review = (verdict: Verdict, over: Partial<ShapeReview> = {}): ShapeReview => ({
+    verdict,
+    by: 'agent',
+    date: '2026-12-26',
+    why: 'the hall is a plain box',
+    evidence: 'lidar',
+    hashes: { shape: '0'.repeat(64), outside: '0'.repeat(64), points: '0'.repeat(64) },
+    ...over
+  });
   const own = (rows: Row[], bid: string): Row[] => rows.filter((r) => r.bid === bid);
   const others = (rows: Row[], ...bids: string[]): Row[] =>
     rows.filter((r) => !bids.includes(r.bid));
@@ -723,7 +709,6 @@ describe('hand-made towers', () => {
   beforeAll(async () => {
     db = await openDuck();
     city = await loadSolidsDb(mini);
-    plainLock = { ...mini, ...miniCopy() };
     const without = await solidsWith([]);
     before = without.rows;
     beforeBuildings = without.buildings;
@@ -734,7 +719,7 @@ describe('hand-made towers', () => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
-  it('draws a scored tower from its shape and keeps its boxes and ground', async () => {
+  it('draws a tower that nobody reviewed from its shape and keeps its boxes and ground', async () => {
     const { code, err, out, rows, buildings } = await solidsWith([await tower()]);
     expect([code, err]).toEqual([0, '']);
     const [row] = own(rows, 'b14');
@@ -772,7 +757,8 @@ describe('hand-made towers', () => {
       'solids.pieces.modelled 1',
       'solids.pieces.model_no_lot 0',
       // b10's; b14 was the other
-      'solids.buildings.parts 1'
+      'solids.buildings.parts 1',
+      '1 of 1 hand-made shapes not reviewed'
     ])
       expect(out).toContain(line);
   });
@@ -856,12 +842,26 @@ describe('hand-made towers', () => {
   });
 
   it('draws a replaced building as today when the model falls back', async () => {
-    const file = await tower(replacing);
-    file.scores!.model = { wallM: 2, roofM: 2, triangles: 12 };
-    const { rows, buildings } = await solidsWith([file]);
+    const file = await tower({ ...replacing, review: review('worse') });
+    const { rows, buildings, out } = await solidsWith([file]);
     expect(own(rows, 'b13')).toEqual(own(before, 'b13'));
     expect(own(rows, 'b14')).toEqual(own(before, 'b14'));
-    expect(own(buildings, 'b14')[0]).toMatchObject({ model_reason: 'score' });
+    expect(own(buildings, 'b14')[0]).toMatchObject({ model_reason: 'worse' });
+    for (const line of [
+      '1 of 1 hand-made shapes not reviewed',
+      "3512014_b14.json: worse, and changed since: today's shape stays until it is reviewed again",
+      '3512014_b14.json: not drawn: worse: the review by agent of 2026-12-26: the hall is a plain box'
+    ])
+      expect(out).toContain(line);
+  });
+
+  it('counts a review that is in date, and says no more of a worse one', async () => {
+    const file = await tower();
+    const hashes = reviewHashes(mini, file, await siteOf(city, 'b14'));
+    const { rows, out } = await solidsWith([{ ...file, review: review('worse', { hashes }) }]);
+    expect(own(rows, 'b14')).toEqual(own(before, 'b14'));
+    expect(out).toContain('0 of 1 hand-made shapes not reviewed');
+    expect(out.join('\n')).not.toMatch(/changed since/);
   });
 
   it('draws the others when one file has more curved walls than a mesh keeps', async () => {
@@ -895,11 +895,9 @@ describe('hand-made towers', () => {
     };
     const asLocked = async () => {};
     const undrawn = { shape: { solids: drums(254) } };
-    const withFits = () => ({ ...mini, ...miniCopy(true) });
     const b13 = (over: Partial<ShapeFile> = {}) =>
-      shapeOf('b13', ['3512013'], box(-3, -10, 0, 3, 10, 7), over, withFits());
-    const replacer = () =>
-      shapeOf('b14', ['3512014'], box(-3, -10, 0, 3, 10, 58), replacing, withFits());
+      shapeOf('b13', ['3512013'], box(-3, -10, 0, 3, 10, 7), over);
+    const replacer = () => shapeOf('b14', ['3512014'], box(-3, -10, 0, 3, 10, 58), replacing);
 
     it.each([
       ['draws', () => b13()],
@@ -987,21 +985,11 @@ describe('hand-made towers', () => {
       );
     };
     const all = await fitted([]);
-    const withFits = { ...mini, ...miniCopy(true) };
     const less = all.map((n) => n - 1);
-    expect(await fitted([await shapeOf('b13', ['3512013'], box13, {}, withFits)])).toEqual(less);
+    expect(await fitted([await shapeOf('b13', ['3512013'], box13)])).toEqual(less);
     const solid = box(-3, -10, 0, 3, 10, 58);
-    const replacer = await shapeOf('b14', ['3512014'], solid, replacing, withFits);
+    const replacer = await shapeOf('b14', ['3512014'], solid, replacing);
     expect(await fitted([replacer])).toEqual(less);
-  });
-
-  it('stops on an old score, naming the tower and the command', async () => {
-    const file = await tower();
-    file.shape = { solids: [box(-3, -10, 0, 3, 10, 57)] };
-    const { c, code, err } = await solidsWith([file]);
-    expect(code).toBe(1);
-    expect(err).toMatch(/3512014.*scripts\/assay score b14$/m);
-    expect(solidsEntry(c)).toBeUndefined();
   });
 
   it('stops on a file whose building is gone, or whose lots differ from the data', async () => {
@@ -1046,38 +1034,14 @@ describe('hand-made towers', () => {
     expect(err).toMatch(/3512014_b14\.json:\s+no sources/);
   });
 
-  it("holds a score to today's shape without the model: a run makes none stale", async () => {
-    const file = await tower(replacing);
-    const first = await solidsWith([file]);
+  it('draws the same with its own last run in the lock', async () => {
+    const first = await solidsWith([await tower(replacing)]);
     expect(own(first.rows, 'b14')[0].method).toBe('modelled');
     const drawn = shas(first.c);
     const said: string[] = [];
     const again = { ...first.opts, out: () => {}, err: (l: string) => said.push(l) };
     expect([await solidsCommand(again), said]).toEqual([0, []]);
     expect(shas(first.c)).toEqual(drawn);
-
-    const cityDir = join(first.c.dir, 'city');
-    const city = await openCity({ ...first.c, fixture: true }, cityDir);
-    const stale: Ask = {
-      ...{ kind: 'score-hold', towersDir: first.opts.shapesDir!, stale: true },
-      ...{ name: shapeFileName(file), text: formatShapeFile(file) }
-    };
-    try {
-      const { answer: held } = await answer({ ...first.c, cityDir }, city, stale);
-      expect(held).toEqual({ why: null });
-    } finally {
-      city.close();
-    }
-
-    // the same pieces the artifact holds when the tower has no file
-    const was = ['b14', 'b13'].flatMap((bid) =>
-      own(before, bid).map((r) => ({
-        parcelId: r.parcel_id,
-        ordinal: r.ordinal as number,
-        mesh: solidFromBlobs(r.vertices, r.indices)
-      }))
-    );
-    expect(file.scores!.hashes.today).toBe(todayHash(was));
   });
 });
 

@@ -257,7 +257,6 @@ export function newFile(
     sources: ['LiDAR'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin, angle },
-    pastFootprintM: 0,
     shape: { solids: [{ name: 'tower', levels: [{ z: 0, rect: bounds }, { z: topM }] }] }
   };
   const path = join(dir, shapeFileName(file));

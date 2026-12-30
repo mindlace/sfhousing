@@ -16,9 +16,10 @@ import {
   snapModel,
   type ModelledBuilding
 } from './pieces.js';
-import { staleScores, type Fallback } from './scores.js';
+import { reviewHashes } from './review-hashes.js';
+import { isReviewed, type Fallback } from './review.js';
 import { drawnTwice, replacedElsewhere, shapeFileName, type ShapeFile } from './shape.js';
-import { replacedBy, scoreHashes, siteOf, todayPieces, type RawFiles } from './site.js';
+import { replacedBy, siteOf, type RawFiles } from './site.js';
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 
@@ -34,12 +35,10 @@ async function lotsInData(db: Duck, bids: readonly string[]): Promise<Map<string
 /**
  * Everything that stops the files being drawn, a line each: a building or a replaced one the data
  * lacks, lots that are not the data's, a building two files draw, a replaced one that stands on a
- * lot the file does not name, and scores made before a change. A file's scores are looked at once
- * the rest of it is right.
+ * lot the file does not name, and a building whose place the data does not have.
  */
 export async function towerProblems(
   db: Duck,
-  o: RawFiles,
   files: ReadonlyMap<string, ShapeFile>
 ): Promise<string[]> {
   const inData = await lotsInData(db, [
@@ -65,15 +64,36 @@ export async function towerProblems(
     if (!own.length) {
       const site = await siteOf(db, bid, replacedBy(file)).catch((e: Error) => e);
       if (site instanceof Error) own.push(`${name}: ${site.message}`);
-      else {
-        const today = await todayPieces(db, o, [bid, ...replacedBy(file)]);
-        const why = staleScores(file, scoreHashes(o, site, today));
-        if (why) own.push(`${name}: ${why}: run scripts/assay score ${bid}`);
-      }
     }
     problems.push(...own);
   }
   return problems;
+}
+
+/**
+ * What the files' reviews leave to say, `towerProblems` having found nothing: how many shapes nobody
+ * has reviewed as they are now, and each that a review from before a change keeps off the map.
+ */
+export async function reviewNotes(
+  db: Duck,
+  o: RawFiles,
+  files: ReadonlyMap<string, ShapeFile>
+): Promise<string[]> {
+  if (!files.size) return [];
+  let left = 0;
+  const changed: string[] = [];
+  for (const [bid, file] of files) {
+    const { review } = file;
+    if (review && isReviewed(file, reviewHashes(o, file, await siteOf(db, bid, replacedBy(file)))))
+      continue;
+    left++;
+    if (review?.verdict === 'worse')
+      changed.push(
+        `${shapeFileName(file)}: worse, and changed since: ` +
+          "today's shape stays until it is reviewed again"
+      );
+  }
+  return [`${left} of ${files.size} hand-made shapes not reviewed`, ...changed];
 }
 
 /** The models of a run, by building. */

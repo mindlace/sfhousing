@@ -21,7 +21,14 @@ import {
   type ModelledBuilding
 } from '../lib/towers/pieces';
 import { flatTriangles, pieceFaults } from '../lib/towers/faults';
-import { readShapeFiles, TOWERS_DIR, type Point2, type ShapeFile } from '../lib/towers/shape';
+import {
+  readShapeFiles,
+  TOWERS_DIR,
+  type Point2,
+  type ShapeFile,
+  type ShapeReview,
+  type Verdict
+} from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import { foldedTriangles, storedNormalsOff, volume } from '../lib/towers/surface';
 import { TOWERS } from '../solids-config';
@@ -100,12 +107,10 @@ interface Change {
   /** In place of the box. */
   fit?: LocalFit;
   footprint?: Ring[];
-  wallM?: number;
   pastFootprintM?: number;
-  pastSupportM?: number;
   triangles?: number;
   hole?: boolean;
-  accepted?: string;
+  verdict?: Verdict;
   replaces?: ShapeFile['replaces'];
   lots?: ReadonlyMap<string, Ring[]>;
   neighbours?: { bid: string; rings: Ring[] }[];
@@ -124,6 +129,15 @@ beforeAll(async () => {
   cutter = await createCutter();
 });
 
+const reviewOf = (verdict: Verdict): ShapeReview => ({
+  verdict,
+  by: 'owner',
+  date: '2026-12-26',
+  why: 'looked at from the street',
+  evidence: 'lidar',
+  hashes: { shape: '', outside: '', points: '' }
+});
+
 /** A box 24 by 10 m over the line between two lots of 20 m, run through `modelBuilding`. */
 function model(change: Change = {}): ReturnType<typeof modelBuilding> {
   let fit = change.fit ?? placed(boxMesh(-12.3, 4.2 - (change.pastFootprintM ?? 0), 11.7, 14.2));
@@ -136,19 +150,9 @@ function model(change: Change = {}): ReturnType<typeof modelBuilding> {
     sources: ['LiDAR'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
-    pastFootprintM: 0,
     shape: { solids: [] },
-    ...(change.accepted ? { accepted: change.accepted } : {}),
-    ...(change.replaces ? { replaces: change.replaces } : {}),
-    scores: {
-      hashes: { shape: '', today: '', points: '' },
-      points: 1,
-      today: { wallM: 1, roofM: 1, triangles: 1 },
-      model: { wallM: change.wallM ?? 0.5, roofM: 0.4, triangles: 12 },
-      pastFootprintM: 0,
-      pastSupportM: change.pastSupportM ?? null,
-      pastSilentShare: null
-    }
+    ...(change.verdict ? { review: reviewOf(change.verdict) } : {}),
+    ...(change.replaces ? { replaces: change.replaces } : {})
   };
   return modelBuilding({
     file,
@@ -364,9 +368,8 @@ describe('the cut', () => {
 describe('the checks', () => {
   it.each<[string, Change]>([
     ['past', { pastFootprintM: 4.2 + 8.3 }],
-    ['support', { pastSupportM: 1.4 }],
     ['triangles', { triangles: 25_001 }],
-    ['score', { wallM: 9 }],
+    ['worse', { verdict: 'worse' }],
     ['open', { hole: true }],
     ['cut', { cutter: () => null }],
     ['sum', { cutter: (fit) => fit }]
@@ -376,15 +379,22 @@ describe('the checks', () => {
     expect((b as { why: string }).why).not.toBe('');
   });
 
-  it('an accepted landmark skips its score and its support, and no other check', () => {
-    const accepted = 'owner, 2026-12-22';
-    expect(model({ accepted, wallM: 9, pastSupportM: 3 })).not.toHaveProperty('fallback');
-    for (const [reason, change] of [
-      ['triangles', { triangles: 25_001 }],
-      ['past', { pastFootprintM: 4.2 + 8.3 }],
-      ['open', { hole: true }]
-    ] as const)
-      expect(model({ accepted, ...change })).toMatchObject({ fallback: reason });
+  it.each(['draw', 'fix', 'unsure', undefined] as const)(
+    'draws a model whose verdict is %s, and lets it off no other check',
+    (verdict) => {
+      expect(model({ verdict })).not.toHaveProperty('fallback');
+      for (const [reason, change] of [
+        ['triangles', { triangles: 25_001 }],
+        ['past', { pastFootprintM: 4.2 + 8.3 }],
+        ['open', { hole: true }]
+      ] as const)
+        expect(model({ verdict, ...change })).toMatchObject({ fallback: reason });
+    }
+  );
+
+  it('draws a model whose walls past the footprint have no points', () => {
+    // nothing in the file tells of points: `review` prints them, and the verdict weighs them
+    expect(drawn({ pastFootprintM: 4 }).pastFootprintM).toBeGreaterThan(3.9);
   });
 
   it('allows as many triangles as the limit', () => {

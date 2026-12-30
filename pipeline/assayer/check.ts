@@ -163,7 +163,7 @@ export async function checkShape(
       const [x, y, z] = at.map((v) => v.toFixed(1));
       notes.push(
         `${corners} corner(s) over 0.5 m past the footprint, the furthest ` +
-          `${furthestM.toFixed(1)} m at x ${x}, y ${y}, z ${z} (the file says ${file.pastFootprintM} m)`
+          `${furthestM.toFixed(1)} m at x ${x}, y ${y}, z ${z}`
       );
     }
     const space = spaceOf(site, file.frame);

@@ -1,170 +1,112 @@
-// The scores of the hand-made towers: when they are old, and which version they have drawn.
+// The review a hand-made tower's file keeps: when it is old, and when it keeps today's shape on the
+// map; the measures and the mesh a verdict rests on; and that every committed file has the format.
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { ArtifactPiece } from '../lib/solids/assemble';
 import { pastFootprint, roofedCourts } from '../lib/towers/check';
 import { shapeMesh } from '../lib/towers/join';
 import {
-  drawnVersions,
+  isReviewed,
+  outsideHash,
   pointsHash,
-  scoreFallbacks,
-  SCORE_RULES,
-  staleScores,
-  todayHash,
-  type ShapeScores
-} from '../lib/towers/scores';
+  reviewFallback,
+  REVIEW_RULES
+} from '../lib/towers/review';
 import {
-  formatShapeFile,
   parseShapeFile,
-  readShapeFiles,
   shapeHash,
   TOWERS_DIR,
   type Point2,
   type ShapeFile,
-  type ShapeSolid
+  type ShapeReview,
+  type ShapeSolid,
+  type Verdict
 } from '../lib/towers/shape';
 
-const now = { today: 'a'.repeat(64), points: 'b'.repeat(64) };
-type Errors = [wallM: number | null, roofM: number];
+const POINTS = 'b'.repeat(64);
 
-/** A file whose shape scored these errors, its scores in date. */
-function scored(today: Errors, model: Errors, accepted?: string): ShapeFile {
-  const file: ShapeFile = {
-    format: 'sfh-shape/2',
-    bid: 'a',
-    lots: ['0001'],
-    sources: ['LiDAR'],
-    guesses: [],
-    frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
-    pastFootprintM: 0,
-    ...(accepted ? { accepted } : {}),
-    shape: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] }
+const made = (over: Partial<ShapeFile> = {}): ShapeFile => ({
+  format: 'sfh-shape/2',
+  bid: 'a',
+  lots: ['0001'],
+  sources: ['LiDAR'],
+  guesses: [],
+  frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
+  shape: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] },
+  ...over
+});
+
+/** What a review of the file would be held to now. */
+const hashesOf = (file: ShapeFile, points = POINTS) => ({
+  shape: shapeHash(file),
+  outside: outsideHash(file),
+  points
+});
+
+/** The file with a review of it as it is. */
+function reviewed(verdict: Verdict, file = made(), over: Partial<ShapeReview> = {}): ShapeFile {
+  const review: ShapeReview = {
+    verdict,
+    by: 'agent',
+    date: '2026-12-26',
+    why: 'the north wing is missing',
+    evidence: 'lidar',
+    hashes: hashesOf(file),
+    ...over
   };
-  const version = ([wallM, roofM]: Errors) => ({ wallM, roofM, triangles: 12 });
-  const scores: ShapeScores = {
-    hashes: { shape: shapeHash(file), ...now },
-    points: 5000,
-    today: version(today),
-    model: version(model),
-    pastFootprintM: 0,
-    pastSupportM: null,
-    pastSilentShare: null
-  };
-  return { ...file, scores };
+  return { ...file, review };
 }
 
-describe('drawnVersions', () => {
-  it.each<[Errors, Errors, string]>([
-    // today, model [wall, roof]
-    [[1, 1], [0.5, 0.5], 'model'],
-    [[1, 1], [0.3, 1.0], 'today'], // a tie is not a win
-    [[1, 1], [0.5, 1.2], 'today'],
-    [[1, 1], [1.2, 0.5], 'today']
-  ])('draws the shape when both its errors are lower: %j %j', (today, model, drawn) => {
-    expect(drawnVersions(scored(today, model)).drawn).toBe(drawn);
-  });
+describe('reviewFallback', () => {
+  it.each(['draw', 'fix', 'unsure', undefined] as const)(
+    'draws a model whose verdict is %s',
+    (verdict) => {
+      expect(reviewFallback(verdict ? reviewed(verdict) : made())).toBeNull();
+    }
+  );
 
-  it('lets the roofs decide when no point measures a wall', () => {
-    expect(drawnVersions(scored([null, 1], [null, 0.5])).drawn).toBe('model');
-    expect(drawnVersions(scored([null, 1], [null, 1])).why).toMatch(/its roof error$/);
-  });
-
-  it('says which error lost', () => {
-    expect(drawnVersions(scored([1, 1], [0.5, 1.2])).why).toMatch(/its roof error$/);
-    expect(drawnVersions(scored([1, 1], [1, 2])).why).toMatch(/its wall and roof error$/);
-  });
-
-  it('an accepted landmark skips the contest', () => {
-    const losing = scored([1, 1], [4, 4], 'owner, 2026-12-22');
-    expect(drawnVersions(losing).drawn).toBe('model');
-    expect(drawnVersions(losing).why).toMatch(/owner, 2026-12-22/);
-  });
-
-  it('will not choose without scores', () => {
-    const { scores, ...file } = scored([1, 1], [0.5, 0.5]);
-    expect(scores).toBeDefined();
-    expect(() => drawnVersions(file)).toThrow(/0001_a\.json.*not scored/);
+  it("keeps today's shape for worse, and still after the shape and the points changed", () => {
+    const worse = reviewed('worse');
+    const told = {
+      fallback: 'worse',
+      why: 'the review by agent of 2026-12-26: the north wing is missing'
+    };
+    expect(reviewFallback(worse)).toEqual(told);
+    const changed: ShapeFile = {
+      ...worse,
+      shape: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 12, 30] }] }
+    };
+    expect(isReviewed(changed, hashesOf(changed, 'x'))).toBe(false);
+    expect(reviewFallback(changed)).toEqual(told);
   });
 });
 
-describe('scoreFallbacks', () => {
-  const near = scored([1, 1], [0.5, 0.5]);
-  const withScores = (file: ShapeFile, change: Partial<ShapeScores>): ShapeFile => ({
-    ...file,
-    scores: { ...file.scores!, ...change }
-  });
-  const reasons = (file: ShapeFile) => scoreFallbacks(file).map((f) => f.fallback);
-
-  it('finds nothing against a shape that the scores let be drawn', () => {
-    expect(scoreFallbacks(near)).toEqual([]);
-    expect(scoreFallbacks(withScores(near, { pastFootprintM: 30, pastSupportM: 1 }))).toEqual([]);
-  });
-
-  it('names every check the scores already say it fails, in the order they are made', () => {
-    const model = { wallM: 0.5, roofM: 3, triangles: 25_001 };
-    const all = withScores(near, { model, pastSupportM: 1.4 });
-    expect(reasons(all)).toEqual(['score', 'triangles', 'support']);
-    expect(scoreFallbacks(all).map((f) => f.why)).toEqual([
-      "it is no closer than today's shape on its roof error",
-      '25001 triangles, 25000 at most',
-      'its walls past the footprint are 1.4 m from a point, 1 m at most'
-    ]);
+describe('isReviewed', () => {
+  it('counts a review as old when the shape, outside or the points change', () => {
+    const file = reviewed('draw');
+    expect(isReviewed(file, hashesOf(file))).toBe(true);
+    const changed: ShapeFile[] = [
+      { ...file, shape: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 31] }] } },
+      { ...file, outside: [{ part: 'tower', why: 'the map is wrong' }] }
+    ];
+    for (const now of changed) expect(isReviewed(now, hashesOf(now))).toBe(false);
+    expect(isReviewed(file, hashesOf(file, 'c'.repeat(64)))).toBe(false);
   });
 
-  it('holds an accepted landmark to neither its errors nor its support', () => {
-    const accepted = scored([1, 1], [4, 4], 'owner, 2026-12-22');
-    expect(reasons(withScores(accepted, { pastSupportM: 3 }))).toEqual([]);
-  });
-});
-
-describe('staleScores', () => {
-  const file = scored([1, 1], [0.5, 0.5]);
-
-  it("a changed today's mesh is stale, and so is a changed shape or point source", () => {
-    expect(staleScores(file, now)).toBeNull();
-    expect(staleScores(file, { ...now, today: 'x' })).toMatch(/today/);
-    expect(staleScores({ ...file, pastFootprintM: 3 }, now)).toMatch(/shape/);
-    expect(staleScores(file, { ...now, points: 'x' })).toMatch(/points/);
-    expect(staleScores({ ...file, scores: undefined }, now)).toBe('not scored');
+  it('takes a file with no review as not reviewed', () => {
+    expect(isReviewed(made(), hashesOf(made()))).toBe(false);
   });
 
-  it('writing the scores does not change the shape hash', () => {
-    const written = parseShapeFile(formatShapeFile(file), 'x.json');
-    expect(written.scores).toEqual(file.scores);
-    expect(staleScores(written, now)).toBeNull();
+  it('does not count it as old when only today’s shape changes', () => {
+    // nothing of today's shape is in what a review is held to
+    expect(Object.keys(hashesOf(made())).sort()).toEqual(['outside', 'points', 'shape']);
+    const file = reviewed('fix', made(), { by: 'owner' });
+    expect(isReviewed(file, hashesOf(file))).toBe(true);
   });
 });
 
 describe('the hashes', () => {
-  const piece = (over: Partial<ArtifactPiece> = {}, x = 7): ArtifactPiece =>
-    ({
-      parcelId: '0001',
-      ordinal: 0,
-      mesh: {
-        x: Int32Array.from([0, x, 0]),
-        y: Int32Array.from([0, 0, 7]),
-        zDm: Uint16Array.from([0, 0, 0]),
-        normals: new Int8Array(9),
-        gradient: new Uint8Array(3),
-        indices: Uint32Array.from([0, 1, 2])
-      },
-      ...over
-    }) as ArtifactPiece;
-
-  it("today's hash changes with a piece's lot, its number, its mesh and the order", () => {
-    const [one, two] = [piece(), piece({ ordinal: 1 }, 8)];
-    const hashes = [
-      todayHash([one, two]),
-      todayHash([two, one]),
-      todayHash([one]),
-      todayHash([one, piece({ ordinal: 2 }, 8)]),
-      todayHash([one, piece({ ordinal: 1, parcelId: '0002' }, 8)]),
-      todayHash([one, piece({ ordinal: 1 }, 9)])
-    ];
-    expect(new Set(hashes).size).toBe(hashes.length);
-    expect(todayHash([piece(), piece({ ordinal: 1 }, 8)])).toBe(hashes[0]);
-  });
-
   it('the points hash changes with everything that says which points count', () => {
     const square = (at: number): [number, number][] => [[at, 0], [at + 1, 0], [at + 1, 1]]; // prettier-ignore
     const given = {
@@ -190,7 +132,7 @@ describe('the hashes', () => {
   });
 });
 
-describe('the mesh that is scored', () => {
+describe('the mesh that is reviewed', () => {
   const ring = (radius: number, corners: number, x = 0): Point2[] =>
     Array.from({ length: corners }, (_, k) => {
       const angle = (2 * Math.PI * k) / corners;
@@ -219,11 +161,7 @@ describe('the mesh that is scored', () => {
     },
     { name: 'brace', bar: { from: [-15, 2, 1], to: [3, -1, 40], width: 0.8 } }
   ];
-  const made: ShapeFile = {
-    ...scored([1, 1], [0.5, 0.5]),
-    shape: { solids },
-    accepted: 'owner, 2026-12-22'
-  };
+  const every = made({ shape: { solids } });
 
   /** The triangles to 1 mm with their curved groups, in an order of their own. */
   async function digest(file: ShapeFile) {
@@ -239,16 +177,16 @@ describe('the mesh that is scored', () => {
     return { triangles: triangles.length, mesh: createHash('sha256').update(text).digest('hex') };
   }
 
-  it('is the one SCORE_RULES names', async () => {
+  it('is the one REVIEW_RULES names', async () => {
     const now = {
-      rules: SCORE_RULES,
-      joined: await digest(made),
-      apart: await digest({ ...made, join: false })
+      rules: REVIEW_RULES,
+      joined: await digest(every),
+      apart: await digest({ ...every, join: false })
     };
     expect(
       now,
-      'a shape file no longer makes the mesh it was scored on (solids.ts, join.ts): raise ' +
-        'SCORE_RULES, score every tower again (scripts/assay score --all), then pin the new values here'
+      'a shape file no longer makes the mesh it was reviewed on (solids.ts, join.ts): raise ' +
+        'REVIEW_RULES, which makes every review old, then pin the new values here'
     ).toEqual({
       rules: 4,
       joined: {
@@ -264,10 +202,8 @@ describe('the mesh that is scored', () => {
 });
 
 describe('pastFootprint', () => {
-  const box = (...sides: [number, number, number, number, number, number]): ShapeFile => {
-    const solids: ShapeSolid[] = [{ name: 'tower', box: sides }];
-    return { ...scored([1, 1], [0.5, 0.5]), shape: { solids } };
-  };
+  const box = (...sides: [number, number, number, number, number, number]): ShapeFile =>
+    made({ shape: { solids: [{ name: 'tower', box: sides }] } });
   // 20 by 10 m, with a notch 6 m wide and 4 m deep in its +y side
   const notched: Point2[] = [[0, 0], [20, 0], [20, 10], [13, 10], [13, 6], [7, 6], [7, 10], [0, 10]]; // prettier-ignore
 
@@ -321,7 +257,7 @@ describe('roofedCourts', () => {
   // 40 by 30 m, with a court of 20 by 12 and one of 4 by 4
   const footprint = [rect(0, 0, 40, 30), rect(10, 10, 30, 22).toReversed(), rect(33, 3, 37, 7)];
   const courtsOf = async (...solids: ShapeSolid[]) =>
-    roofedCourts(await shapeMesh({ ...scored([1, 1], [0.5, 0.5]), shape: { solids } }), footprint);
+    roofedCourts(await shapeMesh(made({ shape: { solids } })), footprint);
   const round = (holes: Point2[][]): ShapeSolid => ({
     name: 'wings',
     levels: [{ z: 0, rect: [0, 0, 40, 30], holes }, { z: 20 }]
@@ -346,28 +282,19 @@ describe('roofedCourts', () => {
   it('gives none for a court left open, or walls half a metre into it', async () => {
     expect(await courtsOf(open)).toEqual([]);
     expect(await courtsOf(round([rect(10.4, 10.4, 29.6, 21.6), rect(33, 3, 37, 7)]))).toEqual([]);
-    expect(
-      roofedCourts(await shapeMesh({ ...scored([1, 1], [0.5, 0.5]) }), [rect(0, 0, 10, 10)])
-    ).toEqual([]);
+    expect(roofedCourts(await shapeMesh(made()), [rect(0, 0, 10, 10)])).toEqual([]);
   });
 });
 
-describe('the committed scores', () => {
-  const files = [...readShapeFiles(TOWERS_DIR).values()].map(
-    (file) => [file.lots[0], file] as const
-  );
-
-  it.each(files)('%s is scored on the shape it holds', (_, file) => {
-    expect(file.scores?.hashes.shape).toBe(shapeHash(file));
-    expect(file.scores?.pastFootprintM).toBe(file.pastFootprintM);
-  });
-
-  it.each(files)('%s still makes as many triangles as were scored', async (_, file) => {
-    // the made shape above has few of the near-flat faces and close corners that cleaning settles
-    expect(
-      (await shapeMesh(file)).indices.length / 3,
-      'the code no longer makes the mesh that was scored (solids.ts, join.ts): raise SCORE_RULES ' +
-        'and score every tower again (scripts/assay score --all)'
-    ).toBe(file.scores!.model.triangles);
+describe('the committed files', () => {
+  it('are each in the format, with no key of the one before', () => {
+    const names = fs.readdirSync(TOWERS_DIR).filter((name) => name.endsWith('.json'));
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      const text = fs.readFileSync(path.join(TOWERS_DIR, name), 'utf8');
+      for (const key of ['scores', 'accepted', 'pastFootprintM'])
+        expect(Object.keys(JSON.parse(text)), name).not.toContain(key);
+      expect(() => parseShapeFile(text, name)).not.toThrow();
+    }
   });
 });

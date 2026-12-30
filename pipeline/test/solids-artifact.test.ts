@@ -72,7 +72,6 @@ describe('building-solids artifact', () => {
       triangles: 25_000,
       pastFootprintM: 8,
       boundaryM: 2,
-      pastSupportM: 1,
       overlapLookM2: 5,
       volumeShare: 0.001,
       regionStepM: 0.5

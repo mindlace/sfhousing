@@ -12,7 +12,7 @@ import {
   shapeProblems,
   type Point2,
   type ShapeFile,
-  type ShapeScores,
+  type ShapeReview,
   type ShapeSolid
 } from '../lib/towers/shape.js';
 
@@ -23,18 +23,21 @@ const good = (): ShapeFile => ({
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [52815.284, 28415.071], angle: 44.9 },
-  pastFootprintM: 0,
   shape: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] }
 });
 
-const scores = (): ShapeScores => ({
-  hashes: { shape: '1'.repeat(64), today: '2'.repeat(64), points: '3'.repeat(64) },
-  points: 5000,
-  today: { wallM: 1.2, roofM: 0.9, triangles: 800 },
-  model: { wallM: 0.3, roofM: 0.4, triangles: 24 },
-  pastFootprintM: 1.5,
-  pastSupportM: null,
-  pastSilentShare: null
+const review = (over: Partial<ShapeReview> = {}): ShapeReview => ({
+  verdict: 'draw',
+  by: 'owner',
+  date: '2026-12-26',
+  why: 'it is the building',
+  evidence: 'lidar',
+  excused: [
+    { kind: 'missing', areaM2: 12.5, bounds: [0, 0, 5, 2.5], named: { what: 'a tree', share: 0.9 } }
+  ],
+  unexplained: [{ kind: 'extra', areaM2: 3, bounds: [-1, 4, 2, 5] }],
+  hashes: { shape: '1'.repeat(64), outside: '2'.repeat(64), points: '3'.repeat(64) },
+  ...over
 });
 
 /** Every optional field in use. */
@@ -44,7 +47,6 @@ const full = (): ShapeFile => ({
   guesses: [{ what: 'core', value: '5.5 m', why: 'no point reaches it' }],
   replaces: [{ bid: 'b', alsoOn: ['0009'] }],
   outside: [{ part: 'leg', why: 'the mapped lot stops short of it' }],
-  accepted: 'owner, 2026-12-22',
   lots: ['0001'],
   join: false,
   shape: {
@@ -60,7 +62,7 @@ const full = (): ShapeFile => ({
       }
     ]
   },
-  scores: scores()
+  review: review()
 });
 
 const withSolid = (f: ShapeFile, solid: unknown): unknown => ({
@@ -246,16 +248,20 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
     (f) => withSolid(f, { name: 'shaft', bar: { from: [1, 1, 1], to: [1, 1, 5], width: 0 } }),
     /shaft.*size/
   ],
-  ['less than nothing past the footprint', (f) => ({ ...f, pastFootprintM: -1 }), /pastFootprintM/],
   ['a name without a source', (f) => ({ ...f, name: { text: 'The Tower' } }), /name.*source/],
   [
-    'an unjoined shape no one accepted',
+    'an unjoined shape that no one reviewed',
     (f) => ({ ...f, lots: ['0001'], join: false }),
-    /join.*accepted/
+    /join.*owner/
+  ],
+  [
+    'an unjoined shape that an agent reviewed',
+    (f) => ({ ...f, lots: ['0001'], join: false, review: review({ by: 'agent' }) }),
+    /join.*owner/
   ],
   [
     'an unjoined shape on two lots',
-    (f) => ({ ...f, accepted: 'owner, 2026-12-22', join: false }),
+    (f) => ({ ...f, review: review(), join: false }),
     /join.*one lot/
   ],
   ['a second shape', (f) => ({ ...f, detailed: f.shape }), /unknown key "detailed"/],
@@ -265,25 +271,40 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
   ['a guess without a reason', (f) => ({ ...f, guesses: [{ what: 'core' }] }), /guess 1.*why/],
   ...(
     [
-      ['a score that is no number', { model: { wallM: 1, roofM: null, triangles: 2 } }, /model/],
+      ['of a verdict there is not', { verdict: 'good' }, /verdict/],
+      ['by nobody known', { by: 'maker' }, /by/],
+      ['of no day', { date: '2026-13-40' }, /date/],
+      ['with no why', { why: ' ' }, /why/],
+      ['on other evidence', { evidence: 'photo' }, /evidence/],
+      ['with no hash', { hashes: { ...review().hashes, points: 'x' } }, /no hash of points/],
+      ['with an unknown hash', { hashes: { ...review().hashes, today: 'x' } }, /hashes.*"today"/],
+      ['with an unknown key', { score: 1 }, /unknown key "score"/],
+      ['with one list of places and not the other', { excused: undefined }, /excused.*unexplained/],
+      ['whose places are no list', { excused: 'all' }, /excused is not a list/],
       [
-        'a wall error on one side only',
-        { model: { wallM: null, roofM: 1, triangles: 2 } },
-        /today and model/
+        'with a place of no kind',
+        { unexplained: [{ areaM2: 1, bounds: [0, 0, 1, 1] }] },
+        /unexplained 1.*kind/
       ],
-      ['a score of no points', { points: 0 }, /points/],
-      ['a hash that is none', { hashes: { ...scores().hashes, today: 'x' } }, /today/],
-      ['no score of the shape', { model: undefined }, /model: no score/],
-      ['an unknown key in the scores', { detail: 1 }, /unknown key "detail"/],
-      ['a distance past that is no number', { pastFootprintM: 'far' }, /pastFootprintM/],
-      ['a support that is no number', { pastSupportM: 'near' }, /pastSupportM/],
-      ['a share over the whole', { pastSupportM: 1, pastSilentShare: 1.1 }, /pastSilentShare/],
-      ['a share with no support', { pastSilentShare: 0.5 }, /pastSilentShare/]
+      [
+        'with a place of no bounds',
+        { unexplained: [{ kind: 'extra', areaM2: 1, bounds: [0, 1] }] },
+        /unexplained 1.*bounds/
+      ],
+      [
+        'with a place named by more than the whole',
+        {
+          excused: [
+            { kind: 'extra', areaM2: 1, bounds: [0, 0, 1, 1], named: { what: 'a tree', share: 2 } }
+          ]
+        },
+        /excused 1.*named/
+      ]
     ] as const
   ).map(([name, over, message]): (typeof BAD)[number] => [
-    name,
-    (f) => ({ ...f, scores: { ...scores(), ...over } }),
-    new RegExp(`scores.*${message.source}`)
+    `a review ${name}`,
+    (f) => ({ ...f, review: { ...review(), ...over } }),
+    new RegExp(`review.*${message.source}`)
   ]),
   ['a replaced building equal to its own', (f) => ({ ...f, replaces: [{ bid: 'a' }] }), /replaces/],
   ...(
@@ -347,19 +368,38 @@ describe('the shape file', () => {
     expect(lines.find((l) => l.includes('"name":"drum"'))).toMatch(/"levels":\[.*\]\}$/);
   });
 
-  it('leaves the scores out of the hash, and not the distance past the footprint', () => {
-    expect(shapeHash({ ...good(), scores: scores() })).toBe(shapeHash(good()));
-    expect(shapeHash({ ...good(), pastFootprintM: 1 })).not.toBe(shapeHash(good()));
+  it('leaves the review out of the hash, and nothing else but `outside`', () => {
+    expect(shapeHash({ ...good(), review: review() })).toBe(shapeHash(good()));
+    expect(shapeHash({ ...good(), guesses: [{ what: 'a', why: 'b' }] })).not.toBe(
+      shapeHash(good())
+    );
+    // as it was before there was a review
+    expect(shapeHash({ ...good(), frame: { crs: 'EPSG:7131', origin: [1, 2], angle: 0 } })).toBe(
+      '7fcea73fdba2ebe25d20c161573258d7f4b9f1ff32fa60777f3013f33d8ab21c'
+    );
+  });
+
+  it.each([
+    ['scores', { points: 1 }],
+    ['accepted', 'owner, 2026-12-22'],
+    ['pastFootprintM', 0]
+  ])('refuses the old format by its key %s, and says only what to run', (key, value) => {
+    const text = JSON.stringify({ ...good(), [key]: value, sources: [] });
+    expect(() => parseShapeFile(text, 'x.json')).toThrow(
+      /^x\.json:\n {2}the old format: run npx tsx scripts\/convert-reviews\.ts$/
+    );
+  });
+
+  it('takes a review from before the tools listed the places', () => {
+    const { excused, unexplained, ...before } = review();
+    expect([excused, unexplained]).toHaveLength(2);
+    expect(shapeProblems({ ...good(), review: before })).toEqual([]);
   });
 
   it('the outside key does not change the hash', () => {
     const outside = [{ part: 'tower', why: 'the mapped lot stops short of it' }];
     expect(shapeHash({ ...good(), outside })).toBe(shapeHash(good()));
     expect(formatShapeFile({ ...good(), outside })).toContain('"part": "tower"');
-  });
-
-  it('takes any distance past the footprint: its lots may reach far from it', () => {
-    expect(shapeProblems({ ...good(), pastFootprintM: 30 })).toEqual([]);
   });
 
   it('finds no problem in a good file', () => {
@@ -378,8 +418,8 @@ describe('the shape file', () => {
   });
 
   it('throws every problem at once, with the file', () => {
-    const text = JSON.stringify({ ...good(), sources: [], pastFootprintM: -1 });
-    expect(() => parseShapeFile(text, 'x.json')).toThrow(/x\.json[^]*sources[^]*pastFootprintM/);
+    const text = JSON.stringify({ ...good(), sources: [], lots: [] });
+    expect(() => parseShapeFile(text, 'x.json')).toThrow(/x\.json[^]*lots[^]*sources/);
     expect(() => parseShapeFile('{', 'x.json')).toThrow(/x\.json/);
   });
 

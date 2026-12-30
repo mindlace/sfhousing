@@ -1,13 +1,12 @@
 // What the map's tiles read of the hand-made towers. It is in the map group's key, so it imports
-// nothing of the code that makes and scores them: scores.ts, shape.ts and solids-config.ts import
-// this file.
+// nothing of the code that makes and reviews them: shape.ts and solids-config.ts import this file.
 import type { ModelFallback } from './pieces.js';
 
 /**
- * The two reasons that the LiDAR's points decide: today's shape is then the better one, and the
- * dataset may be published with it. Any other is a fault in the file or the code: V43 fails on it.
+ * The one reason that a review gives: today's shape is then the better one, and the dataset may be
+ * published with it. Any other is a fault in the file or the code: V43 fails on it.
  */
-export const POINTS_FALLBACKS: readonly ModelFallback[] = ['score', 'support'];
+export const REVIEW_FALLBACKS: readonly ModelFallback[] = ['worse'];
 
 /** The first of its lots and its id, so two towers on one lot have two files. */
 export const shapeFileName = (f: { lots: readonly string[]; bid: string }): string =>

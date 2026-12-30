@@ -367,6 +367,7 @@ describe('frontsCodeHash', () => {
       'pipeline/fronts-config.ts',
       'pipeline/towers',
       'pipeline/lib/towers/drawn.ts',
+      'pipeline/lib/towers/review-form.ts',
       'pipeline/lib/towers/shape.ts',
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql',

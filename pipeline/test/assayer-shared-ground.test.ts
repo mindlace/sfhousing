@@ -72,7 +72,6 @@ const fileOf = (bid: string, solids: ShapeSolid[], over: Partial<ShapeFile> = {}
   sources: ['LiDAR'],
   guesses: [],
   frame,
-  pastFootprintM: 0,
   shape: { solids },
   ...over
 });

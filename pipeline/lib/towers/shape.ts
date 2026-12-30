@@ -6,8 +6,10 @@ import path from 'node:path';
 import { pointInRing, ringArea } from '../../../src/lib/solids/rings.js';
 import { canonicalJson } from '../lock.js';
 import { shapeFileName } from './drawn.js';
+import { reviewProblems, type ShapeReview } from './review-form.js';
 
 export { shapeFileName };
+export type { ReviewedPatch, ShapeReview, Verdict } from './review-form.js';
 
 export type Point2 = [number, number];
 export type Point3 = [number, number, number];
@@ -43,33 +45,6 @@ export interface ShapeGuess {
   why: string;
 }
 
-/** One mesh against the LiDAR: its mean distances from the wall and the roof points, metres. */
-export interface VersionScore {
-  /** Null when no point measures a wall: the eaves are lower than the points counted, 4 m. */
-  wallM: number | null;
-  roofM: number;
-  triangles: number;
-}
-
-/** Written by `scripts/assay score`: today's shape and the file's, on the same points. */
-export interface ShapeScores {
-  /** What was scored: `shapeHash`, and `todayHash` and `pointsHash` (scores.ts). */
-  hashes: { shape: string; today: string; points: string };
-  /** How many points were scored. */
-  points: number;
-  today: VersionScore;
-  model: VersionScore;
-  /** The furthest the shape passes the mapped footprint, to 0.1 m. */
-  pastFootprintM: number;
-  /**
-   * Mean distance to a point from the walls over 1 m past, each metre of wall at the height band
-   * where the points are nearest; null when no wall stands so far out.
-   */
-  pastSupportM: number | null;
-  /** The share of those walls, 0 to 1, with no point within 1 m: the LiDAR says nothing there. */
-  pastSilentShare: number | null;
-}
-
 /** Before it, `sfh-shape/1` held a shape for far and one for near. */
 export const SHAPE_FORMAT = 'sfh-shape/2';
 
@@ -83,19 +58,16 @@ export interface ShapeFile {
   guesses: ShapeGuess[];
   /** Metres; +x is `angle` degrees anticlockwise of east. */
   frame: { crs: 'EPSG:7131'; origin: Point2; angle: number };
-  /** How far the model passes the mapped footprint; its lots may reach further (boundary.ts). */
-  pastFootprintM: number;
   /** Buildings the model stands in for; `alsoOn` names their lots outside `lots`. */
   replaces?: { bid: string; alsoOn?: string[] }[];
   /** Parts that have to stand past the building's space, by their solids' name (boundary.ts). */
   outside?: { part: string; why: string }[];
-  /** Who accepted a landmark, and when; it skips the contest with today's shape. */
-  accepted?: string;
-  /** The solids are drawn as they are, not joined into one. */
+  /** The solids are drawn as they are, not joined into one; the owner has to have reviewed it. */
   join?: false;
   /** What is drawn, at every zoom. */
   shape: Shape;
-  scores?: ShapeScores;
+  /** What someone who did not make the shape found of it (review.ts); none yet when it is not there. */
+  review?: ShapeReview;
 }
 
 export const TOWERS_DIR = path.join(import.meta.dirname, '../../towers');
@@ -365,55 +337,6 @@ function shapeSolidsProblems(shape: unknown, problems: Problems): void {
   shape.solids.forEach((solid, i) => solidProblems(solid, i + 1, problems));
 }
 
-const isPositive = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;
-const isDistance = (v: unknown): boolean => Number.isFinite(v) && (v as number) >= 0;
-
-function scoresProblems(scores: unknown, problems: Problems): void {
-  if (!isFields(scores)) {
-    problems.add('not an object');
-    return;
-  }
-  const { hashes, points, pastFootprintM, pastSupportM, pastSilentShare } = scores;
-  const versions = ['today', 'model'];
-  const past = ['pastFootprintM', 'pastSupportM', 'pastSilentShare'];
-  problems.keys(scores, ['hashes', 'points', ...versions, ...past]);
-  const hashNames = ['shape', 'today', 'points'];
-  if (isFields(hashes)) problems.at('hashes').keys(hashes, hashNames);
-  for (const name of hashNames)
-    if (!isFields(hashes) || !/^[0-9a-f]{64}$/.test(String(hashes[name])))
-      problems.add(`no hash of ${name}`);
-  if (!isPositive(points)) problems.add('points is not a count');
-  for (const name of versions) {
-    const here = problems.at(name);
-    const score = scores[name];
-    if (!isFields(score)) {
-      here.add('no score');
-      continue;
-    }
-    here.keys(score, ['wallM', 'roofM', 'triangles']);
-    const { wallM } = score;
-    if (
-      !(wallM === null || isDistance(wallM)) ||
-      !isDistance(score.roofM) ||
-      !isPositive(score.triangles)
-    )
-      here.add('needs wallM, roofM and triangles');
-  }
-  const hasNoWall = (name: string): boolean => {
-    const score = scores[name];
-    return isFields(score) && score.wallM === null;
-  };
-  if (hasNoWall('today') !== hasNoWall('model'))
-    problems.add('today and model: one has a wallM and the other none');
-  if (!isDistance(pastFootprintM)) problems.add('pastFootprintM is not a distance');
-  if (pastSupportM !== null && !isDistance(pastSupportM))
-    problems.add('pastSupportM is neither a distance nor null');
-  if (pastSupportM === null) {
-    if (pastSilentShare !== null) problems.add('pastSilentShare with no pastSupportM');
-  } else if (!isDistance(pastSilentShare) || (pastSilentShare as number) > 1)
-    problems.add('pastSilentShare is not from 0 to 1');
-}
-
 const FILE_KEYS = [
   'format',
   'bid',
@@ -422,14 +345,15 @@ const FILE_KEYS = [
   'sources',
   'guesses',
   'frame',
-  'pastFootprintM',
   'replaces',
   'outside',
-  'accepted',
   'join',
   'shape',
-  'scores'
+  'review'
 ] as const satisfies readonly (keyof ShapeFile)[];
+
+/** Keys of the format before a file had a review; scripts/convert-reviews.ts takes them out. */
+export const OLD_KEYS = ['scores', 'accepted', 'pastFootprintM'] as const;
 
 /** Everything wrong with a parsed shape file, each problem naming where it is; none when good. */
 export function shapeProblems(value: unknown): string[] {
@@ -440,11 +364,12 @@ export function shapeProblems(value: unknown): string[] {
       `the format is ${JSON.stringify(value.format)}, and only ${SHAPE_FORMAT} is read: ` +
         'one shape, under the key "shape"'
     ];
+  if (OLD_KEYS.some((key) => key in value))
+    return ['the old format: run npx tsx scripts/convert-reviews.ts'];
   problems.keys(value, FILE_KEYS);
   if (!isText(value.bid)) problems.add('no bid');
 
-  const { lots, name, sources, guesses, frame, pastFootprintM, replaces, outside, accepted } =
-    value;
+  const { lots, name, sources, guesses, frame, replaces, outside, review } = value;
   if (!isTexts(lots)) problems.add('no lots');
   else if (lots.some((lot, i) => i > 0 && lot <= lots[i - 1]))
     problems.add('the lots are not sorted, each once');
@@ -474,7 +399,6 @@ export function shapeProblems(value: unknown): string[] {
     if (!isNumbers(frame.origin, 2) || !Number.isFinite(frame.angle))
       problems.add('the frame needs an origin and an angle');
   }
-  if (!isDistance(pastFootprintM)) problems.add('pastFootprintM is not 0 or more');
 
   if (replaces !== undefined) {
     if (!Array.isArray(replaces)) problems.add('replaces is not a list');
@@ -508,14 +432,14 @@ export function shapeProblems(value: unknown): string[] {
       });
   }
 
-  if (accepted !== undefined && !isText(accepted)) problems.add('accepted does not say who');
+  if (review !== undefined) reviewProblems(review, problems.at('review'));
   if (value.join !== undefined) {
     if (value.join !== false) problems.add('join is only ever false');
-    if (!isText(accepted)) problems.add('join: false is only for an accepted landmark');
+    if (!isFields(review) || review.by !== 'owner')
+      problems.add('join: false is only for a landmark that the owner has reviewed');
     if (Array.isArray(lots) && lots.length > 1) problems.add('join: false is only for one lot');
   }
   shapeSolidsProblems(value.shape, problems.at('shape'));
-  if (value.scores !== undefined) scoresProblems(value.scores, problems.at('scores'));
   return problems.found;
 }
 
@@ -548,10 +472,10 @@ export function readShapeFiles(dir: string): Map<string, ShapeFile> {
   return files;
 }
 
-/** sha256 of the file's canonical JSON without its scores and `outside`, which moves no wall. */
+/** sha256 of the file's canonical JSON without its review and `outside`, which moves no wall. */
 export function shapeHash(file: ShapeFile): string {
   return createHash('sha256')
-    .update(canonicalJson({ ...file, scores: undefined, outside: undefined }))
+    .update(canonicalJson({ ...file, review: undefined, outside: undefined }))
     .digest('hex');
 }
 

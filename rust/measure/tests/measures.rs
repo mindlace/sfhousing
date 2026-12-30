@@ -17,7 +17,7 @@ use sfh_measure::{
 /// How far a pinned number may be from the Python's.
 const OF_THE_PYTHON: f64 = 0.02;
 const RAISE_THE_RULES: &str =
-    "a measure changed: raise SCORE_RULES in pipeline/lib/towers/scores.ts";
+    "a measure changed: raise REVIEW_RULES in pipeline/lib/towers/review.ts";
 
 fn close(a: f64, b: f64, within: f64) -> bool {
     (a - b).abs() <= within
@@ -465,7 +465,7 @@ const KEPT: usize = 56414;
 const PYTHONS: [f64; 4] = [0.6511, 2.0121, 0.3323, 0.4484];
 const PYTHONS_STRIPS: [f64; 2] = [0.0177, 0.0297];
 
-/// This code's own numbers, at SCORE_RULES 4.
+/// This code's own numbers, at REVIEW_RULES 4.
 const PINNED: [f64; 4] = [0.6511, 2.0121, 0.3323, 0.4484];
 const PINNED_STRIPS: [f64; 2] = [0.0177, 0.0297];
 

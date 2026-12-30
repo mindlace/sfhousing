@@ -29,17 +29,16 @@ import { REPAIR_WALL_NORMAL_Z as WALL_NORMAL_Z } from '../solids/repair.js';
 import { joinedSpace, pastFallback } from './boundary.js';
 import { pastFootprint } from './check.js';
 import { openEdgeCount } from './join.js';
-import { drawnVersions, supportFallback, trianglesFallback, type Fallback } from './scores.js';
+import { reviewFallback, trianglesFallback, type Fallback } from './review.js';
 import type { Point2, ShapeFile } from './shape.js';
 import type { LocalMesh } from './solids.js';
 
 /** Why a model is not drawn, in the order its checks run. */
 export const MODEL_FALLBACKS = [
   'curved',
-  'score',
+  'worse',
   'triangles',
   'past',
-  'support',
   'open',
   'cut',
   'sum'
@@ -740,8 +739,8 @@ export const EMPTY_MESH: SolidMesh = {
 };
 
 /**
- * The building's model as a closed piece a lot, or why it is not drawn. Throws when the file is not
- * scored; whether its scores are in date is `staleScores`' question.
+ * The building's model as a closed piece a lot, or why it is not drawn. Whether its review is in date
+ * is `isReviewed`'s question.
  */
 export function modelBuilding(i: {
   file: ShapeFile;
@@ -759,8 +758,8 @@ export function modelBuilding(i: {
   const { x0, y0 } = fit;
   const unit = tileUnitMetres(15, gridTileOf(x0, y0, 15)[1], GRID_EXTENT);
 
-  const scored = drawnVersions(file);
-  if (scored.drawn === 'today') return fallbackOf('score', scored.why);
+  const worse = reviewFallback(file);
+  if (worse) return worse;
   const tooMany = trianglesFallback(fit.surfaces.length);
   if (tooMany) return tooMany;
   const whole = inMetres(fit, x0, y0, unit);
@@ -770,7 +769,7 @@ export function modelBuilding(i: {
     footprint,
     [...i.lots.values()].map((rings) => moved(rings, x0, y0, unit))
   );
-  const beyond = pastFallback(whole, space) ?? supportFallback(file);
+  const beyond = pastFallback(whole, space);
   if (beyond) return beyond;
   const openEdges = openEdgeCount(whole);
   if (openEdges) return fallbackOf('open', `${openEdges} open edges`);

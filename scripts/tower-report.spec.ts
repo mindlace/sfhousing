@@ -9,7 +9,7 @@ import {
   solidsInputsOf,
   solidsUpstreamVersion
 } from '../pipeline/lib/solids/artifact';
-import type { ShapeFile, VersionScore } from '../pipeline/lib/towers/shape';
+import type { ShapeFile, ShapeReview } from '../pipeline/lib/towers/shape';
 import { formatTowerReport, main, towerReport } from './tower-report';
 
 const dir = mkdtempSync(join(tmpdir(), 'tower-report-'));
@@ -49,10 +49,14 @@ async function buildingsParquet(rows: Building[]): Promise<string> {
   return path;
 }
 
-const score = (wallM: number, roofM: number, triangles: number): VersionScore => ({
-  wallM,
-  roofM,
-  triangles
+const review = (over: Partial<ShapeReview> = {}): ShapeReview => ({
+  verdict: 'draw',
+  by: 'owner',
+  date: '2026-12-26',
+  why: 'it is the building',
+  evidence: 'lidar',
+  hashes: { shape: '', outside: '', points: '' },
+  ...over
 });
 const fileOf = (bid: string, lots: string[], over: Partial<ShapeFile> = {}): ShapeFile => ({
   format: 'sfh-shape/2',
@@ -61,17 +65,7 @@ const fileOf = (bid: string, lots: string[], over: Partial<ShapeFile> = {}): Sha
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
-  pastFootprintM: 0,
   shape: { solids: [] },
-  scores: {
-    hashes: { shape: '', today: '', points: '' },
-    points: 10,
-    today: score(1, 2, 300),
-    model: score(0.2, 0.3, 900),
-    pastFootprintM: 0,
-    pastSupportM: null,
-    pastSilentShare: null
-  },
   ...over
 });
 const reportOf = async (files: ShapeFile[], rows: Building[]) =>
@@ -81,27 +75,24 @@ const reportOf = async (files: ShapeFile[], rows: Building[]) =>
   });
 
 describe('towerReport', () => {
-  it('gives a tower its lots, name, errors, triangles and what is drawn', async () => {
+  it('gives a tower its lots, name, review and what is drawn', async () => {
     const name = { text: 'One Tower', source: 'https://example.org' };
-    const file = fileOf('a', ['001', '002'], { name });
+    const file = fileOf('a', ['001', '002'], { name, review: review({ verdict: 'fix' }) });
     const rows = [{ bid: 'a', method: 'modelled', pastM: 5.87, overlaps: [] }];
     const [row] = await reportOf([file], rows);
     expect(row).toEqual({
       file: '001_a.json',
       lots: ['001', '002'],
       name: 'One Tower',
-      today: score(1, 2, 300),
-      model: score(0.2, 0.3, 900),
+      review: { verdict: 'fix', by: 'owner', date: '2026-12-26' },
       drawn: 'model',
-      why: "it is closer than today's shape",
+      why: null,
       pastFootprintM: 5.87,
       overlaps: []
     });
     const text = formatTowerReport([row]);
     expect(text).toContain('001_a.json One Tower, lots 001, 002');
-    expect(text).toContain('today 1.000 / 2.000 (300)');
-    expect(text).toContain('model 0.200 / 0.300 (900)');
-    expect(text).toContain("draws the model: it is closer than today's shape");
+    expect(text).toContain('; fix by owner, 2026-12-26; draws the model; ');
     expect(text).toContain('5.87 m past the footprint');
     // a line a tower
     expect(text.split('\n').filter((l) => l.includes('001_a.json'))).toHaveLength(1);
@@ -124,31 +115,22 @@ describe('towerReport', () => {
   });
 
   it('says why a tower is not drawn', async () => {
-    const worse = fileOf('b', ['002']);
-    worse.scores!.model = score(1, 0.6, 40);
-    const [a, b] = await reportOf(
+    const why = 'the hall is a plain box';
+    const worse = fileOf('b', ['002'], { review: review({ verdict: 'worse', by: 'agent', why }) });
+    const report = await reportOf(
       [fileOf('a', ['001']), worse],
       [
         { bid: 'a', reason: 'open' },
-        { bid: 'b', reason: 'score' }
+        { bid: 'b', reason: 'worse' }
       ]
     );
+    const [a, b] = report;
     expect(a).toMatchObject({ drawn: 'today', why: 'the model fell back: open' });
     expect(a.pastFootprintM).toBeNull();
-    expect(b).toMatchObject({
-      drawn: 'today',
-      why: "it is no closer than today's shape on its wall error"
-    });
-  });
-
-  it('names who accepted a landmark that lost on its errors', async () => {
-    const file = fileOf('a', ['001'], { accepted: 'the owner, 2026-12-21' });
-    file.scores!.model = score(3, 3, 900);
-    const rows = [{ bid: 'a', method: 'modelled', pastM: 0, overlaps: [] }];
-    expect((await reportOf([file], rows))[0]).toMatchObject({
-      drawn: 'model',
-      why: 'a landmark accepted by the owner, 2026-12-21'
-    });
+    expect(b).toMatchObject({ drawn: 'today', why: `worse: ${why}` });
+    const text = formatTowerReport(report);
+    expect(text).toContain("; not reviewed; draws today's shape: the model fell back: open");
+    expect(text).toContain(`; worse by agent, 2026-12-26; draws today's shape: worse: ${why}`);
   });
 
   it('names a file the artifact was made without', async () => {

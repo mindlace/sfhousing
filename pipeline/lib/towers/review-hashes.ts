@@ -1,14 +1,12 @@
 // What a review of a hand-made model is held to: the review is old when one of these moves.
-import { createHash } from 'node:crypto';
 import { LIDAR_ID } from '../../sources/lidar.js';
 import { entryHash } from '../lidar/artifact.js';
-import { canonicalJson } from '../lock.js';
-import { pointsHash } from './scores.js';
+import { outsideHash, pointsHash } from './review.js';
 import { shapeHash, type ShapeFile } from './shape.js';
 import { surveyLock, type RawFiles, type TowerSite } from './site.js';
 
 export interface ReviewHashes {
-  /** Of the file without its scores and `outside`. */
+  /** Of the file without its review and `outside`. */
   shape: string;
   /** Of the parts it says stand outside, which move no wall and are for a person to weigh. */
   outside: string;
@@ -25,9 +23,7 @@ export function reviewHashes(
   if (!survey) throw new Error(`the survey's lock has no ${LIDAR_ID}`);
   return {
     shape: shapeHash(file),
-    outside: createHash('sha256')
-      .update(canonicalJson(file.outside ?? []))
-      .digest('hex'),
+    outside: outsideHash(file),
     points: pointsHash({ lidar: entryHash(survey), ...site })
   };
 }

@@ -1,6 +1,6 @@
 // `npx tsx scripts/tower-report.ts <lockPath> [--json]`: what became of each hand-made tower: a
-// line each with its lots, name, today's errors and triangles and its own (from its shape file),
-// which of the two the locked building-solids draw and why, how far it passes its footprint and the
+// line each with its lots, name and review (from its shape file), whether the locked building-solids
+// draw it or today's shape and why, how far it passes its footprint and the
 // neighbours it stands in (buildings.parquet). An overlap over `TOWERS.overlapLookM2` is marked
 // `look`. A solids artifact older than this tree's shapes, code or sources is said on stderr. A
 // report, never a gate; exit 2 when it cannot run. (docs/dev/lot-solids.md,
@@ -16,13 +16,13 @@ import {
   solidsLockProblem,
   solidsStaleWarnings
 } from '../pipeline/lib/solids/artifact';
-import { describeDrawn, describeError, drawnVersions } from '../pipeline/lib/towers/scores';
+import { describeDrawn } from '../pipeline/lib/towers/review';
 import {
   readShapeFiles,
   shapeFileName,
   TOWERS_DIR,
   type ShapeFile,
-  type VersionScore
+  type ShapeReview
 } from '../pipeline/lib/towers/shape';
 import { solidsCodeHash } from '../pipeline/lib/version';
 import { TOWERS } from '../pipeline/solids-config';
@@ -32,11 +32,12 @@ export interface TowerRow {
   file: string;
   lots: string[];
   name: string | null;
-  today: VersionScore | null;
-  model: VersionScore | null;
+  /** Null for a shape that nobody has reviewed. */
+  review: Pick<ShapeReview, 'verdict' | 'by' | 'date'> | null;
   /** Null when the solids were made without the file. */
   drawn: 'today' | 'model' | null;
-  why: string;
+  /** Why the model is not drawn; null when it is. */
+  why: string | null;
   /** Metres; null when the model is not drawn. */
   pastFootprintM: number | null;
   /** The neighbours it stands in; `look` when a person has to. */
@@ -51,11 +52,9 @@ interface BuildingRow {
   model_overlaps: { bid: string; area_m2: number }[] | null;
 }
 
-function whyDrawn(file: ShapeFile, built: BuildingRow): string {
-  const { model_reason: reason } = built;
-  return reason === null || reason === 'score'
-    ? drawnVersions(file).why
-    : `the model fell back: ${reason}`;
+function whyNotDrawn({ review }: ShapeFile, { model_reason: reason }: BuildingRow): string | null {
+  if (reason === null) return null;
+  return reason === 'worse' && review ? `worse: ${review.why}` : `the model fell back: ${reason}`;
 }
 
 /** A row a shape file, in the files' order. */
@@ -77,15 +76,14 @@ export async function towerReport(i: {
   }
   return [...i.files].map(([bid, file]): TowerRow => {
     const own = built.get(bid);
-    const { today = null, model = null } = file.scores ?? {};
+    const { review } = file;
     return {
       file: shapeFileName(file),
       lots: file.lots,
       name: file.name?.text ?? null,
-      today,
-      model,
+      review: review ? { verdict: review.verdict, by: review.by, date: review.date } : null,
       drawn: own ? (own.model_reason === null ? 'model' : 'today') : null,
-      why: own ? whyDrawn(file, own) : 'the solids were made without this file',
+      why: own ? whyNotDrawn(file, own) : 'the solids were made without this file',
       pastFootprintM: own?.model_past_m ?? null,
       overlaps: (own?.model_overlaps ?? []).map(({ bid: neighbour, area_m2: areaM2 }) => ({
         bid: neighbour,
@@ -96,29 +94,25 @@ export async function towerReport(i: {
   });
 }
 
-const errorsOf = (version: string, score: VersionScore | null): string =>
-  score
-    ? `${version} ${describeError(score.wallM)} / ${describeError(score.roofM)} (${score.triangles})`
-    : `${version} none`;
-
-/** A line a tower under a line that says how to read them. */
+/** A line a tower. */
 export function formatTowerReport(rows: readonly TowerRow[]): string {
   const lines = rows.map((r) => {
-    const drawn = r.drawn ? `draws ${describeDrawn(r.drawn)}: ${r.why}` : r.why;
+    const drawn = r.drawn && `draws ${describeDrawn(r.drawn)}`;
+    const { verdict, by, date } = r.review ?? {};
     const overlaps = r.overlaps.map(
       (o) => `${o.bid} ${o.areaM2.toFixed(2)} m²${o.look ? ' look' : ''}`
     );
     return [
       `${r.file}${r.name ? ` ${r.name}` : ''}, lots ${r.lots.join(', ')}`,
-      [errorsOf('today', r.today), errorsOf('model', r.model)],
-      drawn,
+      r.review ? `${verdict} by ${by}, ${date}` : 'not reviewed',
+      [drawn, r.why].filter((part) => part !== null).join(': '),
       r.pastFootprintM === null ? [] : `${r.pastFootprintM.toFixed(2)} m past the footprint`,
       overlaps.length ? `stands in ${overlaps.join(', ')}` : []
     ]
       .flat()
       .join('; ');
   });
-  return ['wall / roof error in metres (triangles)', ...lines].join('\n');
+  return lines.join('\n');
 }
 
 export async function main(argv: string[]): Promise<number> {
