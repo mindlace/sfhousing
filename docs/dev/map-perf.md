@@ -582,7 +582,7 @@ The views are light at pitch 60 (zooms 12.2, 13, 14, 15.5 and 17), light at 70 (
 ```sh
 SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep pictures        # about 2 minutes
 SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep 'build time'    # about 40 seconds
-SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep speed           # about 4.5 minutes
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep speed           # about 5.5 minutes
 ```
 
 **Pictures**, for a person to look at: 128 of them, light and dark, desktop (1280 by 800, DPR 2) and phone (390 by 844, DPR 3), pitch 60. South-east (bearing 300), square on (265) and along the road (355) at zooms 11 to 18; the south tower's arch and the north end at zooms 15 to 18. The test asserts only that the model is drawn. The map's bounds hold the camera in: far out, zoom 11 and 12 give nearly the same view.
@@ -594,18 +594,19 @@ SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep speed  
 | full      | 23.3 / 24.6   | 13.7 / 14.4 | 37.6 / 38.3   | 10.3 / 12.6 | 47.6 / 48.6       | 5.55/6.47/5.56    |
 | slowed 6x | 153.0 / 154.6 | 76.9 / 80.6 | 229.7 / 233.3 | 15.7 / 17.0 | 246.4 / 247.5     | 6.25/6.58/5.62    |
 
-**Speed.** Frames as fast as they come (`--disable-gpu-vsync --disable-frame-rate-limit`), with the model and without it, in turn: 8 runs of 6 s. The bar is that the model adds at most 1 ms to the 95th percentile frame. A miss prints `FAIL` and does not fail the test.
+**Speed.** Frames as fast as they come (`--disable-gpu-vsync --disable-frame-rate-limit`), with the model and without it, in turn: 8 runs of 6 s. Five cases: four at the bridge, and a pan over downtown (Market and Montgomery) looking south, with the bridge out of view, for what a model costs where it does not show. The bar is that the model adds at most 1 ms to the 95th percentile frame. A miss prints `FAIL` and fails the test.
 
-Not measured yet on a quiet machine. One trial at a load of 5 to 8, which is not the verdict, p50 / p95 in ms:
+Not measured yet on a quiet machine. One trial at a load of 5 to 9, which is not the verdict, p50 / p95 in ms:
 
-| Case                                | With the model | Without     | p95 more |
-| ----------------------------------- | -------------- | ----------- | -------- |
-| pan along, zoom 13.5                | 1.60 / 3.10    | 1.60 / 2.70 | 0.40     |
-| pan along, zoom 15.5                | 1.40 / 2.20    | 1.40 / 2.30 | -0.10    |
-| turn round the south tower, zoom 16 | 1.70 / 3.50    | 1.70 / 3.50 | 0.00     |
-| zoom 11 to 16 over mid-span         | 1.40 / 3.30    | 1.40 / 3.30 | 0.00     |
+| Case                                        | With the model | Without     | p95 more |
+| ------------------------------------------- | -------------- | ----------- | -------- |
+| pan along, zoom 13.5                        | 1.60 / 3.20    | 1.50 / 3.10 | 0.10     |
+| pan along, zoom 15.5                        | 1.30 / 2.40    | 1.30 / 2.30 | 0.10     |
+| turn round the south tower, zoom 16         | 1.70 / 3.50    | 1.60 / 3.50 | 0.00     |
+| zoom 12 to 16 over mid-span                 | 1.60 / 3.40    | 1.50 / 3.30 | 0.10     |
+| pan over downtown, looking south, zoom 15.5 | 4.40 / 6.40    | 4.30 / 6.30 | 0.10     |
 
-The last case starts at about 11.9, where the map's bounds stop it. "Bridge decks: speed", below, is owed in the same run.
+"Bridge decks: speed", below, is owed in the same run.
 
 ## Bridge decks: speed
 

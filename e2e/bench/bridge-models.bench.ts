@@ -7,7 +7,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
 import { newVisitor } from '../helpers/game';
 import { meshStats } from '../helpers/mesh';
-import { pct } from './bench-util';
+import { pct, verdict } from './bench-util';
 
 type Win = Window & { __sfhMap?: SfhMapDebug };
 type Place = [lng: number, lat: number];
@@ -183,6 +183,8 @@ const ORDER = [true, false, false, true];
 /** The most the models may add to the 95th percentile frame. */
 const SPEED_BAR_MS = 1;
 
+/** Market and Montgomery. */
+const [LNG, LAT]: Place = [-122.4019, 37.7892];
 const CASES: { name: string; from: Camera; to: Camera }[] = [
   ...[13.5, 15.5].map((zoom) => {
     const camera = { zoom, pitch: 60, bearing: SQUARE_ON };
@@ -198,9 +200,15 @@ const CASES: { name: string; from: Camera; to: Camera }[] = [
     to: { center: along(SOUTH_TOWER_U), zoom: 16, pitch: 65, bearing: 360 }
   },
   {
-    name: 'zoom 11 to 16 over mid-span',
-    from: { center: along(0), zoom: 11, pitch: 60, bearing: SQUARE_ON },
+    name: 'zoom 12 to 16 over mid-span',
+    from: { center: along(0), zoom: 12, pitch: 60, bearing: SQUARE_ON },
     to: { center: along(0), zoom: 16, pitch: 60, bearing: SQUARE_ON }
+  },
+  {
+    // the bridge is behind the camera: what its model costs where nobody sees it
+    name: 'pan over downtown, looking south, zoom 15.5',
+    from: { center: [LNG - 0.006, LAT], zoom: 15.5, pitch: 60, bearing: 180 },
+    to: { center: [LNG + 0.006, LAT], zoom: 15.5, pitch: 60, bearing: 180 }
   }
 ];
 
@@ -242,39 +250,43 @@ for (const { name, from, to } of CASES)
     test.setTimeout(300_000);
     // the config's own browser, headed, with those switches
     const browser = await playwright.chromium.launch({ args: UNHELD });
-    const page = await browser.newPage({ viewport, deviceScaleFactor });
-    await open(page);
-    await jump(page, to);
-    await jump(page, from);
-    // once unmeasured, so that every run finds the same tiles in
-    await move(page, { from, to, ms: RUN_MS });
-    const runs: { on: boolean; frames: number[] }[] = [];
-    for (const on of [...ORDER, ...ORDER]) {
-      await page.evaluate((on) => (window as Win).__sfhMap!.setBridgeModels(on), on);
+    try {
+      const page = await browser.newPage({ viewport, deviceScaleFactor });
+      await open(page);
+      await jump(page, to);
       await jump(page, from);
-      expect((await meshStats(page)).structures, `models ${on ? 'on' : 'off'}`).toBe(on ? 1 : 0);
-      runs.push({ on, frames: await move(page, { from, to, ms: RUN_MS }) });
-    }
-    const of = (on: boolean) => {
-      const frames = runs.filter((r) => r.on === on).flatMap((r) => r.frames);
-      frames.sort((a, b) => a - b);
-      return { n: frames.length, p50: pct(frames, 50), p95: pct(frames, 95) };
-    };
-    const [models, none] = [of(true), of(false)];
-    const more = models.p95 - none.p95;
-    const each = runs.map(({ on, frames }) => {
-      const p95 = pct(
-        [...frames].sort((a, b) => a - b),
-        95
+      // once unmeasured, so that every run finds the same tiles in
+      await move(page, { from, to, ms: RUN_MS });
+      const runs: { on: boolean; frames: number[] }[] = [];
+      for (const on of [...ORDER, ...ORDER]) {
+        await page.evaluate((on) => (window as Win).__sfhMap!.setBridgeModels(on), on);
+        await jump(page, from);
+        expect((await meshStats(page)).structures, `models ${on ? 'on' : 'off'}`).toBe(on ? 1 : 0);
+        runs.push({ on, frames: await move(page, { from, to, ms: RUN_MS }) });
+      }
+      const of = (on: boolean) => {
+        const frames = runs.filter((r) => r.on === on).flatMap((r) => r.frames);
+        frames.sort((a, b) => a - b);
+        return { n: frames.length, p50: pct(frames, 50), p95: pct(frames, 95) };
+      };
+      const [models, none] = [of(true), of(false)];
+      const more = models.p95 - none.p95;
+      const each = runs.map(({ on, frames }) => {
+        const p95 = pct(
+          [...frames].sort((a, b) => a - b),
+          95
+        );
+        return `${on ? 'with' : 'without'}:${p95.toFixed(2)}`;
+      });
+      const said = (s: typeof models) =>
+        `p50=${s.p50.toFixed(2)}ms p95=${s.p95.toFixed(2)}ms frames=${s.n}`;
+      console.log(
+        `bridge speed ${name}: with ${said(models)}; without ${said(none)}; ` +
+          `p95 more=${more.toFixed(2)}ms bar=${SPEED_BAR_MS}ms ${verdict(more, SPEED_BAR_MS)} ` +
+          `runs' p95 ${each.join(' ')} load=${load()}`
       );
-      return `${on ? 'with' : 'without'}:${p95.toFixed(2)}`;
-    });
-    const said = (s: typeof models) =>
-      `p50=${s.p50.toFixed(2)}ms p95=${s.p95.toFixed(2)}ms frames=${s.n}`;
-    console.log(
-      `bridge speed ${name}: with ${said(models)}; without ${said(none)}; ` +
-        `p95 more=${more.toFixed(2)}ms bar=${SPEED_BAR_MS}ms ${more <= SPEED_BAR_MS ? 'PASS' : 'FAIL'} ` +
-        `runs' p95 ${each.join(' ')} load=${load()}`
-    );
-    await browser.close();
+      expect(more, 'what the models add to the p95 frame, ms').toBeLessThanOrEqual(SPEED_BAR_MS);
+    } finally {
+      await browser.close();
+    }
   });
