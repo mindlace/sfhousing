@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { linesOfSize } from './show';
-import { ADDITION, BARE, BUILDING, CASE, DEMOLITION, madeCity } from './step-fixture';
-import { spreads } from './sources-fixture';
-import { sizesFrom } from './step';
+import { ADDITION, allSources, BARE, BUILDING, CASE, DEMOLITION, madeCity } from './step-fixture';
+import { alteration, building, piece, planning, run, spreads } from './sources-fixture';
+import { sizesFrom, type AllSources } from './step';
 
 const city = madeCity();
 const sizes = sizesFrom(city, spreads);
@@ -19,7 +19,7 @@ describe('sizes show', () => {
       '  words: nothing - none state its floor',
       "  the roll: 11,000 - it comes after Planning's figure",
       "  the shape: 10,764 - it comes after Planning's figure",
-      '  footprint times stories: 10,764 - it goes by the shape where there is one'
+      '  footprint times stories: 8,611 - it goes by the shape where there is one'
     ]);
   });
 
@@ -50,5 +50,78 @@ describe('sizes show', () => {
 
   it('has nothing of what is in no size', () => {
     expect(show(CASE)).toBeNull();
+  });
+
+  const shownOf = (from: AllSources, key: string): string[] =>
+    linesOfSize(key, sizesFrom(from, spreads), from)!;
+  const STORIES = '  added stories times the footprint: ';
+  const ROLLS = '  the change between two rolls: ';
+  const OLD = `permit:${ADDITION}`;
+  const taller = alteration({ id: ADDITION }, { storiesAdded: '1', usesAfter: 'office' });
+  const footprint = [piece('0002001', { footprint: 100 })];
+
+  it('says that the shape is of a newer building, where a job has one on its lot', () => {
+    const newer = building({ id: '201301010003', lots: '0002001', project: 'new' });
+    const lines = shownOf(allSources([taller, newer], { rolls: [], shapes: footprint }), OLD);
+    expect(lines).toContain(`${STORIES}478 - a building put up since is what the shape shows`);
+    expect(lines).toContain('no size: no source gives its floor');
+  });
+
+  it('says of no source that it comes after others where none gave anything', () => {
+    const none = allSources([taller], { rolls: [], shapes: [] });
+    const newer = building({ id: '201301010003', lots: '0002001', project: 'new' });
+    const withNewer = allSources([taller, newer], { rolls: [], shapes: footprint });
+    for (const from of [none, withNewer]) {
+      const lines = shownOf(from, OLD);
+      expect(lines.filter((l) => l.includes('after'))).toEqual([]);
+      expect(lines.filter((l) => l.endsWith('- used'))).toEqual([]);
+      expect(lines).toContain(
+        `${ROLLS}nothing - no growth on the rolls, or other work there between them`
+      );
+    }
+  });
+
+  it("goes by the taller permit's lots alone for the stories of a job", () => {
+    const second = alteration({ id: '201001010002', lots: '0002002' });
+    const from = allSources([taller, [second[0], taller[1]]], {
+      ...{ rolls: [], shapes: [piece('0002002')] }
+    });
+    expect(shownOf(from, OLD)).toContain(`${STORIES}nothing - no footprint there`);
+  });
+
+  it('names the source that a job took before another', () => {
+    const words = alteration(
+      { id: ADDITION, words: [['added', 'office', 700]] },
+      { storiesAdded: '1', usesAfter: 'office' }
+    );
+    const lines = shownOf(allSources([words], { rolls: [], shapes: footprint }), OLD);
+    expect(lines).toContain(`${STORIES}478 - it comes after words of the record`);
+  });
+
+  it('says that stories cost more than the permit declares', () => {
+    const cheap = { rolls: [], shapes: footprint, costs: { [OLD]: 100 } };
+    const lines = shownOf(allSources([taller], cheap), OLD);
+    expect(lines).toContain(`${STORIES}478 - too much floor for the permit's cost`);
+  });
+
+  it('says that the roll only comes later, where another source gives the size', () => {
+    // 11,000 square feet for 60 homes is little housing a home: said only where it decides.
+    const homes = building({ uses: 'housing', homes: 60 });
+    const from = allSources([homes, planning({ 'floorAreaAfter:housing': 60_000 })], {
+      ...{ rolls: [run('0001001', 11_000)], shapes: [] }
+    });
+    expect(shownOf(from, BUILDING)).toContain(
+      "  the roll: 11,000 - it comes after Planning's figure"
+    );
+  });
+
+  it('says that a roll with little housing gives way to a shape that fits the homes', () => {
+    const from = allSources([building({ uses: 'housing', homes: 60, stories: 4 })], {
+      ...{ cases: {}, rolls: [run('0001001', 11_000)] },
+      shapes: [piece('0001001', { volume: 18_000, footprint: 1_500 })]
+    });
+    const lines = shownOf(from, BUILDING);
+    expect(lines).toContain('  the roll: 11,000 - too much or too little housing for its homes');
+    expect(lines.some((l) => /^ {2}the shape: 56,9\d\d - used$/.test(l))).toBe(true);
   });
 });

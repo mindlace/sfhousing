@@ -54,18 +54,20 @@ describe('the key of the sizes', () => {
     expect(new Set(keys).size).toBe(6);
   });
 
-  it("moves with the history's keys, the extract's files and the energy reports", () => {
+  it('moves with the keys of the evidence, the lots and the history, and with the extracts', () => {
     const dataDir = newDir();
     const keys = [keyOf(sizesInputs(repoRoot, dataDir))];
     const put = (path: string, json: object): void => {
       writeJson(join(dataDir, path), json);
       keys.push(keyOf(sizesInputs(repoRoot, dataDir)));
     };
+    put('evidence/manifest.json', { key: 'c' });
+    put('lots/manifest.json', { key: 'd' });
     put('history/things/manifest.json', { key: 'a' });
     put('history/projects/manifest.json', { key: 'b' });
     put('sizes/extract.json', { rolls: { files }, shapes: { files: [] } });
     put('sizes/energy.json', { floors: [] });
-    expect(new Set(keys).size).toBe(5);
+    expect(new Set(keys).size).toBe(7);
   });
 
   it('moves with the rules, the hand-read sets and the hand sizes', () => {

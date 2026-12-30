@@ -9,6 +9,7 @@ import { filedOn } from './days';
 import { onceEach, statedFigures } from './figures';
 import { FLAGS, type Amount, type Flag, type NoSize, type Spreads, type ThingSize } from './form';
 import { readRecords } from './inputs';
+import type { Looked, Why } from './looked';
 import { floorSum, isOutsideBand, planningOf, type BuildingInputs } from './planning';
 import { amountFrom, reach, squareFeetOf } from './range';
 import { roomsOf, usesByRooms, type Rooms } from './rooms';
@@ -249,6 +250,13 @@ function reasonFor(o: { isMissing: boolean; isUnshared: boolean; b: BuildingInpu
   return o.b.lots.length === 0 ? 'no-lot' : 'no-source';
 }
 
+/** A source as it is read for a total, before they are held to each other. */
+interface ReadFor extends Pick<Looked, 'source' | 'gives'> {
+  amount: Amount | null;
+  /** Why it is not used, whatever the others give; null where its amount may be. */
+  why: Why | null;
+}
+
 /**
  * The building's total from the first source that gives one, its range moved to any other that
  * disagrees. Of a finished one: Planning or its share, the roll, the shape, footprint times
@@ -257,48 +265,96 @@ function reasonFor(o: { isMissing: boolean; isUnshared: boolean; b: BuildingInpu
  * shape: it is no source for a building that has either. A size read off the lot that the permit's
  * cost speaks against is of something else there, and no source; another source is only flagged. A
  * roll with too much or too little housing a home is no source either, where the shape fits them.
+ * `looked` says of each source, in that order, what it gave and why it was used or not.
  */
 export function totalOf(
   b: BuildingInputs,
   spreads: Spreads
-): { total: Amount | null; none?: NoSize; flags: Flag[] } {
-  const {
-    floor,
-    source: planningSource,
-    isTotal,
-    isMissing,
-    isUnshared,
-    flags
-  } = planningOf(b, spreads);
+): { total: Amount | null; none?: NoSize; flags: Flag[]; looked: Looked[] } {
+  const planning = planningOf(b, spreads);
+  const { floor, source: planningSource, isTotal, isMissing, isUnshared, flags } = planning;
   const amount = (value: number, source: typeof planningSource | 'roll', from: string[]) =>
     amountFrom({ value, source, class: b.class, spreads, from });
   const isFinished = b.state === 'delivered';
   const shape = isFinished ? shapeTotal(b, spreads) : null;
   const isOutside = (a: Amount): boolean =>
     isOutsideBand(b, splitByUse(b, a, spreads).byUse.housing?.squareFeet, spreads);
-  const isSetAside = shape?.source === 'footprint' && (isTooLow(b, spreads) || isOutside(shape));
+  const footprint = shape?.source === 'footprint' ? shape : null;
+  const noFootprint: Why | null =
+    footprint && isTooLow(b, spreads)
+      ? 'volume-too-low'
+      : footprint && isOutside(footprint)
+        ? 'outside-band'
+        : null;
   const planned = floor && isTotal ? amount(floorSum(floor), planningSource, floor.from) : null;
   const isStated = planned?.source === 'planning-share-stated';
   const ownShape = shape?.source === 'shape' ? shape : null;
   const roll = b.roll === null ? null : amount(b.roll, 'roll', idsOfLots(b));
-  const ranked = [
-    isStated ? null : planned,
-    isFinished ? null : wordsTotal(b, spreads),
-    roll,
-    ownShape,
-    isStated ? planned : null,
-    isSetAside || ownShape ? null : shape
-  ].filter((a) => a !== null);
+  const words = isFinished ? null : wordsTotal(b, spreads);
+  const inWords = sum(b.words.map((f) => f.squareFeet));
+  const ofPlanning: ReadFor = {
+    ...{ source: 'planning', amount: planned, why: planning.why },
+    gives: floor && { byUse: floor.byUse }
+  };
+  const feetOf = (value: number | null, of: 'shape' | 'footprint'): Looked['gives'] =>
+    value === null ? null : { squareFeet: squareFeetOf(value, of, b.class, spreads) };
+  const read: ReadFor[] = [
+    ...(isStated ? [] : [ofPlanning]),
+    {
+      ...{ source: 'words', amount: words, gives: inWords > 0 ? { squareFeet: inWords } : null },
+      why:
+        b.words.length === 0
+          ? 'none-stated'
+          : isFinished
+            ? 'uses-alone'
+            : words
+              ? null
+              : 'leaves-use-out'
+    },
+    {
+      ...{ source: 'roll', amount: roll, gives: roll && { squareFeet: roll.squareFeet } },
+      why: roll ? null : b.state === 'ended' ? 'not-its-own' : 'no-roll'
+    },
+    {
+      ...{ source: 'shape', amount: ownShape, gives: feetOf(b.volume, 'shape') },
+      why: ownShape ? null : isFinished ? 'no-shape' : 'not-finished'
+    },
+    ...(isStated ? [ofPlanning] : []),
+    {
+      ...{ source: 'footprint', amount: footprint, gives: feetOf(b.footprintStories, 'footprint') },
+      why: !isFinished
+        ? 'not-finished'
+        : ownShape
+          ? 'shape-instead'
+          : footprint
+            ? noFootprint
+            : 'no-footprint-stories'
+    }
+  ];
+  const ranked = read.flatMap(({ amount: a, why }) => (a && why === null ? [a] : []));
   const isCertain = roll && ownShape && isAgreed(roll.squareFeet, ownShape.squareFeet);
   const isApart = (a: Amount): boolean => isCostFar(b, a.squareFeet, spreads);
   const held = ranked.filter((a) => isCertain || !(OFF_THE_LOT.has(a.source) && isApart(a)));
   const givesWay =
     roll && ownShape && held.includes(ownShape) && isOutside(roll) && !isOutside(ownShape);
   const [first, ...others] = held.filter((a) => !(givesWay && a === roll));
+  const whyOf = (a: Amount): Why =>
+    a === first
+      ? 'used'
+      : !held.includes(a)
+        ? 'cost-far'
+        : others.includes(a)
+          ? 'after'
+          : 'outside-band';
+  const looked = read.map(({ source, gives, amount: a, why }): Looked => {
+    const own = why ?? whyOf(a!);
+    return { source, gives, why: own, ...(own === 'after' && { after: first.source }) };
+  });
   if (ranked[0] !== first) flags.push('lot-set-aside');
   if (!first) {
-    if (isSetAside) flags.push('footprint-set-aside');
-    return { total: null, none: reasonFor({ isMissing, isUnshared, b }), flags: inOrder(flags) };
+    if (noFootprint) flags.push('footprint-set-aside');
+    const none = reasonFor({ isMissing, isUnshared, b });
+    return { total: null, none, flags: inOrder(flags), looked };
   }
   // A share by what is stated is no check on a better source, and nor is footprint times stories.
   // Most often that is there because the shape is too low for the stories, and so of something else
@@ -313,7 +369,7 @@ export function totalOf(
   if ((first === roll || first === ownShape) && isOutside(first)) flags.push('lot-outside-band');
   if (b.lotShared && (first.source === 'shape' || first.source === 'footprint'))
     flags.push('lot-shared');
-  return { total: size, flags: inOrder(flags) };
+  return { total: size, flags: inOrder(flags), looked };
 }
 
 /** The parking of a building whose total is Planning's. */

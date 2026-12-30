@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { CannotRun } from '../lib/cannot-run';
 import { writeJson } from '../lib/store';
 import { readSizes } from './read';
-import { readRows, writeRows } from './store';
+import { hashOf, readRows, writeRows } from './store';
 
 const schema = z.strictObject({ id: z.string(), n: z.number() });
 type Row = z.infer<typeof schema>;
@@ -129,13 +129,21 @@ describe('readSizes', () => {
       none: 'no-source',
       flags: []
     };
-    const project = { project: 'case:2015.001', case: '2015.001', after: {}, before: {} };
-    writeJson(join(at, 'manifest.json'), {
+    const project = {
+      project: 'case:2015.001',
+      case: '2015.001',
+      after: {},
+      before: {},
+      flags: []
+    };
+    const manifest = {
+      spreads: hashOf(spreads),
       things: writeRows(join(at, 'things'), [size], (r) => r.thing, []),
       jobs: writeRows(join(at, 'jobs'), [job], (r) => r.id, []),
       projects: writeRows(join(at, 'projects'), [project], (r) => r.project, []),
       lots: writeRows(join(at, 'lots'), [lot], (r) => r.lot, [])
-    });
+    };
+    writeJson(join(at, 'manifest.json'), manifest);
     writeJson(join(at, 'spreads.json'), spreads);
     const sizes = readSizes(dir);
     expect(sizes.things.get(size.thing)).toEqual(size);
@@ -143,5 +151,9 @@ describe('readSizes', () => {
     expect(sizes.projects.get(project.project)).toEqual(project);
     expect(sizes.lots.get(lot.lot)).toEqual(lot);
     expect(sizes.spreads).toEqual(spreads);
+
+    writeJson(join(at, 'spreads.json'), { ...spreads, share: { ...spread, high: 1.3 } });
+    expect(() => readSizes(dir)).toThrow(CannotRun);
+    expect(() => readSizes(dir)).toThrow('spreads.json: does not hash to');
   });
 });

@@ -35,12 +35,18 @@ describe('a large building', () => {
     expect(far).toMatchObject({ usesRight: false, inside: false });
   });
 
-  it('is an alteration held to its net new floor and to uses that stand after it', () => {
+  it('has no right uses while it lacks one that its documents name', () => {
+    const shops = read(`permit:${ADDITION}`, { usesAfter: ['office', 'retail'] });
+    expect(buildingKnown(shops, shown)).toMatchObject({ usesRight: false, uses: ['office'] });
+  });
+
+  it('is an alteration held to its net new floor and to its uses', () => {
     const sizes = [
       { use: 'whole', squareFeet: 90_000, measure: 'gross', document: 'a' },
       { use: 'whole', squareFeet: 720, measure: 'net new', document: 'a' }
     ];
-    expect(buildingKnown(read(`permit:${ADDITION}`, { sizes }), shown)).toMatchObject({
+    const own = read(`permit:${ADDITION}`, { sizes, usesAfter: ['office'] });
+    expect(buildingKnown(own, shown)).toMatchObject({
       ...{ usesRight: true, uses: ['office'], known: [720], inside: true }
     });
   });
@@ -65,7 +71,7 @@ describe('a large building', () => {
 describe('a job that was read', () => {
   const job = (more: Partial<LargeJobReading>): LargeJobReading =>
     ({
-      ...{ list: 'by-square-feet', rank: 1, counted: ADDITION, squareFeet: 'no' },
+      ...{ list: 'largest', rank: 1, counted: ADDITION, squareFeet: 'no' },
       ...{ squareFeetRight: null, ...more }
     }) as LargeJobReading;
 
@@ -87,15 +93,68 @@ describe('a job that was read', () => {
     expect(jobKnown(job({ squareFeet: 'yes' }), 5_000, shown).right).toBe(false);
   });
 
-  it('asks for no stated size where none being stated was read to be right', () => {
-    const known = jobKnown(job({ squareFeet: 'yes' }), 0, shown);
-    const [own] = shown.jobs;
-    const isStated = Object.values(own.added).some((a) => a.mark === 'stated');
-    expect(known).toMatchObject({ read: 0, right: !isStated });
+  it('is apart where the reading is that no floor is stated', () => {
+    const none = job({ squareFeet: 'yes' });
+    expect(jobKnown(none, 0, shown)).toMatchObject({ of: 'no-floor', read: 0, right: false });
+    const estimated = sizesFrom(city, spreads);
+    estimated.jobs[0].added.office!.mark = 'estimated';
+    expect(jobKnown(none, 0, estimated)).toMatchObject({
+      ...{ of: 'no-floor', right: true, made: { squareFeet: 700 } }
+    });
+  });
+
+  it('is missing, and never right, where no job of the sizes has it', () => {
+    const lost = { ...shown, jobs: [] };
+    for (const reading of [job({ squareFeet: 'yes' }), job({ squareFeetRight: 750 })])
+      for (const stated of [0, 700])
+        expect(jobKnown(reading, stated, lost)).toMatchObject({
+          ...{ of: 'no-job', made: null, right: false, inside: false },
+          together: { right: false, inside: false }
+        });
   });
 
   it('settles nothing where the reading was unsure', () => {
-    expect(jobKnown(job({ squareFeet: 'unsure' as never }), 700, shown).read).toBeNull();
+    expect(jobKnown(job({ squareFeet: 'unsure' }), 700, shown)).toMatchObject({
+      ...{ of: 'unsettled', read: null, right: false }
+    });
+  });
+
+  it('is held to the nearest of four sums, and to added with moved apart', () => {
+    const sizes = sizesFrom(city, spreads);
+    const [own] = sizes.jobs;
+    const amount = own.added.office!;
+    own.moved = [{ from: 'office', to: 'retail', amount: { ...amount, squareFeet: 300 } }];
+    const known = jobKnown(job({ squareFeetRight: 700 }), 0, sizes);
+    expect(known).toMatchObject({ right: true, together: { right: false } });
+    expect(jobKnown(job({ squareFeetRight: 1_000 }), 0, sizes)).toMatchObject({
+      ...{ right: true, together: { right: true } }
+    });
+  });
+
+  it('is counted by what the reading says, with the rule of each count', () => {
+    const lost = { ...shown, jobs: [] };
+    const jobs = [
+      jobKnown(job({ squareFeetRight: 750 }), 0, shown),
+      jobKnown(job({ rank: 2, squareFeetRight: 9_000 }), 0, shown),
+      jobKnown(job({ rank: 3, squareFeet: 'yes' }), 0, shown),
+      jobKnown(job({ rank: 4, squareFeet: 'yes' }), 0, lost),
+      jobKnown(job({ rank: 5, squareFeet: 'unsure' }), 0, shown)
+    ];
+    const none = { rows: [], unsized: { 'homes-only': 0, other: 0 } };
+    const lines = linesOfKnown({ buildings: [], jobs, heldOut: none, plan: [], energy: [] });
+    const at = lines.findIndex((l) => l.startsWith('jobs read'));
+    expect(lines.slice(at, at + 10)).toEqual([
+      'jobs read 5: a number of square feet 2, no floor stated 1, in no job of the sizes 1, not settled 1',
+      'of the 2 with a number, held to the nearest of what is added, removed, moved, and added with moved:',
+      '  right, within a tenth, 1; inside the low and high 1',
+      'and held to what is added with moved alone:',
+      '  right, within a tenth, 1; inside the low and high 1',
+      expect.stringMatching(/^ {2}largest 2 permit:201001010001: 700 .*, read 9,000$/),
+      'of the 1 with no floor stated, the sizes call none stated 0',
+      expect.stringMatching(/^ {2}largest 3 permit:201001010001: 700 .*, stated$/),
+      'in no job of the sizes, so of no count above:',
+      '  largest 4 permit:201001010001: no floor stated'
+    ]);
   });
 });
 
@@ -123,6 +182,16 @@ describe('the outside lists', () => {
     expect(plan).toMatchObject({ plan: 9_500, history: 9_000, made: { squareFeet: 9_000 } });
   });
 
+  it('has 0 offices of a building with no office floor, not its total', () => {
+    const sizes = sizesFrom(madeCity(), spreads);
+    const own = sizes.things.get(BUILDING)!;
+    own.byUse = { retail: own.total! };
+    const made = planKnown(row as unknown as Parameters<typeof planKnown>[0], sizes).made;
+    expect(made).toMatchObject({ squareFeet: 0, low: 0, high: 0 });
+    sizes.things.set(BUILDING, { ...own, total: null, byUse: {} });
+    expect(planKnown(row as unknown as Parameters<typeof planKnown>[0], sizes).made).toBeNull();
+  });
+
   it('says where the history has what was approved, not what was built', () => {
     const known = { rows: [], unsized: { 'homes-only': 0, other: 0 } };
     const lines = linesOfKnown({
@@ -143,9 +212,12 @@ describe('the outside lists', () => {
       energy: [{ thing: BUILDING, made: 10_000, reports: [60_000], far: true }]
     });
     expect(lines).toContain(
-      'large buildings 1: uses right 1, a known size inside the low and high 1'
+      'large buildings 1: uses right, those its documents name and no other, 1; a size of the ' +
+        "whole, or an alteration's net new floor, inside the low and high 1"
     );
-    expect(lines).toContain('buildings with an energy report 1: far from it 1');
+    expect(lines).toContain(
+      'buildings with an energy report 1: over three times the size, or under a third, 1'
+    );
     expect(lines).toContain(`  ${BUILDING}: 10,000, reports 60,000`);
     expect(lines.some((l) => l.includes('A tower: plan 9,500; sizes 9,000'))).toBe(true);
   });

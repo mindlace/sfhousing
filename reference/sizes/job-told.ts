@@ -21,7 +21,7 @@ import { columnsOf, isAgreed } from './spreads';
 
 /** Two sizes this share apart are of one floor. */
 const NEAR = 0.02;
-const isOne = (a: number, b: number): boolean => Math.abs(a - b) <= NEAR * Math.max(a, b);
+export const isOne = (a: number, b: number): boolean => Math.abs(a - b) <= NEAR * Math.max(a, b);
 
 /** Whether two figures are of one floor: by the answer, or of one size where there is none. */
 const isSameFloor = (a: Stated, b: Stated, relation: JobSources['relation']): boolean =>

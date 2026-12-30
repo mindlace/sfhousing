@@ -15,7 +15,7 @@ import {
   type Spreads,
   type ThingSize
 } from './form';
-import { readRows } from './store';
+import { hashOf, readRows } from './store';
 
 export interface Sizes {
   things: Map<string, ThingSize>;
@@ -28,8 +28,11 @@ export interface Sizes {
 const files: z.ZodType<FileEntry[]> = z.array(
   z.strictObject({ bucket: z.string(), items: z.number(), sha256: z.string() })
 );
-/** The files of each folder of rows; other keys of the manifest are not read here. */
-const manifestSchema = z.object({ things: files, jobs: files, projects: files, lots: files });
+/** The files of each folder of rows and the spreads' hash; its other keys are not read here. */
+const manifestSchema = z.object({
+  spreads: z.string(),
+  ...{ things: files, jobs: files, projects: files, lots: files }
+});
 
 function read<T>(path: string, schema: z.ZodType<T>): T {
   const json = readJson<unknown>(path);
@@ -45,7 +48,10 @@ function read<T>(path: string, schema: z.ZodType<T>): T {
 export function readSizes(dataDir: string): Sizes {
   const dir = join(dataDir, 'sizes');
   const manifest = read(join(dir, 'manifest.json'), manifestSchema);
-  const spreads = read(join(dir, 'spreads.json'), spreadsSchema);
+  const path = join(dir, 'spreads.json');
+  const spreads = read(path, spreadsSchema);
+  if (hashOf(spreads) !== manifest.spreads)
+    throw new CannotRun(`${path}: does not hash to ${manifest.spreads}`);
   const things = readRows(join(dir, 'things'), manifest.things, thingSizeSchema);
   const projects = readRows(join(dir, 'projects'), manifest.projects, projectSizeSchema);
   const lots = readRows(join(dir, 'lots'), manifest.lots, lotShapeSchema);

@@ -75,7 +75,8 @@ const madeBy = (job: JobSize): [use: string, amount: Amount][] => [
 
 /**
  * A new building against each size of the whole. An alteration is held to what its documents call
- * net new, where they do, and its uses need only be among those that stand after it.
+ * net new, where they do. Its uses are right where they are those that the documents name after the
+ * work, and no other: an alteration that adds to some of them alone is not.
  */
 export function buildingKnown(read: LargeBuilding, sizes: Sizes): BuildingKnown {
   const thing = sizes.things.get(read.thing);
@@ -95,9 +96,7 @@ export function buildingKnown(read: LargeBuilding, sizes: Sizes): BuildingKnown 
     source: [...new Set(amounts.map((a) => a.source))],
     uses,
     usesKnown,
-    usesRight: own
-      ? uses.join() === usesKnown.join()
-      : uses.length > 0 && uses.every((use) => usesKnown.includes(use)),
+    usesRight: uses.join() === usesKnown.join(),
     known: held.map((s) => s.squareFeet),
     inside: all !== null && held.some((s) => within(s.squareFeet, all))
   };
@@ -105,48 +104,76 @@ export function buildingKnown(read: LargeBuilding, sizes: Sizes): BuildingKnown 
 
 /** Within this share a made size is the one that was read. */
 const NEAR = 0.1;
-export interface JobKnown {
+/** Whether a made size is within a tenth of the read one, and has it in its low and high. */
+interface Fit {
+  right: boolean;
+  inside: boolean;
+}
+export interface JobKnown extends Fit {
   list: LargeJobReading['list'];
   rank: number;
   counted: string;
-  /** What the reading settles: square feet, 0 where no source states any, null where it settles none. */
+  /**
+   * What can be held to the reading: a number of square feet; that no source states any; nothing,
+   * as no job of the sizes has the permit; or nothing, as the reading was unsure.
+   */
+  of: 'number' | 'no-floor' | 'no-job' | 'unsettled';
+  /** The square feet that the reading settles, 0 where it is that none are stated, or null. */
   read: number | null;
-  /** Of what the job adds, takes away and puts to another use, the sum nearest to it. */
+  /**
+   * Of what the job adds, takes away, moves, and adds with moves, the sum nearest to the number.
+   * Where none is stated, the last of these.
+   */
   made: Summed | null;
+  /** Of a number by `made`; where none is stated, whether the sizes call none stated. */
   right: boolean;
-  /** Whether what was read is in the low and high. */
-  inside: boolean;
+  /** The same by what the job adds with what it moves alone. */
+  together: Fit;
 }
+const NO_FIT: Fit = { right: false, inside: false };
+const fitOf = (made: Summed | null, read: number): Fit =>
+  made === null
+    ? NO_FIT
+    : {
+        right: Math.abs(made.squareFeet - read) <= NEAR * read,
+        inside: within(read, made)
+      };
 /**
  * A job of the 200 against its reading: the square feet that were found right, or else the ones
  * that the reader gives in their place. `stated` is the largest change that the history has a
- * permit of the job state, which is what the reader was asked of. Where that is right and nothing is
- * stated, a size is right only while it is none that the sizes call stated.
+ * permit of the job state, which is what the reader was asked of; null where it has no such job.
  */
-export function jobKnown(read: LargeJobReading, stated: number, sizes: Sizes): JobKnown {
+export function jobKnown(read: LargeJobReading, stated: number | null, sizes: Sizes): JobKnown {
   const job = sizes.jobs.find((j) => j.permits.includes(read.counted));
-  const right = read.squareFeet === 'yes' ? stated : read.squareFeetRight;
-  const row = { list: read.list, rank: read.rank, counted: read.counted, read: right };
-  const [added, removed, moved] = job
-    ? [
-        Object.values(job.added),
-        Object.values(job.removed),
-        job.moved.flatMap((m) => m.amount ?? [])
-      ]
-    : [[], [], []];
-  if (right === null) return { ...row, made: null, right: false, inside: false };
-  if (right === 0) {
+  const settled = read.squareFeet === 'yes' ? stated : read.squareFeetRight;
+  const row = { list: read.list, rank: read.rank, counted: read.counted, read: settled };
+  const none = { made: null, ...NO_FIT, together: NO_FIT };
+  if (!job) return { ...row, ...none, of: 'no-job' };
+  if (settled === null) return { ...row, ...none, of: 'unsettled' };
+  const moved = job.moved.flatMap((m) => m.amount ?? []);
+  const [added, removed] = [job.added, job.removed].map((of) => Object.values(of));
+  const together = summed([...added, ...moved]);
+  if (settled === 0) {
     const isStated = [...added, ...removed, ...moved].some((a) => a.mark === 'stated');
-    return { ...row, made: null, right: !isStated, inside: !isStated };
+    return {
+      ...row,
+      of: 'no-floor',
+      made: together,
+      right: !isStated,
+      inside: false,
+      together: NO_FIT
+    };
   }
-  const sums = [added, removed, moved, [...added, ...moved]].flatMap((of) => summed(of) ?? []);
-  const apart = (a: Summed): number => Math.abs(a.squareFeet - right);
-  const [made = null] = sums.sort((a, b) => apart(a) - apart(b));
+  const apart = (a: Summed): number => Math.abs(a.squareFeet - settled);
+  const [made = null] = [summed(added), summed(removed), summed(moved), together]
+    .filter((a) => a !== null)
+    .sort((a, b) => apart(a) - apart(b));
   return {
     ...row,
+    of: 'number',
     made,
-    right: made !== null && apart(made) <= NEAR * right,
-    inside: made !== null && within(right, made)
+    ...fitOf(made, settled),
+    together: fitOf(together, settled)
   };
 }
 
@@ -211,7 +238,8 @@ export function planKnown(row: PlanCheckRow, sizes: Sizes): PlanKnown {
   const offices = row.things.flatMap(({ thing }): Summed[] => {
     const size = sizes.things.get(thing);
     const own = size?.sameAs ? sizes.things.get(size.sameAs) : size;
-    if (own) return [own.byUse.office ?? own.total].filter((a) => a !== null);
+    // One with a size and no office floor has 0 offices.
+    if (own) return own.total ? [own.byUse.office ?? { squareFeet: 0, low: 0, high: 0 }] : [];
     const job = sizes.jobs.find((j) => j.permits.some((id) => keyOf(id) === thing));
     return job ? madeBy(job).flatMap(([use, a]) => (use === 'office' ? [a] : [])) : [];
   });
@@ -249,7 +277,7 @@ export function knownSizes(at: At): KnownReport {
   );
   return {
     buildings: readLargeBuildings(at.repoRoot).map((b) => buildingKnown(b, shown)),
-    jobs: readLargeJobs(at.repoRoot).map((j) => jobKnown(j, stated.get(j.counted) ?? 0, shown)),
+    jobs: readLargeJobs(at.repoRoot).map((j) => jobKnown(j, stated.get(j.counted) ?? null, shown)),
     heldOut: heldOut(shown, hidden, things, new Set(clean.map((c) => c.thing))),
     plan: downtownPlanCheck(at.repoRoot, at.dataDir, things).map((r) => planKnown(r, shown)),
     energy: [...shown.things.values()].flatMap((t) => {
@@ -268,29 +296,52 @@ const share = (part: number, all: number): string =>
 const offBy = (made: number | null, plan: number): string =>
   made === null ? '-' : share(Math.abs(made - plan), plan);
 
+/** The jobs read, each kind of reading counted apart, and those that miss by name. */
+function linesOfJobs(jobs: JobKnown[]): string[] {
+  const of = (kind: JobKnown['of']): JobKnown[] => jobs.filter((j) => j.of === kind);
+  const [numbers, none, lost] = [of('number'), of('no-floor'), of('no-job')];
+  const count = (fits: Fit[]): string =>
+    `  right, within a tenth, ${fits.filter((f) => f.right).length}; inside the low and high ` +
+    `${fits.filter((f) => f.inside).length}`;
+  const name = (j: JobKnown): string => `  ${j.list} ${j.rank} permit:${j.counted}`;
+  const saidOf = ({ read }: JobKnown): string =>
+    read === null ? 'no number read' : read === 0 ? 'no floor stated' : `read ${feet(read)}`;
+  return [
+    `jobs read ${jobs.length}: a number of square feet ${numbers.length}, no floor stated ` +
+      `${none.length}, in no job of the sizes ${lost.length}, not settled ${of('unsettled').length}`,
+    `of the ${numbers.length} with a number, held to the nearest of what is added, removed, ` +
+      'moved, and added with moved:',
+    count(numbers),
+    'and held to what is added with moved alone:',
+    count(numbers.map((j) => j.together)),
+    ...numbers
+      .filter((j) => !j.right)
+      .map((j) => `${name(j)}${j.inside ? ' inside' : ''}: ${rangeText(j.made)}, ${saidOf(j)}`),
+    `of the ${none.length} with no floor stated, the sizes call none stated ` +
+      `${none.filter((j) => j.right).length}`,
+    ...none
+      .filter((j) => j.made !== null)
+      .map((j) => `${name(j)}: ${rangeText(j.made)}, ${j.right ? 'estimated' : 'stated'}`),
+    'in no job of the sizes, so of no count above:',
+    ...lost.map((j) => `${name(j)}: ${saidOf(j)}`)
+  ];
+}
+
 export function linesOfKnown({ buildings, jobs, heldOut, plan, energy }: KnownReport): string[] {
-  const settled = jobs.filter((j) => j.read !== null);
   const count = <T>(of: T[], is: (x: T) => boolean): number => of.filter(is).length;
   const classes = ['homes-only', 'other'] as const;
   return [
-    `large buildings ${buildings.length}: uses right ${count(buildings, (b) => b.usesRight)},` +
-      ` a known size inside the low and high ${count(buildings, (b) => b.inside)}`,
+    `large buildings ${buildings.length}: uses right, those its documents name and no other, ` +
+      `${count(buildings, (b) => b.usesRight)}; a size of the whole, or an alteration's net new ` +
+      `floor, inside the low and high ${count(buildings, (b) => b.inside)}`,
     ...buildings.map(
       (b) =>
         `  ${b.thing} ${b.inside ? 'inside' : 'MISS'}: ${rangeText(b.made)} by ` +
         `${b.source.join(', ') || '-'}, known ${b.known.map(feet).join(', ')}; uses ` +
         (b.usesRight ? b.uses.join() : `${b.uses.join() || 'none'}, known ${b.usesKnown.join()}`)
     ),
-    `jobs read ${jobs.length}: settled by the reading ${settled.length}, right` +
-      ` ${count(settled, (j) => j.right)}, inside the low and high ${count(settled, (j) => j.inside)}`,
-    ...settled
-      .filter((j) => !j.right)
-      .map(
-        (j) =>
-          `  ${j.list} ${j.rank} permit:${j.counted}${j.inside ? ' inside' : ''}: ` +
-          `${rangeText(j.made)}, read ${feet(j.read!)}`
-      ),
-    'with Planning hidden, its figures inside the low and high:',
+    ...linesOfJobs(jobs),
+    'with Planning hidden, its figures inside the low and high of the next source:',
     ...classes.flatMap((of) => {
       const own = heldOut.rows.filter((r) => r.class === of);
       const line = (name: string, rows: HeldOut[]): string => {
@@ -308,7 +359,7 @@ export function linesOfKnown({ buildings, jobs, heldOut, plan, energy }: KnownRe
         `  ${of} with no other source: ${heldOut.unsized[of]}`
       ];
     }),
-    `the Downtown Plan's offices ${plan.length}:`,
+    `the Downtown Plan's offices ${plan.length}, each off by a share of the plan's:`,
     ...plan.map(
       (p) =>
         `  ${p.year} ${p.name}: plan ${feet(p.plan)}; sizes ${rangeText(p.made)}, off ` +
@@ -316,7 +367,8 @@ export function linesOfKnown({ buildings, jobs, heldOut, plan, energy }: KnownRe
         `${p.history === null ? 'none' : feet(p.history)}${p.approved ? ' as approved' : ''}, ` +
         `off ${offBy(p.history, p.plan)}`
     ),
-    `buildings with an energy report ${energy.length}: far from it ${count(energy, (e) => e.far)}`,
+    `buildings with an energy report ${energy.length}: over three times the size, or under a ` +
+      `third, ${count(energy, (e) => e.far)}`,
     ...energy
       .filter((e) => e.far)
       .sort((a, b) => b.made - a.made)

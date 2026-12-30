@@ -5,15 +5,18 @@ import { keyOf } from './job-work';
 import {
   FLAGS,
   NO_SIZES,
+  PROJECT_FLAGS,
   type Amount,
   type ByUse,
   type JobSize,
+  type ProjectFlag,
+  type ProjectSize,
   type SizeSource,
   type Spreads,
   type ThingSize
 } from './form';
-import { flagText, noneText, notCountedText, sourceText } from './plain';
-import { rangeOfSum } from './range';
+import { flagText, noneText, notCountedText, projectFlagText, sourceText } from './plain';
+import { asOne, rangeOfSum } from './range';
 import type { Sizes } from './read';
 import { completedOn, yearIn } from './spreads';
 
@@ -27,6 +30,8 @@ export interface ReportFrom {
   things: ReadonlyMap<string, ThingSummary>;
   /** Dollars that each permit declares, by thing. */
   costs: ReadonlyMap<string, number>;
+  /** The projects' plans that are the floor of a building or of a later plan. */
+  leftOut: ProjectSize[];
 }
 
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
@@ -218,7 +223,7 @@ interface Yearly {
   year: number | null;
   what: 'built' | 'added' | 'moved to' | 'moved from' | 'taken out' | 'demolished';
   floors: [FloorUse | 'parking', Amount][];
-  /** What it comes to without parking: a building's uses err together, by its total. */
+  /** What it comes to without parking, as one: the uses of a building or a job err together. */
   all: Amount[];
   unsized: boolean;
 }
@@ -248,23 +253,24 @@ function yearlyOf(rows: Row[], jobs: JobSize[], things: ReportFrom['things']): Y
       const sized = j.moved.flatMap((m) => (m.amount ? [{ ...m, amount: m.amount }] : []));
       const isCounted = j.notCounted === undefined;
       const row = (what: Yearly['what'], floors: Yearly['floors'], unsized: boolean): Yearly[] => {
-        const all = floors.flatMap(([use, a]) => (use === 'parking' ? [] : [a]));
+        const own = floors.flatMap(([use, a]) => (use === 'parking' ? [] : [a]));
+        const all = own.length > 0 ? [asOne(own)] : [];
         return floors.length > 0 || unsized ? [{ year, what, floors, all, unsized }] : [];
       };
       const isMoveUnsized = j.moved.length > sized.length;
+      /** The floors by use, those of one use as one. */
+      const byUse = (of: Yearly['floors']): Yearly['floors'] =>
+        [...new Set(of.map(([use]) => use))].map((use) => [
+          use,
+          asOne(of.flatMap(([u, a]) => (u === use ? [a] : [])))
+        ]);
+      // Floor that is told as moved has its size there.
+      const isAddUnsized = added.length === 0 && !j.flags.includes('told-as-moved');
       return [
-        ...row('added', added, isCounted && added.length === 0 && isOf('addsFloorArea')),
+        ...row('added', added, isCounted && isAddUnsized && isOf('addsFloorArea')),
         ...row('taken out', removed, isCounted && removed.length === 0 && isOf('removesFloorArea')),
-        ...row(
-          'moved to',
-          sized.map((m) => [m.to, m.amount]),
-          isMoveUnsized
-        ),
-        ...row(
-          'moved from',
-          sized.map((m) => [m.from, m.amount]),
-          isMoveUnsized
-        )
+        ...row('moved to', byUse(sized.map((m) => [m.to, m.amount])), isMoveUnsized),
+        ...row('moved from', byUse(sized.map((m) => [m.from, m.amount])), isMoveUnsized)
       ];
     });
   return [...ofThings, ...ofJobs];
@@ -303,6 +309,33 @@ function byYear(all: Yearly[], spreads: Spreads): Table {
     note:
       'By the year the work was finished. Floor moved from one use to another is in both of its ' +
       'rows, and in neither what is built nor what is demolished.'
+  };
+}
+
+/** The plans of projects with no building yet, and the floor of the lots by their shapes. */
+function plansAndLots(sizes: Sizes, leftOut: ProjectSize[]): Table {
+  const floor = (of: { squareFeet: number }[]): string =>
+    thousands(sum(of.map((a) => a.squareFeet)));
+  const row = (name: string, plans: ProjectSize[]): string[] => [
+    ...[name, whole(plans.length), floor(plans.flatMap((p) => Object.values(p.after)))]
+  ];
+  const plans = [...sizes.projects.values()];
+  const byFlag = (name: string, of: ProjectSize[]): string[][] =>
+    PROJECT_FLAGS.flatMap((flag: ProjectFlag) => {
+      const own = of.filter((p) => p.flags.includes(flag));
+      return own.length === 0 ? [] : [row(`${name}: ${projectFlagText[flag]}`, own)];
+    });
+  const lots = [...sizes.lots.values()];
+  return {
+    title: 'Plans with no building yet, and what stood on the lots',
+    head: ['What', 'Number', 'Sq ft after, 1,000s'],
+    body: [
+      row('plans', plans),
+      ...byFlag('of them', plans),
+      ...byFlag('left out, the same floor', leftOut),
+      ['lots, by the shapes of 2023', whole(lots.length), floor(lots)]
+    ],
+    note: 'A plan may be in both rows "of them", and has a low of 0 there.'
   };
 }
 
@@ -358,6 +391,7 @@ export function reportOf(sizes: Sizes, from: ReportFrom): Table[] {
         ...outside
       ]
     },
+    plansAndLots(sizes, from.leftOut),
     byYear(yearlyOf(live, sizes.jobs, from.things), sizes.spreads)
   ];
 }

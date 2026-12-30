@@ -13,6 +13,7 @@ import {
   type JobSize,
   type ThingSize
 } from './form';
+import { besidePlans, flagsBeside } from './projects';
 import type { Sizes } from './read';
 import { planningFigures, type SizeSources } from './spreads';
 
@@ -156,6 +157,21 @@ function lotFaults(sizes: Sizes, { things }: SizeSources['history']): string[] {
   });
 }
 
+/** Each plan says so where a building since, or a later plan of the sizes, is on a lot of it. */
+function planFaults(sizes: Sizes, { things }: SizeSources['history']): string[] {
+  const rows = [...sizes.projects.values()].filter((p) => things.has(`case:${p.case}`));
+  const beside = besidePlans(rows, things);
+  return rows.flatMap((row) => {
+    const { buildings, later } = beside(row);
+    return flagsBeside({ buildings, later })
+      .filter((flag) => !row.flags.includes(flag))
+      .map((flag) => {
+        const other = flag === 'built-on-lot' ? buildings[0] : `the later ${later[0].project}`;
+        return `${row.project}: ${other} is on its lot too, and it has no flag of it`;
+      });
+  });
+}
+
 /** What is wrong with the sizes, a line each; none when all is right. */
 export function traceAgainst(
   sizes: Sizes,
@@ -178,6 +194,7 @@ export function traceAgainst(
     ...thingFaults(sizes, history),
     ...jobFaults(sizes, history),
     ...caseFaults(sizes, history),
-    ...lotFaults(sizes, history)
+    ...lotFaults(sizes, history),
+    ...planFaults(sizes, history)
   ];
 }

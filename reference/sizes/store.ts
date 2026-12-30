@@ -7,6 +7,8 @@ import { readBucket, writePrepared, yearOf, type FileEntry, type Prepared } from
 
 const QUALITY = 5;
 const sha = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
+/** The hash of a JSON file by what it says, however it is laid out. */
+export const hashOf = (json: unknown): string => sha(Buffer.from(canonicalJson(json), 'utf8'));
 const order = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The year of a `type:id` or an id, else a lot's first digit. */

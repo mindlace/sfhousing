@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { FLAGS, NO_SIZES, SIZE_SOURCES } from './form';
-import { flagText, noneText, sourceText } from './plain';
-import { rangeOfSum } from './range';
+import { FLAGS, NO_SIZES, PROJECT_FLAGS, SIZE_SOURCES, type ProjectSize } from './form';
+import { flagText, noneText, projectFlagText, sourceText } from './plain';
+import { asOne, rangeOfSum } from './range';
 import { linesOf, reportOf, type Table } from './report';
 import { ADDITION, allSources, BUILDING, madeCity } from './step-fixture';
-import { building, OFFICES, planning, spreads } from './sources-fixture';
+import { alteration, building, OFFICES, planning, spreads } from './sources-fixture';
 import { sizesFrom, type AllSources } from './step';
 
-const tablesOf = (from: AllSources = madeCity()): Table[] =>
-  reportOf(sizesFrom(from, spreads), {
+const tablesOf = (
+  from: AllSources = madeCity(),
+  sizes = sizesFrom(from, spreads),
+  leftOut: ProjectSize[] = []
+): Table[] =>
+  reportOf(sizes, {
     things: from.things.history.things,
+    leftOut,
     costs: new Map([
       [BUILDING, 3_000_000],
       [`permit:${ADDITION}`, 200_000]
@@ -88,6 +93,63 @@ describe('the report on the sizes', () => {
     expect((high - low) / value).toBeLessThan((one.high - one.low) / one.squareFeet);
   });
 
+  const YEARS = 'Square feet by year and use, in thousands';
+
+  it("takes a job's sizes of one year to err together", () => {
+    const words = [
+      ['added', 'office', 40_000],
+      ['added', 'retail', 30_000]
+    ] as const;
+    const uses = { usesBefore: 'office,retail', usesAfter: 'office,retail' };
+    const from = allSources([
+      alteration({ id: ADDITION, words: words.map((w) => [...w]) }, { ...uses })
+    ]);
+    const sizes = sizesFrom(from, spreads);
+    const amounts = Object.values(sizes.jobs[0].added);
+    expect(amounts).toHaveLength(2);
+    const { value, low, high } = rangeOfSum([asOne(amounts)], spreads);
+    const of = (n: number): string => Math.round(n / 1000).toLocaleString('en-US');
+    const cell = rowOf(table(tablesOf(from, sizes), YEARS), '2012', 'added')['All but parking'];
+    expect(cell).toBe(`${of(value)} (${of(low)} to ${of(high)})`);
+    expect(rangeOfSum(amounts, spreads).low).toBeGreaterThan(low);
+  });
+
+  it('counts no job as without a size whose floor is told as moved', () => {
+    const from = madeCity();
+    const sizes = sizesFrom(from, spreads);
+    const [job] = sizes.jobs;
+    const [added] = Object.values(job.added);
+    job.added = {};
+    job.moved = [{ from: 'parking', to: 'office', amount: added }];
+    const unsized = (): string | undefined =>
+      rowOf(table(tablesOf(from, sizes), YEARS), '2012', 'added')['With no size'];
+    expect(unsized()).toBe('1');
+    job.flags = ['told-as-moved'];
+    expect(unsized()).toBe('no row');
+  });
+
+  it('gives the plans with no building, those in doubt or left out, and the lots', () => {
+    const city = allSources(
+      [building(), planning(OFFICES), planning(OFFICES, { id: '2020.0002', project: 'two' })],
+      {}
+    );
+    for (const p of city.things.history.projects) p.values.state = 'open';
+    const sizes = sizesFrom(city, spreads);
+    const [plan] = sizes.projects.values();
+    sizes.projects.set('three', { ...plan, project: 'three', flags: ['built-on-lot'] });
+    const left: ProjectSize = { ...plan, project: 'four', flags: ['later-plan-on-lot'] };
+    const t = table(
+      tablesOf(city, sizes, [left]),
+      'Plans with no building yet, and what stood on the lots'
+    );
+    expect(t.body).toEqual([
+      ['plans', '2', '20'],
+      ['of them: a building stands or is built on a lot of it', '1', '10'],
+      ['left out, the same floor: a later plan is for a lot of it', '1', '10'],
+      ['lots, by the shapes of 2023', '1', '11']
+    ]);
+  });
+
   it('prints tables in columns, or as markdown', () => {
     const t = { title: 'T', head: ['A', 'Bb'], body: [['long', '1']], note: 'N' };
     expect(linesOf([t], false)).toEqual(['T', 'A     Bb', 'long  1', 'N', '']);
@@ -100,5 +162,8 @@ describe('the report on the sizes', () => {
     expect(Object.keys(sourceText).sort()).toEqual([...SIZE_SOURCES].sort());
     expect(Object.keys(noneText).sort()).toEqual([...NO_SIZES].sort());
     expect(Object.keys(flagText).sort()).toEqual([...FLAGS].sort());
+    expect(Object.keys(projectFlagText).sort()).toEqual([...PROJECT_FLAGS].sort());
+    // It is said of words too.
+    expect(flagText['use-without-column']).toBe('a figure by use leaves out one of its uses');
   });
 });

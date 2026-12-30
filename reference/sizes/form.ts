@@ -106,12 +106,22 @@ export interface JobSize {
   notCounted?: 'floor-of-a-building' | 'no-change' | 'same-rooms';
 }
 
+/** Why a project's plan may be none of the floor to come: its low is 0. */
+export const PROJECT_FLAGS = [
+  /** A live building, open or finished after the case was filed, is on one of its lots. */
+  'built-on-lot',
+  /** A plan that comes later, by its approval or else its filing, is for one of its lots. */
+  'later-plan-on-lot'
+] as const;
+export type ProjectFlag = (typeof PROJECT_FLAGS)[number];
+
 /** What Planning gives a project as a whole: for projects under way with no building yet. */
 export interface ProjectSize {
   project: string;
   case: string;
   after: ByUse;
   before: ByUse;
+  flags: ProjectFlag[];
 }
 
 export interface LotShape {
@@ -297,7 +307,8 @@ export const projectSizeSchema: z.ZodType<ProjectSize> = z.strictObject({
   project: id,
   case: id,
   after: byUse,
-  before: byUse
+  before: byUse,
+  flags: z.array(z.enum(PROJECT_FLAGS))
 });
 
 export const lotShapeSchema: z.ZodType<LotShape> = z

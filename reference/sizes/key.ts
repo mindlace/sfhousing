@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { projectsDir, thingsDir } from '../history/store';
 import { HAND_READ_SPACE_PATH } from '../history/space';
 import { CannotRun } from '../lib/cannot-run';
+import { evidenceDir } from '../lib/evidence';
 import { closure } from '../lib/imports';
 import { hashFiles, keyOf, type FileHash } from '../lib/key';
 import { readJson, type FileEntry } from '../lib/store';
@@ -19,7 +20,10 @@ export const sizesDir = (dataDir: string): string => join(dataDir, 'sizes');
 export interface SizesInputs {
   step: 'sizes';
   form: 1;
-  /** The keys of the history's two manifests, which hold those of the evidence and the lots. */
+  /** The keys of the manifests of the evidence and the lots, which are read beside the history. */
+  evidence: string;
+  lots: string;
+  /** The keys of the history's two manifests. */
   history: { things: string; projects: string };
   /** keyOf of the files of the rolls and the shapes, and the hash of the energy reports. */
   extract: string;
@@ -56,6 +60,8 @@ export function sizesInputs(repoRoot: string, dataDir: string): SizesInputs {
   return {
     step: 'sizes',
     form: 1,
+    evidence: keyIn(evidenceDir(dataDir)),
+    lots: keyIn(join(dataDir, 'lots')),
     history: { things: keyIn(thingsDir(dataDir)), projects: keyIn(projectsDir(dataDir)) },
     extract: extract ? keyOf([extract.rolls.files, extract.shapes.files]) : 'none',
     energy: hashOf(join(sizesDir(dataDir), 'energy.json')),

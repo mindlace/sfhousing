@@ -3,6 +3,7 @@ import type { Amount } from './form';
 import type { Sizes } from './read';
 import { ADDITION, allSources, BARE, BUILDING, CASE, madeCity } from './step-fixture';
 import { building, OFFICES, planning, spreads } from './sources-fixture';
+import type { ProjectSize } from './form';
 import { sizesFrom } from './step';
 import { namedIn, traceAgainst } from './trace';
 
@@ -110,5 +111,34 @@ describe('traceSizes', () => {
     ]);
     sizes.things.set(other, { ...own, thing: other, flags: ['lot-shared'] });
     expect(faultsOf(sizes, from)).toEqual([]);
+  });
+
+  it('fails a plan on the lot of a building, or of a later plan, that does not say so', () => {
+    const plan = (id: string, office: number) => {
+      const made = planning({ 'floorAreaAfter:office': office }, { id, project: id });
+      made[0].values.lots = '0001001';
+      made[0].days = { 'application-filed': `${id.slice(0, 4)}-01-01` };
+      return made;
+    };
+    const two = [plan('2012.0002', 50_000), plan('2014.0003', 80_000)];
+    const from = allSources([...two, building()], { cases: {} });
+    for (const p of from.things.history.projects) p.values.state = 'open';
+    const sizes = sizesFrom(from, spreads);
+    expect([...sizes.projects.values()].map((p) => p.flags)).toEqual([
+      ['built-on-lot', 'later-plan-on-lot'],
+      ['built-on-lot']
+    ]);
+    expect(faultsOf(sizes, from)).toEqual([]);
+    const without = (id: string, flags: ProjectSize['flags']): string[] => {
+      const projects = new Map(sizes.projects);
+      projects.set(id, { ...projects.get(id)!, flags });
+      return faultsOf({ ...sizes, projects }, from);
+    };
+    expect(without('2014.0003', [])).toEqual([
+      `2014.0003: ${BUILDING} is on its lot too, and it has no flag of it`
+    ]);
+    expect(without('2012.0002', ['built-on-lot'])).toEqual([
+      '2012.0002: the later 2014.0003 is on its lot too, and it has no flag of it'
+    ]);
   });
 });

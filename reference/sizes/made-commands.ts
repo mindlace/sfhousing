@@ -3,14 +3,14 @@ import { CannotRun } from '../lib/cannot-run';
 import { keyOf } from '../lib/key';
 import { readJson } from '../lib/store';
 import { join } from 'node:path';
-import { costsOf } from './cost';
-import { readHistory, readRecords } from './inputs';
 import { SIZES_MANIFEST, sizesDir, sizesInputs } from './key';
 import { knownSizes, linesOfKnown } from './known-sizes';
 import { questionsLeft } from './all-questions';
+import { projectSizes } from './projects';
 import { readSizes } from './read';
 import { linesOf, reportOf } from './report';
 import { linesOfSize } from './show';
+import { readSources } from './spreads';
 import { readAllSources, sizesStep, type At } from './step';
 
 const RUN = 'npx tsx reference/cli.ts sizes';
@@ -38,9 +38,11 @@ export async function reportCommand(args: string[], at: At): Promise<number> {
   if (args.length > (markdown ? 1 : 0)) throw usage('report [--markdown]');
   const sizes = readSizes(at.dataDir);
   sayWhenStale(at);
-  const { things } = readHistory(at.dataDir);
-  const costs = costsOf(readRecords(at.dataDir).things);
-  for (const line of linesOf(reportOf(sizes, { things, costs }), markdown)) out(line);
+  const from = readSources(at);
+  const { leftOut } = projectSizes(from, sizes.spreads, sizes.things);
+  const { things } = from.history;
+  const tables = reportOf(sizes, { things, costs: from.costs, leftOut });
+  for (const line of linesOf(tables, markdown)) out(line);
   return 0;
 }
 

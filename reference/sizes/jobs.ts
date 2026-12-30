@@ -25,9 +25,11 @@ import {
   type Parts,
   type Place,
   type Said,
+  type Told,
   type Work
 } from './job-work';
-import { amountFrom, reach, SQUARE_FEET, wholeFrom, type MeasuredSource } from './range';
+import type { Looked, Why } from './looked';
+import { amountFrom, asOne, reach, SQUARE_FEET, wholeFrom, type MeasuredSource } from './range';
 import { roomsOf } from './rooms';
 import { readSizesTable } from './rules';
 import { readHandSameFloor } from './same-floor-by-hand';
@@ -90,21 +92,15 @@ const inDoubt = (amount: Amount): Amount => ({ ...amount, low: 0 });
 const inDoubtByUse = (of: ByUse): ByUse =>
   Object.fromEntries(Object.entries(of).map(([use, a]) => [use, inDoubt(a)]));
 const isNone = (of: ByUse): boolean => Object.keys(of).length === 0;
-const totalOf = (amounts: Amount[]): Amount => ({
-  ...amounts[0],
-  squareFeet: sum(amounts.map((a) => a.squareFeet)),
-  low: sum(amounts.map((a) => a.low)),
-  high: sum(amounts.map((a) => a.high))
-});
 
 /**
  * Sizes that together are held to the totals that other sources give: where one is far from them,
  * the low or the high of each is moved in proportion, so that their sum reaches it.
  */
 function reachTotals(own: Amount[], others: Amount[][]): { sizes: Amount[]; disagree: boolean } {
-  const totals = others.filter((of) => of.length > 0).map(totalOf);
+  const totals = others.filter((of) => of.length > 0).map(asOne);
   if (own.length === 0 || totals.length === 0) return { sizes: own, disagree: false };
-  const total = totalOf(own);
+  const total = asOne(own);
   const { size, disagree } = reach(total, totals);
   const sizes = own.map((a) => {
     const part = a.squareFeet / total.squareFeet;
@@ -155,8 +151,18 @@ const costOf = (w: Work, { costs }: JobSources) => ({
   summary: w.counted
 });
 
+/** What is read off the lots of the floor a job adds. */
+interface ReadOff {
+  source: 'stories' | 'roll-change';
+  of: ByUse;
+  /** What it comes to there, used or not. */
+  squareFeet: number | null;
+  /** Why it gives nothing; null where it does. */
+  why: Why | null;
+}
+
 /** The stories the form adds, times the footprint of the building that stood. */
-function byStories(w: Work, by: Reader, moved: Moved[]): ByUse {
+function byStories(w: Work, by: Reader, moved: Moved[]): ReadOff {
   const { things } = by.from.history;
   const storiesOf = (s: ThingSummary): number => Number(s.thing.values.storiesAdded ?? 0);
   const [taller] = [...w.members].sort((a, b) => storiesOf(b) - storiesOf(a));
@@ -167,12 +173,21 @@ function byStories(w: Work, by: Reader, moved: Moved[]): ByUse {
     .flatMap((lot) => by.byLot.get(lot) ?? [])
     .some((key) => (completedOn(things.get(key)!) ?? '9999') > filed);
   const { footprint } = shapeOf(by.from.shapes, lots, LAST_BEFORE_FLIGHT);
-  if (storiesOf(taller) <= 0 || isNew || footprint === null) return {};
+  const nothing = (why: Why, squareFeet: number | null = null): ReadOff => ({
+    ...{ source: 'stories', of: {}, squareFeet, why }
+  });
+  if (storiesOf(taller) <= 0) return nothing('no-stories');
+  if (footprint === null) return nothing('no-footprint');
   const value = storiesOf(taller) * footprint * SQUARE_FEET;
   const amount = amountOf(w, by, value, 'stories', idsOfLots(lots));
+  if (isNew) return nothing('newer-building', amount.squareFeet);
   // An attic made into homes may be called a story too.
   const own = notToldTwice([[only(w.after) ?? 'unknown', amount]], moved.map(byAfter));
-  return Object.fromEntries(own.map(([use, a]) => [use, a.isDoubtful ? inDoubt(amount) : amount]));
+  if (own.length === 0) return nothing('told-as-moved', amount.squareFeet);
+  const of = own.map(([use, a]) => [use, a.isDoubtful ? inDoubt(amount) : amount]);
+  return {
+    ...{ source: 'stories', of: Object.fromEntries(of), squareFeet: amount.squareFeet, why: null }
+  };
 }
 
 /** A smaller share of the rolls' growth than this is no floor beside what was moved. */
@@ -182,12 +197,16 @@ const LEAST_LEFT = 0.02;
  * What the rolls show more after the work than before, where nothing else was done there. They grow
  * by a garage made into homes too, which is moved and not added.
  */
-function byRolls(w: Work, by: Reader, moved: Moved[]): ByUse {
+function byRolls(w: Work, by: Reader, moved: Moved[]): ReadOff {
+  const nothing = (why: Why, squareFeet: number | null = null): ReadOff => ({
+    ...{ source: 'roll-change', of: {}, squareFeet, why }
+  });
   const daysOf = (day: (s: ThingSummary) => string | null): number[] =>
     w.members.flatMap((s) => day(s) ?? []).map(yearIn);
   const filed = daysOf((s) => filedOn(s, 'permit-filed'));
   const completed = daysOf(completedOn);
-  if (!w.isDelivered || filed.length === 0 || completed.length === 0) return {};
+  if (!w.isDelivered || filed.length === 0 || completed.length === 0)
+    return nothing('job-not-finished');
   const growth = rollGrowth(
     { rolls: by.from.rolls, finished: by.finished },
     {
@@ -195,7 +214,7 @@ function byRolls(w: Work, by: Reader, moved: Moved[]): ByUse {
       ...{ filed: Math.min(...filed), completed: Math.max(...completed) }
     }
   );
-  if (growth === null) return {};
+  if (growth === null) return nothing('no-growth');
   const all = amountOf(w, by, growth, 'roll-change', idsOfLots(w.lots));
   // Floor of no known use was none of the roll's, but where the job changes a use.
   const isNew = w.garage || !w.changes;
@@ -204,16 +223,19 @@ function byRolls(w: Work, by: Reader, moved: Moved[]): ByUse {
   );
   const taken = Math.round(sum(newOnRoll.map((m) => m.squareFeet)));
   // What is left is no surer than the two are together.
-  if (taken > 0 && all.squareFeet - taken < LEAST_LEFT * all.squareFeet) return {};
+  if (taken > 0 && all.squareFeet - taken < LEAST_LEFT * all.squareFeet)
+    return nothing('told-as-moved', all.squareFeet);
   const rest = { squareFeet: all.squareFeet - taken, low: 0, high: all.high - taken };
-  return { [only(w.after) ?? 'unknown']: taken > 0 ? { ...all, ...rest } : all };
+  const left = taken > 0 ? { ...all, ...rest } : all;
+  const of = { [only(w.after) ?? 'unknown']: left };
+  return { source: 'roll-change', of, squareFeet: left.squareFeet, why: null };
 }
-/** What a job adds by its first source, its range held to the others. */
+/** What a job adds by its first source, its range held to the others, and what the lots gave. */
 function addedBy(
   w: Work,
   by: Reader,
   { planning, words, moved }: { planning: Parts; words: Parts; moved: Moved[] }
-): { added: ByUse; flags: Flag[] } {
+): { added: ByUse; flags: Flag[]; looked: Looked[] } {
   const isShort = (of: ByUse): boolean =>
     isCostShort(costOf(w, by.from), sum(Object.values(of).map((a) => a.squareFeet)), by.spreads);
   // Words may repeat what Planning has as moved.
@@ -222,19 +244,29 @@ function addedBy(
   const inWords = new Map(notToldTwice([...words], plannedMoves, alsoAdded));
   const stated = [amountsOf(w, by, planning), amountsOf(w, by, inWords)];
   const readings = [byStories, byRolls];
-  const found = readings.map((of) => of(w, by, moved)).filter((of) => !isNone(of));
+  const read = readings.map((of) => of(w, by, moved));
+  const found = read.map(({ of }) => of).filter((of) => !isNone(of));
   const [first = {}, ...passed] = [...stated, ...found.filter((of) => !isShort(of))].filter(
     (of) => !isNone(of)
   );
   // Whether floor said to be added is what was moved: by the words, or by all that is read.
   const isWordsTold = planning.size === 0 && inWords.size < words.size;
   const isReadTold =
-    isNone(first) && found.length === 0 && readings.some((of) => !isNone(of(w, by, [])));
+    isNone(first) && found.length === 0 && readings.some((of) => !isNone(of(w, by, []).of));
   const isTold = isWordsTold || isReadTold;
+  const [used] = Object.values(first);
+  const looked = read.map(({ source, of, squareFeet, why }): Looked => {
+    const own = why ?? (of === first ? 'used' : isShort(of) ? 'cost-too-low' : 'after');
+    return {
+      ...{ source, gives: squareFeet === null ? null : { squareFeet }, why: own },
+      ...(own === 'after' && { after: used.source })
+    };
+  });
   if (isNone(first))
     return {
       added: {},
-      flags: isTold ? ['told-as-moved'] : found.length > 0 ? ['cost-too-low'] : []
+      flags: isTold ? ['told-as-moved'] : found.length > 0 ? ['cost-too-low'] : [],
+      looked
     };
 
   const uses = Object.entries(first) as [FloorUse, Amount][];
@@ -260,14 +292,22 @@ function addedBy(
     ...(isTold ? (['told-as-moved'] as const) : [])
   ];
   // The words' own floor is told, so what is read beside them may be the same.
-  if (isTold && inWords.size === 0) return { added: inDoubtByUse(added), flags };
+  if (isTold && inWords.size === 0) return { added: inDoubtByUse(added), flags, looked };
   return isShort(first)
-    ? { added: inDoubtByUse(added), flags: [...flags, 'cost-apart'] }
-    : { added, flags };
+    ? { added: inDoubtByUse(added), flags: [...flags, 'cost-apart'], looked }
+    : { added, flags, looked };
 }
 
+/** A job's size, and what each source gave of it, in the order they are taken. */
+export interface JobRead {
+  size: JobSize;
+  looked: Looked[];
+}
 /** Every job of the history once, by the floor it makes. */
-export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
+export const sizesOfJobs = (from: JobSources, spreads: Spreads): JobSize[] =>
+  readJobs(from, spreads).map(({ size }) => size);
+
+export function readJobs(from: JobSources, spreads: Spreads): JobRead[] {
   const { things, projects, projectOf } = from.history;
   const kindOf = (key: string): string => things.get(key)!.thing.values.kind;
   const isWork = (key: string): boolean => kindOf(key) !== 'building';
@@ -305,7 +345,7 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
     othersOf
   });
 
-  const sizeOf = (w: Work): JobSize => {
+  const sizeOf = (w: Work): JobRead => {
     const words = wordsOf(w, from);
     const planning = planningOf(w, from, othersOf(w), words);
     const flags: Flag[] = planning?.isAside ? ['planning-set-aside'] : [];
@@ -320,10 +360,25 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
     const removed = planning?.removed.size ? planning.removed : words.removed;
     size.removed = amountsOf(w, by, removed);
     if ([...removed.values()].some((p) => p.isDoubtful)) flags.push('disagree');
+    /** What the lots gave of the floor added, and the building of a change; `why` of the rest. */
+    let onLots = (['stories', 'roll-change'] as const).map((source): Looked => ({
+      ...{ source, gives: null, why: 'adds-no-floor' }
+    }));
+    let ofWhole: Why = 'changes-no-use';
+    const read = (why?: Why): JobRead => {
+      return {
+        size,
+        looked: [
+          ...lookedInWords(w, size, planning, words, why),
+          ...(why ? onLots.map((l) => ({ ...l, why })) : onLots),
+          { source: 'whole-building', gives: { said: wholes.said(w) }, why: why ?? ofWhole }
+        ]
+      };
+    };
     if (ofBuilding.get(w) === 'yes') {
       if (removed.size === 0) size.notCounted = 'floor-of-a-building';
       size.flags = inOrder(flags);
-      return size;
+      return read('counted-with-building');
     }
 
     /** Between hotel and housing nothing moves where the rooms are let as they were. */
@@ -339,19 +394,24 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
     if (isChangeAlone && moved.length === 0) {
       if (w.sameRooms && w.isRoomsOnly) size.notCounted = 'same-rooms';
       else if (words.keepsUse) size.notCounted = 'no-change';
-      if (size.notCounted) return size;
+      if (size.notCounted) return read(w.sameRooms && w.isRoomsOnly ? 'same-rooms' : 'keeps-use');
     }
 
     size.moved = movesOf(w, moved, words.moved, flags);
     // A change that Planning has as added is sized there.
     const isToldAsAdded = words.moved.length > 0 && said.length === 0;
-    if (w.changes && moved.length === 0 && !isToldAsAdded) size.moved.push(changeOf(w, flags));
+    if (w.changes && moved.length === 0 && !isToldAsAdded) {
+      const { move, why } = changeOf(w, flags);
+      size.moved.push(move);
+      ofWhole = why;
+    } else if (w.changes) ofWhole = isToldAsAdded ? 'told-as-added' : 'figure-gives-it';
     const isGarageSized = moved.some((m) => m.before === 'parking');
     if (w.garage && !isGarageSized) size.moved.push(notSaid('parking', 'housing'));
 
     const own = { planning: planning?.added ?? new Map(), words: words.added, moved };
     if (w.adds || words.added.size > 0) {
-      const { added, flags: more } = addedBy(w, by, own);
+      const { added, flags: more, looked } = addedBy(w, by, own);
+      onLots = looked;
       flags.push(...more, ...(w.adds ? [] : (['disagree'] as const)));
       // Planning's growth and the rolls' hold the garage too, and nothing says how much it was.
       const isBoth = Object.values(added).some((a) => HOLDS_GARAGE.includes(a.source));
@@ -361,7 +421,7 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
     if ((w.adds && isNone(size.added) && !isSaid) || (w.removes && isNone(size.removed)))
       size.none = none;
     size.flags = inOrder(flags);
-    return size;
+    return read();
   };
 
   /** The floor that is said to be moved, held to what the words say where Planning goes first. */
@@ -381,26 +441,27 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
   }
 
   /** A change of use that no figure sizes: the building where every use of it leaves, or no size. */
-  function changeOf(w: Work, flags: Flag[]): Move {
+  function changeOf(w: Work, flags: Flag[]): { move: Move; why: Why } {
     const [left, come] = [usesLeft(w), usesCome(w)];
-    const { total, isShared } = wholes.sizeOf(w);
+    const { total, isShared, why } = wholes.sizeOf(w);
     if (isShared) flags.push('lot-shared');
     const [before, after]: Place[] = [only(left) ?? 'unknown', only(come) ?? 'unknown'];
-    return total
+    const move: Move = total
       ? { from: before, to: after, amount: wholeFrom(total, 'whole-building') }
       : notSaid(before, after);
+    return { move, why };
   }
 
-  const sizeOfWork = new Map(groups.map((w) => [w, sizeOf(w)]));
-  for (const [w, size] of sizeOfWork) {
+  const readOf = new Map(groups.map((w) => [w, sizeOf(w)]));
+  for (const [w, { size }] of readOf) {
     if (ofBuilding.get(w) === 'unsure') lowestOf(madeBy(size));
     highOfParts(w, size);
   }
   for (const { a, b } of works) {
-    const [x, y] = [a, b].map((key) => sizeOfWork.get(groupOf.get(key)!)!);
+    const [x, y] = [a, b].map((key) => readOf.get(groupOf.get(key)!)!.size);
     if (x !== y && from.same(a, b) === 'unsure') lowestOf(smallerOf(x, y));
   }
-  return [...sizeOfWork.values()].sort((a, b) => cmp(a.id, b.id));
+  return [...readOf.values()].sort((a, b) => cmp(a.size.id, b.size.id));
 
   /**
    * Of one floor by an answer in doubt, the high of what is added reaches the sum of its parts, as
@@ -413,12 +474,51 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
     const sure: WholeJob[] = ids.map((id) => ({
       ...{ permits: [id], projects: [], counted: id, state: 'open', areas: [] }
     }));
-    const parts = floorGroups(sure, from.same).map((part) => sizeOf(workOf(part, from)));
+    const parts = floorGroups(sure, from.same).map((part) => sizeOf(workOf(part, from)).size);
     for (const [use, amount] of Object.entries(size.added) as [FloorUse, Amount][]) {
       if (amount.source === 'planning') continue;
       amount.high = Math.max(amount.high, sum(parts.map((p) => p.added[use]?.squareFeet ?? 0)));
     }
   }
+}
+
+/**
+ * What Planning and the words gave of a job, by its made size. `why` is said of all that is not in
+ * it, where the job is in no total.
+ */
+function lookedInWords(
+  w: Work,
+  size: JobSize,
+  planning: ReturnType<typeof planningOf>,
+  words: ReturnType<typeof wordsOf>,
+  why: Why | undefined
+): Looked[] {
+  const own = [...madeBy(size), ...Object.values(size.removed)];
+  const isUsed = (source: 'planning' | 'words'): boolean => own.some((a) => a.source === source);
+  const isTelling = ({ added, removed, moved }: Told): boolean =>
+    added.size + removed.size + moved.length > 0;
+  const beside = (): Pick<Looked, 'why' | 'after'> =>
+    why
+      ? { why }
+      : isUsed('planning')
+        ? { why: 'after', after: 'planning' }
+        : { why: w.sameRooms ? 'same-rooms' : 'told-as-moved' };
+  const planned = (): Why => {
+    if (isUsed('planning')) return 'used';
+    if (!planning) return 'no-case';
+    if (planning.isAside) return 'columns-set-aside';
+    return isTelling(planning) ? beside().why : 'no-change-told';
+  };
+  const inWords = (): Pick<Looked, 'why' | 'after'> => {
+    if (isUsed('words')) return { why: 'used' };
+    if (w.figures.length === 0) return { why: 'none-stated' };
+    if (isTelling(words)) return beside();
+    return { why: words.keepsUse ? 'keeps-use' : 'no-change-told' };
+  };
+  return [
+    { source: 'planning', gives: planning && { told: planning }, why: planned() },
+    { source: 'words', gives: w.figures.length > 0 ? { told: words } : null, ...inWords() }
+  ];
 }
 
 /** The sources whose growth is of a garage made into homes too. */

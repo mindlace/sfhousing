@@ -117,6 +117,18 @@ export const wholeFrom = (total: Amount, source: 'one-use' | 'whole-building'): 
   basis: total.basis ?? total.source
 });
 
+/** Sizes that err together, as those of one job do, as one: a plain sum, by its largest source. */
+export function asOne(amounts: Amount[]): Amount {
+  const add = (of: (a: Amount) => number): number => amounts.reduce((n, a) => n + of(a), 0);
+  const [largest] = [...amounts].sort((a, b) => b.squareFeet - a.squareFeet);
+  return {
+    ...largest,
+    squareFeet: add((a) => a.squareFeet),
+    low: add((a) => a.low),
+    high: add((a) => a.high)
+  };
+}
+
 /**
  * The size with its low or high moved to each other source whose own range does not touch it, and
  * whether there is one. `others` are the usable sources that were passed over.

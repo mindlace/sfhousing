@@ -4,6 +4,7 @@ import type { ThingSummary } from '../history/summary';
 import type { Use } from '../lib/uses';
 import type { Stated } from './figures';
 import type { Flag, SizeClass, Spreads } from './form';
+import type { Why } from './looked';
 import type { Rooms } from './rooms';
 import { partsOf, shareByUse, type UseFloor } from './shares';
 import {
@@ -262,6 +263,8 @@ export interface PlanningPart {
   /** The building's uses with no column. */
   unsized: Use[];
   flags: Flag[];
+  /** Why they are no total; null where they are one. */
+  why: Why | null;
 }
 
 /**
@@ -291,21 +294,28 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
     isMissing: false,
     isUnshared: false,
     unsized: [],
-    flags: []
+    flags: [],
+    why: 'no-case'
   };
   const found = figureFor(b);
   if (!found) return nothing;
   const { floor: whole, tooSmall, none } = floorOf(found);
   const { planningCase, sharers, all } = found;
   const flags: Flag[] = tooSmall ? ['planning-set-aside'] : [];
-  if (usesOf(whole.byUse).length === 0) return { ...nothing, flags };
+  if (usesOf(whole.byUse).length === 0) return { ...nothing, flags, why: 'no-floor-after' };
   if (isMissingFor(planningCase, all))
-    return { ...nothing, isMissing: true, flags: ['planning-set-aside'] };
+    return {
+      ...{ ...nothing, isMissing: true, flags: ['planning-set-aside'] },
+      why: 'buildings-missing'
+    };
   const { shares, unshared, source } = shareOut(whole, sharers);
   if (unshared.has(b.thing))
-    return { ...nothing, isUnshared: true, flags: [...flags, 'planning-not-shared'] };
+    return {
+      ...{ ...nothing, isUnshared: true, flags: [...flags, 'planning-not-shared'] },
+      why: 'not-shared'
+    };
   const share = shares.get(b.thing);
-  if (!share) return { ...nothing, flags };
+  if (!share) return { ...nothing, flags, why: 'no-floor-of-it' };
   const { floor } = share;
   // The project has the homes, but the others of it are sized by a case of their own.
   if (isMissingFor(planningCase, sharers)) flags.push('planning-more-homes');
@@ -316,7 +326,7 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
       sharers.map((o) => o.summary)
     );
     if (!isTheirs || !isOverBand(b, floor.byUse.housing!, spreads))
-      return { ...nothing, flags: ['planning-set-aside'] };
+      return { ...nothing, flags: ['planning-set-aside'], why: 'outside-band' };
     flags.push('planning-over-band');
   }
   const unsized = withoutColumn(b, floor.byUse, [...none, ...share.none]);
@@ -324,7 +334,8 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   // Columns that leave out some homes are under what stands, and say nothing against themselves.
   const isWhole = !sharers.some((o) => withoutColumn(o, whole.byUse, none).includes('housing'));
   if (isWhole && isFarTogether(floorSum(whole), sharers, spreads.heightPerFloor))
-    return { ...part, isFar: true, flags: ['planning-set-aside'] };
+    return { ...part, isFar: true, flags: ['planning-set-aside'], why: 'far-from-standing' };
   if (part.unsized.length > 0) flags.push('use-without-column');
-  return { ...part, isTotal: !part.unsized.includes('housing'), flags };
+  const isTotal = !part.unsized.includes('housing');
+  return { ...part, isTotal, flags, why: isTotal ? null : 'no-homes-column' };
 }

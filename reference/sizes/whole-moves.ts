@@ -19,6 +19,7 @@ import {
   type Said,
   type Work
 } from './job-work';
+import type { Why } from './looked';
 import type { BuildingInputs } from './planning';
 import { amountFrom, SQUARE_FEET } from './range';
 import {
@@ -148,8 +149,10 @@ function takersOf(jobs: WholeJob[], works: Work[]): Map<Work, Work> {
 }
 
 export interface WholeMoves {
-  /** The building of a job that changes every use it is of; null where a part of it changes. */
-  sizeOf(w: Work): { total: Amount | null; isShared: boolean };
+  /** The building of a job that changes every use it is of; null with `why` where there is none. */
+  sizeOf(w: Work): { total: Amount | null; isShared: boolean; why: Why };
+  /** Whether the job changes its whole building, by the question. */
+  said(w: Work): Said;
   /** Whether so much floor is all of the building, where the question finds that a part changes. */
   isTooMuch(w: Work, squareFeet: number): boolean;
 }
@@ -185,8 +188,10 @@ export function wholeMoves(
   return {
     sizeOf(w) {
       const said = answerOf(w, from);
-      if (said === 'no' || !changesEvery(w) || takers.has(w))
-        return { total: null, isShared: false };
+      const nothing = (why: Why, isShared = false) => ({ total: null, isShared, why });
+      if (said === 'no') return nothing('part-alone');
+      if (!changesEvery(w)) return nothing('use-stays');
+      if (takers.has(w)) return nothing('other-work-moves-it');
       const own = stated(w, from, spreads, othersOf(w));
       const { total, runs, isShared } = own
         ? { total: own, runs: [], isShared: false }
@@ -195,10 +200,12 @@ export function wholeMoves(
         .flatMap((on) => [...(changesOf.get(on) ?? [])])
         .filter((o) => o !== w && takers.get(o) !== w)
         .filter((o) => !(said === 'yes' && answerOf(o, from) !== 'yes'));
-      const isOfAPart = !own && (holdsOther(runs, w.before) || rivals.length > 0);
-      if (!total || isOfAPart) return { total: null, isShared };
-      return { total: said === 'yes' ? total : { ...total, low: 0 }, isShared };
+      if (!total) return nothing(isShared ? 'lot-shared' : 'no-building-size', isShared);
+      if (!own && holdsOther(runs, w.before)) return nothing('other-use-there', isShared);
+      if (!own && rivals.length > 0) return nothing('same-change-twice', isShared);
+      return { total: said === 'yes' ? total : { ...total, low: 0 }, isShared, why: 'used' };
     },
+    said: (w) => answerOf(w, from),
     isTooMuch(w, squareFeet) {
       if (answerOf(w, from) !== 'no') return false;
       const { total } = standing(w, from, spreads, buildingsOn);

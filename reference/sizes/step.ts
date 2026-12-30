@@ -4,7 +4,7 @@
  * is there is that.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { canonicalJson } from '../../pipeline/lib/lock';
 import { CannotRun } from '../lib/cannot-run';
@@ -39,7 +39,7 @@ import {
   yearIn,
   type Clean
 } from './spreads';
-import { prepareRows, writeBucketsOf } from './store';
+import { hashOf, prepareRows, writeBucketsOf } from './store';
 import { namedIn, traceAgainst } from './trace';
 
 export interface At {
@@ -129,10 +129,11 @@ export function sizesFrom(
   const jobs = sizesOfJobs(from.jobs, spreads);
   layOver(things, jobs, hand);
   flagEnergy(things, own, spreads);
+  const byThing = new Map(things.map((t) => [t.thing, t]));
   return {
-    things: new Map(things.map((t) => [t.thing, t])),
+    things: byThing,
     jobs,
-    projects: new Map(projectSizes(own, spreads).map((p) => [p.project, p])),
+    projects: new Map(projectSizes(own, spreads, byThing).kept.map((p) => [p.project, p])),
     lots: new Map(lotShapes(own.shapes, spreads).map((l) => [l.lot, l])),
     spreads
   };
@@ -165,8 +166,6 @@ interface SizesManifest extends Record<Folder, FileEntry[]> {
   /** The hash of the spreads. */
   spreads: string;
 }
-const hashOfSpreads = (spreads: unknown): string =>
-  createHash('sha256').update(canonicalJson(spreads)).digest('hex');
 
 function preparedOf(sizes: Sizes): Record<Folder, Prepared[]> {
   return {
@@ -177,40 +176,67 @@ function preparedOf(sizes: Sizes): Record<Folder, Prepared[]> {
   };
 }
 
-/** The hash of a bucket's lines as they are on disk; null where there are none to read. */
-function hashOnDisk(dir: string, bucket: string): string | null {
-  const path = join(dir, `${bucket}.ndjson.br`);
+const BUCKET = '.ndjson.br';
+/** A bucket as it is on disk; null where there is none to read. */
+function entryOnDisk(dir: string, bucket: string): FileEntry | null {
+  const path = join(dir, `${bucket}${BUCKET}`);
   if (!existsSync(path)) return null;
   try {
-    return createHash('sha256')
-      .update(unpack(readFileSync(path), path))
-      .digest('hex');
+    const lines = unpack(readFileSync(path), path);
+    const items = lines.toString('utf8').split('\n').length - 1;
+    return { bucket, items, sha256: createHash('sha256').update(lines).digest('hex') };
   } catch (e) {
     if (e instanceof CannotRun) return null;
     throw e;
   }
 }
-/** The files that are not as `want` says, or that only the manifest has. */
-function filesApart(
-  dir: string,
-  want: Record<Folder, FileEntry[]> & { spreads: string },
-  held: Record<Folder, FileEntry[]>
-): string[] {
-  const spreads = readJson<unknown>(join(dir, SPREADS));
-  const isSpreads = spreads !== null && hashOfSpreads(spreads) === want.spreads;
-  const apart = FOLDERS.flatMap((folder) => {
-    const wanted = new Map(want[folder].map((f) => [f.bucket, f.sha256]));
-    const said = new Map(held[folder].map((f) => [f.bucket, f.sha256]));
-    return [...new Set([...wanted.keys(), ...said.keys()])]
-      .filter((bucket) => {
-        const sha = wanted.get(bucket);
-        return sha !== said.get(bucket) || sha !== hashOnDisk(join(dir, folder), bucket);
-      })
-      .sort()
-      .map((bucket) => `${folder}/${bucket}.ndjson.br`);
+/** The files in a folder of rows that no bucket is written to. */
+const straysIn = (dir: string, wanted: { bucket: string }[]): string[] => {
+  const own = new Set(wanted.map((f) => `${f.bucket}${BUCKET}`));
+  return existsSync(dir) ? readdirSync(dir).filter((name) => !own.has(name)) : [];
+};
+
+/**
+ * What is not as `want` has it: the files that hold other rows, no row or are missing, and the
+ * manifest with its fields. A field that a file or the key tells of is not named again.
+ */
+function apartFrom(dir: string, want: SizesManifest, held: SizesManifest): string[] {
+  const isSame = (a: FileEntry | null | undefined, b: FileEntry | undefined): boolean =>
+    a?.sha256 === b?.sha256 && a?.items === b?.items;
+  const files = FOLDERS.flatMap((folder) => {
+    const [wanted, said] = [want, held].map(
+      (m) => new Map((m[folder] ?? []).map((f) => [f.bucket, f]))
+    );
+    const at = join(dir, folder);
+    const buckets = [...new Set([...wanted.keys(), ...said.keys()])].filter((bucket) => {
+      const entry = wanted.get(bucket);
+      return !isSame(entry, said.get(bucket)) || !isSame(entryOnDisk(at, bucket), entry);
+    });
+    const names = [...buckets.map((b) => `${b}${BUCKET}`), ...straysIn(at, want[folder])];
+    return [...new Set(names)].sort().map((name) => `${folder}/${name}`);
   });
-  return isSpreads ? apart : [...apart, SPREADS];
+  const spreads = readJson<unknown>(join(dir, SPREADS));
+  const isSpreads = spreads !== null && hashOf(spreads) === want.spreads;
+  if (!isSpreads) files.push(SPREADS);
+  const told: string[] = [
+    ...['key', ...FOLDERS],
+    ...(isSpreads ? [] : ['spreads']),
+    ...(want.key === held.key ? [] : ['inputs'])
+  ];
+  const [wanted, said]: Record<string, unknown>[] = [{ ...want }, { ...held }];
+  const fields = Object.keys({ ...wanted, ...said }).filter(
+    (f) => !told.includes(f) && canonicalJson(wanted[f] ?? null) !== canonicalJson(said[f] ?? null)
+  );
+  if (fields.length > 0) files.push(`${SIZES_MANIFEST}: ${fields.sort().join(', ')}`);
+  return files;
 }
+
+/** A manifest as it should be where its rows and spreads are what the inputs gave. */
+const sound = (m: SizesManifest, inputs: SizesInputs): SizesManifest => ({
+  ...{ form: 1, key: keyOf(inputs), inputs, spreads: m.spreads },
+  ...{ things: m.things ?? [], jobs: m.jobs ?? [] },
+  ...{ projects: m.projects ?? [], lots: m.lots ?? [] }
+});
 
 /** What the step does before it writes. */
 interface Steps {
@@ -234,9 +260,9 @@ const FAULTS_SHOWN = 50;
 
 /**
  * Makes the sizes and writes them, the manifest last; nothing is made again while the key is the
- * same and the files are as it says. With `check` nothing is written, and each file that is not
- * what the inputs give is named. Exit 1 on that, on a fault, and where the rolls or the shapes
- * have moved on; CannotRun while a question has no answer.
+ * same and the files are as it says. With `check` nothing is written, and each file and field of
+ * the manifest that is not what the inputs give is named. Exit 1 on that, on a fault, and where the
+ * rolls or the shapes have moved on; CannotRun while a question has no answer.
  */
 export function sizesStep(
   o: At & {
@@ -263,13 +289,16 @@ export function sizesStep(
     o.err(`no sizes under ${DATA_DIR}: run ${RUN} sizes`);
     return 1;
   }
-  if (!o.check && before?.key === key && filesApart(dir, before, before).length === 0) {
+  const unasked = left({ repoRoot, dataDir });
+  if (unasked.length > 0) throw new CannotRun(unasked.join('\n'));
+  if (
+    !o.check &&
+    before?.key === key &&
+    apartFrom(dir, sound(before, inputs), before).length === 0
+  ) {
     o.out(`sizes ${key} current`);
     return 0;
   }
-  // Of the same key they were asked when it was made.
-  const unasked = before?.key === key ? [] : left({ repoRoot, dataDir });
-  if (unasked.length > 0) throw new CannotRun(unasked.join('\n'));
 
   const { sizes, faults } = make({ repoRoot, dataDir });
   if (faults.length > 0) {
@@ -278,12 +307,12 @@ export function sizesStep(
     return 1;
   }
   const prepared = preparedOf(sizes);
-  const spreads = hashOfSpreads(sizes.spreads);
   const total = [...sizes.things.values()].filter((t) => t.total !== null).length;
   o.out(`buildings and demolitions ${sizes.things.size} with a size ${total}`);
   o.out(`jobs ${sizes.jobs.length} projects ${sizes.projects.size} lots ${sizes.lots.size}`);
+  const head = { form: 1, key, inputs, spreads: hashOf(sizes.spreads) } as const;
   if (o.check) {
-    const apart = filesApart(dir, { ...prepared, spreads }, before!);
+    const apart = apartFrom(dir, { ...head, ...prepared }, before!);
     for (const file of apart) o.err(`differs: ${DATA_DIR}/sizes/${file}`);
     if (before!.key !== key) o.err(`the key: ${before!.key} committed, ${key} from the tree`);
     const isSame = apart.length === 0 && before!.key === key;
@@ -291,18 +320,20 @@ export function sizesStep(
     o.out(`sizes ${key}`);
     return isSame ? 0 : 1;
   }
-  // A bucket whose file is not as the manifest says is written again.
-  const isAsSaid = (folder: Folder, f: FileEntry): boolean =>
-    f.sha256 === hashOnDisk(join(dir, folder), f.bucket);
   const files = Object.fromEntries(
     FOLDERS.map((folder) => {
-      const held = (before?.[folder] ?? []).filter((f) => isAsSaid(folder, f));
-      return [folder, writeBucketsOf(join(dir, folder), prepared[folder], held)];
+      const at = join(dir, folder);
+      for (const name of straysIn(at, prepared[folder]))
+        rmSync(join(at, name), { recursive: true });
+      // A bucket whose file is not as the manifest says is written again.
+      const held = (before?.[folder] ?? []).filter(
+        (f) => f.sha256 === entryOnDisk(at, f.bucket)?.sha256
+      );
+      return [folder, writeBucketsOf(at, prepared[folder], held)];
     })
   ) as Record<Folder, FileEntry[]>;
   writeJson(join(dir, SPREADS), sizes.spreads);
-  const manifest: SizesManifest = { form: 1, key, inputs, spreads, ...files };
-  writeJson(join(dir, SIZES_MANIFEST), manifest);
+  writeJson(join(dir, SIZES_MANIFEST), { ...head, ...files } satisfies SizesManifest);
   o.out(`sizes ${key}`);
   return 0;
 }

@@ -15,6 +15,7 @@ import {
   type Spreads,
   type ThingSize
 } from './form';
+import type { Looked, LookedAt, Why } from './looked';
 import type { BuildingInputs } from './planning';
 import { amountFrom, reach } from './range';
 import { roomsOf, usesByRooms, type Rooms } from './rooms';
@@ -175,24 +176,24 @@ function clearedLots(
   return floor === null ? null : { lots, floor };
 }
 
-/** Planning's floor before the work, by use, of a case whose floor is this demolition's alone. */
+/** Planning's floor before the work, by use, of a case whose floor is this one's alone; else why. */
 function plannedBefore(
   key: string,
   from: DemolitionSources,
   byCase: Map<string, string[]>
-): { case: ThingSummary; byUse: Partial<Record<Use, number>> } | 'set-aside' | null {
+): { case: ThingSummary; byUse: Partial<Record<Use, number>> } | Why {
   const { things } = from.history;
   const [name] = from.cases.get(key) ?? [];
-  if (name === undefined) return null;
+  if (name === undefined) return 'no-case';
   const others = (byCase.get(name) ?? []).filter((k) => k !== key);
   // Of several works on what stood there, nothing says which floor is whose.
-  if (others.some((k) => things.get(k)!.thing.values.kind !== 'building')) return 'set-aside';
+  if (others.some((k) => things.get(k)!.thing.values.kind !== 'building')) return 'several-works';
   const planningCase = things.get(name)!;
   const after = columnsOf(planningCase, 'after');
   const stood = Object.entries(columnsOf(planningCase, 'before')).filter(([, n]) => n > 0);
   // A use with the very same floor after the work is of what stays there.
   const gone = stood.filter(([use, n]) => n >= LEAST_COLUMN && after[use as Use] !== n);
-  if (gone.length === 0) return stood.length > 0 ? 'set-aside' : null;
+  if (gone.length === 0) return stood.length > 0 ? 'floor-stays' : 'no-floor-before';
   return { case: planningCase, byUse: Object.fromEntries(gone) };
 }
 
@@ -226,16 +227,25 @@ function partsOfLots(
   });
 }
 
+/** A demolition's size, and what each source gave of it, in the order they are taken. */
+export interface DemolitionRead {
+  size: ThingSize;
+  looked: Looked[];
+}
 /** Every demolition of the history, sized by the building as it stood before the work. */
-export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): ThingSize[] {
+export const sizesOfDemolitions = (from: DemolitionSources, spreads: Spreads): ThingSize[] =>
+  readDemolitions(from, spreads).map(({ size }) => size);
+
+export function readDemolitions(from: DemolitionSources, spreads: Spreads): DemolitionRead[] {
   const { things } = from.history;
   const { byCase, byLot } = holdersOf(from);
   const isShared = lotSharing(from);
 
   /** `part` is its part of what was cleared off its lots, where no other source sizes it. */
-  const sizeOf = (key: string, s: ThingSummary, part: Amount | null = null): ThingSize => {
+  const sizeOf = (key: string, s: ThingSummary, part: Amount | null = null): DemolitionRead => {
     const lots = lotsOf(s);
-    const flags: Flag[] = isShared(key) ? ['lot-shared'] : [];
+    const isBeside = isShared(key);
+    const flags: Flag[] = isBeside ? ['lot-shared'] : [];
     const listed = (s.thing.values.usesBefore ?? '').split(',').filter(Boolean) as Use[];
     const rooms = from.roomsBefore.get(key) ?? 'not-said';
     const uses = usesByRooms(listed, rooms);
@@ -257,18 +267,62 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
 
     const [filed, completed] = [filedOn(s, 'permit-filed'), completedOn(s)];
     const upTo = completed === null ? Infinity : yearIn(completed);
-    const floor =
-      flags.length > 0
-        ? null
-        : floorOf(runsBefore(rollsOfOld(from.rolls, lots, filed), lots, upTo));
+    const runs = runsBefore(rollsOfOld(from.rolls, lots, filed), lots, upTo);
+    const floor = isBeside ? null : floorOf(runs);
     const roll =
       floor === null
         ? null
         : amountFrom({ value: floor, source: 'roll', from: idsOfLots(lots), ...of });
 
     const planned = plannedBefore(key, from, byCase);
-    if (planned === 'set-aside') flags.push('planning-set-aside');
-    if (planned !== null && planned !== 'set-aside') {
+    const told = onceEach(words, from.relation);
+    /** Each source by whether it is the one used, gave nothing, or comes after that one. */
+    const lookedWith = (used: LookedAt | null): Looked[] => {
+      const why = (
+        source: LookedAt,
+        isGiven: boolean,
+        nothing: Why
+      ): Pick<Looked, 'why' | 'after'> =>
+        source === used
+          ? { why: 'used' }
+          : isGiven && (used === 'planning' || used === 'roll' || used === 'words')
+            ? { why: 'after', after: used }
+            : { why: nothing };
+      const shown = runs.length > 0 ? runs : runsBefore(from.rolls, lots, upTo);
+      const isPlanned = typeof planned !== 'string';
+      return [
+        {
+          ...{ source: 'planning', gives: isPlanned ? { byUse: planned.byUse } : null },
+          ...why('planning', isPlanned, isPlanned ? 'used' : planned)
+        },
+        {
+          ...{ source: 'roll', gives: shown.length > 0 ? { runs: shown } : null },
+          ...why(
+            'roll',
+            roll !== null,
+            isBeside ? 'lot-shared' : shown.length > 0 ? 'newer-on-roll' : 'no-roll-before'
+          )
+        },
+        {
+          ...{
+            source: 'words',
+            gives: told.length > 0 ? { squareFeet: sum(told.map((f) => f.squareFeet)) } : null
+          },
+          ...why('words', words.length > 0, 'none-stated')
+        },
+        ...(part
+          ? [
+              {
+                source: 'cleared-lots' as const,
+                gives: { squareFeet: part.squareFeet },
+                why: 'part-of-cleared' as const
+              }
+            ]
+          : [])
+      ];
+    };
+    if (planned === 'several-works' || planned === 'floor-stays') flags.push('planning-set-aside');
+    if (typeof planned !== 'string') {
       const amount = (value: number, ids: string[]): Amount =>
         amountFrom({ value, source: 'planning', from: ids, ...of });
       const columns = Object.entries(planned.byUse);
@@ -283,7 +337,7 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
       );
       if (disagree) flags.push('disagree');
       const parking = parkingOf(planned.case, 'before');
-      return {
+      const size: ThingSize = {
         thing: key,
         side: 'before',
         total,
@@ -294,6 +348,7 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
         parking: parking.squareFeet > 0 ? amount(parking.squareFeet, parking.from) : null,
         flags: inOrder(flags)
       };
+      return { size, looked: lookedWith('planning') };
     }
     const b: BuildingInputs = {
       thing: key,
@@ -306,20 +361,22 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
       footprint: isFlown(completed)
         ? null
         : shapeOf(from.shapes, lots, LAST_BEFORE_FLIGHT).footprint,
-      words: onceEach(words, from.relation),
+      words: told,
       wordsByUse: onceEach(byUse, from.relation),
       office: null
     };
     const inWords = roll ? null : wordsTotal(b, spreads);
     if (inWords && leavesUseOut(b)) flags.push('use-without-column');
     const total = roll ?? inWords ?? part;
+    const looked = lookedWith(roll ? 'roll' : inWords ? 'words' : null);
     if (!total) {
       const none = lots.length === 0 ? 'no-lot' : 'no-source';
       const nothing = { total: null, byUse: {} as ByUse, parking: null, none } as const;
-      return { thing: key, side: 'before', ...nothing, flags: inOrder(flags) };
+      const size: ThingSize = { thing: key, side: 'before', ...nothing, flags: inOrder(flags) };
+      return { size, looked };
     }
     const split = splitByUse(b, total, spreads);
-    return {
+    const size: ThingSize = {
       thing: key,
       side: 'before',
       total,
@@ -327,6 +384,7 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
       parking: null,
       flags: inOrder([...flags, ...split.flags])
     };
+    return { size, looked };
   };
 
   const sizes = new Map(
@@ -335,19 +393,20 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
       .map(([key, s]) => [key, sizeOf(key, s)])
   );
   for (const group of new Set(demolitionsTogether(from).values())) {
-    const unsized = [...group].filter((key) => sizes.get(key)!.total === null);
+    const unsized = [...group].filter((key) => sizes.get(key)!.size.total === null);
     if (unsized.length === 0) continue;
     const cleared = clearedLots([...group], from, (lot) => byLot.get(lot) ?? []);
     if (!cleared) continue;
     // What the others of the group state for themselves is no part of theirs, nor is a rest too
     // small to be floor.
-    const left = cleared.floor - sum([...group].map((k) => sizes.get(k)!.total?.squareFeet ?? 0));
+    const left =
+      cleared.floor - sum([...group].map((k) => sizes.get(k)!.size.total?.squareFeet ?? 0));
     if (left < LEAST_COLUMN * unsized.length) continue;
     const own = unsized.map((key) => things.get(key)!);
     const parts = partsOfLots(own, { ...cleared, floor: left }, spreads);
     unsized.forEach((key, i) => sizes.set(key, sizeOf(key, own[i], parts[i])));
   }
-  return [...sizes.values()].sort((a, b) => cmp(a.thing, b.thing));
+  return [...sizes.values()].sort((a, b) => cmp(a.size.thing, b.size.thing));
 }
 
 export function demolitionSizes(

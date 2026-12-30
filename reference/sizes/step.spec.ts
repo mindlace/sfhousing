@@ -103,7 +103,10 @@ describe('the sizes of a made history', () => {
     const columns = { ...OFFICES, 'floorAreaBefore:office': 5_000 };
     const down = madeCity().things.history.things.get(DEMOLITION)!;
     const projectsOf = (kind: string) => {
-      const city = allSources([planning(columns), building({ state: 'open' })], { cases: {} });
+      const old = run('0001001', 5_000, { last: 2011, built: 1950, builtFirst: 1950 });
+      const city = allSources([planning(columns), building({ state: 'open' })], {
+        ...{ cases: {}, rolls: [old], shapes: [] }
+      });
       const { things, projects } = city.things.history;
       for (const p of projects) p.values.state = 'open';
       const other = things.get(BUILDING)!;
@@ -216,6 +219,42 @@ describe('the step', () => {
     expect(readFileSync(path).equals(good)).toBe(true);
   });
 
+  it('sees a file that no row is in, and takes it away', () => {
+    for (const stray of ['things/1999.ndjson.br', 'lots/notes.txt']) {
+      const dataDir = newDir();
+      runStep(dataDir);
+      const before = contents(dataDir);
+      writeFileSync(join(dataDir, 'sizes', stray), 'x');
+      const checked = runStep(dataDir, { check: true });
+      expect(checked.code).toBe(1);
+      expect(checked.err).toBe(
+        `differs: reference/data/sizes/${stray}\nrun npx tsx reference/cli.ts sizes`
+      );
+      expect(runStep(dataDir)).toMatchObject({ code: 0, made: 1 });
+      expect(contents(dataDir)).toEqual(before);
+    }
+  });
+
+  it('sees any field of the manifest that is not of the sizes, and mends it', () => {
+    const dataDir = newDir();
+    runStep(dataDir);
+    const path = join(dataDir, 'sizes/manifest.json');
+    const good = readFileSync(path, 'utf8');
+    const manifest = JSON.parse(good);
+    const [first, ...rest] = manifest.things;
+    for (const [field, value] of Object.entries({
+      ...{ form: 2, inputs: { ...manifest.inputs, extract: 'other' }, spreads: 'other', more: 1 },
+      things: [{ ...first, items: first.items + 1 }, ...rest]
+    })) {
+      writeFileSync(path, JSON.stringify({ ...manifest, [field]: value }));
+      const checked = runStep(dataDir, { check: true });
+      expect(checked.code, field).toBe(1);
+      expect(checked.err, field).toContain('differs: reference/data/sizes/');
+      expect(runStep(dataDir), field).toMatchObject({ code: 0, made: 1 });
+      expect(readFileSync(path, 'utf8'), field).toBe(good);
+    }
+  });
+
   it('says that the key moved, where every file is the same', () => {
     const dataDir = newDir();
     runStep(dataDir);
@@ -253,6 +292,14 @@ describe('the step', () => {
       new CannotRun('sizes whole: 3 with no answer')
     );
     expect(filesIn(dataDir)).toEqual([]);
+  });
+
+  it('asks what has no answer before it says that the sizes are current', () => {
+    const dataDir = newDir();
+    runStep(dataDir);
+    const left = () => ['sizes whole: 3 with no answer'];
+    for (const check of [false, true])
+      expect(() => runStep(dataDir, { check, left })).toThrow('sizes whole: 3 with no answer');
   });
 
   it('writes nothing when a size fails', () => {
