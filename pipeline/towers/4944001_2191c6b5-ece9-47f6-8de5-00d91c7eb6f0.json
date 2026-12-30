@@ -21,56 +21,66 @@
       "what": "parapet thickness",
       "value": "0.4 m",
       "why": "the points show its top and faces only roughly"
+    },
+    {
+      "what": "thickness of the west annex's south wall",
+      "value": "0.3 m",
+      "why": "the next building stands against it, and the points show its inner face and top only"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53380.156,20482.128],"angle":-35.5},
   "shape": {
     "solids": [
-      {"name":"main","levels":[{"z":0,"outline":[[-31.4,-33.9],[-4.9,-33.9],[-4.9,-11.8],[-3.7,-11.8],[-3.7,0.4],[27,0.4],[27,20.2],[-28.7,20.2],[-28.7,16.7],[-31.4,16.7]]},{"z":8.2},{"z":8.2,"outline":[[-31.4,-33.9],[-4.9,-33.9],[-4.9,-11.8],[-3.7,-11.8],[-3.7,0.4],[27,0.4],[27,20.2],[-28.7,20.2],[-28.7,16.7],[-31.4,16.7]],"holes":[[[-31.1,-33.5],[-5.3,-33.5],[-5.3,-11.4],[-4.1,-11.4],[-4.1,0.8],[26.6,0.8],[26.6,19.8],[-28.3,19.8],[-28.3,16.3],[-31.1,16.3]]]},{"z":8.9}]},
-      {"name":"south roof","levels":[{"z":8,"rect":[-31.2,-33.6,-5.2,7]},{"z":8.2},{"z":8.65,"rect":[-18.1,-33.6,-18,-11.5]}]},
+      {"name":"main","levels":[{"z":0,"outline":[[-31.85,-33.9],[-4.9,-33.9],[-4.9,-11.8],[-3.7,-11.8],[-3.7,0.4],[27,0.4],[27,20.2],[-28.7,20.2],[-28.7,16.7],[-31.4,16.7],[-31.4,-19.9],[-31.85,-19.9]]},{"z":7},{"z":7,"outline":[[-31.85,-33.9],[-4.9,-33.9],[-4.9,-11.8],[-3.7,-11.8],[-3.7,0.4],[27,0.4],[27,20.2],[-28.7,20.2],[-28.7,16.7],[-31.4,16.7],[-31.4,-19.9],[-31.85,-19.9]],"holes":[[[-31.45,-33.5],[-30.15,-33.5],[-30.15,-20.3],[-31.45,-20.3]]]},{"z":8.2},{"z":8.2,"outline":[[-31.85,-33.9],[-4.9,-33.9],[-4.9,-11.8],[-3.7,-11.8],[-3.7,0.4],[27,0.4],[27,20.2],[-28.7,20.2],[-28.7,16.7],[-31.4,16.7],[-31.4,-19.9],[-31.85,-19.9]],"holes":[[[-31.45,-33.5],[-5.3,-33.5],[-5.3,-11.4],[-4.1,-11.4],[-4.1,0.8],[26.6,0.8],[26.6,19.8],[-28.3,19.8],[-28.3,16.3],[-31.1,16.3],[-31.1,-20.3],[-31.45,-20.3]]]},{"z":8.9}]},
+      {"name":"south roof","levels":[{"z":8,"rect":[-31.2,-20.3,-5.2,7]},{"z":8.2},{"z":8.65,"rect":[-18.1,-20.3,-18,-11.5]}]},
+      {"name":"south roof, south end","levels":[{"z":8,"rect":[-30.15,-33.6,-5.2,-20.3]},{"z":8.2},{"z":8.23607,"rect":[-30.15,-33.6,-6.226,-20.3]},{"z":8.65,"rect":[-18.1,-33.6,-18,-20.3]}]},
       {"name":"north roof","levels":[{"z":8,"rect":[-28.4,0.7,26.7,19.9]},{"z":8.15},{"z":8.4,"rect":[-18,7,26.7,7.1]}]},
       {"name":"east wing","levels":[{"z":0,"rect":[26.8,0.2,53.1,19.7]},{"z":8}]},
-      {"name":"west annex","levels":[{"z":0,"rect":[-36.6,-33.9,-31.3,-19.7]},{"z":3.8}]},
-      {"name":"west canopy","box":[-32.3,-19.8,3.1,-31.3,6.3,3.4]},
+      {"name":"west annex","levels":[{"z":0,"rect":[-36.25,-33.9,-31.3,-19.9]},{"z":3.8}]},
+      {"name":"west annex, west wall","box":[-36.25,-33.9,3.5,-35.9,-19.9,6.25]},
+      {"name":"west annex, north wall","box":[-36.25,-20.3,3.5,-31.6,-19.9,6.25]},
+      {"name":"west annex, south wall","box":[-36.25,-33.9,3.5,-31.6,-33.6,6.8]},
+      {"name":"canopy over the west annex","box":[-32.8,-28.2,7.1,-31.6,-19.9,7.4]},
+      {"name":"west canopy","box":[-32.3,-20,3.1,-31.3,6.3,3.4]},
       {"name":"north canopy","box":[-29.4,20,3.1,-7.2,21.2,3.4]},
-      {"name":"court canopy","box":[-3.9,-12.3,3.1,-3,0.6,3.4]},
+      {"name":"court canopy","levels":[{"z":3.1,"outline":[[-5.1,-13.3],[-1.5,-13.3],[0.45,0.6],[-3.9,0.6],[-3.9,-11.6],[-5.1,-11.6]]},{"z":3.4}]},
       {"name":"east eave","box":[-5.1,-34.7,7.4,-4,-19,7.7]},
       {"name":"south eave","box":[-18.5,-34.7,7.4,-4,-33.7,7.7]},
       {"name":"plant","box":[-26.6,-18.3,8.1,-25.1,-15.9,11.6]}
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The annex at the south-west (x -36 to -31, y -34 to -20) is drawn as a flat block 3.8 m high, but the points show a wall round its edge up to about 7 m, and the photo shows that wall's shadow on the deck inside it. About 3 m of wall over some 14 m of the west side, and on its short ends, is missing; the rest of the building is right.",
+    "date": "2026-12-30",
+    "why": "The L plan, the lower east end, the parapet, the walled deck on the west, the canopies and the chimney agree with the points and both photos. The red bands along the south end are the ramp and the raised yard beside it, not parts of the building; only a few small roof units are left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "00b8adf3b3c7b554fdd1a23fed8ceb439efa848cf15eea9635c8d186f69fbbbd",
+      "shape": "c16ec8c090ec47643e290ca462562d29e6f921478ceddc1cb2a95905842fe378",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f61b8eb00e58e399d3d192f6fba7fc46d7d3552af4a9d76141f0aefc404f3816"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "00b8adf3b3c7b554fdd1a23fed8ceb439efa848cf15eea9635c8d186f69fbbbd",
+      "shape": "c16ec8c090ec47643e290ca462562d29e6f921478ceddc1cb2a95905842fe378",
       "today": "a6632ff4ca74206f209c537fa1fb7c1d352d3f70ae79e8f8be476730802196da",
       "points": "f61b8eb00e58e399d3d192f6fba7fc46d7d3552af4a9d76141f0aefc404f3816",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 330077,
+    "points": 332957,
     "trees": null,
     "today": {
-      "wallM": 0.337,
+      "wallM": 0.338,
       "roofM": 0.206,
       "triangles": 104
     },
     "model": {
-      "wallM": 0.227,
-      "roofM": 0.141,
-      "triangles": 248
+      "wallM": 0.192,
+      "roofM": 0.114,
+      "triangles": 310
     }
   }
 }

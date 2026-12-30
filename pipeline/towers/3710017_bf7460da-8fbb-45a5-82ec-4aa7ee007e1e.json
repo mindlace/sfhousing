@@ -181,10 +181,10 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "unsure",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The tower, its crown and the open corner are right, but the low annex on the +x side is too wide: from y -8 to 13 the points show its 14 m roof only to about x 22 and the ground at 0.5 m inside the model at x 21.3 to 23.6 (patch 1), with a strip of shade beside it (patch 2) such as a roof edge near x 22 would cast. The model fills this passage solid to x 24; only the north corner, y 13 to 17, reaches that far.",
+    "date": "2026-12-30",
+    "why": "The tower, its open crown and the piers at its foot are right, but the pictures do not settle the width of the 14 m high annex on the +x side. At patch 1 (x 21.3 to 23.6, y 8 to 13) and along the outer 1 m of its length the survey has points at the ground where the model has a solid block, patch 2 has no points, and in both photos the tower's lean or shade hides the place. A photo along the passage from Mission Street, or a slice of the points at about 7 m, would settle it.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [

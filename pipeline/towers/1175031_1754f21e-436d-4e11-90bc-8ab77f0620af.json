@@ -11,6 +11,21 @@
       "what": "base of the balconies and stair",
       "value": "solid to the ground",
       "why": "the points give their tops; what is below is not seen"
+    },
+    {
+      "what": "thickness of the east stair's flight, its landing and the porch roof over it",
+      "value": "0.3 to 0.4 m, open underneath",
+      "why": "points on the paving show that the landing is open below; the undersides, and what is under the flight, are not seen"
+    },
+    {
+      "what": "steps of the east stair",
+      "value": "16 risers of 0.18 m",
+      "why": "the points give the slope, from z 4.3 to z 7.2, not each step"
+    },
+    {
+      "what": "base under the east stair",
+      "value": "solid from z 0 to the paving at z 4.3",
+      "why": "the points show the paving that the stair stands on; what is below is not seen"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48398.153,26941.007],"angle":14.1},
@@ -27,7 +42,28 @@
       {"name":"hall ends","levels":[{"z":0,"rect":[-9.4,-5.95,18.7,6.35]},{"z":10.75},{"z":12.58,"rect":[-9.4,0.15,18.7,0.25]}]},
       {"name":"west cross gable","levels":[{"z":0,"rect":[-2,-8.3,2,8.6]},{"z":10.15},{"z":11.6,"rect":[-0.05,-8.3,0.05,8.6]}]},
       {"name":"east cross gable","levels":[{"z":0,"rect":[8.7,-8.3,12.6,8.6]},{"z":10.15},{"z":11.6,"rect":[10.6,-8.3,10.7,8.6]}]},
-      {"name":"east bay","levels":[{"z":0,"rect":[18.6,-1.9,20,2]},{"z":10.2},{"z":10.8,"rect":[18.6,-1.9,18.7,2]}]},
+      {"name":"east porch roof","levels":[{"z":9.9,"rect":[18.6,-1.95,20.1,2]},{"z":10.2},{"z":10.8,"rect":[18.6,-1.95,18.7,2]}]},
+      {"name":"east stair base","box":[18.6,-7.46,0,20.1,1.9,4.3]},
+      {"name":"east landing","box":[18.6,-1.95,6.85,20.1,1.9,7.22]},
+      {"name":"east landing wall","box":[19.6,-1.95,6.85,20.1,1.9,8.3]},
+      {"name":"east landing post","box":[19.7,-1.95,4.2,20.1,-1.55,6.95]},
+      {"name":"east stair flight","levels":[{"z":4.3,"rect":[18.6,-6.68,19.7,-6.3]},{"z":5.6,"rect":[18.6,-4.434,19.7,-4.082]},{"z":6.85,"rect":[18.6,-2.274,19.7,-1.95]}]},
+      {"name":"east stair wall","levels":[{"z":4.3,"rect":[19.6,-7.46,20.1,-6.3]},{"z":5.6,"rect":[19.6,-7.46,20.1,-4.082]},{"z":5.6,"rect":[19.6,-6.65,20.1,-4.082]},{"z":6.85,"rect":[19.6,-4.52,20.1,-1.95]},{"z":8.3,"rect":[19.6,-2.05,20.1,-1.95]}]},
+      {"name":"east stair, step 1","box":[18.6,-6.68,4.132,19.7,-6.365,4.482]},
+      {"name":"east stair, step 2","box":[18.6,-6.365,4.315,19.7,-6.049,4.665]},
+      {"name":"east stair, step 3","box":[18.6,-6.049,4.498,19.7,-5.734,4.848]},
+      {"name":"east stair, step 4","box":[18.6,-5.734,4.68,19.7,-5.419,5.03]},
+      {"name":"east stair, step 5","box":[18.6,-5.419,4.862,19.7,-5.103,5.212]},
+      {"name":"east stair, step 6","box":[18.6,-5.103,5.045,19.7,-4.788,5.395]},
+      {"name":"east stair, step 7","box":[18.6,-4.788,5.227,19.7,-4.473,5.577]},
+      {"name":"east stair, step 8","box":[18.6,-4.473,5.41,19.7,-4.157,5.76]},
+      {"name":"east stair, step 9","box":[18.6,-4.157,5.592,19.7,-3.842,5.942]},
+      {"name":"east stair, step 10","box":[18.6,-3.842,5.775,19.7,-3.527,6.125]},
+      {"name":"east stair, step 11","box":[18.6,-3.527,5.957,19.7,-3.211,6.307]},
+      {"name":"east stair, step 12","box":[18.6,-3.211,6.14,19.7,-2.896,6.49]},
+      {"name":"east stair, step 13","box":[18.6,-2.896,6.322,19.7,-2.581,6.672]},
+      {"name":"east stair, step 14","box":[18.6,-2.581,6.505,19.7,-2.265,6.855]},
+      {"name":"east stair, step 15","box":[18.6,-2.265,6.687,19.7,-1.95,7.037]},
       {"name":"chimney","box":[18.6,1.9,0,20.1,3.1,13.3]},
       {"name":"entrance balcony","box":[-19.3,-2.7,0,-18.2,3.7,7.3]},
       {"name":"southwest balcony","box":[-9.4,-7.95,0,-5.8,-5.8,7.3]},
@@ -50,42 +86,27 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The outside stair on the east end is missing (patch 1, x 18.6 to 20.8, y -7.9 to -2.4): the points show a flight that climbs from the ground at the south-east corner to the balcony about 3.5 m up, and both photos show its white side wall. The rest, the two pyramid roofs, the gable, the dormers and the south-west stair, is right.",
+    "date": "2026-12-30",
+    "why": "The long gabled hall with its four small gables, the taller end with two pyramid roofs, the corner notches, the outside stairs and the chimney all match the points and the photo. The red band round it is the raised paving and trees, and the balcony and south stair being solid below is a small fault.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 12.63,
-        "bounds": [
-          18.56,
-          -7.92,
-          20.81,
-          -2.42
-        ],
-        "named": {
-          "share": 0.61,
-          "what": "crane_ship_or_vehicle"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "19f804aa44e4dc59740c9d55be7a832e7c81f7a346e3212ab0277264029860ba",
+      "shape": "1423027c08c6e97147f14449cf269e23e6d137d5fe413754e84cd91ba38e0fda",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "89c7e51eb36a7f029de8033699174a60d7dcf400c55d3dc8545687a382604e7f"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "19f804aa44e4dc59740c9d55be7a832e7c81f7a346e3212ab0277264029860ba",
+      "shape": "1423027c08c6e97147f14449cf269e23e6d137d5fe413754e84cd91ba38e0fda",
       "today": "ba4ddaa79b010163d4d0406531be739ca6e552e1caed1835e6ebdb870638bf55",
       "points": "89c7e51eb36a7f029de8033699174a60d7dcf400c55d3dc8545687a382604e7f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 75670,
+    "points": 75704,
     "trees": null,
     "today": {
       "wallM": 0.457,
@@ -93,9 +114,9 @@
       "triangles": 430
     },
     "model": {
-      "wallM": 0.357,
-      "roofM": 0.11,
-      "triangles": 432
+      "wallM": 0.318,
+      "roofM": 0.098,
+      "triangles": 804
     }
   }
 }

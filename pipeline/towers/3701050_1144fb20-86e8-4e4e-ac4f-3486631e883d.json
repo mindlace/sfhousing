@@ -37,6 +37,10 @@
       {"name":"base parapet west","box":[-29.4,-18.4,7,-29.1,20.4,8.7]},
       {"name":"base parapet east","box":[31.2,-18.4,7,31.5,20.4,8.7]},
       {"name":"rear service block","box":[-29.4,-20.9,0,-20.9,-18.2,6.75]},
+      {"name":"low rear block west","box":[-17.15,-51.7,0,-6,-39.2,7.4]},
+      {"name":"low rear block west, parapet","box":[-17.15,-51.7,7.2,-16.85,-39.2,8.55]},
+      {"name":"low rear block east","box":[7.2,-51.7,0,16.25,-39.2,7.4]},
+      {"name":"low rear block east, parapet","box":[15.95,-51.7,7.2,16.25,-39.2,8.55]},
       {"name":"front, wings and spine","levels":[{"z":0,"outline":[[-6.1,-51.7],[7.3,-51.7],[7.3,-39.3],[16.3,-39.3],[16.3,-28.9],[7.3,-28.9],[7.3,15.4],[14.7,15.4],[14.7,-18.2],[27.2,-18.2],[27.2,20.2],[31.5,20.2],[31.5,32],[-29.4,32],[-29.4,20.2],[-25.2,20.2],[-25.2,-18.2],[-12.7,-18.2],[-12.7,15.4],[-5.3,15.4],[-5.3,-28.9],[-17.6,-28.9],[-17.6,-41],[-17,-41],[-15.2,-39.3],[-6.1,-39.3]]},{"z":30.7},{"z":30.7,"outline":[[-6.1,-51.7],[7.3,-51.7],[7.3,-39.3],[16.3,-39.3],[16.3,-28.9],[7.3,-28.9],[7.3,15.4],[14.7,15.4],[14.7,-18.2],[27.2,-18.2],[27.2,20.2],[31.5,20.2],[31.5,32],[-29.4,32],[-29.4,20.2],[-25.2,20.2],[-25.2,-18.2],[-12.7,-18.2],[-12.7,15.4],[-5.3,15.4],[-5.3,-28.9],[-17.6,-28.9],[-17.6,-41],[-17,-41],[-15.2,-39.3],[-6.1,-39.3]],"holes":[[[-24.9,-17.9],[-13,-17.9],[-13,20.5],[-24.9,20.5]],[[15,-17.9],[26.9,-17.9],[26.9,20.5],[15,20.5]],[[-5.8,-51.4],[7,-51.4],[7,-39],[16,-39],[16,-29.2],[7,-29.2],[7,0],[-5,0],[-5,-29.2],[-17.3,-29.2],[-17.3,-39],[-5.8,-39]]]},{"z":31.7}]},
       {"name":"spine roof","box":[-5.2,-29.1,30.2,7.2,-3,30.85]},
       {"name":"cross wing roof","box":[-17.5,-39.2,30.2,16.2,-29,30.95]},
@@ -55,52 +59,37 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The tower's wings, courts, cornice and roof parts are right, but the two low rear blocks beside the stem's south end are missing: about 7 m high and 11 m square, at x -17 to -6 and x 8 to 16, y -51 to -40. The photo shows their roofs and patch 1 is the edge of one; today's shape lacks them too.",
+    "date": "2026-12-30",
+    "why": "The front bar with its cornice and penthouse, the three wings with courts between them, the cross wing and the low bases agree with the points and the photos, where today's shape fills the courts. What is left out is small and at the back: sheds 2 to 3 m high at x -21 to -6, y -21 to -19, a ledge about 1 m wide on the cross wing's +x side, and some cut roof corners. The strip shared with the neighbour at y -51 is about 1 m wide, and the model's wall there agrees with the photo.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 23.25,
-        "bounds": [
-          -15.97,
-          -41.79,
-          -6.82,
-          -39.54
-        ],
-        "named": {
-          "share": 0.74,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "12840fb758143f419f430d628c6ea976b31fe1c52f73b38f387cfad154389447",
+      "shape": "1658676dd20071612c918c780999045c39551dbb2f25318e6f9625db882ff921",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3d91fb956ccda1bb21a5d7d91937d79c5d0b2841cfe966eea600e5ac84529527"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "12840fb758143f419f430d628c6ea976b31fe1c52f73b38f387cfad154389447",
+      "shape": "1658676dd20071612c918c780999045c39551dbb2f25318e6f9625db882ff921",
       "today": "5440536f799001d6b9f666bc956c07e229c0c54e00a43c903d6ec165ad5564a0",
       "points": "3d91fb956ccda1bb21a5d7d91937d79c5d0b2841cfe966eea600e5ac84529527",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 456139,
+    "points": 471124,
     "trees": null,
     "today": {
-      "wallM": 2.161,
-      "roofM": 0.984,
+      "wallM": 2.192,
+      "roofM": 1.109,
       "triangles": 1468
     },
     "model": {
-      "wallM": 0.151,
-      "roofM": 0.272,
-      "triangles": 594
+      "wallM": 0.15,
+      "roofM": 0.261,
+      "triangles": 630
     }
   }
 }
