@@ -36,6 +36,8 @@ export const flagText: Record<Flag, string> = {
   'lot-set-aside': 'the roll or the shape is not used: it is of something else on the lot',
   'lot-outside-band': 'by the roll or the shape, much or little housing a home',
   'cost-apart': "the permit's cost is far from what so much floor costs",
+  'cost-too-low': "the permit's cost is too low for the only size there is, so no floor is added",
+  'told-as-moved': 'the floor said to be added is the floor that is moved, and counted there',
   'use-without-column': 'Planning has no column for one of its uses',
   'code-only-use': 'a use that only an occupancy code names has no floor',
   'energy-far': 'the energy reports are over three times the size, or under a third',
