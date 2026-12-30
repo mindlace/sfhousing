@@ -169,8 +169,9 @@ const floorOf = (rows: [string, RollRow][]): number =>
 
 /**
  * The rows of each year, each floor once. In the year a lot is split or merged the roll lists the
- * old parcel for the last time and the new ones for the first, both with the whole floor: the old
- * one is left out there, once the new ones list any floor.
+ * old parcel for the last time and the new ones for the first, both with the building's floor, or
+ * the new ones with a part of it so far: of the two, the one that lists more floor is kept. A split
+ * in the roll's last year is not seen, since no later year shows which parcels stay.
  */
 function rowsOnce(years: LotYears): [year: number, rows: RollRow[]][] {
   const listed = [...years].sort((a, b) => a[0] - b[0]);
@@ -183,10 +184,11 @@ function rowsOnce(years: LotYears): [year: number, rows: RollRow[]][] {
     }
   return listed.map(([year, parcels]) => {
     const rows = [...parcels];
-    const stay = rows.filter(([id]) => first.get(id) === year && last.get(id)! > year);
-    const goes = (id: string): boolean => first.get(id)! < year && last.get(id) === year;
-    const kept = floorOf(stay) > 0 ? rows.filter(([id]) => !goes(id)) : rows;
-    return [year, kept.map(([, row]) => row)];
+    const comes = rows.filter(([id]) => first.get(id) === year && last.get(id)! > year);
+    const goes = rows.filter(([id]) => first.get(id)! < year && last.get(id) === year);
+    const twice = comes.length > 0 && goes.length > 0;
+    const less = new Set(!twice ? [] : floorOf(comes) < floorOf(goes) ? comes : goes);
+    return [year, rows.filter((row) => !less.has(row)).map(([, row]) => row)];
   });
 }
 

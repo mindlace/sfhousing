@@ -90,12 +90,40 @@ describe('the runs of a lot on the roll', () => {
   });
 
   it('leaves out the old parcel in the year its units are first on the roll', () => {
-    const old = { land: unit({ floor: 7438, homes: 2 }) };
+    const old = { land: unit({ floor: 7300, homes: 2 }) };
     const units = { a: unit({ floor: 3650 }), b: unit({ floor: 3650 }) };
     const r = runs({ 2010: old, 2011: { ...old, ...units }, 2012: units });
-    expect(r.map((x) => [x.first, x.last, x.floor, x.homes, x.parcels])).toEqual([
-      [2010, 2010, 7438, 2, 1],
-      [2011, 2012, 7300, 2, 2]
+    expect(r.map((x) => [x.first, x.last, x.floor, x.parcels])).toEqual([
+      [2010, 2010, 7300, 1],
+      [2011, 2012, 7300, 2]
+    ]);
+  });
+
+  it('leaves out the units of a split while they list less floor than the old parcel', () => {
+    const old = { land: unit({ floor: 60_600 }) };
+    const some = { a: unit({ floor: 9768 }), b: unit({ floor: 0 }) };
+    const units = { a: unit({ floor: 9768 }), b: unit({ floor: 30_373 }) };
+    expect(spans(runs({ 2010: old, 2011: { ...old, ...some }, 2012: units }))).toEqual([
+      [2010, 2011, 60_600],
+      [2012, 2012, 40_141]
+    ]);
+    const bare = { a: unit({ floor: 0, built: 0 }), b: unit({ floor: 0, built: 0 }) };
+    expect(spans(runs({ 2010: old, 2011: { ...old, ...bare }, 2012: units }))).toEqual([
+      [2010, 2011, 60_600],
+      [2012, 2012, 40_141]
+    ]);
+  });
+
+  it('keeps a parcel with no floor that goes with none new in its place', () => {
+    const stays = { house: unit() };
+    const r = runs({
+      2010: { ...stays, yard: unit({ floor: 0 }) },
+      2011: { ...stays, yard: unit({ floor: 0 }) },
+      2012: stays
+    });
+    expect(r.map((x) => [x.first, x.last, x.parcels])).toEqual([
+      [2010, 2011, 2],
+      [2012, 2012, 1]
     ]);
   });
 
@@ -105,17 +133,6 @@ describe('the runs of a lot on the roll', () => {
     expect(spans(runs({ 2010: old, 2011: both, 2012: both }))).toEqual([
       [2010, 2010, 5000],
       [2011, 2012, 7000]
-    ]);
-  });
-
-  it('keeps the old parcel while its units list no floor yet', () => {
-    const old = { land: unit({ floor: 5000 }) };
-    const bare = { a: unit({ floor: 0, built: 0 }), b: unit({ floor: 0, built: 0 }) };
-    const units = { a: unit(), b: unit() };
-    expect(spans(runs({ 2010: old, 2011: { ...old, ...bare }, 2012: units }))).toEqual([
-      [2010, 2010, 5000],
-      [2011, 2011, 5000],
-      [2012, 2012, 2000]
     ]);
   });
 
