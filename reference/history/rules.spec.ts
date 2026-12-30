@@ -44,7 +44,13 @@ describe('readHistoryRules', () => {
   it('reads the committed tables', () => {
     const r = readHistoryRules(repoRoot);
     expect(r.unused.reasons.map((x) => x.id)).toEqual([...UNUSED_REASONS]);
-    const versions: Record<string, number> = { notHomes: 2, events: 3, unused: 2 };
+    const versions: Record<string, number> = {
+      notHomes: 2,
+      events: 3,
+      unused: 2,
+      areaWords: 2,
+      space: 2
+    };
     for (const [name, table] of Object.entries(r)) expect(table.version).toBe(versions[name] ?? 1);
   });
 
@@ -135,11 +141,47 @@ describe('readHistoryRules', () => {
 
   it('holds the reported rows to one event per year', () => {
     const reported = readHistoryRules(repoRoot).events.rows.filter((r) => r.event === 'reported');
-    expect(reported.length).toBe(4);
+    expect(reported.length).toBe(5);
     for (const r of reported) {
       expect(r.groupBy).toBe('year');
       expect(r.each).toBeUndefined();
     }
+  });
+
+  it('refuses a question of a number with no {number}, or with another placeholder', () => {
+    const none = tempRepo({
+      areaWords: (j) => (j.questions.side.instructions = 'Which floor is it?')
+    });
+    expect(problemOf(none)).toContain('questions.side.instructions: no {number}');
+    const other = tempRepo({
+      areaWords: (j) => (j.questions.use.instructions = 'Is {number} a {use}?')
+    });
+    expect(problemOf(other)).toContain('{number} is the only placeholder');
+    const unquoted = tempRepo({ areaWords: (j) => (j.questions.repeated = 'Only {number}.') });
+    expect(problemOf(unquoted)).toContain('questions.repeated: no {words}');
+  });
+
+  it('refuses a question of floor area with no uses, and a bar that is set by half', () => {
+    const none = tempRepo({
+      space: (j) => (j.questions.changes_use.instructions = 'Does the use change?')
+    });
+    expect(problemOf(none)).toContain('questions.changes_use.instructions: no {uses}');
+    const use = tempRepo({ space: (j) => (j.uses.after = 'Is it an office?') });
+    expect(problemOf(use)).toContain('uses.after: no {use}');
+    const half = tempRepo({
+      space: (j) => {
+        j.bars.adds_floor_area = 0.6;
+        j.unsureFrom.adds_floor_area = null;
+      }
+    });
+    expect(problemOf(half)).toContain('unsureFrom.adds_floor_area: must be set with the bar');
+    const above = tempRepo({
+      space: (j) => {
+        j.bars.adds_floor_area = 0.6;
+        j.unsureFrom.adds_floor_area = 0.7;
+      }
+    });
+    expect(problemOf(above)).toContain('unsureFrom.adds_floor_area');
   });
 
   it('refuses an ending the ended rows do not name', () => {
@@ -152,7 +194,7 @@ describe('readHistoryRules', () => {
   it('refuses two rows of one kind and event, or of one kind, event and figure', () => {
     const events = problemOf(tempRepo({ events: (j) => j.rows.push(j.rows[0]) }));
     expect(events).toContain('reference/rules/history-events.json');
-    expect(events).toMatch(/rows\.33: a second row of .+ the same kind and event as rows\.0/);
+    expect(events).toMatch(/rows\.46: a second row of .+ the same kind and event as rows\.0/);
     const figures = problemOf(tempRepo({ figures: (j) => j.rows.push(j.rows[2]) }));
     expect(figures).toContain('reference/rules/history-figures.json');
     expect(figures).toMatch(
@@ -445,5 +487,53 @@ describe('the rows the spec decides', () => {
     expect(r.inspections.codes['111'].onSite).toBe(false);
     expect(r.inspections.codes['145'].onSite).toBe(false);
     expect(r.inspections.codes['142'].onSite).toBe(true);
+  });
+  it("gives a space alteration an alteration's rows, with the extract of uses last of the desk", () => {
+    const of = (kind: string) => r.events.rows.filter((x) => x.kind === kind);
+    const USES = 'datasf-permits-use';
+    const strip = (rows: ReturnType<typeof of>) =>
+      rows.map(({ kind: _, ...x }) => ({
+        ...x,
+        speaks: x.speaks.filter((m) => m.source !== USES)
+      }));
+    expect(strip(of('space-alteration'))).toEqual(strip(of('alteration')));
+    const desk = (x: { source: string }) => x.source.startsWith('datasf-permits-');
+    for (const x of of('space-alteration')) {
+      // The last of the desk's sources, and again where they stand in as a fallback.
+      for (const fallback of [undefined, true]) {
+        const sources = x.speaks.filter((m) => desk(m) && m.fallback === fallback);
+        if (sources.length > 0) expect(sources.at(-1)?.source).toBe(USES);
+      }
+    }
+    expect(of('alteration').flatMap((x) => x.speaks.map((m) => m.source))).not.toContain(USES);
+  });
+  it('holds who speaks for floor area, and refuses two rows of one event and side', () => {
+    const row = (kind: string, side: string) =>
+      r.floorArea.rows.filter((x) => x.kind === kind && x.side === side);
+    expect(row('demolition', 'removed')).toEqual([
+      {
+        kind: 'demolition',
+        event: 'permit-completed',
+        else: 'permit-issued',
+        side: 'removed',
+        speaks: [
+          { source: 'hand-offices-lost', event: 'completed', field: 'date' },
+          { words: true }
+        ]
+      }
+    ]);
+    // By the use after the work the words speak, by the use before it the list of offices lost.
+    for (const kind of ['alteration', 'space-alteration']) {
+      expect(row(kind, 'converted').map((x) => [x.event, x.speaks])).toEqual([
+        ['permit-issued', [{ words: true }]]
+      ]);
+      expect(row(kind, 'converted-from').map((x) => [x.event, x.speaks])).toEqual([
+        ['permit-completed', [{ source: 'hand-offices-lost', event: 'completed', field: 'date' }]]
+      ]);
+    }
+    const again = tempRepo({ floorArea: (j) => j.rows.push(j.rows[0]) });
+    expect(problemOf(again)).toContain('a second row of planning-case entitlement-approved before');
+    const both = tempRepo({ floorArea: (j) => (j.rows[0].figure = 'officeAllocated') });
+    expect(problemOf(both)).toContain('a row has a side or a figure, one of them');
   });
 });

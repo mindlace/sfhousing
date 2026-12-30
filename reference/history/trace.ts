@@ -2,6 +2,7 @@ import type { Claim, DerivedItem, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
 import { traceImagery } from './imagery-trace';
 import type { LeftOut } from './figures';
+import { ofFloorArea, traceProjectSpace } from './space-trace';
 import type { ThingSummary } from './summary';
 import {
   matches,
@@ -143,6 +144,11 @@ function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): Th
   for (const item of items) {
     const isEvent = item.event === 'history-event';
     const isFigure = item.event === 'history-figure';
+    if (ofFloorArea(item)) {
+      // `traceSpace` reads these again; here they only account for the claims they use.
+      for (const id of item.from) if (byId.has(id)) usedByItems.add(id);
+      continue;
+    }
     for (const id of item.from) if (!byId.has(id)) fault(item.id, id, WHY.fromUnknown);
     if (!isEvent && !isFigure) continue;
     for (const id of item.from) usedByItems.add(id);
@@ -393,7 +399,8 @@ function expectedLines(members: ThingSummary[]): Map<string, number> {
  * A project item: its from names thing items that exist; its first and last heard of each equal
  * a resolved day of a member it names (`<by>` is a member: `thing#<by>` is in its from); every
  * homes line equals the sum of the member figure items it reads, is present exactly when one is
- * behind it, and names no line the table does not.
+ * behind it, and names no line the table does not; its floor area is its cases'
+ * (`traceProjectSpace`).
  */
 export function traceProject(
   item: DerivedItem,
@@ -439,6 +446,7 @@ export function traceProject(
       out.push({ thing, item: item.id, claim: name, why: WHY.lineAbsent });
   if (item.values.oneBuilding !== expectedOneBuilding(members))
     out.push({ thing, item: item.id, claim: 'oneBuilding', why: WHY.oneBuildingDiffers });
+  out.push(...traceProjectSpace(item, thing, members));
   return out;
 }
 
@@ -618,7 +626,8 @@ interface NewStructureTrace {
  * since the project and site traces read the member items and the event items; `upper` is the items above the things (sites, projects, members), whose from must name
  * a claim or an item that exists and must not lead back to the item itself. `imagery` is the
  * imagery claims with the site and image event items made of them, traced by `traceImagery`;
- * its items are counted, its claims are not among the things'. Reads only.
+ * its items are counted, its claims are not among the things'. `space` is what `traceSpace` found
+ * and the items it read that no row of `things` holds, which are counted. Reads only.
  */
 export function traceRecord(o: {
   things: Iterable<{ t: ThingClaims; items: DerivedItem[] }>;
@@ -627,6 +636,7 @@ export function traceRecord(o: {
   leftOutFigures?: LeftOut;
   newStructure?: NewStructureTrace;
   imagery?: { claims: Claim[]; siteItems: DerivedItem[]; eventItems: DerivedItem[] };
+  space?: { items: DerivedItem[]; unexplained: Unexplained[] };
 }): TraceResult {
   const { rules } = o;
   const unexplained: Unexplained[] = [];
@@ -723,6 +733,11 @@ export function traceRecord(o: {
   if (o.imagery) {
     unexplained.push(...traceImagery(o.imagery));
     for (const item of [...o.imagery.siteItems, ...o.imagery.eventItems]) count(item);
+  }
+
+  if (o.space) {
+    unexplained.push(...o.space.unexplained);
+    for (const item of o.space.items) count(item);
   }
 
   if (unexplained.length === 0) {

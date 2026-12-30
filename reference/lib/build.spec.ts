@@ -6,7 +6,8 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  statSync
+  statSync,
+  writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -20,6 +21,7 @@ import { CannotRun } from './cannot-run';
 import type { Catalogue, SourceSpec } from './catalogue';
 import { sourceClaim, type SourceClaim } from './claim';
 import { allClaims, evidenceDir, readEvidenceManifest } from './evidence';
+import { PRIVATE_NAMES_PATH } from './redact-names';
 import { EXTRACT_SOURCES, type ReaderEntry, type ReadInput, type ReadResult } from './reader';
 import { READERS } from './registry';
 
@@ -82,6 +84,7 @@ function fakeReader(
         scope: {
           permits: new Set(input.scope.permits),
           extractPermits: new Set(input.scope.extractPermits),
+          held: new Set(input.scope.held),
           named: new Set(input.scope.named)
         }
       });
@@ -102,7 +105,10 @@ beforeEach(() => {
   mkdirSync(rawDir);
   base = loadInputs(repoRoot);
 });
-afterEach(() => rmSync(tmp, { recursive: true, force: true }));
+const temps: string[] = [];
+afterEach(() => {
+  for (const t of [tmp, ...temps.splice(0)]) rmSync(t, { recursive: true, force: true });
+});
 
 /** A lock holding one empty JSON page for `id`, stored in the temp raw dir. */
 function lockWith(id: string): Lock {
@@ -372,6 +378,62 @@ describe('buildEvidence', () => {
     expect(back.map((c) => c.values.contact)).toEqual(['write to [email]', 'call [phone]']);
   });
 
+  it('applies the prose rule to the descriptions of a reader that asks for it', async () => {
+    const lines: string[] = [];
+    const rows = [
+      { key: 'P1', values: { description: 'contact pat example (555-0142)', contact: '555-0143' } }
+    ];
+    const prose = { ...fakeReader('fake', rows), contacts: 'contact-prose/v1' as const };
+    const r = await buildEvidence(opts([prose], [hand('fake')], { out: (l) => lines.push(l) }));
+    expect(r.manifest.sources[0].redacted).toEqual({
+      email: 0,
+      phone: 0,
+      localPhone: 1,
+      name: 1
+    });
+    expect(lines).toContain('fake rows 1 claims 1 redacted email=0 phone=0 localPhone=1 name=1');
+    expect([...allClaims(data)][0].values).toEqual({
+      description: 'contact [name] ([phone])',
+      contact: '555-0143'
+    });
+  });
+
+  describe('the listed names', () => {
+    const GIVEN = 'signed pat example';
+    const sha = createHash('sha256').update(GIVEN).digest('hex');
+    const named = (description: string): ReaderEntry => ({
+      ...fakeReader('fake', [{ key: 'P1', values: { description } }]),
+      contacts: 'contact-prose/v1',
+      names: 'contact-names/v1'
+    });
+    /** A repo root whose list names the permit of the fake row. */
+    function withList(): string {
+      const root = tempRepoWithHand({});
+      temps.push(root);
+      const known = join(root, 'reference/known');
+      rmSync(known);
+      mkdirSync(known);
+      const entries = [{ permit: 'P1', sha256: sha, cut: sha, spans: [[7, 18]] }];
+      writeFileSync(join(root, PRIVATE_NAMES_PATH), JSON.stringify({ entries }));
+      return root;
+    }
+
+    it('replaces a listed span, after the prose rule, and counts it', async () => {
+      const over = { repoRoot: withList() };
+      const r = await buildEvidence(opts([named(GIVEN)], [hand('fake')], over));
+      expect([...allClaims(data)][0].values.description).toBe('signed [name]');
+      expect(r.manifest.sources[0].redacted.listedName).toBe(1);
+    });
+
+    it('stops on a changed text, names the permit and writes nothing', async () => {
+      const over = { repoRoot: withList() };
+      await expect(
+        buildEvidence(opts([named(`${GIVEN} again`)], [hand('fake')], over))
+      ).rejects.toThrow(/permit P1/);
+      expect(existsSync(evidenceDir(data))).toBe(false);
+    });
+  });
+
   it("records each source's raw file hashes once, in the manifest, and in no claim", async () => {
     const lock = lockWith('datasf-permits-newcon');
     const sha = lock.sources[0].files[0].sha256;
@@ -479,6 +541,36 @@ describe('buildEvidence', () => {
     expect([...later.seen[0].scope.permits]).toEqual(['201501010001']);
     // Its permits still reach a later reader as numbers the readers before it name.
     expect([...later.seen[0].scope.named].sort()).toEqual(['201501010001', '201601010001']);
+  });
+
+  it('tells a reader every thing an earlier reader holds', async () => {
+    const about = (type: 'permit' | 'case' | 'building' | 'lot', id: string): ReaderEntry => ({
+      id: `${type}-reader`,
+      async read(input) {
+        const [c] = claimsFor(input, ['k']);
+        return { claims: [{ ...c, about: { type, id } }], rows: 1, skipped: {} };
+      }
+    });
+    const readers = [
+      about('permit', ' 9005216s '),
+      { ...about('case', '2001.0825e'), scopes: false },
+      about('building', 'Academe 198'),
+      about('lot', '0040017'),
+      fakeReader('later', ['201501010001'])
+    ];
+    const later = readers[4] as Fake;
+    await buildEvidence(
+      opts(
+        readers,
+        readers.map((r) => hand(r.id))
+      )
+    );
+    // The reader's own claim is not among them.
+    expect([...later.seen[0].scope.held].sort()).toEqual([
+      'building:Academe 198',
+      'case:2001.0825E',
+      'permit:9005216S'
+    ]);
   });
 
   it('gives a later reader the permits of the two extracts apart from the rest', async () => {
@@ -649,18 +741,28 @@ describe('the committed catalogue and READERS', () => {
     expect(split['census-bps-place-annual']).toBe('none');
     expect(split['hand-housing-inventory-2025-table2']).toBe('none');
     expect(split['hand-outside-permits']).toBe('none');
+    expect(split['hand-office-allocations']).toBe('none');
+    expect(split['hand-offices-lost']).toBe('none');
     expect(split['datasf-permits-newcon']).toBe('key-year');
   });
 
-  it('reads the cited extract, then the two whole-type permit sources, then the inspections', () => {
-    expect(READERS.map((r) => r.id).slice(-4)).toEqual([
+  it('reads the cited extract, the whole-type permit sources, the inspections, the uses, the office lists', () => {
+    expect(READERS.map((r) => r.id).slice(-8)).toEqual([
       'datasf-permits-cited',
       'datasf-permits-demolition',
       'datasf-permits-unit-change',
-      'datasf-inspections'
+      'datasf-inspections',
+      'datasf-permits-use',
+      'datasf-planning-floor-area',
+      'hand-office-allocations',
+      'hand-offices-lost'
     ]);
     expect(READERS.filter((r) => r.scopes === false).map((r) => r.id)).toEqual([
-      'datasf-permits-cited'
+      'datasf-permits-cited',
+      'datasf-permits-use',
+      'datasf-planning-floor-area',
+      'hand-office-allocations',
+      'hand-offices-lost'
     ]);
   });
 });

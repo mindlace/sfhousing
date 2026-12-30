@@ -13,6 +13,8 @@ import {
   imageryReportData,
   type ImageryReportData
 } from './imagery-report';
+import { readHistoryRules } from './rules';
+import { spaceReportData, spaceSections, type SpaceReportData } from './space-report';
 
 /**
  * The report `history` prints: counts and shares each stated with the count it is over, and two
@@ -184,6 +186,12 @@ export function measureTable(sources: MeasureSource[]): { measure: string; sourc
     .map(([measure, list]) => ({ measure, sources: list.sort(cmp).join(', ') }));
 }
 
+export interface ReportOptions {
+  /** In tables, in place of plain lines. */
+  markdown?: boolean;
+  /** Every permit left out as unsure, in place of those nearest their bar. */
+  unsure?: boolean;
+}
 export interface HistoryReportInput {
   things: HistoryThingsManifest['counts'];
   projects: HistoryProjectsManifest['counts'];
@@ -194,6 +202,8 @@ export interface HistoryReportInput {
   measures: { measure: string; sources: string }[];
   sites: ClearedSites;
   imagery: ImageryReportData;
+  /** Floor area and use; absent for a history written before it held any. */
+  space?: SpaceReportData;
   cityTotals: CityYear[];
 }
 
@@ -231,6 +241,15 @@ export function readReportInput(repoRoot: string, dataDir: string): HistoryRepor
       thingItems: [...items('things')],
       thingEvents: [...items('events')].filter((i) => i.event === 'history-event')
     }),
+    ...(things.counts.space
+      ? {
+          space: spaceReportData(
+            items('figures'),
+            items('unsure'),
+            readHistoryRules(repoRoot).space.bars
+          )
+        }
+      : {}),
     cityTotals: cityTotalsOf(
       allClaims(dataDir, {
         sources: ['hand-housing-inventory-2025-table2', 'census-bps-place-annual']
@@ -274,9 +293,10 @@ const diff = (a: number | undefined, b: number | undefined): string =>
 /**
  * The report, in plain lines or, with `markdown`, in tables. The yearly tables print the
  * history's column and the City's columns apart, with the difference as its own column; nothing
- * is adjusted to the City's totals and a difference is not called an error.
+ * is adjusted to the City's totals and a difference is not called an error. With `unsure` every
+ * permit left out as unsure is listed.
  */
-export function historyReport(o: HistoryReportInput & { markdown?: boolean }): string {
+export function historyReport(o: HistoryReportInput & ReportOptions): string {
   const md = o.markdown === true;
   const lines: string[] = [];
   const section = (title: string, body: string[], note?: string): void => {
@@ -378,6 +398,9 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
       ? ['none']
       : pairs(t.contradicted, 'contradictions row')
   );
+  if (o.space)
+    for (const { title, body, note } of spaceSections(t, o.space, table, md ? [''] : [], o.unsure))
+      section(title, body, note);
   const nh = t.notHomes;
   section('Not homes', [
     `things with a homes figure: ${nh.things}`,
@@ -425,6 +448,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
     ...(md ? [''] : []),
     ...pairs(o.projects.marks, 'mark'),
     ...(md ? [''] : []),
+    `jobs of floor area and use: ${o.projects.jobs.all}; of several permits: ${o.projects.jobs.several}; permits bridged by a third: ${o.projects.jobs.bridged}`,
     `projects ${projectTotal}; entitled and permitted homes differ: ${share(o.projects.entitledDiffers, projectTotal)}`,
     `buildings whose certificates sum above their permitted homes: ${t.certificatesOverPermitted.buildings}, total excess ${t.certificatesOverPermitted.excess} homes (some are stale permit counts, some are units certified twice)`
   ]);
@@ -585,6 +609,6 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
 }
 
 /** The report of the history written under `dataDir`. */
-export function reportOf(repoRoot: string, dataDir: string, markdown: boolean): string {
-  return historyReport({ ...readReportInput(repoRoot, dataDir), markdown });
+export function reportOf(repoRoot: string, dataDir: string, o: ReportOptions = {}): string {
+  return historyReport({ ...readReportInput(repoRoot, dataDir), ...o });
 }

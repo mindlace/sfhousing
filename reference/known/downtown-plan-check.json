@@ -1,0 +1,88 @@
+{
+  "rows": [
+    {
+      "address": "405 Howard",
+      "year": 2005,
+      "things": ["permit:200002172133"],
+      "case": null,
+      "why": "The permit 200002172133 states no size. Case 1998.902 holds an allocation of 854,000 sq ft for three buildings of First & Howard together and Planning's 1,026,600 sq ft for the whole, neither of them this building's. The office list's comment on the case gives it 460,000 sq ft, which no reader takes in."
+    },
+    {
+      "address": "899 Howard",
+      "year": 2005,
+      "things": ["permit:9926696"],
+      "case": "case:1999.583",
+      "why": "The permit 9926696 is not in the history: it was filed as a seismic upgrade and judged to change neither floor area nor use."
+    },
+    {
+      "address": "700 7th St",
+      "year": 2006,
+      "things": ["permit:9924196S"],
+      "case": "case:1999.167",
+      "why": "Two works under case 1999.167: a conversion of the Baker Hamilton Building, whose permit 9911656S the evidence does not hold, and a new 53,600 sq ft office building, permit 9924196S, completed 2006-02-22 by its renewal 200601232784."
+    },
+    {
+      "address": "Letterman Digital Arts",
+      "year": 2006,
+      "things": [],
+      "case": null,
+      "why": "It stands on federal land, in the Presidio; the City has no permit for it."
+    },
+    {
+      "address": "90 7th St",
+      "year": 2007,
+      "things": [],
+      "case": null,
+      "why": "A federal building on federal land; the City has no permit for it."
+    },
+    {
+      "address": "650 Townsend",
+      "year": 2007,
+      "things": ["permit:200809292950"],
+      "case": null,
+      "why": null
+    },
+    {
+      "address": "1700 Owens",
+      "year": 2007,
+      "things": ["permit:200412282235"],
+      "case": "case:2002.0300",
+      "why": null
+    },
+    {
+      "address": "555 Mission",
+      "year": 2008,
+      "things": ["permit:200110130668"],
+      "case": "case:2001.0798",
+      "why": null
+    },
+    {
+      "address": "400 Howard",
+      "year": 2008,
+      "things": ["permit:20000122762"],
+      "case": "case:2000.1019",
+      "why": null
+    },
+    {
+      "address": "201 16th St",
+      "year": 2008,
+      "things": ["permit:200607186938"],
+      "case": "case:2006.0384",
+      "why": null
+    },
+    {
+      "address": "500 Terry Francois",
+      "year": 2008,
+      "things": ["permit:200007124981"],
+      "case": "case:2000.127",
+      "why": null
+    },
+    {
+      "address": "1500 Owens",
+      "year": 2009,
+      "things": ["permit:200611298694"],
+      "case": "case:2006.1212",
+      "why": null
+    }
+  ]
+}

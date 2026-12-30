@@ -111,7 +111,8 @@ describe('the image readings in the committed history', () => {
     const holders = new Map<string, number>();
     for (const s of sites) for (const f of s.from) holders.set(f, (holders.get(f) ?? 0) + 1);
     const counts = { readings: 0, documents: 0, checks: 0 };
-    for (const c of allClaims(dataDir)) {
+    const sources = ['hand-imagery', 'hand-site-documents', 'hand-partner-checks'];
+    for (const c of allClaims(dataDir, { sources })) {
       const held = holders.get(c.id) ?? 0;
       if (c.row.source === 'hand-imagery' || c.row.source === 'hand-site-documents') {
         counts[c.row.source === 'hand-imagery' ? 'readings' : 'documents'] += 1;

@@ -4,8 +4,11 @@ import { CannotRun } from '../lib/cannot-run';
 import type { Claim, DerivedItem, Subject, When } from '../lib/claim';
 import { allClaims } from '../lib/evidence';
 import { readBucket } from '../lib/store';
+import { AREA_SIDES, AREA_SIDE_TEXT, parseAreaFigure } from '../lib/uses';
+import { readAreaWords } from './area-words';
 import { imageryOfThing, projectHistory, projectOfThing, siteHistory, thingHistory } from './read';
 import { HISTORY_KINDS } from './kinds';
+import { SPACE_VALUE } from './space-values';
 import { readThingsManifest, thingsDir } from './store';
 import type { ThingSummary } from './summary';
 
@@ -56,7 +59,8 @@ export function claimLine(c: Claim): string {
 /** The claim ids a thing's items name: its events', figures' and own `from`, and its unused ones. */
 function idsOf(s: ThingSummary): string[] {
   const ids = new Set<string>();
-  for (const item of [s.thing, ...s.events, ...s.figures]) for (const id of item.from) ids.add(id);
+  for (const item of [s.thing, ...s.events, ...s.figures])
+    for (const id of item.from) if (!id.startsWith('area-words#')) ids.add(id);
   for (const ids2 of unusedOf(s.thing).values()) for (const id of ids2) ids.add(id);
   return [...ids];
 }
@@ -80,19 +84,80 @@ function claimsById(dataDir: string, ids: Set<string>): Map<string, Claim> {
   return found;
 }
 
-const THING_SHOWN = new Set(['kind', 'state', 'endedHow', 'contradicted', 'lots', 'unmatchedLots']);
+/** The stored answers about numbers of square feet that the things' figures rest on, by id. */
+function answersOf(dataDir: string, things: ThingSummary[]): Map<string, DerivedItem> {
+  const ids = new Set(
+    things
+      .flatMap((s) => s.figures.flatMap((f) => f.from))
+      .filter((id) => id.startsWith('area-words#'))
+  );
+  if (ids.size === 0) return new Map();
+  const stored = [...readAreaWords(dataDir).values()].flat();
+  return new Map(stored.filter((a) => ids.has(a.id)).map((a) => [a.id, a]));
+}
 
-/** One thing whole, as lines. `claims` holds the claim lines' claims by id. */
+const JUDGMENTS = Object.values(SPACE_VALUE);
+const THING_SHOWN = new Set([
+  ...['kind', 'state', 'endedHow', 'contradicted', 'lots', 'unmatchedLots'],
+  ...['usesBefore', 'usesAfter'],
+  ...JUDGMENTS.flatMap((name) => [name, `${name}Chance`, `${name}By`, `${name}Why`])
+]);
+
+const feet = (n: number): string => n.toLocaleString('en-US');
+/** `addsFloorArea` as words: `adds floor area`. */
+const spoken = (name: string): string => name.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`);
+
+/** The thing's floor area and use: uses by side, the four judgments, square feet by side and use. */
+function spaceLines(s: ThingSummary): string[] {
+  const v = s.thing.values;
+  const lines: string[] = [];
+  const uses = [
+    ['before', v.usesBefore],
+    ['after', v.usesAfter]
+  ].flatMap(([side, held]) =>
+    held === undefined ? [] : [`${side} ${held || 'none of the seven'}`]
+  );
+  if (uses.length > 0) lines.push(`  uses ${uses.join('; ')}`);
+  const judged = JUDGMENTS.filter((name) => v[name] !== undefined).map((name) => {
+    const by = [v[`${name}Chance`], v[`${name}By`], v[`${name}Why`]].filter((x) => x !== undefined);
+    return `${spoken(name)} ${v[name]} (${by.join(', ')})`;
+  });
+  if (judged.length > 0) lines.push(`  ${judged.join('; ')}`);
+  for (const side of AREA_SIDES) {
+    const areas = s.figures.flatMap((f) => {
+      const area = parseAreaFigure(f.values.figure);
+      return area?.side === side ? [`${area.use} ${feet(f.figures.value)}`] : [];
+    });
+    if (areas.length > 0) {
+      lines.push(`  square feet ${AREA_SIDE_TEXT[side]}: ${areas.sort(cmp).join('; ')}`);
+    }
+  }
+  return lines;
+}
+
+/**
+ * An answer about a number of square feet as a line: what it was judged to measure, converted floor
+ * with its direction as in the line of its size.
+ */
+const answerLine = (a: DerivedItem): string =>
+  `${a.id}  answered  counts ${a.figures.counts}  ` +
+  `${a.values.side === 'converted' ? AREA_SIDE_TEXT.converted : a.values.side} ${a.figures.side}` +
+  `  ${a.values.use} ${a.figures.use}`;
+
+/** One thing whole, as lines. `claims` and `answers` hold what its items rest on, by id. */
 function thingLines(
   dataDir: string,
   subject: Subject,
   s: ThingSummary,
   claims: Map<string, Claim>,
+  answers: Map<string, DerivedItem>,
   images: DerivedItem[]
 ) {
   const v = s.thing.values;
   const lines: string[] = [];
   const claimOf = (id: string, mark: string): string => {
+    const answer = answers.get(id);
+    if (answer) return `      ${mark} ${answerLine(answer)}`;
     const c = claims.get(id);
     return `      ${mark} ${c ? claimLine(c) : `${id}  (not in the evidence)`}`;
   };
@@ -109,6 +174,7 @@ function thingLines(
     .filter((k) => !THING_SHOWN.has(k) && !k.startsWith('unused.') && !k.endsWith('HeardOf'))
     .sort(cmp);
   if (stated.length > 0) lines.push(`  stated ${stated.map((k) => `${k} ${v[k]}`).join('; ')}`);
+  lines.push(...spaceLines(s));
   const projectId = projectOfThing(dataDir, subject);
   const project = projectId ? projectHistory(dataDir, projectId) : null;
   if (project)
@@ -178,6 +244,21 @@ function projectLines(dataDir: string, project: DerivedItem): string[] {
   );
   for (const k of ['replaces', 'replacedBy', 'tiedTo', 'replacedWithin'])
     if (v[k]) lines.push(`  ${k} ${(JSON.parse(v[k]) as string[]).join(', ')}`);
+  if (v.floorAreaCase)
+    lines.push(
+      `  floor area from case ${v.floorAreaCase}, which covers ${v.coversBuildings} buildings`
+    );
+  const office = JSON.parse(v.officeAllocated ?? '[]') as {
+    case: string;
+    event: string;
+    day: string | null;
+    period: string | null;
+    squareFeet: number;
+  }[];
+  for (const e of office)
+    lines.push(
+      `  ${e.event} ${feet(e.squareFeet)} sq ft, ${e.day ?? 'no day'}, ${e.period ?? 'no year'}, case ${e.case}`
+    );
   const members = project.from.filter((f) => f.startsWith('thing#')).map((f) => f.slice(6));
   lines.push(`  members ${members.length}`);
   for (const key of members) {
@@ -240,9 +321,9 @@ function parseThing(arg: string): Subject | null {
 
 /**
  * `history show <permit|case|building>:<id> | project:<id> | lot:<id>`: the thing's kind, state,
- * lots, each event and figure with its day or value, support and the claims behind it, the unused
- * claims by reason; a project's lines, links and members' events; a lot's order. 0 shown, 2 for an
- * id not held or not understood.
+ * lots, uses, judgments and square feet, each event and figure with its day or value, support and
+ * the claims behind it, the unused claims by reason; a project's lines, links and members' events;
+ * a lot's order. 0 shown, 2 for an id not held or not understood.
  */
 export function showHistoryCommand(o: Io & { dataDir: string; args: string[] }): number {
   return guarded(o, () => {
@@ -281,7 +362,8 @@ export function showHistoryCommand(o: Io & { dataDir: string; args: string[] }):
     }
     const images = imageryOfThing(o.dataDir, subject);
     const claims = claimsById(o.dataDir, new Set([...idsOf(s), ...images.flatMap((e) => e.from)]));
-    for (const l of thingLines(o.dataDir, subject, s, claims, images)) o.out(l);
+    const answers = answersOf(o.dataDir, [s]);
+    for (const l of thingLines(o.dataDir, subject, s, claims, answers, images)) o.out(l);
     return 0;
   });
 }
@@ -351,9 +433,13 @@ export function sampleHistoryCommand(o: Io & { dataDir: string; args: string[] }
       ...images.flatMap((e) => e.from)
     ]);
     const claims = claimsById(o.dataDir, new Set(ids));
+    const answers = answersOf(
+      o.dataDir,
+      summaries.map(({ s }) => s)
+    );
     for (const { subject, s, images } of summaries) {
       o.out('');
-      for (const l of thingLines(o.dataDir, subject, s, claims, images)) o.out(l);
+      for (const l of thingLines(o.dataDir, subject, s, claims, answers, images)) o.out(l);
     }
     return 0;
   });

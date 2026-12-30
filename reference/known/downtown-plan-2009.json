@@ -1,0 +1,1957 @@
+{
+  "document": {
+    "source": "sfplanning-downtown-plan-2009",
+    "sha256": "79417535027653566e2248257e01af08ab000368fe0976bc86ce2243cd2c96cc"
+  },
+  "offices": [
+    {
+      "page": 44,
+      "project": "Foremost",
+      "address": "111 Pine",
+      "squareFeet": 231000,
+      "zoning": "C-3-O",
+      "year": 1965
+    },
+    {
+      "page": 44,
+      "project": "Hartford",
+      "address": "650 California",
+      "squareFeet": 467000,
+      "zoning": "C-3-O",
+      "year": 1965
+    },
+    {
+      "page": 44,
+      "project": "Standard Oil",
+      "address": "555 Market",
+      "squareFeet": 336000,
+      "zoning": "C-3-O",
+      "year": 1965
+    },
+    {
+      "page": 44,
+      "project": "Pacific Telephone",
+      "address": "686 Folsom",
+      "squareFeet": 492000,
+      "zoning": "C-3-S",
+      "year": 1965
+    },
+    {
+      "page": 44,
+      "project": "Hong Kong Bank",
+      "address": "160 Sansome",
+      "squareFeet": 135980,
+      "zoning": "C-3-O",
+      "year": 1966
+    },
+    {
+      "page": 44,
+      "project": "Wells Fargo",
+      "address": "44 Montgomery",
+      "squareFeet": 750490,
+      "zoning": "C-3-O",
+      "year": 1966
+    },
+    {
+      "page": 44,
+      "project": "Fox Plaza",
+      "address": "1390 Market",
+      "squareFeet": 403180,
+      "zoning": "C-3-G",
+      "year": 1967
+    },
+    {
+      "page": 44,
+      "project": "Alcoa (1 Maritime Plaza)",
+      "address": "300 Clay",
+      "squareFeet": 590000,
+      "zoning": "C-3-O",
+      "year": 1967
+    },
+    {
+      "page": 44,
+      "project": "Bank of California",
+      "address": "400 California",
+      "squareFeet": 252000,
+      "zoning": "C-3-O",
+      "year": 1967
+    },
+    {
+      "page": 44,
+      "project": "Insurance Center",
+      "address": "450 Sansome",
+      "squareFeet": 121549,
+      "zoning": "C-3-O",
+      "year": 1967
+    },
+    {
+      "page": 44,
+      "project": "Matson",
+      "address": "100 Mission",
+      "squareFeet": 155000,
+      "zoning": "C-3-O",
+      "year": 1967
+    },
+    {
+      "page": 44,
+      "project": "Pacific Telephone Addition",
+      "address": "555 Pine",
+      "squareFeet": 296970,
+      "zoning": "C-3-O",
+      "year": 1967
+    },
+    {
+      "page": 44,
+      "project": "Bechtel I",
+      "address": "50 Beale",
+      "squareFeet": 706000,
+      "zoning": "C-3-O",
+      "year": 1968
+    },
+    {
+      "page": 44,
+      "project": "Great Western",
+      "address": "425 California",
+      "squareFeet": 199524,
+      "zoning": "C-3-O",
+      "year": 1968
+    },
+    {
+      "page": 44,
+      "project": "PG&E",
+      "address": "245 Market",
+      "squareFeet": 342000,
+      "zoning": "C-3-O",
+      "year": 1968
+    },
+    {
+      "page": 44,
+      "project": "Aetna Life",
+      "address": "1 Post",
+      "squareFeet": 455000,
+      "zoning": "C-3-O",
+      "year": 1969
+    },
+    {
+      "page": 44,
+      "project": "Bank of America",
+      "address": "555 California",
+      "squareFeet": 1771000,
+      "zoning": "C-3-O",
+      "year": 1969
+    },
+    {
+      "page": 44,
+      "project": "Mutual Benefit Life",
+      "address": "1 California",
+      "squareFeet": 531400,
+      "zoning": "C-3-O",
+      "year": 1969
+    },
+    {
+      "page": 44,
+      "project": "Wells Fargo Bank",
+      "address": "475 Sansome",
+      "squareFeet": 379000,
+      "zoning": "C-3-O",
+      "year": 1969
+    },
+    {
+      "page": 44,
+      "project": "One Embarcadero Center",
+      "address": "1 Embarcadero Ctr",
+      "squareFeet": 1076000,
+      "zoning": "C-3-O",
+      "year": 1970
+    },
+    {
+      "page": 44,
+      "project": "PG&E",
+      "address": "77 Beale",
+      "squareFeet": 907000,
+      "zoning": "C-3-O",
+      "year": 1970
+    },
+    {
+      "page": 44,
+      "project": "Pacific Insurance",
+      "address": "100 Pine",
+      "squareFeet": 422450,
+      "zoning": "C-3-O",
+      "year": 1972
+    },
+    {
+      "page": 44,
+      "project": "Transamerica",
+      "address": "600 Montgomery",
+      "squareFeet": 530000,
+      "zoning": "C-3-O",
+      "year": 1972
+    },
+    {
+      "page": 44,
+      "project": "Union Bank",
+      "address": "50 California",
+      "squareFeet": 738000,
+      "zoning": "C-3-O",
+      "year": 1972
+    },
+    {
+      "page": 44,
+      "project": "Qantas",
+      "address": "350 Post",
+      "squareFeet": 107300,
+      "zoning": "C-3-R",
+      "year": 1972
+    },
+    {
+      "page": 44,
+      "project": "Industrial Indemnity",
+      "address": "255 California",
+      "squareFeet": 186900,
+      "zoning": "C-3-O",
+      "year": 1973
+    },
+    {
+      "page": 44,
+      "project": "Metropolitan Life",
+      "address": "425 Market",
+      "squareFeet": 1100000,
+      "zoning": "C-3-O",
+      "year": 1973
+    },
+    {
+      "page": 44,
+      "project": "Tishman-Cahill",
+      "address": "525 Market",
+      "squareFeet": 1041000,
+      "zoning": "C-3-O",
+      "year": 1973
+    },
+    {
+      "page": 44,
+      "project": "211 Main",
+      "address": "211 Main",
+      "squareFeet": 382000,
+      "zoning": "C-3-S",
+      "year": 1973
+    },
+    {
+      "page": 44,
+      "project": "Pacific Telephone",
+      "address": "611 Folsom",
+      "squareFeet": 213000,
+      "zoning": "C-3-S",
+      "year": 1973
+    },
+    {
+      "page": 44,
+      "project": "California State AAA",
+      "address": "100 Van Ness",
+      "squareFeet": 475500,
+      "zoning": "C-3-G",
+      "year": 1974
+    },
+    {
+      "page": 44,
+      "project": "Merchandise Mart Addition",
+      "address": "875 Stevenson",
+      "squareFeet": 410000,
+      "zoning": "C-3-G",
+      "year": 1974
+    },
+    {
+      "page": 44,
+      "project": "Two Embarcadero Center",
+      "address": "2 Embarcadero Ctr",
+      "squareFeet": 913953,
+      "zoning": "C-3-O",
+      "year": 1974
+    },
+    {
+      "page": 44,
+      "project": "Standard Oil II",
+      "address": "575 Market",
+      "squareFeet": 536000,
+      "zoning": "C-3-O",
+      "year": 1975
+    },
+    {
+      "page": 44,
+      "project": "1 Market Plaza, Del Monte",
+      "address": "1 Market",
+      "squareFeet": 675450,
+      "zoning": "C-3-O",
+      "year": 1976
+    },
+    {
+      "page": 44,
+      "project": "1 Market Plaza, Spear",
+      "address": "1 Market",
+      "squareFeet": 1034550,
+      "zoning": "C-3-O",
+      "year": 1976
+    },
+    {
+      "page": 44,
+      "project": "Three Embarcadero Center",
+      "address": "3 Embarcadero Ctr",
+      "squareFeet": 919318,
+      "zoning": "C-3-O",
+      "year": 1976
+    },
+    {
+      "page": 44,
+      "project": "BankAmerica Center",
+      "address": "1455 Market",
+      "squareFeet": 1300000,
+      "zoning": "C-3-G",
+      "year": 1977
+    },
+    {
+      "page": 44,
+      "project": "State Compensation",
+      "address": "1275 Market",
+      "squareFeet": 458500,
+      "zoning": "C-3-G",
+      "year": 1977
+    },
+    {
+      "page": 44,
+      "project": "Bechtel II",
+      "address": "45 Fremont",
+      "squareFeet": 685000,
+      "zoning": "C-3-O",
+      "year": 1977
+    },
+    {
+      "page": 44,
+      "project": "California First Bank",
+      "address": "350 California",
+      "squareFeet": 348000,
+      "zoning": "C-3-O",
+      "year": 1977
+    },
+    {
+      "page": 45,
+      "project": "Bank of the West",
+      "address": "180 Montgomery",
+      "squareFeet": 381000,
+      "zoning": "C-3-O",
+      "year": 1979
+    },
+    {
+      "page": 45,
+      "project": "Bechtel",
+      "address": "333 Market",
+      "squareFeet": 600600,
+      "zoning": "C-3-O",
+      "year": 1979
+    },
+    {
+      "page": 45,
+      "project": "Hibernia Bank",
+      "address": "201 California",
+      "squareFeet": 255000,
+      "zoning": "C-3-O",
+      "year": 1979
+    },
+    {
+      "page": 45,
+      "project": "Marathon",
+      "address": "595 Market",
+      "squareFeet": 451000,
+      "zoning": "C-3-O",
+      "year": 1979
+    },
+    {
+      "page": 45,
+      "project": "Trammel Crow",
+      "address": "601 Montgomery",
+      "squareFeet": 247219,
+      "zoning": "C-3-O",
+      "year": 1979
+    },
+    {
+      "page": 45,
+      "project": "Pacific Mutual",
+      "address": "505 Sansome",
+      "squareFeet": 190027,
+      "zoning": "C-3-O",
+      "year": 1980
+    },
+    {
+      "page": 45,
+      "project": "Shaklee",
+      "address": "444 Market",
+      "squareFeet": 706500,
+      "zoning": "C-3-O",
+      "year": 1980
+    },
+    {
+      "page": 45,
+      "project": "Borel",
+      "address": "180 Howard",
+      "squareFeet": 223208,
+      "zoning": "C-3-S",
+      "year": 1980
+    },
+    {
+      "page": 45,
+      "project": "Apparel Mart II",
+      "address": "4th St",
+      "squareFeet": 250000,
+      "zoning": "C-3-R",
+      "year": 1981
+    },
+    {
+      "page": 45,
+      "project": "101 California",
+      "address": "101 California",
+      "squareFeet": 1289700,
+      "zoning": "C-3-O",
+      "year": 1982
+    },
+    {
+      "page": 45,
+      "project": "150 Spear",
+      "address": "150 Spear",
+      "squareFeet": 330300,
+      "zoning": "C-3-O",
+      "year": 1982
+    },
+    {
+      "page": 45,
+      "project": "Crocker Bank",
+      "address": "1 Montgomery",
+      "squareFeet": 875000,
+      "zoning": "C-3-O",
+      "year": 1982
+    },
+    {
+      "page": 45,
+      "project": "Four Embarcadero Center",
+      "address": "4 Embarcadero Ctr",
+      "squareFeet": 1037878,
+      "zoning": "C-3-O",
+      "year": 1982
+    },
+    {
+      "page": 45,
+      "project": "Yerba Buena Center West",
+      "address": "150 4th St",
+      "squareFeet": 335000,
+      "zoning": "C-3-S",
+      "year": 1982
+    },
+    {
+      "page": 45,
+      "project": "1155 Market",
+      "address": "1155 Market",
+      "squareFeet": 147500,
+      "zoning": "C-3-G",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "101 Mission",
+      "address": "101 Mission",
+      "squareFeet": 197000,
+      "zoning": "C-3-O",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "101 Montgomery",
+      "address": "101 Montgomery",
+      "squareFeet": 277000,
+      "zoning": "C-3-O",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "353 Sacramento",
+      "address": "353 Sacramento",
+      "squareFeet": 277000,
+      "zoning": "C-3-O",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "580 California",
+      "address": "580 California",
+      "squareFeet": 340000,
+      "zoning": "C-3-O",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "Ecker Square",
+      "address": "25 Jessie",
+      "squareFeet": 111000,
+      "zoning": "C-3-O",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "Federal Reserve Bank",
+      "address": "101 Market",
+      "squareFeet": 640000,
+      "zoning": "C-3-O",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "Five Fremont Center",
+      "address": "50 Fremont",
+      "squareFeet": 843000,
+      "zoning": "C-3-O",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "Pacific Gateway",
+      "address": "201 Mission",
+      "squareFeet": 571000,
+      "zoning": "C-3-O",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "Convention Plaza",
+      "address": "201 3rd St",
+      "squareFeet": 339000,
+      "zoning": "C-3-S",
+      "year": 1983
+    },
+    {
+      "page": 45,
+      "project": "135 Main",
+      "address": "135 Main",
+      "squareFeet": 264600,
+      "zoning": "C-3-O",
+      "year": 1984
+    },
+    {
+      "page": 45,
+      "project": "160 Spear",
+      "address": "160 Spear",
+      "squareFeet": 281500,
+      "zoning": "C-3-O",
+      "year": 1984
+    },
+    {
+      "page": 45,
+      "project": "456 Montgomery",
+      "address": "456 Montgomery",
+      "squareFeet": 233050,
+      "zoning": "C-3-O",
+      "year": 1984
+    },
+    {
+      "page": 45,
+      "project": "Bank of Canton",
+      "address": "555 Montgomery",
+      "squareFeet": 230440,
+      "zoning": "C-3-O",
+      "year": 1984
+    },
+    {
+      "page": 45,
+      "project": "Citicorp Center",
+      "address": "1 Sansome",
+      "squareFeet": 606700,
+      "zoning": "C-3-O",
+      "year": 1984
+    },
+    {
+      "page": 45,
+      "project": "Washington-Montgomery",
+      "address": "655 Montgomery",
+      "squareFeet": 236000,
+      "zoning": "C-3-O",
+      "year": 1984
+    },
+    {
+      "page": 45,
+      "project": "201 Spear",
+      "address": "201 Spear",
+      "squareFeet": 256800,
+      "zoning": "C-3-S",
+      "year": 1985
+    },
+    {
+      "page": 45,
+      "project": "177 Steuart",
+      "address": "188 Embarcadero",
+      "squareFeet": 79000,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "222 Kearny",
+      "address": "222 Kearny",
+      "squareFeet": 123000,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "250 Montgomery",
+      "address": "250 Montgomery",
+      "squareFeet": 105700,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "33 New Montgomery",
+      "address": "33 New Montgomery",
+      "squareFeet": 227500,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "333 Bush",
+      "address": "333 Bush",
+      "squareFeet": 526000,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "345 California Center",
+      "address": "333 California",
+      "squareFeet": 640000,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "388 Market",
+      "address": "388 Market",
+      "squareFeet": 234500,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "88 Kearny",
+      "address": "88 Kearny",
+      "squareFeet": 246800,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "90 New Montgomery",
+      "address": "90 New Montgomery",
+      "squareFeet": 124300,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "PG&E",
+      "address": "123 Mission",
+      "squareFeet": 342800,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "Stevenson Place",
+      "address": "71 Stevenson",
+      "squareFeet": 335450,
+      "zoning": "C-3-O",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "901 Market",
+      "address": "901 Market",
+      "squareFeet": 145000,
+      "zoning": "C-3-R",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "1 Harrison (59)",
+      "address": "1 Harrison",
+      "squareFeet": 120900,
+      "zoning": "RH DTR",
+      "year": 1986
+    },
+    {
+      "page": 45,
+      "project": "301 Howard",
+      "address": "301 Howard",
+      "squareFeet": 389000,
+      "zoning": "C-3-O",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "455 Market",
+      "address": "455 Market",
+      "squareFeet": 353100,
+      "zoning": "C-3-O",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "Rincon Center Phase I",
+      "address": "121 Spear",
+      "squareFeet": 200000,
+      "zoning": "C-3-O",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "799 Market",
+      "address": "799 Market",
+      "squareFeet": 98400,
+      "zoning": "C-3-R",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "Pacific Telephone Bldg",
+      "address": "430 Bush",
+      "squareFeet": 45000,
+      "zoning": "C-3-R",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "75 Hawthorne",
+      "address": "75 Hawthorne",
+      "squareFeet": 347000,
+      "zoning": "C-3-S",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "2185 Folsom",
+      "address": "2185 Folsom",
+      "squareFeet": 32000,
+      "zoning": "M-1/PDR-1-G",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "3180 18th St",
+      "address": "3180 18th St",
+      "squareFeet": 36000,
+      "zoning": "M-1/PDR-1-G",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "1 Daniel Burnham Court",
+      "address": "1201 Van Ness",
+      "squareFeet": 95000,
+      "zoning": "RC-4",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "440 Turk",
+      "address": "440 Turk",
+      "squareFeet": 25000,
+      "zoning": "RC-4",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "2 Bryant",
+      "address": "2 Bryant",
+      "squareFeet": 49750,
+      "zoning": "RH DTR",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "555 7th St",
+      "address": "555 7th St",
+      "squareFeet": 32000,
+      "zoning": "SLI",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "1440 Harrison",
+      "address": "1440 Harrison",
+      "squareFeet": 48000,
+      "zoning": "SLR",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "340 Townsend",
+      "address": "340 Townsend",
+      "squareFeet": 48000,
+      "zoning": "SSO",
+      "year": 1987
+    },
+    {
+      "page": 46,
+      "project": "100 1st St",
+      "address": "100 1st St",
+      "squareFeet": 396313,
+      "zoning": "C-3-O",
+      "year": 1988
+    },
+    {
+      "page": 46,
+      "project": "200 California",
+      "address": "200 California",
+      "squareFeet": 26983,
+      "zoning": "C-3-O",
+      "year": 1988
+    },
+    {
+      "page": 46,
+      "project": "49 Stevenson",
+      "address": "49 Stevenson",
+      "squareFeet": 108800,
+      "zoning": "C-3-O",
+      "year": 1988
+    },
+    {
+      "page": 46,
+      "project": "505 Montgomery",
+      "address": "505 Montgomery",
+      "squareFeet": 337000,
+      "zoning": "C-3-O",
+      "year": 1988
+    },
+    {
+      "page": 46,
+      "project": "55 Stockton",
+      "address": "55 Stockton",
+      "squareFeet": 48600,
+      "zoning": "C-3-R",
+      "year": 1988
+    },
+    {
+      "page": 46,
+      "project": "730 Harrison",
+      "address": "730 Harrison",
+      "squareFeet": 85000,
+      "zoning": "M-1/MUO",
+      "year": 1988
+    },
+    {
+      "page": 46,
+      "project": "Marathon",
+      "address": "303 2nd St",
+      "squareFeet": 686573,
+      "zoning": "SSO/MUO",
+      "year": 1988
+    },
+    {
+      "page": 46,
+      "project": "1145 Market",
+      "address": "1145 Market",
+      "squareFeet": 137200,
+      "zoning": "C-3-G",
+      "year": 1989
+    },
+    {
+      "page": 46,
+      "project": "Embarcadero Center West",
+      "address": "275 Battery",
+      "squareFeet": 611000,
+      "zoning": "C-3-O",
+      "year": 1989
+    },
+    {
+      "page": 46,
+      "project": "Rincon Center Phase II",
+      "address": "88 Howard",
+      "squareFeet": 250000,
+      "zoning": "C-3-O",
+      "year": 1989
+    },
+    {
+      "page": 46,
+      "project": "720 Market",
+      "address": "720 Market",
+      "squareFeet": 41900,
+      "zoning": "C-3-R",
+      "year": 1989
+    },
+    {
+      "page": 46,
+      "project": "900 Kearny",
+      "address": "900 Kearny",
+      "squareFeet": 25000,
+      "zoning": "CCB",
+      "year": 1989
+    },
+    {
+      "page": 46,
+      "project": "1635 Divisadero",
+      "address": "1635 Divisadero",
+      "squareFeet": 29063,
+      "zoning": "NC-3",
+      "year": 1989
+    },
+    {
+      "page": 46,
+      "project": "620 Harrison (600)",
+      "address": "620 Harrison",
+      "squareFeet": 228000,
+      "zoning": "SSO/MUO",
+      "year": 1989
+    },
+    {
+      "page": 46,
+      "project": "1660 Mission",
+      "address": "1660 Mission",
+      "squareFeet": 62500,
+      "zoning": "C-M/NCT-3",
+      "year": 1990
+    },
+    {
+      "page": 46,
+      "project": "China Basin Bldg Addition",
+      "address": "185 Berry",
+      "squareFeet": 196000,
+      "zoning": "M-2/MUO",
+      "year": 1990
+    },
+    {
+      "page": 46,
+      "project": "Hills Brothers",
+      "address": "75 Folsom",
+      "squareFeet": 524600,
+      "zoning": "RH DTR",
+      "year": 1990
+    },
+    {
+      "page": 46,
+      "project": "235 Pine",
+      "address": "235 Pine",
+      "squareFeet": 147500,
+      "zoning": "C-3-O",
+      "year": 1991
+    },
+    {
+      "page": 46,
+      "project": "343 Sansome",
+      "address": "343 Sansome",
+      "squareFeet": 160449,
+      "zoning": "C-3-O",
+      "year": 1991
+    },
+    {
+      "page": 46,
+      "project": "2601 Mariposa",
+      "address": "2601 Mariposa",
+      "squareFeet": 49850,
+      "zoning": "M-1/PDR-1-G",
+      "year": 1991
+    },
+    {
+      "page": 46,
+      "project": "3235 18th St",
+      "address": "3235 18th St",
+      "squareFeet": 45350,
+      "zoning": "M-1/PDR-1-G",
+      "year": 1991
+    },
+    {
+      "page": 46,
+      "project": "1199 Bush",
+      "address": "1199 Bush",
+      "squareFeet": 46645,
+      "zoning": "RC-4",
+      "year": 1991
+    },
+    {
+      "page": 46,
+      "project": "600 California",
+      "address": "600 California",
+      "squareFeet": 318030,
+      "zoning": "C-3-O",
+      "year": 1992
+    },
+    {
+      "page": 46,
+      "project": "1075 Front",
+      "address": "1075 Front",
+      "squareFeet": 32000,
+      "zoning": "C-2",
+      "year": 1993
+    },
+    {
+      "page": 46,
+      "project": "945 Battery",
+      "address": "945 Battery",
+      "squareFeet": 52715,
+      "zoning": "C-2",
+      "year": 1998
+    },
+    {
+      "page": 46,
+      "project": "455 Golden Gate",
+      "address": "455 Golden Gate",
+      "squareFeet": 420000,
+      "zoning": "P",
+      "year": 1998
+    },
+    {
+      "page": 46,
+      "project": "1301 Sansome",
+      "address": "1301 Sansome",
+      "squareFeet": 31606,
+      "zoning": "C-2",
+      "year": 1999
+    },
+    {
+      "page": 46,
+      "project": "1 Market",
+      "address": "1 Market",
+      "squareFeet": 51822,
+      "zoning": "C-3-O",
+      "year": 2000
+    },
+    {
+      "page": 46,
+      "project": "101 2nd St",
+      "address": "101 2nd St",
+      "squareFeet": 368800,
+      "zoning": "C-3-O",
+      "year": 2000
+    },
+    {
+      "page": 46,
+      "project": "2800 Leavenworth",
+      "address": "2800 Leavenworth",
+      "squareFeet": 34945,
+      "zoning": "C-2",
+      "year": 2001
+    },
+    {
+      "page": 46,
+      "project": "2801 Leavenworth",
+      "address": "2801 Leavenworth",
+      "squareFeet": 40000,
+      "zoning": "C-2",
+      "year": 2001
+    },
+    {
+      "page": 47,
+      "project": "150 California",
+      "address": "150 California",
+      "squareFeet": 195503,
+      "zoning": "C-3-O",
+      "year": 2001
+    },
+    {
+      "page": 47,
+      "project": "244 Front",
+      "address": "244 Front",
+      "squareFeet": 58650,
+      "zoning": "C-3-O",
+      "year": 2001
+    },
+    {
+      "page": 47,
+      "project": "300 Howard",
+      "address": "300 Howard",
+      "squareFeet": 382582,
+      "zoning": "C-3-O(SD)",
+      "year": 2001
+    },
+    {
+      "page": 47,
+      "project": "650 Townsend",
+      "address": "650 Townsend",
+      "squareFeet": 269680,
+      "zoning": "M-2/UMU",
+      "year": 2001
+    },
+    {
+      "page": 47,
+      "project": "475 Brannan",
+      "address": "475 Brannan",
+      "squareFeet": 63500,
+      "zoning": "SSO/MUO",
+      "year": 2001
+    },
+    {
+      "page": 47,
+      "project": "670 02nd St",
+      "address": "670 2nd St",
+      "squareFeet": 60000,
+      "zoning": "SSO/MUO",
+      "year": 2001
+    },
+    {
+      "page": 47,
+      "project": "55 2nd St",
+      "address": "55 2nd St",
+      "squareFeet": 283301,
+      "zoning": "C-3-O",
+      "year": 2002
+    },
+    {
+      "page": 47,
+      "project": "215 Fremont",
+      "address": "215 Fremont",
+      "squareFeet": 47950,
+      "zoning": "C-3-O(SD)",
+      "year": 2002
+    },
+    {
+      "page": 47,
+      "project": "235 2nd St",
+      "address": "235 2nd St",
+      "squareFeet": 244000,
+      "zoning": "C-3-O(SD)",
+      "year": 2002
+    },
+    {
+      "page": 47,
+      "project": "250 Steuart",
+      "address": "250 Steuart",
+      "squareFeet": 540000,
+      "zoning": "C-3-S",
+      "year": 2002
+    },
+    {
+      "page": 47,
+      "project": "160 King",
+      "address": "160 King",
+      "squareFeet": 176000,
+      "zoning": "M-2/MUO",
+      "year": 2002
+    },
+    {
+      "page": 47,
+      "project": "550 Terry Francois",
+      "address": "550 Terry Francois",
+      "squareFeet": 285154,
+      "zoning": "MB-RA",
+      "year": 2002
+    },
+    {
+      "page": 47,
+      "project": "250 Brannan",
+      "address": "250 Brannan",
+      "squareFeet": 113540,
+      "zoning": "SSO/MUO",
+      "year": 2002
+    },
+    {
+      "page": 47,
+      "project": "435 Pacific",
+      "address": "435 Pacific",
+      "squareFeet": 32500,
+      "zoning": "C-2",
+      "year": 2003
+    },
+    {
+      "page": 47,
+      "project": "Pier 1",
+      "address": "Pier 1",
+      "squareFeet": 88350,
+      "zoning": "C-2",
+      "year": 2003
+    },
+    {
+      "page": 47,
+      "project": "560 Mission",
+      "address": "560 Mission",
+      "squareFeet": 645000,
+      "zoning": "C-3-O",
+      "year": 2003
+    },
+    {
+      "page": 47,
+      "project": "38-44 Tehama",
+      "address": "38-44 Tehama",
+      "squareFeet": 75000,
+      "zoning": "C-3-O(SD)",
+      "year": 2003
+    },
+    {
+      "page": 47,
+      "project": "500 Howard",
+      "address": "500 Howard",
+      "squareFeet": 216000,
+      "zoning": "C-3-O(SD)",
+      "year": 2003
+    },
+    {
+      "page": 47,
+      "project": "350 Rhode Island",
+      "address": "350 Rhode Island",
+      "squareFeet": 250000,
+      "zoning": "M-2/UMU",
+      "year": 2004
+    },
+    {
+      "page": 47,
+      "project": "405 Howard",
+      "address": "405 Howard",
+      "squareFeet": 460000,
+      "zoning": "C-3-O(SD)",
+      "year": 2005
+    },
+    {
+      "page": 47,
+      "project": "899 Howard",
+      "address": "899 Howard",
+      "squareFeet": 153500,
+      "zoning": "C-3-S",
+      "year": 2005
+    },
+    {
+      "page": 47,
+      "project": "845 Market",
+      "address": "845 Market",
+      "squareFeet": 49100,
+      "zoning": "C-3-R",
+      "year": 2006
+    },
+    {
+      "page": 47,
+      "project": "530 Folsom",
+      "address": "530 Folsom",
+      "squareFeet": 45944,
+      "zoning": "C-3-S",
+      "year": 2006
+    },
+    {
+      "page": 47,
+      "project": "700 07th St",
+      "address": "700 7th St",
+      "squareFeet": 273650,
+      "zoning": "M-2/MUO",
+      "year": 2006
+    },
+    {
+      "page": 47,
+      "project": "Letterman Digital Arts",
+      "address": "Letterman Digital Arts",
+      "squareFeet": 839301,
+      "zoning": "P",
+      "year": 2006
+    },
+    {
+      "page": 47,
+      "project": "501 Folsom",
+      "address": "501 Folsom",
+      "squareFeet": 32000,
+      "zoning": "RH DTR",
+      "year": 2006
+    },
+    {
+      "page": 47,
+      "project": "Federal Building",
+      "address": "90 7th St",
+      "squareFeet": 514727,
+      "zoning": "C-3-G",
+      "year": 2007
+    },
+    {
+      "page": 47,
+      "project": "650 Townsend",
+      "address": "650 Townsend",
+      "squareFeet": 375151,
+      "zoning": "M-2/UMU",
+      "year": 2007
+    },
+    {
+      "page": 47,
+      "project": "1700 Owens",
+      "address": "1700 Owens",
+      "squareFeet": 160100,
+      "zoning": "MB-RA",
+      "year": 2007
+    },
+    {
+      "page": 47,
+      "project": "35 Stanford",
+      "address": "35 Stanford",
+      "squareFeet": 48000,
+      "zoning": "SSO/MUO",
+      "year": 2007
+    },
+    {
+      "page": 47,
+      "project": "555 Mission",
+      "address": "555 Mission",
+      "squareFeet": 549000,
+      "zoning": "C-3-O",
+      "year": 2008
+    },
+    {
+      "page": 47,
+      "project": "400 Howard",
+      "address": "400 Howard",
+      "squareFeet": 295000,
+      "zoning": "C-3-O(SD)",
+      "year": 2008
+    },
+    {
+      "page": 47,
+      "project": "185 Berry",
+      "address": "185 Berry",
+      "squareFeet": 49000,
+      "zoning": "M-2/MUO",
+      "year": 2008
+    },
+    {
+      "page": 47,
+      "project": "201 16th St",
+      "address": "201 16th St",
+      "squareFeet": 430000,
+      "zoning": "MB-RA",
+      "year": 2008
+    },
+    {
+      "page": 47,
+      "project": "500 Terry Francois",
+      "address": "500 Terry Francois",
+      "squareFeet": 280000,
+      "zoning": "MB-RA",
+      "year": 2008
+    },
+    {
+      "page": 47,
+      "project": "654 Minnesota",
+      "address": "654 Minnesota",
+      "squareFeet": 65430,
+      "zoning": "M-2/UMU",
+      "year": 2009
+    },
+    {
+      "page": 47,
+      "project": "1500 Owens",
+      "address": "1500 Owens",
+      "squareFeet": 158500,
+      "zoning": "MB-RA",
+      "year": 2009
+    },
+    {
+      "page": 47,
+      "project": "222 02nd St",
+      "address": "222 2nd St",
+      "squareFeet": 430650,
+      "zoning": "C-3-O(SD)",
+      "year": 2010
+    }
+  ],
+  "shops": [
+    {
+      "page": 48,
+      "address": "101 Spear",
+      "year": 1987,
+      "zoning": "C-3-O",
+      "squareFeet": 102000,
+      "redevelopment": true
+    },
+    {
+      "page": 48,
+      "address": "123 Battery",
+      "year": 1987,
+      "zoning": "C-3-O",
+      "squareFeet": 35565,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "212 Stockton",
+      "year": 1987,
+      "zoning": "C-3-R",
+      "squareFeet": 21700,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "875 Market",
+      "year": 1988,
+      "zoning": "C-3-R",
+      "squareFeet": 500000,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "303 02nd St",
+      "year": 1988,
+      "zoning": "SSO/MUO",
+      "squareFeet": 41000,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "275 Battery",
+      "year": 1989,
+      "zoning": "C-3-O",
+      "squareFeet": 59500,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "300 03rd St",
+      "year": 1990,
+      "zoning": "M-1/MUR",
+      "squareFeet": 34508,
+      "redevelopment": true
+    },
+    {
+      "page": 48,
+      "address": "765 Market",
+      "year": 1991,
+      "zoning": "C-3-R",
+      "squareFeet": 127000,
+      "redevelopment": true
+    },
+    {
+      "page": 48,
+      "address": "765 Market",
+      "year": 1991,
+      "zoning": "C-3-R",
+      "squareFeet": 124617,
+      "redevelopment": true
+    },
+    {
+      "page": 48,
+      "address": "235 Geary",
+      "year": 1999,
+      "zoning": "C-3-R",
+      "squareFeet": 32700,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "763 Mission",
+      "year": 1999,
+      "zoning": "C-3-S",
+      "squareFeet": 290000,
+      "redevelopment": true
+    },
+    {
+      "page": 48,
+      "address": "199 Geary",
+      "year": 2000,
+      "zoning": "C-3-R",
+      "squareFeet": 61400,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "899 Howard",
+      "year": 2000,
+      "zoning": "C-3-S",
+      "squareFeet": 147571,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "788 Harrison",
+      "year": 2000,
+      "zoning": "M-1",
+      "squareFeet": 31495,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "833 Mission",
+      "year": 2000,
+      "zoning": "P",
+      "squareFeet": 24000,
+      "redevelopment": true
+    },
+    {
+      "page": 48,
+      "address": "680 Mission",
+      "year": 2001,
+      "zoning": "C-3-O",
+      "squareFeet": 41990,
+      "redevelopment": true
+    },
+    {
+      "page": 48,
+      "address": "1045 Mission",
+      "year": 2001,
+      "zoning": "SLR/MUG",
+      "squareFeet": 35859,
+      "redevelopment": true
+    },
+    {
+      "page": 48,
+      "address": "1 Ferry Bldg",
+      "year": 2003,
+      "zoning": "P",
+      "squareFeet": 65000,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "821 Folsom",
+      "year": 2003,
+      "zoning": "RSD/MUR",
+      "squareFeet": 61110,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "333 Grant",
+      "year": 2004,
+      "zoning": "C-3-R",
+      "squareFeet": 52095,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "150 Powell",
+      "year": 2004,
+      "zoning": "C-3-R",
+      "squareFeet": 68108,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "865 Market",
+      "year": 2006,
+      "zoning": "C-3-R",
+      "squareFeet": 750000,
+      "redevelopment": true
+    },
+    {
+      "page": 48,
+      "address": "301 Mission",
+      "year": 2009,
+      "zoning": "C-3-O",
+      "squareFeet": 7863,
+      "redevelopment": false
+    },
+    {
+      "page": 48,
+      "address": "765 Market",
+      "year": 2007,
+      "zoning": "C-3-R",
+      "squareFeet": 25000,
+      "redevelopment": true
+    }
+  ],
+  "hotels": [
+    {
+      "page": 49,
+      "address": "500 Post",
+      "year": 1987,
+      "zoning": "C-3-G",
+      "rooms": 337,
+      "squareFeet": 297170,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "222 Sansome",
+      "year": 1987,
+      "zoning": "C-3-O",
+      "rooms": 158,
+      "squareFeet": 157565,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "222 Mason",
+      "year": 1988,
+      "zoning": "C-3-G",
+      "rooms": 532,
+      "squareFeet": 574080,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "333 Battery",
+      "year": 1989,
+      "zoning": "C-3-O",
+      "rooms": 360,
+      "squareFeet": 281581,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "55 04th St",
+      "year": 1989,
+      "zoning": "C-3-R",
+      "rooms": 1498,
+      "squareFeet": 110000,
+      "type": "Convention",
+      "redevelopment": true
+    },
+    {
+      "page": 49,
+      "address": "600 Stockton",
+      "year": 1991,
+      "zoning": "C-3-G",
+      "rooms": 336,
+      "squareFeet": 420654,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "55 05th St",
+      "year": 1994,
+      "zoning": "C-3-R",
+      "rooms": 108,
+      "squareFeet": 105905,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "12 04th St",
+      "year": 1999,
+      "zoning": "C-3-R",
+      "rooms": 195,
+      "squareFeet": 110000,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "181 03rd St",
+      "year": 1999,
+      "zoning": "C-3-S",
+      "rooms": 410,
+      "squareFeet": 291200,
+      "type": "Convention",
+      "redevelopment": true
+    },
+    {
+      "page": 49,
+      "address": "665 Bush",
+      "year": 2000,
+      "zoning": "RC-4",
+      "rooms": 104,
+      "squareFeet": 67913,
+      "type": "Hotel",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "500 California",
+      "year": 2001,
+      "zoning": "C-3-O",
+      "rooms": 362,
+      "squareFeet": 241325,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "299 02nd St",
+      "year": 2001,
+      "zoning": "C-3-O(SD)",
+      "rooms": 405,
+      "squareFeet": 277376,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "757 Market",
+      "year": 2001,
+      "zoning": "C-3-R",
+      "rooms": 277,
+      "squareFeet": null,
+      "type": "Convention",
+      "redevelopment": true
+    },
+    {
+      "page": 49,
+      "address": "125 03rd St",
+      "year": 2005,
+      "zoning": "C-3-O",
+      "rooms": 260,
+      "squareFeet": 324161,
+      "type": "Convention",
+      "redevelopment": true
+    },
+    {
+      "page": 49,
+      "address": "8 Mission",
+      "year": 2006,
+      "zoning": "C-2",
+      "rooms": 199,
+      "squareFeet": null,
+      "type": "Convention",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "466 Bush",
+      "year": 2006,
+      "zoning": "C-3-R",
+      "rooms": 86,
+      "squareFeet": 81674,
+      "type": "Hotel",
+      "redevelopment": false
+    },
+    {
+      "page": 49,
+      "address": "888 Howard",
+      "year": 2008,
+      "zoning": "C-3-S",
+      "rooms": 550,
+      "squareFeet": 433000,
+      "type": "Convention",
+      "redevelopment": false
+    }
+  ],
+  "conversions": [
+    {
+      "page": 50,
+      "year": 2006,
+      "address": "201 Sansome St",
+      "homes": 46,
+      "zoning": "C-3-O",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2006,
+      "address": "150 Powell St",
+      "homes": 45,
+      "zoning": "C-3-R",
+      "formerUse": "Retail"
+    },
+    {
+      "page": 50,
+      "year": 2006,
+      "address": "1016 Grant Ave",
+      "homes": 26,
+      "zoning": "CRNC",
+      "formerUse": "Retail"
+    },
+    {
+      "page": 50,
+      "year": 2007,
+      "address": "83 McAllister",
+      "homes": 60,
+      "zoning": "C-3-G",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2007,
+      "address": "690 Market St",
+      "homes": 52,
+      "zoning": "C-3-O",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2007,
+      "address": "310 Townsend St",
+      "homes": 45,
+      "zoning": "MUO",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2007,
+      "address": "1005 Market St",
+      "homes": 42,
+      "zoning": "C-3-G",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2007,
+      "address": "942 Market St",
+      "homes": 33,
+      "zoning": "C-3-G",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2007,
+      "address": "410 Jessie St",
+      "homes": 24,
+      "zoning": "C-3-G",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2007,
+      "address": "733 Front St",
+      "homes": 69,
+      "zoning": "C-2",
+      "formerUse": "Retail"
+    },
+    {
+      "page": 50,
+      "year": 2007,
+      "address": "725 Pine St",
+      "homes": 22,
+      "zoning": "RM-4",
+      "formerUse": "Retail"
+    },
+    {
+      "page": 50,
+      "year": 2008,
+      "address": "74 New Montgomery St",
+      "homes": 111,
+      "zoning": "C-3-O",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2008,
+      "address": "1158 Sutter St",
+      "homes": 14,
+      "zoning": "Polk NCD",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2008,
+      "address": "843 Montgomery St",
+      "homes": 13,
+      "zoning": "C-2",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2008,
+      "address": "1 South Park Ave",
+      "homes": 35,
+      "zoning": "SSO",
+      "formerUse": "Retail"
+    },
+    {
+      "page": 50,
+      "year": 2008,
+      "address": "420 Jessie St",
+      "homes": 25,
+      "zoning": "C-3-G",
+      "formerUse": "Retail"
+    },
+    {
+      "page": 50,
+      "year": 2009,
+      "address": "728 Montgomery St",
+      "homes": 12,
+      "zoning": "C-2",
+      "formerUse": "Office"
+    },
+    {
+      "page": 50,
+      "year": 2009,
+      "address": "580 Washington St",
+      "homes": 9,
+      "zoning": "C-2",
+      "formerUse": "Office"
+    }
+  ],
+  "totals": [
+    {
+      "name": "offices 1965-2009 square feet",
+      "page": 47,
+      "printed": 55547593
+    },
+    {
+      "name": "offices 1965-2009 buildings",
+      "page": 47,
+      "printed": 167
+    },
+    {
+      "name": "offices 1985-2009 square feet",
+      "page": 47,
+      "printed": 19705357
+    },
+    {
+      "name": "offices 1985-2009 buildings",
+      "page": 47,
+      "printed": 95,
+      "disagrees": {
+        "rows": 96,
+        "why": "It prints one building fewer than its own rows of those years, though the square feet agree."
+      }
+    },
+    {
+      "name": "offices in C-3 1965-2009 square feet",
+      "page": 47,
+      "printed": 48446240,
+      "disagrees": {
+        "rows": 48421240,
+        "why": "25,000 more than its rows in C-3 zones, though the buildings agree; two rows of that size stand in other zones (440 Turk and 900 Kearny)."
+      }
+    },
+    {
+      "name": "offices in C-3 1965-2009 buildings",
+      "page": 47,
+      "printed": 121
+    },
+    {
+      "name": "offices in C-3 1985-2009 square feet",
+      "page": 47,
+      "printed": 12604004,
+      "disagrees": {
+        "rows": 12579004,
+        "why": "25,000 more than its rows in C-3 zones; two rows of that size stand in other zones (440 Turk and 900 Kearny)."
+      }
+    },
+    {
+      "name": "offices in C-3 1985-2009 buildings",
+      "page": 47,
+      "printed": 49,
+      "disagrees": {
+        "rows": 50,
+        "why": "It prints one building fewer than its own rows of those years in C-3 zones."
+      }
+    },
+    {
+      "name": "shops square feet",
+      "page": 48,
+      "printed": 2740081
+    },
+    {
+      "name": "shops in C-3 square feet",
+      "page": 48,
+      "printed": 2447109
+    },
+    {
+      "name": "hotels rooms",
+      "page": 49,
+      "printed": 6177
+    },
+    {
+      "name": "hotels square feet",
+      "page": 49,
+      "printed": 3773604
+    },
+    {
+      "name": "hotels in C-3 rooms",
+      "page": 49,
+      "printed": 5874
+    },
+    {
+      "name": "hotels in C-3 square feet",
+      "page": 49,
+      "printed": 3705691
+    },
+    {
+      "name": "conversions homes",
+      "page": 50,
+      "printed": 683
+    }
+  ]
+}

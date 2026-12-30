@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "else": "application-filed",
+      "side": "before",
+      "speaks": [
+        { "source": "datasf-planning-floor-area", "event": "status", "field": "floor_area" },
+        { "words": true }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "else": "application-filed",
+      "side": "after",
+      "speaks": [
+        { "source": "datasf-planning-floor-area", "event": "status", "field": "floor_area" },
+        { "words": true }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "office-approved",
+      "figure": "officeAllocated",
+      "speaks": [
+        {
+          "source": "hand-office-allocations",
+          "event": "entitled",
+          "field": "entry",
+          "values": { "entry": ["approved"] }
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "office-revoked",
+      "figure": "officeAllocated",
+      "speaks": [
+        {
+          "source": "hand-office-allocations",
+          "event": "decided",
+          "field": "entry",
+          "values": { "entry": ["revoked"] }
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "office-moved-to-large",
+      "figure": "officeAllocated",
+      "speaks": [
+        {
+          "source": "hand-office-allocations",
+          "event": "decided",
+          "field": "entry",
+          "values": { "entry": ["moved-to-large"] }
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "after",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "before",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "after",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "added",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "removed",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "converted",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-completed",
+      "side": "removed",
+      "speaks": [{ "source": "hand-offices-lost", "event": "completed", "field": "date" }]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-completed",
+      "side": "converted-from",
+      "speaks": [{ "source": "hand-offices-lost", "event": "completed", "field": "date" }]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "before",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "after",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "added",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "removed",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-issued",
+      "else": "permit-filed",
+      "side": "converted",
+      "speaks": [{ "words": true }]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-completed",
+      "side": "removed",
+      "speaks": [{ "source": "hand-offices-lost", "event": "completed", "field": "date" }]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-completed",
+      "side": "converted-from",
+      "speaks": [{ "source": "hand-offices-lost", "event": "completed", "field": "date" }]
+    },
+    {
+      "kind": "demolition",
+      "event": "permit-completed",
+      "else": "permit-issued",
+      "side": "removed",
+      "speaks": [
+        { "source": "hand-offices-lost", "event": "completed", "field": "date" },
+        { "words": true }
+      ]
+    }
+  ]
+}

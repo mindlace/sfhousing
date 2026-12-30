@@ -9,9 +9,9 @@ import {
   type Ask,
   type JevReply
 } from '../group/jev';
-import type { JevRequest } from '../group/questions';
 import { readAnswers } from '../group/judgments';
 import type { Index } from '../group/things';
+import type { AskJob } from './answer-folder';
 import type { ThingClaims } from './gather';
 import { loadThings } from './load';
 import {
@@ -33,13 +33,9 @@ const STOPPED = `stopped: more than ${MAX_REFUSED} refused`;
 const ASK_USAGE = 'usage: npx tsx reference/cli.ts history ask [--dry-run] [--concurrency <n>]';
 const KNOWN_USAGE = 'usage: npx tsx reference/cli.ts history known [--sample [--seed <n>]]';
 
-/** What every history question to Jev asks with: the thing, its filing hash and the request. */
-export interface AskJob {
-  thing: string;
-  hash: string;
-  request: JevRequest;
-}
 const sizeOf = (w: AskJob): number => JSON.stringify(w.request).length;
+/** Whether a request may be sent at all. */
+const fits = (w: AskJob): boolean => sizeOf(w) <= MAX_REQUEST_CHARS;
 const questionsOf = (w: AskJob): number => Object.keys(w.request.questions).length;
 
 /** The table, the index, the held claims and every request: the evidence is read once. */
@@ -80,13 +76,51 @@ export function parseAskArgs(args: string[], name: string, usage: string): AskAr
   return out;
 }
 
+/** `[--sample [--seed <n>]]`; `name` is the command as its usage names it. */
+export function parseKnownArgs(
+  args: string[],
+  name: string,
+  usage: string,
+  seed: number
+): { sample: boolean; seed: number } {
+  const out = { sample: false, seed };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--sample') out.sample = true;
+    else if (a === '--seed') {
+      const v = args[++i];
+      if (v === undefined || !/^\d+$/.test(v))
+        throw new CannotRun(`--seed takes a whole number\n${usage}`);
+      out.seed = Number(v);
+    } else throw new CannotRun(`${name} does not take ${a}\n${usage}`);
+  }
+  if (!out.sample && args.includes('--seed'))
+    throw new CannotRun(`--seed goes with --sample\n${usage}`);
+  return out;
+}
+
+/**
+ * A sample is weighed by what its bands hold, so it is drawn from a finished run alone: CannotRun
+ * while a request that can be sent has no answer. `ask` is the command that asks.
+ */
+export function mustBeAnswered(
+  wanted: AskJob[],
+  have: ReadonlyMap<string, unknown>,
+  ask: string
+): void {
+  const missing = wanted.filter((w) => !have.has(w.hash) && fits(w)).length;
+  if (missing > 0)
+    throw new CannotRun(`${missing} of ${wanted.length} requests have no answer: run ${ask} first`);
+}
+
 /**
  * Asks each wanted request with no stored answer, as `history ask` and `history structure ask`
  * both do. Nothing is capped or sampled: a request over `MAX_REQUEST_CHARS` is named and never
  * sent; one refused as too long is sent once more in long context; one refused otherwise is named
  * and the run goes on (exit 1), until more than `MAX_REFUSED`. `have` holds the stored items by
- * hash; `tail` ends both count lines. 0 ran, 1 the service failed or a request was refused, 2 no
- * key though there is something to ask.
+ * hash: one that no request wants is dropped when something is answered or nothing is missing, and
+ * kept while the asking gives nothing. `tail` ends both count lines. 0 ran, 1 the service failed
+ * or a request was refused, 2 no key though there is something to ask.
  */
 export async function askWanted<W extends AskJob>(o: {
   args: AskArgs;
@@ -105,8 +139,8 @@ export async function askWanted<W extends AskJob>(o: {
   const wantedHashes = new Set(wanted.map((w) => w.hash));
   const kept = wanted.filter((w) => have.has(w.hash));
   const missing = wanted.filter((w) => !have.has(w.hash));
-  const fit = missing.filter((w) => sizeOf(w) <= MAX_REQUEST_CHARS);
-  const tooLarge = missing.filter((w) => sizeOf(w) > MAX_REQUEST_CHARS);
+  const fit = missing.filter(fits);
+  const tooLarge = missing.filter((w) => !fits(w));
   if (o.args.dryRun) {
     const chars = fit.reduce((n, w) => n + sizeOf(w), 0);
     const questions = fit.reduce((n, w) => n + questionsOf(w), 0);
@@ -147,12 +181,15 @@ export async function askWanted<W extends AskJob>(o: {
     ask,
     concurrency: Math.max(1, o.args.concurrency ?? 8),
     read: (w, reply, long) => o.read(w, reply, long),
-    save: (done) => o.write(current(done)),
+    save: (done) => {
+      if (done.length > 0) o.write(current(done));
+    },
     saveEvery: 2000
   });
   const questions = pool.done.reduce((n, items) => n + items.length, 0);
   o.out(
-    `asked ${pool.done.length} had ${kept.length} removed ${removed} unread ${pool.unread}` +
+    `asked ${pool.done.length} had ${kept.length}` +
+      ` removed ${pool.done.length > 0 ? removed : 0} unread ${pool.unread}` +
       ` too large ${tooLarge.length} refused ${pool.refused.length} long ${pool.long.length}` +
       ` tokens ${pool.tokens} questions ${questions}${tail}`
   );
@@ -286,20 +323,7 @@ export function knownHomesCommand(o: {
   err: (l: string) => void;
 }): number {
   try {
-    let sample = false;
-    let seed = 1;
-    for (let i = 0; i < o.args.length; i++) {
-      const a = o.args[i];
-      if (a === '--sample') sample = true;
-      else if (a === '--seed') {
-        const v = o.args[++i];
-        if (v === undefined || !/^\d+$/.test(v))
-          throw new CannotRun(`--seed takes a whole number\n${KNOWN_USAGE}`);
-        seed = Number(v);
-      } else throw new CannotRun(`history known does not take ${a}\n${KNOWN_USAGE}`);
-    }
-    if (!sample && o.args.includes('--seed'))
-      throw new CannotRun(`--seed goes with --sample\n${KNOWN_USAGE}`);
+    const { sample, seed } = parseKnownArgs(o.args, 'history known', KNOWN_USAGE, 1);
     const { table, index, things, wanted } = load(o.repoRoot, o.dataDir);
     const answers = readNotHomes(o.dataDir);
     if (sample) {

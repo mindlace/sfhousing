@@ -7,8 +7,9 @@ import { historyProjectsInputs, historyThingsInputs } from './history/key';
 import { readProjectsManifest, readThingsManifest } from './history/store';
 import { readGroupsManifest } from './group/run';
 import { loadInputs } from './lib/build';
-import { evidenceDir, readEvidenceManifest } from './lib/evidence';
+import { allClaims, evidenceDir, readEvidenceManifest } from './lib/evidence';
 import { evidenceInputs, keyOf } from './lib/key';
+import { NAME_MARK, readPrivateNames } from './lib/redact-names';
 import { dataDir, readJson, unpack, type FileEntry } from './lib/store';
 import { lotsInputs } from './lots/key';
 import { readLotsManifest } from './lots/run';
@@ -67,9 +68,40 @@ describe('the committed data', () => {
   });
 
   it('holds the evidence and the lots this pass may not move', () => {
-    // the imagery pass: every image reading, site document and partner check in the evidence
-    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('c2ddecf84bca9e38');
-    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('9e7a941dded80754');
+    // the permits' uses, the alterations since 2000, Planning's floor area and the office lists
+    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('a880cb4eacb5c718');
+    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('91bf2e538c8272e0');
+  });
+
+  it('holds nothing but the mark at each listed place of a private name', () => {
+    const entries = readPrivateNames(repoRoot);
+    const listed = new Set(entries.map((e) => e.permit));
+    const texts = new Map<string, string[]>();
+    for (const c of allClaims(dataDir(repoRoot), { sources: ['datasf-permits-use'] })) {
+      const d = c.values.description;
+      if (d !== undefined && listed.has(c.about.id)) {
+        texts.set(c.about.id, [...(texts.get(c.about.id) ?? []), d]);
+      }
+    }
+    // A place counts in the text before the replacements: each earlier one shifts it.
+    const marked = (text: string, spans: [number, number][]): boolean => {
+      let shift = 0;
+      return spans.every(([start, end]) => {
+        const found = text.startsWith(NAME_MARK, start + shift);
+        shift += NAME_MARK.length - (end - start);
+        return found;
+      });
+    };
+    const unmarked = entries.filter((e) => !texts.get(e.permit)?.some((t) => marked(t, e.spans)));
+    expect(entries.length).toBeGreaterThan(0);
+    expect(unmarked.map((e) => e.permit)).toEqual([]);
+    for (const [permit, ds] of texts) {
+      const own = entries.filter((e) => e.permit === permit);
+      expect(
+        ds.filter((t) => !own.some((e) => marked(t, e.spans))),
+        permit
+      ).toEqual([]);
+    }
   });
 
   it('names only files that exist, and holds no clock time', () => {

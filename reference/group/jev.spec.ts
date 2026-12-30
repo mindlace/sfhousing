@@ -255,11 +255,30 @@ describe('jevAsk', () => {
   });
 });
 
+describe('an account with no credits', () => {
+  it('is said in plain words, once and with no second try', async () => {
+    let calls = 0;
+    const ask = jevAsk({
+      key: 'k',
+      fetch: async () => {
+        calls++;
+        return new Response('{"detail":"add more"}', { status: 402 });
+      }
+    });
+    await expect(ask({ model: 'm', state: '', questions: {} })).rejects.toThrow(
+      "Jev's account has no credits: Jev answered 402: add more"
+    );
+    expect(calls).toBe(1);
+  });
+});
+
 describe('isRefusal', () => {
   it('takes a 4xx but 429 as the one request refused, and nothing else', () => {
     expect(isRefusal(new JevError(400, 'x'))).toBe(true);
     expect(isRefusal(new JevError(422, 'x'))).toBe(true);
     expect(isRefusal(new JevError(429, 'x'))).toBe(false);
+    // No credits: every request would be answered so.
+    expect(isRefusal(new JevError(402, 'x'))).toBe(false);
     expect(isRefusal(new JevError(500, 'x'))).toBe(false);
     expect(isRefusal(new JevError(null, 'x'))).toBe(false);
     expect(isRefusal(new Error('x'))).toBe(false);

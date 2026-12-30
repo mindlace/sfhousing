@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { CannotRun } from '../lib/cannot-run';
@@ -10,6 +9,7 @@ import type { Stated } from '../group/stated';
 import type { Index } from '../group/things';
 import { judgmentHash, readAnswerFolder, writeAnswerFolder } from './answer-folder';
 import type { ThingClaims } from './gather';
+import { readHandFile } from './hand-file';
 import type { NewStructureTable } from './rules';
 
 /**
@@ -205,39 +205,21 @@ export interface HandReadStructure {
 }
 export const HAND_READ_STRUCTURE_PATH = 'reference/known/new-structure.json';
 const handReadSchema = z.strictObject({
-  alterations: z.array(
-    z.strictObject({
-      thing: z.string().min(1),
-      newStructure: z.enum(['yes', 'no', 'unsure']),
-      why: z.string().min(1),
-      document: z.strictObject({ title: z.string().min(1), url: z.string().url() }).optional()
-    })
-  )
+  thing: z.string().min(1),
+  newStructure: z.enum(['yes', 'no', 'unsure']),
+  why: z.string().min(1),
+  document: z.strictObject({ title: z.string().min(1), url: z.string().url() }).optional()
 });
 
 /** The hand-read alterations (`reference/known/new-structure.json`); none while it is absent. */
 export function readHandReadStructure(repoRoot: string): HandReadStructure[] {
-  const path = join(repoRoot, HAND_READ_STRUCTURE_PATH);
-  if (!existsSync(path)) return [];
-  let json: unknown;
-  try {
-    json = JSON.parse(readFileSync(path, 'utf8'));
-  } catch (e) {
-    throw new CannotRun(`${HAND_READ_STRUCTURE_PATH}: not JSON (${(e as Error).message})`);
-  }
-  const parsed = handReadSchema.safeParse(json);
-  if (!parsed.success)
-    throw new CannotRun(
-      `${HAND_READ_STRUCTURE_PATH}: ` +
-        parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
-    );
-  const seen = new Set<string>();
-  for (const c of parsed.data.alterations) {
-    if (seen.has(c.thing))
-      throw new CannotRun(`${HAND_READ_STRUCTURE_PATH}: ${c.thing} is read twice`);
-    seen.add(c.thing);
-  }
-  return parsed.data.alterations;
+  return readHandFile(
+    repoRoot,
+    HAND_READ_STRUCTURE_PATH,
+    'alterations',
+    handReadSchema,
+    (c) => c.thing
+  );
 }
 
 /**

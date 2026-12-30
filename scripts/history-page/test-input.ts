@@ -7,7 +7,8 @@ import type { Claim, DerivedItem, Subject } from '../../reference/lib/claim';
 import type { CityCount } from '../../src/lib/history/file';
 import type { HistoryInput } from './record';
 
-type Kind = 'building' | 'alteration' | 'demolition' | 'planning-case' | 'unresolved';
+type Kind =
+  'building' | 'alteration' | 'demolition' | 'planning-case' | 'space-alteration' | 'unresolved';
 
 const derived = (
   o: Pick<DerivedItem, 'id' | 'about' | 'event' | 'values'> & Partial<DerivedItem>

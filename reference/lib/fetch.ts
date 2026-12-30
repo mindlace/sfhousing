@@ -20,7 +20,7 @@ import {
 import { CannotRun } from './cannot-run';
 import { citedPermitNumbers } from './claim';
 import { CsvError, streamCsv } from './csv';
-import { allClaims } from './evidence';
+import { allClaims, SPACE_SOURCES } from './evidence';
 import type { Fetcher } from './http';
 
 export const PAGE_SIZE = 50_000;
@@ -291,11 +291,12 @@ export async function fetchCommand(o: {
 
 /** The sources whose claims do not choose the numbers asked for: the asking source itself, the
  *  inspections, which are kept by permit and name no new one, and the two whole-type permit
- *  sources, which the cited extract is not asked to repeat. */
+ *  sources and the sources of floor area and use, which the cited extract is not asked to repeat. */
 const NOT_NAMING = [
   'datasf-inspections',
   'datasf-permits-demolition',
-  'datasf-permits-unit-change'
+  'datasf-permits-unit-change',
+  ...SPACE_SOURCES
 ];
 
 /** The permit numbers the committed evidence of the other sources names (citedPermitNumbers). */

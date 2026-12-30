@@ -1976,6 +1976,70 @@
     {
       "files": [
         {
+          "archiveKey": "sources/be4ec75cc94d8de64fd09e0815b174bdbf3d36c40caed40e5b98221c92b73003.json",
+          "bytes": 42827136,
+          "name": "datasf-permits-use.page-000.json",
+          "sha256": "be4ec75cc94d8de64fd09e0815b174bdbf3d36c40caed40e5b98221c92b73003",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?%24select=permit_number%2Cpermit_type%2Cblock%2Clot%2Cstreet_number%2Cstreet_name%2Cstreet_suffix%2Cstatus%2Cstatus_date%2Cfiled_date%2Cpermit_creation_date%2Cissued_date%2Cfirst_construction_document_date%2Ccompleted_date%2Clast_permit_activity_date%2Cnumber_of_proposed_stories%2Cproposed_construction_type%2Cexisting_units%2Cproposed_units%2Cestimated_cost%2Crevised_cost%2Csite_permit%2Cprimary_address_flag%2Cdescription%2Cexisting_use%2Cproposed_use%2Cexisting_occupancy%2Cproposed_occupancy%2Cnumber_of_existing_stories%2Cadu&%24where=permit_type+in%28%271%27%2C%272%27%2C%276%27%29+OR+%28permit_type+in%28%273%27%2C%278%27%29+AND+existing_units+IS+NOT+NULL+AND+proposed_units+IS+NOT+NULL+AND+existing_units+%21%3D+proposed_units%29+OR+%28filed_date+%3E%3D+%272000-01-01%27+AND+%28permit_type+%3D+%273%27+OR+%28permit_type+%3D+%278%27+AND+%28number_of_existing_stories+%21%3D+number_of_proposed_stories+OR+existing_use+%21%3D+proposed_use+OR+upper%28description%29+like+%27%25ADDITION%25%27+OR+upper%28description%29+like+%27%25EXPAN%25%27+OR+upper%28description%29+like+%27%25ENLARG%25%27+OR+upper%28description%29+like+%27%25EXTEN%25%27+OR+upper%28description%29+like+%27%25MEZZANINE%25%27+OR+upper%28description%29+like+%27%25INFILL%25%27+OR+upper%28description%29+like+%27%25IN-FILL%25%27+OR+upper%28description%29+like+%27%25CONVER%25%27+OR+upper%28description%29+like+%27%25CHANGE+OF+USE%25%27+OR+upper%28description%29+like+%27%25CHANGE+USE%25%27%29%29%29%29&%24order=%3Aid&%24limit=50000&%24offset=0"
+        },
+        {
+          "archiveKey": "sources/e4882140b8f3754c4baec900da33df021bdd34468ca0434b770a92be77715e9f.json",
+          "bytes": 43142686,
+          "name": "datasf-permits-use.page-001.json",
+          "sha256": "e4882140b8f3754c4baec900da33df021bdd34468ca0434b770a92be77715e9f",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?%24select=permit_number%2Cpermit_type%2Cblock%2Clot%2Cstreet_number%2Cstreet_name%2Cstreet_suffix%2Cstatus%2Cstatus_date%2Cfiled_date%2Cpermit_creation_date%2Cissued_date%2Cfirst_construction_document_date%2Ccompleted_date%2Clast_permit_activity_date%2Cnumber_of_proposed_stories%2Cproposed_construction_type%2Cexisting_units%2Cproposed_units%2Cestimated_cost%2Crevised_cost%2Csite_permit%2Cprimary_address_flag%2Cdescription%2Cexisting_use%2Cproposed_use%2Cexisting_occupancy%2Cproposed_occupancy%2Cnumber_of_existing_stories%2Cadu&%24where=permit_type+in%28%271%27%2C%272%27%2C%276%27%29+OR+%28permit_type+in%28%273%27%2C%278%27%29+AND+existing_units+IS+NOT+NULL+AND+proposed_units+IS+NOT+NULL+AND+existing_units+%21%3D+proposed_units%29+OR+%28filed_date+%3E%3D+%272000-01-01%27+AND+%28permit_type+%3D+%273%27+OR+%28permit_type+%3D+%278%27+AND+%28number_of_existing_stories+%21%3D+number_of_proposed_stories+OR+existing_use+%21%3D+proposed_use+OR+upper%28description%29+like+%27%25ADDITION%25%27+OR+upper%28description%29+like+%27%25EXPAN%25%27+OR+upper%28description%29+like+%27%25ENLARG%25%27+OR+upper%28description%29+like+%27%25EXTEN%25%27+OR+upper%28description%29+like+%27%25MEZZANINE%25%27+OR+upper%28description%29+like+%27%25INFILL%25%27+OR+upper%28description%29+like+%27%25IN-FILL%25%27+OR+upper%28description%29+like+%27%25CONVER%25%27+OR+upper%28description%29+like+%27%25CHANGE+OF+USE%25%27+OR+upper%28description%29+like+%27%25CHANGE+USE%25%27%29%29%29%29&%24order=%3Aid&%24limit=50000&%24offset=50000"
+        },
+        {
+          "archiveKey": "sources/9784925506921d031984fd4643282cd075542a60ed10bb1f57dea044aec3a90c.json",
+          "bytes": 42789734,
+          "name": "datasf-permits-use.page-002.json",
+          "sha256": "9784925506921d031984fd4643282cd075542a60ed10bb1f57dea044aec3a90c",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?%24select=permit_number%2Cpermit_type%2Cblock%2Clot%2Cstreet_number%2Cstreet_name%2Cstreet_suffix%2Cstatus%2Cstatus_date%2Cfiled_date%2Cpermit_creation_date%2Cissued_date%2Cfirst_construction_document_date%2Ccompleted_date%2Clast_permit_activity_date%2Cnumber_of_proposed_stories%2Cproposed_construction_type%2Cexisting_units%2Cproposed_units%2Cestimated_cost%2Crevised_cost%2Csite_permit%2Cprimary_address_flag%2Cdescription%2Cexisting_use%2Cproposed_use%2Cexisting_occupancy%2Cproposed_occupancy%2Cnumber_of_existing_stories%2Cadu&%24where=permit_type+in%28%271%27%2C%272%27%2C%276%27%29+OR+%28permit_type+in%28%273%27%2C%278%27%29+AND+existing_units+IS+NOT+NULL+AND+proposed_units+IS+NOT+NULL+AND+existing_units+%21%3D+proposed_units%29+OR+%28filed_date+%3E%3D+%272000-01-01%27+AND+%28permit_type+%3D+%273%27+OR+%28permit_type+%3D+%278%27+AND+%28number_of_existing_stories+%21%3D+number_of_proposed_stories+OR+existing_use+%21%3D+proposed_use+OR+upper%28description%29+like+%27%25ADDITION%25%27+OR+upper%28description%29+like+%27%25EXPAN%25%27+OR+upper%28description%29+like+%27%25ENLARG%25%27+OR+upper%28description%29+like+%27%25EXTEN%25%27+OR+upper%28description%29+like+%27%25MEZZANINE%25%27+OR+upper%28description%29+like+%27%25INFILL%25%27+OR+upper%28description%29+like+%27%25IN-FILL%25%27+OR+upper%28description%29+like+%27%25CONVER%25%27+OR+upper%28description%29+like+%27%25CHANGE+OF+USE%25%27+OR+upper%28description%29+like+%27%25CHANGE+USE%25%27%29%29%29%29&%24order=%3Aid&%24limit=50000&%24offset=100000"
+        },
+        {
+          "archiveKey": "sources/9de8c863c81a2b543a76d18f65542315efcf7d06841a58151a169970c119ce3a.json",
+          "bytes": 27209585,
+          "name": "datasf-permits-use.page-003.json",
+          "sha256": "9de8c863c81a2b543a76d18f65542315efcf7d06841a58151a169970c119ce3a",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?%24select=permit_number%2Cpermit_type%2Cblock%2Clot%2Cstreet_number%2Cstreet_name%2Cstreet_suffix%2Cstatus%2Cstatus_date%2Cfiled_date%2Cpermit_creation_date%2Cissued_date%2Cfirst_construction_document_date%2Ccompleted_date%2Clast_permit_activity_date%2Cnumber_of_proposed_stories%2Cproposed_construction_type%2Cexisting_units%2Cproposed_units%2Cestimated_cost%2Crevised_cost%2Csite_permit%2Cprimary_address_flag%2Cdescription%2Cexisting_use%2Cproposed_use%2Cexisting_occupancy%2Cproposed_occupancy%2Cnumber_of_existing_stories%2Cadu&%24where=permit_type+in%28%271%27%2C%272%27%2C%276%27%29+OR+%28permit_type+in%28%273%27%2C%278%27%29+AND+existing_units+IS+NOT+NULL+AND+proposed_units+IS+NOT+NULL+AND+existing_units+%21%3D+proposed_units%29+OR+%28filed_date+%3E%3D+%272000-01-01%27+AND+%28permit_type+%3D+%273%27+OR+%28permit_type+%3D+%278%27+AND+%28number_of_existing_stories+%21%3D+number_of_proposed_stories+OR+existing_use+%21%3D+proposed_use+OR+upper%28description%29+like+%27%25ADDITION%25%27+OR+upper%28description%29+like+%27%25EXPAN%25%27+OR+upper%28description%29+like+%27%25ENLARG%25%27+OR+upper%28description%29+like+%27%25EXTEN%25%27+OR+upper%28description%29+like+%27%25MEZZANINE%25%27+OR+upper%28description%29+like+%27%25INFILL%25%27+OR+upper%28description%29+like+%27%25IN-FILL%25%27+OR+upper%28description%29+like+%27%25CONVER%25%27+OR+upper%28description%29+like+%27%25CHANGE+OF+USE%25%27+OR+upper%28description%29+like+%27%25CHANGE+USE%25%27%29%29%29%29&%24order=%3Aid&%24limit=50000&%24offset=150000"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/i98e-djp9",
+      "id": "datasf-permits-use",
+      "label": "DataSF Building Permits (the uses of new buildings, demolitions and changes of homes; alterations filed since 2000: all of type 3, and those of type 8 whose stories or use change or whose description names added or converted space)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-12-29T09:48:35.806Z",
+      "rowCount": 180700,
+      "upstreamVersion": "Mon, 28 Dec 2026 13:58:24 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/11fec2c1902ee72c1e291614c2725c5791df5afb4b500011db29b51f55795e7e.json",
+          "bytes": 3616388,
+          "name": "datasf-planning-floor-area.page-000.json",
+          "sha256": "11fec2c1902ee72c1e291614c2725c5791df5afb4b500011db29b51f55795e7e",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?%24select=record_id%2Cresidential_exist%2Cresidential_prop%2Coffice_exist%2Coffice_prop%2Cretail_commercial_exist%2Cretail_commercial_prop%2Cvisitor_exist%2Cvisitor_prop%2Cindustrial_pdr_exist%2Cindustrial_pdr_prop%2Cmedical_exist%2Cmedical_prop%2Ccie_exist%2Ccie_prop%2Cparking_gsf_exist%2Cparking_gsf_prop%2Cchange_of_use%2Cadditions%2Cdemolition%2Cnew_construction&%24where=record_id+is+not+null&%24order=%3Aid&%24limit=50000&%24offset=0"
+        },
+        {
+          "archiveKey": "sources/cb76984ac00fd6ea77182f07d2e1a82d8b6d6a9f99d20006d92a7f7cff877565.json",
+          "bytes": 255458,
+          "name": "datasf-planning-floor-area.page-001.json",
+          "sha256": "cb76984ac00fd6ea77182f07d2e1a82d8b6d6a9f99d20006d92a7f7cff877565",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?%24select=record_id%2Cresidential_exist%2Cresidential_prop%2Coffice_exist%2Coffice_prop%2Cretail_commercial_exist%2Cretail_commercial_prop%2Cvisitor_exist%2Cvisitor_prop%2Cindustrial_pdr_exist%2Cindustrial_pdr_prop%2Cmedical_exist%2Cmedical_prop%2Ccie_exist%2Ccie_prop%2Cparking_gsf_exist%2Cparking_gsf_prop%2Cchange_of_use%2Cadditions%2Cdemolition%2Cnew_construction&%24where=record_id+is+not+null&%24order=%3Aid&%24limit=50000&%24offset=50000"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/qvu5-m3a2",
+      "id": "datasf-planning-floor-area",
+      "label": "DataSF Planning Projects (square feet by use and of parking, existing and proposed)",
+      "license": "public-domain",
+      "retrievedAt": "2026-12-29T09:48:39.790Z",
+      "rowCount": 54887,
+      "upstreamVersion": "Tue, 29 Dec 2026 07:09:53 GMT"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/05ec1511f08aea4b89bace53dd9067d5498e439eacbfbed8a8222bd00de7cd5d.csv",
           "bytes": 91709238,
           "name": "tablea.csv",
@@ -2012,6 +2076,24 @@
     {
       "files": [
         {
+          "archiveKey": "sources/79417535027653566e2248257e01af08ab000368fe0976bc86ce2243cd2c96cc.pdf",
+          "bytes": 7003410,
+          "name": "25-Years_Downtown-Plan-Monitoring-Report-1985-2009.pdf",
+          "sha256": "79417535027653566e2248257e01af08ab000368fe0976bc86ce2243cd2c96cc",
+          "url": "https://default.sfplanning.org/Citywide/25-Years_Downtown-Plan-Monitoring-Report-1985-2009.pdf"
+        }
+      ],
+      "homepage": "https://generalplan.sfplanning.org/Downtown.htm",
+      "id": "sfplanning-downtown-plan-2009",
+      "label": "25 Years: Downtown Plan Monitoring Report 1985-2009 (PDF), held for Tables 1 to 4 of its Appendix B",
+      "license": "Public record (San Francisco Planning Department)",
+      "retrievedAt": "2026-12-29T06:04:01.286Z",
+      "rowCount": 0,
+      "upstreamVersion": "Thu, 21 Dec 2023 00:33:55 GMT"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/ecffb7d79b5fba2ced88a8c05b88d9f789af48e740d5a8c842b9d1fc1d4ee605.pdf",
           "bytes": 8608754,
           "name": "2025_Housing_Inventory.pdf",
@@ -2026,6 +2108,42 @@
       "retrievedAt": "2026-12-12T20:54:12.616Z",
       "rowCount": 0,
       "upstreamVersion": "Thu, 02 Apr 2026 01:00:50 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/3507d895aa656e2fd96c765951aee78917617fecc6080cf1d2a491f3fcbb70cb.pdf",
+          "bytes": 1122897,
+          "name": "Office_Allocation_Stats.pdf",
+          "sha256": "3507d895aa656e2fd96c765951aee78917617fecc6080cf1d2a491f3fcbb70cb",
+          "url": "https://sfplanning.org/sites/default/files/za/Office_Allocation_Stats.pdf"
+        }
+      ],
+      "homepage": "https://sfplanning.org/office-development-annual-limitation-program",
+      "id": "sfplanning-office-allocations",
+      "label": "Office Development Annual Limit Program: every allocation since 1985 and the status of each project (PDF)",
+      "license": "Public record (San Francisco Planning Department)",
+      "retrievedAt": "2026-12-29T05:56:18.154Z",
+      "rowCount": 0,
+      "upstreamVersion": "Wed, 21 Oct 2026 19:11:42 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/1328a542736969148ddd1e62b26a6794e9c16aca7fcaf8e7b1b3fd8ad69079e2.pdf",
+          "bytes": 487144,
+          "name": "za_PropC-final-inventory.pdf",
+          "sha256": "1328a542736969148ddd1e62b26a6794e9c16aca7fcaf8e7b1b3fd8ad69079e2",
+          "url": "https://sfplanning.org/sites/default/files/za/za_PropC-final-inventory.pdf"
+        }
+      ],
+      "homepage": "https://sfplanning.org/office-development-annual-limitation-program",
+      "id": "sfplanning-offices-lost",
+      "label": "Proposition C Office Conversion and Demolition Inventory, final, 30 August 2024 (PDF)",
+      "license": "Public record (San Francisco Planning Department)",
+      "retrievedAt": "2026-12-29T05:56:18.307Z",
+      "rowCount": 0,
+      "upstreamVersion": "Fri, 30 Aug 2024 20:09:27 GMT"
     }
   ]
 }
