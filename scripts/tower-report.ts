@@ -3,9 +3,11 @@
 // errors of today's shape and of its own, on how many points), whether the locked building-solids
 // draw it or today's shape and why, how far it passes its footprint and the
 // neighbours it stands in (buildings.parquet). An overlap over `TOWERS.overlapLookM2` is marked
-// `look`. A solids artifact older than this tree's shapes, code or sources is said on stderr. A
-// report, never a gate; exit 2 when it cannot run. (docs/dev/lot-solids.md,
-// pipeline/towers/README.md)
+// `look`. A review of something else than what is there now is said to be out of date, so that an
+// owner's `draw` in it does not decide. Whether the points moved is read from the comparison, which
+// `solids` holds to the sources; after a change of sources run `scripts/assay score --stale` first.
+// A solids artifact older than this tree's shapes, code or sources is said on stderr. A report,
+// never a gate; exit 2 when it cannot run. (docs/dev/lot-solids.md, pipeline/towers/README.md)
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -18,10 +20,11 @@ import {
   solidsStaleWarnings
 } from '../pipeline/lib/solids/artifact';
 import { describeErrors, describePoints } from '../pipeline/lib/towers/comparison';
-import { describeDrawn } from '../pipeline/lib/towers/review';
+import { describeDrawn, isReviewed, outsideHash } from '../pipeline/lib/towers/review';
 import {
   readShapeFiles,
   shapeFileName,
+  shapeHash,
   TOWERS_DIR,
   type Comparison,
   type ShapeFile,
@@ -36,7 +39,7 @@ export interface TowerRow {
   lots: string[];
   name: string | null;
   /** Null for a shape that nobody has reviewed. */
-  review: Pick<ShapeReview, 'verdict' | 'by' | 'date'> | null;
+  review: (Pick<ShapeReview, 'verdict' | 'by' | 'date'> & { outOfDate: boolean }) | null;
   /** Null for a shape that nobody has scored. */
   comparison: Omit<Comparison, 'hashes'> | null;
   /** Null when the solids were made without the file. */
@@ -63,6 +66,17 @@ function whyNotDrawn({ review }: ShapeFile, { model_reason: reason }: BuildingRo
   return reason === 'score' ? 'no closer to the points' : `the model fell back: ${reason}`;
 }
 
+/** The file's review as the report has it. */
+function reviewOf(file: ShapeFile): TowerRow['review'] {
+  const { review, comparison } = file;
+  if (!review) return null;
+  const { verdict, by, date, hashes } = review;
+  // with no comparison nothing here tells of the points
+  const { points } = comparison?.hashes ?? hashes;
+  const now = { shape: shapeHash(file), outside: outsideHash(file), points };
+  return { verdict, by, date, outOfDate: !isReviewed(file, now) };
+}
+
 /** A row a shape file, in the files' order. */
 export async function towerReport(i: {
   files: ReadonlyMap<string, ShapeFile>;
@@ -82,12 +96,12 @@ export async function towerReport(i: {
   }
   return [...i.files].map(([bid, file]): TowerRow => {
     const own = built.get(bid);
-    const { review, comparison } = file;
+    const { comparison } = file;
     return {
       file: shapeFileName(file),
       lots: file.lots,
       name: file.name?.text ?? null,
-      review: review ? { verdict: review.verdict, by: review.by, date: review.date } : null,
+      review: reviewOf(file),
       comparison: comparison
         ? {
             points: comparison.points,
@@ -112,13 +126,13 @@ export async function towerReport(i: {
 export function formatTowerReport(rows: readonly TowerRow[]): string {
   const lines = rows.map((r) => {
     const drawn = r.drawn && `draws ${describeDrawn(r.drawn)}`;
-    const { verdict, by, date } = r.review ?? {};
+    const { verdict, by, date, outOfDate } = r.review ?? {};
     const overlaps = r.overlaps.map(
       (o) => `${o.bid} ${o.areaM2.toFixed(2)} m²${o.look ? ' look' : ''}`
     );
     return [
       `${r.file}${r.name ? ` ${r.name}` : ''}, lots ${r.lots.join(', ')}`,
-      r.review ? `${verdict} by ${by}, ${date}` : 'not reviewed',
+      r.review ? `${verdict} by ${by}, ${date}${outOfDate ? ', out of date' : ''}` : 'not reviewed',
       r.comparison
         ? `wall / roof error in metres on ${describePoints(r.comparison)}, ` +
           describeErrors(r.comparison)

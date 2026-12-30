@@ -9,7 +9,13 @@ import {
   solidsInputsOf,
   solidsUpstreamVersion
 } from '../pipeline/lib/solids/artifact';
-import type { Comparison, ShapeFile, ShapeReview } from '../pipeline/lib/towers/shape';
+import { outsideHash } from '../pipeline/lib/towers/review';
+import {
+  shapeHash,
+  type Comparison,
+  type ShapeFile,
+  type ShapeReview
+} from '../pipeline/lib/towers/shape';
 import { formatTowerReport, main, towerReport } from './tower-report';
 
 const dir = mkdtempSync(join(tmpdir(), 'tower-report-'));
@@ -75,6 +81,18 @@ const fileOf = (bid: string, lots: string[], over: Partial<ShapeFile> = {}): Sha
   shape: { solids: [] },
   ...over
 });
+/** The file with its review held to what is there, the points being those of its comparison. */
+const inDate = (file: ShapeFile): ShapeFile => ({
+  ...file,
+  review: {
+    ...file.review!,
+    hashes: {
+      shape: shapeHash(file),
+      outside: outsideHash(file),
+      points: file.comparison?.hashes.points ?? 'p'
+    }
+  }
+});
 const reportOf = async (files: ShapeFile[], rows: Building[]) =>
   towerReport({
     files: new Map(files.map((f) => [f.bid, f])),
@@ -84,11 +102,9 @@ const reportOf = async (files: ShapeFile[], rows: Building[]) =>
 describe('towerReport', () => {
   it('gives a tower its lots, name, review and what is drawn', async () => {
     const name = { text: 'One Tower', source: 'https://example.org' };
-    const file = fileOf('a', ['001', '002'], {
-      name,
-      review: review({ verdict: 'fix' }),
-      comparison
-    });
+    const file = inDate(
+      fileOf('a', ['001', '002'], { name, review: review({ verdict: 'fix' }), comparison })
+    );
     const { hashes: _, ...compared } = comparison;
     const rows = [{ bid: 'a', method: 'modelled', pastM: 5.87, overlaps: [] }];
     const [row] = await reportOf([file], rows);
@@ -96,7 +112,7 @@ describe('towerReport', () => {
       file: '001_a.json',
       lots: ['001', '002'],
       name: 'One Tower',
-      review: { verdict: 'fix', by: 'owner', date: '2026-12-26' },
+      review: { verdict: 'fix', by: 'owner', date: '2026-12-26', outOfDate: false },
       comparison: compared,
       drawn: 'model',
       why: null,
@@ -113,6 +129,25 @@ describe('towerReport', () => {
     expect(text).toContain('5.87 m past the footprint');
     // a line a tower
     expect(text.split('\n').filter((l) => l.includes('001_a.json'))).toHaveLength(1);
+  });
+
+  it('says that a review is of a shape, of parts outside or of points from before a change', async () => {
+    const file = inDate(fileOf('a', ['001'], { review: review(), comparison }));
+    const hashes = { ...comparison.hashes, points: 'moved' };
+    const edited: [ShapeFile, boolean][] = [
+      [file, false],
+      [{ ...file, frame: { ...file.frame, origin: [1, 0] } }, true],
+      [{ ...file, outside: [{ part: 'bay', why: 'the map is wrong' }] }, true],
+      [{ ...file, comparison: { ...comparison, hashes } }, true],
+      // with no comparison nothing tells whether the points moved
+      [{ ...file, comparison: undefined }, false]
+    ];
+    for (const [made, outOfDate] of edited) {
+      const report = await reportOf([made], [{ bid: 'a', reason: 'score' }]);
+      expect(report[0].review?.outOfDate).toBe(outOfDate);
+      const said = `; draw by owner, 2026-12-26${outOfDate ? ', out of date' : ''}; `;
+      expect(formatTowerReport(report)).toContain(said);
+    }
   });
 
   it('marks an overlap over 5 m² to look at', async () => {
@@ -133,7 +168,9 @@ describe('towerReport', () => {
 
   it('says why a tower is not drawn', async () => {
     const why = 'the hall is a plain box';
-    const worse = fileOf('b', ['002'], { review: review({ verdict: 'worse', by: 'agent', why }) });
+    const worse = inDate(
+      fileOf('b', ['002'], { review: review({ verdict: 'worse', by: 'agent', why }) })
+    );
     const report = await reportOf(
       [fileOf('a', ['001']), worse, fileOf('c', ['003'])],
       [
