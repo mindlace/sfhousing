@@ -1276,7 +1276,13 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const gl = this.#gl;
     // A lost context makes them as it comes back (`#setupGl`).
     if (!gl || gl.isContextLost() || this.#thinPrograms) return;
-    this.#thinPrograms = this.#compileThin(gl);
+    try {
+      this.#thinPrograms = this.#compileThin(gl);
+    } catch (e) {
+      // one lost meanwhile compiles nothing: made as it comes back too
+      if (gl.isContextLost()) return;
+      throw e;
+    }
     this.#thinFailed = false;
   }
 
@@ -1643,6 +1649,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       try {
         this.#thinPrograms = this.#compileThin(gl);
       } catch (e) {
+        // a context lost meanwhile compiles nothing: all are made again with the next one
+        if (gl.isContextLost()) return;
         this.#thinFailed = true;
         const why = e instanceof Error ? e.message : String(e);
         console.warn(`map structures: ${why}; bridges are not drawn`);

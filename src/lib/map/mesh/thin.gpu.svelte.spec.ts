@@ -109,6 +109,17 @@ function changed(a: Uint8Array, b: Uint8Array): number {
     if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) pixels++;
   return pixels / (a.length / 4);
 }
+/** Loses the context as the first of the thin programs goes in; the call tells of its return. */
+function loseWhileCompiling(m: DeckMap): () => Promise<void> | null {
+  const gl = glOf(m);
+  const source = gl.shaderSource.bind(gl);
+  let back: Promise<void> | null = null;
+  vi.spyOn(gl, 'shaderSource').mockImplementation((shader, text) => {
+    if (text.includes('#define THIN')) back ??= loseContext(m);
+    source(shader, text);
+  });
+  return () => back;
+}
 const expectWithin = (got: number, want: number, by: number) =>
   expect(Math.abs(got - want), `${got} for ${want}`).toBeLessThanOrEqual(by);
 
@@ -324,6 +335,32 @@ describe('the thin parts of a model', () => {
     await loseContext(m);
     expect(changed(drawn, m.pixels())).toBe(0);
     expect(m.layer!.stats().structures).toBe(1);
+  });
+
+  it.each([
+    ['are first made', false],
+    ['are made again', true]
+  ])('a context lost while their programs %s costs nothing', async (_, again) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const both = bars(
+      { kind: 'cable', acrossM: CABLE_M },
+      { kind: 'rope', acrossM: ROPE_M, northM: 200 }
+    );
+    const whole = await mount();
+    await put(whole, both);
+    const drawn = whole.pixels();
+    const m = await mount();
+    const land = m.pixels();
+    if (again) await put(m, both);
+    const lost = loseWhileCompiling(m);
+    await (again ? loseContext(m) : put(m, both));
+    expect(lost()).not.toBeNull();
+    await lost();
+    expect(changed(land, m.pixels())).toBeGreaterThan(0);
+    expect(changed(drawn, m.pixels())).toBe(0);
+    expect(m.layer!.stats().structures).toBe(1);
+    const ours = warn.mock.calls.map(String).filter((w) => w.startsWith('map structures: '));
+    expect(ours).toEqual([]);
   });
 
   it('warns once when their programs fail after a lost context, and draws the rest', async () => {

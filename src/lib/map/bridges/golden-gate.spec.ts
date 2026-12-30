@@ -4,7 +4,7 @@ import type { ModelMesh } from '../mesh/lot-control';
 import { goldenGate } from './golden-gate';
 import { cableCentreZ, cableLine, ropeLines } from './golden-gate-spans';
 import { roadZ, SIZES } from './golden-gate-sizes';
-import { besideLine, onLine } from './golden-gate-viaducts';
+import { besideLine } from './golden-gate-viaducts';
 import type { Point } from './parts';
 import { isInside, onlyParts, volume } from './test/surface';
 
@@ -401,18 +401,23 @@ describe('the two ends of the Golden Gate', () => {
       [1200, 0.43],
       [1280, 8.61]
     ])
-      expect(Math.abs(onLine(u, 0, 0)[1] - v), `u ${u}`).toBeLessThan(0.1);
+      expect(Math.abs(besideLine(u, v).across), `u ${u}`).toBeLessThan(0.1);
     // half way between two rows the curve is outside the straight line, by 0.2 at most
-    const between = onLine(-1250, 0, 0)[1] - (-33.23 - 23.65) / 2;
+    const between = -besideLine(-1250, (-33.23 - 23.65) / 2).across;
     expect(between).toBeGreaterThan(0.05);
     expect(between).toBeLessThan(0.25);
   });
 
   it('measures across the line square to it', () => {
-    const [on, out] = [onLine(-1260, 0, 5), onLine(-1260, 10, 5)];
-    expect(Math.hypot(out[0] - on[0], out[1] - on[1])).toBeCloseTo(10, 9);
-    expect(out[2]).toBe(5);
-    expect(out[1]).toBeGreaterThan(on[1]);
+    // a row of the line, then 10 m square to it by the slope between its neighbours, west and east
+    const [u, v] = [-1260, -33.23];
+    const slope = (-23.65 - -43.84) / 40;
+    const length = Math.hypot(1, slope);
+    for (const out of [10, -10]) {
+      const place = besideLine(u - (out * slope) / length, v + out / length);
+      expect(place.along).toBeCloseTo(u, 6);
+      expect(place.across).toBeCloseTo(out, 6);
+    }
     // GG 5c's script puts the third south leg's south-west corner post here
     const place = besideLine(-1252.74, -18.57);
     expect(Math.abs(place.along - -1248.5)).toBeLessThan(0.1);

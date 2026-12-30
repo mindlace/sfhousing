@@ -68,7 +68,7 @@ export async function mountMeshMap(o: {
   withMesh?: boolean;
   withReference?: boolean;
   runtime?: LotRuntime;
-  /** Multisampled, as the page draws below a device pixel ratio of 2. */
+  /** Multisampled, as the page draws. */
   antialias?: boolean;
   /** Device pixels a CSS pixel; default 1. */
   pixelRatio?: number;

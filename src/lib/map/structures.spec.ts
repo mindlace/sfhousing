@@ -76,7 +76,14 @@ describe('the table of models', () => {
     for (const m of STRUCTURE_MODELS) expect(known).toContain(m.structure);
   });
 
-  // worked out with PROJ from the frame of golden-gate.md; the last two catch a mirrored model
+  it("the Golden Gate's row loads its model", async () => {
+    const mesh = await STRUCTURE_MODELS[0].load();
+    expect(mesh.thin).toBeDefined();
+    expect(mesh.indices.length).toBeGreaterThan(0);
+    expect(mesh.indices.length / 3).toBeLessThan(40_000);
+  });
+
+  // worked out with PROJ from the frame of golden-gate.md; the last two catch a mirrored placing
   it.each([
     ['south tower', [-640.21, 0], [-122.4778777, 37.8140107]],
     ['north tower', [640.21, 0], [-122.4792196, 37.8254975]],
@@ -86,6 +93,9 @@ describe('the table of models', () => {
     const row = STRUCTURE_MODELS[0];
     const stand = { baseM: row.baseM, footM: row.baseM };
     const instance = placeInstance(row.at, row, MODEL_STRUCTURE_BIT, stand);
+    // it stands at its own heights, over NAVD88 0
+    expect(instance.baseM).toBe(0);
+    expect(instance.zScale).toBe(1);
     const point = Float32Array.from([u, v, 0]);
     const mesh = { positions: point, normals: point, indices: new Uint16Array() };
     const [x, y] = laidOut(mesh, row.at, instance).positions;

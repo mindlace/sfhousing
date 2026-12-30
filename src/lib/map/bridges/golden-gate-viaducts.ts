@@ -37,13 +37,6 @@ function lineAt(u: number): { v: number; slope: number } {
   };
 }
 
-/** The point `acrossM` west of the viaduct's line at u, square to it. */
-export function onLine(u: number, acrossM: number, z: number): Point {
-  const { v, slope } = lineAt(u);
-  const length = Math.hypot(1, slope);
-  return [u - (acrossM * slope) / length, v + acrossM / length, z];
-}
-
 /** Where a place is by the viaduct's line: the line's u square to it, and how far west of it. */
 export function besideLine(u: number, v: number): { along: number; across: number } {
   let along = u;
