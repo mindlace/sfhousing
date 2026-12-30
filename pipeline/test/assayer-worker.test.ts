@@ -23,17 +23,22 @@ import { answer, type Ask, type Checked, type WorkerOptions } from '../assayer/a
 import { readShape, shapesIn } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
 import type { Measured } from '../assayer/score-file';
+import type { ReviewHeld } from '../assayer/review';
 import { readFrames, writeFrame } from '../assayer/worker';
 import { openDuck, type Duck } from '../lib/duck';
+import { entryHash } from '../lib/lidar/artifact';
+import { pointsHash } from '../lib/towers/scores';
 import {
   formatShapeFile,
   parseShapeFile,
   shapeHash,
+  toFrame,
   type Point2,
   type ShapeFile
 } from '../lib/towers/shape';
-import { siteOf, type TowerSite } from '../lib/towers/site';
+import { siteOf, surveyLock, type TowerSite } from '../lib/towers/site';
 import { volume } from '../lib/towers/surface';
+import { LIDAR_ID } from '../sources/lidar';
 import { openCity, smallFits } from '../steps/towers-building';
 import { MINI } from './helpers';
 
@@ -713,6 +718,65 @@ describe('the other asks', () => {
       message: `${NAME}: changed while it was scored, so nothing is written`
     });
     expect(readFileSync(path, 'utf8')).toBe(scored);
+  });
+});
+
+describe('a review', () => {
+  const ask = async <T>(asked: Ask): Promise<{ answer: T; data?: Buffer }> =>
+    (await answer(options, db, asked)) as { answer: T; data?: Buffer };
+  const held = (over: Partial<ShapeFile> = {}) =>
+    ask<ReviewHeld>({
+      kind: 'review-hold',
+      towersDir: folder(),
+      name: NAME,
+      text: formatShapeFile(boxFile(over))
+    });
+
+  it('has a hash each for the shape, for what stands outside and for the points', async () => {
+    const outside = [{ part: 'the canopy', why: 'over the street' }];
+    const guesses = [{ what: 'a roof', why: 'no point there' }];
+    const { answer: before } = await held({ guesses });
+    const { answer: after } = await held({ guesses, outside });
+    expect(after.hashes.shape).toBe(before.hashes.shape);
+    expect(after.hashes.outside).not.toBe(before.hashes.outside);
+    const survey = surveyLock(options)!.sources.find((source) => source.id === LIDAR_ID)!;
+    const points = pointsHash({ lidar: entryHash(survey), ...site });
+    expect([before.hashes.points, after.hashes.points]).toEqual([points, points]);
+    expect(before).toMatchObject({ outside: [], guesses, sources: ['LiDAR'] });
+    expect(before.name).toBeUndefined();
+    const { answer: named } = await held({ name: { text: 'Four Winds Hall', source: 'a plan' } });
+    expect(named.name).toBe('Four Winds Hall');
+    expect(after.outside).toEqual(outside);
+  });
+
+  it("puts a neighbour's shape into the frame of the file, over its ground", async () => {
+    const towersDir = folder();
+    const beside = await siteOf(db, 'b13');
+    const over = {
+      bid: 'b13',
+      lots: ['3512013'],
+      frame: { crs: 'EPSG:7131', origin: beside.origin, angle: 40 } as const
+    };
+    writeFileSync(join(towersDir, '3512013_b13.json'), formatShapeFile(boxFile(over)));
+    // another agent is in the middle of writing this one
+    writeFileSync(join(towersDir, '3512010_b10.json'), '{');
+    const { answer: given, data } = await ask<{ corners: number[] }>({
+      kind: 'review-beside',
+      towersDir,
+      name: NAME,
+      text: formatShapeFile(boxFile()),
+      names: ['3512013_b13.json', '3512010_b10.json']
+    });
+    expect(given.corners).toEqual([36, 0]);
+    const corners = cornersIn(data!);
+    const [xs, ys, zs] = [0, 1, 2].map((k) => corners.filter((_, i) => i % 3 === k));
+    const middle = (of: number[]) => of.reduce((sum, v) => sum + v, 0) / of.length;
+    const there = toFrame(boxFile().frame, beside.origin);
+    const bounds = (of: number[]) => (Math.min(...of) + Math.max(...of)) / 2;
+    expect(bounds(xs)).toBeCloseTo(there[0], 2);
+    expect(bounds(ys)).toBeCloseTo(there[1], 2);
+    expect(Math.min(...zs)).toBeCloseTo(beside.groundM - site.groundM, 2);
+    expect(middle(zs)).toBeGreaterThan(5);
   });
 });
 

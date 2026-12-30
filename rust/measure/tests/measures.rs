@@ -9,8 +9,9 @@ use scenes::{
     BOX, Solid, grown, points_on, shaken, site, surveyed, triangles, uniform, with_strays,
 };
 use sfh_measure::{
-    Cloud, Errors, Measured, PatchKind, Points, Support, Triangle, Tried, WallsAndRoofs,
-    differences, past_support, plan_outline, score_report, try_report,
+    Cloud, Errors, Measured, Patch, PatchKind, PatchLimits, Points, REVIEW_LIMITS, Support,
+    TRY_LIMITS, Triangle, Tried, WallsAndRoofs, differences, past_support, patches, plan_outline,
+    score_report, try_report,
 };
 
 /// How far a pinned number may be from the Python's.
@@ -1074,4 +1075,56 @@ fn walls_too_low_for_the_errors_are_not_measured_and_the_roof_over_them_is() {
     assert!(!text.starts_with("wall not measured"), "{text}");
     let why = format!("  roof not measured: the model's roofs end at z 3.0, and {OUT_OF_REACH}");
     assert!(text.contains(&why), "{text}");
+}
+
+/// The patches of the box with a block on its roof that the points do not have.
+fn with_a_block(on: [f64; 4], over_m: f64, limits: PatchLimits) -> Vec<Patch> {
+    let site = site(&[]);
+    let cloud = Cloud::of(surveyed(points_on(BOX)), &site, &[]);
+    let [x0, y0, x1, y1] = on;
+    let mut model = triangles(BOX);
+    model.extend(triangles([x0, y0, BOX[5], x1, y1, BOX[5] + over_m]));
+    patches(&cloud, &site, &model, limits)
+}
+
+#[test]
+fn the_reviews_limits_leave_out_what_is_nearer() {
+    let told = |over_m, limits| with_a_block([-4.0, -4.0, 4.0, 4.0], over_m, limits).len();
+    assert_eq!((told(1.2, TRY_LIMITS), told(1.2, REVIEW_LIMITS)), (1, 0));
+    assert_eq!((told(2.0, TRY_LIMITS), told(2.0, REVIEW_LIMITS)), (1, 1));
+}
+
+#[test]
+fn the_reviews_limits_leave_out_what_is_smaller() {
+    let told = |width, limits| with_a_block([0.0, 0.0, width, 2.5], 3.0, limits).len();
+    assert_eq!((told(2.4, TRY_LIMITS), told(2.4, REVIEW_LIMITS)), (1, 0));
+    assert_eq!((told(4.0, TRY_LIMITS), told(4.0, REVIEW_LIMITS)), (1, 1));
+}
+
+#[test]
+fn a_patch_says_which_is_the_higher() {
+    let higher = |kind, survey_top, model_top| {
+        let patch = Patch {
+            kind,
+            narrow: false,
+            area_m2: 10.0,
+            volume_m3: 50.0,
+            survey_top,
+            model_top,
+            on_neighbours_ground: false,
+            neighbour: None,
+            bounds: [0.0, 0.0, 2.0, 5.0],
+            cells: vec![],
+        };
+        patch.survey_is_higher(REVIEW_LIMITS.apart_m)
+    };
+    assert!(higher(PatchKind::Missing, Some(9.0), 4.0));
+    assert!(!higher(PatchKind::Extra, Some(4.0), 9.0));
+    assert!(!higher(PatchKind::NoPoints, None, 9.0));
+    assert!(higher(PatchKind::Whose, Some(9.0), 4.0));
+    assert!(!higher(PatchKind::Whose, Some(4.0), 9.0));
+    // of the same height but for the way it is measured
+    assert!(!higher(PatchKind::Whose, Some(4.02), 4.0));
+    assert!(!higher(PatchKind::Whose, Some(5.49), 4.0));
+    assert!(higher(PatchKind::Whose, Some(5.5), 4.0));
 }

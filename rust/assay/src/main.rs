@@ -10,8 +10,8 @@ use std::time::Duration;
 
 use assay::words::{Command, USAGE, Words, parse, questions};
 use assay::{
-    Error, Home, Request, Result, ServerOptions, Version, WorkerLimits, ask, find_node, score_each,
-    serve, status, stop, version_of,
+    Error, Home, KEY_NAME, Request, Result, ServerOptions, Service, Version, WorkerLimits, ask,
+    find_node, review_each, score_each, serve, status, stop, version_of,
 };
 use serde_json::json;
 use sfh_evidence::{PhotoWeb, Web};
@@ -93,11 +93,32 @@ fn run_client(words: &[OsString]) -> Result<i32> {
                     Command::Score(score) if score.is_of_several() => {
                         score_each(&home, &own, &request, score)
                     }
+                    Command::Review(review) => {
+                        let work = asked.work.as_deref();
+                        review_each(&home, &own, &request, review, work, &image_model()?)
+                    }
                     _ => ask(&home, &own, &request),
                 }
             }
         },
     }
+}
+
+/// Where a review asks what stands at a place. `SFH_ASSAY_JEV_PORT` is a port of this machine where
+/// something stands in for the service, for the tests and the study: a port and no address, so that
+/// the pictures go nowhere else. It is told of each time, since it may have been left set.
+fn image_model() -> Result<Service> {
+    let port = env::var_os("SFH_ASSAY_JEV_PORT")
+        .map(|port| number(&port, "SFH_ASSAY_JEV_PORT"))
+        .transpose()?;
+    if let Some(port) = port {
+        let _ = writeln!(
+            io::stderr(),
+            "SFH_ASSAY_JEV_PORT is set: port {port} of this machine answers what stands at a \
+             place, not Jev"
+        );
+    }
+    Ok(Service::new(env::var(KEY_NAME).ok(), port))
 }
 
 /// Standard input to its end. Refused here, before any server is asked, when it is no list to answer.

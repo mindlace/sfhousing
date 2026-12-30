@@ -122,6 +122,16 @@ impl Camera {
 
     /// The surface in flat grey with its edges dark; none where nothing is.
     pub fn shaded(&self, triangles: &[Triangle], surface: &Surface) -> Vec<Option<Colour>> {
+        self.shaded_in(SURFACE, triangles, surface)
+    }
+
+    /// The same in another colour, given as it is in full light.
+    pub fn shaded_in(
+        &self,
+        full: [f64; 3],
+        triangles: &[Triangle],
+        surface: &Surface,
+    ) -> Vec<Option<Colour>> {
         let light = self.light();
         let [width, _] = self.size;
         let facing = |here: usize| {
@@ -148,7 +158,7 @@ impl Camera {
                     return None;
                 }
                 let bright = 0.45 + 0.6 * dot(facing(here), light).max(0.0);
-                let colour = SURFACE.map(|part| (part * bright).round().min(255.0) as u8);
+                let colour = full.map(|part| (part * bright).round().min(255.0) as u8);
                 let right = (here + 1) % width != 0 && is_edge(here, here + 1);
                 let below = here + width < surface.depth.len() && is_edge(here, here + width);
                 let share = if right || below { 0.6 } else { 0.0 };
@@ -210,6 +220,11 @@ pub(super) enum Stands {
 }
 
 impl Surface {
+    /// Whether this one is before the other at a pixel, counted row by row.
+    pub fn is_before(&self, other: &Surface, pixel: usize) -> bool {
+        self.depth[pixel] < other.depth[pixel]
+    }
+
     pub fn is_at(&self, [x, y]: [usize; 2]) -> bool {
         self.depth[y * self.size[0] + x].is_finite()
     }

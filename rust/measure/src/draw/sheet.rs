@@ -27,10 +27,26 @@ const TOLD_A_LINE: usize = 3;
 /// `patches` are numbered from 1 on both maps and told in the foot, the first nine of them, after
 /// the `offsets` of the model's walls. `try_report` gives both.
 pub fn sheet(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>) -> Picture {
+    drawn(scene, patches, offsets, For::Maker)
+}
+
+/// The same sheet for who judges the model, and has a text beside it in place of the command.
+pub fn sheet_to_review(scene: &Scene, patches: &[Patch], offsets: &SideOffsets) -> Picture {
+    drawn(scene, patches, Some(offsets), For::Reviewer)
+}
+
+/// Whom the foot tells where to read more.
+#[derive(Clone, Copy, PartialEq)]
+enum For {
+    Maker,
+    Reviewer,
+}
+
+fn drawn(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>, reader: For) -> Picture {
     let ready = Ready::new(scene);
     let relief = ready.relief();
     let numbered = &patches[..patches.len().min(MOST_NUMBERED)];
-    let foot = foot_of(&ready, &relief, patches, offsets);
+    let foot = foot_of(&ready, &relief, patches, offsets, reader);
     let room = SIDE - foot.height(SIDE);
     let [maps, slices, sides, solid] = placed(&ready, room);
 
@@ -66,28 +82,49 @@ pub fn sheet(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>) ->
 const NOTES: &str =
     "what to do about them, and why none is not right, nor wrong: read what try says";
 
+const NOTES_TO_REVIEW: &str = "none is not right, nor wrong: review.txt says what these lines mean";
+
+/// A wall that stands a little off changes a strip along it that is told as no place.
+const BANDS: &str = "a band along a wall under about 2 m wide gets no number: look along the walls \
+                     for a long red or blue band on the right map (survey less model)";
+
 /// The lines and the legend under the parts.
 fn foot_of(
     ready: &Ready,
     relief: &Relief,
     patches: &[Patch],
     offsets: Option<&SideOffsets>,
+    reader: For,
 ) -> Foot {
     let numbered = &patches[..patches.len().min(MOST_NUMBERED)];
     let mut lines = ready.told();
     if let Some(of_model) = lines.get_mut(1).filter(|_| !ready.scene.shapes.is_empty()) {
         let count = match (numbered.len(), patches.len()) {
+            // who judges would take the other for a word on the whole model
+            (0, _) if reader == For::Reviewer => "none numbered".to_owned(),
             (0, _) => "no patch large enough to number".to_owned(),
             (few, all) if few < all => format!("{few} of {all} numbered"),
             (few, _) => format!("{few} numbered"),
         };
         of_model.push_str(&format!("; patches on the maps: {count}"));
+        if reader == For::Reviewer {
+            lines.extend(folded(BANDS));
+        }
     }
     if let Some(offsets) = offsets {
-        let told = walls_told(offsets, ready.scene.bid, false);
+        let mut told = walls_told(offsets, ready.scene.bid, false);
+        let mut notes = NOTES;
+        if reader == For::Reviewer {
+            notes = NOTES_TO_REVIEW;
+            for line in &mut told {
+                if let Some((more, _)) = line.split_once(": scripts/assay") {
+                    *line = format!("{more}: review.txt names them");
+                }
+            }
+        }
         lines.extend(told.iter().flat_map(|line| folded(line)));
         if !walls_notes(offsets).is_empty() {
-            lines.push(NOTES.to_owned());
+            lines.push(notes.to_owned());
         }
     }
     lines.extend(told(numbered));
@@ -230,7 +267,7 @@ fn told(numbered: &[Patch]) -> Vec<String> {
 #[cfg(test)]
 pub(super) fn maps_of_sheet(scene: &Scene, patches: &[Patch]) -> Vec<Rect> {
     let ready = Ready::new(scene);
-    let room = SIDE - foot_of(&ready, &ready.relief(), patches, None).height(SIDE);
+    let room = SIDE - foot_of(&ready, &ready.relief(), patches, None, For::Maker).height(SIDE);
     let [maps, ..] = placed(&ready, room);
     maps.cells
 }
@@ -247,7 +284,7 @@ mod tests {
     fn foot_lines(ready: &Ready) -> Vec<String> {
         let model = ready.model.unwrap();
         let offsets = WallsAndRoofs::of(ready.scene.cloud).side_offsets(model);
-        foot_of(ready, &ready.relief(), &[], Some(&offsets)).lines
+        foot_of(ready, &ready.relief(), &[], Some(&offsets), For::Maker).lines
     }
 
     #[test]
@@ -273,7 +310,7 @@ mod tests {
             over_line: [false; 4],
         };
         with_box(BOX, |ready| {
-            let foot = foot_of(ready, &ready.relief(), &[], Some(&offsets));
+            let foot = foot_of(ready, &ready.relief(), &[], Some(&offsets), For::Maker);
             // the plans keep most of the sheet
             assert!(foot.height(SIDE) <= SIDE / 3, "{}", foot.height(SIDE));
             let lines = foot.lines;
@@ -383,6 +420,57 @@ mod tests {
         assert!(lines[2].contains("+x none"), "{lines:?}");
         assert_eq!(lines[3], NOTES, "{lines:?}");
         assert!(lines.iter().all(|line| wide(line) < SIDE - 80), "{lines:?}");
+    }
+
+    #[test]
+    fn who_judges_is_told_of_the_bands_without_a_number_and_who_makes_is_not() {
+        let patch = Patch {
+            kind: crate::PatchKind::Missing,
+            narrow: false,
+            area_m2: 30.0,
+            volume_m3: 90.0,
+            survey_top: Some(12.0),
+            model_top: 0.0,
+            on_neighbours_ground: false,
+            neighbour: None,
+            bounds: [0.0, 0.0, 5.0, 6.0],
+            cells: vec![],
+        };
+        with_box(BOX, |ready| {
+            let offsets = WallsAndRoofs::of(ready.scene.cloud).side_offsets(ready.model.unwrap());
+            for (patches, of_maker, of_reviewer) in [
+                (
+                    vec![],
+                    "patches on the maps: no patch large enough to number",
+                    "patches on the maps: none numbered",
+                ),
+                (
+                    vec![patch.clone()],
+                    "patches on the maps: 1 numbered",
+                    "patches on the maps: 1 numbered",
+                ),
+            ] {
+                let [maker, reviewer] = [For::Maker, For::Reviewer].map(|reader| {
+                    foot_of(ready, &ready.relief(), &patches, Some(&offsets), reader).lines
+                });
+                assert!(maker[1].ends_with(of_maker), "{maker:?}");
+                assert!(reviewer[1].ends_with(of_reviewer), "{reviewer:?}");
+                let told = reviewer.join(" ");
+                assert!(
+                    told.contains("under about 2 m wide gets no number"),
+                    "{told}"
+                );
+                assert!(
+                    told.contains("long red or blue band on the right map"),
+                    "{told}"
+                );
+                assert!(!maker.join(" ").contains("band"), "{maker:?}");
+                assert!(
+                    reviewer.iter().all(|line| wide(line) < SIDE - 80),
+                    "{reviewer:?}"
+                );
+            }
+        });
     }
 
     #[test]

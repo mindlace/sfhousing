@@ -9,6 +9,12 @@ set -eu
 # with one, `cd` may go elsewhere and prints where
 unset CDPATH
 
+# The key of the image model, which a review is run with. The client alone asks it, so no program that
+# is started here gets it: this is no variable of the environment, unless one came with its name.
+unset image_model_key
+image_model_key=${TYPESAFE_API_KEY:-}
+unset TYPESAFE_API_KEY
+
 # This file, also when it is called through links.
 case $0 in
   */*) self=$0 ;;
@@ -129,4 +135,8 @@ if [ ! -x "$place/assay" ]; then
   fi
 fi
 
+if [ -n "$image_model_key" ]; then
+  TYPESAFE_API_KEY=$image_model_key
+  export TYPESAFE_API_KEY
+fi
 exec "$place/assay" --worktree "$tree" "$@"

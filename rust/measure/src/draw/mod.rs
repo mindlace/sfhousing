@@ -8,6 +8,7 @@ mod canvas;
 mod layout;
 mod photo;
 mod plan;
+mod review;
 mod sheet;
 mod views;
 
@@ -22,8 +23,9 @@ use crate::{Cloud, Site, Triangle};
 use canvas::Colour;
 
 pub use photo::over_photo;
-pub use sheet::sheet;
-pub use views::{roof, round_the_building, sides, slices};
+pub use review::{patch_half_m, patch_on_photo, patch_on_survey, street};
+pub use sheet::{sheet, sheet_to_review};
+pub use views::{roof, round_beside, round_the_building, sides, slices};
 
 /// No picture is longer than this on a side: a model that looks at one scales a larger one down.
 pub const MOST_PIXELS: usize = 1568;
