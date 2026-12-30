@@ -48,7 +48,7 @@ export interface ChoiceReport {
   rules: Record<Rule, number>;
   /** Answers about outlines that changed or no longer form one group. They are not used. */
   staleAnswers: string[];
-  /** Groups of both sources that somebody must look at (`look`, `overture-clearly`) and none has. */
+  /** Groups of both sources to look at (`look`, `overture-clearly`) that nobody has answered. */
   unanswered: string[];
   /** Both outlines are bad: used until somebody draws the building. */
   toDraw: string[];
@@ -63,7 +63,7 @@ export interface ChoiceReport {
 export interface ChoiceInput {
   /** `groupOutlines` */
   groups: readonly OutlineGroup[];
-  /** By the group's id; a group with one source may be missing. */
+  /** By the group's id; needed only with an Overture outline and a City piece of smallCityM2. */
   ground: ReadonlyMap<number, GroupGround>;
   answers: readonly OutlineAnswer[];
   /**
@@ -127,9 +127,13 @@ export function chooseOutlines(i: ChoiceInput): { chosen: Chosen[]; report: Choi
     return m2;
   };
   const byArea = (a: string, b: string): number => areaOf(b) - areaOf(a) || byText(a, b);
-  const answers = new Map(
-    i.answers.filter((a) => a.piece === '').map((a) => [answerKey(a.overture, a.city), a])
-  );
+  const answers = new Map<string, OutlineAnswer>();
+  for (const answer of i.answers) {
+    if (answer.piece !== '') continue;
+    const key = answerKey(answer.overture, answer.city);
+    if (answers.has(key)) throw new Error(`two answers for ${key}`);
+    answers.set(key, answer);
+  }
   const used = new Set<string>();
 
   /** The City's outlines: the first building under an Overture id, the others under their own. */
@@ -194,13 +198,14 @@ export function chooseOutlines(i: ChoiceInput): { chosen: Chosen[]; report: Choi
       byText(firstId(a), firstId(b))
   );
   for (const g of groups) {
-    const [hasOverture, hasCity] = [g.overture.length > 0, g.city.length > 0];
     const large = g.city.filter((id) => areaOf(id) >= OUTLINES.smallCityM2);
+    // small pieces alone are no City outline: one of them would shrink the building to a sliver
+    const [hasOverture, hasCity] = [g.overture.length > 0, large.length > 0];
     const key = answerKey(g.overture, large);
     const ground = i.ground.get(g.id);
     if (!ground && hasOverture && hasCity) throw new Error(`no ground for the group ${key}`);
     const rule = ruleOf(
-      g.kind,
+      hasOverture && !hasCity ? 'overture-only' : g.kind,
       ground ?? { cityM2: 0, overtureM2: 0, cityWrongM2: 0, overtureWrongM2: 0, differsM2: 0 }
     );
     report.rules[rule]++;

@@ -64,7 +64,7 @@ describe('groundOfGroup', () => {
     });
   });
 
-  it('counts ground that one side gives to another group as a difference, wrong for neither', () => {
+  it('counts ground one side gives to another group as a difference, wrong for neither', () => {
     const w = windowOf({ boxes: [{ ring: rect(0, 0, 20, 10), top: 8 }] });
     const wide = poly(rect(0, 0, 12, 10));
     const next = sq(10, 0);

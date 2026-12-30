@@ -199,6 +199,40 @@ describe('chooseOutlines', () => {
     ]);
   });
 
+  describe('with only City pieces under 10 m2', () => {
+    const sliver = { overture: ['o1'], city: [{ id: c1, m2: 9.9 }] };
+
+    it.each([
+      ['no survey', groundOfGroup(null, pair, none)],
+      ['much that differs', LOOK],
+      ["the City's clearly better", CITY_CLEARLY],
+      ["Overture's clearly better", OVERTURE_CLEARLY]
+    ])("keeps Overture's and asks nobody: %s", (_, ground) => {
+      const { chosen, report } = chooseOutlines(input({ ...sliver, ground }));
+      expect(chosen).toEqual([
+        { bid: 'o1', source: 'overture', why: 'overture-kept', cityIds: [], splitFrom: null }
+      ]);
+      expect(report.rules).toMatchObject({ 'overture-kept': 1, 'city-alike': 0, look: 0 });
+      expect(report.unanswered).toEqual([]);
+    });
+
+    it("keeps Overture's whatever the answer, but for gone and drop", () => {
+      expect(row(input({ ...sliver, answer: 'unclear' }))).toEqual([
+        ['o1', 'overture', 'answer:unclear']
+      ]);
+      for (const answer of ['gone', 'drop'] as const)
+        expect(row(input({ ...sliver, answer }))).toEqual([['o1', 'none', `answer:${answer}`]]);
+    });
+
+    it('goes by a larger piece beside them', () => {
+      const city = [
+        { id: c1, m2: 10 },
+        { id: c2, m2: 9.9 }
+      ];
+      expect(row(input({ overture: ['o1'], city }))).toEqual([['o1', 'city', 'city-alike']]);
+    });
+  });
+
   it("takes Overture's when it was picked, or is the better of two bad ones", () => {
     expect(chooseOutlines(input({ ...one, answer: 'overture' })).chosen).toEqual([
       { bid: 'o1', source: 'overture', why: 'answer:overture', cityIds: [], splitFrom: null }
@@ -306,6 +340,12 @@ describe('chooseOutlines', () => {
       expect(chooseOutlines(i).report.staleAnswers).toEqual([]);
     }
     expect(input(sliver).answers[0].city).toEqual([]);
+  });
+
+  it('refuses two answers about the same outlines', () => {
+    const answers = [answerOf(one), answerOf({ ...one, answer: 'overture' })];
+    const key = answerKey(['o1'], [c1]);
+    expect(() => chooseOutlines({ ...input(one), answers })).toThrow(`two answers for ${key}`);
   });
 
   it('leaves out an answer about a roof left over', () => {
