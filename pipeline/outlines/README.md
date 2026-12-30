@@ -45,10 +45,11 @@ There is one answer for a set of outlines, and one for each `piece`.
 
 ## The later looks
 
-Two more looks followed on 29 and 30 December 2026, at what the first run of `npm run pipeline -- outlines` left open. Their readers are named `look12-` and `look12b-`, with the batch.
+Three more looks followed on 29 and 30 December 2026, at what the first run of `npm run pipeline -- outlines` left open. Their readers are named `look12-`, `look12b-` and `look12c-`, with the batch.
 
 - `look12`: 1,312 places. Outlines that the rules could not settle, outlines cut by a neighbour, buildings that are gone, and every roof left over.
-- `look12b`: 230 places. What the next run left open, the 114 buildings of 50 m² or more that only the City has and nobody had been asked about, and 95 roofs beside towers, whose first pictures showed low roofs too faintly.
+- `look12b`: 481 places. What the next run left open, the 114 buildings of 50 m² or more that only the City has and nobody had been asked about, and 95 roofs beside towers, whose first pictures showed low roofs too faintly. Also 251 outlines of 300 m² or more that seemed to stand beside their building; most of the rows in `moves.tsv` come from these.
+- `look12c`: 67 places. The 18 roofs that the moved outlines left open, and 49 outlines that changed beside them, which gave no rows.
 
 Where a later look disagrees with an earlier answer, the later one stands here and the earlier row is gone. In a row that begins "the City's ... takes its place", an Overture outline goes because the City's outline of the same building was added. An open grandstand counts as a building.
 

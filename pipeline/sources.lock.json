@@ -113,17 +113,17 @@
     {
       "files": [
         {
-          "archiveKey": "sources/73d3c53012a65708f926c82688b5c20f96bc0f827203e0697d81fba404fce83d.parquet",
-          "bytes": 49955697,
+          "archiveKey": "sources/5352841a3711a7f4be7d1119a771704cbeab767d7a2f6504ef3fe54bb97f2e30.parquet",
+          "bytes": 49953845,
           "name": "building-outlines/outlines.parquet",
-          "sha256": "73d3c53012a65708f926c82688b5c20f96bc0f827203e0697d81fba404fce83d",
+          "sha256": "5352841a3711a7f4be7d1119a771704cbeab767d7a2f6504ef3fe54bb97f2e30",
           "url": "derived:building-outlines/outlines.parquet"
         },
         {
-          "archiveKey": "sources/21b2cd5b4ed5249201599500a7eda7b9cfbafe2d266eec649aa18a14ac8af262.json",
+          "archiveKey": "sources/d998d5fc61570d0d8009e532747f18579a2907c94f62346b433b2ee08f56a724.json",
           "bytes": 695,
           "name": "building-outlines/inputs.json",
-          "sha256": "21b2cd5b4ed5249201599500a7eda7b9cfbafe2d266eec649aa18a14ac8af262",
+          "sha256": "d998d5fc61570d0d8009e532747f18579a2907c94f62346b433b2ee08f56a724",
           "url": "derived:building-outlines/inputs.json"
         }
       ],
@@ -131,9 +131,9 @@
       "id": "building-outlines",
       "label": "Building outlines (DataSF and Overture, placed by the 2023 LiDAR)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-30T13:55:36.941Z",
-      "rowCount": 166062,
-      "upstreamVersion": "outlines/1 code=16e78df88789 answers=7f8add8588e8 overture-buildings=edc5682f2cd8 datasf-footprints=a51126f187a8 usgs-lidar-sf=75c8da13a523 datasf-parcels=508b9268da45 datasf-neighborhoods=ddd0f07a9a90 protomaps-basemap=286c277ffabd"
+      "retrievedAt": "2026-12-30T15:17:19.840Z",
+      "rowCount": 166044,
+      "upstreamVersion": "outlines/1 code=16e78df88789 answers=f03f44c96b66 overture-buildings=edc5682f2cd8 datasf-footprints=a51126f187a8 usgs-lidar-sf=75c8da13a523 datasf-parcels=508b9268da45 datasf-neighborhoods=ddd0f07a9a90 protomaps-basemap=286c277ffabd"
     },
     {
       "files": [
