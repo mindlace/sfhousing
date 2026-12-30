@@ -555,6 +555,12 @@ describe('the blind test', () => {
     ]);
   });
 
+  it('finds a City id only whole, not by its first letters', () => {
+    const of = { bid: 'city-0143795', lots: ['3571014'] };
+    expect(wordsThatTell('beside city-0143999 and city-014', of)).toEqual([]);
+    expect(wordsThatTell('see city-0143795', of)).toEqual(['city-0143795']);
+  });
+
   describe('what a text has of the damage', () => {
     const past = (awayM: number) =>
       `\nWalls over 1 m past the footprint as it is mapped\npastSupportM ${awayM.toFixed(1)}: how far\n`;

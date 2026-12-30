@@ -13,6 +13,7 @@ import { sharedCache } from '../pipeline/lib/cache-root';
 import { openDuck } from '../pipeline/lib/duck';
 import { readLock } from '../pipeline/lib/lock';
 import { roofFitsFileOf } from '../pipeline/lib/roofs/artifact';
+import { shortBid } from '../pipeline/lib/towers/drawn';
 import { manifestUrl, parseManifest } from '../src/lib/data/manifest';
 import type { SfhMapDebug } from '../src/lib/map/debug';
 import type { Theme } from '../src/lib/map/types';
@@ -93,7 +94,7 @@ export function fittedWorstViews(worst: readonly WorstFit[]): ReviewView[] {
   return worst.map((w, i) =>
     view(
       `fitted-worst-${i + 1}`,
-      `Fitted building ${w.bid.slice(0, 8)}, roof error ${w.roofErrorM.toFixed(2)} m`,
+      `Fitted building ${shortBid(w.bid)}, roof error ${w.roofErrorM.toFixed(2)} m`,
       [w.lng, w.lat],
       18,
       55

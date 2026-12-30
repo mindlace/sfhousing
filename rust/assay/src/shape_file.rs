@@ -209,6 +209,17 @@ mod tests {
     }
 
     #[test]
+    fn the_name_of_a_city_building_gives_its_id() {
+        let tree = tempfile::tempdir().unwrap();
+        let folder = folder(tree.path());
+        fs::create_dir_all(&folder).unwrap();
+        let name = "0123004_city-0143795.json";
+        fs::write(folder.join(name), "{}").unwrap();
+        let named = (name.to_owned(), "city-0143795".to_owned());
+        assert_eq!(all(tree.path()).unwrap(), vec![named]);
+    }
+
+    #[test]
     fn only_a_regular_file_of_a_size_is_read() {
         let tree = tempfile::tempdir().unwrap();
         let folder = folder(tree.path());

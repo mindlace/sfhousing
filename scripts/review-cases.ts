@@ -38,6 +38,7 @@ import type { AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { filesUnder, INPUTS_FILE } from '../pipeline/assayer/inputs.js';
+import { shortBid } from '../pipeline/lib/towers/drawn.js';
 import {
   formatShapeFile,
   parseShapeFile,
@@ -380,7 +381,7 @@ export function told(cases: ReturnType<typeof casesOf>, resultOf: (name: string)
     });
     for (const [kind, of] of [...kinds].sort((a, b) => b[1].length - a[1].length)) {
       say(`- ${kind}: ${of.length} on ${new Set(of.map(({ one }) => one)).size} models`);
-      for (const { one, patch } of of) say(`  - ${one.bid.slice(0, 8)}: ${oneLine(patch)}`);
+      for (const { one, patch } of of) say(`  - ${shortBid(one.bid)}: ${oneLine(patch)}`);
     }
     for (const one of all.filter((one) => !patchesOf(one)))
       say(`- ${one.name}: a fault, no packet`);
@@ -645,7 +646,7 @@ export function blindSet(which: 1 | 2): BlindCase[] {
 /** What a reader would know the building by, or that it is a test. A word may be there by chance. */
 export function wordsThatTell(text: string, { bid, lots }: Pick<ShapeFile, 'bid' | 'lots'>) {
   const ofLots = lots.flatMap((lot) => [lot, `${lot.slice(0, 4)}/${lot.slice(4)}`]);
-  const words = [bid.slice(0, 8), ...ofLots, 'damage', 'owner', 'accepted', 'blind', 'SFH_ASSAY'];
+  const words = [shortBid(bid), ...ofLots, 'damage', 'owner', 'accepted', 'blind', 'SFH_ASSAY'];
   return words.filter((word) => text.toLowerCase().includes(word.toLowerCase()));
 }
 
@@ -865,7 +866,7 @@ export function toldOfCases(key: Key, verdicts: Verdicts): string[] {
     '| --- | --- | --- | --- | --- | --- |',
     ...rows.map(({ one, verdict, why, isMiss }) => {
       const silent = isDamaged(one) && !one.told ? ', not in the text' : '';
-      const cells = [one.case, one.bid.slice(0, 8), `${one.damage?.what ?? one.was}${silent}`];
+      const cells = [one.case, shortBid(one.bid), `${one.damage?.what ?? one.was}${silent}`];
       const reason = why.replaceAll('|', '\\|').replace(/\s+/g, ' ');
       return `| ${isMiss ? 'MISS' : ''} | ${[...cells, verdict, reason].join(' | ')} |`;
     })

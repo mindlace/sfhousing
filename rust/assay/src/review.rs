@@ -768,8 +768,16 @@ fn is_lot(word: &str) -> bool {
     digits.len() == 7 && word.len() <= 8 && digits.bytes().all(|c| c.is_ascii_digit())
 }
 
-/// A building's id, whole or its first letters.
+/// A building's id: one made from the City's number or for a piece of a roof, or an Overture id,
+/// whole or its first letters.
 fn is_id(word: &str) -> bool {
+    let is_made = |start: &str, len: usize, is_of: fn(&u8) -> bool| {
+        let rest = word.strip_prefix(start);
+        rest.is_some_and(|rest| rest.len() == len && rest.bytes().all(|c| is_of(&c)))
+    };
+    if is_made("city-", 7, u8::is_ascii_digit) || is_made("piece-", 8, u8::is_ascii_hexdigit) {
+        return true;
+    }
     let parts: Vec<&str> = word.split('-').collect();
     let is_hex = |part: &&str| part.bytes().all(|c| c.is_ascii_hexdigit());
     let is_whole = parts.iter().map(|part| part.len()).eq([8, 4, 4, 4, 12]);
@@ -857,6 +865,29 @@ mod tests {
         assert!(found().text().contains(&format!("REVIEW of {BID}\n")));
         // for programs the id stays
         assert_eq!(named.data()["bid"], BID);
+    }
+
+    #[test]
+    fn a_name_stands_for_an_id_made_from_the_citys_numbers() {
+        let why = "city-0143795 by piece-0a1b2c3d, city-0999999 and piece-12345678, a city-block";
+        let named = Found {
+            bid: "city-0143795".into(),
+            name: Some("case-01".into()),
+            neighbours: vec!["piece-0a1b2c3d".into()],
+            held: Held {
+                guesses: vec![Guess {
+                    what: "the shed".into(),
+                    value: None,
+                    why: why.into(),
+                }],
+                ..found().held
+            },
+            ..found()
+        };
+        let text = named.text();
+        let told = "the shed: case-01 by neighbour 1, another building and another building, \
+            a city-block\n";
+        assert!(text.contains(told), "{text}");
     }
 
     fn apart(survey: f64, asked: bool, named: Option<(&str, f64)>) -> Apart {

@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import proj4 from 'proj4';
+import { shortBid } from '../pipeline/lib/towers/drawn';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../pipeline/lib/towers/shape';
 import { solidMeshes } from '../pipeline/lib/towers/solids';
 import { EARTH_CIRCUMFERENCE_M } from '../src/lib/data/mesh-grid';
@@ -79,7 +80,7 @@ export function towerViews(
   return [...files].flatMap((file) => {
     const center = proj4(EPSG_7131, 'EPSG:4326', file.frame.origin) as [number, number];
     const heightM = towerHeightM(file);
-    const tower = `${file.lots[0]}-${file.bid.slice(0, 8)}`;
+    const tower = `${file.lots[0]}-${shortBid(file.bid)}`;
     const name = file.name?.text ?? `Lot ${file.lots[0]}`;
     return THEMES.flatMap((theme) =>
       TILTS.flatMap(({ name: tilt, pitch }) =>
