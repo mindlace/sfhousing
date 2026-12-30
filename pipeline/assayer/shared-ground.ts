@@ -93,7 +93,7 @@ function standsFromTo(
 }
 
 /** How high each building's ground is, of those that the data has one of. */
-async function groundsOf(db: Duck, bids: readonly string[]): Promise<Map<string, number>> {
+export async function groundsOf(db: Duck, bids: readonly string[]): Promise<Map<string, number>> {
   if (!bids.length) return new Map();
   const listed = bids.map((bid) => `'${bid.replaceAll("'", "''")}'`).join();
   const rows = await db.all<{ bid: string; ground_m: number }>(

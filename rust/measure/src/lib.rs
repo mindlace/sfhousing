@@ -20,6 +20,7 @@ mod points;
 mod profile;
 mod question;
 mod report;
+mod review;
 mod site;
 mod support;
 mod survey;
@@ -32,8 +33,9 @@ pub use cloud::{
 };
 pub use differences::{Difference, differences};
 pub use draw::{
-    BOUNDARY_COLOUR, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, over_photo, picture_heights, roof,
-    round_the_building, sheet, sides, slices,
+    BOUNDARY_COLOUR, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, over_photo, patch_half_m,
+    patch_on_photo, patch_on_survey, picture_heights, roof, round_beside, round_the_building,
+    sheet, sheet_to_review, sides, slices, street,
 };
 pub use errors::{
     ERROR_CAP_M, Errors, LEAST_Z_M, MOST_NEAR_POINTS, MOST_POINTS, MOST_SAMPLES,
@@ -48,7 +50,10 @@ pub use mesh::{
     MESH_REACH_M, MeshFault, SECTION_NUDGE_M, Triangle, cut_to, height_map, plan_outline,
     read_mesh, section, section_mask,
 };
-pub use patches::{AGREE_M, LEAST_PATCH_M2, NARROW_APART_M, Patch, PatchKind, patches};
+pub use patches::{
+    AGREE_M, LEAST_PATCH_M2, NARROW_APART_M, Patch, PatchKind, PatchLimits, REVIEW_LIMITS,
+    TRY_LIMITS, patches,
+};
 pub use points::Points;
 pub use profile::{
     ANGLE_BIN_M, ANGLE_POINTS, ANGLE_SEARCH_DEG, ANGLE_STEP_DEG, Draft, LEAST_RING_M2,
@@ -58,6 +63,7 @@ pub use profile::{
 };
 pub use question::BadQuestion;
 pub use report::{MOST_PATCHES, Measured, Tried, Version, Versions, score_report, try_report};
+pub use review::{NoLine, ToReview, WallOff, to_review};
 pub use site::{BOUNDARY_M, LotInMap, Neighbour, NeighbourInMap, Site, SiteInMap};
 pub use support::{
     BRINK_DROP_M, PAST_BAND_M, PAST_CELL_M, PAST_LEAST_M, PAST_LEAST_SAMPLES, RISE_STEP_M,

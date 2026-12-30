@@ -8,6 +8,7 @@ mod look;
 mod new;
 mod photo;
 mod profile;
+mod review;
 mod score;
 pub mod times;
 mod try_shape;
@@ -39,7 +40,7 @@ use crate::{
     weight_of, write_png,
 };
 use times::{Stage, Times};
-use words::{Asked, Command, Score};
+use words::{Asked, Command, Review, Score};
 
 pub const NO_EVIDENCE: &str = "no survey evidence (LiDAR)";
 /// How far past the footprint a shape is measured and drawn. A cloud's grid spans its model, which
@@ -312,6 +313,12 @@ pub fn run(job: &Job) -> Result<Answer, Stop> {
             margin,
         } => photo::run(job, building, years, *margin),
         Command::Fold { building } => fold::run(job, building),
+        Command::Review(Review { buildings, name }) => match &buildings[..] {
+            [building] => review::run(job, building, name.as_deref()),
+            _ => Err(Stop::asked_wrongly(
+                "a server reviews one building a request",
+            )),
+        },
         Command::New { building } => new::run(job, building),
         Command::List { building, json } => list::run(job, building.as_deref(), *json),
         Command::Score(Score {
@@ -549,6 +556,16 @@ impl Job<'_> {
         placed: &Placed,
         model: Option<&[Triangle]>,
     ) -> Result<(Arc<Cloud>, Arc<Points>), Stop> {
+        let (cloud, all) = self.cloud_of_any(placed, model)?;
+        Ok((placed.surveyed(cloud)?, all))
+    }
+
+    /// The same whatever the survey has there: the ground alone, or nothing.
+    fn cloud_of_any(
+        &self,
+        placed: &Placed,
+        model: Option<&[Triangle]>,
+    ) -> Result<(Arc<Cloud>, Arc<Points>), Stop> {
         let outlines: Vec<Ground> = self.times.of(Stage::Measuring, || {
             model.map(plan_outline).into_iter().collect()
         });
@@ -563,7 +580,7 @@ impl Job<'_> {
             evidence.get(CloudKey::new(&key, &outlines), of)
         })?;
         points()?;
-        Ok((placed.surveyed(cloud)?, all))
+        Ok((cloud, all))
     }
 
     /// The shape as the file has it, joined and not cut yet, within reach.

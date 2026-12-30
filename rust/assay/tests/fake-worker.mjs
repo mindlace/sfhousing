@@ -180,6 +180,19 @@ const kinds = {
     );
     return [{ corners: made.map((mesh) => mesh.length / 3) }, bytesOf(made.flat())];
   },
+  'review-hold'({ name, text }) {
+    const { outside = [], guesses = [], sources = [] } = parsed(name, text);
+    const hashes = { shape: 'aa', outside: 'bb', points: 'cc' };
+    return [{ hashes, outside, guesses, sources }];
+  },
+  'review-beside'({ towersDir, name, text, names }) {
+    const { frame } = parsed(name, text);
+    const made = names.map((beside) => {
+      const file = parsed(beside, readFileSync(join(towersDir, beside), 'utf8'));
+      return meshOf(file.boxes, file.frame, frame);
+    });
+    return [{ corners: made.map((mesh) => mesh.length / 3) }, bytesOf(made.flat())];
+  },
   'score-hold'({ name, text, stale }) {
     const file = parsed(name, text);
     return [{ why: stale && !file.scores ? 'not scored' : null }];

@@ -1,0 +1,389 @@
+[
+  {
+    "why": "a tree",
+    "counts": true,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.97,
+            "roof": 0.03,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "a roof, and all of the share",
+    "counts": true,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "roof",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0,
+            "roof": 1,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "two choices with the same share",
+    "counts": true,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.5,
+            "roof": 0.5,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "a share in percent",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 97,
+            "roof": 3,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "a share under 0",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.9,
+            "roof": -0.1,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "another choice with a share over 1",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.8,
+            "roof": 1.2,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "a choice that is not the likeliest",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.8,
+            "roof": 0.95,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "another model",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.17.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.8,
+            "roof": 0.2,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "no model",
+    "counts": false,
+    "answer": {
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.8,
+            "roof": 0.2,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "another type of answer",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "yes_no",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.8,
+            "roof": 0.2,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "no type",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.8,
+            "roof": 0.2,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "a choice that was not given",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "shed",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.2,
+            "roof": 0,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0,
+            "shed": 0.8
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "no share for the choice",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "roof": 0.2,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "a share that is null",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": null,
+            "roof": 0.2,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "a share that is a word",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "what": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": "0.8",
+            "roof": 0.2,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "the answer to another question",
+    "counts": false,
+    "answer": {
+      "model": "jev-1.16.0",
+      "answers": {
+        "which": {
+          "type": "choice",
+          "choice": "tree",
+          "confidence": 0.5,
+          "probabilities": {
+            "tree": 0.8,
+            "roof": 0.2,
+            "open_ground": 0,
+            "bridge_or_freeway": 0,
+            "crane_ship_or_vehicle": 0
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 9
+      }
+    }
+  },
+  {
+    "why": "nothing",
+    "counts": false,
+    "answer": {}
+  }
+]

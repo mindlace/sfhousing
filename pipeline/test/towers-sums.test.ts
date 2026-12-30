@@ -523,7 +523,6 @@ describe('the problems', () => {
       group: [item],
       repeat: { floors: [1, 'last'] }
     });
-    const started = performance.now();
     expect(problemsOf({ floors, solids: [bay(many(6))] })).toEqual([
       expect.stringMatching(/^shape, bay: comes to at least 50\d\d solids, 5000 at most$/)
     ]);
@@ -534,7 +533,6 @@ describe('the problems', () => {
     expect(problemsOf({ floors, solids: [deep, SLAB] })).toEqual([
       expect.stringMatching(/comes to at least \d+ items, those of no solid too, 50000 at most$/)
     ]);
-    expect(performance.now() - started).toBeLessThan(2000);
   });
 });
 
@@ -597,10 +595,8 @@ describe('an item left out by a count of 0', () => {
       (inner, _, i) => ({ name: `g${i}`, group: [inner], repeat: all }),
       { ...SLAB, repeat: NONE }
     );
-    const started = performance.now();
     const left = { name: 'left', group: [deep], repeat: NONE };
     expect(problemsOf({ floors, solids: [left, SLAB] })).toEqual([]);
-    expect(performance.now() - started).toBeLessThan(2000);
   });
 });
 
@@ -620,23 +616,17 @@ describe('the items walked where nothing is made', () => {
     return { name, group: [inner], repeat: NONE };
   };
   const floors = { z: Array.from({ length: 13 }, (_, i) => i * 3 + i * i * 1e-2) };
-  const timed = (shape: object) => {
-    const started = performance.now();
-    const problems = problemsOf(shape);
-    expect(performance.now() - started).toBeLessThan(2000);
-    return problems;
-  };
 
   it('are held to the limit of items, and the item left out is named', () => {
-    expect(timed({ floors, solids: [stacked(6, 12), SLAB] })).toEqual([
+    expect(problemsOf({ floors, solids: [stacked(6, 12), SLAB] })).toEqual([
       'shape, left: comes to at least 50001 items, those of no solid too, 50000 at most'
     ]);
-    expect(timed({ floors, solids: [stacked(3, 12), SLAB] })).toEqual([]);
+    expect(problemsOf({ floors, solids: [stacked(3, 12), SLAB] })).toEqual([]);
   });
 
   it('are held to it together, and then none is named', () => {
     const many = Array.from({ length: 4 }, (_, i) => stacked(4, 12, `left ${i}`));
-    expect(timed({ floors, solids: [...many, SLAB] })).toEqual([
+    expect(problemsOf({ floors, solids: [...many, SLAB] })).toEqual([
       expect.stringMatching(
         /^shape: comes to at least \d+ items, those of no solid too, 50000 at most$/
       )

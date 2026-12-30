@@ -29,6 +29,7 @@ import {
 import { checkShape } from './check.js';
 import { bytesOf, cornersOf } from './corners.js';
 import { foldFile } from './fold-file.js';
+import { reviewBeside, reviewHold } from './review.js';
 import {
   describeScores,
   withScores,
@@ -73,6 +74,8 @@ export type Ask =
       dryRun: boolean;
     }
   | { kind: 'fold'; towersDir: string; name: string; text: string }
+  | { kind: 'review-hold'; towersDir: string; name: string; text: string }
+  | { kind: 'review-beside'; towersDir: string; name: string; text: string; names: string[] }
   | { kind: 'new'; towersDir: string; bid: string; draft: Draft }
   | { kind: 'list'; towersDir: string; building: string | null; json: boolean };
 
@@ -317,6 +320,15 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
       return scoreWrite(await withFits(o), db, ask);
     case 'fold':
       return fold(db, ask);
+    case 'review-hold':
+      return { answer: await reviewHold(o, db, ask) };
+    case 'review-beside': {
+      const made = await reviewBeside(db, ask);
+      return {
+        answer: { corners: made.map((corners) => corners.length / 3) },
+        data: Buffer.concat(made.map(bytesOf))
+      };
+    }
     case 'new':
       return newShape(db, ask);
     case 'list':

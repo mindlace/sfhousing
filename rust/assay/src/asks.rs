@@ -51,6 +51,18 @@ pub enum Ask {
         name: String,
         text: String,
     },
+    ReviewHold {
+        towers_dir: PathBuf,
+        name: String,
+        text: String,
+    },
+    /// The shapes in the files of those names, in the frame of this one.
+    ReviewBeside {
+        towers_dir: PathBuf,
+        name: String,
+        text: String,
+        names: Vec<String>,
+    },
     New {
         towers_dir: PathBuf,
         bid: String,
@@ -74,6 +86,8 @@ impl Ask {
             Ask::ScoreHold { .. } => "the check of a file's scores",
             Ask::ScoreWrite { .. } => "the writing of the scores",
             Ask::Fold { .. } => "the folding of a shape file",
+            Ask::ReviewHold { .. } => "the reading of what a review is held to",
+            Ask::ReviewBeside { .. } => "the making of the neighbours' meshes",
             Ask::New { .. } => "the making of a shape file",
             Ask::List { .. } => "the list of buildings",
         }
@@ -171,6 +185,28 @@ mod tests {
                 "kind": "score-hold", "towersDir": "/t", "name": "a.json", "text": "{}",
                 "stale": true
             })
+        );
+        let beside = Ask::ReviewBeside {
+            towers_dir: "/t".into(),
+            name: "a.json".into(),
+            text: "{}".into(),
+            names: vec!["b.json".into()],
+        };
+        assert_eq!(
+            to_value(beside).unwrap(),
+            json!({
+                "kind": "review-beside", "towersDir": "/t", "name": "a.json", "text": "{}",
+                "names": ["b.json"]
+            })
+        );
+        let hold = Ask::ReviewHold {
+            towers_dir: "/t".into(),
+            name: "a.json".into(),
+            text: "{}".into(),
+        };
+        assert_eq!(
+            to_value(hold).unwrap(),
+            json!({ "kind": "review-hold", "towersDir": "/t", "name": "a.json", "text": "{}" })
         );
     }
 }

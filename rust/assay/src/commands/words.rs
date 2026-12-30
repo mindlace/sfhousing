@@ -33,6 +33,19 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  the years of --year. The two tell a tree or a change. The machine keeps their
                  tiles for all buildings; a server fetches the others, 4 at once, whoever asks,
                  and takes a slot only to draw. Exit 1 when the City has none
+  review <id>... [--as <name>]
+                 a packet for who judges the model and did not make it: a folder of pictures, of
+                 what is drawn today too, review.txt with the places where the model and the points
+                 are 1.5 m or more apart, and review.json for programs. --as puts a name in place of
+                 the one building's id, lots and own name and leaves the sources out, or tells their
+                 kinds alone where the points show little of the model. It hides no street in a
+                 guess, no photo and nothing of review.json. --work holds a folder a building.
+                 Exit 1 on a shape with a fault: try says why.
+                 Run as jev with-key -- scripts/assay review <id>... it asks Jev, an image model,
+                 what stands at each place where the points are the higher: a tree, a bridge or a
+                 crane excuses it. Jev gets the place's two pictures and nothing of whose it is.
+                 Without a key or an answer the packet is whole, the place not explained, and the
+                 exit 2
   new <id>       a shape file to start from: a box in the building's own frame
   fold <id>      rewrites the shape file as version 3 with its copies as repeats; the same solids
   list [--json]  the buildings still to model, the tallest first
@@ -162,6 +175,7 @@ pub enum Command {
     Fold {
         building: String,
     },
+    Review(Review),
     New {
         building: String,
     },
@@ -184,6 +198,14 @@ pub enum View {
         above: Option<f64>,
     },
     Solid,
+}
+
+/// Of one building; the client asks so for each of several, and writes the text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Review {
+    pub buildings: Vec<String>,
+    /// What stands for the one building's id.
+    pub name: Option<String>,
 }
 
 /// Of one building; the client asks so for each of several.
@@ -228,12 +250,13 @@ type Parsed<T> = Result<T, String>;
 enum Takes {
     Nothing,
     Folder,
+    Name,
     Number,
     /// As many as follow, one at least.
     Numbers,
     Years,
 }
-use Takes::{Folder, Nothing, Number, Numbers, Years};
+use Takes::{Folder, Name, Nothing, Number, Numbers, Years};
 
 /// What the command's words say; an error is what to tell whoever asked.
 pub fn parse(words: &[String]) -> Parsed<Words> {
@@ -269,6 +292,7 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
         "profile" => &[("--step", Number)],
         "walls" => &[("--turn", Number), ("--tol", Number), ("--all", Nothing)],
         "photo" => &[("--year", Years), ("--margin", Number)],
+        "review" => &[("--as", Name)],
         "list" => &[("--json", Nothing)],
         "score" => &[
             ("--all", Nothing),
@@ -292,6 +316,7 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
     let command = match name {
         "list" => list(&mut given)?,
         "score" => score(&mut given)?,
+        "review" => review(&mut given)?,
         _ => {
             if given.plain.is_empty() {
                 return Err(if name == "ask" { ASK_USAGE } else { USAGE }.to_owned());
@@ -337,6 +362,7 @@ impl<'a> Given<'a> {
             if *takes != Nothing {
                 let wanted = match takes {
                     Folder => "a folder",
+                    Name => "a name of letters, digits, - and _, 40 at most",
                     Years => "a year",
                     _ => "a number",
                 };
@@ -414,6 +440,11 @@ impl Takes {
         match self {
             Nothing => false,
             Folder => true,
+            // of a folder too, and printed on the pictures
+            Name => {
+                let is_plain = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
+                (1..=MOST_NAME).contains(&value.len()) && value.chars().all(is_plain)
+            }
             Number | Numbers => number(value).is_some(),
             Years => value.len() == 4 && value.parse::<u32>().is_ok(),
         }
@@ -426,10 +457,14 @@ impl Takes {
             return Some(vec![argument]);
         }
         let values: Vec<&str> = argument.split_whitespace().collect();
-        let is_right_count = values.len() == 1 || self != Number && !values.is_empty();
+        let is_one = [Name, Number].contains(&self);
+        let is_right_count = values.len() == 1 || !is_one && !values.is_empty();
         (is_right_count && values.iter().all(|value| self.has(value))).then_some(values)
     }
 }
+
+/// Letters in the name of a packet, which the pictures' first line has room for.
+const MOST_NAME: usize = 40;
 
 /// The questions of `ask`.
 const QUESTIONS: [&str; 4] = ["near", "box", "height", "section"];
@@ -650,6 +685,22 @@ fn score(given: &mut Given) -> Parsed<Command> {
     }))
 }
 
+fn review(given: &mut Given) -> Parsed<Command> {
+    let plain = std::mem::take(&mut given.plain);
+    let buildings: Vec<String> = plain.into_iter().map(str::to_owned).collect();
+    let name = given.take("--as").map(|name| name[0].to_owned());
+    if buildings.is_empty() {
+        return Err(USAGE.to_owned());
+    }
+    if name.is_some() && buildings.len() > 1 {
+        let count = buildings.len();
+        return Err(format!(
+            "--as names one building, and {count} are asked for"
+        ));
+    }
+    Ok(Command::Review(Review { buildings, name }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -812,6 +863,29 @@ mod tests {
             ("look b1 sides --today", "look does not take --today"),
             ("try b1 --work --json", "--work wants a folder"),
             ("score b1 --json", "score does not take --json"),
+        ] {
+            let found = parsed(words).unwrap_err();
+            assert!(found.contains(why), "{words}: {found}");
+        }
+    }
+
+    #[test]
+    fn a_review_is_of_several_buildings_or_of_one_with_a_name() {
+        let review = |buildings: &[&str], name: Option<&str>| {
+            Command::Review(Review {
+                buildings: buildings.iter().map(|id| (*id).to_owned()).collect(),
+                name: name.map(str::to_owned),
+            })
+        };
+        assert_eq!(command("review b1 b2"), review(&["b1", "b2"], None));
+        let named = review(&["b1"], Some("case-07"));
+        assert_eq!(command("review --as case-07 b1"), named);
+        for (words, why) in [
+            ("review", "usage: scripts/assay"),
+            ("review b1 b2 --as one", "--as names one building, and 2"),
+            ("review b1 --as ../out", "--as wants a name of letters"),
+            ("review b1 --as", "--as wants a name of letters"),
+            ("review b1 --all", "review does not take --all"),
         ] {
             let found = parsed(words).unwrap_err();
             assert!(found.contains(why), "{words}: {found}");
