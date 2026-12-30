@@ -7,6 +7,7 @@ import type { ThingClaims } from '../history/gather';
 import { atOrAbove } from '../history/new-structure';
 import { formOf } from '../history/space';
 import type { ThingSummary } from '../history/summary';
+import { altersFloor } from './case-of-work';
 import { readHistory, readRecords } from './inputs';
 import {
   answerOf,
@@ -22,7 +23,6 @@ export type Rooms = 'night' | 'homes' | 'both' | 'none' | 'not-said';
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const HOTEL_FORM = /hotel|motel/i;
-const CHANGES = ['addsFloorArea', 'removesFloorArea', 'changesUse', 'homesFromGarage'];
 
 /** Whether the history's uses of the work, or a use its form states, name a hotel or a motel. */
 function namesHotel({ thing: { values } }: ThingSummary, claims: ThingClaims): boolean {
@@ -85,12 +85,10 @@ function jobOf(
     ),
     table
   });
-  const { values } = summary.thing;
-  const alters = values.kind === 'alteration' || values.kind === 'space-alteration';
   return {
     ...job,
-    letIn: alters && CHANGES.some((c) => values[c] === 'yes'),
-    unresolved: values.kind === 'unresolved'
+    letIn: altersFloor(summary),
+    unresolved: summary.thing.values.kind === 'unresolved'
   };
 }
 
@@ -103,8 +101,9 @@ function wantedOf(dataDir: string, table: SizesTable): RoomsJob[] {
 }
 
 /**
- * By thing, of each permit asked that has an answer: how its rooms are let before the work and
- * after it. Under the bar, or with none, `not-said`.
+ * By thing, of each permit asked that has a current answer: how its rooms are let before the work
+ * and after it. `not-said` where the answer says so, is under the bar, or there is no bar. A permit
+ * with no current answer is left out: `unanswered` (question.ts) counts those.
  */
 export function roomsOf(
   dataDir: string,
@@ -120,7 +119,8 @@ export function roomsOf(
     if (!item) continue;
     const said = (asked: keyof typeof WHEN): Rooms => {
       const { chance, option } = answerOf(item, asked);
-      return bar !== null && atOrAbove(chance, bar) ? (option as Rooms) : 'not-said';
+      const taken = bar !== null && atOrAbove(chance, bar) && option !== 'not_said';
+      return taken ? (option as Rooms) : 'not-said';
     };
     out.set(job.thing, { before: said('rooms_1'), after: said('rooms_2') });
   }

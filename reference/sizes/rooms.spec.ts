@@ -4,11 +4,14 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { groupHere } from '../history/history-repo';
 import { holds, spaceRepo, USE_SOURCE, useRow, writeHistory } from '../history/space-fixture';
-import { claim, permit } from '../group/fixture';
+import { claim, kase, permit } from '../group/fixture';
 import { repoRoot } from '../test/fixture';
+import { readThingsManifest, thingsDir } from '../history/store';
+import { readBucket, writeBuckets, writeJson } from '../lib/store';
 import type { Claim } from '../lib/claim';
 import type { Use } from '../lib/uses';
-import { sizesItem, writeSizesAnswers } from './question';
+import { readHistory } from './inputs';
+import { sizesItem, unanswered, writeSizesAnswers } from './question';
 import { ROOMS, roomsOf, roomsWanted, usesByRooms } from './rooms';
 import { readSizesTable } from './rules';
 
@@ -18,6 +21,7 @@ const [FORM, LISTED, SRO, OFFICE] = [
   '201801010003',
   '201801010004'
 ];
+const CASE = '2018-000001PRJ';
 const key = (id: string): string => `permit:${id}`;
 
 /**
@@ -49,7 +53,16 @@ beforeAll(() => {
       ...formed(FORM, 'tourist hotel/motel'),
       ...formed(LISTED, 'office'),
       ...formed(SRO, 'residential hotel', 'apartments'),
-      ...formed(OFFICE, 'office')
+      ...formed(OFFICE, 'office'),
+      claim('datasf-planning-projects', kase(CASE), 'filed', {
+        day: '2018-01-01',
+        measure: 'planning-cases'
+      }),
+      claim('datasf-planning-floor-area', kase(CASE), 'status', {
+        field: 'floor_area',
+        measure: 'planning-cases',
+        figures: { 'floorAreaBefore:hotel': 9_000, 'floorAreaAfter:hotel': 9_000 }
+      })
     ],
     {
       space: {
@@ -59,11 +72,31 @@ beforeAll(() => {
   );
   groupHere(root, dataDir);
   writeHistory(root, dataDir);
+  listHotel(dataDir, CASE);
 });
+
+/** Gives a thing's uses a hotel in the written history, which no case's uses hold today. */
+function listHotel(dataDir: string, id: string): void {
+  const manifest = readThingsManifest(dataDir);
+  const dir = join(thingsDir(dataDir), 'things');
+  const buckets = new Map(
+    manifest.files.things.map((entry) => [
+      entry.bucket,
+      readBucket(dir, entry).map((item) =>
+        item.about.id === id ? { ...item, values: { ...item.values, usesAfter: 'hotel' } } : item
+      )
+    ])
+  );
+  const things = writeBuckets(dir, buckets, manifest.files.things);
+  writeJson(join(thingsDir(dataDir), 'manifest.json'), {
+    ...manifest,
+    files: { ...manifest.files, things }
+  });
+}
 
 const table = readSizesTable(repoRoot, 'rooms');
 const withBar = { ...table, bars: { bar: 0.6 } };
-type Option = 'night' | 'homes' | 'both' | 'none';
+type Option = 'night' | 'homes' | 'both' | 'none' | 'not_said';
 /** Stores, for each permit named, the option and its chance before the work and after. */
 function answer(made: Record<string, [Option, number, Option, number]>): void {
   const items = ROOMS.wanted(dataDir, table).flatMap((job) => {
@@ -91,6 +124,15 @@ describe('roomsWanted', () => {
   it('asks a permit whose uses name a hotel, and no other', () => {
     expect(roomsWanted(dataDir)).toEqual([key(FORM), key(LISTED), key(SRO)]);
   });
+
+  it('asks no Planning case, though its uses name a hotel', () => {
+    const { things } = readHistory(dataDir);
+    expect(things.get(`case:${CASE}`)?.thing.values).toMatchObject({
+      kind: 'planning-case',
+      usesAfter: 'hotel'
+    });
+    expect(roomsWanted(dataDir)).not.toContain(`case:${CASE}`);
+  });
 });
 
 describe('what is asked of a permit', () => {
@@ -112,7 +154,8 @@ describe('what is asked of a permit', () => {
       'night',
       'homes',
       'both',
-      'none'
+      'none',
+      'not_said'
     ]);
   });
 
@@ -123,6 +166,10 @@ describe('what is asked of a permit', () => {
       [50, [key(FORM), key(SRO)]]
     ]);
   });
+
+  it('counts the permits let in as a change and the unresolved', () => {
+    expect(ROOMS.counts(ROOMS.wanted(dataDir, table))).toBe('let in as a change 1 unresolved 2');
+  });
 });
 
 describe('roomsOf', () => {
@@ -131,6 +178,14 @@ describe('roomsOf', () => {
     expect(roomsOf(dataDir, withBar).get(key(FORM))).toEqual({
       before: 'night',
       after: 'not-said'
+    });
+  });
+
+  it('says nothing where the answer is that the records do not say', () => {
+    answer({ [key(FORM)]: ['not_said', 0.99, 'night', 0.99] });
+    expect(roomsOf(dataDir, withBar).get(key(FORM))).toEqual({
+      before: 'not-said',
+      after: 'night'
     });
   });
 
@@ -145,6 +200,11 @@ describe('roomsOf', () => {
 
   it('holds no permit with no answer', () => {
     expect(roomsOf(dataDir, withBar).size).toBe(0);
+  });
+
+  it('leaves the permits with no current answer to be counted', () => {
+    answer({ [key(FORM)]: ['night', 0.99, 'night', 0.99] });
+    expect(unanswered(ROOMS, { repoRoot, dataDir })).toBe(2);
   });
 });
 
