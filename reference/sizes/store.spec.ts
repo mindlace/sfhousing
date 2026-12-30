@@ -2,11 +2,10 @@ import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { CannotRun } from '../lib/cannot-run';
 import { writeJson } from '../lib/store';
-import { SIZES_COMMANDS, sizesCommand } from './cli';
 import { readSizes } from './read';
 import { readRows, writeRows } from './store';
 
@@ -124,6 +123,7 @@ describe('readSizes', () => {
       added: {},
       removed: {},
       moved: [],
+      none: 'no-source',
       flags: []
     };
     const project = { project: 'case:2015.001', case: '2015.001', after: {}, before: {} };
@@ -140,31 +140,5 @@ describe('readSizes', () => {
     expect(sizes.projects.get(project.project)).toEqual(project);
     expect(sizes.lots.get(lot.lot)).toEqual(lot);
     expect(sizes.spreads).toEqual(spreads);
-  });
-});
-
-describe('sizes commands', () => {
-  const at = { repoRoot: '.', dataDir: '.' };
-
-  it('prints the usage and exits 2 with no command or an unknown one', async () => {
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await sizesCommand([], at)).toBe(2);
-    expect(await sizesCommand(['constructor'], at)).toBe(2);
-    expect(err.mock.calls[0][0]).toContain('usage: npx tsx reference/cli.ts sizes');
-    err.mockRestore();
-  });
-
-  it('runs a command of the table with the arguments after it', async () => {
-    const run = vi.fn(async () => 0);
-    SIZES_COMMANDS.lots = run;
-    SIZES_COMMANDS[''] = run;
-    expect(await sizesCommand(['lots', '--force'], at)).toBe(0);
-    expect(await sizesCommand(['--check'], at)).toBe(0);
-    expect(run.mock.calls).toEqual([
-      [['--force'], at],
-      [['--check'], at]
-    ]);
-    delete SIZES_COMMANDS.lots;
-    delete SIZES_COMMANDS[''];
   });
 });

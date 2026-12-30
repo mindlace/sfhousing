@@ -15,13 +15,28 @@ export interface SizesTable {
 
 const text = z.string().min(1);
 const questionSchema: z.ZodType<Question> = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('noul'), instructions: text }),
+  z.strictObject({
+    type: z.literal('noul'),
+    instructions: text,
+    /** What no means, and yes where the question alone does not say. */
+    criteria: z.strictObject({ true: text.optional(), false: text }).optional()
+  }),
   z.strictObject({
     type: z.literal('choice'),
     instructions: text,
-    criteria: z.record(text, text)
+    criteria: z.record(text, text).refine((c) => {
+      const n = Object.keys(c).length;
+      return n >= 1 && n <= 255;
+    }, 'a choice has 1 to 255 options')
   }),
-  z.strictObject({ type: z.literal('score'), instructions: text, criteria: z.array(text).min(2) })
+  z.strictObject({
+    type: z.literal('score'),
+    instructions: text,
+    criteria: z
+      .array(text)
+      .min(2, 'a score has 2 to 10 levels')
+      .max(10, 'a score has 2 to 10 levels')
+  })
 ]);
 const tableSchema: z.ZodType<SizesTable> = z.strictObject({
   version: z.number().int().positive(),

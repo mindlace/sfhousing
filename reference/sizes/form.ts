@@ -171,7 +171,7 @@ export const amountSchema: z.ZodType<Amount> = z
     high: number,
     mark: z.enum(['stated', 'estimated']),
     source: z.enum(SIZE_SOURCES),
-    from: z.array(id)
+    from: z.array(id).min(1)
   })
   .refine(holds, HOLDS);
 
@@ -193,13 +193,16 @@ export const thingSizeSchema: z.ZodType<ThingSize> = z
     if (t.sameAs !== undefined) {
       if (t.total || t.parking || Object.keys(t.byUse).length > 0)
         no('a thing with sameAs has no size of its own');
+      if (t.none !== undefined) no('sameAs is the reason: a thing with it has no none');
       return;
     }
     const total = t.total;
     if (!total) {
       if (t.none === undefined) no('a thing has a total or a reason for none');
+      if (Object.keys(t.byUse).length > 0) no('a thing with no total has no uses');
       return;
     }
+    if (t.none !== undefined) no('a thing with a total has no reason for none');
     const uses = Object.values(t.byUse);
     const sum = uses.reduce((s, a) => s + a.squareFeet, 0);
     // 1 square foot of rounding.
@@ -212,25 +215,35 @@ export const thingSizeSchema: z.ZodType<ThingSize> = z
     }
   });
 
-const moveSchema = z.strictObject({
-  from: useOrParking,
-  to: useOrParking,
-  amount: amountSchema.nullable(),
-  none: noSize.optional()
-});
+const moveSchema = z
+  .strictObject({
+    from: useOrParking,
+    to: useOrParking,
+    amount: amountSchema.nullable(),
+    none: noSize.optional()
+  })
+  .refine(
+    (m) => (m.amount === null) === (m.none !== undefined),
+    'a move has an amount or a reason for none, not both'
+  );
 
-export const jobSizeSchema: z.ZodType<JobSize> = z.strictObject({
-  id,
-  permits: z.array(id),
-  projects: z.array(id),
-  state: z.enum(['delivered', 'open']),
-  added: byUse,
-  removed: byUse,
-  moved: z.array(moveSchema),
-  none: noSize.optional(),
-  flags,
-  notCounted: z.enum(['floor-of-a-building', 'no-change', 'same-rooms']).optional()
-});
+export const jobSizeSchema: z.ZodType<JobSize> = z
+  .strictObject({
+    id,
+    permits: z.array(id),
+    projects: z.array(id),
+    state: z.enum(['delivered', 'open']),
+    added: byUse,
+    removed: byUse,
+    moved: z.array(moveSchema),
+    none: noSize.optional(),
+    flags,
+    notCounted: z.enum(['floor-of-a-building', 'no-change', 'same-rooms']).optional()
+  })
+  .refine((j) => {
+    const sized = Object.keys(j.added).length + Object.keys(j.removed).length + j.moved.length;
+    return sized > 0 || j.none !== undefined || j.notCounted !== undefined;
+  }, 'a job that adds, removes and moves nothing has none or notCounted');
 
 export const projectSizeSchema: z.ZodType<ProjectSize> = z.strictObject({
   project: id,
@@ -240,7 +253,7 @@ export const projectSizeSchema: z.ZodType<ProjectSize> = z.strictObject({
 });
 
 export const lotShapeSchema: z.ZodType<LotShape> = z
-  .strictObject({ lot: id, squareFeet: number, low: number, high: number })
+  .strictObject({ lot: id, squareFeet: z.number().positive(), low: number, high: number })
   .refine(holds, HOLDS);
 
 export const rollRunSchema: z.ZodType<RollRun> = z.strictObject({

@@ -1,10 +1,9 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { z } from 'zod';
 import { canonicalJson } from '../../pipeline/lib/lock';
 import { CannotRun } from '../lib/cannot-run';
-import { unpack, writePrepared, yearOf, type FileEntry, type Prepared } from '../lib/store';
+import { readBucket, writePrepared, yearOf, type FileEntry, type Prepared } from '../lib/store';
 
 const QUALITY = 5;
 const sha = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
@@ -49,21 +48,12 @@ export function writeRows<T>(
 export function readRows<T>(dir: string, files: FileEntry[], schema: z.ZodType<T>): T[] {
   const out: T[] = [];
   for (const entry of files) {
-    const file = join(dir, `${entry.bucket}.ndjson.br`);
-    if (!existsSync(file)) throw new CannotRun(`${file}: missing`);
-    const lines = unpack(readFileSync(file), file);
-    if (sha(lines) !== entry.sha256)
-      throw new CannotRun(`${file}: does not hash to ${entry.sha256}`);
-    for (const line of lines.toString('utf8').split('\n')) {
-      if (line === '') continue;
-      let row: unknown;
-      try {
-        row = JSON.parse(line);
-      } catch {
-        throw new CannotRun(`${file}: holds a line that is not JSON`);
-      }
+    // readBucket types its lines as evidence; here they are rows of whatever `schema` says.
+    const rows: unknown[] = readBucket(dir, entry);
+    for (const row of rows) {
       const parsed = schema.safeParse(row);
       if (!parsed.success) {
+        const file = join(dir, `${entry.bucket}.ndjson.br`);
         throw new CannotRun(`${file}: a row is not in the form: ${parsed.error.message}`);
       }
       out.push(parsed.data);

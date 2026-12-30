@@ -60,11 +60,20 @@ describe('a thing', () => {
     expect(takes(thing({ ...bare, none: 'no-source' }))).toBe(true);
   });
 
+  it('refuses a thing with both a total and a reason for none', () => {
+    expect(takes(thing({ none: 'no-source' }))).toBe(false);
+  });
+
+  it('refuses uses on a thing with no total', () => {
+    expect(takes(thing({ total: null, none: 'no-source' }))).toBe(false);
+  });
+
   it('gives a thing that repeats another floor no size of its own', () => {
     const sameAs = 'permit:201401019999';
     expect(takes(thing({ total: null, byUse: {}, sameAs }))).toBe(true);
     expect(takes(thing({ sameAs }))).toBe(false);
     expect(takes(thing({ total: null, sameAs }))).toBe(false);
+    expect(takes(thing({ total: null, byUse: {}, sameAs, none: 'no-source' }))).toBe(false);
   });
 
   it('gives a use that is the whole total the low and high of the total', () => {
@@ -79,26 +88,51 @@ describe('a thing', () => {
 });
 
 describe('the other rows', () => {
+  const job = {
+    id: 'permit:201501019999',
+    permits: ['201501019999'],
+    projects: [],
+    state: 'open',
+    added: { office: amount(100, 80, 120) },
+    removed: {},
+    moved: [],
+    flags: []
+  };
+  const takesJob = (more: object = {}): boolean =>
+    jobSizeSchema.safeParse({ ...job, ...more }).success;
+
   it('takes a job with its moves, and refuses a use that is not one', () => {
-    const job = {
-      id: 'permit:201501019999',
-      permits: ['201501019999'],
-      projects: [],
-      state: 'open',
-      added: { office: amount(100, 80, 120) },
-      removed: {},
-      moved: [{ from: 'parking', to: 'housing', amount: null, none: 'no-source' }],
-      flags: [],
-      notCounted: 'same-rooms'
-    };
-    expect(jobSizeSchema.safeParse(job).success).toBe(true);
-    expect(jobSizeSchema.safeParse({ ...job, added: { lab: null } }).success).toBe(false);
+    const moved = [{ from: 'parking', to: 'housing', amount: null, none: 'no-source' }];
+    expect(takesJob({ moved, notCounted: 'same-rooms' })).toBe(true);
+    expect(takesJob({ added: { lab: amount(100, 80, 120) } })).toBe(false);
+  });
+
+  it('refuses a move without exactly one of an amount and a reason', () => {
+    const move = { from: 'office', to: 'housing' };
+    const moving = (more: object) => takesJob({ moved: [{ ...move, ...more }] });
+    expect(moving({ amount: amount(100, 80, 120) })).toBe(true);
+    expect(moving({ amount: null })).toBe(false);
+    expect(moving({ amount: amount(100, 80, 120), none: 'no-source' })).toBe(false);
+  });
+
+  it('refuses a job that changes nothing and does not say why', () => {
+    const empty = { added: {}, removed: {}, moved: [] };
+    expect(takesJob(empty)).toBe(false);
+    expect(takesJob({ ...empty, none: 'no-source' })).toBe(true);
+    expect(takesJob({ ...empty, notCounted: 'no-change' })).toBe(true);
+    expect(takesJob({ notCounted: 'floor-of-a-building' })).toBe(true);
+  });
+
+  it('refuses an amount that names nothing it is from', () => {
+    expect(takesJob({ added: { office: { ...amount(100, 80, 120), from: [] } } })).toBe(false);
   });
 
   it('refuses a lot shape of no width', () => {
     const lot = { lot: '3708096', squareFeet: 10, low: 10, high: 10 };
     expect(lotShapeSchema.safeParse(lot).success).toBe(false);
     expect(lotShapeSchema.safeParse({ ...lot, low: 5, high: 20 }).success).toBe(true);
+    const nothing = { ...lot, squareFeet: 0, low: 0, high: 0 };
+    expect(lotShapeSchema.safeParse(nothing).success).toBe(false);
   });
 
   it('refuses a spread of no width', () => {
