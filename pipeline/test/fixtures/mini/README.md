@@ -220,7 +220,7 @@ tower, so it has no record. Rerun it after the boxes or the ground change, or af
 
 `raw/building-outlines/` (`outlines.parquet`, `inputs.json`) is the fixture's locked `building-outlines` artifact: the
 outline of each building, chosen and placed at the LiDAR by `npm run pipeline -- outlines --fixture` with the answers
-in `outlines/answers.tsv`. The mini has too few sure buildings for an offset of its own, so the City's outlines move by
+in `outlines/answers.tsv` (`outlines/moves.tsv` has no row). The mini has too few sure buildings for an offset of its own, so the City's outlines move by
 `OUTLINES.startOffsetM`, (1.15, -0.28); b01's and b02's are published so that they come to stand on the LiDAR.
 
 | building       | outline                                                                         |

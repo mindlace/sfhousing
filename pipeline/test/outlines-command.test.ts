@@ -22,6 +22,7 @@ import type { Duck } from '../lib/duck';
 import { readLock, verifyRaw, writeLock } from '../lib/lock';
 import { ANSWERS_TSV, answersHash, formatAnswers, seenHash } from '../lib/outlines/answers';
 import type { OutlineAnswer } from '../lib/outlines/answers';
+import { formatMoves, MOVES_TSV, type OutlineMove } from '../lib/outlines/moves';
 import {
   OUTLINES_FILES,
   OUTLINES_ID,
@@ -184,8 +185,12 @@ describe('outlines --fixture', () => {
     expect(await verifyRaw({ sources: [entry] }, o.rawDir, { byName: true })).toEqual([]);
     const others = (l: typeof after) => l.sources.filter((s) => s.id !== OUTLINES_ID);
     expect(others(after)).toEqual(others(before));
-    const answers = answersHash(readFileSync(ANSWERS_TSV.fixture, 'utf8'));
-    expect(outlinesLockProblem(after, answers)).toBeNull();
+    const [answers, moves] = [ANSWERS_TSV, MOVES_TSV].map((t) => readFileSync(t.fixture, 'utf8'));
+    expect(outlinesLockProblem(after, answersHash(answers, moves))).toBeNull();
+    const more = formatMoves([await b13Moved()]);
+    expect(outlinesLockProblem(after, answersHash(answers, more))).toMatch(
+      /chosen by other answers or moves .*: run npm run pipeline -- outlines$/
+    );
   });
 
   it('gives outlines that the shared SQL draws', async () => {
@@ -265,6 +270,15 @@ async function answerOf(a: Partial<OutlineAnswer>): Promise<OutlineAnswer> {
     ...a
   };
 }
+/** b13's Overture outline 2 m further east than the survey has it. */
+async function b13Moved(change: Partial<OutlineMove> = {}): Promise<OutlineMove> {
+  const { seen } = await answerOf({ overture: ['b13'] });
+  return {
+    ...{ source: 'overture', outline: 'b13', dx: 3, dy: -0.3, sure: 'high', reason: 'seen' },
+    ...{ date: '2027-01-01', reader: 'test', seen },
+    ...change
+  };
+}
 async function runWith(...answers: OutlineAnswer[]): Promise<OutlinesCommandOpts> {
   const o = mini();
   const answersPath = join(dirname(o.lockPath), 'answers.tsv');
@@ -286,6 +300,40 @@ describe('answers', () => {
     expect(reportOf(stale).staleAnswers).toEqual([
       { key: 'b13|201006.0000013|', at: [expect.any(Number), expect.any(Number)] }
     ]);
+  });
+});
+
+describe('moves', () => {
+  it('move the outline in the artifact, and are counted and listed in the report', async () => {
+    const o = mini();
+    const home = dirname(o.lockPath);
+    const [answersPath, movesPath] = [join(home, 'answers.tsv'), join(home, 'moves.tsv')];
+    const city = ['201006.0000013'];
+    writeFileSync(answersPath, formatAnswers([await answerOf({ overture: ['b13'], city })]));
+    const stale = await b13Moved({ outline: 'b14' });
+    const seen = (await answerOf({ overture: ['b01'] })).seen;
+    const unused = await b13Moved({ outline: 'b01', dx: 1, seen });
+    writeFileSync(movesPath, formatMoves([await b13Moved(), stale, unused]));
+    expect(await outlinesCommand({ ...o, answersPath, movesPath })).toBe(0);
+
+    const b13 = (await rowsOf(o)).get('b13')!;
+    expect(b13).toMatchObject({ source: 'overture', shift_source: 'answer', dx: 3, dy: -0.3 });
+    const from = centre(mapped.overture.get('b13')!.shape);
+    expect(centre(b13.shape!)).toEqual(near(from, [3, -0.3], 0.002));
+    expect(lines.out).toContain('outlines.moves 2 applied, 1 stale, 1 unused');
+    const report = reportOf(o);
+    const at = [expect.any(Number), expect.any(Number)];
+    expect(report.counts).toMatchObject({ 'moved.answer': 2 });
+    expect(report.moves).toEqual({ applied: 2, stale: 1, unused: 1 });
+    expect(report.moved).toEqual([
+      expect.objectContaining({ source: 'overture', outline: 'b01', dx: 1, dy: -0.3 }),
+      { source: 'overture', outline: 'b13', dx: 3, dy: -0.3, step: expect.any(Array), at }
+    ]);
+    const [east, north] = report.moved[1].step;
+    expect(Math.abs(east - 2)).toBeLessThan(0.2);
+    expect(Math.abs(north)).toBeLessThan(0.2);
+    expect(report.staleMoves).toEqual([{ source: 'overture', outline: 'b14', at }]);
+    expect(report.unusedMoves).toEqual([{ source: 'overture', outline: 'b01', at }]);
   });
 });
 
@@ -555,13 +603,15 @@ describe('a run with other code', () => {
 });
 
 describe('outlinesReusing', () => {
-  it('runs once for the same inputs, and again for other answers or when told to', async () => {
+  it('runs once for the same inputs, and again for other answers, moves or --force', async () => {
     const o = { ...mini('reuse'), indexDir: join(dir, 'index') };
     const answersPath = join(dir, 'reuse/answers.tsv');
+    const movesPath = join(dir, 'reuse/moves.tsv');
     copyFileSync(ANSWERS_TSV.fixture, answersPath);
+    copyFileSync(MOVES_TSV.fixture, movesPath);
     let runs = 0;
     const run = (c: OutlinesCommandOpts) => (runs++, outlinesCommand(c));
-    const again = (more = {}) => outlinesReusing({ ...o, answersPath, ...more }, run);
+    const again = (more = {}) => outlinesReusing({ ...o, answersPath, movesPath, ...more }, run);
     expect(await again()).toBe(0);
     const locked = readLock(o.lockPath);
     writeLock(o.lockPath, { sources: locked.sources.filter((s) => s.id !== OUTLINES_ID) });
@@ -586,5 +636,8 @@ describe('outlinesReusing', () => {
     writeFileSync(answersPath, formatAnswers([keep]));
     expect(await again()).toBe(0);
     expect(runs).toBe(3);
+    writeFileSync(movesPath, formatMoves([await b13Moved()]));
+    expect(await again()).toBe(0);
+    expect(runs).toBe(4);
   });
 });

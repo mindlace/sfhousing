@@ -1,7 +1,7 @@
 // The locked `building-outlines` artifact: outlines.parquet, one placed outline a building with the
 // columns of src_outlines (mapped.ts), and inputs.json, written by `npm run pipeline -- outlines`.
 // The lock entry's upstreamVersion carries 12-hex prefixes of every recorded input, so the checks
-// need only the lock and the answers.
+// need only the lock, the answers and the moves.
 import type { Duck } from '../duck.js';
 import { entryHash, rawPath, type Lock, type LockEntry } from '../lock.js';
 import { OUTLINES_COLUMNS } from './mapped.js';
@@ -11,7 +11,7 @@ export const OUTLINES_FILES = {
   outlines: 'building-outlines/outlines.parquet',
   inputs: 'building-outlines/inputs.json'
 } as const;
-/** A mismatch stops every later step; so do other answers. */
+/** A mismatch stops every later step; so do other answers or moves. */
 export const OUTLINES_GATED = ['overture-buildings', 'datasf-footprints'] as const;
 const LIDAR_SOURCE = 'usgs-lidar-sf';
 /** Every recorded source; those not gated only warn. The survey is read from the LiDAR lock. */
@@ -43,7 +43,7 @@ export interface OutlinesInputs {
 const entryOf = (lock: Lock | null, id: string): LockEntry | undefined =>
   lock?.sources.find((s) => s.id === id);
 
-/** `answers`: `answersHash` of the table; `code`: `outlinesCodeHash`. */
+/** `answers`: `answersHash` of the two tables; `code`: `outlinesCodeHash`. */
 export function outlinesInputsOf(
   lock: Lock,
   lidarLock: Lock | null,
@@ -91,7 +91,7 @@ function recordedOf(text: string): (key: string) => string {
 /**
  * null without a building-outlines entry, or when its gated sources and the answers are those of
  * now; else one clause for each that is not, joined by '; ', and what to run. `answers`:
- * `answersHash` of the table. Needs no raw files.
+ * `answersHash` of the two tables. Needs no raw files.
  */
 export function outlinesLockProblem(lock: Lock, answers: string): string | null {
   const entry = entryOf(lock, OUTLINES_ID);
@@ -110,7 +110,8 @@ export function outlinesLockProblem(lock: Lock, answers: string): string | null 
   });
   if (recorded('answers') !== prefix(answers))
     clauses.push(
-      `${OUTLINES_ID} were chosen by other answers (${recorded('answers')}, now ${prefix(answers)})`
+      `${OUTLINES_ID} were chosen by other answers or moves (${recorded('answers')}, ` +
+        `now ${prefix(answers)})`
     );
   return clauses.length > 0 ? `${clauses.join('; ')}: ${HINT}` : null;
 }

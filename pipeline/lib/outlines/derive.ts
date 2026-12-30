@@ -8,8 +8,9 @@ import { choiceInput } from './choice-input.js';
 import { chooseOutlines, type ChoiceInput, type Chosen, type ChoiceReport } from './choose.js';
 import { builtShare } from './ground.js';
 import { applyRoofs, joined, roofsLeft, type RoofLeft } from './leftover.js';
+import type { OutlineMove } from './moves.js';
 import { settleOverlaps, type OverlapReport, type PlacedOutline } from './overlaps.js';
-import { placeOutlines, type Placed } from './placing.js';
+import { moveAsRead, placeOutlines, type MovesReport, type Placed } from './placing.js';
 import { byText, loadShapes, sharedPairs } from './shared-ground.js';
 import { extentOf, publishedOutlines, readOutlines, type Outlines } from './sources.js';
 
@@ -18,7 +19,11 @@ export interface Derived {
   outlines: PlacedOutline[];
   overture: Outlines;
   city: Outlines;
+  /** With the readers' moves. */
   placed: Placed;
+  /** `unused`: made too, but the outline is not drawn. */
+  moves: MovesReport & { unused: OutlineMove[] };
+  /** Of the program's own places, before the readers' moves. */
   input: ChoiceInput;
   choice: ChoiceReport;
   overlaps: OverlapReport;
@@ -83,24 +88,34 @@ export function roofSources(
 
 /**
  * Reads a database where 50_clip.sql ran with the mapped outlines. `enough` is asked about the
- * number of sure buildings as soon as it is known; null when it says no.
+ * number of sure buildings as soon as it is known; null when it says no. The readers' moves are
+ * made once the outlines are chosen, so they change no group, no choice and no answer's key.
  */
 export async function deriveOutlines(
   db: Duck,
   lidar: LidarMosaic | null,
   answers: readonly OutlineAnswer[],
+  moves: readonly OutlineMove[],
   enough: (sure: number) => boolean
 ): Promise<Derived | null> {
   const { overture, city } = await readOutlines(db);
-  const placed = await placeOutlines(db, lidar, overture, city);
-  if (!enough(placed.sure)) return null;
+  const byProgram = await placeOutlines(db, lidar, overture, city);
+  if (!enough(byProgram.sure)) return null;
 
+  const idsRead = (side: 'overture' | 'city'): Set<string> =>
+    new Set([
+      ...answers.flatMap((a) => a[side]),
+      ...moves.filter((m) => m.source === side).map((m) => m.outline)
+    ]);
   const published = {
-    overture: await publishedOutlines(db, 'overture', new Set(answers.flatMap((a) => a.overture))),
-    city: await publishedOutlines(db, 'city', new Set(answers.flatMap((a) => a.city)))
+    overture: await publishedOutlines(db, 'overture', idsRead('overture')),
+    city: await publishedOutlines(db, 'city', idsRead('city'))
   };
-  const input = await choiceInput(db, lidar, placed, city, answers, published);
+  const seenOf = (side: 'overture' | 'city', id: string): string =>
+    side === 'city' ? seenHash([], [published.city(id)]) : seenHash([published.overture(id)], []);
+  const input = await choiceInput(db, lidar, byProgram, city, answers, published);
   const { chosen, report: choice } = chooseOutlines(input);
+  const { placed, report: moved } = moveAsRead(byProgram, { overture, city }, moves, seenOf);
 
   const isStale = new Set(choice.staleAnswers);
   const settled = await settleOverlaps(
@@ -137,15 +152,22 @@ export async function deriveOutlines(
     async (outline) => lidar?.window(extentOf([outline])) ?? null
   );
   const { placed: outlines, ...roofs } = applyRoofs(settled.placed, left, answers, (from) =>
-    'city' in from
-      ? seenHash([], [published.city(from.city)])
-      : seenHash([published.overture(from.overture)], [])
+    'city' in from ? seenOf('city', from.city) : seenOf('overture', from.overture)
   );
+  const drawn = settled.placed.filter((o) => o.geom);
+  const isDrawn = {
+    overture: new Set(drawn.filter((o) => o.source === 'overture').map((o) => o.bid)),
+    city: new Set(drawn.flatMap((o) => o.cityIds))
+  };
   return {
     outlines,
     overture,
     city,
     placed,
+    moves: {
+      ...moved,
+      unused: moves.filter((m) => !moved.stale.includes(m) && !isDrawn[m.source].has(m.outline))
+    },
     input,
     choice,
     overlaps: settled.report,

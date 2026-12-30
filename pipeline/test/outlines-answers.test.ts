@@ -137,8 +137,8 @@ it('hashes the outlines as published, whatever their order', () => {
 });
 
 it('hashes the table', () => {
-  expect(answersHash(formatAnswers([a]))).toMatch(/^[0-9a-f]{64}$/);
-  expect(answersHash(formatAnswers([a]))).not.toBe(answersHash(formatAnswers([b])));
+  expect(answersHash(formatAnswers([a]), '')).toMatch(/^[0-9a-f]{64}$/);
+  expect(answersHash(formatAnswers([a]), '')).not.toBe(answersHash(formatAnswers([b]), ''));
 });
 
 it('reads the committed answers, which are as it writes them', () => {

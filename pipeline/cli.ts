@@ -143,7 +143,7 @@ const steps: Record<string, Command> = {
     }
   },
   outlines: {
-    help: "choose each building's outline, the City's or Overture's, by the LiDAR and the committed answers (pipeline/outlines/answers.tsv), place it at the survey and lock the building-outlines artifact; writes what it did and what to look at to pipeline/.cache/outlines/report.json; reuses an earlier run with the same code, answers and inputs [--force: run in full] [--lock <path>: a scratch lock] [--fixture: the mini fixture]",
+    help: "choose each building's outline, the City's or Overture's, by the LiDAR and the committed answers (pipeline/outlines/answers.tsv), place it at the survey or where a reader says (moves.tsv beside it) and lock the building-outlines artifact; writes what it did and what to look at to pipeline/.cache/outlines/report.json; reuses an earlier run with the same code, answers, moves and inputs [--force: run in full] [--lock <path>: a scratch lock] [--fixture: the mini fixture]",
     run: async (args) => {
       const fixture = args.flags.fixture === true;
       const lock = str(args.flags.lock);

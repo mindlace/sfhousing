@@ -16,7 +16,6 @@ import { FRONTS_ID } from '../../lib/fronts/artifact';
 import { withKeyLock } from '../../lib/key-lock';
 import { readLock, writeLock, type LockEntry } from '../../lib/lock';
 import { BOXES_ID } from '../../lib/lidar/artifact';
-import { ANSWERS_TSV } from '../../lib/outlines/answers';
 import { OUTLINES_ID } from '../../lib/outlines/artifact';
 import { DECKS_ID } from '../../lib/decks/artifact';
 import { GROUND_ID } from '../../lib/ground/artifact';
@@ -164,12 +163,7 @@ describe('the order in which a live build asks for its artifacts', () => {
   it('warns in the same order', async () => {
     const lock = readLock(liveLock());
     const sources = madeFromAnother('config')(madeFromAnother('code')(lock.sources));
-    const warnings = await staleWarnings(
-      { sources },
-      LIDAR_LOCK.fixture,
-      process.cwd(),
-      ANSWERS_TSV.fixture
-    );
+    const warnings = await staleWarnings({ sources }, LIDAR_LOCK.fixture, process.cwd(), true);
     const named = warnings.map((w) => w.split(' ')[0]);
     expect(named.filter((id, i) => id !== named[i - 1])).toEqual([
       OUTLINES_ID,

@@ -215,8 +215,8 @@ const FRONTS_NOT_CODE = [
  * step and its reuse, the outlines' library, the thresholds, the LiDAR reader and the fit it shares
  * with `boxes`, the shapes and the points inside them, the reading of the sources and the land, and
  * the SQL up to the clip with its settings, which makes the mapped outlines, their pieces and the
- * lots. The answers are hashed apart, by what they say. version.test walks the step's imports and
- * names what is not here.
+ * lots. The answers and the moves are hashed apart, by what they say. version.test walks the step's
+ * imports and names what is not here.
  */
 export const OUTLINES_CODE_PATHS = [
   'pipeline/steps/outlines.ts',

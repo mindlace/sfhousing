@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import {
   OUTLINES_INDEXED,
   boxesKey,
@@ -14,7 +14,7 @@ import { answersHash } from '../lib/outlines/answers.js';
 import { OUTLINES_ID, outlinesInputsOf } from '../lib/outlines/artifact.js';
 import { outlinesCodeHash } from '../lib/version.js';
 import { readLidarLock } from '../sources/lidar.js';
-import { answersFile, outlinesCommand, sourcesRead, type OutlinesCommandOpts } from './outlines.js';
+import { outlinesCommand, sourcesRead, tablesOf, type OutlinesCommandOpts } from './outlines.js';
 
 export interface OutlinesReuseOpts extends OutlinesCommandOpts {
   /** null: no skip and no index (the --fixture run). */
@@ -25,8 +25,8 @@ export interface OutlinesReuseOpts extends OutlinesCommandOpts {
 }
 
 /**
- * outlinesCommand, skipped when an earlier run with the same code, answers and inputs left its
- * files in raw: the lock entry is restored from the index and nothing is derived. No report is
+ * outlinesCommand, skipped when an earlier run with the same code, answers, moves and inputs left
+ * its files in raw: the lock entry is restored from the index and nothing is derived. No report is
  * written then.
  */
 export async function outlinesReusing(
@@ -44,15 +44,17 @@ export async function outlinesReusing(
   // Let the command print its usual errors.
   if (bad.length > 0) return run(cmd);
 
-  const keyNow = async (): Promise<string> =>
-    boxesKey(
+  const keyNow = async (): Promise<string> => {
+    const { answers, moves } = tablesOf(o);
+    return boxesKey(
       outlinesInputsOf(
         readLock(o.lockPath),
         readLidarLock(o.lidarLockPath),
-        answersHash(readFileSync(answersFile(o), 'utf8')),
+        answersHash(answers, moves),
         await outlinesCodeHash(o.repoRoot)
       )
     );
+  };
   const key = await keyNow();
   return withKeyLock(
     lockFileFor(indexDir, key),

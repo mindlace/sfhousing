@@ -17,7 +17,6 @@ import {
   configHash
 } from '../lib/lidar/artifact';
 import { canonicalJson, readLock, writeLock, type Lock, type LockEntry } from '../lib/lock';
-import { ANSWERS_TSV } from '../lib/outlines/answers';
 import { OUTLINES_FILES, OUTLINES_ID } from '../lib/outlines/artifact';
 import {
   ROOF_FITS_ID,
@@ -371,7 +370,7 @@ describe('a step with no outlines, or with others than the answers give', () => 
       withEntry(lock, { ...own, upstreamVersion: older }),
       lidarLock,
       REPO,
-      ANSWERS_TSV.fixture
+      true
     );
     expect(warnings).toContainEqual(
       expect.stringMatching(/^building-outlines were derived from outlines code 0{12}, this tree/)

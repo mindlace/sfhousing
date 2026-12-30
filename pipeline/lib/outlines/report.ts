@@ -10,6 +10,8 @@ import { builtShare, groundOfGroup } from './ground.js';
 import type { OutlineGroup } from './groups.js';
 import type { Vec } from './offset.js';
 import { pieceBid, type RoofLeft } from './leftover.js';
+import type { OutlineMove } from './moves.js';
+import { MOVE_SOURCES } from './placing.js';
 import { inTileOrder } from './shared-ground.js';
 import { extentOf } from './sources.js';
 import { sourceId } from './table.js';
@@ -32,6 +34,8 @@ export interface OutlinesReport {
   counts: Record<string, number>;
   /** Metres: the 1st, 50th and 99th percentile of the City's offsets, east and north. */
   offsets: { east: number[]; north: number[] };
+  /** How many of the readers' moves were made, were stale, and were made to no use. */
+  moves: { applied: number; stale: number; unused: number };
   [list: string]: unknown;
 }
 
@@ -97,7 +101,7 @@ export async function outlinesReport(
   lidar: LidarMosaic | null,
   d: Derived
 ): Promise<OutlinesReport> {
-  const { choice, overlaps, roofs, placed, input } = d;
+  const { choice, overlaps, roofs, placed, input, moves } = d;
   /** The place of an answer key: its first outline that is still there. */
   const keyAt = (key: string): { key: string; at: LngLat | null } => {
     const [overture, city] = key.split('|').map((ids) => ids.split(','));
@@ -110,6 +114,10 @@ export async function outlinesReport(
   const bidAt = (bid: string): LngLat | null => {
     const found = d.overture.get(bid) ?? d.city.get(bid.replace(/^city-/, '201006.'));
     return found ? lngLat(found.at) : null;
+  };
+  const moveAt = ({ source, outline }: Pick<OutlineMove, 'source' | 'outline'>) => {
+    const found = d[source].get(outline);
+    return { source, outline, at: found ? lngLat(found.at) : null };
   };
   const roofRow = ({ from, under, geom, piece, areaM2, roofM2, touches }: RoofLeft) => ({
     bid: pieceBid(sourceId(from), piece),
@@ -149,7 +157,7 @@ export async function outlinesReport(
     groups: placed.groups.length,
     ...Object.fromEntries(Object.entries(choice.rules).map(([rule, n]) => [`rule.${rule}`, n])),
     ...Object.fromEntries(
-      (['fit', 'city-match', 'guess'] as const).map((source) => [
+      MOVE_SOURCES.map((source) => [
         `moved.${source}`,
         [...placed.moves.values()].filter((move) => move.source === source).length
       ])
@@ -185,6 +193,14 @@ export async function outlinesReport(
   return {
     counts,
     offsets: { east: spread(0), north: spread(1) },
+    moves: {
+      applied: moves.moved.length,
+      stale: moves.stale.length,
+      unused: moves.unused.length
+    },
+    moved: moves.moved.map((m) => ({ ...m, ...moveAt(m) })),
+    staleMoves: moves.stale.map(moveAt),
+    unusedMoves: moves.unused.map(moveAt),
     staleAnswers: [...choice.staleAnswers, ...roofs.staleAnswers].map(keyAt),
     unanswered: choice.unanswered.map(keyAt),
     toDraw: [...choice.toDraw, ...roofs.toDraw].map(keyAt),

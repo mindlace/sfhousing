@@ -80,6 +80,7 @@ pipeline/lib/outlines/artifact.ts
 pipeline/lib/outlines/gate.ts
 pipeline/lib/outlines/heights.ts
 pipeline/lib/outlines/mapped.ts
+pipeline/lib/outlines/moves.ts
 pipeline/lib/pmtiles-file.ts
 pipeline/lib/quality-tables.ts
 pipeline/lib/raw.ts
@@ -127,6 +128,7 @@ pipeline/lib/towers/surface.ts
 pipeline/lib/version.ts
 pipeline/lidar.lock.json
 pipeline/outlines/answers.tsv
+pipeline/outlines/moves.tsv
 pipeline/roof-fits-config.ts
 pipeline/sb79-config.ts
 pipeline/solids-config.ts

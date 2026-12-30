@@ -26,6 +26,7 @@ const CHOICES = [
   'leave'
 ] as const;
 export type Choice = (typeof CHOICES)[number];
+export const SURES = ['high', 'medium', 'low'] as const;
 
 export interface OutlineAnswer {
   /** Ids, sorted; [] for a building only the City has. */
@@ -35,7 +36,7 @@ export interface OutlineAnswer {
   choice: Choice;
   /** With 'neither', the one that is less wrong; else ''. */
   better: 'city' | 'overture' | '';
-  sure: 'high' | 'medium' | 'low';
+  sure: (typeof SURES)[number];
   reason: string;
   /** ISO day. */
   date: string;
@@ -124,13 +125,23 @@ export function answerKey(
 
 const keyOf = (a: OutlineAnswer): string => answerKey(a.overture, a.city, a.piece);
 
+/** What is wrong with what a row says of the look itself, or null. */
+export function lookFault(row: Pick<OutlineAnswer, 'date' | 'reader' | 'seen'>): string | null {
+  if (!isDay(row.date)) return `date "${row.date}" is no day`;
+  if (row.reader === '') return 'no reader';
+  return /^[0-9a-f]{64}$/.test(row.seen) ? null : `seen "${row.seen}" is no sha256`;
+}
+
+/** The order of a table's rows. */
+export const byKey = (x: { key: string }, y: { key: string }): number =>
+  x.key < y.key ? -1 : x.key > y.key ? 1 : 0;
+
 /** What is wrong with an answer whose words are all known, or null. */
 function faultOf(a: OutlineAnswer): string | null {
   const { overture, city, choice } = a;
   if ((choice === 'neither') !== (a.better !== '')) return 'better goes with neither, and only so';
-  if (!isDay(a.date)) return `date "${a.date}" is no day`;
-  if (a.reader === '') return 'no reader';
-  if (!/^[0-9a-f]{64}$/.test(a.seen)) return `seen "${a.seen}" is no sha256`;
+  const ofLook = lookFault(a);
+  if (ofLook) return ofLook;
   if ((choice === 'part') !== (a.to !== '')) return 'to goes with part, and only so';
   if (PIECE_CHOICES.includes(choice)) {
     if (!PIECE.test(a.piece)) return `${choice} needs a piece "lon,lat,m2", not "${a.piece}"`;
@@ -180,7 +191,7 @@ export function parseAnswers(tsv: string): OutlineAnswer[] {
       city: ids('city'),
       choice: word('choice', CHOICES),
       better: word('better', ['city', 'overture', '']),
-      sure: word('sure', ['high', 'medium', 'low'])
+      sure: word('sure', SURES)
     };
     const fault = faultOf(answer);
     if (fault) fail(line, fault);
@@ -203,8 +214,7 @@ export function formatAnswers(answers: readonly OutlineAnswer[]): string {
     };
     return { key: keyOf(a), text: COLUMNS.map((c) => cells[c]).join('\t') };
   });
-  rows.sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
-  return [HEADER, ...rows.map((r) => r.text), ''].join('\n');
+  return [HEADER, ...rows.sort(byKey).map((r) => r.text), ''].join('\n');
 }
 
 /**
@@ -229,7 +239,7 @@ export function seenHash(
   return sha256(canonicalJson({ overture: side(overture), city: side(city) }));
 }
 
-/** A hash of the whole table. */
-export function answersHash(tsv: string): string {
-  return sha256(tsv);
+/** A hash of all that readers said: the whole table of answers and that of moves (moves.ts). */
+export function answersHash(answers: string, moves: string): string {
+  return sha256(canonicalJson({ answers, moves }));
 }

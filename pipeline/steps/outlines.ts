@@ -26,6 +26,7 @@ import {
   outlinesUpstreamVersion
 } from '../lib/outlines/artifact.js';
 import { deriveOutlines } from '../lib/outlines/derive.js';
+import { MOVES_TSV, parseMoves } from '../lib/outlines/moves.js';
 import { outlinesReport } from '../lib/outlines/report.js';
 import { outlinesParquet, outlinesProblem, writeOutlines } from '../lib/outlines/table.js';
 import { storeDerivedFile } from '../lib/raw.js';
@@ -50,6 +51,8 @@ export interface OutlinesCommandOpts {
   reportPath: string;
   /** The table of answers (default the live one; with `fixture`, the mini fixture's). */
   answersPath?: string;
+  /** The table of moves (default as for the answers). */
+  movesPath?: string;
   /** The lock entry's retrievedAt (default now; with `fixture`, the mini fixture's date). */
   now?: Date;
   /** The mini fixture: it may have too few sure buildings, and has a fixed retrievedAt. */
@@ -63,8 +66,14 @@ export const sourcesRead = (lock: Lock): Lock => ({
   sources: lock.sources.filter((s) => (SOURCE_IDS as readonly string[]).includes(s.id))
 });
 
-export const answersFile = (o: OutlinesCommandOpts): string =>
-  o.answersPath ?? (o.fixture ? ANSWERS_TSV.fixture : ANSWERS_TSV.live);
+/** What readers said, as the two tables have it now. */
+export function tablesOf(o: OutlinesCommandOpts): { answers: string; moves: string } {
+  const of = o.fixture ? 'fixture' : 'live';
+  return {
+    answers: readFileSync(o.answersPath ?? ANSWERS_TSV[of], 'utf8'),
+    moves: readFileSync(o.movesPath ?? MOVES_TSV[of], 'utf8')
+  };
+}
 
 /**
  * Verify the raw cache, normalise, run the SQL through 50_clip with the mapped outlines, derive the
@@ -98,13 +107,14 @@ export async function outlinesCommand(o: OutlinesCommandOpts): Promise<number> {
     err(release);
     return 1;
   }
-  const tsv = readFileSync(answersFile(o), 'utf8');
-  const answers = parseAnswers(tsv);
+  const tables = tablesOf(o);
+  const answers = parseAnswers(tables.answers);
+  const moves = parseMoves(tables.moves);
   // now, not at the end: the code may be edited while this runs
   const inputs = outlinesInputsOf(
     lock,
     lidarLock,
-    answersHash(tsv),
+    answersHash(tables.answers, tables.moves),
     await outlinesCodeHash(o.repoRoot)
   );
 
@@ -116,7 +126,7 @@ export async function outlinesCommand(o: OutlinesCommandOpts): Promise<number> {
     await loadNormalised(db, norm, SOURCE_IDS);
     await runSql(db, '50_clip.sql', 'mapped');
     const lidar = openLidarMosaic(lidarTilesOf(lidarLock, o.rawDir, o.byName));
-    const derived = await deriveOutlines(db, lidar, answers, (sure) => {
+    const derived = await deriveOutlines(db, lidar, answers, moves, (sure) => {
       if (o.fixture || sure >= OUTLINES.nearest) return true;
       err(
         `only ${sure} sure buildings, ${OUTLINES.nearest} are needed: ${OUTLINES_ID} not written`
@@ -136,6 +146,8 @@ export async function outlinesCommand(o: OutlinesCommandOpts): Promise<number> {
       "SELECT key, value FROM report_counts WHERE key LIKE 'outlines.%' ORDER BY key"
     );
     for (const { key, value } of counted) out(`${key} ${value}`);
+    const { applied, stale, unused } = report.moves;
+    out(`outlines.moves ${applied} applied, ${stale} stale, ${unused} unused`);
     const metres = (values: number[]): string => values.map((m) => m.toFixed(3)).join(', ');
     out(`offsets east, 1st, 50th and 99th percentile: ${metres(report.offsets.east)} m`);
     out(`offsets north: ${metres(report.offsets.north)} m`);

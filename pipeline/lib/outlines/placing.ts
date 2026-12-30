@@ -11,15 +11,18 @@ import {
 } from '../lidar/register.js';
 import type { LidarMosaic } from '../lidar/mosaic.js';
 import { groupOutlines, type OutlineGroup } from './groups.js';
+import type { OutlineMove } from './moves.js';
 import { isSure, localOffsets, matchOutlines, type SurePlace, type Vec } from './offset.js';
 import { byText, inTileOrder, loadShapes, sharedPairs } from './shared-ground.js';
 import type { Mapped, Outlines } from './sources.js';
 
+/** Where the move of an Overture outline comes from; `answer`: a reader's (moves.ts). */
+export const MOVE_SOURCES = ['fit', 'city-match', 'guess', 'answer'] as const;
 /** The move of an Overture outline, to 1 mm. */
 export interface Move {
   dx: number;
   dy: number;
-  source: 'fit' | 'city-match' | 'guess';
+  source: (typeof MOVE_SOURCES)[number];
 }
 
 export interface Placed {
@@ -30,7 +33,10 @@ export interface Placed {
   /** By City outline. */
   offsets: ReadonlyMap<string, Vec>;
   groups: OutlineGroup[];
-  /** The ground each pair of the two sides shares, of one group or of two. */
+  /**
+   * The ground each pair of the two sides shares, of one group or of two. It and the groups are of
+   * the program's own places, before any reader's move.
+   */
   common: { overture: string; city: string; m2: number }[];
   /** The sure buildings that the offsets come from. */
   sure: number;
@@ -200,4 +206,50 @@ export async function placeOutlines(
     [...city.keys()].map((id) => [id, (local.get(id) ?? START).map(toMm) as Vec])
   );
   return { ...(await at((id) => offsets.get(id)!)), offsets, sure: sure.length };
+}
+
+/** What `moveAsRead` did; every list in the order of the moves. */
+export interface MovesReport {
+  /** Each move that was made, and what it adds to the program's own, east and north. */
+  moved: (Pick<OutlineMove, 'source' | 'outline' | 'dx' | 'dy'> & { step: Vec })[];
+  /** Not made: the outline changed since somebody looked, or is not in the data. */
+  stale: OutlineMove[];
+}
+
+/**
+ * The outlines with each that a reader moved at the reader's place, reckoned from where it is
+ * published. The groups and the other outlines stay as they were. `seen`: `seenHash` of one
+ * outline as published, asked only about one that is there.
+ */
+export function moveAsRead(
+  placed: Placed,
+  published: { overture: Outlines; city: Outlines },
+  readers: readonly OutlineMove[],
+  seen: (source: OutlineMove['source'], outline: string) => string
+): { placed: Placed; report: MovesReport } {
+  const [overture, city] = [new Map(placed.overture), new Map(placed.city)];
+  const [moves, offsets] = [new Map(placed.moves), new Map(placed.offsets)];
+  const report: MovesReport = { moved: [], stale: [] };
+  for (const move of readers) {
+    const { source, outline, dx, dy } = move;
+    const from = published[source].get(outline);
+    if (!from || move.seen !== seen(source, outline)) {
+      report.stale.push(move);
+      continue;
+    }
+    const shape = translate(from.shape, dx, dy);
+    let own: Vec;
+    if (source === 'overture') {
+      const before = placed.moves.get(outline)!;
+      own = [before.dx, before.dy];
+      overture.set(outline, shape);
+      moves.set(outline, { dx, dy, source: 'answer' });
+    } else {
+      own = placed.offsets.get(outline)!;
+      city.set(outline, shape);
+      offsets.set(outline, [dx, dy]);
+    }
+    report.moved.push({ source, outline, dx, dy, step: [toMm(dx - own[0]), toMm(dy - own[1])] });
+  }
+  return { placed: { ...placed, overture, city, moves, offsets }, report };
 }

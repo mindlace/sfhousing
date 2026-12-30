@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { DATASET_VERSION_RE } from '../../src/lib/data/dataset-version';
@@ -48,9 +48,8 @@ import type { InvariantResult } from '../lib/invariant-result';
 import { withKeyLock, type KeyLockDeps } from '../lib/key-lock';
 import { BOXES_ID, boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import { lockSha256, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
-import { ANSWERS_TSV, answersHash } from '../lib/outlines/answers';
 import { outlinesStaleWarnings } from '../lib/outlines/artifact';
-import { outlinesRefusal } from '../lib/outlines/gate';
+import { answersNow, outlinesRefusal } from '../lib/outlines/gate';
 import { Report } from '../lib/report';
 import {
   ROOF_FITS_ID,
@@ -131,19 +130,23 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
  * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
  * the outlines, the boxes, the roof fits, the decks, the ground, the fronts and the solids, as
  * their commands run, against the raster lock at `rasterLockPath`. The roof fits' roofer pin is
- * left out: build may run on a machine with another pin or none. `answersPath`: the outlines'
- * table of answers.
+ * left out: build may run on a machine with another pin or none. `fixture`: the lock is the
+ * mini's, whose outlines go by its own answers and moves.
  */
 export async function staleWarnings(
   lock: Lock,
   rasterLockPath: string,
   repoRoot: string,
-  answersPath = ANSWERS_TSV.live
+  fixture = false
 ): Promise<string[]> {
   const lidarLock = readLidarLock(rasterLockPath);
-  const answers = answersHash(readFileSync(answersPath, 'utf8'));
   return [
-    ...outlinesStaleWarnings(lock, lidarLock, answers, await outlinesCodeHash(repoRoot)),
+    ...outlinesStaleWarnings(
+      lock,
+      lidarLock,
+      answersNow(fixture),
+      await outlinesCodeHash(repoRoot)
+    ),
     ...boxesStaleWarnings(lock, lidarLock, await boxesCodeHash(repoRoot)),
     ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
       rasterLock: readRasterLock(rasterLockPath)

@@ -178,8 +178,9 @@ describe.skipIf(!cargo)('scripts/assay', () => {
     symlinkSync(resolve('node_modules'), join(to, 'node_modules'));
     for (const lock of ['sources.lock.json', 'lidar.lock.json'])
       cpSync(join(MINI, lock), join(to, 'pipeline', lock));
-    // the mini's outlines were chosen by its own answers
-    cpSync(join(MINI, 'outlines/answers.tsv'), join(to, 'pipeline/outlines/answers.tsv'));
+    // the mini's outlines were chosen by its own answers and moves
+    for (const table of ['answers.tsv', 'moves.tsv'])
+      cpSync(join(MINI, 'outlines', table), join(to, 'pipeline/outlines', table));
     mkdirSync(join(to, TOWERS), { recursive: true });
   }
 

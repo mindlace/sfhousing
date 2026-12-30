@@ -88,6 +88,7 @@ const filesOf = (globs: readonly string[]): string[] =>
 /** What the tower tests read without importing it. */
 const TOWER_DATA = [
   'pipeline/outlines/answers.tsv',
+  'pipeline/outlines/moves.tsv',
   'pipeline/sources.lock.json',
   'pipeline/towers/*.json'
 ];

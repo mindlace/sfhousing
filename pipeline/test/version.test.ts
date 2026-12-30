@@ -394,7 +394,7 @@ describe('outlinesCodeHash', () => {
     ]);
   });
 
-  it('changes with the rules and the SQL, not with the answers or a test', async () => {
+  it('changes with the rules and the SQL, not with the answers, the moves or a test', async () => {
     const { dir, git } = tempRepo();
     const write = (file: string, text: string) => {
       mkdirSync(dirname(join(dir, file)), { recursive: true });
@@ -408,6 +408,7 @@ describe('outlinesCodeHash', () => {
     const clean = await outlinesCodeHash(dir);
     expect(clean).toMatch(/^[0-9a-f]{64}$/);
     write('pipeline/outlines/answers.tsv', 'b\n');
+    write('pipeline/outlines/moves.tsv', 'b\n');
     write('pipeline/test/outlines-choose.test.ts', 'b\n');
     expect(await outlinesCodeHash(dir)).toBe(clean);
     write('pipeline/sql/35_outlines.sql', 'SELECT 2;\n');

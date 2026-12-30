@@ -4,9 +4,9 @@ import { cityHeightsSql } from './heights.js';
 
 /**
  * The columns of src_outlines. `dx, dy`: the move of the Overture outline and of its parts.
- * `shift_source`: 'fit', 'city-match' or 'guess'. All three are NULL for a building only the City
- * has and for a piece. `geom`: valid WKB in EPSG:7131, placed; NULL for source 'none'. The SQL
- * stops at an invalid one.
+ * `shift_source`: 'fit', 'city-match', 'guess' or, by a row of outlines/moves.tsv, 'answer'. All
+ * three are NULL for a building only the City has and for a piece. `geom`: valid WKB in EPSG:7131,
+ * placed; NULL for source 'none'. The SQL stops at an invalid one.
  */
 export const OUTLINES_COLUMNS = `
   bid VARCHAR, source VARCHAR, why VARCHAR, city_ids VARCHAR[], split_from VARCHAR, cut_m2 DOUBLE,

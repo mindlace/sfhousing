@@ -1,6 +1,6 @@
 # Answers about building outlines
 
-Two sources draw San Francisco's buildings: Overture and the City (DataSF building footprints). Where they differ much, somebody looked at both outlines on the City's 2023 aerial photo and the 2023 laser survey's heights, and said which one is the building. `answers.tsv` holds those answers: one a line, tab separated, a header line first, sorted by the outlines' ids. `pipeline/lib/outlines/answers.ts` reads it and refuses a line that is wrong, naming it.
+Two sources draw San Francisco's buildings: Overture and the City (DataSF building footprints). Where they differ much, somebody looked at both outlines on the City's 2023 aerial photo and the 2023 laser survey's heights, and said which one is the building. `answers.tsv` holds those answers: one a line, tab separated, a header line first, sorted by the outlines' ids. `pipeline/lib/outlines/answers.ts` reads it and refuses a line that is wrong, naming it. `moves.tsv` says of single outlines how far they have to move (below).
 
 ## Columns
 
@@ -42,3 +42,34 @@ There is one answer for a set of outlines, and one for each `piece`.
 ## Where the first answers came from
 
 3,581 places were looked at in December 2026. `scripts/import-outline-answers.ts <look.json> --date <day>` turned the look's file into this table. The readers had other words for a building only the City has; the word stands at the start of the reason: `missing:` and `misplaced:` became `add`; `shed:`, `drawn:`, `none:` and `unclear:` became `not-add`. The script writes the whole file, so running it again removes every answer added since.
+
+## The later looks
+
+Two more looks followed on 29 and 30 December 2026, at what the first run of `npm run pipeline -- outlines` left open. Their readers are named `look12-` and `look12b-`, with the batch.
+
+- `look12`: 1,312 places. Outlines that the rules could not settle, outlines cut by a neighbour, buildings that are gone, and every roof left over.
+- `look12b`: 230 places. What the next run left open, the 114 buildings of 50 m² or more that only the City has and nobody had been asked about, and 95 roofs beside towers, whose first pictures showed low roofs too faintly.
+
+Where a later look disagrees with an earlier answer, the later one stands here and the earlier row is gone. In a row that begins "the City's ... takes its place", an Overture outline goes because the City's outline of the same building was added. An open grandstand counts as a building.
+
+## Moves
+
+Some outlines stand metres beside their building: the survey did not tell where they belong and a guess was used, or the City's offset near them does not hold for that one building. A reader can say in `moves.tsv` where such an outline stands. It is one outline a row, tab separated, a header line first, sorted by source and outline; `pipeline/lib/outlines/moves.ts` reads it and refuses a line that is wrong, naming it.
+
+| column                             | what it is                                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `source`                           | `overture` or `city`                                                                     |
+| `outline`                          | the Overture id, or the City's `sf16_bldgid`                                             |
+| `dx`, `dy`                         | metres east and north in EPSG:7131, up to 3 decimals, at most 10 either way              |
+| `sure`, `reason`, `date`, `reader` | as in `answers.tsv`                                                                      |
+| `seen`                             | the hash of that one outline as published; when the source changes it, the move is stale |
+
+`dx` and `dy` are the whole move, from the outline as published to where it stands in the survey. They are not a step on top of the program's own move, so a later change of the offsets does not move the outline twice. A step that was read off a sheet has to be added to the program's own move first.
+
+- A move is made after the outlines are chosen: it changes no choice, no group and no answer about a set of outlines. The cut by neighbours, the roofs left over and the heights all go by the new place. An answer about a roof left over (`piece`) names a point and an area, so it can go stale when an outline there moves.
+- A move does not keep an outline from being cut or dropped, as the answer `overture` does.
+- A building made of several City outlines needs a row for each.
+- An Overture outline's move also moves its building parts, also where the City's outline is drawn.
+- `pipeline/.cache/outlines/report.json` lists `moved` (with `step`, what the move adds to the program's own), `staleMoves` (not made: the outline changed or is not in the data) and `unusedMoves` (made, but the outline is not drawn).
+
+The lock's `answers=` is a hash of both tables, so an edit of either asks for a new `npm run pipeline -- outlines`.

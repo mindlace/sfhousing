@@ -71,8 +71,8 @@ describe('the copy', () => {
     renameSync(tree, `${tree}-away`);
     const code = join(work, 'second/code');
     // the tools' copy leaves out the mini, whose lock this worker reads: its answers beside it
-    const answers = relative(ROOT, resolve(MINI, 'outlines/answers.tsv'));
-    cpSync(join(ROOT, answers), join(code, answers));
+    const answers = relative(ROOT, resolve(MINI, 'outlines'));
+    cpSync(join(ROOT, answers), join(code, answers), { recursive: true });
     const options: WorkerOptions = {
       lockPath: resolve(MINI, 'sources.lock.json'),
       rawDir: resolve(MINI, 'raw'),
