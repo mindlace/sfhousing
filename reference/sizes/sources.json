@@ -1,0 +1,18 @@
+{
+  "sources": [
+    {
+      "id": "datasf-energy-reports",
+      "label": "DataSF Existing Buildings Energy Performance Ordinance Report",
+      "held": "reference",
+      "measure": { "default": "own-document" },
+      "license": "PDDL",
+      "homepage": "https://data.sfgov.org/d/96ck-qcfe",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sfgov.org",
+        "dataset": "96ck-qcfe",
+        "select": "parcel_number,benchmark_year,floor_area,property_type,year_built,building_address"
+      }
+    }
+  ]
+}
