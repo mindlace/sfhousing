@@ -2,6 +2,7 @@
 //! client reads the same words (`words`) and sends a score of several buildings one by one.
 
 mod ask;
+mod fold;
 mod list;
 mod look;
 mod new;
@@ -311,6 +312,7 @@ pub fn run(job: &Job) -> Result<Answer, Stop> {
             years,
             margin,
         } => photo::run(job, building, years, *margin),
+        Command::Fold { building } => fold::run(job, building),
         Command::Review(Review { buildings, name }) => match &buildings[..] {
             [building] => review::run(job, building, name.as_deref()),
             _ => Err(Stop::asked_wrongly(

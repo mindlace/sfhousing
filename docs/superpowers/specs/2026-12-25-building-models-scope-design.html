@@ -4,11 +4,13 @@
     <p>One way to describe a building and one engine that builds it, used for hand modeling, ordinary homes, requests, developers' images and the simulation's new buildings. This is the whole scope. Each chunk gets its own spec.</p>
   </header>
 
+  <aside data-kind="decision"><strong>Amended 2026-12-29</strong> The engine stays in TypeScript, on Manifold, and is not ported to Rust. The present house fronts are to be replaced, so nothing here builds on them. Speeding up <code>solids</code> is a task of its own that starts with a profile. Whether the assayer stays in Rust is being looked at apart from this and changes nothing below. Models are not made from a shared kit of parts: each is matched to its evidence, with its pieces grouped and labelled, and parts to use again are mined from the models later. The description now has its spec: <code>2026-12-29-building-description-design.html</code>.</aside>
+
   <section id="sec-intent">
     <h2>What this is for</h2>
     <p>The work began because 20 modeling agents peg the owner's machine. Fixing that is the first chunk. The tools should then be able to:</p>
     <ol>
-      <li><strong>Remodel ordinary homes in the background</strong>, beyond the front treatment they are getting now.</li>
+      <li><strong>Remodel ordinary homes in the background</strong>, in place of the front treatment they have now.</li>
       <li><strong>Take requests</strong> to model a building, or to refine one done poorly.</li>
       <li><strong>Turn a housing developer's images into a model.</strong></li>
       <li><strong>Generate new housing for the simulation</strong> that is varied, buildable and believable in San Francisco.</li>
@@ -23,8 +25,8 @@
       <caption>Three descriptions today</caption>
       <thead><tr><th scope="col">Description</th><th scope="col">Holds</th><th scope="col">State</th><th scope="col">What it lacks</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Shape files (<code>sfh-shape/2</code>)</th><td>Solids in metres in one building's own frame</td><td>1,884 on the map</td><td>No idea of a floor, a bay or a door; cannot move to another lot</td></tr>
-        <tr><th scope="row">House fronts</th><td>A type and a short record a house, and a kit of front parts</td><td>Design approved 24 December; the kit exists as a trial</td><td>Fronts only</td></tr>
+        <tr><th scope="row">Shape files (<code>sfh-shape/2</code>)</th><td>Solids in metres in one building's own frame</td><td>2,375 on the map</td><td>No idea of a floor, a bay or a door; cannot move to another lot</td></tr>
+        <tr><th scope="row">House fronts</th><td>A type and a short record a house, and a kit of front parts</td><td>On the map; to be replaced</td><td>Fronts only. They look alike, and many sit on misshapen bodies where the LiDAR and the mapped footprint do not line up</td></tr>
         <tr><th scope="row">Layouts (<code>massing/layout</code>)</th><td>A real building's parts, placed along the labelled sides of its lot, so they can be rebuilt on another lot</td><td>Works in the massing study; not used by the app</td><td>Plain volumes; no roofs or fronts to speak of</td></tr>
       </tbody>
     </table>
@@ -64,27 +66,28 @@
       <li><strong>The space it may fill:</strong> its lots and mapped footprint, plus an allowance for bays and overhangs.</li>
       <li><strong>Masses and floors:</strong> volumes with floor heights, so "add a floor" is one change.</li>
       <li><strong>Roofs:</strong> flat, gable, hip, shed, and shaped ones.</li>
-      <li><strong>Parts from a shared kit:</strong> bays, entries, stairs, garages, balconies, cornices, window rows, roof equipment. The fronts kit is where it starts.</li>
-      <li><strong>Free solids,</strong> as today, for what no part covers. Towers and landmarks keep needing them.</li>
+      <li><strong>Groups and labels:</strong> which solids together are a bay, an entry, a stair or a balcony, in the modeler's own words. Nobody has to fit a building to shared parts.</li>
+      <li><strong>Free solids,</strong> as today, which everything is made of.</li>
       <li><strong>Two ways to place things:</strong> in metres for a real building, or along a labelled side of the lot (front, side, rear) for one that must fit any lot.</li>
       <li><strong>Where each thing comes from:</strong> measured, read from a photo or drawing, guessed, or generated. The app can then say so.</li>
     </ul>
-    <p>All 1,884 shape files are converted, as free solids, and must draw as they do now. A file can then be refined into parts when someone works on it.</p>
+    <p>The shape files there now are read as they are, as free solids, and must draw as they do now. A file can then be grouped and labelled when someone works on it.</p>
   </section>
 
   <section id="sec-engine">
-    <h2>One engine, in Rust</h2>
-    <p>It turns a description into finished pieces: closed, split by lot, on the map's grid, with normals and light. It also holds the mesh checks. It reads no files, network or clock, and does not need threads, so the same code can run in both places below and give the same bytes in each.</p>
-    <p><strong>Rust makes files; the existing TypeScript draws them.</strong> The engine writes the mesh tiles and model files the map already reads. Drawing, picking, tinting and the page stay as they are, and nothing in the renderer is rewritten in Rust.</p>
+    <h2>One engine, on Manifold</h2>
+    <p>It turns a description into finished pieces: closed, split by lot, on the map's grid, with normals and light. It also holds the mesh checks. It is the TypeScript there is, grown to read the new description, and Manifold joins and cuts the solids. The part that turns a description into solids reads no files, network or clock, so the browser can run it too.</p>
+    <aside data-kind="decision"><strong>Decision</strong> No port to Rust. The port was meant to run one engine in the browser and to be faster. Manifold is WebAssembly already and runs in both places. The slow part that was measured in the mesh check is our own search through triangles, which an index fixes in any language. A port would first have to give the same results as Manifold, <code>clipper2-ts</code> and <code>earcut</code>, for nothing that shows on the map. It is looked at again only if a profile shows a limit that TypeScript cannot pass.</aside>
+    <p><strong>The engine makes files; the page draws them.</strong> It writes the mesh tiles and model files the map already reads. Drawing, picking, tinting and the page stay as they are.</p>
     <table id="tbl-where">
       <caption>Where each part runs</caption>
       <thead><tr><th scope="col">Place</th><th scope="col">What runs there</th><th scope="col">What limits it</th></tr></thead>
       <tbody>
         <tr><th scope="row">The owner's machine</th><td>The assayer (engine, LiDAR evidence, pictures), and the dataset build</td><td>15 cores and 24 GB, shared with other work</td></tr>
-        <tr><th scope="row">The browser</th><td>The engine as WebAssembly, only to make the simulation's buildings, which depend on what the player does and so cannot be made ahead. It hands meshes to the existing renderer.</td><td>Phones have to stay smooth. Chunk 2 adds <code>'wasm-unsafe-eval'</code> to the site's CSP.</td></tr>
+        <tr><th scope="row">The browser</th><td>The engine, only to make the simulation's buildings, which depend on what the player does and so cannot be made ahead. It hands meshes to the existing renderer.</td><td>Phones have to stay smooth. Chunk 5 adds <code>'wasm-unsafe-eval'</code> to the site's CSP, for Manifold.</td></tr>
       </tbody>
     </table>
-    <aside data-kind="decision"><strong>Decision</strong> Staging and production serve finished files, as they do now. No Rust runs on Cloudflare unless generating buildings proves to work better there than in the browser, which chunk 5 would show.</aside>
+    <aside data-kind="decision"><strong>Decision</strong> Staging and production serve finished files, as they do now. The engine does not run on Cloudflare unless generating buildings proves to work better there than in the browser, which chunk 5 would show.</aside>
   </section>
 
   <section id="sec-judges">
@@ -95,7 +98,7 @@
       <thead><tr><th scope="col">Use</th><th scope="col">Evidence</th><th scope="col">Judge</th></tr></thead>
       <tbody>
         <tr><th scope="row">Larger buildings, by hand</th><td>LiDAR, City aerials</td><td>Every difference explained: code finds it, Jev names it, a second agent decides</td></tr>
-        <tr><th scope="row">Ordinary homes</th><td>LiDAR, photo readings, year and lot</td><td>The body against LiDAR. The front only has to be believable for its kind and decade, as the fronts design says.</td></tr>
+        <tr><th scope="row">Ordinary homes</th><td>LiDAR, photo readings, year and lot</td><td>The body against LiDAR. The front only has to be believable for its kind and decade.</td></tr>
         <tr><th scope="row">Requests</th><td>The above, and the note that came with the request</td><td>As by hand, and whether the note was answered</td></tr>
         <tr><th scope="row">Developers' images</th><td>The images and plans, the lot, permit records of height, floors and homes</td><td>The model drawn from each image's viewpoint beside the image; stated height and floors within a floor</td></tr>
         <tr><th scope="row">Simulation</th><td>None: the building is invented</td><td>The massing judge, sameness and near-copy checks, and the owner's blind picks</td></tr>
@@ -111,28 +114,26 @@
       <thead><tr><th scope="col">Chunk</th><th scope="col">Gives</th><th scope="col">Needs</th></tr></thead>
       <tbody>
         <tr><th scope="row">1. The assayer</th><td>200 agents at once; review in place of the score</td><td>Nothing</td></tr>
-        <tr><th scope="row">2. Description and engine</th><td>One description, one engine; a faster <code>solids</code></td><td>1</td></tr>
+        <tr><th scope="row">2. Description and engine</th><td>One description, read by the engine there is</td><td>1</td></tr>
         <tr><th scope="row">3. One building at a time</th><td>A changed model on the map in minutes; requests</td><td>2</td></tr>
-        <tr><th scope="row">4. Homes</th><td>Ordinary homes remodeled in the background</td><td>3, and the fronts records</td></tr>
-        <tr><th scope="row">5. The simulation's buildings</th><td>Generated housing with real layouts, roofs and fronts</td><td>2; better after 4</td></tr>
+        <tr><th scope="row">4. Homes</th><td>Ordinary homes remodeled in the background</td><td>2 and 3, and mapped footprints that line up with the survey</td></tr>
+        <tr><th scope="row">5. The simulation's buildings</th><td>Generated housing with real layouts, roofs and fronts</td><td>2, and a large enough library of models</td></tr>
         <tr><th scope="row">6. Developers' images</th><td>Proposed buildings as their designers drew them</td><td>3</td></tr>
-        <tr><th scope="row">7. The other slow build steps</th><td>Building boxes, then ground and decks, in Rust</td><td>1; any time after</td></tr>
+        <tr><th scope="row">7. The other slow build steps</th><td><code>solids</code>, then building boxes, ground and decks</td><td>1; any time after</td></tr>
       </tbody>
     </table>
 
     <section id="sec-c1">
       <h3>1. The assayer</h3>
-      <p>One Rust server on the owner's machine that holds the LiDAR and answers every modeling agent. The score stops deciding what is drawn. Agents get a boundary to model in and see the finished pieces each round. Spec: <code>2026-12-25-model-assayer-design.html</code>.</p>
+      <p>One server on the owner's machine that holds the LiDAR and answers every modeling agent. The score stops deciding what is drawn. Agents get a boundary to model in and see the finished pieces each round. Spec: <code>2026-12-25-model-assayer-design.html</code>.</p>
     </section>
     <section id="sec-c2">
       <h3>2. The description and the engine</h3>
-      <p>The description is settled first, then the engine is written for it, so the old format is never ported for its own sake. The geometry shared by modeling and <code>solids</code> moves to Rust, and the TypeScript copy goes. <strong>Done when</strong> the converted files draw as they do now, a full <code>solids</code> run gives the same pieces (any difference explained and put to the owner), and the engine gives the same bytes on the owner's machine and in a browser.</p>
-      <p><strong>For its spec:</strong> three libraries decide whether the bytes match, Manifold 4.0.0, <code>clipper2-ts</code> 2.0.1 and <code>earcut</code> 2.2.4, along with sine and arctangent, rounding, and sort order. Their recorded calls are replayed in Rust before the port starts. The roof fits also use one of the files that would move (<code>repair.ts</code>), so a copy stays until they are retired in chunk 4. The app itself uses only <code>wall-light.ts</code> from that code.</p>
-      <p>The house-fronts work can go on meanwhile. Its street sides, front records and drawing are not affected. Its kit of parts should be written once, as this kit, so whichever comes second uses the first's.</p>
+      <p>The shape files gain repeat, mirror and cut, floors, groups and labels. The TypeScript that builds them learns to read these, and Manifold goes on joining the solids. <strong>Done when</strong> every file there is now gives the same pieces as before, and new files can be written in the new form. Spec: <code>2026-12-29-building-description-design.html</code>.</p>
     </section>
     <section id="sec-c3">
       <h3>3. One building at a time, and requests</h3>
-      <p>Today one changed model means a <code>solids</code> run of about 10 to 13 minutes over the whole city, then about 4 minutes of map build. Both start to reuse everything that did not change: <code>solids</code> by building, the mesh tiles by tile. The tile code moves to Rust here, since it is the engine's output.</p>
+      <p>Today one changed model means a <code>solids</code> run over the whole city, about 52 minutes since the house fronts came in, then about 4 minutes of map build. Both start to reuse everything that did not change: <code>solids</code> by building, the mesh tiles by tile.</p>
       <ul>
         <li><strong>Seeing it at once:</strong> the map can already draw a loose model in place of a lot's building, in development only. That becomes a preview the owner can open before the build: the engine writes a model file, and the map loads it as it does now.</li>
         <li><strong>Permanent</strong> means in the next dataset version, as now. Published versions still never change.</li>
@@ -142,9 +143,10 @@
     </section>
     <section id="sec-c4">
       <h3>4. Homes, in the background</h3>
-      <p>There are about 145,000 residential buildings, so agents cannot do them one by one. Code does nearly all of it: it tries home types from the kit on each house, sets their sizes from the LiDAR, and keeps the best that fits.</p>
+      <p>There are about 145,000 residential buildings, so agents cannot do them one by one. Code does nearly all of it: it tries home types on each house, sets their sizes from the LiDAR, and keeps the best that fits.</p>
       <ul>
-        <li>The front comes from the photo reading where there is one (25,379 houses), and otherwise from the guess the fronts design makes.</li>
+        <li>These homes replace the present house fronts, by a design of its own. Two faults of the fronts are its first questions: they look too much alike, and a body that is misshapen, because the LiDAR and the mapped footprint do not line up, stays so under any front.</li>
+        <li>The mapped footprints come first: a home is fitted only where its footprint and the survey line up.</li>
         <li>A house keeps today's shape until the new one is at least as close to the LiDAR, trees left out.</li>
         <li>What code cannot fit goes on a list, worst first. Agents take from it, up to a number the owner sets.</li>
         <li>It runs at low priority, can stop at any time, and picks up where it was.</li>
@@ -154,10 +156,10 @@
     </section>
     <section id="sec-c5">
       <h3>5. The simulation's buildings</h3>
-      <p>The layout method from the massing study moves into the engine and gains the kit's roofs and parts. It then replaces the boxes the simulation draws.</p>
+      <p>The massing study waits until there are enough directly modeled buildings to learn from. How new buildings are made is then decided against that library: compared with it, and borrowing from it. The first step is to mine the models for parts that can be used again. The study's layouts are one candidate. What is chosen replaces the boxes the simulation draws.</p>
       <ul>
         <li><strong>The number of homes does not move.</strong> The generator is given the homes, form and floors, and draws a building for them. Calibration and policy results stay the same.</li>
-        <li><strong>New, not copied.</strong> Layouts come from real buildings and are then varied; the near-copy check keeps the same building from turning up down the street. Homes modeled in chunk 4 add to the library.</li>
+        <li><strong>New, not copied.</strong> What comes from real buildings is varied; the near-copy check keeps the same building from turning up down the street. Homes modeled in chunk 4 add to the library.</li>
         <li><strong>In the browser,</strong> in the simulation's own worker. The paint preview draws plain volumes for up to 300 lots in 50 ms; roofs and parts are added for buildings that stand.</li>
         <li>The same lot and seed always give the same building.</li>
       </ul>
@@ -175,16 +177,18 @@
     </section>
     <section id="sec-c7">
       <h3>7. The other slow build steps</h3>
-      <p>Nothing above needs these, but they hurt. Building boxes comes first: about 50 minutes on one thread. Ground (3 to 4 minutes) and decks (about 2.5) follow only if a profile says they are worth it. The LiDAR reading from chunk 1 is reused. <strong>Done when</strong> boxes gives the same rows in under 10 minutes.</p>
+      <p>Nothing above needs these, but they hurt. <code>solids</code> comes first, about 52 minutes in the last notes against 8 to 40 before the house fronts. A profile says where the time goes before anything is changed, and replacing the fronts may settle much of it. Then building boxes: about 50 minutes on one thread. Ground (3 to 4 minutes) and decks (about 2.5) follow only if a profile says they are worth it. <strong>Done when</strong> the profile of <code>solids</code> has been acted on and boxes gives the same rows in under 10 minutes.</p>
     </section>
   </section>
 
   <section id="sec-approaches">
     <h2>Approaches considered</h2>
     <ul>
-      <li><strong>Fix the load only, and leave the rest for later.</strong> Fastest, but it would port the old format to Rust and then need doing again.</li>
+      <li><strong>Fix the load only, and leave the rest for later.</strong> Fastest, but the old format would stay.</li>
       <li><strong>Settle the description before anything else.</strong> Cleanest, but the machine stays pegged until a design is settled that chunk 1 does not depend on.</li>
-      <li><strong>Chunk 1 now, with room for the rest; the description before the port (chosen).</strong></li>
+      <li><strong>Chunk 1 now, with room for the rest; then the description, on the engine there is (chosen).</strong></li>
+      <li><strong>Port the engine to Rust.</strong> Chosen on 25 December, dropped on 29 December: see "One engine, on Manifold".</li>
+      <li><strong>Take a modeling tool made for agents (Sculta).</strong> It would replace only the step that builds and joins solids, some 700 lines. It has no LiDAR tools, was four weeks old, and had an open fault in joining solids that share walls, which our models do everywhere. Its repeats, mirrors and cuts are what chunk 2 takes over.</li>
       <li><strong>Reconstruct homes from photos.</strong> The fronts work already turned this down: photos cover part of the city, and it costs far more than the aim needs.</li>
     </ul>
   </section>
@@ -200,10 +204,9 @@
       <caption>Risks and what limits them</caption>
       <thead><tr><th scope="col">Risk</th><th scope="col">What limits it</th></tr></thead>
       <tbody>
-        <tr><th scope="row">The geometry library gives other bytes in WebAssembly than natively</th><td>Tested before the port starts; the fallback is one WebAssembly build everywhere</td></tr>
-        <tr><th scope="row">The description tries to cover everything and gets heavy</th><td>Free solids stay allowed, so a part is added only when many buildings need it</td></tr>
+        <tr><th scope="row">The description tries to cover everything and gets heavy</th><td>Free solids stay allowed, and labels are never required</td></tr>
         <tr><th scope="row">Code-fitted homes look worse than today's plain ones</th><td>Today's shape stays until the new one is as close to the survey; a street review before the city</td></tr>
-        <tr><th scope="row">Detailed homes make the map heavy</th><td>The fronts design's limits apply (150 triangles a front, 60 on average); speed is judged on staging</td></tr>
+        <tr><th scope="row">Detailed homes make the map heavy</th><td>The design of the homes sets a limit of triangles a house; speed is judged on staging</td></tr>
         <tr><th scope="row">Better-looking buildings are taken for real plans</th><td>Details says what a building's look rests on: measured, read, guessed or generated</td></tr>
       </tbody>
     </table>
