@@ -3,6 +3,7 @@ import { CASE_OF_WORK } from './case-of-work';
 import { questionCommand } from './commands';
 import { energyCommand } from './energy';
 import { lotsCommand } from './extract';
+import { ROOMS } from './rooms';
 
 type At = { repoRoot: string; dataDir: string };
 type SizesCommand = (args: string[], at: At) => Promise<number>;
@@ -13,6 +14,7 @@ export const SIZES_COMMANDS: Record<string, SizesCommand> = {};
 SIZES_COMMANDS.fetch = energyCommand;
 SIZES_COMMANDS.lots = lotsCommand;
 SIZES_COMMANDS.case = questionCommand(CASE_OF_WORK);
+SIZES_COMMANDS.rooms = questionCommand(ROOMS);
 
 export async function sizesCommand(args: string[], at: At): Promise<number> {
   const named = args.length > 0 && !args[0].startsWith('--');
