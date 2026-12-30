@@ -33,7 +33,9 @@ export interface CasePair {
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-const PLANNING_COLUMNS = 'datasf-planning-floor-area#';
+/** The source of Planning's columns of square feet by use. */
+export const PLANNING_FLOOR = 'datasf-planning-floor-area';
+const PLANNING_COLUMNS = `${PLANNING_FLOOR}#`;
 /** What the history says of an alteration's work, each `yes` or not. */
 export const CHANGES: readonly string[] = [
   'addsFloorArea',
@@ -79,19 +81,51 @@ const inReach = (filed: string, permit: string): boolean =>
   lastOf(filed) >= plusYears(firstOf(permit), -YEARS_BEFORE) &&
   firstOf(filed) <= plusYears(lastOf(permit), YEARS_AFTER);
 
+/** By permit, the cases whose own record names it. */
+function casesNaming(dataDir: string): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const s of readRecords(dataDir).index.statements) {
+    if (s.kind !== 'permit') continue;
+    const cases = out.get(s.to);
+    if (cases) cases.add(s.from);
+    else out.set(s.to, new Set([s.from]));
+  }
+  return out;
+}
+
+/** The cases of a permit's project, and those that name it, that state no floor. */
+export function casesWithoutFloor(dataDir: string): (permit: string) => string[] {
+  const { things, projectOf } = readHistory(dataDir);
+  const naming = casesNaming(dataDir);
+  const byProject = new Map<string, string[]>();
+  for (const [key, s] of things) {
+    const project = projectOf.get(key);
+    if (!isCase(s) || isSized(s) || project === undefined) continue;
+    byProject.set(project, [...(byProject.get(project) ?? []), key]);
+  }
+  return (permit) => {
+    const named = [...(naming.get(permit) ?? [])].filter((key) => {
+      const s = things.get(key);
+      return s !== undefined && isCase(s) && !isSized(s);
+    });
+    return [...new Set([...(byProject.get(projectOf.get(permit) ?? '') ?? []), ...named])];
+  };
+}
+
+/** Orders cases by approval, the latest first, those with no such day last and by number. */
+export function byApproval(dataDir: string): (a: string, b: string) => number {
+  const { things } = readHistory(dataDir);
+  const approved = (key: string): string => dayOf(things.get(key)!, 'entitlement-approved') ?? '';
+  return (a, b) => cmp(approved(b), approved(a)) || cmp(a, b);
+}
+
 /**
  * Every sized case of the thing's project, each that names its permit, and each on its lots filed
  * from 10 years before to 2 after its permit.
  */
 export function casePairs(dataDir: string): CasePair[] {
   const { things, projectOf } = readHistory(dataDir);
-  const byPermit = new Map<string, Set<string>>();
-  for (const s of readRecords(dataDir).index.statements) {
-    if (s.kind !== 'permit') continue;
-    const cases = byPermit.get(s.to);
-    if (cases) cases.add(s.from);
-    else byPermit.set(s.to, new Set([s.from]));
-  }
+  const byPermit = casesNaming(dataDir);
   const byProject = new Map<string, string[]>();
   const byLot = new Map<string, string[]>();
   const add = (to: Map<string, string[]>, at: string, key: string): void => {
@@ -146,11 +180,17 @@ export interface CaseJob extends SizesJob {
 const filedIn = (t: Thing): string | null =>
   t.days.find((d) => d.event === 'filed' && !d.year_only)?.day ?? null;
 
-/** How far another record was filed from the permit, in words: days are read badly, so code says it. */
-export function filedApart(permit: Thing, other: Thing): string {
+/** How many years after the permit another record was filed, less than 0 before it. */
+export function yearsApart(permit: Thing, other: Thing): number | null {
   const [a, b] = [filedIn(permit), filedIn(other)];
-  if (a === null || b === null) return 'not known';
-  const years = (Date.parse(b) - Date.parse(a)) / (365.25 * 24 * 60 * 60 * 1000);
+  if (a === null || b === null) return null;
+  return (Date.parse(b) - Date.parse(a)) / (365.25 * 24 * 60 * 60 * 1000);
+}
+
+/** The same in words: days are read badly, so code says it. */
+export function filedApart(permit: Thing, other: Thing): string {
+  const years = yearsApart(permit, other);
+  if (years === null) return 'not known';
   const whole = Math.round(Math.abs(years));
   if (whole === 0) return `less than a year ${years <= 0 ? 'before' : 'after'} the permit`;
   return `about ${whole} year${whole === 1 ? '' : 's'} ${years < 0 ? 'before' : 'after'} the permit`;
@@ -223,9 +263,8 @@ export function casesOfWork(dataDir: string, table: SizesTable): Map<string, str
     if (list) list.push(pair.case);
     else out.set(pair.thing, [pair.case]);
   });
-  const { things } = readHistory(dataDir);
-  const approved = (key: string): string => dayOf(things.get(key)!, 'entitlement-approved') ?? '';
-  for (const list of out.values()) list.sort((a, b) => cmp(approved(b), approved(a)) || cmp(a, b));
+  const order = byApproval(dataDir);
+  for (const list of out.values()) list.sort(order);
   return out;
 }
 

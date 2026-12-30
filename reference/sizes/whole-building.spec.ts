@@ -2,7 +2,7 @@ import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { claim, kase, linkClaim, lot, permit } from '../group/fixture';
+import { claim, kase, linkClaim, permit } from '../group/fixture';
 import { holds, useRow } from '../history/space-fixture';
 import type { Claim } from '../lib/claim';
 import { writeJson } from '../lib/store';
@@ -26,11 +26,21 @@ const [TOWER, SUITE, LATER, SHOP, GARAGE, ADDITION] = [
 ];
 /** One job of two permits. */
 const [FIRST, AGAIN] = ['201801010007', '201901010008'];
+/** On the lot of the first three, filed in December 2013: nearly four years after the tower. */
+const NEXT = '201301010009';
 /** Two sized cases that name the tower's permit, the second approved later, and one with no floor. */
 const [EARLY_CASE, CASE, NO_FLOOR_CASE] = ['2009-000001PRJ', '2009-000002PRJ', '2009-000003PRJ'];
+/** One of the shop, with no floor; one of the job's first permit, and two that name its second. */
+const [SHOP_CASE, FIRST_CASE] = ['2005-000004PRJ', '2017-000005PRJ'];
+const [AGAIN_CASE, AGAIN_CASE_TOO] = ['2017-000006PRJ', '2017-000007PRJ'];
 const PLANNING = 'datasf-planning-projects';
 const measure = 'planning-cases' as const;
-const planningCase = (id: string, approved: string, floor: Record<string, number>): Claim[] => [
+const planningCase = (
+  id: string,
+  of: string,
+  approved: string,
+  floor: Record<string, number>
+): Claim[] => [
   claim(PLANNING, kase(id), 'filed', {
     ...{ day: '2009-01-01', field: 'open_date', measure },
     values: { description: `Offices to homes, ${id}.` }
@@ -39,16 +49,15 @@ const planningCase = (id: string, approved: string, floor: Record<string, number
     ...{ day: approved, field: 'project_decision_date', measure },
     values: { decision: 'Approved' }
   }),
-  linkClaim(PLANNING, kase(id), lot(LOT), 'blocklot', { measure }),
-  linkClaim(PLANNING, kase(id), permit(TOWER), 'building_permits', { measure }),
+  linkClaim(PLANNING, kase(id), permit(of), 'building_permits', { measure }),
   claim('datasf-planning-floor-area', kase(id), 'status', {
     ...{ field: 'floor_area', measure },
     figures: floor
   })
 ];
 const key = (id: string): string => `permit:${id}`;
-const row = (id: string, lot: string, description: string) =>
-  useRow(id, { filed: `${id.slice(0, 4)}-01-01`, lot, description });
+const row = (id: string, lot: string, description: string, day = '01-01') =>
+  useRow(id, { filed: `${id.slice(0, 4)}-${day}`, lot, description });
 const toHomes = { changes_use: 0.95, before: holds('office'), after: holds('housing') };
 
 const root = mkdtempSync(join(tmpdir(), 'sizes-whole-'));
@@ -66,8 +75,9 @@ beforeAll(() => {
       ...row(ADDITION, SHOP_LOT, 'ADD A STORY'),
       ...row(FIRST, NO_ROLL_LOT, 'CHANGE OFFICE TO HOMES'),
       ...row(AGAIN, NO_ROLL_LOT, 'REVISION: STAIRS'),
-      ...planningCase(EARLY_CASE, '2009-05-01', { 'floorAreaAfter:housing': 5_000 }),
-      ...planningCase(CASE, '2009-06-01', {
+      ...row(NEXT, LOT, 'CHANGE SHOP TO CLINIC', '12-01'),
+      ...planningCase(EARLY_CASE, TOWER, '2009-05-01', { 'floorAreaAfter:housing': 5_000 }),
+      ...planningCase(CASE, TOWER, '2009-06-01', {
         'floorAreaBefore:office': 12_000,
         'floorAreaAfter:office': 0,
         'floorAreaBefore:retail': 0,
@@ -75,13 +85,18 @@ beforeAll(() => {
         'floorAreaAfter:housing': 11_000,
         'floorAreaAfter:parking': 1_000
       }),
-      ...planningCase(NO_FLOOR_CASE, '2009-07-01', { 'floorAreaAfter:housing': 0 })
+      ...planningCase(NO_FLOOR_CASE, TOWER, '2009-07-01', { 'floorAreaAfter:housing': 0 }),
+      ...planningCase(SHOP_CASE, SHOP, '2005-03-01', {}),
+      ...planningCase(FIRST_CASE, FIRST, '2017-05-01', { 'floorAreaAfter:housing': 5_000 }),
+      ...planningCase(AGAIN_CASE, AGAIN, '2017-06-01', { 'floorAreaAfter:housing': 6_000 }),
+      ...planningCase(AGAIN_CASE_TOO, AGAIN, '2017-04-01', { 'floorAreaAfter:housing': 7_000 })
     ],
     {
       space: {
         ...Object.fromEntries([TOWER, SHOP, FIRST].map((id) => [key(id), toHomes])),
         [key(SUITE)]: { changes_use: 0.95, before: holds('office'), after: holds('retail') },
         [key(LATER)]: { changes_use: 0.95, after: holds('retail') },
+        [key(NEXT)]: { changes_use: 0.95 },
         [key(GARAGE)]: { homes_from_garage: 0.95 },
         [key(ADDITION)]: { adds_floor_area: 0.95 },
         [key(AGAIN)]: { adds_floor_area: 0.95 }
@@ -108,9 +123,8 @@ const table = readSizesTable(repoRoot, 'whole-building');
 const wanted = (): WholeBuildingJob[] => WHOLE_BUILDING.wanted(dataDir, table);
 interface Shown {
   permits: { id: string }[];
-  change: object;
   roll?: object;
-  planning_case?: object;
+  planning_case?: { id: string };
   other_changes: object[];
 }
 const shownOf = (job: WholeBuildingJob) => job.request.state as unknown as Shown;
@@ -128,30 +142,33 @@ function answer(chances: Record<string, number>): void {
 describe('what is asked', () => {
   it('asks once of each job with a change of use, and not of homes from a garage alone', () => {
     const jobOf = wanted().map((w) => w.thing);
-    expect(jobOf).toHaveLength(5);
+    expect(jobOf).toHaveLength(6);
     expect(jobOf).toEqual([...jobOf].sort());
-    expect(jobOf).toEqual(expect.arrayContaining([TOWER, SUITE, LATER, SHOP].map(key)));
+    expect(jobOf).toEqual(expect.arrayContaining([TOWER, SUITE, LATER, SHOP, NEXT].map(key)));
     expect([key(FIRST), key(AGAIN)].filter((k) => jobOf.includes(k))).toHaveLength(1);
   });
 
-  it('shows every permit of the job whole, and the uses it changes', () => {
-    const { permits, change } = stateOf(TOWER);
+  it('shows every permit of the job whole, with its form', () => {
+    const { permits } = stateOf(TOWER);
     expect(permits).toHaveLength(1);
     expect(permits[0]).toMatchObject({
       id: TOWER,
       descriptions: [{ text: 'CONVERT OFFICE BUILDING TO 40 APARTMENTS' }],
       form: [{ use: ['office', 'office'] }]
     });
-    expect(change).toEqual({ from: ['office'], to: ['housing'] });
     const joined = wanted().find((w) => w.permits.length === 2)!;
-    const { permits: both, change: ofBoth } = shownOf(joined);
-    expect(both.map((p) => p.id).sort()).toEqual([FIRST, AGAIN]);
-    // The one permit that changes a use tells, whichever the job is counted by.
-    expect(ofBoth).toEqual({ from: ['office'], to: ['housing'] });
+    const shown = shownOf(joined).permits.map((p) => p.id);
+    expect(shown.sort()).toEqual([FIRST, AGAIN]);
   });
 
-  it('leaves out a side of the change that is not known', () => {
-    expect(stateOf(LATER).change).toEqual({ to: ['retail'] });
+  it('shows no answer of a program: none of the uses that the history gives a work', () => {
+    for (const job of wanted()) {
+      const state = shownOf(job);
+      expect(Object.keys(state)).not.toContain('change');
+      // The form's uses are all `office`; `housing` is what the history was told.
+      const shown = { ...state, planning_case: null, guide: null };
+      expect(JSON.stringify(shown)).not.toMatch(/housing|usesBefore|changesUse/);
+    }
   });
 
   it('shows the last roll before the work that lists floor, in words', () => {
@@ -173,39 +190,51 @@ describe('what is asked', () => {
     expect(none.request.state).not.toHaveProperty('roll');
   });
 
-  it('shows the other jobs that change a use on the lot in the same years', () => {
+  it('shows the other changes on the lot filed within three years, by the days', () => {
     expect(stateOf(TOWER).other_changes).toEqual([
       {
         permits: [SUITE],
         filed: 'about 2 years after the permit',
-        descriptions: ['CHANGE SUITE 200 TO A GYM'],
-        change: { from: ['office'], to: ['retail'] }
+        descriptions: ['CHANGE SUITE 200 TO A GYM']
       }
     ]);
     expect(stateOf(LATER).other_changes).toEqual([]);
     expect(stateOf(SHOP).other_changes).toEqual([]);
   });
 
-  it("shows the job's own Planning case approved last, whole, and how many others there are", () => {
+  it('shows a Planning case of the job by its records, and how many others there are', () => {
+    const day = (event: string, on: string) => expect.objectContaining({ event, day: on });
     expect(stateOf(TOWER).planning_case).toEqual({
       id: CASE,
       descriptions: [`Offices to homes, ${CASE}.`],
-      filed: '2009-01-01',
-      decided: '2009-06-01',
+      days: [day('filed', '2009-01-01'), day('decided', '2009-06-01')],
       floor: { housing: [null, 11_000], office: [12_000, 0], parking: [null, 1_000] },
-      other_cases: 1
+      other_cases: 2
     });
-    // It is on the same lot, and the case does not name it.
+    // It is on the same lot, and no case names it.
     expect(stateOf(SUITE)).not.toHaveProperty('planning_case');
+  });
+
+  it('shows one with no floor where no other is there', () => {
+    expect(stateOf(SHOP).planning_case).toEqual({
+      id: SHOP_CASE,
+      descriptions: [`Offices to homes, ${SHOP_CASE}.`],
+      days: [expect.anything(), expect.anything()]
+    });
+  });
+
+  it('shows of several the one approved last, whichever permit of the job it is of', () => {
+    const joined = wanted().find((w) => w.permits.length === 2)!;
+    expect(shownOf(joined).planning_case).toMatchObject({ id: AGAIN_CASE, other_cases: 2 });
   });
 
   it('draws half from the buildings of over 10,000 square feet on the roll', () => {
     const [large, rest] = WHOLE_BUILDING.draws;
     expect([large.take, rest.take]).toEqual([40, 40]);
-    expect(large.ids(wanted())).toEqual([TOWER, SUITE, LATER].map(key));
+    expect(large.ids(wanted())).toEqual([TOWER, SUITE, NEXT, LATER].map(key));
     expect(rest.ids(wanted())).toHaveLength(2);
     expect(WHOLE_BUILDING.counts(wanted())).toBe(
-      'over 10,000 square feet on the roll 3 up to that 1 with no roll 1'
+      'over 10,000 square feet on the roll 4 up to that 1 with no roll 1'
     );
   });
 });

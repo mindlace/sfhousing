@@ -5,8 +5,18 @@ import { atOrAbove } from '../history/new-structure';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs, type WholeJob } from '../history/whole-jobs';
 import { parseAreaFigure } from '../lib/uses';
-import { casesOfWork, filedApart, letInBar, lotsOf, putOutBar } from './case-of-work';
-import { dayOf, filedOn } from './days';
+import {
+  byApproval,
+  casesOfWork,
+  casesWithoutFloor,
+  filedApart,
+  letInBar,
+  lotsOf,
+  PLANNING_FLOOR,
+  putOutBar,
+  yearsApart
+} from './case-of-work';
+import { filedOn } from './days';
 import { readRolls, rollAt } from './extract';
 import type { RollRun } from './form';
 import { readHistory, readRecords } from './inputs';
@@ -19,11 +29,11 @@ import {
   type SizesQuestion
 } from './question';
 import { readSizesTable, type SizesTable } from './rules';
+import { yearIn } from './spreads';
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
 const keyOf = (id: string): string => `permit:${id}`;
-const yearIn = (day: string): number => Number(day.slice(0, 4));
 
 /** What the Assessor's use codes are of, in words. */
 const CODES: Record<string, string> = {
@@ -91,22 +101,16 @@ const rulesBeside = (dataDir: string, name: Parameters<typeof readSizesTable>[1]
 
 const changesUse = (s: ThingSummary): boolean => s.thing.values.changesUse === 'yes';
 
-/** The uses the history reads before and after a work; a side it does not know is left out. */
-function changeOf({ thing: { values } }: ThingSummary): { from?: string[]; to?: string[] } {
-  const [from, to] = [values.usesBefore, values.usesAfter].map((uses) =>
-    (uses ?? '').split(',').filter(Boolean)
-  );
-  return { ...(from.length > 0 ? { from } : {}), ...(to.length > 0 ? { to } : {}) };
-}
-
-const FLOOR_SOURCE = 'datasf-planning-floor-area';
 type Sides = [before: number | null, after: number | null];
 
-/** Planning's columns of a case by use, parking among them; not a use with no floor on either side. */
+/**
+ * Planning's columns of a case by use, parking among them, a blank one null; not a use with no
+ * floor on either side.
+ */
 function floorOf({ figures }: Thing): Record<string, Sides> {
   const byUse: Record<string, Sides> = {};
   for (const { source, amounts } of figures) {
-    if (source !== FLOOR_SOURCE) continue;
+    if (source !== PLANNING_FLOOR) continue;
     for (const [name, squareFeet] of Object.entries(amounts)) {
       const area = parseAreaFigure(name);
       if (area?.side !== 'before' && area?.side !== 'after') continue;
@@ -120,15 +124,14 @@ function floorOf({ figures }: Thing): Record<string, Sides> {
   );
 }
 
-/** A Planning case as it is shown beside a job; a day that is not known is left out. */
-function caseView(record: Thing, s: ThingSummary, others: number) {
-  const [filed, decided] = [dayOf(s, 'application-filed'), dayOf(s, 'entitlement-approved')];
+/** A Planning case as it is shown beside a job; `floor` is left out where it states none. */
+function caseView(record: Thing, others: number) {
+  const floor = floorOf(record);
   return {
     id: record.subject.id,
     descriptions: record.descriptions.map((d) => d.text),
-    ...(filed ? { filed } : {}),
-    ...(decided ? { decided } : {}),
-    floor: floorOf(record),
+    days: record.days,
+    ...(Object.keys(floor).length > 0 ? { floor } : {}),
     ...(others > 0 ? { other_cases: others } : {})
   };
 }
@@ -145,25 +148,34 @@ export interface WholeBuildingJob extends SizesJob {
 }
 
 /**
- * One request a job that changes a use, named by its counted permit. A garage or storage made into
- * homes is no change of use of the history's, and a job of nothing else is not asked of.
+ * One request a job that changes a use, named by its counted permit. Only what the records hold is
+ * shown: the uses that the history reads before and after the work are answers of a program, and
+ * near to the one asked for. Programs choose the permits of the job, its case and the other jobs
+ * beside it, and the guide says so. A garage or storage made into homes is no change of use of the
+ * history's, and a job of nothing else is not asked of.
  */
 function wantedOf(dataDir: string, table: SizesTable): WholeBuildingJob[] {
   const { things, projects } = readHistory(dataDir);
   const records = readRecords(dataDir);
   const rolls = readRolls(dataDir);
-  const cases = casesOfWork(dataDir, rulesBeside(dataDir, 'case-of-work'));
+  const sized = casesOfWork(dataDir, rulesBeside(dataDir, 'case-of-work'));
+  const withoutFloor = casesWithoutFloor(dataDir);
+  const order = byApproval(dataDir);
+  /** A job's cases, those that state floor first, each kind by approval. */
+  const casesOf = ({ permits }: WholeJob): string[] => {
+    const keys = permits.map(keyOf);
+    const lists = [keys.flatMap((k) => sized.get(k) ?? []), keys.flatMap(withoutFloor)];
+    return lists.flatMap((list) => [...new Set(list)].sort(order));
+  };
+  const recordOf = (key: string): Thing => records.index.things.get(key)!;
   const membersOf = ({ permits }: WholeJob): ThingSummary[] =>
     permits.map((id) => things.get(keyOf(id))!);
   const jobs = wholeJobs(projects, things)
     .filter((job) => membersOf(job).some(changesUse))
     .map((job) => {
-      const counted = things.get(keyOf(job.counted))!;
       const members = membersOf(job);
       return {
-        ...{ job, counted },
-        // A revision may list as the use before what the first permit makes: the changing one tells.
-        teller: changesUse(counted) ? counted : members.find(changesUse)!,
+        ...{ job, own: recordOf(keyOf(job.counted)) },
         lots: [...new Set(members.flatMap(lotsOf))],
         filed: Math.min(...members.map((s) => yearIn(filedOn(s, 'permit-filed') ?? '9999')))
       };
@@ -172,42 +184,30 @@ function wantedOf(dataDir: string, table: SizesTable): WholeBuildingJob[] {
   for (const j of jobs) for (const lot of j.lots) byLot.set(lot, [...(byLot.get(lot) ?? []), j]);
 
   return jobs
-    .map(({ job, teller, lots, filed }) => {
-      const own = records.index.things.get(keyOf(job.counted))!;
+    .map(({ job, own, lots, filed }) => {
       const beside = [...new Set(lots.flatMap((lot) => byLot.get(lot)!))]
-        .filter((o) => o.job !== job && Math.abs(o.filed - filed) <= YEARS_APART)
+        .filter((o) => o.job !== job && Math.abs(yearsApart(own, o.own) ?? Infinity) <= YEARS_APART)
         .sort((a, b) => a.filed - b.filed || cmp(a.job.counted, b.job.counted));
       const roll = rollBy(rolls, lots, filed);
-      const ids = [job.counted, ...job.permits.filter((id) => id !== job.counted)];
-      const [ownCase, ...others] = new Set(ids.flatMap((id) => cases.get(keyOf(id)) ?? []));
+      const [ownCase, ...others] = casesOf(job);
       const request = sizesJob({
         thing: own.key,
         about: own.subject,
-        from: job.permits.map((id) => records.index.things.get(keyOf(id))!.firstClaim),
+        from: job.permits.map((id) => recordOf(keyOf(id)).firstClaim),
         state: {
           permits: job.permits.map((id) => permitView(records, keyOf(id))),
-          change: changeOf(teller),
           ...(roll ? { roll } : {}),
           ...(ownCase === undefined
             ? {}
-            : {
-                planning_case: caseView(
-                  records.index.things.get(ownCase)!,
-                  things.get(ownCase)!,
-                  others.length
-                )
-              }),
+            : { planning_case: caseView(recordOf(ownCase), others.length) }),
           other_changes: beside.map((o) => ({
             permits: o.job.permits,
-            filed: filedApart(own, records.index.things.get(keyOf(o.job.counted))!),
+            filed: filedApart(own, o.own),
             descriptions: [
               ...new Set(
-                o.job.permits.flatMap((id) =>
-                  records.index.things.get(keyOf(id))!.descriptions.map((d) => d.text)
-                )
+                o.job.permits.flatMap((id) => recordOf(keyOf(id)).descriptions.map((d) => d.text))
               )
-            ],
-            change: changeOf(o.teller)
+            ]
           }))
         },
         questions: { [QUESTION]: table.questions[QUESTION] },

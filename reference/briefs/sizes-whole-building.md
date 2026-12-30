@@ -46,40 +46,45 @@ program's answer.
 
 ## What is shown
 
-`permits` are the building permits of one job in San Francisco's public records, most often a single
-one. Each is all that the records hold of it: `descriptions`, each whole, with the `sources` that
-wrote it; addresses; lots as written and `sites`, the same lots by today's numbers; figures by
-source (homes, stories, cost, and square feet by use where a list gives them); facts such as the
-permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a demolition);
-dated events and statuses. `form` is what the permit's form states before the work and after it,
-[before, after]: the use, the occupancy codes, the stories and the homes. The form is often
-careless, and does not say whether it speaks of the whole building or of the space the work is in.
+`permits` are the building permits that a program takes for one job, most often a single one. Each
+is all that San Francisco's public records hold of it: `descriptions`, each whole, with the
+`sources` that wrote it; addresses; lots as written and `sites`, the same lots by today's numbers;
+figures by source (homes, stories, cost, and square feet by use where a list gives them); facts such
+as the permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a
+demolition); dated events and statuses. `form` is what the permit's form states before the work and
+after it, [before, after]: the use, the occupancy codes, the stories and the homes. The form is
+often careless, and does not say whether it speaks of the whole building or of the space the work is
+in. What the use was and what it becomes is to be read from the words and the form, and a permit may
+say neither.
 
-`change` is the use that the job changes, `from` and `to`, as read from these same records; a side
-that is not there is not known.
+`roll` is what the Assessor's roll lists on the job's lots, by today's numbers, in one `year`;
+`when` says whether that is before the work or after the permit was filed, when a roll can show the
+work already done. It gives the square feet of floor, in all and `by_use`, the stories, the homes
+and the year built. It counts all that stands on the lots, at times more than one building. The use
+it gives to floor can be out of date, and it can leave out floor or homes. Where there is no `roll`,
+none is held.
 
-`roll` is what the Assessor's roll lists on the job's lots in one `year`; `when` says whether that
-is before the work or after the permit was filed, when a roll can show the work already done. It
-gives the square feet of floor, in all and `by_use`, the stories, the homes and the year built. It
-counts all that stands on the lots, at times more than one building. The use it gives to floor can
-be out of date, and it can leave out floor or homes. Where there is no `roll`, none is held.
+`planning_case`, where there is one, is a Planning case that a program takes to be of this work, and
+it can be wrong. Of several it is one that states floor other than parking, if any does, and of
+those the one approved last, or the first by its number where no approval is known; `other_cases`
+says how many more there are. It gives its `descriptions`, whole; its dated events in `days`; and
+`floor`, the square feet that it states by use, [before, after] the work. There null is a side that
+the case leaves blank, which is not 0, and a use with no floor on either side is left out; where
+there is no `floor`, the case states none. The case may speak of more work than this job's, or of
+the whole site: it is evidence only where it describes this change.
 
-`planning_case`, where there is one, is the Planning case that looks to be of this work, or of
-several the one approved last: its `descriptions`, whole; the days it was `filed` and `decided`,
-where they are known; `floor`, its square feet by use, [before, after] the work; and `other_cases`,
-how many more cases there are. The case may speak of more work than this job's, or of the whole
-site: it is evidence only where it describes this change.
-
-`other_changes` are the other jobs on the same lots that change a use and were filed within three
-years of this one, with how far apart they were filed.
+`other_changes` are other jobs on the same lots, filed within three years before or after this one,
+that a program reads as changing a use, and it can be wrong: their `permits`, how far apart they
+were `filed`, and their `descriptions`.
 
 The building is the one that stands at the permit's address, as it stood before the work. Its whole
 use changes where all of its floor in use goes to another use, whatever it held before: one use or
 several, and one use after or several. Only a part changes where any of its floor keeps the use it
 had: a job that takes one floor, a suite, a shop, a unit or a room is of a part, and so is one that
-leaves a shop on the ground floor as it is. Parking, storage, stairs and lobbies are not uses of
-their own: they may stay as they are in a building that changes whole. Floor that the work adds does
-not count. A new use that comes beside the old one, such as an office in a home, is of a part.
+leaves a shop on the ground floor as it is. Parking, stairs, lobbies and the storage that serves
+another use are not uses of their own: they may stay as they are in a building that changes whole. A
+warehouse is a use. Floor that the work adds does not count. A new use that comes beside the old
+one, such as an office in a home, is of a part.
 
 Words like "all windows", "all restrooms", "all floors sprinklered" or "entire roof" say how far a
 repair goes, and nothing of how much changes its use. Several jobs may change a building between
