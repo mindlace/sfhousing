@@ -1,10 +1,28 @@
 # Reviewing a hand-made model
 
-Whether a hand-made shape (`pipeline/towers/`) is drawn is a judgment, given by someone who did not make it, from the packet that [`scripts/assay review`](assayer.md#a-packet-to-judge-a-model-by) writes. This page has the instructions for whoever judges and the blind test that they and the packet have to pass before an agent's verdict counts.
+Someone who did not make a hand-made shape (`pipeline/towers/`) judges it, from the packet that [`scripts/assay review`](assayer.md#a-packet-to-judge-a-model-by) writes. This page tells how to run a review, has the instructions for whoever judges, and the blind test that they and the packet have passed.
+
+**A verdict is not stored yet.** No command or key takes one, and it changes nothing on the map: until that comes, the scores and `accepted` decide what is drawn ([towers.md](towers.md)). Give the verdicts to whoever asked for them, and keep the file.
+
+## A review
+
+1. **Make the packets**, one call a building, all into one new folder:
+
+   ```bash
+   jev with-key -- scripts/assay review <id> --as case-01 --work <dir>
+   ```
+
+   Hand a packet on only after exit 0. After exit 2 with a `review:` line it is whole, but its places were not asked about: run it again with the key. Any other failure leaves no packet.
+
+2. **Keep apart what tells the building**: your list of names and ids, and each packet's `review.json`, which has the ids. Move those out of the folder.
+3. **Send fresh agents** that did not make the models, 8 cases each as in the test. Give them the instructions below word for word, their folders, the file to write and its form.
+4. **Read the verdicts and the reasons.** A `fix` goes back to the modeler with its why. Look yourself at each `worse`.
+
+The test was made with `--as`. Without it the packet also shows the id, the building's name and the addresses of the maker's sources, and lies in a folder called `review`, whatever the building.
 
 ## The instructions
 
-They are what the test tests: a change to them, or to what a packet shows, asks for a new test. Give them word for word, with the folders to read, the file to write and its form (below), and nothing else.
+These instructions are what the test tests: a change to them, or to what a packet shows, asks for a new test. Give them word for word, with the folders to read, the file to write and its form (below), and nothing else.
 
 ```md
 You judge hand-made models of buildings in San Francisco. For each there is a folder. Open only the
@@ -68,7 +86,7 @@ The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…
 - **The files tell nothing**: all are written in the cases' order and have one time. The command names a case whose text has the building's id or lot or a word such as "damage" or "owner"; look at those by eye.
 - **A call that is broken off** leaves `<dir>.parts`, and the same call goes on from there. When the set or the tools have changed it says so: take a new folder, for each run too.
 
-**The readers**: five fresh agents, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Claude Code shows an agent the latest commit titles and CLAUDE.md: neither may speak of a test while they read. Look in their transcripts afterwards that they opened nothing else; when one did, a new reader does its 8 cases.
+**The readers**: five fresh agents, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Claude Code shows an agent the latest commit titles and CLAUDE.md: neither may speak of a test while they read. In CLAUDE.md that is the row of `assay-faults`, those of `review-cases.ts` and the entry of this page: take them out before a new set is read, and put them back afterwards. Look in their transcripts afterwards that they opened nothing else; when one did, a new reader does its 8 cases.
 
 `npx tsx scripts/review-cases.ts mark <dir>` prints the four marks, then each case with what it was, the misses first. It exits 1 when a mark is missed and 2 when a case has no verdict, two or one that is none of the four. The marks:
 
