@@ -146,8 +146,8 @@
       <a class="underline" href="https://data.sfgov.org/d/ynuv-fyni" rel="noopener noreferrer">
         DataSF Building Footprints
       </a>
-      (datasf.org), placed by the 2023 USGS LiDAR; Overture Maps where the City has none or the City's
-      is out of date.
+      (datasf.org), placed by the 2023 USGS LiDAR; Overture Maps where the City has none or Overture's
+      fits better.
     </li>
     <li>
       Parcels, land use and neighborhoods from DataSF (datasf.org), Public Domain Dedication and

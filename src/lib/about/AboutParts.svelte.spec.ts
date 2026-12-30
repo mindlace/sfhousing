@@ -76,7 +76,7 @@ async function expectNotices() {
   expect(text()).toContain(
     'Building outlines from DataSF Building Footprints (datasf.org), ' +
       'placed by the 2023 USGS LiDAR; ' +
-      "Overture Maps where the City has none or the City's is out of date."
+      "Overture Maps where the City has none or Overture's fits better."
   );
   await expect
     .element(page.getByRole('link', { name: 'DataSF Building Footprints' }))
